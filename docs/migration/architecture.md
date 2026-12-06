@@ -5,7 +5,7 @@ A hospedagem usa um projeto Vercel com recursos estáticos do Vite e um handler 
 | Caminho | Responsabilidade |
 | --- | --- |
 | `apps/web` | React, CSS, edição e cálculos interativos, drivers de armazenamento local e cliente da API |
-| `packages/domain` | Derivação, progressão, magia, inventário, GMC Desk, geometria e validação de backups |
+| `packages/domain` | Derivação, progressão, magia, inventário, Mesa do Mestre, geometria e validação de backups |
 | `packages/rulebook` | Catálogos TypeScript/JSON canônicos, identificadores estáveis, referências Alpha 4 e traduções |
 | `packages/contracts` | Tipos REST usados nos dois lados |
 | `packages/server` | Regras de API, validação, Supabase Auth, acesso a dados e autorização |
@@ -86,24 +86,20 @@ Gravações de heróis e campanhas usam `Idempotency-Key` com UUID. Atualizaçõ
 
 ## Aplicação isolada na Vercel
 
+Para preparar uma nova cópia local de verificação, clone a branch de preview já publicada e gere o build.
+
+```sh
+git clone --branch full-stack-preview https://github.com/rodrigonoal/vagabond-app-vercel.git vagabond-preview
+cd vagabond-preview
+npm ci
+npm run build
+```
+
 1. Crie ou selecione um Supabase Free **de preview** em Frankfurt, `eu-central-1`. Crie um projeto distinto de produção quando houver autorização. [Regiões do Supabase](https://supabase.com/docs/guides/platform/regions)
 2. Aplique as migrações versionadas no projeto de preview. Com a CLI autenticada, use `npx supabase link --project-ref REF_DE_PREVIEW` e `npx supabase db push`. Verifique o schema e as entidades de Storage no painel.
 3. Na raiz de um checkout limpo da branch `full-stack-preview`, autentique a CLI da Vercel com `npx vercel login` e vincule ao projeto Hobby destinado ao Vagabond com `npx vercel link`. `vercel.json` define `npm ci`, `npm run build`, `apps/web/dist`, a reescrita da API e a região `fra1`. [Vincular um projeto pela CLI](https://vercel.com/docs/cli/link)
 4. No ambiente **Preview** do projeto Vercel, cadastre `SUPABASE_PREVIEW_URL`, `SUPABASE_PREVIEW_PUBLISHABLE_KEY` e `SUPABASE_PREVIEW_SECRET_KEY` do projeto isolado. Use o callback que o painel Supabase informa ao configurar o GitHub ou Google.
 5. Execute `npx vercel deploy` no checkout vinculado para gerar o URL de preview. Adicione a origem estável de preview às URLs de redirecionamento do Supabase. Em `/api/v1/auth/config`, confirme `enabled: true` e o host do projeto Supabase de preview. Depois valide login, permissões cruzadas, dados persistentes, mapas, links, recargas e restauração antes de autorizar produção. [Deploy pela CLI](https://vercel.com/docs/cli/deploy) · [Redirecionamentos OAuth](https://supabase.com/docs/guides/auth/redirect-urls)
-
-Os comandos abaixo preparam a branch de preview a partir do checkout de migração.
-
-```sh
-git status --short --branch
-git fetch origin
-git switch -c full-stack-preview
-git add -A
-git diff --cached --stat
-git commit -m "Migrate Vagabond to a TypeScript monorepo for Vercel"
-git merge -s ours --allow-unrelated-histories origin/master -m "Connect the preview branch to the destination repository history"
-git push -u origin full-stack-preview
-```
 
 A branch de preview preserva a base da migração e o histórico da branch `master` do repositório de destino. Vincule o preview ao Supabase isolado e verifique os fluxos antes de qualquer publicação de produção.
 

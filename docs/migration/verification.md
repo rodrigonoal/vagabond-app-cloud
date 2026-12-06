@@ -15,7 +15,7 @@ As quatro migrações criam tabelas de heróis, campanhas, membros, associaçõe
 - O build de produção, com TypeScript, Vite e o bundle do servidor, foi executado localmente.
 - `vercel build` 59.15.1 gerou um artefato Node.js 24, arquivos estáticos e a regra de encaminhamento para o handler. Executei o código JavaScript dessa função com Node.js em um diretório isolado. Saúde e versão do catálogo responderam HTTP 200. Heróis e campanhas sem sessão responderam HTTP 401. A versão 68.6.0 da CLI falhou no Windows ao instalar o builder por falta de permissão de symlink. A verificação usou um perfil local de build, sem publicação.
 - A suíte unitária e de integração passou com 3.288 testes em 30 arquivos. A suíte original cobre 3.273 casos da ficha, das regras, da Mesa e dos formatos. Os testes novos exercitam o roteamento, cache, validação, fluxo de heróis, RLS de heróis e campanhas, revisões, reenvios e metadados de mapas. O handler de preview desativa o acesso à nuvem quando recebe apenas a configuração de produção. Os testes SQL usam PostgreSQL isolado via PGlite. Um teste envia à API um backup com mais de 3 MiB, interrompe e retoma a transferência, confirma duas solicitações concorrentes, reabre a revisão por partes e verifica que o papel de jogador não acessa o conteúdo.
-- A suíte principal de navegador passou com 135 casos. Os dois cenários visuais opcionais também passaram em uma execução separada, totalizando 137 cenários distintos. O teste offline da Referência está entre as regressões verificadas.
+- A suíte principal passou com 139 casos no Chromium. Os dois cenários visuais opcionais passaram em uma execução separada, totalizando 141 cenários distintos. A execução incluiu a navegação offline, a apresentação em outra janela e a restauração de mapas e backups.
 - Uma execução focada verificou o callback OAuth com PKCE em Chromium. O provedor simulado retorna um código, o SDK troca o código por uma sessão e a biblioteca de campanhas reabre na Mesa. O navegador remove o código da URL e conserva a sessão após recarregar.
 - O teste de mapas na nuvem usa o handler TypeScript, o SDK do Supabase, PostgreSQL isolado e um serviço simulado para os binários. Verifica checksum, originais, quota, reutilização entre encontros e bloqueio de novos links após a remoção de um mestre. Em dois contextos Chromium, outro teste verifica o aviso de quota e a retomada do envio, a restauração pendente até confirmação da nuvem e a reabertura do mapa com a anotação restaurada.
 - A verificação da prévia em worker passou em 15 cenários de navegador, incluindo o caminho sem worker, mapas locais e remotos, backups, gestos por toque e apresentação em outra janela.
@@ -52,6 +52,24 @@ A comparação local usou o build de produção, 80 ms de latência emulada e ci
 | Referência móvel | 955 → 917 ms | 198 → 159 ms | 2.250 → 1.140 |
 
 A abertura direta da ficha ficou 29 ms mais lenta nesta amostra. Os ganhos foram observados na entrada direta pelo Guia, pela Mesa e pela Referência. Use `VAGABOND_BENCH_SAMPLES=5` para repetir com cinco contextos por rota.
+
+### Interações depois de abrir a ficha
+
+O mesmo roteiro rodou no build do GitHub Pages `9d48b6d` e no build da migração `f19c40d`, servidos localmente. Chromium executou dez amostras por versão, em ordem alternada, com 80 ms de latência emulada. Após cada evento, o roteiro mediu o tempo até o resultado mudar no DOM. Para abrir a Mesa, a medida vai da troca de rota até a presença da peça restaurada e da imagem de teste decodificada. [Amostras, tempo de script e contagem de chamadas](interaction-metrics.json)
+
+| Operação | GitHub Pages p50 | Migração p50 |
+| --- | ---: | ---: |
+| Calcular entrega de feitiço em cone | 3,6 ms | 3,5 ms |
+| Ajustar e salvar PV na ficha local | 17,6 ms | 17,9 ms |
+| Confirmar avanço ao nível 2 | 17,3 ms | 18,1 ms |
+| Buscar feitiço pelo nome em inglês | 8,5 ms | 9,9 ms |
+| Validar a ficha após mudar os valores de atributos | 28,1 ms | 29,2 ms |
+| Abrir encontro local com peça e imagem | 391,1 ms | 392,0 ms |
+| Mover a peça um quadrado pelo teclado | 17,4 ms | 16,5 ms |
+
+A maior variação de mediana entre versões foi de 1,4 ms. As janelas medidas tiveram zero chamadas à API. Os cálculos interativos continuam no navegador, e o backend valida as gravações remotas. O roteiro conferiu a gravação local dos PV e do avanço, e que editar os atributos sem confirmar preserva o rascunho salvo. A abertura usa uma imagem sintética pequena. A prévia de arquivos grandes e a persistência via API têm ensaios próprios nas seções seguintes.
+
+Com os dois builds de produção servidos localmente, rode `npm exec -- tsx docs/migration/measure-interactions.ts URL_BASE URL_MIGRADA ARQUIVO_JSON`. O roteiro usa fichas e encontros fictícios em novos contextos e preserva os registros do navegador em uso.
 
 ### API e banco
 

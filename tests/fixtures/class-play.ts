@@ -48,7 +48,7 @@ export function supportCaster(): Decisions {
     base: { might: 3, dexterity: 6, awareness: 6, reason: 4, presence: 4, luck: 3 },
     perks: { initial: { id: 'sage' } },
     progress: { ...hero.progress!, advances: [
-      hero.progress!.advances[0], { method: 'quick', choices: { perk: { id: 'rally' } } },
+      hero.progress!.advances![0], { method: 'quick', choices: { perk: { id: 'rally' } } },
     ] },
   }
 }
