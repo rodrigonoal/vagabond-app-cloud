@@ -54,7 +54,12 @@ async function loadImages(path: string, token: string, snapshot: DeskSnapshot, s
   const images = new Map<string, string>()
   if (!refs.length) return images
   const query = new URLSearchParams({ urls: refs.map(({ id }) => id).join(',') })
-  const { items } = await cloud<{ items: { id: string; url: string; mimeType: string }[] }>(path + '/assets?' + query, { token, signal })
+  const tickets = await cloud<{ items: { id: string; url: string; mimeType: string }[] }>(path + '/assets?' + query, { token, signal })
+  const items = tickets?.items
+  if (!Array.isArray(items) || items.length !== refs.length
+    || items.some((item) => typeof item?.url !== 'string' || typeof item?.mimeType !== 'string')) {
+    throw new Error('Invalid map download metadata')
+  }
   await batches(items, async (item) => {
     const response = await fetch(item.url, { cache: 'no-store', credentials: 'omit', signal })
     if (!response.ok) throw new CloudError(response.status)
@@ -69,34 +74,50 @@ export type CampaignConnection = {
   id: string
   instance: string
   draft?: CampaignDraft
-  baseRevision: number
+  recovery?: 'conflict' | 'maps-unavailable'
   name: string
   owner: string
   initialTable: GmTable
   cache: (table: GmTable) => Promise<unknown>
   clearCache: () => Promise<unknown>
   sharedHeroes: () => Promise<CampaignPartyHero[]>
-  reload: (signal?: AbortSignal) => Promise<CampaignConnection>
+  reload: (signal?: AbortSignal, retainDraft?: GmTable) => Promise<CampaignConnection>
   prepareImage: (asset: GmMapAsset, original?: File) => Promise<void>
   save: (table: GmTable) => Promise<void>
 }
 
-export async function connectCampaign(client: SupabaseClient, owner: string, id: string, signal?: AbortSignal, ignoreDraft = false): Promise<CampaignConnection> {
+const temporaryMapFailure = (error: unknown) => error instanceof TypeError
+  || error instanceof CloudError && (error.status === 408 || error.status === 429 || error.status >= 500)
+
+export async function connectCampaign(
+  client: SupabaseClient, owner: string, id: string, signal?: AbortSignal, draftOverride?: CampaignDraft | null,
+): Promise<CampaignConnection> {
   const path = pathFor(id)
   const token = await accessToken(client, owner)
   const [loaded, draft] = await Promise.all([loadCampaignDesk(path, token, signal),
-    ignoreDraft ? Promise.resolve(undefined) : readCampaignDraft(owner, id).catch(() => undefined)])
-  const staleDraft = draft && draft.revision !== loaded.campaign.revision ? draft : undefined
-  const images = staleDraft ? new Map<string, string>() : await loadImages(path, token, loaded.desk, signal)
+    draftOverride === undefined ? readCampaignDraft(owner, id).catch(() => undefined) : draftOverride ?? undefined])
+  let recovery: CampaignConnection['recovery'] = draft && draft.revision !== loaded.campaign.revision ? 'conflict' : undefined
+  let images: Map<string, string> | undefined
+  if (!recovery) {
+    try { images = await loadImages(path, token, loaded.desk, signal) }
+    catch (error) {
+      signal?.throwIfAborted()
+      if (draftOverride !== undefined || !draft || !temporaryMapFailure(error)) throw error
+      recovery = 'maps-unavailable'
+    }
+  }
   signal?.throwIfAborted()
-  const initialTable = staleDraft?.table ?? restoreCloudDesk(loaded.desk, images)
+  const initialTable = images ? restoreCloudDesk(loaded.desk, images) : draft?.table
   if (!initialTable) throw new Error('The saved campaign cannot be restored.')
   let revision = loaded.campaign.revision
-  let snapshot = staleDraft ? loaded.desk : splitCloudDesk(initialTable)
-  const uploaded = new Set(images.keys())
+  let snapshot = recovery ? loaded.desk : splitCloudDesk(initialTable)
+  const uploaded = new Set(images?.keys())
+  const requireCloudBaseline = () => {
+    if (recovery) throw new CloudError(recovery === 'conflict' ? 409 : 503)
+  }
   let pending: { id: string; table: GmTable; next: DeskSnapshot; transfer?: CampaignTransfer } | undefined
   const prepareImage: CampaignConnection['prepareImage'] = async (asset, original) => {
-    if (staleDraft) throw new CloudError(409)
+    requireCloudBaseline()
     if (!uploaded.has(asset.id)) {
       const file = await (await fetch(asset.src)).blob()
       await upload(client, path, await accessToken(client, owner), file, asset.id, asset.name)
@@ -112,7 +133,7 @@ export async function connectCampaign(client: SupabaseClient, owner: string, id:
     await upload(client, path, await accessToken(client, owner), original, hash, original.name, asset.id)
   }
   const save = async (table: GmTable): Promise<void> => {
-      if (staleDraft) throw new CloudError(409)
+    requireCloudBaseline()
       // Replay a previously unacknowledged request with the same payload and identifier.
       const attempt = pending ?? { id: crypto.randomUUID(), table, next: splitCloudDesk(table) }
       const patch = diffCloudDesk(snapshot, attempt.next)
@@ -127,9 +148,11 @@ export async function connectCampaign(client: SupabaseClient, owner: string, id:
       if (attempt.table !== table) await save(table)
   }
   return {
-    id, owner, initialTable, name: loaded.campaign.name, baseRevision: loaded.campaign.revision, draft, instance: crypto.randomUUID(),
-    cache: (table) => writeCampaignDraft(owner, id, { table, revision: draft && draft.revision !== loaded.campaign.revision ? draft.revision : revision }),
-    clearCache: () => deleteCampaignDraft(owner, id), reload: (signal) => connectCampaign(client, owner, id, signal, true),
+    id, owner, initialTable, name: loaded.campaign.name, recovery, draft, instance: crypto.randomUUID(),
+    cache: (table) => writeCampaignDraft(owner, id, { table, revision: recovery && draft ? draft.revision : revision }),
+    clearCache: () => deleteCampaignDraft(owner, id),
+    reload: (signal, retainDraft) => connectCampaign(client, owner, id, signal,
+      retainDraft ? { table: retainDraft, revision: draft?.revision ?? revision } : null),
     sharedHeroes: async () => cloud<CampaignPartyHero[]>(path + '/heroes', { token: await accessToken(client, owner) }),
     prepareImage, save,
   }

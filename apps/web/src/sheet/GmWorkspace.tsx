@@ -97,8 +97,8 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
   const sessionMenu = useRef<HTMLDetailsElement>(null)
   const { table, preserveInvalid } = state
   const persistedTable = useRef<GmTable>(cloud?.initialTable)
-  const [sync, setSync] = useState<'saved' | 'saving' | 'failed' | 'conflict' | 'quota'>(() =>
-    cloud?.draft && cloud.draft.revision !== cloud.baseRevision ? 'conflict' : 'saved')
+  const [sync, setSync] = useState<'saved' | 'saving' | 'failed' | 'conflict' | 'quota' | 'maps-unavailable'>(cloud?.recovery ?? 'saved')
+  const recoveringDraft = sync === 'conflict' || sync === 'maps-unavailable'
   const [reopeningCloud, setReopeningCloud] = useState(false)
   const reopenRequest = useRef<AbortController>(undefined)
   const cloudMounted = useRef(false)
@@ -141,7 +141,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
     try {
       const result = underlay && await addGmImage(latestTable.current, underlay, fileName || defaultMapName((table.mapLibrary?.length ?? 0) + 1))
       const image = result?.added ?? (originalFile && result?.library.find(({ id }) => id === result.image.assetId))
-      if (image && cloud && sync !== 'conflict') await cloud.prepareImage(image, originalFile)
+      if (image && cloud && !recoveringDraft) await cloud.prepareImage(image, originalFile)
       if (result?.added && !cloud) await saveGmImageAssets([result.added])
       const change = (current: GmTable) => {
         const next = patchGmEncounter(current, session.id, encounter.id, (item) => ({ ...item, underlay: result?.image,
@@ -257,23 +257,26 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
   }
   const reopenCampaign = async () => {
     if (!cloud || !onReopenCloud || reopenRequest.current) return
-    if (!window.confirm(t('Reabrir a versão da nuvem e substituir o rascunho local?', 'Reopen the cloud version and replace the local draft?'))) return
+    const resumeDraft = sync === 'maps-unavailable'
+    if (!resumeDraft && !window.confirm(t('Reabrir a versão da nuvem e substituir o rascunho local?', 'Reopen the cloud version and replace the local draft?'))) return
     const request = new AbortController()
     reopenRequest.current = request
     const draft = latestTable.current
     setReopeningCloud(true)
     setNotice('')
     try {
-      const connection = await cloud.reload(request.signal)
+      if (resumeDraft) await cloud.cache(draft).catch(() => undefined)
+      const connection = await cloud.reload(request.signal, resumeDraft ? draft : undefined)
       if (request.signal.aborted) return
       if (draft !== latestTable.current) {
         setNotice(t('A mesa mudou durante a reabertura. Seu rascunho foi mantido.', 'The table changed while reopening. Your draft was kept.'))
         return
       }
       onReopenCloud(connection)
-      void cloud.clearCache().catch(() => undefined)
+      if (!resumeDraft) void cloud.clearCache().catch(() => undefined)
     } catch {
-      if (!request.signal.aborted) setNotice(t('A campanha não pôde ser reaberta.', 'The campaign could not be reopened.'))
+      if (!request.signal.aborted) setNotice(resumeDraft ? t('A sincronização não pôde ser retomada.', 'Sync could not resume.')
+        : t('A campanha não pôde ser reaberta.', 'The campaign could not be reopened.'))
     } finally {
       if (!request.signal.aborted) {
         reopenRequest.current = undefined
@@ -488,12 +491,14 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
     {cloud && <div className="gm-notice" role="status">
       <strong>{cloud.name}</strong> · {sync === 'conflict'
         ? t('Conflito de versões. Exporte esta mesa antes de reabrir a campanha.', 'Version conflict. Export this table before reopening the campaign.')
+        : sync === 'maps-unavailable' ? t('Os mapas da nuvem estão indisponíveis. O rascunho local está aberto.', 'Cloud maps are unavailable. The local draft is open.')
         : sync === 'quota' ? imageQuotaMessage
         : sync === 'failed' ? t('Falha ao salvar na nuvem.', 'The cloud save failed.')
         : sync === 'saving' || table !== persistedTable.current ? t('Alterações pendentes na nuvem.', 'Cloud changes pending.')
         : t('Campanha salva na nuvem.', 'Campaign saved to the cloud.')}
-      {sync === 'conflict' && onReopenCloud && <button type="button" className="gm-button" disabled={reopeningCloud}
-        onClick={() => void reopenCampaign()}>{t('Reabrir versão da nuvem', 'Reopen cloud version')}</button>}
+      {recoveringDraft && onReopenCloud && <button type="button" className="gm-button" disabled={reopeningCloud}
+        onClick={() => void reopenCampaign()}>{sync === 'conflict' ? t('Reabrir versão da nuvem', 'Reopen cloud version')
+          : t('Retomar sincronização', 'Resume syncing')}</button>}
       {(sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
     </div>}
     <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
