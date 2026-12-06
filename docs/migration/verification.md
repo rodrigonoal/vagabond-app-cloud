@@ -21,6 +21,9 @@ As quatro migrações criam tabelas de heróis, campanhas, membros, associaçõe
 - A verificação da prévia em worker passou em 15 cenários de navegador, incluindo o caminho sem worker, mapas locais e remotos, backups, gestos por toque e apresentação em outra janela.
 - As cópias estáticas e o monorepo compartilham a regra de visibilidade dos inimigos, os controles de apresentação e a sincronização da câmera da Mesa.
 - O roteiro local de Wet Dreams foi repetido do preparo ao retorno, incluindo os oito capítulos, quatro heróis, mapa da travessia, cavidade, convés, apresentação separada e restauração do backup em perfil novo. A repetição registrou 29 operações aprovadas, incluindo cenários de recuperação, tamanhos de janela e cinquenta ajustes de rodada. Os artefatos ficaram na pasta ignorada `test-results-migration-simulation`. Esta repetição verificou o fluxo local da Mesa, independente do teste de biblioteca com transporte simulado.
+- Cinco checkpoints locais de Wet Dreams também foram importados pela interface de nuvem, com o handler TypeScript e todas as migrações em PostgreSQL isolado. O último checkpoint recuperou 11 encontros, quatro protagonistas, cinco mapas únicos e oito usos de imagem. Em outro contexto Chromium, um mestre abriu os encontros e conferiu os binários e os marcadores da apresentação. O jogador recebeu apenas o resumo autorizado, reabriu uma ficha de nível 2 e gravou uma alteração de PV. Os arquivos privados ficaram na pasta local ignorada pelo Git.
+
+O teste `npm run test:e2e -- tests/e2e/campaign-rehearsal.spec.ts` usa backups sintéticos se executado sem configuração adicional. Para conferir backups locais, defina `VAGABOND_REHEARSAL_ARCHIVES` como um array JSON com seus caminhos na ordem da restauração. O teste simula identidade e transporte de Storage e aplica as regras de acesso e gravação no PostgreSQL isolado.
 
 ## Medições
 

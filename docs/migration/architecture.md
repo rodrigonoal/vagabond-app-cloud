@@ -111,4 +111,6 @@ A branch de preview preserva a base da migração e o histórico da branch `mast
 
 Na origem antiga, exporte a ficha JSON e o backup da Mesa. Na nova origem, importe a ficha com o seletor existente, confira as escolhas e use **Guardar ficha atual na nuvem**. Para uma campanha existente, crie a campanha na biblioteca, abra a Mesa dela, importe o backup e aguarde a confirmação de salvamento. A exportação da Mesa permanece no cabeçalho com os binários embutidos. Verifique a restauração em uma conta ou campanha de teste. A origem antiga retém seus registros.
 
+Durante a importação, mapas embutidos que já existem na biblioteca aproveitam a referência da cópia existente. A Mesa informa quando um arquivo ultrapassa o limite de mapas da campanha na nuvem. Nesse caso, abra o backup na Mesa local para recuperar os encontros.
+
 Para recuperação operacional, o Supabase Free permite exportar o banco pelo PostgreSQL nos limites do plano. Gere backups fora do ambiente público, mantenha as credenciais fora dos arquivos e exporte também os objetos do bucket ou use os backups portáveis das campanhas. Um dump SQL protege metadados e relações. Os binários e as credenciais OAuth são recuperados à parte.

@@ -76,7 +76,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
   const [lookupEntry, setLookupEntry] = useState<string>()
   const [backupOpen, setBackupOpen] = useState(false)
   const [backup, setBackup] = useState<GmTable>()
-  const [backupError, setBackupError] = useState<'invalid' | 'storage'>()
+  const [backupError, setBackupError] = useState<'invalid' | 'storage' | 'map-limit'>()
   const [backupReading, setBackupReading] = useState(false)
   const [backupSaving, setBackupSaving] = useState(false)
   const importedFile = useRef<AbortController>(undefined)
@@ -270,6 +270,10 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
     setBackupSaving(true)
     try {
       const imported = hasInlineImages(backup) ? (await migrateGmImages(backup, defaultMapName)).table : backup
+      if (cloud && hasInlineImages(imported)) {
+        setBackupError('map-limit')
+        return
+      }
       if (!cloud) {
         await saveGmImageAssets(imported.mapLibrary ?? [])
         writeGmTable(imported)
@@ -573,6 +577,9 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
         {backupReading && <p className="quiet" role="status">{t('Verificando o backup…', 'Checking the backup…')}</p>}
         {backupError && <p className="warning" role="alert">{backupError === 'invalid'
           ? t('O arquivo não é um backup válido da mesa.', 'The file is not a valid table backup.')
+          : backupError === 'map-limit'
+            ? t('O backup excede o limite de mapas da campanha na nuvem. Você pode restaurá-lo na mesa local.',
+              'The backup exceeds the cloud campaign map limit. You can restore it at the local table.')
           : t('O navegador não conseguiu salvar o backup. Verifique o espaço disponível e tente de novo.',
             'The browser could not save the backup. Check available storage and try again.')}</p>}
         {backup && <div role="status">

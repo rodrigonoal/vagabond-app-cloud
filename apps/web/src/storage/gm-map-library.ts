@@ -95,10 +95,13 @@ export async function addGmImage(table: GmTable, image: GmUnderlay, name: string
 export async function migrateGmImages(table: GmTable, defaultName: (index: number) => string) {
   let library = table.mapLibrary ?? []
   const added: GmMapAsset[] = []
+  let attached = false
   const attach = async (layer?: GmUnderlay) => {
-    if (!layer || layer.assetId || library.length >= gmLimits.maps) return layer
+    if (!layer || layer.assetId) return layer
+    if (library.length >= gmLimits.maps && !library.some(({ src }) => src === layer.src)) return layer
     const result = await addGmImage({ ...table, mapLibrary: library }, layer, defaultName(library.length + 1))
     library = result.library
+    attached = true
     if (result.added) added.push(result.added)
     return result.image
   }
@@ -111,7 +114,7 @@ export async function migrateGmImages(table: GmTable, defaultName: (index: numbe
     }
     sessions.push({ ...session, encounters })
   }
-  return { table: added.length ? { ...table, sessions, mapLibrary: library } : table, added }
+  return { table: attached ? { ...table, sessions, mapLibrary: library } : table, added }
 }
 
 export function gmMapAssetInUse(table: GmTable, id: string) {
