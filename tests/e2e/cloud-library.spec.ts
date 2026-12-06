@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import type { CampaignDesk, CampaignSummary } from '@vagabond/contracts/campaigns'
 import type { HeroRecord } from '@vagabond/contracts/heroes'
@@ -10,6 +11,76 @@ const owner = '00000000-0000-4000-8000-000000000001'
 const id = '00000000-0000-4000-8000-000000000011'
 const campaignId = '00000000-0000-4000-8000-000000000021'
 
+function ownerSession() {
+  const expires = Math.floor(Date.now() / 1000) + 3600
+  const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + Buffer.from(JSON.stringify({ exp: expires, sub: owner })).toString('base64url') + '.test'
+  return {
+    access_token: token, refresh_token: 'test-refresh', expires_at: expires, expires_in: 3600, token_type: 'bearer',
+    user: { id: owner, email: 'player@example.test', aud: 'authenticated', app_metadata: {}, user_metadata: {} },
+  }
+}
+
+test('exchanges the OAuth callback with PKCE and returns to the GM campaign library', async ({ context, page, baseURL }) => {
+  const app = new URL(baseURL!)
+  const identity = 'https://oauth-preview.supabase.co'
+  const code = 'oauth-code-from-the-test-provider'
+  const session = ownerSession()
+  let challenge: string | null = null
+  let exchanges = 0
+  const cors = {
+    'access-control-allow-origin': app.origin,
+    'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info, x-supabase-api-version',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+  }
+  await context.route(identity + '/auth/v1/**', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    if (url.pathname === '/auth/v1/authorize') {
+      expect(url.searchParams.get('provider')).toBe('github')
+      expect(url.searchParams.get('code_challenge_method')).toBe('s256')
+      challenge = url.searchParams.get('code_challenge')
+      expect(challenge).toBeTruthy()
+      const callback = new URL(url.searchParams.get('redirect_to')!)
+      expect(callback.origin).toBe(app.origin)
+      expect(callback.hash).toBe('#gm')
+      expect(callback.searchParams.get('cloud')).toBe('1')
+      callback.searchParams.set('code', code)
+      return route.fulfill({ status: 302, headers: { location: callback.href } })
+    }
+    if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'pkce') {
+      expect(request.method()).toBe('POST')
+      const { auth_code: authCode, code_verifier: verifier } = request.postDataJSON()
+      expect(authCode).toBe(code)
+      expect(createHash('sha256').update(verifier).digest('base64url')).toBe(challenge)
+      exchanges++
+      return route.fulfill({ headers: cors, json: session })
+    }
+    return route.fulfill({ status: 404, headers: cors, json: {} })
+  })
+  await context.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path === '/api/v1/auth/config') return route.fulfill({ json: {
+      enabled: true, url: identity, publishableKey: 'sb_publishable_fake', provider: 'github',
+    } })
+    if (request.headers().authorization !== 'Bearer ' + session.access_token) return route.fulfill({ status: 401, json: {} })
+    if (path === '/api/v1/campaigns') return route.fulfill({ json: { items: [], total: 0, limit: 30, offset: 0 } })
+    return route.fulfill({ status: 404, json: {} })
+  })
+
+  await page.goto('/#gm')
+  await page.getByRole('button', { name: 'Campanhas na nuvem' }).click()
+  await page.getByRole('button', { name: 'Entrar com GitHub', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Campanhas', exact: true }).getByRole('button', { name: 'Sair', exact: true })).toBeVisible()
+  expect(new URL(page.url()).hash).toBe('#gm')
+  expect(new URL(page.url()).searchParams.has('code')).toBe(false)
+  expect(exchanges).toBe(1)
+  await page.reload()
+  await expect(page.getByRole('dialog', { name: 'Campanhas', exact: true }).getByRole('button', { name: 'Sair', exact: true })).toBeVisible()
+  expect(exchanges).toBe(1)
+})
+
 test('opens a saved hero and a campaign in a second browser, retaining their local counterparts', async ({ browser, baseURL }) => {
   const validated = readCharacterBackup(JSON.stringify(example))
   if (!('backup' in validated)) throw new Error('Invalid baseline hero fixture')
@@ -21,12 +92,8 @@ test('opens a saved hero and a campaign in a second browser, retaining their loc
   let campaign: CampaignSummary = { ...base, id: campaignId, name: 'Ruínas isoladas', description: '', role: 'owner' }
   let desk = splitCloudDesk(initialGmTable())
   const contexts = await Promise.all([browser.newContext({ baseURL }), browser.newContext({ baseURL })])
-  const expires = Math.floor(Date.now() / 1000) + 3600
-  const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + Buffer.from(JSON.stringify({ exp: expires, sub: owner })).toString('base64url') + '.test'
-  const session = {
-    access_token: token, refresh_token: 'test-refresh', expires_at: expires, expires_in: 3600, token_type: 'bearer',
-    user: { id: owner, email: 'player@example.test', aud: 'authenticated', app_metadata: {}, user_metadata: {} },
-  }
+  const session = ownerSession()
+  const token = session.access_token
 
   for (const context of contexts) {
     await context.addInitScript((fixture) => {

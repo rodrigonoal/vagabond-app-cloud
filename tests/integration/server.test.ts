@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { verifyImage } from '@vagabond/server/assets'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { handleRequest } from '@vagabond/server/router'
 import { validatedHero } from '@vagabond/server/heroes'
 import { rulesetVersion } from '@vagabond/domain/backup'
@@ -35,6 +35,54 @@ describe('REST API', () => {
     expect(await config.json()).toEqual({
       enabled: true, url: 'https://test.supabase.co', publishableKey: 'sb_publishable_fake', provider: 'github',
     })
+  })
+
+  it('only enables cloud access for Vercel Preview with a separate Supabase project', async () => {
+    const config = () => handleRequest(new Request('https://preview.example/api/v1/auth/config'))
+    const activeProject = 'https://live.supabase.co'
+    const previewProject = 'https://preview.supabase.co'
+    const upstream = vi.fn(async () => Response.json({
+      id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated',
+    }))
+    vi.stubGlobal('fetch', upstream)
+    vi.stubEnv('VERCEL_ENV', undefined)
+    vi.stubEnv('SUPABASE_URL', activeProject)
+    vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_production_sample')
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'production_sample_secret')
+    vi.stubEnv('SUPABASE_PREVIEW_URL', undefined)
+    vi.stubEnv('SUPABASE_PREVIEW_PUBLISHABLE_KEY', undefined)
+    vi.stubEnv('SUPABASE_PREVIEW_SECRET_KEY', undefined)
+    try {
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('VERCEL_ENV', 'preview')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      const account = () => handleRequest(new Request('https://preview.example/api/v1/account', {
+        headers: { Authorization: 'Bearer distinct-test-session-token' },
+      }))
+      expect((await account()).status).toBe(503)
+      expect(upstream).not.toHaveBeenCalled()
+
+      vi.stubEnv('SUPABASE_PREVIEW_URL', previewProject)
+      vi.stubEnv('SUPABASE_PREVIEW_PUBLISHABLE_KEY', 'sb_publishable_preview_sample')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('SUPABASE_PREVIEW_SECRET_KEY', 'preview_sample_secret')
+      expect(await (await config()).json()).toMatchObject({
+        enabled: true, url: previewProject, publishableKey: 'sb_publishable_preview_sample',
+      })
+      expect((await account()).status).toBe(200)
+      expect(upstream).toHaveBeenCalledExactlyOnceWith(previewProject + '/auth/v1/user', expect.any(Object))
+
+      vi.stubEnv('SUPABASE_PREVIEW_URL', 'https://LIVE.supabase.co/')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('SUPABASE_PREVIEW_URL', previewProject)
+      vi.stubEnv('VERCEL_ENV', 'production')
+      expect(await (await config()).json()).toMatchObject({
+        enabled: true, url: activeProject, publishableKey: 'sb_publishable_production_sample',
+      })
+    } finally {
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('serves canonical totals and pages and revalidates the public cache', async () => {

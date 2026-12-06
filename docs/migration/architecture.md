@@ -38,12 +38,17 @@ O Supabase CLI local requer Docker. Rode `npx supabase start` e `npx supabase db
 | `SUPABASE_URL` | URL base do projeto |
 | `SUPABASE_PUBLISHABLE_KEY` | Chave publicável do projeto ou chave JWT cujo papel é `anon` |
 | `SUPABASE_SECRET_KEY` | Chave secreta da API. Mantê-la somente na configuração do servidor |
+| `SUPABASE_PREVIEW_URL` | URL base do projeto Supabase reservado ao Preview da Vercel |
+| `SUPABASE_PREVIEW_PUBLISHABLE_KEY` | Chave publicável do projeto de preview ou JWT com papel `anon` |
+| `SUPABASE_PREVIEW_SECRET_KEY` | Chave secreta do projeto de preview. Usar só no servidor |
 | `AUTH_OAUTH_PROVIDER` | `github` por padrão ou `google` |
 | `CAMPAIGN_IMAGE_GLOBAL_BYTES` | Orçamento do projeto para imagens, padrão 800 MB |
 | `CAMPAIGN_IMAGE_USER_BYTES` | Orçamento por conta, padrão 80 MB |
 | `CAMPAIGN_IMAGE_CAMPAIGN_BYTES` | Orçamento por campanha, padrão 38,4 MB |
 
 O endpoint de descoberta de Auth valida o tipo da chave antes de retorná-la. O Supabase verifica cada bearer token privado. A recuperação da conta segue o provedor OAuth. Para controle de grupo, habilite a entrada inicial de cada participante e limite acesso às campanhas por membresia. O serviço de email padrão do Supabase tem restrições de destinatário. [SMTP do Supabase](https://supabase.com/docs/guides/auth/auth-smtp)
+
+No desenvolvimento, `npm start` usa as variáveis `SUPABASE_*` do projeto local. Na função da Vercel, `VERCEL_ENV=production` usa `SUPABASE_*` e `VERCEL_ENV=preview` exige as três variáveis `SUPABASE_PREVIEW_*`. A nuvem fica desativada no preview quando falta uma variável ou quando os dois conjuntos apontam para o mesmo host. Ative o acesso às variáveis de sistema no painel do projeto. [Variáveis de sistema da Vercel](https://vercel.com/docs/environment-variables/system-environment-variables)
 
 ## Dados e permissões
 
@@ -81,9 +86,9 @@ Gravações de heróis e campanhas usam `Idempotency-Key` com UUID. Atualizaçõ
 
 1. Crie ou selecione um Supabase Free **de preview** em Frankfurt, `eu-central-1`. Crie um projeto distinto de produção quando houver autorização. [Regiões do Supabase](https://supabase.com/docs/guides/platform/regions)
 2. Aplique as migrações versionadas no projeto de preview. Com a CLI autenticada, use `npx supabase link --project-ref REF_DE_PREVIEW` e `npx supabase db push`. Verifique o schema e as entidades de Storage no painel.
-3. Conecte `rodrigonoal/vagabond-app-vercel` a um projeto Vercel Hobby. O root é a raiz do repo. `vercel.json` define `npm ci`, `npm run build`, `apps/web/dist`, reescrita da API e região `fra1`.
-4. Cadastre as variáveis supabase separadamente na Vercel **no ambiente Preview**. Configure o redirect OAuth permitido com a URL do preview e caminho de entrada. O GitHub ou Google deve usar o callback que o painel Supabase informa.
-5. Valide login, permissões cruzadas, dados persistentes, mapas, links, recargas e restauração antes de autorizar produção. O GitHub Pages original usa outra origem e outro repositório.
+3. Na raiz de um checkout limpo da branch `full-stack-preview`, autentique a CLI da Vercel com `npx vercel login` e vincule ao projeto Hobby destinado ao Vagabond com `npx vercel link`. `vercel.json` define `npm ci`, `npm run build`, `apps/web/dist`, a reescrita da API e a região `fra1`. [Vincular um projeto pela CLI](https://vercel.com/docs/cli/link)
+4. No ambiente **Preview** do projeto Vercel, cadastre `SUPABASE_PREVIEW_URL`, `SUPABASE_PREVIEW_PUBLISHABLE_KEY` e `SUPABASE_PREVIEW_SECRET_KEY` do projeto isolado. Use o callback que o painel Supabase informa ao configurar o GitHub ou Google.
+5. Execute `npx vercel deploy` no checkout vinculado para gerar o URL de preview. Adicione a origem estável de preview às URLs de redirecionamento do Supabase. Em `/api/v1/auth/config`, confirme `enabled: true` e o host do projeto Supabase de preview. Depois valide login, permissões cruzadas, dados persistentes, mapas, links, recargas e restauração antes de autorizar produção. [Deploy pela CLI](https://vercel.com/docs/cli/deploy) · [Redirecionamentos OAuth](https://supabase.com/docs/guides/auth/redirect-urls)
 
 Os comandos abaixo preparam a branch de preview a partir do checkout de migração.
 

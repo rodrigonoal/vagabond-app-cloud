@@ -2,10 +2,10 @@ import { apiPrefix } from '@vagabond/contracts/api'
 import { ApiError, errorResponse, json, methodNotAllowed } from './http'
 import { campaigns } from './campaigns'
 import { heroes } from './heroes'
-import { authenticate, publicAuthConfig } from './supabase'
+import { authenticate, publicAuthConfig, vercelEnvironment } from './supabase'
 import type { SupabaseEnvironment } from './supabase'
 
-export async function handleRequest(request: Request, environment: SupabaseEnvironment = process.env): Promise<Response> {
+export async function handleRequest(request: Request, environment: SupabaseEnvironment = vercelEnvironment(process.env)): Promise<Response> {
   try {
     const { pathname, searchParams } = new URL(request.url)
     const rewrite = pathname === '/api' || pathname === '/api/index' ? searchParams.get('__vagabond_path') : undefined

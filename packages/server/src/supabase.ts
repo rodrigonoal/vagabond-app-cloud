@@ -12,6 +12,22 @@ export type SupabaseEnvironment = {
   CAMPAIGN_IMAGE_CAMPAIGN_BYTES?: string
 }
 
+export function vercelEnvironment(environment: NodeJS.ProcessEnv): SupabaseEnvironment {
+  if (environment.VERCEL_ENV === 'production') return environment
+
+  const { SUPABASE_PREVIEW_URL, SUPABASE_PREVIEW_PUBLISHABLE_KEY, SUPABASE_PREVIEW_SECRET_KEY } = environment
+  const projectHost = (url?: string) => url && URL.canParse(url) ? new URL(url).hostname : undefined
+  const previewHost = projectHost(SUPABASE_PREVIEW_URL)
+  const enabled = environment.VERCEL_ENV === 'preview' && previewHost && previewHost !== projectHost(environment.SUPABASE_URL)
+    && SUPABASE_PREVIEW_PUBLISHABLE_KEY && SUPABASE_PREVIEW_SECRET_KEY
+  return {
+    ...environment,
+    SUPABASE_URL: enabled ? SUPABASE_PREVIEW_URL : undefined,
+    SUPABASE_PUBLISHABLE_KEY: enabled ? SUPABASE_PREVIEW_PUBLISHABLE_KEY : undefined,
+    SUPABASE_SECRET_KEY: enabled ? SUPABASE_PREVIEW_SECRET_KEY : undefined,
+  }
+}
+
 export function publicAuthConfig(environment: SupabaseEnvironment) {
   const { SUPABASE_URL: apiUrl, SUPABASE_PUBLISHABLE_KEY: publishableKey } = environment
   if (!apiUrl || !publishableKey) return { enabled: false } as const
