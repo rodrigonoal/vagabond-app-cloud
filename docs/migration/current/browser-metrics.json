@@ -1,0 +1,86 @@
+[
+  {
+    "name": "sheet",
+    "readyMs": 1220,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 1179
+  },
+  {
+    "name": "sheet",
+    "readyMs": 1291,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 1179
+  },
+  {
+    "name": "sheet",
+    "readyMs": 1607,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 1179
+  },
+  {
+    "name": "player-guide",
+    "readyMs": 1102,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 2238
+  },
+  {
+    "name": "player-guide",
+    "readyMs": 1119,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 2238
+  },
+  {
+    "name": "player-guide",
+    "readyMs": 1099,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 2238
+  },
+  {
+    "name": "gm-desk",
+    "readyMs": 1566,
+    "latencyMs": 80,
+    "jsBytes": 1843530,
+    "domElements": 1621
+  },
+  {
+    "name": "gm-desk",
+    "readyMs": 1570,
+    "latencyMs": 80,
+    "jsBytes": 1843530,
+    "domElements": 1621
+  },
+  {
+    "name": "gm-desk",
+    "readyMs": 1569,
+    "latencyMs": 80,
+    "jsBytes": 1843530,
+    "domElements": 1621
+  },
+  {
+    "name": "reference-mobile",
+    "readyMs": 1178,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 2250
+  },
+  {
+    "name": "reference-mobile",
+    "readyMs": 1365,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 2250
+  },
+  {
+    "name": "reference-mobile",
+    "readyMs": 1138,
+    "latencyMs": 80,
+    "jsBytes": 1449384,
+    "domElements": 2250
+  }
+]

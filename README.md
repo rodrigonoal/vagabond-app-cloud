@@ -10,18 +10,18 @@ Em **Feitiços**, abra a **Calculadora** para estimar custos com base no feitiç
 
 ## Executar localmente
 
-Use Node.js 22 ou 24 e npm. Abra o endereço exibido por Vite após iniciar.
+Use Node.js 24 e npm. O servidor de desenvolvimento abre a interface React e a API Node.js em TypeScript.
 
 ```sh
 npm ci
 npm start
 ```
 
-Selecione uma ancestralidade e uma classe para ver suas descrições e a complexidade da classe. Distribua os seis atributos e resolva as pendências indicadas na ficha. Quando as escolhas passam pela validação, **Exportar** oferece PDF em formato A4, Markdown e JSON. O JSON guarda as escolhas, os recursos, o inventário e a progressão pelos mesmos IDs em ambos os idiomas. Para restaurá-lo, use **Importar**, selecione o arquivo, confira o personagem e confirme. O navegador salva o rascunho automaticamente e o recupera ao recarregar a página.
+A ficha, a Mesa do Mestre, os catálogos e os backups locais funcionam no navegador. A biblioteca na nuvem usa Supabase Auth, PostgreSQL e Storage. Entre pelo ícone de nuvem na Ficha ou na Mesa. Os rascunhos locais continuam separados das fichas e das campanhas da conta.
 
-A ficha mostra opções e pré-requisitos para cada escolha. Em **Criar**, os botões de sorteio usam as tabelas ou as opções válidas da etapa. Após comprar itens ou escolher um pacote inicial, use **Equipar** para decidir o que vestir ou empunhar.
+Selecione uma ancestralidade e uma classe, distribua os seis atributos e resolva as pendências da ficha. A exportação continua disponível em PDF, Markdown e JSON. A importação JSON permite conferir e confirmar a substituição. Para levar uma ficha do GitHub Pages à nuvem, importe o JSON, confira a ficha e salve uma cópia pela biblioteca.
 
-## Verificar e gerar o site estático
+## Verificar e preparar Vercel
 
 ```sh
 npm run typecheck
@@ -32,10 +32,6 @@ npm run build
 npm run preview
 ```
 
-Sirva `dist/` em uma hospedagem estática. O jogador usa apenas o navegador. Os catálogos, as regras e a exportação rodam no aplicativo. A cópia do livro fica como referência privada fora do bundle.
+A Vercel usa o frontend de `apps/web/dist` e encaminha `/api/v1` a uma função TypeScript. O repositório de deploy é [`vagabond-app-vercel`](https://github.com/rodrigonoal/vagabond-app-vercel). A configuração de Auth, as migrações, os ambientes e a recuperação de backups estão no [guia de arquitetura e implantação](docs/migration/architecture.md). A [matriz de preservação](docs/migration/baseline.md) registra os fluxos existentes e as medições de partida.
 
-## Publicar no GitHub Pages
-
-O workflow `.github/workflows/deploy.yml` roda os testes, gera `dist/` e publica no GitHub Pages a cada push na `master`. Também pode ser disparado manualmente na aba **Actions**. No repositório, abra **Settings › Pages** e selecione **GitHub Actions** em **Source**.
-
-Consulte [a auditoria de escopo](docs/scope-audit.md), [a aceitação e as fontes](docs/acceptance.md), [a matriz de ancestralidades e classes](docs/class-coverage.md), [a cobertura bilíngue](docs/bilingual-content.md) e [o JSON de Hazel](docs/example-hazel.json). As licenças de Grenze, Source Sans 3, Lucide, pdfmake e Roboto acompanham o projeto em `public/licenses/`.
+Consulte [a auditoria de escopo](docs/scope-audit.md), [a aceitação e as fontes](docs/acceptance.md), [a matriz de ancestralidades e classes](docs/class-coverage.md), [a cobertura bilíngue](docs/bilingual-content.md) e [o JSON de Hazel](docs/example-hazel.json). As licenças de Grenze, Source Sans 3, Lucide, pdfmake e Roboto acompanham o projeto em `apps/web/public/licenses/`.

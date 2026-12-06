@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import classReference from '../src/catalog/class-reference.json';
-import { rolledAncestry, rolledClass } from '../src/catalog/creation-rolls';
-import { classes } from '../src/catalog/people';
-import { deriveCharacter } from '../src/domain/character';
-import { arrays, initialDecisions } from '../src/domain/choices';
-import type { Decisions } from '../src/domain/choices';
-import { assignClassAttributes, attributePriorities, suggestTrainings } from '../src/domain/creation-suggestions';
-import { serializeSheet } from '../src/export/sheet';
+import classReference from '@vagabond/rulebook/class-reference.json';
+import { rolledAncestry, rolledClass } from '@vagabond/rulebook/creation-rolls';
+import { classes } from '@vagabond/rulebook/people';
+import { deriveCharacter } from '@vagabond/domain/character';
+import { arrays, initialDecisions } from '@vagabond/domain/choices';
+import type { Decisions } from '@vagabond/domain/choices';
+import { assignClassAttributes, attributePriorities, suggestTrainings } from '@vagabond/domain/creation-suggestions';
+import { serializeSheet } from '../apps/web/src/export/sheet';
 import { buyer } from './fixtures/purchases';
 
 it('mantém os oito conjuntos da p. 20 disponíveis para alocação manual', () => {

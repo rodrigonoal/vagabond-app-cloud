@@ -10,22 +10,22 @@ import {
 	formulaMaxPrice,
 	spells,
 	trinketSuggestions,
-} from '../src/catalog/magic';
-import type { DamageBase } from '../src/catalog/magic';
+} from '@vagabond/rulebook/magic';
+import type { DamageBase } from '@vagabond/rulebook/magic';
 import {
 	englishAlchemyItems,
 	englishAlchemyItemUse,
 	englishAlchemyRules,
 	englishAlchemyUseRules,
-} from '../src/catalog/magic-en';
+} from '@vagabond/rulebook/magic-en';
 import {
 	englishCastingRules,
 	englishDeliveries,
 	englishSpells,
-} from '../src/catalog/magic-en';
-import { effectsOfSpell, spellsByEffect } from '../src/catalog/spell-effects';
-import { deriveCharacter } from '../src/domain/character';
-import { serializeSheet } from '../src/export/sheet';
+} from '@vagabond/rulebook/magic-en';
+import { effectsOfSpell, spellsByEffect } from '@vagabond/rulebook/spell-effects';
+import { deriveCharacter } from '@vagabond/domain/character';
+import { serializeSheet } from '../apps/web/src/export/sheet';
 import { buyer } from './fixtures/purchases';
 
 // Independent inventory: spell index p. 92, compared against the headers on pp. 92–98.

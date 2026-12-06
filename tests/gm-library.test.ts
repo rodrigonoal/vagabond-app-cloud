@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { creatureProfiles } from '../src/catalog/creature-profiles'
-import { gmGuideSections } from '../src/catalog/gm-guide-content'
-import { gmRandomTableById, gmRandomTables } from '../src/catalog/gm-random-tables'
-import { gmReferenceProfileById, gmReferenceProfiles } from '../src/catalog/gm-reference-profiles'
-import { gmRuleTables } from '../src/catalog/gm-rule-tables'
-import { initialGmRollOptions, possibleGmResults, resolveGmResult, rollGmTable } from '../src/domain/gm-table-rolls'
-import { rollDice } from '../src/domain/roll-dice'
+import { creatureProfiles } from '@vagabond/rulebook/creature-profiles'
+import { gmGuideSections } from '@vagabond/rulebook/gm-guide-content'
+import { gmRandomTableById, gmRandomTables } from '@vagabond/rulebook/gm-random-tables'
+import { gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
+import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
+import { initialGmRollOptions, possibleGmResults, resolveGmResult, rollGmTable } from '@vagabond/domain/gm-table-rolls'
+import { rollDice } from '@vagabond/rulebook/roll-dice'
 
 const table = (id: string) => gmRandomTableById.get(id)!
 const faces = [1, 2, 3, 4, 5, 6]

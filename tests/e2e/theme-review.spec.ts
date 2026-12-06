@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page, TestInfo } from '@playwright/test'
-import type { Decisions } from '../../src/domain/choices'
+import type { Decisions } from '@vagabond/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import sampleV1 from '../docs/example-hazel.json'
-import { deriveCharacter } from '../src/domain/character'
-import type { Decisions } from '../src/domain/choices'
-import { maxBackupBytes, readCharacterBackup } from '../src/export/backup'
-import { serializeSheet } from '../src/export/sheet'
+import { deriveCharacter } from '@vagabond/domain/character'
+import type { Decisions } from '@vagabond/domain/choices'
+import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
+import { serializeSheet } from '../apps/web/src/export/sheet'
 import { advancedPlayClass } from './fixtures/class-play'
 import { buyer } from './fixtures/purchases'
 

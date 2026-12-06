@@ -1,0 +1,12 @@
+{
+  "name": "@vagabond/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@vagabond/domain": "1.0.0"
+  }
+}

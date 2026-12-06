@@ -47,3 +47,12 @@ GOAL.md
 Thumbs.db
 desktop.ini
 ~$*
+# Local service configuration
+.env
+.env.*
+!.env.example
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+/packages/server/runtime.mjs

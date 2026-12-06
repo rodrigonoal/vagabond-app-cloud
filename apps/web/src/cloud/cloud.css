@@ -1,0 +1,33 @@
+.cloud-library, .cloud-hero-list {
+  display: grid;
+  gap: .75rem;
+}
+.cloud-library-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.cloud-library-actions > span {
+  overflow-wrap: anywhere;
+}
+.cloud-hero-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cloud-hero-list li {
+  border-top: 1px solid var(--border, currentColor);
+  padding-top: .55rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.cloud-save-status {
+  margin: .4rem auto;
+  width: min(94%, 104rem);
+}
+
+.cloud-campaign-participants { flex-basis: 100%; }
+.cloud-campaign-participants code { overflow-wrap: anywhere; }

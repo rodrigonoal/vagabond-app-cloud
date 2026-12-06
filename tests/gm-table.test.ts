@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { ancestries, classes } from '../src/catalog/people'
-import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, gmHeroAppearance, gmStoredImageIds, gmStoredTable, initialGmTable, moveGmToken, readGmBackup } from '../src/domain/gm-table'
-import type { GmHero, GmToken } from '../src/domain/gm-table'
-import { gmCellAt, gmCellCenter, gmHexDistance } from '../src/domain/gm-grid'
-import { gmHistoryEntry } from '../src/domain/gm-history'
+import { ancestries, classes } from '@vagabond/rulebook/people'
+import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, gmHeroAppearance, gmStoredImageIds, gmStoredTable, initialGmTable, moveGmToken, readGmBackup } from '@vagabond/domain/gm-table'
+import type { GmHero, GmToken } from '@vagabond/domain/gm-table'
+import { gmCellAt, gmCellCenter, gmHexDistance } from '@vagabond/domain/gm-grid'
+import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 
 const marker: GmToken = { id: 1, heroId: 1, name: '', kind: 'hero', color: 'blue', symbol: 'initials', x: 1, y: 1 }
 const hero: GmHero = { id: 1, name: 'Lia', ancestry: '', heroClass: '', notes: '', archived: false,

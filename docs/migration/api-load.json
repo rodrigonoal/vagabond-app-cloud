@@ -1,0 +1,42 @@
+[
+  {
+    "users": 1,
+    "requests": 20,
+    "elapsedMs": 117,
+    "p50Ms": 5.91,
+    "p95Ms": 7.61,
+    "errors": []
+  },
+  {
+    "users": 5,
+    "requests": 100,
+    "elapsedMs": 482,
+    "p50Ms": 21.63,
+    "p95Ms": 41.99,
+    "errors": []
+  },
+  {
+    "users": 10,
+    "requests": 200,
+    "elapsedMs": 1026,
+    "p50Ms": 47.29,
+    "p95Ms": 97.79,
+    "errors": []
+  },
+  {
+    "users": 21,
+    "requests": 420,
+    "elapsedMs": 2017,
+    "p50Ms": 93.86,
+    "p95Ms": 196.39,
+    "errors": []
+  },
+  {
+    "users": 32,
+    "requests": 640,
+    "elapsedMs": 2498,
+    "p50Ms": 115.6,
+    "p95Ms": 209.56,
+    "errors": []
+  }
+]

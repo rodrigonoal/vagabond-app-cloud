@@ -1,0 +1,16 @@
+{
+  "name": "@vagabond/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "@vagabond/contracts": "1.0.0",
+    "@vagabond/domain": "1.0.0",
+    "@vagabond/rulebook": "1.0.0",
+    "image-size": "^2.3.0"
+  }
+}

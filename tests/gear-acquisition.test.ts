@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { initialDecisions } from '../src/domain/choices'
-import type { Decisions } from '../src/domain/choices'
-import { deriveCharacter } from '../src/domain/character'
-import { equipInHand, handChoices, handLoadout } from '../src/domain/gear-actions'
+import { initialDecisions } from '@vagabond/domain/choices'
+import type { Decisions } from '@vagabond/domain/choices'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { equipInHand, handChoices, handLoadout } from '@vagabond/domain/gear-actions'
 
 const ready: Decisions = {
   ...initialDecisions,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { quickDiceExplosionLimit, rollQuickDice } from '../src/domain/quick-roll'
+import { quickDiceExplosionLimit, rollQuickDice } from '@vagabond/domain/quick-roll'
 
 describe('rolador de dados da ficha e da Mesa', () => {
   it('mantém cada face e suas explosões na ordem em que saíram', () => {

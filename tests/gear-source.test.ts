@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { coinValues, commonPackItems, equipment, equipmentRules, freeStartingItems, gearRulings, inventoryRules, metals, startingPacks, startingWealth, unarmed, weaponProperties } from '../src/catalog/gear'
-import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, gearRulingsEn, gearUnitsEn, metalsEn, weaponPropertiesEn } from '../src/catalog/gear-en'
-import { deriveCharacter } from '../src/domain/character'
-import { purchasePrice } from '../src/domain/gear'
-import { serializeSheet } from '../src/export/sheet'
+import { coinValues, commonPackItems, equipment, equipmentRules, freeStartingItems, gearRulings, inventoryRules, metals, startingPacks, startingWealth, unarmed, weaponProperties } from '@vagabond/rulebook/gear'
+import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, gearRulingsEn, gearUnitsEn, metalsEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { purchasePrice } from '@vagabond/domain/gear'
+import { serializeSheet } from '../apps/web/src/export/sheet'
 import { buyer } from './fixtures/purchases'
 
 // Leitura independente da tabela da p. 75. Valores esperados em pratas.

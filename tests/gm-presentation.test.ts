@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   gmPresentationHash, gmPresentationId, initialGmPresentationSettings, isPresentationMessage,
   presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
-} from '../src/domain/gm-presentation'
-import type { PresentationFrame } from '../src/domain/gm-presentation'
+} from '@vagabond/domain/gm-presentation'
+import type { PresentationFrame } from '@vagabond/domain/gm-presentation'
 import { presentationFixture } from './fixtures/gm-presentation'
 
 describe('projeção pública da Mesa', () => {

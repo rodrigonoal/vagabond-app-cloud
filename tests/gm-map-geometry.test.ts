@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { gmHexDistance } from '../src/domain/gm-grid'
-import { newEncounter } from '../src/domain/gm-table'
-import { gmAreaBounds, gmTranslateMarkers } from '../src/sheet/gm-map-geometry'
+import { gmHexDistance } from '@vagabond/domain/gm-grid'
+import { newEncounter } from '@vagabond/domain/gm-table'
+import { gmAreaBounds, gmTranslateMarkers } from '../apps/web/src/sheet/gm-map-geometry'
 
 describe('geometria do mapa', () => {
   const encounter = newEncounter(1)

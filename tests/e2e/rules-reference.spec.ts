@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { nameInLanguage } from '../../src/catalog/editorial-names'
-import { alchemyItems, spells } from '../../src/catalog/magic'
-import { perks } from '../../src/catalog/people'
+import { nameInLanguage } from '@vagabond/rulebook/editorial-names'
+import { alchemyItems, spells } from '@vagabond/rulebook/magic'
+import { perks } from '@vagabond/rulebook/people'
 import { chooseCatalog } from './catalog'
 
 test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', async ({ page, context }) => {

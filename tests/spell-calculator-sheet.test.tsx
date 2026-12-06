@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { deriveCharacter } from '../src/domain/character'
-import { SpellDeliveryCalculator } from '../src/sheet/SpellDeliveryCalculator'
-import { LanguageContext } from '../src/sheet/language'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { SpellDeliveryCalculator } from '../apps/web/src/sheet/SpellDeliveryCalculator'
+import { LanguageContext } from '../apps/web/src/sheet/language'
 import { buyer } from './fixtures/purchases'
 
 afterEach(cleanup)

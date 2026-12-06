@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { creatureProfiles } from '../src/catalog/creature-profiles'
-import { beastStatText } from '../src/sheet/BeastReference'
-import { distanceText, formatDistance, formatGridDistance, formatTravelDistance } from '../src/sheet/distance'
+import { creatureProfiles } from '@vagabond/rulebook/creature-profiles'
+import { beastStatText } from '../apps/web/src/sheet/BeastReference'
+import { distanceText, formatDistance, formatGridDistance, formatTravelDistance } from '@vagabond/domain/distance'
 
 it('Alpha 4 p. 13 · converte cada quadrado de 5 pés em 2 metros', () => {
   expect([0, 1, 5, 15, 30, 35, 105].map((feet) => formatDistance(feet, false)))

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import reference from '../docs/source-people.json';
-import classReference from '../src/catalog/class-reference.json';
-import { advanceLevel } from '../src/domain/advance';
-import { deriveCharacter } from '../src/domain/character';
-import { initialDecisions } from '../src/domain/choices';
-import type { Decisions, PerkDecision, Skill } from '../src/domain/choices';
-import type { LevelChoices } from '../src/domain/progress';
-import { readCharacterBackup } from '../src/export/backup';
-import { serializeSheet } from '../src/export/sheet';
+import classReference from '@vagabond/rulebook/class-reference.json';
+import { advanceLevel } from '@vagabond/domain/advance';
+import { deriveCharacter } from '@vagabond/domain/character';
+import { initialDecisions } from '@vagabond/domain/choices';
+import type { Decisions, PerkDecision, Skill } from '@vagabond/domain/choices';
+import type { LevelChoices } from '@vagabond/domain/progress';
+import { readCharacterBackup } from '@vagabond/domain/backup';
+import { serializeSheet } from '../apps/web/src/export/sheet';
 
 // p. 20: printed arrays, kept independent of the engine catalog.
 const arrays = [

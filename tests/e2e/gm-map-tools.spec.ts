@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { gmBackup, gmStorageKey } from '../../src/domain/gm-table'
+import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 
 const grid = (page: Page) => page.locator('.gm-grid')

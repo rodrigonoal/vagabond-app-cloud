@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { initialDecisions } from '../src/domain/choices';
-import type { Decisions } from '../src/domain/choices';
-import { filename, serializeMarkdown, serializeSheet } from '../src/export/sheet';
+import { initialDecisions } from '@vagabond/domain/choices';
+import type { Decisions } from '@vagabond/domain/choices';
+import { filename, serializeMarkdown, serializeSheet } from '../apps/web/src/export/sheet';
 import { buyer } from './fixtures/purchases';
 
 describe('Markdown export', () => {

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, expect, it } from 'vitest'
-import { initialDecisions } from '../src/domain/choices'
-import { readDraft, writeDraft } from '../src/sheet/draft'
+import { initialDecisions } from '@vagabond/domain/choices'
+import { readDraft, writeDraft } from '../apps/web/src/sheet/draft'
 import { buyer } from './fixtures/purchases'
 
 const key = 'vagabond-character-draft'

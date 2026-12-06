@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { deriveCharacter } from '../src/domain/character'
-import type { Decisions } from '../src/domain/choices'
-import { handChoices, handLoadout } from '../src/domain/gear-actions'
-import { serializeSheet } from '../src/export/sheet'
+import { deriveCharacter } from '@vagabond/domain/character'
+import type { Decisions } from '@vagabond/domain/choices'
+import { handChoices, handLoadout } from '@vagabond/domain/gear-actions'
+import { serializeSheet } from '../apps/web/src/export/sheet'
 import { buyer } from './fixtures/purchases'
 
 const dagger = { item: 'dagger', copy: 1, grip: '1h' } as const

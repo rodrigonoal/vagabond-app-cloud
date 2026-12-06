@@ -1,5 +1,5 @@
-import type { Decisions } from '../../src/domain/choices'
-import { initialDecisions } from '../../src/domain/choices'
+import type { Decisions } from '@vagabond/domain/choices'
+import { initialDecisions } from '@vagabond/domain/choices'
 
 export const buyer: Decisions = {
   ...initialDecisions, ancestry: 'draken', heroClass: 'vanguard', resistance: 'acid', array: 2,

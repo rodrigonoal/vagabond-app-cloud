@@ -1,0 +1,66 @@
+# Verificação da migração
+
+**READY WITH LIMITATIONS — pronta para validação em preview.** A interface, o banco isolado e o artefato executável da Vercel estão verificados localmente. A publicação e o teste integrado no serviço gerenciado dependem de projetos Vercel e Supabase autorizados.
+
+## O que mudou
+
+O checkout da migração parte de `ebb2036` e usa `rodrigonoal/vagabond-app-vercel` como `origin`. Os arquivos do React e seus assets foram movidos para `apps/web`. As regras, os cálculos e os formatos de backup foram extraídos para workspaces compartilhados. As funções Node.js 24 usam os mesmos cálculos em TypeScript. O build empacota a entrada da API em um módulo para que o runtime consiga resolver todos os imports sem depender dos links dos workspaces.
+
+As mudanças incluem bibliotecas de heróis e campanhas, login OAuth, níveis de permissão por campanha, revisão otimista, lixeira e restauração, upload direto privado, reservas de quota e verificação de arquivos. A interface da ficha e da Mesa ainda oferece o fluxo local de criação, uso e exportação. A lista de funções existentes e seu vínculo com os testes de regressão está na [matriz de preservação](baseline.md).
+
+As quatro migrações criam tabelas de heróis, campanhas, membros, associações, sessões, encontros, objetos, recibos e transferências temporárias da Mesa. Políticas de leitura limitam os dados ao proprietário ou membro autorizado. As RPCs de escrita exigem a credencial do servidor e também verificam o ator e o registro antes de atualizar. [Arquitetura, procedimentos e contrato REST](architecture.md)
+
+## Resultados de validação
+
+- O build de produção, com TypeScript, Vite e o bundle do servidor, foi executado localmente.
+- `vercel build` 59.15.1 gerou um artefato Node.js 24, arquivos estáticos e a regra de encaminhamento para o handler. Executei o código JavaScript dessa função com Node.js em um diretório isolado. Saúde e versão do catálogo responderam HTTP 200. Heróis e campanhas sem sessão responderam HTTP 401. A versão 68.6.0 da CLI falhou no Windows ao instalar o builder por falta de permissão de symlink. A verificação usou um perfil local de build, sem publicação.
+- A suíte unitária e de integração passou com 3.286 testes em 30 arquivos. A suíte original cobre 3.273 casos da ficha, das regras, da Mesa e dos formatos. Os testes novos exercitam o roteamento, cache, validação, fluxo de heróis, RLS de heróis e campanhas, revisões, reenvios e metadados de mapas. O teste de navegador da biblioteca usa dois contextos Chromium e simula o transporte do serviço Supabase. Os testes SQL usam PostgreSQL isolado via PGlite. Um teste envia à API um backup com mais de 3 MiB, interrompe e retoma a transferência, confirma duas solicitações concorrentes, reabre a revisão por partes e verifica que o papel de jogador não acessa o conteúdo.
+- A suíte principal de navegador passou com 135 casos. Os dois cenários visuais opcionais também passaram em uma execução separada, totalizando 137 cenários distintos. O teste offline da Referência está entre as regressões verificadas.
+- As cópias estáticas e o monorepo compartilham a regra de visibilidade dos inimigos, os controles de apresentação e a sincronização da câmera da Mesa.
+- O roteiro local de Wet Dreams foi repetido do preparo ao retorno, incluindo os oito capítulos, quatro heróis, mapa da travessia, cavidade, convés, apresentação separada e restauração do backup em perfil novo. A repetição registrou 29 operações aprovadas, incluindo cenários de recuperação, tamanhos de janela e cinquenta ajustes de rodada. Os artefatos ficaram na pasta ignorada `test-results-migration-simulation`. Esta repetição verificou o fluxo local da Mesa, independente do teste de biblioteca com transporte simulado.
+
+## Medições
+
+As tabelas abaixo mostram amostras locais. Chromium usou três contextos novos por rota com 80 ms de latência emulada. Havia outros testes no computador, então as medianas indicam a ordem de grandeza. [Dados do baseline a 80 ms](baseline/browser-metrics-80ms.json) · [Dados e capturas da versão migrada](current/browser-metrics.json)
+
+| Rota | Baseline p50 | Migração p50 | JavaScript decodificado |
+| --- | ---: | ---: | ---: |
+| Ficha | 1.122 ms | 1.291 ms | 1.446.827 → 1.449.384 bytes |
+| Guia | 1.056 ms | 1.102 ms | 1.446.827 → 1.449.384 bytes |
+| Mesa | 1.678 ms | 1.569 ms | 1.836.256 → 1.843.530 bytes |
+| Referência móvel | 1.200 ms | 1.178 ms | 1.446.827 → 1.449.384 bytes |
+
+O chunk de biblioteca na nuvem tem cerca de 259 kB minificados e é carregado ao abrir o controle da nuvem. O chunk de PDF já era separado. Os catálogos continuam disponíveis offline depois de carregar a ficha. Um ensaio atrasando o carregamento da Referência quebrou esse fluxo offline e foi revertido. As mudanças de desempenho priorizaram enviar apenas documentos alterados à Mesa, cache de regras e separação do conteúdo da nuvem. Nesta amostra o início da ficha ficou mais lento. Uma implantação precisa repetir a medição de download, tempo de uso, rede e CPU antes de declarar melhora.
+
+A carga HTTP local alternou busca, catálogos e derivação. Foram 1.380 chamadas, todas com HTTP 200. [Medições brutas](api-load.json)
+
+| Usuários concorrentes | Chamadas | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| 1 | 20 | 5,91 ms | 7,61 ms |
+| 5 | 100 | 21,63 ms | 41,99 ms |
+| 10 | 200 | 47,29 ms | 97,79 ms |
+| 21 | 420 | 93,86 ms | 196,39 ms |
+| 32 | 640 | 115,60 ms | 209,56 ms |
+
+O uso estimado para 21 usuários considera chamadas, CPU ativa, armazenamento e egress. Os limites do provedor devem ser conferidos no painel do ambiente real. [Modelo de consumo](free-tier.md)
+
+
+O ensaio em PostgreSQL isolado alternou leitura e escrita de heróis, carregamento da Mesa, atualização de um encontro e leitura de metadados de mapas. Foram 1.380 operações. Entre dois avanços concorrentes a partir da mesma revisão, um foi gravado e o outro recebeu conflito. A memória é do processo de teste com PostgreSQL em WASM. [Dados do banco](database-load.json)
+
+| Usuários | Operações | p50 | p95 | CPU do processo | RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 20 | 4,25 ms | 9,30 ms | 93 ms | 395 MiB |
+| 5 | 100 | 9,33 ms | 14,59 ms | 313 ms | 396 MiB |
+| 10 | 200 | 13,22 ms | 17,31 ms | 391 ms | 398 MiB |
+| 21 | 420 | 33,28 ms | 46,72 ms | 984 ms | 400 MiB |
+| 32 | 640 | 67,08 ms | 135,82 ms | 1.359 ms | 405 MiB |
+
+Para repetir, use `npm exec -- tsx docs/migration/measure-api.mjs URL_LOCAL ARQUIVO` com o Vite em execução e `npm exec -- tsx docs/migration/measure-database.mjs ARQUIVO` para o banco descartável. O roteiro de navegador é `docs/migration/measure-browser.mjs`. Seus argumentos são a URL e o diretório de saída. A variável `VAGABOND_BENCH_LATENCY_MS=80` ativa o perfil de rede usado acima.
+
+## Verificação pendente em ambiente gerenciado
+
+O CLI Vercel estava deslogado e a máquina não tinha credenciais Supabase nem um stack Supabase completo em execução. O teste final com OAuth real, banco e Storage gerenciados, revogação de acesso e a repetição de Wet Dreams inteira usando registros remotos precisa de um ambiente isolado de preview. Também faltam latências observadas da Alemanha, de outros locais do grupo e medições reais de função, conexão e egress.
+
+Backups portáteis continuam restaurando as imagens de exibição. Os originais novos da nuvem são armazenados separadamente e podem ser baixados no painel de imagens da campanha. A Mesa transfere metadados acima de 3 MiB em partes e aceita até 16 MiB por delta. Um backup grande só atualiza a Mesa depois que todas as partes passam pela validação e a transação é confirmada. O teste de restauração grande usa transporte Supabase simulado e executa as RPCs e políticas reais em PostgreSQL isolado.
+
+O GitHub Pages recebe as correções da apresentação pela sua branch `master`. A migração full-stack usa a branch `full-stack-preview` do repositório Vercel. A verificação de produção depende de um preview integrado com o Supabase. [Instruções precisas de implantação](architecture.md)

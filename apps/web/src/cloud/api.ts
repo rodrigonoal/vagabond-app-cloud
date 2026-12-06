@@ -1,0 +1,29 @@
+import { apiPrefix } from '@vagabond/contracts/api'
+import type { ApiErrorResponse } from '@vagabond/contracts/api'
+
+export class CloudError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly details?: unknown
+
+  constructor(status: number, error?: ApiErrorResponse['error']) {
+    super(error?.message ?? 'Cloud storage is temporarily unavailable.')
+    this.status = status
+    this.code = error?.code ?? 'UNAVAILABLE'
+    this.details = error?.details
+  }
+}
+
+export async function cloud<T>(path: string, options: { token?: string; signal?: AbortSignal; method?: string; data?: unknown; key?: string } = {}) {
+  const headers = new Headers({ Accept: 'application/json' })
+  if (options.token) headers.set('Authorization', 'Bearer ' + options.token)
+  if (options.key) headers.set('Idempotency-Key', options.key)
+  if (options.data !== undefined) headers.set('Content-Type', 'application/json')
+  const response = await fetch(apiPrefix + path, {
+    method: options.method, signal: options.signal, headers, cache: 'no-store',
+    body: options.data === undefined ? undefined : JSON.stringify(options.data),
+  })
+  const data = await response.json().catch(() => undefined)
+  if (!response.ok || data === undefined) throw new CloudError(response.status, data?.error)
+  return data as T
+}

@@ -1,5 +1,5 @@
-import type { Decisions } from '../../src/domain/choices'
-import type { LevelChoices, RecordedAdvance } from '../../src/domain/progress'
+import type { Decisions } from '@vagabond/domain/choices'
+import type { LevelChoices, RecordedAdvance } from '@vagabond/domain/progress'
 import { buyer } from './purchases'
 
 export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' | 'rogue' | 'druid' | 'luminary' | 'alchemist' | 'wizard' | 'barbarian' | 'vanguard' | 'gunslinger' | 'pugilist', toLevel: number): Decisions {

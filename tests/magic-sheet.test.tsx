@@ -2,12 +2,12 @@
 import { cleanup, fireEvent, render, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { deriveCharacter } from '../src/domain/character'
-import { initialDecisions } from '../src/domain/choices'
-import type { Decisions } from '../src/domain/choices'
-import { exportMagic } from '../src/export/magic'
-import { LanguageContext } from '../src/sheet/language'
-import { Alchemy, Magic } from '../src/sheet/MagicSheet'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { initialDecisions } from '@vagabond/domain/choices'
+import type { Decisions } from '@vagabond/domain/choices'
+import { exportMagic } from '../apps/web/src/export/magic'
+import { LanguageContext } from '../apps/web/src/sheet/language'
+import { Alchemy, Magic } from '../apps/web/src/sheet/MagicSheet'
 
 afterEach(cleanup)
 

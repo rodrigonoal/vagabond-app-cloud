@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { playerGuide } from '../src/catalog/player-guide'
-import { englishPlayerGuide } from '../src/catalog/player-guide-en'
+import { playerGuide } from '@vagabond/rulebook/player-guide'
+import { englishPlayerGuide } from '@vagabond/rulebook/player-guide-en'
 
 const topics = playerGuide.flatMap(({ topics }) => topics)
 const guideText = (id: string) => topics.find((topic) => topic.id === id)?.text.join(' ') ?? ''

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { ancestries, classes } from '../src/catalog/people'
-import { ancestryHelp, classHelp } from '../src/catalog/people-help'
+import { ancestries, classes } from '@vagabond/rulebook/people'
+import { ancestryHelp, classHelp } from '@vagabond/rulebook/people-help'
 
 // Playing panels, pp. 29–63. Filled and empty complexity glyphs recorded from the PDF.
 const reference = [

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { deriveCharacter } from '../src/domain/character'
-import type { Decisions } from '../src/domain/choices'
-import type { RecordedAdvance } from '../src/domain/progress'
-import { estimateSpell, spellForCalculator } from '../src/domain/spell-calculator'
-import type { DeliveryId, SpellEstimate } from '../src/domain/spell-calculator'
+import { deriveCharacter } from '@vagabond/domain/character'
+import type { Decisions } from '@vagabond/domain/choices'
+import type { RecordedAdvance } from '@vagabond/domain/progress'
+import { estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
+import type { DeliveryId, SpellEstimate } from '@vagabond/domain/spell-calculator'
 import { buyer } from './fixtures/purchases'
 
 function caster(heroClass: 'wizard' | 'sorcerer' | 'magus' | 'revelator', level = 1, patch: Partial<Decisions> = {}) {
