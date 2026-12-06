@@ -88,6 +88,8 @@ Se a sessão terminar fora do comando **Sair**, a ficha e a Mesa da conta são f
 
 Se a ficha na nuvem tiver avançado de revisão, **Abrir** recupera o rascunho local e suspende o salvamento automático. Quando a ficha estiver válida, você pode exportar o JSON ou concluir a edição e usar **Salvar como nova ficha**. **Reabrir versão da nuvem** pede confirmação antes de descartar o rascunho. A cópia nova e a ficha original têm registros independentes.
 
+Na Mesa, um rascunho de revisão anterior abre com os mapas guardados no navegador e fica com a sincronização suspensa. **Backup da mesa** inclui as anotações e as imagens do rascunho. Se o carregamento da versão remota falhar ou a Mesa for editada durante a reabertura, o rascunho continua disponível.
+
 ## Aplicação isolada na Vercel
 
 Para preparar uma nova cópia local de verificação, clone a branch de preview já publicada e gere o build.

@@ -6,9 +6,10 @@ import type { CampaignImage } from '@vagabond/contracts/assets'
 import type { CampaignDesk, CampaignSummary } from '@vagabond/contracts/campaigns'
 import type { HeroRecord } from '@vagabond/contracts/heroes'
 import { readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
-import { initialGmTable } from '@vagabond/domain/gm-table'
+import { initialGmTable, readGmBackup } from '@vagabond/domain/gm-table'
 import { patchCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import example from '../../docs/example-hazel.json' with { type: 'json' }
+import { presentationFixture } from '../fixtures/gm-presentation'
 import { downloadCharacter } from './export'
 
 const owner = '00000000-0000-4000-8000-000000000001'
@@ -286,6 +287,121 @@ test('exports and copies an outdated hero draft while preserving the newer cloud
   await expect(page.getByRole('heading', { name: cloudName, exact: true })).toBeVisible()
   expect(await readDraft()).toBeNull()
   expect(requests).toEqual(['POST /api/v1/heroes'])
+})
+
+test('exports a conflicting campaign draft when cloud maps are unavailable and only discards it after reopening', async ({ context, page, baseURL }) => {
+  const session = ownerSession()
+  const identity = 'https://campaign-conflict.supabase.co'
+  const path = '/api/v1/campaigns/' + campaignId
+  const mapUrl = new URL('/campaign-conflict-map.png', baseURL!).href
+  const fixture = presentationFixture()
+  const underlay = fixture.encounter.underlay!
+  const source = underlay.src
+  const mapId = createHash('sha256').update(source).digest('hex')
+  const png = Buffer.from(source.split(',')[1], 'base64')
+  const localNotes = 'Anotação ainda no rascunho local'
+  const remoteNotes = 'Anotações da nova versão'
+  const makeTable = (notes: string, name: string) => {
+    const table = initialGmTable()
+    table.mapLibrary = [{ id: mapId, name, src: source }]
+    table.sessions[0].notes = notes
+    table.sessions[0].encounters[0].underlay = { ...underlay, assetId: mapId }
+    return table
+  }
+  const draft = { revision: 1, table: makeTable(localNotes, 'Mapa local') }
+  const desk = splitCloudDesk(makeTable(remoteNotes, 'Mapa remoto'))
+  const campaign: CampaignSummary = {
+    id: campaignId, name: 'Ruínas isoladas', description: '', role: 'owner', revision: 2, deletedAt: null,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  }
+
+  let signedImageRequests = 0
+  let mapAvailable = false
+  let pauseMap = false
+  let releaseMap: (() => void) | undefined
+  const writes: string[] = []
+  await context.addInitScript((fixture) => localStorage.setItem('sb-campaign-conflict-auth-token', JSON.stringify(fixture)), session)
+  await context.route(mapUrl, (route) => route.fulfill({ contentType: 'image/png', body: png }))
+  await context.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.pathname === '/api/v1/auth/config') return route.fulfill({ json: {
+      enabled: true, url: identity, publishableKey: 'sb_publishable_fake', provider: 'github',
+    } })
+    if (request.headers().authorization !== 'Bearer ' + session.access_token) return route.fulfill({ status: 401, json: {} })
+    if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname)
+    if (url.pathname === '/api/v1/campaigns') return route.fulfill({ json: { items: [campaign], total: 1, limit: 20, offset: 0 } })
+    if (url.pathname === path + '/desk') return route.fulfill({ json: { campaign, desk } satisfies CampaignDesk })
+    if (url.pathname === path + '/assets') {
+      signedImageRequests += 1
+      expect(url.searchParams.get('urls')).toBe(mapId)
+      if (!mapAvailable) return route.fulfill({ status: 503, json: {} })
+      if (pauseMap) await new Promise<void>((resolve) => { releaseMap = resolve })
+      return route.fulfill({ json: { items: [{ id: mapId, url: mapUrl, mimeType: 'image/png' }] } })
+    }
+    return route.fulfill({ status: 404, json: {} })
+  })
+
+  const openCampaign = async () => {
+    await page.getByRole('button', { name: 'Campanhas na nuvem' }).click()
+    await page.getByRole('button', { name: 'Abrir mesa', exact: true }).click()
+  }
+  const reopen = async () => {
+    page.once('dialog', (dialog) => dialog.accept())
+    await page.getByRole('button', { name: 'Reabrir versão da nuvem', exact: true }).click()
+  }
+  const notes = page.getByLabel('Anotações da sessão')
+  await page.goto('/#gm')
+  await page.evaluate(({ owner, campaignId, draft }) => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('vagabond-cloud-campaign-drafts', 1)
+    request.onerror = () => reject(request.error)
+    request.onupgradeneeded = () => request.result.createObjectStore('drafts')
+    request.onsuccess = () => {
+      const store = request.result
+      const transaction = store.transaction('drafts', 'readwrite')
+      transaction.objectStore('drafts').put(draft, [owner, campaignId])
+      transaction.onabort = () => { store.close(); reject(transaction.error) }
+      transaction.oncomplete = () => { store.close(); resolve() }
+    }
+  }), { owner, campaignId, draft })
+
+  await openCampaign()
+  await expect(notes).toHaveValue(localNotes)
+  await expect(page.getByText('Conflito de versões.', { exact: false })).toBeVisible()
+  expect(signedImageRequests).toBe(0)
+  const [backup] = await Promise.all([
+    page.waitForEvent('download'), page.getByRole('button', { name: 'Backup da mesa', exact: true }).click(),
+  ])
+  expect(readGmBackup(await readFile(await backup.path(), 'utf8'))).toMatchObject({
+    mapLibrary: [{ id: mapId, src: source }],
+    sessions: [{ notes: localNotes, encounters: [{ underlay: { assetId: mapId, src: source } }] }],
+  })
+
+  await reopen()
+  await expect(page.getByText('A campanha não pôde ser reaberta.', { exact: true })).toBeVisible()
+  await expect(notes).toHaveValue(localNotes)
+  expect(signedImageRequests).toBe(1)
+
+  mapAvailable = true
+  pauseMap = true
+  try {
+    await reopen()
+    await expect.poll(() => Boolean(releaseMap)).toBe(true)
+    await notes.fill('Alteração feita durante a reabertura')
+  } finally { releaseMap?.() }
+  await expect(page.getByText('A mesa mudou durante a reabertura. Seu rascunho foi mantido.', { exact: true })).toBeVisible()
+  await expect(notes).toHaveValue('Alteração feita durante a reabertura')
+
+  pauseMap = false
+  await reopen()
+  await expect(notes).toHaveValue(remoteNotes)
+  await expect(page.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Campanha salva na nuvem.' })).toBeVisible()
+  await openCampaign()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(notes).toHaveValue(remoteNotes)
+  expect(signedImageRequests).toBe(4)
+  expect(writes).toEqual([])
 })
 
 test('opens a saved hero, notes and a private map in a second browser, preserving their local counterparts', async ({ browser, baseURL }) => {

@@ -76,24 +76,27 @@ export type CampaignConnection = {
   cache: (table: GmTable) => Promise<unknown>
   clearCache: () => Promise<unknown>
   sharedHeroes: () => Promise<CampaignPartyHero[]>
-  reload: () => Promise<CampaignConnection>
+  reload: (signal?: AbortSignal) => Promise<CampaignConnection>
   prepareImage: (asset: GmMapAsset, original?: File) => Promise<void>
   save: (table: GmTable) => Promise<void>
 }
 
-export async function connectCampaign(client: SupabaseClient, owner: string, id: string, signal?: AbortSignal, discardDraft = false): Promise<CampaignConnection> {
+export async function connectCampaign(client: SupabaseClient, owner: string, id: string, signal?: AbortSignal, ignoreDraft = false): Promise<CampaignConnection> {
   const path = pathFor(id)
   const token = await accessToken(client, owner)
   const [loaded, draft] = await Promise.all([loadCampaignDesk(path, token, signal),
-    discardDraft ? Promise.resolve(undefined) : readCampaignDraft(owner, id).catch(() => undefined)])
-  const images = await loadImages(path, token, loaded.desk, signal)
-  const initialTable = restoreCloudDesk(loaded.desk, images)
+    ignoreDraft ? Promise.resolve(undefined) : readCampaignDraft(owner, id).catch(() => undefined)])
+  const staleDraft = draft && draft.revision !== loaded.campaign.revision ? draft : undefined
+  const images = staleDraft ? new Map<string, string>() : await loadImages(path, token, loaded.desk, signal)
+  signal?.throwIfAborted()
+  const initialTable = staleDraft?.table ?? restoreCloudDesk(loaded.desk, images)
   if (!initialTable) throw new Error('The saved campaign cannot be restored.')
   let revision = loaded.campaign.revision
-  let snapshot = splitCloudDesk(initialTable)
+  let snapshot = staleDraft ? loaded.desk : splitCloudDesk(initialTable)
   const uploaded = new Set(images.keys())
   let pending: { id: string; table: GmTable; next: DeskSnapshot; transfer?: CampaignTransfer } | undefined
   const prepareImage: CampaignConnection['prepareImage'] = async (asset, original) => {
+    if (staleDraft) throw new CloudError(409)
     if (!uploaded.has(asset.id)) {
       const file = await (await fetch(asset.src)).blob()
       await upload(client, path, await accessToken(client, owner), file, asset.id, asset.name)
@@ -109,6 +112,7 @@ export async function connectCampaign(client: SupabaseClient, owner: string, id:
     await upload(client, path, await accessToken(client, owner), original, hash, original.name, asset.id)
   }
   const save = async (table: GmTable): Promise<void> => {
+      if (staleDraft) throw new CloudError(409)
       // Replay a previously unacknowledged request with the same payload and identifier.
       const attempt = pending ?? { id: crypto.randomUUID(), table, next: splitCloudDesk(table) }
       const patch = diffCloudDesk(snapshot, attempt.next)
@@ -122,11 +126,10 @@ export async function connectCampaign(client: SupabaseClient, owner: string, id:
       pending = undefined
       if (attempt.table !== table) await save(table)
   }
-  if (discardDraft) await deleteCampaignDraft(owner, id).catch(() => undefined)
   return {
     id, owner, initialTable, name: loaded.campaign.name, baseRevision: loaded.campaign.revision, draft, instance: crypto.randomUUID(),
     cache: (table) => writeCampaignDraft(owner, id, { table, revision: draft && draft.revision !== loaded.campaign.revision ? draft.revision : revision }),
-    clearCache: () => deleteCampaignDraft(owner, id), reload: () => connectCampaign(client, owner, id, undefined, true),
+    clearCache: () => deleteCampaignDraft(owner, id), reload: (signal) => connectCampaign(client, owner, id, signal, true),
     sharedHeroes: async () => cloud<CampaignPartyHero[]>(path + '/heroes', { token: await accessToken(client, owner) }),
     prepareImage, save,
   }
