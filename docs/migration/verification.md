@@ -38,6 +38,23 @@ As tabelas abaixo mostram amostras locais. Chromium usou três contextos novos p
 
 O chunk de biblioteca na nuvem tem cerca de 259 kB minificados e é carregado ao abrir o controle da nuvem. O chunk de PDF já era separado. Os catálogos continuam disponíveis offline depois de carregar a ficha. Um ensaio atrasando o carregamento da Referência quebrou esse fluxo offline e foi revertido. As mudanças de desempenho priorizaram enviar apenas documentos alterados à Mesa, cache de regras e separação do conteúdo da nuvem. Nesta amostra o início da ficha ficou mais lento. Uma implantação precisa repetir a medição de download, tempo de uso, rede e CPU antes de declarar melhora.
 
+### Entrada direta nas rotas
+
+O formulário da ficha é montado na primeira visita, e o índice bilíngue do Guia é criado na primeira busca. O código e os dados da ficha, do Guia e da Referência continuam disponíveis para navegação offline após a entrada em uma dessas rotas. Um teste abriu a Referência, desligou a rede, editou a ficha e pesquisou no Guia no mesmo contexto Chromium.
+
+A comparação local usou o build de produção, 80 ms de latência emulada e cinco contextos Chromium novos para cada rota, antes e depois. O tempo até a rota visível e o tempo de script são medianas. O tamanho do JavaScript decodificado aumentou 78 bytes por rota. [Amostras da comparação](startup-metrics.json)
+
+| Rota | Tempo até ficar visível | Tempo de script (CDP) | Elementos no documento |
+| --- | ---: | ---: | ---: |
+| Ficha | 976 → 1.005 ms | 151 → 162 ms | 1.179 → 1.179 |
+| Guia | 905 → 862 ms | 155 → 109 ms | 2.238 → 1.128 |
+| Mesa | 1.401 → 1.327 ms | 203 → 151 ms | 1.621 → 511 |
+| Referência móvel | 955 → 917 ms | 198 → 159 ms | 2.250 → 1.140 |
+
+A abertura direta da ficha ficou 29 ms mais lenta nesta amostra. Os ganhos foram observados na entrada direta pelo Guia, pela Mesa e pela Referência. Use `VAGABOND_BENCH_SAMPLES=5` para repetir com cinco contextos por rota.
+
+### API e banco
+
 A carga HTTP local alternou busca, catálogos e derivação. Foram 1.380 chamadas, todas com HTTP 200. [Medições brutas](api-load.json)
 
 | Usuários concorrentes | Chamadas | p50 | p95 |

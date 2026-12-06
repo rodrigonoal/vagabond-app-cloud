@@ -378,6 +378,7 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator }: SheetProp
 export default function App() {
   const [language, setLanguage] = useState<Language>('pt')
   const [page, setPage] = useState(currentPage)
+  const [sheetVisited, setSheetVisited] = useState(() => page === 'ficha')
   const [guideVisited, setGuideVisited] = useState(() => page === 'guia')
   const [gmMode, setGmMode] = useState(() => page === 'gm' || !!gmLibraryRoute(page))
   const [gmDeskVisited, setGmDeskVisited] = useState(() => page === 'gm')
@@ -448,7 +449,8 @@ export default function App() {
       if (next === 'gm') setGmDeskVisited(true)
       if (library) setGmLibraryVisited(true)
       if (next === 'guia') setGuideVisited(true)
-      if (next !== 'ficha') setCalculatorOpen(false)
+      if (next === 'ficha') setSheetVisited(true)
+      else setCalculatorOpen(false)
       setPage(next)
     }
     window.addEventListener('hashchange', navigate)
@@ -659,7 +661,7 @@ export default function App() {
     {gmMode && gmLibraryVisited && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />
     </Suspense>}
-    <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
+    {sheetVisited && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
         <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode}
           progressActions={editing && mode === 'play' && <PlayProgress state={state} sheet={sheet}
             onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
@@ -734,7 +736,7 @@ export default function App() {
               onManaChange={calculatorOpen ? (mana) => props.change({ tracking: { ...state.tracking, mana } }) : undefined} />
           </PlayDialog>}
         </>}
-    </main>
+    </main>}
     {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller historyEnabled={!!(gmView || gmLibrary)} />}
     <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)} wide
       footer={<div className="creation-confirm-actions">

@@ -4,6 +4,22 @@ import { alchemyItems, spells } from '@vagabond/rulebook/magic'
 import { perks } from '@vagabond/rulebook/people'
 import { chooseCatalog } from './catalog'
 
+test('abre a ficha pela primeira vez sem rede depois de entrar pela referência', async ({ page, context }) => {
+  await page.goto('/#referencia')
+  await expect(page.getByRole('heading', { name: 'Feitiços', level: 1 })).toBeVisible()
+  await expect(page.locator('#ficha')).toHaveCount(0)
+
+  await context.setOffline(true)
+  await page.getByRole('link', { name: 'Ficha', exact: true }).click()
+  await expect(page.getByRole('main')).toBeFocused()
+  await page.getByLabel('Nome do personagem').fill('Hazel')
+  await page.getByRole('link', { name: /Guia do jogador/i }).click()
+  await page.getByRole('searchbox', { name: 'Buscar regras' }).fill('Fatigue')
+  await expect(page.getByRole('status')).toContainText('encontrado')
+  await page.getByRole('link', { name: 'Ficha', exact: true }).click()
+  await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel')
+})
+
 test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', async ({ page, context }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

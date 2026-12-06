@@ -39,8 +39,7 @@ const guideSearch = (catalog: typeof playerGuide, english: boolean) => new Map(c
   const headings = topic.paragraphs.flatMap((paragraph) => typeof paragraph === 'string' ? [] : [paragraph.heading])
   return [topic.id, distanceText([title, topic.title, topic.keywords, ...headings, ...topic.text].join(' '), english)]
 })))
-const ptSearch = guideSearch(playerGuide, false)
-const enSearch = guideSearch(englishPlayerGuide, true)
+let searchIndex: { pt: ReturnType<typeof guideSearch>; en: ReturnType<typeof guideSearch> } | undefined
 
 export const PlayerGuide = memo(function PlayerGuide({ hidden }: { hidden: boolean }) {
   const language = useLanguage()
@@ -50,10 +49,11 @@ export const PlayerGuide = memo(function PlayerGuide({ hidden }: { hidden: boole
   const search = useRef<HTMLInputElement>(null)
   const words = distanceText(query, english).trim().split(/\s+/).filter(Boolean)
   const searching = words.length > 0
+  const index = searching ? (searchIndex ??= { pt: guideSearch(playerGuide, false), en: guideSearch(englishPlayerGuide, true) }) : undefined
   const results = (english ? englishPlayerGuide : playerGuide).map((category) => ({
     ...category,
     title: titleCase(category.title),
-    topics: category.topics.filter(({ id }) => words.every((word) => contains(`${ptSearch.get(id)} ${enSearch.get(id)}`, word))),
+    topics: index ? category.topics.filter(({ id }) => words.every((word) => contains(`${index.pt.get(id)} ${index.en.get(id)}`, word))) : category.topics,
   })).filter((category) => category.topics.length > 0)
   const count = results.reduce((total, category) => total + category.topics.length, 0)
   const clearLabel = t('Limpar busca', 'Clear search')
