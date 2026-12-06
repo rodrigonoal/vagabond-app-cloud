@@ -53,6 +53,7 @@ import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
 import { loadDraft, writeDraft } from './sheet/draft'
 import { removeCloudHeroDraft, storeCloudHeroDraft } from './cloud/hero-draft'
+import type { GmWorkspaceHandle } from './sheet/GmWorkspace'
 import type { CampaignConnection } from './cloud/campaign-desk'
 import type { CloudHero } from './cloud/hero-draft'
 import './sheet/play-sheet.css'
@@ -412,12 +413,16 @@ export default function App() {
   const [cloudVisited, setCloudVisited] = useState(cloudOpen)
   const [cloudMode, setCloudMode] = useState<'heroes' | 'campaigns'>(page === 'gm' ? 'campaigns' : 'heroes')
   const [cloudCampaign, setCloudCampaign] = useState<CampaignConnection>()
+  const gmWorkspace = useRef<GmWorkspaceHandle>(null)
   const openCampaign = useCallback((campaign: CampaignConnection) => {
     setCloudCampaign(campaign)
     setCloudOpen(false)
     location.hash = 'gm'
   }, [])
-  const leaveCampaign = useCallback(() => setCloudCampaign(undefined), [])
+  const leaveCampaign = useCallback((keepDraft = false) => {
+    if (keepDraft) gmWorkspace.current?.cachePendingDraft()
+    setCloudCampaign(undefined)
+  }, [])
   const [cloudHero, setCloudHero] = useState<CloudHero>()
   const [resetOpen, setResetOpen] = useState(false)
   const [resetError, setResetError] = useState(false)
@@ -430,8 +435,8 @@ export default function App() {
   const backupReady = canBackUpCharacter(sheet, state)
   const creation = useMemo(() => mode === 'create' && sheet.level > 1
     ? deriveCharacter({ ...rulesInput, progress: rulesInput.progress && { ...rulesInput.progress, advances: undefined } }) : sheet, [mode, sheet, rulesInput])
-  const latestEditorState = useRef(state)
-  latestEditorState.current = state
+  const latestEditor = useRef({ state, cloudHero, createBaseline })
+  latestEditor.current = { state, cloudHero, createBaseline }
   const lastDraft = useRef(state)
   useEffect(() => {
     if (createBaseline) return
@@ -487,9 +492,12 @@ export default function App() {
       return
     }
     if (!canPlay) return
-    if (createBaseline && JSON.stringify(createBaseline) !== JSON.stringify(state)) {
-      setCreationSaveError(false)
-      setConfirmCreation(true)
+    if (createBaseline) {
+      if (JSON.stringify(createBaseline) !== JSON.stringify(state)) {
+        setCreationSaveError(false)
+        setConfirmCreation(true)
+      } else if (cloudHero) discardCreation()
+      else enterPlay()
       return
     }
     if (!state.tracking) dispatch({ patch: { tracking: {
@@ -513,24 +521,36 @@ export default function App() {
   }
   const discardCreation = () => {
     if (!createBaseline) return
-    dispatch({ import: createBaseline })
-    lastDraft.current = createBaseline
+    let restored = createBaseline
+    if (cloudHero) {
+      const remote = cloudHero.record.estado
+      if (JSON.stringify(remote) === JSON.stringify(restored)) {
+        restored = remote
+        removeCloudHeroDraft(cloudHero)
+      } else storeCloudHeroDraft(cloudHero, restored)
+    }
+    dispatch({ import: restored })
+    lastDraft.current = restored
     enterPlay()
   }
   const hasMagic = sheet.spells.length > 0 || (sheet.heroClass?.id === 'wizard' && sheet.level >= 10)
   const openCalculator = () => setCalculatorOpen(true)
-  const showCloudHero = useCallback((hero: CloudHero, value: Decisions) => {
+  const showCloudHero = useCallback((hero: CloudHero, value: Decisions, editingBaseline?: Decisions) => {
     lastDraft.current = value
     setCloudHero(hero)
     dispatch({ import: value })
-    setCreateBaseline(undefined)
+    setCreateBaseline(editingBaseline)
     setDraftIssue(undefined)
     setSaved(true)
     setImportNotice(false)
-    setMode(value.tracking ? 'play' : 'create')
+    setMode(value.tracking && !editingBaseline ? 'play' : 'create')
     setCalculatorOpen(false)
   }, [])
-  const leaveCloudHero = useCallback(() => {
+  const leaveCloudHero = useCallback((keepDraft = false) => {
+    const { state: editing, cloudHero: hero, createBaseline: baseline } = latestEditor.current
+    if (keepDraft && hero && (baseline ? baseline !== editing : JSON.stringify(hero.record.estado) !== JSON.stringify(editing))) {
+      storeCloudHeroDraft(hero, editing, baseline)
+    }
     const guest = loadDraft()
     setCloudHero(undefined)
     lastDraft.current = guest.state
@@ -544,8 +564,9 @@ export default function App() {
   }, [])
   const saveCloudHero = (hero: CloudHero, snapshot: Decisions) => {
     setCloudHero(hero)
-    if (snapshot === latestEditorState.current) removeCloudHeroDraft(hero)
-    else storeCloudHeroDraft(hero, latestEditorState.current)
+    const { state: editing, createBaseline: baseline } = latestEditor.current
+    if (snapshot === editing) removeCloudHeroDraft(hero)
+    else storeCloudHeroDraft(hero, editing, baseline)
   }
   const importCharacter = ({ state: imported }: ImportedCharacter) => {
     if (!writeDraft(imported)) return false
@@ -656,7 +677,7 @@ export default function App() {
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
     {gmMode && gmDeskVisited && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
-      <GmWorkspace key={cloudCampaign?.instance ?? 'local'} view={gmView} cloud={cloudCampaign} onReopenCloud={openCampaign} />
+      <GmWorkspace ref={gmWorkspace} key={cloudCampaign?.instance ?? 'local'} view={gmView} cloud={cloudCampaign} onReopenCloud={openCampaign} />
     </Suspense>}
     {gmMode && gmLibraryVisited && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />

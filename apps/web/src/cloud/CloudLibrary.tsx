@@ -24,14 +24,14 @@ type Props = {
   mode: 'heroes' | 'campaigns'
   campaign?: CampaignConnection
   onOpenCampaign: (campaign: CampaignConnection) => void
-  onLeaveCampaign: () => void
+  onLeaveCampaign: (keepDraft?: boolean) => void
   onClose: () => void
   active?: CloudHero
   state: Decisions
   saveReady: boolean
   autosave: boolean
-  onOpenHero: (hero: CloudHero, state: Decisions) => void
-  onLeaveHero: () => void
+  onOpenHero: (hero: CloudHero, state: Decisions, editingBaseline?: Decisions) => void
+  onLeaveHero: (keepDraft?: boolean) => void
   onSaveHero: (hero: CloudHero, snapshot: Decisions) => void
 }
 
@@ -51,6 +51,7 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
   const owner = session?.user.id
   const token = session?.access_token
   const previouslySignedIn = useRef<string>(undefined)
+  const manualSignOut = useRef<{ owner: string; observed: boolean }>(undefined)
   const saved = useRef<{ id: string; state: Decisions }>(undefined)
   const pending = useRef<CloudSave>(undefined)
   const writing = useRef(false)
@@ -74,7 +75,10 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
 
   useEffect(() => {
     if (!client) return
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, next) => {
+      if (event === 'SIGNED_OUT' && manualSignOut.current) manualSignOut.current.observed = true
+      setSession(next)
+    })
     return () => subscription.unsubscribe()
   }, [client])
 
@@ -82,17 +86,23 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
     const before = previouslySignedIn.current
     previouslySignedIn.current = owner
     if (before && before !== owner) {
-      if (remoteSelection.current?.owner === before) onLeaveHero()
-      if (remoteCampaign.current?.owner === before) onLeaveCampaign()
-      clearCloudHeroDrafts(before)
-      void deleteAccountCampaignDrafts(before).catch(() => undefined)
+      const discardDrafts = manualSignOut.current?.observed && manualSignOut.current.owner === before
+      manualSignOut.current = undefined
+      if (remoteSelection.current?.owner === before) onLeaveHero(!discardDrafts)
+      if (remoteCampaign.current?.owner === before) onLeaveCampaign(!discardDrafts)
+      if (discardDrafts) {
+        clearCloudHeroDrafts(before)
+        void deleteAccountCampaignDrafts(before).catch(() => undefined)
+      }
       saved.current = undefined
       pending.current = undefined
       setPage(undefined)
-      setNotice('')
+      setNotice(!owner && !discardDrafts
+        ? t('Sua sessão terminou. Entre novamente para retomar seus rascunhos.', 'Your session ended. Sign in again to resume your drafts.')
+        : '')
       setStatus(undefined)
-    }
-  }, [owner, onLeaveHero, onLeaveCampaign])
+    } else if (owner && !before) setNotice('')
+  }, [owner, onLeaveHero, onLeaveCampaign, t])
 
   useEffect(() => {
     if (!open || mode !== 'heroes' || !token) return
@@ -170,8 +180,8 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
       }
       saved.current = { id, state: record.estado }
       pending.current = undefined
-      const recovered = cached?.revision === record.revision && !discard ? cached.state : record.estado
-      onOpenHero(hero, recovered)
+      const recovered = cached?.revision === record.revision && !discard ? cached : undefined
+      onOpenHero(hero, recovered?.state ?? record.estado, recovered?.editingBaseline)
       setNotice('')
       setStatus('saved')
       onClose()
@@ -221,11 +231,16 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
   }
 
   const signOut = async () => {
-    if (writing.current) return
-    if ((changed || campaign) && !window.confirm(t('Sair desta conta? As alterações ainda em andamento devem ser exportadas antes de sair.',
-      'Sign out? Export any changes still in progress before leaving.'))) return
-    const result = await client?.auth.signOut({ scope: 'local' })
-    if (result?.error) setStatus('error')
+    if (!client || !owner || writing.current || manualSignOut.current) return
+    if (!window.confirm(t('Sair e apagar os rascunhos locais da conta? Exporte antes as alterações que quiser guardar.',
+      'Sign out and clear this account’s local drafts? Export any changes you want to keep first.'))) return
+    const request = { owner, observed: false }
+    manualSignOut.current = request
+    try {
+      const result = await client.auth.signOut({ scope: 'local' })
+      if (result.error && !request.observed) setStatus('error')
+    } catch { if (!request.observed) setStatus('error') }
+    finally { if (!request.observed && manualSignOut.current === request) manualSignOut.current = undefined }
   }
 
   const copyAccountId = () => {
@@ -275,7 +290,7 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
           {active && status === 'conflict' && <button type="button" className="button" disabled={busy} onClick={() => void openHero(active.record.id, true)}>
             <RotateCcw size={15} aria-hidden="true" />{t('Reabrir versão da nuvem', 'Reopen cloud version')}
           </button>}
-          {active && <button type="button" className="button" disabled={status === 'saving'} onClick={onLeaveHero}>
+          {active && <button type="button" className="button" disabled={status === 'saving'} onClick={() => onLeaveHero()}>
             {t('Voltar à ficha local', 'Return to local sheet')}
           </button>}
         </div>

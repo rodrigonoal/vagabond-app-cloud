@@ -84,6 +84,8 @@ A prévia do mapa é decodificada e codificada em um Web Worker com `OffscreenCa
 
 Gravações de heróis e campanhas usam `Idempotency-Key` com UUID. Atualizações de registros existentes enviam `revision`. O cliente mantém o valor anterior em caso de conflito e permite recuperar o rascunho. Gravações de Mesa até 3 MiB usam uma requisição. Deltas maiores, até 16 MiB de JSON, são enviados em partes de até 1 MiB por requisição. O servidor recompõe e valida o delta e grava a nova revisão em uma única transação. As partes preparadas expiram em 30 minutos. Leituras acima de 3 MiB são transferidas em partes da mesma revisão. Respostas privadas têm `Cache-Control: private, no-store`. Catálogos públicos têm ETag e cache por URL. As falhas HTTP usam `{ error: { code, message, details? } }`.
 
+Se a sessão terminar fora do comando **Sair**, a ficha e a Mesa da conta são fechadas e seus rascunhos ficam separados por conta neste navegador. Entre novamente na mesma conta e reabra o registro para recuperar as mudanças pendentes. Uma ficha em edição reabre em **Editar** e pede confirmação antes de salvar as mudanças. **Sair** pede confirmação para apagar os rascunhos locais da conta.
+
 ## Aplicação isolada na Vercel
 
 Para preparar uma nova cópia local de verificação, clone a branch de preview já publicada e gere o build.

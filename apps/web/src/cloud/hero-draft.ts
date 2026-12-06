@@ -8,17 +8,18 @@ const key = (hero: CloudHero) => prefix(hero.owner) + hero.record.id
 
 export function cloudHeroDraft(hero: CloudHero) {
   try {
-    const saved = JSON.parse(localStorage.getItem(key(hero)) ?? 'null') as { revision: number; state: unknown } | null
+    const saved = JSON.parse(localStorage.getItem(key(hero)) ?? 'null') as { revision: number; state: unknown; editingBaseline?: unknown } | null
     if (saved && Number.isSafeInteger(saved.revision)) {
       const state = decodeDraftChoices(saved.state, 2)
-      if (state) return { state, revision: saved.revision }
+      const editingBaseline = saved.editingBaseline === undefined ? undefined : decodeDraftChoices(saved.editingBaseline, 2)
+      if (state && (saved.editingBaseline === undefined || editingBaseline)) return { state, revision: saved.revision, editingBaseline }
     }
   } catch { /* The server copy can still be opened. */ }
 }
 
-export function storeCloudHeroDraft(hero: CloudHero, state: Decisions) {
+export function storeCloudHeroDraft(hero: CloudHero, state: Decisions, editingBaseline?: Decisions) {
   try {
-    localStorage.setItem(key(hero), JSON.stringify({ revision: hero.record.revision, state }))
+    localStorage.setItem(key(hero), JSON.stringify({ revision: hero.record.revision, state, editingBaseline }))
     return true
   } catch { return false }
 }

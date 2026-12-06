@@ -84,6 +84,119 @@ test('exchanges the OAuth callback with PKCE and returns to the GM campaign libr
   expect(exchanges).toBe(1)
 })
 
+test('recovers account drafts after an involuntary session loss and clears them after a confirmed sign-out', async ({ context, page, baseURL }) => {
+  const validated = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in validated)) throw new Error('Invalid baseline hero fixture')
+  const timestamps = { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), deletedAt: null, revision: 1 }
+  const hero: HeroRecord = {
+    ...timestamps, id, name: validated.backup.state.name, level: validated.backup.character.level, ancestry: validated.backup.state.ancestry,
+    heroClass: validated.backup.state.heroClass, estado: { ...validated.backup.state, tracking: { hp: 3 } }, rulesetVersion, schemaVersion,
+  }
+  const campaign: CampaignSummary = { ...timestamps, id: campaignId, name: 'Ruínas isoladas', description: '', role: 'owner' }
+  const desk = splitCloudDesk(initialGmTable())
+  const session = ownerSession()
+  const identity = 'https://draft-recovery.supabase.co'
+  const sessionKey = 'sb-draft-recovery-auth-token'
+  let heroWrites = 0
+  await context.addInitScript(({ sessionKey, session }) => {
+    localStorage.setItem(sessionKey, JSON.stringify(session))
+  }, { sessionKey, session })
+  await context.route(identity + '/auth/v1/logout**', (route) => route.fulfill({
+    status: 204, headers: {
+      'access-control-allow-origin': new URL(baseURL!).origin,
+      'access-control-allow-headers': 'apikey, authorization, x-client-info, x-supabase-api-version',
+      'access-control-allow-methods': 'POST, OPTIONS',
+    },
+  }))
+  await context.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path === '/api/v1/auth/config') return route.fulfill({ json: {
+      enabled: true, url: identity, publishableKey: 'sb_publishable_fake', provider: 'github',
+    } })
+    if (request.headers().authorization !== 'Bearer ' + session.access_token) return route.fulfill({ status: 401, json: {} })
+    if (path === '/api/v1/heroes') return route.fulfill({ json: { items: [hero], total: 1, limit: 20, offset: 0 } })
+    if (path === '/api/v1/heroes/' + id && request.method() === 'GET') return route.fulfill({ json: hero })
+    if (path === '/api/v1/heroes/' + id && request.method() === 'PATCH') heroWrites += 1
+    if (path === '/api/v1/campaigns') return route.fulfill({ json: { items: [campaign], total: 1, limit: 20, offset: 0 } })
+    if (path === '/api/v1/campaigns/' + campaignId + '/desk') return route.fulfill({ json: { campaign, desk } satisfies CampaignDesk })
+    return route.fulfill({ status: 503, json: {} })
+  })
+
+  const updateSession = (next: typeof session | null) => page.evaluate(({ sessionKey, next }) => {
+    if (next) localStorage.setItem(sessionKey, JSON.stringify(next))
+    else localStorage.removeItem(sessionKey)
+    const channel = new BroadcastChannel(sessionKey)
+    channel.postMessage({ event: next ? 'SIGNED_IN' : 'SIGNED_OUT', session: next })
+    channel.close()
+  }, { sessionKey, next })
+  const openHero = async () => {
+    await page.goto('/#ficha')
+    await page.getByRole('button', { name: 'Biblioteca na nuvem' }).click()
+    await page.getByRole('button', { name: 'Abrir', exact: true }).click()
+  }
+  const openCampaign = async () => {
+    await page.goto('/#gm')
+    await page.getByRole('button', { name: 'Campanhas na nuvem' }).click()
+    await page.getByRole('button', { name: 'Abrir mesa', exact: true }).click()
+    await expect(page.locator('#gm').getByText(campaign.name, { exact: true })).toBeVisible()
+  }
+
+  await openHero()
+  await expect(page.getByRole('heading', { name: hero.name, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Editar', exact: true }).click()
+  const name = page.getByLabel('Nome do personagem')
+  const draftName = 'Nome ainda em edição'
+  await name.fill(draftName)
+  await openCampaign()
+  const notes = page.getByLabel('Anotações da sessão')
+  const draftNotes = 'Anotação pendente antes da expiração'
+  await notes.fill(draftNotes)
+  await updateSession(null)
+  await expect(page.locator('#gm').getByText(campaign.name, { exact: true })).toHaveCount(0)
+  await expect(notes).toHaveValue('')
+
+  await page.getByRole('button', { name: 'Campanhas na nuvem' }).click()
+  await expect(page.getByRole('button', { name: 'Entrar com GitHub' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toContainText('Sua sessão terminou.')
+  await updateSession(session)
+  await page.getByRole('button', { name: 'Abrir mesa', exact: true }).click()
+  await expect(notes).toHaveValue(draftNotes)
+
+  await openHero()
+  await expect(name).toHaveValue(draftName)
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click()
+  const confirmation = page.getByRole('dialog', { name: /Salvar alterações\?/i })
+  await expect(confirmation).toBeVisible()
+  expect(heroWrites).toBe(0)
+  await confirmation.getByRole('button', { name: 'Descartar alterações' }).click()
+  await expect(page.getByRole('heading', { name: hero.name, exact: true })).toBeVisible()
+  const heroDraft = () => page.evaluate(({ owner, id }) => localStorage.getItem('vagabond-cloud-hero:' + owner + ':' + id), { owner, id })
+  expect(await heroDraft()).toBeNull()
+  await page.getByRole('button', { name: 'Ajustar Pontos de Vida', exact: true }).click()
+  const hp = page.getByRole('dialog', { name: /^Pontos de Vida$/i })
+  await hp.getByRole('button', { name: 'Diminuir · Valor', exact: true }).click()
+  await hp.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await expect.poll(heroDraft).not.toBeNull()
+
+  await page.getByRole('button', { name: 'Biblioteca na nuvem' }).click()
+  const library = page.getByRole('dialog', { name: /Biblioteca de heróis/i })
+  await expect(library).not.toContainText('Sua sessão terminou.')
+  page.once('dialog', (dialog) => dialog.accept())
+  await library.getByRole('button', { name: 'Sair', exact: true }).click()
+  await expect(library.getByRole('button', { name: 'Entrar com GitHub' })).toBeVisible()
+  expect(await heroDraft()).toBeNull()
+  await expect.poll(() => page.evaluate(({ owner, campaignId }) => new Promise<unknown>((resolve, reject) => {
+    const open = indexedDB.open('vagabond-cloud-campaign-drafts', 1)
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const request = open.result.transaction('drafts', 'readonly').objectStore('drafts').get([owner, campaignId])
+      request.onerror = () => { open.result.close(); reject(request.error) }
+      request.onsuccess = () => { open.result.close(); resolve(request.result) }
+    }
+  }), { owner, campaignId })).toBeUndefined()
+})
+
 test('opens a saved hero, notes and a private map in a second browser, preserving their local counterparts', async ({ browser, baseURL }) => {
   test.setTimeout(60_000)
   const validated = readCharacterBackup(JSON.stringify(example))

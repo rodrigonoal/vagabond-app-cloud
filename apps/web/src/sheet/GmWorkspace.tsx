@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
+import type { FormEvent, ReactNode, Ref } from 'react'
 import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
 import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
@@ -65,7 +65,10 @@ function reducer(state: State, action: Action): State {
   return { ...state, table, history: [...state.history.slice(-59), gmHistoryEntry(history.scope, history.label, state.table, table)], future: [] }
 }
 
-export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm' | 'gm-guia'; cloud?: CampaignConnection; onReopenCloud?: (connection: CampaignConnection) => void }) {
+export type GmWorkspaceHandle = { cachePendingDraft: () => void }
+
+export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?: 'gm' | 'gm-guia'; cloud?: CampaignConnection;
+  onReopenCloud?: (connection: CampaignConnection) => void; ref?: Ref<GmWorkspaceHandle> }) {
   const t = useT()
   const language = useLanguage()
   const [state, dispatch] = useReducer(reducer, cloud, (connection) => connection
@@ -100,6 +103,11 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
   useEffect(() => { cloudMounted.current = true; return () => { cloudMounted.current = false } }, [])
   const latestTable = useRef(table)
   latestTable.current = table
+  useImperativeHandle(ref, () => ({
+    cachePendingDraft: () => {
+      if (cloud && latestTable.current !== persistedTable.current) void cloud.cache(latestTable.current).catch(() => undefined)
+    },
+  }), [cloud])
   const session = currentGmSession(table)
   const encounter = currentGmEncounter(session)
   const publicClocks = useMemo(() => [...table.clocks, ...session.clocks, ...(encounter.clocks ?? [])], [table.clocks, session.clocks, encounter.clocks])
