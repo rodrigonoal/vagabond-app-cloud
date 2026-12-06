@@ -9,6 +9,7 @@ import { readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/do
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import { patchCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import example from '../../docs/example-hazel.json' with { type: 'json' }
+import { downloadCharacter } from './export'
 
 const owner = '00000000-0000-4000-8000-000000000001'
 const id = '00000000-0000-4000-8000-000000000011'
@@ -195,6 +196,96 @@ test('recovers account drafts after an involuntary session loss and clears them 
       request.onsuccess = () => { open.result.close(); resolve(request.result) }
     }
   }), { owner, campaignId })).toBeUndefined()
+})
+
+test('exports and copies an outdated hero draft while preserving the newer cloud version', async ({ context, page }) => {
+  const validated = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in validated)) throw new Error('Invalid baseline hero fixture')
+  const timestamps = { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), deletedAt: null }
+  const cloudName = 'Ficha revisada na nuvem'
+  const draftName = 'Ficha com mudanças locais'
+  const cloudHero: HeroRecord = {
+    ...timestamps, id, revision: 2, name: cloudName, level: validated.backup.character.level, ancestry: validated.backup.character.ancestry,
+    heroClass: validated.backup.character.heroClass, estado: { ...validated.backup.state, name: cloudName, tracking: { hp: 4 } },
+    rulesetVersion, schemaVersion,
+  }
+  const localDraft = { revision: 1, state: { ...cloudHero.estado, name: draftName, tracking: { hp: 3 } } }
+  const identity = 'https://hero-conflict.supabase.co'
+  const key = 'vagabond-cloud-hero:' + owner + ':' + id
+  const session = ownerSession()
+  await context.addInitScript(({ session, key, localDraft }) => {
+    localStorage.setItem('sb-hero-conflict-auth-token', JSON.stringify(session))
+    localStorage.setItem(key, JSON.stringify(localDraft))
+  }, { session, key, localDraft })
+
+  const requests: string[] = []
+  let newHero: HeroRecord | undefined
+  await context.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    const method = request.method()
+    if (path === '/api/v1/auth/config') return route.fulfill({ json: {
+      enabled: true, url: identity, publishableKey: 'sb_publishable_fake', provider: 'github',
+    } })
+    if (request.headers().authorization !== 'Bearer ' + session.access_token) return route.fulfill({ status: 401, json: {} })
+    if (method !== 'GET') requests.push(method + ' ' + path)
+    if (path === '/api/v1/heroes' && method === 'POST') {
+      const { estado } = request.postDataJSON() as { estado: HeroRecord['estado'] }
+      newHero = { ...cloudHero, id: '00000000-0000-4000-8000-000000000012', name: estado.name, revision: 1, estado }
+      return route.fulfill({ status: 201, json: newHero })
+    }
+    if (path === '/api/v1/heroes' && method === 'GET') {
+      const items = newHero ? [cloudHero, newHero] : [cloudHero]
+      return route.fulfill({ json: { items, total: items.length, limit: 20, offset: 0 } })
+    }
+    if (path === '/api/v1/heroes/' + id && method === 'GET') return route.fulfill({ json: cloudHero })
+    return route.fulfill({ status: 409, json: { error: { code: 'CONFLICT' } } })
+  })
+
+  await page.clock.install()
+  await page.goto('/#ficha')
+  const openLibrary = () => page.getByRole('button', { name: 'Biblioteca na nuvem' }).click()
+  const library = page.getByRole('dialog', { name: /Biblioteca de heróis/i })
+  const openOriginal = async () => {
+    await openLibrary()
+    const original = library.getByRole('listitem').filter({ hasText: cloudName })
+    await original.getByRole('button', { name: 'Abrir', exact: true }).click()
+    await expect(page.getByRole('heading', { name: draftName, exact: true })).toBeVisible()
+  }
+  await openOriginal()
+  await expect(page.getByRole('status').filter({ hasText: 'rascunho local aberto' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ajustar Pontos de Vida', exact: true }).click()
+  const hp = page.getByRole('dialog', { name: /^Pontos de Vida$/i })
+  await hp.getByRole('button', { name: 'Diminuir · Valor', exact: true }).click()
+  await hp.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await page.clock.runFor(1800)
+  expect(requests).toEqual([])
+
+  const download = await downloadCharacter(page)
+  const exported = readCharacterBackup(await readFile(await download.path(), 'utf8'))
+  expect(exported).toMatchObject({ backup: { state: { name: draftName, tracking: { hp: 2 } } } })
+  const readDraft = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), key)
+  expect(await readDraft()).toMatchObject({ revision: 1, state: { tracking: { hp: 2 } } })
+
+  await openLibrary()
+  await library.getByRole('button', { name: 'Salvar como nova ficha', exact: true }).click()
+  await expect.poll(() => newHero?.estado).toMatchObject({ name: draftName, tracking: { hp: 2 } })
+  await expect(library.getByRole('status').filter({ hasText: 'Ficha salva na nuvem.' })).toBeVisible()
+  await library.getByRole('button', { name: 'Fechar', exact: true }).click()
+  expect(requests).toEqual(['POST /api/v1/heroes'])
+  expect(await readDraft()).toMatchObject({ revision: 1 })
+
+  await openOriginal()
+  await openLibrary()
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await library.getByRole('button', { name: 'Reabrir versão da nuvem', exact: true }).click()
+  await expect(library).toBeVisible()
+  expect(await readDraft()).toMatchObject({ revision: 1 })
+  page.once('dialog', (dialog) => dialog.accept())
+  await library.getByRole('button', { name: 'Reabrir versão da nuvem', exact: true }).click()
+  await expect(page.getByRole('heading', { name: cloudName, exact: true })).toBeVisible()
+  expect(await readDraft()).toBeNull()
+  expect(requests).toEqual(['POST /api/v1/heroes'])
 })
 
 test('opens a saved hero, notes and a private map in a second browser, preserving their local counterparts', async ({ browser, baseURL }) => {

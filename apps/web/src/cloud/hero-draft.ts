@@ -2,7 +2,7 @@ import { decodeDraftChoices } from '@vagabond/domain/decisions-codec'
 import type { Decisions } from '@vagabond/domain/choices'
 import type { HeroRecord } from '@vagabond/contracts/heroes'
 
-export type CloudHero = { owner: string; record: HeroRecord }
+export type CloudHero = { owner: string; record: HeroRecord; draftRevision?: number }
 const prefix = (owner: string) => 'vagabond-cloud-hero:' + owner + ':'
 const key = (hero: CloudHero) => prefix(hero.owner) + hero.record.id
 
@@ -19,7 +19,7 @@ export function cloudHeroDraft(hero: CloudHero) {
 
 export function storeCloudHeroDraft(hero: CloudHero, state: Decisions, editingBaseline?: Decisions) {
   try {
-    localStorage.setItem(key(hero), JSON.stringify({ revision: hero.record.revision, state, editingBaseline }))
+    localStorage.setItem(key(hero), JSON.stringify({ revision: hero.draftRevision ?? hero.record.revision, state, editingBaseline }))
     return true
   } catch { return false }
 }

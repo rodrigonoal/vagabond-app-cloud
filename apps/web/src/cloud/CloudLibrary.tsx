@@ -62,6 +62,7 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
   remoteSelection.current = active
   principal.current = owner
   const changed = Boolean(active && (saved.current?.id !== active.record.id || saved.current.state !== state))
+  const recoveringDraft = active?.draftRevision !== undefined
 
   useEffect(() => {
     const controller = new AbortController()
@@ -117,6 +118,7 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
 
   const save = async (copy = false) => {
     if (!token || !owner || !saveReady || writing.current || (active && active.owner !== owner)) return
+    if (recoveringDraft && (!copy || !autosave)) return
     const current = copy ? undefined : active
     const previous = pending.current
     const id = current?.record.id
@@ -157,7 +159,7 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
   }
 
   useEffect(() => {
-    if (!active || !changed || !autosave || !saveReady || !token || status === 'saving' || status === 'error' || status === 'conflict') return
+    if (!active || recoveringDraft || !changed || !autosave || !saveReady || !token || status === 'saving' || status === 'error' || status === 'conflict') return
     const timer = window.setTimeout(() => { void save() }, 1200)
     return () => window.clearTimeout(timer)
   })
@@ -172,18 +174,18 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
       if (principal.current !== owner) return
       const hero = { owner, record }
       const cached = cloudHeroDraft(hero)
-      if (cached && (discard || cached.revision !== record.revision)) {
-        const useServer = window.confirm(t('Há mudanças locais para esta ficha. Usar a cópia da nuvem? Exporte a ficha local antes, se quiser guardá-la.',
-          'This hero has local changes. Use the cloud copy? Export the local sheet first if you want to keep it.'))
-        if (!useServer) return
+      if (discard) {
+        if ((cached || active?.record.id === id && changed) && !window.confirm(t(
+          'Descartar o rascunho local e abrir a ficha da nuvem?', 'Discard the local draft and open the cloud hero?'))) return
         removeCloudHeroDraft(hero)
       }
       saved.current = { id, state: record.estado }
       pending.current = undefined
-      const recovered = cached?.revision === record.revision && !discard ? cached : undefined
-      onOpenHero(hero, recovered?.state ?? record.estado, recovered?.editingBaseline)
+      const recovered = discard ? undefined : cached
+      const draftRevision = recovered && recovered.revision !== record.revision ? recovered.revision : undefined
+      onOpenHero({ ...hero, draftRevision }, recovered?.state ?? record.estado, recovered?.editingBaseline)
       setNotice('')
-      setStatus('saved')
+      setStatus(draftRevision !== undefined ? 'conflict' : 'saved')
       onClose()
     } catch {
       if (principal.current === owner) setStatus('error')
@@ -249,9 +251,10 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
       .catch(() => setNotice(owner))
   }
   const statusText = status === 'saving' ? t('Salvando na nuvem…', 'Saving to the cloud…')
+    : status === 'error' ? t('A operação na nuvem falhou. Confira a conexão e tente novamente.', 'The cloud operation failed. Check your connection and try again.')
+    : recoveringDraft ? t('A ficha na nuvem mudou. Você está com o rascunho local aberto.', 'The cloud hero changed. You have the local draft open.')
     : status === 'conflict' ? t('A ficha mudou em outra sessão ou a operação foi recusada. Seu rascunho continua disponível.',
       'The hero changed in another session or the operation was refused. Your draft is still available.')
-    : status === 'error' ? t('A operação na nuvem falhou. Confira a conexão e tente novamente.', 'The cloud operation failed. Check your connection and try again.')
     : changed ? t('Há alterações locais.', 'There are local changes.')
     : active ? t('Ficha salva na nuvem.', 'Hero saved in the cloud.') : notice
 
@@ -284,10 +287,13 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
           </button>
         </div>
         <div className="cloud-library-actions">
-          <button type="button" className="button" disabled={!saveReady || busy || status === 'saving'} onClick={() => void save(!active)}>
-            <Cloud size={16} aria-hidden="true" />{active ? t('Salvar alterações', 'Save changes') : t('Guardar ficha atual na nuvem', 'Save current hero to the cloud')}
+          <button type="button" className="button" disabled={!saveReady || busy || status === 'saving' || recoveringDraft && !autosave}
+            onClick={() => void save(!active || recoveringDraft)}>
+            <Cloud size={16} aria-hidden="true" />{recoveringDraft ? t('Salvar como nova ficha', 'Save as a new hero')
+              : active ? t('Salvar alterações', 'Save changes') : t('Guardar ficha atual na nuvem', 'Save current hero to the cloud')}
           </button>
-          {active && status === 'conflict' && <button type="button" className="button" disabled={busy} onClick={() => void openHero(active.record.id, true)}>
+          {active && (recoveringDraft || status === 'conflict') && <button type="button" className="button" disabled={busy || status === 'saving'}
+            onClick={() => void openHero(active.record.id, true)}>
             <RotateCcw size={15} aria-hidden="true" />{t('Reabrir versão da nuvem', 'Reopen cloud version')}
           </button>}
           {active && <button type="button" className="button" disabled={status === 'saving'} onClick={() => onLeaveHero()}>

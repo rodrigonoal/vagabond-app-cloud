@@ -86,6 +86,8 @@ Gravações de heróis e campanhas usam `Idempotency-Key` com UUID. Atualizaçõ
 
 Se a sessão terminar fora do comando **Sair**, a ficha e a Mesa da conta são fechadas e seus rascunhos ficam separados por conta neste navegador. Entre novamente na mesma conta e reabra o registro para recuperar as mudanças pendentes. Uma ficha em edição reabre em **Editar** e pede confirmação antes de salvar as mudanças. **Sair** pede confirmação para apagar os rascunhos locais da conta.
 
+Se a ficha na nuvem tiver avançado de revisão, **Abrir** recupera o rascunho local e suspende o salvamento automático. Quando a ficha estiver válida, você pode exportar o JSON ou concluir a edição e usar **Salvar como nova ficha**. **Reabrir versão da nuvem** pede confirmação antes de descartar o rascunho. A cópia nova e a ficha original têm registros independentes.
+
 ## Aplicação isolada na Vercel
 
 Para preparar uma nova cópia local de verificação, clone a branch de preview já publicada e gere o build.
