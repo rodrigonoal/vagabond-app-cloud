@@ -1,0 +1,120 @@
+{
+  "chromium": "159.0.8154.6",
+  "inputBytes": 9742516,
+  "previewBytes": 404766,
+  "previewDataUrlSha256": "990dc7755ce8d3e5359bc98158e1c3d9659d8f6081cb676de3344206361088d4",
+  "synchronousCanvas": {
+    "elapsedMs": 1375.1,
+    "longestFrameGapMs": 1200,
+    "longestMainTaskMs": 1224,
+    "blockingTimeMs": 1174,
+    "samples": [
+      {
+        "elapsed": 1345.2,
+        "longestFrameGap": 1183.3,
+        "longestMainTask": 1199,
+        "blockingTime": 1149
+      },
+      {
+        "elapsed": 1425.8,
+        "longestFrameGap": 1266.5,
+        "longestMainTask": 1284,
+        "blockingTime": 1234
+      },
+      {
+        "elapsed": 1432.2,
+        "longestFrameGap": 1266.7,
+        "longestMainTask": 1291,
+        "blockingTime": 1241
+      },
+      {
+        "elapsed": 1304,
+        "longestFrameGap": 1150,
+        "longestMainTask": 1162,
+        "blockingTime": 1112
+      },
+      {
+        "elapsed": 1375.1,
+        "longestFrameGap": 1200,
+        "longestMainTask": 1224,
+        "blockingTime": 1174
+      }
+    ]
+  },
+  "webWorker": {
+    "elapsedMs": 1264.8,
+    "longestFrameGapMs": 16.8,
+    "longestMainTaskMs": 0,
+    "blockingTimeMs": 0,
+    "samples": [
+      {
+        "elapsed": 1255,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      },
+      {
+        "elapsed": 1264.8,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      },
+      {
+        "elapsed": 1238.8,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      },
+      {
+        "elapsed": 1295.9,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      },
+      {
+        "elapsed": 1272.3,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      }
+    ]
+  },
+  "productionBundle": {
+    "elapsedMs": 1307.1,
+    "longestFrameGapMs": 16.8,
+    "longestMainTaskMs": 0,
+    "blockingTimeMs": 0,
+    "samples": [
+      {
+        "elapsed": 1346.3,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      },
+      {
+        "elapsed": 1376.7,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      },
+      {
+        "elapsed": 1307.1,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      },
+      {
+        "elapsed": 1305.1,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      },
+      {
+        "elapsed": 1260.7,
+        "longestFrameGap": 16.8,
+        "longestMainTask": 0,
+        "blockingTime": 0
+      }
+    ]
+  }
+}

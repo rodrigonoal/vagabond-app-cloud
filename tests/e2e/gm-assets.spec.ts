@@ -28,6 +28,25 @@ async function upload(page: Page, index: number) {
   await expect(dialog(page).locator('.gm-map-underlay')).toBeVisible()
 }
 
+test('prepara o mesmo mapa com e sem Web Worker', async ({ page }) => {
+  await page.goto('/#gm')
+  const started = page.waitForEvent('worker')
+  await action(page, 'Imagem de fundo').click()
+  await upload(page, 1)
+  expect((await started).url()).toContain('gm-map-preview.worker')
+  const preview = await dialog(page).locator('.gm-map-underlay').getAttribute('src')
+  expect(preview).toMatch(/^data:image\//)
+  await action(page, 'Cancelar').click()
+
+  await page.addInitScript(() => { Object.defineProperty(window, 'Worker', { value: undefined }) })
+  await page.reload()
+  await action(page, 'Imagem de fundo').click()
+  await upload(page, 1)
+  await expect(dialog(page).locator('.gm-map-underlay')).toHaveAttribute('src', preview!)
+  await action(page, 'Aplicar imagem').click()
+  await expect(page.locator('.gm-grid img.gm-map-underlay')).toHaveAttribute('src', preview!)
+})
+
 test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura calibração e favoritos por backup', async ({ browser, page }) => {
   test.setTimeout(60_000)
   await page.goto('/#gm')

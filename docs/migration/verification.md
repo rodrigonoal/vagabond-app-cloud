@@ -18,6 +18,7 @@ As quatro migrações criam tabelas de heróis, campanhas, membros, associaçõe
 - A suíte principal de navegador passou com 135 casos. Os dois cenários visuais opcionais também passaram em uma execução separada, totalizando 137 cenários distintos. O teste offline da Referência está entre as regressões verificadas.
 - Uma execução focada verificou o callback OAuth com PKCE em Chromium. O provedor simulado retorna um código, o SDK troca o código por uma sessão e a biblioteca de campanhas reabre na Mesa. O navegador remove o código da URL e conserva a sessão após recarregar.
 - O teste de mapas na nuvem usa o handler TypeScript, o SDK do Supabase, PostgreSQL isolado e um serviço simulado para os binários. Verifica checksum, originais, quota, reutilização entre encontros e bloqueio de novos links após a remoção de um mestre. Em dois contextos Chromium, outro teste verifica o aviso de quota e a retomada do envio, a restauração pendente até confirmação da nuvem e a reabertura do mapa com a anotação restaurada.
+- A verificação da prévia em worker passou em 15 cenários de navegador, incluindo o caminho sem worker, mapas locais e remotos, backups, gestos por toque e apresentação em outra janela.
 - As cópias estáticas e o monorepo compartilham a regra de visibilidade dos inimigos, os controles de apresentação e a sincronização da câmera da Mesa.
 - O roteiro local de Wet Dreams foi repetido do preparo ao retorno, incluindo os oito capítulos, quatro heróis, mapa da travessia, cavidade, convés, apresentação separada e restauração do backup em perfil novo. A repetição registrou 29 operações aprovadas, incluindo cenários de recuperação, tamanhos de janela e cinquenta ajustes de rodada. Os artefatos ficaram na pasta ignorada `test-results-migration-simulation`. Esta repetição verificou o fluxo local da Mesa, independente do teste de biblioteca com transporte simulado.
 
@@ -58,6 +59,19 @@ O ensaio em PostgreSQL isolado alternou leitura e escrita de heróis, carregamen
 | 32 | 640 | 67,08 ms | 135,82 ms | 1.359 ms | 405 MiB |
 
 Para repetir, use `npm exec -- tsx docs/migration/measure-api.mjs URL_LOCAL ARQUIVO` com o Vite em execução e `npm exec -- tsx docs/migration/measure-database.mjs ARQUIVO` para o banco descartável. O roteiro de navegador é `docs/migration/measure-browser.mjs`. Seus argumentos são a URL e o diretório de saída. A variável `VAGABOND_BENCH_LATENCY_MS=80` ativa o perfil de rede usado acima.
+
+### Prévia de mapas
+
+A medição usou Chromium 159, um PNG sintético de 3.072 × 2.048 pixels e 9.742.516 bytes, e cinco amostras por versão após um aquecimento. Cada amostra começa na seleção do arquivo e termina quando a prévia entra na interface.
+
+| Mediana | Canvas síncrono | Web Worker |
+| --- | ---: | ---: |
+| Tempo até a prévia | 1.375 ms | 1.265 ms |
+| Maior intervalo entre quadros | 1.200 ms | 17 ms |
+| Maior tarefa de pelo menos 50 ms na interface | 1.224 ms | 0 registradas |
+| Arquivo WebP derivado | 404.766 bytes | 404.766 bytes |
+
+O SHA-256 da URL de dados do WebP foi idêntico nas dez amostras da tabela e em cinco verificações adicionais do build de produção. O build também abriu PNG, JPEG e WebP com o worker incluído nos assets estáticos. Mapas novos no modo nuvem enviam a prévia e o arquivo original. A preparação da prévia usa CPU do navegador e o servidor verifica tamanho, tipo, dimensões e digest. Para repetir, rode `node docs/migration/measure-map-preview.mjs URL_LOCAL test-results-map-preview/profile.json` com o aplicativo em execução. [Dados das amostras](map-preview-metrics.json)
 
 ## Verificação pendente em ambiente gerenciado
 

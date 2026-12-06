@@ -60,6 +60,8 @@ Os mapas aprovados ficam em bucket privado com metadados no PostgreSQL. O client
 
 Em caso de erro no upload, o registro pendente reserva espaço até a operação ser repetida ou sua validade expirar. A remoção via API verifica referências e a expiração do token de gravação antes de apagar objetos. Use a Storage API para remover binários. A exclusão direta de metadados deixaria objetos órfãos. [Limpeza e expiração no Storage](https://supabase.com/docs/guides/storage/uploads/faq)
 
+A prévia do mapa é decodificada e codificada em um Web Worker com `OffscreenCanvas`. Quando o worker está indisponível, o navegador usa `HTMLCanvasElement.toBlob()` de forma assíncrona. As duas opções usam o mesmo redimensionamento, qualidade e limite do arquivo derivado. A calibração usa as dimensões da imagem decodificada e o upload do original usa o arquivo selecionado. A função TypeScript valida os binários enviados ao Storage. [OffscreenCanvas](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas) · [Medições da prévia](verification.md#prévia-de-mapas)
+
 ## API
 
 | Recurso | Operações |

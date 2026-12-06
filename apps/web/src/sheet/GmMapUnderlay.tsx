@@ -1,39 +1,61 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ImagePlus, Lock, PencilLine, Trash2 } from 'lucide-react'
 import { gmUnderlayLimits } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmGridStyle, GmMapAsset, GmUnderlay } from '@vagabond/domain/gm-table'
 import { gmGridSize } from '@vagabond/domain/gm-grid'
 import { GmHexLines } from './GmHexLines'
+import { encodeMapPreview } from './gm-map-preview'
+import type { MapPreview, MapPreviewRequest } from './gm-map-preview'
 import { PlayDialog } from './PlayDialog'
 import { useT } from './language'
 
 const formats = ['image/png', 'image/jpeg', 'image/webp']
 const maxFileSize = 20 * 1024 * 1024
-const maxImageSide = 2048
 const arrows: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 
 export const mapCells = (value: number) => `calc(var(--gm-cell) * ${value})`
 const scaled = (length: number, scale: number) => length * scale / 100
 
-async function loadImage(file: File) {
-  const image = await createImageBitmap(file)
+async function encodeInWorker(request: MapPreviewRequest, signal: AbortSignal) {
+  signal.throwIfAborted()
+  const worker = new Worker(new URL('./gm-map-preview.worker.ts', import.meta.url), { type: 'module' })
+  let cancel: (() => void) | undefined
   try {
-    const canvas = document.createElement('canvas')
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Canvas unavailable')
-    let reduction = Math.min(1, maxImageSide / Math.max(image.width, image.height))
-    while (true) {
-      canvas.width = Math.max(1, Math.round(image.width * reduction))
-      canvas.height = Math.max(1, Math.round(image.height * reduction))
-      context.drawImage(image, 0, 0, canvas.width, canvas.height)
-      const src = canvas.toDataURL('image/webp', .86)
-      if (src.length <= gmUnderlayLimits.dataLength && src.startsWith('data:image/')) {
-        return { src, width: image.width, height: image.height }
+    return await new Promise<MapPreview>((resolve, reject) => {
+      cancel = () => reject(signal.reason)
+      signal.addEventListener('abort', cancel, { once: true })
+      const fail = () => reject(new Error('Map preview worker failed'))
+      worker.onerror = fail
+      worker.onmessageerror = fail
+      worker.onmessage = ({ data }: MessageEvent<MapPreview | null>) => {
+        if (data) resolve(data)
+        else fail()
       }
-      if (canvas.width === 1 && canvas.height === 1) throw new Error('Image encoding failed')
-      reduction *= .75
-    }
-  } finally { image.close() }
+      worker.postMessage(request)
+    })
+  } finally {
+    if (cancel) signal.removeEventListener('abort', cancel)
+    worker.terminate()
+  }
+}
+
+async function loadImage(file: File, signal: AbortSignal) {
+  const request = { file, maxDataLength: gmUnderlayLimits.dataLength }
+  let encoded: MapPreview | undefined
+  if (typeof Worker === 'function' && typeof OffscreenCanvas === 'function') {
+    try { encoded = await encodeInWorker(request, signal) }
+    catch { signal.throwIfAborted() }
+  }
+  const { blob, width, height } = encoded ?? await encodeMapPreview(request, document.createElement('canvas'), signal)
+  signal.throwIfAborted()
+  const src = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Image encoding failed'))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+  signal.throwIfAborted()
+  return { src, width, height }
 }
 
 type MapSize = ReturnType<typeof gmGridSize>
@@ -74,6 +96,7 @@ export function GmMapUnderlayDialog({ encounter, close, save, mapLibrary = [], m
   const [gridStyle, setGridStyle] = useState(encounter.gridStyle)
   const [fileName, setFileName] = useState<string>()
   const originalFile = useRef<File>(undefined)
+  const previewRequest = useRef<AbortController>(undefined)
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -91,6 +114,7 @@ export function GmMapUnderlayDialog({ encounter, close, save, mapLibrary = [], m
   const disabled = busy || saving
   const canAdjust = draft && !draft.locked && !disabled
   const matchingAssets = mapLibrary.filter(({ name }) => name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  useEffect(() => () => previewRequest.current?.abort(), [])
 
   const selectImage = async (file?: File) => {
     if (!file) return
@@ -103,10 +127,23 @@ export function GmMapUnderlayDialog({ encounter, close, save, mapLibrary = [], m
       setError(t('Escolha uma imagem de até 20 MB.', 'Choose an image up to 20 MB.'))
       return
     }
+    previewRequest.current?.abort()
+    const request = new AbortController()
+    previewRequest.current = request
     setBusy(true)
-    try { setDraft(fitImage(await loadImage(file), size)); originalFile.current = file; setFileName(file.name.replace(/\.[^.]+$/, '')) }
-    catch { setError(t('Não foi possível abrir a imagem. Escolha um PNG, JPG ou WebP válido.', 'The image could not be opened. Choose a valid PNG, JPG or WebP.')) }
-    finally { setBusy(false) }
+    try {
+      setDraft(fitImage(await loadImage(file, request.signal), size))
+      originalFile.current = file
+      setFileName(file.name.replace(/\.[^.]+$/, ''))
+    } catch {
+      if (!request.signal.aborted) setError(t('Não foi possível abrir a imagem. Escolha um PNG, JPG ou WebP válido.',
+        'The image could not be opened. Choose a valid PNG, JPG or WebP.'))
+    } finally {
+      if (previewRequest.current === request) {
+        previewRequest.current = undefined
+        if (!request.signal.aborted) setBusy(false)
+      }
+    }
   }
 
   const chooseAsset = async (asset: GmMapAsset) => {
