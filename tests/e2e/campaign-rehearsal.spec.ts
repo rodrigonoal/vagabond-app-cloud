@@ -13,6 +13,7 @@ import { handleRequest } from '@vagabond/server/router'
 import { migrateGmImages } from '../../apps/web/src/storage/gm-map-library'
 import { initializeCampaignDatabase, isolatedCampaignEnvironment as environment, isolatedCampaignStorage, queryCampaignDatabase } from '../fixtures/isolated-campaign'
 import { presentationFixture } from '../fixtures/gm-presentation'
+import { serveVercelArtifact } from '../fixtures/vercel-artifact'
 import example from '../../docs/example-hazel.json' with { type: 'json' }
 
 const userIds = {
@@ -63,42 +64,58 @@ async function restoreFromBrowser(page: Page, archive: Buffer, campaign: string)
 
 test('rehearses a legacy campaign restore through the browser, API, database and private image storage', async ({ browser, baseURL }) => {
   test.setTimeout(120_000)
-  const app = new URL(baseURL!)
+  const artifactPath = process.env.VAGABOND_VERCEL_ARTIFACT
+  let app = new URL(baseURL!)
+  let artifact: Awaited<ReturnType<typeof serveVercelArtifact>> | undefined
+  const previewEnvironment = {
+    VERCEL_ENV: 'preview', SUPABASE_URL: '', AUTH_OAUTH_PROVIDER: 'github',
+    SUPABASE_PREVIEW_URL: environment.SUPABASE_URL,
+    SUPABASE_PREVIEW_PUBLISHABLE_KEY: environment.SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_PREVIEW_SECRET_KEY: environment.SUPABASE_SECRET_KEY,
+  }
+  const previousEnvironment = Object.entries(previewEnvironment).map(([name]) => [name, process.env[name]] as const)
   const db = new PGlite()
   const storage = isolatedCampaignStorage()
   const users = new Map<string, string>()
   const contexts: BrowserContext[] = []
   const originalFetch = globalThis.fetch
-  const cors = {
-    'access-control-allow-origin': app.origin,
-    'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info, x-upsert',
-    'access-control-allow-methods': 'GET, PUT, OPTIONS',
-  }
-  const sessions = Object.fromEntries(Object.entries(userIds).map(([role, id]) => {
+  const sessionFor = (role: Role) => {
+    const id = userIds[role]
     const expires = Math.floor(Date.now() / 1000) + 3600
     const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + Buffer.from(JSON.stringify({ exp: expires, sub: id })).toString('base64url') + '.rehearsal'
     users.set(token, id)
-    return [role, { access_token: token, refresh_token: 'fixture-refresh', expires_at: expires, expires_in: 3600, token_type: 'bearer',
-      user: { id, email: role + '@example.test', aud: 'authenticated', app_metadata: {}, user_metadata: {} } }]
-  })) as Record<Role, { access_token: string }>
-  const call = (role: Role, path: string, method = 'GET', body?: unknown) => handleRequest(new Request(app.origin + '/api/v1' + path, {
-    method, headers: { Authorization: 'Bearer ' + sessions[role].access_token, 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  }), environment)
+    return { access_token: token, refresh_token: 'fixture-refresh', expires_at: expires, expires_in: 3600, token_type: 'bearer',
+      user: { id, email: role + '@example.test', aud: 'authenticated', app_metadata: {}, user_metadata: {} } }
+  }
+  const sessions = { owner: sessionFor('owner'), gm: sessionFor('gm'), player: sessionFor('player') }
+  const call = (role: Role, path: string, method = 'GET', body?: unknown) => {
+    const request = new Request(app.origin + '/api/v1' + path, {
+      method, headers: { Authorization: 'Bearer ' + sessions[role].access_token, 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    return artifact ? fetch(request) : handleRequest(request, environment)
+  }
 
   async function pageFor(role: Role) {
-    const context = await browser.newContext({ baseURL, acceptDownloads: true })
+    const context = await browser.newContext({ baseURL: app.origin, acceptDownloads: true })
     contexts.push(context)
     await context.addInitScript(({ session, origin }) => {
       if (location.origin === origin) localStorage.setItem('sb-isolated-campaign-auth-token', JSON.stringify(session))
     }, { session: sessions[role], origin: app.origin })
-    await context.route(app.origin + '/api/v1/**', async (route) => {
-      const request = route.request()
-      const response = await handleRequest(new Request(request.url(), {
-        method: request.method(), headers: request.headers(), body: request.postDataBuffer(),
-      }), environment)
-      await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) })
-    })
+    if (!artifact) {
+      await context.route(app.origin + '/api/v1/**', async (route) => {
+        const request = route.request()
+        const response = await handleRequest(new Request(request.url(), {
+          method: request.method(), headers: request.headers(), body: request.postDataBuffer(),
+        }), environment)
+        await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) })
+      })
+    }
+    const cors = {
+      'access-control-allow-origin': app.origin,
+      'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info, x-upsert',
+      'access-control-allow-methods': 'GET, PUT, OPTIONS',
+    }
     await context.route(environment.SUPABASE_URL + '/storage/v1/object/**', async (route) => {
       const request = route.request()
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
@@ -118,6 +135,11 @@ test('rehearses a legacy campaign restore through the browser, API, database and
       const request = new Request(input, init)
       return url.pathname.startsWith('/storage/v1/object/') ? storage.handle(request) : queryCampaignDatabase(db, users, request)
     }
+    if (artifactPath) {
+      Object.assign(process.env, previewEnvironment)
+      artifact = await serveVercelArtifact(artifactPath)
+      app = new URL(artifact.origin)
+    }
 
     const ownerPage = await pageFor('owner')
     const library = await openLibrary(ownerPage)
@@ -135,6 +157,11 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     const playerHero = await call('player', '/heroes/import', 'POST', example)
     expect(playerHero.status, playerHero.status === 201 ? undefined : await playerHero.text()).toBe(201)
     const hero = await playerHero.json() as HeroRecord
+    const newHero = await call('gm', '/heroes', 'POST', { estado: { ...hero.estado, name: 'Ficha de ensaio' } })
+    expect(newHero.status).toBe(201)
+    const newHeroId = (await newHero.json() as HeroRecord).id
+    expect(await (await call('gm', '/heroes/' + newHeroId)).json()).toMatchObject({ name: 'Ficha de ensaio', level: 1 })
+    expect((await call('player', '/heroes/' + newHeroId)).status).toBe(404)
     expect((await call('gm', '/heroes/' + hero.id)).status).toBe(404)
     expect((await call('player', path + '/heroes', 'POST', { heroId: hero.id })).status).toBe(200)
     expect(await (await call('gm', path + '/heroes')).json()).toMatchObject([{ id: hero.id, hp: expect.any(Number) }])
@@ -225,13 +252,37 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     await resources.getByRole('button', { name: (change < 0 ? 'Diminuir' : 'Aumentar') + ' · Valor', exact: true }).click()
     await expect.poll(async () => {
       const saved = await (await call('player', '/heroes/' + hero.id)).json() as HeroRecord
-      return saved.estado.tracking.hp
+      return saved.estado.tracking?.hp
     }).toBe(currentHp + change)
-    console.log(JSON.stringify({ archiveCheckpoints: archives.length, encounters: final.desk.encounters.length,
+    const savedHero = await (await call('player', '/heroes/' + hero.id)).json() as HeroRecord
+    const archivePath = '/heroes/' + hero.id + '?revision=' + savedHero.revision
+    expect((await call('gm', archivePath, 'DELETE')).status).toBe(404)
+    const archived = await call('player', archivePath, 'DELETE')
+    expect(archived.status).toBe(200)
+    const archivedHero = await archived.json() as HeroRecord
+    expect(archivedHero.deletedAt).toEqual(expect.any(String))
+    expect((await call('player', '/heroes/' + hero.id)).status).toBe(404)
+    expect(await (await call('player', '/heroes?trash=true')).json()).toMatchObject({ items: [{ id: hero.id }] })
+    const restore = await call('player', '/heroes/' + hero.id + '/restore', 'POST', { revision: archivedHero.revision })
+    expect(restore.status).toBe(200)
+    expect(await restore.json()).toMatchObject({ id: hero.id, deletedAt: null, level: 2, estado: { tracking: { hp: currentHp + change } } })
+    const exported = await call('player', '/heroes/' + hero.id + '/export')
+    expect(exported.status).toBe(200)
+    expect(exported.headers.get('Content-Disposition')).toContain('.json')
+    expect(await exported.json()).toMatchObject({ estado: { name: hero.name, tracking: { hp: currentHp + change } } })
+    console.log(JSON.stringify({ backend: artifact ? artifact.metadata.runtime : 'source', archiveCheckpoints: archives.length, encounters: final.desk.encounters.length,
       protagonists: restored.heroes.length, distinctMaps: encounteredImages.size, verifiedImageUses: active.encounters.filter(({ underlay }) => underlay).length }))
   } finally {
-    globalThis.fetch = originalFetch
-    await Promise.all(contexts.map((context) => context.close()))
-    await db.close()
+    try {
+      await Promise.all(contexts.map((context) => context.close()))
+      await artifact?.close()
+    } finally {
+      globalThis.fetch = originalFetch
+      if (artifactPath) for (const [name, value] of previousEnvironment) {
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+      }
+      await db.close()
+    }
   }
 })
