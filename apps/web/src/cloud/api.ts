@@ -1,5 +1,6 @@
 import { apiPrefix } from '@vagabond/contracts/api'
 import type { ApiErrorResponse } from '@vagabond/contracts/api'
+import { campaignImageQuotaReason } from '@vagabond/contracts/assets'
 
 export class CloudError extends Error {
   readonly status: number
@@ -12,6 +13,12 @@ export class CloudError extends Error {
     this.code = error?.code ?? 'UNAVAILABLE'
     this.details = error?.details
   }
+}
+
+export function isCampaignImageQuota(error: unknown) {
+  return error instanceof CloudError && error.status === 409
+    && typeof error.details === 'object' && error.details !== null
+    && 'reason' in error.details && error.details.reason === campaignImageQuotaReason
 }
 
 export async function cloud<T>(path: string, options: { token?: string; signal?: AbortSignal; method?: string; data?: unknown; key?: string } = {}) {

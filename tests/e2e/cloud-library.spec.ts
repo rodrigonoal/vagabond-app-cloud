@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { campaignImageBucket, campaignImageQuotaReason, campaignOriginalBucket } from '@vagabond/contracts/assets'
+import type { CampaignImage } from '@vagabond/contracts/assets'
 import type { CampaignDesk, CampaignSummary } from '@vagabond/contracts/campaigns'
 import type { HeroRecord } from '@vagabond/contracts/heroes'
 import { readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
@@ -81,7 +84,8 @@ test('exchanges the OAuth callback with PKCE and returns to the GM campaign libr
   expect(exchanges).toBe(1)
 })
 
-test('opens a saved hero and a campaign in a second browser, retaining their local counterparts', async ({ browser, baseURL }) => {
+test('opens a saved hero, notes and a private map in a second browser, preserving their local counterparts', async ({ browser, baseURL }) => {
+  test.setTimeout(60_000)
   const validated = readCharacterBackup(JSON.stringify(example))
   if (!('backup' in validated)) throw new Error('Invalid baseline hero fixture')
   const base = { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), deletedAt: null, revision: 1 }
@@ -94,16 +98,47 @@ test('opens a saved hero and a campaign in a second browser, retaining their loc
   const contexts = await Promise.all([browser.newContext({ baseURL }), browser.newContext({ baseURL })])
   const session = ownerSession()
   const token = session.access_token
+  const storage = 'https://preview.supabase.co'
+  const cors = {
+    'access-control-allow-origin': new URL(baseURL!).origin,
+    'access-control-allow-headers': 'apikey, authorization, content-type, x-client-info, x-upsert',
+    'access-control-allow-methods': 'GET, PUT, OPTIONS',
+  }
+  const assets = new Map<string, { asset: CampaignImage; bucket: string; token: string; data?: Buffer }>()
+  const imageBase = '/campaigns/' + campaignId + '/assets'
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGM4tX3KfwAHeQMVXn++dwAAAABJRU5ErkJggg==', 'base64')
+  let quota = true
+  const restoredNote = 'Relógio recuperado pelo backup.'
+  let releaseRestore: (() => void) | undefined
 
   for (const context of contexts) {
     await context.addInitScript((fixture) => {
       if (!localStorage.getItem('sb-preview-auth-token')) localStorage.setItem('sb-preview-auth-token', JSON.stringify(fixture))
     }, session)
+    await context.route(storage + '/storage/v1/object/**', async (route) => {
+      const request = route.request()
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+      const url = new URL(request.url())
+      const asset = assets.get(url.pathname.split('/').at(-1) ?? '')
+      if (!asset || url.searchParams.get('token') !== asset.token) return route.fulfill({ status: 404, headers: cors })
+      if (request.method() === 'PUT') {
+        expect(url.pathname).toBe('/storage/v1/object/upload/sign/' + asset.bucket + '/' + campaignId + '/' + asset.asset.id)
+        const multipart = new Response(request.postDataBuffer(), { headers: { 'Content-Type': request.headers()['content-type'] } })
+        const file = (await multipart.formData()).get('')
+        expect(file).toBeInstanceOf(Blob)
+        asset.data = Buffer.from(await (file as Blob).arrayBuffer())
+        expect(asset.data.length).toBe(asset.asset.bytes)
+        return route.fulfill({ headers: cors, json: { Key: asset.bucket + '/' + campaignId + '/' + asset.asset.id } })
+      }
+      if (asset.asset.status !== 'ready') return route.fulfill({ status: 404, headers: cors })
+      return route.fulfill({ headers: cors, contentType: asset.asset.mimeType, body: asset.data })
+    })
     await context.route('**/api/v1/**', async (route) => {
       const request = route.request()
-      const path = new URL(request.url()).pathname.replace('/api/v1', '')
+      const url = new URL(request.url())
+      const path = url.pathname.replace('/api/v1', '')
       if (path === '/auth/config') return route.fulfill({ json: {
-        enabled: true, url: 'https://preview.supabase.co', publishableKey: 'sb_publishable_fake', provider: 'github',
+        enabled: true, url: storage, publishableKey: 'sb_publishable_fake', provider: 'github',
       } })
       if (request.headers().authorization !== 'Bearer ' + token) return route.fulfill({ status: 401, json: {} })
       if (path === '/heroes') return route.fulfill({ json: { items: [hero], total: 1, limit: 20, offset: 0 } })
@@ -116,11 +151,37 @@ test('opens a saved hero and a campaign in a second browser, retaining their loc
       }
       if (path === '/campaigns') return route.fulfill({ json: { items: [campaign], total: 1, limit: 100, offset: 0 } })
       if (path === '/campaigns/' + campaignId + '/desk') return route.fulfill({ json: { campaign, desk } satisfies CampaignDesk })
+      if (path === imageBase && request.method() === 'POST') {
+        const body = request.postDataJSON()
+        if (quota) return route.fulfill({ status: 409, json: { error: { code: 'CONFLICT', message: 'Map storage quota',
+          details: { reason: campaignImageQuotaReason } } } })
+        if (body.originalOf) expect(assets.get(body.originalOf)?.asset.status).toBe('ready')
+        const asset = { ...body, status: 'pending', width: null, height: null } as CampaignImage
+        const ticket = crypto.randomUUID()
+        assets.set(asset.id, { asset, bucket: asset.originalOf ? campaignOriginalBucket : campaignImageBucket, token: ticket })
+        return route.fulfill({ status: 201, json: { asset, upload: { path: campaignId + '/' + asset.id, token: ticket } } })
+      }
+      if (path.startsWith(imageBase + '/') && path.endsWith('/complete')) {
+        const entry = assets.get(path.split('/').at(-2)!)!
+        expect(entry.data).toBeDefined()
+        entry.asset.status = 'ready'
+        return route.fulfill({ json: entry.asset })
+      }
+      if (path === imageBase && url.searchParams.has('urls')) {
+        const ids = url.searchParams.get('urls')!.split(',')
+        return route.fulfill({ json: { items: ids.map((id) => {
+          const entry = assets.get(id)!
+          expect(entry.asset.status).toBe('ready')
+          return { ...entry.asset, url: storage + '/storage/v1/object/sign/' + entry.bucket + '/' + campaignId + '/' + id + '?token=' + entry.token }
+        }) } })
+      }
       if (path === '/campaigns/' + campaignId && request.method() === 'PATCH') {
         const input = request.postDataJSON()
+        expect(JSON.stringify(input.desk)).not.toContain('data:image')
         if (input.revision !== campaign.revision) return route.fulfill({ status: 409, json: { error: { code: 'CONFLICT' } } })
         const next = patchCloudDesk(desk, input.desk)
         expect(next).toBeDefined()
+        if (next?.sessions[0].notes === restoredNote) await new Promise<void>((resolve) => { releaseRestore = resolve })
         desk = next!
         campaign = { ...campaign, revision: campaign.revision + 1 }
         return route.fulfill({ json: campaign })
@@ -145,11 +206,51 @@ test('opens a saved hero and a campaign in a second browser, retaining their loc
         const notes = page.locator('#gm textarea').first()
         await notes.fill('Relógio revisado por Vera.')
         await expect.poll(() => desk.sessions[0].notes).toBe('Relógio revisado por Vera.')
+        await page.getByRole('button', { name: 'Imagem de fundo', exact: true }).click()
+        const dialog = page.getByRole('dialog', { name: /^Imagem de fundo$/i })
+        await dialog.getByLabel('Arquivo de imagem do mapa').setInputFiles({ name: 'Cisterna.png', mimeType: 'image/png', buffer: png })
+        await expect(dialog.locator('.gm-map-underlay')).toBeVisible()
+        const apply = dialog.getByRole('button', { name: 'Aplicar imagem', exact: true })
+        await apply.click()
+        await expect(dialog.getByRole('alert')).toContainText('Campanhas › Imagens')
+        expect(desk.head.mapLibrary).toBeUndefined()
+        expect(assets.size).toBe(0)
+        quota = false
+        await apply.click()
+        await expect(dialog).toHaveCount(0)
+        await expect.poll(() => desk.head.mapLibrary?.length).toBe(1)
+        const original = [...assets.values()].find(({ asset }) => asset.originalOf)
+        expect(original?.asset.originalOf).toBe(desk.head.mapLibrary?.[0].id)
+        expect(original?.data).toEqual(png)
+
+        const [download] = await Promise.all([
+          page.waitForEvent('download'), page.getByRole('button', { name: 'Backup da mesa', exact: true }).click(),
+        ])
+        const backup = JSON.parse(await readFile(await download.path(), 'utf8'))
+        backup.table.sessions[0].notes = restoredNote
+        await page.getByRole('button', { name: 'Importar mesa', exact: true }).click()
+        const restoreDialog = page.getByRole('dialog', { name: /^Importar mesa$/i })
+        await restoreDialog.getByLabel('Arquivo JSON da mesa').setInputFiles({
+          name: 'mesa.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)),
+        })
+        await restoreDialog.getByRole('button', { name: 'Substituir mesa', exact: true }).click()
+        await expect.poll(() => Boolean(releaseRestore)).toBe(true)
+        await expect(page.getByRole('status').filter({ hasText: 'Alterações pendentes na nuvem.' })).toBeVisible()
+        await expect(page.getByText('Mesa importada.', { exact: true })).toHaveCount(0)
+        expect(desk.sessions[0].notes).toBe('Relógio revisado por Vera.')
+        releaseRestore?.()
+        await expect(page.getByRole('status').filter({ hasText: 'Campanha salva na nuvem.' })).toBeVisible()
+        expect(desk.sessions[0].notes).toBe(restoredNote)
+        expect(assets.size).toBe(2)
       } else {
-        await expect(page.locator('#gm textarea').first()).toHaveValue('Relógio revisado por Vera.')
+        await expect(page.locator('#gm textarea').first()).toHaveValue(restoredNote)
+        await expect(page.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
       }
       const guest = await page.evaluate(() => localStorage.getItem('vagabond-gm-table'))
-      expect(guest ?? '').not.toContain('Relógio revisado por Vera.')
+      expect(guest ?? '').not.toContain(restoredNote)
     }
-  } finally { await Promise.all(contexts.map((context) => context.close())) }
+  } finally {
+    releaseRestore?.()
+    await Promise.all(contexts.map((context) => context.close()))
+  }
 })

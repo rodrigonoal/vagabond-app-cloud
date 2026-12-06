@@ -3,6 +3,7 @@ export const campaignOriginalMaxBytes = 20 * 1024 * 1024
 export const campaignImageBucket = 'vagabond-campaign-maps'
 export const campaignImageTypes = ['image/png', 'image/jpeg', 'image/webp'] as const
 export const campaignImageMaxBytes = 480_000
+export const campaignImageQuotaReason = 'image_storage_quota'
 export type CampaignImageType = typeof campaignImageTypes[number]
 export type CampaignImage = {
   id: string

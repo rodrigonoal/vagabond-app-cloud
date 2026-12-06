@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { imageSize } from 'image-size'
 import type { CampaignSummary } from '@vagabond/contracts/campaigns'
-import { campaignImageBucket, campaignImageMaxBytes, campaignImageTypes, campaignOriginalBucket, campaignOriginalMaxBytes } from '@vagabond/contracts/assets'
+import { campaignImageBucket, campaignImageMaxBytes, campaignImageQuotaReason, campaignImageTypes, campaignOriginalBucket, campaignOriginalMaxBytes } from '@vagabond/contracts/assets'
 import type { CampaignImage, CampaignImageType, ImageTicket } from '@vagabond/contracts/assets'
 import { gmLimits } from '@vagabond/domain/gm-table'
 import { ApiError, exactObject, integer, json, methodNotAllowed, readJson } from './http'
@@ -116,7 +116,7 @@ export async function campaignImages(request: Request, principal: Principal, env
     const result = data as unknown as Reservation | null
     if (error || !result) throw unavailable()
     if (result.outcome === 'missing') throw notFound()
-    if (result.outcome === 'quota') throw new ApiError('CONFLICT', 'The map storage limit has been reached.')
+    if (result.outcome === 'quota') throw new ApiError('CONFLICT', 'The map storage limit has been reached.', { reason: campaignImageQuotaReason })
     if (result.outcome !== 'pending' && result.outcome !== 'ready') {
       throw new ApiError('CONFLICT', 'This image already has an outstanding upload. Retry or remove the expired upload.')
     }

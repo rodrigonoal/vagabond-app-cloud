@@ -6,7 +6,7 @@ import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmBackup, gmLimits, gmRounds,
   gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmSession,
   placeParticipant, readGmBackup, restoreEncounterSnapshot } from '@vagabond/domain/gm-table'
-import type { EncounterEdit, GmGridStyle, GmHero, GmLink, GmMapAsset, GmTable, GmToken, GmUnderlay } from '@vagabond/domain/gm-table'
+import type { EncounterEdit, GmHero, GmLink, GmMapAsset, GmTable, GmToken } from '@vagabond/domain/gm-table'
 import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../storage/gm-map-library'
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
@@ -15,6 +15,7 @@ import { GmClocks } from './GmClocks'
 import { addProfileEnemies, GmEnemies } from './GmEnemies'
 import { GmGuide, GmLookup } from './GmGuide'
 import { GmMap } from './GmMap'
+import type { SaveUnderlay } from './GmMapUnderlay'
 import { GmHeroes } from './GmParticipants'
 import { GmDeskBoard } from './GmDeskLayout'
 import { GmParticipantInspector } from './GmParticipantInspector'
@@ -25,7 +26,7 @@ import { HelperText } from './HelperText'
 import { PlayDialog } from './PlayDialog'
 import { displayName, useLanguage, useT } from './language'
 import type { CampaignConnection } from '../cloud/campaign-desk'
-import { CloudError } from '../cloud/api'
+import { CloudError, isCampaignImageQuota } from '../cloud/api'
 import './gm.css'
 
 type State = { table: GmTable; history: GmHistoryEntry[]; future: GmHistoryEntry[]; preserveInvalid: boolean;
@@ -93,7 +94,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
   const sessionMenu = useRef<HTMLDetailsElement>(null)
   const { table, preserveInvalid } = state
   const persistedTable = useRef<GmTable>(cloud?.initialTable)
-  const [sync, setSync] = useState<'saved' | 'saving' | 'failed' | 'conflict'>(() =>
+  const [sync, setSync] = useState<'saved' | 'saving' | 'failed' | 'conflict' | 'quota'>(() =>
     cloud?.draft && cloud.draft.revision !== cloud.baseRevision ? 'conflict' : 'saved')
   const cloudMounted = useRef(false)
   useEffect(() => { cloudMounted.current = true; return () => { cloudMounted.current = false } }, [])
@@ -117,7 +118,9 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
     edit((table) => patchGmEncounter(table, session.id, encounter.id, apply), undoable ? encounterScope : undefined, label),
   [edit, session.id, encounter.id, encounterScope, t])
   const defaultMapName = (index: number) => t(`Mapa ${index}`, `Map ${index}`)
-  const saveUnderlay = async (underlay?: GmUnderlay, gridStyle?: GmGridStyle, fileName?: string, originalFile?: File) => {
+  const imageQuotaMessage = t('O envio excede o limite de armazenamento de imagens. Consulte Campanhas › Imagens para liberar espaço.',
+    'This upload exceeds the image storage limit. Open Campaigns › Images to free up space.')
+  const saveUnderlay: SaveUnderlay = async (underlay, gridStyle, fileName, originalFile) => {
     if (preserveInvalid) return false
     try {
       const result = underlay && await addGmImage(latestTable.current, underlay, fileName || defaultMapName((table.mapLibrary?.length ?? 0) + 1))
@@ -132,7 +135,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
       if (!cloud) writeGmTable(change(latestTable.current))
       edit(change, encounterScope, t('Imagem de fundo', 'Map background'))
       return true
-    } catch { return false }
+    } catch (error) { return isCampaignImageQuota(error) ? imageQuotaMessage : false }
   }
   const renameMapAsset = (id: string, name: string) => edit((current) => ({ ...current,
     mapLibrary: current.mapLibrary?.map((asset) => asset.id === id ? { ...asset, name } : asset) }))
@@ -192,7 +195,9 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
         else void cloud.cache(latestTable.current).catch(() => undefined)
         setSync('saved')
       }).catch((error: unknown) => {
-        if (cloudMounted.current) setSync(error instanceof CloudError && error.status === 409 ? 'conflict' : 'failed')
+        if (cloudMounted.current) {
+          setSync(isCampaignImageQuota(error) ? 'quota' : error instanceof CloudError && error.status === 409 ? 'conflict' : 'failed')
+        }
       })
     }, 1400)
     return () => window.clearTimeout(timer)
@@ -270,7 +275,9 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
         writeGmTable(imported)
         persistedTable.current = imported
       }
-      dispatch({ import: imported }); closeBackup(); setNotice(t('Mesa importada.', 'Table imported.'))
+      dispatch({ import: imported })
+      closeBackup()
+      setNotice(cloud ? '' : t('Mesa importada.', 'Table imported.'))
     } catch { setBackupError('storage') }
     finally { setBackupSaving(false) }
   }
@@ -435,6 +442,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
     {cloud && <div className="gm-notice" role="status">
       <strong>{cloud.name}</strong> · {sync === 'conflict'
         ? t('Conflito de versões. Exporte esta mesa antes de reabrir a campanha.', 'Version conflict. Export this table before reopening the campaign.')
+        : sync === 'quota' ? imageQuotaMessage
         : sync === 'failed' ? t('Falha ao salvar na nuvem.', 'The cloud save failed.')
         : sync === 'saving' || table !== persistedTable.current ? t('Alterações pendentes na nuvem.', 'Cloud changes pending.')
         : t('Campanha salva na nuvem.', 'Campaign saved to the cloud.')}
@@ -442,7 +450,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud }: { view?: 'gm
         if (!window.confirm(t('Reabrir a versão da nuvem e substituir o rascunho local?', 'Reopen the cloud version and replace the local draft?'))) return
         void cloud.reload().then(onReopenCloud).catch(() => setNotice(t('A campanha não pôde ser reaberta.', 'The campaign could not be reopened.')))
       }}>{t('Reabrir versão da nuvem', 'Reopen cloud version')}</button>}
-      {sync === 'failed' && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
+      {(sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
     </div>}
     <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
         onCameraChange={presentation.reportCamera} listShared={cloud?.sharedHeroes} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
@@ -599,7 +607,7 @@ function GmTime({ time, adjust }: { time: ReturnType<typeof currentGmEncounter>[
 function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sidebar, onCameraChange, listShared }: {
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
-  saveUnderlay: (image?: GmUnderlay, gridStyle?: GmGridStyle, fileName?: string, originalFile?: File) => Promise<boolean> | boolean
+  saveUnderlay: SaveUnderlay
   mapLibrary?: GmMapAsset[]; mapAssetInUse: (id: string) => boolean; renameMapAsset: (id: string, name: string) => void; deleteMapAsset: (id: string) => Promise<boolean>
   saveHero: (draft: Omit<GmHero, 'id'>, id?: number) => void; changeHero: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void
   deleteHero: (id: number) => void; onMorale: () => void

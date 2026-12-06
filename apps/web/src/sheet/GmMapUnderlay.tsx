@@ -61,8 +61,11 @@ export function GmMapUnderlayImage({ image }: { image: GmUnderlay }) {
   }} />
 }
 
+export type SaveUnderlay = (image?: GmUnderlay, gridStyle?: GmGridStyle, fileName?: string, originalFile?: File) =>
+  boolean | string | Promise<boolean | string>
+
 export function GmMapUnderlayDialog({ encounter, close, save, mapLibrary = [], mapAssetInUse, renameMapAsset, deleteMapAsset }: {
-  encounter: GmEncounter; close: () => void; save: (image?: GmUnderlay, gridStyle?: GmGridStyle, fileName?: string, originalFile?: File) => Promise<boolean> | boolean
+  encounter: GmEncounter; close: () => void; save: SaveUnderlay
   mapLibrary?: GmMapAsset[]; mapAssetInUse?: (id: string) => boolean; renameMapAsset?: (id: string, name: string) => void; deleteMapAsset?: (id: string) => Promise<boolean>
 }) {
   const t = useT()
@@ -122,8 +125,9 @@ export function GmMapUnderlayDialog({ encounter, close, save, mapLibrary = [], m
   const apply = async () => {
     setSaving(true); setError('')
     try {
-      if (await save(draft, gridStyle, fileName, originalFile.current)) close()
-      else setError(t('O navegador não conseguiu salvar o mapa. Verifique o espaço disponível na biblioteca.',
+      const result = await save(draft, gridStyle, fileName, originalFile.current)
+      if (result === true) close()
+      else setError(result || t('O navegador não conseguiu salvar o mapa. Verifique o espaço disponível na biblioteca.',
         'The browser could not save the map. Check available space in the library.'))
     } finally { setSaving(false) }
   }

@@ -5,7 +5,7 @@ import MenuItem from '@mui/material/MenuItem'
 import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Minus, Move, PencilLine, Plus, Ruler, SquareDashedMousePointer, Trash2, Triangle, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { canPlaceToken, defaultGmGrid, gmLimits, gmMarkerIsPublic, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
-import type { EncounterEdit, GmEncounter, GmGrid, GmGridStyle, GmHero, GmMapAsset, GmOverlay, GmToken, GmUnderlay } from '@vagabond/domain/gm-table'
+import type { EncounterEdit, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
 import { gmCellAt, gmCellCenter, gmGridSize, gmHexDistance, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { deliveryIncrement } from '@vagabond/domain/spell-calculator'
 import { feetPerSquare, formatGridDistance } from '@vagabond/domain/distance'
@@ -15,6 +15,7 @@ import { HelperText } from './HelperText'
 import { heroLabel, colorNames as colors, symbolNames as symbols } from './GmParticipants'
 import { initials, markerIcons as icons } from './gm-marker-icons'
 import { GmMapUnderlayDialog, GmMapUnderlayImage } from './GmMapUnderlay'
+import type { SaveUnderlay } from './GmMapUnderlay'
 import { GmHexLines } from './GmHexLines'
 import { gmHasDirection, gmMapCells as cells, gmMarkerFits, gmMarkerStart, gmTranslateMarkers, gmTranslatePoint } from './gm-map-geometry'
 import type { GmArea } from './gm-map-geometry'
@@ -57,7 +58,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   encounter: GmEncounter; heroes: GmHero[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
   mapLibrary?: GmMapAsset[]; mapAssetInUse?: (id: string) => boolean; renameMapAsset?: (id: string, name: string) => void
   deleteMapAsset?: (id: string) => Promise<boolean>
-  saveUnderlay: (image?: GmUnderlay, gridStyle?: GmGridStyle, fileName?: string, originalFile?: File) => Promise<boolean> | boolean
+  saveUnderlay: SaveUnderlay
   placement?: string; onPlace: (x: number, y: number) => void; cancelPlacement: () => void
   onHeroAppearance: (id: number, appearance: Pick<GmToken, 'color' | 'symbol'>, change: Parameters<EncounterEdit>[0]) => void
   onInspect?: (token?: GmToken) => void
