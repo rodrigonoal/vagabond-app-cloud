@@ -1,0 +1,120 @@
+{
+  "engine": "17.12",
+  "operationsPerUser": 24,
+  "results": [
+    {
+      "users": 1,
+      "operations": 24,
+      "errors": 0,
+      "elapsedMs": 625,
+      "p50Ms": 4.67,
+      "p95Ms": 60.28,
+      "processCpuMs": 531,
+      "rssMiB": 229,
+      "peakPoolWait": 0,
+      "writeTransportP95Ms": 2.32,
+      "operationP95Ms": {
+        "search": 448.24,
+        "derive": 60.28,
+        "session": 3.25,
+        "hero": 8.21,
+        "saveHero": 8.67,
+        "campaign": 11.43,
+        "saveEncounter": 11.02,
+        "map": 6.1
+      }
+    },
+    {
+      "users": 5,
+      "operations": 120,
+      "errors": 0,
+      "elapsedMs": 398,
+      "p50Ms": 9.85,
+      "p95Ms": 44.48,
+      "processCpuMs": 485,
+      "rssMiB": 250,
+      "peakPoolWait": 1,
+      "writeTransportP95Ms": 25.05,
+      "operationP95Ms": {
+        "search": 14.95,
+        "derive": 10.28,
+        "session": 97.65,
+        "hero": 16.4,
+        "saveHero": 105.17,
+        "campaign": 28.31,
+        "saveEncounter": 44.48,
+        "map": 22.85
+      }
+    },
+    {
+      "users": 10,
+      "operations": 240,
+      "errors": 0,
+      "elapsedMs": 552,
+      "p50Ms": 22.06,
+      "p95Ms": 40.84,
+      "processCpuMs": 672,
+      "rssMiB": 267,
+      "peakPoolWait": 6,
+      "writeTransportP95Ms": 12.88,
+      "operationP95Ms": {
+        "search": 21.93,
+        "derive": 16.87,
+        "session": 21.24,
+        "hero": 39.91,
+        "saveHero": 56.6,
+        "campaign": 28.88,
+        "saveEncounter": 44.57,
+        "map": 53.22
+      }
+    },
+    {
+      "users": 21,
+      "operations": 504,
+      "errors": 0,
+      "elapsedMs": 1033,
+      "p50Ms": 43.86,
+      "p95Ms": 79.8,
+      "processCpuMs": 1329,
+      "rssMiB": 292,
+      "peakPoolWait": 17,
+      "writeTransportP95Ms": 19.35,
+      "operationP95Ms": {
+        "search": 46.4,
+        "derive": 33.45,
+        "session": 55.25,
+        "hero": 74.91,
+        "saveHero": 68.92,
+        "campaign": 60.23,
+        "saveEncounter": 65.36,
+        "map": 98.58
+      }
+    },
+    {
+      "users": 32,
+      "operations": 768,
+      "errors": 0,
+      "elapsedMs": 1444,
+      "p50Ms": 58.91,
+      "p95Ms": 123.33,
+      "processCpuMs": 1859,
+      "rssMiB": 330,
+      "peakPoolWait": 28,
+      "writeTransportP95Ms": 26.78,
+      "operationP95Ms": {
+        "search": 63.27,
+        "derive": 50.87,
+        "session": 92.46,
+        "hero": 124.23,
+        "saveHero": 92.2,
+        "campaign": 72.99,
+        "saveEncounter": 104.06,
+        "map": 154.01
+      }
+    }
+  ],
+  "progressionRace": [
+    200,
+    409
+  ]
+}

@@ -5,6 +5,7 @@ import { readCharacterBackup } from '@vagabond/domain/backup'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { serveVercelArtifact } from '../../tests/fixtures/vercel-artifact'
 import { presentationFixture } from '../../tests/fixtures/gm-presentation'
+import { enableGmAccount } from '../../tests/e2e/account-navigation'
 import example from '../example-hazel.json' with { type: 'json' }
 
 const output = process.argv[2]
@@ -12,11 +13,13 @@ if (!output) throw new Error('Usage: tsx docs/migration/check-vercel-build.ts PA
 
 const authEnvironment = {
   SUPABASE_URL: 'https://unused-production-artifact.supabase.co',
-  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_unused_artifact',
   SUPABASE_SECRET_KEY: 'sb_secret_unused_artifact',
+  DATABASE_URL: 'postgresql://postgres:ignored@db.unused-production-artifact.supabase.co/postgres',
+  BETTER_AUTH_URL: 'https://unused-production-artifact.example.test',
+  BETTER_AUTH_SECRET: 'production_signing_secret'.repeat(3),
 }
 for (const name of Object.keys(process.env)) {
-  if (name.startsWith('SUPABASE_') || name === 'AUTH_OAUTH_PROVIDER') delete process.env[name]
+  if (/^(SUPABASE_|BETTER_AUTH_|DATABASE_)/.test(name)) delete process.env[name]
 }
 Object.assign(process.env, authEnvironment, { VERCEL_ENV: 'preview' })
 const { origin, metadata, destination, close } = await serveVercelArtifact(output)
@@ -52,14 +55,16 @@ try {
   deepEqual(await (await call('/auth/config')).json(), { enabled: false })
 
   const previewUrl = 'https://unused-preview-artifact.supabase.co'
-  const publishableKey = 'sb_publishable_preview_artifact'
   Object.assign(process.env, {
     SUPABASE_PREVIEW_URL: authEnvironment.SUPABASE_URL,
-    SUPABASE_PREVIEW_PUBLISHABLE_KEY: publishableKey, SUPABASE_PREVIEW_SECRET_KEY: 'sb_secret_preview_artifact',
+    SUPABASE_PREVIEW_SECRET_KEY: 'sb_secret_preview_artifact',
+    DATABASE_PREVIEW_URL: 'postgresql://postgres:ignored@db.unused-preview-artifact.supabase.co/postgres',
+    BETTER_AUTH_PREVIEW_URL: 'https://unused-preview-artifact.example.test',
+    BETTER_AUTH_PREVIEW_SECRET: 'preview_signing_secret'.repeat(3),
   })
   deepEqual(await (await call('/auth/config')).json(), { enabled: false })
   process.env.SUPABASE_PREVIEW_URL = previewUrl
-  deepEqual(await (await call('/auth/config')).json(), { enabled: true, url: previewUrl, publishableKey, provider: 'github' })
+  deepEqual(await (await call('/auth/config')).json(), { enabled: true })
   delete process.env.SUPABASE_PREVIEW_URL
 
   const browser = await chromium.launch()
@@ -85,11 +90,12 @@ try {
     await page.getByRole('link', { name: 'Ficha', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Novo Personagem', exact: true })).toBeVisible()
 
+    await page.goto('/#gm')
+    await expect(page).toHaveURL(/#ficha$/)
+    await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toHaveCount(0)
+    await enableGmAccount(context)
     await page.goto('/?artifact=desk#gm')
     await expect(page.getByRole('heading', { name: 'Mesa do Mestre', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Campanhas na nuvem' }).click()
-    await expect(page.getByRole('dialog')).toContainText('A biblioteca na nuvem está indisponível neste ambiente.')
-    await page.keyboard.press('Escape')
     const opened = context.waitForEvent('page')
     await page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()
     const display = await opened
@@ -106,11 +112,14 @@ try {
     await expect(mobile.getByRole('heading', { name: /Guia do jogador/i, level: 1 })).toBeVisible()
     await mobile.reload()
     await expect(mobile.getByRole('heading', { name: /Guia do jogador/i, level: 1 })).toBeVisible()
+    await expect(mobile.getByRole('navigation', { name: 'Navegação principal' })).toBeHidden()
+    await mobile.getByRole('button', { name: 'Abrir menu' }).click()
+    await expect(mobile.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible()
     equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390)
     deepEqual(errors, [])
     console.log(JSON.stringify({ runtime: metadata.runtime, maxDurationSeconds: metadata.maxDuration, rewrite: destination,
       verified: ['health', 'localized rule and ETag', 'character derivation', 'anonymous access', 'preview isolation',
-        'direct reference and sheet', 'GM desk without credentials', 'public presentation after refresh', 'mobile guide after refresh'] }))
+        'direct reference and sheet', 'GM role gate', 'public presentation after refresh', 'mobile guide and collapsed navigation'] }))
   } finally {
     await browser.close()
   }

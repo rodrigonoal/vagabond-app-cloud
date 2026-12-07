@@ -17,7 +17,7 @@ npm ci
 npm start
 ```
 
-A ficha, a Mesa do Mestre, os catálogos e os backups locais funcionam no navegador. A biblioteca na nuvem usa Supabase Auth, PostgreSQL e Storage. Entre pelo ícone de nuvem na Ficha ou na Mesa. Os rascunhos locais continuam separados das fichas e das campanhas da conta.
+A ficha, a Mesa do Mestre, os catálogos e os backups locais funcionam no navegador. A biblioteca na nuvem usa Better Auth, PostgreSQL e Storage. Use o ícone de nuvem na Ficha ou na Mesa para entrar com usuário e senha ou criar uma conta com convite. Os rascunhos locais continuam separados das fichas e das campanhas da conta.
 
 Selecione uma ancestralidade e uma classe, distribua os seis atributos e resolva as pendências da ficha. A exportação continua disponível em PDF, Markdown e JSON. A importação JSON permite conferir e confirmar a substituição. Para levar uma ficha do GitHub Pages à nuvem, importe o JSON, confira a ficha e salve uma cópia pela biblioteca.
 
@@ -33,5 +33,7 @@ npm run preview
 ```
 
 A Vercel usa o frontend de `apps/web/dist` e encaminha `/api/v1` a uma função TypeScript. O repositório de deploy é [`vagabond-app-vercel`](https://github.com/rodrigonoal/vagabond-app-vercel). A configuração de Auth, as migrações, os ambientes e a recuperação de backups estão no [guia de arquitetura e implantação](docs/migration/architecture.md). A [matriz de preservação](docs/migration/baseline.md) registra os fluxos existentes e as medições de partida.
+
+O [guia do beta privado](docs/migration/private-beta.md) reúne os comandos de publicação, a administração de convites, as cópias de recuperação e a verificação de quotas gratuitas.
 
 Consulte [a auditoria de escopo](docs/scope-audit.md), [a aceitação e as fontes](docs/acceptance.md), [a matriz de ancestralidades e classes](docs/class-coverage.md), [a cobertura bilíngue](docs/bilingual-content.md) e [o JSON de Hazel](docs/example-hazel.json). As licenças de Grenze, Source Sans 3, Lucide, pdfmake e Roboto acompanham o projeto em `apps/web/public/licenses/`.

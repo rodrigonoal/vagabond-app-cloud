@@ -8,7 +8,7 @@ A hospedagem usa um projeto Vercel com recursos estáticos do Vite e um handler 
 | `packages/domain` | Derivação, progressão, magia, inventário, Mesa do Mestre, geometria e validação de backups |
 | `packages/rulebook` | Catálogos TypeScript/JSON canônicos, identificadores estáveis, referências Alpha 4 e traduções |
 | `packages/contracts` | Tipos REST usados nos dois lados |
-| `packages/server` | Regras de API, validação, Supabase Auth, acesso a dados e autorização |
+| `packages/server` | Regras de API, validação, Better Auth, acesso a dados e autorização |
 | `api/index.ts` | Entrada de Functions para `/api/v1` |
 | `supabase/migrations` | Schema versionado, RLS, RPCs transacionais e bucket privado |
 
@@ -27,32 +27,50 @@ npm run build
 npm run preview
 ```
 
-O preview do Vite serve a compilação estática em `apps/web/dist`. Para testar a API local junto da interface, use `npm start`. Playwright sobe sua própria instância, com porta configurável por `VAGABOND_E2E_PORT`. Os testes de integração SQL inicializam PostgreSQL isolado em WASM e simulam somente a identidade de banco necessária ao RLS. Testes do pipeline real de Auth, PostgREST e Storage precisam de um Supabase local ou de preview.
+O preview do Vite serve a compilação estática em `apps/web/dist`. Para testar a API local junto da interface, use `npm start`. Playwright sobe sua própria instância, com porta configurável por `VAGABOND_E2E_PORT`. Os testes de integração usam Better Auth e PostgreSQL isolado via PGlite. O transporte até o PostgREST e os objetos do Storage é simulado.
 
-O Supabase CLI local requer Docker. Rode `npx supabase start` e `npx supabase db reset` **somente no projeto local**. O reset reaplica as migrações em ordem. Configure `.env.local` a partir de `.env.example`. Para verificar login OAuth local, configure um aplicativo OAuth dedicado e habilite o provedor no projeto local. As contas de teste e seeds devem usar dados fictícios. [Desenvolvimento local do Supabase](https://supabase.com/docs/guides/local-development)
+O Supabase CLI local requer Docker. Rode `npx supabase start` e `npx supabase db reset` **somente no projeto local**. O reset reaplica as migrações em ordem. Configure `.env.local` a partir de `.env.example` e gere um convite para criar uma conta de teste. Use a mesma origem em `BETTER_AUTH_URL` e no navegador. [Desenvolvimento local do Supabase](https://supabase.com/docs/guides/local-development)
 
 ## Variáveis
 
 | Variável | Valor |
 | --- | --- |
-| `SUPABASE_URL` | URL base do projeto |
-| `SUPABASE_PUBLISHABLE_KEY` | Chave publicável do projeto ou chave JWT cujo papel é `anon` |
-| `SUPABASE_SECRET_KEY` | Chave secreta da API. Mantê-la somente na configuração do servidor |
+| `DATABASE_URL` | Conexão PostgreSQL do mesmo projeto que armazena as fichas e campanhas |
+| `BETTER_AUTH_URL` | Origem do app, sem caminho. Use HTTPS no ambiente hospedado |
+| `BETTER_AUTH_SECRET` | Segredo aleatório de assinatura, com pelo menos 32 caracteres |
+| `SUPABASE_URL` | URL base do projeto de dados e Storage |
+| `SUPABASE_SECRET_KEY` | Chave do backend para RPCs de escrita e URLs de arquivos |
+| `DATABASE_PREVIEW_URL` | Conexão PostgreSQL do projeto isolado de preview |
+| `BETTER_AUTH_PREVIEW_URL` | Origem estável de preview. Quando omitida, o app usa a URL da implantação fornecida pela Vercel |
+| `BETTER_AUTH_PREVIEW_SECRET` | Segredo de assinatura dedicado ao preview |
 | `SUPABASE_PREVIEW_URL` | URL base do projeto Supabase reservado ao Preview da Vercel |
-| `SUPABASE_PREVIEW_PUBLISHABLE_KEY` | Chave publicável do projeto de preview ou JWT com papel `anon` |
 | `SUPABASE_PREVIEW_SECRET_KEY` | Chave secreta do projeto de preview. Usar só no servidor |
-| `AUTH_OAUTH_PROVIDER` | `github` por padrão ou `google` |
+| `SUPABASE_PRODUCTION_PROJECT_REF` | Referência pública do projeto de produção. Exponha ao Preview se as variáveis de produção estiverem restritas ao ambiente Production |
 | `CAMPAIGN_IMAGE_GLOBAL_BYTES` | Orçamento do projeto para imagens, padrão 800 MB |
 | `CAMPAIGN_IMAGE_USER_BYTES` | Orçamento por conta, padrão 80 MB |
 | `CAMPAIGN_IMAGE_CAMPAIGN_BYTES` | Orçamento por campanha, padrão 38,4 MB |
 
-O endpoint de descoberta de Auth valida o tipo da chave antes de retorná-la. O Supabase verifica cada bearer token privado. A recuperação da conta segue o provedor OAuth. Para controle de grupo, habilite a entrada inicial de cada participante e limite acesso às campanhas por membresia. O serviço de email padrão do Supabase tem restrições de destinatário. [SMTP do Supabase](https://supabase.com/docs/guides/auth/auth-smtp)
+O endpoint de descoberta de contas retorna somente `enabled`. Better Auth armazena contas, credenciais e sessões no schema privado `vagabond_identity` da mesma base PostgreSQL. O plugin Username valida o usuário e a biblioteca calcula o hash da senha. A sessão usa cookie HttpOnly, SameSite Lax e Secure em HTTPS. Cada requisição privada consulta a sessão no banco. Operações de escrita exigem a origem configurada e tentativas de login, convite e recuperação são limitadas por IP com contadores no banco. [Username no Better Auth](https://better-auth.com/docs/plugins/username) · [Limites de requisição](https://better-auth.com/docs/concepts/rate-limit)
 
-No desenvolvimento, `npm start` usa as variáveis `SUPABASE_*` do projeto local. Na função da Vercel, `VERCEL_ENV=production` usa `SUPABASE_*` e `VERCEL_ENV=preview` exige as três variáveis `SUPABASE_PREVIEW_*`. A nuvem fica desativada no preview quando falta uma variável ou quando os dois conjuntos apontam para o mesmo host. Ative o acesso às variáveis de sistema no painel do projeto. [Variáveis de sistema da Vercel](https://vercel.com/docs/environment-variables/system-environment-variables)
+O preview usa o banco, o Storage e o segredo do conjunto de variáveis de preview. A nuvem fica desativada se faltar configuração, se o banco e o Storage identificarem projetos Supabase diferentes ou se houver reutilização de um projeto ou segredo conhecido de produção. A referência pública de produção protege também o preview que recebe somente as variáveis do seu próprio ambiente. Ative as variáveis de sistema no painel da Vercel. Use o pool de conexões do PostgreSQL para a função serverless. [Conexões PostgreSQL no Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Variáveis de sistema da Vercel](https://vercel.com/docs/environment-variables/system-environment-variables)
+
+## Contas e convites
+
+Execute os comandos abaixo em um terminal administrativo com as variáveis do ambiente de destino. Compartilhe convites e códigos de recuperação individualmente pelo canal privado já usado pelo grupo.
+
+```sh
+node --env-file=.env.local --import tsx scripts/manage-accounts.ts invite
+node --env-file=.env.local --import tsx scripts/manage-accounts.ts recover nome.de.usuario
+node --env-file=.env.local --import tsx scripts/manage-accounts.ts revoke nome.de.usuario
+```
+
+O convite vale 24 horas por padrão e é consumido junto da criação da conta. Um argumento entre 1 e 168 define outra validade em horas. Na biblioteca em nuvem, **Usar convite** pede nome de usuário e senha. **Recuperar senha** aceita o código administrativo de uso único, válido por 30 minutos. Trocar a senha encerra as demais sessões e a recuperação encerra todas as sessões.
+
+Para contas da integração anterior que possuam fichas ou campanhas, use `migrate UUID` no lugar de `invite` depois de verificar a identidade do titular. Esse convite preserva o UUID e as permissões que já pertenciam à conta. As credenciais antigas ficam fora do novo fluxo. A migração preserva também o acesso aos backups por conta quando a pessoa retorna à mesma origem do navegador.
 
 ## Dados e permissões
 
-`heroes` mantém o documento de escolhas completo, revisão, versões, dono e metadados para listagem. A edição passa pelo domínio compartilhado e o backup versão 1 entra pelo leitor existente. O PostgREST autenticado tem leitura do próprio herói sob RLS. As gravações passam por RPC autorizada apenas para o servidor, com condição explícita de dono, revisão otimista e recibo de idempotência. Arquivar preserva os registros e suas referências.
+`heroes` mantém o documento de escolhas completo, revisão, versões, dono e metadados para listagem. A edição passa pelo domínio compartilhado e o backup versão 1 entra pelo leitor existente. O backend abre cada consulta em uma transação PostgreSQL com o papel de leitura `vagabond_reader` e configura o UUID da sessão validada no escopo daquela transação. As políticas RLS usam esse UUID. As gravações passam por RPC autorizada apenas para o servidor, com condição explícita de dono, revisão otimista e recibo de idempotência. Arquivar preserva os registros e suas referências.
 
 O modelo de campanha mantém metadados, participantes autorizados e associações a heróis em tabelas distintas. A Mesa separa documento geral, sessões e encontros, preservando IDs locais em cada escopo. Um jogador lê metadados autorizados da campanha e resumos explicitamente vinculados. Mestre e proprietário leem a Mesa. Jogadores recebem somente identificação, nome, nível, classe e ancestralidade de heróis vinculados. Mestres recebem também recursos, defesas e deslocamentos compartilhados para preparar o encontro. PV e estado de combate gerenciados na Mesa são do encontro. A projeção da apresentação usa o canal local existente entre abas do navegador.
 
@@ -67,7 +85,8 @@ A prévia do mapa é decodificada e codificada em um Web Worker com `OffscreenCa
 | Recurso | Operações |
 | --- | --- |
 | `GET /api/v1/health` | Estado do handler |
-| `GET /api/v1/auth/config` e `GET /api/v1/account` | Configuração publicável e identidade da sessão |
+| `GET /api/v1/auth/config`, `GET /api/v1/auth/get-session` e `GET /api/v1/account` | Disponibilidade de contas e identificação da sessão |
+| `POST /api/v1/auth/{register,sign-in/username,sign-out,change-password,reset-password}` | Cadastro com convite, login, saída, troca e recuperação de senha |
 | `GET /api/v1/rules/:catalog[/:id]` | Versão, catálogos, busca bilíngue, detalhes, filtros e lotes. `lang`, `offset`, `limit`, `q`, `ids`, `sort`, `version` |
 | `POST /api/v1/characters/:operation` | `validate`, `derive`, `preview`, `progression-options` |
 | `POST /api/v1/magic/calculate` | Cálculo determinístico de magia |
@@ -104,10 +123,37 @@ npm run build
 1. Crie ou selecione um Supabase Free **de preview** em Frankfurt, `eu-central-1`. Crie um projeto distinto de produção quando houver autorização. [Regiões do Supabase](https://supabase.com/docs/guides/platform/regions)
 2. Aplique as migrações versionadas no projeto de preview. Com a CLI autenticada, use `npx supabase link --project-ref REF_DE_PREVIEW` e `npx supabase db push`. Verifique o schema e as entidades de Storage no painel.
 3. Na raiz de um checkout limpo da branch `full-stack-preview`, autentique a CLI da Vercel com `npx vercel login` e vincule ao projeto Hobby destinado ao Vagabond com `npx vercel link`. `vercel.json` define `npm ci`, `npm run build`, `apps/web/dist`, a reescrita da API e a região `fra1`. [Vincular um projeto pela CLI](https://vercel.com/docs/cli/link)
-4. No ambiente **Preview** do projeto Vercel, cadastre `SUPABASE_PREVIEW_URL`, `SUPABASE_PREVIEW_PUBLISHABLE_KEY` e `SUPABASE_PREVIEW_SECRET_KEY` do projeto isolado. Use o callback que o painel Supabase informa ao configurar o GitHub ou Google.
-5. Execute `npx vercel deploy` no checkout vinculado para gerar o URL de preview. Adicione a origem estável de preview às URLs de redirecionamento do Supabase. Em `/api/v1/auth/config`, confirme `enabled: true` e o host do projeto Supabase de preview. Depois valide login, permissões cruzadas, dados persistentes, mapas, links, recargas e restauração antes de autorizar produção. [Deploy pela CLI](https://vercel.com/docs/cli/deploy) · [Redirecionamentos OAuth](https://supabase.com/docs/guides/auth/redirect-urls)
+4. No ambiente **Preview** do projeto Vercel, cadastre `DATABASE_PREVIEW_URL`, `BETTER_AUTH_PREVIEW_SECRET`, `SUPABASE_PREVIEW_URL` e `SUPABASE_PREVIEW_SECRET_KEY` do projeto isolado. Cadastre `BETTER_AUTH_PREVIEW_URL` se usar uma origem estável.
+5. Execute `npx vercel deploy` no checkout vinculado. Em `/api/v1/auth/config`, confirme `enabled: true`. Emita convites no banco de preview, crie contas de teste e verifique permissões cruzadas, uploads privados, recargas e restauração antes de autorizar produção. [Deploy pela CLI](https://vercel.com/docs/cli/deploy)
 
 A branch de preview preserva a base da migração e o histórico da branch `master` do repositório de destino. Vincule o preview ao Supabase isolado e verifique os fluxos antes de qualquer publicação de produção.
+
+### Supabase Free pelo Marketplace
+
+Na conta `noal3`, o Marketplace pede que o titular aceite os termos do Supabase uma vez no navegador. Depois, o projeto isolado pode ser provisionado pela CLI na mesma região das funções. O comando seleciona explicitamente o plano Free e deixa o projeto sem associação automática aos ambientes da Vercel. [Aceitar termos do Supabase na Vercel](https://vercel.com/noal3/~/integrations/accept-terms/supabase?source=cli) · [Integração oficial do Supabase](https://supabase.com/docs/guides/integrations/vercel-marketplace)
+
+```sh
+vercel integration add supabase --scope noal3 --name vagabond-preview --billing-plan free --meta region=fra1 --no-connect --no-env-pull
+```
+
+Após o provisionamento, use o painel do recurso para abrir o Supabase e conferir o plano e a referência do projeto. Use a conexão do pooler de sessão ao aplicar as migrações da cópia local que contém Better Auth. Confira a lista de migrações aplicadas e os buckets privados `vagabond-campaign-maps` e `vagabond-campaign-originals`. Cadastre as quatro variáveis de preview da etapa 4 em **Settings → Environment Variables** do projeto `vagabond-app-vercel-deploy`. Guarde a conexão PostgreSQL, a chave secreta do Supabase e o segredo do Better Auth como variáveis sensíveis. Gere um segredo exclusivo para essa implantação com pelo menos 32 caracteres. O backend e a CLI de contas validam o certificado e o hostname do PostgreSQL gerenciado usando a CA pública do Supabase. [SSL no Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement)
+
+### Ensaio com infraestrutura gerenciada
+
+O teste de recuperação pode executar contra um preview protegido da Vercel com a biblioteca habilitada. Identifique a implantação de preview no painel, prepare três convites exclusivos de teste e informe os caminhos dos checkpoints de Wet Dreams em ordem. Execute no checkout local com acesso ao arquivo. Nenhuma credencial ou backup deve ir para o Git.
+
+| Variável | Valor |
+| --- | --- |
+| `VAGABOND_REHEARSAL_URL` | URL HTTPS exclusiva da implantação de preview |
+| `VAGABOND_PREVIEW_TEST_ACCESS` | Credencial temporária para a proteção da implantação |
+| `VAGABOND_REHEARSAL_INVITES` | Objeto JSON com os códigos de teste para `owner`, `gm` e `player` |
+| `VAGABOND_REHEARSAL_ARCHIVES` | Array JSON com caminhos dos checkpoints reais em ordem |
+
+```sh
+npm run test:e2e -- --output=test-results-managed-rehearsal tests/e2e/campaign-rehearsal.spec.ts
+```
+
+O ensaio bloqueia o carregamento de fixtures sintéticas nesse modo, usa três perfis de navegador e reinicia a campanha em outra conta. Com mapas presentes, confere os binários pelo digest, a recusa do acesso público, a remoção da permissão de mestre e a expiração do link emitido antes da remoção. Os traces do Playwright ficam desativados para esse modo. Revogue a credencial temporária quando terminar.
 
 ## Backups
 
@@ -115,4 +161,4 @@ Na origem antiga, exporte a ficha JSON e o backup da Mesa. Na nova origem, impor
 
 Durante a importação, mapas embutidos que já existem na biblioteca aproveitam a referência da cópia existente. A Mesa informa quando um arquivo ultrapassa o limite de mapas da campanha na nuvem. Nesse caso, abra o backup na Mesa local para recuperar os encontros.
 
-Para recuperação operacional, o Supabase Free permite exportar o banco pelo PostgreSQL nos limites do plano. Gere backups fora do ambiente público, mantenha as credenciais fora dos arquivos e exporte também os objetos do bucket ou use os backups portáveis das campanhas. Um dump SQL protege metadados e relações. Os binários e as credenciais OAuth são recuperados à parte.
+Para recuperação operacional, o Supabase Free permite exportar o banco pelo PostgreSQL nos limites do plano. Gere backups fora do ambiente público, mantenha as credenciais fora dos arquivos e exporte também os objetos do bucket ou use os backups portáveis das campanhas. O dump SQL inclui o schema privado de identidade e deve ser guardado com o mesmo cuidado que os dados da campanha.
