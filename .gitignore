@@ -13,7 +13,8 @@ dist-ssr
 *.local
 playwright-report/
 test-results/
-/Vagabond - Core Rulebook v3 Alpha 4*.pdf
+/Vagabond - Core Rulebook v3 Alpha 5 [Interactive PDF].pdf
+/Five_Kingdoms_Icemark_v1_4.pdf
 
 # Editor directories and files
 .vscode/*

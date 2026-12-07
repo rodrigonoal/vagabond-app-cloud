@@ -20,7 +20,7 @@ export function useClassMarkers() {
     if (trainings.includes('finesse')) markers.push({ icon: Dagger, tone: 'finesse', label: t('Treino em Finesse', 'Finesse training') })
     if (trainings.includes('ranged')) markers.push({ icon: BowArrow, tone: 'ranged', label: t('Treino em Pontaria', 'Ranged training') })
     if (trainings.includes('brawl')) markers.push({ icon: HandFist, tone: 'brawl', label: t('Treino em Briga', 'Brawl training') })
-    if (casting) markers.push({ icon: Sparkles, tone: 'magic', label: t('Conjura feitiços', 'Casts spells') })
+    if (casting) markers.push({ icon: Sparkles, tone: 'magic', label: t('Conjurador', 'Spellcaster') })
     if (trainings.includes('craft')) markers.push({ icon: FlaskRound, tone: 'craft', label: t('Treino em Ofício', 'Craft training') })
     if (homebrew) markers.push(homebrewMarker)
     return markers
