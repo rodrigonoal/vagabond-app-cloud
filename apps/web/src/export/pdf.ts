@@ -268,8 +268,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
         ...section(t('Regras dos ataques', 'Attack details'), attackDetails),
         ...section(t('Decisões da mesa', 'GM rulings'), sheet.decisoesDaMesa.map(paragraph)),
       ] },
-      { width: '*', stack: [sectionBar(t('Traços e habilidades', 'Traits and features'), true), ...traits,
-        ...section(t('Talentos', 'Perks'), perks)] },
+      { width: '*', stack: [sectionBar(t('Talentos', 'Perks'), true), ...traits, ...perks] },
     ], margin: [0, 12, 0, 0] },
   )
 

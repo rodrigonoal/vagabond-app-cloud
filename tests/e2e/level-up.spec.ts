@@ -16,6 +16,45 @@ async function openSheet(page: Page, choices: Decisions) {
 const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).choices as Decisions, draftKey)
 const levelButton = (page: Page, level: number) => page.getByRole('button', { name: `Nível ${level}`, exact: true })
 
+test('cria um Arlequim, aplica Foice e Alaúde e escolhe Grande Final ao subir de nível', async ({ page }) => {
+  const start = advancedPlayClass('vanguard', 9)
+  await openSheet(page, { ...start, heroClass: 'jester', trainings: { 0: 'detect', 1: 'brawl' }, tracking: undefined })
+  await expect(page.locator('#class-help').getByRole('img', { name: 'Homebrew' })).toBeVisible()
+  await expect(page.locator('#heroClass')).toHaveText('Arlequim')
+  const gender = page.getByRole('radiogroup', { name: 'Gênero do personagem' })
+  await gender.getByText('Feminino', { exact: true }).click()
+  await expect(page.locator('#heroClass')).toHaveText('Arlequina')
+  await expect(page.locator('#class-help')).toContainText('A arlequina usa a zombaria')
+  await gender.getByText('Masculino', { exact: true }).click()
+  await page.getByRole('button', { name: 'Preencher treinos livres' }).click()
+  const classTrainings = page.locator('#class-train-0, #class-train-1')
+  const selections = await classTrainings.evaluateAll((fields) => fields.map((field) => (field as HTMLSelectElement).value))
+  expect(new Set(selections).size).toBe(2)
+  expect(selections).not.toContain('')
+
+  const play = page.getByRole('button', { name: 'Jogar', exact: true })
+  await expect(play).toBeDisabled()
+  await page.locator('#jester-path').selectOption('virtuoso')
+  await play.click()
+  const talents = page.locator('#habilidades-jogo')
+  await expect(talents.locator('summary').filter({ hasText: 'Virtuoso' }).locator('small')).toHaveText('Arlequim · Nv. 1')
+  await expect(talents.locator('summary').filter({ hasText: 'Ataque Furtivo' }).locator('small')).toHaveText('Arlequim · Nv. 6')
+  await expect(talents.locator('summary').filter({ hasText: 'Provocador' }).locator('small')).toHaveText('Arlequim · Nv. 1')
+  await expect(page.getByRole('list', { name: 'Modificadores de resistência' })).toContainText('Reflexos · Crítico com 17 ou mais.')
+  await levelButton(page, 9).click()
+  const finalLevel = page.getByRole('dialog', { name: 'Avançar para o Nível 10' })
+  await finalLevel.getByLabel('Atributo a aumentar').selectOption('presence')
+  const confirm = finalLevel.getByRole('button', { name: 'Confirmar avanço' })
+  await expect(confirm).toBeDisabled()
+  await finalLevel.getByRole('combobox', { name: 'Grande Final', exact: true }).selectOption('lethal-weapon')
+  await confirm.click()
+  await expect(talents.locator('summary').filter({ hasText: 'Arma Letal' }).locator('small')).toHaveText('Arlequim · Nv. 10')
+  await expect(page.locator('#combate')).toContainText('Ataque Furtivo · +4d4!')
+  expect((await saved(page)).progress?.advances?.at(-1)?.choices.jesterFinale).toBe('lethal-weapon')
+  await page.reload()
+  await expect(talents.getByText('Arma Letal', { exact: true })).toBeVisible()
+})
+
 test('cria no nível 10, aprende Instinto Natural e salva a redução de nível sem gastar XP', async ({ page }) => {
   const start = advancedPlayClass('vanguard', 1)
   await openSheet(page, { ...start, tracking: undefined })
@@ -96,20 +135,23 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
   const names = rows.locator('strong')
   await expect(names).toHaveText([
     'Mobilidade Tática', 'Versatilidade', 'Virtuoso', 'Afinação Perfeita',
-    'Extrovertido', 'Resistência A Venenos',
+    'Extrovertido', 'Resistência a Venenos',
     'Ágil', 'Destemido', 'Mobilidade Tática', 'Sortudo',
   ])
   const skirmishers = rows.filter({ hasText: 'Mobilidade Tática' }).locator('small')
   await expect(skirmishers).toHaveText(['Barda · Nv. 1', 'Talento concedido · Hobbit'])
+  await expect(rows.filter({ hasText: 'Resistência a Venenos' }).locator('small')).toHaveText('Nível 1')
+  await expect(rows.filter({ hasText: 'Extrovertido' }).locator('small')).toHaveText('Nível 3')
 
   await levelButton(page, 3).click()
-  const advance = page.getByRole('dialog', { name: 'Avançar Para O Nível 4' })
+  const advance = page.getByRole('dialog', { name: 'Avançar para o Nível 4' })
   const stat = advance.getByRole('combobox', { name: 'Atributo a aumentar' })
   const audacity = advance.locator('details').filter({ has: page.locator('summary', { hasText: 'Audácia' }) })
   expect((await audacity.boundingBox())!.y).toBeGreaterThan((await stat.boundingBox())!.y)
   await audacity.locator('summary').click()
   await expect(audacity.locator('.mechanics')).toContainText('Enfeitiçado')
   await expect(audacity.locator('.mechanics')).toContainText('A partir do nível 8, use Cd6')
+  await page.mouse.move(8, 8)
   await advance.getByRole('button', { name: 'Cancelar', exact: true }).click()
 
   await page.getByRole('button', { name: 'EN — English' }).click()
@@ -118,6 +160,16 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
     'Extrovert', 'Mithridatism',
     'Fearless', 'Nimble', 'Skirmisher', 'Tricksy',
   ])
+  await expect(rows.filter({ hasText: 'Mithridatism' }).locator('small')).toHaveText('Level 1')
+  await page.getByRole('button', { name: 'PT — Português' }).click()
+  await page.getByRole('button', { name: 'Editar', exact: true }).click()
+  const choices = page.locator('#habilidades')
+  await expect(choices.locator('summary').filter({ hasText: 'Virtuoso' }).locator('small')).toHaveText('Barda · Nv. 1')
+  const secondLevel = page.locator('#progressao .creation-levels > details').first()
+  await secondLevel.locator(':scope > summary').click()
+  await expect(secondLevel.locator('summary').filter({ hasText: 'Afinação Perfeita' }).locator('small')).toHaveText('Barda · Nv. 2')
+  await expect(choices.locator('#perk-class-bard summary small')).toHaveText('Barda · Nv. 1')
+  await expect(choices.locator('#perk-initial summary small')).toHaveText('Nível 1')
 })
 
 test('ajusta XP por toque, cancela uma prévia e avança sem restaurar recursos', async ({ browser }) => {
@@ -145,7 +197,7 @@ test('ajusta XP por toque, cancela uma prévia e avança sem restaurar recursos'
     await expect(xp()).toHaveText('8 XP')
     await expect(xp()).toBeFocused()
 
-    const advance = page.getByRole('dialog', { name: 'Avançar Para O Nível 2', exact: true })
+    const advance = page.getByRole('dialog', { name: 'Avançar para o Nível 2', exact: true })
     const confirm = advance.getByRole('button', { name: 'Confirmar avanço' })
     await levelButton(page, 1).tap()
     await expect(advance).not.toContainText(/XP|Ritmo da mesa/i)
@@ -187,7 +239,7 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   await openSheet(page, { ...wizard, ancestry: 'elf', gender: 'feminine', ancestryTraining: 'medicine',
     elfSkill: 'survival', spells: { ...wizard.spells, elf: 'guide' }, progress: { ...wizard.progress!, xp: 20 } })
   await levelButton(page, 2).click()
-  const third = page.getByRole('dialog', { name: 'Avançar Para O Nível 3' })
+  const third = page.getByRole('dialog', { name: 'Avançar para o Nível 3' })
   const spell = third.getByRole('combobox', { name: 'Novo feitiço de classe' })
   const perk = third.getByRole('combobox', { name: 'Talento', exact: true })
   const confirm = third.getByRole('button', { name: 'Confirmar avanço' })
@@ -205,7 +257,14 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   await confirm.click()
   await expect(page.locator('.metric-mana dd')).toHaveText('4 / 12')
   await expect(page.locator('#magia-jogo .known-spells > details')).toHaveCount(7)
-  await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Segredo arcano' })).toContainText('Nv. 3')
+  await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Segredo arcano' })).toContainText('Nível 3')
+  const perks = page.locator('#habilidades-jogo')
+  await expect(perks.locator('summary').filter({ hasText: 'Visão Aguçada' }).locator('small')).toHaveText('Elfa')
+  await expect(perks.locator('summary').filter({ hasText: 'Afinidade Mágica' }).locator('small')).toHaveText('Elfa')
+  await expect(perks.getByText('Aptidão Élfica', { exact: true })).toHaveCount(0)
+  const elvenSpell = page.locator('#magia-jogo .known-spells > details').filter({ hasText: /Marca Mística/i })
+  await elvenSpell.locator('summary').click()
+  await expect(elvenSpell).toContainText('1 Mana de desconto na Forma de Entrega, uma vez por rodada.')
 
   const afterThird = await saved(page)
   expect(afterThird.progress?.advances).toHaveLength(2)
@@ -217,7 +276,7 @@ test('humano ganha uma perícia sem treino ao aumentar a Razão e revisa a escol
     perks: { ...buyer.perks, ancestry: { id: 'new-training', variant: 'arcana' } }, tracking: { hp: 2 }, progress: { xp: 10, milestones: 0 } }
   await openSheet(page, reasonHero)
   await levelButton(page, 1).click()
-  const second = page.getByRole('dialog', { name: 'Avançar Para O Nível 2' })
+  const second = page.getByRole('dialog', { name: 'Avançar para o Nível 2' })
   const reason = second.getByRole('combobox', { name: 'Atributo a aumentar' })
   await reason.selectOption('reason')
   const training = second.getByRole('combobox', { name: 'Novo treino de Razão' })
@@ -236,7 +295,7 @@ test('humano ganha uma perícia sem treino ao aumentar a Razão e revisa a escol
 test('alquimista recebe fórmula no nível certo e mantém a fórmula e os recursos após recarregar', async ({ page }) => {
   await openSheet(page, { ...advancedPlayClass('alchemist', 3), ancestry: 'goblin', rulings: { ancestryGrant: 'grant-without-training' } })
   await levelButton(page, 3).click()
-  const dialog = page.getByRole('dialog', { name: 'Avançar Para O Nível 4' })
+  const dialog = page.getByRole('dialog', { name: 'Avançar para o Nível 4' })
   const formula = dialog.getByRole('combobox', { name: 'Nova fórmula' })
   await expect(formula.locator('option[value="acid-basic"]')).toHaveCount(0)
   await expect(dialog.getByRole('combobox', { name: 'Novo feitiço de classe' })).toHaveCount(0)
@@ -255,7 +314,7 @@ test('guerreiro recebe estilo no nível 4 e talentos e habilidades repetidos mos
     trainings: { 0: 'detect', 1: 'brawl' } as const, perks: { initial: { id: 'pack-mule' }, 'class-fighter': { id: 'heavy-arms' } } }
   await openSheet(page, fighter)
   await levelButton(page, 3).click()
-  const fourth = page.getByRole('dialog', { name: 'Avançar Para O Nível 4' })
+  const fourth = page.getByRole('dialog', { name: 'Avançar para o Nível 4' })
   await fourth.getByRole('combobox', { name: 'Atributo a aumentar' }).selectOption('luck')
   const style = fourth.getByRole('combobox', { name: 'Estilo de combate' })
   await expect(style.locator('option[value="heavy-arms"]')).toHaveCount(0)
@@ -264,8 +323,8 @@ test('guerreiro recebe estilo no nível 4 e talentos e habilidades repetidos mos
   await fourth.getByRole('button', { name: 'Confirmar avanço' }).click()
   const traits = page.locator('#habilidades-jogo')
   await expect(traits.locator('summary').filter({ hasText: 'Estilo de combate' })).toContainText('Guerreiro · Nv. 4')
-  await expect(traits.locator('summary').filter({ hasText: 'Burro De Carga ×2' })).toContainText('Nv. 3')
-  await expect(traits.locator('summary').filter({ hasText: /^Burro De CargaGuerreiro|^Burro De Carga\s*Guerreiro/ })).toContainText('Nv. 4')
+  await expect(traits.locator('summary').filter({ hasText: 'Burro de Carga ×2' })).toContainText('Nível 3')
+  await expect(traits.locator('summary').filter({ hasText: /^Burro de CargaGuerreiro|^Burro de Carga\s*Guerreiro/ })).toContainText('Nv. 4')
 })
 
 test('nível 10 encerra os avanços e pode ser alcançado com zero XP', async ({ page }) => {

@@ -29,7 +29,7 @@ describe('Markdown export', () => {
 		expect(pt).toContain('## Resistências');
 		expect(pt).toContain('| Adaga | d4 |');
 		expect(pt).toMatch(
-			/^\| Sopro Do Dragão \| 2d6! \| — \| Cone de 6 m \| — \| Fortitude \d+ ou Vontade \d+ \|$/m,
+			/^\| Sopro do Dragão \| 2d6! \| — \| Cone de 6 m \| — \| Fortitude \d+ ou Vontade \d+ \|$/m,
 		);
 		expect(pt).toMatch(
 			/^\| Conjurar \| — \| — \| — \| — \| Arcanismo \d+ \|$/m,
@@ -51,9 +51,8 @@ describe('Markdown export', () => {
 				'## Perícias',
 				'## Ataques',
 				'## Inventário',
-				'## Modificadores E Sentidos',
-				'## Regras Dos Ataques',
-				'## Traços E Habilidades',
+				'## Modificadores e Sentidos',
+				'## Regras dos Ataques',
 				'## Talentos',
 				'## Feitiços',
 			],

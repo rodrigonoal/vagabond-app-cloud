@@ -1,7 +1,3 @@
-.character-sheet:has(.play-board[data-layout='wide']) {
-  width: min(104rem, calc(100% - 3rem));
-}
-
 .play-board:not([data-layout='mobile']) {
   grid-template-areas: none;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -16,9 +12,6 @@
   gap: .75rem;
   min-width: 0;
 }
-.character-sheet:has(.play-board:not([data-layout='mobile'])) .character-heading-play h1 {
-  font-size: clamp(2.1rem, 3.2vw, 2.85rem);
-}
 @media (min-width: 64rem) {
   .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-heading-play .character-heading-details {
     display: grid;
@@ -28,19 +21,23 @@
     align-items: center;
     justify-content: start;
   }
-  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-heading-play h1 { grid-area: name; }
+  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-name-line { grid-area: name; }
   .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-identity-line { grid-area: identity; }
   .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-progress { grid-area: progress; margin: 0; }
 }
 
-.character-sheet .play-board:not([data-layout='mobile']) .sheet-section { padding: .75rem; }
-.character-sheet .play-board:not([data-layout='mobile']) .section-heading {
+.character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .sheet-section { padding: .75rem; }
+.character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .section-heading {
   margin-bottom: .48rem;
   padding-bottom: .35rem;
 }
-.character-sheet .play-board:not([data-layout='mobile']) :is(.section-heading h2, .play-attributes > summary h2) {
+.character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) :is(.section-heading h2, .play-attributes > summary h2) {
   font-size: 1.65rem;
 }
+.character-sheet .editor-column #identidade { margin: 0; padding: .75rem; }
+.editor-column .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.editor-column #atributos .attribute-toolbar { max-width: 24rem; }
+.editor-column #progressao > .field { max-width: 12rem; }
 .play-board:not([data-layout='mobile']) :is(.play-calculator-button, .play-condition-add, .inventory-shop-trigger) {
   min-height: 2rem;
   padding: .2rem .48rem;
@@ -80,7 +77,7 @@
   .play-skill-table .play-skill-list > li:has(details[open]) { grid-column: 1 / -1; }
 }
 .play-skill-table .play-skill-list > li {
-  grid-template-columns: 1.65rem minmax(0, 1fr) 1.65rem;
+  grid-template-columns: minmax(0, 1fr) 1.65rem;
   column-gap: .24rem;
   align-items: start;
   padding-inline-end: .24rem;
@@ -95,9 +92,8 @@
   font-size: .93rem;
   line-height: 1.2;
 }
-.play-skill-table .play-skill-list summary > strong { text-decoration: none; }
-.play-skill-table .play-skill-list summary:hover > strong { text-decoration: underline; }
-.play-skill-table .play-skill-star { height: 2rem; }
+.play-skill-table .play-skill-list summary strong { text-decoration: none; }
+.play-skill-table .play-skill-list summary:hover strong { text-decoration: underline; }
 .play-skill-table .skill-difficulty { font-size: 1.1rem; line-height: 1.25; }
 
 .play-board:not([data-layout='mobile']) .text-blocks { gap: .23rem; }

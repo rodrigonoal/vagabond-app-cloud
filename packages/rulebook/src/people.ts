@@ -51,6 +51,7 @@ export interface Ancestry {
 	features: Feature[];
 	trainings?: string[];
 	perks?: string[];
+	perkGrantChoices?: readonly string[];
 }
 
 export interface HeroClass {
@@ -60,6 +61,8 @@ export interface HeroClass {
 	page: number;
 	features: Feature[];
 	trainings: string[];
+	extraTrainings?: number;
+	homebrew?: true;
 	perks?: string[];
 	recommended: string[];
 	perkChoice?: 'fighter' | 'hunter' | 'witch' | 'bard';
@@ -75,7 +78,7 @@ export interface HeroClass {
 	slotsBonus?: number;
 }
 
-type Text = [id: string, name: string, original: string, text: string];
+type Text = [id: string, name: string, original: string, text: string, englishText?: string];
 // These entries are covered by other sections of the play sheet.
 const featuresShownElsewhere = new Set([
 	'aptitude', 'strong-potential', 'ascendancy', 'darksight', 'dwarf-tough', 'beefy', 'scale',
@@ -84,7 +87,7 @@ const featuresShownElsewhere = new Set([
 ]);
 const feature = (
 	page: number,
-	[id, name, original, text]: Text,
+	[id, name, original, text, englishText]: Text,
 	titles: Readonly<Record<string, string>>,
 ): Feature => ({
 	id,
@@ -92,6 +95,7 @@ const feature = (
 	original,
 	page,
 	text,
+	...(englishText && { englishText }),
 	...(featuresShownElsewhere.has(id) && { hideInPlayList: true }),
 });
 const ancestry = (
@@ -101,7 +105,7 @@ const ancestry = (
 	original: string,
 	type: string,
 	texts: Text[],
-	options: Pick<Ancestry, 'perks' | 'trainings'> = {},
+	options: Pick<Ancestry, 'perks' | 'perkGrantChoices' | 'trainings'> = {},
 ): Ancestry => ({
 	id,
 	name,
@@ -272,7 +276,7 @@ export const ancestries: Ancestry[] = [
 				'beefy',
 				'Parrudo',
 				'Beefy',
-				`Você ganha o talento ${perkTitles.bully}.`,
+				`Você ganha ${perkTitles.bully} ou ${perkTitles['pack-mule']}, à sua escolha. Esta concessão dispensa os pré-requisitos do talento.`,
 			],
 			[
 				'hulking',
@@ -281,7 +285,7 @@ export const ancestries: Ancestry[] = [
 				'Para Agarrar e Empurrar, você conta como uma categoria de tamanho maior.',
 			],
 		],
-		{ perks: ['infravision', 'bully'] },
+		{ perks: ['infravision'], perkGrantChoices: ['bully', 'pack-mule'] },
 	),
 ];
 
@@ -296,7 +300,7 @@ const heroClass = (
 	options: Partial<
 		Pick<
 			HeroClass,
-			'perks' | 'perkChoice' | 'casting' | 'formulae' | 'slotsBonus'
+			'perks' | 'perkChoice' | 'casting' | 'formulae' | 'slotsBonus' | 'extraTrainings' | 'homebrew'
 		>
 	> = {},
 ): HeroClass => ({
@@ -346,7 +350,7 @@ export const classes: HeroClass[] = [
 				'rage',
 				'Fúria',
 				'Rage',
-				'Quando sofre dano ou ataca um inimigo, você pode entrar em Fúria por 1 minuto. Em Fúria, os dados de dano dos seus ataques aumentam uma categoria e, se estiver sem armadura ou usando armadura leve, você reduz em 1 o dano recebido por dado de dano. O efeito termina antes se você acabar um turno sem ter atacado um inimigo ou sofrido dano desde o seu último turno.',
+				'Você pode entrar em Fúria quando atacar um inimigo ou sofrer dano.\n\nEnquanto estiver em Fúria, aumente em uma categoria os dados de dano das suas armas. Se estiver sem armadura ou usando armadura leve, reduza em 1 o dano recebido por dado de dano.\n\nA Fúria termina se, ao fim do seu turno, você não tiver atacado um inimigo nem sofrido dano desde o seu último turno.',
 			],
 			[
 				'wrath',
@@ -380,6 +384,14 @@ export const classes: HeroClass[] = [
 		],
 		{ perkChoice: 'bard' },
 	),
+	heroClass(0, 'jester', 'Arlequim', 'Jester', ['finesse', 'performance'], [], [
+		['jester-hybrid', 'Arquétipo Híbrido', 'Archetype: Hybrid', 'Use seu nível de Arlequim para os talentos que recebe do Bardo e do Ladino.',
+			'Use your Jester Level for Features gained from Bard and Rogue.'],
+		['jester-sickle-and-lute', 'Foice e Alaúde', 'Sickle & Lute', 'Escolha Virtuoso, do Bardo, ou Ataque Furtivo, do Ladino. No nível 6, você ganha o outro talento.',
+			'Choose the Bard’s Virtuoso or the Rogue’s Sneak Attack. Gain the other Feature at Level 6.'],
+		['jester-mockery', 'Zombaria', 'Mockery', 'Você ganha o talento Provocador. Pode usar seu efeito abrindo mão do movimento e afetar todos os seres Próximos à sua escolha que possam ouvir ou ver você.',
+			'You gain Provoker. You may skip your Move to use it and choose all Near Beings who can see or hear you.'],
+	], { homebrew: true, extraTrainings: 2, perks: ['provoker'] }),
 	heroClass(
 		35,
 		'dancer',

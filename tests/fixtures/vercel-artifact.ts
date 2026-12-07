@@ -7,7 +7,7 @@ import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { serveRequest } from '@vagabond/server/node-http'
 
-export async function serveVercelArtifact(output: string) {
+export async function serveVercelArtifact(output: string, dispatchApi = (request: () => Promise<Response>) => request()) {
   const config = JSON.parse(await readFile(join(output, 'config.json'), 'utf8')) as {
     version: number
     routes: Array<{ src?: string; dest?: string; check?: boolean }>
@@ -33,6 +33,7 @@ export async function serveVercelArtifact(output: string) {
   const contentTypes: Readonly<Record<string, string>> = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
     '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff': 'font/woff', '.woff2': 'font/woff2',
+    '.webmanifest': 'application/manifest+json',
   }
   const server = createServer((incoming, outgoing) => {
     void serveRequest(incoming, outgoing, async (request) => {
@@ -44,7 +45,7 @@ export async function serveVercelArtifact(output: string) {
         for (const [name, value] of url.searchParams) {
           if (!rewrittenParams.has(name)) target.searchParams.append(name, value)
         }
-        return api.fetch(new Request(target, request))
+        return dispatchApi(() => api.fetch(new Request(target, request)))
       }
 
       const file = resolve(staticRoot, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))

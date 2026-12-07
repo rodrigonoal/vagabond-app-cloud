@@ -77,6 +77,8 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     ancestralidade: state.ancestry, classe: state.heroClass, conjunto: state.array === null ? null : state.array + 1,
     atributosBase: state.base, potencial: state.potential || null, resistencia: state.resistance || null,
     treinoAncestral: state.ancestryTraining || null, treinos: state.trainings, talentos: state.perks, feiticos: state.spells,
+    ...(state.classTrainings && { treinosDeClasse: state.classTrainings }),
+    ...(state.jesterPath && { foiceEAlaude: state.jesterPath }),
     periciaElfica: sheet.elfSkill ?? null, formulas: sheet.formulas.map(({ id }) => id), pacote: state.pack || null, compras: state.purchases,
     armaduraVestida: state.armor || null, roupaVestida: state.clothing || null, mochilaVestida: state.backpack || null,
     ...(gear.heldFocus && { focoEmpunhado: gear.heldFocus.line.key }),

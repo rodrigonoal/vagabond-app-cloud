@@ -19,7 +19,11 @@ export async function serveRequest(
   const init: RequestInit & { duplex?: 'half' } = { method, headers, body, duplex: body ? 'half' : undefined }
   const response = await handle(new Request('http://localhost' + path, init))
   outgoing.statusCode = response.status
-  response.headers.forEach((value, name) => outgoing.setHeader(name, value))
+  response.headers.forEach((value, name) => {
+    if (name !== 'set-cookie') outgoing.setHeader(name, value)
+  })
+  const cookies = response.headers.getSetCookie()
+  if (cookies.length) outgoing.setHeader('Set-Cookie', cookies)
   if (response.body) await pipeline(Readable.fromWeb(response.body as NodeReadableStream<Uint8Array>), outgoing)
   else outgoing.end()
 }

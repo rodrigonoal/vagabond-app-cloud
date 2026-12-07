@@ -14,12 +14,14 @@ import type { CampaignDeskSlice } from '@vagabond/contracts/campaign-transfer'
 import { ApiError, exactObject, integer, json, methodNotAllowed, object, parseJson, queryInt, readJson, uuid } from './http'
 import { authenticate, mutationClient } from './supabase'
 import type { Principal, SupabaseEnvironment } from './supabase'
+import { canReadHeroDirectory } from './heroes'
 
 type CampaignRow = {
   id: string; owner_id: string; name: string; description: string; revision: number
   created_at: string; updated_at: string; deleted_at: string | null
 }
-type Membership = { campaign_id: string; user_id: string; role: 'gm' | 'player' }
+type Membership = { user_id: string; role: 'gm' | 'player' }
+type ReadableCampaign = CampaignRow & { role: CampaignRole }
 type DeskRow = { campaign: CampaignRow; desk: DeskSnapshot }
 type SaveResponse = { outcome: 'saved' | 'replayed'; record: CampaignRow; role: CampaignRole }
   | { outcome: 'stale'; revision: number }
@@ -37,46 +39,33 @@ function summary(row: CampaignRow, role: CampaignRole): CampaignSummary {
   }
 }
 
-async function memberRole(principal: Principal, campaign: CampaignRow) {
-  if (campaign.owner_id === principal.id) return 'owner'
-  const { data, error } = await principal.scoped.from('campaign_members').select('role')
-    .eq('campaign_id', campaign.id).eq('user_id', principal.id).maybeSingle<Pick<Membership, 'role'>>()
-  if (error) throw unavailable()
-  if (!data) throw missing()
-  return data.role
-}
-
 async function campaignById(principal: Principal, id: string) {
-  const { data, error } = await principal.scoped.from('campaigns').select(fields).eq('id', id).maybeSingle<CampaignRow>()
-  if (error) throw unavailable()
+  const [data] = await principal.read<ReadableCampaign>(
+    'select ' + fields + ', private.current_campaign_role(id) as role from public.campaigns where id = $1', [id],
+  )
   if (!data) throw missing()
-  return summary(data, await memberRole(principal, data))
+  return summary(data, data.role)
 }
 
 async function listCampaigns(principal: Principal, query: URLSearchParams) {
   const offset = queryInt(query.get('offset'), 0, 0, 10000, 'offset')
   const limit = queryInt(query.get('limit'), 30, 1, 100, 'limit')
-  let rows = principal.scoped.from('campaigns').select(fields, { count: 'exact' })
-  rows = query.get('trash') === 'true' ? rows.not('deleted_at', 'is', null) : rows.is('deleted_at', null)
-  const [list, memberships] = await Promise.all([
-    rows.order('updated_at', { ascending: false }).order('id').range(offset, offset + limit - 1).returns<CampaignRow[]>(),
-    principal.scoped.from('campaign_members').select('campaign_id,user_id,role').eq('user_id', principal.id).returns<Membership[]>(),
-  ])
-  if (list.error || memberships.error) throw unavailable()
-  const roles = new Map(memberships.data.map((item) => [item.campaign_id, item.role]))
-  return json({ items: list.data.flatMap((item) => {
-    const role = item.owner_id === principal.id ? 'owner' : roles.get(item.id)
-    return role ? [summary(item, role)] : []
-  }), total: list.count ?? 0, offset, limit })
+  const [page] = await principal.read<{ items: ReadableCampaign[]; total: number }>(
+    'with matching as (select ' + fields + ', private.current_campaign_role(id) as role'
+      + ' from public.campaigns where (deleted_at is not null) = $1)'
+      + ' select (select count(*)::int from matching) as total,'
+      + " coalesce((select jsonb_agg(page order by page.updated_at desc, page.id) from"
+      + " (select * from matching order by updated_at desc, id limit $2 offset $3) page), '[]'::jsonb) as items",
+    [query.get('trash') === 'true', limit, offset],
+  )
+  return json({ items: page.items.map((item) => summary(item, item.role)), total: page.total, offset, limit })
 }
 
 async function deskById(principal: Principal, id: string): Promise<CampaignDesk> {
-  const { data, error } = await principal.scoped.rpc('read_campaign_desk', { p_campaign: id })
-  if (error) throw unavailable()
-  const loaded = data as unknown as DeskRow | null
-  if (!loaded) throw missing()
-  const role = await memberRole(principal, loaded.campaign)
-  if (role === 'player') throw missing()
+  const [{ data: loaded, role }] = await principal.read<{ data: DeskRow | null; role: CampaignRole | null }>(
+    'select public.read_campaign_desk($1) as data, private.current_campaign_role($1) as role', [id],
+  )
+  if (!loaded || !role || role === 'player') throw missing()
   return { campaign: summary(loaded.campaign, role), desk: loaded.desk }
 }
 
@@ -208,11 +197,9 @@ async function deskSlice(principal: Principal, campaign: string, query: URLSearc
   const revisionText = query.get('revision')
   const revision = revisionText === null ? null : queryInt(revisionText, 0, 1, 2147483647, 'revision')
   if (offset > 0 && revision === null) throw new ApiError('BAD_REQUEST', 'Provide the revision when advancing the desk download.')
-  const { data, error } = await principal.scoped.rpc('read_campaign_desk_slice', {
-    p_campaign: campaign, p_offset: offset, p_revision: revision,
-  })
-  if (error) throw unavailable()
-  const slice = data as CampaignDeskSlice | null
+  const [{ data: slice }] = await principal.read<{ data: CampaignDeskSlice | null }>(
+    'select public.read_campaign_desk_slice($1, $2, $3) as data', [campaign, offset, revision],
+  )
   if (!slice) throw missing()
   if (revision !== null && slice.revision !== revision) throw conflict(slice.revision)
   if (offset >= slice.total && offset !== 0) throw new ApiError('BAD_REQUEST', 'Invalid desk download offset.')
@@ -275,49 +262,70 @@ async function membership(request: Request, principal: Principal, environment: S
   const current = await campaignById(principal, campaign)
   if (current.role !== 'owner' || current.deletedAt) throw new ApiError('FORBIDDEN', 'Only the campaign owner may manage members.')
   if (!member && request.method === 'GET') {
-    const { data, error } = await principal.scoped.from('campaign_members').select('campaign_id,user_id,role').eq('campaign_id', campaign)
-      .order('created_at').returns<Membership[]>()
-    if (error) throw unavailable()
-    return json(data.map(({ user_id, role }) => ({ userId: user_id, role })))
+    const data = await principal.read<Membership & { username: string | null }>(
+      'select user_id, role, username from public.read_campaign_members($1)', [campaign],
+    )
+    return json(data.map(({ user_id, role, username }) => ({ userId: user_id, role, username: username ?? undefined })))
   }
   if ((!member && request.method !== 'POST') || (member && request.method !== 'PATCH' && request.method !== 'DELETE')) {
     return methodNotAllowed(member ? ['PATCH', 'DELETE'] : ['GET', 'POST'])
   }
-  const input = request.method === 'DELETE' ? {} : exactObject(await readJson(request, 4096), member ? ['role'] : ['userId', 'role'])
-  const user = uuid(member ?? input.userId, 'userId')
+  const input = request.method === 'DELETE' ? {} : exactObject(await readJson(request, 4096), member ? ['role'] : ['userId', 'username', 'role'])
   const role = request.method === 'DELETE' ? null : input.role
   if (role !== null && role !== 'gm' && role !== 'player') throw new ApiError('INVALID_DATA', 'Invalid campaign role.')
-  const { data, error } = await mutationClient(environment).rpc('set_campaign_member', {
-    p_user: principal.id, p_campaign: campaign, p_member: user, p_role: role,
-  })
-  if (error) throw unavailable()
-  if (data === 'missing') throw missing()
-  if (data === 'quota') throw new ApiError('CONFLICT', 'This campaign already has 25 members.')
-  if (data !== 'saved') throw new ApiError('INVALID_DATA', 'That account cannot be added to the campaign.')
+  const client = mutationClient(environment)
+  let user: string | undefined
+  let outcome: unknown
+  if (input.username !== undefined) {
+    const username = typeof input.username === 'string' ? input.username.trim().toLowerCase() : ''
+    if (input.userId !== undefined || !/^[a-z0-9._]{3,32}$/.test(username) || role === null) {
+      throw new ApiError('INVALID_DATA', 'Provide one valid account username.')
+    }
+    const { data, error } = await client.rpc('set_campaign_member_by_username', {
+      p_user: principal.id, p_campaign: campaign, p_username: username, p_role: role,
+    })
+    if (error) throw unavailable()
+    outcome = data?.outcome
+    user = data?.userId
+  } else {
+    user = uuid(member ?? input.userId, 'userId')
+    const { data, error } = await client.rpc('set_campaign_member', {
+      p_user: principal.id, p_campaign: campaign, p_member: user, p_role: role,
+    })
+    if (error) throw unavailable()
+    outcome = data
+  }
+  if (outcome === 'missing') throw missing()
+  if (outcome === 'quota') throw new ApiError('CONFLICT', 'This campaign already has 25 members.')
+  if (outcome !== 'saved' || !user) throw new ApiError('INVALID_DATA', 'That account cannot be added to the campaign.')
   return json({ userId: user, role })
 }
 
 async function associations(request: Request, principal: Principal, environment: SupabaseEnvironment, campaign: string, hero: string | undefined) {
   if ((await campaignById(principal, campaign)).deletedAt) throw missing()
   if (!hero && request.method === 'GET') {
-    const { data, error } = await principal.scoped.rpc('read_campaign_heroes', { p_campaign: campaign })
-    if (error || !Array.isArray(data)) throw unavailable()
+    const [{ data }] = await principal.read<{ data: unknown }>('select public.read_campaign_heroes($1) as data', [campaign])
+    if (!Array.isArray(data)) throw unavailable()
     return json(data)
   }
   if (request.method !== (hero ? 'DELETE' : 'POST')) return methodNotAllowed(hero ? ['DELETE'] : ['GET', 'POST'])
   const input = hero ? {} : exactObject(await readJson(request, 2048), ['heroId'])
   const heroId = uuid(hero ?? input.heroId, 'heroId')
+  if (hero && !await canReadHeroDirectory(principal)) {
+    const [own] = await principal.read('select 1 from public.heroes where id = $1 and owner_id = $2', [heroId, principal.id])
+    if (!own) throw missing()
+  }
   let shared: CampaignPartyHero | null = null
   let revision: number | null = null
   if (!hero) {
-    const lookup = await principal.scoped.from('heroes').select('state,revision').eq('id', heroId)
-      .eq('owner_id', principal.id).is('deleted_at', null).maybeSingle<{ state: Decisions; revision: number }>()
-    if (lookup.error) throw unavailable()
-    if (!lookup.data) throw missing()
-    const { state } = lookup.data
+    const [lookup] = await principal.read<{ state: Decisions; revision: number }>(
+      'select state, revision from public.heroes where id = $1 and owner_id = $2 and deleted_at is null', [heroId, principal.id],
+    )
+    if (!lookup) throw missing()
+    const { state } = lookup
     const sheet = deriveCharacter(state)
     const resources = currentResources(sheet, state.tracking)
-    revision = lookup.data.revision
+    revision = lookup.revision
     shared = {
       id: heroId, name: state.name.trim(), ancestry: state.ancestry, heroClass: state.heroClass, gender: state.gender, level: sheet.level,
       hp: resources.hp, maxHp: resources.maxHp, mana: resources.mana, maxMana: resources.maxMana,
@@ -340,7 +348,10 @@ export async function campaigns(request: Request, parts: readonly string[], quer
   const [campaign, action, child, assetAction, ...extra] = parts
   if (extra.length || (assetAction && action !== 'assets' && action !== 'desk')) throw missing()
   if (!campaign && request.method === 'GET') return listCampaigns(principal, query)
+  if (campaign && !action && request.method === 'GET') return json(await campaignById(principal, uuid(campaign)))
+  if (campaign && action === 'heroes') return associations(request, principal, environment, uuid(campaign), child)
   if (!campaign && request.method === 'POST') {
+    if (!await canReadHeroDirectory(principal)) throw missing()
     const input = exactObject(await readJson(request), ['name', 'description', 'desk'])
     const name = text(input.name, 1, 200, 'name')
     const description = text(input.description ?? '', 0, 4000, 'description')
@@ -353,9 +364,10 @@ export async function campaigns(request: Request, parts: readonly string[], quer
   }
   if (!campaign) return methodNotAllowed(['GET', 'POST'])
   const id = uuid(campaign)
-  if (action === 'assets') return campaignImages(request, principal, environment, await campaignById(principal, id), query, child, assetAction)
+  const scope = await campaignById(principal, id)
+  if (scope.role === 'player' || (scope.role === 'owner' && !await canReadHeroDirectory(principal))) throw missing()
+  if (action === 'assets') return campaignImages(request, principal, environment, scope, query, child, assetAction)
   if (action === 'members') return membership(request, principal, environment, id, child)
-  if (action === 'heroes') return associations(request, principal, environment, id, child)
   if (action === 'desk' && child === 'uploads' && assetAction) return deskUpload(request, principal, environment, id, uuid(assetAction))
   if (child) throw missing()
   if (action === 'desk') {
@@ -368,7 +380,6 @@ export async function campaigns(request: Request, parts: readonly string[], quer
     }
     return json(data)
   }
-  if (!action && request.method === 'GET') return json(await campaignById(principal, id))
   if (!action && request.method === 'PATCH') {
     const input = exactObject(await readJson(request, campaignDeskWriteBytes), ['revision', 'name', 'description', 'desk'])
     const revision = integer(input.revision, 1, 2147483647, 'revision')

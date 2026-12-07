@@ -1,25 +1,33 @@
 import { createHash } from 'node:crypto'
-import type { HeroBackup, HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
+import type { HeroBackup, HeroDirectoryEntry, HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
+import { heroPortraitMaxBytes } from '@vagabond/contracts/heroes'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advanceLevel, confirmAdvance } from '@vagabond/domain/advance'
 import { isLevelChoices, supportedLevel } from '@vagabond/domain/progress'
 import { maxBackupBytes, readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
+import { materializeAlpha4Perks } from '@vagabond/domain/decisions-codec'
 import { ApiError, exactObject, integer, json, methodNotAllowed, queryInt, readJson, uuid } from './http'
+import { heroPortrait, parsePortrait, portraitPayload } from './hero-portrait'
 import { authenticate, mutationClient } from './supabase'
 import type { Principal, SupabaseEnvironment } from './supabase'
 
 type HeroRow = {
   id: string; name: string; ancestry_id: string; class_id: string; level: number
   created_at: string; updated_at: string; deleted_at: string | null; revision: number
+  gender?: Decisions['gender'] | null
+  portrait_version?: string | null
 }
+type DirectoryRow = HeroRow & { owner_id: string; owner_username: string | null }
 type FullHeroRow = HeroRow & { state: Decisions; ruleset_version: string; schema_version: number }
-const summaryFields = 'id,name,ancestry_id,class_id,level,revision,created_at,updated_at,deleted_at'
+const summaryFields = 'id,name,ancestry_id,class_id,level,revision,created_at,updated_at,deleted_at,portrait_version'
 const recordFields = summaryFields + ',state,ruleset_version,schema_version'
 
 function summary(row: HeroRow): HeroSummary {
   return {
     id: row.id, name: row.name, heroClass: row.class_id, ancestry: row.ancestry_id, level: row.level, revision: row.revision,
     createdAt: row.created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at,
+    ...(row.gender && { gender: row.gender }),
+    ...(row.portrait_version && { portraitVersion: row.portrait_version }),
   }
 }
 
@@ -27,7 +35,8 @@ function record(row: FullHeroRow): HeroRecord {
   if (row.ruleset_version !== rulesetVersion || row.schema_version !== schemaVersion) {
     throw new ApiError('CONFLICT', 'This hero belongs to a different ruleset or schema version.')
   }
-  return { ...summary(row), estado: row.state, rulesetVersion, schemaVersion }
+  const estado = row.ruleset_version === 'Vagabond Core Rulebook v3 Alpha 4' ? materializeAlpha4Perks(row.state) : row.state
+  return { ...summary(row), estado, rulesetVersion, schemaVersion }
 }
 
 function backup(row: HeroRecord): HeroBackup {
@@ -57,15 +66,21 @@ const databaseUnavailable = () => new ApiError('UNAVAILABLE', 'Hero storage is t
 const missing = () => new ApiError('NOT_FOUND', 'Hero not found.')
 const stale = (revision: number) => new ApiError('CONFLICT', 'The hero changed in another session.', { revision })
 
-async function getHero(principal: Principal, id: string, includeTrash = false) {
-  const query = principal.scoped.from('heroes').select(recordFields).eq('id', id).eq('owner_id', principal.id)
-  const { data, error } = await (includeTrash ? query : query.is('deleted_at', null)).maybeSingle<FullHeroRow>()
-  if (error) throw databaseUnavailable()
+export async function canReadHeroDirectory(principal: Principal) {
+  const [permission] = await principal.read<{ allowed: boolean }>('select private.can_read_hero_directory() as allowed', [])
+  return permission.allowed
+}
+
+async function getHero(principal: Principal, id: string, includeTrash = false, directory = false) {
+  const [data] = await principal.read<FullHeroRow>(
+    'select ' + recordFields + ' from public.heroes where id = $1 and ($4 or owner_id = $2) and ($3 or deleted_at is null)',
+    [id, principal.id, includeTrash, directory],
+  )
   if (!data) throw missing()
   return record(data)
 }
 
-async function listHeroes(principal: Principal, query: URLSearchParams) {
+async function listHeroes(principal: Principal, query: URLSearchParams, directory: boolean) {
   const offset = queryInt(query.get('offset'), 0, 0, 10000, 'offset')
   const limit = queryInt(query.get('limit'), 30, 1, 100, 'limit')
   const trash = query.get('trash')
@@ -73,13 +88,21 @@ async function listHeroes(principal: Principal, query: URLSearchParams) {
   if (term.length > 100 || (trash !== null && trash !== 'true' && trash !== 'false')) {
     throw new ApiError('BAD_REQUEST', 'Invalid hero library filter.')
   }
-  let filter = principal.scoped.from('heroes').select(summaryFields, { count: 'exact' }).eq('owner_id', principal.id)
-  filter = trash === 'true' ? filter.not('deleted_at', 'is', null) : filter.is('deleted_at', null)
-  if (term) filter = filter.ilike('name', '%' + term.replace(/[\\%_*]/g, '\\$&') + '%')
-  const { data, count, error } = await filter.order('updated_at', { ascending: false }).order('id')
-    .range(offset, offset + limit - 1).returns<HeroRow[]>()
-  if (error) throw databaseUnavailable()
-  return json({ items: data.map(summary), total: count ?? 0, offset, limit })
+  const filter = ' from public.heroes where ($6 or owner_id = $1) and (deleted_at is not null) = $2 and ($3::text is null or name ilike $3)'
+  const values = [principal.id, trash === 'true', term ? '%' + term.replace(/[\\%_]/g, '\\$&') + '%' : null]
+  const fields = summaryFields + ",state->>'gender' as gender" + (directory ? ',owner_id' : '')
+  const pageFields = directory ? '*, private.hero_directory_username(owner_id) as owner_username' : '*'
+  const [page] = await principal.read<{ items: (HeroRow | DirectoryRow)[]; total: number }>(
+    'with matching as (select ' + fields + filter + ')'
+      + ' select (select count(*)::int from matching) as total,'
+      + " coalesce((select jsonb_agg(page order by page.updated_at desc, page.id) from"
+      + ` (select ${pageFields} from matching order by updated_at desc, id limit $4 offset $5) page), '[]'::jsonb) as items`,
+    [...values, limit, offset, directory],
+  )
+  const items = page.items.map((row): HeroSummary | HeroDirectoryEntry => 'owner_id' in row
+    ? { ...summary(row), ownerId: row.owner_id, ownerUsername: row.owner_username }
+    : summary(row))
+  return json({ items, total: page.total, offset, limit })
 }
 
 type Mutation = {
@@ -87,10 +110,27 @@ type Mutation = {
   id?: string
   revision?: number
   payload?: ReturnType<typeof validateState>
+  portrait?: Buffer
 }
 type MutationResult = { outcome: 'saved' | 'replayed'; record: FullHeroRow; applied_revision: number }
   | { outcome: 'stale'; revision: number }
-  | { outcome: 'missing' | 'idempotency_conflict' | 'version_conflict' | 'rate_limited' | 'quota' }
+  | { outcome: 'missing' | 'idempotency_conflict' | 'version_conflict' | 'rate_limited' | 'quota' | 'forbidden' }
+
+function mutationResponse(result: MutationResult, created = false) {
+  switch (result.outcome) {
+    case 'saved':
+    case 'replayed': return json(record(result.record), { status: created ? 201 : 200,
+      headers: result.outcome === 'replayed' ? { 'Idempotency-Replayed': 'true' } : undefined })
+    case 'stale': throw stale(result.revision)
+    case 'missing': throw missing()
+    case 'forbidden': throw new ApiError('FORBIDDEN', 'Your account cannot archive or restore other heroes.')
+    case 'quota': throw new ApiError('CONFLICT', 'The account has reached its limit of 100 stored heroes, including archived heroes.')
+    case 'rate_limited': throw new ApiError('RATE_LIMITED', 'Too many changes. Your hero remains saved at the previous revision.')
+    case 'idempotency_conflict': throw new ApiError('CONFLICT', 'That request identifier was used for a different operation.')
+    case 'version_conflict': throw new ApiError('CONFLICT', 'The saved ruleset version needs a migration before editing.')
+    default: throw databaseUnavailable()
+  }
+}
 
 function canonical(key: string, value: unknown): unknown {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value
@@ -138,41 +178,58 @@ async function mutate(
     }
     throw error
   }
-  const { data, error } = await client.rpc('apply_hero_mutation', {
-    p_owner: principal.id, p_action: mutation.verb, p_id: mutation.id ?? null, p_revision: mutation.revision ?? null,
-    p_request_id: key, p_fingerprint: digest, p_payload: mutation.payload ?? null,
+  const fields = { p_owner: principal.id, p_request_id: key, p_fingerprint: digest, p_payload: mutation.payload ?? null }
+  const { data, error } = mutation.portrait
+    ? await client.rpc('create_hero_with_portrait', { ...fields, ...portraitPayload(mutation.portrait) })
+    : await client.rpc('apply_hero_mutation', { ...fields, p_action: mutation.verb, p_id: mutation.id ?? null, p_revision: mutation.revision ?? null })
+  const result = data as unknown as MutationResult | null
+  if (error || !result) throw databaseUnavailable()
+  return mutationResponse(result, created)
+}
+
+async function moderateHero(request: Request, principal: Principal, environment: SupabaseEnvironment, id: string) {
+  if (request.method !== 'POST') return methodNotAllowed(['POST'])
+  const { action, revision: value } = exactObject(await readJson(request, 1024), ['action', 'revision'])
+  if (action !== 'archive' && action !== 'restore') throw new ApiError('INVALID_DATA', 'Choose archive or restore.')
+  const revision = integer(value, 1, 2147483647, 'revision')
+  const key = uuid(request.headers.get('Idempotency-Key'), 'Idempotency-Key')
+  const fingerprint = createHash('sha256').update(JSON.stringify(['moderation', principal.id, id, action, revision])).digest('hex')
+  const { data, error } = await mutationClient(environment).rpc('moderate_hero', {
+    p_actor: principal.id, p_action: action, p_hero: id, p_revision: revision, p_request_id: key, p_fingerprint: fingerprint,
   })
   const result = data as unknown as MutationResult | null
   if (error || !result) throw databaseUnavailable()
-  switch (result.outcome) {
-    case 'saved':
-    case 'replayed': return json(record(result.record), { status: created ? 201 : 200,
-      headers: result.outcome === 'replayed' ? { 'Idempotency-Replayed': 'true' } : undefined })
-    case 'stale': throw stale(result.revision)
-    case 'missing': throw missing()
-    case 'quota': throw new ApiError('CONFLICT', 'The account has reached its limit of 100 stored heroes, including archived heroes.')
-    case 'rate_limited': throw new ApiError('RATE_LIMITED', 'Too many changes. Your hero remains saved at the previous revision.')
-    case 'idempotency_conflict': throw new ApiError('CONFLICT', 'That request identifier was used for a different operation.')
-    case 'version_conflict': throw new ApiError('CONFLICT', 'The saved ruleset version needs a migration before editing.')
-    default: throw databaseUnavailable()
-  }
+  return mutationResponse(result)
 }
 
 export async function heroes(request: Request, parts: readonly string[], query: URLSearchParams, environment: SupabaseEnvironment) {
   const principal = await authenticate(request, environment)
   const [segment, action, ...extra] = parts
   if (extra.length) throw missing()
-  if (!segment && request.method === 'GET') return listHeroes(principal, query)
+  const scope = query.get('scope')
+  if (scope !== null && (scope !== 'all' || request.method !== 'GET' || action && action !== 'portrait')) {
+    throw new ApiError('BAD_REQUEST', 'Invalid hero directory scope.')
+  }
+  const directory = scope === 'all'
+  if (action === 'portrait') return heroPortrait(request, principal, environment, uuid(segment), query, directory)
+  if (directory && !await canReadHeroDirectory(principal)) {
+    throw new ApiError('FORBIDDEN', 'Your account cannot read the hero directory.')
+  }
+  if (!segment && request.method === 'GET') return listHeroes(principal, query, directory)
   if ((!segment || segment === 'import' && !action) && request.method === 'POST') {
-    const submitted = await readJson(request, maxBackupBytes)
-    return mutate(request, principal, environment, undefined, segment ?? 'create', submitted, () => ({
-      verb: 'create', payload: segment === 'import' ? validatedHero(submitted) : validateState(exactObject(submitted, ['estado']).estado),
-    }))
+    const limit = segment === 'import' ? maxBackupBytes : maxBackupBytes + Math.ceil(heroPortraitMaxBytes / 3) * 4 + 16
+    const submitted = await readJson(request, limit)
+    return mutate(request, principal, environment, undefined, segment ?? 'create', submitted, () => {
+      if (segment === 'import') return { verb: 'create', payload: validatedHero(submitted) }
+      const { estado, portrait } = exactObject(submitted, ['estado', 'portrait'])
+      return { verb: 'create', payload: validateState(estado), portrait: portrait === undefined ? undefined : parsePortrait(portrait) }
+    })
   }
   if (!segment) return methodNotAllowed(['GET', 'POST'])
   if (segment === 'import' && !action) return methodNotAllowed(['POST'])
   const id = uuid(segment)
-  if (!action && request.method === 'GET') return json(await getHero(principal, id, query.get('trash') === 'true'))
+  if (action === 'moderation') return moderateHero(request, principal, environment, id)
+  if (!action && request.method === 'GET') return json(await getHero(principal, id, query.get('trash') === 'true', directory))
   if (action === 'export' && request.method === 'GET') {
     return json(backup(await getHero(principal, id, true)), {
       headers: { 'Content-Disposition': 'attachment; filename="vagabond-hero-' + id + '.json"' },

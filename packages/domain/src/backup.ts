@@ -5,7 +5,7 @@ import { castingSkills, perkById, spellById } from './abilities'
 import { coin, elements, initialDecisions, skillIds, statIds } from './choices'
 import type { Decisions } from './choices'
 import { itemById, itemKey, metalById } from './gear'
-import { decodeDraftChoices } from './decisions-codec'
+import { decodeDraftChoices, materializeAlpha4Perks } from './decisions-codec'
 import { matchesLegacyInventory, migrateBackupV1 } from './legacy-backup'
 
 export const schemaVersion = 2
@@ -16,7 +16,7 @@ export class BackupSizeError extends Error {}
 export type BackupFailure = 'size' | 'json' | 'format' | 'version' | 'data' | 'choices'
 export type ImportedCharacter = { state: Decisions; character: Character; legacy: boolean }
 type BackupResult = { backup: ImportedCharacter } | { error: BackupFailure }
-const optionalFields = ['heldFocus', 'focusHand', 'ritualDagger', 'tracking', 'progress']
+const optionalFields = ['heldFocus', 'focusHand', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath']
 
 const backupObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -106,8 +106,9 @@ export function readCharacterBackup(text: string): BackupResult {
   if (!isBoundedJson(raw)) return { error: 'data' }
   try {
     const legacy = raw.schemaVersion === 1
-    const state = legacy ? migrateBackupV1(raw) : validateBackupChoices(raw.estado)
-    if (!state) return { error: 'data' }
+    const stored = legacy ? migrateBackupV1(raw) : validateBackupChoices(raw.estado)
+    if (!stored) return { error: 'data' }
+    const state = raw.rulesetVersion === 'Vagabond Core Rulebook v3 Alpha 4' ? materializeAlpha4Perks(stored) : stored
     const character = deriveCharacter(state)
     if (!hasUsableCatalogIds(state, character) || !canBackUpCharacter(character, state)) return { error: 'choices' }
     if (legacy && (!backupObject(raw.identidade) || raw.identidade.nivel !== character.level

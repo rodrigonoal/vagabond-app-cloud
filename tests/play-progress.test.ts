@@ -3,12 +3,34 @@ import classReference from '@vagabond/rulebook/class-reference.json'
 import { classes, perks } from '@vagabond/rulebook/people'
 import { advanceLevel, confirmAdvance } from '@vagabond/domain/advance'
 import { deriveCharacter } from '@vagabond/domain/character'
+import { readCharacterBackup } from '@vagabond/domain/backup'
 import { coin } from '@vagabond/domain/choices'
 import type { Decisions } from '@vagabond/domain/choices'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { classGrowth, initialProgress, isProgressState, maxHpForLevel, recordProgress, xpToAdvance } from '@vagabond/domain/progress'
 import type { LevelChoices } from '@vagabond/domain/progress'
 import { buyer } from './fixtures/purchases'
+import { advancedPlayClass } from './fixtures/class-play'
+import { serializeSheet } from '../apps/web/src/export/sheet'
+
+it('preserva os dois caminhos e o Grande Final do Arlequim em fichas importadas', () => {
+  const jester: Decisions = { ...advancedPlayClass('vanguard', 10), name: 'Feste',
+    heroClass: 'jester', jesterPath: 'sneak-attack', classTrainings: { 0: 'influence', 1: 'medicine' },
+    trainings: { 0: 'detect', 1: 'brawl' } }
+  const finale = jester.progress!.advances!.at(-1)!.choices
+  expect(deriveCharacter(jester).issues).toContainEqual(expect.objectContaining({ field: 'level-10-jesterFinale' }))
+  finale.jesterFinale = 'climax'
+  const read = readCharacterBackup(serializeSheet(jester))
+  expect('backup' in read).toBe(true)
+  if (!('backup' in read)) return
+  const { state, character } = read.backup
+  expect(state).toMatchObject({ jesterPath: 'sneak-attack', classTrainings: { 0: 'influence', 1: 'medicine' } })
+  expect(character.sneakAttackDice).toBe(4)
+  expect(character.features.filter(({ id }) => ['sneak-attack', 'virtuoso', 'bard-climax'].includes(id))
+    .map(({ id, level }) => [id, level])).toEqual(expect.arrayContaining([
+    ['sneak-attack', 1], ['virtuoso', 6], ['bard-climax', 10],
+  ]))
+})
 
 it('confere o custo das quatro cadências na p. 27, inclusive além do nível 10', () => {
   expect([2, 3, 10, 11].map((level) => xpToAdvance('quick', level))).toEqual([5, 5, 5, 5])

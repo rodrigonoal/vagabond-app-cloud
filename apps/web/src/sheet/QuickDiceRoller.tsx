@@ -1,35 +1,31 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import { Dice5, Flame, Minus, Plus, X } from 'lucide-react'
-import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces, rollQuickDice } from '@vagabond/domain/quick-roll'
-import type { QuickDiceFace, QuickDiceMode, QuickDieConfig } from '@vagabond/domain/quick-roll'
+import { quickDiceCountLimit, quickDiceFaces, rollQuickDice } from '@vagabond/domain/quick-roll'
+import type { QuickDiceFace, QuickDieConfig, QuickDiceResult } from '@vagabond/domain/quick-roll'
+import type { DiceRollReceipt, DiceRollRequest } from '@vagabond/contracts/dice'
+import { cloud } from '../cloud/api'
+import { DiceResults } from './DiceResults'
+import { HelperText } from './HelperText'
 import { useT } from './language'
 import './quick-dice.css'
 
 type Selection = Partial<Record<QuickDiceFace, Omit<QuickDieConfig, 'sides'>>>
-type DiceResult = ReturnType<typeof rollQuickDice>
-
-export function QuickDiceRoller({ historyEnabled = false }: { historyEnabled?: boolean }) {
+export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?: string }) {
   const t = useT()
   const id = useId()
   const launcher = useRef<HTMLButtonElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const pending = useRef(false)
   const [open, setOpen] = useState(false)
   const [selection, setSelection] = useState<Selection>({})
-  const [mode, setMode] = useState<QuickDiceMode>('normal')
-  const [result, setResult] = useState<DiceResult>()
-  const [history, setHistory] = useState<DiceResult[]>([])
+  const [result, setResult] = useState<QuickDiceResult>()
+  const [rolling, setRolling] = useState(false)
+  const [localFallback, setLocalFallback] = useState(false)
   const pool = quickDiceFaces.flatMap((sides) => {
     const config = selection[sides]
     return config ? [{ sides, ...config }] : []
   })
-  const modes = { favor: t('Vantagem', 'Favor'), normal: 'Normal', hinder: t('Desvantagem', 'Hinder') }
-  const modifier = (bonus: NonNullable<DiceResult['bonus']>) => `${bonus.mode === 'favor' ? '+' : '−'}${bonus.face}`
-  const roll = () => {
-    const next = rollQuickDice(pool, mode)
-    setResult(next)
-    if (historyEnabled) setHistory((previous) => [next, ...previous].slice(0, 5))
-  }
 
   useEffect(() => {
     if (open) closeButton.current?.focus({ preventScroll: true })
@@ -41,9 +37,33 @@ export function QuickDiceRoller({ historyEnabled = false }: { historyEnabled?: b
   }
   const changeDie = (sides: QuickDiceFace, config?: Selection[QuickDiceFace]) => {
     setSelection((previous) => ({ ...previous, [sides]: config }))
-    if (sides === 20 && !config) setMode('normal')
-    setResult(undefined)
   }
+  const roll = async () => {
+    if (!pool.length || pending.current) return
+    setLocalFallback(false)
+    if (!account) {
+      setResult(rollQuickDice(pool))
+      return
+    }
+    pending.current = true
+    setRolling(true)
+    try {
+      const { result } = await cloud<DiceRollReceipt>('/dice/roll', {
+        method: 'POST', account, key: crypto.randomUUID(), signal: AbortSignal.timeout(6000),
+        data: { pool, heroId } satisfies DiceRollRequest,
+      })
+      setResult(result)
+    } catch {
+      setResult(rollQuickDice(pool))
+      setLocalFallback(true)
+    } finally {
+      pending.current = false
+      setRolling(false)
+    }
+  }
+  const rollButton = <button type="button" className="button" disabled={!pool.length} aria-disabled={rolling || undefined} onClick={roll}>
+    {rolling ? t('Rolando…', 'Rolling…') : t('Rolar', 'Roll')}
+  </button>
 
   return <ClickAwayListener onClickAway={() => setOpen(false)}>
     <div className="quick-dice" onKeyDown={(event) => {
@@ -79,11 +99,11 @@ export function QuickDiceRoller({ historyEnabled = false }: { historyEnabled?: b
                 <output aria-label={t(`Quantidade de d${sides}`, `d${sides} count`)}>{count}</output>
                 <button type="button" disabled={count >= quickDiceCountLimit} aria-label={t(`Aumentar quantidade de d${sides}`, `Increase d${sides} count`)}
                   onClick={() => changeDie(sides, { count: count + 1, explosion })}><Plus size={14} aria-hidden="true" /></button>
-                <button type="button" className="quick-dice-explosion" aria-pressed={Boolean(explosion)}
+                {sides !== 66 && <button type="button" className="quick-dice-explosion" aria-pressed={Boolean(explosion)}
                   aria-label={t(`Dado explosivo d${sides}`, `Exploding d${sides}`)}
                   onClick={() => changeDie(sides, { count, explosion: explosion ? undefined : { from: sides, to: sides } })}>
                   <Flame size={15} aria-hidden="true" />
-                </button>
+                </button>}
               </div>
               {explosion && <div className="quick-dice-range">
                 <label>{t('Explode de', 'Explodes from')}
@@ -107,33 +127,16 @@ export function QuickDiceRoller({ historyEnabled = false }: { historyEnabled?: b
               </div>}
             </div>)}
           </div>}
-          {selection[20] && <div className="quick-dice-modes" role="group" aria-label={t('Modificador do teste', 'Check modifier')}>
-            {(Object.keys(modes) as QuickDiceMode[]).map((value) => <button type="button" key={value} aria-pressed={mode === value}
-              onClick={() => { setMode(value); setResult(undefined) }}>{modes[value]}</button>)}
-          </div>}
         </div>
         <footer className="quick-dice-footer">
-          <button type="button" className="button" disabled={!pool.length} onClick={roll}>
-            {t('Rolar', 'Roll')}
-          </button>
+          {account ? <HelperText interactive={false} text={t(
+            'Rolagens feitas com a conta conectada ficam disponíveis por 24 horas para consulta autorizada.',
+            'Rolls made while signed in are available for authorized review for 24 hours.',
+          )}>{rollButton}</HelperText> : rollButton}
           <div className="quick-dice-result" role="status" aria-atomic="true">
-            {result?.groups.map(({ sides, dice }) => <div key={sides} className="quick-dice-result-row">
-              <strong>d{sides}</strong>
-              <div>{dice.map((chain, index) => <span className="quick-dice-result-die" key={index}>
-                {chain.map((face, link) => link === 0 ? face : <span className="quick-dice-result-explosion" key={link}>{' → '}{face}</span>)}
-              </span>)}</div>
-            </div>)}
-            {result?.bonus && <p>{modes[result.bonus.mode]} <strong>{modifier(result.bonus)}</strong> · d6</p>}
-            {result?.capped && <small>{t(`Limite de ${quickDiceExplosionLimit} explosões por dado atingido.`,
-              `Limit of ${quickDiceExplosionLimit} explosions per die reached.`)}</small>}
+            {result && <DiceResults result={result} />}
+            {localFallback && <small className="quick-dice-local">{t('Rolagem local, sem registro na nuvem.', 'Local roll, not saved to the cloud.')}</small>}
           </div>
-          {historyEnabled && history.length > 0 && <details className="quick-dice-history">
-            <summary>{t('Últimas rolagens', 'Recent rolls')}</summary>
-            <ol>{history.map(({ groups, bonus }, index) => <li key={index}>
-              {groups.map(({ sides, dice }) => `${dice.length}d${sides} (${dice.map((chain) => chain.join(' → ')).join(', ')})`).join(' · ')}
-              {bonus && ` · ${modes[bonus.mode]} ${modifier(bonus)}`}
-            </li>)}</ol>
-          </details>}
         </footer>
       </section>}
     </div>

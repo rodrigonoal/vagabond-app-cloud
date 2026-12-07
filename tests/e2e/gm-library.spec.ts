@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { enableGmAccount, openNavigation } from './account-navigation'
+
+test.beforeEach(({ context }) => enableGmAccount(context))
 
 test('consulta regras e sorteios encadeados sem alterar os dados da Mesa', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -12,7 +15,7 @@ test('consulta regras e sorteios encadeados sem alterar os dados da Mesa', async
   await page.getByRole('link', { name: 'Guia do Mestre', exact: true }).click()
 
   const started = Date.now()
-  const guide = page.locator('#gm-guia')
+  const guide = page.locator('#guia')
   await expect(page.getByText('Preparação salva.', { exact: true })).toBeHidden()
   await guide.getByLabel('Buscar regras').fill('evento liga ruinosa')
   await expect(guide.getByRole('link', { name: /Eventos da Liga Ruinosa/i }).first()).toBeVisible()
@@ -62,12 +65,12 @@ test('consulta um perfil exclusivo e retorna ao catálogo com busca, filtros e o
   await catalog.getByRole('combobox', { name: 'Ordenar por', exact: true }).selectOption('threat')
   await catalog.getByRole('combobox', { name: 'Ordem', exact: true }).selectOption('desc')
   const grid = catalog.getByRole('list', { name: 'Criaturas' })
-  await expect(grid.getByRole('listitem').first()).toContainText('Golem De Ferro')
+  await expect(grid.getByRole('listitem').first()).toContainText('Golem de Ferro')
   expect(Date.now() - searchStart).toBeLessThan(10_000)
   const action = grid.getByRole('button', { name: /Ver ficha de Golem de Ferro/i })
   await action.focus()
   await page.keyboard.press('Enter')
-  let panel = page.getByRole('dialog', { name: 'Golem De Ferro' })
+  let panel = page.getByRole('dialog', { name: 'Golem de Ferro' })
   await expect(panel.getByText('Proteção Contra Magia I', { exact: true })).toBeVisible()
   await expect(panel.getByText('81', { exact: true })).toBeVisible()
   await expect(panel.getByRole('button', { name: /Adicionar ao encontro/i })).toHaveCount(0)
@@ -81,15 +84,15 @@ test('consulta um perfil exclusivo e retorna ao catálogo com busca, filtros e o
   panel = page.getByRole('dialog', { name: 'Golem, Iron' })
   await expect(panel.getByText(/poison breath.+recharge cd8/i)).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('dialog', { name: 'Golem De Ferro' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Golem de Ferro' })).toBeVisible()
   await page.getByRole('button', { name: 'Fechar descrição' }).click()
   await expect(page).toHaveURL(/#gm-referencia-bestiario$/)
   await page.getByRole('link', { name: 'Referência', exact: true }).click()
   await page.getByRole('navigation', { name: 'Catálogos de regras' }).getByRole('link', { name: 'Bestiário' }).click()
   await expect(page).toHaveURL(/#referencia-bestiario$/)
   await expect(page.getByRole('combobox', { name: 'Consultar' })).toHaveValue('druid')
-  await page.getByRole('link', { name: 'Sair do modo mestre' }).click()
-  await expect(page.getByRole('link', { name: 'Referência do Mestre', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Ficha', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Referência do Mestre', exact: true })).toBeVisible()
 })
 
 test('preserva o resultado ao consultar um perfil a partir de uma tabela aberta por link direto', async ({ page }) => {
@@ -114,8 +117,8 @@ test.describe('referência do mestre por toque', () => {
     const start = Date.now()
     await catalog.getByLabel('Buscar tabelas').fill('travel complications')
     await catalog.getByRole('combobox', { name: 'Categoria', exact: true }).selectOption('travel')
-    await catalog.getByRole('button', { name: /Abrir tabela Complicações De Viagem/i }).tap()
-    const panel = page.getByRole('dialog', { name: 'Complicações De Viagem' })
+    await catalog.getByRole('button', { name: /Abrir tabela Complicações de Viagem/i }).tap()
+    const panel = page.getByRole('dialog', { name: 'Complicações de Viagem' })
     await expect(panel.getByLabel(/Resultado informado/)).toHaveValue('')
     expect(Date.now() - start).toBeLessThan(10_000)
     await panel.getByRole('button', { name: 'Rolar d66', exact: true }).tap()
@@ -125,6 +128,7 @@ test.describe('referência do mestre por toque', () => {
     expect(await panel.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(390)
     await panel.getByRole('button', { name: 'Fechar descrição' }).tap()
     await expect(catalog.getByLabel('Buscar tabelas')).toHaveValue('travel complications')
+    await openNavigation(page)
     await page.getByRole('button', { name: 'EN — English' }).tap()
     await page.getByRole('button', { name: /Open table Travel Complications/i }).tap()
     const english = page.getByRole('dialog', { name: 'Travel Complications' })

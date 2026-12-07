@@ -9,6 +9,7 @@ export const attributePriorities: Record<string, { key: Stat[][]; low: Stat }> =
   alchemist: { key: [['reason']], low: 'presence' },
   barbarian: { key: [['might']], low: 'reason' },
   bard: { key: [['presence']], low: 'might' },
+  jester: { key: [['presence', 'luck']], low: 'might' },
   dancer: { key: [['dexterity']], low: 'might' },
   druid: { key: [['awareness']], low: 'presence' },
   fighter: { key: [['might', 'awareness']], low: 'presence' },
@@ -54,14 +55,16 @@ export function assignClassAttributes(values: readonly number[], heroClass: Hero
 
 export function suggestTrainings(state: Decisions, sheet: Character, random: () => number) {
   let current = sheet
-  const draft = { ...state, trainings: { ...state.trainings } }
+  const draft = { ...state, trainings: { ...state.trainings }, classTrainings: { ...state.classTrainings } }
 
   while (true) {
     const ancestrySlot = (state.ancestry === 'human' || state.ancestry === 'elf') && !draft.ancestryTraining
+    const classSlot = Array.from({ length: current.heroClass?.extraTrainings ?? 0 }, (_, index) => index)
+      .find((index) => !draft.classTrainings[index])
     const slots = Array.from({ length: current.trainingCount ?? 0 }, (_, index) => index)
     const reasonSlot = slots.find((index) => !draft.trainings[index])
-    if (!ancestrySlot && reasonSlot === undefined) break
-    const existing = new Set([draft.ancestryTraining, ...Object.values(draft.trainings), ...current.trainings.keys()])
+    if (!ancestrySlot && classSlot === undefined && reasonSlot === undefined) break
+    const existing = new Set([draft.ancestryTraining, ...Object.values(draft.classTrainings), ...Object.values(draft.trainings), ...current.trainings.keys()])
     const available = skillIds.filter((skill) => !existing.has(skill))
     if (!available.length) break
 
@@ -70,8 +73,10 @@ export function suggestTrainings(state: Decisions, sheet: Character, random: () 
     const tied = available.filter((skill) => score(skill) === highest)
     const skill = tied[tied.length === 1 ? 0 : Math.floor(random() * tied.length)]
     if (ancestrySlot) draft.ancestryTraining = skill
+    else if (classSlot !== undefined) draft.classTrainings[classSlot] = skill
     else if (reasonSlot !== undefined) draft.trainings[reasonSlot] = skill
     current = deriveCharacter(draft)
   }
-  return { trainings: draft.trainings, ancestryTraining: draft.ancestryTraining }
+  return { trainings: draft.trainings, ancestryTraining: draft.ancestryTraining,
+    classTrainings: sheet.heroClass?.extraTrainings ? draft.classTrainings : undefined }
 }

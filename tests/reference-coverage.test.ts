@@ -126,8 +126,9 @@ describe('Alpha 4 · reference languages and source coverage', () => {
   })
 
   it('capitalizes every word of catalog titles while preserving acronyms and punctuation', () => {
-    expect(titleCase('animador de objetos')).toBe('Animador De Objetos')
-    expect(titleCase('até 3 DV, mestre-cuca e (Des)acelerar')).toBe('Até 3 DV, Mestre-Cuca E (Des)Acelerar')
+    expect(titleCase('animador de objetos')).toBe('Animador de Objetos')
+    expect(titleCase('Compelir À Verdade')).toBe('Compelir à Verdade')
+    expect(titleCase('até 3 DV, mestre-cuca e (Des)acelerar')).toBe('Até 3 DV, Mestre-Cuca e (Des)Acelerar')
     expect(nameInLanguage(perks.find(({ id }) => id === 'secret-of-mana')!, true)).toBe('Secret Of Mana')
     expect(nameInLanguage(spells.find(({ id }) => id === 'ward')!, false)).toBe('Escudo Arcano')
   })

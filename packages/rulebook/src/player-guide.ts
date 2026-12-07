@@ -53,9 +53,9 @@ export const playerGuide: Category[] = [
 				'Testes, dificuldade e críticos',
 				[7, 8, 21, 22],
 				[
-					rule('Quando rolar', 'Role 1d20 quando o resultado de uma ação for incerto. Você passa se o total igualar ou superar a dificuldade.'),
-					rule('Calcule a dificuldade', 'A dificuldade é 20 − atributo sem treino e 20 − (2 × atributo) com treino. Com Destreza 5 e Furtividade treinada, a dificuldade é 10.'),
-					rule('Benefício do crítico', 'Um 20 natural é um crítico, salvo regra que mude o limiar. Escolha um benefício.', [
+					rule('Quando rolar', 'Se o resultado da ação for incerto, role 1d20. Iguale ou supere a dificuldade para passar no teste.'),
+					rule('Dificuldade na ficha', 'Use 20 − atributo sem treino ou 20 − (2 × atributo) com treino. Por exemplo, com Destreza 5 e Furtividade treinada, um resultado de 10 ou mais passa.'),
+					rule('O que fazer num crítico', 'Um 20 natural é um crítico. Algumas regras mudam esse limiar. Escolha um benefício que se aplique ao teste.', [
 						'Em qualquer teste, ganhe 1 Sorte.',
 						'Em ataque ou conjuração, some o atributo ao dano ou aplique o crítico do feitiço.',
 						'Em um teste de resistência, ignore o efeito que provocou o teste e faça uma ação.',

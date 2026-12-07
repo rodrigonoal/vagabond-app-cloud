@@ -1,8 +1,8 @@
-import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { validatedHero } from '@vagabond/server/heroes'
 import example from '../../docs/example-hazel.json'
+import { initializeCampaignDatabase } from '../fixtures/isolated-campaign'
 
 const owner = '00000000-0000-4000-8000-000000000001'
 const outsider = '00000000-0000-4000-8000-000000000002'
@@ -10,21 +10,7 @@ const requestId = (id: number) => '00000000-0000-4000-8000-' + String(id).padSta
 const db = new PGlite()
 const payload = validatedHero(example)
 
-beforeAll(async () => {
-  await db.exec(`
-    create role anon;
-    create role authenticated;
-    create role service_role bypassrls;
-    create schema auth;
-    create table auth.users (id uuid primary key);
-    create function auth.uid() returns uuid language sql stable as $$
-      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-    $$;
-    grant usage on schema auth to authenticated;
-  `)
-  await db.query('insert into auth.users (id) values ($1), ($2)', [owner, outsider])
-  await db.exec(await readFile(new URL('../../supabase/migrations/202612060001_heroes.sql', import.meta.url), 'utf8'))
-})
+beforeAll(() => initializeCampaignDatabase(db, [owner, outsider]))
 afterAll(() => db.close())
 
 async function action(user: string, operation: string, id: string | null, revision: number | null, key: number, fingerprint = 'a') {
@@ -54,15 +40,21 @@ it('creates once, detects stale revisions, and archives and restores only for th
   expect(await action(owner, 'replace', id, 3, 6)).toMatchObject({ outcome: 'missing' })
   expect(await action(owner, 'restore', id, 3, 7)).toMatchObject({ outcome: 'saved', record: { revision: 4, deleted_at: null } })
 
-  await db.exec('set role authenticated')
+  await db.exec('set role vagabond_reader')
   try {
-    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [outsider])
+    await db.query("select set_config('vagabond.account_id', $1, false)", [outsider])
     expect((await db.query('select id from public.heroes')).rows).toEqual([])
-    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [owner])
+    await db.query("select set_config('vagabond.account_id', $1, false)", [owner])
     expect((await db.query('select id from public.heroes')).rows).toEqual([{ id }])
     await expect(db.query('update public.heroes set level = 10 where id = $1', [id])).rejects.toThrow(/permission denied/)
     await expect(db.query("select public.apply_hero_mutation($1, 'archive', $2, 4, $3, $4, null)",
       [owner, id, requestId(8), 'a'.repeat(64)])).rejects.toThrow(/permission denied/)
     await expect(db.query('select * from public.hero_mutations')).rejects.toThrow(/permission denied/)
+  } finally { await db.exec('reset role') }
+  await db.exec('set role authenticated')
+  try {
+    await db.query("select set_config('request.jwt.claim.sub', $1, false)", [owner])
+    await expect(db.query('select id from public.heroes')).rejects.toThrow(/permission denied/)
+    await expect(db.query('select * from vagabond_identity.account')).rejects.toThrow(/permission denied/)
   } finally { await db.exec('reset role') }
 })

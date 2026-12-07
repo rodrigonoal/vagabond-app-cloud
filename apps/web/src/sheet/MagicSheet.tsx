@@ -78,7 +78,7 @@ export function Magic({ state, sheet, change }: SheetProps) {
         </p>}
       </details>)}
     </div>
-    <details className="reference casting-guidance"><summary>{t('Conjuração, Concentração E Formas De Entrega', 'Casting, Focus And Deliveries')}</summary>
+    <details className="reference casting-guidance"><summary>{t('Conjuração, Concentração e Formas de Entrega', 'Casting, Focus And Deliveries')}</summary>
       <div className="casting-rules">
         <section>
           <h3>{t('Como Conjurar', 'Casting A Spell')}</h3>
@@ -86,11 +86,11 @@ export function Magic({ state, sheet, change }: SheetProps) {
           {sheet.castMax !== null && <p><MechanicalText text={t(castingLimitReference.pt, castingLimitReference.en)} /></p>}
         </section>
         <section>
-          <h3>{t('Concentração E Duração', 'Focus And Duration')}</h3>
+          <h3>{t('Concentração e Duração', 'Focus And Duration')}</h3>
           {rules.slice(3, 6).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
         </section>
         <section>
-          <h3>{t('Formas De Entrega', 'Deliveries')}</h3>
+          <h3>{t('Formas de Entrega', 'Deliveries')}</h3>
           {rules.slice(6).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
           <dl className="delivery-grid">{(english ? englishDeliveries : deliveries).map((delivery) => <div key={delivery.id}>
             <dt>{titleCase(delivery.name)} · <strong className="mechanic-key">{delivery.cost} Mana</strong></dt>
@@ -98,11 +98,11 @@ export function Magic({ state, sheet, change }: SheetProps) {
           </div>)}</dl>
         </section>
         <section>
-          <h3>{t('Focos De Conjuração', 'Casting Trinkets')}</h3>
+          <h3>{t('Focos de Conjuração', 'Casting Trinkets')}</h3>
           {(english ? englishTrinketRules : trinketRules).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
         </section>
       </div>
-      <details className="reference"><summary>{t('Exemplos De Focos', 'Trinket Examples')}</summary>
+      <details className="reference"><summary>{t('Exemplos de Focos', 'Trinket Examples')}</summary>
         <dl className="delivery-grid">{(english ? englishTrinketSuggestions : trinketSuggestions).map(({ name, options }, index) => <div key={trinketSuggestions[index].name}>
           <dt>{titleCase(name)}</dt><dd>
             <RollButton label={t(`Foco ${name.toLocaleLowerCase('pt-BR')}`, `${name} trinket`)} dice="d20" describe={(result) => options[result - 1]} />
@@ -152,7 +152,7 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
         </details>)}
       </div>
     </>}
-    <details className="reference"><summary>{t('Preparar E Usar Itens Alquímicos', 'Crafting And Using Alchemical Items')}</summary>
+    <details className="reference"><summary>{t('Preparar e Usar Itens Alquímicos', 'Crafting And Using Alchemical Items')}</summary>
       {(english ? englishAlchemyRules : alchemyRules).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
     </details>
   </Section>

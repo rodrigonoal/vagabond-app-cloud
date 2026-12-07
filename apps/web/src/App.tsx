@@ -7,7 +7,8 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, BookOpen, Check, ClipboardList, Cloud, Grid2X2, Info, LibraryBig } from 'lucide-react'
+import { Bookmark, Check, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, UsersRound, X } from 'lucide-react'
+import type { HeroRecord } from '@vagabond/contracts/heroes'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { advanceLevel } from '@vagabond/domain/advance'
 import { rewindClassChoices } from '@vagabond/domain/class-choices'
@@ -39,7 +40,8 @@ import { About } from './sheet/About'
 import { PlayerGuide } from './sheet/PlayerGuide'
 import { RulesReference } from './sheet/RulesReference'
 import { catalogForPage, gmLibraryHref, gmLibraryRoute, referenceLabels, referencePages } from './sheet/reference-routes'
-import { CharacterHeader, ResourceStrip } from './sheet/CharacterHeader'
+import { CharacterHeader } from './sheet/CharacterHeader'
+import { EditorSummary } from './sheet/EditorSummary'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayAlchemy, PlayAttributes, PlayMagic, PlaySkills, PlayTraits } from './sheet/PlayDetails'
 import { PlayDialog } from './sheet/PlayDialog'
@@ -53,19 +55,26 @@ import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
 import { loadDraft, writeDraft } from './sheet/draft'
 import { removeCloudHeroDraft, storeCloudHeroDraft } from './cloud/hero-draft'
+import { HeroPortrait } from './cloud/HeroPortrait'
+import { readLocalPortrait, writeLocalPortrait } from './cloud/portrait-draft'
+import type { PortraitDraft } from './cloud/portrait-draft'
 import type { GmWorkspaceHandle } from './sheet/GmWorkspace'
 import type { CampaignConnection } from './cloud/campaign-desk'
 import type { CloudHero } from './cloud/hero-draft'
+import type { AccountAccess } from './cloud/CloudLibrary'
 import './sheet/play-sheet.css'
 import './sheet/desktop-play.css'
 
 const CloudLibrary = lazy(() => import('./cloud/CloudLibrary'))
+const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
 const GmLibrary = lazy(() => import('./sheet/GmLibrary'))
+const GmGuide = lazy(() => import('./sheet/GmGuideLibrary'))
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
   if (hash === 'gm' || gmLibraryRoute(hash)) return hash
+  if (hash === 'herois') return hash
   if (hash === 'sobre') return 'sobre'
   if (hash === 'guia' || hash.startsWith('guia-')) return 'guia'
   const catalog = catalogForPage(hash)
@@ -129,6 +138,16 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   const state = { ...previous, ...patch }
   const removed: Editor['removed'] = []
   const mention = (pt: string, en: string) => removed.push({ pt, en })
+  if (previous.heroClass === 'jester' && state.heroClass !== 'jester') {
+    delete state.classTrainings
+    delete state.jesterPath
+    if (state.progress?.advances?.some(({ choices }) => choices.jesterFinale)) {
+      state.progress = { ...state.progress, advances: state.progress.advances.map((advance) => {
+        const { jesterFinale: _finale, ...choices } = advance.choices
+        return { ...advance, choices }
+      }) }
+    }
+  }
   if (state.array !== previous.array) {
     const values: number[] = state.array === null ? [] : [...arrays[state.array]]
     state.base = { ...state.base }
@@ -239,6 +258,15 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     const current = deriveCharacter(state)
     if (inventoryChanged) {
       const keys = new Map(current.gear.lines.map((line) => [line.key, line.carried]))
+      const pack = current.gear.pack
+      if (pack && state.pack !== previous.pack) {
+        const carriedFromPack = current.gear.lines.filter(({ carried, sources }) =>
+          carried > 0 && sources.some(({ name }) => name === pack.name))
+        for (const kind of ['armor', 'backpack'] as const) {
+          const startingItem = carriedFromPack.find(({ item }) => item[kind])
+          if (startingItem && patch[kind] === undefined) state[kind] = startingItem.key
+        }
+      }
       for (const id of ['armor', 'clothing', 'backpack'] as const) {
         if (state[id] && !keys.get(state[id])) {
           state[id] = ''
@@ -287,7 +315,7 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
     {sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
   </>
   return <Section id={play ? 'resistencias-jogo' : 'recursos'}
-    title={play ? t('Resistências', 'Saves') : t('Recursos e Resistências', 'Resources and saves')}>
+    title={play ? t('Resistências', 'Saves') : t('Movimento e Resistências', 'Movement and saves')}>
     {play && <><SaveCards saves={saves} showModifiers={false} /><PlaySaveModifiers sheet={sheet} tracking={tracking} /></>}
     <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
     <dl className="speed-grid" aria-label={t('Velocidades', 'Speed')}>
@@ -301,7 +329,7 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
       <div className="secondary-facts">{movementNotes}</div>
     </details>}
     {!play && <>
-      <SaveCards saves={sheet.saves} />
+      <SaveCards saves={saves} />
       <div className="text-blocks secondary-facts">
         {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, language === 'en')}.</p>}
         {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
@@ -350,8 +378,8 @@ const playColumns = {
   ],
 } as const
 
-function PlayBoard({ state, sheet, change, hasMagic, openCalculator }: SheetProps & {
-  hasMagic: boolean; openCalculator: () => void
+function PlayBoard({ state, sheet, change, hasMagic, openCalculator }: Omit<SheetProps, 'change'> & {
+  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: () => void
 }) {
   const desktop = useMediaQuery('(min-width: 48rem) and (hover: hover)')
   const wide = useMediaQuery('(min-width: 90rem)')
@@ -364,7 +392,7 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator }: SheetProp
     traits: <PlayTraits sheet={sheet} />,
     skills: <PlaySkills sheet={sheet} desktop={desktop} />,
     spells: hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax} openCalculator={openCalculator} />,
-    attributes: <PlayAttributes sheet={sheet} desktop={desktop} />,
+    attributes: <PlayAttributes sheet={sheet} />,
     inventory: <ManualInventory {...props} desktop={desktop} />,
     formulas: <PlayAlchemy sheet={sheet} />,
   }
@@ -375,29 +403,53 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator }: SheetProp
   </div>
 }
 
+function ViewHeroSheet({ hero }: { hero: HeroRecord }) {
+  const t = useT()
+  const state = hero.estado
+  const sheet = useMemo(() => deriveCharacter(state), [state])
+  return <>
+    <PlayBoard state={state} sheet={sheet} hasMagic={sheet.spells.length > 0} />
+    {state.notes.trim() && <Section id="notas-heroi" title={t('Anotações', 'Notes')}>
+      <p className="hero-sheet-notes">{state.notes}</p>
+    </Section>}
+  </>
+}
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('pt')
-  const [page, setPage] = useState(currentPage)
+  const [requestedPage, setPage] = useState(currentPage)
+  const [access, setAccess] = useState<AccountAccess>()
+  const [cloudCampaign, setCloudCampaign] = useState<CampaignConnection>()
+  const cloudAccount = access?.owner
+  const admin = access?.admin === true
+  const activeCampaign = cloudCampaign && cloudAccount === cloudCampaign.owner && (admin || cloudCampaign.role === 'gm')
+    ? cloudCampaign : undefined
+  const deskAccess = admin || Boolean(activeCampaign)
+  const requestedLibrary = gmLibraryRoute(requestedPage)
+  const legacyGmGuide = requestedLibrary?.category === 'guide'
+  const restricted = requestedPage === 'gm' ? !deskAccess : !!requestedLibrary && !admin
+  const page = restricted ? legacyGmGuide ? 'guia' : 'ficha'
+    : requestedPage === 'herois' && !cloudAccount ? 'ficha' : requestedPage
   const [sheetVisited, setSheetVisited] = useState(() => page === 'ficha')
   const [guideVisited, setGuideVisited] = useState(() => page === 'guia')
-  const [gmMode, setGmMode] = useState(() => page === 'gm' || !!gmLibraryRoute(page))
-  const [gmDeskVisited, setGmDeskVisited] = useState(() => page === 'gm')
-  const [gmLibraryVisited, setGmLibraryVisited] = useState(() => !!gmLibraryRoute(page))
+  const [gmDeskVisited, setGmDeskVisited] = useState(false)
+  const [gmLibraryVisited, setGmLibraryVisited] = useState(false)
   const previousView = useRef(page)
-  const guide = page === 'guia'
+  const guide = page === 'guia' || admin && legacyGmGuide
   const about = page === 'sobre'
   const reference = catalogForPage(page)
   const editing = page === 'ficha'
+  const heroesVisible = page === 'herois'
   const gmView = page === 'gm' ? page : undefined
-  const gmLibrary = gmLibraryRoute(page)
+  const gmLibrary = legacyGmGuide ? undefined : gmLibraryRoute(page)
+  const gmReference = !!gmLibrary
   const t = translate(language)
   const english = language === 'en'
-  const guideName = t('Guia Do Jogador', 'Player Guide')
+  const guideName = admin ? t('Guia do Mestre', 'GM Guide') : t('Guia do Jogador', 'Player Guide')
   const aboutTitle = t('Sobre Vagabond', 'About Vagabond')
-  const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table') : gmLibrary?.category === 'guide' ? t('Guia do Mestre', 'GM Guide')
+  const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table')
     : gmLibrary ? t('Referência do Mestre', 'GM Reference')
-    : guide ? guideName : about ? aboutTitle : reference ? t(...referenceLabels[reference]) : t('Ficha De Personagem', 'Character Sheet')
+    : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
   const [loaded] = useState(loadDraft)
   const [draftIssue, setDraftIssue] = useState(loaded.issue)
   const preserveDraft = draftIssue === 'version' || draftIssue === 'unreadable'
@@ -409,10 +461,11 @@ export default function App() {
   const [confirmCreation, setConfirmCreation] = useState(false)
   const [creationSaveError, setCreationSaveError] = useState(false)
   const [saved, setSaved] = useState(true)
-  const [cloudOpen, setCloudOpen] = useState(() => new URLSearchParams(location.search).get('cloud') === '1')
-  const [cloudVisited, setCloudVisited] = useState(cloudOpen)
-  const [cloudMode, setCloudMode] = useState<'heroes' | 'campaigns'>(page === 'gm' ? 'campaigns' : 'heroes')
-  const [cloudCampaign, setCloudCampaign] = useState<CampaignConnection>()
+  const [cloudOpen, setCloudOpen] = useState(() => requestedPage === 'gm' && new URLSearchParams(location.search).get('cloud') === '1')
+  const [accountDialog, setAccountDialog] = useState(() => new URLSearchParams(location.search).get('cloud') === '1' && requestedPage !== 'gm')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuToggle = useRef<HTMLButtonElement>(null)
+  const [sheetCloudSlot, setSheetCloudSlot] = useState<HTMLSpanElement | null>(null)
   const gmWorkspace = useRef<GmWorkspaceHandle>(null)
   const openCampaign = useCallback((campaign: CampaignConnection) => {
     setCloudCampaign(campaign)
@@ -424,6 +477,8 @@ export default function App() {
     setCloudCampaign(undefined)
   }, [])
   const [cloudHero, setCloudHero] = useState<CloudHero>()
+  const [localPortrait, setLocalPortrait] = useState(readLocalPortrait)
+  const [portraitEditorId, setPortraitEditorId] = useState<string>()
   const [resetOpen, setResetOpen] = useState(false)
   const [resetError, setResetError] = useState(false)
   const [downloadError, setDownloadError] = useState<SheetFormat | 'size'>()
@@ -449,18 +504,27 @@ export default function App() {
   useEffect(() => {
     const navigate = () => {
       const next = currentPage()
-      const library = gmLibraryRoute(next)
-      if (next === 'gm' || library) setGmMode(true)
-      if (next === 'gm') setGmDeskVisited(true)
-      if (library) setGmLibraryVisited(true)
-      if (next === 'guia') setGuideVisited(true)
-      if (next === 'ficha') setSheetVisited(true)
-      else setCalculatorOpen(false)
+      if (next !== 'ficha') { setCalculatorOpen(false); setPortraitEditorId(undefined) }
+      setMenuOpen(false)
       setPage(next)
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
+  useEffect(() => {
+    if (access?.admin === false && restricted) location.replace(legacyGmGuide ? '#guia' : '#ficha')
+    if (access && !cloudAccount && requestedPage === 'herois') {
+      location.replace('#ficha')
+    }
+  }, [access, cloudAccount, legacyGmGuide, requestedPage, restricted])
+  useEffect(() => {
+    if (guide) setGuideVisited(true)
+    if (editing) setSheetVisited(true)
+    if (gmView) setGmDeskVisited(true)
+    if (gmReference) setGmLibraryVisited(true)
+    if (!deskAccess) setGmDeskVisited(false)
+    if (!admin) setGmLibraryVisited(false)
+  }, [admin, deskAccess, editing, gmView, gmReference, guide])
   useEffect(() => {
     document.documentElement.lang = english ? 'en' : 'pt-BR'
     document.title = `Vagabond · ${title}`
@@ -563,13 +627,24 @@ export default function App() {
     setCalculatorOpen(false)
   }, [])
   const saveCloudHero = (hero: CloudHero, snapshot: Decisions) => {
-    setCloudHero(hero)
+    setCloudHero((current) => current?.owner === hero.owner && current.record.id === hero.record.id
+      ? { ...hero, record: { ...hero.record, portraitVersion: current.record.portraitVersion } } : hero)
     const { state: editing, createBaseline: baseline } = latestEditor.current
     if (snapshot === editing) removeCloudHeroDraft(hero)
     else storeCloudHeroDraft(hero, editing, baseline)
   }
+  const updatePortrait = (id: string, version: string | null, owner: string) => {
+    setCloudHero((current) => current?.owner === owner && current.record.id === id
+      ? { ...current, record: { ...current.record, portraitVersion: version } } : current)
+  }
+  const saveLocalPortrait = (portrait: PortraitDraft | null) => {
+    if (!writeLocalPortrait(portrait)) return false
+    setLocalPortrait(portrait ?? undefined)
+    return true
+  }
   const importCharacter = ({ state: imported }: ImportedCharacter) => {
     if (!writeDraft(imported)) return false
+    saveLocalPortrait(null)
     setCloudHero(undefined)
     lastDraft.current = imported
     dispatch({ import: imported })
@@ -591,6 +666,7 @@ export default function App() {
       setResetError(true)
       return
     }
+    saveLocalPortrait(null)
     lastDraft.current = initialDecisions
     dispatch('reset')
     setCreateBaseline(undefined)
@@ -631,59 +707,106 @@ export default function App() {
     return english ? englishIssue(issue) : issue.text
   }
   const issueLinks = [...errors, ...pending].map((issue) => ({ ...issue, text: pendingLink(issue) }))
-  const cloudButton = (editing || gmView) && <button className="button header-cloud" type="button"
-            aria-label={gmView ? t('Campanhas na nuvem', 'Cloud campaigns') : t('Biblioteca na nuvem', 'Cloud library')}
-            onClick={() => { setCloudMode(gmView ? 'campaigns' : 'heroes'); setCloudVisited(true); setCloudOpen(true) }}>
-            <Cloud size={16} aria-hidden="true" />
-          </button>
+  const accountLabel = cloudAccount ? t('Sair da conta', 'Sign out') : t('Entrar na conta', 'Sign in')
+  const AccountIcon = cloudAccount ? LogOut : LogIn
+  const campaignLabel = t('Campanhas na nuvem', 'Cloud campaigns')
+  const portraitName = state.name.trim() || t('Novo Personagem', 'New Character')
+  const portraitHero = cloudHero ? { ...cloudHero.record, name: portraitName } : { id: 'local-draft', name: portraitName, deletedAt: null }
+  const localSource = cloudHero ? undefined : localPortrait?.preview
+  const hasPortrait = !!(cloudHero?.record.portraitVersion || localSource)
+  const portraitLabel = hasPortrait ? t('Editar retrato', 'Edit portrait') : t('Adicionar retrato', 'Add portrait')
+  const editorSummary = mode === 'create' && <EditorSummary sheet={sheet} tracking={state.tracking} compact={narrowSheet}>
+    <Resources sheet={sheet} tracking={state.tracking} />
+    <Combat sheet={sheet} />
+  </EditorSummary>
   return <LanguageContext.Provider value={language}>
     <a className="skip-link" href={gmLibrary ? gmLibraryHref(gmLibrary.category) : `#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
-    <header className="masthead" data-gm={gmMode || undefined}>
+    <header className="masthead" onKeyDown={(event) => {
+      if (event.key === 'Escape' && compactMasthead && menuOpen) {
+        setMenuOpen(false)
+        menuToggle.current?.focus()
+      }
+    }}>
       <div className="masthead-inner">
         <div className="brand"><span className="brand-mark" aria-hidden="true">V</span><strong>Vagabond</strong></div>
-        <nav className="main-nav" aria-label={t('Navegação principal', 'Main navigation')}>
+        {compactMasthead && <button className="button masthead-toggle" ref={menuToggle} type="button"
+          aria-expanded={menuOpen} aria-controls="site-navigation site-actions"
+          aria-label={menuOpen ? t('Fechar menu', 'Close menu') : t('Abrir menu', 'Open menu')}
+          onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20} aria-hidden="true" /> : <MenuIcon size={20} aria-hidden="true" />}</button>}
+        <nav id="site-navigation" className="main-nav" hidden={compactMasthead && !menuOpen}
+          aria-label={t('Navegação principal', 'Main navigation')} onClick={() => setMenuOpen(false)}>
           <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
+          {cloudAccount && <a href="#herois" aria-current={heroesVisible ? 'page' : undefined}>
+            <UsersRound size={16} aria-hidden="true" />{t('Heróis', 'Heroes')}
+          </a>}
           <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{guideName}</a>
           <a href={`#${reference ? page : referencePages.spells}`} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
           <a href="#sobre" aria-current={about ? 'page' : undefined}><Info size={16} aria-hidden="true" />{t('Sobre', 'About')}</a>
-          {gmMode && <>
-            <a href="#gm" aria-current={gmView === 'gm' ? 'page' : undefined}><Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}</a>
-            <a href={gmLibraryHref('guide')} aria-current={gmLibrary?.category === 'guide' ? 'page' : undefined}><BookOpen size={16} aria-hidden="true" />{t('Guia do Mestre', 'GM Guide')}</a>
+          {deskAccess && <a href="#gm" aria-current={gmView === 'gm' ? 'page' : undefined}>
+            <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
+          </a>}
+          {admin && <>
             <a href={gmLibraryHref(gmLibrary?.category === 'tables' ? 'tables' : 'bestiary')}
               aria-current={gmLibrary && gmLibrary.category !== 'guide' ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência do Mestre', 'GM Reference')}</a>
           </>}
-          {compactMasthead && cloudButton}
         </nav>
-        <div className="header-actions">
+        <div id="site-actions" className="header-actions" hidden={compactMasthead && !menuOpen}>
           <div className="language-switch" role="group" aria-label={t('Idioma', 'Language')}>
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          {!compactMasthead && cloudButton}
+          {(gmView || heroesVisible) && cloudAccount && <HelperText text={campaignLabel}><button className="button header-cloud" type="button"
+            aria-label={campaignLabel} aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
+            <Cloud size={17} aria-hidden="true" />
+          </button></HelperText>}
+          <HelperText text={accountLabel}><button className="button header-cloud" type="button"
+            aria-label={accountLabel} aria-haspopup="dialog" onClick={() => setAccountDialog(true)}>
+            <AccountIcon size={17} aria-hidden="true" />
+          </button></HelperText>
           {editing && <ImportBackup replace={state !== initialDecisions || preserveDraft} onImport={importCharacter} />}
           {editing && <ExportActions ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
             setDownloadError(undefined)
             try { await downloadSheet(state, english, format) } catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
           }} />}
-          {gmMode && <a className="gm-exit" href="#ficha" onClick={() => setGmMode(false)}>{t('Sair do modo mestre', 'Leave GM mode')}</a>}
         </div>
       </div>
     </header>
-    {cloudVisited && <Suspense fallback={null}><CloudLibrary open={cloudOpen} onClose={() => setCloudOpen(false)} mode={cloudMode}
-      campaign={cloudCampaign} onOpenCampaign={openCampaign} onLeaveCampaign={leaveCampaign}
+    <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
+      onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
+      onSessionChange={setAccess} sheetCloudSlot={sheetCloudSlot} renderHero={(hero) => <ViewHeroSheet hero={hero} />}
+      editingSheetPortrait={mode === 'create' && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
+      onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
+      localPortrait={localPortrait}
+      campaign={activeCampaign} onOpenCampaign={openCampaign} onLeaveCampaign={leaveCampaign}
       active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} autosave={!createBaseline}
-      onOpenHero={showCloudHero} onLeaveHero={leaveCloudHero} onSaveHero={saveCloudHero} /></Suspense>}
-    {guideVisited && <PlayerGuide hidden={!guide} />}
+      onOpenHero={showCloudHero} onLeaveHero={leaveCloudHero} onSaveHero={saveCloudHero} /></Suspense>
+    {editing && mode === 'create' && !cloudHero && portraitEditorId === portraitHero.id && <Suspense fallback={null}>
+      <HeroPortraitEditor hero={portraitHero} close={() => setPortraitEditorId(undefined)}
+        target={{ kind: 'local', portrait: localPortrait, onSave: saveLocalPortrait }} />
+    </Suspense>}
+    {(guide || guideVisited) && (admin ? <Suspense fallback={null}>
+      <GmGuide hidden={!guide} entry={legacyGmGuide ? requestedLibrary?.entry : undefined} />
+    </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
-    {gmMode && gmDeskVisited && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
-      <GmWorkspace ref={gmWorkspace} key={cloudCampaign?.instance ?? 'local'} view={gmView} cloud={cloudCampaign} onReopenCloud={openCampaign} />
+    {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
+      <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
+        account={cloudAccount} onReopenCloud={openCampaign} />
     </Suspense>}
-    {gmMode && gmLibraryVisited && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
+    {admin && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />
     </Suspense>}
-    {sheetVisited && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode}
+    {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} cloudSlot={setSheetCloudSlot}
+          portrait={mode === 'create' ? <HelperText text={portraitLabel}>
+            <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
+              onClick={() => setPortraitEditorId(portraitHero.id)}>
+              <HeroPortrait hero={portraitHero} source={localSource} />
+              <span className="character-portrait-edit"><ImagePlus size={14} aria-hidden="true" /></span>
+            </button>
+          </HelperText> : hasPortrait ? <span className="character-portrait-display">
+            <HeroPortrait hero={portraitHero} source={localSource} />
+          </span> : undefined}
           progressActions={editing && mode === 'play' && <PlayProgress state={state} sheet={sheet}
             onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
           onReset={state === initialDecisions && !preserveDraft ? undefined : () => {
@@ -723,30 +846,19 @@ export default function App() {
             'The backup exceeds 1 MB. Shorten notes or remove records you no longer need.')
             : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Alert>}
         {mode === 'create' ? <div className="editor-grid">
-          <div className="editor-first">
+          {narrowSheet && editorSummary}
+          <div className={narrowSheet ? undefined : 'editor-column'}>
             <Identity {...props} selectClass={selectClass} />
-            <Attributes {...props} />
             <CreateProgress state={state} sheet={sheet} setLevel={(creationLevel) => dispatch({ creationLevel })}
               change={(progress) => props.change({ progress })} />
-          </div>
-          <aside className="editor-aside" aria-label={t('Resumo da criação', 'Creation summary')}>
-            <details className="editor-overview" open={!narrowSheet}>
-              <summary>{t('Resumo Da Ficha', 'Sheet Summary')}</summary>
-              <section aria-labelledby="editor-summary">
-                <h2 id="editor-summary">{t('Resumo Da Ficha', 'Sheet Summary')}</h2>
-                <ResourceStrip sheet={sheet} />
-              </section>
-            </details>
-          </aside>
-          <div className="editor-more">
-            <Resources {...props} sheet={sheet} />
+            <Attributes {...props} />
             <Training {...props} />
             <Abilities {...props} />
             <Magic {...props} />
             <Alchemy {...props} />
             <Gear {...props} sheet={sheet} />
-            <Combat {...props} sheet={sheet} />
           </div>
+          {!narrowSheet && editorSummary}
         </div> : editing && <>
           <PlayBoard {...props} hasMagic={hasMagic} openCalculator={openCalculator} />
           {hasMagic && <PlayDialog title={t('Calculadora de magia', 'Spell calculator')}
@@ -758,7 +870,8 @@ export default function App() {
           </PlayDialog>}
         </>}
     </main>}
-    {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller historyEnabled={!!(gmView || gmLibrary)} />}
+    {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller key={cloudAccount} account={cloudAccount}
+      heroId={editing && cloudHero && cloudHero.owner === cloudAccount ? cloudHero.record.id : undefined} />}
     <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)} wide
       footer={<div className="creation-confirm-actions">
         <Button onClick={() => setConfirmCreation(false)}>{t('Continuar editando', 'Keep editing')}</Button>
@@ -775,7 +888,7 @@ export default function App() {
       onTransitionExited={() => {
         if (state === initialDecisions) requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
       }}>
-      <DialogTitle id="reset-draft-title">{t('Apagar A Ficha?', 'Clear The Character Sheet?')}</DialogTitle>
+      <DialogTitle id="reset-draft-title">{t('Apagar a Ficha?', 'Clear The Character Sheet?')}</DialogTitle>
       <DialogContent>
         <p id="reset-draft-description">{t('A ficha salva será apagada deste navegador. Você voltará a uma ficha em branco.',
           'The saved sheet will be cleared from this browser. You will return to a blank sheet.')}</p>

@@ -11,6 +11,9 @@
     "@vagabond/contracts": "1.0.0",
     "@vagabond/domain": "1.0.0",
     "@vagabond/rulebook": "1.0.0",
-    "image-size": "^2.3.0"
+    "better-auth": "^1.7.29",
+    "image-size": "^2.3.0",
+    "kysely": "^0.29.9",
+    "pg": "^8.23.1"
   }
 }

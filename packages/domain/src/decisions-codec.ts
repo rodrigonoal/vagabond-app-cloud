@@ -2,7 +2,7 @@ import { classes } from '@vagabond/rulebook/people'
 import { deriveCharacter } from './character'
 import { arrays, initialDecisions, skillIds } from './choices'
 import type { Decisions } from './choices'
-import { isProgressState } from './progress'
+import { isProgressState, jesterPaths } from './progress'
 import { migrateLegacyTracking, readSheetTracking } from './sheet-tracking'
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -14,6 +14,11 @@ const values = (value: unknown, test: (item: unknown) => boolean) => record(valu
 const items = (value: unknown, test: (item: unknown) => boolean) => Array.isArray(value) && value.every(test)
 const weaponRef = (value: Record<string, unknown>) => string(value.item) && number(value.copy)
 
+export function materializeAlpha4Perks(state: Decisions): Decisions {
+  if (state.ancestry !== 'orc' || state.perks['ancestry-beefy']) return state
+  return { ...state, perks: { ...state.perks, 'ancestry-beefy': { id: 'bully' } } }
+}
+
 export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | undefined {
   if (!record(raw)) return
   const { play, ...fields } = raw
@@ -24,6 +29,8 @@ export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | un
     && (choices.gender === 'masculine' || choices.gender === 'feminine')
     && (choices.array === null || (Number.isInteger(choices.array) && choices.array >= 0 && choices.array < arrays.length))
     && values(choices.base, number) && values(choices.trainings, string)
+    && (choices.classTrainings === undefined || values(choices.classTrainings, (item) => skillIds.some((skill) => skill === item)))
+    && (choices.jesterPath === undefined || jesterPaths.some((path) => path === choices.jesterPath))
     && values(choices.spells, string) && values(choices.rulings, string) && values(choices.stored, number)
     && values(choices.perks, (item) => record(item) && string(item.id)
       && (item.variant === undefined || string(item.variant)) && (item.skill === undefined || string(item.skill)))

@@ -1,5 +1,6 @@
 import { decodeGmArchive, gmArchiveImageIds, gmLimits, gmStoredTable, gmStorageKey } from '@vagabond/domain/gm-table'
 import type { GmMapAsset, GmTable, GmUnderlay } from '@vagabond/domain/gm-table'
+import type { GmOriginal } from './gm-originals'
 
 const database = 'vagabond-gm-images'
 const imageStore = 'images'
@@ -44,15 +45,46 @@ export async function readGmStoredTable(archive: unknown) {
   return decodeGmArchive(archive, images)
 }
 
-export async function saveGmImageAssets(assets: readonly GmMapAsset[]) {
-  if (!assets.length) return
+const originalScopeKey = (scope: string) => 'original:' + scope + ':'
+const originalKey = (scope: string, assetId: string) => originalScopeKey(scope) + assetId + ':'
+
+export async function readGmOriginals(assetIds: readonly string[], scope = 'local') {
+  const originals: GmOriginal[] = []
+  const wanted = new Set(assetIds)
+  if (assetIds.length) await imageTransaction('readonly', (store) => {
+    const key = originalScopeKey(scope)
+    const request = store.getAll(IDBKeyRange.bound(key, key + '\uffff'))
+    request.onsuccess = () => { originals.push(...(request.result as GmOriginal[]).filter(({ assetId }) => wanted.has(assetId))) }
+  })
+  return originals
+}
+
+export async function clearGmOriginals(originals: readonly GmOriginal[], scope: string) {
+  if (!originals.length) return
+  await imageTransaction('readwrite', (store) => {
+    for (const original of originals) store.delete(originalKey(scope, original.assetId) + original.id)
+  })
+}
+
+export async function clearGmOriginalDrafts(scope: string) {
+  const prefix = originalScopeKey(scope)
+  await imageTransaction('readwrite', (store) => { store.delete(IDBKeyRange.bound(prefix, prefix + '\uffff')) })
+}
+
+export async function saveGmImageAssets(assets: readonly GmMapAsset[], originals: readonly GmOriginal[] = [], scope = 'local') {
+  if (!assets.length && !originals.length) return
   await imageTransaction('readwrite', (store) => {
     for (const { id, src } of assets) store.put(src, id)
+    for (const original of originals) store.put(original, originalKey(scope, original.assetId) + original.id)
   })
 }
 
 export async function deleteGmImageAsset(id: string) {
-  await imageTransaction('readwrite', (store) => { store.delete(id) })
+  await imageTransaction('readwrite', (store) => {
+    store.delete(id)
+    const key = originalKey('local', id)
+    store.delete(IDBKeyRange.bound(key, key + '\uffff'))
+  })
 }
 
 export function writeGmTable(table: GmTable) {

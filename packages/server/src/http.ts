@@ -32,7 +32,6 @@ export function errorResponse(error: unknown) {
   const { code, message, details } = error as ApiError
   return json({ error: { code, message, details } } satisfies ApiErrorResponse, {
     status: statuses[code],
-    headers: code === 'UNAUTHENTICATED' ? { 'WWW-Authenticate': 'Bearer' } : undefined,
   })
 }
 

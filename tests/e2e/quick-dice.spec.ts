@@ -1,7 +1,64 @@
 import { expect, test } from '@playwright/test'
 import { buyer } from '../fixtures/purchases'
+import { enableGmAccount } from './account-navigation'
 
-test('alinha os controles da Mesa e rola dados misturados sem alterar a sessão', async ({ page }) => {
+test('consulta e filtra rolagens só por ação explícita e expira resultados sem consultar a rede', async ({ context, page }) => {
+  await enableGmAccount(context)
+  const player = '00000000-0000-4000-8000-000000000022'
+  const hero = '00000000-0000-4000-8000-000000000033'
+  const requests: string[] = []
+  await page.route(/\/api\/v1\/dice\/rolls(?:\?|$)/, (route) => {
+    const url = new URL(route.request().url())
+    requests.push(url.searchParams.toString())
+    const asOf = '2026-12-07T18:00:00Z'
+    if (requests.length === 3) return route.fulfill({ status: 503, json: { error: { code: 'UNAVAILABLE' } } })
+    return route.fulfill({ json: {
+      asOf, next: null, players: [{ id: player, name: 'dona-da-ficha' }], heroes: [{ id: hero, name: 'Lyria' }],
+      entries: [{ id: hero, userId: player, username: 'dona-da-ficha', heroId: hero, heroName: 'Lyria',
+        createdAt: '2026-12-06T18:00:02Z', result: { groups: [{ sides: 20, dice: [[7], [18]] }], capped: false } }],
+    } })
+  })
+  await page.goto('/#gm')
+  await page.getByRole('heading', { name: 'Mesa do Mestre', level: 1 }).waitFor({ timeout: 20_000 })
+  await page.clock.install({ time: new Date('2026-12-07T18:00:00Z') })
+  const panel = page.getByRole('region', { name: 'Rolagens', exact: true })
+  const toggle = panel.getByRole('button', { name: 'Rolagens', exact: true })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  const map = page.locator('.gm-map-region')
+  const mapBefore = (await map.boundingBox())!
+  expect(requests).toEqual([])
+  await toggle.click()
+  await expect(panel.getByRole('listitem')).toContainText('Lyria')
+  await expect(panel.locator('.quick-dice-result-die')).toHaveText(['7', '18'])
+  const mapAfter = (await map.boundingBox())!
+  expect([mapAfter.width, mapAfter.height]).toEqual([mapBefore.width, mapBefore.height])
+  const filter = panel.getByRole('combobox', { name: 'Filtrar rolagens' })
+  await filter.selectOption('hero:' + hero)
+  await expect.poll(() => requests).toEqual(['', 'hero=' + hero])
+  await panel.getByRole('button', { name: 'Atualizar rolagens' }).click()
+  await expect(panel.getByRole('status')).toContainText('Falha ao atualizar')
+  await expect(filter).toHaveValue('hero:' + hero)
+  await expect(panel.locator('.quick-dice-result-die')).toHaveText(['7', '18'])
+  await page.clock.fastForward(2500)
+  await expect(panel.getByRole('listitem')).toHaveCount(0)
+  await toggle.click()
+  await page.clock.fastForward(60_000)
+  expect(requests).toEqual(['', 'hero=' + hero, 'hero=' + hero])
+})
+
+test('rola dados autenticados e mostra só o resultado mais recente sem alterar a sessão', async ({ context, page }) => {
+  await enableGmAccount(context)
+  let rolled = 0
+  await page.route('**/api/v1/dice/roll', async (route) => {
+    const request = route.request()
+    expect(request.headers()['idempotency-key']).toMatch(/^[a-f0-9-]{36}$/)
+    expect(request.postDataJSON()).toEqual({ pool: [{ sides: 6, count: 2 }, { sides: 20, count: 1 }] })
+    rolled++
+    if (rolled === 3) return route.fulfill({ status: 503, json: { error: { code: 'UNAVAILABLE' } } })
+    return route.fulfill({ json: { createdAt: new Date().toISOString(), result: {
+      groups: [{ sides: 6, dice: rolled === 1 ? [[4], [2]] : [[6], [1]] }, { sides: 20, dice: [[18]] }], capped: false,
+    } } })
+  })
   await page.addInitScript(() => { Math.random = () => 0.125 })
   await page.goto('/#gm')
   const toolbar = page.locator('.gm-toolbar')
@@ -24,14 +81,18 @@ test('alinha os controles da Mesa e rola dados misturados sem alterar a sessão'
   await panel.getByRole('button', { name: 'd6', exact: true }).click()
   await panel.getByRole('button', { name: 'Aumentar quantidade de d6' }).click()
   await panel.getByRole('button', { name: 'd20', exact: true }).click()
-  await panel.getByRole('button', { name: 'Desvantagem', exact: true }).click()
   await roll.click()
   const result = panel.getByRole('status', { name: '', exact: true }).last()
-  await expect(result.locator('.quick-dice-result-die')).toHaveText(['1', '1', '3'])
-  await expect(result).toContainText('Desvantagem −1')
+  await expect(result.locator('.quick-dice-result-die')).toHaveText(['4', '2', '18'])
+  await roll.click()
+  await expect(result.locator('.quick-dice-result-die')).toHaveText(['6', '1', '18'])
   await expect(result).not.toContainText('Total')
-  await panel.getByText('Últimas rolagens', { exact: true }).click()
-  await expect(panel.getByRole('listitem')).toHaveText('2d6 (1, 1) · 1d20 (3) · Desvantagem −1')
+  await expect(panel.getByText('Últimas rolagens', { exact: true })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'Desvantagem', exact: true })).toHaveCount(0)
+  await roll.click()
+  await expect(result.locator('.quick-dice-result-die')).toHaveText(['1', '1', '3'])
+  await expect(result).toContainText('Rolagem local, sem registro na nuvem.')
+  expect(rolled).toBe(3)
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await expect(launcher).toBeFocused()
@@ -40,8 +101,6 @@ test('alinha os controles da Mesa e rola dados misturados sem alterar a sessão'
   await expect(panel.locator('.quick-dice-result-die')).toHaveText(['1', '1', '3'])
   await page.getByRole('heading', { name: 'Mesa do Mestre', exact: true }).click()
   await expect(panel).toBeHidden()
-  await page.getByRole('link', { name: 'Guia do Mestre', exact: true }).click()
-  await expect(launcher).toBeVisible()
 })
 
 test.describe('rolador no celular', () => {

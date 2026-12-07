@@ -140,9 +140,9 @@
       "size": "Médio",
       "trainings": [],
       "grants": [
-        "infravision",
-        "bully"
-      ]
+        "infravision"
+      ],
+      "grantChoices": ["bully", "pack-mule"]
     }
   ],
   "classes": [

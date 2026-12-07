@@ -10,6 +10,7 @@ const feminine: Readonly<Record<string, string>> = {
   draken: 'Draconata',
   barbarian: 'Bárbara',
   bard: 'Barda',
+  jester: 'Arlequina',
   dancer: 'Dançarina',
   fighter: 'Guerreira',
   gunslinger: 'Pistoleira',

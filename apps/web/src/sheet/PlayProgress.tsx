@@ -8,7 +8,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import type { Character } from '@vagabond/domain/character'
 import { beingTypes, money } from '@vagabond/domain/choices'
 import type { Decisions, PerkDecision } from '@vagabond/domain/choices'
-import { classGrowth, initialProgress, supportedLevel } from '@vagabond/domain/progress'
+import { initialProgress, jesterFinales, supportedLevel } from '@vagabond/domain/progress'
 import type { LevelChoices, ProgressState } from '@vagabond/domain/progress'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
@@ -18,6 +18,7 @@ import { skillOptions, statOptions } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
 import { SpellPicker } from './SpellPicker'
 import { HomebrewPerkMarker } from './PerkIndicators'
+import { perkSourceText } from './perk-text'
 
 export function CreateProgress({ state, sheet, setLevel, change }: {
   state: Decisions; sheet: Character; setLevel: (level: number) => void; change: (progress: ProgressState) => void
@@ -25,7 +26,7 @@ export function CreateProgress({ state, sheet, setLevel, change }: {
   const t = useT()
   const progress = state.progress ?? initialProgress
   const advances = progress.advances ?? []
-  return <Section id="progressao" title={t('Progressão', 'Advancement')}>
+  return <Section id="progressao" title={t('Nível inicial', 'Starting level')}>
     <label className="field">{t('Nível do personagem', 'Character level')}
       <select value={sheet.level} onChange={(event) => setLevel(Number(event.currentTarget.value))}>
         {integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
@@ -50,11 +51,13 @@ export function CreateProgress({ state, sheet, setLevel, change }: {
 function CreateLevel({ state, progress, index, choices, change }: {
   state: Decisions; progress: ProgressState; index: number; choices: LevelChoices; change: (choices: LevelChoices) => void
 }) {
+  const language = useLanguage()
   const prior = useMemo(() => ({ ...state, progress: { ...progress, advances: progress.advances?.slice(0, index) } }), [state, progress, index])
   const sheet = useMemo(() => deriveCharacter(prior), [prior])
   const preview = useMemo(() => deriveCharacter(prior, choices), [prior, choices])
   return <div className="advance-form creation-level-fields">
     <AdvancementChoices state={prior} sheet={sheet} preview={preview} choices={choices} prefix={`level-${index + 2}`}
+      classOrigin={sheet.heroClass && displayName(language, sheet.heroClass)}
       update={(patch) => change({ ...choices, ...patch })} />
   </div>
 }
@@ -147,8 +150,9 @@ function AdvanceEditor({ state, sheet, close, save }: {
   </PlayDialog>
 }
 
-function AdvancementChoices({ state, sheet, preview, choices, prefix, update }: {
-  state: Decisions; sheet: Character; preview: Character; choices: LevelChoices; prefix: string; update: (patch: Partial<LevelChoices>) => void
+function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigin, update }: {
+  state: Decisions; sheet: Character; preview: Character; choices: LevelChoices; prefix: string; classOrigin?: string
+  update: (patch: Partial<LevelChoices>) => void
 }) {
   const t = useT()
   const language = useLanguage()
@@ -166,6 +170,11 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, update }: 
     {(options.statOptions.length > 0 || choices.stat) && <SelectField id={`${prefix}-stat`} label={t('Atributo a aumentar', 'Stat to increase')}
       value={choices.stat ?? ''} options={statOptions(english).filter(({ id }) => options.statOptions.includes(id))}
       onChange={(id) => update({ stat: (id || undefined) as LevelChoices['stat'] })} />}
+    {preview.heroClass?.id === 'jester' && level === 10 && <SelectField id={`${prefix}-jesterFinale`}
+      label={t('Grande Final', 'Finale')} value={choices.jesterFinale ?? ''} options={[
+        { id: 'climax', name: t('Clímax', 'Climax') },
+        { id: 'lethal-weapon', name: t('Arma Letal', 'Lethal Weapon') },
+      ]} onChange={(id) => update({ jesterFinale: jesterFinales.find((finale) => finale === id) })} />}
     {(options.spellOptions.length > 0 || choices.spell) && <SpellPicker id={`${prefix}-spell`} label={t('Novo feitiço de classe', 'New class spell')}
       value={choices.spell ?? ''} available={({ id }) => options.spellOptions.some((entry) => entry.id === id)}
       canRoll={({ id }) => options.spellOptions.some((entry) => entry.id === id)} onChange={(id) => update({ spell: id || undefined })} />}
@@ -180,6 +189,7 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, update }: 
     {classFeatures.length > 0 && <TextBlocks entries={classFeatures.map((feature) => ({
       id: feature.id, name: displayName(language, feature),
       text: english ? feature.englishText ?? englishPeopleText[`${feature.page}:${feature.original}`] ?? feature.text : feature.text,
+      source: classOrigin && perkSourceText(language, classOrigin, feature.level),
     }))} />}
     {preview.issues.some(({ severity, area, field }) => severity === 'error' && area === 'progressao' && field.startsWith(`level-${level}-`)) &&
       <p role="status" className="warning">{t('Revise as escolhas indisponíveis para este nível.', 'Review the unavailable choices for this level.')}</p>}
@@ -192,14 +202,14 @@ function AdvanceGains({ sheet, preview, state }: { sheet: Character; preview: Ch
   const next = currentResources(preview, state.tracking)
   const castMax = trackedStatistics(sheet, state.tracking).castMax
   const nextCastMax = trackedStatistics(preview, state.tracking).castMax
-  const rogue = sheet.heroClass?.id === 'rogue' ? classGrowth(sheet.heroClass, sheet.level).sneakAttackDice : undefined
-  const nextRogue = sheet.heroClass?.id === 'rogue' ? classGrowth(sheet.heroClass, preview.level).sneakAttackDice : undefined
+  const { sneakAttackDice } = sheet
+  const { sneakAttackDice: nextSneakAttackDice } = preview
   const gains = [
     { name: t('PV máximos', 'Max HP'), before: resources.maxHp, after: next.maxHp },
     { name: t('Mana máxima', 'Max Mana'), before: resources.maxMana, after: next.maxMana },
     { name: t('Limite por feitiço', 'Casting limit'), before: castMax, after: nextCastMax },
     { name: t('Espaços na carga', 'Carrying slots'), before: sheet.gear.capacity, after: preview.gear.capacity },
-    { name: t('Ataque furtivo', 'Sneak Attack'), before: rogue && `${rogue}d4`, after: nextRogue && `${nextRogue}d4` },
+    { name: t('Ataque furtivo', 'Sneak Attack'), before: sneakAttackDice && `${sneakAttackDice}d4`, after: nextSneakAttackDice && `${nextSneakAttackDice}d4` },
   ].filter(({ before, after }) => after != null && before !== after)
   return gains.length > 0 && <dl className="advance-gains">{gains.map(({ name, before, after }) => <div key={name}>
     <dt>{name}</dt><dd>{before ?? '—'} <span aria-hidden="true">→</span><strong>{after}</strong></dd>

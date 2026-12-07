@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
+import { openNavigation } from './account-navigation'
 
 async function openPlaySheet(page: Page, choices = buyer) {
   await page.addInitScript((draft) => {
@@ -39,6 +40,7 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await nav.getByRole('link', { name: 'Bestiário', exact: true }).click()
   await expect(page).toHaveURL(/#referencia-bestiario$/)
   await expect(page.getByRole('heading', { name: 'Bestiário', exact: true, level: 1 })).toBeVisible()
+  await openNavigation(page)
   await page.getByRole('button', { name: 'EN — English' }).click()
   const englishNav = page.getByRole('navigation', { name: 'Rules catalogs' })
   await expect(englishNav.getByRole('link')).toHaveText(['Ancestries', 'Classes', 'Perks', 'Alchemy', 'Spells', 'Bestiary'])
@@ -51,6 +53,7 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
     await page.goto(`/#${hash}`)
     await expect(page.getByRole('heading', { name: 'Spells', exact: true, level: 1 })).toBeVisible()
   }
+  await openNavigation(page)
   await page.getByRole('link', { name: 'Player Guide', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search rules' }).fill('Relics And Bonding')
   await expect(page.getByText('Relics And Bonding', { exact: true })).toBeVisible()
@@ -104,8 +107,8 @@ test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos
   await expect(ogre).toHaveCount(0)
   await search.fill('Shock-Absorber')
   await hitDice.selectOption('9')
-  await page.getByRole('button', { name: 'Ver ficha de Golem De Carne' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Absorção De Choque')
+  await page.getByRole('button', { name: 'Ver ficha de Golem de Carne' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Absorção de Choque')
   await page.keyboard.press('Escape')
   await search.fill('archmage')
   await expect(page.getByRole('button', { name: 'Ver ficha de Arquimago' })).toHaveCount(0)
@@ -120,7 +123,7 @@ test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos
   await expect(familiar).toContainText('Ferrão')
   await page.keyboard.press('Escape')
   await expect(owl.getByRole('img', { name: 'Visão no escuro' })).toBeVisible()
-  await expect(card('Morcego De Fogo').getByRole('img', { name: 'Voo · 16 m' })).toBeVisible()
+  await expect(card('Morcego de Fogo').getByRole('img', { name: 'Voo · 16 m' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ver ficha de Elefante' })).toHaveCount(0)
 
   await usage.selectOption('companion')
@@ -129,7 +132,7 @@ test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos
   await expect(usage).toHaveAccessibleDescription(/máximo de 10/)
   await expect(card('Mastodonte')).toHaveCount(0)
   await expect(card('Coruja')).toBeVisible()
-  await expect(card('Jacaré Ou Crocodilo')).toBeVisible()
+  await expect(card('Jacaré ou Crocodilo')).toBeVisible()
   await search.fill('coruja')
   await hitDice.selectOption('1')
   await expect(owl.getByRole('img', { name: 'Voo · 24 m' })).toBeVisible()
@@ -137,7 +140,7 @@ test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos
   await hitDice.selectOption('2')
   await expect(owl).toHaveCount(0)
   await search.fill('crocodilo')
-  const crocodile = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Jacaré Ou Crocodilo', exact: true }) })
+  const crocodile = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Jacaré ou Crocodilo', exact: true }) })
   await expect(crocodile).toHaveCount(0)
   await hitDice.selectOption('3')
   await expect(crocodile.getByRole('img', { name: 'Natação · 12 m' })).toBeVisible()
@@ -160,27 +163,19 @@ test('consulta Metamorfose na ficha e confirma o inventário sem consulta de rel
   await expect(page).toHaveURL(/#ficha$|\/$/)
 })
 
-test('busca vários catálogos pelo nome em qualquer idioma e respeita os limites do Bestiário', async ({ page }) => {
+test('mantém a busca de cada catálogo sem oferecer busca global', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/#referencia')
-  const lookup = page.getByRole('button', { name: 'Buscar em todas as referências', exact: true })
-  await lookup.click()
-  const dialog = page.getByRole('dialog', { name: 'Buscar Nas Referências' })
-  const query = dialog.getByRole('searchbox', { name: 'Nome ou regra' })
-  await query.fill('bag of holding')
-  await dialog.getByRole('button', { name: /Bolsa De Capacidade/ }).click()
-  await expect(dialog.getByRole('heading', { name: 'Bolsa De Capacidade' })).toBeVisible()
-  await expect(dialog).toContainText('5 espaços')
-  await dialog.getByRole('button', { name: 'Voltar à busca' }).click()
-  await expect(query).toBeFocused()
-  await query.fill('adagas')
-  await dialog.getByRole('button', { name: 'Adaga Equipamento', exact: true }).click()
-  await expect(dialog).toContainText('Dano d4')
-  await dialog.getByRole('button', { name: 'Voltar à busca' }).click()
-  await query.fill('thunderfoot')
-  await expect(dialog.getByRole('status')).toHaveText('Nenhum resultado encontrado.')
-  await page.keyboard.press('Escape')
-  await expect(lookup).toBeFocused()
+  const catalogs = page.getByRole('navigation', { name: 'Catálogos de regras' })
+  for (const name of ['Ancestralidades', 'Classes', 'Talentos', 'Alquimia', 'Bestiário', 'Feitiços']) {
+    const link = catalogs.getByRole('link', { name, exact: true })
+    await link.click()
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('button', { name: 'Buscar em todas as referências', exact: true })).toHaveCount(0)
+  }
+  await page.getByRole('searchbox', { name: 'Buscar feitiços' }).fill('Conjurar Objetos')
+  await expect(page.getByRole('heading', { name: 'Conjurar Objetos', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Congelar', exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 

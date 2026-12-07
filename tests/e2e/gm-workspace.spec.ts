@@ -4,6 +4,10 @@ import { readFile } from 'node:fs/promises'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { downloadCharacter } from './export'
 
+import { enableGmAccount } from './account-navigation'
+
+test.beforeEach(({ context }) => enableGmAccount(context))
+
 const enemy = (page: Page, name: string) => page.getByRole('article', { name, exact: true })
 const inspector = (page: Page) => page.getByRole('region', { name: 'Participante selecionado' })
 const map = (page: Page) => page.locator('.gm-grid')
@@ -44,11 +48,11 @@ const addGoblin = async (page: Page, count: string) => {
 test('mantém a preparação, os relógios da sessão e cada inimigo sob controle manual', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toBeVisible()
   await page.goto('/#gm')
   await expect(page.getByRole('heading', { name: 'Mesa do Mestre' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Referência', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Guia Do Jogador' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Guia do Jogador' })).toBeVisible()
   await addGoblin(page, '2')
   await expect(hp(page, 'Goblin')).toHaveText('4/4')
   await expect(hp(page, 'Goblin 2')).toHaveText('4/4')
@@ -175,8 +179,8 @@ test('consulta regras e resolve tabelas somente com o resultado informado', asyn
   await expect(hp(page, 'Cão')).toHaveText('4/4')
   await expect(enemy(page, 'Cão').getByRole('button', { name: 'Moral', exact: true }).locator('xpath=../following-sibling::dd')).toHaveText('7')
   await page.getByRole('link', { name: 'Guia do Mestre', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Guia Do Mestre' })).toBeVisible()
-  await page.locator('#gm-guia').getByLabel('Buscar regras').fill('tesouro')
+  await expect(page.getByRole('heading', { name: 'Guia do Mestre' })).toBeVisible()
+  await page.locator('#guia').getByLabel('Buscar regras').fill('tesouro')
   await page.getByRole('link', { name: /^Tesouro aleatório/i }).click()
   const search = page.getByRole('dialog', { name: /Tesouro aleatório/i })
   await search.getByLabel(/Resultado informado/).fill('17')
@@ -190,7 +194,7 @@ test('consulta regras e resolve tabelas somente com o resultado informado', asyn
   await expect(page.getByRole('button', { name: 'Criar', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Mesa', exact: true }).click()
   await expect(enemy(page, 'Troll')).toBeVisible()
-  await page.getByRole('link', { name: 'Sair do modo mestre' }).click()
+  await page.getByRole('link', { name: 'Ficha', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toHaveCount(0)
 })
 
@@ -255,7 +259,7 @@ test('importa Mana e velocidade de Jornada, ajusta os dois recursos e usa a esca
 
   const configure = async (mode: 'hex' | 'square', hexKm?: string) => {
     await page.getByRole('button', { name: 'Grade', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: 'Tamanho Da Grade' })
+    const dialog = page.getByRole('dialog', { name: 'Tamanho da Grade' })
     await dialog.getByRole('combobox', { name: 'Tipo de mapa' }).selectOption(mode)
     if (hexKm) await dialog.getByLabel('Tamanho do hex (km)').fill(hexKm)
     await dialog.getByRole('button', { name: 'Salvar', exact: true }).click()
@@ -514,7 +518,7 @@ test('faz zoom, desenha áreas e cancela posicionamentos sem alterar PV', async 
   await expect(map(page).locator('.gm-shape-glyph')).toBeVisible()
   await expect(hp(page, 'Goblin')).toHaveText('4/4')
   await page.getByRole('button', { name: 'Grade', exact: true }).click()
-  const form = page.getByRole('dialog', { name: 'Tamanho Da Grade' })
+  const form = page.getByRole('dialog', { name: 'Tamanho da Grade' })
   await form.getByLabel('Colunas').fill('4')
   await form.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(form.getByRole('alert')).toBeVisible()
@@ -534,7 +538,7 @@ test('mantém seis criaturas independentes, seleciona posições sobrepostas e d
   const foes = page.getByRole('region', { name: 'Inimigos', exact: true })
   const knownStart = Date.now()
   await foes.getByRole('button', { name: 'Bestiário', exact: true }).click()
-  const bestiary = page.getByRole('dialog', { name: 'Bestiário Do Mestre' })
+  const bestiary = page.getByRole('dialog', { name: 'Bestiário do Mestre' })
   await bestiary.getByLabel('Buscar criatura').fill('Troll')
   await bestiary.getByRole('button', { name: /^Troll\s+\d+ DV/ }).click()
   await bestiary.getByRole('button', { name: 'Adicionar ao encontro' }).click()

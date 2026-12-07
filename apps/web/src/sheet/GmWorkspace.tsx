@@ -3,11 +3,12 @@ import type { FormEvent, ReactNode, Ref } from 'react'
 import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
 import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
-import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmBackup, gmLimits, gmRounds,
+import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmLimits, gmRounds,
   gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmSession,
-  placeParticipant, readGmBackup, restoreEncounterSnapshot } from '@vagabond/domain/gm-table'
+  placeParticipant, restoreEncounterSnapshot } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmHero, GmLink, GmMapAsset, GmTable, GmToken } from '@vagabond/domain/gm-table'
-import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../storage/gm-map-library'
+import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmOriginals, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../storage/gm-map-library'
+import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/gm-originals'
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmPresentationCamera } from '@vagabond/domain/gm-presentation'
@@ -21,6 +22,7 @@ import { GmDeskBoard } from './GmDeskLayout'
 import { GmParticipantInspector } from './GmParticipantInspector'
 import { GmPresentationControls, useGmPresentation } from './GmPresentation'
 import { GmCounters } from './GmCounters'
+import { GmDiceRolls } from './GmDiceRolls'
 import { gmColorMode, setGmColorMode } from './gm-display'
 import { HelperText } from './HelperText'
 import { PlayDialog } from './PlayDialog'
@@ -67,7 +69,7 @@ function reducer(state: State, action: Action): State {
 
 export type GmWorkspaceHandle = { cachePendingDraft: () => void }
 
-export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?: 'gm' | 'gm-guia'; cloud?: CampaignConnection;
+export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref }: { view?: 'gm' | 'gm-guia'; cloud?: CampaignConnection; account?: string;
   onReopenCloud?: (connection: CampaignConnection) => void; ref?: Ref<GmWorkspaceHandle> }) {
   const t = useT()
   const language = useLanguage()
@@ -78,11 +80,13 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
   const [lookupQuery, setLookupQuery] = useState('')
   const [lookupEntry, setLookupEntry] = useState<string>()
   const [backupOpen, setBackupOpen] = useState(false)
-  const [backup, setBackup] = useState<GmTable>()
+  const [backup, setBackup] = useState<Awaited<ReturnType<typeof readGmPortableBackup>>>()
   const [backupError, setBackupError] = useState<'invalid' | 'storage' | 'map-limit'>()
   const [backupReading, setBackupReading] = useState(false)
   const [backupSaving, setBackupSaving] = useState(false)
+  const [backupExporting, setBackupExporting] = useState(false)
   const importedFile = useRef<AbortController>(undefined)
+  const exportedBackup = useRef<AbortController>(undefined)
   const fileInput = useRef<HTMLInputElement>(null)
   const formId = useId()
   const [nameDialog, setNameDialog] = useState<'session' | 'rename-session' | 'encounter' | 'rename-encounter'>()
@@ -142,7 +146,11 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
       const result = underlay && await addGmImage(latestTable.current, underlay, fileName || defaultMapName((table.mapLibrary?.length ?? 0) + 1))
       const image = result?.added ?? (originalFile && result?.library.find(({ id }) => id === result.image.assetId))
       if (image && cloud && !recoveringDraft) await cloud.prepareImage(image, originalFile)
-      if (result?.added && !cloud) await saveGmImageAssets([result.added])
+      else if (image && originalFile) {
+        const original = await gmOriginal(image.id, originalFile)
+        if (cloud) await cloud.stageOriginals([original])
+        else await saveGmImageAssets(result?.added ? [result.added] : [], [original])
+      } else if (result?.added && !cloud) await saveGmImageAssets([result.added])
       const change = (current: GmTable) => {
         const next = patchGmEncounter(current, session.id, encounter.id, (item) => ({ ...item, underlay: result?.image,
           gridStyle: gridStyle ?? item.gridStyle }))
@@ -249,11 +257,33 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
     textarea.focus()
     textarea.setSelectionRange(position, position + query.length)
   }
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([gmBackup(table)], { type: 'application/json' }))
-    const anchor = Object.assign(document.createElement('a'), { href: url, download: 'vagabond-mesa.json' })
-    anchor.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1_000)
+  const download = async () => {
+    if (exportedBackup.current) return
+    const request = new AbortController()
+    exportedBackup.current = request
+    setBackupExporting(true)
+    setNotice('')
+    const assetIds = table.mapLibrary?.map(({ id }) => id) ?? []
+    let filename = 'vagabond-mesa.json'
+    try {
+      const originals = await (cloud ? cloud.backupOriginals(assetIds, request.signal) : readGmOriginals(assetIds)).catch(async () => {
+        request.signal.throwIfAborted()
+        filename = 'vagabond-mesa-parcial.json'
+        setNotice(t('O backup inclui a Mesa, as imagens de exibição e os originais disponíveis neste navegador. Alguns originais podem faltar.',
+          'The backup includes the table, display images and any originals available in this browser. Some originals may be missing.'))
+        return await cloud?.stagedOriginals(assetIds).catch(() => []) ?? []
+      })
+      const file = await gmPortableBackup(table, originals)
+      request.signal.throwIfAborted()
+      const url = URL.createObjectURL(file)
+      Object.assign(document.createElement('a'), { href: url, download: filename }).click()
+      setTimeout(() => URL.revokeObjectURL(url), 1_000)
+    } catch {
+      if (!request.signal.aborted) setNotice(t('Não foi possível gerar o backup da Mesa.', 'The table backup could not be created.'))
+    } finally {
+      exportedBackup.current = undefined
+      if (!request.signal.aborted) setBackupExporting(false)
+    }
   }
   const reopenCampaign = async () => {
     if (!cloud || !onReopenCloud || reopenRequest.current) return
@@ -273,7 +303,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
         return
       }
       onReopenCloud(connection)
-      if (!resumeDraft) void cloud.clearCache().catch(() => undefined)
+      if (!resumeDraft) void cloud.discardDraft().catch(() => undefined)
     } catch {
       if (!request.signal.aborted) setNotice(resumeDraft ? t('A sincronização não pôde ser retomada.', 'Sync could not resume.')
         : t('A campanha não pôde ser reaberta.', 'The campaign could not be reopened.'))
@@ -288,7 +318,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
     importedFile.current?.abort()
     setBackupOpen(false); setBackup(undefined); setBackupError(undefined); setBackupReading(false)
   }
-  useEffect(() => () => importedFile.current?.abort(), [])
+  useEffect(() => () => { importedFile.current?.abort(); exportedBackup.current?.abort() }, [])
   const selectBackup = async (file?: File) => {
     importedFile.current?.abort()
     setBackup(undefined); setBackupError(undefined)
@@ -299,8 +329,8 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
     try {
       const contents = await file.text()
       if (request.signal.aborted) return
-      const decoded = readGmBackup(contents)
-      const imported = decoded && await verifyGmImageAssets(decoded.mapLibrary, request.signal) ? decoded : undefined
+      const decoded = await readGmPortableBackup(contents, request.signal)
+      const imported = decoded && await verifyGmImageAssets(decoded.table.mapLibrary, request.signal) ? decoded : undefined
       if (!request.signal.aborted) { setBackup(imported); setBackupError(imported ? undefined : 'invalid') }
     } catch { if (!request.signal.aborted) setBackupError('invalid') }
     finally {
@@ -314,13 +344,14 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
     if (!backup || backupSaving) return
     setBackupSaving(true)
     try {
-      const imported = hasInlineImages(backup) ? (await migrateGmImages(backup, defaultMapName)).table : backup
+      const imported = hasInlineImages(backup.table) ? (await migrateGmImages(backup.table, defaultMapName)).table : backup.table
       if (cloud && hasInlineImages(imported)) {
         setBackupError('map-limit')
         return
       }
+      if (cloud && backup.originals.length) await cloud.stageOriginals(backup.originals)
       if (!cloud) {
-        await saveGmImageAssets(imported.mapLibrary ?? [])
+        await saveGmImageAssets(imported.mapLibrary ?? [], backup.originals)
         writeGmTable(imported)
         persistedTable.current = imported
       }
@@ -416,7 +447,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
           if (redo) { dispatch({ redo }); setNotice('') }
         }}><Redo2 size={16} aria-hidden="true" /></button></HelperText>
         <GmPresentationControls presentation={presentation} />
-        <HelperText text={t('Backup da mesa', 'Table backup')}><button type="button" className="gm-button gm-header-icon" onClick={download}
+        <HelperText text={t('Backup da mesa', 'Table backup')}><button type="button" className="gm-button gm-header-icon" disabled={backupExporting} onClick={() => void download()}
           aria-label={t('Backup da mesa', 'Table backup')}><Download size={16} aria-hidden="true" /></button></HelperText>
         <HelperText text={t('Importar mesa', 'Import table')}><button type="button" className="gm-button gm-header-icon"
           aria-label={t('Importar mesa', 'Import table')} onClick={() => setBackupOpen(true)}><Upload size={16} aria-hidden="true" /></button></HelperText>
@@ -502,7 +533,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
       {(sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
     </div>}
     <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
-        onCameraChange={presentation.reportCamera} listShared={cloud?.sharedHeroes} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
+        onCameraChange={presentation.reportCamera} listShared={cloud?.sharedHeroes} account={account} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
         mapLibrary={table.mapLibrary} mapAssetInUse={(id) => gmMapAssetInUse(table, id)} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
         saveHero={saveHero} changeHero={changeHero} deleteHero={deleteHero} onMorale={openMorale}
         sidebar={<>
@@ -518,6 +549,7 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
           <GmCounters counters={encounter.counters ?? []} title={t('Encontro', 'Encounter')} compact onChange={(apply) =>
             editEncounter((current) => ({ ...current, counters: apply(current.counters ?? []) }), true, t('Contador do encontro', 'Encounter counter'))} />
         </section>
+        {view === 'gm' && account && <GmDiceRolls key={account} account={account} campaignId={cloud?.id} />}
         <section className="gm-panel" aria-labelledby="gm-notes-heading">
           <details className="gm-notes" open><summary><h2 id="gm-notes-heading">{t('Notas', 'Notes')}</h2></summary>
             <div className="gm-notes-scopes" role="group" aria-label={t('Escopo das notas', 'Notes scope')}>
@@ -629,8 +661,8 @@ export default function GmWorkspace({ view, cloud, onReopenCloud, ref }: { view?
             'The browser could not save the backup. Check available storage and try again.')}</p>}
         {backup && <div role="status">
           <strong>{t('Backup válido', 'Valid backup')}</strong>
-          <p>{t(`${backup.sessions.length} sessões · ${backup.sessions.reduce((total, item) => total + item.encounters.length, 0)} encontros · ${backup.heroes.length} protagonistas`,
-            `${backup.sessions.length} sessions · ${backup.sessions.reduce((total, item) => total + item.encounters.length, 0)} encounters · ${backup.heroes.length} heroes`)}</p>
+          <p>{t(`${backup.table.sessions.length} sessões · ${backup.table.sessions.reduce((total, item) => total + item.encounters.length, 0)} encontros · ${backup.table.heroes.length} protagonistas`,
+            `${backup.table.sessions.length} sessions · ${backup.table.sessions.reduce((total, item) => total + item.encounters.length, 0)} encounters · ${backup.table.heroes.length} heroes`)}</p>
           <p>{t('Confirme para substituir a mesa atual.', 'Confirm to replace the current table.')}</p>
         </div>}
       </div>
@@ -657,13 +689,14 @@ function GmTime({ time, adjust }: { time: ReturnType<typeof currentGmEncounter>[
 }
 
 function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
-  saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sidebar, onCameraChange, listShared }: {
+  saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sidebar, onCameraChange, listShared, account }: {
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
   saveUnderlay: SaveUnderlay
   mapLibrary?: GmMapAsset[]; mapAssetInUse: (id: string) => boolean; renameMapAsset: (id: string, name: string) => void; deleteMapAsset: (id: string) => Promise<boolean>
   saveHero: (draft: Omit<GmHero, 'id'>, id?: number) => void; changeHero: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void
   deleteHero: (id: number) => void; onMorale: () => void
   onMoveHero: (id: number, neighborId: number) => void; sidebar: ReactNode; listShared?: CampaignConnection['sharedHeroes']; onCameraChange?: (camera: GmPresentationCamera) => void
+  account?: string
   onHeroTokenChange: (id: number, appearance: Pick<GmToken, 'color' | 'symbol'>, apply: Parameters<EncounterEdit>[0]) => void
 }) {
   const t = useT()
@@ -721,7 +754,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       <button className="text-button gm-clear-acted" type="button" disabled={!encounter.acted?.heroIds.length && !encounter.acted?.enemyIds.length}
         onClick={() => edit((current) => ({ ...current, acted: undefined }), true, t('Limpar ações realizadas', 'Clear actions taken'))}>
         {t('Limpar ações realizadas', 'Clear actions taken')}</button>
-      <GmHeroes listShared={listShared} heroes={heroes} encounter={encounter} selected={selected?.type === 'hero' ? selected.id : undefined}
+      <GmHeroes listShared={listShared} account={account} heroes={heroes} encounter={encounter} selected={selected?.type === 'hero' ? selected.id : undefined}
         select={(id) => { rememberInspectorTrigger(); setSelected({ type: 'hero', id }); setShowInspector(true); setPlacement(undefined) }}
         inspectorHost={inspectorHost} inspectorOpen={inspectorOpen} onMove={onMoveHero} onActedChange={(id) => toggleActed('heroIds', id)}
         save={saveHero} change={changeHero} remove={(id) => { setSelected(undefined); setPlacement(undefined); deleteHero(id) }} place={place}

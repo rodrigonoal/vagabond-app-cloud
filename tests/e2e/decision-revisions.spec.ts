@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { chooseCatalog, filterCatalog } from './catalog'
+import { chooseCatalog } from './catalog'
 import { downloadCharacter } from './export'
 
 const scores = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 }
@@ -136,13 +136,11 @@ test('preserva o talento extra entre duas classes quando ele é elegível para a
   await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('Duelista')
 })
 
-test('preserva a escolha registrada ao filtrar e só troca ao selecionar um resultado', async ({ page }) => {
+test('troca o pacote inicial diretamente pelo seletor', async ({ page }) => {
   await pick(page, 'pack', 'noble')
   const pack = page.locator('#pack')
-  await expect(pack.getByRole('searchbox')).toBeHidden()
-  await filterCatalog(page, 'pack', 'ASTRONOMO')
+  await expect(pack.getByRole('searchbox', { includeHidden: true })).toHaveCount(0)
   await expect(pack).toHaveAttribute('data-selected-id', 'noble')
-  await expect(pack.locator('option')).toHaveCount(3)
   await pack.getByRole('combobox').selectOption('astronomer')
   await expect(pack).toHaveAttribute('data-selected-id', 'astronomer')
   await expect(pack.locator('option:checked')).toHaveText('Astrônomo')

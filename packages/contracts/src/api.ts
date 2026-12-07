@@ -6,3 +6,4 @@ export type ApiErrorCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NO
 export type ApiErrorResponse = { error: { code: ApiErrorCode; message: string; details?: unknown } }
 export type Page<T> = { items: T[]; total: number; offset: number; limit: number }
 export type Language = 'pt' | 'en'
+export type AccountIdentity = { id: string; username: string }

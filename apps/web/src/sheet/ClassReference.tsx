@@ -21,6 +21,7 @@ const actions: Record<string, string> = {
   Use: 'Usar',
   'Attack (Brawl)': 'Atacar (Briga)',
   'Shove (Attack)': 'Empurrar (atacar)',
+  'Attack/Virtuoso/Provoker': 'Atacar, Virtuoso ou Provocador',
 }
 
 const positions: Record<string, string> = {
@@ -55,9 +56,10 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
     [t('Ação típica', 'Typical action'), t(actions[data.action], data.action)],
     [t('Posição em combate', 'Combat position'), t(positions[data.move], data.move)],
     [t('Atributos-chave', 'Key stats'), data.stats.map((stat) => t(stats[stat as Stat], englishStats[stat as Stat])).join(', ')],
-    [t('Treinamentos', 'Training'), entry.trainings.map(nameOfSkill).join(', ')],
+    [t('Treinamentos', 'Training'), entry.trainings.map(nameOfSkill).join(', ')
+      + (entry.extraTrainings ? t(` e mais ${entry.extraTrainings} à escolha`, ` and ${entry.extraTrainings} of your choice`) : '')],
     [t('Pacotes iniciais sugeridos', 'Suggested starting packs'), startingPacks.filter(({ id }) => entry.recommended.includes(id))
-      .map((pack) => displayName(language, pack)).join(', ')],
+      .map((pack) => displayName(language, pack)).join(', ') || '—'],
   ]
   if (entry.casting) facts.push([t('Perícia de conjuração', 'Casting skill'), nameOfSkill(entry.casting.skill)])
   const features = data.features.map((feature) => {
@@ -103,7 +105,7 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
       )}</p>
     </section>
     <section>
-      <h3>{t('Habilidades De Classe', 'Class Features')}</h3>
+      <h3>{t('Talentos de Classe', 'Class Features')}</h3>
       <dl className="reference-abilities">
         {features.map(({ levels, title, description }) => <div key={title}>
           <dt>{title} <small>{t(levels.length === 1 ? 'Nível' : 'Níveis', levels.length === 1 ? 'Level' : 'Levels')} {levels.join(', ')}</small></dt>
@@ -111,6 +113,7 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
         </div>)}
       </dl>
     </section>
-    <small className="quiet">{t('págs. 20, 27 e', 'pp. 20, 27 and')} {entry.page}</small>
+    {entry.id === 'jester' && <p><strong>{t('Arlequins Icônicos', 'Iconic Jesters')}</strong> · Buggy (<em>One Piece</em>), Jester (<em>Darkest Dungeon</em>), Kefka (<em>Final Fantasy VI</em>), Kinch Na Shannock (<em>Blacktongue Thief</em>).</p>}
+    {!entry.homebrew && <small className="quiet">{t('págs. 20, 27 e', 'pp. 20, 27 and')} {entry.page}</small>}
   </article>
 }

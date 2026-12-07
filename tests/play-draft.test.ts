@@ -25,7 +25,7 @@ it('migra os registros de personagem do formato de sessão para a ficha do jogad
   expect(migrated).not.toHaveProperty('play')
   expect(migrated.tracking).not.toHaveProperty('rounds')
   expect(writeDraft(migrated)).toBe(true)
-  expect(JSON.parse(localStorage.getItem(key)!).version).toBe(2)
+  expect(JSON.parse(localStorage.getItem(key)!).version).toBe(3)
   expect(readDraft()).toEqual(migrated)
   expect(writeDraft(initialDecisions)).toBe(true)
   expect(localStorage.getItem(key)).toBeNull()
@@ -49,4 +49,12 @@ it('preserva a perícia élfica anteriormente usada por um conjurador em rascunh
   expect(readDraft().elfSkill).toBe('medicine')
   localStorage.setItem(key, JSON.stringify({ version: 2, choices: elf }))
   expect(readDraft().elfSkill).toBe('')
+})
+
+it('preserva Brutamontes no Orc antigo e deixa a escolha livre numa ficha nova', () => {
+  const orc = { ...initialDecisions, ancestry: 'orc' }
+  localStorage.setItem(key, JSON.stringify({ version: 2, choices: orc }))
+  expect(readDraft().perks['ancestry-beefy']).toEqual({ id: 'bully' })
+  expect(writeDraft(orc)).toBe(true)
+  expect(readDraft().perks['ancestry-beefy']).toBeUndefined()
 })

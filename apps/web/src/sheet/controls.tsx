@@ -51,8 +51,8 @@ export function RollButton({ label, dice, onRoll, describe, disabled }: {
   </div>
 }
 
-export function SelectField({ id, label, value, options, onChange, blank, disabled = false, descriptionId, roll }: {
-  id: string; label: string; value: string; options: Option[]; onChange: (value: string) => void; blank?: string; disabled?: boolean; descriptionId?: string; roll?: OptionRoll
+export function SelectField({ id, label, labelContent, value, options, onChange, blank, disabled = false, descriptionId, roll }: {
+  id: string; label: string; labelContent?: ReactNode; value: string; options: Option[]; onChange: (value: string) => void; blank?: string; disabled?: boolean; descriptionId?: string; roll?: OptionRoll
 }) {
   const invalidValue = value && !options.some((option) => option.id === value)
   const t = useT()
@@ -60,7 +60,7 @@ export function SelectField({ id, label, value, options, onChange, blank, disabl
   const choices = [{ id: '', name: blank ?? t('Selecione', 'Select') }, ...options]
   if (invalidValue) choices.splice(1, 0, { id: value, name: t('Escolha anterior indisponível', 'Previous choice unavailable') })
   const field = options.some((option) => option.indicators) ? <div className="field" ref={flash}>
-    <span id={`${id}-label`}>{label}</span>
+    <span id={`${id}-label`}>{labelContent ?? label}</span>
     <Select id={id} labelId={`${id}-label`} className="select-with-indicators" size="small" displayEmpty
       value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}
       renderValue={(selected) => choices.find((option) => option.id === selected)?.name}>
@@ -69,7 +69,7 @@ export function SelectField({ id, label, value, options, onChange, blank, disabl
       </MenuItem>)}
     </Select>
   </div> : <label className="field" htmlFor={id} ref={flash}>
-    <span>{label}</span>
+    <span>{labelContent ?? label}</span>
     <select id={id} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}>
       {choices.map((option) => <option key={option.id} value={option.id}>{option.name}{option.hint ? ` · ${option.hint}` : ''}</option>)}
     </select>

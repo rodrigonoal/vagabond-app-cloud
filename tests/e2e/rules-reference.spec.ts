@@ -3,11 +3,14 @@ import { nameInLanguage } from '@vagabond/rulebook/editorial-names'
 import { alchemyItems, spells } from '@vagabond/rulebook/magic'
 import { perks } from '@vagabond/rulebook/people'
 import { chooseCatalog } from './catalog'
+import { openNavigation } from './account-navigation'
 
 test('abre a ficha pela primeira vez sem rede depois de entrar pela referência', async ({ page, context }) => {
+  const configLoaded = page.waitForResponse('**/api/v1/auth/config')
   await page.goto('/#referencia')
   await expect(page.getByRole('heading', { name: 'Feitiços', level: 1 })).toBeVisible()
   await expect(page.locator('#ficha')).toHaveCount(0)
+  await configLoaded
 
   await context.setOffline(true)
   await page.getByRole('link', { name: 'Ficha', exact: true }).click()
@@ -92,7 +95,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   expect(await perkList.locator('.reference-card-title').allTextContents()).toEqual(
     perks.map((entry) => nameInLanguage(entry, false)).sort((a, b) => a.localeCompare(b, 'pt-BR')),
   )
-  await expect(perkList.getByRole('heading', { name: 'Animador De Objetos', exact: true })).toBeVisible()
+  await expect(perkList.getByRole('heading', { name: 'Animador de Objetos', exact: true })).toBeVisible()
   await expect(perkList.locator('.reference-title-line .rule-markers > [role="img"]:first-child')).toHaveCount(perks.length)
   const instinct = perkList.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Instinto Natural', exact: true }) })
   await expect(instinct.getByRole('img', { name: 'Homebrew' })).toBeVisible()
@@ -105,10 +108,10 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await expect(ritualDagger.getByRole('img')).toHaveCount(1)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(perkList.getByRole('heading', { name: 'Magia Divina', exact: true })).toHaveCount(0)
-  await expect(perkList.getByRole('heading', { name: 'Mago De Batalha', exact: true })).toBeVisible()
+  await expect(perkList.getByRole('heading', { name: 'Mago de Batalha', exact: true })).toBeVisible()
   const perkSearch = main.getByRole('searchbox', { name: 'Buscar talentos' })
   await perkSearch.fill('Lâmina arcana')
-  await expect(perkList.getByRole('heading', { name: 'Mago De Batalha', exact: true })).toHaveCount(1)
+  await expect(perkList.getByRole('heading', { name: 'Mago de Batalha', exact: true })).toHaveCount(1)
   await perkSearch.fill('Escaramuçador')
   await expect(perkList.getByRole('heading', { name: 'Mobilidade Tática', exact: true })).toBeVisible()
   await perkSearch.fill('Guiar')
@@ -180,6 +183,7 @@ test('abre talentos por link direto no celular e traduz a consulta ao alternar i
   const main = page.getByRole('main')
   await expect(main.getByRole('list', { name: 'Talentos' }).getByRole('listitem')).toHaveCount(perks.length)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await openNavigation(page)
   await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(main.getByRole('heading', { name: 'Perks', level: 1 })).toBeVisible()
   await expect(main.getByRole('heading', { name: 'Arcane Artisan', exact: true })).toBeVisible()
@@ -211,11 +215,11 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await expect(card('Azoto Frígido').getByRole('img', { name: 'Dano: Frio · d6', exact: true })).toBeVisible()
   await expect(card('Cápsula Elétrica').getByRole('img', { name: 'Dano: Choque · d6', exact: true })).toBeVisible()
   await expect(card('Veneno Básico').getByRole('img', { name: 'Dano da condição: Veneno · Cd4', exact: true })).toBeVisible()
-  await expect(card('Poção De Cura I').getByRole('img', { name: 'Recupera PV', exact: true })).toBeVisible()
-  await expect(card('Poção De Mana I').getByRole('img', { name: 'Recupera Mana', exact: true })).toBeVisible()
-  await expect(card('Poção De Resistência A Fogo').getByRole('img', { name: 'Proteção', exact: true })).toBeVisible()
-  await expect(card('Bolsa De Piche').getByRole('img', { name: /Dano/ })).toHaveCount(0)
-  await expect(card('Bolsa De Piche').getByRole('img', { name: 'Enfraquecimento', exact: true })).toBeVisible()
+  await expect(card('Poção de Cura I').getByRole('img', { name: 'Recupera PV', exact: true })).toBeVisible()
+  await expect(card('Poção de Mana I').getByRole('img', { name: 'Recupera Mana', exact: true })).toBeVisible()
+  await expect(card('Poção de Resistência a Fogo').getByRole('img', { name: 'Proteção', exact: true })).toBeVisible()
+  await expect(card('Bolsa de Piche').getByRole('img', { name: /Dano/ })).toHaveCount(0)
+  await expect(card('Bolsa de Piche').getByRole('img', { name: 'Enfraquecimento', exact: true })).toBeVisible()
 
   const filters = main.getByRole('button', { name: 'Filtros', exact: true })
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
@@ -226,7 +230,7 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await filters.press('Enter')
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
   await expect(cards.getByRole('heading', { name: 'Ácido Básico', exact: true })).toBeVisible()
-  await expect(cards.getByRole('heading', { name: 'Ácido De Lodo Verde', exact: true })).toHaveCount(0)
+  await expect(cards.getByRole('heading', { name: 'Ácido de Lodo Verde', exact: true })).toHaveCount(0)
   const search = main.getByRole('searchbox', { name: 'Buscar itens alquímicos' })
   await search.fill('acido desfolhante')
   await expect(cards.getByRole('listitem')).toHaveCount(1)
@@ -243,6 +247,7 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await main.getByRole('link', { name: 'Feitiços', exact: true }).click()
   await main.getByRole('link', { name: 'Alquimia', exact: true }).click()
   await expect(search).toHaveValue('acido desfolhante')
+  await openNavigation(page)
   await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(main.getByRole('button', { name: 'Read alchemical item Acid, Defoliator' })).toBeVisible()
   await expect(main.getByRole('img', { name: 'Damage: Acid · d6', exact: true })).toBeVisible()

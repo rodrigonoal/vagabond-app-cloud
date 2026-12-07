@@ -7,6 +7,10 @@ declare global {
   interface Window { receivedGmPresentation?: PresentationMessage[]; gmPresentationProbe?: BroadcastChannel }
 }
 
+import { enableGmAccount } from './account-navigation'
+
+test.beforeEach(({ context }) => enableGmAccount(context))
+
 test('exibe o mapa em outra janela, separa os dados e recupera a apresentação após recarga', async ({ context, page }) => {
   const { table, hero, encounter: tomb, session, creature } = presentationFixture()
   hero.color = 'indigo'

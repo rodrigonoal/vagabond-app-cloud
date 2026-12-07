@@ -1,92 +1,105 @@
-import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { handleRequest } from '@vagabond/server/router'
+import { validatedHero } from '@vagabond/server/heroes'
+import { initialGmTable } from '@vagabond/domain/gm-table'
+import { splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import type { HeroRecord } from '@vagabond/contracts/heroes'
 import example from '../../docs/example-hazel.json'
+import { initializeCampaignDatabase, queryCampaignDatabase, startIsolatedIdentity } from '../fixtures/isolated-campaign'
 
 const db = new PGlite()
 const owner = '00000000-0000-4000-8000-000000000001'
 const outsider = '00000000-0000-4000-8000-000000000002'
-const users = new Map([
-  ['owner-authenticated-test-token', owner],
-  ['outsider-authenticated-test-token', outsider],
-])
-const environment = {
-  SUPABASE_URL: 'http://isolated-db.invalid', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fake', SUPABASE_SECRET_KEY: 'sb_secret_fake',
-}
+const legacyHero = '00000000-0000-4000-8000-000000000003'
+const origin = 'http://127.0.0.1'
+let identity: Awaited<ReturnType<typeof startIsolatedIdentity>>
+let legacyCampaign: string
 const nonce = () => crypto.randomUUID()
 
 beforeAll(async () => {
-  await db.exec(`
-    create role anon;
-    create role authenticated;
-    create role service_role bypassrls;
-    create schema auth;
-    create table auth.users(id uuid primary key);
-    create function auth.uid() returns uuid language sql stable as $$
-      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-    $$;
-    grant usage on schema auth to authenticated;
-  `)
-  await db.query('insert into auth.users(id) values ($1), ($2)', [owner, outsider])
-  await db.exec(await readFile(new URL('../../supabase/migrations/202612060001_heroes.sql', import.meta.url), 'utf8'))
-  // Supabase's HTTP transport is simulated. The actual policies and mutation RPCs execute in PostgreSQL.
-  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init)
-    const { pathname, searchParams, origin } = new URL(request.url)
-    if (origin !== environment.SUPABASE_URL) throw new Error('Unexpected upstream origin.')
-    const bearer = request.headers.get('authorization')?.replace(/^Bearer /i, '')
-    const user = users.get(bearer ?? '')
-    const service = request.headers.get('apikey') === environment.SUPABASE_SECRET_KEY
-    if (pathname === '/auth/v1/user') {
-      return user ? Response.json({ id: user, aud: 'authenticated', email: 'tester@example.test' })
-        : Response.json({ message: 'Invalid token', code: 'bad_jwt' }, { status: 401 })
-    }
-    if (!user && !service) return Response.json({ code: '42501' }, { status: 403 })
-    return db.transaction(async (connection) => {
-      await connection.exec(service ? 'set local role service_role' : 'set local role authenticated')
-      if (user) await connection.query("select set_config('request.jwt.claim.sub', $1, true)", [user])
-      if (pathname === '/rest/v1/rpc/apply_hero_mutation' && service) {
-        const { p_owner, p_action, p_id, p_revision, p_request_id, p_fingerprint, p_payload } = await request.json()
-        const { rows } = await connection.query<{ result: unknown }>(
-          'select public.apply_hero_mutation($1, $2, $3, $4, $5, $6, $7::jsonb) as result', [
-            p_owner, p_action, p_id, p_revision, p_request_id, p_fingerprint, JSON.stringify(p_payload),
-          ],
-        )
-        return Response.json(rows[0].result)
-      }
-      const isHeroes = pathname === '/rest/v1/heroes'
-      const isReceipts = pathname === '/rest/v1/hero_mutations' && service
-      if (request.method !== 'GET' || !isHeroes && !isReceipts) return Response.json({ code: 'PGRST404' }, { status: 404 })
-      const conditions: string[] = []
-      const bindings: (string | number)[] = []
-      const columnSet = isHeroes ? ['id', 'owner_id'] : ['owner_id', 'request_id']
-      for (const column of columnSet) {
-        const value = searchParams.get(column)
-        if (!value) continue
-        if (!value.startsWith('eq.')) throw new Error('Unsupported test filter.')
-        bindings.push(value.slice(3))
-        conditions.push(column + ' = $' + bindings.length)
-      }
-      if (searchParams.get('deleted_at') === 'is.null') conditions.push('deleted_at is null')
-      if (searchParams.get('deleted_at') === 'not.is.null') conditions.push('deleted_at is not null')
-      const table = isHeroes ? 'public.heroes' : 'public.hero_mutations'
-      const result = await connection.query('select * from ' + table + (conditions.length ? ' where ' + conditions.join(' and ') : ''), bindings)
-      return Response.json(result.rows, { headers: { 'Content-Range': '0-' + Math.max(0, result.rows.length - 1) + '/' + result.rows.length } })
-    })
+  await initializeCampaignDatabase(db, [owner, outsider], async () => {
+    const hero = validatedHero(example)
+    await db.query('insert into auth.users (id) values ($1), ($2)', [owner, outsider])
+    await db.query(`insert into public.heroes (id, owner_id, name, ancestry_id, class_id, level, ruleset_version, schema_version, state)
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)`,
+      [legacyHero, owner, hero.name, hero.ancestry, hero.heroClass, hero.level, hero.rulesetVersion, hero.schemaVersion, JSON.stringify(hero.estado)])
+    const desk = initialGmTable()
+    desk.sessions[0].notes = 'Legacy private notes'
+    const { rows } = await db.query<{ id: string }>(
+      "select public.apply_campaign_mutation($1, 'create', null, null, $2, $3, $4::jsonb)->'record'->>'id' as id",
+      [owner, nonce(), '1'.repeat(64), JSON.stringify({ name: 'Legacy campaign', desk: splitCloudDesk(desk) })],
+    )
+    legacyCampaign = rows[0].id
+    await db.query("select public.set_campaign_member($1, $2, $3, 'player')", [owner, legacyCampaign, outsider])
   })
-})
-afterAll(async () => { vi.unstubAllGlobals(); await db.close() })
+  identity = await startIsolatedIdentity(db, [owner, outsider], origin)
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+    queryCampaignDatabase(db, new Request(input, init)))
+}, 30_000)
+afterAll(async () => { vi.unstubAllGlobals(); await identity?.close(); await db.close() })
 
 const call = (path: string, method = 'GET', body?: unknown, who = 'owner', key = nonce()) =>
-  handleRequest(new Request('http://127.0.0.1/api/v1/heroes' + path, {
+  handleRequest(new Request(origin + '/api/v1/heroes' + path, {
     method,
     headers: {
-      Authorization: 'Bearer ' + who + '-authenticated-test-token', 'Content-Type': 'application/json', 'Idempotency-Key': key,
+      Cookie: identity.cookies.get(who === 'owner' ? owner : outsider)!, Origin: origin,
+      'Content-Type': 'application/json', 'Idempotency-Key': key,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-  }), environment)
+  }), identity.environment)
+
+it('preserves a legacy hero and campaign roles when their owners switch to Better Auth', async () => {
+  expect((await call('/' + legacyHero)).status).toBe(200)
+  expect((await call('/' + legacyHero, 'GET', undefined, 'outsider')).status).toBe(404)
+  const campaign = (actor: string, suffix = '') =>
+    handleRequest(new Request(origin + '/api/v1/campaigns/' + legacyCampaign + suffix, {
+      headers: { Cookie: identity.cookies.get(actor)! },
+    }), identity.environment)
+  expect((await campaign(owner, '/desk')).status).toBe(404)
+  await db.query('insert into private.hero_directory_admins values ($1)', [owner])
+  try {
+    const desk = await campaign(owner, '/desk')
+    expect(desk.status).toBe(200)
+    expect(await desk.json()).toMatchObject({ desk: { sessions: [{ notes: 'Legacy private notes' }] } })
+  } finally {
+    await db.query('delete from private.hero_directory_admins where account_id = $1', [owner])
+  }
+  expect(await (await campaign(outsider)).json()).toMatchObject({ role: 'player' })
+  expect((await campaign(outsider, '/desk')).status).toBe(404)
+})
+
+it('gives the assigned account a read-only hero directory and keeps the normal library private', async () => {
+  const second = await call('', 'POST', { estado: { ...validatedHero(example).estado, name: 'Outro herói' } }, 'outsider')
+  expect(second.status).toBe(201)
+  const other = await second.json() as HeroRecord
+  const permission = (user: string) => handleRequest(new Request(origin + '/api/v1/account/hero-directory', {
+    headers: { Cookie: identity.cookies.get(user)! },
+  }), identity.environment)
+  expect(await (await permission(owner)).json()).toEqual({ canReadAllHeroes: false })
+  expect((await call('?scope=all')).status).toBe(403)
+  expect((await call(`/${other.id}?scope=all`)).status).toBe(403)
+
+  await db.query('insert into private.hero_directory_admins values ($1)', [owner])
+  try {
+    expect(await (await permission(owner)).json()).toMatchObject({ canReadAllHeroes: true })
+    expect(await (await call('?scope=all&q=Outro&limit=1')).json()).toMatchObject({
+      total: 1, items: [{ id: other.id, ownerId: outsider, ownerUsername: 'fixture.1' }],
+    })
+    const mine = await (await call('')).json()
+    expect(mine.items.map(({ id }: HeroRecord) => id)).not.toContain(other.id)
+    expect((await call(`/${other.id}`)).status).toBe(404)
+    expect(await (await call(`/${other.id}?scope=all`)).json()).toMatchObject({ estado: { name: 'Outro herói' } })
+    expect((await call(`/${other.id}/export`)).status).toBe(404)
+    expect((await call(`/${other.id}/duplicate`, 'POST', {})).status).toBe(404)
+    expect((await call(`/${other.id}?revision=${other.revision}`, 'DELETE')).status).toBe(404)
+    expect((await call('?scope=all', 'GET', undefined, 'outsider')).status).toBe(403)
+    expect(await (await permission(outsider)).json()).toEqual({ canReadAllHeroes: false })
+  } finally {
+    await db.query('delete from private.hero_directory_admins where account_id = $1', [owner])
+  }
+  expect((await call(`/${other.id}?scope=all`)).status).toBe(403)
+})
 
 it('imports, retrieves, edits, advances, duplicates, exports, archives and restores with a verified owner', async () => {
   const key = nonce()
@@ -120,4 +133,33 @@ it('imports, retrieves, edits, advances, duplicates, exports, archives and resto
   expect((await call(path + '/restore', 'POST', { revision: 4 }, 'outsider')).status).toBe(404)
   expect((await call(path + '/restore', 'POST', { revision: 4 })).status).toBe(200)
   expect((await call(path)).status).toBe(200)
+})
+
+it('allows an active directory admin to archive and restore another account’s hero with attribution', async () => {
+  const created = await call('', 'POST', { estado: { ...validatedHero(example).estado, name: 'Herói para moderação' } }, 'outsider')
+  expect(created.status).toBe(201)
+  const hero = await created.json() as HeroRecord
+  const path = '/' + hero.id
+  const decision = { action: 'archive', revision: hero.revision }
+  const requestId = nonce()
+  expect((await call(path + '/moderation', 'POST', decision)).status).toBe(403)
+  await db.query('insert into private.hero_directory_admins values ($1)', [owner])
+  try {
+    expect((await call(path + '/moderation', 'POST', decision, 'outsider')).status).toBe(403)
+    expect((await call(path + '/moderation', 'POST', { ...decision, action: 'purge' })).status).toBe(422)
+    const archived = await call(path + '/moderation', 'POST', decision, 'owner', requestId)
+    expect(archived.status).toBe(200)
+    expect(await archived.json()).toMatchObject({ deletedAt: expect.any(String), revision: hero.revision + 1 })
+    expect((await call(path + '/moderation', 'POST', decision, 'owner', requestId)).headers.get('Idempotency-Replayed')).toBe('true')
+    expect((await call(path, 'GET', undefined, 'outsider')).status).toBe(404)
+    expect(await (await call('?trash=true', 'GET', undefined, 'outsider')).json()).toMatchObject({ items: [{ id: hero.id }] })
+    expect((await call(path + '/moderation', 'POST', { action: 'restore', revision: hero.revision })).status).toBe(409)
+    const restored = await call(path + '/moderation', 'POST', { action: 'restore', revision: hero.revision + 1 })
+    expect(restored.status).toBe(200)
+    expect(await restored.json()).toMatchObject({ deletedAt: null, revision: hero.revision + 2, estado: hero.estado })
+    expect((await call(path, 'GET', undefined, 'outsider')).status).toBe(200)
+    const receipt = await db.query('select actor_id, owner_id from public.hero_mutations where request_id = $1', [requestId])
+    expect(receipt.rows).toEqual([{ actor_id: owner, owner_id: outsider }])
+  } finally { await db.query('delete from private.hero_directory_admins where account_id = $1', [owner]) }
+  expect((await call(path + '/moderation', 'POST', { action: 'archive', revision: hero.revision + 2 })).status).toBe(403)
 })

@@ -14,7 +14,7 @@ type ResourceId = 'hp' | 'mana' | 'fatigue' | 'luck' | 'study'
 type Amount = { value: number | null; limit?: number | null }
 type Metric = Amount & { id: ResourceId | 'armor'; label: string; title?: string; icon: LucideIcon }
 
-export function PlayResources({ sheet, state, change }: SheetProps) {
+export function PlayResources({ sheet, state, change }: Omit<SheetProps, 'change'> & { change?: SheetProps['change'] }) {
   const t = useT()
   const tracking = state.tracking
   const current = currentResources(sheet, tracking)
@@ -34,13 +34,13 @@ export function PlayResources({ sheet, state, change }: SheetProps) {
     const updated: SheetTracking = id === 'study'
       ? { counters: { ...tracking?.counters, study: value } }
       : { [id]: value }
-    change({ tracking: { ...tracking, ...updated } })
+    change?.({ tracking: { ...tracking, ...updated } })
   }
 
   return <Section id="recursos-jogo" title={t('Recursos', 'Resources')}>
     <dl className="play-metrics">
       {metrics.map(({ id, label, title, icon: Icon, value, limit }) => {
-        const editable = id !== 'armor' && value !== null
+        const editable = !!change && id !== 'armor' && value !== null
         const valueId = `play-${id}-value`
         return <div key={id} className={`play-metric metric-${id}`} data-editable={editable || undefined}>
           <dt><Icon size={16} aria-hidden="true" />{label}</dt>

@@ -1,31 +1,55 @@
 import { useEffect, useRef, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
-import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { Archive, Cloud, Copy, Download, FolderOpen, LogOut, RotateCcw } from 'lucide-react'
-import type { Page } from '@vagabond/contracts/api'
+import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import Button from '@mui/material/Button'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
+import { Archive, ArrowLeft, ChevronDown, CircleUserRound, CloudAlert, CloudCheck, CloudUpload, Copy, KeyRound, LoaderCircle, RotateCcw, Search, UsersRound } from 'lucide-react'
+import type { AccountIdentity, Page } from '@vagabond/contracts/api'
 import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advanceLevel } from '@vagabond/domain/advance'
 import { PlayDialog } from '../sheet/PlayDialog'
+import { HelperText } from '../sheet/HelperText'
 import { useT } from '../sheet/language'
+import { clearGmOriginalDrafts } from '../storage/gm-map-library'
 import { deleteAccountCampaignDrafts } from './campaign-draft'
 import CampaignLibrary from './CampaignLibrary'
+import AccountForms from './AccountForms'
+import HeroCard, { heroIdentity } from './HeroCards'
+import type { HeroOperation, LibraryHero } from './HeroCards'
+import { HeroPortrait } from './HeroPortrait'
+import HeroPortraitEditor from './HeroPortraitEditor'
+import { cacheCloudPortrait, clearAccountPortraits, portraitJpegPrefix } from './portrait-draft'
+import type { PortraitDraft } from './portrait-draft'
+import { useLanguage } from '../sheet/language'
 import type { CampaignConnection } from './campaign-desk'
-import { CloudError, cloud } from './api'
+import { CloudError, cloud, cloudSessionCheck } from './api'
 import { clearCloudHeroDrafts, cloudHeroDraft, removeCloudHeroDraft } from './hero-draft'
 import type { CloudHero } from './hero-draft'
 import './cloud.css'
 
-type Config = { enabled: false } | { enabled: true; url: string; publishableKey: string; provider: 'github' | 'google' }
-type CloudSave = { key: string; state: Decisions; id?: string; revision?: number; path: string; method: string; data: unknown }
+type Config = { enabled: boolean }
+type CloudSave = { key: string; state: Decisions; id?: string; revision?: number; path: string; method: string; data: unknown; portrait?: PortraitDraft }
 type Status = 'saving' | 'saved' | 'error' | 'conflict'
+export type AccountAccess = { owner?: string; admin?: boolean }
 type Props = {
-  open: boolean
-  mode: 'heroes' | 'campaigns'
+  campaignsOpen: boolean
+  heroesVisible: boolean
+  sheetVisible: boolean
   campaign?: CampaignConnection
   onOpenCampaign: (campaign: CampaignConnection) => void
   onLeaveCampaign: (keepDraft?: boolean) => void
   onClose: () => void
+  accountDialog: boolean
+  closeAccountDialog: () => void
+  onSessionChange: (access: AccountAccess) => void
+  sheetCloudSlot: HTMLSpanElement | null
+  renderHero: (hero: HeroRecord) => ReactNode
+  editingSheetPortrait: boolean
+  onCloseSheetPortrait: () => void
+  onPortraitChange: (id: string, version: string | null, owner: string) => void
+  localPortrait?: PortraitDraft
   active?: CloudHero
   state: Decisions
   saveReady: boolean
@@ -35,23 +59,44 @@ type Props = {
   onSaveHero: (hero: CloudHero, snapshot: Decisions) => void
 }
 
-export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onLeaveCampaign, onClose, active, state, saveReady, autosave, onOpenHero, onLeaveHero, onSaveHero }: Props) {
+export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisible, campaign, onOpenCampaign, onLeaveCampaign,
+  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetCloudSlot, renderHero, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
+  localPortrait, active, state, saveReady, autosave, onOpenHero, onLeaveHero, onSaveHero }: Props) {
   const t = useT()
+  const english = useLanguage() === 'en'
   const [config, setConfig] = useState<Config>()
-  const [client, setClient] = useState<SupabaseClient>()
-  const [session, setSession] = useState<Session | null>()
+  const [session, setSession] = useState<AccountIdentity | null>()
+  const [directoryAccess, setDirectoryAccess] = useState<{ account: string; allowed: boolean }>()
+  const [scope, setScope] = useState<'all' | 'mine'>()
+  const [inspection, setInspection] = useState<{ account: string; card: LibraryHero; record: HeroRecord }>()
+  const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [logoutError, setLogoutError] = useState(false)
   const [notice, setNotice] = useState('')
   const [status, setStatus] = useState<Status>()
   const [trash, setTrash] = useState(false)
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
-  const [page, setPage] = useState<Page<HeroSummary>>()
+  const [listing, setListing] = useState<{ request: string; page: Page<LibraryHero> }>()
   const [refresh, setRefresh] = useState(0)
   const [busy, setBusy] = useState(false)
-  const owner = session?.user.id
-  const token = session?.access_token
+  const owner = session?.id
+  const accessChecked = !!owner && directoryAccess?.account === owner
+  const directoryAllowed = accessChecked && directoryAccess?.allowed === true
+  const directory = directoryAllowed && scope !== 'mine'
+  const query = new URLSearchParams({ q: search.trim(), offset: String(offset), limit: '20', trash: String(trash) })
+  if (directory) query.set('scope', 'all')
+  const request = '/heroes?' + query
+  const listKey = owner ? owner + request : ''
+  const page = listing?.request === listKey ? listing.page : undefined
+  const inspected = directoryAllowed && inspection?.account === owner ? inspection : undefined
+  const portraitTarget = sheetVisible && editingSheetPortrait && active?.owner === owner ? active?.record : undefined
+  const detailRequest = useRef<AbortController>(undefined)
+  const heroHeading = useRef<HTMLHeadingElement>(null)
   const previouslySignedIn = useRef<string>(undefined)
   const manualSignOut = useRef<{ owner: string; observed: boolean }>(undefined)
+  const sessionChanges = useRef(0)
   const saved = useRef<{ id: string; state: Decisions }>(undefined)
   const pending = useRef<CloudSave>(undefined)
   const writing = useRef(false)
@@ -69,19 +114,68 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
     void cloud<Config>('/auth/config', { signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return
       setConfig(result)
-      if (result.enabled) setClient(createClient(result.url, result.publishableKey, { auth: { flowType: 'pkce' } }))
-    }).catch(() => { if (!controller.signal.aborted) setStatus('error') })
+    }).catch(() => {
+      if (!controller.signal.aborted) { setConfig({ enabled: false }); setStatus('error') }
+    })
     return () => controller.abort()
   }, [])
 
   useEffect(() => {
-    if (!client) return
-    const { data: { subscription } } = client.auth.onAuthStateChange((event, next) => {
-      if (event === 'SIGNED_OUT' && manualSignOut.current) manualSignOut.current.observed = true
-      setSession(next)
-    })
-    return () => subscription.unsubscribe()
-  }, [client])
+    if (!config?.enabled) return
+    let activeCheck: AbortController | undefined
+    const check = () => {
+      activeCheck?.abort()
+      const request = new AbortController()
+      activeCheck = request
+      const version = sessionChanges.current
+      void cloud<{ user: AccountIdentity | null }>('/auth/get-session', { signal: request.signal }).then(({ user }) => {
+        if (!request.signal.aborted && version === sessionChanges.current) setSession(user)
+      }).catch(() => {
+        if (!request.signal.aborted && version === sessionChanges.current) { setSession(null); setStatus('error') }
+      })
+    }
+    check()
+    window.addEventListener('focus', check)
+    window.addEventListener(cloudSessionCheck, check)
+    return () => {
+      activeCheck?.abort()
+      window.removeEventListener('focus', check)
+      window.removeEventListener(cloudSessionCheck, check)
+    }
+  }, [config?.enabled])
+
+  useEffect(() => {
+    if (config?.enabled === false || session !== undefined) {
+      onSessionChange({ owner, admin: owner && !accessChecked ? undefined : directoryAllowed })
+    }
+  }, [config?.enabled, session, owner, accessChecked, directoryAllowed, onSessionChange])
+
+  useEffect(() => {
+    if (!owner) return
+    let activeCheck: AbortController | undefined
+    const check = () => {
+      activeCheck?.abort()
+      const request = new AbortController()
+      activeCheck = request
+      void cloud<{ canReadAllHeroes: boolean }>('/account/hero-directory', { account: owner, signal: request.signal }).then((result) => {
+        if (!request.signal.aborted) setDirectoryAccess({ account: owner, allowed: result.canReadAllHeroes === true })
+      }).catch(() => {
+        if (!request.signal.aborted) setDirectoryAccess({ account: owner, allowed: false })
+      })
+    }
+    check()
+    window.addEventListener('focus', check)
+    return () => { activeCheck?.abort(); window.removeEventListener('focus', check) }
+  }, [owner])
+
+  useEffect(() => {
+    if (!heroesVisible || !directoryAllowed) setInspection(undefined)
+    return () => detailRequest.current?.abort()
+  }, [heroesVisible, directoryAllowed, owner])
+
+  useEffect(() => {
+    if (inspected) heroHeading.current?.focus()
+  }, [inspected])
 
   useEffect(() => {
     const before = previouslySignedIn.current
@@ -93,11 +187,21 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
       if (remoteCampaign.current?.owner === before) onLeaveCampaign(!discardDrafts)
       if (discardDrafts) {
         clearCloudHeroDrafts(before)
+        void clearAccountPortraits(before).catch(() => undefined)
         void deleteAccountCampaignDrafts(before).catch(() => undefined)
+        void clearGmOriginalDrafts(before).catch(() => undefined)
       }
       saved.current = undefined
       pending.current = undefined
-      setPage(undefined)
+      setListing(undefined)
+      setDirectoryAccess(undefined)
+      setInspection(undefined)
+      setScope(undefined)
+      setTrash(false)
+      setSearch('')
+      setOffset(0)
+      setAccountMenu(null)
+      setChangingPassword(false)
       setNotice(!owner && !discardDrafts
         ? t('Sua sessão terminou. Entre novamente para retomar seus rascunhos.', 'Your session ended. Sign in again to resume your drafts.')
         : '')
@@ -106,29 +210,37 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
   }, [owner, onLeaveHero, onLeaveCampaign, t])
 
   useEffect(() => {
-    if (!open || mode !== 'heroes' || !token) return
+    if (!heroesVisible || !owner || !accessChecked) return
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      const query = new URLSearchParams({ q: search.trim(), offset: String(offset), limit: '20', trash: String(trash) })
-      void cloud<Page<HeroSummary>>('/heroes?' + query, { token, signal: controller.signal }).then(setPage)
-        .catch(() => { if (!controller.signal.aborted) { setPage(undefined); setStatus('error') } })
+      void cloud<Page<LibraryHero>>(request, { account: owner, signal: controller.signal }).then((results) => {
+        if (!controller.signal.aborted) setListing({ request: listKey, page: results })
+      }).catch((error) => {
+        if (controller.signal.aborted) return
+        setListing(undefined)
+        if (directory && error instanceof CloudError && error.status === 403) setDirectoryAccess({ account: owner, allowed: false })
+        else setStatus('error')
+      })
     }, search ? 180 : 0)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [open, mode, token, offset, search, trash, refresh])
+  }, [heroesVisible, owner, accessChecked, request, listKey, directory, search, refresh])
 
   const save = async (copy = false) => {
-    if (!token || !owner || !saveReady || writing.current || (active && active.owner !== owner)) return
+    if (!owner || !saveReady || writing.current || (active && active.owner !== owner)) return
     if (recoveringDraft && (!copy || !autosave)) return
     const current = copy ? undefined : active
     const previous = pending.current
     const id = current?.record.id
     const revision = current?.record.revision
+    const portrait = active ? undefined : localPortrait
     const base = id ? '/heroes/' + id : '/heroes'
     let attempt = previous
-    if (!attempt || attempt.state !== state || attempt.id !== id || attempt.revision !== revision) {
+    if (!attempt || attempt.state !== state || attempt.id !== id || attempt.revision !== revision || attempt.portrait !== portrait) {
       let path = base
       let method = id ? 'PATCH' : 'POST'
-      let data: unknown = { estado: state, ...(id && { revision }) }
+      let data: unknown = { estado: state, ...(id && { revision }),
+        ...(portrait && { portrait: portrait.preview.slice(portraitJpegPrefix.length) }),
+      }
       const advance = state.progress?.advances?.at(-1)
       if (current && advance?.method === 'manual' && state.progress?.advances?.length === current.record.level
         && JSON.stringify(advanceLevel(current.record.estado, current.record.level + 1, advance.choices)) === JSON.stringify(state)) {
@@ -136,17 +248,21 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
         method = 'POST'
         data = { revision, level: current.record.level + 1, choices: advance.choices, method: 'manual' }
       }
-      attempt = { key: crypto.randomUUID(), state, id, revision, path, method, data }
+      attempt = { key: crypto.randomUUID(), state, id, revision, path, method, data, portrait }
     }
     pending.current = attempt
     writing.current = true
     setStatus('saving')
     try {
       const record = await cloud<HeroRecord>(attempt.path, {
-        token, key: attempt.key, method: attempt.method, data: attempt.data,
+        account: owner, key: attempt.key, method: attempt.method, data: attempt.data,
       })
       if (record.revision !== (attempt.revision ?? 0) + 1 || record.deletedAt) throw new CloudError(409)
       if (principal.current !== owner || remoteSelection.current?.record.id !== active?.record.id) return
+      if (attempt.portrait && record.portraitVersion) {
+        await cacheCloudPortrait(owner, record.id, record.portraitVersion, attempt.portrait).catch(() => undefined)
+        if (principal.current !== owner || remoteSelection.current?.record.id !== active?.record.id) return
+      }
       const next = { record, owner }
       saved.current = { id: record.id, state: attempt.state }
       onSaveHero(next, attempt.state)
@@ -159,18 +275,18 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
   }
 
   useEffect(() => {
-    if (!active || recoveringDraft || !changed || !autosave || !saveReady || !token || status === 'saving' || status === 'error' || status === 'conflict') return
+    if (!active || recoveringDraft || !changed || !autosave || !saveReady || !owner || status === 'saving' || status === 'error' || status === 'conflict') return
     const timer = window.setTimeout(() => { void save() }, 1200)
     return () => window.clearTimeout(timer)
   })
 
   const openHero = async (id: string, discard = false) => {
-    if (!owner || !token || writing.current) return
+    if (!owner || writing.current) return
     if (active && changed && !discard && !window.confirm(t('Abrir outra ficha? As alterações locais ficam guardadas neste navegador.',
       'Open another hero? Local changes stay in this browser.'))) return
     setBusy(true)
     try {
-      const record = await cloud<HeroRecord>('/heroes/' + id, { token })
+      const record = await cloud<HeroRecord>('/heroes/' + id, { account: owner })
       if (principal.current !== owner) return
       const hero = { owner, record }
       const cached = cloudHeroDraft(hero)
@@ -186,20 +302,43 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
       onOpenHero({ ...hero, draftRevision }, recovered?.state ?? record.estado, recovered?.editingBaseline)
       setNotice('')
       setStatus(draftRevision !== undefined ? 'conflict' : 'saved')
-      onClose()
+      location.hash = 'ficha'
     } catch {
       if (principal.current === owner) setStatus('error')
     } finally { setBusy(false) }
   }
 
-  const manage = async (item: HeroSummary, operation: 'archive' | 'restore' | 'duplicate' | 'export') => {
-    if (!owner || !token || writing.current) return
-    if (operation === 'archive' && !window.confirm(t('Mover esta ficha para a lixeira?', 'Move this hero to the trash?'))) return
+  const inspectHero = async (item: LibraryHero) => {
+    if (!owner || !directoryAllowed || writing.current) return
+    detailRequest.current?.abort()
+    const controller = new AbortController()
+    detailRequest.current = controller
+    setBusy(true)
+    setNotice('')
+    try {
+      const record = await cloud<HeroRecord>(`/heroes/${item.id}?scope=all&trash=${!!item.deletedAt}`, {
+        account: owner, signal: controller.signal,
+      })
+      if (!controller.signal.aborted && principal.current === owner) setInspection({ account: owner, card: item, record })
+    } catch (error) {
+      if (controller.signal.aborted || principal.current !== owner) return
+      if (error instanceof CloudError && error.status === 403) setDirectoryAccess({ account: owner, allowed: false })
+      setNotice(t('Não foi possível consultar a ficha.', 'Could not open the sheet.'))
+    } finally {
+      if (detailRequest.current === controller) setBusy(false)
+    }
+  }
+
+  const manage = async (item: LibraryHero, operation: HeroOperation) => {
+    if (!owner || writing.current) return
+    const moderating = 'ownerId' in item && item.ownerId !== owner
+    if (moderating && (!directoryAllowed || operation !== 'archive' && operation !== 'restore')) return
+    if (operation === 'archive' && !window.confirm(t(`Mover “${item.name}” para a lixeira?`, `Move “${item.name}” to the trash?`))) return
     setBusy(true)
     try {
       const path = '/heroes/' + item.id
       if (operation === 'export') {
-        const backup = await cloud(path + '/export', { token })
+        const backup = await cloud(path + '/export', { account: owner })
         if (principal.current !== owner) return
         const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2) + '\n'], { type: 'application/json' }))
         const anchor = document.createElement('a')
@@ -209,9 +348,13 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
         window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       } else {
         const key = crypto.randomUUID()
-        await cloud<HeroRecord>(operation === 'archive' ? path + '?revision=' + item.revision : path + '/' + operation, {
-          token, key, method: operation === 'archive' ? 'DELETE' : 'POST',
-          data: operation === 'restore' ? { revision: item.revision } : operation === 'duplicate' ? {} : undefined,
+        const actionPath = moderating ? path + '/moderation'
+          : operation === 'archive' ? path + '?revision=' + item.revision : path + '/' + operation
+        await cloud<HeroRecord>(actionPath, {
+          method: operation === 'archive' && !moderating ? 'DELETE' : 'POST',
+          data: moderating ? { action: operation, revision: item.revision }
+            : operation === 'restore' ? { revision: item.revision } : operation === 'duplicate' ? {} : undefined,
+          account: owner, key,
         })
         if (principal.current !== owner) return
         if (operation === 'archive' && active?.record.id === item.id) onLeaveHero()
@@ -219,36 +362,51 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
         setNotice(t('Biblioteca atualizada.', 'Library updated.'))
       }
     } catch (error) {
-      if (principal.current === owner) setStatus(error instanceof CloudError && error.status === 409 ? 'conflict' : 'error')
+      if (principal.current !== owner) return
+      if (moderating && error instanceof CloudError && error.status === 409) {
+        setNotice(t('A ficha mudou. A lista foi atualizada para você tentar novamente.', 'The sheet changed. The list has been refreshed so you can try again.'))
+        setRefresh((value) => value + 1)
+      } else setStatus(error instanceof CloudError && error.status === 409 ? 'conflict' : 'error')
     } finally { setBusy(false) }
   }
 
-  const signIn = async () => {
-    if (!client || !config?.enabled) return
-    const address = new URL(location.href)
-    address.hash = mode === 'campaigns' ? 'gm' : 'ficha'
-    address.searchParams.set('cloud', '1')
-    const { error } = await client.auth.signInWithOAuth({ provider: config.provider, options: { redirectTo: address.href } })
-    if (error) setStatus('error')
+  const signedIn = (user: AccountIdentity) => {
+    sessionChanges.current += 1
+    setStatus(undefined)
+    setSession(user)
   }
 
   const signOut = async () => {
-    if (!client || !owner || writing.current || manualSignOut.current) return
-    if (!window.confirm(t('Sair e apagar os rascunhos locais da conta? Exporte antes as alterações que quiser guardar.',
-      'Sign out and clear this account’s local drafts? Export any changes you want to keep first.'))) return
+    if (!owner || writing.current || manualSignOut.current) return
+    setLeaving(true)
+    setLogoutError(false)
     const request = { owner, observed: false }
     manualSignOut.current = request
     try {
-      const result = await client.auth.signOut({ scope: 'local' })
-      if (result.error && !request.observed) setStatus('error')
-    } catch { if (!request.observed) setStatus('error') }
-    finally { if (!request.observed && manualSignOut.current === request) manualSignOut.current = undefined }
+      await cloud('/auth/sign-out', { method: 'POST', account: owner })
+      closeAccountDialog()
+      if (principal.current === owner) {
+        request.observed = true
+        sessionChanges.current += 1
+        setSession(null)
+      }
+    } catch { if (!request.observed) setLogoutError(true) }
+    finally {
+      setLeaving(false)
+      if (!request.observed && manualSignOut.current === request) manualSignOut.current = undefined
+    }
   }
 
   const copyAccountId = () => {
     if (!owner) return
     void navigator.clipboard.writeText(owner).then(() => setNotice(t('ID copiado.', 'ID copied.')))
       .catch(() => setNotice(owner))
+  }
+  const refreshPortrait = async (hero: HeroSummary, account: string) => {
+    try {
+      const current = await cloud<HeroRecord>('/heroes/' + hero.id, { account })
+      onPortraitChange(hero.id, current.portraitVersion ?? null, account)
+    } catch { /* The user can reopen the cloud sheet if the refresh fails. */ }
   }
   const statusText = status === 'saving' ? t('Salvando na nuvem…', 'Saving to the cloud…')
     : status === 'error' ? t('A operação na nuvem falhou. Confira a conexão e tente novamente.', 'The cloud operation failed. Check your connection and try again.')
@@ -258,80 +416,140 @@ export default function CloudLibrary({ open, mode, campaign, onOpenCampaign, onL
     : changed ? t('Há alterações locais.', 'There are local changes.')
     : active ? t('Ficha salva na nuvem.', 'Hero saved in the cloud.') : notice
 
+  const accountActions = session && <div className="cloud-account-actions">
+    <button className="cloud-quiet-button" type="button" aria-haspopup="menu" aria-expanded={!!accountMenu}
+      onClick={(event) => setAccountMenu(event.currentTarget)}>
+      <CircleUserRound size={17} aria-hidden="true" /><span>{session.username}</span><ChevronDown size={14} aria-hidden="true" />
+    </button>
+    <Menu open={!!accountMenu} anchorEl={accountMenu} onClose={() => setAccountMenu(null)}
+      slotProps={{ list: { className: 'cloud-account-menu', 'aria-label': t('Opções da conta', 'Account options') } }}>
+      <MenuItem onClick={() => { setAccountMenu(null); copyAccountId() }}><Copy size={16} aria-hidden="true" />{t('Copiar meu ID', 'Copy my ID')}</MenuItem>
+      <MenuItem onClick={() => { setAccountMenu(null); setChangingPassword(true) }}><KeyRound size={16} aria-hidden="true" />{t('Trocar senha', 'Change password')}</MenuItem>
+    </Menu>
+  </div>
+  const connection = !config || config.enabled && session === undefined
+    ? <p role="status">{status === 'error' ? statusText : t('Conectando…', 'Connecting…')}</p>
+    : !config.enabled ? <p>{t('A biblioteca na nuvem está indisponível neste ambiente. Sua ficha local continua disponível.',
+      'The cloud library is unavailable in this environment. Your local sheet is still available.')}</p>
+      : <AccountForms onLogin={(user) => { signedIn(user); closeAccountDialog() }} />
+  const heroesTitle = t('Heróis', 'Heroes')
+  const disabled = busy || status === 'saving'
+  const canSaveBesideName = saveReady && !disabled && !recoveringDraft && status !== 'conflict' && (!active || changed || status === 'error')
+  const savedHeroState = status === 'error' || status === 'conflict' || recoveringDraft ? 'error' : status ?? 'saved'
+  const CloudIcon = status === 'saving' ? LoaderCircle : savedHeroState === 'error' ? CloudAlert : changed || !active ? CloudUpload : CloudCheck
+  const saveLabel = active ? t('Salvar alterações na nuvem', 'Save changes to the cloud') : t('Guardar ficha atual na nuvem', 'Save current hero to the cloud')
+  const cloudHint = canSaveBesideName && status !== 'error' ? saveLabel : statusText || saveLabel
+  const changeScope = (next: 'all' | 'mine') => { setOffset(0); setScope(next) }
+  const changeTrash = () => { setOffset(0); setTrash(!trash) }
+
   return <>
-    {active && <p className="cloud-save-status quiet" role="status">{statusText}</p>}
-    <PlayDialog title={mode === 'campaigns' ? t('Campanhas', 'Campaigns') : t('Biblioteca de heróis', 'Hero library')} open={open} onClose={onClose} wide>
-      {statusText && <p className="quiet" role="status">{statusText}</p>}
-      {!config && !status && <p role="status">{t('Conectando…', 'Connecting…')}</p>}
-      {config?.enabled === false && <p>{t('A biblioteca na nuvem está indisponível neste ambiente. Sua ficha local continua disponível.',
-        'The cloud library is unavailable in this environment. Your local sheet is still available.')}</p>}
-      {config?.enabled && !session && <button className="button" type="button" onClick={() => void signIn()}>
-        {config.provider === 'google' ? t('Entrar com Google', 'Sign in with Google') : t('Entrar com GitHub', 'Sign in with GitHub')}
-      </button>}
-      {session && owner && token && client && mode === 'campaigns' && <div className="cloud-library">
-        <div className="cloud-library-actions">
-          <button type="button" className="button" onClick={() => void signOut()} disabled={status === 'saving'}>
-            <LogOut size={15} aria-hidden="true" />{t('Sair', 'Sign out')}
-          </button>
-          <button type="button" className="button" onClick={copyAccountId}>{t('Copiar meu ID', 'Copy my ID')}</button>
+    <PlayDialog title={owner ? t('Sair da conta?', 'Sign out?') : t('Entrar na conta', 'Sign in')}
+      open={accountDialog} onClose={() => {
+        if (!leaving) { setLogoutError(false); closeAccountDialog() }
+      }} footer={owner && <>
+        <Button type="button" variant="outlined" disabled={leaving} onClick={() => {
+          setLogoutError(false); closeAccountDialog()
+        }}>{t('Cancelar', 'Cancel')}</Button>
+        <Button type="button" variant="contained" disabled={leaving || status === 'saving'} onClick={() => void signOut()}>
+          {leaving ? t('Saindo…', 'Signing out…') : t('Sair', 'Sign out')}
+        </Button>
+      </>}>
+      {owner ? <>
+        <p>{t('Quer sair da sua conta? Os rascunhos locais desta conta serão apagados.',
+          'Do you want to sign out? Local drafts for this account will be cleared.')}</p>
+        {logoutError && <p role="alert">{t('Não foi possível sair. Tente novamente.', 'Could not sign out. Try again.')}</p>}
+      </> : <>{notice && <p role="status">{notice}</p>}{connection}</>}
+    </PlayDialog>
+    {sheetVisible && sheetCloudSlot && owner && (active || saveReady) && createPortal(<>
+      <HelperText text={cloudHint}>
+        {canSaveBesideName ? <button className="sheet-cloud-badge" data-state={savedHeroState} type="button" aria-label={saveLabel}
+          onClick={() => void save(!active)}><CloudIcon size={15} aria-hidden="true" /></button>
+          : <span className="sheet-cloud-badge" data-state={savedHeroState} tabIndex={0} role="img" aria-label={cloudHint}>
+            <CloudIcon size={15} aria-hidden="true" /></span>}
+      </HelperText>
+      {active && <span className="sr-only" role="status">{statusText}</span>}
+    </>, sheetCloudSlot)}
+    <PlayDialog title={t('Campanhas', 'Campaigns')} open={campaignsOpen} onClose={onClose} wide>
+      {notice && <p className="quiet" role="status">{notice}</p>}
+      {!session && connection}
+      {accountActions}
+      {owner && <CampaignLibrary key={owner + ':' + directoryAllowed} account={owner} active={campaign}
+        onOpen={onOpenCampaign} onLeave={onLeaveCampaign} canManage={directoryAllowed} />}
+    </PlayDialog>
+    {session && <PlayDialog title={t('Trocar senha', 'Change password')} open={changingPassword} onClose={() => setChangingPassword(false)}>
+      <AccountForms key={session.id} account={session} onLogin={signedIn} onClose={() => setChangingPassword(false)} />
+    </PlayDialog>}
+    {owner && portraitTarget && <HeroPortraitEditor key={owner + ':' + portraitTarget.id} hero={portraitTarget} close={onCloseSheetPortrait}
+      target={{ kind: 'cloud', owner, onSaved: (version) => onPortraitChange(portraitTarget.id, version, owner),
+        onConflict: () => void refreshPortrait(portraitTarget, owner) }} />}
+    {heroesVisible && <main id="herois" className={`library-page heroes-page${inspected ? ' character-sheet' : ''}`} tabIndex={-1} aria-labelledby="heroes-heading">
+      {inspected && <button className="cloud-quiet-button heroes-back" type="button" onClick={() => {
+        setInspection(undefined)
+        requestAnimationFrame(() => heroHeading.current?.focus())
+      }}><ArrowLeft size={17} aria-hidden="true" />{t('Voltar a Heróis', 'Back to Heroes')}</button>}
+      <header className="library-header">
+        <div className="library-heading">
+          {inspected?.record.portraitVersion ? <HeroPortrait hero={inspected.record} directory />
+            : <span className="library-mark"><UsersRound size={23} aria-hidden="true" /></span>}
+          <div>
+            <h1 id="heroes-heading" ref={heroHeading} tabIndex={-1}>{inspected?.record.name ?? heroesTitle}</h1>
+            {inspected && <p className="hero-inspection-meta">
+              {heroIdentity({ ...inspected.record, gender: inspected.record.estado.gender }, english)} · {t('Nível', 'Level')} {inspected.record.level}
+              {'ownerId' in inspected.card && inspected.card.ownerUsername && ` · @${inspected.card.ownerUsername}`}
+              <span>{t('Somente leitura', 'Read only')}</span>
+            </p>}
+          </div>
         </div>
-        <CampaignLibrary key={owner} client={client} owner={owner} token={token} active={campaign}
-          onOpen={onOpenCampaign} onLeave={onLeaveCampaign} />
-      </div>}
-      {session && mode === 'heroes' && <div className="cloud-library">
-        <div className="cloud-library-actions">
-          <span>{session.user.email}</span>
-          <button type="button" className="button" onClick={copyAccountId}>{t('Copiar meu ID', 'Copy my ID')}</button>
-          <button type="button" className="button" onClick={() => void signOut()} disabled={status === 'saving'}>
-            <LogOut size={15} aria-hidden="true" />{t('Sair', 'Sign out')}
+        {accountActions}
+      </header>
+      {inspected ? renderHero(inspected.record) : session && <>
+        <div className="heroes-toolbar">
+          {directoryAllowed && <div className="heroes-scope" role="group" aria-label={t('Heróis por conta', 'Heroes by account')}>
+            <button type="button" aria-pressed={directory} onClick={() => changeScope('all')}>{t('Todos os heróis', 'All heroes')}</button>
+            <button type="button" aria-pressed={!directory} onClick={() => changeScope('mine')}>{t('Meus heróis', 'My heroes')}</button>
+          </div>}
+          <label className="field heroes-search"><span>{t('Buscar heróis', 'Search heroes')}</span>
+            <span className="heroes-search-box"><Search size={17} aria-hidden="true" />
+              <input type="search" value={search} maxLength={100} onChange={(event) => { setOffset(0); setSearch(event.currentTarget.value) }} />
+            </span>
+          </label>
+          <button className="cloud-quiet-button heroes-trash" type="button" aria-pressed={trash} onClick={changeTrash}>
+            <Archive size={16} aria-hidden="true" />{t('Lixeira', 'Trash')}
           </button>
-        </div>
-        <div className="cloud-library-actions">
-          <button type="button" className="button" disabled={!saveReady || busy || status === 'saving' || recoveringDraft && !autosave}
+          {(saveReady && !active || recoveringDraft) && <button type="button" className="button heroes-save" disabled={!saveReady || disabled || recoveringDraft && !autosave}
             onClick={() => void save(!active || recoveringDraft)}>
-            <Cloud size={16} aria-hidden="true" />{recoveringDraft ? t('Salvar como nova ficha', 'Save as a new hero')
-              : active ? t('Salvar alterações', 'Save changes') : t('Guardar ficha atual na nuvem', 'Save current hero to the cloud')}
-          </button>
-          {active && (recoveringDraft || status === 'conflict') && <button type="button" className="button" disabled={busy || status === 'saving'}
+            <CloudUpload size={16} aria-hidden="true" />{recoveringDraft ? t('Salvar como nova ficha', 'Save as a new hero') : saveLabel}
+          </button>}
+        </div>
+        {(status === 'error' || status === 'conflict' || recoveringDraft || notice) && <p className="quiet heroes-status" role="status">{notice || statusText}</p>}
+        {active && <div className="heroes-draft-actions">
+          {(recoveringDraft || status === 'conflict') && <button type="button" className="button" disabled={disabled}
             onClick={() => void openHero(active.record.id, true)}>
             <RotateCcw size={15} aria-hidden="true" />{t('Reabrir versão da nuvem', 'Reopen cloud version')}
           </button>}
-          {active && <button type="button" className="button" disabled={status === 'saving'} onClick={() => onLeaveHero()}>
+          <button type="button" className="cloud-quiet-button" disabled={status === 'saving'} onClick={() => { onLeaveHero(); location.hash = 'ficha' }}>
             {t('Voltar à ficha local', 'Return to local sheet')}
-          </button>}
-        </div>
-        <label className="field">{t('Buscar heróis', 'Search heroes')}
-          <input type="search" value={search} maxLength={100} onChange={(event) => { setOffset(0); setSearch(event.currentTarget.value) }} />
-        </label>
-        <div className="cloud-library-actions">
-          <button type="button" className="button" aria-pressed={!trash} onClick={() => { setOffset(0); setTrash(false) }}>{t('Ativos', 'Active')}</button>
-          <button type="button" className="button" aria-pressed={trash} onClick={() => { setOffset(0); setTrash(true) }}>{t('Lixeira', 'Trash')}</button>
-        </div>
-        {page && !page.total && <p className="quiet">{t('Nenhuma ficha encontrada.', 'No heroes found.')}</p>}
-        <ul className="cloud-hero-list">
-          {page?.items.map((item) => <li key={item.id}>
-            <div><strong>{item.name}</strong> <small>{t('Nível', 'Level')} {item.level}</small></div>
-            <div className="cloud-library-actions">
-              {!trash && <button className="button" type="button" disabled={busy || status === 'saving'} onClick={() => void openHero(item.id)}>
-                <FolderOpen size={15} aria-hidden="true" />{t('Abrir', 'Open')}
-              </button>}
-              {!trash && <button className="icon-action" type="button" disabled={busy || status === 'saving'} onClick={() => void manage(item, 'duplicate')}
-                aria-label={t('Duplicar', 'Duplicate') + ' ' + item.name}><Copy size={17} aria-hidden="true" /></button>}
-              <button className="icon-action" type="button" disabled={busy || status === 'saving'} onClick={() => void manage(item, 'export')}
-                aria-label={t('Exportar', 'Export') + ' ' + item.name}><Download size={17} aria-hidden="true" /></button>
-              <button className="icon-action" type="button" disabled={busy || status === 'saving'} onClick={() => void manage(item, trash ? 'restore' : 'archive')}
-                aria-label={(trash ? t('Restaurar', 'Restore') : t('Arquivar', 'Archive')) + ' ' + item.name}>
-                {trash ? <RotateCcw size={17} aria-hidden="true" /> : <Archive size={17} aria-hidden="true" />}
-              </button>
-            </div>
-          </li>)}
+          </button>
+        </div>}
+        {!page && status !== 'error' && <p className="quiet" role="status">{t('Carregando heróis…', 'Loading heroes…')}</p>}
+        {page && !page.items.length && <div className="heroes-empty">
+          <UsersRound size={24} aria-hidden="true" />
+          <p>{trash && !search ? t('A lixeira está vazia.', 'The trash is empty.') : t('Nenhuma ficha encontrada.', 'No heroes found.')}</p>
+          {!trash && !search && !directory && !saveReady && <a href="#ficha">{t('Ir para a ficha', 'Go to the sheet')}</a>}
+        </div>}
+        <ul className="hero-grid">
+          {page?.items.map((item) => {
+            const mine = !('ownerId' in item) || item.ownerId === owner
+            return <HeroCard key={item.id} hero={item} mine={mine} canModerate={directoryAllowed} disabled={disabled}
+              open={() => void (mine ? openHero(item.id) : inspectHero(item))} manage={(operation) => void manage(item, operation)} />
+          })}
         </ul>
-        {page && page.total > page.limit && <div className="cloud-library-actions">
-          <button type="button" className="button" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - page.limit))}>{t('Anteriores', 'Previous')}</button>
-          <button type="button" className="button" disabled={offset + page.limit >= page.total}
+        {page && (offset > 0 || page.total > page.limit) && <div className="heroes-pagination">
+          <button type="button" className="cloud-quiet-button" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - page.limit))}>{t('Anteriores', 'Previous')}</button>
+          <button type="button" className="cloud-quiet-button" disabled={offset + page.limit >= page.total}
             onClick={() => setOffset(offset + page.limit)}>{t('Próximas', 'Next')}</button>
         </div>}
-      </div>}
-    </PlayDialog>
+      </>}
+    </main>}
   </>
 }

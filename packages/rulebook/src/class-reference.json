@@ -145,7 +145,7 @@
         "levels": [
           1
         ],
-        "en": "While Berserk, your attack damage dice are one size larger and you reduce damage you take by 1 per damage die if you are wearing Light or no Armor. Further, you can go Berserk when you take damage or attack an Enemy. You remain Berserk this way for 1 minute, or until you end your Turn without attacking an Enemy or taking damage since your last Turn."
+        "en": "You can become Berserk when you attack an Enemy or take damage.\n\nWhile Berserk, increase your weapon damage dice by one size. With light armor or no armor, reduce damage taken by 1 per damage die.\n\nRage ends if you finish your turn without attacking an Enemy or taking damage since your last turn."
       },
       {
         "name": "Wrath",
@@ -226,6 +226,32 @@
         "level": 10
       }
     ]
+  },
+  "jester": {
+    "action": "Attack/Virtuoso/Provoker",
+    "move": "Midline",
+    "stats": ["presence", "luck"],
+    "features": [
+      { "name": "Archetype: Hybrid", "levels": [1, 6, 10], "en": "Use your Jester Level for Features gained from Bard and Rogue." },
+      { "name": "Sickle & Lute", "levels": [1], "en": "Choose the Bard’s Virtuoso or the Rogue’s Sneak Attack. Gain the other Feature at Level 6." },
+      { "name": "Mockery", "levels": [1], "en": "You gain Provoker. You may skip your Move to use it and choose all Near Beings who can see or hear you." },
+      { "name": "Tricky Maneuvers", "levels": [2], "title": "Manobras Ardilosas",
+        "pt": "Reduza o resultado necessário para obter um crítico em Reflexos em um valor igual ao seu nível de Arlequim dividido por 4, arredondado para cima.",
+        "en": "Reduce the roll required to Crit on Reflex Saves by your Jester Level divided by 4, rounded up." },
+      { "name": "Lucky Streak", "levels": [4], "title": "Maré de Sorte",
+        "pt": "Quando obtiver um crítico, ganhe 2 pontos de Sorte em vez de 1. Se estiver sem Sorte durante uma Pausa, ganhe 1 ponto de Sorte.",
+        "en": "When you Crit, gain 2 Luck instead of 1. If you have no Luck during a Breather, gain 1 Luck." },
+      { "name": "Sickle & Lute Enhancement", "levels": [6], "title": "Aprimoramento de Foice e Alaúde",
+        "pt": "Ganhe o talento que faltava entre Virtuoso e Ataque Furtivo.",
+        "en": "Gain the Feature you did not choose at Level 1, either Virtuoso or Sneak Attack." },
+      { "name": "Perfect Goad", "levels": [8], "title": "Provocação Perfeita",
+        "pt": "Escolha um ser que você tenha provocado com Provocador. Enquanto mantiver o Foco nesta habilidade, seus aliados obtêm um crítico nos testes de resistência contra os ataques desse alvo ao superar a dificuldade em 10 ou mais. Gaste 1 Sorte cada vez que iniciar o Foco nesta habilidade.",
+        "en": "Choose one Being goaded with Provoker. While you Focus on this Feature, your allies Crit on Saves against the target’s attacks if the roll exceeds their Difficulty by 10 or more. Spend 1 Luck each time you begin to Focus on this Feature." },
+      { "name": "Finale", "levels": [10], "title": "Grande Final",
+        "pt": "Escolha e ganhe Clímax, do Bardo, ou Arma Letal, do Ladino.",
+        "en": "Choose and gain either the Bard’s Climax or the Rogue’s Lethal Weapon." }
+    ],
+    "progression": [{"level": 1}, {"level": 2}, {"level": 3}, {"level": 4}, {"level": 5}, {"level": 6}, {"level": 7}, {"level": 8}, {"level": 9}, {"level": 10}]
   },
   "bard": {
     "action": "Virtuoso",

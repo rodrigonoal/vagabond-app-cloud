@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
+import { enableGmAccount } from './account-navigation'
+
+test.beforeEach(({ context }) => enableGmAccount(context))
+
 const dialog = (page: Page) => page.getByRole('dialog').last()
 const action = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 

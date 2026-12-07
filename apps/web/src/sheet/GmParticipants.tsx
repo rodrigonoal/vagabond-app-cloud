@@ -1,7 +1,9 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Archive, Flag, MapPin, MapPinOff, Minus, Plus, UserRound } from 'lucide-react'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
+import type { Page } from '@vagabond/contracts/api'
+import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
 import { characterName } from '@vagabond/rulebook/character-names'
@@ -9,9 +11,11 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { gmHeroAppearance, linkedToken, gmLimits, tokenColors, tokenSymbols } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmHero, GmLink } from '@vagabond/domain/gm-table'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
 import type { ImportedCharacter } from '@vagabond/domain/backup'
 import { loadDraft } from './draft'
+import { cloud as cloudRequest } from '../cloud/api'
 import { kilometersPerTravelUnit } from '@vagabond/domain/distance'
 import { GmCounters } from './GmCounters'
 import { gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
@@ -25,7 +29,7 @@ export const colorNames = { green: ['Verde', 'Green'], red: ['Vermelho', 'Red'],
   amber: ['Âmbar', 'Amber'], ink: ['Grafite', 'Charcoal'], teal: ['Verde-petróleo', 'Teal'], rose: ['Rosa-escuro', 'Dark rose'],
   copper: ['Cobre', 'Copper'], olive: ['Verde-oliva', 'Olive'], gold: ['Dourado', 'Gold'], cyan: ['Azul-ciano', 'Cyan'],
   walnut: ['Castanho', 'Walnut'], navy: ['Azul-marinho', 'Navy'], fuchsia: ['Fúcsia', 'Fuchsia'], steel: ['Cinza-aço', 'Steel gray'],
-  indigo: ['Índigo', 'Indigo'], berry: ['Vinho', 'Berry'],
+  indigo: ['Índigo', 'Indigo'], berry: ['Vinho', 'Berry'], ocher: ['Ocre', 'Ocher'],
 } as const satisfies Record<GmHero['color'], readonly [string, string]>
 export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escudo', 'Shield'], sword: ['Espadas', 'Swords'], skull: ['Crânio', 'Skull'],
   star: ['Estrela', 'Star'], person: ['Pessoa', 'Person'], box: ['Caixa', 'Box'], flag: ['Bandeira', 'Flag'], gem: ['Gema', 'Gem'],
@@ -122,6 +126,20 @@ const emptyHero: HeroDraft = { name: '', ancestry: '', heroClass: '', notes: '',
   saves: { fortitude: null, reflex: null, will: null }, conditions: [], ...gmHeroAppearance() }
 const optionalNumber = (form: FormData, key: string) => form.get(key) === '' ? null : Number(form.get(key))
 
+async function savedHeroes(account: string, signal: AbortSignal) {
+  const { canReadAllHeroes } = await cloudRequest<{ canReadAllHeroes: boolean }>('/account/hero-directory', { account, signal })
+  const query = new URLSearchParams({ limit: '100' })
+  if (canReadAllHeroes) query.set('scope', 'all')
+  const items = new Map<string, HeroSummary>()
+  for (let offset = 0; offset <= 10000; offset += 100) {
+    query.set('offset', String(offset))
+    const page = await cloudRequest<Page<HeroSummary>>('/heroes?' + query, { account, signal })
+    for (const hero of page.items) items.set(hero.id, hero)
+    if (offset + page.items.length >= page.total || page.items.length === 0) break
+  }
+  return { heroes: [...items.values()], directory: canReadAllHeroes }
+}
+
 function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
   name: string; label: string; value?: number | null; min?: number; step?: string
 }) {
@@ -131,13 +149,14 @@ function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
 }
 
 export function GmHeroes({ heroes, encounter, selected, select, place, toggle, save, change, remove, inspectorHost,
-  inspectorOpen, onActedChange, onMove, listShared }: {
+  inspectorOpen, onActedChange, onMove, listShared, account }: {
   heroes: GmHero[]; encounter: GmEncounter; selected?: number; select: (id: number) => void; place: (link: GmLink) => void
   toggle: (id: number) => void; save: (draft: HeroDraft, existing?: number) => void
   change: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void; remove: (id: number) => void
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
   onMove?: (id: number, neighborId: number) => void
   listShared?: () => Promise<CampaignPartyHero[]>
+  account?: string
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -146,24 +165,35 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const formId = useId()
   const [dialog, setDialog] = useState<{ draft: HeroDraft; id?: number; revision: number }>()
   const [confirm, setConfirm] = useState<GmHero>()
-  const [shared, setShared] = useState<CampaignPartyHero[]>()
+  const [sources, setSources] = useState<{ library: HeroSummary[]; shared: CampaignPartyHero[]; directory: boolean }>()
+  const [loadingSources, setLoadingSources] = useState(false)
+  const [readingSheet, setReadingSheet] = useState(false)
   const [sharingFailed, setSharingFailed] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
   const [error, setError] = useState(false)
   const readId = useRef(0)
   const integrated = inspectorHost !== undefined
   const open = (draft: HeroDraft, id?: number) => { readId.current++; setError(false); setDialog({ draft, id, revision: 0 }) }
-  const close = () => { readId.current++; setDialog(undefined); setShared(undefined); setSharingFailed(false) }
-  const loadShared = async () => {
-    const request = ++readId.current
+  const close = () => { readId.current++; setDialog(undefined); setReadingSheet(false) }
+  const adding = !!dialog && dialog.id === undefined
+  useEffect(() => {
+    if (!adding || !account && !listShared) return
+    const request = new AbortController()
+    setSources(undefined)
     setSharingFailed(false)
-    try {
-      const heroes = await listShared?.()
-      if (request === readId.current) setShared(heroes)
-    } catch { if (request === readId.current) setSharingFailed(true) }
-  }
+    setLoadingSources(true)
+    void Promise.allSettled([account ? savedHeroes(account, request.signal) : undefined, listShared?.()]).then(([library, shared]) => {
+      if (request.signal.aborted) return
+      setSources({ library: library.status === 'fulfilled' ? library.value?.heroes ?? [] : [],
+        directory: library.status === 'fulfilled' && library.value?.directory === true,
+        shared: shared.status === 'fulfilled' ? shared.value ?? [] : [] })
+      setSharingFailed(library.status === 'rejected' || shared.status === 'rejected')
+      setLoadingSources(false)
+    })
+    return () => request.abort()
+  }, [adding, account, listShared])
   const useShared = (id: string) => {
-    const { id: cloudHeroId, ancestry, heroClass, gender, name, ...stats } = shared?.find((item) => item.id === id) ?? {}
+    const { id: cloudHeroId, ancestry, heroClass, gender, name, ...stats } = sources?.shared.find((item) => item.id === id) ?? {}
     if (!cloudHeroId || !name) return
     const origin = ancestries.find((item) => item.id === ancestry)
     const profession = classes.find((item) => item.id === heroClass)
@@ -173,23 +203,38 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       heroClass: profession ? characterName(profession, gender, english) : heroClass ?? '',
     } }))
   }
-  const fromCharacter = ({ state, character }: ImportedCharacter) => {
+  const fromCharacter = ({ state, character }: ImportedCharacter, cloudHeroId?: string) => {
     const resources = currentResources(character, state.tracking)
+    const effective = trackedStatistics(character, state.tracking)
     setError(false)
     setDialog((current) => current && ({ revision: current.revision + 1, draft: {
-      ...emptyHero, ...gmHeroAppearance(character.heroClass?.id, character.ancestry?.id), name: state.name.trim().slice(0, gmLimits.name),
+      ...emptyHero, ...gmHeroAppearance(character.heroClass?.id, character.ancestry?.id), cloudHeroId, name: state.name.trim().slice(0, gmLimits.name),
       ancestry: character.ancestry ? characterName(character.ancestry, state.gender, english) : '',
       heroClass: character.heroClass ? characterName(character.heroClass, state.gender, english) : '',
-      maxHp: resources.maxHp, hp: resources.hp, armor: character.gear.armorRating, level: character.level,
+      maxHp: resources.maxHp, hp: resources.hp, armor: effective.armor, level: character.level,
       mana: resources.mana, maxMana: resources.maxMana,
-      speed: character.speed === null ? null : Math.round(character.speed * 4) / 10,
+      speed: effective.speed === null ? null : Math.round(effective.speed * 4) / 10,
       travelSpeed: character.travel === null ? null : Math.round(character.travel * kilometersPerTravelUnit * 100) / 100,
-      saves: { fortitude: character.saves[0].difficulty, reflex: character.saves[1].difficulty, will: character.saves[2].difficulty },
+      saves: { fortitude: effective.saves[0].difficulty, reflex: effective.saves[1].difficulty, will: effective.saves[2].difficulty },
       conditions: state.tracking?.conditions?.map(({ id }) => id) ?? [],
     } }))
   }
+  const chooseCloudHero = async (id: string) => {
+    if (!id) return
+    const request = ++readId.current
+    setReadingSheet(false)
+    setError(false)
+    if (!account || !sources?.library.some((hero) => hero.id === id)) { useShared(id); return }
+    setReadingSheet(true)
+    try {
+      const { estado } = await cloudRequest<HeroRecord>('/heroes/' + id + (sources.directory ? '?scope=all' : ''), { account })
+      if (request === readId.current) fromCharacter({ state: estado, character: deriveCharacter(estado), legacy: false }, id)
+    } catch { if (request === readId.current) setError(true) }
+    finally { if (request === readId.current) setReadingSheet(false) }
+  }
   const fillFromDraft = () => {
     readId.current++
+    setReadingSheet(false)
     const { state, issue } = loadDraft()
     if (issue || !state.name.trim()) { setError(true); return }
     fromCharacter({ state, character: deriveCharacter(state), legacy: false })
@@ -197,6 +242,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const importFile = async (file?: File) => {
     if (!file) return
     const request = ++readId.current
+    setReadingSheet(false)
     try {
       if (file.size > maxBackupBytes) { setError(true); return }
       const result = readCharacterBackup(await file.text())
@@ -311,6 +357,9 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     </div>
   }
   const draft = dialog?.draft
+  const taken = (hero: { id: string }) => heroes.some(({ cloudHeroId }) => cloudHeroId === hero.id)
+  const libraryOptions = sources?.library.filter((hero) => !taken(hero)) ?? []
+  const sharedOptions = sources?.shared.filter((hero) => !taken(hero) && !libraryOptions.some((item) => item.id === hero.id)) ?? []
   return <section className="gm-panel" aria-labelledby="gm-heroes-heading">
     <div className="gm-panel-heading"><h2 id="gm-heroes-heading"><UserRound size={18} aria-hidden="true" />{t('Protagonistas', 'Heroes')}</h2>
       <button className="gm-button gm-add-participant" type="button" disabled={heroes.length >= gmLimits.heroes} onClick={() => open(emptyHero)}
@@ -353,22 +402,28 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       <button type="button" className="button" onClick={() => { remove(confirm.id); setConfirm(undefined) }}>{t('Excluir cadastro', 'Delete record')}</button>
     }><p>{t(`Excluir ${confirm.name} e retirar seu marcador de todos os encontros e preparações?`, `Delete ${confirm.name} and remove their marker from all encounters and preparations?`)}</p></PlayDialog>}
     {draft && <PlayDialog title={dialog.id ? t('Editar protagonista', 'Edit hero') : t('Novo protagonista', 'New hero')} wide open
-      onClose={close} footer={<button className="button" type="submit" form={formId}>{t('Salvar', 'Save')}</button>}>
-      {!dialog.id && <div className="gm-import-hero"><button type="button" className="gm-button" onClick={fillFromDraft}>{t('Usar ficha local', 'Use local character')}</button>
-        {listShared && <button type="button" className="gm-button" onClick={() => void loadShared()}>
-          {t('Buscar fichas vinculadas', 'Find linked heroes')}
-        </button>}
-        <label className="field">{t('Selecionar ficha JSON', 'Select character JSON')}
-          <input type="file" accept=".json,application/json" onChange={(event) => { void importFile(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
-        </label></div>}
-      {shared && <label className="field">{t('Herói vinculado à campanha', 'Hero linked to the campaign')}
-        <select value={draft.cloudHeroId ?? ''} onChange={(event) => useShared(event.currentTarget.value)}>
-          <option value="">{t('Escolha um herói', 'Choose a hero')}</option>
-          {shared.filter((item) => !heroes.some(({ cloudHeroId }) => cloudHeroId === item.id))
-            .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>}
-      {sharingFailed && <p role="alert" className="warning">{t('As fichas vinculadas não puderam ser carregadas.', 'Linked heroes could not be loaded.')}</p>}
+      onClose={close} footer={<button className="button" type="submit" form={formId} disabled={readingSheet}>{t('Salvar', 'Save')}</button>}>
+      {adding && <div className="gm-import-hero">
+        {(account || listShared) && <label className="field">{t('Copiar dados de uma ficha', 'Copy stats from a sheet')}
+          <select value={draft.cloudHeroId ?? ''} disabled={loadingSources || readingSheet} onChange={(event) => void chooseCloudHero(event.currentTarget.value)}>
+            <option value="">{loadingSources || readingSheet ? t('Carregando…', 'Loading…') : t('Escolha uma ficha', 'Choose a sheet')}</option>
+            {libraryOptions.length > 0 && <optgroup label={t('Biblioteca na nuvem', 'Cloud library')}>
+              {libraryOptions.map((item) => <option key={item.id} value={item.id}>{item.name} · {t('Nv.', 'Lv.')} {item.level}</option>)}
+            </optgroup>}
+            {sharedOptions.length > 0 && <optgroup label={t('Fichas vinculadas à campanha', 'Sheets linked to the campaign')}>
+              {sharedOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </optgroup>}
+          </select>
+        </label>}
+        <button type="button" className="gm-button" onClick={fillFromDraft}>{t('Usar ficha local', 'Use local character')}</button>
+        <details><summary>{t('Importar de um backup', 'Import from a backup')}</summary>
+          <label className="field">{t('Selecionar ficha JSON', 'Select character JSON')}
+            <input type="file" accept=".json,application/json" onChange={(event) => { void importFile(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
+          </label>
+        </details>
+        {draft.cloudHeroId && <p className="quiet">{t('Este protagonista é uma cópia independente da ficha.', 'This hero is an independent copy of the sheet.')}</p>}
+      </div>}
+      {adding && sharingFailed && <p role="alert" className="warning">{t('Algumas fichas na nuvem não puderam ser carregadas.', 'Some cloud sheets could not be loaded.')}</p>}
       {error && <p role="alert" className="warning">{t('Escolha uma ficha válida com nome.', 'Choose a valid character with a name.')}</p>}
       <form className="gm-form" id={formId} key={dialog.revision} onSubmit={submit}>
         <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={gmLimits.name} defaultValue={draft.name} /></label>

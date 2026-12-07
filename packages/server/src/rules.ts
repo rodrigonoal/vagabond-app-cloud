@@ -62,7 +62,7 @@ function catalogs(): Record<RuleCatalog, Bilingual[]> {
   return {
     classes: classes.map((entry) => {
       const enriched = { ...entry, reference: reference[entry.id] }
-      return bilingual(entry.id, [entry.name, entry.original], [entry.page],
+      return bilingual(entry.id, [entry.name, entry.original], entry.homebrew ? [] : [entry.page],
         [{ ...enriched, description: describeClass(entry, undefined, false) }, {
           ...enriched, name: entry.original, description: describeClass(entry, undefined, true), features: entry.features.map(translateFeature),
         }], { training: entry.trainings })

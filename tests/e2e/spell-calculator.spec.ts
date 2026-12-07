@@ -27,7 +27,7 @@ test('estima custos a 320 px nos dois idiomas sem registrar gasto de Mana', asyn
   await castingRow.getByRole('heading', { name: 'Conjurar', exact: true }).tap()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await open.tap()
-  const calculator = page.getByRole('dialog', { name: 'Calculadora De Magia' })
+  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
   await calculator.getByRole('combobox', { name: 'Feitiço' }).selectOption('freeze')
   await calculator.getByRole('combobox', { name: 'Forma de Entrega' }).selectOption('cone')
   await expect(calculator.getByText('Comprimento · 6 m · 3 quadrados')).toBeVisible()

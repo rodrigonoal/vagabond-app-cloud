@@ -17,5 +17,5 @@ export type CampaignImage = {
 }
 export type ImageTicket = {
   asset: CampaignImage
-  upload?: { path: string; token: string }
+  upload?: { url: string }
 }

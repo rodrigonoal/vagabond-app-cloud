@@ -10,6 +10,7 @@ import type { LevelChoices } from './progress';
 import { activeFeatureRevision } from './feature-revision';
 import { holyDiverSaves } from './class-modifiers';
 import classReference from '@vagabond/rulebook/class-reference.json' with { type: 'json' };
+import { classes } from '@vagabond/rulebook/people';
 import type { Feature, HeroClass } from '@vagabond/rulebook/people';
 
 export const coreRules = [
@@ -118,6 +119,21 @@ export function classFeaturesAt(entry: HeroClass | undefined, level: number): Le
 		id: `${entry.id}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
 		page: entry.page, original: name, name: title ?? name, text: pt ?? en, englishText: en, level: latest(levels),
 	}))];
+}
+
+function jesterBorrowedFeatures(state: Decisions, level: number, preview?: LevelChoices): LeveledFeature[] {
+	const fromClass = classes.filter(({ id }) => id === 'bard' || id === 'rogue');
+	const initial = fromClass.flatMap(({ features }) => features).filter(({ id }) => id === 'virtuoso' || id === 'sneak-attack');
+	const acquired = initial.flatMap((feature) => feature.id === state.jesterPath ? [{ ...feature, level: 1 }]
+		: level >= 6 && state.jesterPath ? [{ ...feature, level: 6 }] : []);
+	if (level === 10) {
+		const finale = (preview ?? state.progress?.advances?.[8]?.choices)?.jesterFinale;
+		const donor = fromClass.find(({ id }) => id === (finale === 'climax' ? 'bard' : 'rogue'));
+		const inherited = classFeaturesAt(donor, 10).find(({ original }) =>
+			original === (finale === 'climax' ? 'Climax' : finale === 'lethal-weapon' ? 'Lethal Weapon' : undefined));
+		if (inherited) acquired.push({ ...inherited, level: 10 });
+	}
+	return acquired;
 }
 
 export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
@@ -275,6 +291,14 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 						},
 					]
 				: [];
+	if (heroClass?.id === 'jester' && level >= 2) {
+		const threshold = 20 - Math.ceil(level / 4);
+		saveConditions.push({
+			id: 'jester-reflex-critical',
+			pt: `Reflexos · Crítico com ${threshold} ou mais.`,
+			en: `Reflex · Crit on ${threshold} or higher.`,
+		});
+	}
 	const will =
 		ancestry?.id === 'halfling'
 			? [
@@ -324,6 +348,8 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	];
 	const traits = ancestry?.features ?? [];
 	const features = classFeaturesAt(heroClass, level);
+	if (heroClass?.id === 'jester') features.push(...jesterBorrowedFeatures(state, level, preview));
+	const sneakAttackDice = features.some(({ id }) => id === 'sneak-attack') ? Math.ceil(level / 3) : undefined;
 	const rulings = [...gear.rulingNotes];
 	const conditions = gear.restrained
 		? [{ id: 'restrained', name: 'Contido', text: restrainedText }]
@@ -364,6 +390,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 		rulings,
 		traits,
 		features,
+		sneakAttackDice,
 		conditions,
 		immunities,
 		senses,

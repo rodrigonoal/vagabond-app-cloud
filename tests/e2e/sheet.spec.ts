@@ -226,11 +226,6 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 		.filter({ hasText: 'Desarmado' });
 	await expect(unarmed).toContainText('Agarrar');
 	await expect(unarmed).not.toContainText('Briga');
-	await page.getByText('Regras dos ataques', { exact: true }).click();
-	await expect(
-		page.locator('.attack-rules').getByText(/Um herói agarrado/),
-	).toBeVisible();
-	await page.getByText('Regras dos ataques', { exact: true }).click();
 	await left.selectOption('weapon:shortbow|1|2h');
 	await expect(right).toHaveValue('weapon:shortbow|1|2h');
 	const { data, filename } = await exportData(page);
@@ -569,7 +564,7 @@ test('a decisão da mesa continua acessível antes de selecionar Arma instantân
 		0,
 	);
 	await page
-		.getByText('Arma Instantânea · Decisão Da Mesa', { exact: true })
+		.getByText('Arma Instantânea · Decisão da Mesa', { exact: true })
 		.click();
 	await page.locator('#object-spell-aqua').selectOption('confirmed');
 	await talent.selectOption('instant-weapon');
@@ -596,12 +591,12 @@ test('Goblin Alquimista consulta um item caro e escolhe quatro fórmulas elegív
 		.fill('lodo verde');
 	await page
 		.getByRole('button', {
-			name: 'Ler item alquímico Ácido De Lodo Verde',
+			name: 'Ler item alquímico Ácido de Lodo Verde',
 			exact: true,
 		})
 		.click();
 	await expect(
-		page.getByRole('dialog', { name: 'Ácido De Lodo Verde' }),
+		page.getByRole('dialog', { name: 'Ácido de Lodo Verde' }),
 	).toContainText('5 o');
 	await page.keyboard.press('Escape');
 	await page.goBack();
@@ -804,9 +799,8 @@ test('Guerreiro humano compra peças e resolve conflito de armas do kit no inven
 	await pick(page, 'pack', 'warrior');
 	await expect(page.locator('#hand-right')).toHaveValue('weapon:dagger|1|1h');
 	await expect(page.locator('#armor')).toHaveValue('light-armor');
-	await expect(page.locator('#backpack')).toHaveValue('');
+	await expect(page.locator('#backpack')).toHaveValue('backpack');
 	await expect(page.locator('#clothing')).toHaveValue('');
-	await page.locator('#backpack').selectOption('backpack');
 	await page.locator('#clothing').selectOption('casual-clothes');
 	const { data: dressed } = await exportData(page);
 	expect(dressed.escolhas).toMatchObject({ mochilaVestida: 'backpack', roupaVestida: 'casual-clothes' });

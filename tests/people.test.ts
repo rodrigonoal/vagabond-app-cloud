@@ -25,14 +25,15 @@ const translated = ({ name, text }: Feature) => {
 }
 
 const printedPerks = perks.filter(({ homebrew }) => !homebrew)
-const featureOccurrences = [...ancestries.flatMap(({ features }) => features), ...classes.flatMap(({ features }) => features), ...printedPerks]
+const printedClasses = classes.filter(({ homebrew }) => !homebrew)
+const featureOccurrences = [...ancestries.flatMap(({ features }) => features), ...printedClasses.flatMap(({ features }) => features), ...printedPerks]
 const mechanicalText = [
   ...featureOccurrences.map(({ page, id, original, text }) => ({ key: `${page}:${id}`, name: original, pt: text, en: englishPeopleText[`${page}:${original}`] })),
   ...Object.entries(statusRules).map(([id, { pt, en }]) => ({ key: `11:${id}`, name: en.name, pt: pt.text, en: en.text })),
 ]
 const normalized = (text: string) => text.normalize('NFC').replace(/[’‘]/gu, "'").replace(/\s+/gu, ' ').toLowerCase()
 
-describe('cláusulas mecânicas conferidas diretamente no Alpha 4 em ambos os idiomas', () => {
+describe('cláusulas mecânicas conferidas em ambos os idiomas', () => {
   it('cobre cada ocorrência de traço, habilidade de nível 1 e talento, além das 17 condições', () => {
     expect(mechanicalText).toHaveLength(182)
     expect([...new Set(mechanicalText.map(({ key }) => key))].sort()).toEqual(Object.keys(clauses).sort())
@@ -67,11 +68,25 @@ it('Instinto Natural exige treino em Sobrevivência e Percepção 4', () => {
   expect(perkRequirements(perk, resolution(), facts)).toHaveLength(1)
 })
 
+it.each(['bully', 'pack-mule'])('concede %s ao orc sem exigir os pré-requisitos usuais', (id) => {
+  const state = { ...initialDecisions, ancestry: 'orc', perks: { 'ancestry-beefy': { id }, initial: { id } } }
+  const sheet = deriveCharacter(state)
+  expect(sheet.perks).toContainEqual(expect.objectContaining({ slot: 'ancestry-beefy', source: 'Orc', entry: expect.objectContaining({ id }) }))
+  expect(sheet.perks.some(({ slot }) => slot === 'initial')).toBe(false)
+  expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'perk-ancestry-beefy' }))
+})
+
+it('rejeita uma escolha ancestral do orc fora das duas concessões', () => {
+  const sheet = deriveCharacter({ ...initialDecisions, ancestry: 'orc', perks: { 'ancestry-beefy': { id: 'tough' } } })
+  expect(sheet.perks.some(({ slot }) => slot === 'ancestry-beefy')).toBe(false)
+  expect(sheet.issues).toContainEqual(expect.objectContaining({ field: 'perk-ancestry-beefy', severity: 'error' }))
+})
+
 describe('identidades e metadados levantados diretamente do Alpha 4', () => {
   it('cobre os IDs do glossário e mantém a mesma tradução para cada traço compartilhado', () => {
     for (const [entries, titles] of [
       [spells, spellTitles], [perks, perkTitles],
-      [classes.flatMap(({ features }) => features), classFeatureTitles],
+      [printedClasses.flatMap(({ features }) => features), classFeatureTitles],
       [ancestries.flatMap(({ features }) => features), traitTitles],
     ] as const) {
       expect(Object.fromEntries(entries.map(({ id, name }) => [id, name]))).toEqual(titles)
@@ -90,14 +105,15 @@ describe('identidades e metadados levantados diretamente do Alpha 4', () => {
       expect(ancestry).toMatchObject({ type: entry.type, size: entry.size })
       expect(ancestry?.trainings ?? []).toEqual(entry.trainings)
       expect(ancestry?.perks ?? []).toEqual(entry.grants)
+      expect(ancestry?.perkGrantChoices).toEqual(entry.grantChoices)
       ancestry?.features.forEach(translated)
     }
   })
 
   it('reconcilia 18 classes e 36 habilidades de nível 1 nos dois sentidos', () => {
-    expect(classes.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
+    expect(printedClasses.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
       .toEqual(reference.classes.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
-    expect(classes.flatMap(({ features }) => features)).toHaveLength(36)
+    expect(printedClasses.flatMap(({ features }) => features)).toHaveLength(36)
     for (const entry of reference.classes) {
       const heroClass = classes.find(({ id }) => id === entry.id)
       expect(heroClass?.features.map(identity)).toEqual(entry.featureIds.map((id, index) => `${entry.page}:${id}:${entry.features[index]}`))

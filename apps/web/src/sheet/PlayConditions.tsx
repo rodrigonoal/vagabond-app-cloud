@@ -23,7 +23,7 @@ const visuals = {
   vulnerable: [ShieldOff, 'red'],
 } satisfies Record<SheetConditionId, [LucideIcon, string]>
 
-export function PlayConditions({ sheet, state, change }: SheetProps) {
+export function PlayConditions({ sheet, state, change }: Omit<SheetProps, 'change'> & { change?: SheetProps['change'] }) {
   const language = useLanguage()
   const t = useT()
   const addButton = useRef<HTMLButtonElement>(null)
@@ -46,15 +46,15 @@ export function PlayConditions({ sheet, state, change }: SheetProps) {
   const close = () => setSelection(undefined)
   const add = () => {
     const newConditions = (selection ?? []).filter((id) => !active.has(id)).map((id) => ({ id, note: '' }))
-    if (newConditions.length) change({ tracking: { ...state.tracking, conditions: [...recorded, ...newConditions] } })
+    if (newConditions.length) change?.({ tracking: { ...state.tracking, conditions: [...recorded, ...newConditions] } })
     close()
   }
   const remove = (id: SheetConditionId) => {
     addButton.current?.focus()
-    change({ tracking: { ...state.tracking, conditions: recorded.filter((entry) => entry.id !== id) } })
+    change?.({ tracking: { ...state.tracking, conditions: recorded.filter((entry) => entry.id !== id) } })
   }
 
-  return <Section id="estados-jogo" title={t('Estados', 'Conditions')} icon={<Layers3 size={24} aria-hidden="true" />} lead={
+  return <Section id="estados-jogo" title={t('Estados', 'Conditions')} icon={<Layers3 size={24} aria-hidden="true" />} lead={change &&
     <button ref={addButton} type="button" className="play-condition-add" aria-haspopup="dialog"
       aria-label={t('Adicionar estados', 'Add conditions')} onClick={() => setSelection([])}>
       <Plus size={16} aria-hidden="true" />{t('Adicionar', 'Add')}
@@ -70,7 +70,7 @@ export function PlayConditions({ sheet, state, change }: SheetProps) {
           </>} toggle>
             <span className="play-condition-label" tabIndex={0}><Icon size={16} aria-hidden="true" />{name(id)}</span>
           </HelperText>
-          {recorded.some((entry) => entry.id === id) && <button type="button" onClick={() => remove(id)}
+          {change && recorded.some((entry) => entry.id === id) && <button type="button" onClick={() => remove(id)}
             aria-label={t(`Remover ${name(id)}`, `Remove ${name(id)}`)}><X size={16} aria-hidden="true" /></button>}
         </li>
       })}

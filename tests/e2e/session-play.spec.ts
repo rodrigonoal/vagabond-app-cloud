@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { advancedPlayClass } from '../fixtures/class-play'
+import { openNavigation } from './account-navigation'
 import { downloadCharacter } from './export'
 
 const layouts = [
@@ -110,6 +111,7 @@ for (const { width, height, touch } of layouts) {
       })
       const skillsList = sheet.locator('.play-skill-list')
       const stats = sheet.locator('#atributos-jogo')
+      await expect(stats.locator('dl')).toBeHidden()
       if (touch) {
         const positions = await Promise.all(['recursos-jogo', 'resistencias-jogo', 'combate', 'habilidades-jogo',
           'pericias-jogo', 'magia-jogo', 'atributos-jogo', 'inventario-jogo'].map(position))
@@ -117,8 +119,6 @@ for (const { width, height, touch } of layouts) {
         expect(positions.map(({ top }) => top)).toEqual(positions.map(({ top }) => top).sort((a, b) => a - b))
         await expect(skillsList).toBeHidden()
         await sheet.getByText('Todas as perícias', { exact: true }).click()
-        await expect(stats.locator('dl')).toBeHidden()
-        await stats.locator('summary').click()
       } else {
         const wide = width >= 1440
         const board = sheet.locator('.play-board')
@@ -151,18 +151,21 @@ for (const { width, height, touch } of layouts) {
       }
       await expect(skillsList.getByRole('listitem')).toHaveCount(14)
       await expect(sheet.locator('.character-monogram')).toHaveCount(0)
+      await stats.locator('summary').click()
       await expect(stats.locator('dl')).toBeVisible()
       await expect(stats.getByText('Carisma', { exact: true })).toBeVisible()
-      await expect(skillsList.getByText('CAR', { exact: true }).first()).toBeVisible()
+      await expect(skillsList.getByText('[CHA]', { exact: true }).first()).toBeVisible()
       await expect(sheet.getByText('Alpha 4', { exact: false })).toHaveCount(0)
       await expect(sheet.locator('a').filter({ hasText: /^(Recursos|Resistências|Ataques|Feitiços|Perícias)$/ })).toHaveCount(0)
 
+      await openNavigation(page)
       await page.getByRole('button', { name: 'EN — English' }).click()
       await expect(sheet.locator('summary, h2, h3').filter({ hasText: removedEnglish })).toHaveCount(0)
       await expect(sheet.getByRole('region', { name: 'Choice changes', exact: true })).toHaveCount(0)
       await expect(sheet.getByRole('button', { name: /prepare level|confirm advancement|record exchange|end turn|roll attack/i })).toHaveCount(0)
       await expect(sheet.locator('.character-edition')).toHaveText('Level 4')
       await expect(sheet.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible()
+      await openNavigation(page)
       const download = await downloadCharacter(page)
       const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
       expect(exported.identidade).toMatchObject({ nivel: 4, xp: fixture.progress?.xp })
@@ -266,7 +269,7 @@ test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores 
   const increase = dialog.getByRole('button', { name: 'Aumentar · Valor' })
   const save = dialog.getByRole('button', { name: 'Salvar' })
 
-  const hp = await open('Pontos de Vida', 'Pontos De Vida')
+  const hp = await open('Pontos de Vida', 'Pontos de Vida')
   await increase.click()
   await expect(amount).toHaveValue('5')
   await increase.click()
@@ -284,7 +287,7 @@ test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores 
   await save.click()
   await expect(hp).toBeFocused()
   await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')
-  await open('Pontos de Vida', 'Pontos De Vida')
+  await open('Pontos de Vida', 'Pontos de Vida')
   await amount.fill('22')
   await page.keyboard.press('Escape')
   await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')
@@ -302,14 +305,14 @@ test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores 
   await decrease.click()
   await page.keyboard.press('Escape')
   await expect(resources.locator('.metric-luck dd')).toHaveText('5 / 4')
-  await open('Dados de Estudo', 'Dados De Estudo')
+  await open('Dados de Estudo', 'Dados de Estudo')
   await amount.fill('0')
   await expect(decrease).toBeDisabled()
   await increase.click()
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-  await expect(page.getByRole('dialog', { name: 'Calculadora De Magia' })).toContainText('1 / 8')
+  await expect(page.getByRole('dialog', { name: 'Calculadora de Magia' })).toContainText('1 / 8')
   await page.keyboard.press('Escape')
   await page.reload()
   await expect(resources.locator('.metric-hp dd')).toHaveText('23 / 23')

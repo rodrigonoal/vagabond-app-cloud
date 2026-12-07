@@ -1,7 +1,7 @@
 import type { CharacterGender, Skill, Stat, elements } from '@vagabond/rulebook/character-rules'
 export { arrays, elements, skillIds, skills, statIds, stats } from '@vagabond/rulebook/character-rules'
 export type { CharacterGender, Skill, Stat } from '@vagabond/rulebook/character-rules'
-import type { ProgressState } from './progress'
+import type { JesterPath, ProgressState } from './progress'
 import type { SheetTracking } from './sheet-tracking'
 
 export const damageKindNames = {
@@ -36,6 +36,8 @@ export type Decisions = {
   resistance: keyof typeof elements | ''
   ancestryTraining: Skill | ''
   trainings: Partial<Record<number, Skill>>
+  classTrainings?: Partial<Record<number, Skill>>
+  jesterPath?: JesterPath
   perks: Record<string, PerkDecision>
   spells: Record<string, string>
   elfSkill: Skill | ''

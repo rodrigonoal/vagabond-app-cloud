@@ -8,13 +8,13 @@ export const tokenSymbols = [
 ] as const
 export const tokenColors = [
   'green', 'red', 'blue', 'purple', 'amber', 'ink', 'teal', 'rose', 'copper', 'olive', 'gold',
-  'cyan', 'walnut', 'navy', 'fuchsia', 'steel', 'indigo', 'berry',
+  'cyan', 'walnut', 'navy', 'fuchsia', 'steel', 'indigo', 'berry', 'ocher',
 ] as const
 
 const classColors = new Map(Object.entries<typeof tokenColors[number]>({
   alchemist: 'teal', barbarian: 'red', bard: 'berry', dancer: 'rose', druid: 'green', fighter: 'blue',
   gunslinger: 'copper', hunter: 'olive', luminary: 'gold', magus: 'cyan', merchant: 'amber', pugilist: 'walnut',
-  revelator: 'navy', rogue: 'ink', sorcerer: 'fuchsia', vanguard: 'steel', witch: 'purple', wizard: 'indigo',
+  revelator: 'navy', rogue: 'ink', sorcerer: 'fuchsia', vanguard: 'steel', witch: 'purple', wizard: 'indigo', jester: 'ocher',
 }))
 const ancestrySymbols = new Map(Object.entries<typeof tokenSymbols[number]>({
   human: 'compass', dwarf: 'pickaxe', elf: 'leaf', halfling: 'clover', draken: 'flame', goblin: 'moon', orc: 'axe',

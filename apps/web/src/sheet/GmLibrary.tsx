@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import { Bookmark, Dices, PawPrint } from 'lucide-react'
 import { GmBestiaryLibrary } from './GmBestiaryLibrary'
-import { GmGuideLibrary } from './GmGuideLibrary'
 import { GmTableLibrary } from './GmTableLibrary'
 import { LibraryHeader } from './LibraryHeader'
 import { useT } from './language'
@@ -51,7 +50,6 @@ export default function GmLibrary({ route }: { route: ReturnType<typeof gmLibrar
   const reference = category === 'bestiary' || category === 'tables'
 
   return <>
-    {(visited.includes('guide') || category === 'guide') && <GmGuideLibrary active={category === 'guide'} entry={category === 'guide' ? entry : undefined} />}
     {(reference || visited.some((item) => item !== 'guide')) && <main className="library-page reference-page gm-library-reference"
       id={category === 'tables' ? gmLibraryPages.tables : gmLibraryPages.bestiary} tabIndex={-1} hidden={!reference}>
       <LibraryHeader title={t('Referência do Mestre', 'GM Reference')} icon={<Bookmark size={23} />} />

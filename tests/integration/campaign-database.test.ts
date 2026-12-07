@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
 import { PGlite } from '@electric-sql/pglite'
-import { createClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { campaignImageBucket, campaignImageQuotaReason, campaignOriginalBucket } from '@vagabond/contracts/assets'
 import type { ImageTicket } from '@vagabond/contracts/assets'
@@ -11,7 +10,7 @@ import { loadCampaignDesk, sendCampaignDesk } from '../../apps/web/src/cloud/cam
 import type { CampaignTransfer } from '../../apps/web/src/cloud/campaign-transfer'
 import { diffCloudDesk, patchCloudDesk, restoreCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import { initialGmTable, newSession, patchGmEncounter } from '@vagabond/domain/gm-table'
-import { initializeCampaignDatabase, isolatedCampaignEnvironment as environment, isolatedCampaignStorage, queryCampaignDatabase } from '../fixtures/isolated-campaign'
+import { initializeCampaignDatabase, isolatedCampaignEnvironment as environment, isolatedCampaignStorage, queryCampaignDatabase, startIsolatedIdentity } from '../fixtures/isolated-campaign'
 import { presentationFixture } from '../fixtures/gm-presentation'
 
 const owner = '00000000-0000-4000-8000-000000000001'
@@ -20,17 +19,23 @@ const gm = '00000000-0000-4000-8000-000000000003'
 const db = new PGlite()
 const assetId = 'c'.repeat(64)
 
-const token = 'isolated-owner-test-token'
-const playerToken = 'isolated-player-test-token'
-const gmToken = 'isolated-gm-test-token'
-const testUsers = new Map([[token, owner], [playerToken, player], [gmToken, gm]])
-const api = (path: string, init?: RequestInit, env: SupabaseEnvironment = environment) =>
-  handleRequest(new Request('http://localhost/api/v1' + path, init), env)
+let identity: Awaited<ReturnType<typeof startIsolatedIdentity>>
+const api = (path: string, init?: RequestInit, env: SupabaseEnvironment = {}) => {
+  const headers = new Headers(init?.headers)
+  const account = headers.get('X-Vagabond-Account') ?? owner
+  headers.set('Cookie', identity.cookies.get(account)!)
+  headers.set('Origin', 'http://localhost')
+  return handleRequest(new Request('http://localhost/api/v1' + path, { ...init, headers }), { ...identity.environment, ...env })
+}
 
-beforeAll(() => initializeCampaignDatabase(db, [owner, player, gm]))
-afterAll(() => db.close())
+beforeAll(async () => {
+  await initializeCampaignDatabase(db, [owner, player, gm])
+  identity = await startIsolatedIdentity(db, [owner, player, gm])
+  await db.query('insert into private.hero_directory_admins values ($1), ($2)', [owner, gm])
+}, 30_000)
+afterAll(async () => { await identity?.close(); await db.close() })
 
-async function asDatabaseRole<T>(role: 'authenticated' | 'service_role', task: () => Promise<T>) {
+async function asDatabaseRole<T>(role: 'vagabond_reader' | 'service_role', task: () => Promise<T>) {
   await db.exec('set role ' + role)
   try { return await task() }
   finally { await db.exec('reset role') }
@@ -108,9 +113,9 @@ it('isolates private desk data, makes writes atomic and retains maps behind role
   })).toBe(true)
   expect(await mutate(owner, 'save', id, 2, 6, { desk: assetDesk })).toMatchObject({ outcome: 'saved', record: { revision: 3 } })
 
-  await asDatabaseRole('authenticated', async () => {
+  await asDatabaseRole('vagabond_reader', async () => {
     for (const user of [player, gm]) {
-      await db.query("select set_config('request.jwt.claim.sub', $1, false)", [user])
+      await db.query("select set_config('vagabond.account_id', $1, false)", [user])
       const read = await db.query<{ result: unknown }>('select public.read_campaign_desk($1) as result', [id])
       const images = await db.query('select id from public.campaign_assets where campaign_id = $1', [id])
       const party = await db.query<{ result: Record<string, unknown>[] }>('select public.read_campaign_heroes($1) as result', [id])
@@ -154,7 +159,7 @@ it('streams a Unicode backup through the TypeScript API and PostgreSQL without e
       }
       return result
     }
-    return queryCampaignDatabase(db, testUsers, new Request(input, init), async (name) => {
+    return queryCampaignDatabase(db, new Request(input, init), async (name) => {
       if (delayFirstRead && name === 'read_campaign_desk_upload') {
         delayFirstRead = false
         await new Promise<void>((resolve) => { resumeFinalize = resolve; waitingFinalize?.() })
@@ -171,24 +176,24 @@ it('streams a Unicode backup through the TypeScript API and PostgreSQL without e
     })
     const patch = splitCloudDesk(table)
     expect(Buffer.byteLength(JSON.stringify(patch))).toBeGreaterThan(campaignDeskWriteBytes)
-    await expect(sendCampaignDesk(path, token, 1, patch, attempt)).rejects.toThrow('Connection failed')
-    expect((await loadCampaignDesk(path, token)).campaign.revision).toBe(1)
-    expect(restoreCloudDesk((await loadCampaignDesk(path, token)).desk)).toEqual(initialGmTable())
+    await expect(sendCampaignDesk(path, owner, 1, patch, attempt)).rejects.toThrow('Connection failed')
+    expect((await loadCampaignDesk(path, owner)).campaign.revision).toBe(1)
+    expect(restoreCloudDesk((await loadCampaignDesk(path, owner)).desk)).toEqual(initialGmTable())
 
     const finalize = () => api(uploadPath, {
-      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Idempotency-Key': attempt.id },
+      method: 'POST', headers: { 'X-Vagabond-Account': owner, 'Content-Type': 'application/json', 'Idempotency-Key': attempt.id },
       body: JSON.stringify({ revision: 1 }),
     })
     expect((await finalize()).status).toBe(409)
-    await expect(loadCampaignDesk(path + '/unknown', token)).rejects.toMatchObject({ status: 404 })
-    const playerHeaders = { Authorization: 'Bearer ' + playerToken, 'Content-Type': 'application/json' }
+    await expect(loadCampaignDesk(path + '/unknown', owner)).rejects.toMatchObject({ status: 404 })
+    const playerHeaders = { 'X-Vagabond-Account': player, 'Content-Type': 'application/json' }
     expect((await api(path + '/desk?offset=0', { headers: playerHeaders })).status).toBe(404)
     expect((await api(uploadPath, { method: 'PUT', headers: playerHeaders,
       body: JSON.stringify({ revision: 1, index: 0, total: 1, body: '{}' }) })).status).toBe(404)
 
     delayFirstRead = true
     const stagingRead = new Promise<void>((resolve) => { waitingFinalize = resolve })
-    const upload = sendCampaignDesk(path, token, 1, patch, attempt)
+    const upload = sendCampaignDesk(path, owner, 1, patch, attempt)
     await Promise.race([stagingRead, upload])
     const committed = await finalize()
     resumeFinalize?.()
@@ -197,10 +202,10 @@ it('streams a Unicode backup through the TypeScript API and PostgreSQL without e
     expect(await upload).toMatchObject({ revision: 2 })
     expect((await finalize()).headers.get('Idempotency-Replayed')).toBe('true')
 
-    const data = await loadCampaignDesk(path, token)
+    const data = await loadCampaignDesk(path, owner)
     expect(data.campaign).toMatchObject({ revision: 2, role: 'owner', name: 'Ruínas' })
     expect(restoreCloudDesk(data.desk)).toEqual(table)
-    const oldSlice = await api(path + '/desk?offset=240000&revision=1', { headers: { Authorization: 'Bearer ' + token } })
+    const oldSlice = await api(path + '/desk?offset=240000&revision=1', { headers: { 'X-Vagabond-Account': owner } })
     expect(oldSlice.status).toBe(409)
     expect(await oldSlice.json()).toMatchObject({ error: { details: { revision: 2 } } })
   } finally {
@@ -227,53 +232,53 @@ it('signs, verifies, reuses and protects campaign maps and originals through the
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init)
     return new URL(request.url).pathname.startsWith('/storage/v1/object/') ? handleStorage(request)
-      : queryCampaignDatabase(db, testUsers, request)
+      : queryCampaignDatabase(db, request)
   })
 
-  const call = (path: string, method = 'GET', body?: unknown, bearer = token, env: SupabaseEnvironment = environment) => api(path, {
-    method, headers: { Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+  const call = (path: string, method = 'GET', body?: unknown, account = owner, env: SupabaseEnvironment = {}) => api(path, {
+    method, headers: { 'X-Vagabond-Account': account, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
     body: body === undefined ? undefined : JSON.stringify(body),
   }, env)
   const file = new Blob([new Uint8Array(png)], { type: 'image/png' })
-  const client = createClient(environment.SUPABASE_URL, environment.SUPABASE_PUBLISHABLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-    global: { headers: { Authorization: 'Bearer ' + token } },
-  })
   const display = { id: checksum, filename: 'Cisterna.png', bytes: png.length, mimeType: 'image/png' }
   const reserve = async (input: typeof display & { originalOf?: string }, bucket: string) => {
     const reply = await call(assets, 'POST', input)
     expect(reply.status).toBe(201)
     const { upload } = await reply.json() as ImageTicket
-    expect(upload?.path).toBe(campaign + '/' + input.id)
-    expect(uploads.get(upload!.token)).toBe(bucket + '/' + upload!.path)
-    return upload!
+    const signedUrl = new URL(upload!.url)
+    expect(signedUrl.pathname).toBe('/storage/v1/object/upload/sign/' + bucket + '/' + campaign + '/' + input.id)
+    expect(uploads.get(signedUrl.searchParams.get('token')!)).toBe(bucket + '/' + campaign + '/' + input.id)
+    return signedUrl
   }
-  const signed = (ids: string[], bearer = token) => call(assets + '?urls=' + ids.join(','), 'GET', undefined, bearer)
+  const signed = (ids: string[], account = owner) => call(assets + '?urls=' + ids.join(','), 'GET', undefined, account)
   const finish = (id: string) => call(assets + '/' + id + '/complete', 'POST')
+  const putImage = (url: URL) => {
+    const form = new FormData()
+    form.append('', file)
+    return fetch(url, { method: 'PUT', body: form, headers: { 'x-upsert': 'false' } })
+  }
   try {
-    expect((await call(assets, 'POST', display, playerToken)).status).toBe(404)
+    expect((await call(assets, 'POST', display, player)).status).toBe(404)
     const displayTicket = await reserve(display, campaignImageBucket)
     expect((await finish(checksum)).status).toBe(409)
-    expect((await signed([checksum], gmToken)).status).toBe(404)
+    expect((await signed([checksum], gm)).status).toBe(404)
 
-    const store = client.storage.from(campaignImageBucket)
-    expect((await store.uploadToSignedUrl(displayTicket.path, displayTicket.token, file)).error).toBeNull()
-    expect((await store.uploadToSignedUrl(displayTicket.path, displayTicket.token, file)).error).toBeTruthy()
+    expect((await putImage(displayTicket)).ok).toBe(true)
+    expect((await putImage(displayTicket)).ok).toBe(false)
     expect(await (await finish(checksum)).json()).toMatchObject({ status: 'ready', width: 1, height: 1 })
 
     const invalid = { ...display, id: 'b'.repeat(64) }
     const invalidTicket = await reserve(invalid, campaignImageBucket)
-    expect((await store.uploadToSignedUrl(invalidTicket.path, invalidTicket.token, file)).error).toBeNull()
+    expect((await putImage(invalidTicket)).ok).toBe(true)
     expect((await finish(invalid.id)).status).toBe(422)
     expect((await signed([invalid.id])).status).toBe(404)
 
     const originalTicket = await reserve({ ...display, id: original, originalOf: checksum }, campaignOriginalBucket)
-    const originalStore = client.storage.from(campaignOriginalBucket)
-    expect((await originalStore.uploadToSignedUrl(originalTicket.path, originalTicket.token, file)).error).toBeNull()
+    expect((await putImage(originalTicket)).ok).toBe(true)
     expect(await (await finish(original)).json()).toMatchObject({ status: 'ready', originalOf: checksum })
     expect(await (await call(assets, 'POST', display)).json()).not.toHaveProperty('upload')
 
-    const limited = await call(assets, 'POST', { ...display, id: 'd'.repeat(64) }, token,
+    const limited = await call(assets, 'POST', { ...display, id: 'd'.repeat(64) }, owner,
       { ...environment, CAMPAIGN_IMAGE_CAMPAIGN_BYTES: '480000' })
     expect(limited.status).toBe(409)
     expect(await limited.json()).toMatchObject({ error: { details: { reason: campaignImageQuotaReason } } })
@@ -286,11 +291,11 @@ it('signs, verifies, reuses and protects campaign maps and originals through the
     session.encounters.push({ ...session.encounters[0], id: session.nextEncounterId++, underlay: { ...reference, x: 2 } })
     const saved = await call(path, 'PATCH', { revision: 1, desk: splitCloudDesk(table) })
     expect(saved.status, await saved.text()).toBe(200)
-    const remote = (await (await call(path + '/desk', 'GET', undefined, gmToken)).json()).desk
+    const remote = (await (await call(path + '/desk', 'GET', undefined, gm)).json()).desk
     expect(JSON.stringify(remote)).not.toContain('data:image')
-    expect((await signed([checksum], playerToken)).status).toBe(404)
-    expect((await fetch(environment.SUPABASE_URL + '/storage/v1/object/' + 'public/' + campaignImageBucket + '/' + displayTicket.path)).status).toBe(404)
-    const { items } = await (await signed([checksum, original], gmToken)).json() as { items: { id: string; url: string }[] }
+    expect((await signed([checksum], player)).status).toBe(404)
+    expect((await fetch(environment.SUPABASE_URL + '/storage/v1/object/public/' + campaignImageBucket + '/' + campaign + '/' + checksum)).status).toBe(404)
+    const { items } = await (await signed([checksum, original], gm)).json() as { items: { id: string; url: string }[] }
     expect(items).toHaveLength(2)
     for (const { id, url } of items) {
       const stored = await fetch(url)
@@ -301,6 +306,6 @@ it('signs, verifies, reuses and protects campaign maps and originals through the
     expect(restoreCloudDesk(remote, new Map([[checksum, src]]))?.sessions[0].encounters.map(({ underlay }) => underlay))
       .toEqual([reference, { ...reference, x: 2 }])
     await asDatabaseRole('service_role', () => db.query('select public.set_campaign_member($1, $2, $3, $4)', [owner, campaign, gm, null]))
-    expect((await signed([checksum], gmToken)).status).toBe(404)
+    expect((await signed([checksum], gm)).status).toBe(404)
   } finally { vi.unstubAllGlobals() }
 })

@@ -253,10 +253,21 @@ export function editorialTitle(titles: Readonly<Record<string, string>>, id: str
   return { name, aliases }
 }
 
-export function titleCase(title: string) {
-  return title.replace(/(?<![\p{L}\p{N}'’])\p{Ll}/gu, (first) => first.toUpperCase())
+const portugueseConnectors = new Set([
+  'a', 'à', 'ao', 'aos', 'as', 'às', 'com', 'da', 'das', 'de', 'do', 'dos', 'e', 'em', 'entre',
+  'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelas', 'pelo', 'pelos', 'por', 'que', 'sem', 'sob', 'sobre',
+])
+
+export function titleCase(title: string, english = false) {
+  return title.replace(/(?<![\p{L}\p{N}'’])\p{L}[\p{L}\p{N}'’]*/gu, (word, offset: number) => {
+    const connector = !english && portugueseConnectors.has(word.toLocaleLowerCase('pt-BR'))
+    if (connector && /[\p{L}\p{N}]/u.test(title.slice(0, offset)) && !/:\s*$/u.test(title.slice(0, offset))) {
+      return word.toLocaleLowerCase('pt-BR')
+    }
+    return word[0].toUpperCase() + word.slice(1)
+  })
 }
 
 export function nameInLanguage(entry: { name: string; original?: string }, english: boolean) {
-  return titleCase(english ? entry.original ?? entry.name : entry.name)
+  return titleCase(english ? entry.original ?? entry.name : entry.name, english)
 }

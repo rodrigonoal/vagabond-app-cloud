@@ -11,10 +11,10 @@ const bestiary = { href: '#gm-referencia-bestiario', label: ['Consultar o Besti�
 export const gmGuideSections: { id: string; title: Translation; topics: GmGuideTopic[] }[] = [
   { id: 'decisoes', title: ['Arbitragem e Modos de Jogo', 'Adjudication and Play Modes'], topics: [
     base('arbitragem', [player('testes', ['Testes e resistência no Guia do Jogador', 'Checks and Saves in the Player Guide'])]),
-    { id: 'informacao', title: ['Informação, agência e decisões de mesa', 'Information, Agency and Rulings'], pages: [5, 191, 192, 193], paragraphs: [
-      ['Antes da sessão, combine os limites de conteúdo. Em jogo guiado, descreva o que os heróis percebem e permita perguntas. Explique consequências previsíveis antes de pedir um teste, sem revelar o que ainda precisa ser descoberto.',
+    { id: 'informacao', title: ['O que revelar e quando pedir um teste', 'What to Reveal and When to Ask for a Check'], pages: [5, 191, 192, 193], paragraphs: [
+      ['Combine os limites de conteúdo antes da sessão. Em jogo guiado, descreva o que os heróis percebem e abra espaço para perguntas. Ao pedir um teste, explique as consequências que eles podem prever. Guarde as descobertas para o jogo.',
         'Agree on content limits before the session. In guided play, describe what the heroes perceive and invite questions. State foreseeable consequences before asking for a check, leaving discoveries for play.'],
-      ['Use o que os jogadores fazem e como fazem para decidir se o resultado é certo ou precisa de um teste. Faça decisões consistentes para situações semelhantes. Prepare obstáculos que aceitem soluções diferentes, especialmente quando bloqueiam caminhos ou informação.',
+      ['Pergunte o que o jogador quer fazer e como pretende fazer. Se a abordagem resolver o problema diretamente, prossiga. Quando o resultado for incerto, peça um teste. Use o mesmo critério em situações parecidas e deixe mais de um caminho para superar obstáculos importantes.',
         'Use what the players attempt and how they attempt it to decide whether the result is certain or requires a check. Rule consistently in similar situations. Prepare obstacles that allow different solutions, especially when they gate paths or information.'],
       ['Em jogo guiado, o mestre pode guardar Armadura, imunidades e outros dados até que tenham relevância ou sejam descobertos. Em solo ou cooperativo, consulte o perfil quando necessário e trate as informações plausivelmente conhecidas pelo herói como disponíveis.',
         'In guided play, the GM may keep Armor, immunities and other facts hidden until relevant or discovered. In solo or co-op play, consult the statblock as needed and make information the Hero could plausibly know available.'],

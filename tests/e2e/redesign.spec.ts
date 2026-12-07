@@ -67,7 +67,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await expect(
 		page
 			.getByRole('table', { name: 'Ataques disponíveis' })
-			.getByRole('rowheader'),
+			.getByRole('rowheader').locator('span'),
 	).toHaveText(['Adaga', 'Desarmado']);
 	const before = await exportSheet(page);
 	await page
@@ -108,7 +108,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	const skills = page.locator('.play-skill-list');
 	await expect(skills).toBeVisible();
 	await expect(skills.getByRole('listitem')).toHaveCount(14);
-	const starredNames = skills.locator('li:has(.play-skill-star svg) summary strong');
+	const starredNames = skills.locator('li:has(.sheet-skill-star svg) summary strong');
 	const trained = ['Finesse', 'Furtividade', 'Detecção', 'Sobrevivência', 'Pontaria'];
 	await expect(starredNames).toHaveText(trained);
 	await expect(skills.getByRole('button', { name: /^(Fixar|Desafixar) / })).toHaveCount(0);
@@ -157,7 +157,7 @@ test('atualiza as estrelas de treino ao alterar a classe', async ({ page }) => {
     const play = page.getByRole('button', { name: 'Jogar', exact: true });
 	const create = page.getByRole('button', { name: 'Editar', exact: true });
     await play.click();
-    const starredNames = page.locator('.play-skill-list li:has(.play-skill-star svg) summary strong');
+    const starredNames = page.locator('.play-skill-list li:has(.sheet-skill-star svg) summary strong');
     await expect(starredNames).toHaveText(['Briga', 'Finesse', 'Furtividade', 'Detecção', 'Pontaria']);
     await create.click();
     await chooseCatalog(page, 'heroClass', 'merchant');
@@ -229,7 +229,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await expect(page.locator('#ancestry option:checked')).toHaveText('Humano');
 	await expect(page.locator('#heroClass')).toHaveText('Druida');
 	await expect(reset).toBeInViewport();
-	const dialog = page.getByRole('dialog', { name: 'Apagar A Ficha?' });
+	const dialog = page.getByRole('dialog', { name: 'Apagar a Ficha?' });
 	await reset.click();
 	await dialog.getByRole('button', { name: 'Cancelar' }).click();
 	await expect(reset).toBeFocused();
@@ -241,7 +241,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	).toBeVisible();
     await page.getByText('Todas as perícias', { exact: true }).click();
     const medicine = page.locator('.play-skill-list li').filter({ has: page.getByText('Medicina', { exact: true }) });
-    await expect(medicine.locator('.play-skill-star svg')).toBeVisible();
+    await expect(medicine.locator('.sheet-skill-star svg')).toBeVisible();
     await expect(medicine.locator('summary')).toHaveAccessibleName(/Treinada/);
 	await reset.scrollIntoViewIfNeeded();
 	await expect(reset).toBeInViewport();
@@ -283,8 +283,8 @@ test.describe('conjurador no celular', () => {
 			.first()
 			.evaluate((element) => element.getBoundingClientRect().top);
 		expect(top).toBeLessThan(980);
-		await expect(page.locator('#ancestryTraining option[value="finesse"]')).toHaveText('Finesse [DEX]');
-		await expect(page.locator('#train-0 option[value="survival"]')).toHaveText('Sobrevivência [PER]');
+		await expect(page.locator('#ancestryTraining option[value="finesse"]')).toHaveText('[DEX] Finesse');
+		await expect(page.locator('#train-0 option[value="survival"]')).toHaveText('[PER] Sobrevivência');
 		await page.locator('#ancestryTraining').selectOption('medicine');
 		await page.locator('#train-0').selectOption('survival');
 		await page.locator('#train-1').selectOption('brawl');

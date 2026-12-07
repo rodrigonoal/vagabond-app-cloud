@@ -10,3 +10,4 @@
 :is(.gm-board, .gm-public-map) [data-color='steel'] { --marker-tone: #4b5969; }
 :is(.gm-board, .gm-public-map) [data-color='indigo'] { --marker-tone: #493b91; }
 :is(.gm-board, .gm-public-map) [data-color='berry'] { --marker-tone: #83395f; }
+:is(.gm-board, .gm-public-map) [data-color='ocher'] { --marker-tone: #8b5918; }

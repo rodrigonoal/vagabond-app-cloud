@@ -5,6 +5,20 @@ import type { Skill } from '@vagabond/domain/choices'
 import { displayName, englishSkills, englishStats, translate } from './language'
 import type { Language } from './language'
 
+export function perkAcquisition(slot: string) {
+  const advance = /^level-(\d+)(-fighter)?$/.exec(slot)
+  const ancestral = /^(?:replace-)?ancestry(?:-|$)/.test(slot)
+  const classPerk = !!advance?.[2] || /^(?:replace-)?class-/.test(slot)
+  const group = ancestral ? 'ancestry' : classPerk ? 'class' : 'general'
+  return { group, level: ancestral ? undefined : advance ? Number(advance[1]) : 1 } as const
+}
+
+export function perkSourceText(language: Language, origin?: string, level?: number) {
+  if (level === undefined) return origin
+  const t = translate(language)
+  return origin ? `${origin} · ${t(`Nv. ${level}`, `Lv. ${level}`)}` : t(`Nível ${level}`, `Level ${level}`)
+}
+
 export function perkRequirementText(rule: Requirement, language: Language) {
   const t = translate(language)
   const or = t(' ou ', ' or ')

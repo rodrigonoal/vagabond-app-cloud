@@ -13,7 +13,7 @@ export type CampaignSummary = {
 }
 export type CampaignDesk = { campaign: CampaignSummary; desk: DeskSnapshot }
 export type CampaignEdit = { revision: number; name?: string; description?: string; desk?: DeskPatch }
-export type CampaignMember = { userId: string; role: Exclude<CampaignRole, 'owner'> }
+export type CampaignMember = { userId: string; role: Exclude<CampaignRole, 'owner'>; username?: string }
 
 export type CampaignPartyHero = Pick<GmHero, 'hp' | 'maxHp' | 'mana' | 'maxMana' | 'armor' | 'saves' | 'speed' | 'travelSpeed'> & {
   id: string

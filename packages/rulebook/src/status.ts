@@ -4,8 +4,8 @@ const condition = (name: string, text: string, englishName: string, englishText:
 })
 
 export const statusRules = {
-  berserk: condition('Em Fúria', 'Você não pode conjurar, manter Concentração nem ficar Amedrontado e não faz testes de Moral.',
-    'Berserk', 'You cannot Cast, Focus, or be Frightened, and make no Morale Checks.'),
+  berserk: condition('Em Fúria', 'Suas únicas ações permitidas são Atacar, Saltar e Correr. Você não pode manter Concentração nem ficar Amedrontado e não faz testes de Moral.',
+    'Berserk', 'You can only take the Attack, Jump, and Rush Actions. You cannot Focus or become Frightened, and you make no Morale Checks.'),
   blinded: condition('Cego', 'Você não enxerga e fica Vulnerável.',
     'Blinded', 'You cannot see and are Vulnerable.'),
   burning: condition('Em Chamas', 'No início dos seus turnos, sofra o dano indicado entre parênteses até que uma ação apropriada encerre as chamas. Chamas de fontes diferentes se acumulam, mas a mesma fonte não acumula.',

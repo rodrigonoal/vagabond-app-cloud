@@ -1,16 +1,15 @@
 import { useId } from 'react'
-import type { ReactNode } from 'react'
-import { Clover, Feather, Heart, PencilLine, RotateCcw, Shield, Sparkles, Swords } from 'lucide-react'
+import type { ReactNode, Ref } from 'react'
+import { Feather, PencilLine, RotateCcw, Swords } from 'lucide-react'
 import { draconicName } from '@vagabond/rulebook/draconic'
-import type { Character } from '@vagabond/domain/character'
-import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import type { SheetProps } from './PeopleSheet'
 import { displayName, useLanguage, useT } from './language'
 
 export type SheetMode = 'create' | 'play'
 
-export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMode, progressActions, onReset }: SheetProps & {
-  mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; progressActions?: ReactNode; onReset?: () => void
+export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, onReset, cloudSlot }: SheetProps & {
+  mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; progressActions?: ReactNode; portrait?: ReactNode;
+  onReset?: () => void; cloudSlot?: Ref<HTMLSpanElement>
 }) {
   const t = useT()
   const language = useLanguage()
@@ -23,17 +22,20 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
   const hasPlayed = state.tracking !== undefined
   const DesignIcon = hasPlayed ? PencilLine : Feather
 
-  return <header className={`character-heading character-heading-${mode}`}>
-    {mode === 'create' && <div className="character-monogram" aria-hidden="true"><span>{initials}</span></div>}
+  return <header className={`character-heading character-heading-${mode}`} data-portrait={!!portrait || undefined}>
+    {portrait ?? (mode === 'create' && <div className="character-monogram" aria-hidden="true"><span>{initials}</span></div>)}
     <div className="character-heading-details">
       {progressActions || <p className="character-edition">{t(`Nível ${sheet.level}`, `Level ${sheet.level}`)}</p>}
-      <h1 id="hero-title" className={mode === 'create' ? 'sr-only' : undefined}>{title}</h1>
-      {mode === 'create' && <div className="character-name">
-        <label className="sr-only" htmlFor={nameId}>{t('Nome do personagem', 'Character name')}</label>
-        <input id={nameId} value={state.name} maxLength={120} placeholder={t('Novo personagem', 'New character')}
-          onChange={(event) => change({ name: event.target.value })} />
-        <PencilLine size={17} aria-hidden="true" />
-      </div>}
+      <div className="character-name-line">
+        <h1 id="hero-title" className={mode === 'create' ? 'sr-only' : undefined}>{title}</h1>
+        {mode === 'create' && <div className="character-name">
+          <label className="sr-only" htmlFor={nameId}>{t('Nome do personagem', 'Character name')}</label>
+          <input id={nameId} value={state.name} maxLength={120} placeholder={t('Novo personagem', 'New character')}
+            onChange={(event) => change({ name: event.target.value })} />
+          <PencilLine size={17} aria-hidden="true" />
+        </div>}
+        <span className="sheet-cloud-slot" ref={cloudSlot} />
+      </div>
       {(ancestry || characterClass) && <p className="character-identity-line">{[ancestry, characterClass].filter(Boolean).join(' · ')}</p>}
     </div>
     <div className="character-heading-actions">
@@ -49,22 +51,4 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
       </button>}
     </div>
   </header>
-}
-
-export function ResourceStrip({ sheet }: { sheet: Character }) {
-  const t = useT()
-  const values = [
-    { key: 'hp', icon: Heart, label: t('Pontos de Vida', 'Hit points'), value: sheet.hp },
-    { key: 'armor', icon: Shield, label: t('Armadura', 'Armor'), value: trackedStatistics(sheet).armor },
-    { key: 'luck', icon: Clover, label: t('Sorte', 'Luck'), value: sheet.luck },
-    ...(sheet.mana === null ? [] : [{ key: 'mana', icon: Sparkles, label: 'Mana', value: sheet.mana }]),
-  ]
-  return <div className="resource-summary resource-summary-compact">
-    <dl className="hero-metrics" aria-label={t('Recursos', 'Resources')}>
-      {values.map(({ key, label, value, icon: Icon }) => <div key={key} className={`hero-metric metric-${key}`}>
-        <dt><Icon size={17} aria-hidden="true" />{label}</dt>
-        <dd>{value ?? '—'}</dd>
-      </div>)}
-    </dl>
-  </div>
 }

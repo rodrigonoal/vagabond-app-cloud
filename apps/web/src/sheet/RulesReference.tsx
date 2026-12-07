@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BicepsFlexed, BookOpen, Clover, Eye, FlaskConical, Leaf, Lightbulb, PawPrint, Search, Shield, SlidersHorizontal, Sparkles, Star, Swords, Users, Wind, X } from 'lucide-react'
+import { BicepsFlexed, BookOpen, Clover, Eye, FlaskConical, Leaf, Lightbulb, PawPrint, Shield, SlidersHorizontal, Sparkles, Star, Swords, Users, Wind, X } from 'lucide-react'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Dialog from '@mui/material/Dialog'
@@ -44,8 +44,6 @@ import { AncestryReference } from './AdditionalReferences'
 import { CreatureReference, creatureType, creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
 import { BookPages } from './BookPages'
-import { PlayDialog } from './PlayDialog'
-import ReferenceLookup from './ReferenceLookup'
 import { bestiaryUseForPage, referenceCatalogs, referenceLabels, referencePages } from './reference-routes'
 import type { ReferenceCatalog } from './reference-routes'
 
@@ -133,7 +131,6 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const [hitDice, setHitDice] = useState('')
   const [detail, setDetail] = useState<{ title: string; markers: RuleMarker[]; content: ReactNode }>()
   const [showFilters, setShowFilters] = useState(false)
-  const [lookupOpen, setLookupOpen] = useState(false)
   const detailTitle = useId()
   const filtersId = useId()
   const creatureUseHelp = useId()
@@ -142,7 +139,6 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   useEffect(() => { setShowFilters(false) }, [catalog])
   useEffect(() => {
     const selectLinkedUse = () => {
-      setLookupOpen(false)
       const use = bestiaryUseForPage(window.location.hash.slice(1))
       if (!use) return
       setCreatureUse(use)
@@ -257,14 +253,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           </Button>
         })}
       </nav>
-      <Button className="reference-lookup-trigger" type="button" aria-haspopup="dialog"
-        startIcon={<Search size={16} aria-hidden="true" />} onClick={() => setLookupOpen(true)}>
-        {t('Buscar em todas as referências', 'Search all references')}
-      </Button>
     </LibraryHeader>
-    <PlayDialog title={t('Buscar nas referências', 'Search references')} open={lookupOpen} onClose={() => setLookupOpen(false)} wide>
-      {lookupOpen && <ReferenceLookup gender={gender} />}
-    </PlayDialog>
     {(searchLabel || filterValues) && <div className="reference-toolbar" data-collapsible={collapsibleFilters}>
       {searchLabel && <div role="search" className="reference-search" aria-label={searchLabel}>
         <label className="field" htmlFor="reference-query">

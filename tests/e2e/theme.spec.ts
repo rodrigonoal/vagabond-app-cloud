@@ -22,7 +22,7 @@ test('mostra o foco do teclado nos botões do diálogo', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Nome do personagem').fill('Hazel')
   const reset = page.getByRole('button', { name: 'Resetar ficha', exact: true })
-  const dialog = page.getByRole('dialog', { name: 'Apagar A Ficha?' })
+  const dialog = page.getByRole('dialog', { name: 'Apagar a Ficha?' })
   const cancel = dialog.getByRole('button', { name: 'Cancelar', exact: true })
   const confirm = dialog.getByRole('button', { name: 'Apagar ficha', exact: true })
 
@@ -63,7 +63,7 @@ for (const [layout, width, height] of [['desktop', 1440, 940], ['mobile', 390, 8
     await page.locator('#compras').getByRole('button', { name: /^Comprar/ }).click()
     await page.locator('#compras summary').first().click()
     await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
-    const metrics = page.locator('.hero-metrics')
+    const metrics = page.locator('.editor-summary-metrics')
     if (layout === 'desktop') await expect(metrics).toBeVisible()
     else await expect(metrics).toBeHidden()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

@@ -6,7 +6,7 @@ import { useT } from './language'
 import type { RuleMarker } from './RuleMarker'
 import { RuleMarkers } from './RuleMarker'
 
-const homebrewMarker = { icon: FlaskConical, tone: 'homebrew', label: 'Homebrew' } satisfies RuleMarker
+export const homebrewMarker = { icon: FlaskConical, tone: 'homebrew', label: 'Homebrew' } satisfies RuleMarker
 
 export function HomebrewPerkMarker() {
   return <RuleMarkers markers={[homebrewMarker]} />

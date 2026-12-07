@@ -1,4 +1,4 @@
-import { decodeDraftChoices } from '@vagabond/domain/decisions-codec'
+import { decodeDraftChoices, materializeAlpha4Perks } from '@vagabond/domain/decisions-codec'
 import type { Decisions } from '@vagabond/domain/choices'
 import type { HeroRecord } from '@vagabond/contracts/heroes'
 
@@ -8,10 +8,16 @@ const key = (hero: CloudHero) => prefix(hero.owner) + hero.record.id
 
 export function cloudHeroDraft(hero: CloudHero) {
   try {
-    const saved = JSON.parse(localStorage.getItem(key(hero)) ?? 'null') as { revision: number; state: unknown; editingBaseline?: unknown } | null
+    const saved = JSON.parse(localStorage.getItem(key(hero)) ?? 'null') as {
+      revision: number; state: unknown; editingBaseline?: unknown; version?: number
+    } | null
     if (saved && Number.isSafeInteger(saved.revision)) {
-      const state = decodeDraftChoices(saved.state, 2)
-      const editingBaseline = saved.editingBaseline === undefined ? undefined : decodeDraftChoices(saved.editingBaseline, 2)
+      const readChoices = (value: unknown) => {
+        const decoded = decodeDraftChoices(value, 2)
+        return decoded && saved.version === undefined ? materializeAlpha4Perks(decoded) : decoded
+      }
+      const state = readChoices(saved.state)
+      const editingBaseline = readChoices(saved.editingBaseline)
       if (state && (saved.editingBaseline === undefined || editingBaseline)) return { state, revision: saved.revision, editingBaseline }
     }
   } catch { /* The server copy can still be opened. */ }
@@ -19,7 +25,7 @@ export function cloudHeroDraft(hero: CloudHero) {
 
 export function storeCloudHeroDraft(hero: CloudHero, state: Decisions, editingBaseline?: Decisions) {
   try {
-    localStorage.setItem(key(hero), JSON.stringify({ revision: hero.draftRevision ?? hero.record.revision, state, editingBaseline }))
+    localStorage.setItem(key(hero), JSON.stringify({ version: 3, revision: hero.draftRevision ?? hero.record.revision, state, editingBaseline }))
     return true
   } catch { return false }
 }

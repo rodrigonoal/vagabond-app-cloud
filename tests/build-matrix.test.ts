@@ -111,6 +111,8 @@ function complete(
 	};
 	if (ancestry.id === 'human')
 		perks.ancestry = { id: 'new-training', variant: leftover[1] };
+	if (ancestry.id === 'orc')
+		perks['ancestry-beefy'] = { id: 'bully' };
 	if (classPerks[heroClass.id])
 		perks[`class-${heroClass.id}`] = classPerks[heroClass.id];
 	return {

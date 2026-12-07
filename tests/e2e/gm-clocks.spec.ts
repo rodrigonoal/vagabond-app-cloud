@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 
+import { enableGmAccount } from './account-navigation'
+
+test.beforeEach(({ context }) => enableGmAccount(context))
+
 test('mantém relógios por encontro e só divulga o relógio escolhido pelo mestre', async ({ context, page }) => {
   await page.addInitScript(({ stored, key }) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, stored)

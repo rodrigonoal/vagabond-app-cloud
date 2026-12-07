@@ -4,10 +4,10 @@ import { readFile } from 'node:fs/promises';
 import {
 	chooseCatalog,
 	chooseCatalogName,
-	filterCatalog,
 	openCatalog,
 } from './catalog';
 import { downloadCharacter } from './export';
+import { openNavigation } from './account-navigation';
 
 const ancestries = [
 	'Humano',
@@ -18,6 +18,22 @@ const ancestries = [
 	'Goblin',
 	'Orc',
 ];
+
+test('apresenta a Fúria revisada e as duas concessões do Orc sem pré-requisitos', async ({ page }) => {
+	await page.goto('/');
+	await chooseCatalog(page, 'ancestry', 'orc');
+	await chooseCatalog(page, 'heroClass', 'barbarian');
+	const grant = page.locator('#perk-ancestry-beefy-input');
+	const options = await grant.locator('option:not([value=""])').evaluateAll((entries) => entries.map((entry) => (entry as HTMLOptionElement).value));
+	expect(options.sort()).toEqual(['bully', 'pack-mule']);
+	await grant.selectOption('pack-mule');
+	await page.reload();
+	await expect(grant).toHaveValue('pack-mule');
+	const rage = page.locator('#habilidades details').filter({ has: page.locator('summary').getByText('Fúria', { exact: true }) });
+	await rage.locator('summary').click();
+	await expect(rage).toContainText('aumente em uma categoria os dados de dano das suas armas');
+	await expect(rage).not.toContainText('1 minuto');
+});
 
 // Number of filled Complexity symbols on the 18 Playing panels, Alpha 4 pp. 29–63.
 const complexity = new Map([
@@ -65,18 +81,19 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
     await expect(page.getByRole('button', { name: 'Distribuir atributos' })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Preencher treinos livres' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeDisabled()
-    await page.getByText('Conjuração, Concentração E Formas De Entrega', { exact: true }).click()
+    await page.getByText('Conjuração, Concentração e Formas de Entrega', { exact: true }).click()
     const castingHelp = page.locator('.casting-guidance')
     await castingHelp.getByRole('button', { name: 'Foco', exact: true }).first().click()
     const trinketHelp = page.getByRole('tooltip')
     await expect(trinketHelp).toContainText('duas mãos livres')
     await page.keyboard.press('Escape')
     await expect(trinketHelp).toHaveCount(0)
-    await page.getByText('Exemplos De Focos', { exact: true }).click()
+    await page.getByText('Exemplos de Focos', { exact: true }).click()
     await expect(castingHelp.getByRole('button', { name: /^Rolar d20 · Foco/ })).toHaveCount(4)
     await setDice(page, 20, [20])
     await castingHelp.getByRole('button', { name: 'Rolar d20 · Foco arcano' }).click()
     await expect(castingHelp.getByText('Leque de penas de coruja', { exact: true })).toBeVisible()
+    await openNavigation(page)
     await page.getByRole('button', { name: 'EN — English', exact: true }).click()
     await expect(castingHelp.getByText('Fan of owl feathers', { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
@@ -92,6 +109,11 @@ test('rola Draconato na tabela d66 e sorteia a resistência separadamente', asyn
     await setDice(page, 4, [4])
     await page.getByRole('button', { name: 'Rolar d4 · Elemento dracônico' }).click()
     await expect(element).toHaveValue('shock')
+    const identity = page.locator('#identidade .identity-extra')
+    await identity.locator(':scope > summary').click()
+    await expect(identity.locator('.text-blocks > details > summary')).toHaveText([
+        'Sopro do Dragão', 'Escamas', 'Resistência Dracônica',
+    ])
     await page.getByRole('button', { name: 'EN — English', exact: true }).click()
     await expect(page.getByRole('combobox', { name: 'Draconic element' }).locator('option:checked')).toHaveText('Shock')
 })
@@ -115,13 +137,36 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     await expect(page.locator('#ancestryTraining')).toHaveValue('medicine')
     await expect(page.locator('#train-0')).not.toHaveValue('')
     await expect(page.getByRole('button', { name: 'Preencher treinos livres' })).toBeDisabled()
-    await filterCatalog(page, 'pack', 'zzzz')
     await setDice(page, 6, [2, 2])
     await page.getByRole('button', { name: 'Rolar d66 · Pacote inicial' }).click()
     await expect(page.locator('#pack')).toHaveAttribute('data-selected-id', 'conman')
     await expect(page.locator('#pack option:checked')).toHaveText('Vigarista')
-    await expect(page.locator('#backpack')).toHaveValue('')
+    await expect(page.locator('#backpack')).toHaveValue('backpack')
+    await expect(page.locator('#armor')).toHaveValue('light-armor')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const ancestry = (await page.locator('#ancestryTraining').boundingBox())!
+    const reason = (await page.locator('#train-0').boundingBox())!
+    expect(ancestry.y).toBe(reason.y)
+    expect(ancestry.width).toBeCloseTo(reason.width, 0)
+    expect(ancestry.x + ancestry.width).toBeLessThan(reason.x)
+    const perks = page.locator('#habilidades')
+    const eyes = perks.locator('summary').filter({ hasText: 'Visão Aguçada' })
+    await expect(eyes.locator('small')).toHaveText('Elfo')
+    await eyes.click()
+    await expect(perks.getByText(/testes de Detecção baseados na visão/)).toBeVisible()
+    const affinity = perks.locator('summary').filter({ hasText: 'Afinidade Mágica' })
+    await expect(affinity.locator('small')).toHaveText('Elfo')
+    await affinity.click()
+    await expect(perks.getByText(/1 Mana a menos/)).toBeVisible()
+    await expect(perks.getByText('Aptidão Élfica', { exact: true })).toHaveCount(0)
+    const identity = page.locator('#identidade .identity-extra')
+    await identity.locator(':scope > summary').click()
+    await expect(identity.locator('.text-blocks > details > summary')).toHaveText([
+        'Aptidão Élfica', 'Visão Aguçada', 'Afinidade Mágica',
+    ])
+    await identity.getByText('Aptidão Élfica', { exact: true }).click()
+    await expect(identity.getByText(/treinado em Detecção e em mais uma perícia/)).toBeVisible()
 })
 
 test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhido', async ({ page }) => {
@@ -176,6 +221,8 @@ test('elfo marcial escolhe entre cinco perícias de conjuração e elfo conjurad
     await elfSkill.selectOption('survival')
     await page.locator('#ancestryTraining').selectOption('survival')
     await chooseCatalog(page, 'spell-elf', 'guide')
+    const summaryToggle = page.locator('.editor-summary > details > summary')
+    if (await summaryToggle.isVisible()) await summaryToggle.click()
     const castRow = page.locator('#combate').getByRole('row').filter({
         has: page.getByRole('rowheader', { name: 'Conjurar', exact: true }),
     })
@@ -197,7 +244,7 @@ test('expõe as descrições das ancestralidades e os 18 valores de complexidade
 		page.getByRole('button', { name: 'PT — Português', exact: true }),
 	).toHaveAttribute('aria-pressed', 'true');
 	await expect(
-		page.getByRole('heading', { name: 'Recursos E Resistências' }),
+		page.getByRole('heading', { name: 'Movimento e Resistências' }),
 	).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: /^Fortitude/ }),
@@ -395,6 +442,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 
 	const exportButton = page.getByRole('button', { name: /^Exportar ficha/ });
 	const exportFile = async () => {
+		await openNavigation(page);
 		await expect(exportButton).toBeEnabled();
 		const download = await downloadCharacter(page);
 		expect(download.suggestedFilename()).toBe('hazel-vagabond.json');
@@ -404,33 +452,34 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await context.setOffline(true);
 	const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
 	await expect(navigation.getByRole('link')).toHaveText([
-		'Ficha', 'Guia Do Jogador', 'Referência', 'Sobre',
+		'Ficha', 'Guia do Jogador', 'Referência', 'Sobre',
 	]);
 	const aboutLink = navigation.getByRole('link', { name: 'Sobre', exact: true });
 	await aboutLink.press('Enter');
 	const about = page.locator('#sobre');
 	await expect(about).toBeFocused();
-	await expect(aboutLink).toHaveAttribute('aria-current', 'page');
+	await expect(page.locator('.main-nav a[href="#sobre"]')).toHaveAttribute('aria-current', 'page');
 	await expect(about.getByRole('heading', { name: 'Sobre Vagabond' })).toBeVisible();
 	await expect(about).toContainText('Taron “Indestructoboy” Pounds');
-	await expect(about.getByRole('region', { name: 'Como se joga?' })).toContainText('role 1d20');
+	await expect(about.getByRole('region', { name: /^Como se joga\?$/i })).toContainText('role 1d20');
 	await expect(about.getByRole('region', { name: 'Magia livre' })).toContainText('Minha parte favorita');
 	await expect(
 		about.getByRole('link', { name: 'Livro oficial na Land of the Blind' }),
 	).toHaveAttribute('href', 'https://landoftheblind.myshopify.com/');
 	const guideLink = page.getByRole('link', {
-		name: 'Guia Do Jogador',
+		name: 'Guia do Jogador',
 		exact: true,
 	});
+	await openNavigation(page);
 	await guideLink.focus();
 	await page.keyboard.press('Enter');
 	const guide = page.getByRole('main');
 	await expect(guide).toBeFocused();
 	await expect(
-		guide.getByRole('heading', { name: 'Guia Do Jogador' }),
+		guide.getByRole('heading', { name: 'Guia do Jogador' }),
 	).toBeVisible();
 	await expect(guide.getByRole('heading', { name: 'Sobre Vagabond' })).toHaveCount(0);
-	const ruleHeadings = guide.getByRole('heading', { level: 2 });
+	const ruleHeadings = guide.locator('.guide-category > h2');
 	const categories = guide.getByRole('combobox', {
 		name: 'Ir para categoria',
 	});
@@ -441,7 +490,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 		.getAttribute('value');
 	await categories.selectOption(firstCategory!);
 	await expect(guide.locator(`#${firstCategory} h2`)).toBeFocused();
-	await expect(guideLink).toHaveAttribute('aria-current', 'page');
+	await expect(page.locator('.main-nav a[href="#guia"]')).toHaveAttribute('aria-current', 'page');
 	await expect(exportButton).toHaveCount(0);
 	await expect(ruleHeadings).toHaveCount(12);
 	expect(
@@ -453,16 +502,16 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	const search = guide.getByRole('searchbox', { name: 'Buscar regras' });
 	await search.fill('critico dificuldade');
 	await expect(
-		guide.getByText('Testes, Dificuldade E Críticos', { exact: true }),
+		guide.getByText('Testes, Dificuldade e Críticos', { exact: true }),
 	).toBeVisible();
 	await expect(guide.getByText(/20 natural é um crítico/)).toBeVisible();
 	const critBenefits = guide.locator('.guide-rule').filter({
-		has: page.getByRole('heading', { name: 'Benefício Do Crítico' }),
+		has: page.getByRole('heading', { name: 'O que Fazer num Crítico' }),
 	});
 	await expect(critBenefits.getByRole('listitem')).toHaveCount(3);
 	await search.fill('Hinder');
 	await expect(
-		guide.getByText('Vantagem E Desvantagem', { exact: true }),
+		guide.getByText('Vantagem e Desvantagem', { exact: true }),
 	).toBeVisible();
 	const modifiers = guide
 		.locator('.guide-text p')
@@ -475,7 +524,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(guide.getByText(/Com duas Vantagens e uma Desvantagem/)).toBeVisible();
 	await search.fill('Trinket');
 	await expect(
-		guide.getByText('Foco De Conjuração', { exact: true }),
+		guide.getByText('Foco de Conjuração', { exact: true }),
 	).toBeVisible();
 	await expect(
 		guide
@@ -489,7 +538,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	).toContainText('instrumento musical');
 	await search.fill('Concentracao');
 	await expect(
-		guide.getByText('Concentração, Duração E Efeitos Contínuos', {
+		guide.getByText('Concentração, Duração e Efeitos Contínuos', {
 			exact: true,
 		}),
 	).toBeVisible();
@@ -521,13 +570,13 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(guide.getByText(/sete flechas/)).toBeVisible();
 	await search.fill('Mana Max por Feitico');
 	await expect(
-		guide.getByText('Mana, Limite E Amplificação', { exact: true }),
+		guide.getByText('Mana, Limite e Amplificação', { exact: true }),
 	).toBeVisible();
 	await search.fill('1d6!');
 	await expect(guide.getByText(/Em 1d6!,/)).toBeVisible();
 	await search.fill('ganhar xp ou seguir o destino');
 	const sessionXp = guide.locator('.guide-rule').filter({
-		has: page.getByRole('heading', { name: 'XP Da Sessão' }),
+		has: page.getByRole('heading', { name: 'XP da Sessão' }),
 	});
 	await expect(sessionXp.getByRole('listitem')).toHaveCount(6);
 	await search.fill('zzzz-sem-regra');
@@ -542,6 +591,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(ruleHeadings).toHaveCount(12);
 
 	await search.fill('Fadiga');
+	await openNavigation(page);
 	await page
 		.getByRole('button', { name: 'EN — English', exact: true })
 		.click();
@@ -552,6 +602,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await page.getByRole('link', { name: 'About', exact: true }).click();
 	await expect(about.getByRole('heading', { name: 'About Vagabond' })).toBeVisible();
 	await expect(about).toContainText('pulp fantasy tabletop RPG');
+	await openNavigation(page);
 	await page.getByRole('link', { name: 'Player Guide' }).click();
 	await expect(guide).toHaveAttribute('lang', 'en');
 	const englishSearch = guide.getByRole('searchbox', {
@@ -572,11 +623,13 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(
 		guide.getByRole('combobox', { name: 'Jump to category' }),
 	).toBeVisible();
+	await openNavigation(page);
 	await page.getByRole('link', { name: 'Sheet', exact: true }).click();
 	await expect(page.getByRole('main')).toBeFocused();
 	await expect(
 		page.getByRole('heading', { name: 'Hazel', exact: true }),
 	).toBeVisible();
+	await openNavigation(page);
 	await expect(
 		page.getByRole('button', { name: /^Export sheet/ }),
 	).toBeEnabled();

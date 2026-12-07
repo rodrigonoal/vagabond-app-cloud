@@ -6,7 +6,7 @@ import { objectSpellRulings, spells } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { arrays, beingTypes, check, skillIds, skills, statIds, stats } from './choices'
 import type { Decisions, IssueReporter, PerkDecision, Skill, Stat } from './choices'
-import { classGrowth } from './progress'
+import { classGrowth, jesterFinales, jesterPaths } from './progress'
 import type { LevelChoices } from './progress'
 import { activeFeatureRevision } from './feature-revision'
 import { classFeatureTitles } from '@vagabond/rulebook/editorial-names'
@@ -14,7 +14,7 @@ import { classFeatureTitles } from '@vagabond/rulebook/editorial-names'
 export const perkById = new Map(perks.map((perk) => [perk.id, perk]))
 export const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 
-export type PerkSlot = { id: string; label: string; mode: 'normal' | 'fighter' | 'hunter' | 'witch' }
+export type PerkSlot = { id: string; label: string; mode: 'normal' | 'fighter' | 'hunter' | 'witch'; grantedChoices?: readonly string[] }
 export type SpellSlot = { id: string; label: string; source: string; skill?: Skill }
 type KnownSpell = { entry: Spell; source: string; skill?: Skill; options?: Skill[]; discount?: number; extra?: { source: string; skill: Skill; discount: number }; secretSource?: string; temporary?: boolean }
 type PerkInstance = { entry: Perk; source: string; slot: string; decision?: PerkDecision }
@@ -110,9 +110,27 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     if (training && validSkill(training) && !facts.trained.has(training)) train(training, ancestry.name)
     else issue('treinos', 'ancestryTraining', 'Escolha uma perícia ainda disponível para o treino de ancestralidade.', training ? 'error' : 'pending')
   }
+  const classTrainingCount = heroClass?.extraTrainings ?? 0
+  for (let index = 0; index < classTrainingCount; index++) {
+    const skill = state.classTrainings?.[index]
+    if (skill && validSkill(skill) && !facts.trained.has(skill)) train(skill, heroClass!.name)
+    else issue('treinos', `class-train-${index}`, 'Escolha uma perícia ainda disponível para o treino de classe.', skill ? 'error' : 'pending')
+  }
+  for (const key of Object.keys(state.classTrainings ?? {})) {
+    const index = Number(key)
+    if (!Number.isInteger(index) || index < 0 || String(index) !== key || index >= classTrainingCount) {
+      issue('treinos', `class-train-${key}`, 'Este treino ficou sem vaga de classe.', 'error')
+    }
+  }
+  if (heroClass?.id === 'jester' && !jesterPaths.some((path) => path === state.jesterPath)) {
+    issue('habilidades', 'jester-path', 'Escolha o primeiro talento de Foice e Alaúde.', state.jesterPath ? 'error' : 'pending')
+  }
 
   const acquired: PerkInstance[] = []
   const slots: PerkSlot[] = [{ id: 'initial', label: 'Talento inicial', mode: 'normal' }]
+  if (ancestry?.perkGrantChoices) slots.unshift({
+    id: 'ancestry-beefy', label: `Talento de ${traitTitles.beefy}`, mode: 'normal', grantedChoices: ancestry.perkGrantChoices,
+  })
   if (ancestry?.id === 'human') slots.push({ id: 'ancestry', label: 'Talento de Aptidão', mode: 'normal' })
   if (heroClass?.perkChoice) {
     slots.push({ id: `class-${heroClass.id}`, label: `Talento de ${heroClass.name}`, mode: heroClass.perkChoice === 'bard' ? 'normal' : heroClass.perkChoice })
@@ -200,6 +218,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   }
   const studiedPerks: { entry: Perk; slot: PerkSlot; at: number }[] = []
   const reasons = (perk: Perk, slot: PerkSlot, decision?: PerkDecision) => {
+    if (slot.grantedChoices) return slot.grantedChoices.includes(perk.id) ? [] : ['Escolha um dos talentos concedidos pela ancestralidade.']
     const initialSlot = !slot.id.startsWith('level-')
     const missing = decision && studiedPerk(slot, decision) ? []
       : perkRequirements(perk, slot, facts, ignoreStats, initialSlot && guaranteedStartingSpell)
@@ -230,7 +249,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
       if (shared) shared.secretSource = entry.name
       else facts.known.set(variant!, { entry: spellById.get(variant!)!, source: entry.name, options: secretSkills })
     }
-    acquired.push({ entry, source: slot.label, slot: slot.id, decision })
+    acquired.push({ entry, source: slot.grantedChoices ? ancestry!.name : slot.label, slot: slot.id, decision })
     const revision = studiedPerk(slot, decision)
     if (revision) studiedPerks.push({ entry, slot, at: revision.level })
   }
@@ -283,6 +302,13 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const source = `Nível ${level}`
     const report = (field: keyof LevelChoices, present: unknown, pt: string) => {
       issue('progressao', `level-${level}-${field}`, `${source} · ${pt}`, present === undefined ? 'pending' : 'error')
+    }
+    if (heroClass?.id === 'jester' && level === 10) {
+      if (!jesterFinales.some((finale) => finale === choices.jesterFinale)) {
+        report('jesterFinale', choices.jesterFinale, 'Escolha o talento de Grande Final.')
+      }
+    } else if (choices.jesterFinale !== undefined) {
+      report('jesterFinale', choices.jesterFinale, 'Este nível não concede Grande Final.')
     }
     const beforeTraining = trainingCount() ?? 0
     const statOptions = level % 2 === 0 ? statIds.filter((stat) => (attributes[stat] ?? 7) < 7) : []

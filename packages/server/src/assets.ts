@@ -60,9 +60,10 @@ export function verifyImage(bytes: Buffer, contentType: CampaignImageType, hash:
 
 export async function assertReadyImages(principal: Principal, campaign: string, ids: readonly string[]) {
   if (!ids.length) return
-  const { data, error } = await principal.scoped.from('campaign_assets').select('id').eq('campaign_id', campaign)
-    .eq('status', 'ready').is('original_of', null).in('id', ids).returns<{ id: string }[]>()
-  if (error) throw unavailable()
+  const data = await principal.read<{ id: string }>(
+    "select id from public.campaign_assets where campaign_id = $1 and status = 'ready' and original_of is null and id = any($2)",
+    [campaign, ids],
+  )
   if (data.length !== ids.length) throw new ApiError('INVALID_DATA', 'One or more map images have not been verified.')
 }
 
@@ -77,9 +78,10 @@ export async function campaignImages(request: Request, principal: Principal, env
   if (!hash && request.method === 'GET') {
     const ids = query.get('urls')?.split(',').map(assetId)
     if (ids && (ids.length > gmLimits.maps || ids.length !== new Set(ids).size)) throw new ApiError('BAD_REQUEST', 'Invalid image list.')
-    const filter = principal.scoped.from('campaign_assets').select(fields).eq('campaign_id', campaignId).order('created_at')
-    const { data, error } = await (ids ? filter.in('id', ids).eq('status', 'ready') : filter).returns<AssetRow[]>()
-    if (error) throw unavailable()
+    const data = await principal.read<AssetRow>(
+      'select ' + fields + " from public.campaign_assets where campaign_id = $1 and ($2::text[] is null or (id = any($2) and status = 'ready')) order by created_at",
+      [campaignId, ids ?? null],
+    )
     if (ids) {
       if (ids.length !== data.length) throw notFound()
       const storage = mutationClient(environment).storage
@@ -124,14 +126,14 @@ export async function campaignImages(request: Request, principal: Principal, env
     if (result.outcome === 'ready') return json({ asset } satisfies ImageTicket)
     const target = await service.storage.from(bucketFor(result.asset)).createSignedUploadUrl(pathFor(campaignId, id), { upsert: false })
     if (target.error) throw unavailable()
-    return json({ asset, upload: { path: target.data.path, token: target.data.token } } satisfies ImageTicket, { status: 201 })
+    return json({ asset, upload: { url: target.data.signedUrl } } satisfies ImageTicket, { status: 201 })
   }
   if (!hash) return methodNotAllowed(['GET', 'POST'])
 
   if (action === 'complete' && request.method === 'POST') {
-    const { data, error } = await principal.scoped.from('campaign_assets').select(fields)
-      .eq('campaign_id', campaignId).eq('id', hash).maybeSingle<AssetRow>()
-    if (error) throw unavailable()
+    const [data] = await principal.read<AssetRow>(
+      'select ' + fields + ' from public.campaign_assets where campaign_id = $1 and id = $2', [campaignId, hash],
+    )
     if (!data) throw notFound()
     if (data.status === 'ready') return json(expose(data))
     if (data.uploader_id !== principal.id || data.status !== 'pending') throw notFound()

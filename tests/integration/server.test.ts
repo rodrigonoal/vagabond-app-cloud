@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { verifyImage } from '@vagabond/server/assets'
 import { describe, expect, it, vi } from 'vitest'
 import { handleRequest } from '@vagabond/server/router'
+import { postgresPoolConfig } from '@vagabond/server/postgres'
 import { validatedHero } from '@vagabond/server/heroes'
 import { rulesetVersion } from '@vagabond/domain/backup'
 import { classes, ancestries, perks } from '@vagabond/rulebook/people'
@@ -24,65 +25,90 @@ describe('REST API', () => {
 
   it('keeps hero and account routes behind authentication', async () => {
     for (const path of ['account', 'heroes', 'heroes/12345678-0000-4000-8000-012345678901', 'heroes/import']) {
-      const response = await request('/api/v1/' + path)
+      const response = await request('/api/v1/' + path, { headers: { Cookie: 'unrelated=session' } })
       expect(response.status).toBe(401)
       expect(response.headers.get('Cache-Control')).toBe('private, no-store')
     }
     const config = await handleRequest(new Request('http://localhost/api/v1/auth/config'), {
-      SUPABASE_URL: 'https://test.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fake',
-      SUPABASE_SECRET_KEY: 'a secret value',
+      DATABASE_URL: 'postgresql://postgres:secret@db.test.supabase.co/postgres',
+      BETTER_AUTH_URL: 'http://localhost', BETTER_AUTH_SECRET: 'example_signing_secret'.repeat(3),
+      SUPABASE_URL: 'https://test.supabase.co', SUPABASE_SECRET_KEY: 'a secret value',
     })
-    expect(await config.json()).toEqual({
-      enabled: true, url: 'https://test.supabase.co', publishableKey: 'sb_publishable_fake', provider: 'github',
-    })
+    expect(await config.json()).toEqual({ enabled: true })
   })
 
-  it('only enables cloud access for Vercel Preview with a separate Supabase project', async () => {
+  it('only enables Vercel Preview accounts with isolated database, storage and signing credentials', async () => {
     const config = () => handleRequest(new Request('https://preview.example/api/v1/auth/config'))
-    const activeProject = 'https://live.supabase.co'
-    const previewProject = 'https://preview.supabase.co'
-    const upstream = vi.fn(async () => Response.json({
-      id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated',
-    }))
-    vi.stubGlobal('fetch', upstream)
+    const storage = 'https://live.supabase.co'
+    const productionDatabase = 'postgresql://postgres.live:secret@region.pooler.supabase.com/postgres'
     vi.stubEnv('VERCEL_ENV', undefined)
-    vi.stubEnv('SUPABASE_URL', activeProject)
-    vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_production_sample')
-    vi.stubEnv('SUPABASE_SECRET_KEY', 'production_sample_secret')
+    vi.stubEnv('VERCEL_URL', 'preview.example')
+    vi.stubEnv('DATABASE_URL', productionDatabase)
+    vi.stubEnv('BETTER_AUTH_URL', 'https://live.example')
+    vi.stubEnv('BETTER_AUTH_SECRET', 'production_sample_secret'.repeat(3))
+    vi.stubEnv('SUPABASE_URL', storage)
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'production_storage_secret')
+    vi.stubEnv('SUPABASE_PRODUCTION_PROJECT_REF', undefined)
+    vi.stubEnv('DATABASE_PREVIEW_URL', undefined)
+    vi.stubEnv('BETTER_AUTH_PREVIEW_URL', undefined)
+    vi.stubEnv('BETTER_AUTH_PREVIEW_SECRET', undefined)
     vi.stubEnv('SUPABASE_PREVIEW_URL', undefined)
-    vi.stubEnv('SUPABASE_PREVIEW_PUBLISHABLE_KEY', undefined)
     vi.stubEnv('SUPABASE_PREVIEW_SECRET_KEY', undefined)
     try {
       expect(await (await config()).json()).toEqual({ enabled: false })
       vi.stubEnv('VERCEL_ENV', 'preview')
       expect(await (await config()).json()).toEqual({ enabled: false })
-      const account = () => handleRequest(new Request('https://preview.example/api/v1/account', {
+      expect((await handleRequest(new Request('https://preview.example/api/v1/auth/get-session'))).status).toBe(503)
+      vi.stubEnv('DATABASE_PREVIEW_URL', 'postgresql://postgres.preview:secret@region.pooler.supabase.com/postgres')
+      vi.stubEnv('SUPABASE_PREVIEW_URL', 'https://preview.supabase.co')
+      vi.stubEnv('SUPABASE_PREVIEW_SECRET_KEY', 'preview_storage_secret')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('BETTER_AUTH_PREVIEW_SECRET', 'preview_sample_secret'.repeat(3))
+      expect(await (await config()).json()).toEqual({ enabled: true })
+      const legacyBearer = await handleRequest(new Request('https://preview.example/api/v1/account', {
         headers: { Authorization: 'Bearer distinct-test-session-token' },
       }))
-      expect((await account()).status).toBe(503)
-      expect(upstream).not.toHaveBeenCalled()
-
-      vi.stubEnv('SUPABASE_PREVIEW_URL', previewProject)
-      vi.stubEnv('SUPABASE_PREVIEW_PUBLISHABLE_KEY', 'sb_publishable_preview_sample')
+      expect(legacyBearer.status).toBe(401)
+      vi.stubEnv('DATABASE_PREVIEW_URL', 'postgresql://postgres:other@db.live.supabase.co:5432/postgres')
       expect(await (await config()).json()).toEqual({ enabled: false })
-      vi.stubEnv('SUPABASE_PREVIEW_SECRET_KEY', 'preview_sample_secret')
-      expect(await (await config()).json()).toMatchObject({
-        enabled: true, url: previewProject, publishableKey: 'sb_publishable_preview_sample',
-      })
-      expect((await account()).status).toBe(200)
-      expect(upstream).toHaveBeenCalledExactlyOnceWith(previewProject + '/auth/v1/user', expect.any(Object))
-
-      vi.stubEnv('SUPABASE_PREVIEW_URL', 'https://LIVE.supabase.co/')
+      vi.stubEnv('DATABASE_PREVIEW_URL', 'postgresql://postgres%2Eunrelated:secret@region.pooler.supabase.com:6543/postgres')
       expect(await (await config()).json()).toEqual({ enabled: false })
-      vi.stubEnv('SUPABASE_PREVIEW_URL', previewProject)
+      vi.stubEnv('DATABASE_PREVIEW_URL', 'postgresql://postgres%2Epreview:secret@region.pooler.supabase.com:6543/postgres')
+      expect(await (await config()).json()).toEqual({ enabled: true })
+      vi.stubEnv('DATABASE_PREVIEW_URL', 'postgresql://postgres.preview:secret@region.pooler.supabase.com/postgres?user=postgres.live')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('DATABASE_PREVIEW_URL', 'postgresql://postgres.preview:secret@region.pooler.supabase.com/postgres?host=db.live.supabase.co')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('DATABASE_PREVIEW_URL', 'postgresql://postgres.preview:secret@region.pooler.supabase.com/postgres')
+      vi.stubEnv('SUPABASE_PREVIEW_SECRET_KEY', 'production_storage_secret')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('SUPABASE_PREVIEW_SECRET_KEY', 'preview_storage_secret')
+      // Vercel scopes can hide the PostgreSQL, Storage URL and credentials of production.
+      vi.stubEnv('DATABASE_URL', undefined)
+      vi.stubEnv('SUPABASE_URL', undefined)
+      vi.stubEnv('SUPABASE_SECRET_KEY', undefined)
+      vi.stubEnv('SUPABASE_PRODUCTION_PROJECT_REF', 'preview')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('SUPABASE_PRODUCTION_PROJECT_REF', 'live')
+      expect(await (await config()).json()).toEqual({ enabled: true })
       vi.stubEnv('VERCEL_ENV', 'production')
-      expect(await (await config()).json()).toMatchObject({
-        enabled: true, url: activeProject, publishableKey: 'sb_publishable_production_sample',
-      })
-    } finally {
-      vi.unstubAllEnvs()
-      vi.unstubAllGlobals()
-    }
+      vi.stubEnv('DATABASE_URL', productionDatabase)
+      vi.stubEnv('SUPABASE_URL', 'https://unrelated.supabase.co')
+      vi.stubEnv('SUPABASE_SECRET_KEY', 'production_storage_secret')
+      expect(await (await config()).json()).toEqual({ enabled: false })
+      vi.stubEnv('SUPABASE_URL', storage)
+      expect(await (await config()).json()).toEqual({ enabled: true })
+    } finally { vi.unstubAllEnvs() }
+  })
+
+  it('uses the Supabase root and requires server identity verification on hosted PostgreSQL', () => {
+    const managed = 'postgresql://postgres.preview:secret@region.pooler.supabase.com:6543/postgres'
+    expect(postgresPoolConfig(managed + '?sslmode=no-verify&ssl=0')).toEqual({
+      connectionString: managed,
+      ssl: { ca: expect.stringContaining('-----BEGIN CERTIFICATE-----'), rejectUnauthorized: true },
+    })
+    const local = 'postgresql://postgres:example@127.0.0.1:5432/postgres'
+    expect(postgresPoolConfig(local)).toEqual({ connectionString: local })
   })
 
   it('serves canonical totals and pages and revalidates the public cache', async () => {

@@ -3,6 +3,10 @@ import type { Locator, Page } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 
+import { enableGmAccount } from './account-navigation'
+
+test.beforeEach(({ context }) => enableGmAccount(context))
+
 const grid = (page: Page) => page.locator('.gm-grid')
 const viewport = (page: Page) => page.getByRole('region', { name: 'Grade de combate' })
 const marker = (page: Page, name: string) => grid(page).getByRole('button', { name: new RegExp(`^${name} ·`) })

@@ -2,6 +2,9 @@ import type { Decisions } from '@vagabond/domain/choices'
 import type { LevelChoices } from '@vagabond/domain/progress'
 import type { schemaVersion, rulesetVersion } from '@vagabond/domain/backup'
 
+export const heroPortraitSize = 384
+export const heroPortraitMaxBytes = 96 * 1024
+
 export type HeroSummary = {
   id: string
   name: string
@@ -12,7 +15,11 @@ export type HeroSummary = {
   updatedAt: string
   deletedAt: string | null
   revision: number
+  gender?: Decisions['gender']
+  portraitVersion?: string | null
 }
+export type HeroPortraitResult = { version: string | null }
+export type HeroDirectoryEntry = HeroSummary & { ownerId: string; ownerUsername: string | null }
 export type HeroRecord = HeroSummary & {
   rulesetVersion: typeof rulesetVersion
   schemaVersion: typeof schemaVersion

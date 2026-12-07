@@ -7,8 +7,7 @@ import { equipmentRules, gearRulings, metals, startingPacks, commonPackItems, we
 import { equipmentRulesEn, gearCategoriesEn, gearRulingsEn, metalsEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems, alchemyUseRules } from '@vagabond/rulebook/magic'
 import { englishAlchemyUseRules } from '@vagabond/rulebook/magic-en'
-import { traitText } from '@vagabond/rulebook/draconic'
-import { attackCrit, itemById, itemCatalog, itemKey, metalById, needsSlotRuling, outsideInventory, preferredAttackSkill, purchasePrice } from '@vagabond/domain/gear'
+import { itemById, itemCatalog, itemKey, metalById, needsSlotRuling, outsideInventory, preferredAttackSkill, purchasePrice } from '@vagabond/domain/gear'
 import type { GearAttack } from '@vagabond/domain/gear'
 import { money } from '@vagabond/domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
@@ -105,7 +104,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
       {t('Vestir mochila da carga', 'Wear carried backpack')}
     </Button>}
     <div id="pack" className="starting-pack" data-selected-id={state.pack}>
-      <FilterableSelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')} searchLabel={t('Buscar pacote inicial', 'Search starting packs')}
+      <SelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')}
         value={state.pack} options={packOptions} onChange={(id) => change({ pack: id })}
         roll={{ dice: 'd66', option: (result) => startingPacks.find(({ roll }) => Number(roll) === result)?.id }} />
       {pack && <details className="reference catalog-detail" key={pack.id}>
@@ -285,6 +284,10 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
   const castingCheck = casting && <div>{english ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong></div>
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')} lead={`${gear.hands}/2 ${t('mãos', 'hands')} · ${gear.weaponSlots}/3 ${t('espaços', 'slots')}`}>
     {gear.castingEquipment?.ready === false && <CastingEquipmentStatus sheet={sheet} />}
+    {sheet.heroClass?.id === 'jester' && sheet.sneakAttackDice && <p className="quiet play-attack-tags">
+      {t('Ataque Furtivo', 'Sneak Attack')} · +{sheet.sneakAttackDice}d4{sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') && '!'}
+      {' · '}{t(`ignora ${sheet.sneakAttackDice} de Armadura`, `ignores ${sheet.sneakAttackDice} Armor`)}
+    </p>}
     {play ? <ul className="play-attacks" aria-label={t('Ataques disponíveis', 'Available attacks')}>
       {attacks.map((attack) => <li key={attack.id}>
         <div className="play-attack-profile">
@@ -335,51 +338,42 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
         <div className="play-attack-profile"><h3>{castTitle}</h3></div>
         <div className="play-attack-checks play-magic-checks">{castingCheck}</div>
       </li>}
-    </ul> : <div className="attack-table-scroll" role="region" aria-label={t('Especificações dos ataques', 'Attack specifications')} tabIndex={0}>
+    </ul> : <div className="attack-table-scroll">
       <table className="attack-table" aria-label={t('Ataques disponíveis', 'Available attacks')}>
         <thead><tr>
-          {[t('Ataque', 'Attack'), t('Dano', 'Damage'), t('Crítico', 'Critical'), t('Alcance', 'Range'),
-            t('Empunhadura', 'Grip'), t('Teste', 'Check'), t('Propriedades', 'Properties')].map((heading) => <th scope="col" key={heading}>{heading}</th>)}
+          <th scope="col">{t('Ataque', 'Attack')}</th>
+          <th scope="col">{t('Dano', 'Damage')}</th>
+          <th scope="col">{t('Teste', 'Check')}</th>
         </tr></thead>
         <tbody>
           {attacks.map((attack) => <tr key={attack.id}>
-            <th scope="row">{attackName(attack)}</th>
-            <td>{attack.damage}{attack.alternativeDamage && <small>{attack.alternativeDamage}</small>}</td>
-            <td>{attack.critic}+</td>
-            <td>{attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)}</td>
-            <td>{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</td>
+            <th scope="row">
+              <span>{attackName(attack)}</span>
+              <small>
+                {attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)}
+                {' · '}{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}
+              </small>
+              {attack.properties.map(({ id, active }) => <small key={id}>
+                {properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}
+              </small>)}
+            </th>
+            <td>
+              {attack.damage}{attack.alternativeDamage && <small>{attack.alternativeDamage}</small>}
+              <small>{t('Crítico', 'Critical')} {attack.critic}+</small>
+            </td>
             <td><AttackChecks attack={attack} /></td>
-            <td>{attack.properties.length ? attack.properties.map(({ id, active }) => <div key={id}>
-              {properties[id].name}{!active && <small>{t('Inativa', 'Inactive')}</small>}
-            </div>) : '—'}</td>
           </tr>)}
           {sheet.natural && <tr>
-            <th scope="row">{displayName(language, sheet.natural)}</th>
-            <td>2d6!</td><td>—</td>
-            <td>{breathRange}</td><td>—</td>
-            <td>{breathCheck}</td><td>—</td>
+            <th scope="row">{displayName(language, sheet.natural)}<small>{breathRange}</small></th>
+            <td>2d6!</td><td>{breathCheck}</td>
           </tr>}
           {castingCheck && <tr>
             <th scope="row">{castTitle}</th>
-            <td colSpan={4} /><td>{castingCheck}</td><td />
+            <td>—</td><td>{castingCheck}</td>
           </tr>}
         </tbody>
       </table>
     </div>}
-    {!play && <details className="reference attack-rules">
-      <summary>{t('Regras dos ataques', 'Attack rules')}</summary>
-      <p><MechanicalText text={t(attackCrit.pt, attackCrit.en)} /></p>
-      {attacks.filter((attack) => attack.properties.length || attack.ammunition?.length || attack.notes.length).map((attack) => <div key={attack.id}>
-        <h3>{attackName(attack)}</h3>
-        {attack.properties.map(({ id, active }) => <p key={id}><strong><MechanicalText text={properties[id].name} /></strong> · {active ? '' : `${t('Inativa sem treino.', 'Inactive without training.')} `}<MechanicalText text={properties[id].description} /></p>)}
-        {attack.ammunition?.map(({ name, quantity, unlimitedTracking }) => <p key={name}>{quantity} × {language === 'en' ? gear.lines.find(({ item }) => item.name === name)?.item.original ?? name : name}{unlimitedTracking && ` · ${t('Recipiente cheio', 'Full container')}`}</p>)}
-        {attack.notes.map(({ id, pt, en }) => <p className="hint" key={id}><MechanicalText text={t(pt, en)} /></p>)}
-      </div>)}
-      {sheet.natural && <div>
-        <h3>{displayName(language, sheet.natural)}</h3>
-        <p><MechanicalText text={traitText(sheet.natural, sheet.draconicElement, english)} /></p>
-      </div>}
-    </details>}
   </Section>
 }
 

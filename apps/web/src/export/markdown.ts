@@ -116,8 +116,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   )
   section(t('Decisões da mesa', 'GM rulings'), sheet.decisoesDaMesa.map((text) => `- ${prose(text)}`).join('\n'))
 
-  section(t('Traços e habilidades', 'Traits and features'), textBlocks([...habilidades.tracos, ...habilidades.habilidadesDeClasse]))
-  section(t('Talentos', 'Perks'), habilidades.talentos.map(({ nome, escolha, origem, efeito }) => {
+  section(t('Talentos', 'Perks'), textBlocks([...habilidades.tracos, ...habilidades.habilidadesDeClasse]), habilidades.talentos.map(({ nome, escolha, origem, efeito }) => {
     const details: [string, Cell][] = [[t('Origem', 'Source'), origem]]
     if (escolha) details.push([t('Escolha', 'Choice'), escolha])
     return [`### ${inline(nome)}`, facts(details), efeito && prose(efeito)].filter(Boolean).join('\n\n')

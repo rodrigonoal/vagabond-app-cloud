@@ -3,7 +3,7 @@ import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler, Pointe
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import Tooltip from '@mui/material/Tooltip'
 
-export function HelperText({ text, children, toggle = false }: {
+export function HelperText({ text, children, toggle = false, interactive = true }: {
   text: ReactNode
   children: ReactElement<{
     onClick?: MouseEventHandler<HTMLElement>
@@ -13,6 +13,7 @@ export function HelperText({ text, children, toggle = false }: {
     onPointerLeave?: PointerEventHandler<HTMLElement>
   }>
   toggle?: boolean
+  interactive?: boolean
 }) {
   const [active, setActive] = useState(false)
   const [pinned, setPinned] = useState(false)
@@ -53,7 +54,7 @@ export function HelperText({ text, children, toggle = false }: {
       if ('key' in event && event.key === 'Escape') dismiss()
       else setActive(false)
     }}
-    enterDelay={0} enterTouchDelay={350} placement="bottom"
+    disableInteractive={!interactive} enterDelay={0} enterTouchDelay={350} placement="bottom"
     slotProps={{ tooltip: { className: 'helper-text' } }}>
     {trigger}
   </Tooltip>

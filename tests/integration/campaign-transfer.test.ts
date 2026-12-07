@@ -8,7 +8,7 @@ import type { CampaignTransfer } from '../../apps/web/src/cloud/campaign-transfe
 
 const revision = 4
 const campaign = '/campaigns/example'
-const token = 'session-token'
+const account = '00000000-0000-4000-8000-000000000001'
 const read = (input: unknown, init?: RequestInit) => new Request('http://localhost' + String(input), init)
 const response = (data: unknown, status = 200) => Response.json(data, { status })
 
@@ -31,7 +31,8 @@ it('uploads a large backup in bounded blocks, resumes a lost response and commit
 
   vi.stubGlobal('fetch', async (input: unknown, init?: RequestInit) => {
     const req = read(input, init)
-    expect(req.headers.get('authorization')).toBe('Bearer ' + token)
+    expect(req.headers.get('x-vagabond-account')).toBe(account)
+    expect(req.headers.get('authorization')).toBeNull()
     expect(req.url).toMatch(/\/desk\/uploads\/large-import$/)
     const wire = await req.text()
     expect(Buffer.byteLength(wire)).toBeLessThan(1024 * 1024)
@@ -60,9 +61,9 @@ it('uploads a large backup in bounded blocks, resumes a lost response and commit
     return response({ revision: revision + 1 })
   })
 
-  await expect(sendCampaignDesk(campaign, token, revision, patch, attempt)).rejects.toThrow('Connection failed')
+  await expect(sendCampaignDesk(campaign, account, revision, patch, attempt)).rejects.toThrow('Connection failed')
   expect(attempt.transfer?.next).toBe(1)
-  await expect(sendCampaignDesk(campaign, token, revision, patch, attempt)).resolves.toMatchObject({ revision: revision + 1 })
+  await expect(sendCampaignDesk(campaign, account, revision, patch, attempt)).resolves.toMatchObject({ revision: revision + 1 })
   expect(commits).toBe(1)
 })
 
@@ -80,7 +81,7 @@ it('reconstructs the same revision after a 413 response and stops for a racing e
     return response({ revision, offset, total: parts.length, nextOffset: offset === 0 ? 41 : null,
       body: offset === 0 ? parts.slice(0, 41).join('') : parts.slice(41).join('') })
   })
-  await expect(loadCampaignDesk(campaign, token)).resolves.toEqual(JSON.parse(JSON.stringify(document)))
+  await expect(loadCampaignDesk(campaign, account)).resolves.toEqual(JSON.parse(JSON.stringify(document)))
   race = true
-  await expect(loadCampaignDesk(campaign, token)).rejects.toMatchObject({ status: 409 })
+  await expect(loadCampaignDesk(campaign, account)).rejects.toMatchObject({ status: 409 })
 })

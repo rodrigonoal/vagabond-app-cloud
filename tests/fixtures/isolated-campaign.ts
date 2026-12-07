@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import type { PGlite } from '@electric-sql/pglite'
+import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
+import pg from 'pg'
+import { identityResponse, invitationDigest, makeIdentity } from '@vagabond/server/identity'
 
 export const isolatedCampaignEnvironment = {
-  SUPABASE_URL: 'https://isolated-campaign.invalid', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fake', SUPABASE_SECRET_KEY: 'sb_secret_fake',
+  SUPABASE_URL: 'https://isolated-campaign.invalid', SUPABASE_SECRET_KEY: 'sb_secret_fake',
 }
 
-export async function initializeCampaignDatabase(db: PGlite, users: readonly string[]) {
+export async function initializeCampaignDatabase(db: PGlite, users: readonly string[], beforeIdentitySwitch?: () => Promise<void>) {
   await db.exec(`
     create role anon;
     create role authenticated;
@@ -20,100 +24,111 @@ export async function initializeCampaignDatabase(db: PGlite, users: readonly str
     $$;
     grant usage on schema auth to authenticated;
   `)
-  await db.query('insert into auth.users (id) select unnest($1::uuid[])', [users])
   const directory = new URL('../../supabase/migrations/', import.meta.url)
   for (const migration of (await readdir(directory)).filter((file) => file.endsWith('.sql')).sort()) {
+    if (migration === '202612060006_better_auth_access.sql') await beforeIdentitySwitch?.()
     await db.exec(await readFile(new URL(migration, directory), 'utf8'))
+  }
+  await db.query('insert into private.account_ids (id) select unnest($1::uuid[]) on conflict do nothing', [users])
+}
+
+export async function startIsolatedIdentity(db: PGlite, users: readonly string[], origin = 'http://localhost') {
+  const socket = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1', maxConnections: 10 })
+  await socket.start()
+  const connectionString = 'postgresql://postgres:postgres@' + socket.getServerConn() + '/postgres'
+  const secret = randomBytes(48).toString('base64url')
+  const settings = { connectionString, secret, origin, hosted: false }
+  const pool = new pg.Pool({ connectionString, max: 1 })
+  const auth = makeIdentity(settings, pool)
+  const cookies = new Map<string, string>()
+  const credentials = new Map<string, { username: string; password: string }>()
+  const call = (path: string, data: object) => identityResponse(new Request(origin + '/api/v1/auth/' + path, {
+    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+  }), path, { auth, settings })
+  try {
+    for (const [index, id] of users.entries()) {
+      const username = 'fixture.' + index
+      const password = randomBytes(24).toString('base64url')
+      const invitation = randomBytes(32).toString('base64url')
+      await pool.query("insert into vagabond_identity.invitation (digest, expires_at, account_id) values ($1, now() + interval '1 hour', $2)",
+        [invitationDigest(invitation), id])
+      assert.equal((await call('register', { username, password, invitation })).status, 200)
+      const signedIn = await call('sign-in/username', { username, password })
+      assert.equal(signedIn.status, 200)
+      assert.equal((await signedIn.json()).user.id, id)
+      cookies.set(id, signedIn.headers.getSetCookie()[0].split(';', 1)[0])
+      credentials.set(id, { username, password })
+    }
+    return {
+      cookies,
+      credentials,
+      environment: { ...isolatedCampaignEnvironment, DATABASE_URL: connectionString, BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: secret },
+      close: async () => { await pool.end(); await socket.stop() },
+    }
+  } catch (error) {
+    await pool.end(); await socket.stop()
+    throw error
   }
 }
 
 const rpcArguments = new Map([
-  ['read_campaign_desk', ['p_campaign']],
-  ['read_campaign_desk_slice', ['p_campaign', 'p_offset', 'p_revision']],
   ['stage_campaign_desk_chunk', ['p_user', 'p_campaign', 'p_upload', 'p_revision', 'p_index', 'p_total', 'p_body']],
   ['read_campaign_desk_upload', ['p_user', 'p_campaign', 'p_upload', 'p_revision']],
   ['apply_campaign_mutation', ['p_user', 'p_action', 'p_campaign', 'p_revision', 'p_request', 'p_fingerprint', 'p_payload']],
   ['set_campaign_member', ['p_user', 'p_campaign', 'p_member', 'p_role']],
-  ['read_campaign_heroes', ['p_campaign']],
+  ['set_campaign_member_by_username', ['p_user', 'p_campaign', 'p_username', 'p_role']],
   ['set_campaign_hero', ['p_user', 'p_campaign', 'p_hero', 'p_attach', 'p_revision', 'p_summary']],
+  ['record_dice_roll', ['p_user', 'p_id', 'p_hero', 'p_configuration', 'p_results']],
   ['apply_hero_mutation', ['p_owner', 'p_action', 'p_id', 'p_revision', 'p_request_id', 'p_fingerprint', 'p_payload']],
+  ['moderate_hero', ['p_actor', 'p_action', 'p_hero', 'p_revision', 'p_request_id', 'p_fingerprint']],
+  ['set_hero_portrait', ['p_owner', 'p_hero', 'p_expected', 'p_version', 'p_image_hex']],
+  ['create_hero_with_portrait', ['p_owner', 'p_request_id', 'p_fingerprint', 'p_payload', 'p_version', 'p_image_hex']],
   ['reserve_campaign_image', ['p_user', 'p_campaign', 'p_hash', 'p_filename', 'p_mime', 'p_bytes', 'p_global', 'p_user_quota',
     'p_campaign_quota', 'p_original_of']],
   ['complete_campaign_image', ['p_user', 'p_campaign', 'p_hash', 'p_width', 'p_height']],
+  ['claim_campaign_image_cleanup', ['p_user', 'p_campaign', 'p_hash', 'p_expired']],
 ])
 
-export async function queryCampaignDatabase(db: PGlite, users: ReadonlyMap<string, string>, request: Request,
+export async function queryCampaignDatabase(db: PGlite, request: Request,
   beforeRpc?: (name: string) => Promise<void>) {
   const { origin, pathname, searchParams } = new URL(request.url)
   assert.equal(origin, isolatedCampaignEnvironment.SUPABASE_URL)
-  const user = users.get(request.headers.get('authorization')?.slice(7) ?? '')
-  const service = request.headers.get('apikey') === isolatedCampaignEnvironment.SUPABASE_SECRET_KEY
-  if (pathname === '/auth/v1/user') {
-    return user ? Response.json({ id: user, aud: 'authenticated' }) : Response.json({}, { status: 401 })
-  }
-  if (!user && !service) return Response.json({}, { status: 401 })
+  if (request.headers.get('apikey') !== isolatedCampaignEnvironment.SUPABASE_SECRET_KEY) return Response.json({}, { status: 401 })
 
   const name = pathname.replace('/rest/v1/rpc/', '')
   const rpc = rpcArguments.get(name)
   if (rpc) await beforeRpc?.(name)
   return db.transaction(async (connection) => {
-    await connection.exec(service ? 'set local role service_role' : 'set local role authenticated')
-    if (user) await connection.query("select set_config('request.jwt.claim.sub', $1, true)", [user])
+    await connection.exec('set local role service_role')
     if (rpc) {
       const input = await request.json() as Record<string, unknown>
-      const args = rpc.map((key) => key === 'p_payload' || key === 'p_summary' ? JSON.stringify(input[key]) : input[key])
+      const args = rpc.map((key) => ['p_payload', 'p_summary', 'p_configuration', 'p_results'].includes(key) ? JSON.stringify(input[key]) : input[key])
       const params = rpc.map((_, index) => '$' + (index + 1)).join(', ')
       const { rows } = await connection.query<{ result: unknown }>('select public.' + name + '(' + params + ') as result', args)
       return Response.json(rows[0].result)
     }
     const eq = (key: string) => searchParams.get(key)?.slice(3)
-    const page = (rows: unknown[]) => {
-      const offset = Number(searchParams.get('offset') ?? 0)
-      const limit = Number(searchParams.get('limit') ?? rows.length)
-      const items = rows.slice(offset, offset + limit)
-      return Response.json(items, { headers: { 'Content-Range': items.length ? offset + '-' + (offset + items.length - 1) + '/' + rows.length : '*/' + rows.length } })
-    }
     if (pathname === '/rest/v1/campaign_mutations') {
       return Response.json((await connection.query('select campaign_id, fingerprint from public.campaign_mutations where user_id = $1 and request_id = $2',
         [eq('user_id'), eq('request_id')])).rows)
-    }
-    if (pathname === '/rest/v1/campaigns') {
-      return page((await connection.query(
-        'select * from public.campaigns where ($1::uuid is null or id = $1)'
-        + ' and ($2::text is null or (deleted_at is null) = ($2 = \'is.null\')) order by updated_at desc, id',
-        [eq('id') ?? null, searchParams.get('deleted_at')],
-      )).rows)
-    }
-    if (pathname === '/rest/v1/campaign_members') {
-      return Response.json((await connection.query(
-        'select * from public.campaign_members where ($1::uuid is null or campaign_id = $1) and ($2::uuid is null or user_id = $2)',
-        [eq('campaign_id') ?? null, eq('user_id') ?? null],
-      )).rows)
-    }
-    if (pathname === '/rest/v1/heroes') {
-      return page((await connection.query(
-        'select * from public.heroes where ($1::uuid is null or id = $1) and ($2::uuid is null or owner_id = $2)'
-        + ' and ($3::text is null or (deleted_at is null) = ($3 = \'is.null\')) order by updated_at desc, id',
-        [eq('id') ?? null, eq('owner_id') ?? null, searchParams.get('deleted_at')],
-      )).rows)
     }
     if (pathname === '/rest/v1/hero_mutations') {
       return Response.json((await connection.query('select * from public.hero_mutations where owner_id = $1 and request_id = $2',
         [eq('owner_id'), eq('request_id')])).rows)
     }
-    if (pathname === '/rest/v1/campaign_assets') {
-      const id = searchParams.get('id')
-      const ids = id?.startsWith('in.(') ? id.slice(4, -1).split(',') : id ? [eq('id')] : null
-      return Response.json((await connection.query(
-        'select * from public.campaign_assets where campaign_id = $1 and ($2::text[] is null or id = any($2))'
-        + ' and ($3::text is null or status = $3) and (not $4 or original_of is null)',
-        [eq('campaign_id'), ids, eq('status') ?? null, searchParams.get('original_of') === 'is.null'],
-      )).rows)
-    }
     if (pathname === '/rest/v1/campaign_desk_uploads' && request.method === 'DELETE') {
       await connection.query('delete from public.campaign_desk_uploads where user_id = $1 and campaign_id = $2 and upload_id = $3',
         [eq('user_id'), eq('campaign_id'), eq('upload_id')])
       return new Response(null, { status: 204 })
+    }
+    if (pathname === '/rest/v1/campaign_assets') {
+      if (request.method === 'DELETE') {
+        await connection.query('delete from public.campaign_assets where campaign_id = $1 and id = $2 and status = $3',
+          [eq('campaign_id'), eq('id'), eq('status')])
+        return new Response(null, { status: 204 })
+      }
+      return Response.json((await connection.query('select original_of from public.campaign_assets where campaign_id = $1 and id = $2',
+        [eq('campaign_id'), eq('id')])).rows)
     }
     throw new Error('Unexpected Supabase route ' + pathname)
   })
@@ -159,7 +174,14 @@ export function isolatedCampaignStorage() {
           return { path, signedURL: '/object/sign/' + key + '/' + path + '?token=' + signed }
         }))
       }
-      if (downloads.get(ticket) === key) return new Response(objects.get(key))
+      if (downloads.get(ticket) === key) {
+        const file = objects.get(key)
+        return file ? new Response(file) : absent()
+      }
+    }
+    if (request.method === 'DELETE' && service) {
+      const { prefixes } = await request.json() as { prefixes: string[] }
+      return Response.json(prefixes.filter((path) => objects.delete(objectPath + '/' + path)).map((name) => ({ name })))
     }
     if (request.method === 'GET' && service) {
       const file = objects.get(objectPath)

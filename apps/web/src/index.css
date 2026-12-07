@@ -127,7 +127,7 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .picker > summary::-webkit-details-marker, .reference > summary::-webkit-details-marker, .text-blocks > details > summary::-webkit-details-marker { display: none; }
 .picker > summary::after, .reference > summary::after, .text-blocks > details > summary::after { position: absolute; right: .74rem; top: 1rem; content: ''; width: .43rem; height: .43rem; border-right: 1.5px solid var(--olive); border-bottom: 1.5px solid var(--olive); transform: rotate(45deg); }
 .picker[open] > summary::after, .reference[open] > summary::after, .text-blocks > details[open] > summary::after { transform: rotate(225deg); top: 1.14rem; }
-.picker summary strong, .text-blocks summary small { color: var(--muted); font-size: .86rem; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
+.picker summary strong, .text-blocks summary small, .perk-picker .catalog-detail > summary > small { color: var(--muted); font-size: .86rem; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
 .picker-body { display: grid; gap: .75rem; border-top: 1px solid var(--rule); padding: .75rem; }
 .option-preview { padding: .78rem; border: 1px solid var(--border); border-radius: .25rem; background: var(--paper); overflow-wrap: anywhere; }
 .option-preview h4 { color: var(--evergreen); margin-bottom: .5rem; font: 400 1.28rem var(--serif); }
@@ -182,9 +182,6 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .attack-table small { display: block; color: var(--muted); font-size: .75rem; }
 .attack-table td > div + div { margin-top: .3rem; }
 .attack-maneuver { border-top: 1px solid var(--rule); padding-top: .25rem; }
-.attack-rules > div { margin: .65rem .72rem; }
-.attack-rules h3 { font-size: 1rem; color: var(--evergreen); }
-.attack-rules p + p, .attack-rules h3 + p { margin-top: .35rem; }
 footer { color: var(--muted); font-size: .88rem; display: flex; justify-content: space-between; gap: .7rem; padding: .3rem 0; }
 
 .reference-search { max-width: 34rem; }

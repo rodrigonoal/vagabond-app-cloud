@@ -13,7 +13,7 @@ export function About({ title }: { title: string }) {
           'It’s built for dangerous adventures, dungeon exploration, and fast fights against villains.')}
       </p>
       <section aria-labelledby="sobre-como-jogar">
-        <h2 id="sobre-como-jogar">{t('Como Se Joga?', 'How Do You Play?')}</h2>
+        <h2 id="sobre-como-jogar">{t('Como se Joga?', 'How Do You Play?')}</h2>
         <p>{t('Simples pra cacete. Quando há risco e o resultado é incerto, role 1d20 e iguale ou supere a dificuldade da ficha. Vantagem soma 1d6 e Desvantagem subtrai 1d6. Um 20 natural é um crítico e pode render dano extra, Sorte ou uma ação ao se defender. Gaste Sorte pra ganhar Vantagem ou rolar de novo um dado seu ainda não resolvido.',
           'Simple as hell. When the stakes are real and the outcome is uncertain, roll 1d20 and meet or beat the Difficulty on your sheet. Favor adds 1d6 and Hinder subtracts 1d6. A natural 20 is a Crit and can earn extra damage, Luck, or an Action on a successful Save. Spend Luck for Favor or to reroll one of your unresolved dice.')}</p>
         <p>{t('Os jogadores rolam pra atacar e pra se defender, então o turno do mestre flui rápido. Os heróis compartilham um turno e podem combinar a ação e o movimento de cada um.',

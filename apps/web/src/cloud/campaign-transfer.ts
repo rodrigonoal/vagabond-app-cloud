@@ -8,15 +8,15 @@ const isLarge = (error: unknown) => error instanceof CloudError && error.status 
 const isIncomplete = (error: unknown) => error instanceof CloudError && typeof error.details === 'object'
   && error.details !== null && 'reason' in error.details && error.details.reason === 'incomplete_upload'
 
-export async function loadCampaignDesk(campaign: string, token: string, signal?: AbortSignal): Promise<CampaignDesk> {
+export async function loadCampaignDesk(campaign: string, account: string, signal?: AbortSignal): Promise<CampaignDesk> {
   const path = campaign + '/desk'
   try {
-    return await cloud<CampaignDesk>(path, { token, signal })
+    return await cloud<CampaignDesk>(path, { account, signal })
   } catch (error) {
     if (!isLarge(error)) throw error
   }
 
-  let part = await cloud<CampaignDeskSlice>(path + '?offset=0', { token, signal })
+  let part = await cloud<CampaignDeskSlice>(path + '?offset=0', { account, signal })
   const { revision, total } = part
   if (part.offset !== 0 || !Number.isSafeInteger(revision) || revision < 1 || !Number.isSafeInteger(total) || total < 1) {
     throw new Error('Invalid campaign download metadata.')
@@ -28,7 +28,7 @@ export async function loadCampaignDesk(campaign: string, token: string, signal?:
     const next = part.nextOffset
     if (next === null) break
     if (!Number.isSafeInteger(next) || next <= part.offset || next >= total) throw new Error('Invalid campaign download offset.')
-    part = await cloud<CampaignDeskSlice>(path + '?offset=' + next + '&revision=' + revision, { token, signal })
+    part = await cloud<CampaignDeskSlice>(path + '?offset=' + next + '&revision=' + revision, { account, signal })
     if (part.offset !== next || part.revision !== revision || part.total !== total) {
       throw new Error('Invalid campaign download revision.')
     }
@@ -53,13 +53,13 @@ function transfer(patch: DeskPatch): CampaignTransfer {
 }
 
 export async function sendCampaignDesk(
-  campaign: string, token: string, revision: number, patch: DeskPatch, attempt: { id: string; transfer?: CampaignTransfer },
+  campaign: string, account: string, revision: number, patch: DeskPatch, attempt: { id: string; transfer?: CampaignTransfer },
 ) {
   if (!attempt.transfer) {
     const data = { revision, desk: patch }
     if (new TextEncoder().encode(JSON.stringify(data)).byteLength <= campaignDeskWriteBytes) {
       try {
-        return await cloud<CampaignSummary>(campaign, { method: 'PATCH', token, key: attempt.id, data })
+        return await cloud<CampaignSummary>(campaign, { method: 'PATCH', account, key: attempt.id, data })
       } catch (error) {
         if (!isLarge(error)) throw error
       }
@@ -72,10 +72,10 @@ export async function sendCampaignDesk(
     const progress = attempt.transfer!
     while (progress.next < chunks.length) {
       const index = progress.next
-      await cloud(path, { method: 'PUT', token, data: { revision, index, total: chunks.length, body: chunks[index] } })
+      await cloud(path, { method: 'PUT', account, data: { revision, index, total: chunks.length, body: chunks[index] } })
       progress.next++
     }
-    return cloud<CampaignSummary>(path, { method: 'POST', token, key: attempt.id, data: { revision } })
+    return cloud<CampaignSummary>(path, { method: 'POST', account, key: attempt.id, data: { revision } })
   }
   try {
     return await send()

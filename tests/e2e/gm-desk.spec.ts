@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
+import { enableGmAccount } from './account-navigation'
+
+test.beforeEach(({ context }) => enableGmAccount(context))
+
 const button = (loc: Locator | Page, name: string) => loc.getByRole('button', { name, exact: true })
 const inspector = (page: Page) => page.getByRole('region', { name: 'Participante selecionado' })
 const creature = (page: Page, name: string) => page.getByRole('article', { name, exact: true })

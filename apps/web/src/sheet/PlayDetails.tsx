@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calculator, Eye, EyeOff, Star } from 'lucide-react'
+import { Calculator, Eye, EyeOff } from 'lucide-react'
 import { englishSkillDescriptions } from '@vagabond/rulebook/locale'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { traitText } from '@vagabond/rulebook/draconic'
@@ -11,13 +11,15 @@ import type { Skill } from '@vagabond/domain/choices'
 import { Section, TextBlocks } from './controls'
 import { MechanicalText } from './MechanicalText'
 import { FormulaText, FormulaTitle } from './FormulaText'
-import { englishSource, statAbbreviations } from './PeopleSheet'
+import { englishSource } from './PeopleSheet'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
 import { BookPages } from './BookPages'
 import { creatureReferencePages } from './reference-routes'
 import { HomebrewPerkMarker } from './PerkIndicators'
+import { AttributeHint, SkillLabel } from './SheetLabels'
+import { perkAcquisition, perkSourceText } from './perk-text'
 
 const perkCreatureUse = { conjurer: 'summon', familiar: 'familiar', 'animal-companion': 'companion' } as const
 
@@ -27,10 +29,8 @@ export function PlaySkills({ sheet, desktop }: { sheet: Character; desktop: bool
   const t = useT()
   const sortedSkills = [...sheet.skillList].sort((a, b) => Number(b.trained) - Number(a.trained))
   const list = <ul className="play-skill-list">{sortedSkills.map((skill) => <li key={skill.id}>
-    <span className="play-skill-star" aria-hidden="true">{skill.trained && <Star size={15} fill="currentColor" />}</span>
     <details>
-      <summary><strong>{english ? englishSkills[skill.id] : skill.name}</strong><small>{statAbbreviations[language][skill.stat]}</small>
-        {skill.trained && <span className="sr-only">{t('Treinada', 'Trained')}</span>}</summary>
+      <summary><SkillLabel name={english ? englishSkills[skill.id] : skill.name} stat={skill.stat} trained={skill.trained} emphasized /></summary>
       <p><MechanicalText text={english ? englishSkillDescriptions[skill.id] : skill.text} /></p>
       {skill.socialCrit !== undefined && <p>{t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} · {skill.socialCrit}+</p>}
       {skill.id === 'craft' && <p>{t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}</p>}
@@ -47,12 +47,12 @@ export function PlaySkills({ sheet, desktop }: { sheet: Character; desktop: bool
 }
 
 export function PlayMagic({ sheet, castMax, openCalculator }: {
-  sheet: Character; castMax: number | null; openCalculator: () => void
+  sheet: Character; castMax: number | null; openCalculator?: () => void
 }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
-  return <Section id="magia-jogo" title={t('Feitiços', 'Spells')} lead={
+  return <Section id="magia-jogo" title={t('Feitiços', 'Spells')} lead={openCalculator &&
     <button className="play-calculator-button" type="button" aria-haspopup="dialog"
       aria-label={t('Abrir calculadora de magia', 'Open spell calculator')} onClick={openCalculator}>
       <Calculator size={17} aria-hidden="true" />{t('Calculadora', 'Calculator')}
@@ -85,8 +85,6 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   const english = language === 'en'
   const ancestry = sheet.ancestry && displayName(language, sheet.ancestry)
   const heroClass = sheet.heroClass && displayName(language, sheet.heroClass)
-  const levelLabel = (level: number) => t(`Nv. ${level}`, `Lv. ${level}`)
-  const source = (origin?: string, level?: number) => [origin, level && levelLabel(level)].filter(Boolean).join(' · ')
   const localize = (entry: Character['features'][number] | Character['perks'][number]['entry']) => ({
     name: displayName(language, entry), text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
   })
@@ -94,12 +92,8 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   const perks = new Map<string, { name: string; text: string; group: keyof typeof groupOrder; origin?: string; level?: number;
     count: number; granted?: boolean; homebrew?: boolean; hideInPlayList?: true; creatureUse?: typeof perkCreatureUse[keyof typeof perkCreatureUse] }>()
   for (const { entry, slot, decision } of sheet.perks) {
-    const advance = /^level-(\d+)(-fighter)?$/.exec(slot)
-    const ancestral = /^(?:replace-)?ancestry(?:-|$)/.test(slot)
-    const classPerk = !!advance?.[2] || /^(?:replace-)?class-/.test(slot)
-    const group = ancestral ? 'ancestry' : classPerk ? 'class' : 'general'
-    const origin = ancestral ? ancestry : classPerk ? heroClass : undefined
-    const level = advance ? Number(advance[1]) : classPerk ? 1 : undefined
+    const { group, level } = perkAcquisition(slot)
+    const origin = group === 'ancestry' ? ancestry : group === 'class' ? heroClass : undefined
     const variant = decision?.variant
     const key = `${entry.id}:${variant ?? ''}:${group}`
     const previous = perks.get(key)
@@ -121,10 +115,11 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
     ...sheet.traits.map((entry) => ({ id: entry.id, name: displayName(language, entry),
       text: traitText(entry, sheet.draconicElement, english), source: ancestry, group: groupOrder.ancestry,
       sortLevel: 0, hideInPlayList: entry.hideInPlayList })),
-    ...sheet.features.map((entry) => ({ id: entry.id, ...localize(entry), source: source(heroClass, entry.level),
+    ...sheet.features.map((entry) => ({ id: entry.id, ...localize(entry), source: perkSourceText(language, heroClass, entry.level),
       group: groupOrder.class, sortLevel: entry.level, hideInPlayList: entry.hideInPlayList })),
     ...[...perks].map(([id, perk]) => ({ id, name: perk.count > 1 ? `${perk.name} ×${perk.count}` : perk.name,
-      text: perk.text, source: perk.granted ? [t('Talento concedido', 'Granted perk'), perk.origin].filter(Boolean).join(' · ') : source(perk.origin, perk.level),
+      text: perk.text, source: perk.granted ? [t('Talento concedido', 'Granted perk'), perk.origin].filter(Boolean).join(' · ')
+        : perkSourceText(language, perk.origin, perk.level),
       indicator: perk.homebrew && <HomebrewPerkMarker />,
       group: groupOrder[perk.group],
       hideInPlayList: perk.hideInPlayList,
@@ -134,8 +129,8 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   ].sort((a, b) => a.group - b.group || a.sortLevel - b.sortLevel || a.name.localeCompare(b.name, language))
   const hasHidden = entries.some(({ hideInPlayList }) => hideInPlayList)
   const VisibilityIcon = showHidden ? Eye : EyeOff
-  return entries.length > 0 && <Section id="habilidades-jogo" title={t('Traços e habilidades', 'Traits and features')} lead={hasHidden &&
-    <button type="button" className="icon-action" aria-label={t('Mostrar traços e habilidades ocultos', 'Show hidden traits and features')}
+  return entries.length > 0 && <Section id="habilidades-jogo" title={t('Talentos', 'Perks')} lead={hasHidden &&
+    <button type="button" className="icon-action" aria-label={t('Mostrar talentos ocultos', 'Show hidden perks')}
       aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
       <VisibilityIcon size={18} aria-hidden="true" />
     </button>
@@ -144,12 +139,12 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   </Section>
 }
 
-export function PlayAttributes({ sheet, desktop }: { sheet: Character; desktop: boolean }) {
+export function PlayAttributes({ sheet }: { sheet: Character }) {
   const english = useLanguage() === 'en'
   const t = useT()
-  return <details id="atributos-jogo" className="sheet-section reference play-attributes" open={desktop}>
+  return <details id="atributos-jogo" className="sheet-section reference play-attributes">
     <summary><h2>{t('Atributos', 'Stats')}</h2></summary>
     <dl className="play-stats">{sheet.stats.map(({ id, name, value }) =>
-      <div key={id}><dt>{english ? englishStats[id] : name}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
+      <div key={id}><dt><AttributeHint stat={id} name={english ? englishStats[id] : name} /></dt><dd>{value ?? '—'}</dd></div>)}</dl>
   </details>
 }

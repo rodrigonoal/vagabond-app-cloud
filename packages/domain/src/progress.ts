@@ -10,6 +10,10 @@ export type LevelingMethod = XpPace | 'custom' | 'destiny'
 
 export const destinyMilestones = 9
 export const supportedLevel = 10
+export const jesterPaths = ['virtuoso', 'sneak-attack'] as const
+export type JesterPath = typeof jesterPaths[number]
+export const jesterFinales = ['climax', 'lethal-weapon'] as const
+export type JesterFinale = typeof jesterFinales[number]
 
 export type LevelChoices = {
   stat?: Stat
@@ -18,6 +22,7 @@ export type LevelChoices = {
   fightingStyle?: PerkDecision
   spell?: string
   formula?: string
+  jesterFinale?: JesterFinale
 }
 
 export type RecordedAdvance = { method: LevelingMethod | 'manual'; choices: LevelChoices; xpCost?: number }
@@ -53,10 +58,11 @@ const isPerk = (value: unknown) => record(value) && text(value.id) && (value.var
 
 export function isLevelChoices(value: unknown): value is LevelChoices {
   if (!record(value)) return false
-  const { stat, training, perk, fightingStyle, spell, formula } = value
+  const { stat, training, perk, fightingStyle, spell, formula, jesterFinale } = value
   return (stat === undefined || statIds.includes(stat as Stat)) && (training === undefined || skillIds.includes(training as Skill))
     && (perk === undefined || isPerk(perk)) && (fightingStyle === undefined || isPerk(fightingStyle))
     && (spell === undefined || text(spell)) && (formula === undefined || text(formula))
+    && (jesterFinale === undefined || jesterFinales.some((choice) => choice === jesterFinale))
 }
 
 export function isProgressState(value: unknown): value is ProgressState {

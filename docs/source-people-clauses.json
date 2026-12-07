@@ -1,7 +1,7 @@
 {
 	"11:berserk": [
-		"não pode conjurar, manter Concentração nem ficar Amedrontado|não faz testes de Moral",
-		"cannot Cast, Focus, or be Frightened|make no Morale Checks"
+		"únicas ações permitidas são Atacar, Saltar e Correr|não pode manter Concentração nem ficar Amedrontado|não faz testes de Moral",
+		"only take the Attack, Jump, and Rush Actions|cannot Focus or become Frightened|make no Morale Checks"
 	],
 	"11:blinded": [
 		"não enxerga e fica Vulnerável",
@@ -129,7 +129,7 @@
 		"Vantagem nos testes de resistência contra ficar Enjoado",
 		"Favor on Saves against being Sickened"
 	],
-	"26:beefy": ["ganha o talento Brutamontes", "gain the Bully Perk"],
+	"26:beefy": ["Brutamontes ou Burro de carga|à sua escolha|dispensa os pré-requisitos", "either Bully or Pack Mule|waives the chosen perk’s prerequisites"],
 	"26:hulking": [
 		"Agarrar e Empurrar|uma categoria de tamanho maior",
 		"one size larger|Grappling and Shoving"
@@ -143,8 +143,8 @@
 		"gain the Deft Hands Perk|Craft Alchemical Items with the Use Action|does not count as spending a Shift"
 	],
 	"31:rage": [
-		"Em Fúria|dados de dano dos seus ataques aumentam uma categoria|sem armadura ou usando armadura leve|reduz em 1 o dano recebido por dado de dano|sofre dano ou ataca um inimigo|Fúria por 1 minuto|acabar um turno sem ter atacado um inimigo ou sofrido dano desde o seu último turno",
-		"While Berserk|attack damage dice are one size larger|reduce damage you take by 1 per damage die|Light or no Armor|go Berserk when you take damage or attack an Enemy|for 1 minute|end your Turn without attacking an Enemy or taking damage since your last Turn"
+		"entrar em Fúria quando atacar um inimigo ou sofrer dano|aumente em uma categoria os dados de dano das suas armas|sem armadura ou usando armadura leve|reduza em 1 o dano recebido por dado de dano|ao fim do seu turno|não tiver atacado um inimigo nem sofrido dano desde o seu último turno",
+		"become Berserk when you attack an Enemy or take damage|increase your weapon damage dice by one size|light armor or no armor|reduce damage taken by 1 per damage die|finish your turn without attacking an Enemy or taking damage since your last turn"
 	],
 	"31:wrath": [
 		"ganha o talento Interceptador|ataque desse talento contra um inimigo que realiza uma ação",

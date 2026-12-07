@@ -106,7 +106,7 @@ for (const { width, height, touch } of layouts) {
       await expect(exportButton).toBeFocused()
 
       await page.getByRole('button', { name: 'Resetar ficha' }).click()
-      const reset = page.getByRole('dialog', { name: 'Apagar A Ficha?' })
+      const reset = page.getByRole('dialog', { name: 'Apagar a Ficha?' })
       await expectContrast(reset.getByRole('button', { name: 'Apagar ficha' }))
       await capture(page, info, 'confirmacao-destrutiva')
       await reset.getByRole('button', { name: 'Apagar ficha' }).click()
@@ -135,7 +135,7 @@ for (const { width, height, touch } of layouts) {
 
       const editHp = page.getByRole('button', { name: 'Ajustar Pontos de Vida' })
       await editHp.click()
-      const resources = page.getByRole('dialog', { name: 'Pontos De Vida' })
+      const resources = page.getByRole('dialog', { name: 'Pontos de Vida' })
       const hp = resources.getByRole('spinbutton', { name: 'Valor' })
       await hp.fill('-1')
       await expectContrast(hp)
@@ -150,7 +150,7 @@ for (const { width, height, touch } of layouts) {
       await capture(page, info, 'editar-xp')
       await page.keyboard.press('Escape')
       await page.getByRole('button', { name: 'Nível 3', exact: true }).click()
-      const advance = page.getByRole('dialog', { name: 'Avançar Para O Nível 4' })
+      const advance = page.getByRole('dialog', { name: 'Avançar para o Nível 4' })
       await advance.getByRole('combobox', { name: 'Atributo a aumentar' }).selectOption('might')
       const confirm = advance.getByRole('button', { name: 'Confirmar avanço' })
       await expect(confirm).toBeEnabled()
@@ -171,7 +171,7 @@ for (const { width, height, touch } of layouts) {
       if (touch) await page.getByText('Todas as perícias', { exact: true }).click()
       await expectContrast(page.locator('.play-skill-list summary').first())
       await capture(page, info, 'pericias')
-      if (touch) await page.locator('#atributos-jogo > summary').click()
+      await page.locator('#atributos-jogo > summary').click()
       await expectContrast(page.locator('#atributos-jogo dd').first())
       await capture(page, info, 'atributos')
 
@@ -180,7 +180,7 @@ for (const { width, height, touch } of layouts) {
       await capture(page, info, 'feitico-expandido')
 
       await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-      const calculator = page.getByRole('dialog', { name: 'Calculadora De Magia' })
+      const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
       await calculator.getByRole('combobox', { name: 'Feitiço' }).selectOption('freeze')
       const delivery = calculator.getByRole('combobox', { name: 'Forma de Entrega' })
       await delivery.selectOption('line')
@@ -204,7 +204,7 @@ for (const { width, height, touch } of layouts) {
 
       const inventory = page.locator('#equipamento-jogo')
       await inventory.locator(':scope > summary').click()
-      await inventory.locator('.manual-entry-details > summary').filter({ hasText: /Rações De Viagem/ }).click()
+      await inventory.locator('.manual-entry-details > summary').filter({ hasText: /Rações de Viagem/ }).click()
       await expectContrast(inventory.getByRole('spinbutton').first())
       await capture(page, info, 'inventario')
 
@@ -246,7 +246,7 @@ for (const { width, height, touch } of layouts) {
     test('guia, seis catálogos, filtros, ajuda de regras e página sobre', async ({ page }, info) => {
       await openThemedSheet(page)
       const mainNav = page.getByRole('navigation', { name: 'Navegação principal' })
-      await mainNav.getByRole('link', { name: 'Guia Do Jogador', exact: true }).click()
+      await mainNav.getByRole('link', { name: 'Guia do Jogador', exact: true }).click()
       const guide = page.getByRole('main')
       const guideSearch = guide.getByRole('searchbox')
       await expectContrast(guide.getByRole('heading', { level: 1 }))
