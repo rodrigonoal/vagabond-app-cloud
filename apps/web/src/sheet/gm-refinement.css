@@ -82,10 +82,12 @@
   min-inline-size: 0;
 }
 .gm-workspace .gm-tactical-panel > summary {
+  box-sizing: border-box;
+  align-content: center;
   font-weight: 700;
   line-height: 1.3;
-  padding: .48rem .52rem;
-  min-block-size: 2.1rem;
+  padding: .3rem .52rem;
+  min-block-size: 2rem;
 }
 .gm-workspace .gm-tactical-panel[open] > summary {
   border-block-end: 1px solid var(--rule);
