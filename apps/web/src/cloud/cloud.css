@@ -209,11 +209,11 @@
 .hero-sheet-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .hero-portrait-editor {
   display: grid;
-  grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr);
-  align-items: center;
-  gap: 1.1rem;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: .85rem;
 }
-.hero-portrait-editor .hero-portrait { width: 100%; }
+.hero-portrait-editor :is(.hero-portrait, .hero-portrait-crop) { width: min(100%, 12.5rem); }
 .hero-portrait-crop {
   position: relative;
   width: 100%;
@@ -226,13 +226,19 @@
 .hero-portrait-crop[data-pannable] { cursor: grab; touch-action: none; }
 .hero-portrait-crop[data-pannable]:active { cursor: grabbing; }
 .hero-portrait-crop img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
-.hero-portrait-controls { min-width: 0; overflow-wrap: anywhere; }
-.hero-portrait-controls > .MuiButton-root { margin-top: .65rem; }
-.hero-portrait-zoom { margin-top: .65rem; }
+.hero-portrait-controls {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  width: min(100%, 20rem);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.hero-portrait-zoom { width: 100%; }
 .hero-portrait-zoom > span { display: flex; justify-content: space-between; gap: .5rem; }
 .hero-portrait-zoom > span > span { color: var(--accent); }
 .hero-portrait-zoom input { width: 100%; accent-color: var(--accent); }
-.hero-portrait-editor .quiet { margin: .15rem 0 0; }
+.hero-portrait-editor .quiet { margin: 0; }
 .hero-portrait-error { grid-column: 1 / -1; margin: 0; color: var(--accent); }
 
 .character-sheet .character-heading-play[data-portrait] { grid-template-columns: auto minmax(0, 1fr) auto; gap: .85rem; }
@@ -272,6 +278,6 @@
   .character-heading .hero-portrait { width: 3.4rem; }
 }
 @media (max-width: 32rem) {
-  .hero-portrait-editor { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
-  .hero-portrait-editor :is(.hero-portrait, .hero-portrait-crop) { width: min(100%, 12rem); justify-self: center; }
+  .hero-portrait-editor { gap: .65rem; }
+  .hero-portrait-editor :is(.hero-portrait, .hero-portrait-crop) { width: min(100%, 12rem); }
 }
