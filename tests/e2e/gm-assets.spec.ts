@@ -88,11 +88,13 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
   await action(page, 'Aplicar imagem').click()
   await expect(page.locator('.gm-grid img')).toBeVisible()
 
+  await openSessionTool(page, 'Consulta')
   await action(page, 'Moral').click()
   await dialog(page).getByRole('button', { name: /^Conduzir inimigos e Moral/i }).click()
   await dialog(page).getByRole('button', { name: 'Favoritar consulta' }).click()
   await expect(dialog(page).getByRole('button', { name: 'Favoritar consulta' })).toHaveAttribute('aria-pressed', 'true')
-  await action(page, 'Fechar').click()
+  await dialog(page).getByRole('button', { name: 'Fechar', exact: true }).click()
+  await closeSessionTools(page)
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-gm-table')!))
   expect(local.version).toBe(3)
   expect(local.table.mapLibrary).toHaveLength(5)
@@ -107,6 +109,7 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
   expect(JSON.parse(file.toString()).table.mapLibrary).toHaveLength(5)
   const context = await browser.newContext()
   try {
+    await enableGmAccount(context)
     const clean = await context.newPage()
     await clean.goto('/#gm')
     await action(clean, 'Importar mesa').click()
@@ -119,7 +122,9 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
     await action(clean, 'Imagem de fundo').click()
     await expect(dialog(clean).getByLabel('Travar calibração')).toBeChecked()
     await action(clean, 'Cancelar').click()
+    await openSessionTool(clean, 'Consulta')
     await expect(clean.locator('.gm-quick button').first()).toHaveText('Conduzir inimigos e Moral')
+    await closeSessionTools(clean)
 
     const encounters = clean.getByRole('combobox', { name: 'Encontro', exact: true })
     await encounters.selectOption({ label: 'Sala 1' })
