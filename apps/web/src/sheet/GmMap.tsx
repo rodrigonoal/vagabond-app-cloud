@@ -6,13 +6,15 @@ import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Mi
 import { statusRules } from '@vagabond/rulebook/status'
 import { canPlaceToken, defaultGmGrid, gmLimits, gmMarkerIsPublic, gmSides, gmSizes, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
-import { gmCellAt, gmCellCenter, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
+import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintsOverlap, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { gmRecordManualMove } from '@vagabond/domain/gm-movement'
-import { gmCenterAnchor, gmDragWaypoints, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
-import { gmFacingLabel, gmTokenFacing, gmTurnToken } from '@vagabond/domain/gm-facing'
+import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
+import { gmFacingLabel, gmTokenFacing, gmTurnFacing, gmTurnToken } from '@vagabond/domain/gm-facing'
+import { gmFootprintArchetypes, gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmPrintFootprint, gmRectangularFootprint, gmRotateFootprint } from '@vagabond/domain/gm-footprint'
+import type { GmFootprintArchetype } from '@vagabond/domain/gm-footprint'
 import { RotateCcw, RotateCw } from 'lucide-react'
 import { gmCreatureFootprint, gmFitFootprint, gmSizeFootprint } from '@vagabond/domain/gm-size'
-import type { GmSize } from '@vagabond/domain/gm-table'
+import type { GmSizedFootprint } from '@vagabond/domain/gm-size'
 import { deliveryIncrement } from '@vagabond/domain/spell-calculator'
 import { feetPerSquare, formatGridDistance } from '@vagabond/domain/distance'
 import { PlayDialog } from './PlayDialog'
@@ -27,11 +29,17 @@ import { gmHasDirection, gmMapCells as cells, gmMarkerFits, gmMarkerStart, gmTra
 import type { GmArea } from './gm-map-geometry'
 import { GmAreaDimensions, GmAreaEditor, GmAreaIncrement, GmSavedAreas } from './GmMapOverlays'
 import { GmMapArea } from './GmMapArea'
+import { GmFootprintBody } from './GmFootprintBody'
 import { beastSize } from './BeastReference'
 import './gm-map-tools.css'
 import './gm-map-facing.css'
 
 const kinds = { hero: ['Herói', 'Hero'], enemy: ['Inimigo', 'Enemy'], npc: ['NPC', 'NPC'], object: ['Objeto', 'Object'] } as const
+const archetypeNames = {
+  biped: ['Bípede', 'Biped'], quadruped: ['Quadrúpede', 'Quadruped'], long: ['Corpo alongado', 'Long-bodied'],
+  serpentine: ['Serpentino', 'Serpentine'], bulky: ['Volumoso', 'Bulky'], amorphous: ['Irregular', 'Amorphous'],
+  winged: ['Alado', 'Winged'], custom: ['Personalizado', 'Custom'],
+} as const
 const arrows: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 type MarkerDraft = Omit<GmToken, 'id' | 'x' | 'y'>
 type Drag = { pointer: number; id: number; startX: number; startY: number; from: Square; tokens: GmToken[];
@@ -73,7 +81,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   deleteMapAsset?: (id: string) => Promise<boolean>
   saveUnderlay: SaveUnderlay
   placement?: string; onPlace: (x: number, y: number) => void | boolean; cancelPlacement: () => void
-  placementFootprint?: { width: number; height: number; size?: GmSize }; sizedParticipants?: boolean
+  placementFootprint?: GmSizedFootprint; sizedParticipants?: boolean
   onHeroAppearance: (id: number, appearance: Pick<GmToken, 'color' | 'symbol'>, change: Parameters<EncounterEdit>[0]) => void
   onInspect?: (token?: GmToken) => void
   onCameraChange?: (camera: MapCamera) => void
@@ -100,7 +108,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const fitted = useRef(false)
   const formId = useId()
   const markerMenuId = useId()
-  const [editor, setEditor] = useState<{ token?: number; draft: MarkerDraft; publicOnly?: boolean }>()
+  const [editor, setEditor] = useState<{ token?: number; draft: MarkerDraft; publicOnly?: boolean; pattern?: string }>()
   const [markerMenu, setMarkerMenu] = useState<MarkerMenu>()
   const [resizing, setResizing] = useState(false)
   const [gridMode, setGridMode] = useState<GmGrid['mode']>('square')
@@ -142,7 +150,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     return byCell
   }, [encounter.tokens])
   const active = selected === undefined ? undefined : markerById.get(selected)
-  const activeStack = active ? stacks.get(`${active.x},${active.y}`) ?? [] : []
+  const activeStack = active ? encounter.tokens.filter((token) =>
+    token.footprint || active.footprint ? gmFootprintsOverlap(token, active, hex) : token.x === active.x && token.y === active.y) : []
   const selectedIds = new Set(active ? group?.anchor === active.id ? group.ids.filter((id) => markerById.has(id)) : [active.id] : [])
   const previewById = preview && new Map(preview.map((position) => [position.id, position]))
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
@@ -247,7 +256,18 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const placed = new Set(encounter.tokens.filter((token) => token.id !== editedMarker).map((token) => token.enemyId))
     return encounter.enemies.filter(({ id }) => !placed.has(id))
   }, [encounter.enemies, encounter.tokens, markerEditorOpen, editedMarker])
-  const editDraft = (patch: Partial<MarkerDraft>) => setEditor((current) => current && ({ ...current, draft: { ...current.draft, ...patch } }))
+  const editDraft = (patch: Partial<MarkerDraft>) => {
+    setMessage('')
+    setEditor((current) => current && ({ ...current, draft: { ...current.draft, ...patch } }))
+  }
+  const draftFootprintCount = editor && (editor.draft.footprint?.count ?? (editor.draft.width ?? 1) * (editor.draft.height ?? 1))
+  const patternLayout = editor?.pattern !== undefined && draftFootprintCount !== undefined
+    ? gmParseFootprint(editor.pattern, draftFootprintCount, gmLimits.maxGrid) : undefined
+  const draftLayout = editor?.pattern === undefined ? editor?.draft : patternLayout
+  const updateFootprint = (layout: Partial<MarkerDraft>, pattern?: string) => {
+    setMessage('')
+    setEditor((current) => current && ({ ...current, pattern, draft: { ...current.draft, ...layout } }))
+  }
   const editPublication = (patch: NonNullable<MarkerDraft['publication']>) => setEditor((current) => current && ({
     ...current, draft: { ...current.draft, publication: { ...current.draft.publication, ...patch } },
   }))
@@ -302,7 +322,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const saveMarker = (event: FormEvent) => {
     event.preventDefault()
     if (!editor) return
-    const draft = { ...editor.draft, name: editor.draft.name.trim(), notes: editor.draft.notes?.trim() || undefined,
+    if (editor.pattern !== undefined && !patternLayout) return
+    const draft = { ...editor.draft, ...patternLayout, name: editor.draft.name.trim(), notes: editor.draft.notes?.trim() || undefined,
       publication: editor.draft.publication && { ...editor.draft.publication, name: editor.draft.publication.name?.trim() || undefined } }
     if (editor.publicOnly) {
       edit((current) => ({ ...current, tokens: current.tokens.map((token) => token.id === editor.token
@@ -312,8 +333,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     }
     if (!draft.name && !draft.enemyId && !draft.heroId) return
     const id = editor.token ?? nextGmId(encounter.tokens)
-    const position = encounter.tokens.find((token) => token.id === editor.token) ?? gmMarkerStart(encounter, draft)
-    if (!gmMarkerFits(encounter, { id, x: position.x, y: position.y, width: draft.width, height: draft.height })) {
+    const existing = encounter.tokens.find((token) => token.id === editor.token)
+    const position = existing && (draft.footprint || existing.footprint) &&
+      (draft.width !== existing.width || draft.height !== existing.height)
+      ? gmCenterAnchor(gmFootprintCenter(existing), draft, encounter) : existing ?? gmMarkerStart(encounter, draft)
+    if (!gmMarkerFits(encounter, { id, ...position, width: draft.width, height: draft.height })) {
       setMessage(t('O marcador precisa caber na grade.', 'The marker must fit inside the grid.')); return
     }
     if (!editor.token && encounter.tokens.length >= gmLimits.tokens) return
@@ -324,7 +348,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const fallback = linkedMarker ? { color: previous?.color ?? 'red', symbol: previous?.symbol ?? 'skull' } as const : {}
       const appearanceChanged = creature && ((creature.color ?? fallback.color) !== draft.color ||
         (creature.symbol ?? fallback.symbol) !== draft.symbol)
-      const updated = { id, ...position, ...previous, ...draft, ...fallback }
+      const updated = { id, ...previous, ...position, ...draft, ...fallback }
       const markerChanged = !previous || JSON.stringify(previous) !== JSON.stringify(updated)
       if (!markerChanged && !appearanceChanged) return current
       return { ...current,
@@ -605,7 +629,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }, [measureDestination])
   const selectable = tool === 'move' && !placement && !moving && !measureDestination && !targeting
   const anchoredTool = tool !== 'move' || placement || moving || measureDestination
-  const placementPreview = placement && placementFootprint && !hex ? gmFitFootprint(encounter, cursor, placementFootprint, placementFootprint.size) : undefined
+  const placementPreview = placement && placementFootprint && !hex ? gmFitFootprint(encounter, cursor, placementFootprint) : undefined
   const placingAt = placementPreview && gmCenterAnchor(cursor, placementPreview, encounter)
   const pointBound = (point: Square) => ({ x: Math.max(0, Math.min(size.width, point.x)), y: Math.max(0, Math.min(size.height, point.y)) })
   const boxBounds = (value: Marquee) => ({
@@ -622,6 +646,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const limits = boxBounds(box)
     if (limits.right - limits.left < .15 || limits.bottom - limits.top < .15) return
     chooseGroup(encounter.tokens.filter((token) => {
+      if (token.footprint && !hex) return gmFootprintCells(token).some(({ x, y }) =>
+        x < limits.right && x + 1 > limits.left && y < limits.bottom && y + 1 > limits.top)
       const center = centerOf(token)
       const x = center.x + ((token.width ?? 1) - 1) / 2
       const y = center.y + ((token.height ?? 1) - 1) * (hex ? hexRowStep : 1) / 2
@@ -829,9 +855,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           data-x={x} data-y={y} key={`${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y) }} />)}
         {!hex && rangeCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="range"
           data-x={x} data-y={y} key={`range-${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y) }} />)}
-        {placementPreview && placingAt && <span className="gm-tactical-cell" data-tactical="placement"
-          aria-hidden="true" style={{ left: cells(placingAt.x), top: cells(placingAt.y),
-            width: cells(placementPreview.width), height: cells(placementPreview.height) }} />}
+        {placementPreview && placingAt && (placementPreview.footprint
+          ? <span className="gm-footprint-preview" aria-hidden="true" style={{ left: cells(placingAt.x), top: cells(placingAt.y),
+              width: cells(placementPreview.width), height: cells(placementPreview.height) }}>
+              <GmFootprintBody footprint={placementPreview.footprint} width={placementPreview.width} height={placementPreview.height} facing={placementPreview.facing} />
+            </span>
+          : <span className="gm-tactical-cell" data-tactical="placement" aria-hidden="true" style={{ left: cells(placingAt.x), top: cells(placingAt.y),
+              width: cells(placementPreview.width), height: cells(placementPreview.height) }} />)}
         {hex && gridStyle?.visible !== false && <GmHexLines columns={encounter.columns} rows={encounter.rows} />}
         {anchoredTool && tool !== 'pan' && <span className="gm-grid-cursor" ref={cursorElement} aria-hidden="true" style={{
           left: cells(centerOf(cursor).x - .5), top: cells(centerOf(cursor).y - (hex ? hexRadius : .5)),
@@ -854,10 +884,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const point = previewById?.get(token.id) ?? token
           const center = centerOf(point)
           const width = token.width ?? 1
+          const height = token.height ?? 1
+          const footprint = !hex ? token.footprint : undefined
           const markerWidth = hex && width === 1 ? .84 : width
           const markerHeight = (token.height ?? 1) * (hex ? hexRowStep : 1)
           const label = tokenName(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
-          const stack = stacks.get(`${token.x},${token.y}`) ?? []
+          const stack = token.id === active?.id ? activeStack : stacks.get(`${token.x},${token.y}`) ?? []
           const zero = entry?.hp === 0
           const publicMarker = gmMarkerIsPublic(token)
           const facing = !hex && token.kind !== 'object' ? gmTokenFacing(token) : undefined
@@ -866,14 +898,20 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const conditions = mapLabels.conditions && entry?.conditions.map((condition) => statusRules[condition][locale].name).join(', ')
           const accessibleName = [`${label} · ${token.x + 1}, ${token.y + 1}`, zero ? t('0 PV', '0 HP') : health?.text, conditions]
             .filter(Boolean).join(' · ')
+          const description = [facing && t(`Frente: ${gmFacingLabel(facing, english)}`, `Facing: ${gmFacingLabel(facing, english)}`),
+            footprint && t(`${footprint.count} quadrados ocupados`, `${footprint.count} occupied squares`)].filter(Boolean).join(' · ')
+          const healthBar = health && <span className="gm-marker-health" aria-hidden="true" title={health.text}>
+            <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
           return <button type="button" key={token.id} className="gm-marker" data-token={token.id}
-            data-facing={facing} aria-description={facing && t(`Frente: ${gmFacingLabel(facing, english)}`, `Facing: ${gmFacingLabel(facing, english)}`)}
+            data-facing={facing} aria-description={description || undefined}
             data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
             data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
-            data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={token.shape}
+            data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
             data-zero-hp={zero} data-primary={active?.id === token.id} data-caption={mapLabels.names || active?.id === token.id}
             data-tactical-target={rangeTargets?.has(token.id) || undefined}
             data-chosen-target={targetMarker === token.id || undefined}
+            data-silhouette={footprint ? true : undefined}
+            data-occupied={footprint?.count}
             data-footprint={width > 1 || (token.height ?? 1) > 1 ? 'large' : undefined}
             data-caption-row={point.y + (token.height ?? 1) === encounter.rows ? 'last' : undefined}
             data-caption-column={point.x === 0 ? 'first' : point.x + width === encounter.columns ? 'last' : undefined}
@@ -901,7 +939,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               else if (selectable) {
                 if (event.shiftKey || groupMode) toggleMarker(token.id)
                 else choose(token.id)
-              } else selectSquare(event.detail > 0 ? cellAt(event) : token)
+              } else selectSquare(event.detail > 0 ? cellAt(event) : gmFootprintCells(token, hex)[0])
             }}
             onKeyDown={(event) => {
               if (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10') {
@@ -918,13 +956,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               const button = event.currentTarget
               requestAnimationFrame(() => revealOnMap(button))
             }}>
-              {Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
+              {footprint
+                ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing}>
+                    {Icon ? <Icon size={17} /> : <b>{initials(entry?.name ?? label)}</b>}
+                    {healthBar}
+                  </GmFootprintBody>
+                : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               <span className="gm-marker-caption" aria-hidden="true">{label}</span>
               {stack.length > 1 && <small className="gm-stack" aria-hidden="true">{stack.length}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}
-              {health && <span className="gm-marker-health" aria-hidden="true" title={health.text}>
-                  <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} />
-                </span>}
+              {!footprint && healthBar}
               {conditions && <small className="gm-map-conditions" aria-hidden="true" title={conditions}>{entry?.conditions.length}</small>}
               {!publicMarker && active?.id === token.id && <EyeOff className="gm-hidden-marker" size={13} aria-hidden="true" />}
             </button>
@@ -999,7 +1040,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     {editor && <PlayDialog title={editor.publicOnly ? t('Nome e visibilidade públicos', 'Public name and visibility')
       : editor.token ? t('Editar marcador', 'Edit marker') : t('Novo marcador', 'New marker')}
       className="gm-refined-dialog" open onClose={() => setEditor(undefined)}
-      footer={<button className="button" type="submit" form={formId}>{t('Salvar', 'Save')}</button>}>
+      footer={<button className="button" type="submit" form={formId} disabled={editor.pattern !== undefined && !patternLayout}>{t('Salvar', 'Save')}</button>}>
       <form className="gm-form" id={formId} onSubmit={saveMarker}>
         {!editor.publicOnly && <>
         {availableEnemies.length > 0 && !editor.token && <label className="field">{t('Vincular a uma criatura', 'Link to a creature')}
@@ -1007,9 +1048,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             const enemyId = Number(event.currentTarget.value) || undefined
             const creature = enemyId === undefined ? undefined : enemiesById.get(enemyId)
             const footprint = sizedParticipants && !hex ? gmCreatureFootprint(creature) : undefined
-            editDraft(creature ? { enemyId, kind: creature.kind ?? 'enemy', color: creature.color ?? 'red', symbol: creature.symbol ?? 'skull',
-              width: footprint?.width ?? 1, height: footprint?.height ?? 1 }
-              : { enemyId: undefined, kind: 'object', color: 'amber', symbol: 'box' })
+            updateFootprint(creature ? { enemyId, kind: creature.kind ?? 'enemy', color: creature.color ?? 'red', symbol: creature.symbol ?? 'skull',
+              width: footprint?.width ?? 1, height: footprint?.height ?? 1, footprint: footprint?.footprint, facing: footprint?.facing }
+              : { enemyId: undefined, kind: 'object', color: 'amber', symbol: 'box', width: 1, height: 1, footprint: undefined, facing: undefined })
           }}>
             <option value="">{t('Sem vínculo', 'Unlinked')}</option>
             {availableEnemies.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
@@ -1019,7 +1060,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           value={editor.draft.name} onChange={(event) => editDraft({ name: event.currentTarget.value })} /></label>}
         <div className="gm-fields">
           {!editor.draft.heroId && !editor.draft.enemyId && <label className="field">{t('Tipo', 'Type')}<select value={editor.draft.kind}
-            onChange={(event) => editDraft({ kind: event.currentTarget.value as GmToken['kind'] })}>
+            onChange={(event) => {
+              const kind = event.currentTarget.value as GmToken['kind']
+              if (kind === 'object') updateFootprint({ kind, footprint: undefined })
+              else editDraft({ kind })
+            }}>
             {tokenKinds.map((kind) => <option key={kind} value={kind}>{kinds[kind][language]}</option>)}
           </select></label>}
           <label className="field">{t('Símbolo', 'Symbol')}<select value={editor.draft.symbol}
@@ -1030,15 +1075,15 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             onChange={(event) => editDraft({ color: event.currentTarget.value as GmToken['color'] })}>
             {tokenColors.map((color) => <option key={color} value={color}>{colors[color][language]}</option>)}
           </select></label>
-          <label className="field">{t('Formato', 'Outline')}<select value={editor.draft.shape ?? ''}
+          {!editor.draft.footprint && editor.pattern === undefined && <label className="field">{t('Formato', 'Outline')}<select value={editor.draft.shape ?? ''}
             onChange={(event) => editDraft({ shape: (event.currentTarget.value || undefined) as GmToken['shape'] })}>
             <option value="">{t('Da categoria', 'Category default')}</option>
             <option value="circle">{t('Círculo', 'Circle')}</option>
             <option value="square">{t('Quadrado', 'Square')}</option>
             <option value="diamond">{t('Losango', 'Diamond')}</option>
-          </select></label>
+          </select></label>}
         </div>
-        {(!hex || editor.draft.kind === 'object') && <div className="gm-fields">
+        {(!hex || editor.draft.kind === 'object') && !editor.draft.footprint && editor.pattern === undefined && <div className="gm-fields">
           {(['width', 'height'] as const).map((dimension) => <label className="field" key={dimension}>{dimension === 'width' ? t('Largura em células', 'Width in cells') : t('Altura em células', 'Height in cells')}
             <input type="number" min="1" max={gmLimits.maxGrid} required value={editor.draft[dimension] ?? 1}
               onChange={(event) => editDraft({ [dimension]: Number(event.currentTarget.value) || 1 })} /></label>)}
@@ -1046,12 +1091,46 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {sizedParticipants && editor.draft.kind !== 'object' && !hex && <>
           <label className="field">{t('Categoria de tamanho', 'Size category')}<select value={editor.draft.size ?? ''} onChange={(event) => {
             const size = gmSizes.find((size) => size === event.currentTarget.value)
-            const suggestion = size ? gmSizeFootprint(size) : gmCreatureFootprint(enemiesById.get(editor.draft.enemyId ?? -1))
-            editDraft({ size, ...suggestion })
+            const suggestion: GmSizedFootprint | undefined = size ? gmSizeFootprint(size) : gmCreatureFootprint(enemiesById.get(editor.draft.enemyId ?? -1))
+            updateFootprint({ size, ...suggestion, footprint: suggestion?.footprint, facing: suggestion?.facing })
           }}>
             <option value="">{t('Do perfil ou da ocupação', 'From profile or footprint')}</option>
             {gmSizes.map((size) => <option value={size} key={size}>{beastSize(size[0].toUpperCase() + size.slice(1), english)}</option>)}
           </select></label>
+          <label className="field">{t('Silhueta da ocupação', 'Footprint silhouette')}
+            <select value={editor.pattern !== undefined ? 'custom' : editor.draft.footprint?.archetype ?? ''} onChange={(event) => {
+              const archetype = event.currentTarget.value as GmFootprintArchetype | ''
+              const count = draftFootprintCount ?? 1
+              if (archetype === 'custom') updateFootprint({}, gmPrintFootprint(editor.draft))
+              else if (archetype) {
+                const layout = gmGenerateFootprint(archetype, count, gmLimits.maxGrid)
+                updateFootprint({ ...layout, facing: gmFootprintFacing(archetype) })
+              } else {
+                const rectangle = gmRectangularFootprint(count, editor.draft.width ?? 1, gmLimits.maxGrid)
+                if (rectangle) updateFootprint(rectangle)
+                else setMessage(t('Essa quantidade de células não cabe em um retângulo da grade.', 'This cell count does not fit a grid rectangle.'))
+              }
+            }}>
+              <option value="">{t('Retangular', 'Rectangular')}</option>
+              {gmFootprintArchetypes.map((archetype) => <option value={archetype} key={archetype}>{archetypeNames[archetype][language]}</option>)}
+            </select>
+          </label>
+          {editor.pattern !== undefined && <>
+            <label className="field gm-footprint-pattern">{t('Células da silhueta', 'Silhouette cells')}
+              <textarea rows={Math.min(7, Math.max(3, editor.pattern.split('\n').length))} maxLength={gmLimits.maxGrid * (gmLimits.maxGrid + 2)}
+                value={editor.pattern} onChange={(event) => updateFootprint({}, event.currentTarget.value)} />
+            </label>
+            <small>{t(`Use ${draftFootprintCount} células com # e marque espaços vazios com ponto. As células devem se tocar pelos lados e não formar buracos.`,
+              `Use ${draftFootprintCount} cells marked # and periods for empty space. Cells must share sides and enclose no holes.`)}</small>
+            {!patternLayout && <p className="warning" role="status">{t('Silhueta inválida para esta ocupação.', 'Invalid silhouette for this footprint.')}</p>}
+          </>}
+          {draftLayout?.footprint && <div className="gm-footprint-editor-preview" style={{
+            '--gm-preview-width': draftLayout.width, '--gm-preview-height': draftLayout.height,
+          } as CSSProperties}>
+            <GmFootprintBody footprint={draftLayout.footprint} width={draftLayout.width ?? 1} height={draftLayout.height ?? 1}
+              facing={editor.draft.facing ?? gmTokenFacing(draftLayout)} />
+          </div>}
+          <small>{t(`${draftFootprintCount} células ocupadas`, `${draftFootprintCount} occupied cells`)}</small>
           <label className="field">{t('Lado no combate', 'Combat side')}<select value={editor.draft.side ?? ''} onChange={(event) => {
             editDraft({ side: gmSides.find((side) => side === event.currentTarget.value) })
           }}>
@@ -1063,10 +1142,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           <label className="gm-map-check"><input type="checkbox" checked={!!editor.draft.allowPassage} onChange={(event) => {
             editDraft({ allowPassage: event.currentTarget.checked })
           }} />{t('Permite passagem pelo espaço', 'Allows passage through its space')}</label>
-          {(editor.draft.width ?? 1) !== (editor.draft.height ?? 1) && <button className="gm-button" type="button" onClick={() =>
-            editDraft({ width: editor.draft.height ?? 1, height: editor.draft.width ?? 1 })}>
+          {draftLayout && (draftLayout.footprint || (draftLayout.width ?? 1) !== (draftLayout.height ?? 1)) && <button className="gm-button" type="button" onClick={() => {
+            const turn = gmRotateFootprint(draftLayout, 1)
+            const facing = gmTurnFacing(gmTokenFacing(editor.draft), 1)
+            updateFootprint({ ...turn, facing }, editor.pattern === undefined ? undefined : gmPrintFootprint(turn))
+          }}>
             {t('Girar ocupação', 'Rotate footprint')}</button>}
         </>}
+        {message && <p className="warning" role="alert">{message}</p>}
         {editor.draft.kind === 'object' && !hex && <label className="field">{t('Terreno tático', 'Tactical terrain')}
           <select value={editor.draft.terrain ?? (editor.draft.symbol === 'wall' ? 'wall' : '')} onChange={(event) => {
             const value = event.currentTarget.value

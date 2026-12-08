@@ -305,7 +305,7 @@
 .gm-tactical-roll > :is(button, .text-button) { justify-self: start; }
 .gm-tactical-targets { margin: .25rem 0; padding-inline-start: 1.15rem; }
 .gm-marker .gm-stack { position: absolute; top: -.25rem; right: -.2rem; background: var(--ink); color: var(--paper); padding: 0 .2rem; border-radius: .5rem; font-size: .63rem; }
-.gm-marker span { display: block; width: 100%; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+.gm-marker > .gm-marker-caption { display: block; width: 100%; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: .63rem; font-weight: 700; line-height: 1; }
 .gm-marker[aria-pressed='true'] { z-index: 3; outline: 2px solid var(--accent); outline-offset: 1px; }
 .gm-board [data-color='green'] { --marker-tone: #396239; }

@@ -146,16 +146,14 @@ describe('assistência tática Vagabond', () => {
   it('infere ocupação por tamanho dentro dos limites da grade e conserva a posição no arquivo', () => {
     const { table, encounter, actor } = encounterFixture('alligator-crocodile-giant')
     encounter.tokens = encounter.tokens.filter(({ enemyId }) => enemyId !== actor.id)
-    expect(gmCreatureFootprint(actor)).toEqual({ width: 4, height: 2 })
+    expect(gmCreatureFootprint(actor)).toMatchObject({ width: 6, height: 2, footprint: { count: 8, archetype: 'long' } })
     const placed = gmPlaceSizedParticipant(encounter, { type: 'creature', id: actor.id }, { x: 11, y: 8 })
     const crocodile = placed.tokens.find(({ enemyId }) => enemyId === actor.id)
-    expect(crocodile).toMatchObject({ x: 8, y: 7, width: 4, height: 2 })
+    expect(crocodile).toMatchObject({ x: 6, y: 7, width: 6, height: 2, footprint: { count: 8 } })
     expect(encounter.tokens).toHaveLength(1)
     table.sessions[0].encounters[0] = placed
     expect(readGmBackup(gmBackup(table))?.sessions[0].encounters[0].tokens.at(-1)).toEqual(crocodile)
-    expect(gmFitFootprint({ columns: 4, rows: 5 }, { x: 3, y: 4 }, gmSizeFootprint('colossal'), 'colossal'))
-      .toEqual({ width: 4, height: 5, x: 0, y: 0 })
-    expect(gmFitFootprint({ columns: 4, rows: 4 }, { x: 3, y: 3 }, gmSizeFootprint('colossal'), 'colossal')).toBeUndefined()
+    expect(gmFitFootprint({ columns: 4, rows: 5 }, { x: 3, y: 4 }, gmSizeFootprint('colossal'))).toBeUndefined()
     expect(['small', 'medium', 'large', 'huge', 'giant', 'colossal'].map((size) => {
       const { width, height } = gmSizeFootprint(size as Parameters<typeof gmSizeFootprint>[0])
       return width * height

@@ -3,6 +3,9 @@ import type { GmHeroCombat } from './gm-hero-combat'
 import type { GmResolutionDraft, GmResolutionReceipt } from './gm-resolution'
 import { gmFacings } from './gm-facing'
 import type { GmFacing } from './gm-facing'
+import { gmValidFootprint } from './gm-footprint'
+import type { GmFootprintDefinition } from './gm-footprint'
+import { gmFootprintHasCell } from './gm-grid'
 import { gmMovementModes } from './gm-speed'
 import type { GmMovementMode } from './gm-speed'
 export { gmMovementModes } from './gm-speed'
@@ -104,6 +107,7 @@ export type GmToken = {
   heroId?: number
   width?: number
   height?: number
+  footprint?: GmFootprintDefinition
   publication?: GmPublication
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
@@ -231,7 +235,7 @@ export function canPlaceToken(encounter: Pick<GmEncounterState, 'columns' | 'row
 export function firstOpenSquare(encounter: GmEncounter) {
   for (let y = 0; y < encounter.rows; y++) {
     for (let x = 0; x < encounter.columns; x++) {
-      if (!encounter.tokens.some((token) => token.x === x && token.y === y)) return { x, y }
+      if (!encounter.tokens.some((token) => gmFootprintHasCell(token, { x, y }, encounter.grid?.mode === 'hex'))) return { x, y }
     }
   }
   return { x: 0, y: 0 }
@@ -362,6 +366,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.enemyId, id) && optional(value.heroId, id) && !(value.enemyId !== undefined && value.heroId !== undefined) &&
   optional(value.width, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) &&
   optional(value.height, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) && integer(value.x) && integer(value.y) &&
+  optional(value.footprint, (footprint) => gmValidFootprint(footprint, Number(value.width ?? 1), Number(value.height ?? 1), gmLimits.maxGrid)) &&
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
   optional(value.terrain, (item) => contains(gmTerrainTypes, item)) &&

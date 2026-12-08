@@ -18,7 +18,7 @@ import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
 import { gmApplyResolution, gmIsAttack, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
-import { gmCreatureFootprint, gmFitFootprint, gmFlankers, gmPlaceSizedParticipant, gmProfileSize, gmSizeFootprint, gmTokenSize } from '@vagabond/domain/gm-size'
+import { gmCreatureFootprint, gmFitFootprint, gmFlankers, gmPlaceSizedParticipant, gmSizeFootprint, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmCenterAnchor, gmFootprintCenter, gmMovementOverlay } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
@@ -767,8 +767,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
   const pendingCreature = placement?.type === 'creature' ? encounter.enemies.find(({ id }) => id === placement.id) : undefined
   const pendingFootprint = gmCreatureFootprint(pendingCreature)
   const recommendedFootprint = selectedToken?.size ? gmSizeFootprint(selectedToken.size) : gmCreatureFootprint(selectedCreature)
-  const adjustedFootprint = recommendedFootprint && selectedToken && gmFitFootprint(encounter, selectedToken, recommendedFootprint,
-    selectedToken.size ?? gmProfileSize(selectedCreature))
+  const adjustedFootprint = recommendedFootprint && selectedToken && gmFitFootprint(encounter, selectedToken, recommendedFootprint)
   const footprintCenter = selectedToken && gmFootprintCenter(selectedToken)
   const selectedSize = selectedToken && gmSizes[gmTokenSize(selectedToken, encounter.enemies, heroes)]
   const flankers = selectedToken ? gmFlankers(encounter, selectedToken, heroes) : []
@@ -892,15 +891,19 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         </>}
       </div>
       {tacticalMap && selectedToken.kind !== 'object' && selectedSize && <div className="gm-tactical-footprint">
-        <small>{beastSize(selectedSize[0].toUpperCase() + selectedSize.slice(1), english)} · {selectedToken.width ?? 1} × {selectedToken.height ?? 1} {t('quadrados', 'squares')}</small>
+        <small>{beastSize(selectedSize[0].toUpperCase() + selectedSize.slice(1), english)} · {selectedToken.footprint
+          ? <>{selectedToken.footprint.count} {t('quadrados ocupados', 'occupied squares')} · {selectedToken.width} × {selectedToken.height}</>
+          : <>{selectedToken.width ?? 1} × {selectedToken.height ?? 1} {t('quadrados', 'squares')}</>}</small>
         {footprintCenter && ((selectedToken.width ?? 1) > 1 || (selectedToken.height ?? 1) > 1) && <small>
           {t('Centro do movimento', 'Movement center')} · {(footprintCenter.x + 1).toLocaleString(english ? 'en' : 'pt-BR')}
           {' × '}{(footprintCenter.y + 1).toLocaleString(english ? 'en' : 'pt-BR')}
         </small>}
-        {adjustedFootprint && ((selectedToken.width ?? 1) !== adjustedFootprint.width || (selectedToken.height ?? 1) !== adjustedFootprint.height)
+        {adjustedFootprint && (adjustedFootprint.footprint
+          ? !selectedToken.footprint
+          : (selectedToken.width ?? 1) !== adjustedFootprint.width || (selectedToken.height ?? 1) !== adjustedFootprint.height)
           && <button className="text-button" type="button" onClick={() => edit((current) => ({
             ...current, tokens: current.tokens.map((token) => token.id === selectedToken.id
-              ? { ...token, width: adjustedFootprint.width, height: adjustedFootprint.height,
+              ? { ...token, ...adjustedFootprint, footprint: adjustedFootprint.footprint, facing: adjustedFootprint.facing ?? token.facing,
                 ...gmCenterAnchor(gmFootprintCenter(token), adjustedFootprint, current) } : token),
           }), true, t('Ocupação do participante', 'Participant footprint'))}>
             {t('Aplicar ocupação sugerida', 'Apply suggested footprint')} · {adjustedFootprint.width} × {adjustedFootprint.height}
@@ -922,7 +925,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
   const map = <div className="gm-map-region" ref={mapSection}>
       <GmMap encounter={encounter} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} placement={pending?.name}
         ref={mapControls} targeting={targeting} targetMarker={targetMarker}
-        sizedParticipants placementFootprint={pendingFootprint && { ...pendingFootprint, size: gmProfileSize(pendingCreature) }}
+        sizedParticipants placementFootprint={pendingFootprint}
         movementCells={assistance && inspectorOpen && showMovement && selectedToken && encounter.grid?.mode !== 'hex'
           ? gmMovementOverlay(selectedToken, encounter.columns, encounter.rows, (movement.remaining ?? 0) / (movement.prone ? 2 : 1)) : undefined}
         rangeCells={assistance ? actionField?.cells : undefined}
@@ -938,7 +941,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         }}
         cancelPlacement={() => setPlacement(undefined)} onPlace={(x, y) => {
           if (!placement) return
-          if (tacticalMap && pendingFootprint && !gmFitFootprint(encounter, { x, y }, pendingFootprint, gmProfileSize(pendingCreature))) return false
+          if (tacticalMap && pendingFootprint && !gmFitFootprint(encounter, { x, y }, pendingFootprint)) return false
           edit((current) => gmPlaceSizedParticipant(current, placement, { x, y }), true, t('Posicionamento no mapa', 'Map placement'))
           setPlacement(undefined)
         }} onHeroAppearance={onHeroTokenChange}

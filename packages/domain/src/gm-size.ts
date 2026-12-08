@@ -1,8 +1,13 @@
 import { creatureVariants, gmCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { gmCreatureFootprints } from '@vagabond/rulebook/gm-creature-footprints'
 import { gmFootprintDistance } from './gm-grid'
 import type { GmPoint } from './gm-grid'
+import { gmTokenFacing, gmTurnFacing } from './gm-facing'
+import type { GmFacing } from './gm-facing'
+import { gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmRotateFootprint } from './gm-footprint'
+import type { GmFootprintArchetype, GmFootprintLayout } from './gm-footprint'
 import { gmCenterAnchor } from './gm-path'
-import { gmSizes, placeParticipant } from './gm-table'
+import { gmLimits, gmSizes, placeParticipant } from './gm-table'
 import type { GmEncounter, GmEnemy, GmHero, GmLink, GmSize, GmToken } from './gm-table'
 
 export function gmProfileSize(enemy?: GmEnemy): GmSize | undefined {
@@ -19,37 +24,43 @@ export function gmSizeFootprint(size: GmSize, elongated = false) {
   return elongated ? { width: 6, height: 3 } : { width: 5, height: 5 }
 }
 
-export function gmCreatureFootprint(enemy?: GmEnemy) {
+const bodyPatterns: ReadonlyArray<readonly [RegExp, Exclude<GmFootprintArchetype, 'custom'>]> = [
+  [/\b(?:dragon|wyvern|griffon|hippogriff|bat|eagle|hawk|roc|moth)\b/i, 'winged'],
+  [/\b(?:ooze|slime|pudding|jelly|elemental)\b/i, 'amorphous'],
+  [/\b(?:bear|hippopotamus|toad|frog|turtle|tortoise|snail)\b/i, 'bulky'],
+  [/\b(?:hound|wolf|lion|tiger|horse|elk|deer|boar|rhinoceros|elephant|mammoth|bison|lizard)\b/i, 'quadruped'],
+  [/^giant(?:,|$)|\b(?:ogre|troll|golem|ettin|cyclops|colossus)\b/i, 'biped'],
+]
+
+export type GmSizedFootprint = GmFootprintLayout & { width: number; height: number; facing?: GmFacing }
+
+export function gmCreatureFootprint(enemy?: GmEnemy): GmSizedFootprint | undefined {
   const size = gmProfileSize(enemy)
   if (!size) return undefined
-  const original = gmCreatureById.get(enemy?.profileId ?? '')?.original ?? ''
-  const elongated = /\b(?:alligator|crocodile|snake|serpent|eel|worm|centipede|slug|boa|python)\b/i.test(original)
-  return gmSizeFootprint(size, elongated)
+  const profile = gmCreatureById.get(enemy?.profileId ?? '')
+  const original = profile?.original ?? ''
+  const serpentine = /\b(?:snake|serpent|eel|worm|centipede|boa|python)\b/i.test(original)
+  const elongated = serpentine || /\b(?:alligator|crocodile|slug)\b/i.test(original)
+  const fallback = gmSizeFootprint(size, elongated)
+  const count = fallback.width * fallback.height
+  if (count === 1) return fallback
+  const signature = gmCreatureFootprints[profile?.id as keyof typeof gmCreatureFootprints]
+  const archetype = signature?.[0] ?? (serpentine ? 'serpentine' : elongated ? 'long'
+    : bodyPatterns.find(([pattern]) => pattern.test(original))?.[1])
+  if (!archetype) return fallback
+  const layout = signature && gmParseFootprint(signature[2], count, gmLimits.maxGrid, archetype)
+    || gmGenerateFootprint(archetype, count, gmLimits.maxGrid)
+  return { ...layout, facing: signature?.[1] ?? gmFootprintFacing(archetype) }
 }
 
-export function gmFitFootprint(board: Pick<GmEncounter, 'columns' | 'rows'>, point: GmPoint, footprint: { width: number; height: number }, size?: GmSize) {
+export function gmFitFootprint(board: Pick<GmEncounter, 'columns' | 'rows'>, point: GmPoint, footprint: GmSizedFootprint) {
   const { width, height } = footprint
   const oriented = width <= board.columns && height <= board.rows ? footprint
-    : height <= board.columns && width <= board.rows ? { width: height, height: width } : gmSmallerFootprint(board, footprint, size)
+    : height <= board.columns && width <= board.rows ? { ...gmRotateFootprint(footprint, 1),
+      facing: gmTurnFacing(gmTokenFacing(footprint), 1) } : undefined
   if (!oriented) return undefined
   return { ...oriented, x: Math.max(0, Math.min(point.x, board.columns - oriented.width)),
     y: Math.max(0, Math.min(point.y, board.rows - oriented.height)) }
-}
-
-function gmSmallerFootprint(board: Pick<GmEncounter, 'columns' | 'rows'>, original: { width: number; height: number }, size?: GmSize) {
-  const minimum = size ? [1, 1, 1, 5, 10, 17][gmSizes.indexOf(size)] : original.width * original.height
-  const preferred = original.width * original.height
-  let best: { width: number; height: number } | undefined
-  let bestScore = Infinity
-  for (let height = 1; height <= board.rows; height++) {
-    for (let width = 1; width <= board.columns; width++) {
-      const area = width * height
-      if (area < minimum || area > preferred) continue
-      const score = (preferred - area) * 10 + Math.abs(original.width - width) + Math.abs(original.height - height)
-      if (score < bestScore) { best = { width, height }; bestScore = score }
-    }
-  }
-  return best
 }
 
 export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, point: GmPoint) {
@@ -57,9 +68,9 @@ export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, po
     ? encounter.enemies.find(({ id }) => id === link.id) : undefined
   const footprint = gmCreatureFootprint(enemy)
   if (!footprint || footprint.width * footprint.height === 1) return placeParticipant(encounter, link, point.x, point.y)
-  const fitted = gmFitFootprint(encounter, point, footprint, gmProfileSize(enemy))
+  const fitted = gmFitFootprint(encounter, point, footprint)
   if (!fitted) return encounter
-  const position = { width: fitted.width, height: fitted.height, ...gmCenterAnchor(point, fitted, encounter) }
+  const position = { ...fitted, ...gmCenterAnchor(point, fitted, encounter) }
   const placed = placeParticipant(encounter, link, position.x, position.y)
   if (placed === encounter) return placed
   return { ...placed, tokens: placed.tokens.map((token) => token.enemyId === link.id ? { ...token, ...position } : token) }
@@ -71,7 +82,7 @@ export function gmTokenSize(token: GmToken, enemies: readonly GmEnemy[], heroes:
   if (size) return gmSizes.indexOf(size)
   const heroSize = heroes.find(({ id }) => id === token.heroId)?.combat?.size
   if (heroSize !== undefined) return heroSize
-  const cells = (token.width ?? 1) * (token.height ?? 1)
+  const cells = token.footprint?.count ?? (token.width ?? 1) * (token.height ?? 1)
   return cells >= 17 ? 5 : cells >= 10 ? 4 : cells >= 5 ? 3 : cells >= 2 ? 2 : 1
 }
 

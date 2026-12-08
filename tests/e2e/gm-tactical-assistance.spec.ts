@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { gmBackup, gmHeroAppearance, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
 import type { GmEncounter, GmToken } from '../../packages/domain/src/gm-table'
+import { gmCreatureFootprint } from '../../packages/domain/src/gm-size'
 import { enableGmAccount } from './account-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
@@ -326,17 +327,21 @@ test('posiciona uma criatura Enorme junto à borda, com a ocupação inferida do
   const cell = (await grid.boundingBox())!.width / 12
   await grid.click({ position: { x: cell * 11.5, y: cell * 8.5 } })
   const crocodile = grid.getByRole('button', { name: /^Crocodilo enorme ·/ })
-  await expect(crocodile).toHaveAttribute('data-x', '8')
+  await expect(crocodile).toHaveAttribute('data-x', '6')
   await expect(crocodile).toHaveAttribute('data-y', '7')
+  const cells = crocodile.locator('.gm-footprint-cell')
+  await expect(cells).toHaveCount(8)
+  await expect(crocodile.locator('[data-x="0"][data-y="1"]')).toHaveCount(0)
+  await expect(crocodile.locator('[data-x="0"][data-y="0"]')).toHaveCSS('border-top-width', '2px')
   await manage(inspector)
-  await expect(inspector.getByText('Enorme · 4 × 2 quadrados', { exact: true })).toBeVisible()
+  await expect(inspector.getByText('Enorme · 8 quadrados ocupados · 6 × 2', { exact: true })).toBeVisible()
   await page.reload()
   await crocodile.click()
   await manage(inspector)
-  await expect(inspector.getByText('Enorme · 4 × 2 quadrados', { exact: true })).toBeVisible()
-  await expect(crocodile).toHaveAttribute('data-x', '8')
+  await expect(inspector.getByText('Enorme · 8 quadrados ocupados · 6 × 2', { exact: true })).toBeVisible()
+  await expect(crocodile).toHaveAttribute('data-x', '6')
   await expect(crocodile).toHaveAttribute('data-facing', 'east')
-  await expect(inspector.getByText('Centro do movimento · 10,5 × 8,5', { exact: true })).toBeVisible()
+  await expect(inspector.getByText('Centro do movimento · 9,5 × 8,5', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Girar à direita', exact: true }).click()
   await expect(crocodile).toHaveAttribute('data-facing', 'east')
   await grid.click({ position: { x: cell * 7.5, y: cell * 4.5 } })
@@ -345,7 +350,9 @@ test('posiciona uma criatura Enorme junto à borda, com a ocupação inferida do
   await page.getByRole('button', { name: 'Girar à direita', exact: true }).click()
   await expect(crocodile).toHaveAttribute('data-facing', 'south')
   await expect(center).toBeVisible()
-  await expect(inspector.getByText('Enorme · 2 × 4 quadrados', { exact: true })).toBeVisible()
+  await expect(inspector.getByText('Enorme · 8 quadrados ocupados · 2 × 6', { exact: true })).toBeVisible()
+  await expect(cells).toHaveCount(8)
+  await expect(crocodile.locator('[data-x="0"][data-y="0"]')).toHaveCount(0)
   await expect(grid.locator('[data-tactical="movement"]').first()).toBeVisible()
   expect(await grid.locator('[data-tactical="movement"]').evaluateAll((cells) => cells.every((cell) => {
     const size = parseFloat(getComputedStyle(cell.parentElement!).getPropertyValue('--gm-cell'))
@@ -356,6 +363,64 @@ test('posiciona uma criatura Enorme junto à borda, com a ocupação inferida do
   }))).toBe(true)
   await page.reload()
   await expect(crocodile).toHaveAttribute('data-facing', 'south')
+})
+
+test('edita uma silhueta com a mesma ocupação e desenha só as células preenchidas para os jogadores', async ({ context, page }) => {
+  await openBats(page, false, (encounter) => {
+    Object.assign(encounter.enemies[0], { profileId: 'alligator-crocodile-giant', name: 'Crocodilo Gigante' })
+    Object.assign(encounter.tokens[0], { x: 5, y: 4, width: 4, height: 2, publication: { visible: true } })
+  })
+  const marker = page.locator('.gm-marker[data-token="1"]')
+  await marker.click()
+  const inspector = page.getByRole('region', { name: 'Participante selecionado' })
+  await manage(inspector)
+  await inspector.getByRole('button', { name: /Aplicar ocupação sugerida/ }).click()
+  await expect(marker.locator('.gm-footprint-cell')).toHaveCount(8)
+  await inspector.getByRole('button', { name: 'Editar marcador', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: /Editar marcador/i })
+  await dialog.getByLabel('Silhueta da ocupação').selectOption('custom')
+  const pattern = dialog.getByLabel('Células da silhueta')
+  const save = dialog.getByRole('button', { name: 'Salvar', exact: true })
+  await pattern.fill('###\n#.#\n###')
+  await expect(save).toBeDisabled()
+  await pattern.fill('#...\n####\n###.')
+  await save.click()
+  await expect(marker.locator('.gm-footprint-cell')).toHaveCount(8)
+  await expect(marker.locator('.gm-footprint-cell[data-x="3"][data-y="0"]')).toHaveCount(0)
+  expect(await marker.evaluate((button) => {
+    const box = button.getBoundingClientRect()
+    const size = box.width / 4
+    return document.elementFromPoint(box.x + size * 3.5, box.y + size / 2)?.closest('.gm-marker') === button
+  })).toBe(false)
+  const opened = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()
+  const display = await opened
+  const published = display.getByRole('img', { name: 'Crocodilo Gigante', exact: true })
+  await expect(published.locator('.gm-footprint-cell')).toHaveCount(8)
+  await page.getByRole('button', { name: 'Girar à direita', exact: true }).click()
+  await expect(published.locator('.gm-footprint-cell[data-x="2"][data-y="0"]')).toBeVisible()
+  await expect(published.locator('.gm-footprint-cell[data-x="2"][data-y="3"]')).toHaveCount(0)
+  await expect(display.getByText('Crocodilo Gigante', { exact: true })).toBeVisible()
+})
+
+test('desenha alcance e movimento a partir da silhueta ocupada, inclusive nas reentrâncias', async ({ page }) => {
+  await openBats(page, false, (encounter) => {
+    const crocodile = encounter.enemies[0]
+    Object.assign(crocodile, { name: 'Crocodilo Gigante', profileId: 'alligator-crocodile-giant' })
+    Object.assign(encounter.tokens[0], { ...gmCreatureFootprint(crocodile), x: 5, y: 4, speeds: { walk: 5 } })
+    Object.assign(encounter.tokens[1], { x: 5, y: 6 })
+    encounter.tokens.push({ id: 4, name: 'Ao lado da cauda', kind: 'enemy', color: 'red', symbol: 'skull', x: 6, y: 6 })
+  })
+  const marker = page.locator('.gm-marker[data-token="1"]')
+  await marker.locator('.gm-footprint-cell[data-x="2"][data-y="0"]').click()
+  const at = (field: string, x: number, y: number) => page.locator(`[data-tactical="${field}"][data-x="${x}"][data-y="${y}"]`)
+  await expect(at('movement', 7, 6)).toBeVisible()
+  await expect(at('movement', 6, 6)).toHaveCount(0)
+  await page.getByRole('region', { name: 'Participante selecionado' }).getByLabel('Ação para consultar').selectOption('creature-0')
+  await expect(at('range', 6, 6)).toBeVisible()
+  await expect(at('range', 5, 6)).toHaveCount(0)
+  await expect(page.locator('.gm-marker[data-token="4"]')).toHaveAttribute('data-tactical-target', 'true')
+  await expect(page.locator('.gm-marker[data-token="2"]')).not.toHaveAttribute('data-tactical-target', 'true')
 })
 
 test('indica flanqueamento pela ocupação e mantém a interpretação da imagem com o mestre', async ({ page }) => {

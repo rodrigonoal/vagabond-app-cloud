@@ -11,6 +11,7 @@ import type { GmPresentationCamera, GmPresentationSettings, GmPresentationSource
   PresentationFrame, PresentationMessage, PresentationRequest } from '@vagabond/domain/gm-presentation'
 import { gmMapCells as mapCells } from './gm-map-geometry'
 import { GmMapArea } from './GmMapArea'
+import { GmFootprintBody } from './GmFootprintBody'
 import { GmHexLines } from './GmHexLines'
 import { markerIcons, initials } from './gm-marker-icons'
 import { translate, useLanguage, useT } from './language'
@@ -274,7 +275,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
         </div>}
         {scene.overlays.map((overlay) => <GmMapArea key={overlay.id} area={overlay}
           variant="public" color={overlay.color} opacity={overlay.opacity} />)}
-        {scene.tokens.map(({ id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, label, name, conditions, health }) => {
+        {scene.tokens.map(({ id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, label, name, conditions, health }) => {
           const tokenName = name || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
           const point = gmCellCenter({ x, y }, hex)
@@ -284,17 +285,21 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           const hitPoints = health?.points && t(`${health.points.current}/${health.points.max} PV`, `${health.points.current}/${health.points.max} HP`)
           const healthBar = health?.fraction === undefined ? undefined : t(`Vida ${Math.round(health.fraction * 100)}%`,
             `Health ${Math.round(health.fraction * 100)}%`)
+          const silhouette = hex ? undefined : footprint
+          const glyph = <>
+            {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
+            {health?.fraction !== undefined && <span className="gm-public-health" aria-hidden="true">
+              <span style={{ width: `${health.fraction * 100}%` }} /></span>}
+          </>
           return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, hitPoints ?? healthBar].filter(Boolean).join(' · ')}
-            className="gm-public-marker" data-color={tokenColor} data-kind={kind} data-shape={shape} data-start={x === 0 || undefined}
+            className="gm-public-marker" data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
+            data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
             style={{ left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
               top: mapCells(point.y - (hex ? hexRowStep / 2 : .5)), width: mapCells(markerWidth), height: mapCells(markerHeight) }}>
-            <div className="gm-public-marker-icon">
-              {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
-              {health?.fraction !== undefined && <span className="gm-public-health" aria-hidden="true">
-                <span style={{ width: `${health.fraction * 100}%` }} /></span>}
-            </div>
+            {silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height}>{glyph}</GmFootprintBody>
+              : <div className="gm-public-marker-icon">{glyph}</div>}
             {(label || conditionNames.length > 0 || hitPoints) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
               {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}

@@ -1,5 +1,6 @@
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { feetPerSquare, metersPerSquare } from './distance'
+import { gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import type { GmCondition, GmEncounterState, GmEnemy, GmHero, GmMovementLog, GmToken } from './gm-table'
 import { gmOpposingTokens, gmTokenSize } from './gm-size'
@@ -41,8 +42,8 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
 }
 
 type Movement = ReturnType<typeof gmParticipantMovement>
-const overlaps = (marker: GmToken, token: GmToken, point: GmPoint) => marker.id !== token.id && point.x < marker.x + (marker.width ?? 1)
-  && point.y < marker.y + (marker.height ?? 1) && marker.x < point.x + (token.width ?? 1) && marker.y < point.y + (token.height ?? 1)
+const overlaps = (marker: GmToken, token: GmToken, point: GmPoint) =>
+  marker.id !== token.id && gmFootprintsOverlap(marker, { ...token, ...point })
 
 function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: GmPoint, { movementMode, treadsLightly }: Movement) {
   const intersecting = terrain.filter((marker) => overlaps(marker, token, point))

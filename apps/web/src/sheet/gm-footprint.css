@@ -1,0 +1,92 @@
+.gm-footprint-body { position: absolute; inset: 0; pointer-events: none; }
+.gm-footprint-cell, .gm-footprint-glyph, .gm-footprint-front {
+  position: absolute;
+  width: var(--gm-cell);
+  height: var(--gm-cell);
+}
+.gm-footprint-cell {
+  box-sizing: border-box;
+  background: var(--gm-footprint-fill);
+  border: 0 solid var(--gm-footprint-edge);
+  box-shadow: inset -1px -1px 0 #fff2;
+}
+.gm-footprint-cell[data-top='true'] { border-top-width: var(--gm-footprint-stroke, 1px); }
+.gm-footprint-cell[data-right='true'] { border-right-width: var(--gm-footprint-stroke, 1px); }
+.gm-footprint-cell[data-bottom='true'] { border-bottom-width: var(--gm-footprint-stroke, 1px); }
+.gm-footprint-cell[data-left='true'] { border-left-width: var(--gm-footprint-stroke, 1px); }
+.gm-footprint-glyph, .gm-footprint-front { display: grid; place-items: center; }
+.gm-footprint-glyph > b { font-size: clamp(.65rem, calc(var(--gm-cell) * .32), 1.4rem); }
+.gm-footprint-glyph > svg { width: min(60%, 1.65rem); height: auto; }
+.gm-footprint-front { font-size: min(.8rem, calc(var(--gm-cell) * .32)); line-height: 1; padding: 2px; }
+.gm-footprint-front[data-facing='north'] { align-items: start; }
+.gm-footprint-front[data-facing='east'] { justify-items: end; }
+.gm-footprint-front[data-facing='south'] { align-items: end; }
+.gm-footprint-front[data-facing='west'] { justify-items: start; }
+
+.gm-grid .gm-marker[data-silhouette='true'] {
+  --marker-inset: 0px;
+  --gm-footprint-fill: var(--marker-tone, var(--ink));
+  --gm-footprint-edge: #fffaf0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.gm-grid[data-dense] .gm-marker[data-silhouette='true'] > .gm-footprint-body { display: block; }
+.gm-grid .gm-marker[data-silhouette='true'] .gm-footprint-cell { pointer-events: auto; }
+.gm-grid .gm-marker[data-silhouette='true']::after { display: none; }
+.gm-grid .gm-marker:is([data-silhouette='true'][aria-pressed='true'], [data-silhouette='true']:focus-visible) {
+  --gm-footprint-stroke: 2px;
+  --gm-footprint-edge: #f1bd76;
+}
+.gm-grid .gm-marker[data-silhouette='true'][data-tactical-target='true'] {
+  --gm-footprint-stroke: 2px;
+  --gm-footprint-edge: #ca9cf0;
+}
+.gm-grid .gm-marker[data-silhouette='true'][data-chosen-target='true'] {
+  --gm-footprint-stroke: 3px;
+  --gm-footprint-edge: #f1bd76;
+  outline: 0;
+}
+.gm-grid .gm-marker[data-silhouette='true'][data-zero-hp='true'] .gm-footprint-cell { border-style: dashed; }
+.gm-workspace .gm-grid[data-dense] .gm-marker[data-silhouette='true'][data-footprint] > .gm-marker-caption {
+  inset: calc(100% + .16rem) auto auto 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(13rem, 55vw);
+  pointer-events: none;
+}
+.gm-workspace .gm-grid[data-dense] .gm-marker[data-silhouette='true'][data-caption='true'] > .gm-marker-caption { display: block; }
+.gm-workspace .gm-grid[data-dense] .gm-marker[data-silhouette='true'][data-caption-row='last'] > .gm-marker-caption {
+  inset-block: auto calc(100% + .16rem);
+}
+.gm-workspace .gm-grid[data-dense] .gm-marker[data-silhouette='true'][data-caption-column='first'] > .gm-marker-caption {
+  inset-inline: 0 auto;
+  transform: none;
+}
+.gm-workspace .gm-grid[data-dense] .gm-marker[data-silhouette='true'][data-caption-column='last'] > .gm-marker-caption {
+  inset-inline: auto 0;
+  transform: none;
+}
+.gm-public-marker[data-silhouette='true'] {
+  --gm-footprint-fill: var(--gm-public-color, #4b453d);
+  --gm-footprint-edge: #fff9ee;
+  color: #fffaf0;
+}
+.gm-footprint-preview { position: absolute; z-index: 1; pointer-events: none; }
+.gm-footprint-preview .gm-footprint-body {
+  --gm-footprint-fill: color-mix(in srgb, var(--accent) 15%, transparent);
+  --gm-footprint-edge: var(--accent);
+}
+.gm-footprint-pattern textarea { font-family: var(--mono, monospace); }
+.gm-footprint-editor-preview {
+  --gm-cell: min(1.4rem, calc(55vw / var(--gm-preview-width)));
+  --gm-footprint-fill: var(--selection);
+  --gm-footprint-edge: var(--accent);
+  position: relative;
+  width: calc(var(--gm-cell) * var(--gm-preview-width));
+  height: calc(var(--gm-cell) * var(--gm-preview-height));
+  color: var(--accent);
+}

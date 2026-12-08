@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { gmCellCenter, gmFootprintCells } from '@vagabond/domain/gm-grid'
+import { gmCellCenter, gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmActionCellDistance } from '@vagabond/domain/gm-action-range'
 import type { GmActionRange } from '@vagabond/domain/gm-action-range'
@@ -135,11 +135,11 @@ export function gmTranslateMarkers(encounter: GmEncounter, tokens: readonly Posi
   return positions.every((token) => gmMarkerFits(encounter, token)) ? positions : undefined
 }
 
-export function gmMarkerStart(encounter: GmEncounter, { width = 1, height = 1 }: Pick<GmToken, 'width' | 'height'>) {
+export function gmMarkerStart(encounter: GmEncounter, layout: Pick<GmToken, 'width' | 'height' | 'footprint'>) {
+  const { width = 1, height = 1 } = layout
   for (let y = 0; y <= encounter.rows - height; y++) {
     for (let x = 0; x <= encounter.columns - width; x++) {
-      if (!encounter.tokens.some((token) => x < token.x + (token.width ?? 1) && x + width > token.x &&
-        y < token.y + (token.height ?? 1) && y + height > token.y)) return { x, y }
+      if (!encounter.tokens.some((token) => gmFootprintsOverlap(token, { ...layout, x, y }, encounter.grid?.mode === 'hex'))) return { x, y }
     }
   }
   return { x: 0, y: 0 }
