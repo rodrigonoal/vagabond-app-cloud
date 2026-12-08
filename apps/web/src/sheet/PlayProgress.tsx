@@ -20,18 +20,33 @@ import { SpellPicker } from './SpellPicker'
 import { HomebrewPerkMarker } from './PerkIndicators'
 import { perkSourceText } from './perk-text'
 
-export function CreateProgress({ state, sheet, setLevel, change }: {
-  state: Decisions; sheet: Character; setLevel: (level: number) => void; change: (progress: ProgressState) => void
+export function CreateLevelPicker({ level, setLevel }: { level: number; setLevel: (level: number) => void }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const label = t('Editar nível', 'Edit level')
+  return <div className="character-creation-level">
+    <span className="character-edition">{t(`Nível ${level}`, `Level ${level}`)}</span>
+    <button className="character-level-edit" type="button" aria-label={label} title={label} aria-haspopup="dialog"
+      onClick={() => setOpen(true)}><PencilLine size={15} aria-hidden="true" /></button>
+    {open && <PlayDialog title={label} open onClose={() => setOpen(false)}>
+      <label className="field">{t('Nível do personagem', 'Character level')}
+        <select value={level} onChange={(event) => {
+          setLevel(Number(event.currentTarget.value))
+          setOpen(false)
+        }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
+      </label>
+    </PlayDialog>}
+  </div>
+}
+
+export function CreateProgress({ state, sheet, change }: {
+  state: Decisions; sheet: Character; change: (progress: ProgressState) => void
 }) {
   const t = useT()
   const progress = state.progress ?? initialProgress
   const advances = progress.advances ?? []
-  return <Section id="progressao" title={t('Nível inicial', 'Starting level')}>
-    <label className="field">{t('Nível do personagem', 'Character level')}
-      <select value={sheet.level} onChange={(event) => setLevel(Number(event.currentTarget.value))}>
-        {integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-      </select>
-    </label>
+  if (sheet.level <= 1) return null
+  return <Section id="progressao" title={t('Avanços de nível', 'Level advancements')}>
     {sheet.level > 1 && !sheet.heroClass && <p className="quiet">{t('Escolha uma classe para preencher os avanços.', 'Choose a class to fill in advancements.')}</p>}
     {sheet.heroClass && advances.length > 0 && <div className="creation-levels">
       {advances.map(({ choices }, index) => {

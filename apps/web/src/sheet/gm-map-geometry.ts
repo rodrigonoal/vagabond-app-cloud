@@ -4,14 +4,14 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmActionCellDistance } from '@vagabond/domain/gm-action-range'
 import type { GmActionRange } from '@vagabond/domain/gm-action-range'
 import { canPlaceToken, gmOverlayTools } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
+import type { GmAreaGeometry, GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { spellDeliveryDimensions } from '@vagabond/domain/spell-calculator'
 import { feetPerSquare } from '@vagabond/domain/distance'
 
 export const gmMapCells = (value: number) => `calc(var(--gm-cell) * ${value})`
 export const gmAreaTools = gmOverlayTools
 export type GmAreaTool = typeof gmAreaTools[number]
-export type GmArea = Pick<GmOverlay, 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps'> & { sizeFeet?: number }
+export type GmArea = GmAreaGeometry & { sizeFeet?: number }
 
 export function gmHasDirection(start: GmPoint, end: GmPoint) {
   return start.x !== end.x || start.y !== end.y
@@ -101,7 +101,7 @@ export function gmActionField(board: Pick<GmEncounter, 'columns' | 'rows' | 'tok
   const targets = board.tokens.filter((token) => token.kind !== 'object'
     && (token.id !== actor.id || range.self || (chosenCenter && coverages.length > 0))
     && (range.feet === null && !coverages.length || gmFootprintCells(token).some((cell) => occupied.has(key(cell)))))
-  return { cells, targets, aimOutOfRange }
+  return { cells, targets, aimOutOfRange, hasArea: coverages.length > 0 }
 }
 
 export function gmAreaStyle({ x, y, width, height, angle, forward, cubes }: NonNullable<ReturnType<typeof gmAreaBounds>>): CSSProperties {

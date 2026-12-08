@@ -37,13 +37,72 @@
 .gm-workspace .gm-inspector-name h3, .gm-workspace .gm-enemy-title { overflow-wrap: anywhere; }
 .gm-workspace .gm-inspector-identity { align-items: start; }
 .gm-workspace .gm-inspector-identity > .gm-avatar { margin-block-start: .16rem; }
-.gm-inspector-tactics { display: grid; align-content: start; gap: .3rem; }
+.gm-inspector-tactics { display: grid; align-content: start; gap: .4rem; }
 .gm-inspector-marker { padding-block-start: .6rem; }
 .gm-inspector-marker > h3 { margin-block-end: .5rem; }
-.gm-workspace .gm-inspector-resources .gm-hero-resource { min-block-size: 2.65rem; }
-.gm-workspace .gm-inspector-resources .gm-hp output { font-weight: 750; }
-.gm-workspace .gm-inspector-actions .gm-button { flex: 1; justify-content: center; }
-.gm-workspace .gm-inspector-stats { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); gap: .16rem .6rem; }
+.gm-workspace .gm-participant-inspector { --gm-control-height: 2rem; }
+.gm-participant-inspector .gm-workspace-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .3rem;
+  margin-block: .4rem;
+}
+.gm-workspace .gm-inspector-body .gm-enemy-detail { gap: .4rem; }
+.gm-inspector-body .gm-button { min-block-size: var(--gm-control-height); font-size: .875rem; }
+.gm-workspace .gm-inspector-body .field > :is(select, input:not([type='file'])) {
+  min-block-size: var(--gm-control-height);
+  padding-block: .2rem;
+  font-size: .9rem;
+}
+.gm-inspector-buttons { display: flex; flex-wrap: wrap; align-items: stretch; gap: .35rem; }
+.gm-inspector-buttons .gm-button { text-align: start; }
+.gm-inspector-buttons .gm-button:only-child { flex: 0 1 auto; }
+.gm-inspector-buttons .gm-button { flex: 1 1 max-content; }
+.gm-inspector-buttons .gm-button[aria-label] { flex: 0 0 auto; }
+.gm-workspace .gm-inspector-map-pin { min-inline-size: var(--gm-control-height); padding: 0; }
+.gm-inspector-map-pin svg { color: var(--success); }
+.gm-inspector-combat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+  background: var(--recess);
+}
+.gm-inspector-resources { flex: 1 1 8rem; display: flex; flex-wrap: wrap; padding: .12rem .45rem; gap: .12rem .6rem; }
+.gm-inspector-combat:has(.gm-hero-resource:only-child) {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+.gm-inspector-resources:has(.gm-hero-resource + .gm-hero-resource) { flex-basis: 100%; }
+.gm-inspector-resources:empty { display: none; }
+.gm-inspector-resources .gm-hero-resource { flex: 1 1 9rem; justify-content: space-between; padding-block: .12rem; }
+.gm-inspector-resources .gm-hero-resource > span { white-space: nowrap; }
+.gm-inspector-resources .gm-hp { margin: 0; gap: .15rem; }
+.gm-inspector-resources .gm-hp output { min-inline-size: 2.25rem; font-weight: 700; }
+.gm-inspector-resources .gm-hp .gm-button { min-inline-size: var(--gm-control-height); }
+.gm-inspector-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .28rem .7rem;
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.3;
+}
+.gm-inspector-facts > div { display: flex; align-items: baseline; gap: .35rem; min-inline-size: 0; }
+.gm-inspector-facts dt { color: var(--muted); }
+.gm-inspector-facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gm-inspector-facts .text-button { font-size: inherit; min-height: auto; padding: 0; }
+.gm-inspector-combat > .gm-inspector-facts {
+  flex: 1 0 auto;
+  align-items: center;
+  padding: .3rem .45rem;
+  column-gap: .4rem;
+  max-inline-size: 100%;
+}
+.gm-inspector-resources:has(.gm-hero-resource + .gm-hero-resource) + .gm-inspector-facts { border-block-start: 1px solid var(--rule); }
+.gm-inspector-combat > .gm-inspector-facts > div { flex: 1 0 auto; justify-content: space-between; }
+.gm-inspector-combat > .gm-inspector-facts > div:not(:last-child) { padding-inline-end: .4rem; border-inline-end: 1px solid var(--rule); }
 .gm-workspace .gm-roster-panels > .gm-panel { padding: .6rem; }
 .gm-roster-controls {
   display: grid;
@@ -75,34 +134,95 @@
   border-radius: .25rem;
 }
 
-.gm-workspace .gm-tactical-panel {
+.gm-inspector-section, .gm-inspector-group {
   border: 1px solid var(--rule);
   border-radius: .4rem;
-  padding: 0;
+  background: var(--paper);
   min-inline-size: 0;
 }
-.gm-workspace .gm-tactical-panel > summary {
+.gm-inspector-section > summary {
   box-sizing: border-box;
-  align-content: center;
-  font-weight: 700;
-  line-height: 1.2;
-  padding: .18rem .48rem;
-  min-block-size: 1.625rem;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .22rem .45rem;
+  min-block-size: var(--gm-control-height, 2rem);
+  border-radius: inherit;
+  font-weight: 650;
+  line-height: 1.25;
+  cursor: pointer;
+  list-style: none;
 }
-.gm-workspace .gm-tactical-panel > summary:is(:hover, :focus-visible) { background: var(--selection); }
-.gm-workspace .gm-tactical-panel[open] > summary {
+.gm-inspector-section > summary::-webkit-details-marker { display: none; }
+.gm-inspector-section > summary > svg { flex: none; color: var(--accent); }
+.gm-inspector-section[open] > summary > svg { rotate: 90deg; }
+.gm-inspector-section > summary > span { flex: 1; }
+.gm-inspector-section > summary > small { color: var(--muted); font-weight: 600; text-align: end; }
+.gm-inspector-body .gm-inspector-section > summary { padding-block: .2rem; }
+.gm-inspector-section > summary:hover { background: var(--hover); }
+.gm-inspector-section[open] > summary {
   border-block-end: 1px solid var(--rule);
   background: var(--recess);
   border-radius: .4rem .4rem 0 0;
 }
-.gm-workspace .gm-tactical-panel > div { padding: .52rem; gap: .42rem; }
-.gm-workspace .gm-tactical-panel :is(details form, details > .gm-event-group) { display: grid; gap: .4rem; }
-.gm-workspace .gm-tactical-panel details > summary {
-  cursor: pointer;
-  padding-block: .24rem;
-  line-height: 1.3;
-  color: var(--accent);
+.gm-inspector-section-body, .gm-inspector-group, .gm-inspector-effect {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  gap: .4rem;
+  padding: .45rem;
+}
+.gm-inspector-section-body > .gm-button, .gm-inspector-group > .gm-button { justify-self: start; }
+.gm-inspector-group > h4, .gm-inspector-effect h4 { margin: 0; font-size: .95rem; line-height: 1.25; }
+:is(.gm-inspector-section-body, .gm-inspector-group, .gm-inspector-effect) > p { margin: 0; line-height: 1.45; }
+.gm-inspector-group:has(> .gm-inspector-condition-picker) {
+  grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 55%);
+  align-items: center;
+  padding-block: .3rem;
+}
+.gm-inspector-condition-picker { grid-column: 2; grid-row: 1; }
+.gm-inspector-group > .gm-tags { gap: .3rem; grid-column: 1 / -1; margin: 0; }
+.gm-inspector-group > .gm-inspector-facts > div { flex: 1 1 max-content; }
+.gm-inspector-group > .gm-inspector-facts + .gm-inspector-facts { padding-block-start: .35rem; border-block-start: 1px solid var(--rule); }
+.gm-inspector-reference-list { display: grid; gap: .35rem; min-inline-size: 0; }
+.gm-inspector-group > .gm-inspector-reference-list { gap: 0; border-block-start: 1px solid var(--rule); }
+.gm-inspector-group > .gm-inspector-reference-list > .gm-inspector-section { border: 0; border-radius: 0; }
+.gm-inspector-group > .gm-inspector-reference-list > .gm-inspector-section + .gm-inspector-section { border-block-start: 1px solid var(--rule); }
+.gm-inspector-reference-text { margin: 0; padding-inline-start: 1.25rem; }
+.gm-inspector-reference-text > li + li { margin-block-start: .4rem; }
+.gm-inspector-inventory { margin: 0; padding: 0; list-style: none; }
+.gm-inspector-inventory > li {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  border-block-start: 1px solid var(--rule);
+  padding-block: .3rem;
+}
+.gm-inspector-inventory small, .gm-inspector-effect small { color: var(--muted); }
+.gm-inspector-removal { padding: .4rem .45rem 0; border-block-start: 1px solid var(--rule); }
+.gm-inspector-removal .gm-button, .gm-inspector-removal .gm-button svg { color: var(--error); }
+.gm-inspector-effect { border: 1px solid var(--rule); border-radius: .35rem; background: var(--recess); }
+.gm-inspector-effect-heading { display: flex; justify-content: space-between; gap: .5rem; align-items: start; }
+.gm-inspector-effect-heading h4 { overflow-wrap: anywhere; }
+.gm-inspector-effect-heading span {
+  flex: none;
+  padding: .13rem .38rem;
+  border: 1px solid var(--rule);
+  border-radius: .25rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: .82rem;
   font-weight: 650;
+}
+.gm-inspector-roll { display: flex; align-items: end; flex-wrap: wrap; gap: .35rem; }
+.gm-inspector-roll .field { flex: 1 1 6rem; }
+.gm-inspector-roll .gm-button { justify-self: auto; }
+.gm-inspector-section-body :is(.gm-tactical-roll, .gm-counter-list) { margin-block: 0; }
+.gm-inspector-section-body .gm-tactical-advice { gap: .4rem; }
+.gm-inspector-section-body :is(form:not(.gm-tactical-roll), .gm-event-group) { display: grid; gap: .4rem; }
+@media (pointer: coarse) {
+  .gm-workspace .gm-participant-inspector { --gm-control-height: 2.75rem; }
+  .gm-inspector-resources .gm-hero-resource { flex-basis: 10.5rem; }
 }
 .gm-tactical-footprint:not(:empty) {
   color: var(--muted);
@@ -177,7 +297,6 @@
 .gm-player-prompt { display: grid; gap: .1rem; }
 .gm-player-prompt span, .gm-player-prompt small { color: var(--muted); font-size: .85rem; }
 .gm-resolution-receipt { border-color: var(--success); }
-.gm-event-status { display: block; color: var(--accent); font-weight: 650; padding-inline-start: .9rem; }
 
 .gm-workspace .gm-map-navigation { gap: .22rem .45rem; padding: .2rem; }
 .gm-workspace .gm-map-tools { gap: .32rem; padding: 0; }

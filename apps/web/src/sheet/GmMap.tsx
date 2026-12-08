@@ -5,14 +5,16 @@ import MenuItem from '@mui/material/MenuItem'
 import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Minus, Move, PencilLine, Plus, Ruler, SquareDashedMousePointer, Trash2, Triangle, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { canPlaceToken, defaultGmGrid, gmLimits, gmMarkerIsPublic, gmSides, gmSizes, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
-import type { EncounterEdit, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
+import type { EncounterEdit, GmAreaGeometry, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
 import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintsOverlap, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { gmRecordManualMove } from '@vagabond/domain/gm-movement'
+import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
+import { gmMarkerSharesConditions, gmMarkerSharesHealth } from '@vagabond/domain/gm-presentation'
 import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
 import { gmFacingLabel, gmTokenFacing, gmTurnFacing, gmTurnToken } from '@vagabond/domain/gm-facing'
 import { gmFootprintFamilies, gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmPrintFootprint, gmRectangularFootprint, gmRotateFootprint } from '@vagabond/domain/gm-footprint'
 import { RotateCcw, RotateCw } from 'lucide-react'
-import { gmCreatureFootprint, gmFitFootprint, gmOrientFootprint, gmSizeFootprint } from '@vagabond/domain/gm-size'
+import { gmCreatureFootprint, gmFitFootprint, gmOrientFootprint, gmSetDruidForm, gmSizeFootprint } from '@vagabond/domain/gm-size'
 import type { GmSizedFootprint } from '@vagabond/domain/gm-size'
 import { deliveryIncrement } from '@vagabond/domain/spell-calculator'
 import { feetPerSquare, formatGridDistance } from '@vagabond/domain/distance'
@@ -70,7 +72,7 @@ const toolIcons = { move: Move, pan: Hand, ruler: Ruler, aura: Circle, cone: Tri
 export type GmMapHandle = { editSelected: () => void; rotateSelected: (turn: -1 | 1) => void }
 type MapTool = typeof mapTools[number]
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
-  selected, onSelect, placement, onPlace, cancelPlacement, onHeroAppearance, onInspect, onCameraChange,
+  selected, onSelect, placement, onPlace, cancelPlacement, onHeroAppearance, onInspect, onCameraChange, onAreaPreview,
   movementCells, onMeasureDestination, rangeCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker }: {
   encounter: GmEncounter; heroes: GmHero[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
   movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
@@ -83,6 +85,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   onHeroAppearance: (id: number, appearance: Pick<GmToken, 'color' | 'symbol'>, change: Parameters<EncounterEdit>[0]) => void
   onInspect?: (token?: GmToken) => void
   onCameraChange?: (camera: MapCamera) => void
+  onAreaPreview?: (area?: GmAreaGeometry) => void
   ref?: Ref<GmMapHandle>
   targeting?: boolean
   targetMarker?: number
@@ -157,7 +160,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     : heroesById.get(heroId)
   const tokenName = (token: MarkerDraft) => {
     const entity = linked(token)
-    return entity && 'archived' in entity ? heroLabel(entity, heroes) : entity?.name ?? token.name
+    const form = gmDruidProfile(gmHeroForm(encounter, token.heroId))
+    if (entity && 'archived' in entity) return [heroLabel(entity, heroes), form && t(form.profile.name, form.profile.original)].filter(Boolean).join(' · ')
+    return entity?.name ?? token.name
   }
   const clearOverlay = () => { setOrigin(undefined); setEnd(undefined) }
   const changeTool = (next: MapTool) => {
@@ -368,6 +373,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const columns = Number(form.get('columns'))
     const rows = Number(form.get('rows'))
     const hexKm = gridMode === 'hex' ? Number(form.get('hexKm')) : settings.hexKm
+    if (gridMode === 'square' && encounter.tokens.some((token) => {
+      const shape = gmCreatureFootprint(gmHeroForm(encounter, token.heroId))
+      return shape && (shape.width > columns || shape.height > rows)
+    })) {
+      setMessage(t('Aumente a grade para comportar as formas de fera.', 'Enlarge the grid to fit the Beast forms.'))
+      return
+    }
     if (encounter.tokens.some((token) => !gmMarkerFits({ ...encounter, columns, rows }, token))) {
       setMessage(t('Mova os marcadores para dentro da nova grade.', 'Move the markers inside the new grid first.'))
       return
@@ -376,8 +388,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       setMessage(t('Mova as sobreposições para dentro da nova grade.', 'Move the overlays inside the new grid first.'))
       return
     }
-    edit((current) => current.columns === columns && current.rows === rows && settings.mode === gridMode && settings.hexKm === hexKm
-      ? current : { ...current, columns, rows, grid: { mode: gridMode, hexKm } }, true, t('Configuração da grade', 'Grid settings'))
+    edit((current) => {
+      if (current.columns === columns && current.rows === rows && settings.mode === gridMode && settings.hexKm === hexKm) return current
+      const board: GmEncounter = { ...current, columns, rows, grid: { mode: gridMode, hexKm } }
+      return settings.mode === gridMode ? board : (current.druidForms ?? []).reduce((next, form) => {
+        const hero = heroesById.get(form.heroId)
+        return hero ? gmSetDruidForm(next, hero, form) : next
+      }, board)
+    }, true, t('Configuração da grade', 'Grid settings'))
     setResizing(false)
     setOrigin(undefined)
     setEnd(undefined)
@@ -385,6 +403,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     setMessage('')
   }
   const saveArea = (area: GmOverlay) => {
+    onAreaPreview?.()
     edit((current) => {
       const existing = current.overlays ?? emptyAreas
       return { ...current, overlays: existing.some(({ id }) => id === area.id)
@@ -463,10 +482,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     aura: 'Aura', cube: t('Cubo', 'Cube'), sphere: t('Esfera', 'Sphere'), glyph: t('Glifo', 'Glyph') }
   const areaTool = !hex && tool !== 'pan' && tool !== 'move' && tool !== 'ruler' ? tool : undefined
   const delivery = areaTool && deliveryIncrement[areaTool]
-  const area: GmArea | undefined = origin && areaTool
+  const completeArea = useMemo<GmArea | undefined>(() => origin && areaTool && ((areaTool !== 'cone' && areaTool !== 'line') || end)
     ? { tool: areaTool, origin, end, steps: areaSteps, widthSteps: lineWidth, heightSteps: lineHeight }
-    : undefined
-  const completeArea = area && ((area.tool !== 'cone' && area.tool !== 'line') || area.end) ? area : undefined
+    : undefined, [areaTool, origin, end, areaSteps, lineWidth, lineHeight])
+  useEffect(() => {
+    if (!onAreaPreview) return
+    onAreaPreview(completeArea)
+    return () => onAreaPreview()
+  }, [completeArea, onAreaPreview])
   const baseCell = Math.max(28, availableWidth / size.width)
   const cellSize = baseCell * zoom
   const camera = () => {
@@ -618,7 +641,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }
   const menuMarker = markerMenu && markerById.get(markerMenu.id)
   const areaToSave = completeArea && {
-    ...completeArea, id: nextGmId(areas), name: label[completeArea.tool], color: 'amber' as const, opacity: .7, public: false,
+    ...completeArea, id: nextGmId(areas), name: label[completeArea.tool], color: 'amber' as const, opacity: .7, public: !!onAreaPreview,
   }
   const gridStyle = encounter.gridStyle
   const measureDestination = !hex && !placement && !moving && onMeasureDestination !== undefined
@@ -699,10 +722,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     <label className="gm-map-check"><input type="checkbox" checked={editor.draft.publication?.showName !== false}
       onChange={(event) => editPublication({ showName: event.currentTarget.checked })} />{t('Exibir nome na apresentação', 'Show name in player display')}</label>
     {(editor.draft.heroId !== undefined || editor.draft.enemyId !== undefined) && <>
-      <label className="gm-map-check"><input type="checkbox" checked={editor.draft.publication?.showHealth ?? false}
-        onChange={(event) => editPublication({ showHealth: event.currentTarget.checked })} />{t('Exibir barra de PV', 'Show HP bar')}</label>
-      <label className="gm-map-check"><input type="checkbox" checked={editor.draft.publication?.showConditions ?? false}
+      <label className="gm-map-check"><input type="checkbox" checked={gmMarkerSharesHealth(editor.draft)}
+        onChange={(event) => editPublication({ showHealth: event.currentTarget.checked })} />{t('Exibir PV', 'Show HP')}</label>
+      <label className="gm-map-check"><input type="checkbox" checked={gmMarkerSharesConditions(editor.draft)}
         onChange={(event) => editPublication({ showConditions: event.currentTarget.checked })} />{t('Exibir estados', 'Show conditions')}</label>
+      <label className="gm-map-check"><input type="checkbox" checked={editor.draft.publication?.showEffects !== false}
+        onChange={(event) => editPublication({ showEffects: event.currentTarget.checked })} />{t('Exibir efeitos temporários', 'Show temporary effects')}</label>
     </>}
   </>
   const cameraControls = <div className="gm-map-camera" role="group" aria-label={t('Vista do mapa', 'Map view')}>
@@ -877,7 +902,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {completeArea && <GmMapArea area={completeArea} variant="preview" />}
         {encounter.tokens.map((token) => {
           const entry = linked(token)
-          const symbol = entry?.symbol ?? token.symbol
+          const form = gmHeroForm(encounter, token.heroId)
+          const symbol = form ? 'paw' : entry?.symbol ?? token.symbol
           const Icon = icons[symbol]
           const point = previewById?.get(token.id) ?? token
           const center = centerOf(point)
@@ -893,7 +919,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const facing = !hex && token.kind !== 'object' ? gmTokenFacing(token) : undefined
           const health = mapLabels.health && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
             ? { current: entry.hp, max: entry.maxHp, text: `${entry.hp}/${entry.maxHp} ${t('PV', 'HP')}` } : undefined
-          const conditions = mapLabels.conditions && entry?.conditions.map((condition) => statusRules[condition][locale].name).join(', ')
+          const conditions = mapLabels.conditions && entry && gmFormConditions(entry.conditions, form)
+            .map((condition) => statusRules[condition][locale].name).join(', ')
           const accessibleName = [`${label} · ${token.x + 1}, ${token.y + 1}`, zero ? t('0 PV', '0 HP') : health?.text, conditions]
             .filter(Boolean).join(' · ')
           const description = [facing && t(`Frente: ${gmFacingLabel(facing, english)}`, `Facing: ${gmFacingLabel(facing, english)}`),

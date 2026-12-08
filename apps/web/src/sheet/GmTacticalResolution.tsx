@@ -2,6 +2,9 @@ import type { Ref } from 'react'
 import { gmActionConsequences, gmCombatValue, gmIsAttack, gmMatchingRecipient, gmRecipientKey, gmResistanceHints, gmResolutionPreview } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
+import { gmDruidDamageTypes, gmDruidFeatures } from '@vagabond/domain/gm-druid'
+import { beastStatText } from './BeastReference'
+import { GmInspectorSection } from './GmParticipantInspector'
 import { gmDefenses, gmLimits, gmOutcomes } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
 import { statusRules } from '@vagabond/rulebook/status'
@@ -33,13 +36,15 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const outcomeNames = { pass: t('Êxito', 'Pass'), fail: t('Fracasso', 'Fail'), critical: t('Crítico', 'Critical') }
   const defenseNames = { save: t('Resistência', 'Save'), guard: t('Defesa com arma', 'Guard with a weapon'), manual: t('Procedimento manual', 'Manual procedure') }
   const rules = gmActionConsequences(pendingAction)
+  const hero = target?.type === 'hero' ? target.participant as GmHero | undefined : undefined
+  const formDefense = !!target?.form || !!hero && gmDruidFeatures(hero).tempest > 0
   const recordDamage = !!review?.outcome && (review.damage === undefined || draft?.rawDamage !== undefined)
   const guards = target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
   const hints = gmResistanceHints(enemy, target, pendingAction, draft?.defense === 'save' ? pendingAction?.save : undefined)
   const secondaryHints = rules.secondary && gmResistanceHints(enemy, target, pendingAction, rules.secondary)
   const patch = (change: Partial<GmResolutionDraft>) => update((current) => current && ({ ...current, ...change }))
   const outcome = (value: string) => gmOutcomes.find((outcome) => outcome === value)
-  const numberField = (label: string, field: 'roll' | 'modifier' | 'difficulty' | 'guardCrit' | 'rawDamage' | 'armor' | 'reduction' | 'damage',
+  const numberField = (label: string, field: 'roll' | 'modifier' | 'difficulty' | 'guardCrit' | 'rawDamage' | 'armor' | 'reduction' | 'damage' | 'weakRoll',
     options: { min?: number; max?: number; placeholder?: string; short?: string } = {}) => {
     const { min = 0, max = gmLimits.number, placeholder, short } = options
     return <label className={short ? 'field gm-inline-field' : 'field'}><span>{short ?? label}</span>
@@ -107,8 +112,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
               aria-label={t(`Usar média do perfil · ${rules.average}`, `Use statblock average · ${rules.average}`)}>
               {t('Média', 'Average')} · {rules.average}</button>}
           </div>}
-          <details>
-          <summary>{t('Ajustes da resolução', 'Resolution adjustments')}</summary>
+          <GmInspectorSection title={t('Ajustes da resolução', 'Resolution adjustments')}>
           <div className="gm-resolution-options">
           <label className="field">{t('Defesa declarada', 'Reported defense')}
             <select value={draft.defense} onChange={(event) => patch({ defense: gmDefenses.find((value) => value === event.currentTarget.value) ?? 'save',
@@ -141,6 +145,26 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
           <label><input type="checkbox" checked={!!draft.usedLuck} onChange={(event) => patch({ usedLuck: event.currentTarget.checked })} />
             {' '}{t('Jogador informou uso de Sorte', 'Player reported using Luck')}</label>
             <h4>{t('Dano e efeitos', 'Damage and effects')}</h4>
+            {formDefense && <>
+              <label className="field">{t('Tipo de dano', 'Damage type')}
+                <select value={draft.damageType ?? rules.damageType ?? ''} onChange={(event) =>
+                  patch({ damageType: gmDruidDamageTypes.find((type) => type === event.currentTarget.value), weakRoll: undefined })}>
+                  <option value="">{t('Use o tipo indicado na ação', 'Use the type shown in the action')}</option>
+                  {gmDruidDamageTypes.map((type) => <option key={type} value={type}>{beastStatText(type[0].toUpperCase() + type.slice(1), locale === 'en')}</option>)}
+                </select>
+              </label>
+              {target.form && <label><input type="checkbox" checked={!!draft.relicDamage}
+                onChange={(event) => patch({ relicDamage: event.currentTarget.checked })} />
+                {t('O dano vem de uma relíquia', 'Damage is from a Relic')}</label>}
+              {review?.damageDefense?.weak && <>
+                <small>{t('Fraqueza ignora Armadura e Imunidade e acrescenta um dado de dano.',
+                  'Weak ignores Armor and Immunity and adds one damage die.')}</small>
+                {numberField(t('Resultado do dado adicional', 'Extra damage die result'), 'weakRoll', { min: 1 })}
+              </>}
+              {review?.damageDefense?.immune && !review.damageDefense.weak &&
+                <small>{t('A forma é imune a este dano.', 'The form is immune to this damage.')}</small>}
+              {!!review?.damageDefense?.perDie && <small>{t('Tempestade interior', 'Tempest Within')} · −{review.damageDefense.perDie} {t('por dado de dano', 'per damage die')}</small>}
+            </>}
             {rules.pool && <button type="button" className="gm-button" onClick={() => openQuickDice(rules.pool!)}>
               {t('Abrir dados de dano', 'Open damage dice')}</button>}
             {!recordDamage && rules.average !== undefined && <button type="button" className="text-button" onClick={() => patch({ rawDamage: rules.average })}>
@@ -174,7 +198,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
               onChange={(event) => patch({ registerRecharge: event.currentTarget.checked })} />
               {' '}{t('Registrar recarga ao confirmar', 'Record recharge on confirmation')}</label>}
             </div>
-          </details>
+          </GmInspectorSection>
           {review?.outcome && <output className="gm-resolution-receipt" aria-live="polite">
             {outcomeNames[review.outcome]} · {review.damage ?? '—'} {t('de dano final', 'final damage')}
             {review.condition && ` · ${statusRules[review.condition][locale].name}`}

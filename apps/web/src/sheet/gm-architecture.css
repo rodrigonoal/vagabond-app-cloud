@@ -16,7 +16,7 @@
 .gm-turn-count { padding-inline: .12rem; color: var(--muted); font-weight: 650; }
 .gm-workspace .gm-desk-participants .gm-participant-list { max-block-size: none; overflow: visible; }
 .gm-workspace .gm-desk-participants .gm-roster-panels { grid-area: auto; }
-.gm-workspace .gm-roster-controls { align-items: center; grid-template-columns: minmax(0, 1fr) auto; gap: .12rem .45rem; }
+.gm-workspace .gm-roster-controls { align-items: center; grid-template-columns: minmax(0, 1fr); gap: .15rem; }
 .gm-workspace .gm-roster-controls .gm-clear-acted { grid-column: 1 / -1; }
 .gm-workspace .gm-roster-controls .gm-map-check { grid-column: 1; }
 
@@ -32,13 +32,12 @@
 }
 .gm-action-recommendation { display: grid; gap: .3rem; padding-block-end: .3rem; border-block-end: 1px solid var(--rule); }
 .gm-action-recommendation h4 { margin: 0; font-size: .94rem; }
-.gm-action-recommendation .gm-advice-facts { grid-template-columns: repeat(auto-fit, minmax(4.4rem, 1fr)); }
+.gm-action-recommendation .gm-advice-facts { grid-template-columns: repeat(auto-fit, minmax(5.3rem, 1fr)); }
 .gm-action-recommendation .gm-advice-target { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .4rem; }
 .gm-action-range, .gm-resolution-flow, .gm-resolution-options { display: grid; align-content: start; gap: .33rem; }
-.gm-workspace .gm-inspector-tactics .field > :is(input:not([type='file']), select) { min-block-size: 2rem; padding-block: .2rem; }
+.gm-resolution-flow { gap: .26rem; }
 .gm-inspector-tactics .field { font-size: inherit; }
-.gm-action-range details > :is(p, ul) { margin-block: .35rem; }
-.gm-action-range[data-locked] { grid-template-columns: minmax(0, 1fr) auto; }
+.gm-action-range[data-locked] { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: center; }
 .gm-action-range[data-locked] > :is(.gm-action-facts, details[open], button, label, small) { grid-column: 1 / -1; }
 .gm-action-range[data-locked] > details:not([open]) { grid-column: 2; grid-row: 1; }
 .gm-action-facts {
@@ -61,14 +60,6 @@
 .gm-resolution-result input { inline-size: 4.25rem; }
 .gm-resolution-result label:only-child { grid-column: 1 / -1; }
 .gm-inspector-tactics .gm-tactical-footprint:not(:empty) { padding-block: 0; }
-@media (pointer: coarse) {
-  .gm-workspace .gm-inspector-body .gm-tactical-panel > summary { min-block-size: 2.375rem; }
-}
-.gm-resolution-flow details > summary, .gm-action-range details > summary {
-  padding-block: .2rem;
-  color: var(--accent);
-  font-weight: 650;
-}
 .gm-resolution-actions { display: flex; gap: .32rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .gm-resolution-actions .gm-button { flex: 1; }
 .gm-resolution-actions .gm-button:not(:disabled) { background: var(--action); color: var(--actionInk); }

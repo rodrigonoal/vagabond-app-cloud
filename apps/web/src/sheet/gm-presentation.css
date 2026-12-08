@@ -91,6 +91,14 @@
 }
 .gm-public-grid > .gm-hex-lines { position: absolute; inset: 0; z-index: auto; width: 100%; height: 100%; }
 .gm-public-grid > .gm-hex-lines path { fill: none; stroke: currentColor; stroke-width: 1; }
+.gm-public-action-area > span {
+  position: absolute;
+  width: var(--gm-cell);
+  height: var(--gm-cell);
+  background: #a777c25c;
+  box-shadow: inset 0 0 0 1px #744f8866;
+  pointer-events: none;
+}
 .gm-public-map [data-color='green'] { --gm-public-color: #376448; }
 .gm-public-map [data-color='red'] { --gm-public-color: #934142; }
 .gm-public-map [data-color='blue'] { --gm-public-color: #385e86; }

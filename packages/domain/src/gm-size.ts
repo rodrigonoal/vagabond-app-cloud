@@ -6,11 +6,12 @@ import { gmFacings, gmTokenFacing, gmTurnFacing } from './gm-facing'
 import type { GmFacing } from './gm-facing'
 import { gmDefaultFootprint, gmFootprintFacing, gmRotateFootprint } from './gm-footprint'
 import type { GmFootprintLayout } from './gm-footprint'
-import { gmCenterAnchor } from './gm-path'
-import { gmSizes, placeParticipant } from './gm-table'
-import type { GmEncounter, GmEnemy, GmHero, GmLink, GmSize, GmToken } from './gm-table'
+import { gmCenterAnchor, gmFootprintCenter } from './gm-path'
+import { gmSizes, patchGmEncounter, placeParticipant } from './gm-table'
+import { gmCanUseForceOfNature, gmDruidFeatures, gmDruidForms, gmDruidProfile, gmHeroForm } from './gm-druid'
+import type { GmDruidChoice, GmDruidMarker, GmEncounter, GmEnemy, GmHero, GmLink, GmSize, GmTable, GmToken } from './gm-table'
 
-export function gmProfileSize(enemy?: GmEnemy): GmSize | undefined {
+export function gmProfileSize(enemy?: Pick<GmEnemy, 'profileId' | 'variant'>): GmSize | undefined {
   const profile = gmCreatureById.get(enemy?.profileId ?? '')
   const printed = profile ? creatureVariants(profile)[enemy?.variant ?? 0]?.size ?? profile.size : undefined
   return gmSizes.find((size) => size === printed?.trim().toLowerCase())
@@ -26,9 +27,9 @@ export function gmSizeFootprint(size: GmSize, elongated = false) {
 
 const bodyPatterns: ReadonlyArray<readonly [RegExp, GmFootprintFamily]> = [
   [/\bdragon turtle\b/i, 'bulky'],
-  [/\b(?:dragon|wyvern|griffon|hippogriff|bat|eagle|hawk|roc|moth)\b/i, 'broad'],
-  [/\b(?:snake|serpent|eel|worm|centipede|boa|python|alligator|crocodile|slug)\b/i, 'elongated'],
-  [/\b(?:tarrasque|bear|toad|frog|turtle|tortoise|snail|hound|wolf|lion|tiger|horse|elk|deer|boar|rhinoceros|elephant|mammoth|bison|lizard)\b/i, 'bulky'],
+  [/\b(?:dragon|wyvern|griffon|hippogriff|bat|eagle|hawk|roc|moth|quetzalcoatlus|pteranodon|peryton)\b/i, 'broad'],
+  [/\b(?:snake|serpent|eel|worm|centipede|boa|python|alligator|crocodile|slug|shark|whale|leech)\b/i, 'elongated'],
+  [/\b(?:tarrasque|bear|toad|frog|turtle|tortoise|snail|hound|wolf|lion|tiger|horse|elk|deer|boar|rhinoceros|elephant|mammoth|mastodon|hippopotamus|triceratops|bison|lizard)\b/i, 'bulky'],
 ]
 const dragonOvals: Partial<Record<GmSize, keyof typeof gmFootprintTemplates>> = { huge: 'ovalEight', giant: 'ovalSixteen' }
 
@@ -41,7 +42,7 @@ export function gmOrientFootprint(footprint: GmSizedFootprint, facing: GmFacing)
   return { ...oriented, facing }
 }
 
-export function gmCreatureFootprint(enemy?: GmEnemy): GmSizedFootprint | undefined {
+export function gmCreatureFootprint(enemy?: Pick<GmEnemy, 'profileId' | 'variant'>): GmSizedFootprint | undefined {
   const size = gmProfileSize(enemy)
   if (!size) return undefined
   const profile = gmCreatureById.get(enemy?.profileId ?? '')
@@ -66,16 +67,79 @@ export function gmFitFootprint(board: Pick<GmEncounter, 'columns' | 'rows'>, poi
 }
 
 export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, point: GmPoint) {
-  const enemy = link.type === 'creature' && encounter.grid?.mode !== 'hex'
-    ? encounter.enemies.find(({ id }) => id === link.id) : undefined
-  const footprint = gmCreatureFootprint(enemy)
-  if (!footprint || footprint.width * footprint.height === 1) return placeParticipant(encounter, link, point.x, point.y)
+  const form = link.type === 'hero' ? gmHeroForm(encounter, link.id) : encounter.enemies.find(({ id }) => id === link.id)
+  const footprint = encounter.grid?.mode === 'hex' ? undefined : gmCreatureFootprint(form)
+  if (!footprint || footprint.width * footprint.height === 1) {
+    const placed = placeParticipant(encounter, link, point.x, point.y)
+    if (placed === encounter || link.type !== 'hero' || !form) return placed
+    return { ...placed, druidForms: placed.druidForms?.map((row) => row.heroId === link.id
+      ? { ...row, centerOffset: undefined } : row) }
+  }
   const fitted = gmFitFootprint(encounter, point, footprint)
   if (!fitted) return encounter
   const position = { ...fitted, ...gmCenterAnchor(point, fitted, encounter) }
   const placed = placeParticipant(encounter, link, position.x, position.y)
   if (placed === encounter) return placed
-  return { ...placed, tokens: placed.tokens.map((token) => token.enemyId === link.id ? { ...token, ...position } : token) }
+  const center = gmFootprintCenter(position)
+  return { ...placed, tokens: placed.tokens.map((token) => (link.type === 'hero' ? token.heroId : token.enemyId) === link.id
+    ? { ...token, ...position, ...(link.type === 'hero' && { size: gmProfileSize(form) }) } : token),
+  ...(link.type === 'hero' && { druidForms: placed.druidForms?.map((row) => row.heroId === link.id
+    ? { ...row, centerOffset: { x: point.x - center.x, y: point.y - center.y } } : row) }) }
+}
+
+const markerShape = ({ width, height, footprint, size, shape, facing }: GmToken): GmDruidMarker =>
+  ({ width, height, footprint, size, shape, facing })
+const defaultShape: GmDruidMarker = { width: undefined, height: undefined, footprint: undefined, size: undefined, shape: undefined, facing: undefined }
+
+export function gmSetDruidForm(encounter: GmEncounter, hero: GmHero, choice?: GmDruidChoice) {
+  const prior = gmHeroForm(encounter, hero.id)
+  const token = encounter.tokens.find(({ heroId }) => heroId === hero.id)
+  if (!encounter.heroIds.includes(hero.id) || !choice && !prior) return encounter
+  const profile = gmDruidProfile(choice)
+  if (choice && (!profile || !gmDruidForms(hero).includes(profile.profile))) return encounter
+  const originalMarker = prior ? prior.originalMarker : token && markerShape(token)
+  const forms = (encounter.druidForms ?? []).filter(({ heroId }) => heroId !== hero.id)
+  const footprint = gmCreatureFootprint(choice)
+  const marker = choice
+    ? { width: footprint?.width, height: footprint?.height, footprint: footprint?.footprint, size: gmProfileSize(choice),
+      shape: 'circle' as const, facing: footprint?.facing }
+    : originalMarker ?? {}
+  const geometry = encounter.grid?.mode === 'hex' ? { ...marker, width: undefined, height: undefined, footprint: undefined } : marker
+  const width = geometry.width ?? 1
+  const height = geometry.height ?? 1
+  if (token && (width > encounter.columns || height > encounter.rows)) return encounter
+  let transformed: GmToken | undefined
+  let centerOffset: { x: number; y: number } | undefined
+  if (token) {
+    const center = gmFootprintCenter(token)
+    const origin = { x: center.x + (prior?.centerOffset?.x ?? 0), y: center.y + (prior?.centerOffset?.y ?? 0) }
+    const position = gmCenterAnchor(origin, { width, height }, encounter)
+    transformed = { ...token, ...defaultShape, ...geometry, ...position }
+    const resized = gmFootprintCenter(transformed)
+    if (resized.x !== origin.x || resized.y !== origin.y) centerOffset = { x: origin.x - resized.x, y: origin.y - resized.y }
+  }
+  if (choice) forms.push({ profileId: choice.profileId, variant: choice.variant, ownActions: choice.ownActions,
+    continual: choice.continual && gmDruidFeatures(hero).beastMode, heroId: hero.id, originalMarker, centerOffset })
+  const tokens = transformed ? encounter.tokens.map((item) => item.id === transformed.id ? transformed : item) : encounter.tokens
+  return { ...encounter, tokens, druidForms: forms.length ? forms : undefined }
+}
+
+export function gmApplyDruidForm(table: GmTable, sessionId: number, encounterId: number, heroId: number,
+  choice?: GmDruidChoice, force = false): GmTable {
+  const session = table.sessions.find(({ id }) => id === sessionId)
+  const hero = table.heroes.find(({ id }) => id === heroId)
+  const encounter = session?.encounters.find(({ id }) => id === encounterId)
+  if (!session || !hero || !encounter) return table
+  const shape = gmDruidProfile(choice)
+  if (force && (!shape || !gmCanUseForceOfNature(hero, session))) return table
+  if (!force && choice && hero.hp === 0) return table
+  const next = gmSetDruidForm(encounter, hero, choice)
+  if (next === encounter) return table
+  const changed = patchGmEncounter(table, sessionId, encounterId, () => next)
+  if (!force || !shape || hero.maxHp === null) return changed
+  const hp = Math.min(hero.maxHp, shape.variant.hp)
+  return { ...changed, heroes: changed.heroes.map((entry) => entry === hero
+    ? { ...hero, hp, forceOfNature: { sessionId, shift: session.time?.shift ?? 0 } } : entry) }
 }
 
 export function gmTokenSize(token: GmToken, enemies: readonly GmEnemy[], heroes: readonly GmHero[]) {
@@ -98,9 +162,10 @@ export function gmOpposingTokens(first: GmToken, second: GmToken) {
 
 export function gmFlankers(board: GmEncounter, target: GmToken, heroes: readonly GmHero[]) {
   if (board.grid?.mode === 'hex') return []
-  const targetSize = gmTokenSize(target, board.enemies, heroes)
+  const targetSize = gmProfileSize(gmHeroForm(board, target.heroId))
+  const size = targetSize ? gmSizes.indexOf(targetSize) : gmTokenSize(target, board.enemies, heroes)
   const eligible = board.tokens.filter((token) => gmOpposingTokens(token, target) &&
     board.enemies.find(({ id }) => id === token.enemyId)?.hp !== 0 && heroes.find(({ id }) => id === token.heroId)?.hp !== 0 &&
-    gmFootprintDistance(token, target, false) <= 1 && targetSize <= gmTokenSize(token, board.enemies, heroes) + 1)
+    gmFootprintDistance(token, target, false) <= 1 && size <= gmTokenSize(token, board.enemies, heroes) + 1)
   return eligible.length >= 2 ? eligible : []
 }

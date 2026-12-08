@@ -5,6 +5,7 @@ import { newGmMovement } from '@vagabond/domain/gm-movement'
 import type { gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { gmDisplacements, gmLimits, gmMovementModes } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmMovementLog, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
+import { GmInspectorSection } from './GmParticipantInspector'
 import { useLanguage, useT } from './language'
 
 export function GmTacticalMovement({ movement, token, edit, visible, show, measurement, measure, manage = false }: {
@@ -28,11 +29,10 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
     patch((marker) => ({ ...marker, movement: { ...marker.movement ?? newGmMovement(marker), ...change } }))
   const origin = token && (tracker?.enabled ? tracker.center ?? gmFootprintCenter(tracker.origin, token) : gmFootprintCenter(token))
   const measured = measurement?.point && origin && gmMovementDistance(origin, measurement.point)
-  return <details className="gm-tactical-panel gm-movement-panel" open={manage || !!measurement}>
-    <summary>{manage ? t('Ajustes de movimento', 'Movement overrides')
-      : <>{t('Movimento', 'Movement')} · {effective === undefined ? t('velocidade em aberto', 'speed unknown') : gmFormatMovement(effective, english)}
-        {chosen && <span className="gm-movement-type"> · {speedsLabel[chosen]}</span>}</>}</summary>
-    <div>
+  const speed = effective === undefined ? t('Sem velocidade definida', 'Speed unspecified') : gmFormatMovement(effective, english)
+  return <GmInspectorSection className="gm-movement-panel" open={manage || !!measurement}
+    title={manage ? t('Ajustes de movimento', 'Movement overrides') : t('Movimento', 'Movement')}
+    meta={!manage ? [speed, chosen && speedsLabel[chosen]].filter(Boolean).join(' · ') : undefined}>
       {!manage && modes.length > 0 && <label className="field">{t('Tipo de movimento', 'Movement type')}
         <select value={chosen} disabled={!token || prone} onChange={(event) => {
           const movementMode = event.currentTarget.value as GmMovementMode
@@ -59,8 +59,7 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
           : distance(measured)}</output>}
       </>}
       {manage && token && <>
-        <details>
-          <summary>{t('Ajustar velocidades', 'Adjust speeds')}</summary>
+        <GmInspectorSection title={t('Ajustar velocidades', 'Adjust speeds')}>
           <form onSubmit={(event) => {
             event.preventDefault()
             const form = new FormData(event.currentTarget)
@@ -82,7 +81,7 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
             </label>
             <button type="submit" className="gm-button">{t('Salvar velocidade', 'Save speed')}</button>
           </form>
-        </details>
+        </GmInspectorSection>
         {effective !== undefined && <label><input type="checkbox" checked={!!tracker?.enabled} onChange={(event) => track({ enabled: event.currentTarget.checked })} />
           {' '}{t('Acompanhar movimento', 'Track movement')}</label>}
       </>}
@@ -98,8 +97,7 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
         </label>}
         {manage && dazed && <label><input type="checkbox" checked={!!tracker.dazedAction} onChange={(event) => track({ dazedAction: event.currentTarget.checked })} />
           {' '}{t('Ação de movimento declarada', 'Movement Action declared')}</label>}
-        {manage && <details>
-          <summary>{t('Corrigir trajeto e orçamento', 'Correct path and allowance')}</summary>
+        {manage && <GmInspectorSection title={t('Corrigir trajeto e orçamento', 'Correct path and allowance')}>
           <small>{t('Cada trecho usa distância euclidiana. Ajuste quando o trajeto ou o custo resolvido à mesa for diferente.',
             'Each leg uses Euclidean distance. Adjust when the path or cost resolved at the table differs.')}</small>
           <form key={`${tracker.traveled}-${tracker.spent}-${tracker.extra}`} onSubmit={(event) => {
@@ -113,10 +111,9 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
               </label>)}
             <button type="submit" className="gm-button">{t('Aplicar ajustes', 'Apply adjustments')}</button>
           </form>
-        </details>}
+        </GmInspectorSection>}
         {manage && <button type="button" className="gm-button" onClick={() => patch((marker) => ({ ...marker, movement: newGmMovement(marker) }))}>
           {t('Restaurar movimento', 'Reset movement')}</button>}
       </>}
-    </div>
-  </details>
+  </GmInspectorSection>
 }

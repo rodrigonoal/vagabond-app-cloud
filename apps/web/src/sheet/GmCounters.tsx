@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Minus, PencilLine, Plus } from 'lucide-react'
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmCounter } from '@vagabond/domain/gm-table'
+import { GmInspectorSection } from './GmParticipantInspector'
 import { PlayDialog } from './PlayDialog'
 import { useT } from './language'
 
@@ -36,7 +37,7 @@ export function GmCounters({ counters = [], onChange, compact = false, title }: 
     return value !== counter.value ? { ...counter, value } : counter
   }))
   const contents = <>
-    <div className="gm-counter-list">
+    {counters.length > 0 && <div className="gm-counter-list">
       {counters.map(({ id, name, value, max }) => <article className="gm-counter-entry" key={id} aria-label={name}>
         <h4>{name}</h4>
         <button type="button" className="gm-button" aria-label={t(`Diminuir ${name}`, `Decrease ${name}`)}
@@ -47,13 +48,13 @@ export function GmCounters({ counters = [], onChange, compact = false, title }: 
         <button type="button" className="icon-action" aria-label={t(`Editar ${name}`, `Edit ${name}`)}
           onClick={() => setDialog({ counterId: id })}><PencilLine size={15} aria-hidden="true" /></button>
       </article>)}
-    </div>
+    </div>}
     <button type="button" className="gm-button" disabled={counters.length >= gmLimits.counters} onClick={() => setDialog({})}>
       <Plus size={15} aria-hidden="true" />{t('Contador', 'Counter')}
     </button>
   </>
   return <>
-    {compact ? <details className="gm-creature-actions"><summary>{title ?? t('Contadores', 'Counters')}{counters.length > 0 && ` (${counters.length})`}</summary>{contents}</details> : contents}
+    {compact ? <GmInspectorSection title={title ?? t('Contadores', 'Counters')} meta={counters.length || undefined}>{contents}</GmInspectorSection> : contents}
     {dialog && <PlayDialog title={active ? t('Editar contador', 'Edit counter') : t('Novo contador', 'New counter')} className="gm-refined-dialog"
       open onClose={close} footer={<>
         {active && <button className="gm-button" type="button" onClick={() => {

@@ -4,11 +4,15 @@ import type { GmCondition, GmMovementMode } from './gm-table'
 import { currentResources } from './sheet-tracking'
 import type { SheetTracking } from './sheet-tracking'
 import { trackedStatistics } from './tracked-statistics'
+import { englishSkills } from '@vagabond/rulebook/locale'
 
 export type GmHeroCombat = {
+  classId?: string
+  castCheck?: { names: [string, string]; difficulty: number }
   attacks: { names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
     defense?: number; crit?: number; notes?: [string, string][] }[]
   spells: string[]
+  equipment?: { names: [string, string]; quantity: number }[]
   perks: string[]
   modes: GmMovementMode[]
   luck: number | null
@@ -24,6 +28,10 @@ export type GmHeroCombat = {
 
 export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHeroCombat {
   const { luck } = currentResources(sheet, tracking)
+  const casting = sheet.skillList.find(({ id }) => id === sheet.castingSkill)
+  const castCheck: GmHeroCombat['castCheck'] = casting?.difficulty == null ? undefined : {
+    names: [casting.name, englishSkills[casting.id]], difficulty: casting.difficulty,
+  }
   const attacks: GmHeroCombat['attacks'] = sheet.gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes }) => {
     const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
     const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
@@ -32,10 +40,15 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
       defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
   })
   if (sheet.natural) attacks.push({ names: [sheet.natural.name, 'Breath Attack'], range: 15, damage: '2d6!', cone: true })
+  const equipment: NonNullable<GmHeroCombat['equipment']> = sheet.gear.lines.filter(({ quantity }) => quantity > 0)
+    .map(({ item, metal, quantity }) => ({
+      names: metal ? [`${item.name} · ${metal.name}`, `${item.original} · ${metal.original}`] : [item.name, item.original],
+      quantity,
+    }))
   const modes: GmMovementMode[] = []
   if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
   if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
-  return { attacks, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+  return { classId: sheet.heroClass?.id, castCheck, attacks, equipment, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     immunities: sheet.immunities, ignoresReflexHinder: sheet.traits.some(({ id }) => id === 'nimble'),
     reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,

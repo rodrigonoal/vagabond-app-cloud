@@ -66,7 +66,7 @@ function getSettings() {
   catch { return initialGmPresentationSettings }
 }
 
-export function useGmPresentation({ encounter, heroes, clocks }: Omit<GmPresentationSource, 'camera'>) {
+export function useGmPresentation({ encounter, heroes, clocks, actionArea, previewArea }: Omit<GmPresentationSource, 'camera'>) {
   const language = useLanguage()
   const [id] = useState(createGmPresentationId)
   const [settings, setSettings] = useState(getSettings)
@@ -78,8 +78,8 @@ export function useGmPresentation({ encounter, heroes, clocks }: Omit<GmPresenta
   const latest = useRef<PresentationFrame>(undefined)
   const revision = useRef(0)
   const camera = useRef<GmPresentationCamera>(undefined)
-  const scene = useMemo(() => open ? projectGmScene({ encounter, heroes, clocks }, settings, language) : undefined,
-    [encounter, heroes, clocks, language, open, settings])
+  const scene = useMemo(() => open ? projectGmScene({ encounter, heroes, clocks, actionArea, previewArea }, settings, language) : undefined,
+    [encounter, heroes, clocks, actionArea, previewArea, language, open, settings])
   const publish = useCallback((scene: GmPublicScene, cameraOnly = false) => {
     const previous = latest.current
     if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
@@ -154,7 +154,7 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
     { key: 'background', label: t('Imagem de fundo', 'Map background') },
     { key: 'grid', label: t('Grade', 'Grid') },
     { key: 'names', label: t('Nomes públicos', 'Public names') },
-    { key: 'conditions', label: t('Estados autorizados', 'Revealed conditions') },
+    { key: 'conditions', label: t('Estados e efeitos autorizados', 'Revealed conditions and effects') },
     { key: 'heroHealth', label: t('PV dos protagonistas', 'Hero hit points') },
     { key: 'healthBars', label: t('Barras de vida autorizadas', 'Revealed health bars') },
     { key: 'overlays', label: t('Áreas de magia públicas', 'Public spell areas') },
@@ -276,13 +276,22 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
         </div>}
         {scene.overlays.map((overlay) => <GmMapArea key={overlay.id} area={overlay}
           variant="public" color={overlay.color} opacity={overlay.opacity} />)}
-        {scene.tokens.map(({ id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing, label, name, conditions, health }) => {
+        {scene.previewArea && <GmMapArea area={scene.previewArea} variant="public" color="amber" />}
+        {scene.actionArea && <div className="gm-public-action-area" aria-hidden="true">
+          {scene.actionArea.map(({ x, y }) => <span key={`${x},${y}`} data-x={x} data-y={y}
+            style={{ left: mapCells(x), top: mapCells(y) }} />)}
+        </div>}
+        {scene.tokens.map(({ id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing, label, name, conditions, effects, health }) => {
           const tokenName = name || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
           const point = gmCellCenter({ x, y }, hex)
           const markerWidth = hex && width === 1 ? .84 : width
           const markerHeight = height * (hex ? hexRowStep : 1)
           const conditionNames = conditions?.map((condition) => statusRules[condition][scene.language].name) ?? []
+          const effectLabels = effects?.map(({ id, name, die, remaining }) => ({
+            id, text: die !== undefined ? `${name} (Cd${die})`
+              : remaining !== undefined ? `${name} · ${remaining} ${remaining === 1 ? t('intervalo', 'interval') : t('intervalos', 'intervals')}` : name,
+          })) ?? []
           const hitPoints = health?.points && t(`${health.points.current}/${health.points.max} PV`, `${health.points.current}/${health.points.max} HP`)
           const healthBar = health?.fraction === undefined ? undefined : t(`Vida ${Math.round(health.fraction * 100)}%`,
             `Health ${Math.round(health.fraction * 100)}%`)
@@ -290,7 +299,8 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           const direction = silhouette && facing && gmFacingLabel(facing, scene.language === 'en')
           const healthIndicator = health?.fraction !== undefined && <span className="gm-public-health" aria-hidden="true">
             <span style={{ width: `${health.fraction * 100}%` }} /></span>
-          return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, hitPoints ?? healthBar].filter(Boolean).join(' · ')}
+          return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, ...effectLabels.map(({ text }) => text),
+            hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className="gm-public-marker" data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
@@ -303,9 +313,10 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}
                 </div>}
-            {(label || conditionNames.length > 0 || hitPoints) && <div className="gm-public-marker-label" aria-hidden="true">
+            {(label || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
               {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}
+              {effectLabels.map(({ id, text }) => <small className="gm-public-effect" key={id}>{text}</small>)}
               {hitPoints && <small>{hitPoints}</small>}
             </div>}
           </div>

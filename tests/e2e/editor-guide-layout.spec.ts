@@ -16,7 +16,9 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
   const sections = await editor.locator(':scope > section').evaluateAll((nodes) => nodes.map(({ id }) => id))
   expect(sections.slice(0, 6)).toEqual(['identidade', 'progressao', 'atributos', 'treinos', 'habilidades', 'magia'])
   expect(sections).toContain('equipamento')
-  await expect(editor.getByRole('heading', { name: 'Nível Inicial' })).toBeVisible()
+  await expect(editor.getByRole('heading', { name: 'Avanços de nível' })).toBeVisible()
+  const levelEdit = page.locator('.character-heading').getByRole('button', { name: 'Editar nível' })
+  await expect(levelEdit).toBeVisible()
 
   const summary = page.getByRole('complementary', { name: 'Resumo da Ficha' })
   await expect(summary.locator('.editor-summary-body > section')).toHaveCount(3)
@@ -42,7 +44,9 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
 
   const hp = summary.locator('.editor-summary-metrics > div').filter({ hasText: 'Pontos de Vida' }).locator('dd')
   await expect(hp).toHaveText('4 / 10')
+  await levelEdit.click()
   await page.getByLabel('Nível do personagem').selectOption('1')
+  await expect(editor.locator('#progressao')).toHaveCount(0)
   await expect(hp).toHaveText('4 / 4')
 
   await page.evaluate(() => window.scrollTo(0, 600))

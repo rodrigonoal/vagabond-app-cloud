@@ -49,7 +49,7 @@ import { PlayResources } from './sheet/PlayResources'
 import { PlaySaveModifiers, saveModifierInEnglish } from './sheet/PlaySaveModifiers'
 import { QuickDiceRoller } from './sheet/QuickDiceRoller'
 import { PlayConditions } from './sheet/PlayConditions'
-import { CreateProgress, PlayProgress } from './sheet/PlayProgress'
+import { CreateLevelPicker, CreateProgress, PlayProgress } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
@@ -810,8 +810,9 @@ export default function App() {
           </HelperText> : hasPortrait ? <span className="character-portrait-display">
             <HeroPortrait hero={portraitHero} source={localSource} />
           </span> : undefined}
-          progressActions={editing && mode === 'play' && <PlayProgress state={state} sheet={sheet}
-            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
+          progressActions={editing && (mode === 'play' ? <PlayProgress state={state} sheet={sheet}
+            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />
+            : <CreateLevelPicker level={sheet.level} setLevel={(creationLevel) => dispatch({ creationLevel })} />)}
           onReset={state === initialDecisions && !preserveDraft ? undefined : () => {
           setResetError(false)
           setResetOpen(true)
@@ -852,7 +853,7 @@ export default function App() {
           {narrowSheet && editorSummary}
           <div className={narrowSheet ? undefined : 'editor-column'}>
             <Identity {...props} selectClass={selectClass} />
-            <CreateProgress state={state} sheet={sheet} setLevel={(creationLevel) => dispatch({ creationLevel })}
+            <CreateProgress state={state} sheet={sheet}
               change={(progress) => props.change({ progress })} />
             <Attributes {...props} />
             <Training {...props} />

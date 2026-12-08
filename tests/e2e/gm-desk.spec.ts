@@ -1,13 +1,17 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
+import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
+import { presentationFixture } from '../fixtures/gm-presentation'
 
 import { enableGmAccount } from './account-navigation'
+import { savedGmTable } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
 const button = (loc: Locator | Page, name: string) => loc.getByRole('button', { name, exact: true })
 const inspector = (page: Page) => page.getByRole('region', { name: 'Participante selecionado' })
 const manage = (page: Page) => inspector(page).getByRole('tab', { name: 'Gerenciar', exact: true }).click()
+const tactical = (page: Page) => inspector(page).getByRole('tab', { name: 'Tático', exact: true }).click()
 const creature = (page: Page, name: string) => page.getByRole('article', { name, exact: true })
 const grid = (page: Page) => page.locator('.gm-grid')
 
@@ -29,6 +33,62 @@ async function place(page: Page, touch = false) {
   else await grid(page).click(options)
   return grid(page).getByRole('button', { name: /^Goblin ·/ })
 }
+
+test('mantém a lista de participantes compacta e reúne o combate no Tático', async ({ page }) => {
+  const { table, hero, encounter, creature: enemy } = presentationFixture()
+  hero.combat = { attacks: [{ names: ['Espada longa', 'Longsword'], damage: 'd8', range: 5, crit: 20 }],
+    spells: ['adhere'], equipment: [{ names: ['Tocha', 'Torch'], quantity: 2 }],
+    perks: [], modes: [], luck: 3, fatigue: 0, modifiers: [] }
+  encounter.enemies.push({ ...enemy, id: 3, kind: 'npc', name: 'Guia' })
+  await page.addInitScript(({ stored, key }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, stored)
+  }, { stored: gmBackup(table), key: gmStorageKey })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Mesa', exact: true }).click()
+  const panel = inspector(page)
+  for (const [name, presence] of [['Vera', 'No mapa'], ['Vampiro ancestral', 'No mapa'], ['Guia', 'Fora do mapa']]) {
+    const row = creature(page, name)
+    await expect(row.getByRole('img', { name: presence, exact: true })).toBeVisible()
+    await expect(row.getByRole('button')).toHaveCount(1)
+    await expect(row.locator(':scope > *')).toHaveCount(1)
+    await expect(row.locator('svg, .gm-avatar')).not.toHaveCount(0)
+    await button(row, name).click()
+    await expect(panel.getByRole('heading', { name, exact: true })).toBeVisible()
+    await expect(panel.getByRole('tab', { name: 'Tático' })).toHaveAttribute('aria-selected', 'true')
+    await expect(panel.getByLabel('Pontos de vida')).toBeVisible()
+    await expect(panel.getByText('Armadura', { exact: true })).toBeVisible()
+  }
+  await button(creature(page, 'Vera'), 'Vera').click()
+  await expect(panel.getByLabel('Pontos de vida')).toHaveText('4/8')
+  await expect(panel.getByLabel('Mana', { exact: true })).toHaveText('3/4')
+  await expect(panel.getByLabel('Estados ativos')).toContainText('Caído')
+  await button(panel, 'Reduzir PV em 1').click()
+  await button(panel, 'Aumentar Mana em 1').click()
+  await expect(panel.getByLabel('Pontos de vida')).toHaveText('3/8')
+  await expect(panel.getByLabel('Mana', { exact: true })).toHaveText('4/4')
+  const movement = await panel.getByText('Movimento', { exact: true }).boundingBox()
+  const conditions = await panel.getByRole('heading', { name: 'Estados', exact: true }).boundingBox()
+  expect(movement!.y).toBeLessThan(conditions!.y)
+  await expect(button(panel, 'Retirar do encontro')).toBeVisible()
+  await panel.getByRole('tab', { name: 'Perfil' }).click()
+  await expect(panel.getByRole('heading', { name: 'Ataques', exact: true })).toBeVisible()
+  await panel.getByText('Espada longa', { exact: true }).click()
+  await expect(panel.getByText('Versátil', { exact: true })).toBeVisible()
+  await expect(panel.getByText('20+', { exact: true })).toBeVisible()
+  await expect(panel.getByText('Aderir', { exact: true })).toBeVisible()
+  await expect(panel.getByText('Tocha', { exact: true })).toBeVisible()
+  await expect(panel.getByText('× 2', { exact: true })).toBeVisible()
+  await expect(button(panel, 'Retirar do encontro')).toHaveCount(0)
+  await expect(panel.getByLabel('Pontos de vida')).toHaveCount(0)
+  await manage(page)
+  await expect(panel.getByRole('heading', { name: 'Cadastro do protagonista' })).toBeVisible()
+  await expect(button(panel, 'Retirar do encontro')).toHaveCount(0)
+  await expect(panel.getByLabel('Pontos de vida')).toHaveCount(0)
+  await expect(panel.getByLabel('Mana', { exact: true })).toHaveCount(0)
+  await expect(panel.getByLabel('Adicionar estado')).toHaveCount(0)
+  await button(creature(page, 'Vera'), 'Vera').click()
+  await expect(panel.getByLabel('Pontos de vida')).toHaveText('3/8')
+})
 
 test('mantém o mapa e os participantes estáveis ao redimensionar, recolher e reabrir os painéis', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 940 })
@@ -77,24 +137,24 @@ test('mantém estado e posição ao alternar a seleção e editar no inspetor', 
   await expect(goblin.getByLabel('PV a ajustar')).toHaveCount(0)
   await expect(other).toBeInViewport()
 
-  await manage(page)
+  await tactical(page)
   await inspector(page).getByLabel('Adicionar estado').selectOption('frightened')
   await inspector(page).getByLabel('Adicionar estado').selectOption('burning')
-  await expect(goblin.getByLabel('Estados ativos')).toContainText('Amedrontado')
-  await expect(goblin.getByLabel('Estados ativos')).toContainText('Em Chamas')
-  await button(goblin, 'Retirar Amedrontado').click()
+  await expect(inspector(page).getByLabel('Estados ativos')).toContainText('Amedrontado')
+  await expect(inspector(page).getByLabel('Estados ativos')).toContainText('Em Chamas')
+  await button(inspector(page), 'Retirar Amedrontado').click()
   await expect(inspector(page).getByLabel('Estados ativos')).not.toContainText('Amedrontado')
-  await inspector(page).getByLabel('PV a ajustar').fill('4')
-  await button(inspector(page), 'Dano').click()
-  await expect(goblin.getByLabel('Pontos de vida')).toHaveText('0/4')
-  await expect(goblin).toHaveAttribute('data-defeated', 'true')
+  const reduceHp = button(inspector(page), 'Reduzir PV em 1')
+  for (let point = 0; point < 4; point++) await reduceHp.click()
+  await expect(inspector(page).getByLabel('Pontos de vida')).toHaveText('0/4')
+  await expect(reduceHp).toBeDisabled()
   await expect(marker).toBeVisible()
-  await expect(other.getByLabel('Pontos de vida')).toHaveText('4/4')
+  await expect.poll(async () => (await savedGmTable(page))?.sessions[0].encounters[0].enemies.find(({ name }) => name === 'Goblin 2')?.hp).toBe(4)
 
-  const acted = button(goblin, 'Ação realizada')
+  const acted = button(inspector(page), 'Ação realizada')
   const actionBounds = (await acted.boundingBox())!
-  const pinBounds = (await goblin.getByRole('img', { name: 'No mapa', exact: true }).boundingBox())!
-  const hpBounds = (await goblin.getByLabel('Pontos de vida').boundingBox())!
+  const pinBounds = (await button(inspector(page), 'Selecionar no mapa').boundingBox())!
+  const hpBounds = (await inspector(page).getByLabel('Pontos de vida').boundingBox())!
   expect(pinBounds.x + pinBounds.width).toBeLessThan(actionBounds.x)
   expect(actionBounds.y + actionBounds.height).toBeLessThan(hpBounds.y)
   await acted.click()
@@ -117,10 +177,9 @@ test('mantém estado e posição ao alternar a seleção e editar no inspetor', 
   await expect(goblin).toHaveAttribute('data-selected', 'true')
   await expect(marker).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
-  await expect(acted).toHaveAttribute('aria-pressed', 'true')
   await marker.click()
-  await manage(page)
-  await inspector(page).getByText('Contadores (1)', { exact: true }).click()
+  await expect(acted).toHaveAttribute('aria-pressed', 'true')
+  await inspector(page).getByText('Contadores', { exact: true }).click()
   await expect(inspector(page).getByRole('article', { name: 'Flechas' }).getByLabel('Valor')).toHaveText('3/3')
 })
 
@@ -137,7 +196,6 @@ test('agrupa, reordena e filtra criaturas sem alterar a reserva nem a posição'
     await form.getByLabel('Grupo', { exact: true }).fill('Patrulha')
     await button(form, 'Salvar').click()
   }
-  await inspector(page).getByText('Ordem e remoção', { exact: true }).click()
   await button(inspector(page), 'Mover para cima').click()
   await expect(enemies.getByRole('article').first()).toHaveAttribute('aria-label', 'Goblin 2')
   const group = enemies.getByText('Patrulha', { exact: true })
@@ -163,7 +221,6 @@ test.describe('Mesa por toque', () => {
     const marker = await place(page, true)
     await marker.tap()
     await expect(inspector(page)).toBeInViewport()
-    await manage(page)
     const reduce = button(inspector(page), 'Reduzir PV em 1')
     await expect(reduce).toBeInViewport()
     const bounds = (await reduce.boundingBox())!

@@ -2,26 +2,28 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import { feetPerSquare, metersPerSquare } from './distance'
 import { gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
-import type { GmCondition, GmEncounterState, GmEnemy, GmHero, GmMovementLog, GmToken } from './gm-table'
+import type { GmCondition, GmDruidForm, GmEncounterState, GmEnemy, GmHero, GmMovementLog, GmToken } from './gm-table'
 import { gmOpposingTokens, gmTokenSize } from './gm-size'
 import { gmFootprintCenter, gmReachableMovement, gmTraceMovement } from './gm-path'
 import { gmCreatureSpeeds, gmMovementModes } from './gm-speed'
+import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
 
 export const gmImmobile = (conditions: readonly GmCondition[]) =>
   conditions.some((condition) => condition === 'incapacitated' || condition === 'paralyzed' || condition === 'unconscious')
 
-export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: GmEnemy) {
+export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm) {
   const profile = gmReferenceProfileById.get(enemy?.profileId ?? '')
   const printed = gmCreatureSpeeds(profile?.stats.Speed ?? '', enemy?.variant)
   const heroSpeed = hero?.speed == null ? undefined : hero.speed * feetPerSquare / metersPerSquare
   const sheetModes = heroSpeed === undefined ? {} : Object.fromEntries(hero?.combat?.modes.map((mode) => [mode, heroSpeed]) ?? [])
-  const speeds = {
+  const shape = gmDruidProfile(form)
+  const speeds = shape?.speeds ?? {
     ...printed,
     ...(heroSpeed !== undefined && { walk: heroSpeed }),
     ...sheetModes,
     ...token?.speeds,
   }
-  const conditions = hero?.conditions ?? enemy?.conditions ?? []
+  const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue
   const unable = (hero ?? enemy)?.hp === 0 || (fatigue ?? 0) >= 5 || gmImmobile(conditions) || conditions.includes('restrained')
   const prone = conditions.includes('prone')
@@ -36,7 +38,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   return { speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
     treadsLightly: perks.includes('treads-lightly'),
     passBeings: perks.includes('skirmisher'), fatigue,
-    rushBlocked: unable || prone || (fatigue ?? 0) >= 3 || !!hero?.combat?.rushBlockedByLoad,
+    rushBlocked: unable || prone || (fatigue ?? 0) >= 3 || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad,
     standCost: perks.includes('cat-like-reflexes') ? 5 : 10,
   }
 }
@@ -88,7 +90,7 @@ export function gmRecordManualMove(board: GmEncounterState, token: GmToken, poin
   if (board.grid?.mode === 'hex' || !movement?.enabled || movement.displacement !== 'tactical') return moved
   const hero = heroes.find(({ id }) => id === token.heroId)
   const enemy = board.enemies.find(({ id }) => id === token.enemyId)
-  const rules = gmParticipantMovement(token, hero, enemy)
+  const rules = gmParticipantMovement(token, hero, enemy, gmHeroForm(board, token.heroId))
   const terrain = terrainMarkers(board)
   const { distance, cost } = gmTraceMovement(token, via, point,
     (point) => ({ difficult: gmTerrainAt(terrain, token, point, rules).difficult }))

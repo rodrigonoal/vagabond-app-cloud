@@ -45,6 +45,8 @@ test('opens the authorized campaign table and reviews scoping without directory 
   await page.getByRole('button', { name: 'Abrir mesa' }).click()
   await expect(page.getByRole('heading', { name: 'Mesa do Mestre', level: 1 })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('link', { name: 'Referência do Mestre', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Ferramentas da sessão', exact: true }).click()
+  await page.getByRole('tab', { name: 'Rolagens', exact: true }).click()
   await page.getByRole('button', { name: 'Rolagens', exact: true }).click()
   await expect(page.getByText('Nenhuma rolagem disponível.', { exact: false })).toBeVisible()
 })
@@ -242,15 +244,18 @@ test('copies a cloud hero into the GM encounter without synchronizing later chan
   await expect(form.getByLabel('Nome', { exact: true })).toHaveValue(name)
   await form.getByRole('button', { name: 'Salvar', exact: true }).click()
   const token = roster.getByRole('article', { name, exact: true })
-  await token.getByRole('button', { name: 'Reduzir PV em 1' }).click()
-  await expect(token).toContainText('3/')
+  const inspector = page.getByRole('region', { name: 'Participante selecionado' })
+  await token.getByRole('button', { name, exact: true }).click()
+  await inspector.getByRole('button', { name: 'Reduzir PV em 1' }).click()
+  await expect(inspector.getByLabel('Pontos de vida')).toHaveText(/^3\//)
   expect(writes).toEqual([])
 
   source.name = 'Novo nome da ficha'
   source.estado.name = source.name
   source.estado.tracking.hp = 5
   await page.reload()
-  await expect(token).toContainText('3/')
+  await token.getByRole('button', { name, exact: true }).click()
+  await expect(inspector.getByLabel('Pontos de vida')).toHaveText(/^3\//)
   await expect(roster.getByText(source.name)).toHaveCount(0)
 })
 

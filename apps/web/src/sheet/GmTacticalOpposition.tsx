@@ -8,6 +8,7 @@ import type { GmPotentialTarget } from '@vagabond/domain/gm-opposition'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import type { GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
 import { statusRules } from '@vagabond/rulebook/status'
+import { GmInspectorSection } from './GmParticipantInspector'
 import { MechanicalText } from './MechanicalText'
 import { useLanguage, useT } from './language'
 
@@ -63,22 +64,18 @@ export function GmEnemyAdvice({ encounter, enemy, actions, targets, onConsult }:
           ? t('Se puder se aproximar.', 'If it can move into range.') : advice.timing === 'positioned'
             ? t('Confirme se pode atingir o alvo.', 'Confirm the target is valid.')
             : t('Confira os requisitos da ação.', 'Check the action requirements.')}</small>
-        <details className="gm-advice-detail">
-          <summary>{t('Motivo, requisitos e efeitos', 'Reason, requirements and effects')}</summary>
-          <div>
+        <GmInspectorSection title={t('Motivo, requisitos e efeitos', 'Reason, requirements and effects')} className="gm-advice-detail">
             <p>{explanation}</p>
             {zone.rule && <p><MechanicalText text={zone.rule[lang]} /></p>}
             <p>{caveat}</p>
             {active.detail && <p><MechanicalText text={active.detail[lang]} /></p>}
-          </div>
-        </details>
+        </GmInspectorSection>
       </> : <small>{t('Confira outras ações e o posicionamento. Nenhuma prioridade foi identificada pelos dados atuais.',
         'Check other actions and positioning. The current data does not establish a priority.')}</small>}
-    {conditions.length > 0 && <details>
-      <summary>{t('Estados que afetam a ação', 'Conditions affecting the action')}</summary>
+    {conditions.length > 0 && <GmInspectorSection title={t('Estados que afetam a ação', 'Conditions affecting the action')}>
       <ul className="gm-tactical-targets">{conditions.map((id) =>
         <li key={id}><strong>{statusRules[id][language].name}</strong> · <MechanicalText text={statusRules[id][language].text} /></li>)}</ul>
-    </details>}
+    </GmInspectorSection>}
     {gmEnemyAbilityNotes(enemy).map((text) => <small key={text[1]}><MechanicalText text={text[lang]} /></small>)}
   </div>
 }

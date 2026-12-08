@@ -82,35 +82,6 @@
   padding: .6rem 0 .1rem;
   border: 0;
 }
-.gm-inspector-resources {
-  border: 1px solid var(--rule);
-  border-radius: .3rem;
-  background: var(--recess);
-}
-.gm-inspector-resources:empty, .gm-inspector-stats:empty { display: none; }
-.gm-inspector-resources .gm-hero-resource { justify-content: space-between; padding: .24rem .4rem; }
-.gm-inspector-resources .gm-hero-resource + .gm-hero-resource { border-block-start: 1px solid var(--rule); }
-.gm-inspector-resources .gm-hp { margin-inline-start: 0; }
-.gm-inspector-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: .6rem;
-  font-size: .88rem;
-}
-.gm-inspector-stats > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: .1rem .25rem;
-  padding: .14rem 0;
-  border-block-end: 1px solid var(--rule);
-}
-.gm-inspector-stats dt { color: var(--muted); }
-.gm-inspector-stats dd { font-weight: 700; font-variant-numeric: tabular-nums; }
-.gm-inspector-stats .text-button { font-size: inherit; min-height: auto; padding: 0; }
-.gm-inspector-conditions .gm-tags { margin: 0 0 .4rem; }
-.gm-inspector-body .gm-creature-actions { margin-block: 0; }
 .gm-inspector-body :is(.field, .field > :is(input, select)) { min-inline-size: 0; }
 .gm-desk .gm-enemy { padding: .3rem .4rem; }
 .gm-desk .gm-enemy[data-defeated='true'] {

@@ -1,11 +1,51 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from 'react'
-import { ScanFace, X } from 'lucide-react'
+import { ChevronRight, ScanFace, X } from 'lucide-react'
 import { useT } from './language'
 
 export const gmParticipantInspectorId = 'gm-participant-inspector'
 export type GmInspectorView = 'tactical' | 'profile' | 'manage'
+
+export function GmInspectorIdentity({ avatar, name, subtitle, status }: {
+  avatar: ReactNode; name: string; subtitle?: string; status: ReactNode
+}) {
+  return <div className="gm-inspector-identity">
+    {avatar}
+    <div className="gm-inspector-name">
+      <h3>{name}</h3>
+      {subtitle && <p className="quiet">{subtitle}</p>}
+    </div>
+    <div className="gm-roster-card-status">{status}</div>
+  </div>
+}
+
+export function GmInspectorFacts({ items }: { items: ReadonlyArray<readonly [ReactNode, ReactNode]> }) {
+  const facts = items.filter(([, value]) => value != null)
+  return facts.length > 0 && <dl className="gm-inspector-facts">
+    {facts.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}
+  </dl>
+}
+
+export function GmInspectorSection({ title, meta, children, open, className }: {
+  title: string; meta?: ReactNode; children: ReactNode; open?: boolean; className?: string
+}) {
+  return <details className={['gm-inspector-section', className].filter(Boolean).join(' ')} open={open}>
+    <summary>
+      <ChevronRight size={15} aria-hidden="true" />
+      <span>{title}</span>
+      {meta != null && <small>{meta}</small>}
+    </summary>
+    <div className="gm-inspector-section-body">{children}</div>
+  </details>
+}
+
+export function GmInspectorGroup({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="gm-inspector-group">
+    <h4>{title}</h4>
+    {children}
+  </section>
+}
 
 export function GmTabs<T extends string>({ id, label, tabs, value, onChange }: {
   id: string; label: string; tabs: ReadonlyArray<readonly [T, string]>; value: T; onChange: (value: T) => void
