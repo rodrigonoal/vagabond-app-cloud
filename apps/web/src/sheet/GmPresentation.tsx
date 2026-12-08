@@ -238,6 +238,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
             `Health ${Math.round(health.fraction * 100)}%`)
           return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             className="gm-public-marker" data-color={tokenColor} data-kind={kind} data-shape={shape} data-start={x === 0 || undefined}
+            data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
             style={{ left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
               top: mapCells(point.y - (hex ? hexRowStep / 2 : .5)), width: mapCells(markerWidth), height: mapCells(markerHeight) }}>

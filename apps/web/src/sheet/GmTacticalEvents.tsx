@@ -47,7 +47,12 @@ function GmTacticalMorale({ encounter, enemy, edit }: { encounter: GmEncounter; 
   }
   return <details>
     <summary>{t('Moral', 'Morale')}{triggers.length && !resolved && target !== undefined ? ` · ${triggers.length}` : ''}</summary>
-    <div className="gm-tactical-advice">
+    <div className="gm-tactical-advice gm-event-group">
+      {target !== undefined && !resolved && triggers.length > 0 && <p className="gm-tactical-note" data-tone="attention">
+        <strong>{t('Teste de Moral', 'Morale check')} · 2d6 ≤ {target}</strong>
+      </p>}
+      {target !== undefined && !resolved && !triggers.length && <p className="gm-tactical-note">
+        {t('Nenhum gatilho de Moral pendente.', 'No pending Morale trigger.')}</p>}
       {group && <small>{t('Grupo', 'Group')} · {group}</small>}
       <label><input type="checkbox" checked={!!enemy.moraleLeader} onChange={(event) => {
         const moraleLeader = event.currentTarget.checked
@@ -72,11 +77,11 @@ function GmTacticalMorale({ encounter, enemy, edit }: { encounter: GmEncounter; 
             <label className="field">{t('Total de Moral em 2d6', 'Morale total on 2d6')}<input name="total" type="number" min="2" max="12" required /></label>
             <button className="gm-button" type="submit">{t('Confirmar Moral', 'Confirm Morale')}</button>
           </form>
-        </> : <small>{t('Nenhum gatilho de Moral pendente.', 'No pending Morale trigger.')}</small>}
+        </> : null}
       </>}
       {target === undefined && !resolved && <small>{t('Nenhum participante apto com Moral registrada.', 'No eligible participant with recorded Morale.')}</small>}
       {resolved && <small>{t('Três sucessos. Este grupo luta até a morte.', 'Three passes. This group fights to the death.')}</small>}
-      {prior?.last && <output aria-live="polite">
+      {prior?.last && <output className="gm-resolution-receipt" aria-live="polite">
         {prior.last.roll !== undefined ? `${prior.last.roll} / ${prior.last.target}` : prior.last.leader}
         {' · '}{prior.last.passed ? t('Mantém a posição', 'Holds its ground') : t('Fugir ou se render', 'Retreat or surrender')}
       </output>}
@@ -164,10 +169,17 @@ export function GmTacticalEvents<T extends GmHero | GmEnemy>({ participant, chan
     day: t('Dia', 'Day'), manual: t('Quando o mestre indicar', 'When the GM indicates'),
   }
   const notices = participant.conditions.filter((id) => id === 'burning' || id === 'suffocating')
+  const morale = enemy && enemy.kind !== 'npc' ? gmMoraleStatus(encounter, enemy, false) : undefined
+  const moralePending = morale && morale.target !== undefined && (morale.prior?.passes ?? 0) < 3 && morale.triggers.length > 0
+  const eventStatus = moralePending ? t('Teste de Moral pendente', 'Morale check pending')
+    : enemy?.recharges?.length ? t('Recarga em andamento', 'Recharge in progress')
+      : notices.length > 0 ? t('Efeito no turno', 'Turn effect') : undefined
   const label = t('Efeitos temporários', 'Temporary effects')
   const finish = (item: GmTimedEffect, face?: number, expire?: boolean) => change((current) => gmFinishEffect(current, item, face, expire), label)
   return <details className="gm-tactical-panel">
-    <summary>{t('Moral, recargas e efeitos', 'Morale, recharges and effects')}</summary>
+    <summary><span>{t('Moral, recargas e efeitos', 'Morale, recharges and effects')}</span>
+      {eventStatus && <small className="gm-event-status">{eventStatus}</small>}
+    </summary>
     <div>
       {enemy && enemy.kind !== 'npc' && <>
         <GmTacticalMorale encounter={encounter} enemy={enemy} edit={edit} />

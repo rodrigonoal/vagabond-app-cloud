@@ -332,7 +332,6 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
           <GmPresence placed={placed} />
         </div>
         <div className="gm-inspector-resources">{heroResources(hero)}</div>
-        {tacticalPreview}
       </>}
       {!integrated && identity && <p className="quiet">{identity}</p>}
       <dl className={integrated ? 'gm-inspector-stats' : 'gm-enemy-stats'}>
@@ -349,6 +348,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
         {present && (!placed || integrated) && <button type="button" className="gm-button" onClick={() => place({ type: 'hero', id: hero.id })}>
           <Flag size={14} aria-hidden="true" />{placed ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}</button>}
       </div>
+      {integrated && tacticalPreview}
       {integrated && hero.hp !== null && hero.maxHp !== null && <details className="gm-creature-actions">
         <summary>{t('Dano e cura', 'Damage and healing')}</summary>
         <GmHpAdjust onChange={(delta) => stepResource(hero.id, 'hp', 'maxHp', delta)} />
@@ -421,10 +421,10 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     {integrated && inspectorOpen && participant && participantDetails(inspectorHost, heroDetails(participant), `hero-${participant.id}`)}
     {heroes.some(({ archived }) => archived) && <button type="button" className="text-button gm-archive" aria-pressed={showArchived}
       onClick={() => setShowArchived(!showArchived)}><Archive size={14} aria-hidden="true" /> {t('Arquivados', 'Archived')}</button>}
-    {confirm && <PlayDialog title={t('Excluir protagonista', 'Delete hero')} open onClose={() => setConfirm(undefined)} footer={
+    {confirm && <PlayDialog title={t('Excluir protagonista', 'Delete hero')} open className="gm-refined-dialog" onClose={() => setConfirm(undefined)} footer={
       <button type="button" className="button" onClick={() => { remove(confirm.id); setConfirm(undefined) }}>{t('Excluir cadastro', 'Delete record')}</button>
     }><p>{t(`Excluir ${confirm.name} e retirar seu marcador de todos os encontros e preparações?`, `Delete ${confirm.name} and remove their marker from all encounters and preparations?`)}</p></PlayDialog>}
-    {draft && <PlayDialog title={dialog.id ? t('Editar protagonista', 'Edit hero') : t('Novo protagonista', 'New hero')} wide open
+    {draft && <PlayDialog title={dialog.id ? t('Editar protagonista', 'Edit hero') : t('Novo protagonista', 'New hero')} wide open className="gm-refined-dialog"
       onClose={close} footer={<button className="button" type="submit" form={formId} disabled={readingSheet}>{t('Salvar', 'Save')}</button>}>
       {adding && <div className="gm-import-hero">
         {(account || listShared) && <label className="field">{t('Copiar dados de uma ficha', 'Copy stats from a sheet')}

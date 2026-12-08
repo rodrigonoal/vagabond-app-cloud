@@ -54,7 +54,7 @@ export function GmCounters({ counters = [], onChange, compact = false, title }: 
   </>
   return <>
     {compact ? <details className="gm-creature-actions"><summary>{title ?? t('Contadores', 'Counters')}{counters.length > 0 && ` (${counters.length})`}</summary>{contents}</details> : contents}
-    {dialog && <PlayDialog title={active ? t('Editar contador', 'Edit counter') : t('Novo contador', 'New counter')}
+    {dialog && <PlayDialog title={active ? t('Editar contador', 'Edit counter') : t('Novo contador', 'New counter')} className="gm-refined-dialog"
       open onClose={close} footer={<>
         {active && <button className="gm-button" type="button" onClick={() => {
           onChange((items) => items.filter(({ id }) => id !== active.id))

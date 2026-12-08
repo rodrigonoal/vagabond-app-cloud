@@ -80,6 +80,17 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
     expect(await getMessages()).not.toContain(secret)
     await expect(display.locator('body')).not.toContainText(secret)
   }
+  await patrol.press('Shift+F10')
+  await page.getByRole('menuitem', { name: 'Nome e visibilidade públicos' }).click()
+  const publication = page.getByRole('dialog', { name: /Nome e visibilidade públicos/i })
+  const publicName = publication.getByLabel('Nome público', { exact: true })
+  await publication.getByRole('button', { name: 'Usar o nome do marcador' }).click()
+  await expect(publicName).toHaveValue('Patrulheiro interno')
+  await expect(publicPatrol).toBeVisible()
+  await publicName.fill('Patrulha da ponte')
+  await publication.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(display.getByRole('img', { name: 'Patrulha da ponte', exact: true })).toBeVisible()
+  await expect.poll(getMessages).not.toContain('Patrulheiro interno')
 
   await display.getByRole('button', { name: 'Aumentar zoom', exact: true }).click()
   await expect(display.locator('output[aria-label="Zoom"]')).toHaveText('125%')

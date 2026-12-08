@@ -8,14 +8,14 @@ import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { X } from 'lucide-react'
 import { useLanguage, useT } from './language'
 
-export function PlayDialog({ title, open, onClose, wide, keepMounted, footer, children }: {
-  title: string; open: boolean; onClose: () => void; wide?: boolean; keepMounted?: boolean; children: ReactNode; footer?: ReactNode
+export function PlayDialog({ title, open, onClose, wide, keepMounted, footer, children, className }: {
+  title: string; open: boolean; onClose: () => void; wide?: boolean; keepMounted?: boolean; children: ReactNode; footer?: ReactNode; className?: string
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const titleId = useId()
   return <Dialog open={open} onClose={onClose} aria-labelledby={titleId}
-    fullWidth maxWidth={wide ? 'sm' : 'xs'} keepMounted={keepMounted} className="play-dialog">
+    fullWidth maxWidth={wide ? 'sm' : 'xs'} keepMounted={keepMounted} className={className ? `play-dialog ${className}` : 'play-dialog'}>
     <DialogTitle id={`${titleId}-header`} component="div" className="play-dialog-heading">
       <h2 id={titleId}>{titleCase(title, english)}</h2>
       <button type="button" className="icon-action" aria-label={t('Fechar', 'Close')} onClick={onClose} autoFocus>

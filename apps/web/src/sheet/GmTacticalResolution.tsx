@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { gmActionConsequences, gmCombatValue, gmIsAttack, gmMatchingRecipient, gmRecipientKey, gmResistanceHints, gmResolutionPreview, newGmResolution } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
@@ -10,11 +11,12 @@ import { openQuickDice } from './QuickDiceRoller'
 import { MechanicalText } from './MechanicalText'
 import { useLanguage, useT } from './language'
 
-export function GmTacticalResolution({ enemy, action, actions, recipients, update, confirm, markActed, acted, flanked }: {
+export function GmTacticalResolution({ enemy, action, actions, recipients, update, confirm, markActed, acted, flanked, summaryRef }: {
   enemy: GmEnemy; action?: GmTacticalAction; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
   update: (apply: (draft?: GmResolutionDraft) => GmResolutionDraft | undefined) => void
   confirm: (draft: GmResolutionDraft, action: GmTacticalAction) => void; markActed: () => void; acted: boolean
   flanked: (target: GmToken) => boolean
+  summaryRef?: Ref<HTMLElement>
 }) {
   const t = useT()
   const locale = useLanguage()
@@ -45,10 +47,10 @@ export function GmTacticalResolution({ enemy, action, actions, recipients, updat
       }} />
     </label>
   }
-  return <details className="gm-tactical-panel" open={!!draft || !!receipt && !acted}>
-    <summary>{t('Resolução assistida', 'Assisted resolution')}{draft && ` · ${t('pendente', 'pending')}`}</summary>
+  return <details className="gm-tactical-panel" open={!!action || !!draft || !!receipt && !acted}>
+    <summary ref={summaryRef}>{t('Resolução assistida', 'Assisted resolution')}{draft && ` · ${t('pendente', 'pending')}`}</summary>
     <div>
-      {receipt && <small aria-live="polite">
+      {receipt && <small className="gm-resolution-receipt" aria-live="polite">
         {t('Último resultado', 'Last result')} · {receipt.target?.name} · {outcomeNames[receipt.confirmedOutcome]} · {receipt.confirmedDamage} {t('de dano', 'damage')}
         {receipt.confirmedCondition && ` · ${statusRules[receipt.confirmedCondition][locale].name}`}
         {receipt.usedLuck && ` · ${t('Sorte informada', 'Luck reported')}`}{receipt.special && ` · ${receipt.special}`}
@@ -61,7 +63,10 @@ export function GmTacticalResolution({ enemy, action, actions, recipients, updat
       }}>{action ? t(`Preparar ${action.names[lang]}`, `Prepare ${action.names[lang]}`) : t('Escolha uma ação', 'Choose an action')}</button>}
       {draft && <>
         <strong>{pendingAction?.names[lang] ?? t('Procedimento registrado', 'Recorded procedure')}</strong>
-        {pendingAction?.detail && <small><MechanicalText text={pendingAction.detail[lang]} /></small>}
+        {pendingAction?.detail && <details>
+          <summary>{t('Procedimento da ação', 'Action procedure')}</summary>
+          <small><MechanicalText text={pendingAction.detail[lang]} /></small>
+        </details>}
         <label className="field">{t('Alvo escolhido pelo mestre', 'GM’s chosen target')}
           <select value={target ? gmRecipientKey(target) : ''} onChange={(event) => {
             const chosen = recipients.find((recipient) => gmRecipientKey(recipient) === event.currentTarget.value)
@@ -74,15 +79,17 @@ export function GmTacticalResolution({ enemy, action, actions, recipients, updat
           </select>
         </label>
         {target && <>
+          {draft.defense === 'save' && pendingAction?.save && <div className="gm-player-prompt">
+            <span>{t('Peça ao jogador', 'Ask the player for')}</span>
+            <strong>{saveNames[pendingAction.save]} · {review?.difficulty ?? t('dificuldade em aberto', 'difficulty unknown')}</strong>
+            <small>{target.name}</small>
+          </div>}
           <label className="field">{t('Defesa declarada', 'Reported defense')}
             <select value={draft.defense} onChange={(event) => patch({ defense: gmDefenses.find((value) => value === event.currentTarget.value) ?? 'save',
               difficulty: undefined, guardCrit: undefined })}>
               {gmDefenses.map((defense) => <option key={defense} value={defense}>{defenseNames[defense]}</option>)}
             </select>
           </label>
-          {draft.defense === 'save' && pendingAction?.save && <small>
-            {saveNames[pendingAction.save]} · {review?.difficulty ?? t('dificuldade em aberto', 'difficulty unknown')}
-          </small>}
           {draft.defense === 'guard' && guards && guards.length > 0 && <label className="field">{t('Arma de defesa', 'Defense weapon')}
             <select value="" onChange={(event) => {
               const weapon = event.currentTarget.value === '' ? undefined : guards[Number(event.currentTarget.value)]
@@ -162,7 +169,7 @@ export function GmTacticalResolution({ enemy, action, actions, recipients, updat
               onChange={(event) => patch({ registerRecharge: event.currentTarget.checked })} />
               {' '}{t('Registrar recarga ao confirmar', 'Record recharge on confirmation')}</label>}
           </details>
-          {review?.outcome && <output aria-live="polite">
+          {review?.outcome && <output className="gm-resolution-receipt" aria-live="polite">
             {outcomeNames[review.outcome]} · {review.damage ?? '—'} {t('de dano final', 'final damage')}
             {review.condition && ` · ${statusRules[review.condition][locale].name}`}
           </output>}

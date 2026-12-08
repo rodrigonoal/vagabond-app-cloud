@@ -177,7 +177,7 @@ export function GmMapUnderlayDialog({ encounter, close, save, mapLibrary = [], m
     return placeImage({ ...image, scale: next }, image.x + image.width * offset, image.y + image.height * offset, size)
   })
 
-  return <PlayDialog title={t('Imagem de fundo', 'Map background')} open wide onClose={() => { if (!saving) close() }} footer={<>
+  return <PlayDialog title={t('Imagem de fundo', 'Map background')} className="gm-refined-dialog" open wide onClose={() => { if (!saving) close() }} footer={<>
     <button className="text-button" type="button" disabled={saving} onClick={close}>{t('Cancelar', 'Cancel')}</button>
     <button className="button" type="button" disabled={!changed || disabled} onClick={() => { void apply() }}>
       {saving ? t('Salvando…', 'Saving…') : !draft && initial ? t('Aplicar remoção', 'Apply removal')

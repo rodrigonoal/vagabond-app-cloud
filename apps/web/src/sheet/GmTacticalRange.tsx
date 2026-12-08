@@ -55,8 +55,8 @@ export function GmTacticalRange({ actions, action, actor, targets, nameOf, hero,
         </button>}
       {aiming && <small>{t('Marque uma célula no mapa.', 'Choose a cell on the map.')}</small>}
       {actor && range && !blocked && <div>
-        <small>{t('Alvos geométricos. Confirme visibilidade, cobertura, audição e demais requisitos.',
-          'Geometric targets. Confirm visibility, cover, hearing and other requirements.')}</small>
+        <small className="gm-tactical-note">{t('Alvos geométricos nas posições atuais. Confirme visibilidade, cobertura, audição e demais requisitos.',
+          'Geometric targets at current positions. Confirm visibility, cover, hearing and other requirements.')}</small>
         {targets.length ? <ul className="gm-tactical-targets">{targets.map((target) => <li key={target.id}>
           {nameOf(target)} · {formatGridDistance(gmActionDistance(actor, target), english)}
         </li>)}</ul> : <small className="quiet">{t('Nenhum marcador na área atual.', 'No markers in the current area.')}</small>}

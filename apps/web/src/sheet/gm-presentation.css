@@ -117,6 +117,8 @@
 .gm-public-marker[data-shape='circle'] .gm-public-marker-icon { border-radius: 50%; }
 .gm-public-marker[data-shape='square'] .gm-public-marker-icon { border-radius: 12%; }
 .gm-public-marker[data-shape='diamond'] .gm-public-marker-icon { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.gm-public-marker[data-footprint='large'] .gm-public-marker-icon { inset: 4%; }
+.gm-public-marker[data-footprint='large']:not([data-shape]) .gm-public-marker-icon { border-radius: .55rem; }
 .gm-public-marker-icon > svg { width: 56%; height: 56%; }
 .gm-public-health {
   position: absolute;
@@ -139,12 +141,20 @@
   background: #272017eb;
   font: 650 clamp(.62rem, calc(var(--gm-cell) * .29), 1.35rem) / 1.15 var(--sans, system-ui);
   text-align: center;
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(14rem, calc(var(--gm-cell) * 2.8));
+  overflow-wrap: anywhere;
 }
 .gm-public-marker-label small { display: block; font-size: .85em; }
 .gm-public-marker[data-start='true'] .gm-public-marker-label { left: 0; }
 .gm-public-marker[data-end='true'] .gm-public-marker-label { right: 0; }
 .gm-public-marker[data-bottom='true'] .gm-public-marker-label { top: auto; bottom: 84%; }
+.gm-public-marker[data-footprint='large'] .gm-public-marker-label {
+  inset: auto 7% 9%;
+  width: auto;
+  max-width: none;
+}
+.gm-public-marker[data-footprint='large']:has(.gm-public-marker-label) .gm-public-marker-icon { padding-block-end: 1.4em; }
 .gm-public-controls, .gm-public-clocks, .gm-public-status {
   position: absolute;
   z-index: 2;

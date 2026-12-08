@@ -243,6 +243,13 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     const hasMarker = placement(enemy)
     const members = entries.filter((item) => (item.group ?? '') === (enemy.group ?? ''))
     const index = members.findIndex(({ id }) => id === enemy.id)
+    const mapActions = <div className="gm-actions-row gm-inspector-actions">
+      <button className="gm-button" type="button" disabled={!hasMarker && encounter.tokens.length >= gmLimits.tokens}
+        onClick={() => onPlace(enemy.id)}>{hasMarker ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}</button>
+      <button className="icon-action" type="button" aria-label={npc ? t('Editar NPC', 'Edit NPC') : t('Editar inimigo', 'Edit enemy')} onClick={() => {
+        setEditing(enemy); setDialog('custom')
+      }}><PencilLine size={17} aria-hidden="true" /></button>
+    </div>
     return <div key={enemy.id} className="gm-enemy-detail">
       {integrated && <>
         <div className="gm-inspector-identity">
@@ -256,8 +263,9 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
         <div className="gm-inspector-resources">
           <div className="gm-hero-resource"><span>{t('PV', 'HP')}</span><GmEnemyHealth enemy={enemy} edit={edit} /></div>
         </div>
-        {tacticalPreview}
         <GmEnemyFacts enemy={enemy} onMorale={onMorale} className="gm-inspector-stats" />
+        {mapActions}
+        {tacticalPreview}
         <div className="gm-inspector-conditions"><GmEnemyConditions enemy={enemy} edit={edit} add /></div>
       </>}
       <GmHpAdjust onChange={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true,
@@ -266,13 +274,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       {enemy.notes && <p className="gm-preline">{enemy.notes}</p>}
       {integrated && <GmCounters counters={enemy.counters} compact onChange={(apply) => edit((current) =>
         patchGmEnemy(current, enemy.id, (item) => ({ ...item, counters: apply(item.counters ?? []) })), true, t('Contador de criatura', 'Creature counter'))} />}
-      <div className="gm-actions-row">
-        <button className="gm-button" type="button" disabled={!hasMarker && encounter.tokens.length >= gmLimits.tokens}
-          onClick={() => onPlace(enemy.id)}>{hasMarker ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}</button>
-        <button className="icon-action" type="button" aria-label={npc ? t('Editar NPC', 'Edit NPC') : t('Editar inimigo', 'Edit enemy')} onClick={() => {
-          setEditing(enemy); setDialog('custom')
-        }}><PencilLine size={17} aria-hidden="true" /></button>
-      </div>
+      {!integrated && mapActions}
       <details className="gm-creature-actions"><summary>{t('Duplicar criatura', 'Duplicate creature')}</summary>
         <div className="gm-actions-row">
           <button type="button" className="gm-button" disabled={full} onClick={() => duplicate(enemy, false)}>{t('Copiar estado atual', 'Copy current state')}</button>
@@ -307,7 +309,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     }} />
     {integrated && inspectorOpen && participant && participantDetails(inspectorHost, enemyDetails(participant), `creature-${participant.id}`)}
     {dialog === 'custom' && <PlayDialog title={npc ? editing ? t('Editar NPC', 'Edit NPC') : t('Novo NPC', 'New NPC')
-      : editing ? t('Editar inimigo', 'Edit enemy') : t('Novo inimigo', 'New enemy')} open wide onClose={close}
+      : editing ? t('Editar inimigo', 'Edit enemy') : t('Novo inimigo', 'New enemy')} open wide onClose={close} className="gm-refined-dialog"
       footer={<button className="button" type="submit" form={formId}>{t('Salvar', 'Save')}</button>}>
       <form className="gm-form" id={formId} onSubmit={addCustom}>
         <div className="gm-fields">
@@ -331,8 +333,9 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       </form>
     </PlayDialog>}
     {dialog === 'bestiary' && <PlayDialog title={t('Bestiário do mestre', 'GM bestiary')} open wide onClose={close}
+      className="gm-refined-dialog gm-bestiary-dialog"
       footer={<button className="button" type="submit" form={formId} disabled={!profile || full}>{t('Adicionar ao encontro', 'Add to encounter')}</button>}>
-      <form id={formId} className="gm-form" onSubmit={addProfile}>
+      <form id={formId} className="gm-form gm-bestiary-form" onSubmit={addProfile}>
         <label className="field">{t('Buscar criatura', 'Search creatures')}<input type="search" value={query} onChange={(event) => {
           setQuery(event.currentTarget.value); setProfileId(''); setShown(20)
         }} /></label>
@@ -351,24 +354,35 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
             {hitDiceOptions.map((value) => <option key={value}>{value}</option>)}
           </select></label>
         </div>
-        <p className="quiet" role="status">{t(`${matches.length} perfis`, `${matches.length} profiles`)}</p>
-        <div className="gm-bestiary-results" role="group" aria-label={t('Perfis do Bestiário', 'Bestiary profiles')}>
-          {matches.slice(0, shown).map((entry) => <button key={entry.id} className="gm-pick" type="button"
-            aria-pressed={profileId === entry.id} onClick={() => { setProfileId(entry.id); setVariant(0) }}>
-            <strong>{displayName(language, entry)}</strong><small>{entry.hd} {t('DV', 'HD')} · {entry.hp} {t('PV', 'HP')}</small>
-          </button>)}
+        <div className="gm-bestiary-browser">
+          <section className="gm-bestiary-picker" aria-label={t('Resultados da busca', 'Search results')}>
+            <p className="quiet" role="status">{matches.length === 1 ? t('1 perfil', '1 profile')
+              : t(`${matches.length} perfis`, `${matches.length} profiles`)}</p>
+            {matches.length === 0 && <div className="gm-empty-state">
+              <strong>{t('Nenhuma criatura encontrada', 'No creatures found')}</strong>
+              <button type="button" className="text-button" onClick={() => {
+                setQuery(''); setProfileType(''); setProfileUse(''); setHd(''); setProfileId(''); setShown(20)
+              }}>{t('Limpar busca e filtros', 'Clear search and filters')}</button>
+            </div>}
+            <div className="gm-bestiary-results" role="group" aria-label={t('Perfis do Bestiário', 'Bestiary profiles')}>
+              {matches.slice(0, shown).map((entry) => <button key={entry.id} className="gm-pick" type="button"
+                aria-pressed={profileId === entry.id} onClick={() => { setProfileId(entry.id); setVariant(0) }}>
+                <strong>{displayName(language, entry)}</strong><small>{entry.hd} {t('DV', 'HD')} · {entry.hp} {t('PV', 'HP')}</small>
+              </button>)}
+            </div>
+            {matches.length > shown && <button className="gm-button" type="button" onClick={() => setShown((value) => value + 20)}>
+              {t('Mostrar mais', 'Show more')}</button>}
+          </section>
+          {profile && <section className="gm-bestiary-profile" aria-label={t('Perfil selecionado', 'Selected profile')}>
+            <h3>{displayName(language, profile)}</h3>
+            <p>{t('Armadura', 'Armor')} {profile.armor ?? '—'} · {t('Moral', 'Morale')} {creatureVariants(profile)[variant].morale ?? '—'}</p>
+            <GmVariantSelect profile={profile} value={variant} onChange={setVariant} />
+            <GmCreatureActions profileId={profile.id} />
+            <label className="field">{t('Cópias', 'Copies')}<input name="copies" type="number" min="1" required
+              max={gmLimits.enemies - encounter.enemies.length} defaultValue="1" /></label>
+            <label className="gm-map-check"><input type="checkbox" name="place" />{t('Posicionar a primeira cópia no mapa', 'Place the first copy on the map')}</label>
+          </section>}
         </div>
-        {matches.length > shown && <button className="gm-button" type="button" onClick={() => setShown((value) => value + 20)}>
-          {t('Mostrar mais', 'Show more')}</button>}
-        {profile && <>
-          <h3>{displayName(language, profile)}</h3>
-          <p>{t('Armadura', 'Armor')} {profile.armor ?? '—'} · {t('Moral', 'Morale')} {creatureVariants(profile)[variant].morale ?? '—'}</p>
-          <GmVariantSelect profile={profile} value={variant} onChange={setVariant} />
-          <GmCreatureActions profileId={profile.id} />
-          <label className="field">{t('Cópias', 'Copies')}<input name="copies" type="number" min="1" required
-            max={gmLimits.enemies - encounter.enemies.length} defaultValue="1" /></label>
-          <label><input type="checkbox" name="place" /> {t('Posicionar a primeira cópia no mapa', 'Place the first copy on the map')}</label>
-        </>}
       </form>
     </PlayDialog>}
   </section>

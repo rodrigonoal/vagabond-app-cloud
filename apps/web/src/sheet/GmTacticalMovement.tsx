@@ -27,7 +27,7 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
     patch((marker) => ({ ...marker, movement: { ...marker.movement ?? newGmMovement(marker), ...change } }))
   const origin = token && (tracker?.enabled ? tracker.center ?? gmFootprintCenter(tracker.origin, token) : gmFootprintCenter(token))
   const measured = measurement?.point && origin && gmMovementDistance(origin, measurement.point)
-  return <details className="gm-tactical-panel" open>
+  return <details className="gm-tactical-panel gm-movement-panel" open>
     <summary>{t('Movimento', 'Movement')} · {effective === undefined ? t('velocidade em aberto', 'speed unknown') : distance(effective)}</summary>
     <div>
       {modes.length > 0 && <label className="field">{t('Tipo de movimento', 'Movement type')}
@@ -43,11 +43,14 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
       {movement.fatigue !== undefined && movement.fatigue >= 3 && <small>{t('A Fadiga impede Correr.', 'Fatigue prevents Rush.')}</small>}
       {dazed && !tracker?.dazedAction && <small>{t('Atordoado: mover exige uma ação.', 'Dazed: moving requires an Action.')}</small>}
       {token && <>
-        {effective !== undefined && <label><input type="checkbox" checked={visible} onChange={(event) => show(event.currentTarget.checked)} />
-          {' '}{t('Mostrar alcance teórico', 'Show theoretical reach')}</label>}
-        {visible && effective !== undefined && <small className="quiet">{t('Confira paredes, obstáculos e terreno na mesa.',
+        <div className="gm-movement-actions">
+          {effective !== undefined && <label className="gm-map-check">
+            <input type="checkbox" checked={visible} onChange={(event) => show(event.currentTarget.checked)} />
+            {t('Mostrar alcance teórico', 'Show theoretical reach')}</label>}
+          <button type="button" className="gm-button" aria-pressed={!!measurement} onClick={measure}>{t('Medir destino', 'Measure destination')}</button>
+        </div>
+        {visible && effective !== undefined && <small className="gm-tactical-note">{t('Confira paredes, obstáculos e terreno na mesa.',
           'Check walls, obstacles and terrain at the table.')}</small>}
-        <button type="button" className="gm-button" aria-pressed={!!measurement} onClick={measure}>{t('Medir destino', 'Measure destination')}</button>
         {measurement && <output aria-live="polite">{measured === undefined
           ? t('Marque o destino no mapa.', 'Choose a destination on the map.')
           : distance(measured)}</output>}
@@ -79,7 +82,7 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
           {' '}{t('Acompanhar movimento', 'Track movement')}</label>}
       </>}
       {token && tracker?.enabled && <>
-        <output>{t('Percorrido', 'Traveled')} · {distance(tracker.traveled)}<br />
+        <output className="gm-tactical-note" aria-live="polite">{t('Percorrido', 'Traveled')} · {distance(tracker.traveled)}<br />
           {t('Restante', 'Remaining')} · {distance(Math.max(0, remaining ?? 0))}</output>
         {((remaining ?? 0) < 0 || movement.unable && tracker.spent > 0) &&
           <small className="warning" role="status">{t('Limite de movimento excedido.', 'Movement limit exceeded.')}</small>}
