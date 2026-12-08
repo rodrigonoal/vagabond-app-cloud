@@ -8,7 +8,6 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, Check, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, UsersRound, X } from 'lucide-react'
-import type { HeroRecord } from '@vagabond/contracts/heroes'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { advanceLevel } from '@vagabond/domain/advance'
 import { rewindClassChoices } from '@vagabond/domain/class-choices'
@@ -49,7 +48,7 @@ import { PlayResources } from './sheet/PlayResources'
 import { PlaySaveModifiers, saveModifierInEnglish } from './sheet/PlaySaveModifiers'
 import { QuickDiceRoller } from './sheet/QuickDiceRoller'
 import { PlayConditions } from './sheet/PlayConditions'
-import { CreateProgress, PlayProgress } from './sheet/PlayProgress'
+import { CreateProgress, PlayProgress, StartingLevel } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
@@ -70,11 +69,12 @@ const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
 const GmLibrary = lazy(() => import('./sheet/GmLibrary'))
 const GmGuide = lazy(() => import('./sheet/GmGuideLibrary'))
+const SoloWorkspace = import.meta.env.VITE_SOLO_ENABLED === 'false' ? undefined : lazy(() => import('./solo/SoloWorkspace'))
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
   if (hash === 'gm' || gmLibraryRoute(hash)) return hash
-  if (hash === 'herois') return hash
+  if (hash === 'herois' || hash === 'solo' && SoloWorkspace) return hash
   if (hash === 'sobre') return 'sobre'
   if (hash === 'guia' || hash.startsWith('guia-')) return 'guia'
   const catalog = catalogForPage(hash)
@@ -314,31 +314,29 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
     {sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.')}</p>}
     {sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
   </>
-  return <Section id={play ? 'resistencias-jogo' : 'recursos'}
-    title={play ? t('Resistências', 'Saves') : t('Movimento e Resistências', 'Movement and saves')}>
-    {play && <><SaveCards saves={saves} showModifiers={false} /><PlaySaveModifiers sheet={sheet} tracking={tracking} /></>}
-    <h3 className="movement-heading">{t('Velocidades', 'Speed')}</h3>
-    <dl className="speed-grid" aria-label={t('Velocidades', 'Speed')}>
-      {movement.map(({ name, value, unit, squares }) => <div key={name}>
-        <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
-      </div>)}
-    </dl>
-    {!play && sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
-    {play && (sheet.effectiveSize || sheet.modes.length > 1) && <details className="play-movement">
-      <summary>{t('Movimento e tamanho', 'Movement and size')}</summary>
-      <div className="secondary-facts">{movementNotes}</div>
-    </details>}
-    {!play && <>
-      <SaveCards saves={saves} />
-      <div className="text-blocks secondary-facts">
-        {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, language === 'en')}.</p>}
+  return <>
+    <Section id={play ? 'velocidades-jogo' : 'velocidades'} title={t('Velocidades', 'Speeds')}>
+      <dl className="speed-grid">
+        {movement.map(({ name, value, unit, squares }) => <div key={name}>
+          <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
+        </div>)}
+      </dl>
+      {!play && sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
+      {(sheet.effectiveSize || sheet.modes.length > 1) && (play ? <details className="play-movement">
+        <summary>{t('Movimento e tamanho', 'Movement and size')}</summary>
+        <div className="secondary-facts">{movementNotes}</div>
+      </details> : <div className="text-blocks secondary-facts">{movementNotes}</div>)}
+    </Section>
+    <Section id={play ? 'resistencias-jogo' : 'recursos'} title={t('Resistências', 'Saves')}>
+      <SaveCards saves={saves} showModifiers={!play} />
+      {play ? <PlaySaveModifiers sheet={sheet} tracking={tracking} /> : <div className="text-blocks secondary-facts">
+        {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, english)}.</p>}
         {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
         {sheet.saveConditions.map((condition) => <p key={condition.id}>{t(condition.pt, condition.en)}</p>)}
         {sheet.immunities.length > 0 && <p>{t('Imunidades', 'Immunities')} · {sheet.immunities.map((id) => statusRules[id][language].name).join(', ')}</p>}
-        {movementNotes}
-      </div>
-    </>}
-  </Section>
+      </div>}
+    </Section>
+  </>
 }
 
 function SaveCards({ saves, showModifiers = true }: { saves: SheetProps['sheet']['saves']; showModifiers?: boolean }) {
@@ -364,6 +362,10 @@ function SaveCards({ saves, showModifiers = true }: { saves: SheetProps['sheet']
 }
 
 const playColumns = {
+  solo: [
+    ['conditions', 'attacks', 'skills', 'inventory'],
+    ['saves', 'traits', 'spells', 'attributes', 'formulas'],
+  ],
   wide: [
     ['resources', 'attacks', 'inventory'],
     ['saves', 'skills', 'attributes'],
@@ -378,15 +380,19 @@ const playColumns = {
   ],
 } as const
 
-function PlayBoard({ state, sheet, change, hasMagic, openCalculator }: Omit<SheetProps, 'change'> & {
-  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: () => void
+function PlayBoard({ state, sheet, change, hasMagic, openCalculator, stacked, confirmResourceSteps, showLuckRest }: Omit<SheetProps, 'change'> & {
+  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: () => void; stacked?: boolean; confirmResourceSteps?: boolean; showLuckRest?: boolean
 }) {
-  const desktop = useMediaQuery('(min-width: 48rem) and (hover: hover)')
+  const desktopViewport = useMediaQuery('(min-width: 48rem) and (hover: hover)')
+  const desktop = desktopViewport && !stacked
   const wide = useMediaQuery('(min-width: 90rem)')
-  const layout = desktop ? wide ? 'wide' : 'compact' : 'mobile'
+  const layout = stacked ? 'solo' : desktop ? wide ? 'wide' : 'compact' : 'mobile'
   const props = { state, sheet, change }
+  const resources = <PlayResources {...props} confirmSteps={confirmResourceSteps} showLuckRest={showLuckRest} />
+  const conditions = <PlayConditions {...props} />
   const sections = {
-    resources: <div className="play-resource-stack"><PlayResources {...props} /><PlayConditions {...props} /></div>,
+    resources: <div className="play-resource-stack">{resources}{conditions}</div>,
+    conditions,
     saves: <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play /></div>,
     attacks: <Combat sheet={sheet} play />,
     traits: <PlayTraits sheet={sheet} />,
@@ -397,18 +403,20 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator }: Omit<Shee
     formulas: <PlayAlchemy sheet={sheet} />,
   }
   return <div className="play-board" data-magic={hasMagic} data-layout={layout}>
+    {layout === 'solo' && <div className="solo-sheet-resources">{resources}</div>}
     {playColumns[layout].map((column) => <div className="play-column" key={column[0]}>
       {column.map((section) => <Fragment key={section}>{sections[section]}</Fragment>)}
     </div>)}
   </div>
 }
 
-function ViewHeroSheet({ hero }: { hero: HeroRecord }) {
+function ViewHeroSheet({ state, change, stacked, confirmResourceSteps, showLuckRest }: {
+  state: Decisions; change?: SheetProps['change']; stacked?: boolean; confirmResourceSteps?: boolean; showLuckRest?: boolean
+}) {
   const t = useT()
-  const state = hero.estado
   const sheet = useMemo(() => deriveCharacter(state), [state])
   return <>
-    <PlayBoard state={state} sheet={sheet} hasMagic={sheet.spells.length > 0} />
+    <PlayBoard state={state} sheet={sheet} hasMagic={sheet.spells.length > 0} change={change} stacked={stacked} confirmResourceSteps={confirmResourceSteps} showLuckRest={showLuckRest} />
     {state.notes.trim() && <Section id="notas-heroi" title={t('Anotações', 'Notes')}>
       <p className="hero-sheet-notes">{state.notes}</p>
     </Section>}
@@ -437,6 +445,7 @@ export default function App() {
   const previousView = useRef(page)
   const guide = page === 'guia' || admin && legacyGmGuide
   const about = page === 'sobre'
+  const solo = page === 'solo'
   const reference = catalogForPage(page)
   const editing = page === 'ficha'
   const heroesVisible = page === 'herois'
@@ -449,7 +458,7 @@ export default function App() {
   const aboutTitle = t('Sobre Vagabond', 'About Vagabond')
   const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table')
     : gmLibrary ? t('Referência do Mestre', 'GM Reference')
-    : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
+    : solo ? t('Mesa Solo', 'Solo Table') : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
   const [loaded] = useState(loadDraft)
   const [draftIssue, setDraftIssue] = useState(loaded.issue)
   const preserveDraft = draftIssue === 'version' || draftIssue === 'unreadable'
@@ -773,7 +782,7 @@ export default function App() {
     </header>
     <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
-      onSessionChange={setAccess} sheetCloudSlot={sheetCloudSlot} renderHero={(hero) => <ViewHeroSheet hero={hero} />}
+      onSessionChange={setAccess} sheetCloudSlot={sheetCloudSlot} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
       editingSheetPortrait={mode === 'create' && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
@@ -789,6 +798,20 @@ export default function App() {
     </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
+    {solo && SoloWorkspace && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a Mesa Solo…', 'Loading the Solo Table…')}</p>}>
+      <SoloWorkspace renderSheet={(entry, change) => <ViewHeroSheet state={entry} change={change} stacked confirmResourceSteps showLuckRest />}
+        localSheet={!cloudHero && !preserveDraft && !createBaseline ? {
+          state, change: props.change, xp: xp => dispatch({ xp }), advance: (level, choices) => dispatch({ advance: { level, choices } }),
+          saveLinkedDraft: (previous, updated) => {
+            const current = loadDraft()
+            if (current.issue || JSON.stringify(current.state) !== JSON.stringify(previous) || !writeDraft(updated)) return false
+            lastDraft.current = updated
+            dispatch({ import: updated })
+            setSaved(true)
+            return true
+          },
+        } : undefined} />
+    </Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
         account={cloudAccount} onReopenCloud={openCampaign} />
@@ -807,8 +830,10 @@ export default function App() {
           </HelperText> : hasPortrait ? <span className="character-portrait-display">
             <HeroPortrait hero={portraitHero} source={localSource} />
           </span> : undefined}
-          progressActions={editing && mode === 'play' && <PlayProgress state={state} sheet={sheet}
-            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
+          progressActions={editing && (mode === 'play'
+            ? <PlayProgress state={state} sheet={sheet}
+              onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />
+            : <StartingLevel level={sheet.level} onChange={(creationLevel) => dispatch({ creationLevel })} />)}
           onReset={state === initialDecisions && !preserveDraft ? undefined : () => {
           setResetError(false)
           setResetOpen(true)
@@ -849,8 +874,7 @@ export default function App() {
           {narrowSheet && editorSummary}
           <div className={narrowSheet ? undefined : 'editor-column'}>
             <Identity {...props} selectClass={selectClass} />
-            <CreateProgress state={state} sheet={sheet} setLevel={(creationLevel) => dispatch({ creationLevel })}
-              change={(progress) => props.change({ progress })} />
+            <CreateProgress state={state} sheet={sheet} change={(progress) => props.change({ progress })} />
             <Attributes {...props} />
             <Training {...props} />
             <Abilities {...props} />

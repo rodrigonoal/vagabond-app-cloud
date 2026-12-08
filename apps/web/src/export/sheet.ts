@@ -1,4 +1,4 @@
-import { equipmentRules, startingPacks } from '@vagabond/rulebook/gear'
+import { equipmentRules, startingPackName, startingPacks } from '@vagabond/rulebook/gear'
 import { nameInLanguage, traitTitles } from '@vagabond/rulebook/editorial-names'
 import { draconicName, traitText } from '@vagabond/rulebook/draconic'
 import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, metalsEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
@@ -136,7 +136,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     magia: magic, alquimia: alchemy,
     inventario: {
       ...(gear.lines.some(({ materialsRemaining }) => materialsRemaining !== undefined) && { materiaisNaCargaCobre: gear.lines.reduce((sum, line) => sum + (line.carriedMaterials ?? 0), 0) }),
-      pacote: gear.pack && { id: gear.pack.id, nome: shownName(gear.pack), saldoInicialCobre: gear.pack.balance },
+      pacote: gear.pack && { id: gear.pack.id, nome: startingPackName(gear.pack, state.gender, english), saldoInicialCobre: gear.pack.balance },
       riqueza: { cobre: current.currency, valor: money(current.currency, english) },
       espacos: { ocupados: gear.occupied, maximo: gear.capacity, base: gear.capacityBase, bonus: gear.slotBonus }, correrBloqueadoPelaCarga: gear.rushBlockedByLoad,
       ...(gear.customItems.length > 0 && { itensPersonalizados: gear.customItems.map((item) => ({
@@ -148,7 +148,10 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
         const kind = alchemical?.kind
         return {
         id: line.item.id, nome: shownName(line.item), categoria: english ? gearCategoriesEn[line.item.category] ?? line.item.category : line.item.category === 'alchemy' ? 'Alquimia' : line.item.category,
-        chave: line.key, quantidade: line.quantity, quantidadeCarregada: line.carried, origens: line.sources.map((origin) => ({ ...origin, name: english ? startingPacks.find(({ name }) => name === origin.name)?.original ?? sourceName(origin.name) : origin.name })), espacosOcupados: line.occupancy,
+        chave: line.key, quantidade: line.quantity, quantidadeCarregada: line.carried, origens: line.sources.map(origin => {
+          const pack = startingPacks.find(({ name }) => name === origin.name)
+          return { ...origin, name: pack ? startingPackName(pack, state.gender, english) : english ? sourceName(origin.name) : origin.name }
+        }), espacosOcupados: line.occupancy,
         anotacao: tracking?.gearNotes?.[line.key] || undefined,
         ...(line.spent > 0 && { quantidadeGasta: line.spent }),
         ...(line.materialsRemaining !== undefined && { materiaisRestantesCobre: line.materialsRemaining,

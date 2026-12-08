@@ -244,8 +244,9 @@ test('expõe as descrições das ancestralidades e os 18 valores de complexidade
 		page.getByRole('button', { name: 'PT — Português', exact: true }),
 	).toHaveAttribute('aria-pressed', 'true');
 	await expect(
-		page.getByRole('heading', { name: 'Movimento e Resistências' }),
+		page.getByRole('heading', { name: 'Velocidades', exact: true }),
 	).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Resistências', exact: true })).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: /^Fortitude/ }),
 	).toHaveAccessibleDescription(/Resista a venenos/);

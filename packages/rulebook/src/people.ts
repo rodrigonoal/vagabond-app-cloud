@@ -384,7 +384,7 @@ export const classes: HeroClass[] = [
 		],
 		{ perkChoice: 'bard' },
 	),
-	heroClass(0, 'jester', 'Arlequim', 'Jester', ['finesse', 'performance'], [], [
+	heroClass(0, 'jester', 'Arlequim', 'Jester', ['finesse', 'performance'], ['courtesan', 'conman', 'charlatan'], [
 		['jester-hybrid', 'Arquétipo Híbrido', 'Archetype: Hybrid', 'Use seu nível de Arlequim para os talentos que recebe do Bardo e do Ladino.',
 			'Use your Jester Level for Features gained from Bard and Rogue.'],
 		['jester-sickle-and-lute', 'Foice e Alaúde', 'Sickle & Lute', 'Escolha Virtuoso, do Bardo, ou Ataque Furtivo, do Ladino. No nível 6, você ganha o outro talento.',

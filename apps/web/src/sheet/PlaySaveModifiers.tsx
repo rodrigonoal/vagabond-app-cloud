@@ -68,8 +68,8 @@ export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; track
   for (const { id, pt, en } of sheet.weaknesses) notes.set(id, { text: t(pt, en) })
   if (sheet.gear.attacks.some(({ properties }) => properties.some(({ id, active }) => id === 'defense' && active))) {
     notes.set('defense', { label: t('Defesa', 'Defense'),
-      text: t('Pode fazer um teste de ataque no lugar de Reflexos para reduzir o dano se passar.',
-        'You can make an attack Check instead of a Reflex Save and reduce the damage on a pass.') })
+      text: t('Pode fazer um teste de ataque no lugar de Reflexos. Em êxito, reduza o dano pelo maior dado das armas equipadas com Defesa.',
+        'You can make an attack Check instead of a Reflex Save. On a pass, reduce damage by the highest die roll among equipped Defense weapons.') })
   }
   for (const entry of [...sheet.features, ...sheet.perks.map(({ entry }) => entry)]) {
     const effect = situationalEffects[entry.id]

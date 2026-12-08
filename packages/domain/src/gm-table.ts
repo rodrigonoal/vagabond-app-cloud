@@ -1,4 +1,7 @@
 import { statusRules } from '@vagabond/rulebook/status'
+import { itemById } from './gear'
+import { gmFacings } from './gm-facing'
+import type { GmFacing } from './gm-facing'
 
 export const gmRounds = ['round', 'scene', 'shift'] as const
 export const tokenKinds = ['hero', 'enemy', 'npc', 'object'] as const
@@ -38,6 +41,9 @@ export type GmEnemy = {
   id: number
   name: string
   profileId?: string
+  namedId?: string
+  weapon?: string
+  undead?: true
   variant?: number
   hp: number
   maxHp: number
@@ -74,6 +80,9 @@ export type GmToken = {
   publication?: GmPublication
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
+  facing?: GmFacing
+  movementSpeed?: number
+  allowPassage?: boolean
   x: number
   y: number
 }
@@ -158,12 +167,25 @@ export function patchGmEnemy(encounter: GmEncounter, id: number, apply: (enemy: 
   return next === enemy ? encounter : { ...encounter, enemies: encounter.enemies.map((item) => item === enemy ? next : item) }
 }
 
+export function removeGmEnemy(encounter: GmEncounter, id: number): GmEncounter {
+  return { ...encounter, enemies: encounter.enemies.filter(enemy => enemy.id !== id),
+    tokens: encounter.tokens.filter(token => token.enemyId !== id),
+    acted: encounter.acted && { ...encounter.acted, enemyIds: encounter.acted.enemyIds.filter(enemy => enemy !== id) } }
+}
+
 export function changeEnemyHp(encounter: GmEncounter, id: number, change: number) {
   if (!Number.isSafeInteger(change)) return encounter
   return patchGmEnemy(encounter, id, (enemy) => {
     const hp = Math.min(enemy.maxHp, Math.max(0, enemy.hp + change))
     return enemy.hp === hp ? enemy : { ...enemy, hp }
   })
+}
+
+export function toggleGmActed(encounter: GmEncounter, group: 'heroIds' | 'enemyIds', id: number): GmEncounter {
+  const prior = encounter.acted ?? { heroIds: [], enemyIds: [] }
+  const list = prior[group]
+  const next = list.includes(id) ? list.filter(entry => entry !== id) : [...list, id]
+  return { ...encounter, acted: { ...prior, [group]: next } }
 }
 
 export function encounterSnapshot({ id: _id, name: _name, notes: _notes, prepared: _prepared, ...state }: GmEncounter): GmEncounterState {
@@ -235,6 +257,9 @@ const counters = (value: unknown) => rows(value, gmLimits.counters, counter)
 const group = (value: unknown) => text(value)
 const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id) && text(value.name) &&
   (value.profileId === undefined || text(value.profileId, 120)) &&
+  optional(value.namedId, (item) => typeof item === 'string' && /^[a-z0-9-]{1,60}$/.test(item)) &&
+  optional(value.weapon, (item) => typeof item === 'string' && !!itemById.get(item)?.weapon) &&
+  optional(value.undead, (item) => item === true) &&
   optional(value.variant, (item) => integer(item, 0, 1)) &&
   integer(value.maxHp, 1) && integer(value.hp, 0, value.maxHp) &&
   (value.armor === null || integer(value.armor)) && (value.morale === null || integer(value.morale)) &&
@@ -258,7 +283,9 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.width, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) &&
   optional(value.height, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) && integer(value.x) && integer(value.y) &&
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
-  optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond')
+  optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
+  optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
+  optional(value.allowPassage, bool)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 export const isGmMapImage = (value: unknown): value is string => text(value, gmUnderlayLimits.dataLength) &&
@@ -304,11 +331,11 @@ function encounterState(value: unknown): value is GmEncounterState {
     optional(value.acted, (acted) => record(acted) && linkedIds(acted.heroIds, heroIds) && linkedIds(acted.enemyIds, enemies.map(({ id }) => id))) &&
     record(time) && gmRounds.every((unit) => integer(time[unit]))
 }
-const encounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
+export const isGmEncounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
   optional(value.notes, (item) => text(item, gmLimits.notes)) &&
   (value.prepared === undefined || encounterState(value.prepared)) && encounterState(value)
 const session = (value: unknown): value is GmSession => record(value) && id(value.id) && text(value.name) &&
-  text(value.notes, gmLimits.notes) && rows(value.encounters, gmLimits.encounters, encounter) && rows(value.clocks, gmLimits.clocks, clock) &&
+  text(value.notes, gmLimits.notes) && rows(value.encounters, gmLimits.encounters, isGmEncounter) && rows(value.clocks, gmLimits.clocks, clock) &&
   optional(value.time, (item) => record(item) && optional(item.round, integer) && integer(item.scene) && integer(item.shift)) && optional(value.counters, counters) &&
   value.encounters.every(({ id }) => id < Number.MAX_SAFE_INTEGER) &&
   optional(value.nextEncounterId, (item) => id(item) && (value.encounters as GmEncounter[]).every(({ id }) => id < item)) &&

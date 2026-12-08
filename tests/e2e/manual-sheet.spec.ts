@@ -1,9 +1,17 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { buyer } from '../fixtures/purchases'
 import { downloadCharacter } from './export'
+import { openNavigation } from './account-navigation'
 
 test.use({ viewport: { width: 320, height: 800 }, hasTouch: true, isMobile: true })
+
+async function switchToEnglish(page: Page) {
+  await expect(page.locator('.masthead-toggle')).toBeVisible()
+  await openNavigation(page)
+  await page.getByRole('button', { name: 'EN — English' }).tap()
+  await page.getByRole('button', { name: 'Close menu' }).tap()
+}
 
 test('administra inventário no celular e conserva os recursos já registrados', async ({ page }) => {
   const tracking = {
@@ -73,19 +81,19 @@ test('administra inventário no celular e conserva os recursos já registrados',
   const readDraft = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!))
   const recorded = await readDraft()
   expect(recorded).toMatchObject({
-    version: 2,
+    version: 3,
     choices: {
       tracking: { ...tracking, currency: tracking.currency - 1_000, inventory: [{ id: 'rations', quantity: -1 }, { id: 'dagger', quantity: 1 }] },
       weapons: [{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }],
     },
   })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-  await page.getByRole('button', { name: 'EN — English' }).tap()
+  await switchToEnglish(page)
   await expect(balance).toHaveText('Balance 98 s 2 c')
   await expect(inventory.locator('summary').first()).toContainText('Equipment')
   expect(await readDraft()).toEqual(recorded)
   await page.reload()
-  await page.getByRole('button', { name: 'EN — English' }).tap()
+  await switchToEnglish(page)
   await expect(page.locator('.metric-hp dd')).toHaveText('2 / 3')
   await expect(page.locator('.metric-mana dd')).toHaveText('1 / 4')
   await expect(page.locator('.metric-luck dd')).toHaveText('8 / 4')
@@ -120,7 +128,7 @@ test('preserva itens personalizados e anotações já salvos ao trocar de idioma
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   await page.reload()
-  await page.getByRole('button', { name: 'EN — English' }).tap()
+  await switchToEnglish(page)
   await inventory.locator('summary').first().tap()
   await expect(recorded.locator('summary').first()).toHaveText(/Selo de prata.*2 carried · 1 slot/)
   await recorded.locator('summary').first().tap()
@@ -129,6 +137,7 @@ test('preserva itens personalizados e anotações já salvos ao trocar de idioma
   await englishDagger.locator('summary').first().tap()
   await expect(englishDagger.getByRole('textbox', { name: 'Item note' })).toHaveValue('Adaga vinculada ao herói.')
 
+  await openNavigation(page)
   const download = await downloadCharacter(page)
   const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
   expect(exported.inventario.itensPersonalizados).toEqual([{

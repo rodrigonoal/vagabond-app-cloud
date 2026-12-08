@@ -62,7 +62,8 @@
 .play-column > * { min-width: 0; }
 .play-board[data-layout='mobile'] .play-column { display: contents; }
 .play-resource-stack { grid-area: resources; display: grid; gap: .45rem; }
-.play-column > .play-saves { grid-area: saves; }
+.play-column > .play-saves { grid-area: saves; display: grid; gap: .45rem; align-content: start; }
+.play-saves > #resistencias-jogo .save-grid { margin-top: 0; }
 .play-column > #combate { grid-area: attacks; }
 .play-column > #habilidades-jogo { grid-area: traits; }
 .play-column > #pericias-jogo { grid-area: skills; }

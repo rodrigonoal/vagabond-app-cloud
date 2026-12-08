@@ -2,10 +2,11 @@ import { memo, useId, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { BookOpen, PencilLine, Plus, Users } from 'lucide-react'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
+import { itemById } from '@vagabond/domain/gear'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { actionType, creatureVariants, gmCreatureById, gmCreatures } from '@vagabond/rulebook/gm-creatures'
 import type { GmCreature } from '@vagabond/rulebook/gm-creatures'
-import { changeEnemyHp, gmLimits, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
+import { changeEnemyHp, gmLimits, nextGmId, patchGmEnemy, removeGmEnemy } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
 import { beastSize, beastStatText, creatureStatLabels } from './BeastReference'
 import { BookPages } from './BookPages'
@@ -21,15 +22,19 @@ import type { BestiaryUse } from './CreatureReference'
 import { PlayDialog } from './PlayDialog'
 import { displayName, useLanguage, useT } from './language'
 
-export function addProfileEnemies(encounter: GmEncounter, profileId: string, name: string, copies: number, variant = 0): GmEncounter {
+export function addProfileEnemies(encounter: GmEncounter, profileId: string, name: string, copies: number, variant = 0,
+  { armor, morale: moraleOverride, namedId, weapon, undead }: { armor?: number; morale?: number | null; namedId?: string; weapon?: string; undead?: true } = {}): GmEncounter {
   const profile = gmCreatureById.get(profileId)
-  if (!profile || !Number.isInteger(copies) || copies < 1 || encounter.enemies.length + copies > gmLimits.enemies) return encounter
+  const carried = weapon ? itemById.get(weapon) : undefined
+  if (!profile || weapon && !carried?.weapon || !Number.isInteger(copies) || copies < 1 || encounter.enemies.length + copies > gmLimits.enemies) return encounter
   const { hp: maxHp, morale } = creatureVariants(profile)[variant] ?? creatureVariants(profile)[0]
   if (!Number.isInteger(maxHp) || maxHp < 1) return encounter
   const enemies = [...encounter.enemies]
   for (let index = 0; index < copies; index++) {
-    enemies.push({ id: nextGmId(enemies), name: uniqueName(enemies, name), profileId, variant, hp: maxHp, maxHp, armor: profile.armor,
-      morale, attacks: '', conditions: [], color: 'red', symbol: 'skull' })
+    enemies.push({ id: nextGmId(enemies), name: uniqueName(enemies, name), profileId, ...(namedId && { namedId }), variant, hp: maxHp, maxHp, armor: armor ?? profile.armor,
+      morale: moraleOverride === undefined ? morale : moraleOverride,
+      ...(profile.fortified && { counters: [{ id: 1, name: 'Fortificado', value: profile.fortified, max: profile.fortified }] }),
+      ...(weapon && { weapon }), ...(undead && { undead }), attacks: carried?.name ?? '', conditions: [], color: 'red', symbol: 'skull' })
   }
   return { ...encounter, enemies }
 }
@@ -70,7 +75,7 @@ function GmEnemyHealth({ enemy, edit }: { enemy: GmEnemy; edit: EncounterEdit })
 
 function GmEnemyConditions({ enemy, edit, add }: { enemy: GmEnemy; edit: EncounterEdit; add: boolean }) {
   const t = useT()
-  return <GmConditions values={enemy.conditions} add={add} change={(conditions) => edit((current) =>
+  return <GmConditions values={enemy.conditions} add={add} immune={enemy.profileId === 'rimehorn' ? ['prone', 'dazed'] : undefined} change={(conditions) => edit((current) =>
     patchGmEnemy(current, enemy.id, (item) => ({ ...item, conditions })), true, t('Estado de criatura', 'Creature condition'))} />
 }
 
@@ -128,7 +133,7 @@ export function GmCreatureActions({ profileId, manual }: { profileId?: string; m
     </details>}
     {manual && <p className="gm-preline">{manual}</p>}
     {!profile && !manual && <p className="quiet">{t('Nenhum ataque registrado.', 'No attacks recorded.')}</p>}
-    {profile && <BookPages pages={[profile.page]} />}
+    {profile?.source === 'icemark' ? <p className="quiet">Icemark v1.4 · p. {profile.page}</p> : profile && <BookPages pages={[profile.page]} />}
   </div>
 }
 
@@ -207,7 +212,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     edit((current) => {
       if (current.enemies.length >= gmLimits.enemies) return current
       if (original && profileEntry) return addProfileEnemies(current, profileEntry.id, displayName(language, profileEntry), 1, enemy.variant)
-      return { ...current, enemies: [...current.enemies, { ...enemy, id, name: uniqueName(current.enemies, enemy.name) }] }
+      return { ...current, enemies: [...current.enemies, { ...enemy, id, namedId: undefined, name: uniqueName(current.enemies, enemy.name) }] }
     }, true, t('Duplicação de criatura', 'Creature duplication'))
     onSelect(id)
   }
@@ -219,12 +224,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
   const acted = useMemo(() => new Set(encounter.acted?.enemyIds), [encounter.acted?.enemyIds])
   const placement = (enemy: GmEnemy) => placed.has(enemy.id)
   const remove = (enemy: GmEnemy) => {
-    edit((current) => ({
-      ...current,
-      enemies: current.enemies.filter(({ id }) => id !== enemy.id),
-      tokens: current.tokens.filter(({ enemyId }) => enemyId !== enemy.id),
-      acted: current.acted && { ...current.acted, enemyIds: current.acted.enemyIds.filter((id) => id !== enemy.id) },
-    }), true, t('Remoção de criatura', 'Creature removal'))
+    edit(current => removeGmEnemy(current, enemy.id), true, t('Remoção de criatura', 'Creature removal'))
     onSelect(undefined)
   }
   const move = (id: number, neighbor?: number) => {

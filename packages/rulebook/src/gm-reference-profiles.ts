@@ -5,10 +5,10 @@ import profileFacts from './gm-reference-profile-facts.json' with { type: 'json'
 import profileExtensions from './gm-reference-profile-extensions.json' with { type: 'json' }
 import { gmProfilesPt } from './gm-reference-profile-pt'
 
-type ProfileBase = Omit<CreatureProfile, 'stats' | 'hp' | 'hd'> & { hp: number | string | null; hd: number | null }
+type ProfileBase = Omit<CreatureProfile, 'stats' | 'hp' | 'hd'> & { hp: number | string | null; hd: number | null; source?: 'icemark' }
 type SourceFacts = { threat: string; stats: Record<string, string>; actions: string[]; description?: string }
 const facts: Record<string, SourceFacts> = profileFacts
-const extensions: Record<string, Omit<ProfileBase, 'id'>> = profileExtensions
+const extensions: Record<string, Omit<ProfileBase, 'id'>> = profileExtensions as Record<string, Omit<ProfileBase, 'id'>>
 
 export const creatureDamage = [
   ['Acid', 'Ácido'], ['Blunt', 'Contusão'], ['Cold', 'Frio'], ['Fire', 'Fogo'], ['Magic', 'Magia'], ['Physical', 'Físico'],
@@ -20,7 +20,7 @@ export const creatureMovement = [
 export const creatureZones: Record<string, string> = { Frontline: 'Vanguarda', Midline: 'Linha Intermediária', Backline: 'Retaguarda' }
 export const creatureStatNames: Record<string, string> = {
   HD: 'Dados de Vida', Speed: 'Velocidade', Zone: 'Zona', Morale: 'Moral', '# Appearing': 'Quantidade encontrada', Senses: 'Sentidos',
-  Armor: 'Armadura', Immune: 'Imunidades', Weak: 'Fraquezas', 'Status Immunities': 'Imunidades a Estados', Resistant: 'Resistências',
+  Armor: 'Armadura', Fortified: 'Fortificado', Immune: 'Imunidades', Weak: 'Fraquezas', 'Status Immunities': 'Imunidades a Estados', Resistant: 'Resistências',
 }
 const recognizedTypes = /\b(?:Artificial|Beast|Cryptid|Fae|Humanlike|Outer|Primordial|Undead|Beyonder|Divine|Djinn|Hellspawn|Plant|Shapechanger|Slime|Wyrm)\b/g
 const values = (value: string | number | null | undefined) => String(value ?? '').split('/').flatMap((part) => {
@@ -32,7 +32,8 @@ const sourceLinks: Record<string, string[]> = {
   'sphinx-archon': ['esfinge-distorcao'], 'grim-reaper': ['baralho-muitas-coisas'], angel: ['anjo-dominador'], ogler: ['ogler-raios'], lich: ['lich-dominador'],
 }
 
-export const gmReferenceProfiles = [...creatureProfiles, ...Object.entries(extensions).map(([id, entry]) => ({ ...entry, id }))].map((profile) => {
+const profiles: ProfileBase[] = [...creatureProfiles, ...Object.entries(extensions).map(([id, entry]) => ({ ...entry, id }))]
+const allGmReferenceProfiles = profiles.map((profile) => {
   const source = facts[profile.id]
   const { stats, threat, actions, description } = source
   const moves = creatureMovement.filter(([original]) => new RegExp(`\\b${original}\\b`, 'i').test(stats.Speed ?? '')).map(([id]) => id)
@@ -52,6 +53,8 @@ export const gmReferenceProfiles = [...creatureProfiles, ...Object.entries(exten
   }
 })
 
-export type GmReferenceProfile = typeof gmReferenceProfiles[number]
+export const gmReferenceProfiles = allGmReferenceProfiles.filter(profile => profile.source !== 'icemark')
+export const gmIcemarkProfiles = allGmReferenceProfiles.filter(profile => profile.source === 'icemark')
+export type GmReferenceProfile = typeof allGmReferenceProfiles[number]
 export type GmProfileNumber = keyof GmReferenceProfile['numbers']
-export const gmReferenceProfileById = new Map(gmReferenceProfiles.map((profile) => [profile.id, profile]))
+export const gmReferenceProfileById = new Map(allGmReferenceProfiles.map((profile) => [profile.id, profile]))

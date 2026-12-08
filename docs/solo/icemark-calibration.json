@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "source": {
+    "map": "Five_Kingdoms_Icemark_Map_Colour_v1_4.pdf",
+    "sha256": "77c06ad5d226d16bbf3c757f6d371c5a566b4cb28b121ffa2b249b6c19b20d34",
+    "sourcePage": 1,
+    "book": "The Five Kingdoms of the Icemark v1.4",
+    "pageSizePt": {
+      "width": 1190.64,
+      "height": 1683.84
+    },
+    "raster": {
+      "width": 3572,
+      "height": 5052,
+      "sha256": "a4bf526203a14d98cf8921dff9221d6a923af28441127ebb713c0b987592ccc5"
+    }
+  },
+  "grid": {
+    "orientation": "flat-top",
+    "coordinateOrder": "column:row",
+    "firstCenterPt": [
+      45.3925,
+      49.22
+    ],
+    "columnPitchPt": 17.44875,
+    "rowPitchPt": 20.3725,
+    "evenColumnRowOffset": -0.5,
+    "columns": 64,
+    "oddColumnRows": 80,
+    "evenColumnRows": 81
+  },
+  "scale": {
+    "approximateMilesPerHex": 2,
+    "approximateKilometersPerHex": 3,
+    "bookPage": 21
+  },
+  "controls": [
+    {
+      "name": "Imgarorn",
+      "column": 1,
+      "row": 1,
+      "bookPage": 70,
+      "centerPt": [
+        45.392,
+        49.22
+      ]
+    },
+    {
+      "name": "Glaruk",
+      "column": 29,
+      "row": 5,
+      "bookPage": 193,
+      "centerPt": [
+        533.957,
+        130.71
+      ]
+    },
+    {
+      "name": "Imgaril",
+      "column": 57,
+      "row": 8,
+      "bookPage": 71,
+      "centerPt": [
+        1022.523,
+        191.827
+      ]
+    },
+    {
+      "name": "Carorthad",
+      "column": 62,
+      "row": 4,
+      "bookPage": 72,
+      "centerPt": [
+        1109.766,
+        100.151
+      ]
+    },
+    {
+      "name": "Carorthium",
+      "column": 13,
+      "row": 18,
+      "bookPage": 192,
+      "centerPt": [
+        254.777,
+        395.553
+      ]
+    },
+    {
+      "name": "Dwarven Mines of Anvulane",
+      "column": 36,
+      "row": 30,
+      "bookPage": 31,
+      "centerPt": [
+        656.099,
+        629.836
+      ]
+    },
+    {
+      "name": "Gludreon",
+      "column": 64,
+      "row": 43,
+      "bookPage": 67,
+      "centerPt": [
+        1144.664,
+        894.679
+      ]
+    },
+    {
+      "name": "Ancient Catacombs of Thangrun",
+      "column": 1,
+      "row": 63,
+      "bookPage": 31,
+      "centerPt": [
+        45.392,
+        1312.315
+      ]
+    },
+    {
+      "name": "Moridriel",
+      "column": 5,
+      "row": 73,
+      "bookPage": 193,
+      "mapLabel": "Morildriel",
+      "centerPt": [
+        115.188,
+        1516.04
+      ]
+    },
+    {
+      "name": "Imgorthand",
+      "column": 63,
+      "row": 74,
+      "bookPage": 69,
+      "centerPt": [
+        1127.215,
+        1536.412
+      ]
+    },
+    {
+      "name": "Ushangreon",
+      "column": 39,
+      "row": 76,
+      "bookPage": 194,
+      "centerPt": [
+        708.445,
+        1577.158
+      ]
+    },
+    {
+      "name": "Anvortheon",
+      "column": 15,
+      "row": 80,
+      "bookPage": 66,
+      "centerPt": [
+        289.675,
+        1658.648
+      ]
+    }
+  ],
+  "review": [
+    {
+      "name": "Ushorthium",
+      "column": 64,
+      "row": 24,
+      "bookPage": 195,
+      "reason": "O número aparece no PDF colorido. O nome e o símbolo do portão ainda precisam de confirmação."
+    }
+  ]
+}

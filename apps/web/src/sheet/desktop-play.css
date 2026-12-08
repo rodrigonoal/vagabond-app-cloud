@@ -52,7 +52,6 @@
 
 .play-board:not([data-layout='mobile']) .play-saves .save-grid { margin-top: 0; }
 .play-board:not([data-layout='mobile']) .play-saves .tip-trigger { min-height: 2.75rem; padding: .32rem .48rem; }
-.play-board:not([data-layout='mobile']) .movement-heading { margin-top: .55rem; }
 .play-board:not([data-layout='mobile']) .speed-grid > div { padding: .28rem .42rem; }
 .play-board:not([data-layout='mobile']) .speed-grid dd { display: block; line-height: 1.2; }
 .play-board:not([data-layout='mobile']) .speed-grid strong { display: block; font-size: 1.17rem; margin-block: .08rem; }

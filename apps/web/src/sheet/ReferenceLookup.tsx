@@ -50,7 +50,7 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
       {!entry.homebrew && <BookPages pages={[entry.page]} />}
     </>)),
     ...classes.map((entry) => named({ ...entry, name: characterName(entry, gender, false) }, label('Classe', 'Class'),
-      () => <ClassReference entry={entry} description={describeClass(entry, gender, english)} />)),
+      () => <ClassReference entry={entry} description={describeClass(entry, gender, english)} gender={gender} />)),
     ...ancestries.map((entry) => named({ ...entry, name: characterName(entry, gender, false) }, label('Ancestralidade', 'Ancestry'),
       () => <AncestryReference entry={entry} gender={gender} />)),
     ...alchemyItems.map((entry) => named(entry, label('Alquimia', 'Alchemy'), () => <FormulaText entry={entry} />)),

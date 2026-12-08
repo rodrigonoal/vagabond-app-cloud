@@ -16,10 +16,10 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
   const sections = await editor.locator(':scope > section').evaluateAll((nodes) => nodes.map(({ id }) => id))
   expect(sections.slice(0, 6)).toEqual(['identidade', 'progressao', 'atributos', 'treinos', 'habilidades', 'magia'])
   expect(sections).toContain('equipamento')
-  await expect(editor.getByRole('heading', { name: 'Nível Inicial' })).toBeVisible()
+  await expect(editor.getByRole('heading', { name: 'Avanços Iniciais' })).toBeVisible()
 
   const summary = page.getByRole('complementary', { name: 'Resumo da Ficha' })
-  await expect(summary.locator('.editor-summary-body > section')).toHaveCount(3)
+  await expect(summary.locator('.editor-summary-body > section')).toHaveCount(4)
   await expect(summary.getByRole('region', { name: 'Recursos', exact: true })).toBeVisible()
   await expect(summary.getByText('Fadiga', { exact: true })).toHaveCount(0)
   await expect(summary.getByText('Dados de Estudo', { exact: true })).toHaveCount(0)
@@ -31,7 +31,9 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
   expect(summaryBox.width).toBeLessThan(editorBox.width)
   await expect(summary.locator('input, select, textarea')).toHaveCount(0)
   await expect(editor.locator('#recursos, #combate')).toHaveCount(0)
-  await expect(summary.getByRole('region', { name: 'Movimento e Resistências' })).toBeVisible()
+  await expect(summary.getByRole('region', { name: 'Velocidades', exact: true })).toBeVisible()
+  await expect(summary.getByRole('region', { name: 'Resistências', exact: true })).toBeVisible()
+  await expect(summary.locator('#velocidades + #recursos')).toHaveCount(1)
   await expect(summary.getByRole('table', { name: 'Ataques disponíveis' })).toBeVisible()
   await expect(summary.getByText('Regras dos ataques', { exact: true })).toHaveCount(0)
 
@@ -42,7 +44,9 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
 
   const hp = summary.locator('.editor-summary-metrics > div').filter({ hasText: 'Pontos de Vida' }).locator('dd')
   await expect(hp).toHaveText('4 / 10')
-  await page.getByLabel('Nível do personagem').selectOption('1')
+  await page.getByRole('button', { name: 'Editar nível inicial · Nível 2' }).click()
+  await page.getByRole('menuitemradio', { name: 'Nível 1', exact: true }).click()
+  await expect(editor.locator('#progressao')).toHaveCount(0)
   await expect(hp).toHaveText('4 / 4')
 
   await page.evaluate(() => window.scrollTo(0, 600))
@@ -71,6 +75,45 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
   await expect(editor).toHaveCount(0)
   expect((await summary.boundingBox())!.y).toBeLessThan((await page.locator('#identidade').boundingBox())!.y)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+})
+
+test('mantém o seletor de retrato compacto no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#ficha')
+  await page.getByRole('button', { name: 'Adicionar retrato' }).click()
+  const portrait = page.getByRole('dialog', { name: 'Retrato do Personagem' })
+  await expect(portrait.getByRole('button', { name: 'Escolher imagem', exact: true })).toBeVisible()
+  await expect(portrait.getByText('Novo Personagem', { exact: true })).toHaveCount(0)
+  const content = portrait.locator('.MuiDialogContent-root')
+  expect(await content.evaluate(element => element.scrollWidth)).toBe(await content.evaluate(element => element.clientWidth))
+})
+
+test('edita o nível no cabeçalho por toque e devolve o foco ao fechar', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 }, hasTouch: true, isMobile: true })
+  try {
+    await page.goto('/#ficha')
+    const level = page.getByRole('button', { name: 'Editar nível inicial · Nível 1' })
+    const name = page.getByRole('textbox', { name: 'Nome do personagem' })
+    await expect(level).toBeVisible()
+    await expect(page.locator('#progressao')).toHaveCount(0)
+    expect((await level.boundingBox())!.y).toBeLessThan((await name.boundingBox())!.y)
+
+    const menu = page.getByRole('menu', { name: 'Nível inicial' })
+    await level.tap()
+    await expect(menu.getByRole('menuitemradio', { name: 'Nível 1', exact: true })).toHaveAttribute('aria-checked', 'true')
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await expect(level).toBeFocused()
+
+    await level.tap()
+    await menu.getByRole('menuitemradio', { name: 'Nível 3', exact: true }).tap()
+    await expect(page.getByRole('button', { name: 'Editar nível inicial · Nível 3' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Avanços Iniciais' })).toContainText('Escolha uma classe')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Editar nível inicial · Nível 3' })).toBeVisible()
+  } finally { await page.close() }
 })
 
 test('coloca a descrição recolhível dos atributos depois do Alto Potencial', async ({ page }) => {

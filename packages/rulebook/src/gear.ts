@@ -1,4 +1,5 @@
 import { glossary } from './glossary';
+import type { CharacterGender } from './character-rules';
 
 export type WeaponSkill = 'brawl' | 'finesse' | 'melee' | 'ranged';
 export type WeaponProperty =
@@ -179,7 +180,7 @@ export const weaponProperties: Record<
 	defense: {
 		name: 'Defesa',
 		description:
-			'Faça um teste de ataque em lugar de um teste de resistência de Reflexos. Se passar, reduza o dano recebido pelos dados de dano de cada arma equipada com Defesa. Com um crítico, pode somar o atributo à redução de dano.',
+			'Faça um teste de ataque em lugar de um teste de resistência de Reflexos. Se passar, role o dado de dano de cada arma equipada com Defesa e reduza o dano recebido pelo maior resultado. Com um crítico, pode somar o atributo à redução de dano.',
 	},
 	grapple: {
 		name: 'Agarrar',
@@ -2551,6 +2552,21 @@ const packRows: PackRow[] = [
 		],
 	],
 ];
+
+const femininePackNames: Readonly<Record<string, string>> = {
+	alchemist: 'Alquimista', assassin: 'Assassina', astronomer: 'Astrônoma', blacksmith: 'Ferreira',
+	'bounty-hunter': 'Caçadora de recompensas', brawler: 'Brigona', charlatan: 'Charlatã', cook: 'Cozinheira',
+	courtesan: 'Cortesã', devout: 'Devota', envoy: 'Emissária', gladiator: 'Gladiadora', highwayman: 'Salteadora',
+	investigator: 'Investigadora', knight: 'Cavaleira', mage: 'Maga', miner: 'Mineira', monk: 'Monja', musician: 'Música',
+	physician: 'Médica', scout: 'Batedora', seaman: 'Marinheira', sellsword: 'Mercenária', spy: 'Espiã',
+	trapper: 'Armadilheira', tinker: 'Engenhoqueira', warrior: 'Guerreira',
+};
+
+export function startingPackName(pack: StartingPack, gender: CharacterGender = 'masculine', english = false) {
+	if (english) return pack.original;
+	if (gender === 'feminine') return femininePackNames[pack.id] ?? pack.name;
+	return pack.id === 'courtesan' ? 'Cortesão' : pack.name;
+}
 
 export const startingPacks: StartingPack[] = packRows.map(
 	([roll, id, name, original, balance, items]) => ({

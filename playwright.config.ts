@@ -17,6 +17,7 @@ export default defineConfig({
   },
   webServer: rehearsalOnly ? undefined : {
     command: 'npm run start -- --host 127.0.0.1 --port ' + port + ' --strictPort',
+    env: { VITE_SOLO_TEST_DICE: 'true' },
     url: local,
     reuseExistingServer: false,
   },

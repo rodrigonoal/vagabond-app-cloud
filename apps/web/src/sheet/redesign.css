@@ -129,6 +129,18 @@
 .icon-action:is(:hover, :focus-visible) { background: var(--panel); color: var(--ink); }
 .icon-action:disabled { color: var(--border); }
 .character-edition { color: var(--accent); font-size: .9rem; line-height: 1.12; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.starting-level {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: 1.5rem;
+  padding: 0 .28rem;
+  margin-inline-start: -.28rem;
+  border: 0;
+  border-radius: .25rem;
+  background: transparent;
+}
+.starting-level:is(:hover, [aria-expanded='true']) { background: var(--panel); }
 .character-heading h1, .character-name input {
   font: 600 var(--page-title-size)/1 var(--serif);
   color: var(--ink);
@@ -243,6 +255,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .3rem .6rem;
 }
+.editor-summary-metrics:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .editor-summary-metrics > div {
   padding: .35rem .45rem;
   border: 1px solid var(--rule);

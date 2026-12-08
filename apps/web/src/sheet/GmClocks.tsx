@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
-import type { CSSProperties, FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { ArrowDown, ArrowUp, Clock3, Minus, PencilLine, Plus } from 'lucide-react'
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmClock } from '@vagabond/domain/gm-table'
 import { PlayDialog } from './PlayDialog'
+import { ProgressClockFace } from './ProgressClockFace'
 import { useT } from './language'
 
 const scopes = ['encounter', 'session', 'general'] as const
@@ -69,9 +70,7 @@ export function GmClocks({ clocks, general, encounter = [], edit }: {
     {!rows.some(({ clock }) => !clock.archived) && <p className="quiet">{t('Nenhum relógio ativo.', 'No active clocks.')}</p>}
     <div className="gm-clock-list">{rows.filter(({ clock }) => !clock.archived || showArchived).map(({ scope, clock }) =>
       <article className="gm-clock" key={`${scope}:${clock.id}`} aria-label={clock.name} data-complete={clock.filled === clock.segments}>
-        <div className="gm-clock-header"><span className="gm-clock-face" aria-hidden="true" style={{
-          '--gm-progress': `${100 * clock.filled / clock.segments}%`, '--gm-slice': `${360 / clock.segments}deg`,
-        } as CSSProperties} /><div><h3>{clock.name}</h3><span className="quiet">
+        <div className="gm-clock-header"><ProgressClockFace filled={clock.filled} segments={clock.segments} /><div><h3>{clock.name}</h3><span className="quiet">
             {[labels[scope], clock.archived ? t('Arquivado', 'Archived') : clock.public && t('Público', 'Public')].filter(Boolean).join(' · ')}
           </span></div>
           <output aria-label={t('Segmentos preenchidos', 'Filled segments')}>{clock.filled}/{clock.segments}</output>

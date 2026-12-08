@@ -33,3 +33,15 @@ export function gmHexDistance(start: GmPoint, end: GmPoint) {
   const q = end.x - Math.floor(end.y / 2) - (start.x - Math.floor(start.y / 2))
   return Math.max(Math.abs(r), Math.abs(q), Math.abs(r + q))
 }
+
+export const gmGridSteps = (from: GmPoint, to: GmPoint, hex: boolean) =>
+  hex ? gmHexDistance(from, to) : Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y))
+
+type GmFootprint = GmPoint & { width?: number; height?: number }
+export function gmFootprintDistance(from: GmFootprint, to: GmFootprint, hex: boolean) {
+  let minimum = Infinity
+  for (let y = 0; y < (from.height ?? 1); y++) for (let x = 0; x < (from.width ?? 1); x++)
+    for (let dy = 0; dy < (to.height ?? 1); dy++) for (let dx = 0; dx < (to.width ?? 1); dx++)
+      minimum = Math.min(minimum, gmGridSteps({ x: from.x + x, y: from.y + y }, { x: to.x + dx, y: to.y + dy }, hex))
+  return minimum
+}

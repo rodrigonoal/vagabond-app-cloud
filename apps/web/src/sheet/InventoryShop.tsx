@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { CircleAlert, CircleCheck, Store } from 'lucide-react'
 import { metals } from '@vagabond/rulebook/gear'
@@ -30,11 +31,14 @@ export function InventoryShop(props: SheetProps) {
     <button className="inventory-shop-trigger" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <Store size={16} aria-hidden="true" />{t('Loja', 'Shop')}
     </button>
-    {open && <ShopCatalog {...props} close={() => setOpen(false)} />}
+    {open && <InventoryShopCatalog {...props} close={() => setOpen(false)} />}
   </>
 }
 
-function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () => void }) {
+export function InventoryShopCatalog({ state, sheet, change, close, title, shopper }: Omit<SheetProps, 'change'> & {
+  change: (patch: Parameters<SheetProps['change']>[0]) => void | Promise<boolean>
+  close: () => void; title?: string; shopper?: ReactNode
+}) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
@@ -43,6 +47,8 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
   const [expanded, setExpanded] = useState('')
   const [metal, setMetal] = useState('')
   const [quantity, setQuantity] = useState('1')
+  const processing = useRef(false)
+  const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<{ tone: 'error' | 'success'; message: string } | null>(null)
   const { currency } = currentResources(sheet, state.tracking)
   const categoryLabels = {
@@ -64,7 +70,7 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
     change({ rulings: { ...state.rulings, [key]: value } })
     setFeedback(null)
   }
-  return <PlayDialog title={t('Loja', 'Shop')} open onClose={close} wide footer={<>
+  return <PlayDialog title={title ?? t('Loja', 'Shop')} open onClose={close} wide footer={<>
     <p className="inventory-shop-feedback" role="status" data-tone={feedback?.tone}>
       {feedback && <>{feedback.tone === 'error' ? <CircleAlert size={16} aria-hidden="true" /> : <CircleCheck size={16} aria-hidden="true" />}
         {feedback.message}</>}
@@ -72,6 +78,7 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
     <Button type="button" variant="contained" onClick={close}>{t('Concluir', 'Done')}</Button>
   </>}>
     <div className="inventory-shop-toolbar">
+      {shopper}
       <label className="field">{t('Buscar itens', 'Search items')}<input type="search" value={query} onChange={(event) => {
         setQuery(event.target.value)
         setFeedback(null)
@@ -96,7 +103,8 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
         const slotLabel = slots === null ? null : slots === 0
           ? groupedSlotLabel(t)
           : t(`${slots} ${slots === 1 ? 'espaço' : 'espaços'}`, `${slots} ${slots === 1 ? 'slot' : 'slots'}`)
-        const metadata = [categoryLabels[shopCategory(item)], slotLabel,
+        const armor = item.armor && t('Armadura ' + item.armor.rating + ' · Força ' + item.armor.might, 'Armor ' + item.armor.rating + ' · Might ' + item.armor.might)
+        const metadata = [categoryLabels[shopCategory(item)], slotLabel, armor,
           item.travelSpeed === undefined ? null : `${formatTravelDistance(item.travelSpeed, english)}/${t('jornada', 'shift')}`].filter(Boolean).join(' · ')
         return <li key={item.id}>
           <div className="inventory-shop-row">
@@ -105,16 +113,29 @@ function ShopCatalog({ state, sheet, change, close }: SheetProps & { close: () =
               setMetal('')
               setQuantity('1')
               setFeedback(null)
-            }}><strong>{name}</strong><small>{metadata}</small></button>
+            }}><strong>{name}</strong><small>{metadata}</small>
+              {item.armor && (sheet.attributes.might ?? Infinity) < item.armor.might && <small className="warning">
+                {t('Vestir deixa este personagem Contido.', 'Wearing it Restrains this character.')}</small>}</button>
             <div className="inventory-shop-purchase">
               <span>{price ?? (unit === null ? t('Preço a definir', 'Price to confirm') : '—')}</span>
               <button type="button" className="inventory-shop-buy" aria-label={t(`Comprar ${name}`, `Buy ${name}`)}
-                disabled={price === null || total === null || total > currency} onClick={() => {
+                disabled={saving || price === null || total === null || total > currency} onClick={async () => {
+                  if (processing.current) return
                   const result = planInventoryPurchase(state, sheet, purchase)
-                  if (result.error) setFeedback({ tone: 'error', message: errors[result.error] })
-                  else {
-                    change(result.patch)
-                    setFeedback({ tone: 'success', message: t(`Compra registrada · ${purchase.quantity} × ${name}`, `Purchased · ${purchase.quantity} × ${name}`) })
+                  if (result.error) {
+                    setFeedback({ tone: 'error', message: errors[result.error] })
+                    return
+                  }
+                  processing.current = true
+                  setSaving(true)
+                  try {
+                    const saved = await change(result.patch)
+                    setFeedback(saved === false
+                      ? { tone: 'error', message: t('Falha ao salvar a compra. Confira a ficha e tente novamente.', 'Purchase save failed. Check the sheet and try again.') }
+                      : { tone: 'success', message: t(`Compra registrada · ${purchase.quantity} × ${name}`, `Purchased · ${purchase.quantity} × ${name}`) })
+                  } finally {
+                    processing.current = false
+                    setSaving(false)
                   }
                 }}>{t('Comprar', 'Buy')}</button>
             </div>

@@ -97,7 +97,9 @@ export function GmHpAdjust({ onChange }: { onChange: (delta: number) => void }) 
   </form>
 }
 
-export function GmConditions({ values, change, add }: { values: GmCondition[]; change: (values: GmCondition[]) => void; add?: boolean }) {
+export function GmConditions({ values, change, add, immune }: {
+  values: GmCondition[]; change: (values: GmCondition[]) => void; add?: boolean; immune?: readonly GmCondition[]
+}) {
   const t = useT()
   const language = useLanguage()
   return <>
@@ -110,11 +112,12 @@ export function GmConditions({ values, change, add }: { values: GmCondition[]; c
     {add && <label className="field">{t('Adicionar estado', 'Add condition')}
       <select value="" onChange={(event) => {
         const condition = event.currentTarget.value as GmCondition
-        if (condition && !values.includes(condition)) change([...values, condition])
+        if (condition && !values.includes(condition) && !immune?.includes(condition)) change([...values, condition])
       }}>
         <option value="">{t('Escolha um estado', 'Choose a condition')}</option>
         {(Object.keys(statusRules) as GmCondition[]).filter((condition) => !values.includes(condition)).map((condition) =>
-          <option key={condition} value={condition}>{statusRules[condition][language].name}</option>)}
+          <option key={condition} value={condition} disabled={immune?.includes(condition)}>{statusRules[condition][language].name}
+            {immune?.includes(condition) && ' · ' + t('Imune', 'Immune')}</option>)}
       </select>
     </label>}
   </>

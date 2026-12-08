@@ -96,7 +96,7 @@ function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
       <a href={gmLibraryHref('tables', id)} onClick={followGmLibraryEntry}>{titleCase(gmRandomTableById.get(id)!.title[english ? 1 : 0])}</a>
     </li>)}</ul>}
     {profile.stats['Status Immunities'] && <p><a href="#guia-condicoes">{t('Estados no Guia do Jogador', 'Statuses in the Player Guide')}</a></p>}
-    <BookPages pages={[profile.page]} />
+    {profile.source === 'icemark' ? <p className="quiet">Icemark v1.4 · p. {profile.page}</p> : <BookPages pages={[profile.page]} />}
   </article>
 }
 

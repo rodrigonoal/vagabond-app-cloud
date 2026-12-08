@@ -1,11 +1,12 @@
 import classReference from '@vagabond/rulebook/class-reference.json' with { type: 'json' }
 import { titleCase } from '@vagabond/rulebook/editorial-names'
-import { startingPacks } from '@vagabond/rulebook/gear'
+import { startingPackName, startingPacks } from '@vagabond/rulebook/gear'
+import type { CharacterGender } from '@vagabond/rulebook/character-rules'
 import type { HeroClass } from '@vagabond/rulebook/people'
 import { coin, money, skills, stats } from '@vagabond/domain/choices'
 import type { Skill, Stat } from '@vagabond/domain/choices'
 import { classGrowth } from '@vagabond/domain/progress'
-import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
+import { englishSkills, englishStats, useLanguage, useT } from './language'
 import { Complexity } from './ClassIndicators'
 import { classHelp } from '@vagabond/rulebook/people-help'
 import { MechanicalText } from './MechanicalText'
@@ -47,7 +48,7 @@ const advancementNotes: Record<string, string> = {
   spellcaster: 'Aprenda mais um feitiço a cada 2 níveis.',
 }
 
-export function ClassReference({ entry, description }: { entry: HeroClass; description: string }) {
+export function ClassReference({ entry, description, gender }: { entry: HeroClass; description: string; gender?: CharacterGender }) {
   const t = useT()
   const language = useLanguage()
   const data = classReference[entry.id as keyof typeof classReference]
@@ -58,8 +59,8 @@ export function ClassReference({ entry, description }: { entry: HeroClass; descr
     [t('Atributos-chave', 'Key stats'), data.stats.map((stat) => t(stats[stat as Stat], englishStats[stat as Stat])).join(', ')],
     [t('Treinamentos', 'Training'), entry.trainings.map(nameOfSkill).join(', ')
       + (entry.extraTrainings ? t(` e mais ${entry.extraTrainings} à escolha`, ` and ${entry.extraTrainings} of your choice`) : '')],
-    [t('Pacotes iniciais sugeridos', 'Suggested starting packs'), startingPacks.filter(({ id }) => entry.recommended.includes(id))
-      .map((pack) => displayName(language, pack)).join(', ') || '—'],
+    [t('Pacotes iniciais sugeridos', 'Suggested starting packs'), entry.recommended.flatMap(id => startingPacks.filter(pack => pack.id === id))
+      .map(pack => startingPackName(pack, gender, language === 'en')).join(', ') || '—'],
   ]
   if (entry.casting) facts.push([t('Perícia de conjuração', 'Casting skill'), nameOfSkill(entry.casting.skill)])
   const features = data.features.map((feature) => {

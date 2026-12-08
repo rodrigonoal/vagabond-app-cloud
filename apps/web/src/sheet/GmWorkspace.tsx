@@ -5,7 +5,7 @@ import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmLimits, gmRounds,
   gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmSession,
-  placeParticipant, restoreEncounterSnapshot } from '@vagabond/domain/gm-table'
+  placeParticipant, restoreEncounterSnapshot, toggleGmActed } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmHero, GmLink, GmMapAsset, GmTable, GmToken } from '@vagabond/domain/gm-table'
 import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmOriginals, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../storage/gm-map-library'
 import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/gm-originals'
@@ -744,11 +744,8 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       }
     })
   }
-  const toggleActed = useCallback((group: 'heroIds' | 'enemyIds', id: number) => edit((current) => {
-    const original = current.acted ?? { heroIds: [], enemyIds: [] }
-    const list = original[group]
-    return { ...current, acted: { ...original, [group]: list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id] } }
-  }, true, t('Ação realizada', 'Action taken')), [edit, t])
+  const toggleActed = useCallback((group: 'heroIds' | 'enemyIds', id: number) => edit(current =>
+    toggleGmActed(current, group, id), true, t('Ação realizada', 'Action taken')), [edit, t])
   const toggleEnemyActed = useCallback((id: number) => toggleActed('enemyIds', id), [toggleActed])
   return <GmDeskBoard inspectOpen={inspectorOpen} participants={<div className="gm-roster-panels" ref={roster}>
       <button className="text-button gm-clear-acted" type="button" disabled={!encounter.acted?.heroIds.length && !encounter.acted?.enemyIds.length}

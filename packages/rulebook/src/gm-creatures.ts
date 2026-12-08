@@ -1,6 +1,6 @@
 import { creatureProfiles } from './creature-profiles'
 import type { CreatureProfile } from './creature-profiles'
-import { gmReferenceProfiles } from './gm-reference-profiles'
+import { gmIcemarkProfiles, gmReferenceProfiles } from './gm-reference-profiles'
 import actionData from './gm-creature-actions.json' with { type: 'json' }
 
 // Alpha 4 bestiary. These rows index action names, types and damage where printed directly,
@@ -9,6 +9,7 @@ type Action = [name: string, type: string, damage: string]
 const actions = actionData as unknown as Record<string, [morale: number | null, actions: Action[]]>
 export type GmCreature = CreatureProfile & {
   morale: number | null; armor: number | null; attacks: Action[]
+  source?: 'icemark'; fortified?: number
   referenceText?: { pt: string[]; en: string[] }
 }
 const libraryIds = new Set(creatureProfiles.map(({ id }) => id))
@@ -21,7 +22,8 @@ export const gmCreatures: GmCreature[] = creatureProfiles.map((profile) => {
   const [morale, attacks] = actions[profile.id]
   return { ...profile, morale, attacks, armor: parsedNumber(profile.stats.Armor) }
 })
-for (const { id, name, original, page, size, type, hd, hp, stats, translation, actions: printed } of gmReferenceProfiles) {
+const icemarkCreatures: GmCreature[] = []
+for (const { id, name, original, page, size, type, hd, hp, stats, source, translation, actions: printed } of [...gmReferenceProfiles, ...gmIcemarkProfiles]) {
   if (libraryIds.has(id) || hd === null || typeof hp !== 'number' || !Number.isInteger(hp) || hp < 1) continue
   const en: string[] = []
   for (const line of printed) {
@@ -29,11 +31,12 @@ for (const { id, name, original, page, size, type, hd, hp, stats, translation, a
     if (line.includes(':') || !en.length) en.push(line)
     else en[en.length - 1] += ' ' + line
   }
-  gmCreatures.push({ id, name, original, page, size, type, hd, hp, stats,
-    armor: parsedNumber(stats.Armor), morale: parsedNumber(stats.Morale), attacks: [],
+  const catalog = source === 'icemark' ? icemarkCreatures : gmCreatures
+  catalog.push({ id, name, original, page, size, type, hd, hp, stats, source,
+    armor: parsedNumber(stats.Armor), morale: parsedNumber(stats.Morale), fortified: parsedNumber(stats.Fortified) ?? undefined, attacks: [],
     referenceText: { pt: translation.length ? translation : en, en } })
 }
-export const gmCreatureById = new Map(gmCreatures.map((entry) => [entry.id, entry]))
+export const gmCreatureById = new Map([...gmCreatures, ...icemarkCreatures].map((entry) => [entry.id, entry]))
 
 export function creatureVariants(profile: GmCreature) {
   if (profile.beast?.size === '[Small/Medium]') {

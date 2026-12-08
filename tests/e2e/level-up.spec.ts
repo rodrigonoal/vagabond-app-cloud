@@ -15,16 +15,27 @@ async function openSheet(page: Page, choices: Decisions) {
 
 const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).choices as Decisions, draftKey)
 const levelButton = (page: Page, level: number) => page.getByRole('button', { name: `Nível ${level}`, exact: true })
+async function setStartingLevel(page: Page, level: number) {
+  await page.getByRole('button', { name: /^Editar nível inicial/ }).click()
+  await page.getByRole('menu', { name: 'Nível inicial' })
+    .getByRole('menuitemradio', { name: 'Nível ' + level, exact: true }).click()
+}
 
 test('cria um Arlequim, aplica Foice e Alaúde e escolhe Grande Final ao subir de nível', async ({ page }) => {
   const start = advancedPlayClass('vanguard', 9)
   await openSheet(page, { ...start, heroClass: 'jester', trainings: { 0: 'detect', 1: 'brawl' }, tracking: undefined })
   await expect(page.locator('#class-help').getByRole('img', { name: 'Homebrew' })).toBeVisible()
   await expect(page.locator('#heroClass')).toHaveText('Arlequim')
+  const pack = page.locator('#pack')
+  await expect(pack.locator('option[value="courtesan"]')).toHaveText('Cortesão · Sugerido pela classe')
+  await expect(pack.locator('option[value="charlatan"]')).toHaveText('Charlatão · Sugerido pela classe')
   const gender = page.getByRole('radiogroup', { name: 'Gênero do personagem' })
   await gender.getByText('Feminino', { exact: true }).click()
   await expect(page.locator('#heroClass')).toHaveText('Arlequina')
   await expect(page.locator('#class-help')).toContainText('A arlequina usa a zombaria')
+  await expect(pack.locator('option[value="courtesan"]')).toHaveText('Cortesã · Sugerido pela classe')
+  await expect(pack.locator('option[value="conman"]')).toHaveText('Vigarista · Sugerido pela classe')
+  await expect(pack.locator('option[value="charlatan"]')).toHaveText('Charlatã · Sugerido pela classe')
   await gender.getByText('Masculino', { exact: true }).click()
   await page.getByRole('button', { name: 'Preencher treinos livres' }).click()
   const classTrainings = page.locator('#class-train-0, #class-train-1')
@@ -58,10 +69,9 @@ test('cria um Arlequim, aplica Foice e Alaúde e escolhe Grande Final ao subir d
 test('cria no nível 10, aprende Instinto Natural e salva a redução de nível sem gastar XP', async ({ page }) => {
   const start = advancedPlayClass('vanguard', 1)
   await openSheet(page, { ...start, tracking: undefined })
-  const target = page.getByRole('combobox', { name: 'Nível do personagem' })
   const play = page.getByRole('button', { name: 'Jogar', exact: true })
   const choices = page.locator('#progressao .creation-levels > details > summary')
-  await target.selectOption('10')
+  await setStartingLevel(page, 10)
   await expect(play).toBeDisabled()
   const attributes = ['might', 'might', 'might', 'dexterity', 'presence']
   for (let level = 2; level <= 10; level++) {
@@ -81,7 +91,7 @@ test('cria no nível 10, aprende Instinto Natural e salva a redução de nível 
   expect(levelTen.progress?.xp).toBe(15)
 
   await page.getByRole('button', { name: 'Editar', exact: true }).click()
-  await target.selectOption('2')
+  await setStartingLevel(page, 2)
   expect(await saved(page)).toEqual(levelTen)
   await play.click()
   const confirmation = page.getByRole('dialog', { name: 'Salvar Alterações?' })
@@ -104,7 +114,7 @@ test('confirma ao voltar a jogar, permite continuar editando e descarta sem toca
   await expect(confirmation).toBeHidden()
   await create.click()
   await page.getByLabel('Nome do personagem').fill('Depois')
-  await page.getByRole('combobox', { name: 'Nível do personagem' }).selectOption('4')
+  await setStartingLevel(page, 4)
   await play.click()
   await expect(confirmation.getByRole('button', { name: 'Salvar e jogar' })).toBeDisabled()
   await confirmation.getByRole('button', { name: 'Continuar editando' }).click()

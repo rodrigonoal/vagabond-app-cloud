@@ -291,6 +291,16 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       Boolean(restrained), line.metal, akimbo, { indestructible, largeShieldDie: armoredTitan && shieldIds.has(line.item.id) })),
   ]
 
+  const throwableAttacks = incapacitated ? [] : [...lines.values()].flatMap(line => {
+    const weapon = line.item.weapon
+    if (!weapon?.properties.includes('thrown')) return []
+    let unheld = 1
+    while (used.has(line.key + '-' + unheld)) unheld++
+    const grip = weaponGrips(line.item, armoredTitan).find(grip => hands + (grip === '2h' ? 2 : 1) <= 2)
+    return unheld > line.carried || !grip ? [] : [describeAttack(line.key + '-' + unheld, line.item.name, weapon, grip, abilities,
+      lines, Boolean(restrained), line.metal)]
+  })
+
   const rulingNotes = [...lines.values()].flatMap(({ key, item }) => {
     const value = state.rulings[`slots-${key}`]
     return value !== undefined ? [`${item.name}: ${value} espaço(s) por unidade, conforme a mesa.`] : []
@@ -310,7 +320,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     pack, balance, lines: [...lines.values()].sort((a, b) => a.key.localeCompare(b.key)), customItems,
     capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    armorRating, armorPenalty, restrained, hands, weaponSlots, equipped, attacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
+    armorRating, armorPenalty, restrained, hands, weaponSlots, equipped, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
     armoredTitan,
   }
 }
@@ -358,6 +368,9 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const maximumRange = profile.range === 'far' ? null : rangeLimits[profile.range] * (active.includes('long') ? 2 : 1)
   return {
     id, name, damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
+    mechanics: { damage: normal, alternative, explosionFrom: titleHolder ? damageDie(normal).sides - 1 : undefined,
+      ammunition: ammo?.map(({ item, carried }) => ({ item, carried })),
+    },
     range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],
     rangeFeet: maximumRange, closeHindered,
     critic: 20 - Number(active.includes('keen')) - (abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0),

@@ -31,7 +31,28 @@ const dragon = (ancient: boolean) => [
     : 'Sopro negro: Linha Distante de 10 pés de largura, 10 (3d6) e Em Chamas (Cd4) na falha. Imune a Ácido.',
 ]
 
+const fortified = 'Fortificado: um acerto reduz Fortificado em 1. Para causar dano, tire um crítico ou supere a dificuldade pelo valor atual de Fortificado.'
+const mawAbilities = [
+  'Submergir: troque o movimento por uma emergência num espaço livre e transitável. Adversários adjacentes testam Reflexos ou ficam Caídos.',
+  fortified,
+]
+
 export const gmProfilesPt: Record<string, string[]> = {
+  'frost-rat': ['Mordida: ataque corpo a corpo, d4 de dano. Ignore 1 de Armadura. Uma falha por 4 ou mais deixa o alvo Enjoado (Cd6).'],
+  'frost-rat-matron': ['Mordida gélida: ataque corpo a corpo, d4 + 1 de dano. Ignore 1 de Armadura. Uma falha por 5 ou mais acrescenta 1 de dano e deixa o alvo Enjoado (Cd6).'],
+  'bone-gnasher': ['Mordida: ataque corpo a corpo, d4 de dano. Uma falha por 5 ou mais acrescenta 1 de dano e inflige Sangramento.',
+    'Covarde: o último sobrevivente da matilha tenta fugir.'],
+  'bone-gnasher-leader': ['Mordida: ataque corpo a corpo, d4 + 1 de dano. Uma falha por 5 ou mais acrescenta 1 de dano e inflige Sangramento.',
+    'Covarde: o último sobrevivente da matilha tenta fugir.'],
+  'frost-hound': ['Mordida: ataque corpo a corpo, d4 de dano. Uma falha por 4 ou mais inflige Sangramento.',
+    'Veloz: age antes da companhia.'],
+  'frost-hound-leader': ['Mordida: ataque corpo a corpo, d4 + 1 de dano. Uma falha por 5 ou mais permite que um Cão da Geada adjacente morda como ação livre.',
+    'Veloz: age antes da companhia.'],
+  'rimehorn': ['Chifrada: ataque corpo a corpo, d6 + 2 de dano.',
+    'Investida glacial: mover-se pelo menos dois quadrados antes de atacar acrescenta 2 de dano.',
+    'Chifrada ampla: ao derrubar um alvo a 0 PV, ataque outro alvo adjacente.', fortified],
+  'ice-maw': ['Mordida: ataque corpo a corpo, d6 + 1 de dano.', ...mawAbilities],
+  'ice-maw-ancient': ['Mordida: ataque corpo a corpo, d6 + 2 de dano.', ...mawAbilities],
   'crawling-wall': ['Combo: Aprisionar, ataque corpo a corpo de 4 (d8) e Contido, seguido de Esmagar.',
     'Esmagar: ao Correr, empurra seres Enormes ou menores para sua frente. Sem espaço livre Imediato, o ser sofre 3 (d6) a cada 5 pés de Velocidade que restarem à parede.', immutable],
   'golem-clay': ['Combo: duas Pancadas corpo a corpo de 9 (2d8).', 'Banho de Ácido: rolagens de dano de Ácido o curam.',

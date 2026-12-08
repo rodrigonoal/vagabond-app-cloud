@@ -4,12 +4,12 @@ import { Circle, CircleCheck } from 'lucide-react'
 import { HelperText } from './HelperText'
 import { useT } from './language'
 
-export function GmActedButton({ acted, onToggle }: { acted: boolean; onToggle: () => void }) {
+export function GmActedButton({ acted, onToggle, disabled }: { acted: boolean; onToggle: () => void; disabled?: boolean }) {
   const t = useT()
   const label = t('Ação realizada', 'Action taken')
   const Symbol = acted ? CircleCheck : Circle
   return <HelperText text={label}>
-    <button className="gm-button gm-action-flag" type="button" aria-label={label} aria-pressed={acted}
+    <button className="gm-button gm-action-flag" type="button" aria-label={label} aria-pressed={acted} disabled={disabled}
       onClick={onToggle}><Symbol size={15} aria-hidden="true" /></button>
   </HelperText>
 }

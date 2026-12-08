@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { HelperText } from './HelperText'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
-import { equipmentRules, gearRulings, metals, startingPacks, commonPackItems, weaponProperties } from '@vagabond/rulebook/gear'
+import { equipmentRules, gearRulings, metals, startingPacks, commonPackItems, weaponProperties, startingPackName } from '@vagabond/rulebook/gear'
 import { equipmentRulesEn, gearCategoriesEn, gearRulingsEn, metalsEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems, alchemyUseRules } from '@vagabond/rulebook/magic'
 import { englishAlchemyUseRules } from '@vagabond/rulebook/magic-en'
@@ -91,7 +91,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
   const pendingPurchases = state.purchases.filter((purchase) => gear.lines.find(({ key }) => key === itemKey(purchase))?.buyEach === undefined)
   const pendingKeys = new Set(pendingPurchases.map(itemKey))
   const packHint = (id: string) => sheet.heroClass?.recommended.includes(id) ? t('Sugerido pela classe', 'Suggested for class') : undefined
-  const packOptions = startingPacks.map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: packHint(entry.id) }))
+  const packOptions = startingPacks.map((entry) => ({ id: entry.id, name: startingPackName(entry, state.gender, english), hint: packHint(entry.id) }))
   return <Section id="equipamento" title={t('Equipamento', 'Equipment')} lead={<strong id="balance">{money(gear.balance, english)}</strong>}>
     <div className="inventory-status" id="capacity">
       <span>{t('Ocupação', 'Carried slots')} <strong>{gear.occupied ?? '—'} / {gear.capacity ?? '—'}</strong></span>
@@ -141,7 +141,11 @@ export function Gear({ state, sheet, change }: SheetProps) {
           {worn ? t('Vestido', 'Worn') : equipped.length || gear.heldFocus?.line.key === line.key ? t('Equipado', 'Equipped') : ''} {line.occupancy ?? '—'} {t('esp.', 'slots')}
         </small></summary>
         <ItemText item={item} metal={line.metal} />
-        <p className="quiet">{line.sources.map(({ name, quantity }) => `${english ? startingPacks.find((pack) => pack.name === name)?.original ?? englishSource(name) : name} (${quantity})`).join(' · ')}</p>
+        <p className="quiet">{line.sources.map(({ name, quantity }) => {
+          const sourcePack = startingPacks.find((pack) => pack.name === name)
+          const label = sourcePack ? startingPackName(sourcePack, state.gender, english) : english ? englishSource(name) : name
+          return `${label} (${quantity})`
+        }).join(' · ')}</p>
         {line.buyEach !== undefined && <p>{t('Total pago', 'Total paid')} · {money(line.paid, english)}</p>}
         {line.materialValue !== undefined && <p>{t('Valor do lote', 'Lot value')} · {money(line.materialValue, english)}</p>}
         {bought && line.buyEach !== undefined && <QuantityField label={t('Quantidade comprada', 'Purchased quantity')} min={0} value={bought.quantity}

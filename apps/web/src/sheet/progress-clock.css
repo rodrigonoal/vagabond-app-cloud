@@ -1,0 +1,3 @@
+.gm-clock-face { width: 2.15rem; aspect-ratio: 1; flex: none; border: 1px solid var(--accent); border-radius: 50%;
+  background: repeating-conic-gradient(transparent 0 calc(var(--gm-slice) - 3deg), var(--border) 0 var(--gm-slice)),
+    conic-gradient(#ab7952 var(--gm-progress), var(--paper) 0); }

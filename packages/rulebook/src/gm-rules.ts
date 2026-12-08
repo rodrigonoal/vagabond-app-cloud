@@ -25,8 +25,8 @@ export const gmRules: GmRule[] = [
   { id: 'conduzir-inimigos', title: ['Conduzir inimigos e Moral', 'Running enemies and Morale'], pages: [14, 15, 109], tables: ['zonas'], paragraphs: [
     ['O mestre escolhe as ações. A ordem do perfil indica a prioridade sugerida. Um combo reúne ações no mesmo uso. O herói normalmente evita a ação inimiga com Reflexos, salvo resistência indicada no perfil.',
       'The GM chooses actions. The statblock order gives suggested priorities. A combo combines actions in one use. The hero normally avoids an enemy action with Reflex unless the profile names a different save.'],
-    ['Confira Moral na primeira morte do grupo, quando um inimigo chega a metade dos PV ou menos, quando metade do grupo fica Incapacitada, quando o grupo não causa dano na rodada ou quando perde o líder.',
-      'Check Morale on the first group death, when an enemy reaches half HP or less, half the group is Incapacitated, the group deals no damage in the round, or its leader dies.'],
+    ['Confira Moral na primeira morte do grupo, quando um inimigo cai abaixo da metade dos PV, quando metade do grupo fica Incapacitada, quando o grupo não causa dano na rodada ou quando perde o líder.',
+      'Check Morale on the first group death, when an enemy drops below half HP, half the group is Incapacitated, the group deals no damage in the round, or its leader dies.'],
     ['Compare 2d6 à maior Moral do grupo. Acima desse número, o grupo foge ou se rende. Após três sucessos, luta até a morte.',
       'Compare 2d6 with the highest Morale in the group. A higher result means retreat or surrender. After three successes, the group fights to the death.'],
     ['Inimigos conjuradores acompanham usos e recargas indicados no perfil. Um ataque corpo a corpo pressupõe alcance Imediato, e um à distância pressupõe Distante, a menos que o perfil indique outro alcance.',

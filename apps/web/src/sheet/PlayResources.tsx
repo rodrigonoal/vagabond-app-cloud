@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { BookOpen, Clover, Heart, PencilLine, Shield, Sparkles, Weight } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { currentResources, luckAfterRest } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { QuantityField, Section } from './controls'
@@ -14,17 +14,20 @@ type ResourceId = 'hp' | 'mana' | 'fatigue' | 'luck' | 'study'
 type Amount = { value: number | null; limit?: number | null }
 type Metric = Amount & { id: ResourceId | 'armor'; label: string; title?: string; icon: LucideIcon }
 
-export function PlayResources({ sheet, state, change }: Omit<SheetProps, 'change'> & { change?: SheetProps['change'] }) {
+export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest }: Omit<SheetProps, 'change'> & {
+  change?: SheetProps['change']; confirmSteps?: boolean; showLuckRest?: boolean
+}) {
   const t = useT()
   const tracking = state.tracking
   const current = currentResources(sheet, tracking)
+  const restingLuck = showLuckRest ? luckAfterRest(sheet) : null
   const { armor } = trackedStatistics(sheet, tracking)
   const [picked, setPicked] = useState<ResourceId>()
   const metrics: Metric[] = [
     { id: 'hp', label: t('PV', 'HP'), title: t('Pontos de Vida', 'Hit Points'), icon: Heart, value: current.hp, limit: current.maxHp },
     ...(current.mana === null ? [] : [{ id: 'mana' as const, label: 'Mana', icon: Sparkles, value: current.mana, limit: current.maxMana }]),
     { id: 'armor', label: t('Armadura', 'Armor'), icon: Shield, value: armor },
-    { id: 'luck', label: t('Sorte', 'Luck'), icon: Clover, value: current.luck, limit: sheet.luck },
+    { id: 'luck', label: t('Sorte', 'Luck'), icon: Clover, value: current.luck, limit: showLuckRest ? undefined : sheet.luck },
     { id: 'fatigue', label: t('Fadiga', 'Fatigue'), icon: Weight, value: current.fatigue, limit: 5 },
     { id: 'study', label: t('Dados de Estudo', 'Studied Dice'), icon: BookOpen, value: tracking?.counters?.study ?? 0 },
   ]
@@ -55,12 +58,14 @@ export function PlayResources({ sheet, state, change }: Omit<SheetProps, 'change
       })}
     </dl>
     {picked && selected && selected.value !== null && <ResourceEditor key={picked} title={selected.title ?? selected.label}
-      initial={selected.value} limit={selected.limit ?? undefined} onClose={close} onSave={(value) => save(picked, value)} />}
+      initial={selected.value} limit={selected.limit ?? undefined} confirmSteps={confirmSteps}
+      hint={picked === 'luck' && restingLuck !== null ? t('Após um Descanso', 'After a Rest') + ' · ' + restingLuck : undefined}
+      onClose={close} onSave={(value) => save(picked, value)} />}
   </Section>
 }
 
-export function ResourceEditor({ title, initial, limit, onClose, onSave }: {
-  title: string; initial: number; limit?: number; onClose: () => void; onSave: (value: number) => void
+export function ResourceEditor({ title, initial, limit, hint, onClose, onSave, confirmSteps }: {
+  title: string; initial: number; limit?: number; hint?: string; confirmSteps?: boolean; onClose: () => void; onSave: (value: number) => void
 }) {
   const t = useT()
   const [value, setValue] = useState(String(initial))
@@ -81,9 +86,10 @@ export function ResourceEditor({ title, initial, limit, onClose, onSave }: {
         onStep={(next) => {
           if (!valid(next)) return
           setValue(String(next))
-          if (next !== initial) onSave(next)
+          if (!confirmSteps && next !== initial) onSave(next)
         }} />
       {limit !== undefined && <p className="quiet">{t('Limite', 'Limit')} · {limit}</p>}
+      {hint && <p className="quiet">{hint}</p>}
       <Button type="submit" variant="contained" disabled={!canSave}>{t('Salvar', 'Save')}</Button>
     </form>
   </PlayDialog>

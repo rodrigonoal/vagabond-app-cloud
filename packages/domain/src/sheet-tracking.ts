@@ -26,6 +26,7 @@ export type CustomInventoryItem = {
 export type SheetTracking = {
   hp?: number
   hpMaxOffset?: number
+  castingHpSpent?: number
   mana?: number
   luck?: number
   fatigue?: number
@@ -41,6 +42,9 @@ export type SheetTracking = {
   concentration?: string[]
   temporarySpells?: string[]
   preparations?: SheetPreparation[]
+  soloReceipts?: string[]
+  soloCombatReceipts?: string[]
+  soloFatigue?: true
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -79,6 +83,7 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
     if (natural(amount) && (field !== 'fatigue' || amount <= 5)) parsed[field] = amount
   }
   if (integer(value.hpMaxOffset)) parsed.hpMaxOffset = value.hpMaxOffset
+  if (natural(value.castingHpSpent)) parsed.castingHpSpent = value.castingHpSpent
   if (Array.isArray(value.conditions)) {
     parsed.conditions = value.conditions.filter((row): row is SheetCondition => isRecord(row) && conditionId(row.id) && notes(row.note))
   }
@@ -116,17 +121,35 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
     const selections = value[field]
     if (Array.isArray(selections)) parsed[field] = [...new Set(selections.filter(idString))]
   }
+  if (Array.isArray(value.soloReceipts)) {
+    const receipts = value.soloReceipts.filter((entry): entry is string => typeof entry === 'string'
+      && /^(xp|silver|hire):[a-z0-9-]+(?::[a-z0-9-]+)?$/i.test(entry) && entry.length <= 135)
+    parsed.soloReceipts = [...new Set(receipts)].slice(0, 2048)
+  }
+  if (value.soloFatigue === true) parsed.soloFatigue = true
+  if (Array.isArray(value.soloCombatReceipts)) {
+    const receipts = value.soloCombatReceipts.filter((entry): entry is string => typeof entry === 'string'
+      && /^[a-z0-9-]{1,60}$/i.test(entry))
+    parsed.soloCombatReceipts = [...new Set(receipts)].slice(-4096)
+  }
   return Object.keys(parsed).length ? parsed : undefined
 }
 
 export function currentResources(sheet: Pick<Character, 'hp' | 'mana' | 'luck' | 'gear'>, tracking?: SheetTracking) {
-  const maxHp = sheet.hp === null ? null : Math.max(0, saturate(sheet.hp + (tracking?.hpMaxOffset ?? 0)))
+  const maxHp = sheet.hp === null ? null : tracking?.soloFatigue && (tracking.fatigue ?? 0) >= 5 ? 0
+    : Math.max(0, saturate(sheet.hp + (tracking?.hpMaxOffset ?? 0) - (tracking?.castingHpSpent ?? 0)))
   const hp = maxHp === null ? null : Math.min(tracking?.hp ?? sheet.hp ?? maxHp, maxHp)
   const mana = sheet.mana === null ? null : Math.min(tracking?.mana ?? sheet.mana, sheet.mana)
   return {
     hp, maxHp, mana, maxMana: sheet.mana, luck: tracking?.luck ?? sheet.luck,
     fatigue: tracking?.fatigue ?? 0, currency: tracking?.currency ?? Math.max(0, sheet.gear.balance),
   }
+}
+
+export function luckAfterRest(sheet: Pick<Character, 'luck' | 'ancestry' | 'heroClass' | 'level'>) {
+  if (sheet.luck === null) return null
+  const extra = sheet.heroClass?.id === 'rogue' ? Math.floor(sheet.level / 4) : 0
+  return sheet.luck + extra + Number(sheet.ancestry?.id === 'halfling')
 }
 
 export function modifierTotal(tracking: SheetTracking | undefined, kind: ModifierKind) {

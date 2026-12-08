@@ -191,7 +191,6 @@ export default function HeroPortraitEditor({ hero, close, target }: {
             left: `${(0.5 + bounds.x - bounds.width / 2) * 100}%`, top: `${(0.5 + bounds.y - bounds.height / 2) * 100}%` }} />
       </div> : <HeroPortrait hero={hero} source={local?.preview} />}
       <div className="hero-portrait-controls">
-        <strong>{hero.name}</strong>
         {source && <>
           <label className="field hero-portrait-zoom">
             <span>Zoom <span aria-hidden="true">{Math.round(frame.zoom * 100)}%</span></span>

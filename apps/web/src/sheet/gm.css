@@ -306,9 +306,6 @@
 
 .gm-clock-header h3 { font-size: 1.13rem; overflow-wrap: anywhere; }
 .gm-clock-header .quiet { font-size: .77rem; }
-.gm-clock-face { width: 2.15rem; aspect-ratio: 1; flex: none; border: 1px solid var(--accent); border-radius: 50%;
-  background: repeating-conic-gradient(transparent 0 calc(var(--gm-slice) - 3deg), var(--border) 0 var(--gm-slice)),
-    conic-gradient(#ab7952 var(--gm-progress), var(--paper) 0); }
 .gm-clock-header output { font-weight: 700; margin-inline-start: auto; }
 .gm-clock-segments { display: flex; flex-wrap: wrap; gap: .22rem; margin: .3rem 0; }
 .gm-clock-segments button { width: 1.7rem; height: 1.7rem; padding: 0; border: 1px solid var(--border); border-radius: .25rem;

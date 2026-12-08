@@ -1,4 +1,13 @@
 {
+  "ice-maw": {"name": "Fauce de Gelo", "original": "Ice Maw", "page": 370, "size": "Large", "type": "Cryptid (Wyrm)", "hd": 3, "hp": 14, "source": "icemark"},
+  "frost-rat": {"name": "Rato da Geada", "original": "Frost Rat", "page": 354, "size": "Small", "type": "Beast", "hd": 1, "hp": 6, "source": "icemark"},
+  "frost-rat-matron": {"name": "Matriarca dos Ratos da Geada", "original": "Frost Rat Matron", "page": 354, "size": "Medium", "type": "Beast", "hd": 3, "hp": 12, "source": "icemark"},
+  "bone-gnasher": {"name": "Rói-Ossos", "original": "Bone Gnasher", "page": 334, "size": "Medium", "type": "Beast", "hd": 2, "hp": 8, "source": "icemark"},
+  "bone-gnasher-leader": {"name": "Rói-Ossos líder", "original": "Bone Gnasher Leader", "page": 334, "size": "Medium", "type": "Beast", "hd": 2, "hp": 10, "source": "icemark"},
+  "frost-hound": {"name": "Cão da Geada", "original": "Frost Hound", "page": 353, "size": "Medium", "type": "Beast", "hd": 2, "hp": 10, "source": "icemark"},
+  "frost-hound-leader": {"name": "Cão da Geada líder", "original": "Frost Hound Leader", "page": 353, "size": "Medium", "type": "Beast", "hd": 3, "hp": 13, "source": "icemark"},
+  "rimehorn": {"name": "Rimehorn", "original": "Rimehorn", "page": 389, "size": "Large", "type": "Beast", "hd": 3, "hp": 14, "source": "icemark"},
+  "ice-maw-ancient": {"name": "Fauce de Gelo Ancestral", "original": "Ancient Ice Maw", "page": 370, "size": "Large", "type": "Cryptid (Wyrm)", "hd": 4, "hp": 16, "source": "icemark"},
   "crawling-wall": {"name": "Parede Rastejante", "original": "Crawling Wall", "page": 118, "size": "Huge", "type": "Artificial", "hd": 13, "hp": 58},
   "golem-clay": {"name": "Golem de Argila", "original": "Golem, Clay", "page": 119, "size": "Large", "type": "Artificial", "hd": 12, "hp": 54},
   "golem-iron": {"name": "Golem de Ferro", "original": "Golem, Iron", "page": 120, "size": "Large", "type": "Artificial", "hd": 18, "hp": 81},

@@ -130,7 +130,7 @@ export const gearRulingsEn: Record<keyof typeof gearRulings, { name: string; des
 
 export const weaponPropertiesEn: Record<WeaponProperty, { name: string; description: string }> = {
   cleave: { name: 'Cleave', description: 'When attacking, ignore the effects of being flanked. Each step you reduce the die size lets you hit one additional target within reach.' },
-  defense: { name: 'Defense', description: 'Make an Attack Check in place of a Reflex Save. On a pass, reduce the damage by the damage dice of each equipped Defense weapon. On a Crit, you can add the Stat to the damage reduction.' },
+  defense: { name: 'Defense', description: 'Make an Attack Check in place of a Reflex Save. On a pass, roll the damage die of each equipped Defense weapon and reduce incoming damage by the highest roll. On a Crit, you can add the Stat to the damage reduction.' },
   grapple: { name: 'Grapple', description: 'Use an Attack Check to grapple without dealing damage. The Target must be within reach and at most one Size larger. It becomes Restrained until out of reach. You can move with a smaller Target. Spend double movement to move yourself and a Target of your Size or larger. A grappled Hero can take an Action to make an Endure or Reflex Save. On a pass, the Hero escapes and regains half their Speed. A grappled enemy can take an Action to force the Hero to repeat the Check. On a failure, the enemy escapes and regains half its Speed.' },
   keen: { name: 'Keen', description: 'Lower by 1 the unmodified roll needed to Crit on your Attack Check.' },
   long: { name: 'Long', description: 'Double the weapon’s Range.' },

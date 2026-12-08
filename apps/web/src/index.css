@@ -111,7 +111,6 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .resource-grid > div { background: var(--panel); border-left: 2px solid var(--olive); padding: .58rem .7rem; }
 .resource-grid dt { font-size: .875rem; color: var(--muted); }
 .resource-grid dd { color: var(--evergreen); font: 400 1.52rem/1.2 var(--serif); }
-.movement-heading { margin-top: .85rem; font-size: 1.05rem; }
 .save-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-top: .9rem; }
 .tip-trigger { display: flex; align-items: center; gap: .45rem; width: 100%; min-height: 2.75rem; border: 1px solid var(--border); border-radius: .24rem; background: var(--recess); padding: .45rem .65rem; font-size: .9rem; text-align: left; }
 .tip-trigger:hover { background: var(--hover); }
