@@ -37,7 +37,7 @@
 .gm-workspace .gm-inspector-name h3, .gm-workspace .gm-enemy-title { overflow-wrap: anywhere; }
 .gm-workspace .gm-inspector-identity { align-items: start; }
 .gm-workspace .gm-inspector-identity > .gm-avatar { margin-block-start: .16rem; }
-.gm-inspector-tactics { display: grid; gap: .4rem; }
+.gm-inspector-tactics { display: grid; align-content: start; gap: .3rem; }
 .gm-inspector-marker { padding-block-start: .6rem; }
 .gm-inspector-marker > h3 { margin-block-end: .5rem; }
 .gm-workspace .gm-inspector-resources .gm-hero-resource { min-block-size: 2.65rem; }
@@ -86,8 +86,8 @@
   align-content: center;
   font-weight: 700;
   line-height: 1.2;
-  padding: .22rem .48rem;
-  min-block-size: 1.8rem;
+  padding: .18rem .48rem;
+  min-block-size: 1.625rem;
 }
 .gm-workspace .gm-tactical-panel > summary:is(:hover, :focus-visible) { background: var(--selection); }
 .gm-workspace .gm-tactical-panel[open] > summary {

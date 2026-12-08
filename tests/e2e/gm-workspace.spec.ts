@@ -243,18 +243,19 @@ test('encontra criaturas fora de ordem e coloca um perfil completo Enorme na gra
   await inspector(page).getByRole('button', { name: 'Colocar no mapa' }).click()
   await square(page, 5, 3)
   const token = map(page).getByRole('button', { name: /^Beisht Kione Dhoo ·/ })
-  const before = (await token.boundingBox())!.width
   await manage(page)
-  await expect(inspector(page).getByText('Enorme · 3 × 3 quadrados', { exact: true })).toBeVisible()
+  await expect(inspector(page).getByText('Enorme · 9 quadrados ocupados · 3 × 3', { exact: true })).toBeVisible()
   await token.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Editar marcador' }).click()
   const edit = page.getByRole('dialog', { name: /Editar Marcador/i })
   await edit.getByLabel('Largura em células').fill('4')
   await edit.getByLabel('Altura em células').fill('2')
   await edit.getByRole('button', { name: 'Salvar', exact: true }).click()
-  await expect.poll(async () => (await token.boundingBox())!.width).toBeGreaterThan(before * 1.3)
+  await expect(inspector(page).getByText('Enorme · 4 × 2 quadrados', { exact: true })).toBeVisible()
   await page.reload()
-  await expect.poll(async () => (await token.boundingBox())!.width).toBeGreaterThan(before * 1.3)
+  await token.click()
+  await manage(page)
+  await expect(inspector(page).getByText('Enorme · 4 × 2 quadrados', { exact: true })).toBeVisible()
 })
 
 test('importa Mana e velocidade de Jornada, ajusta os dois recursos e usa a escala hexagonal', async ({ page }) => {

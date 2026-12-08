@@ -10,10 +10,9 @@ import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintsOverlap, gmGridSi
 import { gmRecordManualMove } from '@vagabond/domain/gm-movement'
 import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
 import { gmFacingLabel, gmTokenFacing, gmTurnFacing, gmTurnToken } from '@vagabond/domain/gm-facing'
-import { gmFootprintArchetypes, gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmPrintFootprint, gmRectangularFootprint, gmRotateFootprint } from '@vagabond/domain/gm-footprint'
-import type { GmFootprintArchetype } from '@vagabond/domain/gm-footprint'
+import { gmFootprintFamilies, gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmPrintFootprint, gmRectangularFootprint, gmRotateFootprint } from '@vagabond/domain/gm-footprint'
 import { RotateCcw, RotateCw } from 'lucide-react'
-import { gmCreatureFootprint, gmFitFootprint, gmSizeFootprint } from '@vagabond/domain/gm-size'
+import { gmCreatureFootprint, gmFitFootprint, gmOrientFootprint, gmSizeFootprint } from '@vagabond/domain/gm-size'
 import type { GmSizedFootprint } from '@vagabond/domain/gm-size'
 import { deliveryIncrement } from '@vagabond/domain/spell-calculator'
 import { feetPerSquare, formatGridDistance } from '@vagabond/domain/distance'
@@ -36,9 +35,8 @@ import './gm-map-facing.css'
 
 const kinds = { hero: ['Herói', 'Hero'], enemy: ['Inimigo', 'Enemy'], npc: ['NPC', 'NPC'], object: ['Objeto', 'Object'] } as const
 const archetypeNames = {
-  biped: ['Bípede', 'Biped'], quadruped: ['Quadrúpede', 'Quadruped'], long: ['Corpo alongado', 'Long-bodied'],
-  serpentine: ['Serpentino', 'Serpentine'], bulky: ['Volumoso', 'Bulky'], amorphous: ['Irregular', 'Amorphous'],
-  winged: ['Alado', 'Winged'], custom: ['Personalizado', 'Custom'],
+  compact: ['Compacta', 'Compact'], bulky: ['Robusta', 'Bulky'], elongated: ['Alongada', 'Elongated'],
+  broad: ['Larga', 'Broad'], simple: ['Simples', 'Simple'],
 } as const
 const arrows: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 type MarkerDraft = Omit<GmToken, 'id' | 'x' | 'y'>
@@ -1080,10 +1078,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             <option value="diamond">{t('Losango', 'Diamond')}</option>
           </select></label>}
         </div>
-        {(!hex || editor.draft.kind === 'object') && !editor.draft.footprint && editor.pattern === undefined && <div className="gm-fields">
+        {(!hex || editor.draft.kind === 'object') && editor.pattern === undefined && <div className="gm-fields">
           {(['width', 'height'] as const).map((dimension) => <label className="field" key={dimension}>{dimension === 'width' ? t('Largura em células', 'Width in cells') : t('Altura em células', 'Height in cells')}
             <input type="number" min="1" max={gmLimits.maxGrid} required value={editor.draft[dimension] ?? 1}
-              onChange={(event) => editDraft({ [dimension]: Number(event.currentTarget.value) || 1 })} /></label>)}
+              onChange={(event) => updateFootprint({ [dimension]: Number(event.currentTarget.value) || 1, footprint: undefined })} /></label>)}
         </div>}
         {sizedParticipants && editor.draft.kind !== 'object' && !hex && <>
           <label className="field">{t('Categoria de tamanho', 'Size category')}<select value={editor.draft.size ?? ''} onChange={(event) => {
@@ -1096,12 +1094,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           </select></label>
           <label className="field">{t('Silhueta da ocupação', 'Footprint silhouette')}
             <select value={editor.pattern !== undefined ? 'custom' : editor.draft.footprint?.archetype ?? ''} onChange={(event) => {
-              const archetype = event.currentTarget.value as GmFootprintArchetype | ''
+              const value = event.currentTarget.value
+              const family = gmFootprintFamilies.find((family) => family === value)
               const count = draftFootprintCount ?? 1
-              if (archetype === 'custom') updateFootprint({}, gmPrintFootprint(editor.draft))
-              else if (archetype) {
-                const layout = gmGenerateFootprint(archetype, count, gmLimits.maxGrid)
-                updateFootprint({ ...layout, facing: gmFootprintFacing(archetype) })
+              if (value === 'custom') updateFootprint({}, gmPrintFootprint(draftLayout ?? editor.draft))
+              else if (family) {
+                const layout = gmGenerateFootprint(family, count, gmLimits.maxGrid)
+                if (layout) updateFootprint(gmOrientFootprint({ ...layout, facing: 'north' }, editor.draft.facing ?? gmFootprintFacing(family)))
+                else setMessage(t('Não há uma base simétrica com essa quantidade de células na grade.', 'No symmetrical footprint fits this cell count on the grid.'))
               } else {
                 const rectangle = gmRectangularFootprint(count, editor.draft.width ?? 1, gmLimits.maxGrid)
                 if (rectangle) updateFootprint(rectangle)
@@ -1109,7 +1109,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               }
             }}>
               <option value="">{t('Retangular', 'Rectangular')}</option>
-              {gmFootprintArchetypes.map((archetype) => <option value={archetype} key={archetype}>{archetypeNames[archetype][language]}</option>)}
+              {editor.draft.footprint && editor.draft.footprint.archetype !== 'custom' &&
+                !gmFootprintFamilies.some((family) => family === editor.draft.footprint?.archetype) &&
+                <option value={editor.draft.footprint.archetype}>{t('Forma salva', 'Saved shape')}</option>}
+              {gmFootprintFamilies.map((family) => <option value={family} key={family}>{archetypeNames[family][language]}</option>)}
+              <option value="custom">{t('Personalizada', 'Custom')}</option>
             </select>
           </label>
           {editor.pattern !== undefined && <>

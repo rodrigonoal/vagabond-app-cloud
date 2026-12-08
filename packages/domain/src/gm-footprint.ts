@@ -1,7 +1,12 @@
+import { gmFootprintFamiliesBySize, gmFootprintTemplates } from '@vagabond/rulebook/gm-footprint-templates'
+import type { GmFootprintFamily } from '@vagabond/rulebook/gm-footprint-templates'
 import type { GmPoint } from './gm-grid'
 import type { GmFacing } from './gm-facing'
+import type { GmSize } from './gm-table'
 
-export const gmFootprintArchetypes = ['biped', 'quadruped', 'long', 'serpentine', 'bulky', 'amorphous', 'winged', 'custom'] as const
+export const gmFootprintFamilies: readonly GmFootprintFamily[] = ['compact', 'bulky', 'elongated', 'broad', 'simple']
+const legacyArchetypes = ['biped', 'quadruped', 'long', 'serpentine', 'amorphous', 'winged'] as const
+const gmFootprintArchetypes = [...gmFootprintFamilies, ...legacyArchetypes, 'custom'] as const
 export type GmFootprintArchetype = typeof gmFootprintArchetypes[number]
 export type GmFootprintDefinition = { archetype: GmFootprintArchetype; count: number; cells: GmPoint[] }
 export type GmFootprintLayout = { width?: number; height?: number; footprint?: GmFootprintDefinition }
@@ -71,35 +76,55 @@ export function gmRectangularFootprint(count: number, preferredWidth: number, li
   return best && { ...best, footprint: undefined }
 }
 
-// Width relative to depth with the front at the top. Wings add a modest amount of width.
-const aspect: Record<Exclude<GmFootprintArchetype, 'custom'>, number> = {
-  biped: 1.18, quadruped: .75, long: .35, serpentine: .31, bulky: 1, amorphous: 1.06, winged: 1.12,
+const sizeIndex: Record<GmSize, number> = { small: 0, medium: 1, large: 2, huge: 3, giant: 4, colossal: 5 }
+
+export const gmFootprintFacing = (family: GmFootprintFamily): GmFacing => family === 'elongated' ? 'east' : 'north'
+
+function centeredFootprint(family: GmFootprintFamily, rows: readonly number[]) {
+  const width = Math.max(...rows)
+  return gmDefinedFootprint(family, rows.flatMap((length, y) => Array.from({ length }, (_, x) => ({ x: x + (width - length) / 2, y }))))
 }
 
-export const gmFootprintFacing = (archetype: GmFootprintArchetype): GmFacing =>
-  archetype === 'quadruped' || archetype === 'long' || archetype === 'serpentine' ? 'east' : 'north'
+export function gmDefaultFootprint(family: GmFootprintFamily, size: GmSize,
+  template: keyof typeof gmFootprintTemplates = gmFootprintFamiliesBySize[family][sizeIndex[size]]) {
+  return centeredFootprint(family, gmFootprintTemplates[template])
+}
 
-export function gmGenerateFootprint(archetype: Exclude<GmFootprintArchetype, 'custom'>, count: number, limit: number) {
-  const depth = Math.max(Math.ceil(count / limit), Math.min(count, limit, Math.round(Math.sqrt(count / aspect[archetype]))))
-  const width = Math.floor(count / depth)
-  const center = (depth - 1) / 2
-  const bands = Array.from({ length: depth }, (_, y) => y)
-    .sort((a, b) => Math.abs(a - center) - Math.abs(b - center) || b - a)
-  const widths = bands.map(() => width)
-  const extra = count % depth
-  for (const y of bands.slice(0, extra)) widths[y]++
-  // Give a solid block a narrower front by moving cells into its central mass.
-  if (!extra && depth >= 3 && width >= 3 && width < limit) {
-    widths[0]--
-    widths[bands[0]]++
-    if (depth >= 4) {
-      widths[depth - 1]--
-      widths[bands[1]]++
+// For fixed counts, equal-parity rows fit the same grid center. Add cells in
+// lateral pairs and prefer a front-to-back mirror when the count permits it.
+export function gmGenerateFootprint(family: GmFootprintFamily, count: number, limit: number) {
+  if (!Number.isInteger(count) || count < 1 || count > limit * limit) return
+  for (const template of gmFootprintFamiliesBySize[family]) {
+    const rows = gmFootprintTemplates[template]
+    if (rows.length <= limit && Math.max(...rows) <= limit &&
+      rows.reduce<number>((total, width) => total + width, 0) === count) return centeredFootprint(family, rows)
+  }
+  const aspect = { compact: 1, bulky: 1.25, elongated: .38, broad: 1.65, simple: 1 }[family]
+  let best: { score: number; rows: number[] } | undefined
+  for (let depth = 1; depth <= Math.min(limit, count); depth++) {
+    for (const minWidth of [1, 2]) {
+      if (count < minWidth * depth || (count - minWidth * depth) % 2 !== 0) continue
+      const base = minWidth + 2 * Math.floor((count - minWidth * depth) / (2 * depth))
+      const extra = (count - base * depth) / 2
+      const centerExtra = depth % 2 && extra ? (extra % 2 ? 1 : 2) : 0
+      const width = base + 2 * Math.max(centerExtra, extra ? 1 : 0)
+      if (width > limit) continue
+      const mirrored = depth % 2 !== 0 || extra % 2 === 0
+      const score = Math.abs(Math.log(width / depth / aspect)) + (mirrored ? 0 : 4) + (extra ? .25 : 0)
+      if (best && score >= best.score) continue
+      const rows = Array<number>(depth).fill(base)
+      const middle = Math.floor(depth / 2)
+      rows[middle] += 2 * centerExtra
+      const paired = Math.floor((extra - centerExtra) / 2)
+      for (let offset = 0; offset < paired; offset++) {
+        rows[Math.floor((depth - 2) / 2) - offset] += 2
+        rows[middle + depth % 2 + offset] += 2
+      }
+      if (!mirrored) rows[middle + paired] += 2
+      best = { score, rows }
     }
   }
-  const cells = widths.flatMap((length, y) => Array.from({ length }, (_, x) => ({ x: x - Math.floor(length / 2), y })))
-  const body = gmDefinedFootprint(archetype, cells)
-  return gmFootprintFacing(archetype) === 'east' ? gmRotateFootprint(body, 1) : body
+  return best && centeredFootprint(family, best.rows)
 }
 
 export function gmRotateFootprint(layout: GmFootprintLayout, turn: -1 | 1) {

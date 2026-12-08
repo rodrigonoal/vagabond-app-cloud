@@ -61,9 +61,8 @@
 .gm-resolution-result input { inline-size: 4.25rem; }
 .gm-resolution-result label:only-child { grid-column: 1 / -1; }
 .gm-inspector-tactics .gm-tactical-footprint:not(:empty) { padding-block: 0; }
-.gm-inspector-tactics .gm-tactical-panel > summary { min-block-size: 1.8rem; }
 @media (pointer: coarse) {
-  .gm-workspace .gm-inspector-body .gm-tactical-panel > summary { min-block-size: 2.75rem; }
+  .gm-workspace .gm-inspector-body .gm-tactical-panel > summary { min-block-size: 2.375rem; }
 }
 .gm-resolution-flow details > summary, .gm-action-range details > summary {
   padding-block: .2rem;

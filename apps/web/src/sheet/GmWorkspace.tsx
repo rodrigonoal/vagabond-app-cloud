@@ -18,8 +18,8 @@ import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
 import { gmApplyResolution, gmIsAttack, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
-import { gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmPlaceSizedParticipant, gmSizeFootprint, gmTokenSize } from '@vagabond/domain/gm-size'
-import { gmPrintFootprint } from '@vagabond/domain/gm-footprint'
+import { gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmPlaceSizedParticipant, gmTokenSize } from '@vagabond/domain/gm-size'
+import { gmFootprintFamilies, gmGenerateFootprint, gmPrintFootprint } from '@vagabond/domain/gm-footprint'
 import { gmCenterAnchor, gmFootprintCenter, gmMovementOverlay } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
@@ -767,11 +767,15 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
   const pending = placement && (placement.type === 'hero' ? heroes : encounter.enemies).find(({ id }) => id === placement.id)
   const pendingCreature = placement?.type === 'creature' ? encounter.enemies.find(({ id }) => id === placement.id) : undefined
   const pendingFootprint = gmCreatureFootprint(pendingCreature)
-  const recommendedFootprint: ReturnType<typeof gmCreatureFootprint> = selectedToken?.size
-    ? gmSizeFootprint(selectedToken.size) : gmCreatureFootprint(selectedCreature)
-  const orientedFootprint = recommendedFootprint?.footprint && selectedToken?.facing
-    ? gmOrientFootprint(recommendedFootprint, selectedToken.facing) : recommendedFootprint
-  const adjustedFootprint = orientedFootprint && selectedToken && gmFitFootprint(encounter, selectedToken, orientedFootprint)
+  const savedFootprint = selectedToken?.footprint
+  const profileFootprint = savedFootprint && savedFootprint.archetype !== 'custom' && !selectedToken?.size
+    ? gmCreatureFootprint(selectedCreature) : undefined
+  const profileFamily = gmFootprintFamilies.find((family) => family === profileFootprint?.footprint?.archetype)
+  const suggestedFootprint = profileFootprint?.footprint?.count === savedFootprint?.count ? profileFootprint
+    : profileFamily && savedFootprint && gmGenerateFootprint(profileFamily, savedFootprint.count, gmLimits.maxGrid)
+  const adjustedFootprint = selectedToken && suggestedFootprint &&
+    gmOrientFootprint('facing' in suggestedFootprint ? suggestedFootprint : { ...suggestedFootprint, facing: 'north' },
+      selectedToken.facing ?? profileFootprint?.facing ?? 'north')
   const footprintCenter = selectedToken && gmFootprintCenter(selectedToken)
   const selectedSize = selectedToken && gmSizes[gmTokenSize(selectedToken, encounter.enemies, heroes)]
   const flankers = selectedToken ? gmFlankers(encounter, selectedToken, heroes) : []
@@ -902,12 +906,8 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
           {t('Centro do movimento', 'Movement center')} · {(footprintCenter.x + 1).toLocaleString(english ? 'en' : 'pt-BR')}
           {' × '}{(footprintCenter.y + 1).toLocaleString(english ? 'en' : 'pt-BR')}
         </small>}
-        {adjustedFootprint && (adjustedFootprint.footprint
-          ? (!selectedToken.facing || selectedToken.facing === adjustedFootprint.facing) &&
-            (!selectedToken.footprint || (selectedToken.footprint.archetype !== 'custom' &&
-              selectedToken.footprint.count === adjustedFootprint.footprint.count &&
-              gmPrintFootprint(selectedToken) !== gmPrintFootprint(adjustedFootprint)))
-          : !selectedToken.footprint && ((selectedToken.width ?? 1) !== adjustedFootprint.width || (selectedToken.height ?? 1) !== adjustedFootprint.height))
+        {adjustedFootprint && adjustedFootprint.width <= encounter.columns && adjustedFootprint.height <= encounter.rows &&
+          gmPrintFootprint(selectedToken) !== gmPrintFootprint(adjustedFootprint)
           && <button className="text-button" type="button" onClick={() => edit((current) => ({
             ...current, tokens: current.tokens.map((token) => token.id === selectedToken.id
               ? { ...token, ...adjustedFootprint, footprint: adjustedFootprint.footprint, facing: adjustedFootprint.facing ?? token.facing,

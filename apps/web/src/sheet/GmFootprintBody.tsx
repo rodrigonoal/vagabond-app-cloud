@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
+import { gmFootprintFamilies } from '@vagabond/domain/gm-footprint'
 import type { GmFootprintDefinition } from '@vagabond/domain/gm-footprint'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmMapCells } from './gm-map-geometry'
@@ -21,8 +22,14 @@ export function GmFootprintBody({ footprint, width, height, facing, children }: 
   const projection = ({ x, y }: GmPoint) => facing === 'north' ? -y : facing === 'south' ? y : facing === 'west' ? -x : x
   const leading = facing && Math.max(...cells.map(projection))
   const frontCells = facing ? cells.filter((cell) => projection(cell) === leading) : []
-  const front = frontCells.reduce<GmPoint | undefined>((best, cell) => !best || centerRank(cell) < centerRank(best) ? cell : best, undefined)
-  return <span className="gm-footprint-body" aria-hidden="true">
+  const rounded = gmFootprintFamilies.some((family) => family === footprint.archetype)
+  let front = frontCells.reduce<GmPoint | undefined>((best, cell) => !best || centerRank(cell) < centerRank(best) ? cell : best, undefined)
+  if (rounded && front) {
+    const axis = facing === 'north' || facing === 'south' ? 'x' : 'y'
+    const edge = frontCells.map((cell) => cell[axis])
+    front = { ...front, [axis]: (Math.min(...edge) + Math.max(...edge)) / 2 }
+  }
+  return <span className="gm-footprint-body" data-rounded={rounded || undefined} aria-hidden="true">
     {cells.map((cell) => {
       const { x, y } = cell
       return <span className="gm-footprint-cell" key={key(x, y)} data-x={x} data-y={y}

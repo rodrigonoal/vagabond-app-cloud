@@ -1,13 +1,13 @@
 import { creatureVariants, gmCreatureById } from '@vagabond/rulebook/gm-creatures'
-import { gmCreatureFootprints } from '@vagabond/rulebook/gm-creature-footprints'
+import type { GmFootprintFamily, gmFootprintTemplates } from '@vagabond/rulebook/gm-footprint-templates'
 import { gmFootprintDistance } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import { gmFacings, gmTokenFacing, gmTurnFacing } from './gm-facing'
 import type { GmFacing } from './gm-facing'
-import { gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmRotateFootprint } from './gm-footprint'
-import type { GmFootprintArchetype, GmFootprintLayout } from './gm-footprint'
+import { gmDefaultFootprint, gmFootprintFacing, gmRotateFootprint } from './gm-footprint'
+import type { GmFootprintLayout } from './gm-footprint'
 import { gmCenterAnchor } from './gm-path'
-import { gmLimits, gmSizes, placeParticipant } from './gm-table'
+import { gmSizes, placeParticipant } from './gm-table'
 import type { GmEncounter, GmEnemy, GmHero, GmLink, GmSize, GmToken } from './gm-table'
 
 export function gmProfileSize(enemy?: GmEnemy): GmSize | undefined {
@@ -24,14 +24,13 @@ export function gmSizeFootprint(size: GmSize, elongated = false) {
   return elongated ? { width: 6, height: 3 } : { width: 5, height: 5 }
 }
 
-const bodyPatterns: ReadonlyArray<readonly [RegExp, Exclude<GmFootprintArchetype, 'custom'>]> = [
+const bodyPatterns: ReadonlyArray<readonly [RegExp, GmFootprintFamily]> = [
   [/\bdragon turtle\b/i, 'bulky'],
-  [/\b(?:dragon|wyvern|griffon|hippogriff|bat|eagle|hawk|roc|moth)\b/i, 'winged'],
-  [/\b(?:ooze|slime|pudding|jelly|elemental)\b/i, 'amorphous'],
-  [/\b(?:bear|hippopotamus|toad|frog|turtle|tortoise|snail)\b/i, 'bulky'],
-  [/\b(?:hound|wolf|lion|tiger|horse|elk|deer|boar|rhinoceros|elephant|mammoth|bison|lizard)\b/i, 'quadruped'],
-  [/^giant(?:,|$)|\b(?:ogre|troll|golem|ettin|cyclops|colossus)\b/i, 'biped'],
+  [/\b(?:dragon|wyvern|griffon|hippogriff|bat|eagle|hawk|roc|moth)\b/i, 'broad'],
+  [/\b(?:snake|serpent|eel|worm|centipede|boa|python|alligator|crocodile|slug)\b/i, 'elongated'],
+  [/\b(?:tarrasque|bear|toad|frog|turtle|tortoise|snail|hound|wolf|lion|tiger|horse|elk|deer|boar|rhinoceros|elephant|mammoth|bison|lizard)\b/i, 'bulky'],
 ]
+const dragonOvals: Partial<Record<GmSize, keyof typeof gmFootprintTemplates>> = { huge: 'ovalEight', giant: 'ovalSixteen' }
 
 export type GmSizedFootprint = GmFootprintLayout & { width: number; height: number; facing?: GmFacing }
 
@@ -47,18 +46,13 @@ export function gmCreatureFootprint(enemy?: GmEnemy): GmSizedFootprint | undefin
   if (!size) return undefined
   const profile = gmCreatureById.get(enemy?.profileId ?? '')
   const original = profile?.original ?? ''
-  const serpentine = /\b(?:snake|serpent|eel|worm|centipede|boa|python)\b/i.test(original)
-  const elongated = serpentine || /\b(?:alligator|crocodile|slug)\b/i.test(original)
-  const fallback = gmSizeFootprint(size, elongated)
-  const count = fallback.width * fallback.height
-  if (count === 1) return fallback
-  const signature = gmCreatureFootprints[profile?.id as keyof typeof gmCreatureFootprints]
-  const archetype = signature?.[0] ?? (serpentine ? 'serpentine' : elongated ? 'long'
-    : bodyPatterns.find(([pattern]) => pattern.test(original))?.[1])
-  if (!archetype) return fallback
-  const layout = signature && gmParseFootprint(signature[2], count, gmLimits.maxGrid, archetype)
-    || gmGenerateFootprint(archetype, count, gmLimits.maxGrid)
-  return { ...layout, facing: signature?.[1] ?? gmFootprintFacing(archetype) }
+  if (size === 'small' || size === 'medium') return gmSizeFootprint(size)
+  const dragon = /\bdragon\b/i.test(original) && !/\bdragon turtle\b/i.test(original)
+  const family = profile?.id === 'roper' || (dragon && size === 'large') ? 'simple' : dragon ? 'elongated'
+    : bodyPatterns.find(([pattern]) => pattern.test(original))?.[1] ?? 'compact'
+  const template = profile?.id === 'sea-serpent' && size === 'huge' ? 'narrowEight' : dragon ? dragonOvals[size] : undefined
+  const facing = dragon ? 'north' : profile?.id === 'elephant' ? 'east' : gmFootprintFacing(family)
+  return gmOrientFootprint({ ...gmDefaultFootprint(family, size, template), facing: 'north' }, facing)
 }
 
 export function gmFitFootprint(board: Pick<GmEncounter, 'columns' | 'rows'>, point: GmPoint, footprint: GmSizedFootprint) {
