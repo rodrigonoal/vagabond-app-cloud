@@ -1,5 +1,5 @@
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
-import { gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
+import { gmFootprintCenter, gmFormatMovement, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { newGmMovement } from '@vagabond/domain/gm-movement'
 import type { gmParticipantMovement } from '@vagabond/domain/gm-movement'
@@ -7,9 +7,10 @@ import { gmDisplacements, gmLimits, gmMovementModes } from '@vagabond/domain/gm-
 import type { EncounterEdit, GmMovementLog, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import { useLanguage, useT } from './language'
 
-export function GmTacticalMovement({ movement, token, edit, visible, show, measurement, measure }: {
+export function GmTacticalMovement({ movement, token, edit, visible, show, measurement, measure, manage = false }: {
   movement: ReturnType<typeof gmParticipantMovement>; token?: GmToken; edit: EncounterEdit
   visible: boolean; show: (value: boolean) => void; measurement?: { point?: GmPoint }; measure: () => void
+  manage?: boolean
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -27,10 +28,12 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
     patch((marker) => ({ ...marker, movement: { ...marker.movement ?? newGmMovement(marker), ...change } }))
   const origin = token && (tracker?.enabled ? tracker.center ?? gmFootprintCenter(tracker.origin, token) : gmFootprintCenter(token))
   const measured = measurement?.point && origin && gmMovementDistance(origin, measurement.point)
-  return <details className="gm-tactical-panel gm-movement-panel" open>
-    <summary>{t('Movimento', 'Movement')} · {effective === undefined ? t('velocidade em aberto', 'speed unknown') : distance(effective)}</summary>
+  return <details className="gm-tactical-panel gm-movement-panel" open={manage || !!measurement}>
+    <summary>{manage ? t('Ajustes de movimento', 'Movement overrides')
+      : <>{t('Movimento', 'Movement')} · {effective === undefined ? t('velocidade em aberto', 'speed unknown') : gmFormatMovement(effective, english)}
+        {chosen && <span className="gm-movement-type"> · {speedsLabel[chosen]}</span>}</>}</summary>
     <div>
-      {modes.length > 0 && <label className="field">{t('Tipo de movimento', 'Movement type')}
+      {!manage && modes.length > 0 && <label className="field">{t('Tipo de movimento', 'Movement type')}
         <select value={chosen} disabled={!token || prone} onChange={(event) => {
           const movementMode = event.currentTarget.value as GmMovementMode
           patch((marker) => ({ ...marker, movementMode }))
@@ -38,11 +41,11 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
           {modes.map((mode) => <option key={mode} value={mode}>{speedsLabel[mode]} · {distance(speeds[mode]!)}</option>)}
         </select>
       </label>}
-      {prone && <small>{t('Caído: rastejar custa o dobro de Velocidade.', 'Prone: crawling costs twice the Speed.')}{' '}
+      {!manage && prone && <small>{t('Caído: rastejar custa o dobro de Velocidade.', 'Prone: crawling costs twice the Speed.')}{' '}
         {t('Custo para levantar', 'Cost to stand')} · {distance(movement.standCost)}</small>}
-      {movement.fatigue !== undefined && movement.fatigue >= 3 && <small>{t('A Fadiga impede Correr.', 'Fatigue prevents Rush.')}</small>}
-      {dazed && !tracker?.dazedAction && <small>{t('Atordoado: mover exige uma ação.', 'Dazed: moving requires an Action.')}</small>}
-      {token && <>
+      {!manage && movement.fatigue !== undefined && movement.fatigue >= 3 && <small>{t('A Fadiga impede Correr.', 'Fatigue prevents Rush.')}</small>}
+      {!manage && dazed && !tracker?.dazedAction && <small>{t('Atordoado: mover exige uma ação.', 'Dazed: moving requires an Action.')}</small>}
+      {!manage && token && <>
         <div className="gm-movement-actions">
           {effective !== undefined && <label className="gm-map-check">
             <input type="checkbox" checked={visible} onChange={(event) => show(event.currentTarget.checked)} />
@@ -54,6 +57,8 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
         {measurement && <output aria-live="polite">{measured === undefined
           ? t('Marque o destino no mapa.', 'Choose a destination on the map.')
           : distance(measured)}</output>}
+      </>}
+      {manage && token && <>
         <details>
           <summary>{t('Ajustar velocidades', 'Adjust speeds')}</summary>
           <form onSubmit={(event) => {
@@ -86,14 +91,14 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
           {t('Restante', 'Remaining')} · {distance(Math.max(0, remaining ?? 0))}</output>
         {((remaining ?? 0) < 0 || movement.unable && tracker.spent > 0) &&
           <small className="warning" role="status">{t('Limite de movimento excedido.', 'Movement limit exceeded.')}</small>}
-        <label className="field">{t('Classificar movimento no mapa', 'Classify map movement')}
+        {manage && <label className="field">{t('Classificar movimento no mapa', 'Classify map movement')}
           <select value={tracker.displacement} onChange={(event) => track({ displacement: event.currentTarget.value as GmMovementLog['displacement'] })}>
             {gmDisplacements.map((kind) => <option key={kind} value={kind}>{displacement[kind]}</option>)}
           </select>
-        </label>
-        {dazed && <label><input type="checkbox" checked={!!tracker.dazedAction} onChange={(event) => track({ dazedAction: event.currentTarget.checked })} />
+        </label>}
+        {manage && dazed && <label><input type="checkbox" checked={!!tracker.dazedAction} onChange={(event) => track({ dazedAction: event.currentTarget.checked })} />
           {' '}{t('Ação de movimento declarada', 'Movement Action declared')}</label>}
-        <details>
+        {manage && <details>
           <summary>{t('Corrigir trajeto e orçamento', 'Correct path and allowance')}</summary>
           <small>{t('Cada trecho usa distância euclidiana. Ajuste quando o trajeto ou o custo resolvido à mesa for diferente.',
             'Each leg uses Euclidean distance. Adjust when the path or cost resolved at the table differs.')}</small>
@@ -108,9 +113,9 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
               </label>)}
             <button type="submit" className="gm-button">{t('Aplicar ajustes', 'Apply adjustments')}</button>
           </form>
-        </details>
-        <button type="button" className="gm-button" onClick={() => patch((marker) => ({ ...marker, movement: newGmMovement(marker) }))}>
-          {t('Restaurar movimento', 'Reset movement')}</button>
+        </details>}
+        {manage && <button type="button" className="gm-button" onClick={() => patch((marker) => ({ ...marker, movement: newGmMovement(marker) }))}>
+          {t('Restaurar movimento', 'Reset movement')}</button>}
       </>}
     </div>
   </details>

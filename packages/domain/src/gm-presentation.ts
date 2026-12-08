@@ -56,7 +56,8 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera }: GmPre
     const creature = token.enemyId === undefined ? undefined : creatureById.get(token.enemyId)
     const kind = hero ? 'hero' : token.kind === 'object' && !creature ? 'object' : 'marker'
     const label = settings.names && publication?.showName !== false
-    const name = label ? publication?.name?.trim() || hero?.name : undefined
+    const publicIdentity = hero?.name || creature?.name || (token.kind === 'enemy' || token.kind === 'npc' ? token.name : '')
+    const name = label ? publication?.name?.trim() || publicIdentity?.trim() : undefined
     const healthPermitted = publication?.showHealth === true
       || (Boolean(hero) && settings.heroHealth && publication?.showHealth !== false)
     const current = (hero ?? creature)?.hp

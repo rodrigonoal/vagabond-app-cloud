@@ -7,6 +7,7 @@ test.beforeEach(({ context }) => enableGmAccount(context))
 
 const button = (loc: Locator | Page, name: string) => loc.getByRole('button', { name, exact: true })
 const inspector = (page: Page) => page.getByRole('region', { name: 'Participante selecionado' })
+const manage = (page: Page) => inspector(page).getByRole('tab', { name: 'Gerenciar', exact: true }).click()
 const creature = (page: Page, name: string) => page.getByRole('article', { name, exact: true })
 const grid = (page: Page) => page.locator('.gm-grid')
 
@@ -76,6 +77,7 @@ test('mantém estado e posição ao alternar a seleção e editar no inspetor', 
   await expect(goblin.getByLabel('PV a ajustar')).toHaveCount(0)
   await expect(other).toBeInViewport()
 
+  await manage(page)
   await inspector(page).getByLabel('Adicionar estado').selectOption('frightened')
   await inspector(page).getByLabel('Adicionar estado').selectOption('burning')
   await expect(goblin.getByLabel('Estados ativos')).toContainText('Amedrontado')
@@ -117,6 +119,7 @@ test('mantém estado e posição ao alternar a seleção e editar no inspetor', 
   await page.reload()
   await expect(acted).toHaveAttribute('aria-pressed', 'true')
   await marker.click()
+  await manage(page)
   await inspector(page).getByText('Contadores (1)', { exact: true }).click()
   await expect(inspector(page).getByRole('article', { name: 'Flechas' }).getByLabel('Valor')).toHaveText('3/3')
 })
@@ -128,12 +131,13 @@ test('agrupa, reordena e filtra criaturas sem alterar a reserva nem a posição'
   const enemies = page.getByRole('region', { name: 'Inimigos', exact: true })
   for (const name of ['Goblin', 'Goblin 2']) {
     await button(creature(page, name), name).click()
+    await manage(page)
     await button(inspector(page), 'Editar inimigo').click()
     const form = page.getByRole('dialog', { name: 'Editar Inimigo' })
     await form.getByLabel('Grupo', { exact: true }).fill('Patrulha')
     await button(form, 'Salvar').click()
   }
-  await inspector(page).getByText('Gerenciar participante', { exact: true }).click()
+  await inspector(page).getByText('Ordem e remoção', { exact: true }).click()
   await button(inspector(page), 'Mover para cima').click()
   await expect(enemies.getByRole('article').first()).toHaveAttribute('aria-label', 'Goblin 2')
   const group = enemies.getByText('Patrulha', { exact: true })
@@ -159,6 +163,7 @@ test.describe('Mesa por toque', () => {
     const marker = await place(page, true)
     await marker.tap()
     await expect(inspector(page)).toBeInViewport()
+    await manage(page)
     const reduce = button(inspector(page), 'Reduzir PV em 1')
     await expect(reduce).toBeInViewport()
     const bounds = (await reduce.boundingBox())!

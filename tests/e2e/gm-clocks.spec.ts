@@ -3,6 +3,7 @@ import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 
 import { enableGmAccount } from './account-navigation'
+import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -11,6 +12,7 @@ test('mantém relógios por encontro e só divulga o relógio escolhido pelo mes
     if (!localStorage.getItem(key)) localStorage.setItem(key, stored)
   }, { stored: gmBackup(presentationFixture().table, false), key: gmStorageKey })
   await page.goto('/#gm')
+  await openSessionTool(page)
   const clockList = page.getByRole('region', { name: 'Relógios' })
   const createClock = async (name: string, reveal: boolean) => {
     await clockList.getByRole('button', { name: 'Relógio', exact: true }).click()
@@ -37,18 +39,22 @@ test('mantém relógios por encontro e só divulga o relógio escolhido pelo mes
   await expect(clockList.getByRole('article').nth(0)).toHaveAccessibleName('Ponte')
   await expect(clockList.getByRole('article').nth(1)).toHaveAccessibleName('Patrulha')
 
+  await closeSessionTools(page)
   const opened = context.waitForEvent('page')
   await page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()
   const display = await opened
   await expect(display.getByRole('progressbar', { name: 'Patrulha' })).toBeVisible()
   await expect(display.getByRole('progressbar', { name: 'Ponte' })).toHaveCount(0)
   await expect(display.locator('body')).not.toContainText('janela oculta')
+  await openSessionTool(page)
   await patrol.getByRole('button', { name: 'Editar relógio', exact: true }).click()
   await page.getByRole('dialog', { name: /Editar relógio/i }).getByRole('button', { name: 'Duplicar relógio', exact: true }).click()
   await expect(clockList.getByRole('article', { name: 'Patrulha · Cópia', exact: true })).toBeVisible()
   await expect(display.getByRole('progressbar', { name: 'Patrulha · Cópia', exact: true })).toHaveCount(0)
 
+  await closeSessionTools(page)
   await page.getByRole('combobox', { name: 'Encontro', exact: true }).selectOption('2')
+  await openSessionTool(page)
   await expect(clockList.getByRole('article', { name: 'Patrulha', exact: true })).toHaveCount(0)
   await expect(display.getByRole('progressbar', { name: 'Patrulha', exact: true })).toHaveCount(0)
   await expect(clockList.getByRole('article', { name: 'Portão', exact: true })).toBeVisible()

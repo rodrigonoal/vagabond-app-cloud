@@ -14,6 +14,7 @@ import { fold } from './controls'
 import { GmCounters } from './GmCounters'
 import { MechanicalText } from './MechanicalText'
 import { gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
+import type { GmInspectorView } from './GmParticipantInspector'
 import { GmAppearance, GmAvatar, GmConditions, GmHpAdjust, GmPresence, GmResource } from './GmParticipants'
 import { GmActedButton, GmRoster } from './GmRoster'
 import { eligibleBestiaryCreature } from '@vagabond/domain/player-creatures'
@@ -146,11 +147,13 @@ export function GmVariantSelect({ profile, value, onChange }: { profile: GmCreat
 }
 
 export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMorale, npc = false, inspectorHost,
-  inspectorOpen, onActedChange, tacticalPreview }: {
+  inspectorOpen, onActedChange, tacticalPreview, inspectorView, markerControls }: {
   encounter: GmEncounter; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void; onPlace: (id: number) => void
   onMorale: () => void; npc?: boolean
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
   tacticalPreview?: ReactNode
+  inspectorView?: GmInspectorView
+  markerControls?: ReactNode
 }) {
   const t = useT()
   const language = useLanguage()
@@ -243,6 +246,8 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     const hasMarker = placement(enemy)
     const members = entries.filter((item) => (item.group ?? '') === (enemy.group ?? ''))
     const index = members.findIndex(({ id }) => id === enemy.id)
+    const showProfile = !inspectorView || inspectorView === 'profile'
+    const manage = !inspectorView || inspectorView === 'manage'
     const mapActions = <div className="gm-actions-row gm-inspector-actions">
       <button className="gm-button" type="button" disabled={!hasMarker && encounter.tokens.length >= gmLimits.tokens}
         onClick={() => onPlace(enemy.id)}>{hasMarker ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}</button>
@@ -260,28 +265,29 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
           </div>
           <GmPresence placed={hasMarker} />
         </div>
-        <div className="gm-inspector-resources">
+        {manage && <div className="gm-inspector-resources">
           <div className="gm-hero-resource"><span>{t('PV', 'HP')}</span><GmEnemyHealth enemy={enemy} edit={edit} /></div>
-        </div>
-        <GmEnemyFacts enemy={enemy} onMorale={onMorale} className="gm-inspector-stats" />
-        {mapActions}
-        {tacticalPreview}
-        <div className="gm-inspector-conditions"><GmEnemyConditions enemy={enemy} edit={edit} add /></div>
+        </div>}
+        {showProfile && <GmEnemyFacts enemy={enemy} onMorale={onMorale} className="gm-inspector-stats" />}
+        {(manage || !hasMarker) && mapActions}
+        {manage && markerControls}
+        {(!inspectorView || inspectorView === 'tactical') && tacticalPreview}
+        {(manage || showProfile) && <div className="gm-inspector-conditions"><GmEnemyConditions enemy={enemy} edit={edit} add={manage} /></div>}
       </>}
-      <GmHpAdjust onChange={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true,
-        delta < 0 ? t('Dano de criatura', 'Creature damage') : t('Cura de criatura', 'Creature healing'))} />
-      <GmCreatureActions profileId={enemy.profileId} manual={enemy.attacks} />
-      {enemy.notes && <p className="gm-preline">{enemy.notes}</p>}
-      {integrated && <GmCounters counters={enemy.counters} compact onChange={(apply) => edit((current) =>
+      {manage && <GmHpAdjust onChange={(delta) => edit((current) => changeEnemyHp(current, enemy.id, delta), true,
+        delta < 0 ? t('Dano de criatura', 'Creature damage') : t('Cura de criatura', 'Creature healing'))} />}
+      {showProfile && <GmCreatureActions profileId={enemy.profileId} manual={enemy.attacks} />}
+      {showProfile && enemy.notes && <p className="gm-preline">{enemy.notes}</p>}
+      {integrated && manage && <GmCounters counters={enemy.counters} compact onChange={(apply) => edit((current) =>
         patchGmEnemy(current, enemy.id, (item) => ({ ...item, counters: apply(item.counters ?? []) })), true, t('Contador de criatura', 'Creature counter'))} />}
       {!integrated && mapActions}
-      <details className="gm-creature-actions"><summary>{t('Duplicar criatura', 'Duplicate creature')}</summary>
+      {manage && <details className="gm-creature-actions"><summary>{t('Duplicar criatura', 'Duplicate creature')}</summary>
         <div className="gm-actions-row">
           <button type="button" className="gm-button" disabled={full} onClick={() => duplicate(enemy, false)}>{t('Copiar estado atual', 'Copy current state')}</button>
           {enemy.profileId && <button type="button" className="gm-button" disabled={full} onClick={() => duplicate(enemy, true)}>{t('Copiar perfil original', 'Copy original profile')}</button>}
         </div>
-      </details>
-      {integrated ? <details className="gm-creature-actions"><summary>{t('Gerenciar participante', 'Manage participant')}</summary>
+      </details>}
+      {integrated ? manage && <details className="gm-creature-actions"><summary>{t('Ordem e remoção', 'Order and removal')}</summary>
         <div className="gm-actions-row">
           <button type="button" className="text-button" disabled={index <= 0} onClick={() => move(enemy.id, members[index - 1]?.id)}>{t('Mover para cima', 'Move up')}</button>
           <button type="button" className="text-button" disabled={index < 0 || index >= members.length - 1}

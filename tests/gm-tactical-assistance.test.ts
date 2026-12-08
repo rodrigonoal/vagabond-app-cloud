@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
+import { gmCreatureActions, gmInGeometricRange } from '@vagabond/domain/gm-action-range'
 import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { gmCreatureSpeeds } from '@vagabond/domain/gm-speed'
 import { gmComboParts, gmEnemyAdvice, gmEnemyZone, gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -8,6 +8,7 @@ import { gmFinishEffect, gmMoraleStatus, gmRecordMorale, gmStepCountdown } from 
 import { gmCreatureFootprint, gmFitFootprint, gmFlankers, gmPlaceSizedParticipant, gmSizeFootprint } from '@vagabond/domain/gm-size'
 import { gmBackup, gmHeroAppearance, initialGmTable, readGmBackup } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
+import { gmActionField } from '../apps/web/src/sheet/gm-map-geometry'
 
 const enemy = (id: number, profileId: string): GmEnemy =>
   ({ id, profileId, name: profileId, hp: 8, maxHp: 8, armor: 0, morale: 8, conditions: [], attacks: '' })
@@ -31,6 +32,30 @@ function encounterFixture(profile = 'bat-giant') {
 }
 
 describe('assistência tática Vagabond', () => {
+  it('une as áreas de cada célula ocupada e verifica se alguma célula do alvo está na área', () => {
+    const caster = token(1, 5, 5, 'enemy', { width: 4, height: 2 })
+    const target = token(2, 9, 3, 'hero', { height: 3 })
+    const board = { columns: 20, rows: 20, tokens: [caster, target] }
+    const aura = { area: 'aura', centered: 'actor', feet: 10, size: 10 } as const
+    const combined = gmActionField(board, caster, aura)
+    expect(combined.targets).toEqual([target])
+    const expected = new Set<string>()
+    for (let y = 5; y <= 6; y++) for (let x = 5; x <= 8; x++) {
+      const { cells } = gmActionField(board, { ...caster, x, y, width: 1, height: 1 }, aura)
+      for (const cell of cells) expected.add(`${cell.x},${cell.y}`)
+    }
+    expect(new Set(combined.cells.map(({ x, y }) => `${x},${y}`))).toEqual(expected)
+
+    const ranged = { feet: 30 }
+    expect(gmInGeometricRange(caster, token(3, 14, 6, 'hero'), ranged)).toBe(true)
+    expect(gmInGeometricRange(caster, token(3, 14, 1, 'hero'), ranged)).toBe(false)
+    expect(gmInGeometricRange(caster, token(3, 9, 7, 'hero'), { feet: 5 })).toBe(true)
+    expect(gmInGeometricRange(caster, token(3, 10, 7, 'hero'), { feet: 5 })).toBe(false)
+    const sphere = { area: 'sphere', centered: 'chosen', feet: 30, size: 5 } as const
+    expect(gmActionField(board, caster, sphere, { x: 14, y: 6 }).aimOutOfRange).toBe(false)
+    expect(gmActionField(board, caster, sphere, { x: 14, y: 1 }).aimOutOfRange).toBe(true)
+  })
+
   it('lê velocidades diferentes, inclusive deslocamentos exclusivos e variantes', () => {
     expect(gmCreatureSpeeds("10' (Fly 60')")).toEqual({ walk: 10, fly: 60 })
     expect(gmCreatureSpeeds("0' (Swim 40')")).toEqual({ swim: 40 })

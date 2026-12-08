@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import { gmActionConsequences, gmCombatValue, gmIsAttack, gmMatchingRecipient, gmRecipientKey, gmResistanceHints, gmResolutionPreview, newGmResolution } from '@vagabond/domain/gm-resolution'
+import { gmActionConsequences, gmCombatValue, gmIsAttack, gmMatchingRecipient, gmRecipientKey, gmResistanceHints, gmResolutionPreview } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmDefenses, gmLimits, gmOutcomes } from '@vagabond/domain/gm-table'
@@ -11,12 +11,14 @@ import { openQuickDice } from './QuickDiceRoller'
 import { MechanicalText } from './MechanicalText'
 import { useLanguage, useT } from './language'
 
-export function GmTacticalResolution({ enemy, action, actions, recipients, update, confirm, markActed, acted, flanked, summaryRef }: {
-  enemy: GmEnemy; action?: GmTacticalAction; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
+export function GmTacticalResolution({ enemy, actions, recipients, update, confirm, markActed, acted, flanked, targetRef, picking, pickTarget, chooseTarget, outsideRange }: {
+  enemy: GmEnemy; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
   update: (apply: (draft?: GmResolutionDraft) => GmResolutionDraft | undefined) => void
   confirm: (draft: GmResolutionDraft, action: GmTacticalAction) => void; markActed: () => void; acted: boolean
   flanked: (target: GmToken) => boolean
-  summaryRef?: Ref<HTMLElement>
+  targetRef?: Ref<HTMLSelectElement>; picking: boolean; pickTarget: () => void
+  chooseTarget: (target?: GmResolutionRecipient) => void
+  outsideRange: boolean
 }) {
   const t = useT()
   const locale = useLanguage()
@@ -31,59 +33,83 @@ export function GmTacticalResolution({ enemy, action, actions, recipients, updat
   const outcomeNames = { pass: t('Êxito', 'Pass'), fail: t('Fracasso', 'Fail'), critical: t('Crítico', 'Critical') }
   const defenseNames = { save: t('Resistência', 'Save'), guard: t('Defesa com arma', 'Guard with a weapon'), manual: t('Procedimento manual', 'Manual procedure') }
   const rules = gmActionConsequences(pendingAction)
+  const recordDamage = !!review?.outcome && (review.damage === undefined || draft?.rawDamage !== undefined)
   const guards = target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
   const hints = gmResistanceHints(enemy, target, pendingAction, draft?.defense === 'save' ? pendingAction?.save : undefined)
   const secondaryHints = rules.secondary && gmResistanceHints(enemy, target, pendingAction, rules.secondary)
   const patch = (change: Partial<GmResolutionDraft>) => update((current) => current && ({ ...current, ...change }))
   const outcome = (value: string) => gmOutcomes.find((outcome) => outcome === value)
   const numberField = (label: string, field: 'roll' | 'modifier' | 'difficulty' | 'guardCrit' | 'rawDamage' | 'armor' | 'reduction' | 'damage',
-    options: { min?: number; max?: number; placeholder?: string } = {}) => {
-    const { min = 0, max = gmLimits.number, placeholder } = options
-    return <label className="field">{label}
-      <input type="number" min={min} max={max} placeholder={placeholder} value={draft?.[field] ?? ''} onChange={(event) => {
+    options: { min?: number; max?: number; placeholder?: string; short?: string } = {}) => {
+    const { min = 0, max = gmLimits.number, placeholder, short } = options
+    return <label className={short ? 'field gm-inline-field' : 'field'}><span>{short ?? label}</span>
+      <input aria-label={short ? label : undefined} type="number" min={min} max={max} placeholder={placeholder} value={draft?.[field] ?? ''} onChange={(event) => {
         const value = event.currentTarget.value
         patch({ [field]: value === '' ? field === 'modifier' || field === 'reduction' ? 0 : undefined
           : Math.min(max, Math.max(min, gmCombatValue(Number(value)))) })
       }} />
     </label>
   }
-  return <details className="gm-tactical-panel" open={!!action || !!draft || !!receipt && !acted}>
-    <summary ref={summaryRef}>{t('Resolução assistida', 'Assisted resolution')}{draft && ` · ${t('pendente', 'pending')}`}</summary>
-    <div>
-      {receipt && <small className="gm-resolution-receipt" aria-live="polite">
+  if (!draft && !receipt) return null
+  const discard = <button type="button" className="text-button" onClick={() => update(() => undefined)}
+    aria-label={t('Descartar resolução', 'Discard resolution')}>{t('Descartar', 'Discard')}</button>
+  return <div className="gm-resolution-flow">
+      {!draft && receipt && <small className="gm-resolution-receipt" aria-live="polite">
         {t('Último resultado', 'Last result')} · {receipt.target?.name} · {outcomeNames[receipt.confirmedOutcome]} · {receipt.confirmedDamage} {t('de dano', 'damage')}
         {receipt.confirmedCondition && ` · ${statusRules[receipt.confirmedCondition][locale].name}`}
         {receipt.usedLuck && ` · ${t('Sorte informada', 'Luck reported')}`}{receipt.special && ` · ${receipt.special}`}
       </small>}
-      {receipt && !acted && <button className="gm-button" type="button" onClick={markActed}>{t('Marcar ação realizada', 'Mark action taken')}</button>}
-      {!draft && <button type="button" className="gm-button" disabled={!action} onClick={() => {
-        if (!action) return
-        const next = newGmResolution(action, crypto.randomUUID())
-        update((current) => current ?? next)
-      }}>{action ? t(`Preparar ${action.names[lang]}`, `Prepare ${action.names[lang]}`) : t('Escolha uma ação', 'Choose an action')}</button>}
+      {!draft && receipt && !acted && <button className="gm-button" type="button" onClick={markActed}>{t('Marcar ação realizada', 'Mark action taken')}</button>}
       {draft && <>
-        <strong>{pendingAction?.names[lang] ?? t('Procedimento registrado', 'Recorded procedure')}</strong>
-        {pendingAction?.detail && <details>
-          <summary>{t('Procedimento da ação', 'Action procedure')}</summary>
-          <small><MechanicalText text={pendingAction.detail[lang]} /></small>
-        </details>}
-        <label className="field">{t('Alvo escolhido pelo mestre', 'GM’s chosen target')}
-          <select value={target ? gmRecipientKey(target) : ''} onChange={(event) => {
-            const chosen = recipients.find((recipient) => gmRecipientKey(recipient) === event.currentTarget.value)
-            patch({ target: chosen && { id: chosen.id, name: chosen.name, type: chosen.type },
-              outcome: undefined, roll: undefined, secondary: undefined, difficulty: undefined, guardCrit: undefined, damage: undefined, armor: undefined,
-              condition: undefined, rawDamage: undefined, reduction: 0, usedLuck: undefined, flankingBonus: undefined })
-          }}>
+        <div className="gm-resolution-target">
+        <label className="field"><span className="sr-only">{t('Alvo', 'Target')}</span>
+          <select ref={targetRef} aria-label={t('Alvo escolhido pelo mestre', 'GM’s chosen target')}
+            value={target ? gmRecipientKey(target) : ''} onChange={(event) =>
+            chooseTarget(recipients.find((recipient) => gmRecipientKey(recipient) === event.currentTarget.value))}>
             <option value="">{t('Escolha um alvo', 'Choose a target')}</option>
             {recipients.map((recipient) => <option key={gmRecipientKey(recipient)} value={gmRecipientKey(recipient)}>{recipient.name}</option>)}
           </select>
         </label>
+        {recipients.some(({ token }) => token) && <button type="button" className="gm-button" aria-pressed={picking} onClick={pickTarget}>
+          {picking ? t('Cancelar seleção', 'Cancel selection') : t('Visar no mapa', 'Target on map')}</button>}
+        </div>
         {target && <>
+          {outsideRange && <small className="warning">{t('Alvo fora do alcance geométrico.', 'Target outside geometric range.')}</small>}
           {draft.defense === 'save' && pendingAction?.save && <div className="gm-player-prompt">
             <span>{t('Peça ao jogador', 'Ask the player for')}</span>
             <strong>{saveNames[pendingAction.save]} · {review?.difficulty ?? t('dificuldade em aberto', 'difficulty unknown')}</strong>
-            <small>{target.name}</small>
           </div>}
+          <div className="gm-resolution-result">
+          <label className="field"><span className="sr-only">{t('Resultado do jogador', 'Player result')}</span>
+            <select aria-label={t('Resultado informado pelo jogador', 'Player-reported outcome')}
+              value={draft.outcome ?? ''} onChange={(event) => patch({ outcome: outcome(event.currentTarget.value) })}>
+              <option value="">{t('Calcular pelo d20', 'Calculate from d20')}</option>
+              {gmOutcomes.map((id) => <option key={id} value={id}>{outcomeNames[id]}</option>)}
+            </select>
+          </label>
+          {!draft.outcome && numberField(t('Valor d20 informado', 'Reported d20 face'), 'roll', { min: 1, max: 20, short: 'd20' })}
+          </div>
+          {rules.secondary && (review?.outcome === 'fail' || draft.defense === 'guard' && (review?.damage ?? 0) > 0) && <>
+            <label className="field">{t('Resultado secundário', 'Secondary outcome')} · {saveNames[rules.secondary]}
+              <select value={draft.secondary ?? ''} onChange={(event) => patch({ secondary: outcome(event.currentTarget.value) })}>
+                <option value="">{t('Aguardando resultado', 'Awaiting outcome')}</option>
+                {gmOutcomes.map((id) => <option key={id} value={id}>{outcomeNames[id]}</option>)}
+              </select>
+            </label>
+            {(target.participant as GmHero | undefined)?.saves?.[rules.secondary] != null && <small>
+              {t('Dificuldade', 'Difficulty')} · {(target.participant as GmHero).saves[rules.secondary]}
+            </small>}
+            {secondaryHints && secondaryHints.saveNotes.map((note) => <small key={note[1]}><MechanicalText text={note[lang]} /></small>)}
+          </>}
+          {recordDamage && <div className="gm-resolution-target">
+            {numberField(t('Dano bruto informado', 'Reported raw damage'), 'rawDamage', { short: t('Dano bruto', 'Raw damage') })}
+            {rules.average !== undefined && <button type="button" className="gm-button" onClick={() => patch({ rawDamage: rules.average })}
+              aria-label={t(`Usar média do perfil · ${rules.average}`, `Use statblock average · ${rules.average}`)}>
+              {t('Média', 'Average')} · {rules.average}</button>}
+          </div>}
+          <details>
+          <summary>{t('Ajustes da resolução', 'Resolution adjustments')}</summary>
+          <div className="gm-resolution-options">
           <label className="field">{t('Defesa declarada', 'Reported defense')}
             <select value={draft.defense} onChange={(event) => patch({ defense: gmDefenses.find((value) => value === event.currentTarget.value) ?? 'save',
               difficulty: undefined, guardCrit: undefined })}>
@@ -107,40 +133,19 @@ export function GmTacticalResolution({ enemy, action, actions, recipients, updat
             {hints.ignoresReflexHinder ? t('A ficha ignora Desvantagem em Reflexos.', 'The sheet ignores Hinder on Reflex.') : ''}
           </small>}
           {draft.defense === 'save' && hints.saveNotes.map((note) => <small key={note[1]}><MechanicalText text={note[lang]} /></small>)}
-          <label className="field">{t('Resultado informado pelo jogador', 'Player-reported outcome')}
-            <select value={draft.outcome ?? ''} onChange={(event) => patch({ outcome: outcome(event.currentTarget.value) })}>
-              <option value="">{t('Calcular com o valor registrado', 'Calculate from the reported value')}</option>
-              {gmOutcomes.map((id) => <option key={id} value={id}>{outcomeNames[id]}</option>)}
-            </select>
-          </label>
-          <details>
-            <summary>{t('Valor do dado e ajustes da resistência', 'Die result and save adjustments')}</summary>
-            {numberField(t('Valor d20 informado', 'Reported d20 face'), 'roll', { min: 1, max: 20 })}
+          <div className="gm-fields">
             {numberField(t('Modificador informado', 'Reported modifier'), 'modifier', { min: -gmLimits.number })}
             {numberField(t('Dificuldade da mesa', 'Table difficulty'), 'difficulty', { min: -gmLimits.number, placeholder: String(review?.difficulty ?? '—') })}
             {draft.defense === 'guard' && numberField(t('Crítico da arma de defesa', 'Defense weapon crit'), 'guardCrit', { min: 1, max: 20, placeholder: '20' })}
-          </details>
+          </div>
           <label><input type="checkbox" checked={!!draft.usedLuck} onChange={(event) => patch({ usedLuck: event.currentTarget.checked })} />
             {' '}{t('Jogador informou uso de Sorte', 'Player reported using Luck')}</label>
-          {rules.secondary && (review?.outcome === 'fail' || draft.defense === 'guard' && (review?.damage ?? 0) > 0) && <>
-            <label className="field">{t('Resultado secundário', 'Secondary outcome')} · {saveNames[rules.secondary]}
-              <select value={draft.secondary ?? ''} onChange={(event) => patch({ secondary: outcome(event.currentTarget.value) })}>
-                <option value="">{t('Aguardando resultado', 'Awaiting outcome')}</option>
-                {gmOutcomes.map((id) => <option key={id} value={id}>{outcomeNames[id]}</option>)}
-              </select>
-            </label>
-            {(target.participant as GmHero | undefined)?.saves?.[rules.secondary] != null && <small>
-              {t('Dificuldade', 'Difficulty')} · {(target.participant as GmHero).saves[rules.secondary]}
-            </small>}
-            {secondaryHints && secondaryHints.saveNotes.map((note) => <small key={note[1]}><MechanicalText text={note[lang]} /></small>)}
-          </>}
-          <details open={!!review?.outcome}>
-            <summary>{t('Dano e efeitos', 'Damage and effects')}</summary>
+            <h4>{t('Dano e efeitos', 'Damage and effects')}</h4>
             {rules.pool && <button type="button" className="gm-button" onClick={() => openQuickDice(rules.pool!)}>
               {t('Abrir dados de dano', 'Open damage dice')}</button>}
-            {rules.average !== undefined && <button type="button" className="text-button" onClick={() => patch({ rawDamage: rules.average })}>
+            {!recordDamage && rules.average !== undefined && <button type="button" className="text-button" onClick={() => patch({ rawDamage: rules.average })}>
               {t('Usar média do perfil', 'Use statblock average')} · {rules.average}</button>}
-            {numberField(t('Dano bruto informado', 'Reported raw damage'), 'rawDamage')}
+            {!recordDamage && numberField(t('Dano bruto informado', 'Reported raw damage'), 'rawDamage')}
             {(flank || draft.flankingBonus) && <label><input type="checkbox" checked={!!draft.flankingBonus}
               onChange={(event) => patch({ flankingBonus: event.currentTarget.checked })} disabled={!flank && !draft.flankingBonus} />
               {' '}{t('Aplicar +2 de dano por flanqueamento confirmado', 'Apply +2 damage for confirmed flanking')}</label>}
@@ -168,17 +173,20 @@ export function GmTacticalResolution({ enemy, action, actions, recipients, updat
             {rules.recharge !== undefined && <label><input type="checkbox" checked={!!draft.registerRecharge}
               onChange={(event) => patch({ registerRecharge: event.currentTarget.checked })} />
               {' '}{t('Registrar recarga ao confirmar', 'Record recharge on confirmation')}</label>}
+            </div>
           </details>
           {review?.outcome && <output className="gm-resolution-receipt" aria-live="polite">
             {outcomeNames[review.outcome]} · {review.damage ?? '—'} {t('de dano final', 'final damage')}
             {review.condition && ` · ${statusRules[review.condition][locale].name}`}
           </output>}
-          <button type="button" className="gm-button" disabled={!pendingAction || !review?.outcome || review.damage === undefined || review.needsSecondary
-            || draft.flankingBonus && !flank}
-            onClick={() => { if (pendingAction) confirm(draft, pendingAction) }}>{t('Confirmar consequências', 'Confirm consequences')}</button>
+          <div className="gm-resolution-actions">
+            <button type="button" className="gm-button" disabled={!pendingAction || !review?.outcome || review.damage === undefined || review.needsSecondary
+              || draft.flankingBonus && !flank}
+              onClick={() => { if (pendingAction) confirm(draft, pendingAction) }}>{t('Confirmar consequências', 'Confirm consequences')}</button>
+            {discard}
+          </div>
         </>}
-        <button type="button" className="text-button" onClick={() => update(() => undefined)}>{t('Descartar resolução', 'Discard resolution')}</button>
+        {!target && discard}
       </>}
     </div>
-  </details>
 }

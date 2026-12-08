@@ -793,7 +793,8 @@ export default function App() {
     {about && <About title={aboutTitle} />}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
-        account={admin || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign} />
+        account={admin || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
+        renderHeroSheet={(hero) => <ViewHeroSheet hero={hero} />} />
     </Suspense>}
     {admin && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />

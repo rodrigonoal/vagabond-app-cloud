@@ -43,6 +43,21 @@ describe('projeção pública da Mesa', () => {
     expect(withoutBars.tokens[1]).not.toHaveProperty('health')
   })
 
+  it('usa a identidade das criaturas visíveis e respeita nomes ocultos e pseudônimos', () => {
+    const { encounter, table } = presentationFixture()
+    const creature = encounter.tokens[1]
+    creature.publication = { visible: true }
+    const show = () => projectGmScene({ encounter, heroes: table.heroes }, initialGmPresentationSettings, 'pt')
+      .tokens.find(({ id }) => id === creature.id)
+    expect(show()).toHaveProperty('name', 'Vampiro ancestral')
+    creature.publication.name = 'Homem de sobretudo'
+    expect(show()).toHaveProperty('name', 'Homem de sobretudo')
+    creature.publication.showName = false
+    expect(show()).not.toHaveProperty('name')
+    creature.publication.visible = false
+    expect(show()).toBeUndefined()
+  })
+
   it('mantém a câmera independente por padrão e distingue edição privada de uma mudança pública', () => {
     const { encounter, table } = presentationFixture()
     const camera = { zoom: 1.5, centerX: .25, centerY: .8 }

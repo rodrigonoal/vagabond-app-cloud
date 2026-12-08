@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test'
 import { enableGmAccount, openNavigation } from './account-navigation'
+import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
 test('consulta regras e sorteios encadeados sem alterar os dados da Mesa', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#gm')
+  await openSessionTool(page, 'Notas')
   await page.getByLabel('Anotações da sessão').fill('A patrulha aguarda no portão.')
+  await closeSessionTools(page)
   await page.getByRole('button', { name: 'Aumentar Rodada' }).click()
   await page.locator('.gm-toolbar').getByText('Encontros', { exact: true }).click()
   await page.getByRole('button', { name: 'Salvar preparação', exact: true }).click()
@@ -47,6 +50,7 @@ test('consulta regras e sorteios encadeados sem alterar os dados da Mesa', async
   await page.keyboard.press('Escape')
   await expect(guide.getByLabel('Buscar regras')).toHaveValue('evento liga ruinosa')
   await page.getByRole('link', { name: 'Mesa', exact: true }).click()
+  await openSessionTool(page, 'Notas')
   await expect(page.getByLabel('Anotações da sessão')).toHaveValue('A patrulha aguarda no portão.')
   expect(await page.evaluate(() => localStorage.getItem('vagabond-gm-table'))).toEqual(before)
 })

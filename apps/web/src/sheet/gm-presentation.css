@@ -139,22 +139,17 @@
   border-radius: .18rem;
   color: #fffaf0;
   background: #272017eb;
-  font: 650 clamp(.62rem, calc(var(--gm-cell) * .29), 1.35rem) / 1.15 var(--sans, system-ui);
+  font: 650 clamp(.76rem, calc(var(--gm-cell) * .29), 1.35rem) / 1.15 var(--sans, system-ui);
   text-align: center;
   width: max-content;
-  max-width: min(14rem, calc(var(--gm-cell) * 2.8));
+  max-width: min(14rem, 55vw);
   overflow-wrap: anywhere;
 }
 .gm-public-marker-label small { display: block; font-size: .85em; }
 .gm-public-marker[data-start='true'] .gm-public-marker-label { left: 0; }
 .gm-public-marker[data-end='true'] .gm-public-marker-label { right: 0; }
 .gm-public-marker[data-bottom='true'] .gm-public-marker-label { top: auto; bottom: 84%; }
-.gm-public-marker[data-footprint='large'] .gm-public-marker-label {
-  inset: auto 7% 9%;
-  width: auto;
-  max-width: none;
-}
-.gm-public-marker[data-footprint='large']:has(.gm-public-marker-label) .gm-public-marker-icon { padding-block-end: 1.4em; }
+.gm-public-marker .gm-public-marker-label[data-positioned='true'] { inset-block-end: auto; inset-inline-end: auto; }
 .gm-public-controls, .gm-public-clocks, .gm-public-status {
   position: absolute;
   z-index: 2;

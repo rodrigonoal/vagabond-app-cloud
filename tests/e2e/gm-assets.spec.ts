@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
 import { enableGmAccount } from './account-navigation'
+import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -141,7 +142,9 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
 
 test('recusa substituir a mesa quando a gravação falha e permite refazer por teclado', async ({ page }) => {
   await page.goto('/#gm')
+  await openSessionTool(page, 'Notas')
   await page.getByLabel('Anotações da sessão').fill('Mesa local')
+  await closeSessionTools(page)
   const [download] = await Promise.all([page.waitForEvent('download'), action(page, 'Backup da mesa').click()])
   const file = JSON.parse(await readFile(await download.path()!, 'utf8'))
   file.table.sessions[0].notes = 'Mesa do arquivo'
@@ -159,7 +162,9 @@ test('recusa substituir a mesa quando a gravação falha e permite refazer por t
   await action(page, 'Substituir mesa').click()
   await expect(dialog(page).getByRole('alert')).toContainText('não conseguiu salvar o backup')
   await action(page, 'Fechar').click()
+  await openSessionTool(page, 'Notas')
   await expect(page.getByLabel('Anotações da sessão')).toHaveValue('Mesa local')
+  await closeSessionTools(page)
   await action(page, 'Aumentar Rodada').click()
   await action(page, 'Desfazer').click()
   await expect(page.getByRole('group', { name: 'Rodada' }).locator('output')).toHaveText('0')

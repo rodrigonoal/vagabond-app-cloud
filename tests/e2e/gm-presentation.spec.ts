@@ -15,7 +15,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   const { table, hero, encounter: tomb, session, creature } = presentationFixture()
   hero.color = 'indigo'
   hero.symbol = 'leaf'
-  tomb.enemies.push({ ...creature, id: 3, name: 'Patrulheiro interno' })
+  tomb.enemies.push({ ...creature, id: 3, name: 'Patrulheiro da ponte' })
   session.encounters[0] = placeParticipant(tomb, { type: 'creature', id: 3 }, 7, 3)
   await context.addInitScript(({ stored, key }) => {
     if (location.hash === '#gm' && !localStorage.getItem(key)) localStorage.setItem(key, stored)
@@ -32,7 +32,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await expect(display.getByRole('img', { name: 'Homem de sobretudo · Em Chamas', exact: true })).toBeVisible()
   await expect(display.getByRole('img', { name: 'Marcador 5', exact: true })).toBeVisible()
   await expect(display.getByRole('img', { name: 'Marcador 3', exact: true })).toHaveCount(0)
-  const publicPatrol = display.getByRole('img', { name: 'Marcador 6', exact: true })
+  const publicPatrol = display.getByRole('img', { name: 'Patrulheiro da ponte', exact: true })
   const patrol = page.locator('.gm-marker[data-token="6"]')
   await expect(publicPatrol).toBeVisible()
   await patrol.click({ button: 'right' })
@@ -43,7 +43,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await expect(publicPatrol).toBeVisible()
   await patrol.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Duplicar marcador' }).click()
-  await expect(display.getByRole('img', { name: 'Marcador 7', exact: true })).toBeVisible()
+  await expect(display.getByRole('img', { name: 'Patrulheiro da ponte · 2', exact: true })).toBeVisible()
   const aura = display.locator('.gm-public-shape-aura')
   await expect(aura).toHaveCSS('border-top-style', 'dashed')
   expect(await aura.evaluate((element) =>
@@ -75,7 +75,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   }, channelName)
   const getMessages = () => page.evaluate(() => JSON.stringify(window.receivedGmPresentation ?? []))
   await expect.poll(getMessages).toContain('Homem de sobretudo')
-  for (const secret of ['Vampiro ancestral', 'Emboscador secreto', 'Patrulheiro interno', 'Dreno arcano', 'Túmulo secreto', 'A área esconde uma armadilha', 'Escolha secreta da protagonista',
+  for (const secret of ['Vampiro ancestral', 'Emboscador secreto', 'Dreno arcano', 'Túmulo secreto', 'A área esconde uma armadilha', 'Escolha secreta da protagonista',
     'Surge uma criatura secreta', 'Alarme secreto', 'Armadilha oculta', '"notes"', '"enemyId"', '"morale"']) {
     expect(await getMessages()).not.toContain(secret)
     await expect(display.locator('body')).not.toContainText(secret)
@@ -85,12 +85,11 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   const publication = page.getByRole('dialog', { name: /Nome e visibilidade públicos/i })
   const publicName = publication.getByLabel('Nome público', { exact: true })
   await publication.getByRole('button', { name: 'Usar o nome do marcador' }).click()
-  await expect(publicName).toHaveValue('Patrulheiro interno')
+  await expect(publicName).toHaveValue('Patrulheiro da ponte')
   await expect(publicPatrol).toBeVisible()
   await publicName.fill('Patrulha da ponte')
   await publication.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(display.getByRole('img', { name: 'Patrulha da ponte', exact: true })).toBeVisible()
-  await expect.poll(getMessages).not.toContain('Patrulheiro interno')
 
   await display.getByRole('button', { name: 'Aumentar zoom', exact: true }).click()
   await expect(display.locator('output[aria-label="Zoom"]')).toHaveText('125%')

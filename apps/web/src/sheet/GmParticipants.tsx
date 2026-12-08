@@ -20,6 +20,7 @@ import { cloud as cloudRequest } from '../cloud/api'
 import { kilometersPerTravelUnit } from '@vagabond/domain/distance'
 import { GmCounters } from './GmCounters'
 import { gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
+import type { GmInspectorView } from './GmParticipantInspector'
 import { GmActedButton, GmRoster } from './GmRoster'
 import { initials, markerIcons } from './gm-marker-icons'
 import { HelperText } from './HelperText'
@@ -150,12 +151,16 @@ function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
 }
 
 export function GmHeroes({ heroes, encounter, selected, select, place, toggle, save, change, remove, inspectorHost,
-  inspectorOpen, onActedChange, onMove, listShared, account, tacticalPreview }: {
+  inspectorOpen, onActedChange, onMove, listShared, account, tacticalPreview, inspectorView, profilePreview, markerControls, renderHeroSheet }: {
   heroes: GmHero[]; encounter: GmEncounter; selected?: number; select: (id: number) => void; place: (link: GmLink) => void
   toggle: (id: number) => void; save: (draft: HeroDraft, existing?: number) => void
   change: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void; remove: (id: number) => void
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
   tacticalPreview?: ReactNode
+  inspectorView?: GmInspectorView
+  profilePreview?: ReactNode
+  markerControls?: ReactNode
+  renderHeroSheet?: (hero: HeroRecord) => ReactNode
   onMove?: (id: number, neighborId: number) => void
   listShared?: () => Promise<CampaignPartyHero[]>
   account?: string
@@ -173,12 +178,24 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const [contextRefresh, setContextRefresh] = useState<{ id: number; state: 'loading' | 'done' | 'unavailable' }>()
   const [sharingFailed, setSharingFailed] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
+  const [readingHero, setReadingHero] = useState<GmHero>()
+  const [loadedSheet, setLoadedSheet] = useState<HeroRecord | 'unavailable'>()
   const [error, setError] = useState(false)
   const readId = useRef(0)
   const integrated = inspectorHost !== undefined
   const open = (draft: HeroDraft, id?: number) => { readId.current++; setError(false); setDialog({ draft, id, revision: 0 }) }
   const close = () => { readId.current++; setDialog(undefined); setReadingSheet(false) }
   const adding = !!dialog && dialog.id === undefined
+  useEffect(() => {
+    if (!readingHero?.cloudHeroId || !account) return
+    const request = new AbortController()
+    const read = (scope: string) => cloudRequest<HeroRecord>('/heroes/' + readingHero.cloudHeroId + scope,
+      { account, signal: request.signal })
+    void read('').catch(() => !request.signal.aborted ? read('?scope=all') : undefined).then((record) => {
+      if (!request.signal.aborted) setLoadedSheet(record ?? 'unavailable')
+    }).catch(() => { if (!request.signal.aborted) setLoadedSheet('unavailable') })
+    return () => request.abort()
+  }, [readingHero, account])
   useEffect(() => {
     if (!adding || !account && !listShared) return
     const request = new AbortController()
@@ -318,6 +335,8 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     const index = members.findIndex(({ id }) => id === hero.id)
     const previous = index < 0 ? undefined : members[index - 1]
     const next = index < 0 ? undefined : members[index + 1]
+    const showProfile = !inspectorView || inspectorView === 'profile'
+    const manage = !inspectorView || inspectorView === 'manage'
     const participation = <button type="button" className="gm-button" onClick={() => toggle(hero.id)}>
       {present ? t('Retirar do encontro', 'Remove from encounter') : t('Incluir no encontro', 'Include in encounter')}
     </button>
@@ -331,32 +350,38 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
           </div>
           <GmPresence placed={placed} />
         </div>
-        <div className="gm-inspector-resources">{heroResources(hero)}</div>
+        {manage && <div className="gm-inspector-resources">{heroResources(hero)}</div>}
       </>}
       {!integrated && identity && <p className="quiet">{identity}</p>}
-      <dl className={integrated ? 'gm-inspector-stats' : 'gm-enemy-stats'}>
+      {showProfile && <dl className={integrated ? 'gm-inspector-stats' : 'gm-enemy-stats'}>
         {([
           [t('Armadura', 'Armor'), hero.armor], [t('Fortitude', 'Endure'), hero.saves.fortitude],
           [t('Reflexos', 'Reflex'), hero.saves.reflex], [t('Vontade', 'Will'), hero.saves.will],
           [t('Combate', 'Combat'), hero.speed !== null ? distance(hero.speed, 'm') : null],
           [t('Jornada', 'Travel'), journeySpeed],
         ] as const).map(([name, value]) => value != null && <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
-      </dl>
-      {integrated && <div className="gm-inspector-conditions"><GmConditions values={hero.conditions} add change={conditions(hero)} /></div>}
-      <div className="gm-actions-row">
+      </dl>}
+      {showProfile && profilePreview}
+      {showProfile && hero.cloudHeroId && account && renderHeroSheet && <button className="gm-button" type="button" onClick={() => {
+        setLoadedSheet(undefined); setReadingHero(hero)
+      }}>{t('Abrir ficha completa', 'Open full character sheet')}</button>}
+      {integrated && (manage || showProfile) && <div className="gm-inspector-conditions">
+        <GmConditions values={hero.conditions} add={manage} change={conditions(hero)} /></div>}
+      {(manage || !placed) && <div className="gm-actions-row">
         {(!present || !integrated) && participation}
         {present && (!placed || integrated) && <button type="button" className="gm-button" onClick={() => place({ type: 'hero', id: hero.id })}>
           <Flag size={14} aria-hidden="true" />{placed ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}</button>}
-      </div>
-      {integrated && tacticalPreview}
-      {integrated && hero.hp !== null && hero.maxHp !== null && <details className="gm-creature-actions">
+      </div>}
+      {manage && markerControls}
+      {integrated && (!inspectorView || inspectorView === 'tactical') && tacticalPreview}
+      {integrated && manage && hero.hp !== null && hero.maxHp !== null && <details className="gm-creature-actions">
         <summary>{t('Dano e cura', 'Damage and healing')}</summary>
         <GmHpAdjust onChange={(delta) => stepResource(hero.id, 'hp', 'maxHp', delta)} />
       </details>}
-      {integrated && <GmCounters counters={hero.counters} compact onChange={(apply) =>
+      {integrated && manage && <GmCounters counters={hero.counters} compact onChange={(apply) =>
         change(hero.id, (item) => ({ ...item, counters: apply(item.counters ?? []) }), t('Contador de protagonista', 'Hero counter'))} />}
-      {hero.notes && <p className="gm-preline">{hero.notes}</p>}
-      <details className="gm-creature-actions" open={!integrated || undefined}>
+      {showProfile && hero.notes && <p className="gm-preline">{hero.notes}</p>}
+      {manage && <details className="gm-creature-actions" open={!integrated || undefined}>
         <summary>{t('Gerenciar protagonista', 'Manage hero')}</summary>
         <div className="gm-actions-row">
           <button type="button" className="text-button" onClick={() => open(hero, hero.id)}>{t('Editar', 'Edit')}</button>
@@ -376,7 +401,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
         {contextRefresh?.id === hero.id && contextRefresh.state !== 'loading' && <small role="status">{contextRefresh.state === 'done'
           ? t('Contexto da ficha atualizado.', 'Sheet context refreshed.')
           : t('Contexto indisponível. Confira o compartilhamento da ficha.', 'Sheet context unavailable. Check sheet sharing.')}</small>}
-      </details>
+      </details>}
     </div>
   }
   const draft = dialog?.draft
@@ -384,6 +409,11 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const libraryOptions = sources?.library.filter((hero) => !taken(hero)) ?? []
   const sharedOptions = sources?.shared.filter((hero) => !taken(hero) && !libraryOptions.some((item) => item.id === hero.id)) ?? []
   return <section className="gm-panel" aria-labelledby="gm-heroes-heading">
+    {readingHero && <PlayDialog title={readingHero.name} open onClose={() => setReadingHero(undefined)} wide
+      className="gm-refined-dialog gm-linked-sheet-dialog">
+      {loadedSheet === 'unavailable' ? <p role="status">{t('Ficha indisponível para esta conta.', 'This character sheet is unavailable to this account.')}</p>
+        : loadedSheet ? renderHeroSheet?.(loadedSheet) : <p role="status">{t('Carregando ficha…', 'Loading character sheet…')}</p>}
+    </PlayDialog>}
     <div className="gm-panel-heading"><h2 id="gm-heroes-heading"><UserRound size={18} aria-hidden="true" />{t('Protagonistas', 'Heroes')}</h2>
       <button className="gm-button gm-add-participant" type="button" disabled={heroes.length >= gmLimits.heroes} onClick={() => open(emptyHero)}
         aria-label={t('Protagonista', 'Hero')} title={t('Adicionar protagonista', 'Add hero')}>

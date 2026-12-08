@@ -1,16 +1,39 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import type { ReactNode, Ref } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from 'react'
 import { ScanFace, X } from 'lucide-react'
 import { useT } from './language'
 
 export const gmParticipantInspectorId = 'gm-participant-inspector'
+export type GmInspectorView = 'tactical' | 'profile' | 'manage'
 
-export function GmParticipantInspector({ open, onClose, hostRef, children }: {
+export function GmTabs<T extends string>({ id, label, tabs, value, onChange }: {
+  id: string; label: string; tabs: ReadonlyArray<readonly [T, string]>; value: T; onChange: (value: T) => void
+}) {
+  const navigate = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+      : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : undefined
+    const tab = next === undefined ? undefined : tabs[next]?.[0]
+    if (tab === undefined) return
+    event.preventDefault()
+    onChange(tab)
+    document.getElementById(`${id}-tab-${tab}`)?.focus()
+  }
+  return <div className="gm-workspace-tabs" role="tablist" aria-label={label}>{tabs.map(([tab, title], index) =>
+    <button id={`${id}-tab-${tab}`} key={tab} role="tab" className="gm-button" type="button" aria-selected={value === tab}
+      aria-controls={`${id}-panel`} tabIndex={value === tab ? 0 : -1}
+      onClick={() => onChange(tab)} onKeyDown={(event) => navigate(event, index)}>{title}</button>)}</div>
+}
+
+export function GmParticipantInspector({ open, onClose, hostRef, view, changeView, children }: {
   open: boolean; onClose: () => void; hostRef: Ref<HTMLDivElement>; children?: ReactNode
+  view: GmInspectorView; changeView: (view: GmInspectorView) => void
 }) {
   const t = useT()
   const section = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (body.current) body.current.scrollTop = 0 }, [view])
   useEffect(() => {
     const element = section.current
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -30,7 +53,10 @@ export function GmParticipantInspector({ open, onClose, hostRef, children }: {
         <X size={18} aria-hidden="true" />
       </button>
     </header>
-    <div className="gm-inspector-body">
+    <GmTabs id={gmParticipantInspectorId} label={t('Área do participante', 'Participant view')} value={view} onChange={changeView}
+      tabs={[[ 'tactical', t('Tático', 'Tactical')], ['profile', t('Perfil', 'Profile')], ['manage', t('Gerenciar', 'Manage')]]} />
+    <div ref={body} className="gm-inspector-body" role="tabpanel" id={`${gmParticipantInspectorId}-panel`}
+      aria-labelledby={`${gmParticipantInspectorId}-tab-${view}`}>
       <div ref={hostRef} />
       {children}
     </div>

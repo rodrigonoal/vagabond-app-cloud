@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Focus, Maximize, Minus, MonitorUp, Plus, Settings2 } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
@@ -18,6 +18,46 @@ import './gm-presentation.css'
 
 const requestEveryMs = 3_000
 const staleAfterMs = 10_000
+
+type LabelBox = { left: number; top: number; width: number; height: number }
+function positionPublicLabels(map: HTMLElement) {
+  const markerBoxes = [...map.querySelectorAll<HTMLElement>('.gm-public-marker')].map((marker) => {
+    const label = marker.querySelector<HTMLElement>('.gm-public-marker-label')
+    return {
+      left: marker.offsetLeft, top: marker.offsetTop, width: marker.offsetWidth, height: marker.offsetHeight,
+      label, labelWidth: label?.offsetWidth ?? 0, labelHeight: label?.offsetHeight ?? 0,
+    }
+  })
+  const labels: LabelBox[] = []
+  const overlap = (a: LabelBox, b: LabelBox) =>
+    Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
+    Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top))
+  const edge = (value: number, limit: number, length: number) => Math.max(0, Math.min(value, limit - length))
+  for (const marker of markerBoxes) {
+    const label = marker.label
+    if (!label) continue
+    const { labelWidth: width, labelHeight: height } = marker
+    const centered = marker.left + (marker.width - width) / 2
+    const middle = marker.top + (marker.height - height) / 2
+    const gap = 3
+    const candidates = [
+      [centered, marker.top + marker.height + gap],
+      [centered, marker.top - height - gap],
+      [marker.left + marker.width + gap, middle],
+      [marker.left - width - gap, middle],
+      [centered, marker.top + marker.height - height - gap],
+    ].map(([left, top]) => ({
+      left: edge(left!, map.clientWidth, width), top: edge(top!, map.clientHeight, height), width, height,
+    }))
+    const cost = (candidate: LabelBox) => labels.reduce((sum, box) => sum + overlap(candidate, box) * 4, 0)
+      + markerBoxes.reduce((sum, box) => sum + overlap(candidate, box), 0)
+    const best = candidates.reduce((choice, candidate) => cost(candidate) < cost(choice) ? candidate : choice)
+    label.style.left = `${best.left - marker.left}px`
+    label.style.top = `${best.top - marker.top}px`
+    label.dataset.positioned = 'true'
+    labels.push(best)
+  }
+}
 
 function getSettings() {
   try { return restoreGmPresentationSettings(localStorage.getItem(gmPresentationSettingsKey)) }
@@ -190,6 +230,14 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
   const multiplier = followed?.zoom ?? zoom
   const fit = Math.max(4, Math.min((viewportSize.width - 44) / size.width, (viewportSize.height - 70) / size.height))
   const cell = fit * multiplier
+  useLayoutEffect(() => {
+    const element = map.current
+    if (!element) return
+    positionPublicLabels(element)
+    let active = true
+    void document.fonts.ready.then(() => { if (active) positionPublicLabels(element) })
+    return () => { active = false }
+  }, [cell, scene.tokens])
   useEffect(() => {
     if (!viewport.current) return
     const observer = new ResizeObserver(([entry]) => setViewportSize({ width: entry.contentRect.width, height: entry.contentRect.height }))

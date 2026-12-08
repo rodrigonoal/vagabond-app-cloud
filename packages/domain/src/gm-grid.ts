@@ -38,6 +38,15 @@ export const gmGridSteps = (from: GmPoint, to: GmPoint, hex: boolean) =>
   hex ? gmHexDistance(from, to) : Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y))
 
 type GmFootprint = GmPoint & { width?: number; height?: number }
+
+export function gmFootprintCells({ x, y, width = 1, height = 1 }: GmFootprint): GmPoint[] {
+  const cells: GmPoint[] = []
+  for (let row = y; row < y + height; row++) {
+    for (let column = x; column < x + width; column++) cells.push({ x: column, y: row })
+  }
+  return cells
+}
+
 export function gmFootprintDistance(from: GmFootprint, to: GmFootprint, hex: boolean) {
   let minimum = Infinity
   for (let y = 0; y < (from.height ?? 1); y++) for (let x = 0; x < (from.width ?? 1); x++)

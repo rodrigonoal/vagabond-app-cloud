@@ -5,7 +5,8 @@ import { weaponProperties } from '@vagabond/rulebook/gear'
 import { weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { englishSpells } from '@vagabond/rulebook/magic-en'
 import { feetPerSquare } from './distance'
-import { gmFootprintDistance } from './gm-grid'
+import { gmFootprintCells } from './gm-grid'
+import type { GmPoint } from './gm-grid'
 import { rangeLimits } from './gear'
 import { deliveryIncrement } from './spell-calculator'
 import type { DeliveryId } from './spell-calculator'
@@ -115,7 +116,20 @@ export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[
 }
 
 export function gmActionDistance(actor: GmToken, target: GmToken) {
-  return gmFootprintDistance(actor, target, false) * feetPerSquare
+  const origins = gmFootprintCells(actor)
+  return Math.min(...gmFootprintCells(target).map((cell) => gmActionCellDistance(origins, cell)))
+}
+
+export function gmActionCellDistance(origins: readonly GmPoint[], cell: GmPoint) {
+  let minimum = Infinity
+  for (const origin of origins) {
+    const dx = Math.abs(origin.x - cell.x)
+    const dy = Math.abs(origin.y - cell.y)
+    // Close reach includes every adjacent square in Vagabond, including diagonals.
+    const distance = dx <= 1 && dy <= 1 ? Math.max(dx, dy) : Math.hypot(dx, dy)
+    minimum = Math.min(minimum, distance)
+  }
+  return minimum * feetPerSquare
 }
 
 export function gmInGeometricRange(actor: GmToken, target: GmToken, range: GmActionRange) {
