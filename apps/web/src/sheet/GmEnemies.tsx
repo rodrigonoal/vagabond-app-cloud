@@ -6,6 +6,7 @@ import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { actionType, creatureVariants, gmCreatureById, gmCreatures } from '@vagabond/rulebook/gm-creatures'
 import type { GmCreature } from '@vagabond/rulebook/gm-creatures'
 import { changeEnemyHp, gmLimits, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
+import { gmTacticalConditions } from '@vagabond/domain/gm-tactical-events'
 import type { EncounterEdit, GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
 import { beastSize, beastStatText, creatureStatLabels } from './BeastReference'
 import { BookPages } from './BookPages'
@@ -71,7 +72,7 @@ function GmEnemyHealth({ enemy, edit }: { enemy: GmEnemy; edit: EncounterEdit })
 function GmEnemyConditions({ enemy, edit, add }: { enemy: GmEnemy; edit: EncounterEdit; add: boolean }) {
   const t = useT()
   return <GmConditions values={enemy.conditions} add={add} change={(conditions) => edit((current) =>
-    patchGmEnemy(current, enemy.id, (item) => ({ ...item, conditions })), true, t('Estado de criatura', 'Creature condition'))} />
+    patchGmEnemy(current, enemy.id, (item) => gmTacticalConditions(item, conditions)), true, t('Estado de criatura', 'Creature condition'))} />
 }
 
 const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, placed, acted, integrated, expanded, edit, onSelect, onMorale,
@@ -145,10 +146,11 @@ export function GmVariantSelect({ profile, value, onChange }: { profile: GmCreat
 }
 
 export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMorale, npc = false, inspectorHost,
-  inspectorOpen, onActedChange }: {
+  inspectorOpen, onActedChange, tacticalPreview }: {
   encounter: GmEncounter; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void; onPlace: (id: number) => void
   onMorale: () => void; npc?: boolean
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
+  tacticalPreview?: ReactNode
 }) {
   const t = useT()
   const language = useLanguage()
@@ -207,7 +209,8 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     edit((current) => {
       if (current.enemies.length >= gmLimits.enemies) return current
       if (original && profileEntry) return addProfileEnemies(current, profileEntry.id, displayName(language, profileEntry), 1, enemy.variant)
-      return { ...current, enemies: [...current.enemies, { ...enemy, id, name: uniqueName(current.enemies, enemy.name) }] }
+      return { ...current, enemies: [...current.enemies, { ...enemy, id, name: uniqueName(current.enemies, enemy.name),
+        pendingResolution: undefined, lastResolution: undefined, moraleLeader: undefined }] }
     }, true, t('Duplicação de criatura', 'Creature duplication'))
     onSelect(id)
   }
@@ -253,6 +256,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
         <div className="gm-inspector-resources">
           <div className="gm-hero-resource"><span>{t('PV', 'HP')}</span><GmEnemyHealth enemy={enemy} edit={edit} /></div>
         </div>
+        {tacticalPreview}
         <GmEnemyFacts enemy={enemy} onMorale={onMorale} className="gm-inspector-stats" />
         <div className="gm-inspector-conditions"><GmEnemyConditions enemy={enemy} edit={edit} add /></div>
       </>}

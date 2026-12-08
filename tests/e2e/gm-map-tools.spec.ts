@@ -86,6 +86,9 @@ test('mantém a célula sob a roda e usa as setas para navegar sem mover peças'
   await expect.poll(async () => Math.abs((await center(grid(page), 4, 4)).x - hold.x)).toBeLessThan(2)
   await expect.poll(async () => Math.abs((await center(grid(page), 4, 4)).y - hold.y)).toBeLessThan(2)
   await tool(page, 'Deslocar vista').click()
+  const canPanDown = () => viewport(page).evaluate((target) => target.scrollHeight - target.clientHeight > 8)
+  while (!(await canPanDown())) await page.getByRole('button', { name: 'Aumentar zoom', exact: true }).click()
+  await viewport(page).evaluate((target) => { target.scrollTop = 0 })
   const top = await viewport(page).evaluate((target) => target.scrollTop)
   await viewport(page).press('ArrowDown')
   await expect.poll(() => viewport(page).evaluate((target) => target.scrollTop)).toBeGreaterThan(top)
@@ -94,6 +97,7 @@ test('mantém a célula sob a roda e usa as setas para navegar sem mover peças'
   await clickCell(page, 2, 2)
   await clickCell(page, 4, 4)
   await expect(page.getByLabel('Distância medida')).toHaveText('4 m · 2 quadrados')
+  await expect(page.getByLabel('Distância de deslocamento')).toHaveText('Deslocamento · 5,66 m · 2,83 quadrados')
 })
 
 test('mantém o quadro do mapa ao reduzir o zoom e integra a coluna direita à rolagem da página', async ({ page }) => {

@@ -424,7 +424,9 @@ export default function App() {
   const admin = access?.admin === true
   const activeCampaign = cloudCampaign && cloudAccount === cloudCampaign.owner && (admin || cloudCampaign.role === 'gm')
     ? cloudCampaign : undefined
-  const deskAccess = admin || Boolean(activeCampaign)
+  const localGmPreview = import.meta.env.DEV && import.meta.env.VITE_GM_LOCAL_PREVIEW === '1'
+    && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  const deskAccess = admin || Boolean(activeCampaign) || localGmPreview
   const requestedLibrary = gmLibraryRoute(requestedPage)
   const legacyGmGuide = requestedLibrary?.category === 'guide'
   const restricted = requestedPage === 'gm' ? !deskAccess : !!requestedLibrary && !admin
@@ -791,7 +793,7 @@ export default function App() {
     {about && <About title={aboutTitle} />}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
-        account={cloudAccount} onReopenCloud={openCampaign} />
+        account={admin || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign} />
     </Suspense>}
     {admin && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />

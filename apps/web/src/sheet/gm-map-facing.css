@@ -1,0 +1,14 @@
+.gm-marker[data-facing]::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  inline-size: min(.72rem, calc(var(--gm-cell) * .28));
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: polygon(50% 4%, 98% 90%, 50% 72%, 2% 90%);
+}
+.gm-marker[data-facing='north']::after { top: 0; left: 50%; transform: translateX(-50%); }
+.gm-marker[data-facing='east']::after { top: 50%; right: 0; transform: translateY(-50%) rotate(90deg); }
+.gm-marker[data-facing='south']::after { bottom: 0; left: 50%; transform: translateX(-50%) rotate(180deg); }
+.gm-marker[data-facing='west']::after { top: 50%; left: 0; transform: translateY(-50%) rotate(270deg); }

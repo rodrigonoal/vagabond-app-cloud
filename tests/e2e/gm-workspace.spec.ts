@@ -220,15 +220,16 @@ test('encontra criaturas fora de ordem e coloca um perfil completo Enorme na gra
   await square(page, 5, 3)
   const token = map(page).getByRole('button', { name: /^Beisht Kione Dhoo ·/ })
   const before = (await token.boundingBox())!.width
+  await expect(inspector(page).getByText('Enorme · 3 × 3 quadrados', { exact: true })).toBeVisible()
   await token.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Editar marcador' }).click()
   const edit = page.getByRole('dialog', { name: /Editar Marcador/i })
-  await edit.getByLabel('Largura em células').fill('3')
-  await edit.getByLabel('Altura em células').fill('3')
+  await edit.getByLabel('Largura em células').fill('4')
+  await edit.getByLabel('Altura em células').fill('2')
   await edit.getByRole('button', { name: 'Salvar', exact: true }).click()
-  await expect.poll(async () => (await token.boundingBox())!.width).toBeGreaterThan(before * 2.8)
+  await expect.poll(async () => (await token.boundingBox())!.width).toBeGreaterThan(before * 1.3)
   await page.reload()
-  await expect.poll(async () => (await token.boundingBox())!.width).toBeGreaterThan(before * 2.8)
+  await expect.poll(async () => (await token.boundingBox())!.width).toBeGreaterThan(before * 1.3)
 })
 
 test('importa Mana e velocidade de Jornada, ajusta os dois recursos e usa a escala hexagonal', async ({ page }) => {

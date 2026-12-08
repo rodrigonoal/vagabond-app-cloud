@@ -3,15 +3,25 @@ import type { FormEvent, ReactNode, Ref } from 'react'
 import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
 import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
-import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmLimits, gmRounds,
-  gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmSession,
-  placeParticipant, restoreEncounterSnapshot } from '@vagabond/domain/gm-table'
+import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmLimits, gmRounds, gmSizes,
+  gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmEnemy, patchGmSession,
+  restoreEncounterSnapshot, toggleGmActed } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmHero, GmLink, GmMapAsset, GmTable, GmToken } from '@vagabond/domain/gm-table'
 import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmOriginals, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../storage/gm-map-library'
 import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/gm-originals'
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmPresentationCamera } from '@vagabond/domain/gm-presentation'
+import { gmImmobile, gmParticipantMovement } from '@vagabond/domain/gm-movement'
+import { gmCreatureActions, gmHeroActions, gmInGeometricRange } from '@vagabond/domain/gm-action-range'
+import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
+import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
+import { gmApplyResolution, gmIsAttack, gmResolutionRecipients } from '@vagabond/domain/gm-resolution'
+import type { GmResolutionDraft } from '@vagabond/domain/gm-resolution'
+import { gmCreatureFootprint, gmFitFootprint, gmFlankers, gmPlaceSizedParticipant, gmProfileSize, gmSizeFootprint, gmTokenSize } from '@vagabond/domain/gm-size'
+import { gmCenterAnchor, gmFootprintCenter, gmMovementOverlay } from '@vagabond/domain/gm-path'
+import type { GmPoint } from '@vagabond/domain/gm-grid'
+import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { GmClocks } from './GmClocks'
 import { addProfileEnemies, GmEnemies } from './GmEnemies'
 import { GmGuide, GmLookup } from './GmGuide'
@@ -20,6 +30,14 @@ import type { SaveUnderlay } from './GmMapUnderlay'
 import { GmHeroes } from './GmParticipants'
 import { GmDeskBoard } from './GmDeskLayout'
 import { GmParticipantInspector } from './GmParticipantInspector'
+import { GmTacticalMovement } from './GmTacticalMovement'
+import { GmTacticalRange } from './GmTacticalRange'
+import { GmTacticalResolution } from './GmTacticalResolution'
+import { GmTacticalEvents } from './GmTacticalEvents'
+import { beastSize } from './BeastReference'
+import { GmEnemyAdvice, GmOppositionTurn } from './GmTacticalOpposition'
+import { gmAreaIntersectsToken } from './gm-map-geometry'
+import type { GmArea } from './gm-map-geometry'
 import { GmPresentationControls, useGmPresentation } from './GmPresentation'
 import { GmCounters } from './GmCounters'
 import { GmDiceRolls } from './GmDiceRolls'
@@ -381,7 +399,8 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref }
   const duplicate = (fromPrepared: boolean) => {
     editSession((session) => {
       const source = currentGmEncounter(session)
-      const snapshot = fromPrepared ? source.prepared : encounterSnapshot(source)
+      const state = fromPrepared ? source.prepared : encounterSnapshot(source)
+      const snapshot = state && { ...state, enemies: state.enemies.map((enemy) => ({ ...enemy, pendingResolution: undefined })) }
       if (!snapshot || session.encounters.length >= gmLimits.encounters || session.nextEncounterId >= Number.MAX_SAFE_INTEGER) return session
       const id = session.nextEncounterId
       const name = `${source.name || t('Encontro', 'Encounter')} · ${t('Cópia', 'Copy')}`.slice(0, gmLimits.name)
@@ -533,6 +552,8 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref }
       {(sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
     </div>}
     <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
+        confirmResolution={(enemyId, draft, action) => edit((table) =>
+          gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action), encounterScope, t('Resolução de ação', 'Action resolution'))}
         onCameraChange={presentation.reportCamera} listShared={cloud?.sharedHeroes} account={account} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
         mapLibrary={table.mapLibrary} mapAssetInUse={(id) => gmMapAssetInUse(table, id)} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
         saveHero={saveHero} changeHero={changeHero} deleteHero={deleteHero} onMorale={openMorale}
@@ -689,18 +710,25 @@ function GmTime({ time, adjust }: { time: ReturnType<typeof currentGmEncounter>[
 }
 
 function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
-  saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sidebar, onCameraChange, listShared, account }: {
+  saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sidebar, onCameraChange, listShared, account, confirmResolution }: {
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
   saveUnderlay: SaveUnderlay
   mapLibrary?: GmMapAsset[]; mapAssetInUse: (id: string) => boolean; renameMapAsset: (id: string, name: string) => void; deleteMapAsset: (id: string) => Promise<boolean>
   saveHero: (draft: Omit<GmHero, 'id'>, id?: number) => void; changeHero: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void
   deleteHero: (id: number) => void; onMorale: () => void
+  confirmResolution: (enemy: number, draft: GmResolutionDraft, action: GmTacticalAction) => void
   onMoveHero: (id: number, neighborId: number) => void; sidebar: ReactNode; listShared?: CampaignConnection['sharedHeroes']; onCameraChange?: (camera: GmPresentationCamera) => void
   account?: string
   onHeroTokenChange: (id: number, appearance: Pick<GmToken, 'color' | 'symbol'>, apply: Parameters<EncounterEdit>[0]) => void
 }) {
   const t = useT()
+  const english = useLanguage() === 'en'
   const [selected, setSelected] = useState<GmLink | { type: 'marker'; id: number }>()
+  const [showMovement, setShowMovement] = useState(true)
+  const [measurement, setMeasurement] = useState<{ token: number; point?: GmPoint }>()
+  const [delivery, setDelivery] = useState<DeliveryId>('remote')
+  const [actionChoice, setActionChoice] = useState<{ participant: string; id: string }>()
+  const [areaAim, setAreaAim] = useState<{ id: string; point?: GmPoint; aiming: boolean }>()
   const [placement, setPlacement] = useState<GmLink>()
   const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null)
   const [showInspector, setShowInspector] = useState(false)
@@ -708,18 +736,68 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
   const roster = useRef<HTMLDivElement>(null)
   const inspectorTrigger = useRef<HTMLElement>(undefined)
   const marker = selected?.type === 'marker' ? selected.id : selected && linkedToken(encounter, selected)?.id
+  const selectedToken = encounter.tokens.find(({ id }) => id === marker)
+  const selectedHero = selected?.type === 'hero' ? heroes.find(({ id }) => id === selected.id) : undefined
+  const selectedCreature = selected?.type === 'creature' ? encounter.enemies.find(({ id }) => id === selected.id) : undefined
+  const movement = gmParticipantMovement(selectedToken, selectedHero, selectedCreature)
+  const measuring = measurement !== undefined && measurement.token === marker
+  const tacticalMap = encounter.grid?.mode !== 'hex'
+  const assistance = !encounter.tacticalOff
   const pending = placement && (placement.type === 'hero' ? heroes : encounter.enemies).find(({ id }) => id === placement.id)
+  const pendingCreature = placement?.type === 'creature' ? encounter.enemies.find(({ id }) => id === placement.id) : undefined
+  const pendingFootprint = gmCreatureFootprint(pendingCreature)
+  const recommendedFootprint = selectedToken?.size ? gmSizeFootprint(selectedToken.size) : gmCreatureFootprint(selectedCreature)
+  const adjustedFootprint = recommendedFootprint && selectedToken && gmFitFootprint(encounter, selectedToken, recommendedFootprint,
+    selectedToken.size ?? gmProfileSize(selectedCreature))
+  const footprintCenter = selectedToken && gmFootprintCenter(selectedToken)
+  const selectedSize = selectedToken && gmSizes[gmTokenSize(selectedToken, encounter.enemies, heroes)]
+  const flankers = selectedToken ? gmFlankers(encounter, selectedToken, heroes) : []
   const findCard = (link: GmLink) => roster.current?.querySelector<HTMLElement>(`[data-participant="${link.type}-${link.id}"]`)
-  const inspectorOpen = showInspector && !!selected && (selected.type === 'hero' ? heroes.some(({ id }) => id === selected.id)
-    : selected.type === 'creature' && encounter.enemies.some(({ id }) => id === selected.id))
+  const inspectorOpen = showInspector && !!(selectedHero || selectedCreature || selectedToken)
+  const participant = selected && `${selected.type}-${selected.id}`
+  const actions = selectedHero ? gmHeroActions(selectedHero, delivery) : gmCreatureActions(selectedCreature)
+  const action = actionChoice?.participant === participant ? actions.find(({ id }) => id === actionChoice?.id) : undefined
+  const acting = selectedHero ?? selectedCreature
+  const actingConditions = acting?.conditions ?? []
+  const actionBlocked = !!action && (acting?.hp === 0 || gmImmobile(actingConditions)
+    || actingConditions.includes('berserk') && !gmIsAttack(action) && action.kind !== 'combo' && action.id !== 'manual')
+  const range = actionBlocked ? undefined : action?.range
+  const rangeKey = action && `${participant}-${action.id}-${delivery}`
+  const areaTarget = areaAim?.id === rangeKey ? areaAim : undefined
+  const aimPoint = areaTarget?.point
+  const areaOrigin = range?.centered === 'chosen' ? aimPoint : selectedToken
+  const areaEnd = range?.area === 'cone' || range?.area === 'line' ? aimPoint : undefined
+  const isDirected = range?.area === 'cone' || range?.area === 'line'
+  const tacticalArea: GmArea | undefined = range?.area && range.size !== undefined && areaOrigin && (!isDirected || areaEnd)
+    ? { tool: range.area, origin: areaOrigin, end: areaEnd, sizeFeet: range.size, steps: 0, widthSteps: 0, heightSteps: 0 } : undefined
+  const rangeTargets = !range || !selectedToken || !tacticalMap ? [] : encounter.tokens.filter((token) =>
+    token.kind !== 'object' && (tacticalArea
+      ? gmAreaIntersectsToken(tacticalArea, token) && (selectedToken.id !== token.id || range.centered === 'chosen' || !!range.self)
+      : gmInGeometricRange(selectedToken, token, range)))
+  const rangeCells: GmPoint[] = []
+  if (inspectorOpen && tacticalMap && selectedToken && range && !range.area && range.feet !== null) {
+    for (let y = 0; y < encounter.rows; y++) for (let x = 0; x < encounter.columns; x++) {
+      if (gmInGeometricRange(selectedToken, { ...selectedToken, x, y, id: -1, width: 1, height: 1 }, range)) rangeCells.push({ x, y })
+    }
+  }
+  const selectAction = (id: string) => {
+    setActionChoice(participant && id ? { participant, id } : undefined)
+    setAreaAim(undefined)
+  }
+  const nameOf = (token: GmToken) => heroes.find(({ id }) => id === token.heroId)?.name
+    ?? encounter.enemies.find(({ id }) => id === token.enemyId)?.name ?? token.name
+  const oppositionTargets = gmOppositionTargets(encounter, heroes)
   const closeInspector = () => {
     setShowInspector(false)
+    setMeasurement(undefined)
+    setAreaAim(undefined)
     if (inspectorTrigger.current?.isConnected && inspectorTrigger.current.getClientRects().length) inspectorTrigger.current.focus({ preventScroll: true })
     else if (selected && selected.type !== 'marker') findCard(selected)?.querySelector<HTMLButtonElement>('.gm-enemy-title')?.focus({ preventScroll: true })
   }
   const rememberInspectorTrigger = useCallback(() => { if (document.activeElement instanceof HTMLElement) inspectorTrigger.current = document.activeElement }, [])
   const chooseFromMap = (link: GmLink) => {
     rememberInspectorTrigger()
+    setMeasurement(undefined)
     setSelected(link)
     setShowInspector(true)
     requestAnimationFrame(() => {
@@ -729,6 +807,16 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       const offset = card.getBoundingClientRect().top - list.getBoundingClientRect().top
       if (offset < 0 || offset > list.clientHeight - 38) list.scrollTop += offset
     })
+  }
+  const inspectMarker = (token: GmToken) => {
+    if (token.heroId !== undefined) chooseFromMap({ type: 'hero', id: token.heroId })
+    else if (token.enemyId !== undefined) chooseFromMap({ type: 'creature', id: token.enemyId })
+    else {
+      rememberInspectorTrigger()
+      setMeasurement(undefined)
+      setSelected({ type: 'marker', id: token.id })
+      setShowInspector(token.kind !== 'object' || token.speeds !== undefined)
+    }
   }
   const selectCreature = useCallback((id?: number) => {
     if (id !== undefined) rememberInspectorTrigger()
@@ -744,17 +832,57 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       }
     })
   }
-  const toggleActed = useCallback((group: 'heroIds' | 'enemyIds', id: number) => edit((current) => {
-    const original = current.acted ?? { heroIds: [], enemyIds: [] }
-    const list = original[group]
-    return { ...current, acted: { ...original, [group]: list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id] } }
-  }, true, t('Ação realizada', 'Action taken')), [edit, t])
+  const toggleActed = useCallback((group: 'heroIds' | 'enemyIds', id: number) =>
+    edit((current) => toggleGmActed(current, group, id), true, t('Ação realizada', 'Action taken')), [edit, t])
   const toggleEnemyActed = useCallback((id: number) => toggleActed('enemyIds', id), [toggleActed])
+  const markEnemyActed = (id: number) => edit((current) => {
+    if (!current.enemies.some((enemy) => enemy.id === id) || current.acted?.enemyIds.includes(id)) return current
+    return toggleGmActed(current, 'enemyIds', id)
+  }, true, t('Ação realizada', 'Action taken'))
+  const tacticalOverview = <>
+      {assistance && tacticalMap && selectedToken?.kind !== 'object' && selectedToken && selectedSize && <div className="gm-tactical-footprint">
+        <small>{beastSize(selectedSize[0].toUpperCase() + selectedSize.slice(1), english)} · {selectedToken.width ?? 1} × {selectedToken.height ?? 1} {t('quadrados', 'squares')}</small>
+        {footprintCenter && ((selectedToken.width ?? 1) > 1 || (selectedToken.height ?? 1) > 1) && <small>
+          {t('Centro do movimento', 'Movement center')} · {(footprintCenter.x + 1).toLocaleString(english ? 'en' : 'pt-BR')}
+          {' × '}{(footprintCenter.y + 1).toLocaleString(english ? 'en' : 'pt-BR')}
+        </small>}
+        {adjustedFootprint && ((selectedToken.width ?? 1) !== adjustedFootprint.width || (selectedToken.height ?? 1) !== adjustedFootprint.height)
+          && <button className="text-button" type="button" onClick={() => edit((current) => ({
+            ...current, tokens: current.tokens.map((token) => token.id === selectedToken.id
+              ? { ...token, width: adjustedFootprint.width, height: adjustedFootprint.height,
+                ...gmCenterAnchor(gmFootprintCenter(token), adjustedFootprint, current) } : token),
+          }), true, t('Ocupação do participante', 'Participant footprint'))}>
+            {t('Aplicar ocupação sugerida', 'Apply suggested footprint')} · {adjustedFootprint.width} × {adjustedFootprint.height}
+          </button>}
+        {flankers.length >= 2 && <small>{selectedHero?.combat?.perks.includes('situational-awareness')
+          ? t('Possível flanqueamento. O talento impede Vulnerável pelo flanqueamento. Dano de ataque +2 se confirmado.',
+            'Possible flank. The perk prevents Vulnerable from flanking. Attack damage +2 if confirmed.')
+          : t('Possível flanqueamento. Vulnerável e dano de ataque +2 se confirmado.', 'Possible flank. Vulnerable and attack damage +2 if confirmed.')}{' '}
+          {flankers.map(nameOf).join(', ')}</small>}
+      </div>}
+      {assistance && tacticalMap && (selectedToken || movement.effective !== undefined) && <GmTacticalMovement key={`movement-${participant}`}
+        movement={movement} token={selectedToken} edit={edit} visible={showMovement} show={setShowMovement}
+        measurement={measuring ? measurement : undefined}
+        measure={() => { setAreaAim(undefined); setMeasurement(!measuring && selectedToken ? { token: selectedToken.id } : undefined) }} />}
+  </>
   return <GmDeskBoard inspectOpen={inspectorOpen} participants={<div className="gm-roster-panels" ref={roster}>
+      <label className="gm-map-check"><input type="checkbox" checked={assistance} onChange={(event) => {
+        const enabled = event.currentTarget.checked
+        setAreaAim(undefined)
+        setMeasurement(undefined)
+        edit((current) => ({ ...current, tacticalOff: enabled ? undefined : true }), true, t('Assistência tática', 'Tactical assistance'))
+      }} />{t('Assistência tática', 'Tactical assistance')}</label>
       <button className="text-button gm-clear-acted" type="button" disabled={!encounter.acted?.heroIds.length && !encounter.acted?.enemyIds.length}
         onClick={() => edit((current) => ({ ...current, acted: undefined }), true, t('Limpar ações realizadas', 'Clear actions taken'))}>
         {t('Limpar ações realizadas', 'Clear actions taken')}</button>
+      {assistance && encounter.enemies.some((enemy) => enemy.kind !== 'npc') &&
+        <GmOppositionTurn encounter={encounter} targets={oppositionTargets} markActed={markEnemyActed} inspect={(id, action) => {
+          selectCreature(id)
+          setAreaAim(undefined)
+          setActionChoice(action ? { participant: `creature-${id}`, id: action } : undefined)
+        }} />}
       <GmHeroes listShared={listShared} account={account} heroes={heroes} encounter={encounter} selected={selected?.type === 'hero' ? selected.id : undefined}
+        tacticalPreview={selectedHero ? tacticalOverview : undefined}
         select={(id) => { rememberInspectorTrigger(); setSelected({ type: 'hero', id }); setShowInspector(true); setPlacement(undefined) }}
         inspectorHost={inspectorHost} inspectorOpen={inspectorOpen} onMove={onMoveHero} onActedChange={(id) => toggleActed('heroIds', id)}
         save={saveHero} change={changeHero} remove={(id) => { setSelected(undefined); setPlacement(undefined); deleteHero(id) }} place={place}
@@ -763,21 +891,31 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
           acted: current.acted && { ...current.acted, heroIds: current.acted.heroIds.filter((item) => item !== id) },
         } : { ...current, heroIds: [...current.heroIds, id] }, true, t('Presença no encontro', 'Encounter attendance'))} />
       <GmEnemies encounter={encounter} edit={edit} selected={selected?.type === 'creature' ? selected.id : undefined} onSelect={selectCreature}
+        tacticalPreview={selectedCreature ? tacticalOverview : undefined}
         inspectorHost={inspectorHost} inspectorOpen={inspectorOpen} onActedChange={toggleEnemyActed}
         onPlace={(id) => place({ type: 'creature', id })} onMorale={onMorale} />
       <GmEnemies encounter={encounter} edit={edit} selected={selected?.type === 'creature' ? selected.id : undefined} onSelect={selectCreature}
+        tacticalPreview={selectedCreature ? tacticalOverview : undefined}
         inspectorHost={inspectorHost} inspectorOpen={inspectorOpen} onActedChange={toggleEnemyActed}
         onPlace={(id) => place({ type: 'creature', id })} onMorale={onMorale} npc />
     </div>} map={<div className="gm-map-region" ref={mapSection}>
       <GmMap encounter={encounter} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} placement={pending?.name}
+        sizedParticipants placementFootprint={pendingFootprint && { ...pendingFootprint, size: gmProfileSize(pendingCreature) }}
+        movementCells={assistance && inspectorOpen && showMovement && selectedToken && encounter.grid?.mode !== 'hex'
+          ? gmMovementOverlay(selectedToken, encounter.columns, encounter.rows, (movement.remaining ?? 0) / (movement.prone ? 2 : 1)) : undefined}
+        rangeCells={assistance ? rangeCells : undefined} tacticalArea={assistance && inspectorOpen ? tacticalArea : undefined}
+        rangeTargets={assistance && inspectorOpen && rangeTargets.length ? new Set(rangeTargets.map(({ id }) => id)) : undefined}
+        onMeasureDestination={assistance && inspectorOpen && areaTarget?.aiming ? (point) => setAreaAim({ id: areaTarget.id, point, aiming: false })
+          : assistance && inspectorOpen && measuring ? (point) => setMeasurement({ token: measurement.token,
+            point: point && selectedToken ? gmFootprintCenter(gmCenterAnchor(point, selectedToken, encounter), selectedToken) : point }) : undefined}
         mapLibrary={mapLibrary} mapAssetInUse={mapAssetInUse} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
         onCameraChange={onCameraChange} onInspect={(token) => {
-          if (token?.heroId !== undefined) chooseFromMap({ type: 'hero', id: token.heroId })
-          else if (token?.enemyId !== undefined) chooseFromMap({ type: 'creature', id: token.enemyId })
+          if (token) inspectMarker(token)
         }}
         cancelPlacement={() => setPlacement(undefined)} onPlace={(x, y) => {
           if (!placement) return
-          edit((encounter) => placeParticipant(encounter, placement, x, y), true, t('Posicionamento no mapa', 'Map placement'))
+          if (tacticalMap && pendingFootprint && !gmFitFootprint(encounter, { x, y }, pendingFootprint, gmProfileSize(pendingCreature))) return false
+          edit((current) => gmPlaceSizedParticipant(current, placement, { x, y }), true, t('Posicionamento no mapa', 'Map placement'))
           setPlacement(undefined)
         }} onHeroAppearance={onHeroTokenChange}
         onSelect={(id) => {
@@ -787,9 +925,34 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
             else { setSelected(undefined); setShowInspector(false) }
             return
           }
-          if (token.heroId !== undefined) chooseFromMap({ type: 'hero', id: token.heroId })
-          else if (token.enemyId !== undefined) chooseFromMap({ type: 'creature', id: token.enemyId })
-          else setSelected({ type: 'marker', id: token.id })
+          inspectMarker(token)
         }} />
-    </div>} sidebar={<><GmParticipantInspector hostRef={setInspectorHost} open={inspectorOpen} onClose={closeInspector} />{sidebar}</>} />
+    </div>} sidebar={<><GmParticipantInspector hostRef={setInspectorHost} open={inspectorOpen} onClose={closeInspector}>
+      {selected?.type === 'marker' && selectedToken && <h3>{selectedToken.name}</h3>}
+      {selected?.type === 'marker' && tacticalOverview}
+      {assistance && selectedCreature?.kind !== 'npc' && selectedCreature && <details className="gm-tactical-panel" open>
+        <summary>{t('Comportamento e ação recomendada', 'Behavior and recommended action')}</summary>
+        <GmEnemyAdvice encounter={encounter} enemy={selectedCreature} actions={actions} targets={oppositionTargets} onConsult={selectAction} />
+      </details>}
+      {assistance && actions.length > 0 && <GmTacticalRange key={`range-${participant}`} actions={actions} action={action} actor={tacticalMap ? selectedToken : undefined} targets={rangeTargets}
+        conditions={actingConditions} blocked={actionBlocked}
+        nameOf={nameOf} hero={selectedHero} delivery={delivery} selectAction={selectAction} selectDelivery={(value) => { setDelivery(value); setAreaAim(undefined) }}
+        aiming={!!areaTarget?.aiming} aim={() => {
+          setMeasurement(undefined)
+          if (rangeKey) setAreaAim({ id: rangeKey, point: aimPoint, aiming: !areaTarget?.aiming })
+        }} />}
+      {assistance && selectedCreature?.kind !== 'npc' && selectedCreature && <GmTacticalResolution key={`resolution-${selectedCreature.id}`}
+        enemy={selectedCreature} action={action} actions={actions} recipients={gmResolutionRecipients(encounter, heroes, selectedCreature.id)}
+        flanked={(token) => gmFlankers(encounter, token, heroes).length >= 2}
+        update={(apply) => edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) => ({
+          ...enemy, pendingResolution: apply(enemy.pendingResolution),
+        })))}
+        confirm={(draft, action) => confirmResolution(selectedCreature.id, draft, action)}
+        markActed={() => markEnemyActed(selectedCreature.id)} acted={!!encounter.acted?.enemyIds.includes(selectedCreature.id)} />}
+      {assistance && selectedHero && <GmTacticalEvents key={`events-hero-${selectedHero.id}`} encounter={encounter} edit={edit}
+        participant={selectedHero} actions={actions} change={(change, label) => changeHero(selectedHero.id, change, label)} />}
+      {assistance && selectedCreature && <GmTacticalEvents key={`events-creature-${selectedCreature.id}`} encounter={encounter} edit={edit}
+        participant={selectedCreature} enemy={selectedCreature} actions={actions}
+        change={(change, label) => edit((current) => patchGmEnemy(current, selectedCreature.id, change), true, label)} />}
+    </GmParticipantInspector>{sidebar}</>} />
 }

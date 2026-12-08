@@ -1,0 +1,55 @@
+import type { Character } from './character'
+import { preferredAttackSkill } from './gear'
+import type { GmCondition, GmMovementMode } from './gm-table'
+import { currentResources } from './sheet-tracking'
+import type { SheetTracking } from './sheet-tracking'
+import { trackedStatistics } from './tracked-statistics'
+
+export type GmHeroCombat = {
+  attacks: { names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
+    defense?: number; crit?: number; notes?: [string, string][] }[]
+  spells: string[]
+  perks: string[]
+  modes: GmMovementMode[]
+  luck: number | null
+  fatigue: number
+  size?: number
+  rushBlockedByLoad?: boolean
+  immunities?: readonly GmCondition[]
+  ignoresReflexHinder?: boolean
+  reflexCrit?: number
+  saveNotes?: [string, string][]
+  modifiers: { kind: string; amount: number; note: string }[]
+}
+
+export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHeroCombat {
+  const { luck } = currentResources(sheet, tracking)
+  const attacks: GmHeroCombat['attacks'] = sheet.gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes }) => {
+    const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
+    const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
+    return { names, range: rangeFeet, thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
+      ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
+      defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
+  })
+  if (sheet.natural) attacks.push({ names: [sheet.natural.name, 'Breath Attack'], range: 15, damage: '2d6!', cone: true })
+  const modes: GmMovementMode[] = []
+  if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
+  if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
+  return { attacks, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+    size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
+    immunities: sheet.immunities, ignoresReflexHinder: sheet.traits.some(({ id }) => id === 'nimble'),
+    reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,
+    saveNotes: sheet.saveConditions.map(({ pt, en }) => [pt, en]),
+    spells: sheet.spells.map(({ entry }) => entry.id), perks: sheet.perks.map(({ entry }) => entry.id),
+    modifiers: (tracking?.modifiers ?? []).slice(0, 100).map(({ kind, amount, note }) => ({
+      kind, amount: Math.max(-10000, Math.min(10000, amount)), note: note.slice(0, 8000),
+    })) }
+}
+
+export function gmSharedSheetContext(sheet: Character, tracking?: SheetTracking) {
+  const effective = trackedStatistics(sheet, tracking)
+  const conditions = [...new Set<GmCondition>([
+    ...sheet.conditions.map(() => 'restrained' as const), ...tracking?.conditions?.map(({ id }) => id) ?? [],
+  ])]
+  return { effective, conditions, combat: gmHeroCombat(sheet, tracking) }
+}

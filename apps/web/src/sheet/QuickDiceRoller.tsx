@@ -11,11 +11,19 @@ import { useT } from './language'
 import './quick-dice.css'
 
 type Selection = Partial<Record<QuickDiceFace, Omit<QuickDieConfig, 'sides'>>>
+const prefillEvent = 'vagabond-quick-dice-prefill'
+
+export function openQuickDice(pool: readonly QuickDieConfig[]) {
+  // Open after the initiating click has reached the click-away listener.
+  window.setTimeout(() => window.dispatchEvent(new CustomEvent(prefillEvent, { detail: pool })), 0)
+}
+
 export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?: string }) {
   const t = useT()
   const id = useId()
   const launcher = useRef<HTMLButtonElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const returnFocus = useRef<HTMLElement>(undefined)
   const pending = useRef(false)
   const [open, setOpen] = useState(false)
   const [selection, setSelection] = useState<Selection>({})
@@ -31,9 +39,25 @@ export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?
     if (open) closeButton.current?.focus({ preventScroll: true })
   }, [open])
 
+  useEffect(() => {
+    const prefill = (event: Event) => {
+      if (pending.current) return
+      const pool = (event as CustomEvent<readonly QuickDieConfig[]>).detail
+      if (document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement
+      setSelection(Object.fromEntries(pool.map(({ sides, ...config }) => [sides, config])))
+      setResult(undefined)
+      setLocalFallback(false)
+      setOpen(true)
+    }
+    window.addEventListener(prefillEvent, prefill)
+    return () => window.removeEventListener(prefillEvent, prefill)
+  }, [])
+
   const close = () => {
     setOpen(false)
-    launcher.current?.focus({ preventScroll: true })
+    const target = returnFocus.current?.isConnected ? returnFocus.current : launcher.current
+    returnFocus.current = undefined
+    target?.focus({ preventScroll: true })
   }
   const changeDie = (sides: QuickDiceFace, config?: Selection[QuickDiceFace]) => {
     setSelection((previous) => ({ ...previous, [sides]: config }))
@@ -75,7 +99,10 @@ export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?
     }}>
       <button ref={launcher} type="button" className="quick-dice-launcher" aria-label={t('Rolador de dados', 'Dice roller')}
         aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
-        onClick={() => open ? close() : setOpen(true)}>
+        onClick={() => {
+          if (open) close()
+          else { returnFocus.current = undefined; setOpen(true) }
+        }}>
         <Dice5 size={22} aria-hidden="true" />
       </button>
       {open && <section id={id} role="dialog" aria-labelledby={`${id}-title`} className="quick-dice-panel">

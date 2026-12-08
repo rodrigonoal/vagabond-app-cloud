@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { Archive, Flag, MapPin, MapPinOff, Minus, Plus, UserRound } from 'lucide-react'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
 import type { Page } from '@vagabond/contracts/api'
@@ -11,7 +11,8 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { gmHeroAppearance, linkedToken, gmLimits, tokenColors, tokenSymbols } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmHero, GmLink } from '@vagabond/domain/gm-table'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
-import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
+import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
+import { gmTacticalConditions } from '@vagabond/domain/gm-tactical-events'
 import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
 import type { ImportedCharacter } from '@vagabond/domain/backup'
 import { loadDraft } from './draft'
@@ -149,11 +150,12 @@ function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
 }
 
 export function GmHeroes({ heroes, encounter, selected, select, place, toggle, save, change, remove, inspectorHost,
-  inspectorOpen, onActedChange, onMove, listShared, account }: {
+  inspectorOpen, onActedChange, onMove, listShared, account, tacticalPreview }: {
   heroes: GmHero[]; encounter: GmEncounter; selected?: number; select: (id: number) => void; place: (link: GmLink) => void
   toggle: (id: number) => void; save: (draft: HeroDraft, existing?: number) => void
   change: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void; remove: (id: number) => void
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
+  tacticalPreview?: ReactNode
   onMove?: (id: number, neighborId: number) => void
   listShared?: () => Promise<CampaignPartyHero[]>
   account?: string
@@ -168,6 +170,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const [sources, setSources] = useState<{ library: HeroSummary[]; shared: CampaignPartyHero[]; directory: boolean }>()
   const [loadingSources, setLoadingSources] = useState(false)
   const [readingSheet, setReadingSheet] = useState(false)
+  const [contextRefresh, setContextRefresh] = useState<{ id: number; state: 'loading' | 'done' | 'unavailable' }>()
   const [sharingFailed, setSharingFailed] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
   const [error, setError] = useState(false)
@@ -205,7 +208,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   }
   const fromCharacter = ({ state, character }: ImportedCharacter, cloudHeroId?: string) => {
     const resources = currentResources(character, state.tracking)
-    const effective = trackedStatistics(character, state.tracking)
+    const { effective, conditions, combat } = gmSharedSheetContext(character, state.tracking)
     setError(false)
     setDialog((current) => current && ({ revision: current.revision + 1, draft: {
       ...emptyHero, ...gmHeroAppearance(character.heroClass?.id, character.ancestry?.id), cloudHeroId, name: state.name.trim().slice(0, gmLimits.name),
@@ -216,7 +219,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       speed: effective.speed === null ? null : Math.round(effective.speed * 4) / 10,
       travelSpeed: character.travel === null ? null : Math.round(character.travel * kilometersPerTravelUnit * 100) / 100,
       saves: { fortitude: effective.saves[0].difficulty, reflex: effective.saves[1].difficulty, will: effective.saves[2].difficulty },
-      conditions: state.tracking?.conditions?.map(({ id }) => id) ?? [],
+      conditions, combat,
     } }))
   }
   const chooseCloudHero = async (id: string) => {
@@ -231,6 +234,20 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       if (request === readId.current) fromCharacter({ state: estado, character: deriveCharacter(estado), legacy: false }, id)
     } catch { if (request === readId.current) setError(true) }
     finally { if (request === readId.current) setReadingSheet(false) }
+  }
+  const refreshContext = async (hero: GmHero) => {
+    const source = hero.cloudHeroId
+    if (!source) return
+    setContextRefresh({ id: hero.id, state: 'loading' })
+    let combat = await listShared?.().then((items) => items.find(({ id }) => id === source)?.combat, () => undefined)
+    if (!combat && account) {
+      const read = (scope: string) => cloudRequest<HeroRecord>('/heroes/' + source + scope, { account })
+      const record = await read('').catch(() => read('?scope=all')).catch(() => undefined)
+      if (record) combat = gmSharedSheetContext(deriveCharacter(record.estado), record.estado.tracking).combat
+    }
+    if (combat) change(hero.id, (current) => current.cloudHeroId === source ? { ...current, combat } : current,
+      t('Contexto da ficha atualizado', 'Sheet context refreshed'))
+    setContextRefresh({ id: hero.id, state: combat ? 'done' : 'unavailable' })
   }
   const fillFromDraft = () => {
     readId.current++
@@ -280,7 +297,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const participant = heroes.find((hero) => hero.id === selected)
   const placement = (hero: GmHero) => !!linkedToken(encounter, { type: 'hero', id: hero.id })
   const conditions = (hero: GmHero) => (values: GmCondition[]) =>
-    change(hero.id, (item) => ({ ...item, conditions: values }), t('Estado de protagonista', 'Hero condition'))
+    change(hero.id, (item) => gmTacticalConditions(item, values), t('Estado de protagonista', 'Hero condition'))
   const heroResources = (hero: GmHero) => <>
     {hero.hp !== null && hero.maxHp !== null && <div className="gm-hero-resource">
       <span>{t('PV', 'HP')}</span><GmResource value={hero.hp} max={hero.maxHp}
@@ -315,6 +332,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
           <GmPresence placed={placed} />
         </div>
         <div className="gm-inspector-resources">{heroResources(hero)}</div>
+        {tacticalPreview}
       </>}
       {!integrated && identity && <p className="quiet">{identity}</p>}
       <dl className={integrated ? 'gm-inspector-stats' : 'gm-enemy-stats'}>
@@ -342,6 +360,8 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
         <summary>{t('Gerenciar protagonista', 'Manage hero')}</summary>
         <div className="gm-actions-row">
           <button type="button" className="text-button" onClick={() => open(hero, hero.id)}>{t('Editar', 'Edit')}</button>
+          {hero.cloudHeroId && (account || listShared) && <button type="button" className="text-button" disabled={contextRefresh?.state === 'loading'}
+            onClick={() => void refreshContext(hero)}>{t('Atualizar contexto da ficha', 'Refresh sheet context')}</button>}
           <button type="button" className="text-button" onClick={() => change(hero.id, (item) => ({ ...item, archived: !item.archived }), t('Arquivo de protagonista', 'Hero archive'))}>
             {hero.archived ? t('Reativar', 'Restore') : t('Arquivar', 'Archive')}</button>
           {integrated && present && participation}
@@ -353,6 +373,9 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
           </>}
           <button type="button" className="text-button" onClick={() => setConfirm(hero)}>{t('Excluir cadastro', 'Delete record')}</button>
         </div>
+        {contextRefresh?.id === hero.id && contextRefresh.state !== 'loading' && <small role="status">{contextRefresh.state === 'done'
+          ? t('Contexto da ficha atualizado.', 'Sheet context refreshed.')
+          : t('Contexto indisponível. Confira o compartilhamento da ficha.', 'Sheet context unavailable. Check sheet sharing.')}</small>}
       </details>
     </div>
   }
@@ -454,9 +477,9 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
             <legend>{t('Defesas', 'Defenses')}</legend>
             <div className="gm-hero-fields gm-hero-fields-defenses">
               <HeroNumberField name="armor" label={t('Armadura', 'Armor')} value={draft.armor} />
-              <HeroNumberField name="fortitude" label={t('Fortitude', 'Endure')} value={draft.saves.fortitude} />
-              <HeroNumberField name="reflex" label={t('Reflexos', 'Reflex')} value={draft.saves.reflex} />
-              <HeroNumberField name="will" label={t('Vontade', 'Will')} value={draft.saves.will} />
+              <HeroNumberField name="fortitude" label={t('Fortitude', 'Endure')} value={draft.saves.fortitude} min={-gmLimits.number} />
+              <HeroNumberField name="reflex" label={t('Reflexos', 'Reflex')} value={draft.saves.reflex} min={-gmLimits.number} />
+              <HeroNumberField name="will" label={t('Vontade', 'Will')} value={draft.saves.will} min={-gmLimits.number} />
             </div>
           </fieldset>
           <fieldset>

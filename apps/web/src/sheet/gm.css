@@ -287,6 +287,23 @@
 .gm-marker[data-kind='object'] { border-radius: .12rem; }
 .gm-marker[data-scenery='wall'] { z-index: 1; background: #83745c; opacity: .92; }
 .gm-marker[data-scenery='door'] { z-index: 1; background: #a88654; border: 2px dashed #593c22; }
+.gm-tactical-cell { position: absolute; width: var(--gm-cell); height: var(--gm-cell); pointer-events: none; z-index: 1; }
+.gm-tactical-cell[data-tactical='movement'] { background: color-mix(in srgb, #23a79a 28%, transparent); }
+.gm-tactical-cell[data-tactical='placement'] { border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.gm-tactical-cell[data-tactical='range'] { background: color-mix(in srgb, #a777c2 24%, transparent); }
+.gm-marker[data-tactical-target='true'] { outline: 2px dashed #bb75e1; outline-offset: 3px; }
+.gm-tactical-panel { padding: .45rem .25rem; border-block-end: 1px solid var(--rule); }
+.gm-tactical-panel > summary { cursor: pointer; font-weight: 600; }
+.gm-tactical-panel > div { display: grid; gap: .35rem; padding-block-start: .35rem; }
+.gm-tactical-panel .gm-button { justify-self: start; }
+.gm-tactical-footprint { display: grid; gap: .25rem; padding-block: .35rem; }
+.gm-tactical-footprint .text-button { justify-self: start; text-align: left; }
+.gm-tactical-advice .text-button { justify-self: start; text-align: left; }
+.gm-tactical-opposition-row { display: grid; gap: .3rem; padding: .35rem; border: 1px solid var(--rule); border-radius: .35rem; }
+.gm-tactical-advice { display: grid; gap: .25rem; }
+.gm-tactical-roll { display: grid; gap: .4rem; margin-block: .35rem; }
+.gm-tactical-roll > :is(button, .text-button) { justify-self: start; }
+.gm-tactical-targets { margin: .25rem 0; padding-inline-start: 1.15rem; }
 .gm-marker .gm-stack { position: absolute; top: -.25rem; right: -.2rem; background: var(--ink); color: var(--paper); padding: 0 .2rem; border-radius: .5rem; font-size: .63rem; }
 .gm-marker span { display: block; width: 100%; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: .63rem; font-weight: 700; line-height: 1; }

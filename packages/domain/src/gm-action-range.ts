@@ -1,0 +1,124 @@
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { creatureActions } from '@vagabond/rulebook/creature-actions'
+import { deliveries, spells } from '@vagabond/rulebook/magic'
+import { weaponProperties } from '@vagabond/rulebook/gear'
+import { weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
+import { englishSpells } from '@vagabond/rulebook/magic-en'
+import { feetPerSquare } from './distance'
+import { gmFootprintDistance } from './gm-grid'
+import { rangeLimits } from './gear'
+import { deliveryIncrement } from './spell-calculator'
+import type { DeliveryId } from './spell-calculator'
+import type { GmEnemy, GmHero, GmOverlay, GmToken } from './gm-table'
+
+export type GmSave = 'fortitude' | 'reflex' | 'will'
+type AreaTool = GmOverlay['tool']
+export type GmActionRange = { feet: number | null; area?: AreaTool; size?: number; centered?: 'actor' | 'chosen'; self?: boolean }
+export type GmTacticalAction = { id: string; names: [string, string]; range?: GmActionRange; kind: 'melee' | 'ranged' | 'cast' | 'combo' | 'other';
+  detail?: [string, string]; notes?: [string, string][]; header?: string; procedure?: string; save?: GmSave; recharge?: string }
+export const gmManualAction: GmTacticalAction = { id: 'manual', names: ['Ação livre', 'Manual action'], kind: 'other' }
+const spellById = new Map(spells.map((spell) => [spell.id, spell]))
+
+function spellRange(delivery: DeliveryId): GmActionRange | undefined {
+  if (delivery === 'touch') return { feet: rangeLimits.close, self: true }
+  if (delivery === 'remote') return { feet: null, self: true }
+  if (delivery === 'imbue') return undefined
+  const size = deliveryIncrement[delivery]?.base
+  if (delivery === 'cube' || delivery === 'sphere' || delivery === 'glyph') return { feet: null, area: delivery, size, centered: 'chosen' }
+  return { feet: size ?? null, area: delivery, size, centered: 'actor' }
+}
+
+export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId): GmTacticalAction[] {
+  const attacks = hero?.combat?.attacks ?? []
+  return [
+    ...attacks.flatMap(({ names, range, damage, thrown, cone, ranged, notes }, index): GmTacticalAction[] => {
+      const base: GmTacticalAction = { id: `weapon-${index}`, kind: cone ? 'other' : (ranged ?? range === null) ? 'ranged' : 'melee', names,
+        range: cone ? { feet: range, area: 'cone', size: range ?? undefined, centered: 'actor' } : { feet: range },
+        detail: [damage, damage], notes }
+      return thrown ? [base, { ...base, id: `throw-${index}`, kind: 'ranged',
+        names: [`${names[0]} (Arremesso)`, `${names[1]} (Throw)`], range: { feet: null },
+        notes: [[weaponProperties.thrown.description, weaponPropertiesEn.thrown.description], ...notes ?? []] }] : [base]
+    }),
+    ...(hero?.combat?.spells ?? []).flatMap((id): GmTacticalAction[] => {
+      const spell = spellById.get(id)
+      return spell ? [{ id: `spell-${id}`, kind: 'cast', names: [spell.name, spell.original], range: spellRange(delivery),
+        notes: [[spell.description, englishSpells[id]?.description ?? spell.description]] }] : []
+    }),
+  ]
+}
+
+export const gmSpellDeliveries = deliveries
+
+const namedRange = (value: string) => /\bFar\b/i.test(value) ? { feet: null }
+  : /\bNear\b/i.test(value) ? { feet: rangeLimits.near }
+    : /\bClose\b/i.test(value) ? { feet: rangeLimits.close } : undefined
+const areas = { aura: 'aura', cone: 'cone', line: 'line', bolt: 'line', cube: 'cube', sphere: 'sphere', glyph: 'glyph' } as const
+
+function printedRange(text: string, kind: GmTacticalAction['kind']): GmActionRange | undefined {
+  const area = /\b(aura|cone|line|bolt|cube|sphere|glyph)\b/i.exec(text)?.[0].toLowerCase() as keyof typeof areas | undefined
+  const range = namedRange(text)
+  const numeric = /\b(\d+)\s*['’′]/.exec(text)
+  if (area) {
+    const tool = areas[area]
+    const size = numeric ? Number(numeric[1]) : range ? range.feet ?? undefined : tool !== 'glyph' ? deliveryIncrement[tool]?.base : undefined
+    const centered = tool === 'cube' || tool === 'sphere' || tool === 'glyph' ? 'chosen' : 'actor'
+    return { feet: centered === 'chosen' ? range ? range.feet : null : size ?? null, area: tool, size, centered }
+  }
+  if (numeric) return { feet: Number(numeric[1]) }
+  if (range) return range
+  if (kind === 'melee' && /\b(?:Reach|Long)\b/i.test(text)) return { feet: rangeLimits.close * 2 }
+  if (kind === 'melee' || /\bTouch\b/i.test(text)) return { feet: rangeLimits.close }
+  if (kind === 'ranged' || /\b(Remote|hear|hears|senses|see|sees)\b/i.test(text)) return { feet: null }
+}
+
+function profileRows(id: string) {
+  const profile = gmReferenceProfileById.get(id)
+  if (!profile) return []
+  const rows: string[] = []
+  for (const line of profile.actions) {
+    if (/^(ABILITIES|VARIANTS)$/.test(line)) break
+    if (line === 'ACTIONS') continue
+    if (!rows.length || /^[^:[\]]+(?:\[|:)/.test(line) && !/^Cd\d/i.test(line)) rows.push(line)
+    else rows[rows.length - 1] += ' ' + line
+  }
+  return rows
+}
+
+export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[] {
+  if (!enemy) return []
+  const id = enemy.profileId ?? ''
+  const profile = gmReferenceProfileById.get(id)
+  const canTranslate = profile?.beast?.actions ?? creatureActions[id]?.actions?.map(({ pt, en }) => ({
+    pt: `${pt.name}: ${pt.text}`, en: `${en.name}: ${en.text}`,
+  }))
+  const printed = profileRows(id)
+  const options = printed.flatMap((row, index): GmTacticalAction[] => {
+    const separator = row.search(/:(?![^[]*\])/)
+    const header = separator < 0 ? row : row.slice(0, separator)
+    const procedure = separator < 0 ? undefined : row.slice(separator + 1).trim()
+    const name = header.replace(/^\d+\s+/, '').split(/\s*\[/)[0].trim()
+    const tags = header.slice(name.length)
+    const translated = canTranslate?.find(({ en }) => en.toLowerCase().startsWith(`${name.toLowerCase()}:`) ||
+      en.toLowerCase().startsWith(`${name.toLowerCase()} [`))?.pt
+    const pt = translated ?? (profile && profile.translation.length === printed.length ? profile.translation[index] : undefined)
+    const localizedName = pt?.split(/\s*\[|:/)[0].trim()
+    const kind = /^Combo(?::|\s|$)/i.test(name) ? 'combo'
+      : /Melee Attack/i.test(tags) ? 'melee' : /Ranged Attack/i.test(tags) ? 'ranged' : /\bCast\b/i.test(tags) ? 'cast' : 'other'
+    const explicit = /\|\s*(Endure|Reflex|Will)\b/i.exec(header)?.[1]?.toLowerCase()
+    const save = explicit === 'endure' ? 'fortitude' : explicit === 'will' ? 'will' : explicit === 'reflex'
+      || kind === 'melee' || kind === 'ranged' || /\bAttack\b/i.test(header) ? 'reflex' : undefined
+    const recharge = /\bRecharge\s+([^)]*)/i.exec(header)?.[1]?.trim()
+    return [{ id: `creature-${index}`, names: [localizedName || name, name], kind, range: printedRange(tags, kind),
+      detail: [pt ?? row, row], save, header, procedure, recharge }]
+  })
+  return [...options, { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
+}
+
+export function gmActionDistance(actor: GmToken, target: GmToken) {
+  return gmFootprintDistance(actor, target, false) * feetPerSquare
+}
+
+export function gmInGeometricRange(actor: GmToken, target: GmToken, range: GmActionRange) {
+  if (actor.id === target.id) return !!range.self
+  return range.feet === null || gmActionDistance(actor, target) <= range.feet
+}

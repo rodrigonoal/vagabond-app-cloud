@@ -6,8 +6,8 @@ import { useT } from './language'
 
 export const gmParticipantInspectorId = 'gm-participant-inspector'
 
-export function GmParticipantInspector({ open, onClose, hostRef }: {
-  open: boolean; onClose: () => void; hostRef: Ref<HTMLDivElement>
+export function GmParticipantInspector({ open, onClose, hostRef, children }: {
+  open: boolean; onClose: () => void; hostRef: Ref<HTMLDivElement>; children?: ReactNode
 }) {
   const t = useT()
   const section = useRef<HTMLElement>(null)
@@ -30,12 +30,15 @@ export function GmParticipantInspector({ open, onClose, hostRef }: {
         <X size={18} aria-hidden="true" />
       </button>
     </header>
-    <div className="gm-inspector-body" ref={hostRef} />
+    <div className="gm-inspector-body">
+      <div ref={hostRef} />
+      {children}
+    </div>
   </section>
 }
 
 function InspectorContent({ host, children }: { host: HTMLElement; children: ReactNode }) {
-  useLayoutEffect(() => { host.scrollTop = 0 }, [host])
+  useLayoutEffect(() => { if (host.parentElement) host.parentElement.scrollTop = 0 }, [host])
   return children
 }
 
