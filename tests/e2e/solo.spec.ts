@@ -4811,6 +4811,44 @@ test('conjura no tabuleiro, retoma um cone pendente e debita Mana uma vez', asyn
   expect((await storedHero(page)).state.tracking?.soloCombatReceipts?.filter(key => key.startsWith('cast-'))).toHaveLength(1)
 })
 
+test('a Dançarina pode contra-atacar após um crítico em Reflexos mesmo depois de agir', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw Error('Invalid character fixture')
+  const dancer = { ...parsed.backup.state, name: 'Lyria', heroClass: 'dancer', trainings: { ...parsed.backup.state.trainings, 0: 'sneak' } }
+  const base = { ...newEncounter(1), heroIds: [1], time: { round: 1, scene: 0, shift: 0 },
+    acted: { heroIds: [1], enemyIds: [] }, enemies: [{
+      id: 1, name: 'Cavaleiro', profileId: 'knight', hp: 13, maxHp: 13, armor: 3, morale: 10, conditions: [], attacks: '',
+    }] }
+  const board = placeParticipant(placeParticipant(base, { type: 'hero', id: 1 }, 0, 0), { type: 'creature', id: 1 }, 1, 0)
+  const commands: Command[] = [{ type: 'link', hero: 'lyria' }, { type: 'begin', id: 'settle' },
+    { type: 'roll', face: 1 }, { type: 'confirm' },
+    { type: 'begin', id: 'travel', target: 'crossing', navigator: 'lyria', speed: 35, pace: 'normal' }, { type: 'confirm' },
+    { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 2] }, { type: 'confirm' },
+    { type: 'begin', id: 'event', target: 'encounter' }, { type: 'roll', face: 1 }, { type: 'tactical', board }]
+  const campaign: CampaignRecord = { id: 'lyria-reaction-test', name: 'Ação imediata de Lyria', archived: false, commands }
+  const file = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'lyria', content: serializeSheet(dancer, false) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha', { exact: true })
+    .setInputFiles({ name: 'lyria.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await button(page, 'Resolver turno dos inimigos').click()
+  await page.evaluate(() => { Math.random = () => .99 })
+  await page.getByRole('button', { name: /^Rolar Reflexos/ }).click()
+  await button(page, 'Registrar crítico e fazer uma ação').click()
+  await page.reload()
+  const turns = page.getByRole('region', { name: 'Turnos e resistências' })
+  await turns.getByRole('button', { name: 'Atacar', exact: true }).click()
+  await rollFromButton(page, 'Rolar ataque · d20', 20, [1])
+  await expect(page.getByLabel('Resultado de ataque')).toContainText('Fracasso')
+  await page.reload()
+  await expect(page.getByText('Marcar a ação do herói como concluída')).toHaveCount(0)
+  await button(page, 'Confirmar ataque').click()
+  await expect(turns.getByRole('button', { name: 'Começar próxima rodada' })).toBeVisible()
+  const commandsAfter = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).campaigns[0].commands as Command[], storageKey)
+  const state = replay(commandsAfter, undefined)
+  expect(state.pending?.opposition?.turn?.reaction).toBeUndefined()
+  expect(state.pending?.tactical?.acted?.heroIds).toEqual([1])
+})
+
 test('registra a defesa da oposição uma vez e leva a rolagem até a retomada do combate', async ({ browser, page }) => {
   const encounter = { ...newEncounter(1), heroIds: [1], time: { round: 1, scene: 0, shift: 0 },
     acted: { heroIds: [1], enemyIds: [] }, enemies: [{

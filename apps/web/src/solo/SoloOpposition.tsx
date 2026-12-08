@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Dices, Flag, MoveRight, Shield, Swords } from 'lucide-react'
+import { Dices, Flag, MoveRight, Shield, Sparkles, Swords } from 'lucide-react'
 import { gmLimits, linkedToken } from '@vagabond/domain/gm-table'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { useLanguage, useT } from '../sheet/language'
@@ -16,9 +16,10 @@ type Props = {
   board: GmEncounter; movement?: CombatMovement; state?: Opposition; heroes: readonly (HeroLink | undefined)[]; saving: boolean; dragonBreath?: DragonColor; enemiesHindered?: boolean
   save: (board: GmEncounter, opposition: Opposition, effect?: CombatEffect) => Promise<boolean>
   record: (ending: EncounterEnding) => void; inspect: (id: string) => void
+  reactAttack?: () => void; reactCast?: () => void
 }
 
-export function SoloOpposition({ board, movement, state = initialOpposition, heroes, saving, dragonBreath, enemiesHindered, save, record, inspect }: Props) {
+export function SoloOpposition({ board, movement, state = initialOpposition, heroes, saving, dragonBreath, enemiesHindered, save, record, inspect, reactAttack, reactCast }: Props) {
   const t = useT()
   const turn = state.turn
   const round = board.time.round
@@ -32,7 +33,8 @@ export function SoloOpposition({ board, movement, state = initialOpposition, her
   const ready = heroes.length > 0 && heroes.every((hero, index) => !canFight(hero) || !!linkedToken(board, { type: 'hero', id: index + 1 }))
   const activeHeroes = targets.filter(target => canFight(target.hero))
   const allActed = activeHeroes.every(target => board.acted?.heroIds.includes(target.id))
-  const reaction = turn?.reaction === undefined ? undefined : heroes[turn.reaction - 1]
+  const reaction = turn?.reaction
+  const reactingHero = reaction === undefined ? undefined : heroes[reaction - 1]
   const incoming = reaction ? undefined : turn?.incoming
   const target = incoming && heroes[incoming.hero - 1]
   const attacker = incoming && group.find(item => item.id === incoming.enemy)
@@ -109,11 +111,15 @@ export function SoloOpposition({ board, movement, state = initialOpposition, her
       }} />
       : incoming ? <p>{t('Vincule novamente a ficha que precisa fazer a resistência.', 'Restore the sheet that needs to make the save.')}</p>
       : reaction ? <div className="solo-opposition-body">
-        <p><strong>{reaction.name}</strong> · {t('Você tem uma ação pelo crítico de Resistência. Resolva-a agora pela ficha e pelo tabuleiro.',
-          'You have an action from the critical save. Resolve it now using the sheet and board.')}</p>
+        <p>{reactingHero && <><strong>{reactingHero.name}</strong> · </>}{t('O crítico de Resistência concedeu uma ação imediata.',
+          'The critical save granted an immediate action.')}</p>
         <div className="solo-actions">
-          <button type="button" className="button" onClick={() => inspect(reaction.id)}>{t('Abrir ficha', 'Open sheet')}</button>
-          <button type="button" className="button solo-primary" disabled={saving}
+          {reactAttack && <button type="button" className="button solo-primary" disabled={saving} onClick={reactAttack}>
+            <Swords size={16} aria-hidden="true" />{t('Atacar', 'Attack')}</button>}
+          {reactCast && <button type="button" className="button solo-primary" disabled={saving} onClick={reactCast}>
+            <Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</button>}
+          {reactingHero && <button type="button" className="button" onClick={() => inspect(reactingHero.id)}>{t('Abrir ficha', 'Open sheet')}</button>}
+          <button type="button" className="button" disabled={saving}
             onClick={() => void save(board, { ...state, turn: { ...turn!, reaction: undefined } })}>
             {t('Concluir ação do crítico', 'Finish critical action')}</button>
         </div>

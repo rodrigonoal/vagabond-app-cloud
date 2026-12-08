@@ -151,8 +151,8 @@ export function AttackSetup({ board, movement, actor, hero, targetId, selectTarg
   </section>
 }
 
-export function AttackResolution({ board, attack, nativeTrolls, send, finish }: {
-  board: GmEncounter; attack: AttackCheck; nativeTrolls?: boolean; send: (command: Command) => Promise<boolean>; finish: HeroAttackActions['finishAttack']
+export function AttackResolution({ board, attack, criticalAction, nativeTrolls, send, finish }: {
+  board: GmEncounter; attack: AttackCheck; criticalAction?: boolean; nativeTrolls?: boolean; send: (command: Command) => Promise<boolean>; finish: HeroAttackActions['finishAttack']
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -225,9 +225,9 @@ export function AttackResolution({ board, attack, nativeTrolls, send, finish }: 
     {ready && <>
       {nextLuck !== plan.luck && <p>{t('Sorte', 'Luck')} · {plan.luck} → {nextLuck}</p>}
       {plan.consumesAmmo && <p>{t('Consome 1 unidade de munição.', 'Uses 1 unit of ammunition.')}</p>}
-      <label className="solo-check-label"><input type="checkbox" checked={acted} onChange={event => setActed(event.currentTarget.checked)} />
-        {t('Marcar a ação do herói como concluída', 'Mark the hero’s action as complete')}</label>
-      <button type="button" className="button solo-primary" disabled={saving} onClick={() => void run(() => finish(attack.key, acted, Boolean((zombie || troll) && sunlight)))}>
+      {!criticalAction && <label className="solo-check-label"><input type="checkbox" checked={acted} onChange={event => setActed(event.currentTarget.checked)} />
+        {t('Marcar a ação do herói como concluída', 'Mark the hero’s action as complete')}</label>}
+      <button type="button" className="button solo-primary" disabled={saving} onClick={() => void run(() => finish(attack.key, !criticalAction && acted, Boolean((zombie || troll) && sunlight)))}>
         {t('Confirmar ataque', 'Confirm attack')}</button>
     </>}
   </section>

@@ -252,7 +252,7 @@ export const castBurn = (cast: TacticalCast, target: CastTarget) => castAppliesE
   && target.relation !== 'immune' && target.relation !== 'guided' ? cast.rolled?.benefit === 'spell' ? 6 : 4 : undefined
 export const castCures = (cast: TacticalCast) => castAppliesEffect(cast) && cast.plan.spellId === 'cure'
 
-export function applyCastToBoard(board: GmEncounter, cast: TacticalCast) {
+export function applyCastToBoard(board: GmEncounter, cast: TacticalCast, spendAction = true) {
   let next = board
   if (castHits(cast)) for (const target of cast.plan.targets) {
     const enemyId = board.tokens.find(token => token.id === target.token)?.enemyId
@@ -278,7 +278,7 @@ export function applyCastToBoard(board: GmEncounter, cast: TacticalCast) {
     if (castCures(cast)) next = patchGmEnemy(next, enemy.id, value => ({ ...value,
       conditions: value.conditions.filter(condition => condition !== 'blinded' && condition !== 'sickened') }))
   }
-  return toggleGmActed(next, 'heroIds', cast.plan.actor)
+  return spendAction ? toggleGmActed(next, 'heroIds', cast.plan.actor) : next
 }
 
 export function applyCastToSheet(choices: Decisions, cast: TacticalCast, caster: boolean, harm: number, target?: CastTarget) {

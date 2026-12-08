@@ -14,7 +14,7 @@ import { complicationResult, complicationText, isStorm, isWeatherCode, npcReacti
 import type { Pace, WeatherCode } from './travel'
 import { checkPassed, checkTotal, isCheckRoll } from './checks'
 import type { CheckRoll } from './checks'
-import { activeEnemy, recordRelentless, relentlessDice, swiftTurnDue } from './opposition'
+import { activeEnemy, canTakeHeroAction, finishCriticalAction, recordRelentless, relentlessDice, swiftTurnDue } from './opposition'
 import type { Opposition as OppositionTurn } from './opposition'
 import { borderPass, borderPatrol, dispatchCargo, dispatchDestination, dispatchTitle, dwarvenCapital, enemyRealms, enemyRealmName, epicTitle, escortTitle, sacredEscortTitle, graveyardTitle, expeditionDestination, expeditionPossible, expeditionTitle, explorationDirections,
   chamberDefenders, dungeonDefenders, hostileRoster, icemarkChamber, investigationTitle, mainOrder, mainRecoveryReputation, mainReputation, mainTitles, missingPersonTitle, nearestAlliedCity, nearestAlliedFortress, nearestAlliedSettlement, nearestHut, nearestStones, provisionsTitle, iceMawRoster, iceMawTitle, purgeMawDice, purgeRoster, purgeTitle, recoveryEnemy, recoveryTitle, rollPercentile, warTargets } from './icemark-missions'
@@ -5317,9 +5317,9 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const { cast } = command
       const actor = state.party[cast.plan.actor - 1]
       if (!board || !actor || pending.spellCast || pending.attack || pending.recruit || pending.harvest || pending.dragonSpoils
-        || pending.opposition?.turn || pending.opposition?.routed || swiftTurnDue(board, pending.opposition) || fugitiveSurrenderReady(state)
+        || !canTakeHeroAction(board, pending.opposition, cast.plan.actor) || fugitiveSurrenderReady(state)
         || shakenInForest(state, actor) || !isTacticalCast(cast) || cast.d20.length > 1 || !board.heroIds.includes(cast.plan.actor)
-        || board.acted?.heroIds.includes(cast.plan.actor) || (pending.attacks?.length ?? 0) >= 1000 || !validCastTargets(board, cast.plan)) return
+        || (pending.attacks?.length ?? 0) >= 1000 || !validCastTargets(board, cast.plan)) return
       return { ...state, pending: { ...pending, spellCast: cast, resolution: undefined } }
     }
     case 'spellReroll': {
@@ -5337,22 +5337,23 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const cast = pending?.spellCast
       const board = pending?.tactical
       if (!pending || !cast || !board || cast.key !== command.key || castRequiresReview(cast) && !cast.rolled) return
-      const tactical = applyCastToBoard(board, cast)
+      const tactical = applyCastToBoard(board, cast, pending.opposition?.turn?.reaction !== cast.plan.actor)
       const health = tactical.enemies.flatMap(enemy => {
         const before = board.enemies.find(original => original.id === enemy.id)?.hp ?? enemy.hp
         return before !== enemy.hp ? [{ name: enemy.name, round: board.time.round, before, after: enemy.hp }] : []
       })
       return { ...state, pending: { ...pending, tactical, health: health.length ? [...pending.health ?? [], ...health] : pending.health,
-        spellCast: undefined, attacks: [...pending.attacks ?? [], castSummary(cast, board, tactical)] } }
+        spellCast: undefined, opposition: finishCriticalAction(pending.opposition, cast.plan.actor),
+        attacks: [...pending.attacks ?? [], castSummary(cast, board, tactical)] } }
     }
     case 'attackCheck': {
       const board = pending?.tactical
       const { attack } = command
       if (!pending || !board || pending.recruit || pending.harvest || pending.dragonSpoils || pending.attack || pending.spellCast
-        || pending.opposition?.turn || pending.opposition?.routed || swiftTurnDue(board, pending.opposition) || !isAttackCheck(attack)
+        || !canTakeHeroAction(board, pending.opposition, attack.plan.actor) || !isAttackCheck(attack)
         || fugitiveSurrenderReady(state)
         || shakenInForest(state, state.party[attack.plan.actor - 1] ?? '')
-        || !board.heroIds.includes(attack.plan.actor) || board.acted?.heroIds.includes(attack.plan.actor)
+        || !board.heroIds.includes(attack.plan.actor)
         || !board.enemies.some(enemy => enemy.id === attack.plan.target && enemy.hp > 0 && enemy.armor === attack.plan.armor)
         || attack.plan.consecrated && (!consecratedWeaponsFor(state, state.party[attack.plan.actor - 1] ?? '').includes(attack.plan.weapon)
           || !undeadTarget(board, attack.plan.target))
@@ -5376,7 +5377,8 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       if (!pending || !attack || !board || attack.key !== command.key || attackHits(attack) && !attack.damage) return
       const enemy = board.enemies.find(enemy => enemy.id === attack.plan.target)!
       const nativeTrolls = usesNativeTrollCombat(state)
-      const damaged = applyAttackToBoard(board, attack, command.acted, command.zombie, nativeTrolls)
+      const spendsAction = command.acted && pending.opposition?.turn?.reaction !== attack.plan.actor
+      const damaged = applyAttackToBoard(board, attack, spendsAction, command.zombie, nativeTrolls)
       const dice = command.relentless
       if (dice && (!dice.length || dice.length !== relentlessDice(board, damaged, pending.opposition, enemy.id, state.minute)
         || dice.some(face => !Number.isInteger(face) || face < 1 || face > 4))) return
@@ -5386,7 +5388,8 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const health = after === enemy.hp ? pending.health : [...(pending.health ?? []), {
         name: enemy.name, round: board.time.round, before: enemy.hp, after,
       }]
-      return { ...state, pending: { ...pending, tactical, health, attack: undefined, opposition: survived?.opposition ?? pending.opposition,
+      return { ...state, pending: { ...pending, tactical, health, attack: undefined,
+        opposition: finishCriticalAction(survived?.opposition ?? pending.opposition, attack.plan.actor),
         attacks: [...(pending.attacks ?? []), attackSummary(attack, board, command.zombie, nativeTrolls)],
       } }
     }

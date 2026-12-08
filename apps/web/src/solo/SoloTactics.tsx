@@ -227,6 +227,14 @@ export default function SoloTactics({ board, movement, opposition, attack, attac
   const actingMember = attack && members[attack.plan.actor - 1]
   const caster = movingHero?.casting
   const focus = caster?.focus && tacticalSpells.get(caster.focus)
+  const reactionId = opposition?.turn?.reaction
+  const reactingHero = reactionId === undefined ? undefined : members[reactionId - 1]?.hero
+  const openAttack = (id: number) => {
+    const target = board.enemies.find(enemy => enemy.id === enemyFocus && enemy.kind !== 'npc' && enemy.hp > 0 && enemy.armor !== null) ?? firstTarget
+    if (!target) return
+    selectEnemy(target.id)
+    chooseAttacker(id)
+  }
   const openCast = (id: number) => {
     const token = linkedToken(board, { id, type: 'hero' })
     setSelected(token?.id)
@@ -296,7 +304,8 @@ export default function SoloTactics({ board, movement, opposition, attack, attac
             setCastDraft(next)
           }} choosePoint={() => { setChoosingCastPoint(true); moveFocus() }} choosingPoint={choosingCastPoint} submit={startCast} close={closeCast} />
           : attack ? <>
-          <AttackResolution key={attack.key} board={board} attack={attack} nativeTrolls={nativeTrolls} send={send} finish={finishAttack} />
+          <AttackResolution key={attack.key} board={board} attack={attack} criticalAction={reactionId === attack.plan.actor}
+            nativeTrolls={nativeTrolls} send={send} finish={finishAttack} />
           {actingMember?.hero && <button className="text-button" type="button" onClick={() => onInspectHero(actingMember.id)}>
             {t('Abrir ficha de ', 'Open sheet for ') + actingMember.hero.name}</button>}
         </> : <>
@@ -325,8 +334,12 @@ export default function SoloTactics({ board, movement, opposition, attack, attac
             <p>{t('O dragão prepara o sopro em um turno e exala no próximo. Cone Próximo, 2d6 de fogo. Reflexos reduz o dano à metade. Quem falhar fica Em Chamas (Cd4). Recarga Cd6. O dragão é imune a fogo.',
               'The dragon begins its breath on one Turn and exhales on its next. Near cone, 2d6 fire. Reflex halves damage. On a failure, apply Burning (Cd4). Recharge Cd6. The dragon is immune to fire.')}</p>
           </details>}
-          <SoloOpposition board={board} movement={movement} state={opposition} heroes={members.map(member => member.hero)} saving={saving} dragonBreath={dragonBreath} enemiesHindered={enemiesHindered}
-            save={persist} record={onRecord} inspect={onInspectHero} />
+          {!(reactionId && attackerChoice) && <SoloOpposition board={board} movement={movement} state={opposition} heroes={members.map(member => member.hero)} saving={saving} dragonBreath={dragonBreath} enemiesHindered={enemiesHindered}
+            reactAttack={reactionId !== undefined && firstTarget && canFight(reactingHero) && reactingHero?.weapons?.length
+              ? () => openAttack(reactionId) : undefined}
+            reactCast={reactionId !== undefined && canFight(reactingHero) && reactingHero?.casting
+              ? () => openCast(reactionId) : undefined}
+            save={persist} record={onRecord} inspect={onInspectHero} />}
           {!attackerChoice && board.grid?.mode !== 'hex' && <CombatMovementControls key={marker?.id} marker={marker} name={movingHero?.name ?? marker?.name}
             stats={rules} allowance={allowance} onTurn={protagonistsTurn} mode={mode} paint={paint} busy={saving}
             message={movementMessage} changeMode={next => { setMode(next); setMovementMessage(''); setPaint(undefined) }}
@@ -346,14 +359,11 @@ export default function SoloTactics({ board, movement, opposition, attack, attac
                   <span><strong>{hero.name}</strong>{hero.hp !== null && ' · ' + hero.hp + '/' + hero.maxHp + ' ' + t('PV', 'HP')}</span>
                   <div className="gm-actions-row">
                     <GmActedButton acted={board.acted?.heroIds.includes(hero.id) ?? false}
-                      disabled={swiftOpening || movementSpentAction(board, movement, hero.id)} onToggle={() => edit(current => toggleGmActed(current, 'heroIds', hero.id))} />
+                      disabled={!!opposition?.turn || swiftOpening || movementSpentAction(board, movement, hero.id)}
+                      onToggle={() => edit(current => toggleGmActed(current, 'heroIds', hero.id))} />
                     {firstTarget && canFight(member.hero) && !!member.hero?.weapons?.length && protagonistsTurn
                       && !board.acted?.heroIds.includes(hero.id) && <button className="gm-button" type="button"
-                      aria-pressed={attackerChoice === hero.id} onClick={() => {
-                        const target = board.enemies.find(enemy => enemy.id === enemyFocus && enemy.kind !== 'npc' && enemy.hp > 0 && enemy.armor !== null)
-                        selectEnemy(target?.id ?? firstTarget.id)
-                        chooseAttacker(hero.id)
-                      }}>
+                      aria-pressed={attackerChoice === hero.id} onClick={() => openAttack(hero.id)}>
                       {t('Atacar com ', 'Attack with ') + hero.name}</button>}
                     {member.hero?.casting && protagonistsTurn && !attackerChoice && marker?.heroId !== hero.id
                       && canFight(member.hero) && !board.acted?.heroIds.includes(hero.id) && <button className="gm-button" type="button"

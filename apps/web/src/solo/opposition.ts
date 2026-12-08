@@ -42,6 +42,18 @@ export type CombatEffect = { key: string; hero: string; hp: number; luck: number
   conditions?: { id: 'restrained' | 'sickened' | 'paralyzed' | 'prone'; note: string }[] }
 
 export const initialOpposition: Opposition = { passes: 0, checked: [], log: [] }
+
+export function canTakeHeroAction(board: GmEncounter, opposition: Opposition | undefined, hero: number) {
+  if (opposition?.routed) return false
+  if (opposition?.turn) return opposition.turn.reaction === hero
+  return !board.acted?.heroIds.includes(hero) && !swiftTurnDue(board, opposition)
+}
+
+export function finishCriticalAction(opposition: Opposition | undefined, hero: number) {
+  const turn = opposition?.turn
+  if (!opposition || turn?.reaction !== hero) return opposition
+  return { ...opposition, turn: { ...turn, reaction: undefined } }
+}
 const attackLabels: Record<string, Text> = {
   Greatsword: ['Espada grande', 'Greatsword'], Weapon: ['Arma', 'Weapon'], Longbow: ['Arco longo', 'Longbow'],
   Dagger: ['Adaga', 'Dagger'], Greatclub: ['Clava grande', 'Greatclub'],

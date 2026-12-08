@@ -245,7 +245,7 @@ export function CastResolution({ board, cast, heroes, send, finish }: {
       {spell.id === 'burn' && <p>{t('A Mesa aplica Em Chamas aos alvos elegíveis. Resolva o dano recorrente e o dado regressivo no próximo turno.',
         'The table applies Burning to eligible targets. Resolve ongoing damage and the countdown die next round.')}</p>}
       {spell.id === 'cure' && <p>{t('A Mesa encerra Cego e Enjoado. Acompanhe a imunidade temporária conforme a duração.',
-        'The table ends Blinded and Sickened. Track the temporary immunity for the spell’s duration.')}</p>}}
+        'The table ends Blinded and Sickened. Track the temporary immunity for the spell’s duration.')}</p>}
       <SpellText entry={spell} showDamage={false} />
       {plan.focus && <p>{t('A Mesa registra a Concentração na ficha. Contra alvos involuntários, gaste 1 Mana e teste no início do turno para mantê-la.',
         'The table records Focus on the sheet. Against unwilling targets, spend 1 Mana and make a check at the start of your turn to maintain it.')}</p>}
