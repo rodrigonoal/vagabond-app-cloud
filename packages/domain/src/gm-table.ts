@@ -1,7 +1,17 @@
 import { statusRules } from '@vagabond/rulebook/status'
 import { itemById } from './gear'
+import type { GmHeroCombat } from './gm-hero-combat'
+import type { GmResolutionDraft, GmResolutionReceipt } from './gm-resolution'
 import { gmFacings } from './gm-facing'
 import type { GmFacing } from './gm-facing'
+import { gmValidFootprint } from './gm-footprint'
+import type { GmFootprintDefinition } from './gm-footprint'
+import { gmFootprintHasCell } from './gm-grid'
+import { gmMovementModes } from './gm-speed'
+import { gmDruidDamageTypes, gmDruidProfile } from './gm-druid'
+import type { GmMovementMode } from './gm-speed'
+export { gmMovementModes } from './gm-speed'
+export type { GmMovementMode } from './gm-speed'
 
 export const gmRounds = ['round', 'scene', 'shift'] as const
 export const tokenKinds = ['hero', 'enemy', 'npc', 'object'] as const
@@ -29,13 +39,14 @@ export function gmHeroAppearance(classId?: string, ancestryId?: string): Pick<Gm
 
 export type GmCondition = keyof typeof statusRules
 export type GmCounter = { id: number; name: string; value: number; max?: number }
-export type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean }
+export type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean; showEffects?: boolean }
 export const gmOverlayTools = ['aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 export type GmOverlay = {
   id: number; tool: typeof gmOverlayTools[number]; origin: { x: number; y: number }; end?: { x: number; y: number }
   steps: number; widthSteps: number; heightSteps: number; name: string; color: typeof tokenColors[number]
   opacity: number; notes?: string; public?: boolean
 }
+export type GmAreaGeometry = Pick<GmOverlay, 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps'>
 export type GmGridStyle = { visible?: boolean; color?: string; opacity?: number }
 export type GmEnemy = {
   id: number
@@ -57,6 +68,11 @@ export type GmEnemy = {
   symbol?: GmToken['symbol']
   group?: string
   counters?: GmCounter[]
+  recharges?: { action: string; die: GmCountdownFace | null; lastRoll?: number }[]
+  effects?: GmTimedEffect[]
+  moraleLeader?: boolean
+  pendingResolution?: GmResolutionDraft
+  lastResolution?: GmResolutionReceipt
 }
 export type GmHero = {
   id: number; name: string; ancestry: string; heroClass: string; notes: string; archived: boolean
@@ -64,9 +80,30 @@ export type GmHero = {
   mana?: number | null; maxMana?: number | null; travelSpeed?: number | null
   saves: { fortitude: number | null; reflex: number | null; will: number | null }
   conditions: GmCondition[]; color: GmToken['color']; symbol: GmToken['symbol']
-  group?: string; counters?: GmCounter[]; cloudHeroId?: string
+  group?: string; counters?: GmCounter[]; cloudHeroId?: string; combat?: GmHeroCombat; effects?: GmTimedEffect[]
+  forceOfNature?: { sessionId: number; shift: number }
 }
 export type GmLink = { type: 'hero' | 'creature'; id: number }
+export const gmDisplacements = ['tactical', 'reposition', 'forced', 'teleport'] as const
+export const gmSizes = ['small', 'medium', 'large', 'huge', 'giant', 'colossal'] as const
+export type GmSize = typeof gmSizes[number]
+export const gmSides = ['party', 'opposition', 'neutral'] as const
+export const gmTerrainTypes = ['wall', 'difficult', 'magical', 'climb', 'water'] as const
+export const gmOutcomes = ['pass', 'fail', 'critical'] as const
+export const gmDefenses = ['save', 'guard', 'manual'] as const
+export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
+export type GmCountdownFace = typeof gmCountdownFaces[number]
+export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
+export type GmEffectTiming = typeof gmEffectTimings[number]
+export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
+  timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number }
+export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
+  last?: { roll?: number; leader?: string; target: number; passed: boolean; round: number } }
+export type GmMovementLog = {
+  origin: { x: number; y: number }; traveled: number; spent: number; extra: number; enabled: boolean
+  center?: { x: number; y: number }
+  displacement: typeof gmDisplacements[number]; dazedAction?: boolean
+}
 export type GmToken = {
   id: number
   name: string
@@ -77,12 +114,19 @@ export type GmToken = {
   heroId?: number
   width?: number
   height?: number
+  footprint?: GmFootprintDefinition
   publication?: GmPublication
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
+  terrain?: typeof gmTerrainTypes[number]
+  size?: GmSize
+  side?: typeof gmSides[number]
+  allowPassage?: boolean
   facing?: GmFacing
   movementSpeed?: number
-  allowPassage?: boolean
+  speeds?: Partial<Record<GmMovementMode, number>>
+  movementMode?: GmMovementMode
+  movement?: GmMovementLog
   x: number
   y: number
 }
@@ -96,6 +140,13 @@ export type GmUnderlay = { src: string; x: number; y: number; width: number; hei
 export const gmUnderlayLimits = { dataLength: 640_000, minScale: 10, maxScale: 500, extent: 31 }
 export type GmGrid = { mode: 'square' | 'hex'; hexKm: number }
 export const defaultGmGrid: GmGrid = { mode: 'square', hexKm: 10 }
+export type GmDruidMarker = Pick<GmToken, 'width' | 'height' | 'footprint' | 'size' | 'shape' | 'facing'>
+export type GmDruidForm = {
+  heroId: number; profileId: string; variant: number; ownActions?: boolean; continual?: boolean
+  originalMarker?: GmDruidMarker
+  centerOffset?: { x: number; y: number }
+}
+export type GmDruidChoice = Omit<GmDruidForm, 'heroId' | 'originalMarker' | 'centerOffset'>
 export type GmEncounterState = {
   columns: number
   rows: number
@@ -107,9 +158,12 @@ export type GmEncounterState = {
   clocks?: GmClock[]
   counters?: GmCounter[]
   time: Record<typeof gmRounds[number], number>
+  tacticalOff?: boolean
+  moraleRecords?: GmMoraleRecord[]
   enemies: GmEnemy[]
   tokens: GmToken[]
   heroIds: number[]
+  druidForms?: GmDruidForm[]
 }
 export type GmEncounter = GmEncounterState & { id: number; name: string; notes: string; prepared?: GmEncounterState }
 export type GmSession = {
@@ -196,14 +250,14 @@ export function restoreEncounterSnapshot(encounter: GmEncounter, state: GmEncoun
   return { ...state, id: encounter.id, name: encounter.name, notes: encounter.notes, prepared: encounter.prepared }
 }
 
-export function canPlaceToken(encounter: GmEncounter, x: number, y: number) {
+export function canPlaceToken(encounter: Pick<GmEncounterState, 'columns' | 'rows'>, x: number, y: number) {
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < encounter.columns && y < encounter.rows
 }
 
 export function firstOpenSquare(encounter: GmEncounter) {
   for (let y = 0; y < encounter.rows; y++) {
     for (let x = 0; x < encounter.columns; x++) {
-      if (!encounter.tokens.some((token) => token.x === x && token.y === y)) return { x, y }
+      if (!encounter.tokens.some((token) => gmFootprintHasCell(token, { x, y }, encounter.grid?.mode === 'hex'))) return { x, y }
     }
   }
   return { x: 0, y: 0 }
@@ -255,6 +309,49 @@ const counter = (value: unknown): value is GmCounter => record(value) && id(valu
   integer(value.value) && (value.max === undefined || integer(value.max, value.value))
 const counters = (value: unknown) => rows(value, gmLimits.counters, counter)
 const group = (value: unknown) => text(value)
+const pairedText = (value: unknown) => Array.isArray(value) && value.length === 2 && value.every((part) => text(part, gmLimits.description))
+const bilingualNotes = (value: unknown) => Array.isArray(value) && value.length <= 20 && value.every(pairedText)
+const effect = (value: unknown): value is GmTimedEffect => record(value) && id(value.id) && text(value.name) &&
+  (!!value.name.trim() || value.condition !== undefined) &&
+  contains(gmEffectTimings, value.timing) && optional(value.condition, (item) => typeof item === 'string' && Object.hasOwn(statusRules, item)) &&
+  optional(value.endsCondition, bool) && optional(value.die, (item) => contains(gmCountdownFaces, item)) &&
+  optional(value.remaining, (item) => integer(item, 1)) && optional(value.lastRoll, (item) => integer(item, 1, 12))
+const effects = (value: unknown) => rows(value, gmLimits.counters, effect)
+const morale = (value: unknown) => Array.isArray(value) && value.length <= gmLimits.enemies &&
+  value.every((item) => record(item) && group(item.group) && Array.isArray(item.checked) && item.checked.length <= gmLimits.enemies * 2 + 5 &&
+    item.checked.every((trigger) => text(trigger)) && integer(item.passes, 0, 3) && optional(item.last, (last) => record(last) &&
+      optional(last.roll, (roll) => integer(roll, 2, 12)) && optional(last.leader, group) &&
+      integer(last.target) && integer(last.round) && bool(last.passed))) && new Set(value.map((item) => item.group)).size === value.length
+const signed = (value: unknown) => integer(value, -gmLimits.number)
+const resolution = (value: unknown, receipt: boolean) => record(value) && text(value.key) && !!value.key &&
+  text(value.action) && !!value.action && contains(gmDefenses, value.defense) && signed(value.modifier) &&
+  integer(value.reduction) && text(value.special, gmLimits.description) &&
+  optional(value.target, (item) => record(item) && contains(['hero', 'creature', 'marker'], item.type) && id(item.id) && text(item.name)) &&
+  [value.outcome, value.secondary].every((item) => optional(item, (outcome) => contains(gmOutcomes, outcome))) &&
+  optional(value.roll, (item) => integer(item, 1, 20)) && optional(value.difficulty, signed) && optional(value.guardCrit, (item) => integer(item, 1, 20)) &&
+  [value.rawDamage, value.armor, value.damage, value.weakRoll].every((item) => optional(item, integer)) &&
+  optional(value.damageType, (item) => contains(gmDruidDamageTypes, item)) && optional(value.relicDamage, bool) &&
+  [value.usedLuck, value.registerRecharge, value.flankingBonus].every((item) => optional(item, bool)) &&
+  optional(value.condition, (item) => item === 'none' || typeof item === 'string' && Object.hasOwn(statusRules, item)) &&
+  (!receipt || integer(value.round) && contains(gmOutcomes, value.confirmedOutcome) && integer(value.confirmedDamage) &&
+    optional(value.confirmedCondition, (item) => typeof item === 'string' && Object.hasOwn(statusRules, item)))
+const combat = (value: unknown) => record(value) &&
+  Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
+    Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
+    (item.range === null || distance(item.range)) && [item.thrown, item.cone].every((flag) => optional(flag, (flag) => flag === true)) &&
+    optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
+    optional(item.notes, bilingualNotes) && text(item.damage)) &&
+  [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
+  optional(value.equipment, (items) => Array.isArray(items) && items.every((item) => record(item) &&
+    pairedText(item.names) && integer(item.quantity, 1, Number.MAX_SAFE_INTEGER))) &&
+  Array.isArray(value.modes) && value.modes.length <= gmMovementModes.length && value.modes.every((mode) => contains(gmMovementModes, mode)) &&
+  nullable(value.luck) && integer(value.fatigue, 0, 5) && Array.isArray(value.modifiers) && value.modifiers.length <= 100 &&
+  value.modifiers.every((item) => record(item) && text(item.kind) && integer(item.amount, -gmLimits.number) && text(item.note, gmLimits.description)) &&
+  optional(value.size, (size) => integer(size, 0, 5)) && optional(value.rushBlockedByLoad, bool) &&
+  optional(value.immunities, conditions) && optional(value.ignoresReflexHinder, bool) && optional(value.reflexCrit, (item) => integer(item, 1, 20)) &&
+  optional(value.saveNotes, bilingualNotes)
+  && optional(value.classId, (item) => text(item))
+  && optional(value.castCheck, (item) => record(item) && signed(item.difficulty) && pairedText(item.names))
 const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id) && text(value.name) &&
   (value.profileId === undefined || text(value.profileId, 120)) &&
   optional(value.namedId, (item) => typeof item === 'string' && /^[a-z0-9-]{1,60}$/.test(item)) &&
@@ -265,27 +362,50 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
   (value.armor === null || integer(value.armor)) && (value.morale === null || integer(value.morale)) &&
   text(value.attacks, gmLimits.description) && conditions(value.conditions) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.kind, (kind) => kind === 'enemy' || kind === 'npc') && optional(value.color, (item) => contains(tokenColors, item)) &&
-  optional(value.symbol, (item) => contains(tokenSymbols, item)) && optional(value.group, group) && optional(value.counters, counters)
+  optional(value.symbol, (item) => contains(tokenSymbols, item)) && optional(value.group, group) && optional(value.counters, counters) &&
+  optional(value.recharges, (items) => Array.isArray(items) && items.length <= 60 &&
+    items.every((entry) => record(entry) && text(entry.action) && (entry.die === null || contains(gmCountdownFaces, entry.die)) &&
+      optional(entry.lastRoll, (face) => integer(face, 1, 12))) &&
+    new Set(items.map((entry) => entry.action)).size === items.length) &&
+  optional(value.pendingResolution, (item) => resolution(item, false)) && optional(value.lastResolution, (item) => resolution(item, true)) &&
+  optional(value.effects, effects) && optional(value.moraleLeader, bool)
 const hero = (value: unknown): value is GmHero => record(value) && id(value.id) && text(value.name) && !!value.name.trim() &&
   text(value.ancestry) && text(value.heroClass) && text(value.notes, gmLimits.description) && typeof value.archived === 'boolean' &&
   (value.maxHp === null ? value.hp === null : integer(value.maxHp) && integer(value.hp, 0, value.maxHp)) &&
   (value.maxMana == null ? value.mana == null : integer(value.maxMana) && integer(value.mana, 0, value.maxMana)) &&
   nullable(value.armor) && (value.level === null || integer(value.level, 1)) &&
   (value.speed === null || distance(value.speed)) && (value.travelSpeed == null || distance(value.travelSpeed)) && record(value.saves) &&
-  ['fortitude', 'reflex', 'will'].every((key) => nullable((value.saves as Record<string, unknown>)[key])) && conditions(value.conditions) &&
+  ['fortitude', 'reflex', 'will'].every((key) => {
+    const save = (value.saves as Record<string, unknown>)[key]
+    return save === null || signed(save)
+  }) && conditions(value.conditions) &&
   contains(tokenColors, value.color) && contains(tokenSymbols, value.symbol) && optional(value.group, group) && optional(value.counters, counters) &&
-  optional(value.cloudHeroId, (item) => typeof item === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(item))
+  optional(value.cloudHeroId, (item) => typeof item === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(item)) &&
+  optional(value.combat, combat) && optional(value.effects, effects) &&
+  optional(value.forceOfNature, (use) => record(use) && id(use.sessionId) && integer(use.shift))
 const publication = (value: unknown): value is GmPublication => record(value) && optional(value.name, group) &&
-  [value.visible, value.showName, value.showHealth, value.showConditions].every((item) => optional(item, bool))
+  [value.visible, value.showName, value.showHealth, value.showConditions, value.showEffects].every((item) => optional(item, bool))
+const movement = (value: unknown) => record(value) && record(value.origin) &&
+  integer(value.origin.x, 0, gmLimits.maxGrid - 1) && integer(value.origin.y, 0, gmLimits.maxGrid - 1) &&
+  optional(value.center, (center) => record(center) && [center.x, center.y].every((coordinate) =>
+    typeof coordinate === 'number' && coordinate >= 0 && coordinate < gmLimits.maxGrid)) &&
+  [value.traveled, value.spent].every((item) => typeof item === 'number' && item >= 0 && item <= Number.MAX_SAFE_INTEGER) &&
+  distance(value.extra) && bool(value.enabled) &&
+  contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool)
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
   contains(tokenKinds, value.kind) && contains(tokenSymbols, value.symbol) && contains(tokenColors, value.color) &&
   optional(value.enemyId, id) && optional(value.heroId, id) && !(value.enemyId !== undefined && value.heroId !== undefined) &&
   optional(value.width, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) &&
   optional(value.height, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) && integer(value.x) && integer(value.y) &&
+  optional(value.footprint, (footprint) => gmValidFootprint(footprint, Number(value.width ?? 1), Number(value.height ?? 1), gmLimits.maxGrid)) &&
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
+  optional(value.terrain, (item) => contains(gmTerrainTypes, item)) &&
+  optional(value.size, (item) => contains(gmSizes, item)) && optional(value.side, (item) => contains(gmSides, item)) &&
+  optional(value.allowPassage, bool) &&
   optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
-  optional(value.allowPassage, bool)
+  optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
+  optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 export const isGmMapImage = (value: unknown): value is string => text(value, gmUnderlayLimits.dataLength) &&
@@ -328,8 +448,18 @@ function encounterState(value: unknown): value is GmEncounterState {
     new Set(links).size === links.length && links.every((link) => enemies.some(({ id }) => id === link)) &&
     Array.isArray(heroIds) && heroIds.length <= gmLimits.heroes && heroIds.every(id) && new Set(heroIds).size === heroIds.length &&
     new Set(heroLinks).size === heroLinks.length && heroLinks.every((link) => heroIds.includes(link)) &&
+    optional(value.druidForms, (forms) => Array.isArray(forms) && forms.length <= gmLimits.heroes &&
+      new Set(forms.map((form) => record(form) && form.heroId)).size === forms.length &&
+      forms.every((form) => record(form) && id(form.heroId) && heroIds.includes(form.heroId) && typeof form.profileId === 'string' &&
+        typeof form.variant === 'number' && !!gmDruidProfile({ profileId: form.profileId, variant: form.variant }) &&
+        optional(form.ownActions, bool) && optional(form.continual, bool) &&
+        optional(form.centerOffset, (offset) => record(offset) && [offset.x, offset.y].every((item) =>
+          typeof item === 'number' && Math.abs(item) < gmLimits.maxGrid)) &&
+        optional(form.originalMarker, (marker) => record(marker) && token({
+          ...marker, id: 1, name: '', kind: 'hero', color: 'green', symbol: 'initials', x: 0, y: 0,
+        })))) &&
     optional(value.acted, (acted) => record(acted) && linkedIds(acted.heroIds, heroIds) && linkedIds(acted.enemyIds, enemies.map(({ id }) => id))) &&
-    record(time) && gmRounds.every((unit) => integer(time[unit]))
+    optional(value.tacticalOff, bool) && optional(value.moraleRecords, morale) && record(time) && gmRounds.every((unit) => integer(time[unit]))
 }
 export const isGmEncounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
   optional(value.notes, (item) => text(item, gmLimits.notes)) &&

@@ -87,7 +87,7 @@ export function GmAreaEditor({ initial, columns, rows, close, save }: {
     }
     save({ ...area, name: area.name.trim(), end: directional ? area.end : undefined, notes: area.notes?.trim() || undefined })
   }
-  return <PlayDialog title={t('Sobreposição no mapa', 'Map overlay')} open wide onClose={close}
+  return <PlayDialog title={t('Sobreposição no mapa', 'Map overlay')} className="gm-refined-dialog" open wide onClose={close}
     footer={<><button type="button" className="text-button" onClick={close}>{t('Cancelar', 'Cancel')}</button>
       <button className="button" type="submit" form={formId}>{t('Salvar sobreposição', 'Save overlay')}</button></>}>
     <form className="gm-form" id={formId} onSubmit={submit}>

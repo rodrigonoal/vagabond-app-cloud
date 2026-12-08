@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test'
+import { creatureVariants } from '@vagabond/rulebook/gm-creatures'
+import { gmDruidBeasts } from '@vagabond/domain/gm-druid'
+import { gmCreatureFootprint } from '@vagabond/domain/gm-size'
+import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
+import { presentationFixture } from '../fixtures/gm-presentation'
+import { enableGmAccount } from './account-navigation'
+
+test('exibe cada forma do druida no mapa, no Tático e na apresentação', async ({ context, page }) => {
+  test.setTimeout(180_000)
+  await enableGmAccount(context)
+  const { table, hero, encounter } = presentationFixture()
+  Object.assign(hero, { name: 'Lua', heroClass: 'Druida', level: 10, conditions: ['sickened'] })
+  table.heroes.push({ ...hero, id: 2, name: 'Jana', level: 1 })
+  encounter.heroIds.push(2)
+  encounter.columns = 18
+  encounter.rows = 13
+  encounter.tokens[0].x = 8
+  encounter.tokens[0].y = 6
+  await page.addInitScript(({ stored, key }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, stored)
+  }, { stored: gmBackup(table), key: gmStorageKey })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Mesa', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'Participante selecionado' })
+  const changeForm = panel.getByRole('button', { name: 'Mudar de forma', exact: true })
+  await page.getByRole('button', { name: 'Jana', exact: true }).click()
+  await changeForm.click()
+  const firstLevel = page.getByRole('dialog', { name: 'Mudar de forma' })
+  const options = firstLevel.getByLabel('Forma da fera').locator('option:not([value=""])')
+  expect((await options.evaluateAll((items) => items.map((item) => (item as HTMLOptionElement).value))).sort())
+    .toEqual(gmDruidBeasts.filter(({ hd }) => hd === 1).map(({ id }) => id).sort())
+  await firstLevel.getByRole('button', { name: 'Fechar' }).click()
+  await page.getByRole('button', { name: 'Lua', exact: true }).click()
+  await expect(changeForm).toBeVisible()
+  const map = page.getByRole('region', { name: 'Grade de combate' })
+  const marker = map.locator('[data-token="1"]')
+  const presentation = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()
+  const display = await presentation
+  await page.bringToFront()
+
+  for (const profile of gmDruidBeasts) {
+    for (const [variant, details] of creatureVariants(profile).entries()) {
+      await test.step(`${profile.name} · ${details.size}`, async () => {
+        await changeForm.click()
+        const dialog = page.getByRole('dialog', { name: 'Mudar de forma' })
+        const choices = dialog.getByLabel('Forma da fera')
+        if (profile === gmDruidBeasts[0]) await expect(choices.locator('option:not([value=""])')).toHaveCount(gmDruidBeasts.length)
+        await choices.selectOption(profile.id)
+        if (profile.id === 'dog') await dialog.getByLabel('Variante').selectOption(String(variant))
+        await dialog.getByRole('button', { name: 'Assumir forma' }).click()
+        await expect(dialog).toBeHidden()
+        await expect(marker).toHaveAccessibleName(new RegExp(`^Lua · ${profile.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ·`))
+        const footprint = gmCreatureFootprint({ profileId: profile.id, variant })!
+        if (footprint.footprint) await expect(marker).toHaveAttribute('data-occupied', String(footprint.footprint.count))
+        else await expect(marker).not.toHaveAttribute('data-occupied', /./)
+        await expect(panel.getByLabel('Pontos de vida')).toHaveText('4/8')
+        await expect(panel.getByText('Armadura', { exact: true }).first().locator('..')).toContainText(String(profile.armor))
+        await expect(panel.getByLabel('Ação para consultar').locator('option[value^="beast-"]').first()).toHaveAttribute('value', /beast-/)
+      })
+    }
+  }
+  const last = gmDruidBeasts.at(-1)!
+  await expect(display.getByRole('img', { name: new RegExp(`^Lua · ${last.name} ·`) })).toBeVisible()
+  await page.reload()
+  await expect(marker).toHaveAccessibleName(new RegExp(`^Lua · ${last.name} ·`))
+  await marker.click()
+  await changeForm.click()
+  const dialog = page.getByRole('dialog', { name: 'Mudar de forma' })
+  await dialog.getByLabel('Forma da fera').selectOption('original')
+  await dialog.getByRole('button', { name: 'Voltar à forma original' }).click()
+  await expect(marker).toHaveAccessibleName(/^Lua · \d/)
+  await expect(panel.getByLabel('Pontos de vida')).toHaveText('4/8')
+})

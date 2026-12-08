@@ -48,7 +48,7 @@ import { PlayResources } from './sheet/PlayResources'
 import { PlaySaveModifiers, saveModifierInEnglish } from './sheet/PlaySaveModifiers'
 import { QuickDiceRoller } from './sheet/QuickDiceRoller'
 import { PlayConditions } from './sheet/PlayConditions'
-import { CreateProgress, PlayProgress, StartingLevel } from './sheet/PlayProgress'
+import { CreateLevelPicker, CreateProgress, PlayProgress } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
@@ -432,7 +432,9 @@ export default function App() {
   const admin = access?.admin === true
   const activeCampaign = cloudCampaign && cloudAccount === cloudCampaign.owner && (admin || cloudCampaign.role === 'gm')
     ? cloudCampaign : undefined
-  const deskAccess = admin || Boolean(activeCampaign)
+  const localGmPreview = import.meta.env.DEV && import.meta.env.VITE_GM_LOCAL_PREVIEW === '1'
+    && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  const deskAccess = admin || Boolean(activeCampaign) || localGmPreview
   const requestedLibrary = gmLibraryRoute(requestedPage)
   const legacyGmGuide = requestedLibrary?.category === 'guide'
   const restricted = requestedPage === 'gm' ? !deskAccess : !!requestedLibrary && !admin
@@ -814,7 +816,8 @@ export default function App() {
     </Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
-        account={cloudAccount} onReopenCloud={openCampaign} />
+        account={admin || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
+        renderHeroSheet={(hero) => <ViewHeroSheet state={hero.estado} />} />
     </Suspense>}
     {admin && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />
@@ -830,10 +833,9 @@ export default function App() {
           </HelperText> : hasPortrait ? <span className="character-portrait-display">
             <HeroPortrait hero={portraitHero} source={localSource} />
           </span> : undefined}
-          progressActions={editing && (mode === 'play'
-            ? <PlayProgress state={state} sheet={sheet}
-              onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />
-            : <StartingLevel level={sheet.level} onChange={(creationLevel) => dispatch({ creationLevel })} />)}
+          progressActions={editing && (mode === 'play' ? <PlayProgress state={state} sheet={sheet}
+            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />
+            : <CreateLevelPicker level={sheet.level} setLevel={(creationLevel) => dispatch({ creationLevel })} />)}
           onReset={state === initialDecisions && !preserveDraft ? undefined : () => {
           setResetError(false)
           setResetOpen(true)
@@ -874,7 +876,8 @@ export default function App() {
           {narrowSheet && editorSummary}
           <div className={narrowSheet ? undefined : 'editor-column'}>
             <Identity {...props} selectClass={selectClass} />
-            <CreateProgress state={state} sheet={sheet} change={(progress) => props.change({ progress })} />
+            <CreateProgress state={state} sheet={sheet}
+              change={(progress) => props.change({ progress })} />
             <Attributes {...props} />
             <Training {...props} />
             <Abilities {...props} />

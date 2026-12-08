@@ -1,5 +1,10 @@
-import { defaultGmGrid, gmMarkerIsPublic } from './gm-table'
-import type { GmClock, GmCondition, GmEncounter, GmHero, GmToken } from './gm-table'
+import { statusRules } from '@vagabond/rulebook/status'
+import { defaultGmGrid, gmMarkerIsPublic, gmOverlayTools } from './gm-table'
+import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverlay, GmTimedEffect, GmToken } from './gm-table'
+import type { GmPoint } from './gm-grid'
+import { gmTokenFacing } from './gm-facing'
+import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
+export { gmPresentationHash, gmPresentationId } from './gm-presentation-route'
 
 export type GmPresentationCamera = { zoom: number; centerX: number; centerY: number }
 export type GmPresentationSettings = {
@@ -14,20 +19,24 @@ export type GmPresentationSettings = {
 }
 
 export const initialGmPresentationSettings: GmPresentationSettings = {
-  background: false, grid: true, names: true, conditions: true, heroHealth: false,
+  background: true, grid: true, names: true, conditions: true, heroHealth: true,
   healthBars: true, overlays: true, followCamera: false,
 }
 
-type PublicToken = Pick<GmToken, 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape'> & {
+type PublicToken = Pick<GmToken, 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   kind: 'hero' | 'object' | 'marker'
   label: boolean
   name?: string
   conditions?: readonly GmCondition[]
+  effects?: Pick<GmTimedEffect, 'id' | 'name' | 'die' | 'remaining'>[]
   health?: { fraction?: number; points?: { current: number; max: number } }
 }
 
-type Overlay = NonNullable<GmEncounter['overlays']>[number]
-type PublicOverlay = Pick<Overlay, 'id' | 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps' | 'color' | 'opacity'>
+type PublicOverlay = GmAreaGeometry & Pick<GmOverlay, 'id' | 'color' | 'opacity'>
+
+function publicAreaGeometry({ tool, origin, end, steps, widthSteps, heightSteps }: GmAreaGeometry): GmAreaGeometry {
+  return { tool, origin: { x: origin.x, y: origin.y }, end: end && { x: end.x, y: end.y }, steps, widthSteps, heightSteps }
+}
 
 export type GmPublicScene = {
   language: 'pt' | 'en'
@@ -35,6 +44,8 @@ export type GmPublicScene = {
   background?: { src: string; x: number; y: number; width: number; height: number; scale: number }
   tokens: PublicToken[]
   overlays: PublicOverlay[]
+  previewArea?: GmAreaGeometry
+  actionArea?: GmPoint[]
   clocks: { id: string; name: string; segments: number; filled: number }[]
   camera?: GmPresentationCamera
 }
@@ -43,9 +54,21 @@ export type GmPresentationSource = {
   encounter: GmEncounter
   heroes: readonly GmHero[]
   clocks?: readonly GmClock[]
+  previewArea?: GmAreaGeometry
+  actionArea?: readonly GmPoint[]
   camera?: GmPresentationCamera
 }
-export function projectGmScene({ encounter, heroes, clocks = [], camera }: GmPresentationSource,
+type MarkerPublication = Pick<GmToken, 'kind' | 'heroId' | 'publication'>
+
+export function gmMarkerSharesHealth(token: MarkerPublication, protagonistHealth = initialGmPresentationSettings.heroHealth) {
+  return token.publication?.showHealth ?? (token.heroId !== undefined ? protagonistHealth : token.kind === 'enemy')
+}
+
+export function gmMarkerSharesConditions(token: MarkerPublication) {
+  return token.publication?.showConditions ?? token.kind === 'enemy'
+}
+
+export function projectGmScene({ encounter, heroes, clocks = [], camera, actionArea, previewArea }: GmPresentationSource,
   settings: GmPresentationSettings, language: GmPublicScene['language']): GmPublicScene {
   const heroById = new Map(heroes.map((hero) => [hero.id, hero]))
   const creatureById = new Map(encounter.enemies.map((creature) => [creature.id, creature]))
@@ -56,20 +79,32 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera }: GmPre
     const creature = token.enemyId === undefined ? undefined : creatureById.get(token.enemyId)
     const kind = hero ? 'hero' : token.kind === 'object' && !creature ? 'object' : 'marker'
     const label = settings.names && publication?.showName !== false
-    const name = label ? publication?.name?.trim() || hero?.name : undefined
-    const healthPermitted = publication?.showHealth === true
-      || (Boolean(hero) && settings.heroHealth && publication?.showHealth !== false)
-    const current = (hero ?? creature)?.hp
-    const max = (hero ?? creature)?.maxHp
-    const health = healthPermitted && current != null && max != null && max > 0 && (settings.healthBars || Boolean(hero) && settings.heroHealth)
+    const form = gmHeroForm(encounter, token.heroId)
+    const shape = gmDruidProfile(form)
+    const formName = shape && (language === 'en' ? shape.profile.original : shape.profile.name)
+    const publicIdentity = hero ? [hero.name, formName].filter(Boolean).join(' · ')
+      : creature?.name || (token.kind === 'enemy' || token.kind === 'npc' ? token.name : '')
+    const name = label ? publication?.name?.trim() || publicIdentity?.trim() : undefined
+    const participant = hero ?? creature
+    const current = participant?.hp
+    const max = participant?.maxHp
+    const points = hero ? settings.heroHealth : token.kind === 'enemy'
+    const health = gmMarkerSharesHealth(token, settings.heroHealth) && current != null && max != null && max > 0 && (settings.healthBars || points)
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
-        ...(hero && settings.heroHealth && { points: { current, max } }) } : undefined
+        ...(points && { points: { current, max } }) } : undefined
+    const effects = settings.conditions && publication?.showEffects !== false ? participant?.effects?.flatMap((effect) => {
+      const name = effect.name.trim() || (effect.condition && publication?.showConditions !== false
+        ? statusRules[effect.condition][language].name : undefined)
+      return name ? [{ id: effect.id, name, die: effect.die, remaining: effect.remaining }] : []
+    }) : undefined
     return [{
       id: token.id, x: token.x, y: token.y, width: token.width, height: token.height, kind, label, shape: token.shape,
+      ...(token.footprint && { footprint: token.footprint, facing: gmTokenFacing(token) }),
       color: hero?.color ?? (kind === 'object' ? token.color : 'ink'),
-      symbol: hero?.symbol ?? (kind === 'object' && token.symbol !== 'initials' ? token.symbol : 'initials'),
+      symbol: shape ? 'paw' : hero?.symbol ?? (kind === 'object' && token.symbol !== 'initials' ? token.symbol : 'initials'),
       ...(name && { name }),
-      ...(settings.conditions && publication?.showConditions === true && { conditions: (hero ?? creature)?.conditions.slice() ?? [] }),
+      ...(settings.conditions && gmMarkerSharesConditions(token) && participant && { conditions: gmFormConditions(participant.conditions, form).slice() }),
+      ...(effects?.length && { effects }),
       ...(health && { health }),
     }]
   })
@@ -83,10 +118,10 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera }: GmPre
       width: underlay.width, height: underlay.height, scale: underlay.scale } }),
     tokens,
     overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true ? [{
-      id: overlay.id, tool: overlay.tool, origin: { x: overlay.origin.x, y: overlay.origin.y },
-      end: overlay.end && { x: overlay.end.x, y: overlay.end.y }, steps: overlay.steps, widthSteps: overlay.widthSteps,
-      heightSteps: overlay.heightSteps, color: overlay.color, opacity: overlay.opacity,
+      ...publicAreaGeometry(overlay), id: overlay.id, color: overlay.color, opacity: overlay.opacity,
     }] : []) : [],
+    ...(!hex && settings.overlays && previewArea ? { previewArea: publicAreaGeometry(previewArea) } : {}),
+    ...(!hex && settings.overlays && actionArea?.length ? { actionArea: actionArea.map(({ x, y }) => ({ x, y })) } : {}),
     clocks: clocks.flatMap((clock, index) => clock.public === true && !clock.archived ? [{ id: `${index}-${clock.id}`,
       name: clock.name, segments: clock.segments, filled: clock.filled }] : []),
     ...(settings.followCamera && camera && { camera: { zoom: camera.zoom, centerX: camera.centerX, centerY: camera.centerY } }),
@@ -107,8 +142,6 @@ function sameBackground(before: GmPublicScene['background'], after: GmPublicScen
 
 export const gmPresentationSettingsKey = 'vagabond-gm-presentation-settings'
 export const gmPresentationChannel = (id: string) => `vagabond-gm-presentation/v1/${id}`
-export const gmPresentationHash = (id: string) => `#gm-apresentacao/${id}`
-export const gmPresentationId = (hash: string) => /^#?gm-apresentacao\/([a-f0-9]{24})$/.exec(hash)?.[1]
 
 export function createGmPresentationId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -127,19 +160,24 @@ export function presentationUpdate(previous: PresentationFrame | undefined, next
 }
 
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
-const revision = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+const nonNegativeInteger = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+const point = (value: unknown) => record(value) && nonNegativeInteger(value.x) && nonNegativeInteger(value.y)
+const areaGeometry = (value: unknown) => record(value) && gmOverlayTools.some((tool) => tool === value.tool) && point(value.origin)
+  && (value.end === undefined || point(value.end)) && [value.steps, value.widthSteps, value.heightSteps].every(nonNegativeInteger)
 
 export function isPresentationRequest(value: unknown): value is PresentationRequest {
-  return record(value) && value.type === 'request' && (value.revision === -1 || revision(value.revision))
+  return record(value) && value.type === 'request' && (value.revision === -1 || nonNegativeInteger(value.revision))
 }
 
 export function isPresentationMessage(value: unknown): value is PresentationMessage {
-  if (!record(value) || !revision(value.revision)) return false
+  if (!record(value) || !nonNegativeInteger(value.revision)) return false
   if (value.type === 'alive' || value.type === 'closed') return true
   return value.type === 'scene' && record(value.scene) && record(value.scene.grid)
-    && (value.baseRevision === undefined || revision(value.baseRevision) && value.baseRevision < value.revision)
+    && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
     && Array.isArray(value.scene.tokens) && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)
+    && (value.scene.previewArea === undefined || areaGeometry(value.scene.previewArea))
+    && (value.scene.actionArea === undefined || Array.isArray(value.scene.actionArea) && value.scene.actionArea.every(point))
 }
 
 export function restoreGmPresentationSettings(raw: string | null): GmPresentationSettings {

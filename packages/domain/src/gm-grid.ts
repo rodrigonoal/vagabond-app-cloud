@@ -1,3 +1,5 @@
+import type { GmFootprintLayout } from './gm-footprint'
+
 export type GmPoint = { x: number; y: number }
 
 // Pointy-top hexes with odd rows offset to the right. One unit is the width of a cell.
@@ -37,11 +39,37 @@ export function gmHexDistance(start: GmPoint, end: GmPoint) {
 export const gmGridSteps = (from: GmPoint, to: GmPoint, hex: boolean) =>
   hex ? gmHexDistance(from, to) : Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y))
 
-type GmFootprint = GmPoint & { width?: number; height?: number }
+type GmFootprint = GmPoint & GmFootprintLayout
+
+export function gmFootprintCells({ x, y, width = 1, height = 1, footprint }: GmFootprint, hex = false): GmPoint[] {
+  if (footprint && !hex) return footprint.cells.map((cell) => ({ x: x + cell.x, y: y + cell.y }))
+  const cells: GmPoint[] = []
+  for (let row = y; row < y + height; row++) {
+    for (let column = x; column < x + width; column++) cells.push({ x: column, y: row })
+  }
+  return cells
+}
+
+export function gmFootprintHasCell(token: GmFootprint, { x, y }: GmPoint, hex = false) {
+  const dx = x - token.x
+  const dy = y - token.y
+  return dx >= 0 && dy >= 0 && dx < (token.width ?? 1) && dy < (token.height ?? 1)
+    && (hex || !token.footprint || token.footprint.cells.some((cell) => cell.x === dx && cell.y === dy))
+}
+
+export function gmFootprintsOverlap(a: GmFootprint, b: GmFootprint, hex = false) {
+  if (a.x >= b.x + (b.width ?? 1) || b.x >= a.x + (a.width ?? 1) ||
+      a.y >= b.y + (b.height ?? 1) || b.y >= a.y + (a.height ?? 1)) return false
+  if (hex || (!a.footprint && !b.footprint)) return true
+  if (!a.footprint || (b.footprint && b.footprint.count < a.footprint.count)) [a, b] = [b, a]
+  return a.footprint!.cells.some((cell) => gmFootprintHasCell(b, { x: a.x + cell.x, y: a.y + cell.y }))
+}
+
 export function gmFootprintDistance(from: GmFootprint, to: GmFootprint, hex: boolean) {
   let minimum = Infinity
-  for (let y = 0; y < (from.height ?? 1); y++) for (let x = 0; x < (from.width ?? 1); x++)
-    for (let dy = 0; dy < (to.height ?? 1); dy++) for (let dx = 0; dx < (to.width ?? 1); dx++)
-      minimum = Math.min(minimum, gmGridSteps({ x: from.x + x, y: from.y + y }, { x: to.x + dx, y: to.y + dy }, hex))
+  const targets = gmFootprintCells(to, hex)
+  for (const cell of gmFootprintCells(from, hex)) {
+    for (const target of targets) minimum = Math.min(minimum, gmGridSteps(cell, target, hex))
+  }
   return minimum
 }

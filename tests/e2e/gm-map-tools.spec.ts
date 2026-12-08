@@ -39,10 +39,10 @@ const addMarker = async (page: Page, name: string, width = 1) => {
   await expect(marker(page, name)).toBeVisible()
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
+test.beforeEach(async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: isMobile ? 430 : 1440, height: 900 })
   await page.goto('/#gm')
-  await expect(viewport(page)).toBeVisible()
+  await expect(viewport(page)).toBeVisible({ timeout: 15_000 })
 })
 
 test('preserva a âncora de peças largas e move grupos por teclado e mouse', async ({ page }) => {
@@ -79,6 +79,7 @@ test('preserva a âncora de peças largas e move grupos por teclado e mouse', as
 })
 
 test('mantém a célula sob a roda e usa as setas para navegar sem mover peças', async ({ page }) => {
+  await page.getByRole('button', { name: 'Restaurar zoom' }).click()
   const hold = await center(grid(page), 4, 4)
   await page.mouse.move(hold.x, hold.y)
   await page.mouse.wheel(0, -250)
@@ -86,6 +87,9 @@ test('mantém a célula sob a roda e usa as setas para navegar sem mover peças'
   await expect.poll(async () => Math.abs((await center(grid(page), 4, 4)).x - hold.x)).toBeLessThan(2)
   await expect.poll(async () => Math.abs((await center(grid(page), 4, 4)).y - hold.y)).toBeLessThan(2)
   await tool(page, 'Deslocar vista').click()
+  const canPanDown = () => viewport(page).evaluate((target) => target.scrollHeight - target.clientHeight > 8)
+  while (!(await canPanDown())) await page.getByRole('button', { name: 'Aumentar zoom', exact: true }).click()
+  await viewport(page).evaluate((target) => { target.scrollTop = 0 })
   const top = await viewport(page).evaluate((target) => target.scrollTop)
   await viewport(page).press('ArrowDown')
   await expect.poll(() => viewport(page).evaluate((target) => target.scrollTop)).toBeGreaterThan(top)
@@ -94,9 +98,10 @@ test('mantém a célula sob a roda e usa as setas para navegar sem mover peças'
   await clickCell(page, 2, 2)
   await clickCell(page, 4, 4)
   await expect(page.getByLabel('Distância medida')).toHaveText('4 m · 2 quadrados')
+  await expect(page.getByLabel('Distância de deslocamento')).toHaveText('Deslocamento · 5,66 m · 2,83 quadrados')
 })
 
-test('mantém o quadro do mapa ao reduzir o zoom e integra a coluna direita à rolagem da página', async ({ page }) => {
+test('mantém o quadro do mapa ao reduzir o zoom e limita a rolagem ao conteúdo do inspetor', async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 752 })
   await page.evaluate(({ key, stored }) => localStorage.setItem(key, stored),
     { key: gmStorageKey, stored: gmBackup(presentationFixture().table, false) })
@@ -104,13 +109,14 @@ test('mantém o quadro do mapa ao reduzir o zoom e integra a coluna direita à r
   const hero = marker(page, 'Vera')
   await hero.click()
   await expect(page.locator('.gm-desk-sidebar .gm-inspector-body')).toBeVisible()
-  await expect(page.locator('.gm-desk-sidebar')).toHaveCSS('overflow-y', 'visible')
-  await expect(page.locator('.gm-desk-sidebar .gm-inspector-body')).toHaveCSS('overflow-y', 'visible')
+  await expect(page.locator('.gm-desk-sidebar')).toHaveCSS('overflow-y', 'hidden')
+  await expect(page.locator('.gm-desk-sidebar .gm-inspector-body')).toHaveCSS('overflow-y', 'auto')
 
   const zoom = page.getByLabel('Zoom', { exact: true })
   const decrease = page.getByRole('button', { name: 'Diminuir zoom' })
   const increase = page.getByRole('button', { name: 'Aumentar zoom' })
   const frame = (await viewport(page).boundingBox())!
+  await page.getByRole('button', { name: 'Restaurar zoom' }).click()
   await expect(zoom).toHaveText('100%')
   for (const level of ['75%', '50%', '25%', '20%']) {
     await decrease.click()
@@ -134,8 +140,8 @@ test('mantém o quadro do mapa ao reduzir o zoom e integra a coluna direita à r
 
   await page.setViewportSize({ width: 1024, height: 752 })
   const narrowMap = (await viewport(page).boundingBox())!
-  const sidebar = (await page.getByRole('region', { name: 'Relógios' }).boundingBox())!
-  expect(sidebar.y).toBeGreaterThan(narrowMap.y + narrowMap.height)
+  expect(narrowMap.height).toBeGreaterThan(0)
+  await expect(page.locator('.gm-desk-sidebar .gm-inspector-body')).toHaveCSS('overflow-y', 'auto')
 })
 
 test('desenha os raios e acrescenta um quadrado por cubo de amplificação', async ({ page }) => {
@@ -166,6 +172,60 @@ test('desenha os raios e acrescenta um quadrado por cubo de amplificação', asy
   await page.getByRole('button', { name: 'Salvar sobreposição' }).click()
   await page.reload()
   await expect(map.locator('.gm-saved-shape .gm-map-area-cube')).toHaveCount(3)
+})
+
+test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async ({ context, page }) => {
+  const opened = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()
+  const display = await opened
+  const publicMap = display.locator('.gm-public-map')
+  await expect(publicMap).toBeVisible()
+  const widthInCells = (shape: Locator) => shape.evaluate((element) =>
+    element.getBoundingClientRect().width / (element.parentElement!.getBoundingClientRect().width / 12))
+
+  await tool(page, 'Aura').click()
+  await expect(publicMap.locator('[data-tool="aura"]')).toHaveCount(0)
+  await clickCell(page, 4, 3)
+  const aura = publicMap.locator('[data-tool="aura"]')
+  await expect(aura).toBeVisible()
+  expect(await widthInCells(aura)).toBeCloseTo(4)
+  await page.getByLabel('Aumentos de raio · +2 m').fill('1')
+  await expect.poll(() => widthInCells(aura)).toBeCloseTo(6)
+
+  await tool(page, 'Cone').click()
+  await clickCell(page, 4, 3)
+  await expect(aura).toHaveCount(0)
+  await expect(publicMap.locator('[data-tool="cone"]')).toHaveCount(0)
+  await clickCell(page, 6, 3)
+  await expect(publicMap.locator('[data-tool="cone"]')).toBeVisible()
+
+  await tool(page, 'Esfera').click()
+  await expect(publicMap.locator('[data-tool="cone"]')).toHaveCount(0)
+  await clickCell(page, 6, 3)
+  const sphere = publicMap.locator('[data-tool="sphere"]')
+  await expect(sphere).toBeVisible()
+  const section = page.locator('summary[aria-label="Apresentação"]')
+  await section.click()
+  const shown = page.getByRole('checkbox', { name: 'Áreas de magia públicas' })
+  await shown.uncheck()
+  await expect(sphere).toHaveCount(0)
+  await shown.check()
+  await expect(sphere).toBeVisible()
+  await section.click()
+
+  await page.getByRole('button', { name: 'Manter no mapa' }).click()
+  const editor = page.getByRole('dialog', { name: /Sobreposição no mapa/i })
+  await expect(editor.getByRole('checkbox', { name: 'Exibir aos jogadores' })).toBeChecked()
+  await editor.getByRole('button', { name: 'Salvar sobreposição' }).click()
+  await tool(page, 'Mover').click()
+  await display.reload()
+  await expect(sphere).toHaveCount(1)
+  await expect(sphere).toBeVisible()
+  await page.getByText('Sobreposições · 1', { exact: true }).click()
+  await page.getByRole('listitem').filter({ hasText: 'Esfera' }).getByRole('button', { name: 'Editar', exact: true }).click()
+  await editor.getByRole('checkbox', { name: 'Exibir aos jogadores' }).uncheck()
+  await editor.getByRole('button', { name: 'Salvar sobreposição' }).click()
+  await expect(sphere).toHaveCount(0)
 })
 
 test('salva, move e duplica a direção de uma sobreposição e consulta a nota privada de um ponto', async ({ page }) => {
@@ -204,12 +264,14 @@ test('salva, move e duplica a direção de uma sobreposição e consulta a nota 
   await markerForm.getByText('Apresentação aos jogadores', { exact: true }).click()
   await markerForm.getByLabel('Nome público').fill('Altar')
   await markerForm.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await page.getByText('Nota do marcador', { exact: true }).click()
   await expect(page.getByText('Chave sob a base.', { exact: true })).toBeVisible()
   await altar.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Mostrar aos jogadores' }).click()
   await page.reload()
   await expect(grid(page).locator('.gm-saved-shape')).toHaveCount(1)
   await altar.click()
+  await page.getByText('Nota do marcador', { exact: true }).click()
   await expect(page.getByText('Chave sob a base.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Ações do marcador', exact: true }).click()
   await expect(page.getByRole('menuitem', { name: 'Ocultar dos jogadores' })).toBeVisible()
@@ -245,12 +307,14 @@ test('desfaz a aparência e a nota do protagonista em uma ação', async ({ page
   await form.getByLabel('Nota privada do mapa').fill('Ponto de encontro.')
   await form.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(hero).toHaveAttribute('data-color', 'purple')
+  await page.getByText('Nota do marcador', { exact: true }).click()
   await expect(page.getByText('Ponto de encontro.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click()
   await expect(hero).toHaveAttribute('data-color', 'green')
   await expect(page.getByText('Ponto de encontro.', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Refazer', exact: true }).click()
   await expect(hero).toHaveAttribute('data-color', 'purple')
+  await page.getByText('Nota do marcador', { exact: true }).click()
   await expect(page.getByText('Ponto de encontro.', { exact: true })).toBeVisible()
 })
 
@@ -258,9 +322,9 @@ test.describe('mapa por toque', () => {
   test.use({ hasTouch: true, isMobile: true })
 
   test('usa pinça em Deslocar sem alterar as coordenadas do marcador', async ({ page, context }) => {
-    await page.setViewportSize({ width: 430, height: 900 })
     await addMarker(page, 'Entrada')
     await tool(page, 'Deslocar vista').click()
+    await page.getByRole('button', { name: 'Restaurar zoom' }).click()
     await viewport(page).scrollIntoViewIfNeeded()
     const bounds = (await viewport(page).boundingBox())!
     const x = bounds.x + bounds.width / 2

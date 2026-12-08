@@ -300,7 +300,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	await expect(markers('Lobo')).toHaveCount(1);
 	await expect(markers('Lobo').first()).toHaveAccessibleName('Caça em grupo');
 	await hitDice.selectOption('3');
-	const crocodile = markers('Jacaré ou Crocodilo');
+	const crocodile = markers('Crocodilo');
 	await expect(crocodile.nth(0)).toHaveAccessibleName('Natação · 12 m');
 	await expect(crocodile.nth(1)).toHaveAccessibleName(
 		'Pode deixar o alvo Contido',
@@ -311,7 +311,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	await beastSearch.fill('montaria');
 	await expect(
 		cards.getByRole('heading', {
-			name: 'Jacaré ou Crocodilo',
+			name: 'Crocodilo',
 			exact: true,
 		}),
 	).toBeVisible();
@@ -320,7 +320,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	await hitDice.selectOption('6');
 	await expect(
 		cards.getByRole('heading', {
-			name: 'Jacaré ou Crocodilo',
+			name: 'Crocodilo',
 			exact: true,
 		}),
 	).toHaveCount(0);

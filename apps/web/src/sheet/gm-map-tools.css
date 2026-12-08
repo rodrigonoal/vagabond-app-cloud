@@ -48,7 +48,7 @@
 }
 .gm-grid .gm-marker[data-color='ink'] { --marker-tone: #514334; }
 .gm-grid .gm-marker[data-kind='enemy'][data-color='red'] { --marker-tone: #2b202c; }
-.gm-grid .gm-marker[data-kind='enemy']:not([data-shape='diamond'], [data-scenery]) {
+.gm-grid .gm-marker[data-kind='enemy']:not([data-shape='diamond'], [data-scenery], [data-silhouette='true']) {
   border-color: #f5e5d6;
   box-shadow: 0 0 0 1px #21171c;
 }
@@ -94,7 +94,7 @@
 .gm-zero-hp { top: -.25rem; left: -.2rem; }
 .gm-map-conditions { bottom: .1rem; right: -.2rem; }
 .gm-grid .gm-marker > .gm-hidden-marker { position: absolute; top: .08rem; right: .08rem; width: .68rem; }
-.gm-grid[data-dense] .gm-marker > .gm-marker-health {
+.gm-grid[data-dense] .gm-marker-health {
   position: absolute;
   display: block;
   inset-inline: .15rem;
@@ -103,6 +103,7 @@
   width: auto;
   background: #262019;
   border-radius: .2rem;
+  overflow: hidden;
 }
 .gm-marker-health > i { display: block; height: 100%; background: #d3dd9d; }
 

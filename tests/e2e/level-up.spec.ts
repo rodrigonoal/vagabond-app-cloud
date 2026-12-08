@@ -15,10 +15,9 @@ async function openSheet(page: Page, choices: Decisions) {
 
 const saved = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).choices as Decisions, draftKey)
 const levelButton = (page: Page, level: number) => page.getByRole('button', { name: `Nível ${level}`, exact: true })
-async function setStartingLevel(page: Page, level: number) {
-  await page.getByRole('button', { name: /^Editar nível inicial/ }).click()
-  await page.getByRole('menu', { name: 'Nível inicial' })
-    .getByRole('menuitemradio', { name: 'Nível ' + level, exact: true }).click()
+async function setCreationLevel(page: Page, level: number) {
+  await page.getByRole('button', { name: 'Editar nível', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Nível do personagem' }).selectOption(String(level))
 }
 
 test('cria um Arlequim, aplica Foice e Alaúde e escolhe Grande Final ao subir de nível', async ({ page }) => {
@@ -71,7 +70,7 @@ test('cria no nível 10, aprende Instinto Natural e salva a redução de nível 
   await openSheet(page, { ...start, tracking: undefined })
   const play = page.getByRole('button', { name: 'Jogar', exact: true })
   const choices = page.locator('#progressao .creation-levels > details > summary')
-  await setStartingLevel(page, 10)
+  await setCreationLevel(page, 10)
   await expect(play).toBeDisabled()
   const attributes = ['might', 'might', 'might', 'dexterity', 'presence']
   for (let level = 2; level <= 10; level++) {
@@ -91,7 +90,7 @@ test('cria no nível 10, aprende Instinto Natural e salva a redução de nível 
   expect(levelTen.progress?.xp).toBe(15)
 
   await page.getByRole('button', { name: 'Editar', exact: true }).click()
-  await setStartingLevel(page, 2)
+  await setCreationLevel(page, 2)
   expect(await saved(page)).toEqual(levelTen)
   await play.click()
   const confirmation = page.getByRole('dialog', { name: 'Salvar Alterações?' })
@@ -114,7 +113,7 @@ test('confirma ao voltar a jogar, permite continuar editando e descarta sem toca
   await expect(confirmation).toBeHidden()
   await create.click()
   await page.getByLabel('Nome do personagem').fill('Depois')
-  await setStartingLevel(page, 4)
+  await setCreationLevel(page, 4)
   await play.click()
   await expect(confirmation.getByRole('button', { name: 'Salvar e jogar' })).toBeDisabled()
   await confirmation.getByRole('button', { name: 'Continuar editando' }).click()

@@ -1,30 +1,32 @@
 import type { CSSProperties } from 'react'
-import { gmCellCenter } from '@vagabond/domain/gm-grid'
+import { gmCellCenter, gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
+import { gmActionCellDistance } from '@vagabond/domain/gm-action-range'
+import type { GmActionRange } from '@vagabond/domain/gm-action-range'
 import { canPlaceToken, gmOverlayTools } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
+import type { GmAreaGeometry, GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { spellDeliveryDimensions } from '@vagabond/domain/spell-calculator'
 import { feetPerSquare } from '@vagabond/domain/distance'
 
 export const gmMapCells = (value: number) => `calc(var(--gm-cell) * ${value})`
 export const gmAreaTools = gmOverlayTools
 export type GmAreaTool = typeof gmAreaTools[number]
-export type GmArea = Pick<GmOverlay, 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps'>
+export type GmArea = GmAreaGeometry & { sizeFeet?: number }
 
 export function gmHasDirection(start: GmPoint, end: GmPoint) {
   return start.x !== end.x || start.y !== end.y
 }
 
-export function gmAreaBounds({ tool, origin, end, steps, widthSteps, heightSteps }: GmArea): (GmPoint & {
+export function gmAreaBounds({ tool, origin, end, steps, widthSteps, heightSteps, sizeFeet }: GmArea): (GmPoint & {
   width: number; height: number; angle?: number; forward?: number; cubes?: number
 }) | undefined {
   const { size, width } = spellDeliveryDimensions(tool, steps, widthSteps, heightSteps)
   if (tool === 'cube') {
-    const cubes = size ?? 1
+    const cubes = sizeFeet === undefined ? size ?? 1 : Math.max(1, Math.ceil(sizeFeet / feetPerSquare) ** 2)
     const columns = Math.ceil(Math.sqrt(cubes))
     return { ...origin, width: columns, height: Math.ceil(cubes / columns), cubes }
   }
-  const units = (size ?? feetPerSquare) / feetPerSquare
+  const units = (sizeFeet ?? size ?? feetPerSquare) / feetPerSquare
   const point = gmCellCenter(origin, false)
   if (tool === 'cone' || tool === 'line') {
     if (!end || !gmHasDirection(origin, end)) return
@@ -34,6 +36,72 @@ export function gmAreaBounds({ tool, origin, end, steps, widthSteps, heightSteps
   }
   const footprint = tool === 'glyph' ? units : units * 2
   return { ...point, width: footprint, height: footprint }
+}
+
+function gmAreaCoverage(area: GmArea): ((cell: GmPoint) => boolean) | undefined {
+  const bounds = gmAreaBounds(area)
+  if (!bounds) return
+  const { x, y, width, height, angle, forward, cubes } = bounds
+  if (cubes !== undefined) {
+    return (cell) => cell.x >= x && cell.x < x + width && cell.y >= y && (cell.y - y) * width + cell.x - x < cubes
+  }
+  if (angle === undefined) {
+    return (cell) => {
+      const dx = Math.max(cell.x - x, x - cell.x - 1, 0)
+      const dy = Math.max(cell.y - y, y - cell.y - 1, 0)
+      return area.tool === 'glyph' ? dx < width / 2 && dy < height / 2 : Math.hypot(dx / (width / 2), dy / (height / 2)) < 1
+    }
+  }
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  const world = (u: number, v: number) => ({ x: x + (u + (forward ?? 0)) * cos - v * sin, y: y + (u + (forward ?? 0)) * sin + v * cos })
+  const vertices = area.tool === 'cone' ? [world(0, 0), world(width, -height / 2), world(width, height / 2)]
+    : [world(0, -height / 2), world(width, -height / 2), world(width, height / 2), world(0, height / 2)]
+  const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }, ...vertices.map((vertex, index) => {
+    const next = vertices[(index + 1) % vertices.length]
+    return { x: next.y - vertex.y, y: vertex.x - next.x }
+  })]
+  const projections = axes.map(({ x, y }) => {
+    const shape = vertices.map((point) => point.x * x + point.y * y)
+    return { x, y, min: Math.min(...shape) - Math.max(0, x) - Math.max(0, y),
+      max: Math.max(...shape) - Math.min(0, x) - Math.min(0, y) }
+  })
+  return (cell) => projections.every(({ x, y, min, max }) => {
+    const projected = cell.x * x + cell.y * y
+    return projected - min > 1e-8 && max - projected > 1e-8
+  })
+}
+
+export function gmActionField(board: Pick<GmEncounter, 'columns' | 'rows' | 'tokens'>, actor: GmToken, range: GmActionRange, aim?: GmPoint) {
+  const origins = gmFootprintCells(actor)
+  const reachable = (cell: GmPoint) => range.feet === null || gmActionCellDistance(origins, cell) <= range.feet
+  const chosenCenter = range.centered === 'chosen'
+  const aimOutOfRange = chosenCenter && !!aim && !reachable(aim)
+  const { area: tool, size: sizeFeet } = range
+  const directed = tool === 'cone' || tool === 'line'
+  const areaOrigins = chosenCenter ? (aim && !aimOutOfRange ? [aim] : []) : origins
+  const coverages = tool && sizeFeet !== undefined && (!directed || aim)
+    ? areaOrigins.map((origin) => gmAreaCoverage({ origin, end: aim, tool, sizeFeet,
+      steps: 0, widthSteps: 0, heightSteps: 0 })).filter((coverage) => coverage !== undefined)
+    : []
+  const contains = coverages.length ? (cell: GmPoint) => coverages.some((covers) => covers(cell)) : reachable
+  const cells: GmPoint[] = []
+  const occupied = new Set<number>()
+  const key = ({ x, y }: GmPoint) => y * board.columns + x
+  if (coverages.length || range.feet !== null) {
+    for (let y = 0; y < board.rows; y++) {
+      for (let x = 0; x < board.columns; x++) {
+        const cell = { x, y }
+        if (!contains(cell)) continue
+        cells.push(cell)
+        occupied.add(key(cell))
+      }
+    }
+  }
+  const targets = board.tokens.filter((token) => token.kind !== 'object'
+    && (token.id !== actor.id || range.self || (chosenCenter && coverages.length > 0))
+    && (range.feet === null && !coverages.length || gmFootprintCells(token).some((cell) => occupied.has(key(cell)))))
+  return { cells, targets, aimOutOfRange, hasArea: coverages.length > 0 }
 }
 
 export function gmAreaStyle({ x, y, width, height, angle, forward, cubes }: NonNullable<ReturnType<typeof gmAreaBounds>>): CSSProperties {
@@ -67,11 +135,11 @@ export function gmTranslateMarkers(encounter: GmEncounter, tokens: readonly Posi
   return positions.every((token) => gmMarkerFits(encounter, token)) ? positions : undefined
 }
 
-export function gmMarkerStart(encounter: GmEncounter, { width = 1, height = 1 }: Pick<GmToken, 'width' | 'height'>) {
+export function gmMarkerStart(encounter: GmEncounter, layout: Pick<GmToken, 'width' | 'height' | 'footprint'>) {
+  const { width = 1, height = 1 } = layout
   for (let y = 0; y <= encounter.rows - height; y++) {
     for (let x = 0; x <= encounter.columns - width; x++) {
-      if (!encounter.tokens.some((token) => x < token.x + (token.width ?? 1) && x + width > token.x &&
-        y < token.y + (token.height ?? 1) && y + height > token.y)) return { x, y }
+      if (!encounter.tokens.some((token) => gmFootprintsOverlap(token, { ...layout, x, y }, encounter.grid?.mode === 'hex'))) return { x, y }
     }
   }
   return { x: 0, y: 0 }

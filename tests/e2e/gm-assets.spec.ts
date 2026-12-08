@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
 import { enableGmAccount } from './account-navigation'
+import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -87,11 +88,13 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
   await action(page, 'Aplicar imagem').click()
   await expect(page.locator('.gm-grid img')).toBeVisible()
 
+  await openSessionTool(page, 'Consulta')
   await action(page, 'Moral').click()
   await dialog(page).getByRole('button', { name: /^Conduzir inimigos e Moral/i }).click()
   await dialog(page).getByRole('button', { name: 'Favoritar consulta' }).click()
   await expect(dialog(page).getByRole('button', { name: 'Favoritar consulta' })).toHaveAttribute('aria-pressed', 'true')
-  await action(page, 'Fechar').click()
+  await dialog(page).getByRole('button', { name: 'Fechar', exact: true }).click()
+  await closeSessionTools(page)
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-gm-table')!))
   expect(local.version).toBe(3)
   expect(local.table.mapLibrary).toHaveLength(5)
@@ -106,6 +109,7 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
   expect(JSON.parse(file.toString()).table.mapLibrary).toHaveLength(5)
   const context = await browser.newContext()
   try {
+    await enableGmAccount(context)
     const clean = await context.newPage()
     await clean.goto('/#gm')
     await action(clean, 'Importar mesa').click()
@@ -118,7 +122,9 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
     await action(clean, 'Imagem de fundo').click()
     await expect(dialog(clean).getByLabel('Travar calibração')).toBeChecked()
     await action(clean, 'Cancelar').click()
+    await openSessionTool(clean, 'Consulta')
     await expect(clean.locator('.gm-quick button').first()).toHaveText('Conduzir inimigos e Moral')
+    await closeSessionTools(clean)
 
     const encounters = clean.getByRole('combobox', { name: 'Encontro', exact: true })
     await encounters.selectOption({ label: 'Sala 1' })
@@ -141,7 +147,9 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
 
 test('recusa substituir a mesa quando a gravação falha e permite refazer por teclado', async ({ page }) => {
   await page.goto('/#gm')
+  await openSessionTool(page, 'Notas')
   await page.getByLabel('Anotações da sessão').fill('Mesa local')
+  await closeSessionTools(page)
   const [download] = await Promise.all([page.waitForEvent('download'), action(page, 'Backup da mesa').click()])
   const file = JSON.parse(await readFile(await download.path()!, 'utf8'))
   file.table.sessions[0].notes = 'Mesa do arquivo'
@@ -159,7 +167,9 @@ test('recusa substituir a mesa quando a gravação falha e permite refazer por t
   await action(page, 'Substituir mesa').click()
   await expect(dialog(page).getByRole('alert')).toContainText('não conseguiu salvar o backup')
   await action(page, 'Fechar').click()
+  await openSessionTool(page, 'Notas')
   await expect(page.getByLabel('Anotações da sessão')).toHaveValue('Mesa local')
+  await closeSessionTools(page)
   await action(page, 'Aumentar Rodada').click()
   await action(page, 'Desfazer').click()
   await expect(page.getByRole('group', { name: 'Rodada' }).locator('output')).toHaveText('0')

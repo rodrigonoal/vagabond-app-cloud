@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { feetPerSquare, kilometersPerTravelUnit, metersPerSquare } from '@vagabond/domain/distance'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
 import type { CampaignDesk, CampaignRole, CampaignSummary } from '@vagabond/contracts/campaigns'
@@ -325,13 +326,15 @@ async function associations(request: Request, principal: Principal, environment:
     const { state } = lookup
     const sheet = deriveCharacter(state)
     const resources = currentResources(sheet, state.tracking)
+    const { effective, conditions, combat } = gmSharedSheetContext(sheet, state.tracking)
     revision = lookup.revision
     shared = {
       id: heroId, name: state.name.trim(), ancestry: state.ancestry, heroClass: state.heroClass, gender: state.gender, level: sheet.level,
       hp: resources.hp, maxHp: resources.maxHp, mana: resources.mana, maxMana: resources.maxMana,
-      armor: sheet.gear.armorRating, speed: sheet.speed === null ? null : sheet.speed * metersPerSquare / feetPerSquare,
+      armor: effective.armor, speed: effective.speed === null ? null : effective.speed * metersPerSquare / feetPerSquare,
       travelSpeed: sheet.travel === null ? null : sheet.travel * kilometersPerTravelUnit,
-      saves: { fortitude: sheet.saves[0].difficulty, reflex: sheet.saves[1].difficulty, will: sheet.saves[2].difficulty },
+      saves: { fortitude: effective.saves[0].difficulty, reflex: effective.saves[1].difficulty, will: effective.saves[2].difficulty },
+      conditions, combat: { ...combat, modifiers: combat.modifiers.map(({ kind, amount }) => ({ kind, amount, note: '' })) },
     }
   }
   const { data, error } = await mutationClient(environment).rpc('set_campaign_hero', {

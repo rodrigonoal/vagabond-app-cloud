@@ -1,7 +1,5 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
 import { ChevronUp, PencilLine } from 'lucide-react'
 import type { Perk } from '@vagabond/rulebook/people'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
@@ -22,30 +20,23 @@ import { SpellPicker } from './SpellPicker'
 import { HomebrewPerkMarker } from './PerkIndicators'
 import { perkSourceText } from './perk-text'
 
-export function StartingLevel({ level, onChange }: { level: number; onChange: (level: number) => void }) {
+export function CreateLevelPicker({ level, setLevel }: { level: number; setLevel: (level: number) => void }) {
   const t = useT()
-  const menuId = useId()
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
-  const open = anchor !== null
-  return <>
-    <button className="character-edition starting-level" type="button" aria-haspopup="menu" aria-expanded={open}
-      aria-controls={open ? menuId : undefined}
-      aria-label={t('Editar nível inicial · Nível ' + level, 'Edit starting level · Level ' + level)}
-      onClick={(event) => setAnchor(event.currentTarget)}>
-      {t('Nível ' + level, 'Level ' + level)}<PencilLine size={14} aria-hidden="true" />
-    </button>
-    <Menu open={open} anchorEl={anchor} onClose={() => setAnchor(null)}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      slotProps={{ list: { id: menuId, 'aria-label': t('Nível inicial', 'Starting level') } }}>
-      {integerOptions(1, supportedLevel).map(({ id }) => {
-        const value = Number(id)
-        return <MenuItem key={id} dense role="menuitemradio" selected={level === value} aria-checked={level === value}
-          onClick={() => { onChange(value); setAnchor(null) }}>
-          {t('Nível ' + id, 'Level ' + id)}
-        </MenuItem>
-      })}
-    </Menu>
-  </>
+  const [open, setOpen] = useState(false)
+  const label = t('Editar nível', 'Edit level')
+  return <div className="character-creation-level">
+    <span className="character-edition">{t(`Nível ${level}`, `Level ${level}`)}</span>
+    <button className="character-level-edit" type="button" aria-label={label} title={label} aria-haspopup="dialog"
+      onClick={() => setOpen(true)}><PencilLine size={15} aria-hidden="true" /></button>
+    {open && <PlayDialog title={label} open onClose={() => setOpen(false)}>
+      <label className="field">{t('Nível do personagem', 'Character level')}
+        <select value={level} onChange={(event) => {
+          setLevel(Number(event.currentTarget.value))
+          setOpen(false)
+        }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
+      </label>
+    </PlayDialog>}
+  </div>
 }
 
 export function CreateProgress({ state, sheet, change }: {
@@ -56,7 +47,7 @@ export function CreateProgress({ state, sheet, change }: {
 
   const progress = state.progress ?? initialProgress
   const advances = progress.advances ?? []
-  return <Section id="progressao" title={t('Avanços iniciais', 'Starting advancements')}>
+  return <Section id="progressao" title={t('Avanços de nível', 'Level advancements')}>
     {!sheet.heroClass && <p className="quiet">{t('Escolha uma classe para preencher os avanços.', 'Choose a class to fill in advancements.')}</p>}
     {sheet.heroClass && advances.length > 0 && <div className="creation-levels">
       {advances.map(({ choices }, index) => {

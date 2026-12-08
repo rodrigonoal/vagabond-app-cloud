@@ -90,4 +90,18 @@ describe('conjuração direta no tabuleiro da Mesa Solo', () => {
     expect(applyCastToSheet(result, failed, true, 0)).toBe(result)
     expect(applyCastToBoard(board, failed).enemies).toEqual(board.enemies)
   })
+
+  it('encerra Cego e Enjoado com Curar, preservando outros estados e a ação normal durante um crítico', () => {
+    const target = token(1, 'hero')
+    const plan = prepareCast(board, { ...newCastDraft(1, 'cure'), delivery: 'touch', targets: [target] }, wizard)!
+    const cast = rollCast('cast-cure', plan)
+    const sick = { ...wizard, tracking: { ...wizard.tracking, conditions: [
+      { id: 'blinded' as const }, { id: 'sickened' as const }, { id: 'prone' as const },
+    ] } }
+    const healed = applyCastToSheet(sick, cast, true, 0, plan.targets[0])!
+    expect(healed.tracking?.conditions).toEqual([{ id: 'prone' }])
+    expect(healed.tracking?.mana).toBe(4 - plan.price)
+    const alreadyActed = { ...board, acted: { heroIds: [1, 2], enemyIds: [] } }
+    expect(applyCastToBoard(alreadyActed, cast, false).acted).toEqual(alreadyActed.acted)
+  })
 })

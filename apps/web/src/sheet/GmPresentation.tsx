@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Focus, Maximize, Minus, MonitorUp, Plus, Settings2 } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { gmCellCenter, gmGridSize, hexRowStep } from '@vagabond/domain/gm-grid'
+import { gmFacingLabel } from '@vagabond/domain/gm-facing'
 import {
   createGmPresentationId, gmPresentationChannel, gmPresentationHash, gmPresentationSettingsKey, initialGmPresentationSettings,
   isPresentationMessage, isPresentationRequest, presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
@@ -11,6 +12,7 @@ import type { GmPresentationCamera, GmPresentationSettings, GmPresentationSource
   PresentationFrame, PresentationMessage, PresentationRequest } from '@vagabond/domain/gm-presentation'
 import { gmMapCells as mapCells } from './gm-map-geometry'
 import { GmMapArea } from './GmMapArea'
+import { GmFootprintBody } from './GmFootprintBody'
 import { GmHexLines } from './GmHexLines'
 import { markerIcons, initials } from './gm-marker-icons'
 import { translate, useLanguage, useT } from './language'
@@ -19,12 +21,52 @@ import './gm-presentation.css'
 const requestEveryMs = 3_000
 const staleAfterMs = 10_000
 
+type LabelBox = { left: number; top: number; width: number; height: number }
+function positionPublicLabels(map: HTMLElement) {
+  const markerBoxes = [...map.querySelectorAll<HTMLElement>('.gm-public-marker')].map((marker) => {
+    const label = marker.querySelector<HTMLElement>('.gm-public-marker-label')
+    return {
+      left: marker.offsetLeft, top: marker.offsetTop, width: marker.offsetWidth, height: marker.offsetHeight,
+      label, labelWidth: label?.offsetWidth ?? 0, labelHeight: label?.offsetHeight ?? 0,
+    }
+  })
+  const labels: LabelBox[] = []
+  const overlap = (a: LabelBox, b: LabelBox) =>
+    Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
+    Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top))
+  const edge = (value: number, limit: number, length: number) => Math.max(0, Math.min(value, limit - length))
+  for (const marker of markerBoxes) {
+    const label = marker.label
+    if (!label) continue
+    const { labelWidth: width, labelHeight: height } = marker
+    const centered = marker.left + (marker.width - width) / 2
+    const middle = marker.top + (marker.height - height) / 2
+    const gap = 3
+    const candidates = [
+      [centered, marker.top + marker.height + gap],
+      [centered, marker.top - height - gap],
+      [marker.left + marker.width + gap, middle],
+      [marker.left - width - gap, middle],
+      [centered, marker.top + marker.height - height - gap],
+    ].map(([left, top]) => ({
+      left: edge(left!, map.clientWidth, width), top: edge(top!, map.clientHeight, height), width, height,
+    }))
+    const cost = (candidate: LabelBox) => labels.reduce((sum, box) => sum + overlap(candidate, box) * 4, 0)
+      + markerBoxes.reduce((sum, box) => sum + overlap(candidate, box), 0)
+    const best = candidates.reduce((choice, candidate) => cost(candidate) < cost(choice) ? candidate : choice)
+    label.style.left = `${best.left - marker.left}px`
+    label.style.top = `${best.top - marker.top}px`
+    label.dataset.positioned = 'true'
+    labels.push(best)
+  }
+}
+
 function getSettings() {
   try { return restoreGmPresentationSettings(localStorage.getItem(gmPresentationSettingsKey)) }
   catch { return initialGmPresentationSettings }
 }
 
-export function useGmPresentation({ encounter, heroes, clocks }: Omit<GmPresentationSource, 'camera'>) {
+export function useGmPresentation({ encounter, heroes, clocks, actionArea, previewArea }: Omit<GmPresentationSource, 'camera'>) {
   const language = useLanguage()
   const [id] = useState(createGmPresentationId)
   const [settings, setSettings] = useState(getSettings)
@@ -36,8 +78,8 @@ export function useGmPresentation({ encounter, heroes, clocks }: Omit<GmPresenta
   const latest = useRef<PresentationFrame>(undefined)
   const revision = useRef(0)
   const camera = useRef<GmPresentationCamera>(undefined)
-  const scene = useMemo(() => open ? projectGmScene({ encounter, heroes, clocks }, settings, language) : undefined,
-    [encounter, heroes, clocks, language, open, settings])
+  const scene = useMemo(() => open ? projectGmScene({ encounter, heroes, clocks, actionArea, previewArea }, settings, language) : undefined,
+    [encounter, heroes, clocks, actionArea, previewArea, language, open, settings])
   const publish = useCallback((scene: GmPublicScene, cameraOnly = false) => {
     const previous = latest.current
     if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
@@ -112,7 +154,7 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
     { key: 'background', label: t('Imagem de fundo', 'Map background') },
     { key: 'grid', label: t('Grade', 'Grid') },
     { key: 'names', label: t('Nomes públicos', 'Public names') },
-    { key: 'conditions', label: t('Estados autorizados', 'Revealed conditions') },
+    { key: 'conditions', label: t('Estados e efeitos autorizados', 'Revealed conditions and effects') },
     { key: 'heroHealth', label: t('PV dos protagonistas', 'Hero hit points') },
     { key: 'healthBars', label: t('Barras de vida autorizadas', 'Revealed health bars') },
     { key: 'overlays', label: t('Áreas de magia públicas', 'Public spell areas') },
@@ -190,6 +232,14 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
   const multiplier = followed?.zoom ?? zoom
   const fit = Math.max(4, Math.min((viewportSize.width - 44) / size.width, (viewportSize.height - 70) / size.height))
   const cell = fit * multiplier
+  useLayoutEffect(() => {
+    const element = map.current
+    if (!element) return
+    positionPublicLabels(element)
+    let active = true
+    void document.fonts.ready.then(() => { if (active) positionPublicLabels(element) })
+    return () => { active = false }
+  }, [cell, scene.tokens])
   useEffect(() => {
     if (!viewport.current) return
     const observer = new ResizeObserver(([entry]) => setViewportSize({ width: entry.contentRect.width, height: entry.contentRect.height }))
@@ -226,29 +276,47 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
         </div>}
         {scene.overlays.map((overlay) => <GmMapArea key={overlay.id} area={overlay}
           variant="public" color={overlay.color} opacity={overlay.opacity} />)}
-        {scene.tokens.map(({ id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, label, name, conditions, health }) => {
+        {scene.previewArea && <GmMapArea area={scene.previewArea} variant="public" color="amber" />}
+        {scene.actionArea && <div className="gm-public-action-area" aria-hidden="true">
+          {scene.actionArea.map(({ x, y }) => <span key={`${x},${y}`} data-x={x} data-y={y}
+            style={{ left: mapCells(x), top: mapCells(y) }} />)}
+        </div>}
+        {scene.tokens.map(({ id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing, label, name, conditions, effects, health }) => {
           const tokenName = name || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
           const point = gmCellCenter({ x, y }, hex)
           const markerWidth = hex && width === 1 ? .84 : width
           const markerHeight = height * (hex ? hexRowStep : 1)
           const conditionNames = conditions?.map((condition) => statusRules[condition][scene.language].name) ?? []
+          const effectLabels = effects?.map(({ id, name, die, remaining }) => ({
+            id, text: die !== undefined ? `${name} (Cd${die})`
+              : remaining !== undefined ? `${name} · ${remaining} ${remaining === 1 ? t('intervalo', 'interval') : t('intervalos', 'intervals')}` : name,
+          })) ?? []
           const hitPoints = health?.points && t(`${health.points.current}/${health.points.max} PV`, `${health.points.current}/${health.points.max} HP`)
           const healthBar = health?.fraction === undefined ? undefined : t(`Vida ${Math.round(health.fraction * 100)}%`,
             `Health ${Math.round(health.fraction * 100)}%`)
-          return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, hitPoints ?? healthBar].filter(Boolean).join(' · ')}
-            className="gm-public-marker" data-color={tokenColor} data-kind={kind} data-shape={shape} data-start={x === 0 || undefined}
+          const silhouette = hex ? undefined : footprint
+          const direction = silhouette && facing && gmFacingLabel(facing, scene.language === 'en')
+          const healthIndicator = health?.fraction !== undefined && <span className="gm-public-health" aria-hidden="true">
+            <span style={{ width: `${health.fraction * 100}%` }} /></span>
+          return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, ...effectLabels.map(({ text }) => text),
+            hitPoints ?? healthBar].filter(Boolean).join(' · ')}
+            aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
+            className="gm-public-marker" data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
+            data-footprint={width > 1 || height > 1 ? 'large' : undefined}
+            data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
             style={{ left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
               top: mapCells(point.y - (hex ? hexRowStep / 2 : .5)), width: mapCells(markerWidth), height: mapCells(markerHeight) }}>
-            <div className="gm-public-marker-icon">
-              {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
-              {health?.fraction !== undefined && <span className="gm-public-health" aria-hidden="true">
-                <span style={{ width: `${health.fraction * 100}%` }} /></span>}
-            </div>
-            {(label || conditionNames.length > 0 || hitPoints) && <div className="gm-public-marker-label" aria-hidden="true">
+            {silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={facing}>{healthIndicator}</GmFootprintBody>
+              : <div className="gm-public-marker-icon">
+                  {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
+                  {healthIndicator}
+                </div>}
+            {(label || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
               {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}
+              {effectLabels.map(({ id, text }) => <small className="gm-public-effect" key={id}>{text}</small>)}
               {hitPoints && <small>{hitPoints}</small>}
             </div>}
           </div>

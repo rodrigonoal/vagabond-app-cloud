@@ -91,6 +91,14 @@
 }
 .gm-public-grid > .gm-hex-lines { position: absolute; inset: 0; z-index: auto; width: 100%; height: 100%; }
 .gm-public-grid > .gm-hex-lines path { fill: none; stroke: currentColor; stroke-width: 1; }
+.gm-public-action-area > span {
+  position: absolute;
+  width: var(--gm-cell);
+  height: var(--gm-cell);
+  background: #a777c25c;
+  box-shadow: inset 0 0 0 1px #744f8866;
+  pointer-events: none;
+}
 .gm-public-map [data-color='green'] { --gm-public-color: #376448; }
 .gm-public-map [data-color='red'] { --gm-public-color: #934142; }
 .gm-public-map [data-color='blue'] { --gm-public-color: #385e86; }
@@ -117,6 +125,8 @@
 .gm-public-marker[data-shape='circle'] .gm-public-marker-icon { border-radius: 50%; }
 .gm-public-marker[data-shape='square'] .gm-public-marker-icon { border-radius: 12%; }
 .gm-public-marker[data-shape='diamond'] .gm-public-marker-icon { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.gm-public-marker[data-footprint='large'] .gm-public-marker-icon { inset: 4%; }
+.gm-public-marker[data-footprint='large']:not([data-shape]) .gm-public-marker-icon { border-radius: .55rem; }
 .gm-public-marker-icon > svg { width: 56%; height: 56%; }
 .gm-public-health {
   position: absolute;
@@ -137,14 +147,17 @@
   border-radius: .18rem;
   color: #fffaf0;
   background: #272017eb;
-  font: 650 clamp(.62rem, calc(var(--gm-cell) * .29), 1.35rem) / 1.15 var(--sans, system-ui);
+  font: 650 clamp(.76rem, calc(var(--gm-cell) * .29), 1.35rem) / 1.15 var(--sans, system-ui);
   text-align: center;
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(14rem, 55vw);
+  overflow-wrap: anywhere;
 }
 .gm-public-marker-label small { display: block; font-size: .85em; }
 .gm-public-marker[data-start='true'] .gm-public-marker-label { left: 0; }
 .gm-public-marker[data-end='true'] .gm-public-marker-label { right: 0; }
 .gm-public-marker[data-bottom='true'] .gm-public-marker-label { top: auto; bottom: 84%; }
+.gm-public-marker .gm-public-marker-label[data-positioned='true'] { inset-block-end: auto; inset-inline-end: auto; }
 .gm-public-controls, .gm-public-clocks, .gm-public-status {
   position: absolute;
   z-index: 2;

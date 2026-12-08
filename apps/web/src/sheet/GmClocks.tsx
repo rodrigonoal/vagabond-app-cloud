@@ -97,7 +97,7 @@ export function GmClocks({ clocks, general, encounter = [], edit }: {
       </article>)}</div>
     {rows.some(({ clock }) => clock.archived) && <button className="text-button" type="button" aria-pressed={showArchived}
       onClick={() => setShowArchived(!showArchived)}>{t('Relógios arquivados', 'Archived clocks')}</button>}
-    {dialog && <PlayDialog title={current ? t('Editar relógio', 'Edit clock') : t('Novo relógio', 'New clock')} open onClose={close}
+    {dialog && <PlayDialog title={current ? t('Editar relógio', 'Edit clock') : t('Novo relógio', 'New clock')} className="gm-refined-dialog" open onClose={close}
       footer={<>{current && <button className="gm-button" type="button" onClick={() => {
         edit((list) => list.filter(({ id }) => id !== current.id), dialog.scope, t('Exclusão de relógio', 'Clock deletion')); close()
       }}>{t('Retirar relógio', 'Remove clock')}</button>}

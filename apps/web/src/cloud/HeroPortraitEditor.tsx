@@ -191,15 +191,6 @@ export default function HeroPortraitEditor({ hero, close, target }: {
             left: `${(0.5 + bounds.x - bounds.width / 2) * 100}%`, top: `${(0.5 + bounds.y - bounds.height / 2) * 100}%` }} />
       </div> : <HeroPortrait hero={hero} source={local?.preview} />}
       <div className="hero-portrait-controls">
-        {source && <>
-          <label className="field hero-portrait-zoom">
-            <span>Zoom <span aria-hidden="true">{Math.round(frame.zoom * 100)}%</span></span>
-            <input type="range" min={1} max={maxPortraitZoom} step={0.05} value={frame.zoom} disabled={disabled}
-              aria-valuetext={`${Math.round(frame.zoom * 100)}%`}
-              onChange={(event) => adjust({ ...frame, zoom: Number(event.currentTarget.value) })} />
-          </label>
-          <p className="quiet">{hint}</p>
-        </>}
         <input ref={input} hidden disabled={disabled} type="file" accept={photoFormats.join(',')}
           aria-label={t('Arquivo de retrato', 'Portrait file')} onChange={(event) => {
             const file = event.currentTarget.files?.[0]
@@ -209,6 +200,15 @@ export default function HeroPortraitEditor({ hero, close, target }: {
         <Button variant="outlined" disabled={disabled} onClick={() => input.current?.click()} startIcon={<ImageUp size={16} aria-hidden="true" />}>
           {source || version || local ? t('Trocar imagem', 'Replace image') : t('Escolher imagem', 'Choose image')}
         </Button>
+        {source && <>
+          <label className="field hero-portrait-zoom">
+            <span>Zoom <span aria-hidden="true">{Math.round(frame.zoom * 100)}%</span></span>
+            <input type="range" min={1} max={maxPortraitZoom} step={0.05} value={frame.zoom} disabled={disabled}
+              aria-valuetext={`${Math.round(frame.zoom * 100)}%`}
+              onChange={(event) => adjust({ ...frame, zoom: Number(event.currentTarget.value) })} />
+          </label>
+          <p className="quiet">{hint}</p>
+        </>}
       </div>
       {message && <p className="hero-portrait-error" role="alert">{message}</p>}
     </div>

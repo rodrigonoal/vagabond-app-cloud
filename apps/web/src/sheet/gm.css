@@ -166,10 +166,6 @@
 .gm-enemy-stats dt { color: var(--muted); }
 .gm-enemy-stats dd { font-weight: 700; }
 .gm-enemy-stats .text-button { font-size: inherit; padding: 0; min-height: auto; }
-.gm-hp-form { display: grid; grid-template-columns: minmax(4rem, 1fr) auto auto; gap: .22rem; align-items: end; }
-.gm-hp-form .gm-button { min-height: 2.75rem; }
-.gm-actions { font-size: .92rem; }
-.gm-actions ul { margin: 0; padding-inline-start: 1.05rem; }
 .gm-creature-actions summary { min-height: 1.9rem; padding-block: .2rem; font-weight: 650; color: var(--accent); }
 .gm-creature-actions li + li { margin-top: .35rem; }
 .gm-preline { white-space: pre-line; overflow-wrap: anywhere; }
@@ -287,8 +283,21 @@
 .gm-marker[data-kind='object'] { border-radius: .12rem; }
 .gm-marker[data-scenery='wall'] { z-index: 1; background: #83745c; opacity: .92; }
 .gm-marker[data-scenery='door'] { z-index: 1; background: #a88654; border: 2px dashed #593c22; }
+.gm-tactical-cell { position: absolute; width: var(--gm-cell); height: var(--gm-cell); pointer-events: none; z-index: 1; }
+.gm-tactical-cell[data-tactical='movement'] { background: color-mix(in srgb, #23a79a 28%, transparent); }
+.gm-tactical-cell[data-tactical='placement'] { border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.gm-tactical-cell[data-tactical='range'] { background: color-mix(in srgb, #a777c2 24%, transparent); }
+.gm-marker[data-tactical-target='true'] { outline: 2px dashed #bb75e1; outline-offset: 3px; }
+.gm-tactical-footprint { display: grid; gap: .25rem; padding-block: .35rem; }
+.gm-tactical-footprint .text-button { justify-self: start; text-align: left; }
+.gm-tactical-advice .text-button { justify-self: start; text-align: left; }
+.gm-tactical-opposition-row { display: grid; gap: .3rem; padding: .35rem; border: 1px solid var(--rule); border-radius: .35rem; }
+.gm-tactical-advice { display: grid; gap: .25rem; }
+.gm-tactical-roll { display: grid; gap: .4rem; margin-block: .35rem; }
+.gm-tactical-roll > :is(button, .text-button) { justify-self: start; }
+.gm-tactical-targets { margin: .25rem 0; padding-inline-start: 1.15rem; }
 .gm-marker .gm-stack { position: absolute; top: -.25rem; right: -.2rem; background: var(--ink); color: var(--paper); padding: 0 .2rem; border-radius: .5rem; font-size: .63rem; }
-.gm-marker span { display: block; width: 100%; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+.gm-marker > .gm-marker-caption { display: block; width: 100%; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: .63rem; font-weight: 700; line-height: 1; }
 .gm-marker[aria-pressed='true'] { z-index: 3; outline: 2px solid var(--accent); outline-offset: 1px; }
 .gm-board [data-color='green'] { --marker-tone: #396239; }

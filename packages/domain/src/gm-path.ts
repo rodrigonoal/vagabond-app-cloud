@@ -1,9 +1,10 @@
 import { feetPerSquare, metersPerSquare } from './distance'
 import type { GmPoint } from './gm-grid'
+import type { GmFootprintLayout } from './gm-footprint'
 
 export type GmMovementCell = { blocked?: boolean; difficult?: boolean; occupied?: boolean }
 type InspectCell = (point: GmPoint) => GmMovementCell
-type Footprint = { width?: number; height?: number }
+type Footprint = GmFootprintLayout
 
 export function gmFootprintCenter(anchor: GmPoint & Footprint, footprint: Footprint = anchor): GmPoint {
   return { x: anchor.x + ((footprint.width ?? 1) - 1) / 2, y: anchor.y + ((footprint.height ?? 1) - 1) / 2 }
@@ -19,13 +20,16 @@ export function gmMovementOverlay(origin: GmPoint & Footprint, columns: number, 
   const right = origin.x + (origin.width ?? 1) - 1
   const bottom = origin.y + (origin.height ?? 1) - 1
   const radius = Math.ceil(budget / feetPerSquare)
+  const occupied = origin.footprint?.cells
   const area: GmPoint[] = []
   for (let y = Math.max(0, origin.y - radius); y <= Math.min(rows - 1, bottom + radius); y++) {
     for (let x = Math.max(0, origin.x - radius); x <= Math.min(columns - 1, right + radius); x++) {
       const dx = Math.max(0, origin.x - x, x - right)
       const dy = Math.max(0, origin.y - y, y - bottom)
-      const distance = Math.hypot(dx, dy) * feetPerSquare
-      if (gmMovementFits(distance, budget)) area.push({ x, y })
+      const reachable = occupied
+        ? occupied.some((cell) => gmMovementFits(Math.hypot(x - origin.x - cell.x, y - origin.y - cell.y) * feetPerSquare, budget))
+        : gmMovementFits(Math.hypot(dx, dy) * feetPerSquare, budget)
+      if (reachable) area.push({ x, y })
     }
   }
   return area

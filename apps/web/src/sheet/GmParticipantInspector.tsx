@@ -1,16 +1,79 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import type { ReactNode, Ref } from 'react'
-import { ScanFace, X } from 'lucide-react'
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from 'react'
+import { ChevronRight, ScanFace, X } from 'lucide-react'
 import { useT } from './language'
 
 export const gmParticipantInspectorId = 'gm-participant-inspector'
+export type GmInspectorView = 'tactical' | 'profile' | 'manage'
 
-export function GmParticipantInspector({ open, onClose, hostRef }: {
-  open: boolean; onClose: () => void; hostRef: Ref<HTMLDivElement>
+export function GmInspectorIdentity({ avatar, name, subtitle, status }: {
+  avatar: ReactNode; name: string; subtitle?: string; status: ReactNode
+}) {
+  return <div className="gm-inspector-identity">
+    {avatar}
+    <div className="gm-inspector-name">
+      <h3>{name}</h3>
+      {subtitle && <p className="quiet">{subtitle}</p>}
+    </div>
+    <div className="gm-roster-card-status">{status}</div>
+  </div>
+}
+
+export function GmInspectorFacts({ items }: { items: ReadonlyArray<readonly [ReactNode, ReactNode]> }) {
+  const facts = items.filter(([, value]) => value != null)
+  return facts.length > 0 && <dl className="gm-inspector-facts">
+    {facts.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}
+  </dl>
+}
+
+export function GmInspectorSection({ title, meta, children, open, className }: {
+  title: string; meta?: ReactNode; children: ReactNode; open?: boolean; className?: string
+}) {
+  return <details className={['gm-inspector-section', className].filter(Boolean).join(' ')} open={open}>
+    <summary>
+      <ChevronRight size={15} aria-hidden="true" />
+      <span>{title}</span>
+      {meta != null && <small>{meta}</small>}
+    </summary>
+    <div className="gm-inspector-section-body">{children}</div>
+  </details>
+}
+
+export function GmInspectorGroup({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="gm-inspector-group">
+    <h4>{title}</h4>
+    {children}
+  </section>
+}
+
+export function GmTabs<T extends string>({ id, label, tabs, value, onChange }: {
+  id: string; label: string; tabs: ReadonlyArray<readonly [T, string]>; value: T; onChange: (value: T) => void
+}) {
+  const navigate = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+      : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : undefined
+    const tab = next === undefined ? undefined : tabs[next]?.[0]
+    if (tab === undefined) return
+    event.preventDefault()
+    onChange(tab)
+    document.getElementById(`${id}-tab-${tab}`)?.focus()
+  }
+  return <div className="gm-workspace-tabs" role="tablist" aria-label={label}>{tabs.map(([tab, title], index) =>
+    <button id={`${id}-tab-${tab}`} key={tab} role="tab" className="gm-button" type="button" aria-selected={value === tab}
+      aria-controls={`${id}-panel`} tabIndex={value === tab ? 0 : -1}
+      onClick={() => onChange(tab)} onKeyDown={(event) => navigate(event, index)}>{title}</button>)}</div>
+}
+
+export function GmParticipantInspector({ open, onClose, hostRef, view, changeView, children }: {
+  open: boolean; onClose: () => void; hostRef: Ref<HTMLDivElement>; children?: ReactNode
+  view: GmInspectorView; changeView: (view: GmInspectorView) => void
 }) {
   const t = useT()
   const section = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (body.current) body.current.scrollTop = 0 }, [view])
   useEffect(() => {
     const element = section.current
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -30,12 +93,18 @@ export function GmParticipantInspector({ open, onClose, hostRef }: {
         <X size={18} aria-hidden="true" />
       </button>
     </header>
-    <div className="gm-inspector-body" ref={hostRef} />
+    <GmTabs id={gmParticipantInspectorId} label={t('Área do participante', 'Participant view')} value={view} onChange={changeView}
+      tabs={[[ 'tactical', t('Tático', 'Tactical')], ['profile', t('Perfil', 'Profile')], ['manage', t('Gerenciar', 'Manage')]]} />
+    <div ref={body} className="gm-inspector-body" role="tabpanel" id={`${gmParticipantInspectorId}-panel`}
+      aria-labelledby={`${gmParticipantInspectorId}-tab-${view}`}>
+      <div ref={hostRef} />
+      {children}
+    </div>
   </section>
 }
 
 function InspectorContent({ host, children }: { host: HTMLElement; children: ReactNode }) {
-  useLayoutEffect(() => { host.scrollTop = 0 }, [host])
+  useLayoutEffect(() => { if (host.parentElement) host.parentElement.scrollTop = 0 }, [host])
   return children
 }
 

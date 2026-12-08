@@ -16,7 +16,9 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
   const sections = await editor.locator(':scope > section').evaluateAll((nodes) => nodes.map(({ id }) => id))
   expect(sections.slice(0, 6)).toEqual(['identidade', 'progressao', 'atributos', 'treinos', 'habilidades', 'magia'])
   expect(sections).toContain('equipamento')
-  await expect(editor.getByRole('heading', { name: 'Avanços Iniciais' })).toBeVisible()
+  await expect(editor.getByRole('heading', { name: 'Avanços de nível' })).toBeVisible()
+  const levelEdit = page.locator('.character-heading').getByRole('button', { name: 'Editar nível' })
+  await expect(levelEdit).toBeVisible()
 
   const summary = page.getByRole('complementary', { name: 'Resumo da Ficha' })
   await expect(summary.locator('.editor-summary-body > section')).toHaveCount(4)
@@ -44,8 +46,8 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
 
   const hp = summary.locator('.editor-summary-metrics > div').filter({ hasText: 'Pontos de Vida' }).locator('dd')
   await expect(hp).toHaveText('4 / 10')
-  await page.getByRole('button', { name: 'Editar nível inicial · Nível 2' }).click()
-  await page.getByRole('menuitemradio', { name: 'Nível 1', exact: true }).click()
+  await levelEdit.click()
+  await page.getByLabel('Nível do personagem').selectOption('1')
   await expect(editor.locator('#progressao')).toHaveCount(0)
   await expect(hp).toHaveText('4 / 4')
 
@@ -92,27 +94,29 @@ test('edita o nível no cabeçalho por toque e devolve o foco ao fechar', async 
   const page = await browser.newPage({ viewport: { width: 320, height: 800 }, hasTouch: true, isMobile: true })
   try {
     await page.goto('/#ficha')
-    const level = page.getByRole('button', { name: 'Editar nível inicial · Nível 1' })
+    const level = page.getByRole('button', { name: 'Editar nível', exact: true })
+    const levelLabel = page.locator('.character-creation-level .character-edition')
     const name = page.getByRole('textbox', { name: 'Nome do personagem' })
     await expect(level).toBeVisible()
     await expect(page.locator('#progressao')).toHaveCount(0)
     expect((await level.boundingBox())!.y).toBeLessThan((await name.boundingBox())!.y)
 
-    const menu = page.getByRole('menu', { name: 'Nível inicial' })
+    const dialog = page.getByRole('dialog', { name: 'Editar nível' })
+    const select = dialog.getByLabel('Nível do personagem')
     await level.tap()
-    await expect(menu.getByRole('menuitemradio', { name: 'Nível 1', exact: true })).toHaveAttribute('aria-checked', 'true')
+    await expect(select).toHaveValue('1')
     await page.keyboard.press('Escape')
-    await expect(menu).toBeHidden()
+    await expect(dialog).toBeHidden()
     await expect(level).toBeFocused()
 
     await level.tap()
-    await menu.getByRole('menuitemradio', { name: 'Nível 3', exact: true }).tap()
-    await expect(page.getByRole('button', { name: 'Editar nível inicial · Nível 3' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Avanços Iniciais' })).toContainText('Escolha uma classe')
+    await select.selectOption('3')
+    await expect(levelLabel).toHaveText('Nível 3')
+    await expect(page.getByRole('region', { name: 'Avanços de nível' })).toContainText('Escolha uma classe')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Editar nível inicial · Nível 3' })).toBeVisible()
+    await expect(levelLabel).toHaveText('Nível 3')
   } finally { await page.close() }
 })
 
