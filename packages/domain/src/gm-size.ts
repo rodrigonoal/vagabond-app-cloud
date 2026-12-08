@@ -29,7 +29,7 @@ const bodyPatterns: ReadonlyArray<readonly [RegExp, GmFootprintFamily]> = [
   [/\bdragon turtle\b/i, 'bulky'],
   [/\b(?:dragon|wyvern|griffon|hippogriff|bat|eagle|hawk|roc|moth|quetzalcoatlus|pteranodon|peryton)\b/i, 'broad'],
   [/\b(?:snake|serpent|eel|worm|centipede|boa|python|alligator|crocodile|slug|shark|whale|leech)\b/i, 'elongated'],
-  [/\b(?:tarrasque|bear|toad|frog|turtle|tortoise|snail|hound|wolf|lion|tiger|horse|elk|deer|boar|rhinoceros|elephant|mammoth|mastodon|hippopotamus|triceratops|bison|lizard)\b/i, 'bulky'],
+  [/\b(?:tarrasque|bear|toad|frog|turtle|tortoise|snail|hound|wolf|lion|tiger|horse|elk|deer|boar|rhinoceros|elephant|mammoth|mastodon|triceratops|bison|lizard)\b/i, 'bulky'],
 ]
 const dragonOvals: Partial<Record<GmSize, keyof typeof gmFootprintTemplates>> = { huge: 'ovalEight', giant: 'ovalSixteen' }
 
