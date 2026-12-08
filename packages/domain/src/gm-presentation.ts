@@ -4,6 +4,7 @@ import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverl
 import type { GmPoint } from './gm-grid'
 import { gmTokenFacing } from './gm-facing'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
+export { gmPresentationHash, gmPresentationId } from './gm-presentation-route'
 
 export type GmPresentationCamera = { zoom: number; centerX: number; centerY: number }
 export type GmPresentationSettings = {
@@ -141,8 +142,6 @@ function sameBackground(before: GmPublicScene['background'], after: GmPublicScen
 
 export const gmPresentationSettingsKey = 'vagabond-gm-presentation-settings'
 export const gmPresentationChannel = (id: string) => `vagabond-gm-presentation/v1/${id}`
-export const gmPresentationHash = (id: string) => `#gm-apresentacao/${id}`
-export const gmPresentationId = (hash: string) => /^#?gm-apresentacao\/([a-f0-9]{24})$/.exec(hash)?.[1]
 
 export function createGmPresentationId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('')

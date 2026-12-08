@@ -8,7 +8,7 @@ import '@fontsource/source-sans-3/latin-700.css'
 import './index.css'
 import './sheet/redesign.css'
 import { SheetTheme } from './sheet/theme'
-import { gmPresentationId } from '@vagabond/domain/gm-presentation'
+import { gmPresentationId } from '@vagabond/domain/gm-presentation-route'
 import { gmColorMode, subscribeGmColorMode } from './sheet/gm-display'
 
 const GmPresentation = lazy(() => import('./sheet/GmPresentation'))
