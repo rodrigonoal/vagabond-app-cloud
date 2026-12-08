@@ -1,7 +1,7 @@
 [
 	{
 		"id": "alligator-crocodile",
-		"name": "Jacaré ou crocodilo",
+		"name": "Crocodilo",
 		"original": "Alligator/Crocodile",
 		"page": 124,
 		"threat": "2.1",
@@ -907,7 +907,7 @@
 	},
 	{
 		"id": "frog-toad",
-		"name": "Rã ou sapo",
+		"name": "Sapo",
 		"original": "Frog/Toad",
 		"page": 127,
 		"threat": "0.1",
@@ -941,7 +941,7 @@
 	},
 	{
 		"id": "frog-toad-giant",
-		"name": "Rã ou sapo gigante",
+		"name": "Sapo Gigante",
 		"original": "Frog/Toad, Giant",
 		"page": 127,
 		"threat": "0.9",
