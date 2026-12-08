@@ -28,9 +28,19 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
   const variants = choice ? creatureVariants(choice) : []
   const name = shape && t(shape.profile.name, shape.profile.original)
   const force = hero.hp === 0 && canUseForce
-  const title = force ? t('Força da natureza', 'Force of Nature') : t('Escolher forma', 'Choose form')
-  return <GmInspectorSection title={t('Metamorfose', 'Polymorph')} meta={name}>
-    {shape && <>
+  const title = t('Mudar de forma', 'Change form')
+  const original = profileId === 'original' && !!shape
+  return <>
+    <div className="gm-druid-form-row">
+      <button className="gm-button" type="button" disabled={hero.hp === 0 && !force && !shape} onClick={() => {
+        setProfileId(form?.profileId ?? '')
+        setVariant(form?.variant ?? 0)
+        setError(false)
+        setDialog(true)
+      }}><PawPrint size={15} aria-hidden="true" />{title}</button>
+      {name && <small className="quiet">{name}</small>}
+    </div>
+    {shape && <GmInspectorSection title={t('Habilidades da forma', 'Form abilities')}>
       <GmInspectorFacts items={[
         [t('Tamanho', 'Size'), beastSize(shape.variant.size, english)],
         [t('DV da forma', 'Form HD'), shape.profile.hd],
@@ -42,25 +52,18 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
         : t('Concentração sem gastar Mana.', 'Focus without spending Mana.')}
         {' '}{features.savagery > 0 && t(`Selvageria +${features.savagery} por ataque.`, `Savagery +${features.savagery} per attack.`)}</p>
       <GmCreatureActions profileId={shape.profile.id} />
-    </>}
-    <div className="gm-inspector-buttons">
-      <button className="gm-button" type="button" disabled={hero.hp === 0 && !canUseForce} onClick={() => {
-        setProfileId(form?.profileId ?? '')
-        setVariant(form?.variant ?? 0)
-        setError(false)
-        setDialog(true)
-      }}><PawPrint size={15} aria-hidden="true" />{title}</button>
-      {shape && <button className="gm-button" type="button" onClick={() => setError(!update())}>
-        {t('Encerrar Metamorfose', 'End Polymorph')}</button>}
-    </div>
-    {!dialog && error && <p className="warning" role="alert">{t('A forma original não cabe na grade atual.', 'The original form does not fit on the current grid.')}</p>}
+    </GmInspectorSection>}
     {dialog && <PlayDialog title={title} className="gm-refined-dialog" open onClose={() => setDialog(false)}
-      footer={<button className="button" type="submit" form={formId} disabled={!choice}>{t('Assumir forma', 'Assume form')}</button>}>
+      footer={<button className="button" type="submit" form={formId} disabled={!original && (!choice || hero.hp === 0 && !force)}>
+        {original ? t('Voltar à forma original', 'Return to original form') : t('Assumir forma', 'Assume form')}
+      </button>}>
       <form className="gm-form" id={formId} onSubmit={(event) => {
         event.preventDefault()
-        if (!choice) return
+        if (!original && !choice) return
         const fields = new FormData(event.currentTarget)
-        if (update({ profileId, variant, ownActions: fields.has('own-actions'), continual: fields.has('continual') }, force)) setDialog(false)
+        const applied = original ? update()
+          : update({ profileId, variant, ownActions: fields.has('own-actions'), continual: fields.has('continual') }, force)
+        if (applied) setDialog(false)
         else setError(true)
       }}>
         <label className="field">{t('Forma da fera', 'Beast form')}<select value={profileId} onChange={(event) => {
@@ -69,6 +72,7 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
           setError(false)
         }} required>
           <option value="">{t('Escolha uma fera', 'Choose a Beast')}</option>
+          {shape && <option value="original">{t('Forma original', 'Original form')}</option>}
           {catalog.map((profile) => <option key={profile.id} value={profile.id}>
             {t(profile.name, profile.original)} · {profile.hd} {t('DV', 'HD')}
           </option>)}
@@ -79,14 +83,14 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
             {variants.map(({ size }, index) => <option key={size} value={index}>{beastSize(size, english)}</option>)}
           </select>
         </label>}
-        <label><input type="checkbox" name="own-actions" defaultChecked={form?.ownActions} />
-          {t('Manter as ações e os feitiços compatíveis com a forma', 'Keep actions and spells compatible with the form')}</label>
-        {features.beastMode && !force && <label><input type="checkbox" name="continual" defaultChecked={form?.continual} />
+        {!original && <label><input type="checkbox" name="own-actions" defaultChecked={form?.ownActions} />
+          {t('Manter as ações e os feitiços compatíveis com a forma', 'Keep actions and spells compatible with the form')}</label>}
+        {!original && features.beastMode && !force && <label><input type="checkbox" name="continual" defaultChecked={form?.continual} />
           {t('Duração contínua ao conjurar só sobre si', 'Continual duration when casting on yourself alone')}</label>}
-        {force ? <p>{t('Uma vez por jornada, recupera os PV da fera até o seu máximo.', 'Once per Shift, regain the Beast’s HP up to your maximum.')}</p>
-          : <p>{t('Conserva seus PV. Ao conjurar sobre si, o druida pode realizar uma ação da fera.', 'Keep your HP. When casting on yourself, you may take one Action of the Beast.')}</p>}
+        {!original && (force ? <p>{t('Força da natureza recupera os PV da fera até o seu máximo, uma vez por jornada.', 'Force of Nature restores the Beast’s HP up to your maximum, once per Shift.')}</p>
+          : <p>{t('Conserva seus PV. Ao conjurar sobre si, o druida pode realizar uma ação da fera.', 'Keep your HP. When casting on yourself, you may take one Action of the Beast.')}</p>)}
         {error && <p className="warning" role="alert">{t('Não foi possível aplicar a forma. Confira o espaço no mapa e os PV.', 'Could not apply the form. Check map space and HP.')}</p>}
       </form>
     </PlayDialog>}
-  </GmInspectorSection>
+  </>
 }

@@ -297,7 +297,7 @@ test('importa Mana e velocidade de Jornada, ajusta os dois recursos e usa a esca
   await inspector(page).getByRole('button', { name: 'Reduzir PV em 1' }).click()
   await expect(inspector(page).getByLabel('Pontos de vida')).toHaveText(/^3\//)
   await inspector(page).getByRole('tab', { name: 'Perfil' }).click()
-  await expect(inspector(page).getByText('Roupas comuns', { exact: true })).toBeVisible()
+  await expect(inspector(page).getByText('Roupas comuns', { exact: true })).toHaveCount(0)
   await tactical(page)
 
   const configure = async (mode: 'hex' | 'square', hexKm?: string) => {

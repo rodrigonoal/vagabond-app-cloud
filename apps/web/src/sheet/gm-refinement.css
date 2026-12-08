@@ -190,15 +190,8 @@
 .gm-inspector-group > .gm-inspector-reference-list > .gm-inspector-section + .gm-inspector-section { border-block-start: 1px solid var(--rule); }
 .gm-inspector-reference-text { margin: 0; padding-inline-start: 1.25rem; }
 .gm-inspector-reference-text > li + li { margin-block-start: .4rem; }
-.gm-inspector-inventory { margin: 0; padding: 0; list-style: none; }
-.gm-inspector-inventory > li {
-  display: flex;
-  justify-content: space-between;
-  gap: .5rem;
-  border-block-start: 1px solid var(--rule);
-  padding-block: .3rem;
-}
-.gm-inspector-inventory small, .gm-inspector-effect small { color: var(--muted); }
+.gm-druid-form-row { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .55rem; }
+.gm-inspector-effect small { color: var(--muted); }
 .gm-inspector-removal { padding: .4rem .45rem 0; border-block-start: 1px solid var(--rule); }
 .gm-inspector-removal .gm-button, .gm-inspector-removal .gm-button svg { color: var(--error); }
 .gm-inspector-effect { border: 1px solid var(--rule); border-radius: .35rem; background: var(--recess); }

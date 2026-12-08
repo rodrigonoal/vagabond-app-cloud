@@ -135,12 +135,6 @@ export function GmHeroProfile({ hero, actions }: { hero: GmHero; actions: readon
         })}
       </div>
     </GmInspectorGroup>}
-    {!!combat?.equipment?.length && <GmInspectorGroup title={t('Equipamentos', 'Equipment')}>
-      <ul className="gm-inspector-inventory">
-        {combat.equipment.map(({ names, quantity }, index) =>
-          <li key={index}><span>{names[lang]}</span>{quantity > 1 && <small>× {quantity}</small>}</li>)}
-      </ul>
-    </GmInspectorGroup>}
     {talents.length > 0 && <GmInspectorGroup title={t('Talentos', 'Perks')}>
       <div className="gm-inspector-reference-list">
         {talents.map((perk, index) => <GmInspectorSection key={`${perk.id}-${index}`} title={english ? perk.original : perk.name}>
