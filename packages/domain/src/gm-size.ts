@@ -2,7 +2,7 @@ import { creatureVariants, gmCreatureById } from '@vagabond/rulebook/gm-creature
 import { gmCreatureFootprints } from '@vagabond/rulebook/gm-creature-footprints'
 import { gmFootprintDistance } from './gm-grid'
 import type { GmPoint } from './gm-grid'
-import { gmTokenFacing, gmTurnFacing } from './gm-facing'
+import { gmFacings, gmTokenFacing, gmTurnFacing } from './gm-facing'
 import type { GmFacing } from './gm-facing'
 import { gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmRotateFootprint } from './gm-footprint'
 import type { GmFootprintArchetype, GmFootprintLayout } from './gm-footprint'
@@ -25,6 +25,7 @@ export function gmSizeFootprint(size: GmSize, elongated = false) {
 }
 
 const bodyPatterns: ReadonlyArray<readonly [RegExp, Exclude<GmFootprintArchetype, 'custom'>]> = [
+  [/\bdragon turtle\b/i, 'bulky'],
   [/\b(?:dragon|wyvern|griffon|hippogriff|bat|eagle|hawk|roc|moth)\b/i, 'winged'],
   [/\b(?:ooze|slime|pudding|jelly|elemental)\b/i, 'amorphous'],
   [/\b(?:bear|hippopotamus|toad|frog|turtle|tortoise|snail)\b/i, 'bulky'],
@@ -33,6 +34,13 @@ const bodyPatterns: ReadonlyArray<readonly [RegExp, Exclude<GmFootprintArchetype
 ]
 
 export type GmSizedFootprint = GmFootprintLayout & { width: number; height: number; facing?: GmFacing }
+
+export function gmOrientFootprint(footprint: GmSizedFootprint, facing: GmFacing): GmSizedFootprint {
+  const turns = (gmFacings.indexOf(facing) - gmFacings.indexOf(gmTokenFacing(footprint)) + gmFacings.length) % gmFacings.length
+  let oriented = footprint
+  for (let turn = 0; turn < turns; turn++) oriented = gmRotateFootprint(oriented, 1)
+  return { ...oriented, facing }
+}
 
 export function gmCreatureFootprint(enemy?: GmEnemy): GmSizedFootprint | undefined {
   const size = gmProfileSize(enemy)

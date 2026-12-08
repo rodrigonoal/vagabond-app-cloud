@@ -71,28 +71,35 @@ export function gmRectangularFootprint(count: number, preferredWidth: number, li
   return best && { ...best, footprint: undefined }
 }
 
+// Width relative to depth with the front at the top. Wings add a modest amount of width.
 const aspect: Record<Exclude<GmFootprintArchetype, 'custom'>, number> = {
-  biped: 1.18, quadruped: 1.48, long: 2.45, serpentine: 3.2, bulky: 1, amorphous: 1.13, winged: 2.05,
+  biped: 1.18, quadruped: .75, long: .35, serpentine: .31, bulky: 1, amorphous: 1.06, winged: 1.12,
 }
 
 export const gmFootprintFacing = (archetype: GmFootprintArchetype): GmFacing =>
   archetype === 'quadruped' || archetype === 'long' || archetype === 'serpentine' ? 'east' : 'north'
 
 export function gmGenerateFootprint(archetype: Exclude<GmFootprintArchetype, 'custom'>, count: number, limit: number) {
-  const points: (GmPoint & { rank: number })[] = []
-  const first = -Math.floor((limit - 1) / 2)
-  for (let y = first; y < first + limit; y++) {
-    for (let x = first; x < first + limit; x++) {
-      const horizontal = Math.abs(x) / Math.sqrt(aspect[archetype])
-      const vertical = Math.abs(y) * Math.sqrt(aspect[archetype])
-      const rank = archetype === 'winged' ? horizontal + vertical
-        : archetype === 'amorphous' ? Math.max(horizontal, vertical) + .24 * (horizontal + vertical) + (x * .08 - y * .04)
-          : horizontal ** 2 + vertical ** 2
-      points.push({ x, y, rank })
+  const depth = Math.max(Math.ceil(count / limit), Math.min(count, limit, Math.round(Math.sqrt(count / aspect[archetype]))))
+  const width = Math.floor(count / depth)
+  const center = (depth - 1) / 2
+  const bands = Array.from({ length: depth }, (_, y) => y)
+    .sort((a, b) => Math.abs(a - center) - Math.abs(b - center) || b - a)
+  const widths = bands.map(() => width)
+  const extra = count % depth
+  for (const y of bands.slice(0, extra)) widths[y]++
+  // Give a solid block a narrower front by moving cells into its central mass.
+  if (!extra && depth >= 3 && width >= 3 && width < limit) {
+    widths[0]--
+    widths[bands[0]]++
+    if (depth >= 4) {
+      widths[depth - 1]--
+      widths[bands[1]]++
     }
   }
-  points.sort((a, b) => a.rank - b.rank || Math.abs(a.x) + Math.abs(a.y) - Math.abs(b.x) - Math.abs(b.y) || a.y - b.y || a.x - b.x)
-  return gmDefinedFootprint(archetype, points.slice(0, count))
+  const cells = widths.flatMap((length, y) => Array.from({ length }, (_, x) => ({ x: x - Math.floor(length / 2), y })))
+  const body = gmDefinedFootprint(archetype, cells)
+  return gmFootprintFacing(archetype) === 'east' ? gmRotateFootprint(body, 1) : body
 }
 
 export function gmRotateFootprint(layout: GmFootprintLayout, turn: -1 | 1) {

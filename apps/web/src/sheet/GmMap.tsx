@@ -957,10 +957,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               requestAnimationFrame(() => revealOnMap(button))
             }}>
               {footprint
-                ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing}>
-                    {Icon ? <Icon size={17} /> : <b>{initials(entry?.name ?? label)}</b>}
-                    {healthBar}
-                  </GmFootprintBody>
+                ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing}>{healthBar}</GmFootprintBody>
                 : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               <span className="gm-marker-caption" aria-hidden="true">{label}</span>
               {stack.length > 1 && <small className="gm-stack" aria-hidden="true">{stack.length}</small>}

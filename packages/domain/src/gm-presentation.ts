@@ -1,5 +1,6 @@
 import { defaultGmGrid, gmMarkerIsPublic } from './gm-table'
 import type { GmClock, GmCondition, GmEncounter, GmHero, GmToken } from './gm-table'
+import { gmTokenFacing } from './gm-facing'
 
 export type GmPresentationCamera = { zoom: number; centerX: number; centerY: number }
 export type GmPresentationSettings = {
@@ -18,7 +19,7 @@ export const initialGmPresentationSettings: GmPresentationSettings = {
   healthBars: true, overlays: true, followCamera: false,
 }
 
-type PublicToken = Pick<GmToken, 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint'> & {
+type PublicToken = Pick<GmToken, 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   kind: 'hero' | 'object' | 'marker'
   label: boolean
   name?: string
@@ -67,7 +68,7 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera }: GmPre
         ...(hero && settings.heroHealth && { points: { current, max } }) } : undefined
     return [{
       id: token.id, x: token.x, y: token.y, width: token.width, height: token.height, kind, label, shape: token.shape,
-      ...(token.footprint && { footprint: token.footprint }),
+      ...(token.footprint && { footprint: token.footprint, facing: gmTokenFacing(token) }),
       color: hero?.color ?? (kind === 'object' ? token.color : 'ink'),
       symbol: hero?.symbol ?? (kind === 'object' && token.symbol !== 'initials' ? token.symbol : 'initials'),
       ...(name && { name }),

@@ -17,21 +17,21 @@ export function GmFootprintBody({ footprint, width, height, facing, children }: 
   const cx = (width - 1) / 2
   const cy = (height - 1) / 2
   const centerRank = ({ x, y }: GmPoint) => Math.hypot(x - cx, y - cy)
-  const center = cells.reduce((best, cell) => centerRank(cell) < centerRank(best) ? cell : best)
-  const edgeRank = ({ x, y }: GmPoint) => {
-    if (facing === 'north' || facing === 'south') return (facing === 'north' ? y : -y) * width + Math.abs(x - cx)
-    return (facing === 'west' ? x : -x) * height + Math.abs(y - cy)
-  }
-  const front = facing && cells.reduce((best, cell) => edgeRank(cell) < edgeRank(best) ? cell : best)
+  const center = children && cells.reduce((best, cell) => centerRank(cell) < centerRank(best) ? cell : best)
+  const projection = ({ x, y }: GmPoint) => facing === 'north' ? -y : facing === 'south' ? y : facing === 'west' ? -x : x
+  const leading = facing && Math.max(...cells.map(projection))
+  const frontCells = facing ? cells.filter((cell) => projection(cell) === leading) : []
+  const front = frontCells.reduce<GmPoint | undefined>((best, cell) => !best || centerRank(cell) < centerRank(best) ? cell : best, undefined)
   return <span className="gm-footprint-body" aria-hidden="true">
     {cells.map((cell) => {
       const { x, y } = cell
       return <span className="gm-footprint-cell" key={key(x, y)} data-x={x} data-y={y}
+        data-front={facing && projection(cell) === leading ? facing : undefined}
         data-top={!filled.has(key(x, y - 1)) || undefined} data-right={!filled.has(key(x + 1, y)) || undefined}
         data-bottom={!filled.has(key(x, y + 1)) || undefined} data-left={!filled.has(key(x - 1, y)) || undefined}
         style={cellStyle(cell)} />
     })}
-    {children && <span className="gm-footprint-glyph" style={cellStyle(center)}>{children}</span>}
+    {center && <span className="gm-footprint-health" style={cellStyle(center)}>{children}</span>}
     {front && facing && <span className="gm-footprint-front" data-facing={facing} style={cellStyle(front)}>{direction[facing]}</span>}
   </span>
 }

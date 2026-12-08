@@ -146,10 +146,10 @@ describe('assistência tática Vagabond', () => {
   it('infere ocupação por tamanho dentro dos limites da grade e conserva a posição no arquivo', () => {
     const { table, encounter, actor } = encounterFixture('alligator-crocodile-giant')
     encounter.tokens = encounter.tokens.filter(({ enemyId }) => enemyId !== actor.id)
-    expect(gmCreatureFootprint(actor)).toMatchObject({ width: 6, height: 2, footprint: { count: 8, archetype: 'long' } })
+    expect(gmCreatureFootprint(actor)).toMatchObject({ width: 5, height: 2, footprint: { count: 8, archetype: 'long' } })
     const placed = gmPlaceSizedParticipant(encounter, { type: 'creature', id: actor.id }, { x: 11, y: 8 })
     const crocodile = placed.tokens.find(({ enemyId }) => enemyId === actor.id)
-    expect(crocodile).toMatchObject({ x: 6, y: 7, width: 6, height: 2, footprint: { count: 8 } })
+    expect(crocodile).toMatchObject({ x: 7, y: 7, width: 5, height: 2, footprint: { count: 8 } })
     expect(encounter.tokens).toHaveLength(1)
     table.sessions[0].encounters[0] = placed
     expect(readGmBackup(gmBackup(table))?.sessions[0].encounters[0].tokens.at(-1)).toEqual(crocodile)

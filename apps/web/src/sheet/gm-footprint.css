@@ -1,5 +1,5 @@
 .gm-footprint-body { position: absolute; inset: 0; pointer-events: none; }
-.gm-footprint-cell, .gm-footprint-glyph, .gm-footprint-front {
+.gm-footprint-cell, .gm-footprint-health, .gm-footprint-front {
   position: absolute;
   width: var(--gm-cell);
   height: var(--gm-cell);
@@ -14,10 +14,33 @@
 .gm-footprint-cell[data-right='true'] { border-right-width: var(--gm-footprint-stroke, 1px); }
 .gm-footprint-cell[data-bottom='true'] { border-bottom-width: var(--gm-footprint-stroke, 1px); }
 .gm-footprint-cell[data-left='true'] { border-left-width: var(--gm-footprint-stroke, 1px); }
-.gm-footprint-glyph, .gm-footprint-front { display: grid; place-items: center; }
-.gm-footprint-glyph > b { font-size: clamp(.65rem, calc(var(--gm-cell) * .32), 1.4rem); }
-.gm-footprint-glyph > svg { width: min(60%, 1.65rem); height: auto; }
-.gm-footprint-front { font-size: min(.8rem, calc(var(--gm-cell) * .32)); line-height: 1; padding: 2px; }
+.gm-footprint-cell[data-front]::after {
+  position: absolute;
+  content: '';
+  background: #ffce8b;
+  pointer-events: none;
+}
+.gm-footprint-cell:is([data-front='north'], [data-front='south'])::after {
+  inset-inline: -1px;
+  height: clamp(1px, calc(var(--gm-cell) * .09), 3px);
+}
+.gm-footprint-cell:is([data-front='east'], [data-front='west'])::after {
+  inset-block: -1px;
+  width: clamp(1px, calc(var(--gm-cell) * .09), 3px);
+}
+.gm-footprint-cell[data-front='north']::after { top: -1px; }
+.gm-footprint-cell[data-front='east']::after { right: -1px; }
+.gm-footprint-cell[data-front='south']::after { bottom: -1px; }
+.gm-footprint-cell[data-front='west']::after { left: -1px; }
+.gm-footprint-front {
+  display: grid;
+  place-items: center;
+  color: #fff3da;
+  text-shadow: 0 1px 2px #241512;
+  font-size: min(1rem, calc(var(--gm-cell) * .46));
+  line-height: 1;
+  padding: min(3px, calc(var(--gm-cell) * .13));
+}
 .gm-footprint-front[data-facing='north'] { align-items: start; }
 .gm-footprint-front[data-facing='east'] { justify-items: end; }
 .gm-footprint-front[data-facing='south'] { align-items: end; }

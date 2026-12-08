@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { gmCreatureFootprints } from '@vagabond/rulebook/gm-creature-footprints'
 import { gmCreatureActions, gmInGeometricRange } from '@vagabond/domain/gm-action-range'
 import { gmTurnToken } from '@vagabond/domain/gm-facing'
 import { gmFootprintArchetypes, gmGenerateFootprint, gmParseFootprint, gmPrintFootprint, gmValidFootprint } from '@vagabond/domain/gm-footprint'
@@ -31,21 +32,30 @@ describe('ocupação das criaturas na grade quadrada', () => {
     expect(gmParseFootprint('...\n.##\n..#', 3, gmLimits.maxGrid)).toMatchObject({ width: 2, height: 2 })
   })
 
-  it('usa silhuetas específicas sem alterar a ocupação anterior dos perfis', () => {
+  it('usa as formas da prancha com a contagem anterior e a frente prevista', () => {
     const profiles = [
       ['alligator-crocodile-giant', 8], ['slug-giant', 15], ['stone-colossus', 25],
       ['tarrasque', 25], ['hippopotamus-behemoth', 9], ['roc', 25], ['sea-serpent', 8], ['elephant', 9], ['roper', 4],
+      ['dragon-ancient', 16], ['dragon-elder', 9], ['dragon-young', 4],
     ] as const
-    const shapes = new Set<string>()
     for (const [index, [id, count]] of profiles.entries()) {
-      const { footprint, width, height } = gmCreatureFootprint(enemy(index + 1, id))!
-      expect(footprint?.count).toBe(count)
-      expect(gmValidFootprint(footprint, width, height, gmLimits.maxGrid)).toBe(true)
-      expect(width * height).toBeGreaterThan(count)
-      shapes.add(gmPrintFootprint({ width, height, footprint }))
+      const layout = gmCreatureFootprint(enemy(index + 1, id))!
+      const [archetype, facing, mask] = gmCreatureFootprints[id]
+      expect(layout.footprint).toMatchObject({ archetype, count })
+      expect(layout.facing).toBe(facing)
+      expect(gmValidFootprint(layout.footprint, layout.width, layout.height, gmLimits.maxGrid)).toBe(true)
+      expect(gmPrintFootprint(layout)).toBe(mask)
     }
-    expect(shapes.size).toBe(profiles.length)
     expect(gmCreatureFootprint(enemy(1, 'goblin'))?.footprint).toBeUndefined()
+  })
+
+  it('mantém a ocupação alada gerada compacta, sem uma fileira isolada muito mais larga que o corpo', () => {
+    for (const count of [4, 9, 16, 25]) {
+      const layout = gmGenerateFootprint('winged', count, gmLimits.maxGrid)
+      expect(layout.width).toBeLessThanOrEqual(layout.height + 1)
+      const widths = gmPrintFootprint(layout).split('\n').map((row) => row.replaceAll('.', '').length)
+      expect(Math.max(...widths.slice(1).map((width, index) => Math.abs(width - widths[index])))).toBeLessThanOrEqual(2)
+    }
   })
 
   it('preserva a silhueta e a âncora após quatro giros e valida o formato salvo', () => {
