@@ -285,7 +285,7 @@
 
 .sheet-save-slot { display: inline-flex; }
 .sheet-save-slot[data-account] { width: 5.25rem; }
-.sheet-save-slot:empty:not([data-account]) { display: none; }
+.sheet-save-slot:empty { display: none; }
 .sheet-save-button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.4rem; width: 100%; padding-inline: .55rem; }
 .sheet-save-button:disabled { opacity: .6; }
 .sheet-sync-status:empty { display: none; }

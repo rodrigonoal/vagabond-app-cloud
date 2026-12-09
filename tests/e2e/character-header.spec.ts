@@ -17,7 +17,7 @@ const profiles: { id: string; identity: string; markers: string[]; portrait: boo
   {
     id: 'mercadora', identity: 'Ondina · Mercadora', markers: ['ancestry', 'finesse', 'craft'],
     portrait: false, state: { ...advancedPlayClass('vanguard', 1), ancestry: 'water-kindled', heroClass: 'merchant',
-      gender: 'feminine', name: 'Nina da Maré' },
+      ancestryCastSkill: 'arcana', gender: 'feminine', name: 'Nina da Maré' },
   },
 ]
 

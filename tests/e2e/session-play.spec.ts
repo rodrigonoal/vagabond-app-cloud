@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { openNavigation } from './account-navigation'
+import { chooseCatalog } from './catalog'
 import { downloadCharacter } from './export'
 
 const layouts = [
@@ -80,6 +81,227 @@ test('mostra Resistência Dracônica na seção de resistências e permite consu
   await visibility.click()
   await expect(resilience).toHaveCount(0)
   await expect(saves).toBeVisible()
+})
+
+test('mantém regras operacionais e recolhe efeitos duplicados na ficha de um Bárbaro Ifrite', async ({ page }) => {
+  const hero = advancedPlayClass('barbarian', 1)
+  await page.addInitScript((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, {
+    ...hero, ancestry: 'flame-kindled', resistance: '', ancestryCastSkill: 'brawl',
+    perks: { initial: { id: 'new-training', variant: 'influence' } },
+  })
+  await page.goto('/#ficha')
+
+  const traits = page.locator('#habilidades-jogo')
+  const visibility = traits.getByRole('button', { name: 'Mostrar talentos ocultos' })
+  const redundant = traits.locator('summary strong').filter({
+    hasText: /^(Afinidade com o Fogo|Forma Flamejante|Treinamento Adicional · Influência)$/i,
+  })
+  await expect(traits.getByText('Fúria', { exact: true })).toBeVisible()
+  await expect(redundant).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Modificadores de resistência' })).toContainText('Redução de dano · −1 · Fogo')
+  await expect(page.locator('#pericias-jogo')).toContainText('Influência')
+  await expect(page.locator('#combate .play-attack-magic')).toContainText('Conjurar Combustão')
+  const burn = page.locator('#magia-jogo').getByText('Combustão', { exact: true })
+  await burn.click()
+  await expect(page.locator('#magia-jogo')).toContainText('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.')
+
+  await visibility.click()
+  await expect(redundant).toHaveCount(3)
+  await visibility.click()
+  await expect(redundant).toHaveCount(0)
+  await expect(burn).toBeVisible()
+
+  const edit = page.getByRole('button', { name: 'Editar', exact: true })
+  await edit.click()
+  const skill = page.getByLabel('Perícia de conjuração ancestral')
+  await expect(skill).toHaveValue('brawl')
+  await skill.selectOption('melee')
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click()
+  await page.getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
+  await expect(page.locator('#combate .play-attack-magic')).toContainText('Armas Brancas 12')
+  await expect(redundant).toHaveCount(0)
+
+  await edit.click()
+  const identity = page.locator('#identidade .identity-extra')
+  await identity.locator(':scope > summary').click()
+  await expect(identity.getByText('Afinidade com o Fogo', { exact: true })).toBeVisible()
+  await expect(identity.getByText('Forma Flamejante', { exact: true })).toBeVisible()
+  await page.goto('/#referencia-ancestralidades')
+  await page.getByRole('button', { name: 'Ver ancestralidade Ifrite' }).click()
+  const reference = page.getByRole('dialog').getByRole('article')
+  await expect(reference.getByText('Afinidade com o Fogo', { exact: true })).toBeVisible()
+  await expect(reference.getByText('Forma Flamejante', { exact: true })).toBeVisible()
+})
+
+test('mostra só conjurações distintas da classe e identifica o tipo da redução infernal em Jogar', async ({ page }) => {
+  const hero = advancedPlayClass('wizard', 1)
+  await page.addInitScript((choices) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+  }, {
+    ...hero, ancestry: 'fiend', resistance: '',
+    spells: { ...hero.spells, ancestry: 'frostburn' },
+  })
+  await page.goto('/#ficha')
+
+  const casting = page.locator('#combate .play-attack-magic')
+  await expect(casting.getByRole('heading')).toHaveText(['Conjurar'])
+  await expect(casting).toContainText('Arcanismo 14')
+  const saves = page.getByRole('list', { name: 'Modificadores de resistência' })
+  await expect(saves).toContainText('Redução de dano · −1 · Frio')
+  await saves.getByRole('button', { name: 'Frio', exact: true }).click()
+  await expect(page.getByRole('tooltip')).toHaveText('Apenas contra dano de Fogo Frio.')
+
+  const edit = page.getByRole('button', { name: 'Editar', exact: true })
+  await edit.click()
+  const skill = page.getByLabel('Perícia de conjuração ancestral')
+  await expect(skill).toHaveValue('arcana')
+  await skill.selectOption('brawl')
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click()
+  await page.getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
+
+  await expect(casting.getByRole('heading')).toHaveText(['Conjurar', 'Conjurar Fogo Frio'])
+  await expect(casting.last()).toContainText('Briga 12')
+  const traits = page.locator('#habilidades-jogo')
+  await expect(traits.getByText('Magia Abissal', { exact: true })).toHaveCount(0)
+  await expect(traits.getByText('Noturno', { exact: true })).toBeVisible()
+  await page.locator('#magia-jogo').getByText('Fogo Frio', { exact: true }).click()
+  await expect(page.locator('#magia-jogo')).toContainText('1 Mana de desconto na Forma de Entrega.')
+
+  await page.reload()
+  await expect(casting.getByRole('heading', { name: 'Conjurar Fogo Frio', exact: true })).toBeVisible()
+  await edit.click()
+  await expect(skill).toHaveValue('brawl')
+  await skill.selectOption('')
+  await expect(skill).toHaveValue('arcana')
+  await chooseCatalog(page, 'heroClass', 'sorcerer')
+  await expect(skill).toHaveValue('influence')
+  await skill.selectOption('brawl')
+  await chooseCatalog(page, 'heroClass', 'wizard')
+  await expect(skill).toHaveValue('brawl')
+})
+
+const ancestralSpells = [
+  { ancestry: 'elf', choice: 'elf', spell: 'aqua', title: 'Hidrocinese' },
+  { ancestry: 'harpy', spell: 'charm', title: 'Enfeitiçar' },
+  { ancestry: 'fiend', choice: 'ancestry', spell: 'gas', title: 'Gás Tóxico', resistance: 'Veneno' },
+  { ancestry: 'fiend', choice: 'ancestry', spell: 'frostburn', title: 'Fogo Frio', resistance: 'Frio' },
+  { ancestry: 'fiend', choice: 'ancestry', spell: 'burn', title: 'Combustão', resistance: 'Fogo' },
+  { ancestry: 'water-kindled', spell: 'aqua', title: 'Hidrocinese' },
+  { ancestry: 'flame-kindled', spell: 'burn', title: 'Combustão', resistance: 'Fogo' },
+  { ancestry: 'frost-kindled', spell: 'freeze', title: 'Congelar', resistance: 'Frio' },
+  { ancestry: 'spark-kindled', spell: 'zap', title: 'Relâmpago', resistance: 'Choque' },
+  { ancestry: 'acid-kindled', spell: 'goop', title: 'Gosma', resistance: 'Ácido' },
+  { ancestry: 'air-kindled', spell: 'gust', title: 'Brisa' },
+]
+
+for (const { ancestry, choice, spell, title, resistance } of ancestralSpells) {
+  for (const heroClass of ['druid', 'barbarian'] as const) {
+    test(`valida a conjuração ancestral no resumo e em Jogar: ${ancestry} · ${title} · ${heroClass}`, async ({ page }) => {
+      const hero = advancedPlayClass(heroClass, 1)
+      const isCaster = heroClass === 'druid'
+      const elf = ancestry === 'elf'
+      await page.addInitScript((choices) => {
+        const key = 'vagabond-character-draft'
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+      }, {
+        ...hero, spells: isCaster ? { 'class-1': 'babble' } : {},
+        trainings: elf ? { 0: 'brawl', 1: 'craft' } : hero.trainings,
+      })
+      await page.goto('/#ficha')
+
+      const edit = page.getByRole('button', { name: 'Editar', exact: true })
+      const saveAndPlay = async () => {
+        await page.getByRole('button', { name: 'Jogar', exact: true }).click()
+        await page.getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
+      }
+      await edit.click()
+      await chooseCatalog(page, 'ancestry', ancestry)
+      if (elf) await page.locator('#ancestryTraining').selectOption('finesse')
+      if (choice) await chooseCatalog(page, `spell-${choice}`, spell)
+      const skill = page.locator(elf ? '#elfSkill' : '#ancestryCastSkill')
+      await expect(skill).toHaveValue(isCaster ? 'survival' : '')
+      await skill.selectOption(elf ? 'craft' : 'brawl')
+
+      const namedCast = `Conjurar ${title}`
+      const headings = isCaster ? ['Conjurar', namedCast] : [namedCast]
+      const expectedCheck = elf ? 'Ofício 14' : 'Briga 12'
+      const summary = page.locator('.editor-summary')
+      const summaryHeadings = summary.getByRole('rowheader', { name: /^Conjurar(?: |$)/ })
+      await expect(summaryHeadings).toHaveText(headings)
+      const summaryCast = summary.getByRole('row').filter({
+        has: page.getByRole('rowheader', { name: namedCast, exact: true }),
+      })
+      await expect(summaryCast).toContainText(expectedCheck)
+      await saveAndPlay()
+
+      const casting = page.locator('#combate .play-attack-magic')
+      await expect(casting.getByRole('heading')).toHaveText(headings)
+      await expect(casting.last().locator('.play-magic-checks')).toHaveText(expectedCheck)
+      if (isCaster) await expect(casting.first().locator('.play-magic-checks')).toHaveText('Sobrevivência 8')
+      const spellSummary = page.locator('#magia-jogo summary').filter({ has: page.getByText(title, { exact: true }) })
+      await expect(spellSummary).toHaveCount(1)
+      if (resistance) {
+        const saves = page.getByRole('list', { name: 'Modificadores de resistência' })
+        await expect(saves.getByRole('listitem').filter({ hasText: 'Redução de dano' })).toHaveText(`Redução de dano · −1 · ${resistance}`)
+      }
+
+      await page.setViewportSize({ width: 360, height: 800 })
+      await page.reload()
+      await expect(casting.getByRole('heading')).toHaveText(headings)
+      await expect(casting.last().locator('.play-magic-checks')).toHaveText(expectedCheck)
+      if (isCaster) {
+        await edit.click()
+        await page.getByRole('button', { name: 'Sortear perícia', exact: true }).click()
+        await expect(skill).toHaveValue('survival')
+        await summary.locator(':scope > details > summary').click()
+        await expect(summaryHeadings).toHaveText(['Conjurar'])
+        await saveAndPlay()
+        await expect(casting.getByRole('heading')).toHaveText(['Conjurar'])
+        await expect(spellSummary).toBeVisible()
+      }
+    })
+  }
+}
+
+test('lembra a exceção de alcance do Atirador de Facas sem uma arma equipada', async ({ page }) => {
+  const hero = advancedPlayClass('barbarian', 1)
+  await page.addInitScript((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, {
+    ...hero, trainings: { ...hero.trainings, 0: 'finesse' },
+    perks: { initial: { id: 'knife-juggler' } },
+    purchases: [{ id: 'dagger', quantity: 1 }], weapons: [],
+  })
+  await page.goto('/#ficha')
+
+  await expect(page.locator('#combate').getByRole('heading', { name: 'Adaga', exact: true })).toHaveCount(0)
+  const trait = page.locator('#habilidades-jogo').getByText('Atirador de Facas', { exact: true })
+  await trait.click()
+  await expect(page.locator('#habilidades-jogo')).toContainText('Atacar com elas a alcance Distante não impõe Desvantagem.')
+})
+
+test('mostra as perícias do Segredo Arcano sem duplicar a conjuração da classe', async ({ page }) => {
+  const hero = advancedPlayClass('wizard', 1)
+  await page.addInitScript((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, { ...hero, perks: { initial: { id: 'magical-secret', variant: 'freeze' } } })
+  await page.goto('/#ficha')
+  await page.setViewportSize({ width: 320, height: 800 })
+
+  const casting = page.locator('#combate .play-attack-magic')
+  await expect(casting.getByRole('heading')).toHaveText(['Conjurar', 'Conjurar Congelar'])
+  await expect(casting.first()).toContainText('Arcanismo 14')
+  await expect(casting.last().locator('.play-magic-checks > div')).toHaveText(['Influência 17', 'Misticismo 8'])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  const traits = page.locator('#habilidades-jogo')
+  const secret = traits.getByText('Segredo Arcano · Congelar', { exact: true })
+  await expect(secret).toHaveCount(0)
+  await traits.getByRole('button', { name: 'Mostrar talentos ocultos' }).click()
+  await expect(secret).toBeVisible()
 })
 
 for (const { width, height, touch } of layouts) {

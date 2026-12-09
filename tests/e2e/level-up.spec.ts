@@ -148,6 +148,12 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
 
   const rows = page.locator('#habilidades-jogo summary')
   const names = rows.locator('strong')
+  const visibility = page.getByRole('button', { name: 'Mostrar talentos ocultos' })
+  await expect(names).toHaveText([
+    'Mobilidade Tática', 'Virtuoso', 'Afinação Perfeita',
+    'Extrovertido', 'Mobilidade Tática', 'Sortudo',
+  ])
+  await visibility.click()
   await expect(names).toHaveText([
     'Mobilidade Tática', 'Versatilidade', 'Virtuoso', 'Afinação Perfeita',
     'Extrovertido', 'Resistência a Venenos',
@@ -280,11 +286,18 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   await confirm.click()
   await expect(page.locator('.metric-mana dd')).toHaveText('4 / 12')
   await expect(page.locator('#magia-jogo .known-spells > details')).toHaveCount(7)
-  await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Segredo arcano' })).toContainText('Nível 3')
   const perks = page.locator('#habilidades-jogo')
+  const secret = perks.locator('summary').filter({ hasText: 'Segredo arcano' })
+  const affinity = perks.locator('summary').filter({ hasText: 'Afinidade Mágica' })
   await expect(perks.locator('summary').filter({ hasText: 'Visão Aguçada' }).locator('small')).toHaveText('Elfa')
-  await expect(perks.locator('summary').filter({ hasText: 'Afinidade Mágica' }).locator('small')).toHaveText('Elfa')
+  await expect(secret).toHaveCount(0)
+  await expect(affinity).toHaveCount(0)
   await expect(perks.getByText('Aptidão Élfica', { exact: true })).toHaveCount(0)
+  const showHidden = perks.getByRole('button', { name: 'Mostrar talentos ocultos' })
+  await showHidden.click()
+  await expect(secret).toContainText('Nível 3')
+  await expect(affinity.locator('small')).toHaveText('Elfa')
+  await showHidden.click()
   const elvenSpell = page.locator('#magia-jogo .known-spells > details').filter({ hasText: /Marca Mística/i })
   await elvenSpell.locator('summary').click()
   await expect(elvenSpell).toContainText('1 Mana de desconto na Forma de Entrega, uma vez por rodada.')
@@ -345,6 +358,9 @@ test('guerreiro recebe estilo no nível 4 e talentos e habilidades repetidos mos
   await styles.locator('[data-option-id="pack-mule"]').click()
   await fourth.getByRole('button', { name: 'Confirmar avanço' }).click()
   const traits = page.locator('#habilidades-jogo')
+  const visibility = traits.getByRole('button', { name: 'Mostrar talentos ocultos' })
+  await expect(traits.locator('summary').filter({ hasText: /Estilo de Combate|Burro de Carga/i })).toHaveCount(0)
+  await visibility.click()
   await expect(traits.locator('summary').filter({ hasText: 'Estilo de combate' })).toContainText('Guerreiro · Nv. 4')
   await expect(traits.locator('summary').filter({ hasText: 'Burro de Carga ×2' })).toContainText('Nível 3')
   await expect(traits.locator('summary').filter({ hasText: /^Burro de CargaGuerreiro|^Burro de Carga\s*Guerreiro/ })).toContainText('Nv. 4')

@@ -261,23 +261,38 @@ test('mostra os traços de cada ancestralidade de prévia em jogo no desktop e n
     if (!ancestry) return
     const choices = { ...baseline, ancestry, resistance: '', tracking: {},
       ancestryTraining: ancestry === 'centaur' ? 'medicine' : '',
-      ancestryCastSkill: ancestry === 'harpy' || ancestry === 'fiend' ? 'performance' : undefined,
+      ancestryCastSkill: ancestry === 'harpy' || ancestry === 'fiend' || ancestry.endsWith('-kindled') ? 'performance' : undefined,
       spells: ancestry === 'fiend' ? { ancestry: 'gas' } : {},
     }
     localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
   }, buyer)
+  const incorporatedTraits = new Set([
+    'abyssal-magics', 'affinity-acid-kindled', 'affinity-air-kindled', 'affinity-flame-kindled', 'affinity-frost-kindled',
+    'affinity-spark-kindled', 'affinity-water-kindled', 'constructed-body', 'corrosive-form',
+    'devilish-resilience', 'flame-form', 'frost-form', 'grimalkin-claws', 'lightning-form',
+    'one-with-nature', 'righting-reflex', 'swift',
+  ])
   for (const ancestry of ancestries.filter(({ spellbookPreview }) => spellbookPreview)) {
     await page.goto('/?preview-ancestry=' + ancestry.id + '#ficha')
     await expect(page.locator('.character-heading-play')).toBeVisible()
-    const visibleTraits = ancestry.features.filter(({ hideInPlayList }) => !hideInPlayList)
     const entries = page.locator('#habilidades-jogo summary > strong')
+    const showHidden = page.getByRole('button', { name: 'Mostrar talentos ocultos' })
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 900 })
       await expect(page.locator('.character-heading').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
-      for (const trait of visibleTraits) {
-        const title = entries.filter({ has: page.getByText(titleCase(trait.name), { exact: true }) })
+      const byTrait = (trait: typeof ancestry.features[number]) =>
+        entries.filter({ has: page.getByText(titleCase(trait.name), { exact: true }) })
+      const hidden = ancestry.features.filter(({ id }) => incorporatedTraits.has(id))
+      for (const trait of ancestry.features.filter(({ id }) => !incorporatedTraits.has(id))) {
+        const title = byTrait(trait)
         await expect(title).toBeVisible()
         await expect(title.getByRole('img')).toHaveCount(trait.id === 'antimagic-susceptible' ? 0 : 1)
+      }
+      for (const trait of hidden) await expect(byTrait(trait)).toHaveCount(0)
+      if (hidden.length) {
+        await showHidden.click()
+        for (const trait of hidden) await expect(byTrait(trait)).toBeVisible()
+        await showHidden.click()
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { spellById } from '@vagabond/domain/abilities'
 import { damageTypes } from './RuleMarker'
 import { spellTitles, traitTitles } from '@vagabond/rulebook/editorial-names'
@@ -6,6 +7,7 @@ import type { Character } from '@vagabond/domain/character'
 import { holyDiverSaveInEnglish, holyDiverSaves } from '@vagabond/domain/class-modifiers'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { elementName } from '@vagabond/rulebook/draconic'
+import { HelperText } from './HelperText'
 import { displayName, useLanguage, useT } from './language'
 
 const situationalEffects: Record<string, readonly [string, string]> = {
@@ -21,7 +23,7 @@ const situationalEffects: Record<string, readonly [string, string]> = {
   'perfect-parry': ['Em um crítico na resistência contra um ataque de Armas Brancas, você pode desviá-lo e rolar o dano novamente.', 'When you Crit on a Save against a Melee attack, you can redirect it and reroll the damage.'],
   'master-breaker': ['Vantagem contra armadilhas acionadas por uma falha em Acuidade ao abrir uma fechadura.', 'Favor on Saves against traps triggered by a failed Finesse Check to pick a lock.'],
   mithridatism: ['Vantagem contra ficar Enjoado e −2 no dano de veneno recebido por dado.', 'Favor on Saves against becoming Sickened and 2 less poison damage per die.'],
-  panache: ['Ao acertar um inimigo ao seu alcance, ganhe Vantagem no próximo teste de resistência contra um ataque antes do seu próximo turno.', 'After hitting an Enemy in reach, gain Favor on your next Save against an attack before your next Turn.'],
+  panache: ['Ao acertar um ataque contra um inimigo ao seu alcance, ganhe Vantagem no próximo teste de resistência contra um ataque antes do seu próximo turno.', 'After hitting an Enemy in reach with an Attack, gain Favor on your next Save against an attack before your next Turn.'],
   provoker: ['Após provocar com sucesso, aliados têm Vantagem nas resistências contra os ataques do alvo até o início do próximo turno do grupo.', 'After successfully taunting, allies have Favor on Saves against the target’s attacks until the start of the party’s next Turn.'],
   'sixth-sense': ['Ignore Cego nas resistências que dependem da visão.', 'Ignore Blinded on Saves that rely on sight.'],
   'unfailing-guidance': [`Aliados ignoram Desvantagem nas resistências provocadas pelo alvo de ${spellTitles.guide}.`, 'Allies ignore Hinder on Saves forced by the target of your Guide Spell.'],
@@ -44,7 +46,7 @@ export function saveModifierInEnglish(text: string) {
 export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; tracking?: SheetTracking }) {
   const t = useT()
   const language = useLanguage()
-  const notes = new Map<string, { label?: string; text: string }>()
+  const notes = new Map<string, { label?: string; text: ReactNode }>()
   const scavenger = sheet.saveConditions.find(({ id }) => id === 'scavenger')
   for (const { id, penalty, modifiers } of sheet.saves) {
     const [pt, en] = saveNames[id]
@@ -70,9 +72,14 @@ export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; track
   const reduction = sheet.damageReduction
   if (reduction) {
     const spell = reduction.spellId ? spellById.get(reduction.spellId) : undefined
-    const source = spell ? displayName(language, spell) : reduction.damage && t(reduction.damage, damageTypes[reduction.damage].name)
-    if (source) notes.set('ancestry-damage-reduction', {
-      label: t('Redução de dano', 'Damage reduction'), text: '−' + reduction.amount + ' · ' + source,
+    const damage = reduction.damage ?? spell?.damageBase
+    const spellName = spell && displayName(language, spell)
+    const label = damage ? t(damage, damageTypes[damage].name) : spellName
+    if (label) notes.set('ancestry-damage-reduction', {
+      label: t('Redução de dano', 'Damage reduction'), text: <>−{reduction.amount} · {spellName && damage
+        ? <HelperText toggle text={t(`Apenas contra dano de ${spellName}.`, `Only against damage from ${spellName}.`)}>
+          <button type="button" className="mechanic-help">{label}</button>
+        </HelperText> : label}</>,
     })
   }
   if (sheet.draconicElement) notes.set('draconic-resilience', {

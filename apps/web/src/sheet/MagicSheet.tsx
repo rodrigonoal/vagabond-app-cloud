@@ -4,6 +4,7 @@ import { englishAlchemyRules, englishCastingRules, englishDeliveries, englishTri
 import { spellById } from '@vagabond/domain/abilities'
 import { money } from '@vagabond/domain/choices'
 import type { Skill } from '@vagabond/domain/choices'
+import { lowestDifficulty } from '@vagabond/domain/gear'
 import { RandomSelectField, RollButton, Section, SelectField } from './controls'
 import { englishSource, skillOptions } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
@@ -42,10 +43,13 @@ export function Magic({ state, sheet, change }: SheetProps) {
   const replacements = sheet.overlapSource === 'elf'
     ? [...overlapOptions, ...(sheet.multipleOverlap ? [multipleOverlapOption] : [])] : [secretOverlapOption]
   const rules = english ? englishCastingRules : castingRules
-  const trained = sheet.skillList.filter(({ trained }) => trained)
-  const bestDifficulty = Math.min(...trained.map(({ difficulty }) => difficulty ?? Infinity))
-  const castingSkillChoices = trained.filter(({ difficulty }) => (difficulty ?? Infinity) === bestDifficulty).map(({ id }) => id)
+  const classSkill = sheet.heroClass?.casting?.skill
+  const bestDifficulty = lowestDifficulty(sheet.skillList)?.difficulty
+  // An empty selection uses the class skill without saving a manual override.
+  const castingSkillChoices = classSkill ? [''] : bestDifficulty == null ? []
+    : sheet.skillList.filter(({ difficulty }) => difficulty === bestDifficulty).map(({ id }) => id)
   const randomizeSkill = t('Sortear perícia', 'Randomize skill')
+  const useClassSkill = classSkill ? t('Usar perícia da classe', 'Use class skill') : undefined
   const setSpell = (slot: string, id: string) => {
     const spells = { ...state.spells }
     if (id) spells[slot] = id
@@ -55,12 +59,13 @@ export function Magic({ state, sheet, change }: SheetProps) {
   return <Section id="magia" title={t('Feitiços', 'Spells')} lead={`${slotsLeft} ${t('escolhas restantes', 'choices remaining')}`}>
     {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
     {state.ancestry === 'elf' && <RandomSelectField id="elfSkill" label={t('Perícia de conjuração élfica', 'Elven casting skill')}
-      value={state.elfSkill} options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
-      blank={sheet.heroClass?.casting ? t('Usar perícia da classe', 'Use class skill') : undefined}
+      value={sheet.elfSkill ?? ''} options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
+      blank={useClassSkill}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
     {sheet.ancestry?.innateCasting?.chooseSkill && <RandomSelectField id="ancestryCastSkill"
-      label={t('Perícia de conjuração ancestral', 'Ancestry casting skill')} value={state.ancestryCastSkill ?? ''}
+      label={t('Perícia de conjuração ancestral', 'Ancestry casting skill')} value={sheet.ancestryCastSkill ?? ''}
       options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
+      blank={useClassSkill}
       onChange={(id) => change({ ancestryCastSkill: id ? id as Skill : undefined })} />}
     <div className="choice-list">{sheet.spellSlots.map(({ id, label, allowed }) => {
       const requireDamage = needsDamage(id)

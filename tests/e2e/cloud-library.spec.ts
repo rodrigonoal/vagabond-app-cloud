@@ -12,12 +12,42 @@ import example from '../../docs/example-hazel.json' with { type: 'json' }
 import { presentationFixture } from '../fixtures/gm-presentation'
 import { downloadCharacter } from './export'
 import { enableGmAccount, logout, openLogin, openNavigation } from './account-navigation'
+import { chooseCatalog } from './catalog'
 
 const owner = '00000000-0000-4000-8000-000000000001'
 const id = '00000000-0000-4000-8000-000000000011'
 const campaignId = '00000000-0000-4000-8000-000000000021'
 
 const account = { id: owner, username: 'veramestre' }
+
+test('mantém os controles do cabeçalho juntos após resetar uma ficha com a conta conectada', async ({ context, page }) => {
+  await context.route('**/api/v1/**', (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
+    if (pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
+    if (pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: false, canUseGmTools: false } })
+    return route.fulfill({ status: 404, json: {} })
+  })
+  await page.goto('/#ficha')
+  await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible()
+  await page.getByLabel('Nome do personagem').fill('Ficha para apagar')
+  const reset = page.getByRole('button', { name: 'Resetar ficha', exact: true })
+  await reset.click()
+  await page.getByRole('dialog', { name: 'Apagar a Ficha?' }).getByRole('button', { name: 'Apagar ficha' }).click()
+  await expect(page.getByLabel('Nome do personagem')).toHaveValue('')
+  await chooseCatalog(page, 'ancestry', 'fiend')
+  const modes = page.getByRole('group', { name: 'Modo da ficha' })
+  await expect(modes.getByRole('button', { name: 'Jogar' })).toBeDisabled()
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(reset).toBeVisible()
+    const modeBox = (await modes.boundingBox())!
+    const resetBox = (await reset.boundingBox())!
+    expect(resetBox.x - (modeBox.x + modeBox.width)).toBeLessThan(12)
+    expect(Math.abs(resetBox.y + resetBox.height / 2 - (modeBox.y + modeBox.height / 2))).toBeLessThan(2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+})
 
 test('opens the authorized campaign table and reviews scoping without directory administration', async ({ context, page }) => {
   const campaign: CampaignSummary = { id: campaignId, name: 'Ruínas', description: '', role: 'gm', revision: 1,

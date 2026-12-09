@@ -19,7 +19,7 @@ A única fonte mecânica desta ficha é o *Vagabond Core Rulebook v3 Alpha 4*. A
 
 ## Decisões com efeito na ficha
 
-- **Afinidade mágica, p. 24.** O livro permite ao Elfo escolher uma perícia para o feitiço. Pela regra da ficha, elfos de classe conjuradora usam a perícia da classe. Elfos de outras classes escolhem uma das cinco perícias de conjuração.
+- **Afinidade mágica, p. 24.** O Elfo pode escolher qualquer perícia para o feitiço. A ficha preenche a perícia da classe conjuradora na ausência de uma escolha manual; sem classe conjuradora, a escolha fica pendente.
 - **Sopro e Resiliência dracônica, pp. 8 e 25.** O Sopro tem perfil de 2d6! e oferece Fortitude ou Vontade. A descrição deixa o elemento do Sopro em aberto. A escolha de Ácido, Frio, Fogo ou Choque pertence à Resiliência.
 - **Vigor, p. 8.** PV representa também a resistência física do personagem. Fadiga é um registro distinto com cinco graus e um espaço de carga por ponto (p. 11). Fibra usa os acúmulos de Mira letal (p. 41).
 - **Redundância de concessões, p. 27.** Quando duas fontes concedem a mesma opção obrigatória, a ficha pede ao jogador que registre a resolução da mesa e selecione a substituição.

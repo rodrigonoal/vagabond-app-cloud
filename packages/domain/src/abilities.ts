@@ -167,9 +167,8 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   const chosenElfSkill = state.elfSkill || classSkill
   const elfSkill = ancestry?.id === 'elf' && chosenElfSkill && validSkill(chosenElfSkill) ? chosenElfSkill : undefined
   const innate = ancestry?.innateCasting
-  const ancestryCastSkill = innate?.chooseSkill
-    ? state.ancestryCastSkill && validSkill(state.ancestryCastSkill) ? state.ancestryCastSkill : undefined
-    : classSkill ?? 'arcana'
+  const chosenAncestrySkill = (innate?.chooseSkill ? state.ancestryCastSkill : undefined) ?? classSkill
+  const ancestryCastSkill = innate && chosenAncestrySkill && validSkill(chosenAncestrySkill) ? chosenAncestrySkill : undefined
   const innateSpell = typeof innate?.spell === 'string' ? innate.spell : state.spells.ancestry
   if (ancestry && innate) {
     if (typeof innate.spell !== 'string') {
@@ -444,8 +443,8 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     ancestry, heroClass, attributes, bonuses, trainings: facts.trained, trainingCount: trainingCount(),
     perks: acquired, perkSlots: slots, spellSlots, spells: spellList, overlap: Boolean(overlapSource), overlapSource, overlapRuling,
     classReplacementSource, multipleOverlap: elfOverlap && Boolean(secretOverlap), objectRulingCandidates,
-    elfSkill, innateSpell: facts.known.get(innateSpell)?.innate ? innateSpell : undefined,
-    castingSkill: classSkill ?? elfSkill ?? (innate ? ancestryCastSkill : undefined),
+    elfSkill, ancestryCastSkill, innateSpell: facts.known.get(innateSpell)?.innate ? innateSpell : undefined,
+    castingSkill: classSkill ?? elfSkill ?? ancestryCastSkill,
     level, previewChoices,
     mana: advancedCasting || secrets ? (advancedCasting?.mana ?? 0) + 2 * secrets : null,
     castMax: advancedCasting || secrets ? (advancedCasting?.castMax ?? 0) + secrets : null,

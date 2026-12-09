@@ -294,9 +294,20 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
     return `${displayName(language, line.item)}${line.quantity > 1 ? ` (${copy})` : ''}`
   }
   const properties = language === 'en' ? weaponPropertiesEn : weaponProperties
-  const casting = sheet.skillList.find(({ id }) => id === sheet.castingSkill)
+  const classCastingSkill = sheet.heroClass?.casting?.skill
+  const casting = sheet.skillList.find(({ id }) => id === classCastingSkill)
   const castTitle = t('Conjurar', 'Cast')
-  const castingCheck = casting && <div>{english ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong></div>
+  const castCheck = ({ id, name, difficulty }: Pick<typeof sheet.skillList[number], 'id' | 'name' | 'difficulty'>) =>
+    <div key={id}>{english ? englishSkills[id] : name} <strong>{difficulty ?? '—'}</strong></div>
+  const castProfiles = [
+    ...(casting ? [{ id: 'class', name: castTitle, checks: [castCheck(casting)] }] : []),
+    ...sheet.spells.flatMap(({ entry, casts }) => {
+      const alternatives = new Map(casts.filter(({ id }) => id !== classCastingSkill).map((cast) => [cast.id, cast]))
+      return alternatives.size ? [{
+        id: entry.id, name: `${castTitle} ${displayName(language, entry)}`, checks: [...alternatives.values()].map(castCheck),
+      }] : []
+    }),
+  ]
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')} lead={`${gear.hands}/2 ${t('mãos', 'hands')} · ${gear.weaponSlots}/3 ${t('espaços', 'slots')}`}>
     {gear.castingEquipment?.ready === false && <CastingEquipmentStatus sheet={sheet} />}
     {sheet.heroClass?.id === 'jester' && sheet.sneakAttackDice && <p className="quiet play-attack-tags">
@@ -347,10 +358,10 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
         <div className="play-attack-checks">{breathCheck}</div>
         <p className="play-attack-tags"><span>{breathRange}</span></p>
       </li>}
-      {castingCheck && <li className="play-attack-magic">
-        <div className="play-attack-profile"><h3>{castTitle}</h3></div>
-        <div className="play-attack-checks play-magic-checks">{castingCheck}</div>
-      </li>}
+      {castProfiles.map(({ id, name, checks }) => <li className="play-attack-magic" key={id}>
+        <div className="play-attack-profile"><h3>{name}</h3></div>
+        <div className="play-attack-checks play-magic-checks">{checks}</div>
+      </li>)}
     </ul> : <div className="attack-table-scroll">
       <table className="attack-table" aria-label={t('Ataques disponíveis', 'Available attacks')}>
         <thead><tr>
@@ -380,10 +391,10 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
             <th scope="row">{displayName(language, sheet.natural)}<small>{breathRange}</small></th>
             <td>2d6!</td><td>{breathCheck}</td>
           </tr>}
-          {castingCheck && <tr>
-            <th scope="row">{castTitle}</th>
-            <td>—</td><td>{castingCheck}</td>
-          </tr>}
+          {castProfiles.map(({ id, name, checks }) => <tr key={id}>
+            <th scope="row">{name}</th>
+            <td>—</td><td>{checks}</td>
+          </tr>)}
         </tbody>
       </table>
     </div>}

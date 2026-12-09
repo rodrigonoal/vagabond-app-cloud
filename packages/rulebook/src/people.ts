@@ -32,7 +32,6 @@ export interface Feature {
 	page: number;
 	text: string;
 	englishText?: string;
-	hideInPlayList?: true;
 }
 
 export interface Perk extends Feature {
@@ -96,12 +95,6 @@ export interface HeroClass {
 }
 
 type Text = [id: string, name: string, original: string, text: string, englishText?: string];
-// These entries are covered by other sections of the play sheet.
-const featuresShownElsewhere = new Set([
-	'aptitude', 'strong-potential', 'ascendancy', 'darksight', 'dwarf-tough', 'beefy', 'scale',
-	'primal-mystic', 'theurgy', 'arcanum', 'righteous', 'glamour', 'occultist', 'spellcaster', 'deep-pockets',
-	'advancement', 'new-training', 'secret-of-mana', 'scavenger', 'draconic-resilience',
-]);
 const feature = (
 	page: number,
 	[id, name, original, text, englishText]: Text,
@@ -113,7 +106,6 @@ const feature = (
 	page,
 	text,
 	...(englishText && { englishText }),
-	...(featuresShownElsewhere.has(id) && { hideInPlayList: true }),
 });
 const ancestry = (
 	page: number,
@@ -148,10 +140,10 @@ const kindled = (
 	spell: keyof typeof spellTitles, englishSpell: string, body: Text[], options: Parameters<typeof ancestry>[6] = {},
 ) => previewAncestry(id, name, original, 'Primordial', [
 		['affinity-' + id, 'Afinidade ' + element, englishElement + ' Affinity',
-			`Você conhece o feitiço ${spellTitles[spell]} e pode conjurá-lo com desconto de 1 Mana na forma de entrega.`,
-			`You know the ${englishSpell} Spell and can Cast it with a 1 Mana discount on Delivery.`],
+			`Você conhece o feitiço ${spellTitles[spell]} e pode conjurá-lo com uma perícia de sua escolha e desconto de 1 Mana na forma de entrega.`,
+			`You know the ${englishSpell} Spell and can choose a skill to cast it with a 1 Mana discount on Delivery.`],
 		...body,
-	], { ...options, innateCasting: { spell, deliveryDiscount: 1 }, description: kindledDescription });
+	], { ...options, innateCasting: { spell, chooseSkill: true, deliveryDiscount: 1 }, description: kindledDescription });
 const elementalForm = (id: string, name: string, original: string, damage: string, englishDamage: string): Text =>
 	[id, name, original, `Reduza o dano de ${damage} que sofrer pela metade do seu nível, arredondada para cima.`,
 		`You reduce ${englishDamage}-based damage by half your Level, rounded up.`];

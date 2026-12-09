@@ -860,8 +860,7 @@ test('Cavaleiro Arcano elfo combina os feitiços de classe e de Afinidade mágic
 	await pick(page, 'spell-class-2', 'burn');
 	await pick(page, 'spell-elf', 'guide');
 	const elfSkill = page.locator('#elfSkill');
-	await expect(elfSkill).toHaveValue('');
-	await expect(elfSkill.locator('option:checked')).toHaveText('Usar perícia da classe');
+	await expect(elfSkill).toHaveValue('arcana');
 	const { data } = await exportData(page);
 	expect(data.recursos.mana.maximo).toBe(2);
 	expect(data.escolhas.periciaElfica).toBe('arcana');

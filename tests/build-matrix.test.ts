@@ -195,9 +195,10 @@ it.each(previewPairs)('$label mantém os traços, escolhas e ficha exportável e
 	const baseline = complete(native, printedClass, 4, false);
 	baseline.trainings = {};
 	const jester = heroClass.id === 'jester' ? { jesterPath: 'virtuoso' as const } : {};
+	const castSkill = ancestry.castSkill ?? (ancestry.spell && !heroClass.casting ? 'medicine' : undefined);
 	let state: Decisions = {
 		...baseline, ...jester, ancestry: ancestry.id, heroClass: heroClass.id,
-		ancestryCastSkill: ancestry.castSkill, ancestryTraining: ancestry.trainingChoice ?? '',
+		ancestryCastSkill: castSkill, ancestryTraining: ancestry.trainingChoice ?? '',
 		spells: Object.fromEntries(Object.entries(baseline.spells)
 			.map(([slot, spell]) => [slot, spell === ancestry.spell ? 'missile' : spell])),
 	};
@@ -230,7 +231,7 @@ it.each(previewPairs)('$label mantém os traços, escolhas e ficha exportável e
 		if (ancestry.spell) {
 			const matching = sheet.spells.filter(({ entry }) => entry.id === ancestry.spell);
 			expect(matching).toHaveLength(1);
-			expect(matching[0].casts.map(({ id }) => id)).toEqual([ancestry.castSkill ?? heroClass.casting?.skill ?? 'arcana']);
+			expect(matching[0].casts.map(({ id }) => id)).toEqual([castSkill ?? heroClass.casting?.skill]);
 			expect(sheet.spells.filter(({ ancestryDeliveryDiscount }) => ancestryDeliveryDiscount).map(({ entry }) => entry.id))
 				.toEqual(ancestry.discount ? [ancestry.spell] : []);
 			const spellId = ancestry.spell;
@@ -282,6 +283,33 @@ it('valida as escolhas obrigatórias e restringe a afinidade infernal ao feitiç
 	const duplicateTraining = deriveCharacter({ ...initialDecisions, ancestry: 'changeling', heroClass: 'sorcerer' });
 	expect(duplicateTraining.trainings.get('influence')).toEqual(['Dúplice', 'Feiticeiro']);
 	expect(duplicateTraining.skillList.filter(({ id, trained }) => id === 'influence' && trained)).toHaveLength(1);
+});
+
+it('seleciona a perícia da classe para a conjuração ancestral, sem substituir uma escolha explícita', () => {
+	const fiend = { ...initialDecisions, ancestry: 'fiend', spells: { ancestry: 'frostburn' } };
+	for (const [heroClass, skill] of [['wizard', 'arcana'], ['sorcerer', 'influence']] as const) {
+		const sheet = deriveCharacter({ ...fiend, heroClass });
+		expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'ancestryCastSkill' }));
+		expect(sheet.spells[0].casts).toMatchObject([{ id: skill }]);
+	}
+	const override = deriveCharacter({ ...fiend, heroClass: 'wizard', ancestryCastSkill: 'brawl' });
+	expect(override.spells[0].casts).toMatchObject([{ id: 'brawl' }]);
+});
+
+it.each(previewCases.filter(({ id }) => id.endsWith('-kindled')))('$id aceita uma perícia escolhida para o feitiço fixo', ({ id, spell }) => {
+	const state = { ...initialDecisions, ancestry: id };
+	const pending = deriveCharacter({ ...state, heroClass: 'barbarian' });
+	expect(pending.issues).toContainEqual(expect.objectContaining({ field: 'ancestryCastSkill', severity: 'pending' }));
+	expect(pending.spells[0]).toMatchObject({ entry: { id: spell }, ancestryDeliveryDiscount: 1, casts: [] });
+	for (const [heroClass, ancestryCastSkill, expected] of [
+		['barbarian', 'melee', 'melee'],
+		['sorcerer', undefined, 'influence'],
+		['sorcerer', 'brawl', 'brawl'],
+	] as const) {
+		const sheet = deriveCharacter({ ...state, heroClass, ancestryCastSkill });
+		expect(sheet.spells[0]).toMatchObject({ entry: { id: spell }, ancestryDeliveryDiscount: 1, casts: [{ id: expected }] });
+		expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'ancestryCastSkill' }));
+	}
 });
 
 const pairs = reference.ancestries.flatMap((ancestry, ai) =>

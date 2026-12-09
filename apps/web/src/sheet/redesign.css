@@ -734,7 +734,7 @@
 }
 
 @media (max-width: 23rem) {
-  .character-heading-controls:has(.sheet-save-slot[data-account]) { grid-template-columns: minmax(0, 1fr); }
+  .character-heading-controls:has(.sheet-save-slot[data-account]:not(:empty)) { grid-template-columns: minmax(0, 1fr); }
   .sheet-mode button { padding-inline: .5rem; }
 }
 @media (max-width: 49rem) {

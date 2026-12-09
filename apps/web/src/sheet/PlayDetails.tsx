@@ -19,6 +19,8 @@ import { BookPages } from './BookPages'
 import { creatureReferencePages } from './reference-routes'
 import { PerkPurposeIcons } from './PerkIndicators'
 import { AttributeHint, SkillLabel } from './SheetLabels'
+import { playTalentVisibility } from './perk-play-visibility'
+import type { PlayTalentVisibility } from './perk-play-visibility'
 import { perkAcquisition, perkSourceText } from './perk-text'
 
 const perkCreatureUse = { conjurer: 'summon', familiar: 'familiar', 'animal-companion': 'companion' } as const
@@ -93,7 +95,8 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   })
   const groupOrder = { class: 0, general: 1, ancestry: 2 }
   const perks = new Map<string, { name: string; text: string; group: keyof typeof groupOrder; origin?: string; level?: number;
-    count: number; granted?: boolean; entry: Character['perks'][number]['entry']; creatureUse?: typeof perkCreatureUse[keyof typeof perkCreatureUse] }>()
+    count: number; granted?: boolean; entry: Character['perks'][number]['entry']; visibility: PlayTalentVisibility;
+    creatureUse?: typeof perkCreatureUse[keyof typeof perkCreatureUse] }>()
   for (const { entry, slot, decision } of sheet.perks) {
     const { group, level } = perkAcquisition(slot)
     const origin = group === 'ancestry' ? ancestry : group === 'class' ? heroClass : undefined
@@ -112,27 +115,27 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
         : chosenSpell ? displayName(language, chosenSpell) : entry.choice === 'being-type' ? t(beingTypes[variant as keyof typeof beingTypes], variant) : undefined
     const creatureUse = perkCreatureUse[entry.id as keyof typeof perkCreatureUse]
     perks.set(key, { ...localized, name: [localized.name, choice].filter(Boolean).join(' · '), group, origin, level, count: 1,
-      granted: slot.startsWith('ancestry-'), entry, creatureUse })
+      granted: slot.startsWith('ancestry-'), entry, visibility: playTalentVisibility(entry.id, sheet, variant), creatureUse })
   }
   const entries = [
     ...sheet.traits.map((entry) => ({ id: entry.id, name: displayName(language, entry),
       text: traitText(entry, sheet.draconicElement, english), source: ancestry, group: groupOrder.ancestry,
       indicator: <PerkPurposeIcons entry={entry} />,
-      sortLevel: 0, hideInPlayList: entry.hideInPlayList })),
+      sortLevel: 0, visibility: playTalentVisibility(entry.id, sheet) })),
     ...sheet.features.map((entry) => ({ id: entry.id, ...localize(entry), source: perkSourceText(language, heroClass, entry.level),
       indicator: <PerkPurposeIcons entry={entry} />,
-      group: groupOrder.class, sortLevel: entry.level, hideInPlayList: entry.hideInPlayList })),
+      group: groupOrder.class, sortLevel: entry.level, visibility: playTalentVisibility(entry.id, sheet) })),
     ...[...perks].map(([id, perk]) => ({ id, name: perk.count > 1 ? `${perk.name} ×${perk.count}` : perk.name,
       text: perk.text, source: perk.granted ? [t('Talento concedido', 'Granted perk'), perk.origin].filter(Boolean).join(' · ')
         : perkSourceText(language, perk.origin, perk.level),
       indicator: <PerkPurposeIcons entry={perk.entry} source />,
       group: groupOrder[perk.group],
-      hideInPlayList: perk.entry.hideInPlayList,
+      visibility: perk.visibility,
       related: perk.creatureUse && <p><a href={`#${creatureReferencePages[perk.creatureUse]}`}>
         {t('Ver criaturas elegíveis', 'See eligible creatures')}</a></p>,
       sortLevel: perk.group === 'class' ? (perk.level ?? 1) : 0 })),
   ].sort((a, b) => a.group - b.group || a.sortLevel - b.sortLevel || a.name.localeCompare(b.name, language))
-  const hasHidden = entries.some(({ hideInPlayList }) => hideInPlayList)
+  const hasHidden = entries.some(({ visibility }) => visibility !== 'Operational')
   const VisibilityIcon = showHidden ? Eye : EyeOff
   return entries.length > 0 && <Section id="habilidades-jogo" title={t('Talentos', 'Perks')} lead={hasHidden &&
     <button type="button" className="icon-action" aria-label={t('Mostrar talentos ocultos', 'Show hidden perks')}
@@ -140,7 +143,7 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
       <VisibilityIcon size={18} aria-hidden="true" />
     </button>
   }>
-    <TextBlocks entries={entries.map((entry) => ({ ...entry, hidden: entry.hideInPlayList && !showHidden }))} />
+    <TextBlocks entries={entries.map((entry) => ({ ...entry, hidden: entry.visibility !== 'Operational' && !showHidden }))} />
   </Section>
 }
 
