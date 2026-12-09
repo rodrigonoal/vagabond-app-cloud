@@ -75,6 +75,32 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await expect(page.getByText('Relics And Bonding', { exact: true })).toBeVisible()
 })
 
+test('não abre o catálogo de itens do mestre sem acesso ao modo mestre', async ({ page }) => {
+  await page.goto('/#gm-referencia-itens-magicos/deck-of-many-things')
+  await openNavigation(page)
+  await expect(page.getByRole('link', { name: 'Ficha', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { name: 'Referência do Mestre', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: /baralho das muitas coisas/i })).toHaveCount(0)
+})
+
+test('busca e lê descrições sem login no Bestiário do jogador', async ({ page }) => {
+  await page.goto('/#referencia-bestiario')
+  await page.getByRole('button', { name: 'Ver ficha de Coruja', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Coruja' }).getByText(/asas abafam o ruído do voo/i)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('combobox', { name: 'Consultar' }).selectOption('summon')
+  const search = page.getByRole('searchbox', { name: 'Buscar criaturas' })
+  for (const [name, term] of [['Almiraj', 'coelho grande'], ['Achaierai', 'ave enorme'], ['Ankheg', 'tamanho de uma montaria']]) {
+    await search.fill(term)
+    await page.getByRole('button', { name: `Ver ficha de ${name}`, exact: true }).click()
+    const profile = page.getByRole('dialog', { name })
+    await expect(profile.getByText(term)).toBeVisible()
+    await expect(profile.getByRole('link', { name: 'Referência visual: Pathfinder' }))
+      .toHaveAttribute('href', `https://aonprd.com/MonsterDisplay.aspx?ItemName=${name}`)
+    await page.keyboard.press('Escape')
+  }
+})
+
 test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos DV', async ({ page }) => {
   await page.goto('/#referencia-invocacoes')
   await expect(page.getByRole('heading', { name: 'Bestiário', exact: true, level: 1 })).toBeVisible()

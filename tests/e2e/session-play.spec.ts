@@ -62,6 +62,17 @@ test('exibe modificadores de resistência e permite consultar traços e habilida
   await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible()
 })
 
+test('destaca os rótulos de Bênção e Resiliência anã sem alterar os efeitos', async ({ page }) => {
+  await page.addInitScript((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, { ...advancedPlayClass('revelator', 10), ancestry: 'dwarf', resistance: '' })
+  await page.goto('/')
+  const notes = page.getByRole('list', { name: 'Modificadores de resistência' }).getByRole('listitem')
+  await expect(notes.filter({ hasText: 'Bênção · +d4 na rolagem de resistência.' }).locator('strong')).toHaveText('Bênção')
+  await expect(notes.filter({ hasText: 'Vantagem em testes de resistência contra ficar Amedrontado' }).locator('strong'))
+    .toHaveText('Resiliência anã')
+})
+
 test('mostra Resistência Dracônica na seção de resistências e permite consultar o traço', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript((choices) => {

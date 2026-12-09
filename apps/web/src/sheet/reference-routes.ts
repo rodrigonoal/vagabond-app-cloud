@@ -36,7 +36,9 @@ export function catalogForPage(page: string) {
   return referenceCatalogs.find((catalog) => referencePages[catalog] === page)
 }
 
-export const gmLibraryPages = { guide: 'gm-guia', bestiary: 'gm-referencia-bestiario', tables: 'gm-referencia-tabelas' } as const
+export const gmLibraryPages = {
+  guide: 'gm-guia', bestiary: 'gm-referencia-bestiario', tables: 'gm-referencia-tabelas', magicItems: 'gm-referencia-itens-magicos',
+} as const
 export type GmLibraryPage = keyof typeof gmLibraryPages
 
 export function gmLibraryRoute(page: string): { category: GmLibraryPage; entry?: string } | undefined {

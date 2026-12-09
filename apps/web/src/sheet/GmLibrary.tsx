@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
-import { Bookmark, Dices, PawPrint } from 'lucide-react'
+import { Bookmark, Dices, PawPrint, Sparkles } from 'lucide-react'
 import { GmBestiaryLibrary } from './GmBestiaryLibrary'
+import { GmMagicItemLibrary } from './GmMagicItemLibrary'
 import { GmTableLibrary } from './GmTableLibrary'
 import { LibraryHeader } from './LibraryHeader'
 import { useT } from './language'
@@ -13,6 +14,7 @@ import './gm-library.css'
 const tabs = [
   { id: 'bestiary' as const, icon: PawPrint, label: ['Bestiário', 'Bestiary'] as const },
   { id: 'tables' as const, icon: Dices, label: ['Tabelas', 'Tables'] as const },
+  { id: 'magicItems' as const, icon: Sparkles, label: ['Itens mágicos', 'Magic items'] as const },
 ]
 
 export default function GmLibrary({ route }: { route: ReturnType<typeof gmLibraryRoute> }) {
@@ -42,16 +44,16 @@ export default function GmLibrary({ route }: { route: ReturnType<typeof gmLibrar
     return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', record) }
   }, [category])
 
+  const reference = category && category !== 'guide' ? category : undefined
   const close = () => {
-    if (category !== 'bestiary' && category !== 'tables') return
+    if (!reference) return
     if (window.history.state?.gmLibraryEntry === window.location.hash) window.history.back()
-    else window.location.replace(gmLibraryHref(category))
+    else window.location.replace(gmLibraryHref(reference))
   }
-  const reference = category === 'bestiary' || category === 'tables'
 
   return <>
     {(reference || visited.some((item) => item !== 'guide')) && <main className="library-page reference-page gm-library-reference"
-      id={category === 'tables' ? gmLibraryPages.tables : gmLibraryPages.bestiary} tabIndex={-1} hidden={!reference}>
+      id={gmLibraryPages[reference ?? 'bestiary']} tabIndex={-1} hidden={!reference}>
       <LibraryHeader title={t('Referência do Mestre', 'GM Reference')} icon={<Bookmark size={23} />} />
       <nav className="reference-nav" aria-label={t('Catálogos do mestre', 'GM catalogs')}>
         {tabs.map(({ id, icon: Icon, label }) => <Button key={id} href={gmLibraryHref(id)} variant={category === id ? 'contained' : 'text'}
@@ -59,6 +61,7 @@ export default function GmLibrary({ route }: { route: ReturnType<typeof gmLibrar
       </nav>
       {(category === 'bestiary' || visited.includes('bestiary')) && <GmBestiaryLibrary active={category === 'bestiary'} entry={category === 'bestiary' ? entry : undefined} close={close} />}
       {(category === 'tables' || visited.includes('tables')) && <GmTableLibrary active={category === 'tables'} entry={category === 'tables' ? entry : undefined} close={close} />}
+      {(category === 'magicItems' || visited.includes('magicItems')) && <GmMagicItemLibrary active={category === 'magicItems'} entry={category === 'magicItems' ? entry : undefined} close={close} />}
     </main>}
   </>
 }

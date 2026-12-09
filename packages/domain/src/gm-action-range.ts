@@ -48,8 +48,21 @@ export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, fo
     }),
     ...(hero?.combat?.spells ?? []).flatMap((id): GmTacticalAction[] => {
       const spell = spellById.get(id)
+      const casting = hero?.combat?.spellCasting?.find((entry) => entry.id === id)
+      const notes: [string, string][] = casting?.checks.map(({ names, difficulty, discount }) => [
+        `Conjurar: ${names[0]} · ${difficulty ?? 'dificuldade em aberto'}${discount ? ` · −${discount} Mana` : ''}`,
+        `Cast: ${names[1]} · ${difficulty ?? 'difficulty unknown'}${discount ? ` · −${discount} Mana` : ''}`,
+      ]) ?? []
+      if (casting && !casting.checks.length) notes.push([
+        'Perícia de conjuração não definida na ficha.', 'Casting Skill not set on the sheet.',
+      ])
+      if (casting?.deliveryDiscount) notes.push([
+        `Desconto ancestral na entrega: −${casting.deliveryDiscount} Mana.`,
+        `Ancestral delivery discount: −${casting.deliveryDiscount} Mana.`,
+      ])
+      if (casting?.temporary) notes.push(['Feitiço temporário na ficha copiada.', 'Temporary spell on the copied sheet.'])
       return spell ? [{ id: `spell-${id}`, kind: 'cast', names: [spell.name, spell.original], range: spellRange(delivery),
-        notes: [[spell.description, englishSpells[id]?.description ?? spell.description]] }] : []
+        notes: [...notes, [spell.description, englishSpells[id]?.description ?? spell.description]] }] : []
     }),
   ]
 }

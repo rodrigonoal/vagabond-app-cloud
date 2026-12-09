@@ -2,7 +2,7 @@
 
 ## Escopo e navegação
 
-O Guia abre em `/#gm-guia`. Os catálogos abrem em `/#gm-referencia-bestiario` e `/#gm-referencia-tabelas`. Um tópico, perfil ou tabela pode ser vinculado pelo identificador depois de `/`. Por exemplo, `/#gm-guia/conduzir-inimigos` leva à regra de Moral e `/#gm-referencia-tabelas/reacao` abre a tabela de Reação de NPC.
+O Guia abre em `/#gm-guia`. Os catálogos abrem em `/#gm-referencia-bestiario`, `/#gm-referencia-tabelas` e `/#gm-referencia-itens-magicos`. Um tópico, perfil, tabela ou item pode ser vinculado pelo identificador depois de `/`. Por exemplo, `/#gm-guia/conduzir-inimigos` leva à regra de Moral e `/#gm-referencia-itens-magicos/deck-of-many-things` abre o Baralho das Muitas Coisas.
 
 A navegação aparece no modo mestre. As abas do jogador continuam disponíveis. O motivo de a biblioteca abrir separadamente da Mesa é manter consultas, filtros e sorteios fora dos dados de sessão. Os resultados de tabelas são temporários e continuam disponíveis ao consultar uma tabela relacionada e voltar.
 
@@ -26,11 +26,17 @@ O Guia mantém os quadros estáticos de zonas e armadilhas. O procedimento expli
 
 ### Bestiário
 
-A auditoria comparou cada nome e página dos perfis impressos com os arquivos de criaturas do app. O capítulo tem 305 perfis com Nível de Ameaça. Há também o Ceifador, na p. 105, com PV definidos como metade dos PV de quem o invocou. São **306 perfis identificados e 306 consultáveis** no modo mestre, 266 registros reaproveitados e 40 complementos. As variantes de um mesmo perfil, como tamanhos de Cão e cores de Dragão, permanecem dentro desse perfil.
+A auditoria comparou cada nome e página dos perfis impressos com os arquivos de criaturas do app. O capítulo tem 305 perfis com Nível de Ameaça. Há também o Ceifador, na p. 161, com PV definidos como metade dos PV de quem o invocou. São **306 perfis identificados e 306 consultáveis** no modo mestre, 266 registros reaproveitados e 40 complementos. As variantes de um mesmo perfil, como tamanhos de Cão e cores de Dragão, permanecem dentro desse perfil.
 
 Buscas consultam nomes, tipos, dados impressos e ações em português e inglês. Filtros de dano examinam o tipo explicitamente indicado no texto de uma ação. Os valores variáveis são tratados conforme as opções impressas, usando o primeiro valor para ordenar e qualquer valor da faixa para filtrar. O marcador de chefe identifica o Coração da Masmorra, apresentado como confronto final na p. 189.
 
-Todos os perfis incluem conteúdo mecânico em português e o texto original das ações em inglês. Nas fichas reutilizadas, o conteúdo localizado aproveita os resumos já revisados do app. As descrições e exceções impressas podem ser conferidas no painel original e na página indicada. O catálogo do jogador mantém sua contagem e suas regras de elegibilidade.
+O perfil exibe descrições e regras no idioma selecionado no app. Em português, o nome original aparece abaixo do título quando for diferente e continua pesquisável. Para consultar as ações em inglês, mude o idioma para EN. As fichas também indicam a página do livro. O catálogo do jogador mantém sua contagem e suas regras de elegibilidade.
+
+Cada um dos 306 perfis do catálogo do mestre e dos nove perfis complementares de Icemark tem descrição em português e inglês. Os 266 perfis do catálogo do jogador compartilham essas descrições, sem mudanças na elegibilidade. As descrições existentes das feras foram preservadas; os novos textos resumem aparência documentada ou comportamento observado nas fichas, sem substituir as regras. Almiraj, Achaierai e Ankheg incluem uma fonte externa para a aparência.
+
+Na Mesa, os 315 perfis podem ser adicionados pelo seletor de inimigos ou pela Consulta. As criaturas complementares são marcadas como Icemark e não entram nos filtros de uso do jogador. Para o Ceifador, informe os PV do invocador: a Mesa usa metade, arredondada para baixo. Perfis que só têm habilidades conservam a Ação livre e mostram as regras no inspetor Tático, sem criar ataques.
+
+Ao copiar uma ficha para a Mesa, cada feitiço leva suas próprias opções de conjuração e descontos. Escolher uma ação para consulta não gasta Mana. Cópias antigas continuam válidas e podem ser atualizadas copiando a ficha novamente. Traços e habilidades de classe aparecem no Perfil; regras situacionais de resistência aparecem na resolução para conferência do mestre. A Resiliência dracônica reduz o dano sofrido quando o tipo corresponde ao registrado na ficha.
 
 ### Tabelas
 
@@ -49,6 +55,10 @@ Todos os perfis incluem conteúdo mecânico em português e o texto original das
 Expressões destes quadros incluem `d4`, `d6`, `d8`, `d10`, `d20`, `d66`, `2d6` e `xd6`. A Reação permite somar Carisma após Influência. A Prole do Coração usa o maior de dois d6 quando essa condição é selecionada. O Baralho usa as cartas disponíveis que o mestre indicou. Quantias aleatórias nas entradas, como `5d10` ouros, continuam como instruções para a próxima rolagem.
 
 O texto da edição apresenta dois pontos explícitos de dúvida na p. 186. A tabela de Espadas omite 9–10 do d10. Diademas indica d4, mas imprime linhas que chegam a 6. A biblioteca mostra as linhas impressas e respeita os dados do cabeçalho. As duas divergências foram verificadas na entrada manual pelo navegador. A Reação adota o quadro da p. 12, que diverge do resumo da guarda. Para caça, rumores, problemas de assentamentos e encontros de viagem genéricos, a edição fornece orientação de preparação e consulta ao contexto, sem quadros gerais de resultados correspondentes. Testes binários, probabilidades em prosa e rolagens de dano de um perfil seguem documentados no procedimento ou na ficha aplicável.
+
+### Itens mágicos
+
+Uma aba reúne as 56 relíquias nomeadas e as 65 entradas de encantamentos, bônus e maldições já catalogadas a partir de *Vagabond Core Rulebook v3 Alpha 5*. A busca encontra nomes e efeitos em português e inglês. As fichas mostram os resumos, páginas impressas, requisitos e valores quando registrados. O Baralho das Muitas Coisas e o Orbe de Muitas Energias apontam para as tabelas interativas existentes; as tabelas de pergaminho e da Varinha das Maravilhas aparecem na ficha do item. A aba é exclusiva da Referência do Mestre e não modifica a ficha ou a Referência dos Jogadores.
 
 ## Design e verificação
 

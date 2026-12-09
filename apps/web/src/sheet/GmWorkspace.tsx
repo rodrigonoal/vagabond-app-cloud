@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
 import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, RotateCcw, RotateCw, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
-import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmLimits, gmRounds, gmSizes,
   gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmEnemy, patchGmSession,
@@ -27,7 +27,7 @@ import { gmCenterAnchor, gmFootprintCenter, gmMovementOverlay } from '@vagabond/
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { GmClocks } from './GmClocks'
-import { addProfileEnemies, GmEnemies } from './GmEnemies'
+import { addProfileEnemies, GmCreatureActions, GmEnemies } from './GmEnemies'
 import { GmGuide, GmLookup } from './GmGuide'
 import { GmMap } from './GmMap'
 import type { GmMapHandle } from './GmMap'
@@ -269,9 +269,15 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     window.addEventListener('beforeunload', warn)
     return () => { window.clearTimeout(cache); window.removeEventListener('beforeunload', warn) }
   }, [cloud, table, sync])
-  const addCreature = (id: string, name: string, variant: number) => {
-    if (encounter.enemies.length >= gmLimits.enemies) return
-    editEncounter((current) => addProfileEnemies(current, id, name, 1, variant), true, t('Adição do Bestiário', 'Bestiary addition'))
+  const addCreature = (id: string, name: string, variant: number, summonerHp?: number) => {
+    const options = { summonerHp }
+    if (addProfileEnemies(encounter, id, name, 1, variant, options) === encounter) {
+      setNotice(encounter.enemies.length >= gmLimits.enemies
+        ? t('O encontro já está cheio.', 'The encounter is full.')
+        : t('Não foi possível adicionar a criatura. Revise os valores informados.', 'Could not add the creature. Check the entered values.'))
+      return
+    }
+    editEncounter((current) => addProfileEnemies(current, id, name, 1, variant, options), true, t('Adição do Bestiário', 'Bestiary addition'))
     setNotice(t(`${name} adicionado a ${encounter.name || 'Encontro 1'}.`, `${name} added to ${encounter.name || 'Encounter 1'}.`))
   }
   const openLookup = useCallback((query = '', entry?: string) => { setLookupQuery(query); setLookupEntry(entry); setLookup(true) }, [])
@@ -645,7 +651,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           <div className="gm-panel-heading"><h2 id="gm-quick-heading"><BookOpen size={18} aria-hidden="true" />{t('Consulta rápida', 'Quick reference')}</h2></div>
           <div className="gm-quick">
             {favoriteIds.map((id) => {
-              const entry = gmCreatureById.get(id)
+              const entry = gmEncounterCreatureById.get(id)
               const title = entry ? displayName(language, entry) : [...gmRules, ...gmRuleTables].find((item) => item.id === id)?.title[language === 'en' ? 1 : 0]
               return title && <button className="text-button" type="button" key={`favorite:${id}`} onClick={() => openLookup('', id)}>
                 <span><Star size={13} aria-hidden="true" /> {title}</span><ChevronRight size={14} aria-hidden="true" /></button>
@@ -1053,6 +1059,8 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
   const tacticalPreview = <div className="gm-inspector-tactics">
     {(recommendation || actionRange || resolution) && <section className="gm-action-workflow" aria-label={t('Ação e resolução', 'Action and resolution')}>
       {recommendation}{actionRange}{resolution}
+      {selectedCreature?.profileId && actions.every(({ id }) => id === 'manual') &&
+        <GmCreatureActions profileId={selectedCreature.profileId} />}
     </section>}
     {tacticalOverview}
   </div>

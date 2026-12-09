@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { creatureProfiles } from '@vagabond/rulebook/creature-profiles'
+import { creatureDescriptions } from '@vagabond/rulebook/creature-descriptions'
 import { gmGuideSections } from '@vagabond/rulebook/gm-guide-content'
 import { gmRandomTableById, gmRandomTables } from '@vagabond/rulebook/gm-random-tables'
-import { gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
+import { gmIcemarkProfiles, gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { initialGmRollOptions, possibleGmResults, resolveGmResult, rollGmTable } from '@vagabond/domain/gm-table-rolls'
 import { rollDice } from '@vagabond/rulebook/roll-dice'
@@ -107,6 +108,15 @@ describe('Sorteios da Referência do Mestre', () => {
 })
 
 describe('Cobertura da biblioteca da edição Alpha 4', () => {
+  it('oferece uma descrição em português e inglês para cada perfil dos dois bestiários', () => {
+    const profiles = [...gmReferenceProfiles, ...gmIcemarkProfiles]
+    const languages = ['pt', 'en'] as const
+    const missing = profiles.flatMap(({ id, overview, beast }) =>
+      languages.filter((language) => !(overview ?? beast?.description)?.[language].trim()).map((language) => `${id}:${language}`))
+    expect(missing).toEqual([])
+    expect(Object.keys(creatureDescriptions).filter((id) => !gmReferenceProfileById.has(id))).toEqual([])
+  })
+
   it('inclui todos os perfis impressos e mantém separado o catálogo condicionado da ficha', () => {
     expect(creatureProfiles).toHaveLength(266)
     expect(gmReferenceProfiles).toHaveLength(306)

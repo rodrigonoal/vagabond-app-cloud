@@ -119,6 +119,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const druidDefense = hero && gmDruidDamageDefense(hero, target.form, damageType, !!draft.relicDamage)
   const ancestry = target.form ? undefined : hero?.combat
   const ancestryImmune = !!damageType && !!ancestry?.damageImmunities?.includes(damageType)
+  const ancestryHalf = !!damageType && ancestry?.halfDamageType === damageType
   const inherited = ancestry?.damageReduction
   const ancestryReduction = inherited && (inherited.spellId ? inherited.spellId === draft.damageSpell
     : inherited.type === damageType) ? inherited.amount : 0
@@ -127,16 +128,17 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
     ? Math.ceil((hero.level ?? 1) / 4) : 0
   const reduction = guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster
-  const mitigated = due && damageDefense?.immune && !damageDefense.weak ? 0
+  const damage = due && damageDefense?.immune && !damageDefense.weak ? 0
     : due && damageDefense?.weak && draft.weakRoll === undefined ? undefined
     : due && draft.rawDamage !== undefined
     ? gmMitigateDamage(draft, rules, actor, target, half, reduction, draft.flankingBonus && gmIsAttack(action) ? 2 : 0, damageDefense)
     : due && rules.dealsHp ? undefined : 0
+  const mitigated = damage !== undefined && ancestryHalf ? Math.floor(damage / 2) : damage
   const inferred = (outcome === 'fail' || guard && (mitigated ?? 0) > 0) && (!rules.secondary || draft.secondary === 'fail') ? rules.condition : undefined
   const selected = draft.condition === 'none' ? undefined : draft.condition ?? inferred
   const immunity = selected && gmRecipientImmune(target, selected)
   return { difficulty, score, outcome, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
-    immunity, hints, rules, damageDefense, druidReduction: druidDefense?.reduction, ancestryReduction, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
+    immunity, hints, rules, damageDefense, druidReduction: druidDefense?.reduction, ancestryReduction, ancestryHalf, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
       && !!rules.secondary && draft.secondary === undefined && draft.condition === undefined }
 }
 

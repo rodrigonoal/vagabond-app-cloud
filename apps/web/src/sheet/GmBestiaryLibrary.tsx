@@ -9,10 +9,11 @@ import { beastSize, beastStatText } from './BeastReference'
 import { nimbleMarker } from './BeastIndicators'
 import { BookPages } from './BookPages'
 import { fold } from './controls'
+import { CreatureOverview } from './CreatureOverview'
 import { creatureType } from './CreatureReference'
 import { GmLibraryPanel } from './GmLibraryPanel'
 import { matchesHomebrew, useHomebrewOptions } from './HomebrewFilter'
-import { displayName, LanguageContext, useLanguage, useT } from './language'
+import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { ReferenceCard } from './RulesReference'
 import { availableFilters, ReferenceFilter } from './reference-filters'
@@ -31,7 +32,9 @@ const isNimble = ({ actions }: GmReferenceProfile) => actions.some((action) => a
 const statText = (key: string, value: string, english: boolean) => key === 'Zone' && !english ? creatureZones[value] ?? value
   : value === '-' ? '—' : beastStatText(english ? value : value.replace(/\bAdamant Weapons\b/g, 'Armas de Adamante'), english)
 const keywords = new Map(gmReferenceProfiles.map((entry) => [entry.id, fold([entry.name, entry.original, entry.id, entry.type, creatureType(entry.type, false),
-  entry.size, beastSize(entry.size, false), entry.threat, entry.description, ...Object.entries(entry.stats).flatMap(([key, value]) => [key, creatureStatNames[key], value, statText(key, value, false)]),
+  entry.size, beastSize(entry.size, false), entry.threat, entry.description,
+  entry.overview?.pt, entry.overview?.en, entry.beast?.description.pt, entry.beast?.description.en,
+  ...Object.entries(entry.stats).flatMap(([key, value]) => [key, creatureStatNames[key], value, statText(key, value, false)]),
   ...entry.actions, ...entry.translation, isNimble(entry) && 'Ágil', ...creatureDamage.filter(([id]) => entry.damage.includes(id)).flat(),
   ...creatureMovement.filter(([id]) => entry.moves.includes(id)).flat(),
 ].filter(Boolean).join(' '))]))
@@ -79,22 +82,17 @@ function ActionText({ text }: { text: string }) {
 
 function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
   const t = useT()
-  const english = useLanguage() === 'en'
+  const language = useLanguage()
+  const english = language === 'en'
   const threat = english ? profile.threat : profile.threat.replaceAll('.', ',')
   const name = displayName(english ? 'en' : 'pt', profile)
   const hp = profile.id === 'grim-reaper' ? t('Metade dos PV de quem o invocou', 'Half its summoner’s HP') : profile.hp
-  const groups = originalActions(profile.actions)
-  const printed = <LanguageContext.Provider value="en"><div lang="en" className="gm-library-printed">
-    {(profile.beast?.description.en || profile.description) && <p>{profile.beast?.description.en || profile.description}</p>}
-    {groups.map(({ title, entries }, group) => <section key={`${title}-${group}`}>
-      <h3>{title}</h3>
-      <ul className="gm-profile-actions">{entries.map((text, index) => <li key={index}><ActionText text={text} /></li>)}</ul>
-    </section>)}
-  </div></LanguageContext.Provider>
+  const beastDescription = profile.beast?.description[language]
 
   return <article className="reference-entry gm-profile-reader">
     {!english && name !== profile.original && <p className="quiet" lang="en">{profile.original}</p>}
-    {!english && profile.beast?.description.pt && <p><MechanicalText text={profile.beast.description.pt} /></p>}
+    {profile.overview && <CreatureOverview description={profile.overview} />}
+    {beastDescription && <p><MechanicalText text={beastDescription} /></p>}
     <dl className="reference-facts">
       <div><dt>{t('Tipo', 'Type')}</dt><dd>{creatureType(profile.type, english)}</dd></div>
       <div><dt>{t('Tamanho', 'Size')}</dt><dd>{beastSize(profile.size, english)}</dd></div>
@@ -106,14 +104,15 @@ function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
       </div>)}
     </dl>
     {profile.boss && <p><a href={gmLibraryHref('guide', 'liga-confrontacao')}>{t('Confrontação da Liga Ruinosa', 'Ruinous League confrontation')}</a></p>}
-    {english ? printed : <>
-      {profile.translation.length > 0 && <section><h3>{t('Ações e Habilidades', 'Actions and Abilities')}</h3>
-        <ul className="gm-profile-actions">{profile.translation.map((text, index) => <li key={index}><ActionText text={text} /></li>)}</ul></section>}
-      <details className="reference gm-profile-original" open={!profile.translation.length || undefined}>
-        <summary>Perfil original em inglês</summary>
-        {printed}
-      </details>
-    </>}
+    {english ? <div className="gm-library-printed">
+      {profile.description && <p>{profile.description}</p>}
+      {originalActions(profile.actions).map(({ title, entries }, group) => <section key={`${title}-${group}`}>
+        <h3>{title}</h3>
+        <ul className="gm-profile-actions">{entries.map((text, index) => <li key={index}><ActionText text={text} /></li>)}</ul>
+      </section>)}
+    </div> : profile.translation.length > 0 && <section><h3>Ações e Habilidades</h3>
+      <ul className="gm-profile-actions">{profile.translation.map((text, index) => <li key={index}><ActionText text={text} /></li>)}</ul>
+    </section>}
     {profile.links.length > 0 && <ul className="gm-library-links">{profile.links.map((id) => <li key={id}>
       <a href={gmLibraryHref('tables', id)} onClick={followGmLibraryEntry}>{titleCase(gmRandomTableById.get(id)!.title[english ? 1 : 0])}</a>
     </li>)}</ul>}

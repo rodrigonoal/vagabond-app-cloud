@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { BookOpen, Plus } from 'lucide-react'
-import { creatureVariants, gmCreatures } from '@vagabond/rulebook/gm-creatures'
-import type { GmCreature } from '@vagabond/rulebook/gm-creatures'
+import { creatureVariants, gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
+import type { GmEncounterCreature } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import type { GmRule, GmRuleTable } from '@vagabond/rulebook/gm-rules'
 import { BookPages } from './BookPages'
 import { creatureType } from './CreatureReference'
-import { GmCreatureActions, GmVariantSelect } from './GmEnemies'
+import { GmCreatureActions, GmSummonerHpField, GmVariantSelect } from './GmEnemies'
 import { LibraryHeader } from './LibraryHeader'
 import { MechanicalText } from './MechanicalText'
 import ReferenceLookup from './ReferenceLookup'
@@ -14,7 +14,7 @@ import type { LookupEntry } from './ReferenceLookup'
 import { displayName, useLanguage, useT } from './language'
 
 const tableById = new Map(gmRuleTables.map((table) => [table.id, table]))
-type AddCreature = (id: string, name: string, variant: number) => void
+type AddCreature = (id: string, name: string, variant: number, summonerHp?: number) => void
 const gmKeywords: Record<string, string> = {
   'encontros-liga': 'encontro aleatório random encounter',
   'estrutura-aventuras': 'facção assentamento problema settlement hook rumor',
@@ -62,7 +62,7 @@ function RuleText({ rule }: { rule: GmRule }) {
   </div>
 }
 
-function CreatureText({ entry, addCreature }: { entry: GmCreature; addCreature: AddCreature }) {
+function CreatureText({ entry, addCreature }: { entry: GmEncounterCreature; addCreature: AddCreature }) {
   const t = useT()
   const language = useLanguage()
   const [variant, setVariant] = useState(0)
@@ -70,12 +70,19 @@ function CreatureText({ entry, addCreature }: { entry: GmCreature; addCreature: 
   const { hp, morale } = creatureVariants(entry)[variant]
   return <div className="gm-rule-text">
     <GmVariantSelect profile={entry} value={variant} onChange={setVariant} />
-    <p>{creatureType(entry.type, language === 'en')} · {entry.hd} {t('DV', 'HD')} · {hp} {t('PV', 'HP')}</p>
+    <p>{creatureType(entry.type, language === 'en')} · {hp === null ? t('PV variáveis', 'Variable HP')
+      : `${entry.hd} ${t('DV', 'HD')} · ${hp} ${t('PV', 'HP')}`}{entry.source === 'icemark' && ' · Icemark'}</p>
     <p>{t('Armadura', 'Armor')} {entry.armor ?? '—'} · {t('Moral', 'Morale')} {morale ?? '—'}</p>
     <GmCreatureActions profileId={entry.id} />
-    <button className="gm-button" type="button" onClick={() => addCreature(entry.id, name, variant)}>
-      <Plus size={16} aria-hidden="true" />{t('Adicionar ao encontro', 'Add to encounter')}
-    </button>
+    <form onSubmit={(event) => {
+      event.preventDefault()
+      addCreature(entry.id, name, variant, hp === null ? Number(new FormData(event.currentTarget).get('summonerHp')) : undefined)
+    }}>
+      {hp === null && <GmSummonerHpField />}
+      <button className="gm-button" type="submit">
+        <Plus size={16} aria-hidden="true" />{t('Adicionar ao encontro', 'Add to encounter')}
+      </button>
+    </form>
   </div>
 }
 
@@ -97,9 +104,9 @@ export function GmLookup({ addCreature, initialQuery, initialEntry, notice, auto
       keywords: `${table.title.join(' ')} ${gmKeywords[table.id] ?? ''} ${table.rows.flatMap(({ result }) => result).join(' ')}`,
       content: () => <GmTableReader table={table} />,
     })),
-    ...gmCreatures.map((entry) => ({
+    ...gmEncounterCreatures.map((entry) => ({
       id: entry.id, title: displayName(language, entry), category: t('Bestiário do mestre', 'GM bestiary'),
-      keywords: `${entry.name} ${entry.original} ${entry.type} ${creatureType(entry.type, false)} bestiário criaturas bestiary creatures`,
+      keywords: `${entry.name} ${entry.original} ${entry.type} ${creatureType(entry.type, false)} ${entry.source ?? ''} bestiário criaturas bestiary creatures`,
       content: () => <CreatureText key={entry.id} entry={entry} addCreature={addCreature} />,
     })),
   ], [language, index, addCreature])

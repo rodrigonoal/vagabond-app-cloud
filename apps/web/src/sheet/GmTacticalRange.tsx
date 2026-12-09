@@ -60,7 +60,7 @@ export function GmTacticalRange({ actions, action, actor, targets, nameOf, deliv
       <GmInspectorSection title={t('Regras e alcance atual', 'Rules and current range')}>
         {locked && facts}
         {action?.detail?.[lang] && <p><MechanicalText text={action.detail[lang]} /></p>}
-        {action?.notes?.length ? <ul className="gm-tactical-targets">{action.notes.map((note) => <li key={note[1]}><MechanicalText text={note[lang]} /></li>)}</ul> : null}
+        {action?.notes?.length ? <ul className="gm-tactical-targets">{action.notes.map((note, index) => <li key={index}><MechanicalText text={note[lang]} /></li>)}</ul> : null}
         {action && affecting.length > 0 && <ul className="gm-tactical-targets">{affecting.map((id) => <li key={id}><strong>{statusRules[id][english ? 'en' : 'pt'].name}</strong>
           {' · '}<MechanicalText text={statusRules[id][english ? 'en' : 'pt'].text} /></li>)}</ul>}
         {actor && range && !blocked && <>
@@ -135,6 +135,16 @@ export function GmHeroProfile({ hero, actions }: { hero: GmHero; actions: readon
         })}
       </div>
     </GmInspectorGroup>}
+    {([
+      [t('Traços de ancestralidade', 'Ancestry traits'), combat?.traits],
+      [t('Habilidades de classe', 'Class features'), combat?.features],
+    ] as const).map(([title, rules]) => !!rules?.length && <GmInspectorGroup key={title} title={title}>
+      <div className="gm-inspector-reference-list">
+        {rules.map(({ names, text }, index) => <GmInspectorSection key={`${names[1]}-${index}`} title={names[lang]}>
+          <p><MechanicalText text={text[lang]} /></p>
+        </GmInspectorSection>)}
+      </div>
+    </GmInspectorGroup>)}
     {talents.length > 0 && <GmInspectorGroup title={t('Talentos', 'Perks')}>
       <div className="gm-inspector-reference-list">
         {talents.map((perk, index) => <GmInspectorSection key={`${perk.id}-${index}`} title={english ? perk.original : perk.name}>

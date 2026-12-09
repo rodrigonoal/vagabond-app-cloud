@@ -4,8 +4,8 @@ import { ArrowDown, ArrowUp, BookOpen, Copy, Flag, PencilLine, Plus, Trash2, Use
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
 import { itemById } from '@vagabond/domain/gear'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
-import { actionType, creatureVariants, gmCreatureById, gmCreatures } from '@vagabond/rulebook/gm-creatures'
-import type { GmCreature } from '@vagabond/rulebook/gm-creatures'
+import { actionType, creatureEncounterHp, creatureVariants, gmEncounterCreatureById, gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
+import type { GmEncounterCreature } from '@vagabond/rulebook/gm-creatures'
 import { changeEnemyHp, gmLimits, nextGmId, patchGmEnemy, removeGmEnemy } from '@vagabond/domain/gm-table'
 import { gmTacticalConditions } from '@vagabond/domain/gm-tactical-events'
 import type { EncounterEdit, GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
@@ -25,12 +25,16 @@ import { PlayDialog } from './PlayDialog'
 import { displayName, useLanguage, useT } from './language'
 
 export function addProfileEnemies(encounter: GmEncounter, profileId: string, name: string, copies: number, variant = 0,
-  { armor, morale: moraleOverride, namedId, weapon, undead }: { armor?: number; morale?: number | null; namedId?: string; weapon?: string; undead?: true } = {}): GmEncounter {
-  const profile = gmCreatureById.get(profileId)
+  { armor, morale: moraleOverride, namedId, weapon, undead, summonerHp, resolvedHp }: {
+    armor?: number; morale?: number | null; namedId?: string; weapon?: string; undead?: true; summonerHp?: number; resolvedHp?: number
+  } = {}): GmEncounter {
+  const profile = gmEncounterCreatureById.get(profileId)
   const carried = weapon ? itemById.get(weapon) : undefined
   if (!profile || weapon && !carried?.weapon || !Number.isInteger(copies) || copies < 1 || encounter.enemies.length + copies > gmLimits.enemies) return encounter
-  const { hp: maxHp, morale } = creatureVariants(profile)[variant] ?? creatureVariants(profile)[0]
-  if (!Number.isInteger(maxHp) || maxHp < 1) return encounter
+  const selectedVariant = creatureVariants(profile)[variant]
+  const maxHp = (profile.hp === null ? resolvedHp : undefined) ?? creatureEncounterHp(profile, variant, summonerHp)
+  if (!selectedVariant || maxHp === undefined || !Number.isInteger(maxHp) || maxHp < 1 || maxHp > gmLimits.number) return encounter
+  const { morale } = selectedVariant
   const enemies = [...encounter.enemies]
   for (let index = 0; index < copies; index++) {
     enemies.push({ id: nextGmId(enemies), name: uniqueName(enemies, name), profileId, ...(namedId && { namedId }), variant, hp: maxHp, maxHp, armor: armor ?? profile.armor,
@@ -48,15 +52,15 @@ function uniqueName(enemies: GmEnemy[], name: string) {
   return instance
 }
 
-const profileSearch = gmCreatures.map((entry) => ({ entry, text: fold(`${entry.name} ${entry.original} ${entry.type}`),
+const profileSearch = gmEncounterCreatures.map((entry) => ({ entry, text: fold(`${entry.name} ${entry.original} ${entry.type} ${entry.source ?? ''}`),
   types: entry.type.split(/[ ()]+/) }))
-const hitDiceOptions = [...new Set(gmCreatures.map(({ hd }) => hd))].sort((a, b) => a - b)
+const hitDiceOptions = [...new Set(gmEncounterCreatures.flatMap(({ hd }) => hd === null ? [] : [hd]))].sort((a, b) => a - b)
 
 function GmEnemyFacts({ enemy, onMorale }: { enemy: GmEnemy; onMorale: () => void }) {
   const t = useT()
-  const creature = enemy.profileId ? gmCreatureById.get(enemy.profileId) : undefined
+  const creature = enemy.profileId ? gmEncounterCreatureById.get(enemy.profileId) : undefined
   return <dl className="gm-enemy-stats">
-    {creature && <div><dt>{t('DV', 'HD')}</dt><dd>{creature.hd}</dd></div>}
+    {creature?.hd != null && <div><dt>{t('DV', 'HD')}</dt><dd>{creature.hd}</dd></div>}
     <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor ?? '—'}</dd></div>
     <div><dt><button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button></dt><dd>{enemy.morale ?? '—'}</dd></div>
   </dl>
@@ -113,7 +117,7 @@ const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, placed, acte
 export function GmCreatureActions({ profileId, manual }: { profileId?: string; manual?: string }) {
   const t = useT()
   const language = useLanguage()
-  const profile = profileId ? gmCreatureById.get(profileId) : undefined
+  const profile = profileId ? gmEncounterCreatureById.get(profileId) : undefined
   const rules = profile ? creatureActions[profile.id] : undefined
   const descriptions = profile?.referenceText?.[language] ?? (profile?.beast
     ? [...profile.beast.actions, ...profile.beast.abilities].map((item) => item[language])
@@ -143,7 +147,7 @@ export function GmCreatureActions({ profileId, manual }: { profileId?: string; m
   </div>
 }
 
-export function GmVariantSelect({ profile, value, onChange }: { profile: GmCreature; value: number; onChange: (variant: number) => void }) {
+export function GmVariantSelect({ profile, value, onChange }: { profile: GmEncounterCreature; value: number; onChange: (variant: number) => void }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const variants = creatureVariants(profile)
@@ -152,6 +156,14 @@ export function GmVariantSelect({ profile, value, onChange }: { profile: GmCreat
     <select value={value} onChange={(event) => onChange(Number(event.currentTarget.value))}>
       {variants.map(({ size, hp }, index) => <option value={index} key={size}>{beastSize(size, english)} · {hp} {t('PV', 'HP')}</option>)}
     </select>
+  </label>
+}
+
+export function GmSummonerHpField() {
+  const t = useT()
+  return <label className="field">{t('PV do invocador', 'Summoner HP')}
+    <input name="summonerHp" type="number" min="2" max={gmLimits.number} required />
+    <small>{t('O Ceifador recebe metade desses PV, arredondada para baixo.', 'The Grim Reaper gets half this HP, rounded down.')}</small>
   </label>
 }
 
@@ -176,6 +188,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
   const [hd, setHd] = useState('')
   const [profileId, setProfileId] = useState('')
   const [variant, setVariant] = useState(0)
+  const [profileError, setProfileError] = useState(false)
   const [shown, setShown] = useState(20)
   const integrated = inspectorHost !== undefined
   const matches = useMemo(() => {
@@ -183,10 +196,10 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     const words = query.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold)
     return profileSearch.filter(({ entry, text, types }) => words.every((word) => text.includes(word))
       && (!profileType || types.includes(profileType)) && (!hd || entry.hd === Number(hd))
-      && (!profileUse || eligibleBestiaryCreature(entry, profileUse))).map(({ entry }) => entry)
+      && (!profileUse || entry.source !== 'icemark' && entry.hp !== null && eligibleBestiaryCreature(entry, profileUse))).map(({ entry }) => entry)
   }, [dialog, query, profileType, hd, profileUse])
-  const profile = gmCreatureById.get(profileId)
-  const close = () => { setDialog(undefined); setEditing(undefined) }
+  const profile = gmEncounterCreatureById.get(profileId)
+  const close = () => { setDialog(undefined); setEditing(undefined); setProfileError(false) }
   const addCustom = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -210,18 +223,24 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     if (!profile) return
     const fields = new FormData(event.currentTarget)
     const copies = Number(fields.get('copies'))
+    const options = { summonerHp: Number(fields.get('summonerHp')) }
+    const name = displayName(language, profile)
+    if (addProfileEnemies(encounter, profile.id, name, copies, variant, options) === encounter) {
+      setProfileError(true)
+      return
+    }
     const id = nextGmId(encounter.enemies)
-    edit((current) => addProfileEnemies(current, profile.id, displayName(language, profile), copies, variant), true, t('Adição do Bestiário', 'Bestiary addition'))
+    edit((current) => addProfileEnemies(current, profile.id, name, copies, variant, options), true, t('Adição do Bestiário', 'Bestiary addition'))
     onSelect(id)
     if (fields.has('place')) onPlace(id)
     close()
   }
   const duplicate = (enemy: GmEnemy, original: boolean) => {
-    const profileEntry = enemy.profileId ? gmCreatureById.get(enemy.profileId) : undefined
+    const profileEntry = enemy.profileId ? gmEncounterCreatureById.get(enemy.profileId) : undefined
     const id = nextGmId(encounter.enemies)
     edit((current) => {
       if (current.enemies.length >= gmLimits.enemies) return current
-      if (original && profileEntry) return addProfileEnemies(current, profileEntry.id, displayName(language, profileEntry), 1, enemy.variant)
+      if (original && profileEntry) return addProfileEnemies(current, profileEntry.id, displayName(language, profileEntry), 1, enemy.variant, { resolvedHp: enemy.maxHp })
       return { ...current, enemies: [...current.enemies, { ...enemy, id, namedId: undefined, name: uniqueName(current.enemies, enemy.name),
         pendingResolution: undefined, lastResolution: undefined, moraleLeader: undefined }] }
     }, true, t('Duplicação de criatura', 'Creature duplication'))
@@ -254,7 +273,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     const showProfile = !inspectorView || inspectorView === 'profile'
     const manage = !inspectorView || inspectorView === 'manage'
     const tactical = !inspectorView || inspectorView === 'tactical'
-    const creature = enemy.profileId ? gmCreatureById.get(enemy.profileId) : undefined
+    const creature = enemy.profileId ? gmEncounterCreatureById.get(enemy.profileId) : undefined
     const mapAction = <button className="gm-button" type="button" disabled={!hasMarker && encounter.tokens.length >= gmLimits.tokens}
       onClick={() => onPlace(enemy.id)}><Flag size={14} aria-hidden="true" />
       {hasMarker ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}
@@ -395,8 +414,9 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
             </div>}
             <div className="gm-bestiary-results" role="group" aria-label={t('Perfis do Bestiário', 'Bestiary profiles')}>
               {matches.slice(0, shown).map((entry) => <button key={entry.id} className="gm-pick" type="button"
-                aria-pressed={profileId === entry.id} onClick={() => { setProfileId(entry.id); setVariant(0) }}>
-                <strong>{displayName(language, entry)}</strong><small>{entry.hd} {t('DV', 'HD')} · {entry.hp} {t('PV', 'HP')}</small>
+                aria-pressed={profileId === entry.id} onClick={() => { setProfileId(entry.id); setVariant(0); setProfileError(false) }}>
+                <strong>{displayName(language, entry)}</strong><small>{entry.hp === null ? t('PV variáveis', 'Variable HP')
+                  : `${entry.hd} ${t('DV', 'HD')} · ${entry.hp} ${t('PV', 'HP')}`}{entry.source === 'icemark' && ' · Icemark'}</small>
               </button>)}
             </div>
             {matches.length > shown && <button className="gm-button" type="button" onClick={() => setShown((value) => value + 20)}>
@@ -407,6 +427,8 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
             <p>{t('Armadura', 'Armor')} {profile.armor ?? '—'} · {t('Moral', 'Morale')} {creatureVariants(profile)[variant].morale ?? '—'}</p>
             <GmVariantSelect profile={profile} value={variant} onChange={setVariant} />
             <GmCreatureActions profileId={profile.id} />
+            {profile.hp === null && <GmSummonerHpField />}
+            {profileError && <p className="warning" role="alert">{t('Não foi possível adicionar a criatura. Revise os valores informados.', 'Could not add the creature. Check the entered values.')}</p>}
             <label className="field">{t('Cópias', 'Copies')}<input name="copies" type="number" min="1" required
               max={gmLimits.enemies - encounter.enemies.length} defaultValue="1" /></label>
             <label className="gm-map-check"><input type="checkbox" name="place" />{t('Posicionar a primeira cópia no mapa', 'Place the first copy on the map')}</label>

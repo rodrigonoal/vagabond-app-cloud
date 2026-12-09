@@ -15,6 +15,7 @@ import type { Perk } from '@vagabond/rulebook/people'
 import { classHelp, describeAncestry, describeClass } from '@vagabond/rulebook/people-help'
 import { characterName } from '@vagabond/rulebook/character-names'
 import { creatureProfiles } from '@vagabond/rulebook/creature-profiles'
+import { creatureDescriptions } from '@vagabond/rulebook/creature-descriptions'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
@@ -246,7 +247,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       if (!words.length) return true
       const facts = Object.values(entry.stats).flatMap((value) => [value, beastStatText(value, false)])
       return matches([entry.name, entry.original, entry.type, creatureType(entry.type, false), entry.size, beastSize(entry.size, false),
-        entry.beast?.description[language],
+        entry.beast?.description[language], creatureDescriptions[entry.id]?.[language],
         ...facts, ...creatureRuleSearch.get(entry.id) ?? [], ...markers.map(({ label }) => label)])
     })
   const creatureSelection = { homebrew, hitDice }

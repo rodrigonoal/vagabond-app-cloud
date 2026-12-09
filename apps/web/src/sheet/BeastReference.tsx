@@ -1,9 +1,11 @@
 import { druidLevelForBeast } from '@vagabond/rulebook/beasts'
 import type { Beast } from '@vagabond/rulebook/beasts'
+import { creatureDescriptions } from '@vagabond/rulebook/creature-descriptions'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { useLanguage, useT } from './language'
 import { formatDistance } from '@vagabond/domain/distance'
 import { MechanicalText } from './MechanicalText'
+import { CreatureOverview } from './CreatureOverview'
 
 const sizes: Record<string, string> = {
   Small: 'Pequeno', Medium: 'Médio', Large: 'Grande', Huge: 'Enorme', Giant: 'Gigante',
@@ -50,6 +52,7 @@ export function BeastReference({ beast, form = true, familiar = false }: { beast
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
+  const overview = creatureDescriptions[beast.id]
   const facts = [
     [t('Tamanho', 'Size'), beastSize(beast.size, english)],
     [t('Dados de Vida', 'Hit Dice'), beast.hitDice],
@@ -58,6 +61,7 @@ export function BeastReference({ beast, form = true, familiar = false }: { beast
       .map(([label, value]) => [t(creatureStatLabels[label], label), beastStatText(value, english)]),
   ]
   return <article className="reference-entry">
+    {overview && <CreatureOverview description={overview} />}
     {form && <p className="beast-eligibility">{t('Metamorfose a partir do nível', 'Polymorph from level')} <strong>{druidLevelForBeast(beast.hd)}</strong></p>}
     {form && <p>{t('Por Metamorfose, o alvo conserva seus próprios PV.', 'With Polymorph, the Target keeps its own HP.')}</p>}
     {familiar && beast.size === '[Small/Medium]' && <p>{t('Para um Familiar, use os valores da variante Pequena.', 'For a Familiar, use the Small variant’s values.')}</p>}

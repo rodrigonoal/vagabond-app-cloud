@@ -309,6 +309,8 @@ const counters = (value: unknown) => rows(value, gmLimits.counters, counter)
 const group = (value: unknown) => text(value)
 const pairedText = (value: unknown) => Array.isArray(value) && value.length === 2 && value.every((part) => text(part, gmLimits.description))
 const bilingualNotes = (value: unknown) => Array.isArray(value) && value.length <= 20 && value.every(pairedText)
+const boundedList = (value: unknown, limit: number, check: (item: unknown) => boolean) =>
+  Array.isArray(value) && value.length <= limit && value.every(check)
 const effect = (value: unknown): value is GmTimedEffect => record(value) && id(value.id) && text(value.name) &&
   (!!value.name.trim() || value.condition !== undefined) &&
   contains(gmEffectTimings, value.timing) && optional(value.condition, (item) => typeof item === 'string' && Object.hasOwn(statusRules, item)) &&
@@ -349,9 +351,16 @@ const combat = (value: unknown) => record(value) &&
   optional(value.immunities, conditions) && optional(value.ignoresReflexHinder, bool) && optional(value.reflexCrit, (item) => integer(item, 1, 20)) &&
   optional(value.damageImmunities, (items) => Array.isArray(items) && items.length <= gmDruidDamageTypes.length
     && items.every((item) => contains(gmDruidDamageTypes, item))) &&
+  optional(value.halfDamageType, (item) => contains(['acid', 'cold', 'fire', 'shock'], item)) &&
   optional(value.damageReduction, (item) => record(item) && integer(item.amount, 1, 5)
     && (item.spellId === undefined ? contains(gmDruidDamageTypes, item.type) : text(item.spellId) && item.type === undefined)) &&
-  optional(value.saveNotes, bilingualNotes)
+  optional(value.saveNotes, (items) => boundedList(items, 100, pairedText))
+  && [value.traits, value.features].every((items) => optional(items, (items) =>
+    boundedList(items, 100, (item) => record(item) && pairedText(item.names) && pairedText(item.text))))
+  && optional(value.spellCasting, (items) => boundedList(items, 200, (item) =>
+    record(item) && text(item.id) && optional(item.deliveryDiscount, integer) && optional(item.temporary, bool) &&
+    boundedList(item.checks, 20, (check) => record(check) && pairedText(check.names) &&
+      (check.difficulty === null || signed(check.difficulty)) && optional(check.discount, integer))))
   && optional(value.classId, (item) => text(item))
   && optional(value.castCheck, (item) => record(item) && signed(item.difficulty) && pairedText(item.names))
 const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id) && text(value.name) &&

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { spellById } from '@vagabond/domain/abilities'
 import { damageTypes } from './RuleMarker'
-import { spellTitles, traitTitles } from '@vagabond/rulebook/editorial-names'
+import { traitTitles } from '@vagabond/rulebook/editorial-names'
+import { situationalSaveReminders } from '@vagabond/domain/save-reminders'
 import { statusRules } from '@vagabond/rulebook/status'
 import type { Character } from '@vagabond/domain/character'
 import { holyDiverSaveInEnglish, holyDiverSaves } from '@vagabond/domain/class-modifiers'
@@ -10,29 +11,14 @@ import { elementName } from '@vagabond/rulebook/draconic'
 import { HelperText } from './HelperText'
 import { displayName, useLanguage, useT } from './language'
 
-const situationalEffects: Record<string, readonly [string, string]> = {
-  virtuoso: ['Quando Resolução está ativa, o grupo tem Vantagem nos testes de resistência.', 'While Resolve is active, the party has Favor on Saves.'],
-  survivalist: ['Vantagem contra temperaturas extremas.', 'Favor on Saves against extreme temperatures.'],
-  infiltrator: ['Vantagem contra armadilhas das quais você tem conhecimento.', 'Favor on Saves against traps you know about.'],
-  'bard-enjoy-the-silence': ['Vantagem contra Em Fúria, Enfeitiçado, Confuso e Amedrontado.', 'Favor on Saves against Berserk, Charmed, Confused and Frightened.'],
-  'dancer-don-t-stop-me-now': ['Vantagem contra ficar Paralisado ou Contido, ser agarrado ou movido.', 'Favor on Saves against becoming Paralyzed or Restrained, being Grabbed or being moved.'],
-  'pugilist-moxie': ['Vantagem contra ficar Atordoado ou Amedrontado, ser agarrado ou ficar Contido.', 'Favor on Saves against becoming Dazed or Frightened, being Grabbed or becoming Restrained.'],
-  'gunslinger-grit': ['Vantagem contra Cego, Confuso, Atordoado e Amedrontado.', 'Favor on Saves against Blinded, Confused, Dazed, and Frightened.'],
-  archaeologist: ['Vantagem contra armadilhas. Se for afetado por uma Relíquia Amaldiçoada, pode testar Vontade para quebrar o controle da maldição.', 'Favor on Saves against traps. If affected by a Cursed Relic, you may make a Will Save to break the curse’s hold.'],
-  'fallaway-reverse': ['Em um crítico na resistência contra um ataque de Armas Brancas, o atacante fica Caído.', 'When you Crit on a Save against a Melee attack, the attacker falls Prone.'],
-  'perfect-parry': ['Em um crítico na resistência contra um ataque de Armas Brancas, você pode desviá-lo e rolar o dano novamente.', 'When you Crit on a Save against a Melee attack, you can redirect it and reroll the damage.'],
-  'master-breaker': ['Vantagem contra armadilhas acionadas por uma falha em Acuidade ao abrir uma fechadura.', 'Favor on Saves against traps triggered by a failed Finesse Check to pick a lock.'],
-  mithridatism: ['Vantagem contra ficar Enjoado e −2 no dano de veneno recebido por dado.', 'Favor on Saves against becoming Sickened and 2 less poison damage per die.'],
-  panache: ['Ao acertar um ataque contra um inimigo ao seu alcance, ganhe Vantagem no próximo teste de resistência contra um ataque antes do seu próximo turno.', 'After hitting an Enemy in reach with an Attack, gain Favor on your next Save against an attack before your next Turn.'],
-  provoker: ['Após provocar com sucesso, aliados têm Vantagem nas resistências contra os ataques do alvo até o início do próximo turno do grupo.', 'After successfully taunting, allies have Favor on Saves against the target’s attacks until the start of the party’s next Turn.'],
-  'sixth-sense': ['Ignore Cego nas resistências que dependem da visão.', 'Ignore Blinded on Saves that rely on sight.'],
-  'unfailing-guidance': [`Aliados ignoram Desvantagem nas resistências provocadas pelo alvo de ${spellTitles.guide}.`, 'Allies ignore Hinder on Saves forced by the target of your Guide Spell.'],
-  'wander-the-wooded': ['Vantagem contra perigos naturais, como avalanches e calor extremo.', 'Favor on Saves against natural hazards such as avalanches and extreme heat.'],
-}
-
 const saveNames = {
   endure: ['Fortitude', 'Endure'], reflex: ['Reflexos', 'Reflex'], will: ['Vontade', 'Will'],
 } as const
+
+function labeledSaveNote(text: string, label?: string) {
+  const separator = text.indexOf(' · ')
+  return separator === -1 ? { label, text } : { label: text.slice(0, separator), text: text.slice(separator + 3) }
+}
 
 export function saveModifierInEnglish(text: string) {
   const holyDiver = holyDiverSaveInEnglish(text)
@@ -58,9 +44,13 @@ export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; track
     }
     if (id === 'endure' && scavenger) notes.set(scavenger.id, { label, text: t(scavenger.pt, scavenger.en) })
   }
-  if (sheet.features.some(({ id }) => id === 'revelator-holy-diver')) notes.set('bless', { text: t(holyDiverSaves.bless.pt, holyDiverSaves.bless.en) })
+  if (sheet.features.some(({ id }) => id === 'revelator-holy-diver')) {
+    notes.set('bless', labeledSaveNote(t(holyDiverSaves.bless.pt, holyDiverSaves.bless.en)))
+  }
   for (const { id, pt, en } of sheet.saveConditions) {
-    if (id !== 'scavenger') notes.set(id, { text: t(pt, en) })
+    if (id === 'scavenger') continue
+    const label = id === 'sturdy' ? t(traitTitles.sturdy, 'Sturdy') : undefined
+    notes.set(id, labeledSaveNote(t(pt, en), label))
   }
   if (sheet.immunities.length) notes.set('immunities', {
     label: t('Imunidades', 'Immunities'), text: sheet.immunities.map((id) => statusRules[id][language].name).join(', '),
@@ -92,17 +82,8 @@ export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; track
       text: t('Pode fazer um teste de ataque no lugar de Reflexos. Em êxito, reduza o dano pelo maior dado das armas equipadas com Defesa.',
         'You can make an attack Check instead of a Reflex Save. On a pass, reduce damage by the highest die roll among equipped Defense weapons.') })
   }
-  for (const entry of [...sheet.features, ...sheet.perks.map(({ entry }) => entry)]) {
-    const effect = situationalEffects[entry.id]
-    if (effect) notes.set(entry.id, { label: displayName(language, entry), text: t(...effect) })
-  }
-  for (const feature of sheet.features) {
-    if (feature.id !== 'fighter-valor' && feature.id !== 'sorcerer-spell-slinger') continue
-    const againstSpells = feature.id === 'sorcerer-spell-slinger'
-    const amount = Math.floor((sheet.level + (againstSpells ? 0 : 2)) / 4)
-    const scope = againstSpells ? t('conjurações', 'Casts') : t('ataques', 'attacks')
-    notes.set(feature.id, { label: displayName(language, feature),
-      text: t(`Reduza em ${amount} o limiar de crítico nas resistências contra ${scope}.`, `Reduce the critical threshold by ${amount} on Saves against ${scope}.`) })
+  for (const { entry, text } of situationalSaveReminders(sheet)) {
+    notes.set(entry.id, { label: displayName(language, entry), text: t(...text) })
   }
   for (const [index, { kind, amount, note }] of (tracking?.modifiers ?? []).entries()) {
     if (kind !== 'endure' && kind !== 'reflex' && kind !== 'will') continue

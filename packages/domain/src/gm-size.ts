@@ -1,4 +1,4 @@
-import { creatureVariants, gmCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { creatureVariants, gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import type { GmFootprintFamily, gmFootprintTemplates } from '@vagabond/rulebook/gm-footprint-templates'
 import { gmFootprintDistance } from './gm-grid'
 import type { GmPoint } from './gm-grid'
@@ -12,7 +12,7 @@ import { gmCanUseForceOfNature, gmDruidFeatures, gmDruidForms, gmDruidProfile, g
 import type { GmDruidChoice, GmDruidMarker, GmEncounter, GmEnemy, GmHero, GmLink, GmSize, GmTable, GmToken } from './gm-table'
 
 export function gmProfileSize(enemy?: Pick<GmEnemy, 'profileId' | 'variant'>): GmSize | undefined {
-  const profile = gmCreatureById.get(enemy?.profileId ?? '')
+  const profile = gmEncounterCreatureById.get(enemy?.profileId ?? '')
   const printed = profile ? creatureVariants(profile)[enemy?.variant ?? 0]?.size ?? profile.size : undefined
   return gmSizes.find((size) => size === printed?.trim().toLowerCase())
 }
@@ -45,7 +45,7 @@ export function gmOrientFootprint(footprint: GmSizedFootprint, facing: GmFacing)
 export function gmCreatureFootprint(enemy?: Pick<GmEnemy, 'profileId' | 'variant'>): GmSizedFootprint | undefined {
   const size = gmProfileSize(enemy)
   if (!size) return undefined
-  const profile = gmCreatureById.get(enemy?.profileId ?? '')
+  const profile = gmEncounterCreatureById.get(enemy?.profileId ?? '')
   const original = profile?.original ?? ''
   if (size === 'small' || size === 'medium') return gmSizeFootprint(size)
   const dragon = /\bdragon\b/i.test(original) && !/\bdragon turtle\b/i.test(original)

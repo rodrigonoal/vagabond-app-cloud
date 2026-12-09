@@ -4,6 +4,7 @@ import type { CreatureProfile } from './creature-profiles'
 import profileFacts from './gm-reference-profile-facts.json' with { type: 'json' }
 import profileExtensions from './gm-reference-profile-extensions.json' with { type: 'json' }
 import { gmProfilesPt } from './gm-reference-profile-pt'
+import { creatureDescriptions } from './creature-descriptions'
 
 type ProfileBase = Omit<CreatureProfile, 'stats' | 'hp' | 'hd'> & { hp: number | string | null; hd: number | null; source?: 'icemark' }
 type SourceFacts = { threat: string; stats: Record<string, string>; actions: string[]; description?: string }
@@ -45,7 +46,7 @@ const allGmReferenceProfiles = profiles.map((profile) => {
   const translation = gmProfilesPt[profile.id] ?? (profile.beast ? [...profile.beast.actions, ...profile.beast.abilities].map(({ pt }) => pt)
     : [...existing?.actions ?? [], ...existing?.abilities ?? []].map(({ pt }) => `${pt.name}: ${pt.text}`))
 
-  return { ...profile, stats, threat, description, actions, translation, moves, damage,
+  return { ...profile, stats, threat, description, overview: creatureDescriptions[profile.id], actions, translation, moves, damage,
     types: [...profile.type.matchAll(recognizedTypes)].map(([type]) => type),
     boss: profile.id === 'dungeonheart',
     links: sourceLinks[profile.id] ?? [],

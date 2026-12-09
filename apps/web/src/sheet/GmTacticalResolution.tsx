@@ -41,7 +41,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const ancestry = target?.form ? undefined : hero?.combat
   const reductionSpell = ancestry?.damageReduction?.spellId && spellById.get(ancestry.damageReduction.spellId)
   const typeMatters = !!target?.form || !!hero && gmDruidFeatures(hero).tempest > 0
-    || !!ancestry?.damageImmunities?.length || !!ancestry?.damageReduction?.type
+    || !!ancestry?.damageImmunities?.length || !!ancestry?.damageReduction?.type || !!ancestry?.halfDamageType
   const recordDamage = !!review?.outcome && (review.damage === undefined || draft?.rawDamage !== undefined)
   const guards = target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
   const hints = gmResistanceHints(enemy, target, pendingAction, draft?.defense === 'save' ? pendingAction?.save : undefined)
@@ -180,6 +180,8 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
             </small>}
             {!!review?.druidReduction && <small>{t('Tempestade interior', 'Tempest Within')} · −{review.druidReduction} {t('por aplicação de dano', 'per instance of damage')}</small>}
             {!!review?.ancestryReduction && <small>{t('Redução de dano ancestral', 'Ancestral damage reduction')} · −{review.ancestryReduction}</small>}
+            {review?.ancestryHalf && <small>{t('Resiliência dracônica · metade do dano sofrido, arredondada para baixo.',
+              'Draconic Resilience · half damage taken, rounded down.')}</small>}
             {rules.pool && <button type="button" className="gm-button" onClick={() => openQuickDice(rules.pool!)}>
               {t('Abrir dados de dano', 'Open damage dice')}</button>}
             {!recordDamage && rules.average !== undefined && <button type="button" className="text-button" onClick={() => patch({ rawDamage: rules.average })}>
