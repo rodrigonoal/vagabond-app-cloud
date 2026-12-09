@@ -169,13 +169,14 @@ export const gmRandomTables: GmRandomTable[] = [
     instructions: ['Distribua os valores em qualquer ordem.', 'Assign the scores in any order.'], rows: numbered(arrays.map((entry) => [entry.join(', '), entry.join(', ')])) },
   { id: 'pacotes-iniciais', title: ['Pacotes Iniciais', 'Starting Packs'], page: 75, dice: 'd66', category: 'characters',
     description: ['Sorteie um conjunto de equipamento inicial e a riqueza restante.', 'Draw a starting equipment pack and remaining wealth.'],
-    rows: startingPacks.map((pack) => {
+    rows: startingPacks.flatMap((pack) => {
+      if (!pack.roll) return []
       const items = (english: boolean) => pack.items.map(({ id, quantity }) => {
         const item = gearById.get(id)
         return `${quantity === 1 ? '' : `${quantity}× `}${english ? item?.original ?? id : item?.name ?? id}`
       }).join(', ')
-      return row(Number(pack.roll), Number(pack.roll), `${pack.name} · ${items(false)} · ${moneyText(pack.balance, 'pratas', 'ouros')}`,
-        `${pack.original} · ${items(true)} · ${moneyText(pack.balance, 'silver', 'gold')}`)
+      return [row(Number(pack.roll), Number(pack.roll), `${pack.name} · ${items(false)} · ${moneyText(pack.balance, 'pratas', 'ouros')}`,
+        `${pack.original} · ${items(true)} · ${moneyText(pack.balance, 'silver', 'gold')}`)]
     }) },
   { id: 'pocao-metamorfose', title: ['Poção de Metamorfose', 'Potion of Polymorph'], page: 88, dice: 'd66', category: 'magic',
     description: ['Determine a forma da Poção de Metamorfose quando o consumidor não souber o que bebeu ou não escolher.',

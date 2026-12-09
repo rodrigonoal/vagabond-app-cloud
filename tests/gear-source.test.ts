@@ -279,7 +279,7 @@ describe('Inventário independente de equipamento', () => {
   })
 
   it('compara os conjuntos de pacotes, armas e metais nos dois sentidos', () => {
-    expect(startingPacks.map(pack => pack.id).sort()).toEqual(PACKS.map(row => row[1]).sort())
+    expect(startingPacks.filter(pack => pack.roll).map(pack => pack.id).sort()).toEqual(PACKS.map(row => row[1]).sort())
     expect(equipment.filter(item => item.weapon).map(item => item.id).sort()).toEqual(WEAPONS.map(row => row[0]).sort())
     expect(equipment.map(item => item.id).length).toBe(new Set(equipment.map(item => item.id)).size)
     expect(metals.map(metal => [metal.id, metal.multiplier])).toEqual([

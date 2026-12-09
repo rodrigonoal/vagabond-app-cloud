@@ -122,6 +122,22 @@ test('rola Draconato na tabela d24 e sorteia a resistência separadamente', asyn
     await expect(page.getByRole('combobox', { name: 'Draconic element' }).locator('option:checked')).toHaveText('Shock')
 })
 
+test('oferece Básico antes de Alquimista, com apenas o equipamento comum', async ({ page }) => {
+    await page.goto('/#ficha')
+    const options = await openCatalog(page, 'pack-input')
+    const packs = options.getByRole('option').and(options.locator('[data-option-id]:not([data-option-id=""])'))
+    await expect(packs.nth(0)).toHaveText('Básico')
+    await expect(packs.nth(1)).toContainText('Alquimista')
+    await packs.first().click()
+    await expect(page.locator('#pack')).toHaveAttribute('data-selected-id', 'basic')
+    await expect(page.locator('#balance')).toHaveText('2 o 85 p')
+    await page.locator('#pack summary').click()
+    await expect(page.locator('#pack .plain-list li')).toHaveText([
+        /^1 × mochila$/i, /^1 × saco de dormir$/i, /^5 × rações de viagem$/i, /^2 × tocha básica$/i, /^1 × cantil$/i,
+    ])
+    await expect(page.locator('#backpack')).toHaveValue('backpack')
+})
+
 test('rola classe, valores e pacote na criação e preenche somente treinos livres', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 })
     await page.goto('/')

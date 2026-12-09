@@ -112,7 +112,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
     <div id="pack" className="starting-pack" data-selected-id={state.pack}>
       <SelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')}
         value={state.pack} options={packOptions} onChange={(id) => change({ pack: id })} catalog
-        roll={{ dice: 'd66', option: (result) => startingPacks.find(({ roll }) => Number(roll) === result)?.id }} />
+        roll={{ dice: 'd66', option: (result) => startingPacks.find(({ roll }) => roll === String(result))?.id }} />
       {pack && <details className="reference catalog-detail" key={pack.id}>
         <summary><span className="marked-title">
           <span>{startingPackName(pack, state.gender, english)}</span>

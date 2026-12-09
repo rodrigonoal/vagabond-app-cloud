@@ -36,6 +36,8 @@ O catálogo geral tem 344 registros, excluídos o perfil desarmado e os metais a
 | Metais | 9 perfis em `metals` | 396 cruzamentos com as 41 armas e 3 armaduras. O teste separa 324 combinações diretas, 54 condicionais à construção e 18 incompatíveis com o material indicado no nome | pp. 8, 76–77, 82 |
 | Conflitos materiais | gearRulings | Ver as decisões descritas abaixo e as validações do domínio | pp. 19, 75, 77–81, 84–85, 107, 114, 188 |
 
+O pacote **Básico** é uma opção manual da ficha, fora do d66. Inclui apenas os itens comuns da p. 74 e deixa 2 ouros e 85 pratas para compras avulsas.
+
 As regras de fabricação e de uso posterior são texto de consulta. O preço de revenda, ofertas do mercado e improvisação com itens sem entrada na tabela dependem da situação em jogo. Serviços não ocupam espaços pessoais. Capacidade de sela, veículo ou montaria é separada da capacidade de inventário pessoal.
 
 ## Reconciliações e decisões

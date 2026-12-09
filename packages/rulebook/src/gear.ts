@@ -76,7 +76,7 @@ export interface StartingPack {
 	name: string;
 	original: string;
 	page: number;
-	roll: string;
+	roll?: string;
 	balance: number;
 	items: PackItem[];
 }
@@ -2571,8 +2571,9 @@ export function startingPackName(pack: StartingPack, gender: CharacterGender = '
 	return pack.id === 'courtesan' ? 'Cortesão' : pack.name;
 }
 
-export const startingPacks: StartingPack[] = packRows.map(
-	([roll, id, name, original, balance, items]) => ({
+export const startingPacks: StartingPack[] = [
+	{ id: 'basic', name: 'Básico', original: 'Basic', page: 74, balance: money('285s'), items: [] },
+	...packRows.map(([roll, id, name, original, balance, items]) => ({
 		roll,
 		id,
 		name,
@@ -2582,5 +2583,5 @@ export const startingPacks: StartingPack[] = packRows.map(
 		items: items.map((item) =>
 			typeof item === 'string' ? { id: item, quantity: 1 } : item,
 		),
-	}),
-);
+	})),
+];
