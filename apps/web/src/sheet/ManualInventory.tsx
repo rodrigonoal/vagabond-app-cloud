@@ -43,7 +43,7 @@ export function ManualInventory({ state, sheet, change, desktop }: Omit<SheetPro
   const { gear } = sheet
   const { currency } = currentResources(sheet, state.tracking)
   const load = `${gear.occupied ?? '—'}/${gear.capacity ?? '—'} ${t('espaços', 'slots')}`
-  const equipped = [...new Set([gear.wornArmor, gear.wornClothing, gear.wornBackpack,
+  const equipped = [...new Set([gear.wornArmor, gear.wornClothing, gear.wornBackpack, gear.wornHelmet,
     ...gear.equipped.map(({ line }) => line), gear.heldFocus?.line].flatMap((line) => line ? [line] : []))]
   const [feedback, setFeedback] = useState('')
   const [editing, setEditing] = useState<'balance' | 'loot'>()

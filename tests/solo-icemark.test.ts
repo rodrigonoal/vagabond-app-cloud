@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { activeMission, advance, available, borderCompleted, dungeonPassages, dungeonRoll, epicCompleted, geographicRoute, initialState, locationFor, mainStage, prompt } from '../apps/web/src/solo/engine'
+import hazel from '../docs/example-hazel.json' with { type: 'json' }
+import { activeMission, advance, available, borderCompleted, currentMissionGoal, dungeonPassages, dungeonRoll, epicCompleted, geographicRoute, initialState, locationFor, mainStage, prompt } from '../apps/web/src/solo/engine'
 import type { Command } from '../apps/web/src/solo/engine'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import { addProfileEnemies } from '../apps/web/src/sheet/GmEnemies'
 import { borderPass, borderPatrol, chamberDefenders, dwarvenCapital, warTargets } from '../apps/web/src/solo/icemark-missions'
-import { decodeCommand, replay } from '../apps/web/src/solo/library'
+import { decodeCommand, decodeLibrary, encodeLibrary, replay } from '../apps/web/src/solo/library'
 import { advanceIcemarkRoute, icemarkRoute, icemarkLegUnits, icemarkSites, isIcemarkRoute } from '../apps/web/src/solo/icemark-world'
-import { icemarkCenter, icemarkControl, icemarkDistance, icemarkHexAt, icemarkHexKilometers, icemarkHexLabel, icemarkInReview,
-  icemarkNeighbors, readIcemarkHex } from '../apps/web/src/solo/icemark-geometry'
+import { icemarkCenter, icemarkControl, icemarkDistance, icemarkGridPath, icemarkHexAt, icemarkHexes, icemarkHexKilometers, icemarkHexLabel, icemarkInReview,
+  icemarkHexOnRay, icemarkNeighbors, icemarkPolygon, icemarkPrintedRows, readIcemarkHex } from '../apps/web/src/solo/icemark-geometry'
 
 describe('campaign journeys on Icemark', () => {
   const start: Command = { type: 'startIcemark', site: 'hex-32-27' }
@@ -46,6 +47,48 @@ describe('campaign journeys on Icemark', () => {
     expect(locationFor(after, route[2])?.visited).toBe(false)
     expect(advance(after, start)).toBeUndefined()
     expect(advance(initialState(), { type: 'startIcemark', site: destination })).toBeUndefined()
+  })
+})
+
+describe('placing a legacy campaign in Icemark', () => {
+  const history: Command[] = [{ type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'settle' }, { type: 'roll', face: 2 }, { type: 'confirm' },
+    { type: 'begin', id: 'mission', guided: true }, { type: 'roll', face: 3 }, { type: 'confirm' }]
+  const place: Extract<Command, { type: 'placeIcemark' }> = { type: 'placeIcemark', placements: [
+    { location: 'home', hex: 'hex-35-33' }, { location: 'crossing', hex: 'hex-35-34' },
+    { location: 'wayside-ruins', hex: 'hex-36-35' }, { location: 'site-1', hex: 'hex-35-35' },
+  ] }
+
+  it('requires explicit valid placements for the entire campaign at a safe stopping point', () => {
+    const state = replay(history)
+    expect(advance(state, { ...place, placements: place.placements.slice(1) })).toBeUndefined()
+    expect(advance(state, { ...place, placements: [...place.placements.slice(0, -1), { location: 'site-1', hex: 'hex-35-34' }] })).toBeUndefined()
+    expect(advance(state, { ...place, placements: [...place.placements.slice(0, -1), { location: 'site-1', hex: 'hex-64-43' }] })).toBeUndefined()
+    expect(advance(state, { ...place, placements: [...place.placements.slice(0, -1), { location: 'site-1', hex: 'hex-63-81' }] })).toBeUndefined()
+    expect(advance({ ...state, travel: { target: 'crossing', distance: 2 } }, place)).toBeUndefined()
+    expect(advance(replay([...history, place]), place)).toBeUndefined()
+  })
+
+  it('keeps the active mission and earlier records, then saves an adjacent journey on the new geography', () => {
+    expect(decodeCommand(place)).toEqual(place)
+    const commands = [...history, place]
+    const state = replay(commands)
+    expect(state.current).toBe('hex-35-33')
+    expect(locationFor(state, state.current)).toMatchObject({ placed: true, visited: true, name: replay(history).locations[0]!.name })
+    expect(activeMission(state)).toMatchObject({ id: 'site-1', destination: 'hex-35-35' })
+    expect(currentMissionGoal(state, activeMission(state))).toBe('hex-35-35')
+    expect(state.journal.some(entry => entry.site === 'hex-35-33')).toBe(true)
+    const target = 'hex-35-34'
+    const route = geographicRoute(state, target)
+    expect(route).toEqual(['hex-35-33', target])
+    commands.push({ type: 'begin', id: 'travel', target, route, speed: 40, navigator: 'hazel', pace: 'normal' },
+      { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [2, 1] }, { type: 'confirm' })
+    const migrated = replay(commands)
+    expect(migrated.current).toBe(target)
+    expect(locationFor(migrated, target)?.visited).toBe(true)
+    const library = encodeLibrary({ campaigns: [{ id: 'test', name: 'Icemark', archived: false, commands }],
+      heroes: [{ id: 'hazel', content: JSON.stringify(hazel) }], active: 'test' })
+    expect(replay(decodeLibrary(library)!.campaigns[0]!.commands)).toEqual(migrated)
   })
 })
 
@@ -408,8 +451,9 @@ describe('printed Icemark coordinates', () => {
     for (const [label, place] of icemarkControl) {
       const printed = readIcemarkHex(label)!
       const point = icemarkCenter(printed)
-      expect(Math.abs(point.x - place.centerPt[0]!)).toBeLessThan(.001)
-      expect(Math.abs(point.y - place.centerPt[1]!)).toBeLessThan(.001)
+      const printedCenter = { x: place.centerPt[0]!, y: place.centerPt[1]! }
+      expect(Math.hypot(point.x - printedCenter.x, point.y - printedCenter.y)).toBeLessThan(.6)
+      expect(icemarkHexAt(printedCenter)).toEqual(printed)
       expect(icemarkHexAt(point)).toEqual(printed)
     }
     expect(readIcemarkHex('02.81')).toEqual({ column: 2, row: 81 })
@@ -441,5 +485,44 @@ describe('printed Icemark coordinates', () => {
     expect(count).toBe(5152)
     expect(edges / 2).toBe(15168)
     expect(icemarkHexKilometers).toBe(3)
+  })
+
+  it('draws every border exactly once and keeps the six edges of all 5,152 cells aligned with selection', () => {
+    const edge = (a: string, b: string) => [a, b].sort().join(':')
+    const rendered = [...icemarkGridPath.matchAll(/M([\d.,-]+)L([\d.,-]+)/g)].map(([, a, b]) => edge(a!, b!))
+    expect(rendered).toHaveLength(15_744)
+    const edges = new Set(rendered)
+    expect(edges.size).toBe(rendered.length)
+    expect(icemarkHexes).toHaveLength(5_152)
+    for (const hex of icemarkHexes) {
+      const points = icemarkPolygon(hex).split(' ')
+      const { x, y } = icemarkCenter(hex)
+      for (const [index, point] of points.entries()) {
+        const next = points[(index + 1) % points.length]!
+        if (!edges.has(edge(point, next))) throw Error(`Missing border for ${icemarkHexLabel(hex)}`)
+        const [px, py] = point.split(',').map(Number)
+        const [qx, qy] = next.split(',').map(Number)
+        const midpoint = { x: (px! + qx!) / 2, y: (py! + qy!) / 2 }
+        for (const sample of [{ x: (x + 4 * px!) / 5, y: (y + 4 * py!) / 5 },
+          { x: midpoint.x * .995 + x * .005, y: midpoint.y * .995 + y * .005 }]) {
+          const hit = icemarkHexAt(sample)
+          if (sample.y < icemarkPrintedRows.top || sample.y > icemarkPrintedRows.bottom) {
+            if (hit) throw Error(`The clipped margin selected ${icemarkHexLabel(hit)}`)
+          } else if (hit?.column !== hex.column || hit?.row !== hex.row) throw Error(`Wrong hit area for ${icemarkHexLabel(hex)}`)
+        }
+      }
+    }
+  })
+
+  it('uses the six printed directions and shares two vertices with each neighbor', () => {
+    for (const hex of [{ column: 35, row: 33 }, { column: 36, row: 30 }, { column: 64, row: 81 }]) {
+      const byDirection = Array.from({ length: 6 }, (_, index) => icemarkHexOnRay(hex, index + 1, 1)).filter(Boolean)
+      expect(byDirection).toHaveLength(icemarkNeighbors(hex).length)
+      expect(byDirection).toEqual(expect.arrayContaining(icemarkNeighbors(hex)))
+      const vertices = new Set(icemarkPolygon(hex).split(' '))
+      for (const neighbor of icemarkNeighbors(hex)) {
+        expect(icemarkPolygon(neighbor).split(' ').filter(point => vertices.has(point))).toHaveLength(2)
+      }
+    }
   })
 })

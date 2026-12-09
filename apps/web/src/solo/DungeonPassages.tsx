@@ -1,3 +1,4 @@
+import { dungeonDiscovery } from './icemark-world'
 import { useState } from 'react'
 import { useT } from '../sheet/language'
 import type { Text } from './catalog'
@@ -151,7 +152,7 @@ export function DungeonPassages({ state, heroes, members, send, close }: {
       const label: Text = passage.room === undefined
         ? passage.index === secretPassage ? passage.open ? ['Porta secreta aberta', 'Open secret door'] : ['Porta secreta trancada', 'Locked secret door']
           : passageNames[passage.open ? 'open' : passage.kind]
-        : specialRoom(place.id, place.dungeon!.rooms[passage.room]!.face, passage.index).title
+        : specialRoom(place.id, place.dungeon!.rooms[passage.room]!.face, passage.index, dungeonDiscovery(place)).title
       return <button key={passage.index} type="button" className="button" disabled={busy}
         aria-expanded={!passage.open ? selected === passage.index : undefined}
         onClick={() => {

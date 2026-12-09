@@ -1,3 +1,4 @@
+import { dungeonDiscovery } from './icemark-world'
 import { gmRules } from '@vagabond/rulebook/gm-rules'
 import { playerGuide } from '@vagabond/rulebook/player-guide'
 import { englishPlayerGuide } from '@vagabond/rulebook/player-guide-en'
@@ -8,10 +9,19 @@ import { useLanguage, useT } from '../sheet/language'
 import { procedures } from './catalog'
 import type { ProcedureId, Text } from './catalog'
 import { attackCritical, attackHits } from './hero-attack'
-import { activeMission, currentPickpocketAttempt, dungeonDanger, dungeonRoll, expeditionCamp, foragedHerb, hasRoomForRecruit, inSecretRoom, locationFor, needsNamedIceguard, willingContact, procedureDice, procedureOutcome, preview, prompt, isTunnelProcedure, tunnelDice, tunnelEventAt, nextWoodSave, woodDice, redSearchPath, namedMountainLeaderFled, ulrokReturnHindered } from './engine'
+import { activeMission, awaitingSiegeReward, chamberRobbery, currentPickpocketAttempt, dungeonDanger, dungeonRoll, expeditionCamp, foragedHerb, hasRoomForRecruit, inSecretRoom, locationFor, needsNamedIceguard, willingContact, procedureDice, procedureOutcome, preview, prompt, isTunnelProcedure, tunnelDice, tunnelEventAt, nextWoodSave, woodDice, redSearchPath, namedMountainLeaderFled, ulrokReturnHindered, wildernessResult, hasNightEncounter, hasMistBattle, hasTerritorialEncounter, territorialPatrolHere } from './engine'
+import { isGatheringEvent, wildernessGatheringEvents } from './icemark-wilderness'
+import { miningDice } from './engine'
+import { merchantChestBite, merchantChestDie } from './icemark-merchant-chest'
+import { isTreantHand } from './icemark-treant-hand'
+import { hasWildernessConflictBattle, localWolfMenace, packLossScene, reviewsWildernessVictory, wildernessCaveChoice, wildernessConflictDice, wildernessConflictOutcome, wildernessConflictSpec, wildernessConflictTransfer, wildernessHazardSpec, wildernessSupplyDice, wildernessSupplyReview, wildernessSupplySpec } from './engine'
+import { miningSaveKind } from './mining'
 import type { SoloState } from './engine'
+import { settlementEventAt } from './icemark-settlement-events'
 import { arrestResult, pickpocketEnds } from './icemark-urban'
 import { hazardReady, nextHazardActor } from './hazards'
+import { bloodTrailNeedsDie, isBloodTrail } from './icemark-blood-trails'
+import { isRoadsideBlackMarket, merchantDice } from './icemark-commerce'
 import { specialRoomSource } from './icemark-dungeons'
 import { checkPassed } from './checks'
 import { roomFind } from './icemark-room-search'
@@ -154,6 +164,13 @@ const guidance: Record<ProcedureId, { why: Text; steps: Text[]; next: Text }> = 
       'Make a Survival Check. On success, roll type and quantity. A critical doubles the yield.'],
     ['Na falha, você pode gastar Sorte antes de rolar o incidente.', 'On failure, you can spend Luck before rolling for trouble.']],
     next: ['Conclua o corte para registrar o tempo e as mudanças na ficha.', 'Finish cutting to record the time and sheet changes.'] },
+  mine: { why: ['A mineração leva uma Jornada. Cada participante precisa de uma picareta.',
+    'Mining takes one Shift. Every participant needs a pickaxe.'],
+    steps: [['Teste Sobrevivência. Em êxito, role d100 para o metal e d6 para a quantidade. Um crítico dobra a quantidade.',
+      'Make a Survival Check. On success, roll d100 for metal and d6 for the amount. A critical doubles the yield.'],
+    ['Em caso de falha, gaste Sorte para tentar de novo ou role d10 para o incidente.',
+      'On failure, spend Luck to reroll or roll d10 for mining trouble.']],
+    next: ['Confirme a mineração para registrar o tempo e a consequência.', 'Confirm mining to record the time and outcome.'] },
   enterTunnel: { why: ['Os portões levam à rede subterrânea.', 'The gates lead into the underground network.'],
     steps: [['Escolha um portão conectado e prepare iluminação para quem precisar.', 'Choose a connected gate and arrange light for those who need it.']],
     next: ['Confirme a descida para começar a travessia.', 'Confirm the descent to start the crossing.'] },
@@ -213,6 +230,34 @@ const guidance: Record<ProcedureId, { why: Text; steps: Text[]; next: Text }> = 
     steps: [['Use uma bandagem com um teste de Medicina bem-sucedido ou uma Folha de Chama Doce.',
       'Use a bandage with a successful Medicine check or a Sweetflame Leaf.']],
     next: ['Confira o Sangramento na Companhia.', 'Check Bleeding in Company.'] },
+  settlementEvent: { why: ['A chegada à cidade ou fortaleza pode trazer um acontecimento da T12.', 'Arrival at a city or fortress can bring a T12 event.'],
+    steps: [['Role d100 e veja o que acontece antes de usar os serviços do assentamento.', 'Roll d100 before using settlement services.']],
+    next: ['Resolva o acontecimento da chegada.', 'Resolve the arrival event.'] },
+  stonesVisit: { why: ['As Pedras Desgastadas podem alterar a hora deste dia.', 'Weathered Stones can change the time of this day.'],
+    steps: [['Na entrada, role d6 para descobrir o efeito das Pedras.', 'On entry, roll d6 to discover the effect of the Stones.']],
+    next: ['Role o evento das Pedras Desgastadas.', 'Roll the Weathered Stones event.'] },
+  fountainVisit: { why: ['A Fonte oferece um abrigo seguro. A água pode curar a companhia ou causar Fadiga.', 'The Fountain offers safe shelter. Its water can heal the company or cause Fatigue.'],
+    steps: [['Role d6 na entrada. Você pode descansar na Fonte antes de sair.', 'Roll d6 on entry. You can rest at the Fountain before leaving.']],
+    next: ['Role o evento da Fonte.', 'Roll the Fountain event.'] },
+  fountainLeave: { why: ['A viagem pode ser retomada ao sair do abrigo.', 'Travel can resume after leaving the shelter.'],
+    steps: [], next: ['Volte para o terreno aberto.', 'Return to open ground.'] },
+  towerVisit: { why: ['O d10 da T14 revela como a Torre recebe a companhia.', 'The T14 d10 reveals how the Tower receives the company.'],
+    steps: [['Se a Torre aceitar a entrada, a bênção e a pista ficam no Diário.', 'If the Tower admits the company, the blessing and clue appear in the Journal.']],
+    next: ['Role o evento da Torre.', 'Roll the Tower event.'] },
+  towerLeave: { why: ['Sair da Torre ocupa uma Jornada.', 'Leaving the Tower takes one Shift.'],
+    steps: [], next: ['Confirme a saída para voltar ao terreno aberto.', 'Confirm departure to return to open ground.'] },
+  settlementSkirmish: { why: ['Os bandidos entraram em confronto com a companhia.', 'The bandits have confronted the company.'],
+    steps: [['Complete o bando, se solicitado, e jogue os turnos no tabuleiro.', 'Fill the warband roster if prompted and play the turns on the board.']],
+    next: ['Abra o tabuleiro ou conclua o combate em andamento.', 'Open the board or finish the ongoing combat.'] },
+  settlementMerchant: { why: ['O vendedor tem uma oferta para a companhia.', 'The merchant has an offer for the company.'],
+    steps: [['Sorteie a oferta e escolha uma ficha para comprar, se quiser.', 'Draw the offer and choose a character to buy it if you wish.']],
+    next: ['Confira a mercadoria, o saldo e o espaço na carga.', 'Check the goods, funds, and available inventory space.'] },
+  repayMarketDebt: { why: ['A companhia pode pagar o credor neste local.', 'The company can repay the lender here.'],
+    steps: [['Confira o valor atual e escolha quem paga.', 'Check the current amount and choose who pays.']],
+    next: ['Registre o pagamento da dívida.', 'Record the debt repayment.'] },
+  settlementBail: { why: ['Os guardas ainda mantêm uma pessoa da companhia presa por engano.', 'The guards are still holding a company member by mistake.'],
+    steps: [['Escolha quem vai pagar as 10 pratas para a soltura.', 'Choose who will pay the 10 silver to release them.']],
+    next: ['Escolha quem será solto e quem paga.', 'Choose the prisoner and the payer.'] },
   waitDetention: { why: ['Uma pessoa da companhia aguarda soltura neste assentamento.', 'A company member is awaiting release at this settlement.'],
     steps: [['Confira o tempo de espera e confirme quando estiver pronto.', 'Review the wait and confirm when ready.']],
     next: ['Consulte a Companhia depois da soltura.', 'Check the company after release.'] },
@@ -448,7 +493,7 @@ const guidance: Record<ProcedureId, { why: Text; steps: Text[]; next: Text }> = 
     next: ['Escolha seguir viagem, descansar ou voltar a explorar.', 'Choose to travel, rest, or return to exploring.'] },
   success: { why: ['O objetivo já foi alcançado e a companhia voltou ao contratante.', 'The objective was achieved and the company returned to its contact.'],
     steps: [['Confira a recompensa e a reputação antes de entregar.', 'Review the reward and reputation before turning it in.'],
-      ['Confirme a entrega e anote as moedas recebidas pela Ficha.', 'Confirm turning it in and record the coins received on the Sheet.']],
+      ['Confirme a entrega para dividir as pratas entre as fichas da companhia.', 'Confirm delivery to split the silver between the company’s sheets.']],
     next: ['Procure outro trabalho ou siga explorando livremente.', 'Look for another job or keep exploring freely.'] },
   failure: { why: ['O objetivo da missão se tornou impossível.', 'The mission objective became impossible.'],
     steps: [['Confira a perda de reputação antes de declarar o fracasso.', 'Review the reputation loss before declaring failure.']],
@@ -491,6 +536,15 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
   const p = state.pending
   if (p) {
     const mission = activeMission(state)
+    if (awaitingSiegeReward(state)) return t('Role d10 para saber quantas pratas a companhia recebe.', 'Roll d10 for the company’s silver reward.')
+    if (p.id === 'settlementEvent' && settlementEventAt(state)?.id === 'thieves') return t(
+      'Registre o roubo para descontar as pratas das fichas e revelar o esconderijo.',
+      'Record the theft to deduct silver from the sheets and reveal the hideout.')
+    const robbery = chamberRobbery(state)
+    if (robbery && p.resolution?.ending === 'victory') return t('Confirme a vitória para devolver as pratas a quem as perdeu.',
+      'Confirm victory to return the silver to its owners.')
+    if (robbery && !p.tactical && !p.resolution) return t('Enfrente o bando no tabuleiro ou recue pela passagem conhecida.',
+      'Face the gang on the board or withdraw through the known passage.')
     if (p.id === 'travel' && !p.redSearch && redSearchPath(state).length) return t('Procure rastros nos novos hexágonos antes de confirmar a Jornada.',
       'Search the new hexes for tracks before confirming the Shift.')
     if (p.id === 'redDragonTrail') return p.target ? t(...guidance.redDragonTrail.next)
@@ -509,6 +563,20 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
     if (p.id === 'herbOffer') return p.target ? t('Registre a área para marcá-la no mapa.', 'Record the area to mark it on the map.')
       : p.expeditionRolls?.length ? t('Role a direção a partir do assentamento.', 'Roll the direction from the settlement.')
         : t('Role a distância de coleta.', 'Roll the foraging distance.')
+    if (p.id === 'mine' && !prompt(state)?.encounter) {
+      if (!p.check) return t('Escolha quem leva a picareta e teste Sobrevivência.', 'Choose a miner carrying a pickaxe and roll Survival.')
+      if (p.luckReroll) return t('Conclua o registro da Sorte.', 'Finish recording Luck.')
+      const step = miningDice(state)?.kind
+      if (step === 'ore') return t('Role d100 para identificar o metal.', 'Roll d100 to find the metal.')
+      if (step === 'quantity') return t('Role d6 para determinar a quantidade.', 'Roll d6 to determine the amount.')
+      if (step === 'trouble') return t('Gaste Sorte para rerrolar ou role d10 para o incidente.', 'Spend Luck to reroll or roll d10 for trouble.')
+      if (step === 'ambush') return t('Role d6 para saber se as aranhas atacam.', 'Roll d6 to see whether spiders attack.')
+      if (step === 'damage') return t('Revele quanto dano o perigo causa.', 'Reveal how much damage the hazard deals.')
+      if (!p.mining?.save && miningSaveKind(p.face)) return p.face === 2 ? t('Role Vontade contra os vapores.', 'Roll Will against the fumes.')
+        : t('Role Reflexos para evitar o dano revelado.', 'Roll Reflex to avoid the announced damage.')
+      return t(...guidance.mine.next)
+    }
+    if (!p.packLoss && packLossScene(state)) return t('Confira a mochila para descobrir o que sumiu.', 'Check the pack to find what went missing.')
     if (p.id === 'forage') {
       if (!p.check) return t('Escolha quem faz o teste de Sobrevivência.', 'Choose who makes the Survival Check.')
       if (p.luckReroll) return t('Conclua o registro da Sorte.', 'Finish recording Luck.')
@@ -569,8 +637,10 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
       if (!p.check) return t('Escolha quem testa Detecção. Considere Vantagem se houver ajuda efetiva.', 'Choose who makes a Detect Check. Consider Favor for effective assistance.')
       if (!checkPassed(p.check)) return t('Confirme a falha para gastar uma Cena e avançar a Tensão.', 'Confirm the failure to spend one Scene and advance Tension.')
       const secret = inSecretRoom(state)
-      const found = roomFind(p.roomSearch?.dice, secret)
-      if (!found) return secret ? t('Some 2d10 na T50 para revelar o achado.', 'Add 2d10 on T50 to reveal the find.')
+      const special = p.roomSearch?.special
+      const found = roomFind(p.roomSearch?.dice, secret, special)
+      if (!found) return special ? t('Role d100 na T29 para revelar o tesouro da câmara final.', 'Roll d100 on T29 to reveal the final chamber’s treasure.')
+        : secret ? t('Some 2d10 na T50 para revelar o achado.', 'Add 2d10 on T50 to reveal the find.')
         : t('Some 2d10 na T49 para revelar o achado.', 'Add 2d10 on T49 to reveal the find.')
       if (found.quantity && !p.roomSearch?.quantity) return t('Role o dado indicado para completar a descoberta.', 'Roll the indicated die to complete the find.')
       if (found.guided) return t('Resolva as resistências e registre as consequências antes de continuar.', 'Resolve the Saves and record the consequences before continuing.')
@@ -614,11 +684,182 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
     if (dungeonStep?.key === 'secretEvent') return t('Some 2d10 na T47 para revelar o evento da sala secreta.', 'Add 2d10 on T47 to reveal the secret-room event.')
     if (dungeonStep?.key === 'eventCheck') return t('Role d6. Um resultado de 1 ou 2 indica um evento nesta sala.', 'Roll d6. A result of 1 or 2 triggers an event in this room.')
     if (dungeonStep?.key === 'event') return t('Role d100 na T46 para identificar o acontecimento.', 'Roll d100 on T46 to identify what takes place.')
+    if (hasTerritorialEncounter(p) && !prompt(state)?.encounter) return p.face === undefined
+      ? t('Role o tamanho do bando local.', 'Roll the size of the local warband.')
+      : t('Complete o bando na tabela do território.', 'Finish the roster using the territory’s table.')
+    if (hasNightEncounter(p) && !prompt(state)?.encounter) return p.face === undefined
+      ? t('Role d10 na coluna Noite.', 'Roll a d10 on the Night column.')
+      : t('Complete as vagas do grupo sorteado.', 'Fill the remaining places in the drawn group.')
+    if (p.id === 'event' && p.target === 'wilderness' && !p.hazard && !hasMistBattle(state) && (!hasWildernessConflictBattle(state)
+      || p.resolution?.ending === 'victory' && reviewsWildernessVictory(state))) {
+      const event = wildernessResult(state)
+      if (event?.number === 114 && !p.trialChampion)
+        return t('Escolha qual integrante enfrenta o jovem Ulrok sozinho.', 'Choose who faces the young Ulrok alone.')
+      if (event?.number === 112 && !p.wildernessConflict)
+        return t('Recue com cautela ou derrube os totens e enfrente os Ulroks.', 'Withdraw cautiously or tear down the totems and face the Ulroks.')
+      if (event?.number === 109 && !p.wolfMenaceKey) return localWolfMenace(state)
+        ? t('Converse com os pastores e retome a rota.', 'Speak to the herders and resume traveling.')
+        : p.check ? t('Confira a rolagem antes de registrar o rastreamento.', 'Review the roll before recording the tracking result.')
+          : t('Teste Sobrevivência para seguir os rastros ou continue viagem.', 'Check Survival to follow the tracks or continue traveling.')
+      if (isTreantHand(event?.number) && !p.treantHand) return t('Veja quem o Treant salvou e continue a conversa.',
+        'See whom the Treant saved and continue the conversation.')
+      if (event?.number === 54 && !p.wildernessConflict) return t('Escolha o duelo da liderança ou o combate do grupo contra o bando.', 'Choose the captain’s duel or fight the gang as a company.')
+      if (event?.number === 70) {
+        const mire = p.hungryMire
+        if (!mire) return t('Sorteie quem cai no lamaçal.', 'Draw who falls into the mire.')
+        if (mire.failure) return t('Role o dano dos espinhos contra quem está preso.', 'Roll thorn damage against the trapped member.')
+        if (p.check) return t('Confira o teste de Força e registre a tentativa.', 'Review the Might check and record the attempt.')
+        return t('Escolha quem ajuda e role Força para escapar.', 'Choose who helps and roll Might to break free.')
+      }
+      if (event?.number === 68) {
+        if (p.animalRescue?.handling) return t('Adote o cão. Se quiser, sorteie um nome na T25.', 'Adopt the hound. You can draw a name on T25.')
+        if (p.check) return t('Revise o resultado e registre o teste.', 'Review the result and record the check.')
+        if (p.animalRescue?.taming) return t('Teste Sobrevivência para ganhar a confiança do cão.', 'Check Survival to earn the hound’s trust.')
+        return t('Ofereça uma ração ao cão ou siga viagem.', 'Offer the hound one ration or continue traveling.')
+      }
+      if (event?.number === 44) {
+        if (wildernessHazardSpec(state)?.victim) return t('Role o dano da mordida de quem abriu a armadilha.', 'Roll bite damage for the character who opened the trap.')
+        if (p.check) return t('Revise o resultado e registre o teste.', 'Review the result and record the check.')
+        if (p.animalRescue?.taming) return t('Teste Sobrevivência para conquistar o lobo.', 'Check Survival to win the wolf over.')
+        if (p.animalRescue?.strength) return t('Ofereça uma ração ou deixe o lobo partir.', 'Offer a ration or let the wolf go.')
+        if (p.animalRescue) return t('Teste Força para abrir a armadilha.', 'Check Might to open the trap.')
+        return t('Escolha se alguém tenta libertar o lobo ou se a companhia segue viagem.', 'Choose who tries to free the wolf or continue traveling.')
+      }
+      if (isBloodTrail(event?.number) && !p.wildernessConflict) {
+        const die = bloodTrailNeedsDie(event?.number, p.bloodTrail)
+        if (die) return die === 'crows' ? t('Descubra se os corvos se aproximam.', 'Find out whether the crows approach.')
+          : t('Role quantas pratas estão na bolsa.', 'Roll how much silver is in the purse.')
+        if (p.check) return t('Confira o teste de Medicina e registre o tratamento.', 'Review the Medicine check and record the treatment.')
+        return p.bloodTrail ? t('Use uma bandagem para testar Medicina ou siga viagem.', 'Use a bandage to check Medicine or continue traveling.')
+          : event?.number === 93 ? t('Use uma bandagem e teste Medicina ou siga viagem.', 'Use a bandage and check Medicine or continue traveling.')
+            : t('Siga os rastros de sangue ou continue viagem.', 'Follow the blood trail or continue traveling.')
+      }
+      if (event?.number === 55) return t('Aceite o pedido para sortear o acampamento ou siga viagem.', 'Accept the request to roll for the camp, or continue traveling.')
+      if (event?.number === 51) return t('Escolte a criança até o assentamento aliado mais próximo ou siga viagem com a perda de Reputação indicada.',
+        'Escort the child to the nearest allied settlement or continue at the stated Reputation cost.')
+      if (event?.number === 30) return t('Leve o bilhete para a capital em até cinco dias ou siga viagem.', 'Take the dispatch to the capital within five days or continue traveling.')
+      if (event?.number === 75 && !p.merchantRaidKey) return t('Ajude a família a recuperar os bens ou siga viagem.', 'Help the family recover their goods or continue traveling.')
+      if (event?.number === 104) return p.beggarRisk === undefined
+        ? t('Escolha se a companhia vai doar rações.', 'Decide whether the company will donate rations.')
+        : t('Confira o resultado e conclua o encontro.', 'Review the result and finish the encounter.')
+      if (event?.number === 101) return t('Venda as escamas que estiverem na carga por 20 pratas cada ou siga viagem.',
+        'Sell any carried scales for 20 silver each or continue traveling.')
+      if (event?.number === 103) {
+        const tree = p.hollowTree
+        if (!tree) return t('Escolha se alguém investiga a abertura.', 'Decide whether anyone searches the opening.')
+        if (tree.face === 6) return t('Escolha quem pôs a mão no tronco para registrar a ferroada.', 'Choose who reached into the trunk to record the sting.')
+        if (tree.silver !== undefined) return t('Recolha as moedas na ficha escolhida ou deixe a caixa.', 'Collect the coins on the selected sheet or leave the box.')
+        return tree.face === undefined ? t('Role a busca no tronco.', 'Roll to search the trunk.')
+          : t('Role quantas pratas estão na caixa.', 'Roll how much silver is in the box.')
+      }
+      if (event?.number === 95) return t('Pague 5 pratas ou aceite uma ocorrência a cada entrada em hexágono aberto até o fim do turno do dia.',
+        'Pay 5 silver or face an incident on each open hex entered until the end of the quarter.')
+      if (event?.number === 94) return !p.merchantStock
+        ? t('Confira a mercadoria ou siga viagem.', 'Inspect the goods or continue traveling.')
+        : merchantDice(p.merchantStock) ? t('Role d100 na T28 para revelar o pó.', 'Roll d100 on T28 to reveal the dust.')
+          : t('Compre o pó por 5 pratas ou siga viagem.', 'Buy the dust for 5 silver or continue traveling.')
+      if (event?.number === 57) {
+        if (isRoadsideBlackMarket(state)) {
+          const draw = merchantDice(p.merchantStock)?.table
+          return draw ? t('Role d100 na ' + draw + '.', 'Roll d100 on ' + draw + '.')
+            : t('Confira a oferta ou siga viagem.', 'Review the offer or continue traveling.')
+        }
+        if (!p.wildernessConflict) return t('Escolha se quer conversar, seguir viagem ou enfrentar os peregrinos.', 'Choose whether to talk, continue traveling, or fight the pilgrims.')
+        if (wildernessConflictDice(state)?.step === 'risk') return t('Role d6 para saber como os peregrinos reagem.', 'Roll a d6 to see how the pilgrims react.')
+      }
+      if (event?.number === 62) {
+        const chest = p.merchantChest
+        if (!chest) return t('Escolha quem abre o baú ou siga viagem.', 'Choose who opens the chest or continue traveling.')
+        if (merchantChestBite(chest)) return t('Role o dano da cobra contra quem abriu o baú.', 'Roll snake damage against whoever opened the chest.')
+        if (chest.face === undefined) return t('Role d6 para revelar o conteúdo.', 'Roll d6 to reveal the contents.')
+        const die = merchantChestDie(chest)
+        if (die === 10) return t('Role d10 na T26 para revelar a poção.', 'Roll a d10 on T26 to reveal the potion.')
+        if (die === 6) return t('Role d6 para saber quantas pratas estão no baú.', 'Roll a d6 to find the silver in the chest.')
+        return t('Escolha quem leva o conteúdo ou deixe-o para trás.', 'Choose who carries the contents or leave them behind.')
+      }
+      if (event?.number === 56) return t('Escolha um lote para comprar ou siga viagem.', 'Choose a lot to buy or continue traveling.')
+      if (event?.number === 34) return p.roadMarketQuote
+        ? t('Confira o preço antes de vender o item.', 'Review the offer before selling the item.')
+        : t('Compre mercadorias, venda algo da carga ou siga viagem.', 'Buy goods, sell something from your inventory, or continue traveling.')
+      if (event?.number === 15 && p.wildernessSupply?.searchRoll === 6)
+        return t('Escolha quem recebe o golpe e role o dano da faca.', 'Choose who takes the hit and roll knife damage.')
+      if (wildernessHazardSpec(state)?.exposesSearchParty)
+        return t('Revele o dano do desabamento e role Reflexos para cada integrante.', 'Reveal the collapse damage and roll Reflex for each company member.')
+      if (event?.number === 15 && !p.wildernessSupply)
+        return t('Vasculhe o campo de batalha ou siga viagem.', 'Search the battlefield or continue traveling.')
+      if (event?.number === 18 && !p.wildernessConflict) return state.baraldakOutcome
+        ? t('Retome a viagem.', 'Resume traveling.')
+        : p.baraldakSeen ? t('Escolha se quer ajudar Baraldak ou seguir viagem.', 'Choose whether to help Baraldak or continue traveling.')
+          : t('Aproxime-se dos gritos ou siga viagem.', 'Approach the cries or continue traveling.')
+      if (event?.number === 120) return p.silentHut
+        ? t('Role d6 para revelar o interior.', 'Roll a d6 to reveal what is inside.')
+        : t('Entre na cabana ou siga viagem.', 'Enter the hut or continue traveling.')
+      const cave = wildernessCaveChoice(state)
+      if (event?.number === 80 && cave) return t('Escolha se quer acampar, explorar ou seguir viagem.', 'Choose whether to camp, explore, or continue traveling.')
+      if (cave) return cave.found ? t('Escolha se quer entrar na caverna ou seguir viagem.', 'Choose whether to enter the cave or continue traveling.')
+        : t('Saia da gruta e retome a rota.', 'Leave the grotto and resume the route.')
+      const conflict = wildernessConflictSpec(state)
+      if (conflict) {
+        const dice = wildernessConflictDice(state)
+        const outcome = wildernessConflictOutcome(state)
+        if (dice) return dice.step === 'name' ? t('Identifique o inimigo nomeado.', 'Identify the named enemy.')
+          : dice.step === 'risk' ? event?.number === 80 ? t('Descubra quem vive na caverna.', 'Find out who lives in the cave.')
+            : conflict.family === 'wolves' ? t('Verifique se os lobos aparecem.', 'Check whether wolves appear.')
+            : conflict.toll === 'rider' ? t('Descubra se há uma emboscada.', 'Check whether there is an ambush.')
+            : t('Descubra se os caçadores voltam.', 'Check whether the hunters return.')
+          : dice.step === 'search' ? t('Vasculhe o campo de batalha.', 'Search the battlefield.')
+          : dice.step === 'reward' ? conflict.family === 'skeletonWarriors'
+            ? t('Role d10 para saber quantas rações encontrou.', 'Roll d10 for the number of rations you found.')
+            : t('Role a recompensa do encontro.', 'Roll the encounter reward.')
+          : t('Role os integrantes restantes do bando.', 'Roll the remaining places in the warband.')
+        const transfer = wildernessConflictTransfer(state)
+        if (conflict.family === 'redDragons') return outcome === 'pass'
+          ? t('Confirme a espera até o amanhecer.', 'Confirm the wait until dawn.')
+          : t('Ataque os dragões ou aguarde no esconderijo.', 'Attack the dragons or wait in hiding.')
+        if (outcome === 'retreat') return t('Confirme a volta pelo caminho de chegada.', 'Confirm that the company is turning back the way it came.')
+        if (transfer?.amount !== undefined) return transfer.amount < 0
+          ? conflict.toll === 'bridge' ? t('Pague pela travessia ou escolha lutar ou voltar.', 'Pay to cross, fight, or turn back.')
+            : t('Escolha quem paga ou recuse o pedágio.', 'Choose who pays or refuse the toll.')
+          : t('Escolha quem recolhe a recompensa.', 'Choose who collects the reward.')
+        if (p.resolution?.ending === 'victory') return t('Registre a vitória e siga viagem.', 'Record the victory and continue traveling.')
+        if (outcome === 'fight' && conflict.family === 'skeletonWarriors')
+          return t('Abra o combate. Os guerreiros ganham Armadura quando ficam juntos.', 'Start combat. The warriors gain Armor when they stand together.')
+        if (outcome) return t('Registre a passagem da companhia.', 'Record the company’s passage.')
+        if (p.check) return t('Confira a rolagem antes de registrar o teste.', 'Review the roll before recording the check.')
+        if (conflict.family === 'skeletonWarriors') return p.wildernessConflict
+          ? t('Role Detecção para vasculhar os destroços.', 'Roll Detect to search the wreckage.')
+          : t('Escolha entre investigar os destroços e seguir viagem.', 'Choose whether to investigate the wreckage or continue traveling.')
+        if (p.wildernessConflict) return t('Faça o teste do próximo integrante.', 'Make the next member’s check.')
+        return t('Escolha como a companhia reage.', 'Choose how the company reacts.')
+      }
+      const supply = wildernessSupplySpec(state)
+      if (supply) {
+        if (p.wildernessSupply?.stoneRecovery) return t('Espere os integrantes recobrarem a consciência antes de seguir.', 'Wait for the company members to regain consciousness before moving on.')
+        if (p.wildernessSupply?.review) return t('Conclua o registro salvo.', 'Finish the saved result.')
+        if (wildernessSupplyReview(state)) return t('Revise e aplique a consequência.', 'Review and apply the result.')
+        if (wildernessSupplyDice(state).length) return t('Role os dados da consequência.', 'Roll the consequence dice.')
+        if (p.check) return t('Confira a rolagem antes de registrar o teste.', 'Review the roll before recording the check.')
+        if (p.wildernessSupply) return t('Faça o teste indicado.', 'Make the requested check.')
+        if (supply.taste === 'water') return t('Escolha quem bebe da água ou siga viagem.', 'Choose who drinks the water or keep traveling.')
+        if (supply.singleWound) return t('Veja quem precisa de tratamento.', 'See who needs treatment.')
+        if (supply.winterClothes) return t('Quem estiver sem roupas de inverno testa Vontade.', 'Anyone without winter clothes makes a Will Save.')
+        if (supply.feyForest === 'thicket') return t('Atravesse a mata fechada com a companhia.', 'Lead the company across the thicket.')
+        if (supply.feyForest === 'embrace') return t('Prossiga pela floresta.', 'Continue through the forest.')
+      }
+      if (event && isGatheringEvent(event.number)) return t('Fique neste hexágono para aproveitar a próxima Jornada ou siga viagem.',
+        'Stay in this hex to gather during the next Shift or continue traveling.')
+      return p.faces ? t('Resolva o encontro registrado na tabela de Icemark.', 'Resolve the encounter drawn from the Icemark table.')
+        : t('Role d66 para descobrir o encontro deste terreno.', 'Roll d66 to discover this terrain’s encounter.')
+    }
+    if (p.hazard?.directHit) return p.hazard.faces
+      ? t('Confira os PV e confirme o desfecho.', 'Review HP and confirm the outcome.')
+      : t('Role o dano da faca.', 'Roll knife damage.')
     if (p.hazard) return nextHazardActor(p.hazard) ? t('Role Reflexos para o próximo integrante.', 'Roll Reflex for the next member.')
       : !hazardReady(p.hazard) ? t('Role o dano uma vez para as falhas.', 'Roll damage once for failed saves.')
         : t('Confira os PV e confirme o desfecho.', 'Review HP and confirm the outcome.')
     if (needsNamedIceguard(state)) return t('Role d6 para identificar quem comanda a patrulha. Um nome já derrotado fica fora da seleção.',
       'Roll d6 to identify who commands the patrol. A defeated individual stays out of the selection.')
+    if (p.recruit && 'kind' in p.recruit) return t('Resolva a conversa com Baraldak para retomar a viagem.', 'Finish speaking with Baraldak to resume traveling.')
     if (p.recruit) return t('Confira a ficha do candidato e decida se ele entra na companhia.', 'Review the candidate’s sheet and decide whether to invite them.')
     if (p.id === 'recruit') return t('Busque um candidato na taverna. Isso consome uma Jornada.', 'Search the tavern for a candidate. This spends one Shift.')
     if (willingContact(state) && hasRoomForRecruit(state)) return t('O contato está disposto a se aliar. Veja quem ele é ou encerre a conversa.', 'The contact is willing to ally. Meet them or end the conversation.')
@@ -697,6 +938,8 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
   if (!id) return t('Escolha uma ação disponível para ver como resolvê-la.', 'Choose an available action to see how to resolve it.')
   if (id === 'mission' && state.party.length) return t('Procure uma missão no assentamento ou viaje para explorar por conta própria.',
     'Ask for work at the settlement or travel to explore on your own.')
+  if (state.travelCheck?.warned) return t('Resolva a ocorrência disparada neste hexágono.', 'Resolve the incident triggered in this hex.')
+  if (id === 'travel' && state.travel?.warnedShift) return t('Retome a rota com o movimento restante da Jornada.', 'Resume the route with the remaining movement for this Shift.')
   if (id === 'checkTravel') return t('Abra a verificação de complicações da Jornada.', 'Open the Shift’s complication check.')
   return t(...guidance[id].steps[0]!)
 }
@@ -709,13 +952,121 @@ export function ContextGuide({ state, id, closingCombat, inline = false }: { sta
   const mission = activeMission(state)
   const floorPlan = state.inside && (id === 'explore' || id === 'leave') && locationFor(state, state.current)?.dungeon?.special
   const sacred = id === 'escortArrival' && mission?.kind === 'escort' && mission.sacred
-  const copy = sacred ? { ...guidance.escortArrival,
+  const night = hasNightEncounter(state.pending)
+  const territorial = hasTerritorialEncounter(state.pending)
+  const fogBattle = hasMistBattle(state)
+  const fogWeather = state.pending?.trackMist === true
+  const wilderness = state.pending?.id === 'event' && state.pending.target === 'wilderness'
+  const outdoorEvent = wilderness ? wildernessResult(state) : undefined
+  const recruit = state.pending?.recruit
+  const rescueOffer = recruit && 'kind' in recruit
+  const gathering = outdoorEvent && isGatheringEvent(outdoorEvent.number) ? wildernessGatheringEvents[outdoorEvent.number] : undefined
+  const conflict = wildernessConflictSpec(state)
+  const thieves = state.pending?.id === 'settlementEvent' && settlementEventAt(state)?.id === 'thieves'
+  const robbery = chamberRobbery(state)
+  const siege = state.pending?.settlementSkirmish?.cause === 'siege'
+    || state.pending?.id === 'settlementEvent' && settlementEventAt(state)?.id === 'siege'
+  const copy = rescueOffer ? { ...guidance.contact, steps: [
+    ['Se Baraldak puder entrar na companhia, o convite é gratuito e a ficha conserva seus PV após o combate.',
+      'If Baraldak can join the company, the invitation is free and the sheet keeps his post-combat HP.'],
+  ] as Text[] } : outdoorEvent?.number === 68 ? { ...guidance.event, steps: [
+    ['Ofereça uma ração e teste Sobrevivência com dificuldade reduzida em 2.', 'Offer a ration and make a Survival Check at difficulty reduced by 2.'],
+    ['Em êxito, adote o cão. A T25 pode sugerir um nome.', 'On success, adopt the hound. T25 can suggest a name.'],
+  ] as Text[] } : outdoorEvent?.number === 62 ? { ...guidance.event, steps: [
+    ['Escolha quem abre o baú ou siga viagem. A abertura usa d6.', 'Choose who opens the chest or continue traveling. Opening uses a d6.'],
+    ['Se houver uma mordida, resolva o dano e o veneno antes de recolher o conteúdo.', 'If there is a bite, resolve its damage and venom before collecting the contents.'],
+  ] as Text[] } : outdoorEvent?.number === 57 ? { ...guidance.event, steps: [
+    ['Use Influência para negociar. Um êxito abre o sortimento da T20.', 'Use Influence to negotiate. A success opens the T20 selection.'],
+    ['Em fracasso, role d6. Em 1–3, os peregrinos atacam.', 'On failure, roll a d6. On 1–3, the pilgrims attack.'],
+    ['Uma dívida vencida transforma a oferta do mercado em um encontro com cobradores.', 'An overdue debt turns a black-market offer into an encounter with collectors.'],
+  ] as Text[] } : outdoorEvent?.number === 56 ? { ...guidance.event, steps: [
+    ['Escolha quem paga e carrega o lote. Os anões vendem provisões e ferramentas.', 'Choose who pays for and carries the lot. The dwarves sell supplies and tools.'],
+    ['A primeira compra dá à companhia a hospitalidade dos mercadores. As compras seguintes usam o mesmo sortimento.',
+      'The first purchase earns the company the merchants’ hospitality. Further purchases use the same selection.'],
+  ] as Text[] } : outdoorEvent?.number === 75 ? { ...guidance.event, steps: [
+    ['Aceite ajudar para sortear a distância e a direção do acampamento. A família segue com a companhia.',
+      'Agree to help to roll for the distance and direction of the camp. The family follows the company.'],
+    ['Vença o bando no acampamento para devolver os bens. A família oferece 2d6 pratas.',
+      'Defeat the bandits in camp to return the goods. The family offers 2d6 silver.'],
+  ] as Text[] } : outdoorEvent?.number === 114 ? { ...guidance.event, steps: [
+    ['Escolha uma ficha da companhia para o duelo. Só essa pessoa e o jovem Ulrok entram no tabuleiro.',
+      'Choose a company sheet for the duel. Only that character and the young Ulrok enter the board.'],
+    ['O duelo acaba quando um dos dois chega a 0 PV. A vitória rende +2 de Reputação e passagem pelo território Ulrok.',
+      'The duel ends when either fighter reaches 0 HP. Victory earns +2 Reputation and passage through Ulrok territory.'],
+  ] as Text[] } : outdoorEvent?.number === 112 ? { ...guidance.event, steps: [
+    ['Recue com cautela para passar despercebido ou derrube os totens.', 'Withdraw cautiously to go unnoticed or tear down the totems.'],
+    ['Se derrubar os totens, enfrente o bando dos Ulroks. A vitória rende +2 de Reputação.',
+      'If you tear down the totems, face the Ulrok warband. Victory earns +2 Reputation.'],
+  ] as Text[] } : outdoorEvent?.number === 109 ? { ...guidance.event, steps: [
+    ['Teste Sobrevivência. Em êxito, a Mesa aponta a montanha mais próxima.', 'Check Survival. On success, the table identifies the nearest mountain.'],
+    ['Vença a matilha nessa montanha e volte ao hexágono dos pastores para receber 15 pratas.',
+      'Defeat the pack on that mountain and return to the herders’ hex to collect 15 silver.'],
+  ] as Text[] } : outdoorEvent?.number === 94 ? { ...guidance.event, steps: [
+    ['Sorteie o tipo de pó na T28 e confira a oferta. Cada oferta custa 5 pratas.',
+      'Draw the dust type on T28 and review the offer. Each offer costs 5 silver.'],
+  ] as Text[] } : outdoorEvent?.number === 93 ? { ...guidance.event, steps: [
+    ['Gaste uma bandagem para testar Medicina ou siga viagem.', 'Use one bandage to make a Medicine Check or continue traveling.'],
+    ['Em êxito, a pessoa ferida oferece um amuleto que ajuda em Furtividade.', 'On success, the wounded traveler offers a charm that helps with Sneak.'],
+  ] as Text[] } : isBloodTrail(outdoorEvent?.number) && !conflict ? { ...guidance.event, steps: [
+    ['Siga os rastros para encontrar o viajante ou continue viagem.', 'Follow the tracks to find the traveler or continue traveling.'],
+    ['Use uma bandagem da companhia para testar Medicina.', 'Use one of the company’s bandages to make a Medicine check.'],
+  ] as Text[] } : outdoorEvent?.number === 44 ? { ...guidance.event, steps: [
+    ['Teste Força para abrir a armadilha. Em caso de falha, quem fez o teste sofre d3 de dano da mordida.',
+      'Check Might to open the trap. On a failure, the character making the check takes d3 bite damage.'],
+    ['Se libertar o lobo, deixe-o partir ou ofereça uma ração e teste Sobrevivência com +3 na dificuldade.',
+      'If you free the wolf, let it go or offer a ration and check Survival at +3 difficulty.'],
+    ['Em caso de êxito em Sobrevivência, o lobo entra na companhia e age no fim do turno aliado.',
+      'On a successful Survival check, the wolf joins the company and acts at the end of its turn.'],
+  ] as Text[] } : outdoorEvent?.number === 18 ? { ...guidance.event, steps: state.pending?.baraldakSeen ? [
+    ['Intervenha para ajudar Baraldak ou siga viagem.', 'Intervene to help Baraldak or continue traveling.'],
+    ['Baraldak luta ao lado da companhia. Os lobos agem antes dos heróis.', 'Baraldak fights alongside the company. The wolves act before the heroes.'],
+  ] as Text[] : [['Aproxime-se para investigar de onde vêm os gritos ou siga viagem.',
+    'Approach to investigate the cries or continue traveling.']] as Text[] } : siege ? { ...guidance.settlementSkirmish,
+    why: ['A muralha norte foi atacada.', 'The north wall is under attack.'] as Text,
+    steps: [
+      ['Forme o bando de seis atacantes pelo Bestiário de Icemark.', 'Draw the group of six attackers from the Icemark Bestiary.'],
+      ['Três guerreiros aliados agem ao fim do turno da companhia. Os confrontos entre criaturas são resolvidos sem rolagens.',
+        'Three allied warriors act at the end of the company’s turn. Clashes between creatures resolve without rolls.'],
+      ['A vitória rende +2 de Reputação e d10 pratas.', 'Victory earns +2 Reputation and d10 silver.'],
+    ] as Text[] } : thieves ? { ...guidance.settlementEvent, steps: [
+    ['Registre as moedas de prata levadas. As outras moedas ficam nas fichas.', 'Record the silver coins stolen. Other coins stay on the sheets.'],
+    ['Procure o bando na câmara final dos esgotos da cidade indicada.', 'Find the gang in the final sewer chamber of the indicated city.'],
+  ] as Text[] } : robbery ? { ...guidance[id], steps: [
+    ['Posicione a companhia e enfrente o chefe e os capangas.', 'Place the company and face the chief and the thugs.'],
+    ['Ao confirmar a vitória, cada ficha recebe de volta a prata que perdeu.', 'On confirming victory, each sheet gets back the silver it lost.'],
+  ] as Text[] } : fogBattle ? { ...guidance.event, steps: [
+    ['A Névoa impõe Desvantagem em testes de perícia. A Guarda do Gelo e os Sangues da Névoa são imunes.',
+      'Mist imposes Hinder on Skill Checks. Iceguard and Mistbloods are immune.'],
+    ['Os Sangues da Névoa regeneram 1 PV por turno e sofrem metade do dano após a Armadura. Armas consagradas causam dano integral e o bônus contra mortos-vivos.',
+      'Mistbloods regenerate 1 HP per turn and take half damage after Armor. Consecrated weapons deal full damage and their bonus against Undead.'],
+  ] as Text[] } : territorial ? { ...guidance.event, steps: territorialPatrolHere(state) ? [
+    ['Os sobreviventes recuperaram PV e condições. Prepare o reencontro no tabuleiro.', 'The survivors recovered HP and cleared their conditions. Set up the rematch on the board.'],
+  ] as Text[] : [
+    ['Role d6. O número de adversários é pelo menos igual ao de integrantes da companhia.', 'Roll d6. The number of foes is at least the number of party members.'],
+    ['Complete o bando pelo Bestiário de Icemark e resolva o combate no tabuleiro.', 'Fill the roster using the Icemark Bestiary and resolve combat on the board.'],
+  ] as Text[] } : night ? { ...guidance.event, steps: [
+    ['Role d10 na coluna Noite da T2. N vale o número de integrantes em condições de viajar, com mínimo de três.',
+      'Roll a d10 on T2’s Night column. N is the number of traveling company members, with a minimum of three.'],
+    ['Complete o grupo e resolva o encontro no tabuleiro.', 'Finish composing the group and resolve the encounter on the board.'],
+  ] as Text[] } : conflict ? { ...guidance.event, steps: conflict.family === 'skeletonWarriors' ? [
+    ['Para investigar os destroços, escolha um integrante e role Detecção.', 'To investigate the wreckage, choose a company member and roll Detect.'],
+    ['Em êxito, role d10 para determinar quantas rações a companhia encontrou.', 'On success, roll d10 to determine how many rations the company found.'],
+    ['Se o teste falhar ao entardecer ou à noite, um Guerreiro Esqueleto por integrante ataca a companhia.',
+      'If the check fails in the evening or at night, one Skeleton Warrior per company member attacks.'],
+  ] as Text[] : [conflict.description] }
+    : gathering ? { ...guidance.event, steps: [gathering.hint] } : wilderness ? { ...guidance.event, steps: [
+    ['Leia o d66 como dezena e unidade e consulte a coluna do terreno atual.', 'Read the d66 as tens and units and look up the current terrain column.'],
+    ['Resolva o encontro. A Mesa guarda o resultado e as decisões no Diário.', 'Resolve the encounter. The table keeps the result and decisions in the Journal.'],
+  ] as Text[] } : sacred ? { ...guidance.escortArrival,
     why: ['Os sacerdotes chegaram à cidade da cerimônia.', 'The priests reached the city where the ceremony is to be held.'] as Text,
     steps: [['Confirme a entrega se a relíquia chegou em segurança. Se ela foi perdida, declare a missão fracassada.',
       'Confirm delivery if the relic arrived safely. If it was lost, declare the mission failed.']] as Text[],
   } : state.pending?.survey?.secretRoom ? { ...guidance[id], steps: [
     ['Na primeira entrada, verifique encontros contra o Perigo como nas salas comuns.', 'On first entry, check encounters against Danger as in ordinary rooms.'],
     ['Sem encontro, some 2d10 na T47. Ao vasculhar, use a T50. A sala secreta conserva o tamanho da masmorra.', 'Without an encounter, add 2d10 on T47. Search using T50. A secret room preserves dungeon Size.'],
+  ] as Text[] } : id === 'roomSearch' && state.pending?.roomSearch?.special ? { ...guidance[id], steps: [
+    ['Teste Detecção. Em êxito, role d100 na T29 e escolha quem recolhe o tesouro.', 'Make a Detect Check. On success, roll d100 on T29 and choose who collects the treasure.'],
+    ['A busca custa uma Cena. Uma falha avança a Tensão.', 'Searching takes one Scene. Failure increases Tension.'],
   ] as Text[] } : id === 'roomSearch' && inSecretRoom(state) ? { ...guidance[id], steps: [
     ['Faça um teste de Detecção. Em êxito, some 2d10 na T50 e siga o resultado.', 'Make a Detect Check. On success, add 2d10 on T50 and follow the result.'],
     ['A busca custa uma Cena. Uma falha avança a Tensão.', 'Searching takes one Scene. Failure increases Tension.'],
@@ -728,8 +1079,7 @@ export function ContextGuide({ state, id, closingCombat, inline = false }: { sta
     ['Abata a caça e escolha carne na coleta. Leve 20 peças de volta à Guarda.', 'Bring down the game and choose meat at harvest. Take 20 pieces back to the guardhouse.'],
   ] as Text[] } : id === 'success' && state.icemarkReputation ? { ...guidance.success,
     why: procedureContext(id, state),
-    steps: [guidance.success.steps[0]!, ['Confirme a entrega e use Recompensas da campanha em Companhia.',
-      'Confirm delivery and use Campaign rewards in Company.'] as Text], } : id === 'artifactBattle' && state.pending?.chamberRolls
+  } : id === 'artifactBattle' && state.pending?.chamberRolls
     ? { ...guidance.artifactBattle, steps: [
       ['Role um d10 para cada acompanhante. Se o Chefe Ulrok ou a Sanguessuga Alfa aparecer outra vez, rerrole aquela vaga.',
         'Roll one d10 per defender. If the Ulrok Chieftain or the Nightleech Alpha appears again, reroll that slot.'] as Text,
@@ -738,27 +1088,40 @@ export function ContextGuide({ state, id, closingCombat, inline = false }: { sta
       why: procedureContext(id, state), next: ['Depois de acampar, volte à Guarda.', 'After camping, return to the guardhouse.'] as Text,
     } : guidance[id]
   const code = state.travelCheck?.code
-  const complication = id === 'event' && code !== undefined
+  const complication = id === 'event' && code !== undefined && !wilderness && !night && !fogBattle && !territorial
   const encounter = state.pending && prompt(state)?.encounter
   const travel = id === 'travel' || id === 'checkTravel'
-  const table = id === 'checkTravel' || complication ? complications : id === 'contact' ? npcReaction : undefined
+  const table = id === 'checkTravel' || complication ? complications : id === 'contact' && !rescueOffer ? npcReaction : undefined
   const topicId = travel ? 'viajar' : id === 'explore' ? 'investigar' : undefined
   const topic = (english ? englishPlayerGuide : playerGuide).flatMap(category => category.topics).find(topic => topic.id === topicId)
   const core = english ? englishCoreRules : coreRules
   const checks = Boolean(encounter) || id === 'contact' || id === 'free' || id === 'event' || id === 'explore' || id === 'hunt'
   const recommendation = nextStep(state, id, t, closingCombat)
-  const source = id === 'rest' && expeditionCamp(state)?.waitMinutes === 0 ? 'Icemark · pp. 94, 231 / Vagabond · p. 10'
+  const source = rescueOffer ? 'Icemark · T16 #18 · pp. 277–278' : siege ? 'Icemark · p. 447 (T12) / Vagabond · pp. 12–15, 192'
+    : thieves || robbery ? 'Icemark · p. 446 (T12) / Vagabond · pp. 12–15'
+    : fogBattle ? 'Icemark · pp. 95, 119, 321, 379' + (outdoorEvent ? ' / T16 · p. ' + outdoorEvent.page : '')
+    : outdoorEvent?.number === 75 ? 'Icemark · T16 #75 · p. 298'
+    : outdoorEvent?.number === 95 || state.travelCheck?.warned ? 'Icemark · T16 #95 · p. 304 / Viagem · p. 119'
+    : outdoorEvent?.number === 94 ? 'Icemark · T16 #94 · p. 304 / T28 · p. 469'
+    : outdoorEvent?.number === 70 ? 'Icemark · T16 #70 · pp. 296–297'
+    : outdoorEvent?.number === 68 ? 'Icemark · T16 #68 · pp. 295–296 / T25 · p. 467'
+    : outdoorEvent?.number === 62 ? 'Icemark · T16 #62 · pp. 293–294 / T26 · pp. 467–468'
+    : outdoorEvent?.number === 57 ? 'Icemark · T16 #57 · pp. 291–292 / T20 · pp. 460–461'
+    : territorial ? 'Icemark · pp. 119, 160 / Vagabond · p. 18'
+    : fogWeather ? 'Icemark · p. 95 / Vagabond · p. 18' : night ? 'Icemark · T2 · pp. 426–427 / Vagabond · p. 18' : wilderness ? 'Icemark · T16 · ' + (outdoorEvent ? 'p. ' + outdoorEvent.page : 'pp. 456–457') + ' / Vagabond · p. 18'
+    : id === 'rest' && expeditionCamp(state)?.waitMinutes === 0 ? 'Icemark · pp. 94, 231 / Vagabond · p. 10'
+    : id === 'roomSearch' && state.pending?.roomSearch?.special ? 'Icemark · pp. 174–175 e T29 / Vagabond · pp. 7–8'
     : id === 'roomSearch' && inSecretRoom(state) ? 'Icemark · p. 175 e T50 / Vagabond · pp. 7–8'
     : isSecretTrap(state.pending?.survey?.secretEvent) ? 'Icemark · T47 (10), T48 / Vagabond · pp. 16–17'
     : state.pending?.survey?.secretRoom ? 'Icemark · pp. 170, 174 e T47'
     : complication ? 'Vagabond · p. 18'
     : id === 'contact' ? 'Vagabond · p. 12 / Icemark · pp. 428–434'
-      : state.pending?.survey && id !== 'dungeonTension' && state.current ? 'Icemark · pp. 169–176 / ' + specialRoomSource(state.current) : sacred ? 'Icemark · p. 250' : procedures[id].source
+      : state.pending?.survey && id !== 'dungeonTension' && state.current ? 'Icemark · pp. 169–176 / ' + specialRoomSource(state.current, dungeonDiscovery(locationFor(state))) : sacred ? 'Icemark · p. 250' : procedures[id].source
   return <div className="solo-guide-content">
     {!inline && <div className="solo-next"><h4>{t('O que fazer agora', 'What to do now')}</h4><p>{recommendation}</p>
       {state.pending && id !== 'hunt' && preview(state) && <p className="quiet">{t(...copy.next)}</p>}
     </div>}
-    <div className="solo-guide-topic"><h3>{complication ? t('Complicação da viagem', 'Travel complication') : sacred ? t('Entrega da relíquia', 'Relic delivery') : localize(procedures[id].label)}</h3><small>{source}</small></div>
+    <div className="solo-guide-topic"><h3>{rescueOffer ? t('Baraldak após o resgate', 'Baraldak after the rescue') : fogBattle || fogWeather ? t('Névoa de Icemark', 'Icemark Mist') : night ? t('Encontro noturno', 'Night encounter') : wilderness ? t('Encontro nas terras selvagens', 'Wilderness encounter') : complication ? t('Complicação da viagem', 'Travel complication') : sacred ? t('Entrega da relíquia', 'Relic delivery') : localize(procedures[id].label)}</h3><small>{source}</small></div>
     {!state.pending && <p>{t(...copy.why)}</p>}
     <details className="solo-guide-details" open={inline || !state.pending || undefined}>
       <summary>{t('Como resolver', 'How to resolve')}</summary>

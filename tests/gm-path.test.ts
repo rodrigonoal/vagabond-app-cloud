@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gmCenterAnchor, gmDestinationCell, gmDragWaypoints, gmFootprintCenter, gmFootprintMovementDistance, gmFormatMovement, gmMovementFits, gmMovementOverlay,
-  gmReachableMovement, gmTraceMovement } from '@vagabond/domain/gm-path'
+  gmMovementCells, gmReachableMovement, gmReachableMovementDetails, gmTraceMovement } from '@vagabond/domain/gm-path'
 import { gmTokenFacing, gmTurnToken } from '@vagabond/domain/gm-facing'
 import { gmFootprintDistance } from '@vagabond/domain/gm-grid'
 import type { GmToken } from '@vagabond/domain/gm-table'
@@ -36,6 +36,18 @@ describe('geometria compartilhada do deslocamento', () => {
     expect(traced).toEqual([{ x: 4, y: 2 }])
     expect(gmTraceMovement(start, traced, { x: 4, y: 4 }).cost).toBe(20)
     expect(gmDragWaypoints([{ x: 2.5, y: 2.5 }, { x: 3.4, y: 2.95 }, { x: 4.5, y: 3.5 }])).toEqual([])
+  })
+
+  it('reconstrói o trajeto escolhido em volta de uma parede sem abrir casas bloqueadas', () => {
+    const goal = { x: 6, y: 2 }
+    const wall = { x: 4, y: 2 }
+    const inspect = ({ x, y }: { x: number; y: number }) => ({ blocked: x === wall.x && y === wall.y })
+    const destination = gmReachableMovementDetails(start, 15, 15, 30, inspect, true).find(({ x, y }) => x === goal.x && y === goal.y)!
+    expect(destination.via?.length).toBeGreaterThan(0)
+    const route = [...destination.via!, goal]
+    expect(route.flatMap((point, index) => gmMovementCells(route[index - 1] ?? start, point))).not.toContainEqual(wall)
+    expect(gmTraceMovement(start, destination.via!, goal, inspect).cost).toBe(destination.cost)
+    expect(destination.cost).toBeGreaterThan(20)
   })
 
   it('preenche o raio euclidiano a partir da casa ocupada mais próxima e limita o desenho ao mapa', () => {

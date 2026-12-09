@@ -1,3 +1,4 @@
+import { dungeonDiscovery } from './icemark-world'
 import { useId } from 'react'
 import { ArrowRight, DoorClosed, MapPin } from 'lucide-react'
 import { useT } from '../sheet/language'
@@ -27,7 +28,7 @@ export function DungeonMap({ place, state }: { place: Location; state: SoloState
   const dungeon = place.dungeon
   if (!dungeon) return null
   if (dungeon.special) {
-    const entrance = specialRoom(place.id, dungeon.special.entrance)
+    const entrance = specialRoom(place.id, dungeon.special.entrance, undefined, dungeonDiscovery(place))
     const ordinary = dungeon.special.cavern ?? dungeon.special.ruin ?? dungeon.special.palace ?? dungeon.special.temple
     const overview = ordinary && ordinaryOverviewFor(place.id, ordinary.overview)
     const here = state.current === place.id && state.inside
@@ -38,6 +39,7 @@ export function DungeonMap({ place, state }: { place: Location; state: SoloState
     return <section className="solo-dungeon" aria-labelledby={heading}>
       <h3 id={heading}>{t('Planta descoberta', 'Revealed floor plan')}</h3>
       {overview && <strong>{t(...overview.title)}</strong>}
+      {place.oneWayCave && <p className="quiet">{t('Saída para a superfície pela câmara final.', 'Exit to the surface through the final chamber.')}</p>}
       <p className="quiet">{t(...dungeonDangerNames[danger])} · {t('Tamanho restante', 'Size remaining')} {dungeon.special.dice}d6</p>
       <p className="solo-dungeon-tension"><ProgressClockFace filled={filled} segments={segments} />
         <span>{t('Tensão', 'Tension')} <strong>{filled}/{segments}</strong></span>
@@ -46,12 +48,12 @@ export function DungeonMap({ place, state }: { place: Location; state: SoloState
         <li data-here={here && state.room === undefined}><DoorClosed size={16} aria-hidden="true" />
           <span>{t('Entrada', 'Entrance')} · {t(...entrance.title)}
             {dungeon.special.final === -1 && <small>{t('Câmara final', 'Final chamber')}</small>}
-            {overview && <small>{t(...overview.entrance)}</small>}
+            {overview && !place.oneWayCave && <small>{t(...overview.entrance)}</small>}
             {dungeon.entranceRoom?.search && <SearchSummary search={dungeon.entranceRoom.search} />}</span>
         </li>
         {dungeon.rooms.map(({ face, path, search }, index) => <li key={index} data-here={here && state.room === index}>
           {here && state.room === index ? <MapPin size={16} aria-hidden="true" /> : <ArrowRight size={15} aria-hidden="true" />}
-          <span>{index + 1} · {t(...specialRoom(place.id, face, path?.passage).title)}
+          <span>{index + 1} · {t(...specialRoom(place.id, face, path?.passage, dungeonDiscovery(place)).title)}
             {dungeon.special?.final === index && <small>{t('Câmara final', 'Final chamber')}</small>}
             <small>{path?.parent === undefined ? t('Da entrada', 'From the entrance') : t('Da sala', 'From room') + ' ' + (path.parent + 1)}
               {path && ' · ' + (path.passage === secretPassage ? t('Porta secreta', 'Secret door') : t('Passagem', 'Passage') + ' ' + (path.passage + 1))}</small>
@@ -64,7 +66,7 @@ export function DungeonMap({ place, state }: { place: Location; state: SoloState
           .map(passage => passage.index === secretPassage ? passage.open ? t('Porta secreta aberta', 'Open secret door') : t('Porta secreta trancada', 'Locked secret door')
             : (passage.index + 1) + '. ' + t(...passageNames[passage.open ? 'open' : passage.kind])).join(' / ')}
       </p>}
-      <small>Icemark · {specialRoomSource(place.id)}</small>
+      <small>Icemark · {specialRoomSource(place.id, dungeonDiscovery(place))}</small>
     </section>
   }
   const rooms: readonly Text[] = sites[dungeon.style]!.rooms
@@ -89,7 +91,7 @@ export function DungeonMap({ place, state }: { place: Location; state: SoloState
 
 function SearchSummary({ search }: { search: RoomSearch }) {
   const t = useT()
-  const find = roomFind(search.dice, search.secret)
+  const find = roomFind(search.dice, search.secret, search.special)
   return <small>{find ? t(...find.detail) : t('Busca sem achados', 'Searched without finding anything')}</small>
 }
 
@@ -102,7 +104,7 @@ export function Scene({ state }: { state: SoloState }) {
   const special = state.inside && place.dungeon?.special
   const currentRoom = room === undefined ? undefined : place.dungeon?.rooms[room]
   const ordinary = special && (special.cavern ?? special.ruin ?? special.palace ?? special.temple)
-  const shape = special ? specialRoom(place.id, currentRoom?.face ?? special.entrance, currentRoom?.path?.passage) : undefined
+  const shape = special ? specialRoom(place.id, currentRoom?.face ?? special.entrance, currentRoom?.path?.passage, dungeonDiscovery(place)) : undefined
   const title: Text = shape ? shape.title
     : room === undefined ? place.name : sites[place.dungeon!.style]!.rooms[room] ?? place.name
   return <div className="solo-scene">

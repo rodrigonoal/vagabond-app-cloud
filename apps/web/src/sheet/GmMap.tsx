@@ -71,11 +71,11 @@ const mapTools = ['move', 'pan', 'ruler', 'aura', 'cone', 'line', 'cube', 'spher
 const toolIcons = { move: Move, pan: Hand, ruler: Ruler, aura: Circle, cone: Triangle, line: Minus, cube: Box, sphere: CircleDot, glyph: Gem }
 export type GmMapHandle = { editSelected: () => void; rotateSelected: (turn: -1 | 1) => void }
 type MapTool = typeof mapTools[number]
-export type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' }
+export type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'ice' | 'water' | 'sludge' | 'wall' | 'spell-target' | 'spell-eligible' }
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement, onPlace, cancelPlacement, onHeroAppearance, onInspect, onCameraChange, onAreaPreview,
   movementCells, onMeasureDestination, rangeCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
-  highlights, threatAreas, castingArea, onTokenMove }: {
+  highlights, threatAreas, preparedAreas, castingArea, onTokenMove, fitOnLoad, objectColors }: {
   encounter: GmEncounter; heroes: GmHero[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
   movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
   rangeCells?: readonly Square[]; rangeTargets?: ReadonlySet<number>
@@ -92,9 +92,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   targeting?: boolean
   targetMarker?: number
   highlights?: readonly GmCellHighlight[]
+  objectColors?: ReadonlyMap<number, GmToken['color']>
   threatAreas?: readonly GmArea[]
+  preparedAreas?: readonly GmArea[]
   castingArea?: GmArea
   onTokenMove?: (tokens: readonly GmToken[], point: Square, via?: Square[]) => void
+  fitOnLoad?: boolean
 }) {
   const t = useT()
   const locale = useLanguage()
@@ -168,7 +171,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const entity = linked(token)
     const form = gmDruidProfile(gmHeroForm(encounter, token.heroId))
     if (entity && 'archived' in entity) return [heroLabel(entity, heroes), form && t(form.profile.name, form.profile.original)].filter(Boolean).join(' · ')
-    return entity?.name ?? token.name
+    return entity?.name ?? (token.web && token.name === 'Teia' ? t('Teia', 'Web') : token.name)
   }
   const clearOverlay = () => { setOrigin(undefined); setEnd(undefined) }
   const changeTool = (next: MapTool) => {
@@ -577,11 +580,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     requestAnimationFrame(() => { target.scrollTo(0, 0); reportCamera() })
   }
   useLayoutEffect(() => {
-    if (!sizedParticipants || fitted.current || !window.matchMedia('(min-width: 70rem) and (min-height: 38rem)').matches) return
+    if ((!sizedParticipants && !fitOnLoad) || fitted.current || !window.matchMedia('(min-width: 70rem) and (min-height: 38rem)').matches) return
     if (viewport.current?.clientWidth !== availableWidth) return
     fitted.current = true
     center()
-  }, [availableWidth, sizedParticipants])
+  }, [availableWidth, sizedParticipants, fitOnLoad])
   useImperativeHandle(ref, () => ({
     editSelected: () => { if (active) editMarker(active) },
     rotateSelected: (turn: -1 | 1) => { if (active && !hex && active.kind !== 'object') turnMarker(active, turn) },
@@ -916,6 +919,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           left: cells(startPoint.x), top: cells(startPoint.y), width: cells(Math.hypot(dx, dy)), transform: `rotate(${angle}rad)`,
         }} />}
         {!hex && threatAreas?.map((area, index) => <GmMapArea key={index} area={area} color="red" opacity={0.65} variant="saved" />)}
+        {!hex && preparedAreas?.map(area => <GmMapArea key={`${area.origin.x},${area.origin.y}`} area={area} color="purple" opacity={0.55} variant="saved" />)}
         {!hex && castingArea && <GmMapArea area={castingArea} color="purple" variant="saved" />}
         {completeArea && <GmMapArea area={completeArea} variant="preview" />}
         {encounter.tokens.map((token) => {
@@ -947,7 +951,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
           return <button type="button" key={token.id} className="gm-marker" data-token={token.id}
             data-facing={facing} aria-description={description || undefined}
-            data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
+            data-x={token.x} data-y={token.y} data-color={entry?.color ?? objectColors?.get(token.id) ?? token.color}
             data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
             data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
             data-zero-hp={zero} data-primary={active?.id === token.id} data-caption={mapLabels.names || active?.id === token.id}

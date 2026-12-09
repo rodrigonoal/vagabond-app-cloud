@@ -1741,7 +1741,7 @@
         "levels": [
           1
         ],
-        "en": "You can try to Shove a Close Target (no Action) when they Move Close to you, or when you roll a Defense Weapon’s damage die. Further, you can push Targets you Shove ahead of you while you Move during the same Turn. If you push it into an occupied space, it deals your Weapon’s damage to the Target and whatever occupied the space."
+        "en": "You can try to Shove a Close target without spending an Action when it moves within Close range or when you make an Attack Check with a Defense Weapon. During the same Turn, you can keep pushing the target ahead of you as you Move. If you push it into an occupied space, the target and the occupant take your weapon’s damage."
       },
       {
         "name": "Stalwart",

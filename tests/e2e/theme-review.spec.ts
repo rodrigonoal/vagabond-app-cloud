@@ -3,6 +3,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
+import { openNavigation } from './account-navigation'
 
 const wizard: Decisions = {
   ...advancedPlayClass('wizard', 3),
@@ -70,6 +71,7 @@ for (const { width, height, touch } of layouts) {
 
     test('ficha de criação, listas de seleção, exportação e confirmação', async ({ page }, info) => {
       await openThemedSheet(page, buyer)
+      await openNavigation(page)
       const exportButton = page.getByRole('button', { name: 'Exportar ficha', exact: true })
       await expect(exportButton).toBeEnabled()
       await expectContrast(exportButton)
@@ -97,6 +99,7 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(gearSelect, 'borderTopColor')
       await capture(page, info, 'compras-na-criacao')
 
+      await openNavigation(page)
       await exportButton.click()
       const formats = page.getByRole('menu', { name: 'Formatos de exportação' })
       await expect(formats.getByRole('menuitem')).toHaveCount(3)
@@ -110,6 +113,7 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(reset.getByRole('button', { name: 'Apagar ficha' }))
       await capture(page, info, 'confirmacao-destrutiva')
       await reset.getByRole('button', { name: 'Apagar ficha' }).click()
+      await openNavigation(page)
       await expect(exportButton).toBeDisabled()
       await expectContrast(page.locator('#creation-status'))
       await page.getByText('Outras pendências', { exact: true }).click()
@@ -246,6 +250,7 @@ for (const { width, height, touch } of layouts) {
     test('guia, seis catálogos, filtros, ajuda de regras e página sobre', async ({ page }, info) => {
       await openThemedSheet(page)
       const mainNav = page.getByRole('navigation', { name: 'Navegação principal' })
+      await openNavigation(page)
       await mainNav.getByRole('link', { name: 'Guia do Jogador', exact: true }).click()
       const guide = page.getByRole('main')
       const guideSearch = guide.getByRole('searchbox')
@@ -271,6 +276,7 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(guide.getByText('Nenhuma regra encontrada.', { exact: true }))
       await capture(page, info, 'guia-sem-resultados')
 
+      await openNavigation(page)
       await mainNav.getByRole('link', { name: 'Referência', exact: true }).click()
       const catalogs = page.getByRole('navigation', { name: 'Catálogos de regras' })
       const sections = [
@@ -317,8 +323,10 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(reference.getByText('Nenhum resultado encontrado.', { exact: true }))
       await capture(page, info, 'referencia-sem-resultados')
 
+      await openNavigation(page)
       await page.getByRole('button', { name: 'EN — English' }).click()
       await expectContrast(page.getByRole('heading', { name: 'Spells', level: 1 }))
+      await openNavigation(page)
       await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'About', exact: true }).click()
       await expectContrast(page.getByRole('heading', { name: 'About Vagabond' }))
       await expectContrast(page.getByRole('main').locator('p').first())

@@ -31,7 +31,7 @@ import type { CloudHero } from './hero-draft'
 type Config = { enabled: boolean }
 type CloudSave = { key: string; state: Decisions; id?: string; revision?: number; path: string; method: string; data: unknown; portrait?: PortraitDraft }
 type Status = 'saving' | 'saved' | 'error' | 'conflict'
-export type AccountAccess = { owner?: string; gm?: boolean }
+export type AccountAccess = { owner?: string; gm?: boolean; admin?: boolean }
 type Props = {
   campaignsOpen: boolean
   heroesVisible: boolean
@@ -151,9 +151,10 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
 
   useEffect(() => {
     if (config?.enabled === false || session !== undefined) {
-      onSessionChange({ owner, gm: owner && !accessChecked ? undefined : gmAllowed })
+      const checking = owner && !accessChecked
+      onSessionChange({ owner, gm: checking ? undefined : gmAllowed, admin: checking ? undefined : directoryAllowed })
     }
-  }, [config?.enabled, session, owner, accessChecked, gmAllowed, onSessionChange])
+  }, [config?.enabled, session, owner, accessChecked, gmAllowed, directoryAllowed, onSessionChange])
 
   useEffect(() => {
     if (!owner) return

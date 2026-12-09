@@ -16,7 +16,7 @@ export type BleedingDue = { key: string; hero: string; at: number; damage: numbe
 export const treatmentSupplies = ['bandage', 'leaf'] as const
 export type TreatmentSupply = typeof treatmentSupplies[number]
 export type WoundTreatment = { key: string; patient: string; healer: string; supply: TreatmentSupply }
-export type Detention = { site: string; releaseAt: number; released?: true }
+export type Detention = { site: string; releaseAt: number; released?: true } | { site: string; bail: true; releaseAt?: undefined; released?: undefined }
 export const bribeSilver = 20
 const rootName = 'Raiz da Geada'
 const rootNote = 'Icemark p. 458 · Uma ação em combate para recuperar d6 PV.'
@@ -28,6 +28,15 @@ const normalized = (name: string) => name.toLowerCase().normalize('NFD').replace
 
 export function woundSupplies(sheet: ReturnType<typeof deriveCharacter>, supply: TreatmentSupply) {
   return sheet.gear.customItems.filter(item => item.carried > 0 && supplyNames[supply].includes(normalized(item.name)))
+}
+
+export function addBandages(choices: Decisions, quantity: number, english: boolean) {
+  const sheet = deriveCharacter(choices)
+  const stock = sheet.gear.customItems.find(item => item.slots === 0 && supplyNames.bandage.includes(normalized(item.name)))
+  const planned = planCustomInventoryChange(choices, sheet, { id: stock?.id, slots: 0, note: stock?.note ?? '',
+    name: stock?.name ?? (english ? 'Bandage' : 'Bandagem'),
+    quantity: (stock?.quantity ?? 0) + quantity, carried: (stock?.carried ?? 0) + quantity })
+  if ('patch' in planned) return { ...choices, ...planned.patch }
 }
 
 export function useWoundSupply(choices: Decisions, treatment: Pick<WoundTreatment, 'key' | 'supply'>, critical = false): Decisions | undefined {

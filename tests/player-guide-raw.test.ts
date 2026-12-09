@@ -71,7 +71,7 @@ describe('Referência do jogador no Alpha 5', () => {
     expect(text).toMatch(/Glifo e Imbuir adiam a escolha de dano, efeito ou ambos, o gasto correspondente e o teste/i)
   })
 
-  it('pp. 10 e 91 registram as perdas de Concentração e os pagamentos recorrentes', () => {
+  it('pp. 10 e 91 da Alpha 5 registram as perdas de Concentração e os pagamentos recorrentes', () => {
     const text = guideText('foco')
     expect(text).toMatch(/Concentração termina.*abandonar.*teste de resistência que falhou por 5 ou mais.*Concentração em outro efeito/i)
     expect(text).toMatch(/Ser involuntário.*pague 1 Mana.*teste de conjuração a cada Rodada/i)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useT } from '../sheet/language'
 import { CheckDice } from './CheckDice'
+import { towerBonusText } from './icemark-towers'
 import { preview } from './engine'
 import type { Command, SoloState } from './engine'
 import type { HeroLink } from './PlayArea'
@@ -66,7 +67,7 @@ export function WoundCareProcedure({ state, heroes, send, headingId }: {
     <h2 id={headingId} tabIndex={-1}>{t('Tratar Sangramento', 'Treat Bleeding')}</h2>
     <p>{patient?.name}</p>
     {treatment.supply === 'bandage' && healer?.medicine != null && <CheckDice kind="urbanMedicine"
-      actors={[{ id: healer.id, name: healer.name, difficulty: healer.medicine }]} roll={pending.check}
+      actors={[{ id: healer.id, name: healer.name, difficulty: healer.medicine }]} roll={pending.check} favorSource={towerBonusText(state, 'healer')}
       label={t('Rolar Medicina', 'Roll Medicine')} onRoll={roll => send({ type: 'checkRoll', roll })} />}
     {plan?.detail && <div className="solo-consequence" role="status"><p>{t(...plan.detail)}</p>
       <p>{t('Tempo +10 min', 'Time +10 min')}</p></div>}

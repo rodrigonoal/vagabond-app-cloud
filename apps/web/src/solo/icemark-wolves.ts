@@ -8,7 +8,7 @@ const leader = { profile: 'wolf', name: ['Lobo alfa', 'Wolf Leader'] } as const
 const dire = { profile: 'wolf-dire', name: ['Lobo atroz', 'Dire Wolf'] } as const
 
 // Icemark p. 420. A duplicate leader or dire wolf leaves that slot open.
-export function wolfPack(count: number, faces: readonly number[]) {
+export function wolfPack(count: number, faces: readonly number[], icemarkProfiles = false) {
   let wolves = 0
   let leads = false
   let direWolf = false
@@ -19,9 +19,9 @@ export function wolfPack(count: number, faces: readonly number[]) {
     else wolves++
   }
   const roster: EnemyGroup[] = []
-  if (leads) roster.push({ ...leader, count: 1 })
-  if (wolves) roster.push({ ...wolf, count: wolves })
-  if (direWolf) roster.push({ ...dire, count: 1 })
+  if (leads) roster.push({ ...leader, profile: icemarkProfiles ? 'wolf-icemark-leader' : leader.profile, count: 1 })
+  if (wolves) roster.push({ ...wolf, profile: icemarkProfiles ? 'wolf-icemark' : wolf.profile, count: wolves })
+  if (direWolf) roster.push({ ...dire, profile: icemarkProfiles ? 'wolf-icemark-dire' : dire.profile, count: 1 })
   return { roster, remaining: count - wolves - Number(leads) - Number(direWolf) }
 }
 
@@ -29,3 +29,10 @@ export const wolfFang: Text = ['Presa de lobo', 'Wolf Fang']
 const wolfBlood: Text = ['Sangue de lobo', 'Wolf Blood']
 const wolfHide: Text = ['Pele de lobo', 'Wolf Hide']
 export const wolfSpoils = (face: number) => face <= 2 ? wolfBlood : face <= 4 ? wolfFang : wolfHide
+
+export function wolfCraftMaterials(faces: readonly number[]) {
+  return [wolfBlood, wolfFang, wolfHide].map(name => ({
+    name, note: ['Ofício · Icemark p. 420', 'Craft · Icemark p. 420'] as Text,
+    quantity: faces.filter(face => wolfSpoils(face) === name).length,
+  })).filter(item => item.quantity > 0)
+}

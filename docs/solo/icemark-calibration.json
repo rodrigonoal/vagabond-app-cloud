@@ -10,21 +10,22 @@
       "height": 1683.84
     },
     "raster": {
-      "width": 3572,
-      "height": 5052,
-      "sha256": "a4bf526203a14d98cf8921dff9221d6a923af28441127ebb713c0b987592ccc5"
+      "width": 4961,
+      "height": 7016,
+      "sha256": "78b75ddedbed37800a0dd10ebaf62368348bf4c50d9e593a02fe908311bd8e2b"
     }
   },
   "grid": {
     "orientation": "flat-top",
     "coordinateOrder": "column:row",
     "firstCenterPt": [
-      45.3925,
-      49.22
+      45.59457,
+      49.3281
     ],
-    "columnPitchPt": 17.44875,
-    "rowPitchPt": 20.3725,
+    "columnPitchPt": 17.44985,
+    "rowPitchPt": 20.36546,
     "evenColumnRowOffset": -0.5,
+    "printedRowsPt": { "top": 34.92, "bottom": 1674.12 },
     "columns": 64,
     "oddColumnRows": 80,
     "evenColumnRows": 81

@@ -10,8 +10,9 @@ export const gmDruidBeasts = gmCreatures.filter((profile) => eligibleBestiaryCre
 export const gmDruidDamageTypes = ['acid', 'blunt', 'cold', 'fire', 'magic', 'pierce', 'poison', 'shock', 'slash'] as const
 export type GmDruidDamageType = typeof gmDruidDamageTypes[number]
 const physical = new Set<GmDruidDamageType>(['blunt', 'pierce', 'slash'])
+type DruidIdentity = Pick<GmHero, 'level' | 'combat'> & { heroClass?: string }
 
-export function gmDruidDamageDefense(hero: GmHero, form: GmDruidForm | undefined, type: GmDruidDamageType | undefined, relic: boolean) {
+export function gmDruidDamageDefense(hero: DruidIdentity, form: GmDruidForm | undefined, type: GmDruidDamageType | undefined, relic: boolean) {
   const shape = gmDruidProfile(form)
   const matches = (printed?: string) => !!type && (printed ?? '').split(/[,;]\s*/).some((entry) => {
     const [damage, restriction] = entry.toLowerCase().split(' from ')
@@ -24,8 +25,13 @@ export function gmDruidDamageDefense(hero: GmHero, form: GmDruidForm | undefined
   }
 }
 
-export function gmDruidLevel(hero: GmHero) {
-  const druid = hero.combat?.classId === 'druid' || /^(druida?|druidess)$/i.test(hero.heroClass.trim())
+export function soloDruidDamageDefense(hero: DruidIdentity, form: GmDruidForm | undefined, type: GmDruidDamageType | undefined, relic: boolean) {
+  const { immune, weak } = gmDruidDamageDefense(hero, form, type, relic)
+  return { immune, weak, perDie: type === 'cold' || type === 'fire' || type === 'shock' ? Math.floor(gmDruidLevel(hero) / 4) : 0 }
+}
+
+export function gmDruidLevel(hero: DruidIdentity) {
+  const druid = hero.combat?.classId === 'druid' || /^(druida?|druidess)$/i.test(hero.heroClass?.trim() ?? '')
   return druid ? hero.level ?? 1 : 0
 }
 
@@ -53,12 +59,12 @@ export function gmDruidProfile(form?: Pick<GmDruidForm, 'profileId' | 'variant'>
 export const gmHeroForm = (encounter: Pick<GmEncounterState, 'druidForms'>, heroId?: number) =>
   encounter.druidForms?.find((form) => form.heroId === heroId)
 
-export function gmFormConditions(conditions: GmCondition[], form?: GmDruidForm) {
+export function gmFormConditions<Condition extends GmCondition>(conditions: Condition[], form?: GmDruidForm) {
   const profile = gmDruidProfile(form)
   return profile?.immunities.length ? conditions.filter((id) => !profile.immunities.includes(id)) : conditions
 }
 
-export function gmDruidFeatures(hero: GmHero) {
+export function gmDruidFeatures(hero: DruidIdentity) {
   const level = gmDruidLevel(hero)
   return {
     savagery: Math.floor(level / 4),

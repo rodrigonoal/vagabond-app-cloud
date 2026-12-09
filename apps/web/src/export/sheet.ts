@@ -82,6 +82,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     ...(state.ancestryCastSkill && { periciaDeConjuracaoAncestral: state.ancestryCastSkill }),
     periciaElfica: sheet.elfSkill ?? null, formulas: sheet.formulas.map(({ id }) => id), pacote: state.pack || null, compras: state.purchases,
     armaduraVestida: state.armor || null, roupaVestida: gear.wornClothing?.key ?? null, mochilaVestida: state.backpack || null,
+    ...(state.helmet && { elmoVestido: state.helmet }),
     ...(gear.heldFocus && { focoEmpunhado: gear.heldFocus.line.key }),
     ...(gear.heldFocus && state.focusHand && { maoDoFoco: state.focusHand }),
     ...(state.ritualDagger && { adagaRitual: state.ritualDagger }),
@@ -174,7 +175,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
         usoUnico: alchemical?.singleUse, arma: line.item.weapon, armadura: line.item.armor,
         municao: line.item.ammunition, capacidadeDeTransporte: line.item.transport, bonusDeTransporte: line.item.transportBonus,
         velocidadeDeViagem: line.item.travelSpeed,
-        vestido: [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key].includes(line.key),
+        vestido: [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key, gear.wornHelmet?.key].includes(line.key),
         equipado: gear.equipped.filter(({ line: equipped }) => equipped.key === line.key).length + Number(gear.heldFocus?.line.key === line.key),
         }
       }),

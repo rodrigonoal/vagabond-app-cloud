@@ -4,8 +4,15 @@ export type IcemarkHex = { column: number; row: number }
 export type MapPoint = { x: number; y: number }
 
 export const icemarkPageSize = calibration.source.pageSizePt
+export const icemarkRasterSize = calibration.source.raster
 export const icemarkHexKilometers = calibration.scale.approximateKilometersPerHex
+export const icemarkPrintedRows = calibration.grid.printedRowsPt
 const { columnPitchPt, rowPitchPt, firstCenterPt, columns, oddColumnRows, evenColumnRows } = calibration.grid
+export const icemarkMeasurements = {
+  origin: { x: firstCenterPt[0]!, y: firstCenterPt[1]! },
+  width: 4 * columnPitchPt / 3, height: rowPitchPt, columnPitchPt, rowPitchPt,
+  evenColumnRowOffset: calibration.grid.evenColumnRowOffset,
+}
 
 function containsHex({ column, row }: IcemarkHex) {
   return Number.isInteger(column) && Number.isInteger(row) && column >= 1 && column <= columns
@@ -35,7 +42,7 @@ export function icemarkCenter({ column, row }: IcemarkHex): MapPoint {
 }
 
 export function icemarkHexAt({ x, y }: MapPoint) {
-  if (x < 0 || x > icemarkPageSize.width || y < 0 || y > icemarkPageSize.height) return
+  if (x < 0 || x > icemarkPageSize.width || y < icemarkPrintedRows.top || y > icemarkPrintedRows.bottom) return
   const columnHint = 1 + Math.round((x - firstCenterPt[0]!) / columnPitchPt)
   for (const column of [columnHint, columnHint - 1, columnHint + 1]) {
     const row = 1 + Math.round((y - firstCenterPt[1]!) / rowPitchPt - rowOffset(column))
@@ -50,22 +57,42 @@ export function icemarkHexAt({ x, y }: MapPoint) {
 }
 
 export function icemarkPolygon(hex: IcemarkHex) {
-  const { x, y } = icemarkCenter(hex)
-  const radius = 2 * columnPitchPt / 3
-  const height = rowPitchPt / 2
-  return [[x - radius, y], [x - radius / 2, y - height], [x + radius / 2, y - height],
-    [x + radius, y], [x + radius / 2, y + height], [x - radius / 2, y + height]].map(point => point.join(',')).join(' ')
+  return latticeVertices(hex).map(latticePoint).join(' ')
 }
 
-export function icemarkHighlight(hex: IcemarkHex) {
-  const { x, y } = icemarkCenter(hex)
-  return {
-    left: (x - 2 * columnPitchPt / 3) / icemarkPageSize.width * 100 + '%',
-    top: (y - rowPitchPt / 2) / icemarkPageSize.height * 100 + '%',
-    width: 4 * columnPitchPt / 3 / icemarkPageSize.width * 100 + '%',
-    height: rowPitchPt / icemarkPageSize.height * 100 + '%',
-  }
+export const icemarkHexes = Array.from({ length: columns }, (_, index) => {
+  const column = index + 1
+  return Array.from({ length: column % 2 ? oddColumnRows : evenColumnRows }, (_, row) => ({ column, row: row + 1 }))
+}).flat()
+
+type Vertex = [x: number, y: number]
+
+function latticeVertices({ column, row }: IcemarkHex): Vertex[] {
+  const x = (column - 1) * 3
+  const y = (row - 1 + rowOffset(column)) * 2
+  return [[x - 2, y], [x - 1, y - 1], [x + 1, y - 1], [x + 2, y], [x + 1, y + 1], [x - 1, y + 1]]
 }
+
+function latticePoint([x, y]: Vertex) {
+  return `${(firstCenterPt[0]! + x * columnPitchPt / 3).toFixed(4)},${(firstCenterPt[1]! + y * rowPitchPt / 2).toFixed(4)}`
+}
+
+// Neighbors share integer lattice vertices. Draw each common border once to keep its opacity uniform.
+export const icemarkGridPath = (() => {
+  const edges = new Set<string>()
+  const path: string[] = []
+  for (const hex of icemarkHexes) {
+    const points = latticeVertices(hex)
+    points.forEach((point, index) => {
+      const end = points[(index + 1) % points.length]!
+      const key = [point.join(','), end.join(',')].sort().join(':')
+      if (edges.has(key)) return
+      edges.add(key)
+      path.push(`M${latticePoint(point)}L${latticePoint(end)}`)
+    })
+  }
+  return path.join('')
+})()
 
 export function icemarkNeighbors({ column, row }: IcemarkHex) {
   const diagonal = column % 2 ? 1 : -1

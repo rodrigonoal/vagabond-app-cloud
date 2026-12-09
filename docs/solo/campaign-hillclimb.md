@@ -495,3 +495,559 @@ O jogador exportou o primeiro ponto de retorno e o estado final pela interface p
 - **Validação.** A build passou, assim como os 3.509 testes sem navegador. Os três cenários no navegador cobriram a SM23, a SM49 e o destino da SM50. O backup de Hazel abriu em Glormane no Dia 68 às 02:40, com reputação 91 e o título de Lorde de Icemark.
 - **Combate e recompensa.** O dragão negro usa as ações do filhote de Vagabond, p. 139. A faixa de 5 pés é marcada no turno de preparo. O ácido é rolado uma vez ao exalar, com Reflexos individuais. Na falha, aplica Em Chamas (Cd4), cujo efeito recorrente continua guiado. Durante a recarga, o dragão pode mover-se e usar o combo de garras e mordida. O portador recebe os espólios de Icemark p. 339 na ficha. Somente as escamas recolhidas contam para o adicional da p. 263.
 - **Validação do combate.** A build e os 3.511 testes sem navegador passaram. Em teste controlado, o navegador preservou as faixas e uma rolagem de Reflexos ao recarregar e gravou a cinza e três escamas uma única vez. A vitória usou PV ajustados para isolar a coleta. As regressões da SM19, SM25 e SM49, o destino de Gludreon, o mapa com clima e terreno e a cobrança de hospedagem também passaram. A importação do backup de Hazel preservou os cinco artefatos e o título de Lorde de Icemark.
+
+### Conjuração direta no tabuleiro
+
+- **Regra e integração.** Vagabond pp. 8 e 91–98. O painel abre a partir do protagonista e usa os feitiços, as perícias, o limite de conjuração e os recursos da ficha. As sete entregas imediatas usam alvos ou áreas do tabuleiro. O motor conserva o teste, as escolhas de crítico, a Sorte e os dados compartilhados antes de debitar o custo. Queimar aplica Em Chamas e Curar encerra Cego e Enjoado. A duração, a manutenção da Concentração, os demais efeitos de ficção, Glifo e Imbuir ainda exigem condução guiada ou integração adicional.
+- **Evidência controlada.** Iria conjurou Queimar em cone. A Mesa destacou dois de três inimigos, registrou dano de 5 e 4 após Armadura e preservou a rolagem durante duas recargas da página. A ficha debitou 3 Mana uma vez. No motor passaram os casos de Fraqueza, Imunidade, Toque fora de alcance, Concentração voluntária, Mana insuficiente e custo de uma conjuração fracassada. A build e o cenário de navegador passaram em uma cópia do commit `c2a0e5b`. Depois do merge com a Mesa do Mestre, a conjuração passou a usar também a silhueta efetiva das criaturas. A Mesa Solo voltou a ter os controles de dano e cura em lote. Passaram a build, os 3.624 testes sem navegador e cinco cenários controlados no navegador incluindo SM19, SM25, SM50, Aranha Gigante e conjuração. A instância local reabriu o backup de Hazel com os cinco artefatos e o título de Lorde de Icemark.
+
+### Manutenção da Concentração
+
+- **Regra e integração.** A manutenção usa a perícia da conjuração original, desconta Mana conforme os alvos e permite Sorte no teste. Concentração por si só preserva a Ação. Atordoado exige gastá-la. Na falha, a ficha registra o custo e encerra o efeito. Para a perda por dano, a Alpha 5 p. 10 exige dano provocado por uma resistência falha por 5 ou mais. A cobrança por alvo de Proteção e a primeira entrada de um novo alvo involuntário em área persistente durante o turno da companhia têm regressões separadas.
+- **Evidência controlada.** Iria conjurou Rajada contra um alvo involuntário, avançou a rodada e exportou a campanha com o teste de manutenção pendente. Em uma nova sessão do navegador, a importação retomou o d20 19 e cobrou 1 Mana na confirmação. Recarregar preservou o saldo e a Ação. O teste da rodada seguinte falhou e encerrou a Concentração. Passaram a build, os 3.627 testes sem navegador e quatro cenários no navegador, incluindo as regressões do sopro ácido, da Aranha Gigante e da conjuração em cone. A Mesa local abriu o backup anterior de Hazel com os cinco artefatos e o título preservados.
+
+### Encontros de viagem da T16
+
+- **Cadência.** Vagabond p. 18 permite trocar uma complicação 11–16 por um encontro. A Mesa oferece o d66 de Icemark quando o hexágono ao resolver a Jornada é diurno, ao ar livre e sem localidade nomeada. O terreno verificado tem precedência. Nos demais hexágonos elegíveis a Mesa usa a classificação aproximada já disponível para caça. A consulta reproduz as 36 linhas das pp. 456–457. As etapas seguintes integraram a coluna noturna da T2 e a prioridade da Névoa. Os territórios inimigos continuam pendentes.
+- **Consequências.** A mata do #4 usa o tipo Feérico do catálogo de ancestralidades. O d6 escolhe o próximo trecho válido de um hexágono, com a velocidade e o custo normais de Vagabond. A direção fica gravada durante o avanço parcial. A avalanche #5 usa a revisão existente de Reflexos e dano. Nas ruínas #41 a T33 determina tamanho e perigo, a T38 determina as salas e o evento fixa as Aranhas de Icemark. O guia #125 cobra pelas fichas e cobre o teste de orientação de uma Jornada iniciada antes do fim do dia. Os demais resultados da tabela identificam a página e permitem registrar no Diário um desfecho conduzido fora do motor.
+- **Evidência controlada.** Comparei os 144 resultados de terreno com a tabela publicada. Passaram a build, os 3.632 testes sem navegador e quatro cenários no navegador. Os cenários verificaram a decisão após recarregar, o marco da ruína e sua entrada T33, a cobrança do guia na ficha, a avalanche por integrante e a viagem da campanha original. A instância local reabriu o backup de Hazel em Glormane no Dia 68, às 02:40, com reputação 91 e o título de Lorde de Icemark.
+
+### Coluna noturna da T2
+
+- **Cadência.** Icemark pp. 97, 119 e 426–427. Uma Jornada iniciada das 00h às 06h usa a coluna Noite quando o jogador troca a complicação pelo encontro em um hexágono de viagem elegível. O d10 seleciona a família. O número da companhia ao iniciar o encontro determina N, com mínimo de três. A Mesa rola apenas as vagas que faltam quando um papel único se repete.
+- **Combate.** Lobos e lobos-sombra agem como Velozes. A adaptação usa a margem de falha da Defesa de Vagabond para Sangramento e Enjoado. O Mosqkrin ignora 1 de Armadura e recupera PV pelo dano efetivamente causado. Mortos-vivos usam a composição da p. 406–408. A campanha conserva os nomeados derrotados e as revisões táticas após recarregar. Os perfis de sanguessuga compartilham a Sanguessuga Gigante de Vagabond. A transformação da maldição lunar, habilidades específicas dos perfis substitutos e a coleta de despojos continuam pendentes de integração.
+- **Evidência controlada.** Passaram a build, os 3.640 testes sem navegador e cinco cenários no navegador. No encontro noturno, a segunda face 9 deixou uma vaga aberta para novo sorteio. Após recarregar, o jogador preencheu essa vaga, posicionou Hazel, recebeu um ataque antes do turno da companhia e recarregou de novo com Reflexos pendente. A defesa entrou no histórico tático. A campanha antiga de Hazel também abriu em Glormane no Dia 68, com reputação 91 e o título de Lorde de Icemark.
+
+### Névoa de Icemark e evento #46
+
+- **Cadência.** A complicação 13 de Vagabond p. 18 pode registrar a Névoa de Icemark em terreno aberto reconhecido. Ela ocupa o hexágono e usa a contagem regressiva de Vagabond para evitar uma segunda rolagem climática. As florestas excluem a Névoa. Se o jogador trocar uma complicação por um encontro em um hexágono coberto, a prioridade da p. 119 gera N Sangues da Névoa. A emboscada da T16 #46 usa N−1 e cobre o hexágono após a resolução. A T1 diária completa e o ramo territorial de viagem continuam pendentes.
+- **Combate e persistência.** A Névoa impõe Desvantagem em testes de perícia. A filiação à Guarda do Gelo é configurada por integrante em Companhia. Os Sangues da Névoa recuperam 1 PV no início de cada turno e tomam metade do dano em ataques e feitiços guiados após Armadura. Armas consagradas preservam o dano e o bônus contra mortos-vivos. O d6 da p. 379 por criatura abatida registra o material no Diário e na ficha de quem recolhe, com os mesmos recibos das demais transferências de inventário.
+- **Evidência controlada.** Passaram a build, 3.646 testes sem navegador e sete cenários no navegador. A verificação incluiu o marcador no mapa, a imunidade da Guarda do Gelo após recarregar, o d6 de Desvantagem em Sobrevivência, a emboscada de uma criatura contra dois viajantes e a retomada de uma rolagem de ataque. A coleta após recarregar conservou um único Fragmento de Névoa Viva na ficha de Hazel.
+
+### Patrulhas de território
+
+- **Fonte e adaptação.** Em uma verificação de Jornada de Vagabond, a patrulha usa o terceiro ramo de Icemark p. 119, depois da Névoa e da Noite, antes de T16. O d6 determina o tamanho do bando, com mínimo igual à companhia em condições de viajar. As tabelas dos povos de Icemark determinam os papéis e os nomeados. O tabuleiro usa perfis de Vagabond para resolver as ações. A consulta ao mapa mostra os cinco domínios e omite o reino em hexágonos próximos do traçado aproximado.
+- **Retirada e revisita.** O recuo seleciona um hexágono vizinho, reduz a reputação em 2 e aplica até 4 Fadiga às fichas em condições de fugir. O mapa registra onde ficou o bando. Ao retornar, os sobreviventes aparecem com PV cheios e condições removidas, de acordo com p. 160. O combate usa a identidade persistida de cada nomeado.
+- **Evidência controlada.** A verificação no navegador recompôs um bando Fey depois de recarregar, aplicou Fadiga uma vez e exibiu no mapa o marcador no hexágono 30:56. O teste de motor reimportou a sequência, voltou ao hexágono, reencontrou o nomeado com PV cheios e registrou sua morte permanente. A build e 3.648 testes sem navegador passaram. Dez testes no navegador cobriram a patrulha, a Névoa, a T2 noturna, o tabuleiro em desktop e celular, caça, avalanche e hospedagem. A campanha antiga de Hazel abriu no servidor local em Glormane com reputação 91. A seleção de campanha foi conferida em 1.440 e 390 pixels de largura.
+
+### Chegadas a cidades e fortalezas
+
+- **Cadência.** Icemark p. 104 e T12 pp. 444–447. Entrar numa cidade ou fortaleza como destino de uma nova viagem habilita o d100, após a verificação de Jornada de Vagabond e antes dos serviços locais. O assentamento inicial e chegadas já registradas em backups anteriores preservam seu histórico. A passagem por um hexágono intermediário segue como passagem pela rota.
+- **Consequências.** Prisão por engano conserva o personagem no assentamento até a cobrança de 10 pratas. Quando a fonte deixa a vítima em aberto, a Mesa escolhe quem tem menos Sorte e usa a ordem da companhia em caso de empate. Recusar o imposto fecha a entrada até a virada do dia. O surto fecha a entrada por 48 horas. A tempestade conserva o acesso às ações internas. Os tratamentos e os recebimentos usam os recursos e limites de Vagabond. A busca da criança usa Detecção e Sorte. Os serviços que ocupam o restante do dia avançam ao anoitecer. O convite de Xry usa a aposta e a resolução nativas e cobre uma partida sem custo de tempo.
+- **Evidência controlada.** O motor verificou as 22 linhas, a persistência da prisão, os prazos, a adaptação da busca, a aposta em empate e o tratamento de esgotos nas fortalezas. Quatro cenários no navegador passaram. A soltura cobrou 10 pratas uma vez após recarregar, o pouso oferecido preservou prata e rações, e os fluxos de campanha no celular e de entrega de carne continuaram funcionando. Na Mesa local, Hazel retomou o backup em Glormane, com 91 de reputação e o histórico de chegadas intacto.
+
+### Briga de rua e multidão da T12
+
+- **Fonte e adaptação.** Em Icemark p. 446, a companhia pode ignorar o ataque à loja ou defender os comerciantes. O tabuleiro cria um bandido por integrante com PV positivos. As 20 pratas da vitória usam o registro de recompensas e seus recibos de ficha. Na multidão, Influência de Vagabond substitui Liderança. O êxito dá +1 Reputação e d10 pratas. A falha comum dá 2 Fadiga até o limite da ficha. Um 1 natural abre um combate, com oportunidade de gastar Sorte antes do registro. A composição usa d10 pelos papéis das pp. 324–325 e d6 pelos nomeados das pp. 326–327.
+- **Evidência controlada.** A build e os 3.661 testes sem navegador passaram. No navegador, a briga permaneceu aberta após recarregar. A vitória só ficou disponível após derrotar o bandido, e as 20 pratas entraram uma vez. No tumulto, a Mesa conservou o resultado e o bando nomeado depois de recarregar em etapas diferentes. Os quatro cenários de regressão selecionados passaram para rebanho, mediação, relíquia e pedágio dos esgotos. A abertura de uma negociação na fortaleza espera o evento de chegada após a verificação de viagem.
+
+### Comércio de chegada e empréstimo
+
+- **Ofertas.** Icemark pp. 445–447, 460–461 e 467–469. O mercado clandestino oferece a mercadoria da T20, com uma rolagem da T28 quando a oferta é um pó. O alquimista oferece uma unidade da T26 e conserva a oferta até o fim do dia. Consultar e negociar com os vendedores preserva a Jornada. Itens com equivalentes no catálogo entram na ficha como equipamento nativo. As poções, os pós e os demais itens entram com uma descrição da regra para uso guiado.
+- **Empréstimo.** O credor concede 20 pratas e está disponível para pagamento no assentamento onde se deu o encontro. O prazo termina na virada da segunda semana, conforme o ciclo da p. 99. O pagamento custa 25 pratas até essa virada ou 30 em atraso. Até a quitação, novas ocorrências de mercado clandestino da T12 trazem cobradores para o tabuleiro. O bloqueio de novos empréstimos permanece após uma quitação em atraso.
+- **Evidência controlada.** A compra da poção manteve uma única unidade e a cobrança de 10 pratas após fechar, reabrir e recarregar. Um segundo cenário registrou o adiantamento de 20 e o pagamento de 25 na moeda da ficha, com retomada entre os dois. Em 320 pixels, o painel mostrou o credor e o vencimento e a quitação continuou acessível. Com a carga lotada, a ficha conservou as 30 pratas e a oferta reapareceu ao recarregar. O motor verificou o vencimento, a repetição do encontro com os cobradores e o fim das cobranças. Passaram a build, 3.725 testes sem navegador, os 104 cenários da regressão da Mesa Solo no navegador e a verificação adicional com a carga lotada. A prévia local retomou o backup anterior de Hazel em Glormane com 91 de reputação.
+
+### Limpeza dos esgotos da T12
+
+- **Fonte e cadência.** Icemark p. 447 (T12), pp. 169–175, T35 e T39. Em cidades, a companhia pode aceitar a limpeza. O encargo pertence à cidade e usa a planta existente, com os testes de entrada e de Tensão do procedimento de esgotos. Cada encontro da limpeza usa um bandido por integrante da companhia e recorre aos perfis de Vagabond para o combate. A retirada conserva o bando e a exploração. A recompensa de +2 Reputação exige que a companhia alcance a câmara final e volte à superfície com alguém de pé.
+- **Tesouro.** O êxito em Detecção na câmara final habilita o d100 da T29, conforme Icemark pp. 174–175. A ficha recebe o item personalizado com um espaço inicial de carga, o valor de avaliação e a referência da regra. O uso de efeitos particulares continua guiado pela descrição de Icemark. A busca fica registrada na sala e no Diário.
+- **Evidência controlada.** O motor conservou os dois bandidos no tabuleiro após uma retirada, preservou um desfecho guiado gravado por versão anterior e só aplicou a recompensa na saída com integrante de pé. No navegador, Hazel chegou à câmara final de Glormane, retomou a exploração após recarregar e recolheu o Pingente de Percepção da T29 antes de voltar à superfície. Depois de recarregar novamente, a ficha conservou uma unidade e a campanha manteve os dois pontos de Reputação. Passaram a verificação de tipos, 3.731 testes sem navegador e sete cenários de regressão no navegador.
+
+### Roubo de pratas da T12
+
+- **Fonte e cadência.** Icemark p. 446 e pp. 169–175. A chegada registra as moedas de prata de cada integrante conforme as denominações exibidas na ficha. Ouro e cobre permanecem com o personagem. A pista aponta para a câmara final dos esgotos da cidade ou para a cidade mais próxima quando a entrada foi numa fortaleza. O grupo original determina o número de oponentes, com um chefe e os demais capangas. Se outro roubo apontar para o mesmo esconderijo ainda ativo, o bando conserva a posição e guarda também as novas parcelas.
+- **Retirada e restituição.** Chegar à câmara sem derrotar o bando conserva os oponentes e a prata. A retirada permite retomar o tabuleiro depois. A vitória emite um crédito para cada ficha no valor originalmente debitado. A perda e a devolução usam recibos distintos. O desfecho guiado gravado por uma versão anterior continua válido ao importar ou recarregar.
+- **Evidência controlada.** O motor encaminhou um roubo na fortaleza de Torormarg para Imgorarg, recompôs o confronto após uma retirada e devolveu 13 e 7 pratas às fichas originais. A repetição da chegada somou as parcelas sem trocar o chefe em atividade. No navegador, Hazel perdeu 30 pratas em Glormane, manteve o ouro e o cobre após recarregar, derrotou o chefe e recuperou as mesmas 30 pratas. Um novo carregamento preservou o saldo. Passaram 3.732 testes sem navegador e seis cenários de regressão da Mesa Solo.
+
+### Ataque à muralha da T12
+
+- **Fonte e composição.** Icemark p. 447. A Mesa usa a primeira ficha da companhia em condições de lutar como referência de ancestralidade dos três defensores. Se esse integrante pertencer à Guarda do Gelo, atacam seis Gigantes. Nos demais casos, atacam seis Guardas do Gelo. Os d10 da formação usam o Bestiário de Icemark. Figuras nomeadas respeitam as baixas registradas na campanha.
+- **Ações e recompensa.** Os aliados usam perfis de Vagabond e agem ao fim do turno da companhia. A Mesa aplica a regra de confrontos entre criaturas sem rolagens de Vagabond p. 192. Usa o dano médio arredondado para cima e aplica a Armadura. Os ataques aos heróis continuam pedindo as resistências normalmente. A vitória abre um único d10 para as pratas e concede +2 de Reputação após confirmar.
+- **Evidência controlada.** O motor conservou seis atacantes e três aliados, reexecutou o turno com o mesmo dano ao reabrir o histórico e deixou a recompensa indisponível após a retirada. A opção da Guarda sorteou cinco Gigantes comuns e um nomeado. No navegador, Hazel abriu o tabuleiro, recarregou após registrar a vitória, rolou 7 pratas e recarregou novamente antes de confirmar. O resultado foi registrado uma única vez e deu +2 de Reputação. Passaram a build, cinco cenários selecionados no navegador e 3.736 testes sem navegador. Também passaram os 108 cenários da regressão da Mesa Solo no navegador.
+
+### Pedras Desgastadas e Fontes da T13
+
+- **Fonte e entrada.** Icemark pp. 103, 105, 447–448. Nos 156 sítios identificados no mapa colorido, a visita pede um d6 da coluna correspondente. A ação está disponível ao chegar ou parar no hexágono. O resultado entra no Diário e só há novo sorteio depois de sair do hexágono e voltar.
+- **Adaptação.** Nas Pedras, a manhã começa às 06:00 e a noite às 18:00 no calendário da Mesa. Em viagem já iniciada, as Chamas da Alvorada concedem mais um orçamento de movimento sem avançar seis horas ou repetir a verificação de complicação. Na Fonte, 16 pontos de Fadiga de Icemark correspondem ao máximo de 5 em Vagabond. A cura limpa estados e Sangramento mesmo nas fichas a 0 PV. Descansar na Fonte usa a alimentação e a recuperação de Vagabond. Sair do abrigo não adiciona tempo à Jornada.
+- **Evidência controlada.** No navegador, Hazel entrou na Fonte em 34:40 e recarregou antes e depois do evento. A ficha guardou os PV cheios e a remoção de Em Chamas, e a Mesa manteve o abrigo até a saída. Em 35:31, o relógio passou de 12:00 a 06:00 do mesmo dia e persistiu após recarregar. Os testes de motor conferiram o ramo da noite, a Fadiga máxima e o uso único do movimento restaurado. Os quatro cenários selecionados no navegador passaram, incluindo a muralha da T12 e a SM22.
+
+### Torres da T14
+
+- **Entrada e prazo.** Icemark pp. 98–99, 104 e 449. As 128 Torres comuns verificadas no mapa oferecem a entrada com d10. Um resultado de 1 a 4 bloqueia aquela Torre até o próximo dia. Os demais resultados registram o abrigo, a pista e o prazo da bênção no Diário. Deixar o abrigo ocupa uma Jornada. A pista da Passagem de Thudrane usa Tarilane, o nome da legenda e do local especial, para a variante Talirane impressa na T14.
+- **Adaptação.** O abrigo oferece o Descanso de Vagabond. Sustento substitui a ração nos descansos em acampamento até o fim do mesmo dia. Os modificadores percentuais de Medicina, orientação e Sobrevivência para acampar viram Vantagem nos testes equivalentes. O Primeiro Golpe dispensa a Detecção de surpresa e coloca inimigos Velozes depois da companhia. Lâminas da Fúria soma 1 ao dano da arma antes da Armadura. As últimas cinco bênçãos valem até o fim do dia seguinte.
+- **Suporte de combate.** Uma situação de surpresa declarada no preparo pede Detecção individual. Falhas pendentes podem usar Sorte. Perder o primeiro turno consome a ação e o movimento da primeira rodada. A campanha preserva o teste e a consequência quando o jogo é interrompido.
+- **Evidência controlada.** Na Torre de 37:35, Hazel recarregou antes e depois de sortear Sustento, recuperou PV sem gastar ração e saiu na virada do dia com a bênção expirada. Em outro cenário, a Intuição do Guia somou d6 à orientação após a saída da Torre, e o resultado persistiu depois de recarregar. Em combate, a falha de Detecção permaneceu pendente, a rerrolagem consumiu Sorte e o 20 natural a recuperou ao registrar o teste. Passaram a build, 3.813 testes sem navegador e sete cenários selecionados no navegador. Na regressão de 122 cenários, passaram 120. O teste de rotas esquemáticas e o do sopro ácido da SM50 passaram ao rodar novamente na versão atual.
+
+### Encontros diurnos da T2 e grupos da T4
+
+- **Fonte e cadência.** Icemark pp. 427–434. Em viagem diurna com uma complicação ainda aberta, a ação por terreno rola a coluna correspondente da T2. O resultado 2 abre a T4 e registra os dados de quantidade, identidade e disposição. As 50 linhas de identidade cobrem o d100. A disposição rolada determina Vantagem ou Desvantagem em Influência no lugar do modificador percentual de Icemark. A Mesa permite rerrolar falhas com Sorte antes de decidir o desfecho.
+- **Desfechos e adaptações.** A passagem pode ser pacífica, exigir pedágio, levar ao tabuleiro, oferecer cura, rações ou recrutar um integrante. As ofertas alteram prata e carga nas fichas, incluindo as mercadorias sorteadas da T11 e T19. Na oferta de suprimentos, a companhia pode comprar um dos dois lotes. O 29 da T11, que não tem item impresso, pede nova rolagem. Efeitos peculiares sem perfil nativo continuam descritos na ficha. A mula pede condução guiada para sua carga adicional.
+- **Evidência controlada.** Passaram a build e 3.831 testes sem navegador. No navegador, Hazel comprou cinco rações uma vez, conservou a mercadoria sorteada da T19 após recarregar e pagou um pedágio de sete pratas sem duplicar o débito. Ao recusar em outro cenário, o bando de dois capangas foi sorteado e permaneceu no mesmo tabuleiro após recarregar, com todo o saldo preservado. A regressão de 129 cenários terminou com 123 aprovados e seis falhas, nos fluxos de Imbuir, Espada e feitiçaria, recusa de pedágio, quitação de empréstimo T20, lobo Veloz da T2 e perseguição da SM26.
+
+### Fadiga, suprimentos e obstáculos da T16
+
+- **Regras e retomada.** Vinte e um eventos usam o fluxo de consequências da ficha, incluindo quem perde ou carrega rações, quem paga ou recebe prata e o ferro encontrado. Os eventos de Resolve usam Vontade e permitem gastar Sorte antes do registro. Cada ficha aplica a Fadiga de Vagabond no intervalo de 0 a 5. A fogueira do #66 avança uma Jornada. #81 e #110 são passagens narrativas que podem ser concluídas direto na Mesa.
+- **Perigos de travessia.** #11, #22, #59, #77 e #118 reutilizam a revisão da avalanche. A Mesa apresenta o d6 de dano antes de pedir Reflexos. O procedimento calcula a Fadiga de todos os expostos quando a maioria falha no #11 ou a companhia resgata alguém no #59. #77 seleciona quem tem a maior dificuldade em Reflexos. O conjunto ainda tem eventos da T16 que exigem condução manual.
+- **Evidência controlada.** Passaram a build e 3.905 testes sem navegador. Um teste de exportação e importação retomou a perda pendente com a ficha de destino reidentificada. No Chromium, Hazel recarregou no Lamaçal Gelado antes de confirmar. A ficha terminou com 2 Fadiga e 1 das 4 rações iniciais. Na saliência, o d6 apareceu antes de Reflexos e a falha ficou pendente durante a recarga. A conclusão gravou 5 Fadiga. As seis falhas da regressão anterior passaram ao repetir os mesmos cenários. A rodada de 132 cenários terminou com 129 aprovados. Os três cenários que falharam na rodada passaram individualmente ao serem repetidos. Esses testes usaram rolagens controladas.
+
+### Áreas ricas em madeira, caça e ervas
+
+- **Regras e retomada.** Ao permanecer no hexágono em #88, #92 e #97, a companhia pode aproveitar o terreno na próxima Jornada. O jogo recomenda cortar madeira, caçar ou procurar ervas com a foice de coleta, conforme o evento. O efeito termina ao sair do hexágono ou decorridas seis horas do relógio da campanha. Se a caçada já começou, o efeito permanece até a colheita. Os recursos de matéria-prima da caça mantêm seu rendimento normal. A T17 registra ervas e vegetais pelo nome, em pilhas de dez por espaço, com Pó de Runa separado e as reservas de missão preservadas.
+- **Evidência controlada.** Os 3.911 testes sem navegador passaram. Nos três cenários novos no Chromium, Hazel recolheu seis peças de madeira, seis rações depois de abater uma lebre e seis Folhas de Chama Doce com um Pó de Runa. Todos recarregaram com a coleta pendente e conferiram o estoque final. A mesma rodada confirmou T12, T13, SM24 e SM40 depois de aguardar os estados salvos antes das recargas. A regressão de 136 cenários teve 135 aprovações. O cenário das ervas perdeu o botão de início durante a interação e passou ao ser repetido.
+
+### Mineração e veios ricos da T16
+
+- **Regras e retomada.** A escavação leva uma Jornada e usa picaretas da carga. Cada ajudante treinado em Sobrevivência reduz a dificuldade em 3. Em êxito, a tabela das pp. 110–111 determina o minério no d100. O d6 de quantidade adapta o Nível de Êxito de Icemark, com dobro no crítico e dobro adicional no #126. Os pares ainda rendem um Pó de Runa. Minério e Pó entram na ficha uma vez após a confirmação.
+- **Incidentes.** Fadiga e quebra da ferramenta são aplicadas à ficha. Reflexos e Vontade substituem Atletismo e Resolve nas situações previstas. A Mesa apresenta o dano antes de pedir Reflexos. Os vapores afetam perícias até o fim da Jornada em que surgem no calendário. A emboscada usa Detecção de surpresa e o tabuleiro de Vagabond com o perfil de Aranha Gigante. A caverna descoberta permanece no mapa e usa T31 e T36 quando a companhia entra.
+- **Evidência controlada.** Passaram a build e 3.919 testes sem navegador. O Chromium confirmou quatro cenários, com recarga antes do crédito de quatro unidades de ferro, a entrada da caverna no mapa, o Reflexos de um desabamento, a Detecção que fez Hazel perder o primeiro turno contra a aranha e a Desvantagem dos vapores em um novo teste de Sobrevivência. O cenário das ervas da rodada anterior também passou. Na regressão de 142 cenários, 141 passaram. A abertura da SM35 falhou e passou ao ser repetida. O teste agora fornece e verifica a rolagem da abertura antes de resolver a disputa.
+
+### Confrontos e passagens da T16
+
+- **Regras e retomada.** Os treze eventos usam a composição do Bestiário com os perfis de Vagabond. A Mesa rola apenas as vagas ainda abertas e pede nova rolagem quando uma vaga limitada se repete. Os testes da abordagem podem ser rerrolados com Sorte antes de decidir o desfecho. Intervir em #74 abre o confronto com o grupo da tabela dos bandidos. Vencer registra a libertação no Diário.
+- **Adaptações.** Furtividade substitui Subterfúgio e quem é treinado pode ajudar em #25 e #26. Cada ajuda reduz a dificuldade em 3. #117 e a corrida de #124 pedem Reflexos dos integrantes aptos. A hora de chegada registrada decide se #64 abre um combate. #26 e #100 aplicam Detecção para surpresa e o histórico registra inimigos nomeados derrotados.
+- **Evidência controlada.** Passaram a build, a rodada de 3.925 testes sem navegador e a verificação adicional do Troll do Gelo nomeado, que exigiu novo sorteio após sua derrota. Quatro cenários no Chromium passaram, incluindo a rerrolagem com Sorte nos tambores Skulkrin, o Mestre de Feras e o lobo do Passo dos Uivos, a mina e a SM35. A regressão de 146 cenários teve 141 aprovações. Dois cenários táticos falharam na conferência do resultado de Escudo Arcano, e três aguardaram o campo de importação até expirar. Os cinco passaram quando repetidos isoladamente.
+
+### Pedágios e recompensas da T16
+
+- **Regras e retomada.** #1 negocia com Influência na dificuldade da ficha acrescida de 3, cobra o pedágio por integrante ou abre o combate com um chefe. #8 separa as 5 pratas do risco de emboscada. #63 usa Furtividade com ajuda treinada para descobrir a prata ou enfrentar os Ratos da Geada. #87 usa Influência para receber rações, com carne de ave após derrotar os bandidos se a conversa falhar. #90 coloca N+1 lobos no tabuleiro e concede 2d10 pratas após vitória.
+- **Diário e carga.** O histórico preserva o d66, os testes e as rolagens de risco e recompensa. O pagador e o responsável pela coleta vêm das fichas da companhia, com registro para que a transação não se repita após recarga. As rações entram na pilha da ficha. A carne de ave entra como item próprio.
+- **Evidência controlada.** Passaram 3.947 testes sem navegador e cinco cenários selecionados no Chromium. No pedágio, Hazel teve 3 pratas descontadas e continuou com o mesmo saldo depois de recarregar e encerrar o encontro. Na fogueira, conservou as 3 rações recebidas. No encontro do batedor, registrou a vitória sobre os dois lobos, retomou os dados 4 e 7 e recolheu 11 pratas. A regressão completa de 335 cenários de navegador foi iniciada.
+- **Regressão da ficha.** A rodada ampla encontrou três testes que ainda esperavam a navegação anterior no celular ou 18 classes no catálogo. Os testes passaram separadamente depois que passaram a abrir o menu compacto e a verificar as 19 classes, incluindo o Arlequim.
+- **Resultado da rodada ampla.** A execução de 335 cenários terminou com 189 aprovações, 25 falhas e duas omissões previstas. Outros 119 ficaram por executar após uma alteração de módulo no ramo em uso. A rodada é evidência parcial. O ensaio de restauração voltou a importar campanhas depois de corrigido o bloqueio da dica no cabeçalho e avançou até as notas da sessão.
+
+### A Cabana Silenciosa e os encontros da trilha
+
+- **Sequência publicada.** O d66 revela #120. A decisão de entrar fica salva antes do d6 que abre #32, #40, #52, #67, #76 ou #85. Os resultados de combate usam o tabuleiro da campanha. O Diário preserva o d66, o d6 do interior e os dados de resolução.
+- **Consequências.** Depois da armadilha, a Mesa retoma no achado de bandagens. Essas unidades usam o mesmo inventário que os tratamentos de Medicina. O eremita trata uma única pessoa que ainda tem PV e está ferida. A carroça e a patrulha aplicam seus testes de Vagabond às rações e à Fadiga. As ervas da trilha usam a própria T17 e mantêm o nome e a quantidade na ficha. Em #108, a companhia percebe os Skraeth’khar antes do ataque.
+- **Evidência controlada.** Passaram a build, a rodada de 3.958 testes sem navegador e a verificação dirigida de 35 testes do motor após o ajuste na T17. A Pétala Lunar fora do horário exige sortear novamente só o tipo da erva, mantendo a quantidade original. Sete cenários da Mesa Solo passaram no Chromium. Os casos novos confirmaram a retomada do esconderijo, o ganho de quatro bandagens após Reflexos, a cura do eremita e as quatro Folhas de Chama Doce gravadas na ficha.
+- **Restauração local com API, banco e imagens privadas.** O ensaio legado passou com dois pontos de restauração, dois encontros, um protagonista e um mapa privado verificado. Os casos de expiração da sessão, conflito e indisponibilidade dos mapas também passaram depois que os testes abriram Ferramentas da sessão, Notas e o escopo Sessão. Foi iniciada uma nova rodada ampla de 343 cenários.
+
+### Buscas com risco na trilha
+
+- **Sequência publicada.** #9, #10, #43, #60 e #96 têm escolhas de busca e de seguir viagem. Na clareira, o crédito das rações ocorre antes de verificar a presença dos lobos. Nos dois acampamentos, a Detecção decide entre suprimentos e um encontro. O cadáver pode levar à T2, e o resultado de NPC é descartado antes de abrir a T4. O Diário preserva o d66 original, os testes e os dados da T2.
+- **Adaptação.** O amuleto de madeira reduz em 1 a dificuldade de Influência social quando o portador o tem na carga. A escolha corresponde a um passo no d20 para o bônus de +5 na escala percentual de Icemark. A Mesa usa os perfis e o combate existentes para caçadores, Skulkrins e lobos.
+- **Evidência controlada.** Passaram a build, os 40 testes dirigidos do motor e cinco cenários de navegador das buscas. O Chromium conferiu as rações antes da emboscada, as três pilhas do acampamento, a T2 que descarta NPCs, o efeito do amuleto em um teste posterior e a falha que abre um contato amigável pela T4. A rodada sem navegador teve 3.972 aprovações e um tempo limite no CLI de autenticação. Os quatro testes de autenticação passaram em execução isolada.
+- **Regressão da Mesa do Mestre.** Os menus e seletores da barra da sessão agora têm a mesma altura. Os cenários de rolagens passaram pelo menu Ferramentas da sessão, e três testes de orientação passaram usando os controles do inspetor. Os dois casos de ataque com adaga passaram isoladamente.
+- **Regressão de navegação.** Seis cenários de ficha, contraste e navegação em desktop e celular passaram depois que os testes abriram o cabeçalho compacto e o Resumo da Ficha onde necessário. A execução ampla de 343 casos terminou com 317 aprovações, 24 falhas e dois casos ignorados. Parte das falhas passou em execuções isoladas com o código posterior. A rodada ampla permanece com falhas registradas até uma nova execução completa.
+
+### Cavernas com saída pela câmara final
+
+- **Escolhas da T16.** A abertura de #23 pode ser ignorada. Em #73, a companhia se abriga da queda de pedras e escolhe se procura uma passagem. Um êxito em Detecção permite descer ou marcar o poço no mapa e continuar a Jornada.
+- **Exploração persistente.** Os dois eventos usam a planta, o Tamanho e os encontros do procedimento de caverna. A companhia pode voltar pelas ligações internas. Só pode chegar à superfície pela câmara final, no mesmo hexágono. Em visitas posteriores, o acesso parte dessa câmara.
+- **Evidência controlada.** Os 42 casos de `solo-wilderness.test.ts` passaram. Os novos testes verificaram a descida após importar um backup, o bloqueio da entrada anterior, a saída e a visita posterior, além dos dois resultados de Detecção. No Chromium, passaram a saída da caverna após recarregar e a decisão de marcar o poço sem descer. O pedágio da T4 passou isoladamente e voltou a comprovar a cobrança única após recarregar.
+
+- **Regressão da Mesa Solo.** Os 563 testes dirigidos de `tests/solo` e a build passaram. A calculadora de magia também passou em português e inglês na tela de 320 px depois que o cenário passou a usar o menu compacto para trocar o idioma. Sete repetições isoladas de cenários com falha na execução ampla passaram. A SM23 passou depois que o cenário aguardou a exibição da Cartógrafa e do evento do acampamento antes de recarregar e verificar a persistência.
+
+### Pedágio da ponte Skulkrin e acampamento diante da caverna
+
+- **Escolha e cobrança.** A T16 #50 explicita o preço de 10 pratas. Influência define 5 ou 15 pratas na negociação. O resultado fica salvo antes do pagamento, que é cobrado uma vez da ficha escolhida.
+- **Rota persistente.** A recusa com retirada leva a companhia ao ponto de chegada. A ponte fica assinalada como bloqueada e as rotas comuns passam ao redor. A companhia pode voltar para enfrentar a mesma guarda. O registro conserva as baixas, e os sobreviventes se recompõem com PV máximos, conforme a retomada de encontro usada pela Mesa. A vitória marca a travessia como livre.
+- **Evidência controlada.** Passaram os 44 casos de `solo-wilderness.test.ts`. Dois cenários Chromium verificaram o débito único após recarregar e a marca de bloqueio no mapa após recusar.
+
+- **Acampamento da T16 #80.** A escolha de acampar sorteia os moradores antes de permitir o Descanso. As faixas 1–2, 3–4 e 5–6 geram Bandidos, Skraeth’khar e Skulkrins, respectivamente. A companhia também pode explorar pelos procedimentos normais de caverna ou seguir viagem.
+- **Regressão do motor.** Passaram os 579 casos de `tests/solo`. A verificação de #80 percorreu as seis faces dos moradores, a exploração opcional e a passagem da vitória ao preparo do Descanso. A rodada de seis cenários Chromium passou pelos eventos #23, #50, #73 e #80, verificando a recarga dos procedimentos e o débito único na ponte. A ficha marcial voltou a exibir os seis atributos sem rolar a página a 1280 × 800. Os retestes da ficha marcial e do Orc Caçador passaram depois de acompanhar o seletor de retrato atual e a escolha ancestral exigida para o Orc.
+
+### Espera, ajuda e veneno na T16
+
+- **Banquete carmesim (#3).** A companhia escolhe enfrentar um Dragão Vermelho por integrante ou permanecer escondida até o próximo amanhecer. O teste de navegador recarregou a escolha antes de confirmar a espera e verificou a retomada às 06:00, no mesmo ponto.
+- **Caravana presa no gelo (#7).** Cada tentativa consome uma Jornada. Força 5 permite ajudar e reduzir a dificuldade em 3. O fracasso registra 3 Fadiga nas fichas e permite decidir outra tentativa. O navegador verificou ajudante, Fadiga, recarga e o pagamento em prata e rações após o êxito. O motor verificou a atualização do clima entre tentativas.
+- **Banquete na floresta (#21).** Os testes de Vontade aparecem só quando o d6 revela bagas venenosas. O navegador verificou um fracasso e um êxito na mesma companhia, com Enjoado aplicado à ficha de quem falhou. O motor cobriu as bagas seguras, a coleta e o registro de todos os dados.
+- **Regressão dirigida.** Passaram 587 casos de `tests/solo`, a build e três cenários Chromium dos novos eventos. Também passaram os dois retestes da ficha no celular, com a distribuição de atributos e os atalhos do menu compacto, e o ensaio isolado de restauração legada, que verificou um mapa no armazenamento privado. A execução ampla de 362 casos segue em andamento.
+
+### Resgate de Baraldak na T16
+
+- O evento #18 revela Baraldak só após a companhia se aproximar dos gritos. No tabuleiro, um Lobo atroz por integrante começa ao redor do aliado. A vitória só pode abrir o convite gratuito se Baraldak estiver vivo. A ficha mantém os PV ao fim da luta. A adaptação usa o primeiro integrante vinculado como capitão e aplica as restrições de liderança de Icemark.
+- O teste de navegador recarregou a escolha de intervir e o convite, e conferiu a ficha recrutada com 2 PV e o Martelo de guerra. O dano do teste foi ajustado no tabuleiro para isolar o recrutamento. O motor verificou o posicionamento, os ataques do aliado e dos lobos, a morte, a recusa e os impedimentos ao ingresso. Uma falha encontrada no navegador foi corrigida no histórico. A gravação conserva a abertura do combate quando a atualização de PV depende dela.
+
+### Campo de batalha e vento cortante na T16
+
+- **Vestígios da batalha (#15).** O navegador verificou os d6 de pratas e rações, recarregou antes de recolher e conferiu a carga após a aplicação. Em outra viagem, a busca revelou o ataque de faca. O teste escolheu o segundo integrante, recarregou com o dano pendente e confirmou que a Armadura reduziu o dano só na ficha atingida. O motor verificou a opção de seguir viagem, as cinco faces de saque e a Armadura de Enredo no ramo do golpe.
+- **Vento cortante (#29).** O navegador abriu duas fichas com roupas de inverno na carga. Rowan as vestia e ficou dispensado. Hazel continuou com a roupa comum, fez o teste de Vontade e falhou. Recarregar preservou o resultado e a confirmação adicionou 1 Fadiga a cada ficha. O motor verificou o acúmulo por falha e o caso em que todos vestem roupas de inverno.
+
+### Travessias feéricas na T16
+
+- **Perdidos na mata fechada (#33).** Dois cenários Chromium recarregaram a revisão antes de confirmar. A companhia sem integrante feérico recebeu 4 Fadiga. Na companhia mista, Rowan guiou Hazel pela mata e a confirmação preservou a Fadiga anterior.
+- **O abraço da floresta (#37).** O navegador trocou o responsável pela mesma caçada e conferiu a rolagem normal de Hazel e o êxito automático de Rowan. Recarregar preservou o êxito e o Diário mostrou sua origem. O motor verificou a aplicação em caça, coleta e orientação, a continuidade entre hexágonos florestais e o encerramento com a saída da floresta ou a chegada da meia-noite.
+- **Regressão de navegador.** Passaram os 42 cenários que haviam ficado pendentes na rodada anterior. As execuções foram feitas em versões sucessivas do ambiente de desenvolvimento. A validação de uma versão congelada em campanhas cegas continua pendente.
+
+### Totens de Sangue e Prova de Força na T16
+
+- O motor verificou o recuo, a composição do bando e os +2 de Reputação na vitória dos Totens de Sangue. Na Prova de Força, a vaga de combate mantém a posição da ficha na companhia para que ataques, defesas e alterações de PV cheguem ao duelista escolhido. Os testes cobrem a restrição a dois combatentes, o limiar de Ímpeto Selvagem, a restauração dos vínculos pelo backup e a passagem reconhecida na T16 #111. No Chromium, o teste dos Totens de Sangue e o de vitória no duelo ajustaram os PV dos inimigos para isolar o ganho de Reputação. Em outro cenário, o jovem Ulrok atacou Rowan, a segunda ficha da companhia. A Mesa registrou 0 PV para Rowan e manteve Hazel em jogo após recarregar e confirmar a derrota. [Icemark v1.4, pp. 311–312](../../Five_Kingdoms_Icemark_v1_4.pdf#page=311)
+
+### A ameaça dos lobos na T16
+
+- A Mesa oferece Sobrevivência para seguir os rastros e preserva a escolha de continuar viagem. Em êxito, a distância em hexágonos determina a montanha. Os testes cobrem a falha, o uso de Sorte, a duplicata de lobo atroz na composição, a retirada e a volta à mesma matilha. No Chromium, uma falha foi rerrolada com Sorte após recarregar. A companhia viajou até a montanha, recuperou uma presa e voltou aos pastores. O cenário ajustou diretamente os PV do lobo no tabuleiro. As 15 pratas entraram na ficha uma vez no hexágono do pedido. [Icemark v1.4, pp. 310 e 420](../../Five_Kingdoms_Icemark_v1_4.pdf#page=310)
+
+### Força acorrentada e gaiolas suspensas na T16
+
+- A oferta do traficante tem três desfechos e cada campanha resolve a oferta uma vez. No Chromium, Rowan pagou as 20 pratas, a ficha de Hazel conservou seu saldo e o backup importado em uma sessão nova preservou Krakuul e o débito. O motor testou as escolhas, a falta de fundos, o recibo, o histórico anterior e a remarcação dos vínculos ao importar. Também verificou o turno de Krakuul no tabuleiro, a conservação dos PV e as regras de acesso a assentamentos e esgotos.
+- No Chromium, a companhia leu a cena das gaiolas e seguiu viagem com uma ação. O Diário registra a descoberta sem avançar o relógio. [Icemark v1.4, pp. 308–309](../../Five_Kingdoms_Icemark_v1_4.pdf#page=308)
+
+### O Vingativo na T16
+
+- A Mesa monta a guarda conforme o número de integrantes e incorpora os dois perfis à oposição automática. Um novo servo recebe seu próprio identificador de inimigo e marcador. A campanha mantém a morte que dispara o retorno mesmo quando compacta os registros do tabuleiro. No Chromium, o Vingativo se moveu e provocou uma rolagem de Reflexos. O novo servo surgiu na segunda rodada, sobreviveu ao recarregamento e a vitória acrescentou um elmo à ficha. O teste ajustou diretamente os PV dos inimigos para reproduzir as mortes. Os testes de domínio também cobriram a falta de espaço, a morte do Vingativo durante a retirada e o backup da ficha com o elmo equipado. [Icemark v1.4, pp. 308 e 406](../../Five_Kingdoms_Icemark_v1_4.pdf#page=308)
+
+### Perda de equipamento e doação de rações
+
+- **Círculo de mendigos (#104).** O navegador doou duas rações de Rowan em uma campanha e, em outra, recusou, recarregou após o d6 e sorteou a mochila de Rowan. A adaga saiu só dessa ficha e o Diário registrou o risco. No motor, 1–4 encerra o encontro, e a reimportação conserva o sorteio e o vínculo da vítima. [Icemark v1.4, p. 307](../../Five_Kingdoms_Icemark_v1_4.pdf#page=307)
+- **Mata, coleta e acampamento.** O Chromium verificou uma posição vazia na mata, uma perda na coleta e a remoção no túnel seguida do consumo de ração e da confirmação de descanso. Os testes de domínio cobriram uma mochila com mais de cinco posições, cópias equipadas e guardadas, a reimportação e resoluções manuais de históricos anteriores. A nova rodada de navegador também passou pelos cenários existentes de coleta da SM41 e de travessia da SM23. [Icemark v1.4, pp. 78, 108, 280 e 525](../../Five_Kingdoms_Icemark_v1_4.pdf#page=280)
+
+### A mão do Treant na T16
+
+- O Chromium entrou na floresta de Farorn com a liderança Guarda do Gelo e confirmou o reconhecimento. Em Fangrim, o navegador recarregou com a falha em Influência pendente, abriu o tabuleiro com dois Entes e guardou os dois materiais na ficha de Rowan após recarregar novamente. O teste ajustou os PV dos inimigos no tabuleiro para isolar a coleta. Os testes de domínio cobriram os dois reconhecimentos, o êxito em Influência, a dificuldade de Reflexos que determina quem é salvo, a tentativa de trocar o interlocutor, a Regeneração e os efeitos dos dois golpes. [Icemark v1.4, pp. 306–307, 312–313 e 411–412](../../Five_Kingdoms_Icemark_v1_4.pdf#page=306)
+
+### Caçadores de dragões e árvore oca na T16
+
+- **Caçadores de dragões (#101).** O navegador vendeu duas escamas de dragão negro por 40 pratas, recarregou a campanha e conferiu a escama guardada e o crédito na ficha. O Diário registrou a venda e o rumor de Xarthuun. Os testes de domínio cobriram os dois nomes de escamas fornecidos pelo jogo, a quantidade insuficiente e a repetição do recibo. [Icemark v1.4, p. 306](../../Five_Kingdoms_Icemark_v1_4.pdf#page=306)
+- **Árvore oca (#103).** O navegador recarregou depois de descobrir o conteúdo e aplicou cada consequência em Rowan. As cinco pratas foram para a sua ficha, e a ferroada aplicou Enjoado mantendo os PV. O motor verificou a possibilidade de seguir viagem, deixar as moedas e reimportar a campanha com a ficha escolhida remapeada. [Icemark v1.4, p. 307](../../Five_Kingdoms_Icemark_v1_4.pdf#page=307)
+
+### O aviso do andarilho na T16
+
+- **Aviso do andarilho (#95).** O Chromium verificou as duas escolhas e recarregou a campanha antes de prosseguir com a viagem. O pagamento debitou 5 pratas e suprimiu a ocorrência no hexágono protegido. Na recusa, a Mesa abriu a ocorrência na entrada e aplicou a T16 daquele terreno. Em uma rota com duas ocorrências, o navegador recarregou após resolver a primeira, retomou a viagem pelo botão da Mesa e chegou à segunda. Os testes de domínio verificaram a reimportação com uma ocorrência pendente, a retomada do movimento até a entrada seguinte, a cobrança de uma única Jornada e o retorno às verificações usuais após a expiração. [Icemark v1.4, pp. 119 e 304](../../Five_Kingdoms_Icemark_v1_4.pdf#page=304)
+
+### Os mercadores desamparados e os vendedores de pó na T16
+
+- **Mercadores desamparados (#75).** Os testes de domínio conferiram a recusa, a reimportação do pedido, o sorteio do acampamento, a composição de N bandidos e a retomada do tabuleiro após recuar. No Chromium, a companhia recarregou o pedido, traçou a rota, venceu no tabuleiro e recebeu 8 pratas depois de devolver os bens. O pedido concluído apareceu em Missões. [Icemark v1.4, p. 298](../../Five_Kingdoms_Icemark_v1_4.pdf#page=298)
+- **Vendedores de pó (#94).** Os testes de domínio cobriram a recusa, o sorteio direto na T28 até o resultado 100, a compra por 5 pratas e a rejeição de compra sem saldo suficiente. O Chromium conservou Pó de Impulso após recarregar e creditou o item na carga por 5 pratas. A compra de pó dos Peregrinos continuou custando 10 pratas. [Icemark v1.4, pp. 304 e 469](../../Five_Kingdoms_Icemark_v1_4.pdf#page=304)
+
+### O Lamaçal Faminto e a pessoa feérica ferida na T16
+
+- **Lamaçal (#70).** Os testes de domínio conferiram o sorteio nas companhias de até seis e de sete integrantes, a ajuda em Força, a Sorte, duas falhas seguidas, a chegada a 0 PV, a Armadura de Enredo e a reimportação com novos vínculos de ficha. No Chromium, a Mesa descartou uma vaga vazia, Hazel sofreu os espinhos, recarregou no lamaçal e gastou 1 Sorte para escapar. Rowan ajudou e conservou os PV. [Icemark v1.4, pp. 296–297](../../Five_Kingdoms_Icemark_v1_4.pdf#page=296)
+- **Pessoa feérica ferida (#93).** Os testes de domínio conferiram os desfechos ao seguir viagem e ao testar Medicina. O Amuleto Feérico ajusta as dificuldades de Furtividade e Finesse de subterfúgio quando está na carga. Guardar o amuleto encerra o benefício. No Chromium, Hazel fez o teste com a bandagem de Rowan, recarregou antes de confirmar e recebeu um amuleto na própria ficha. [Icemark v1.4, p. 304](../../Five_Kingdoms_Icemark_v1_4.pdf#page=304)
+
+### O Estandarte Partido e o cão faminto na T16
+
+- **Estandarte (#61).** O Chromium conservou o resultado da escavação após recarregar e colocou o machado na ficha de Rowan. Na busca sem achado, cada personagem recebeu 2 Fadiga. Os testes de domínio equiparam a arma e conferiram d8 + 2, uma mão e Defesa. [Icemark v1.4, p. 293](../../Five_Kingdoms_Icemark_v1_4.pdf#page=293)
+- **Cão faminto (#68).** Os testes de domínio verificaram a opção de seguir viagem, o fracasso depois de oferecer a ração e a adoção com nome da T25. Garra de Gelo entrou no combate com 8 PV, aproximou-se e mordeu um inimigo. Após o confronto, os PV atualizados sobreviveram à exportação e reimportação. No Chromium, a ração saiu uma vez da carga, a T25 conservou o nome após recarregar e o cão apareceu no tabuleiro da caça seguinte. O cão usa o ataque fixo entre criaturas de Vagabond, que não possui o teste exigido pela Mordida Selvagem de Icemark. [Icemark v1.4, pp. 295–296 e 467](../../Five_Kingdoms_Icemark_v1_4.pdf#page=295)
+
+### A insensatez do mercador na T16
+
+- **Baú e mordida (#62).** No Chromium, Hazel abriu o baú, sofreu o dano da cobra conforme sua Armadura e ficou Enjoada. Depois de recarregar, Rowan recolheu 5 pratas na própria ficha. Em outra execução, a Poção de Cura Maior sorteada na T26 persistiu após recarregar e entrou na carga. As verificações também cobriram a opção de seguir viagem, os três resultados de pratas sem mordida, a imunidade a Enjoado e a reimportação com novos vínculos de ficha. [Icemark v1.4, pp. 293–294](../../Five_Kingdoms_Icemark_v1_4.pdf#page=293)
+
+### Peregrinos Errantes na T16
+
+- **Mercado na estrada (#57).** O Chromium registrou Influência, recarregou entre os sorteios da T20 e da T28 e comprou Pó de Vontade por 10 pratas. O Diário registrou a T28. Em fracasso, um 3 no d6 abriu o combate contra um Capanga Bandido, cujo marcador persistiu após a recarga. [Icemark v1.4, pp. 291–292](../../Five_Kingdoms_Icemark_v1_4.pdf#page=291)
+- **Dívida da T20.** O Chromium confirmou o crédito de 20 pratas, a localização do credor no estado da campanha e a quitação de 25 pratas no hexágono da oferta. O motor verificou o vencimento no segundo Dia de Pagamento, o encontro com cobradores e a quitação de 30 pratas em atraso. A reimportação conservou a negociação e a oferta pendente. [Icemark v1.4, p. 461](../../Five_Kingdoms_Icemark_v1_4.pdf#page=461)
+
+### Mercadores anões na T16
+
+- **Sortimento e compra (#56).** Os testes conferiram o preço de cada lote, o uso das bandagens em Medicina, o machado no corte de madeira e a Poção de Cura Maior no combate. O Chromium comprou bandagens com Hazel, que passou de 4 para 1 Fadiga. Rowan passou de 2 para 0 e depois comprou gazuas com as próprias moedas. Recarregar entre as duas compras conservou a hospitalidade e a segunda compra preservou a Fadiga já reduzida. Seguir viagem sem comprar conservou o saldo e a Fadiga. A compra e a venda da caravana #34 continuaram jogáveis. [Icemark v1.4, p. 291](../../Five_Kingdoms_Icemark_v1_4.pdf#page=291)
+
+### Viajantes feridos na T16
+
+- **Sangue na neve (#58).** O Chromium verificou Hazel usando a bandagem de Rowan, recarregou o teste e confirmou que as 10 pratas entraram uma única vez na ficha de Hazel. No fracasso, o navegador recarregou antes do d6 e abriu o tabuleiro depois de sair 3. O motor verificou que 4–6 encerram o encontro, que o bando tem N aves e que o Diário guarda Medicina, o d6 e os espólios. [Icemark v1.4, p. 292](../../Five_Kingdoms_Icemark_v1_4.pdf#page=292)
+- **Rastro de sangue (#71).** O Chromium recarregou depois do tratamento e confirmou o pagamento de 4 pratas após o d6. O motor verificou a falha em que o viajante dispensa a companhia e a reimportação com a bolsa pendente. [Icemark v1.4, p. 297](../../Five_Kingdoms_Icemark_v1_4.pdf#page=297)
+
+### Armadilha do lobo na T16
+
+- **Escolhas e custo.** O Chromium recarregou o teste de Força antes da mordida e confirmou os PV das duas fichas. Só quem fez o teste sofreu o d3 reduzido pela Armadura. O segundo cenário recarregou após oferecer a ração, confirmou o débito único e abriu o próximo tabuleiro com o lobo aliado.
+- **Combate e persistência.** Os testes do motor verificaram o movimento, a mordida, a derrubada após avançar 20 pés e o dano recebido do adversário. A exportação e reimportação conservaram os PV do lobo e associaram os testes da armadilha às novas referências das fichas. [Icemark v1.4, p. 286](../../Five_Kingdoms_Icemark_v1_4.pdf#page=286)
+
+### Desafio do bandido louco na T16
+
+- **Desafio (#54).** O motor verificou o duplo isolamento do duelo: a companhia continua vinculada à campanha e apenas a liderança é aceita no tabuleiro. A recusa usa um chefe e N+2 bandidos comuns. A retirada individual exige a borda de entrada e impede a reinserção no tabuleiro. A fuga resolve a saída do hexágono e registra as baixas. No retorno, os sobreviventes retomam o encontro naquele local. No Chromium, a recarga manteve o duelo isolado e preservou a retirada individual. Na recusa, a companhia saiu do hexágono, recebeu 4 Fadiga em cada ficha e encontrou três bandidos comuns e o chefe ao voltar, depois de abater um dos quatro bandidos originais. A build e os 4.394 testes sem navegador passaram. Os dois caminhos do desafio e o pedido do Treant passaram no Chromium.
+
+### Pedido do Treant na T16
+
+- **Treant (#55).** Os testes percorreram a viagem ao acampamento, a retirada após a primeira baixa, a vitória no retorno e a coleta dividida entre duas fichas. A reimportação conservou os machados recolhidos. A entrega exige a quantidade na carga e transfere uma única maça. O teste tático confirmou d6+2 e Atordoado na margem 5, com margem 4 sem aplicar o estado. No Chromium, a companhia sorteou o acampamento, percorreu as duas rotas, recarregou antes da coleta e voltou ao Treant. O machado saiu da carga e a maça permaneceu na ficha após recarregar. A build e os 4.386 testes sem navegador passaram.
+
+### Torre Arruinada e achado de runa na T50
+
+- **Torre Arruinada (#48).** O motor verificou a possibilidade de seguir viagem, as 17 faixas da T27 e a exigência de expor toda a companhia ao desabamento após falhar em Detecção. Os testes cobrem o resultado 100, a escolha de portador, o agrupamento de runas iguais e a dedução de Armadura no dano dos integrantes que falham em Reflexos. No Chromium, a recarga conservou o sorteio da T27 e os testes do desabamento. A runa entrou uma vez na carga de Rowan. O Diário registrou a T27 ou os dados de Reflexos conforme o desfecho.
+- **Runa da sala secreta (T50, resultado 16).** O d6 identifica uma das seis primeiras runas. A mesma rotina de carga registra a peça junto das runas da T27. No Chromium, a identificação da Runa da Restauração sobreviveu à recarga, entrou uma vez na carga e apareceu no Diário. Campanhas anteriores preservam a anotação de um achado já registrado. A aplicação de runas ao equipamento segue pendente.
+- **Regressão.** A build passou. A suíte sem navegador passou com 4.381 testes e dois processos, após timeout no teste do CLI de contas na primeira execução. Seis cenários de navegador passaram em duas execuções, incluindo o achado da T50 após corrigir o comando de entrada no cenário de teste.
+
+### Pedras Sussurrantes na T16
+
+- **Pedras Sussurrantes (#47).** O motor verificou a seleção de participantes e a associação entre cada teste de Vontade e seu dado de cura ou perda de PV. No Chromium, uma ficha chegou aos PV máximos e ficou Inconsciente, enquanto a outra perdeu os PV restantes. A recarga conservou o resultado e a espera pelo despertar. Concluir a espera removeu a condição temporária e preservou a perda de PV. O diário exibiu o d10 e o d3 ao lado dos respectivos integrantes. O teste de reimportação retomou o despertar com os novos identificadores das fichas.
+
+### Criança perdida e Escaldo Errante na T16
+
+- **Criança perdida (#51).** O motor verificou a interrupção da rota, a preservação de um contrato ativo, a perda de Reputação pela recusa e o assentamento aliado mais próximo. Reimportar conservou o destinatário do pagamento e o resultado. No Chromium, a companhia levou a criança até o assentamento, recarregou a recompensa de 7 pratas e recebeu também +1 Reputação uma vez.
+- **Escaldo Errante (#49).** A companhia escolhe a canção de 5 pratas ou aceita a maldição de 5 Fadiga. A cura usa um único d10 para todas as fichas ativas, conforme a mesma leitura usada nos menestréis da T12. O motor verificou a cura compartilhada e a aplicação de Fadiga sem cobrança na recusa. No Chromium, os dois caminhos foram concluídos após recarregar e o pagamento ficou indisponível quando nenhuma ficha tinha saldo suficiente.
+
+### Corvos Famintos na T16
+
+- **Corvos Famintos (#38).** O motor verificou a dispersão diante de um capitão da Guarda do Gelo, N+3 aves, os Corvos da Carnificina nas faces 10 e um d6 de espólio por ave abatida, incluindo reforços. No tabuleiro, a bicada comum acrescentou dano e abriu um ferimento pela margem de defesa. O Chamado da Carniça colocou um corvo num espaço livre na rodada seguinte e consumiu o chamado uma vez. O voo usa o movimento tático de Vagabond, e os materiais ficam identificados como ingredientes de alquimia. No Chromium, o bando se dispersou com Hazel vinculada à Guarda do Gelo. Uma campanha de controle derrotou quatro corvos e conservou duas penas e dois olhos depois de recarregar e recolher os espólios.
+
+### Lago Silencioso e emboscada Skulkrin na T16
+
+- **Lago Silencioso (#39).** O motor verificou a recusa, os cinco resultados de cura, dados independentes para quem bebe e testes de Vontade restritos aos participantes no resultado 6. O Diário preserva quem bebeu, o d6 da água e a consequência. No Chromium, foi possível recarregar e aplicar a cura ou o veneno exclusivamente na ficha de Rowan, enquanto Hazel permaneceu sem efeito.
+- **Totem Skulkrin (#45).** A companhia enfrentou o bando no tabuleiro e só pôde procurar o totem depois da vitória. O motor verificou o tamanho do bando, os seis resultados de busca e a guarda do item na carga. O Chromium confirmou que a busca e o totem recolhido sobrevivem à recarga. O bônus de −1 em Furtividade e nas aplicações de Finesse que correspondem a Subterfúgio deixa de valer se o objeto for guardado. Cópias adicionais não acumulam o bônus.
+
+### Bilhete e menestréis na T16
+
+- **Bilhete ensanguentado (#30).** Na campanha anã, o soldado indica Glormane. O item entra na carga de um integrante e o prazo conta cinco dias no relógio da campanha. O motor verificou a chegada no último minuto permitido, a entrega posterior, o vencimento sem chegada, a remoção do bilhete, a reimportação do portador e a rejeição do segundo pagamento. No Chromium, a companhia aceitou o bilhete, viajou até Glormane, recarregou e entregou aos comandantes por 20 pratas e +2 Reputação.
+- **Menestréis viajantes (#16).** O encontro cobra 5 pratas de uma ficha, reduz Fadiga pelo mesmo d10 em cada ficha ativa e mantém os menestréis com a companhia até meia-noite. O motor verificou a rejeição da revisão sem pagador, a recusa e o fim do acompanhamento na virada do dia. No Chromium, o d10 aguardou confirmação após a recarga. As 5 pratas foram debitadas uma vez, a Fadiga caiu de 4 para 2 e o acompanhamento persistiu.
+
+### Equipamento e comércio na estrada
+
+- **Marco de pedras (#13).** Um integrante testa Força. O fracasso aplica duas Fadigas a cada ficha ativa. Um êxito abre o d100 de equipamento, e a entrada em branco 29 pede outro sorteio. O motor verificou a picareta, o portador obrigatório ao recolher e a rejeição de um segundo registro. No Chromium, a recarga preservou o 29 e a ração sorteada em seguida. Um teste separado aplicou 2 Fadiga às duas fichas.
+- **Caravana mercante (#34).** As 14 ofertas da T19 ficam disponíveis sem sorteio de estoque. Para vender uma unidade, o jogador indica se é usada, fabricada ou coletada. A cotação usa d6, d10 ou 3 pratas respectivamente e fica salva até a decisão. Os testes de reimportação verificaram a referência à ficha de quem vende e a rejeição de uma segunda confirmação. No Chromium, a companhia comprou e vendeu rações, recarregou a cotação e comprou uma mula. A confirmação atualizou a ficha uma vez. A montaria usa os 11 espaços de transporte de Vagabond, com distribuição guiada.
+
+### Confrontos e espólios no campo da T16
+
+- **Campo de batalha antigo (#36).** A companhia só vasculha os destroços após a vitória sobre N+1 Ratos da Geada. O motor verificou as seis faces da busca. No Chromium, os testes controlados ajustaram os PV dos ratos após compor o bando e recarregaram as etapas de busca e entrega. A Armadura leve entrou na carga sem trocar o equipamento vestido. A bolsa rendeu o d10 sorteado e a confirmação gravou o crédito uma vez. Os botões de busca e recompensa rolam os dados diretamente.
+- **Uma luta desesperada (#19).** À luz do dia, a companhia encontra os restos dos Skraeth’khar. À noite, pode intervir contra as sanguessugas. A adaga recebida tem o perfil d4 de Vagabond, 20 pratas de valor e a propriedade Defesa. A margem de êxito de 4 aplica Enjoado por veneno em combate. O motor verificou as duas margens adjacentes e a imunidade dos mortos-vivos. No Chromium, a cena diurna encerrou sem confronto e a adaga foi recolhida após recarregar a vitória noturna.
+
+## Mecânicas e interface da Mesa Solo
+
+### Primeira rodada
+
+- **Desafios.** As cenas clássicas de exploração, recuperação da lanterna, comporta, escolta e eventos narrativos de estrada e assentamento consultam a ficha para sugerir perícias. Na rampa, Finesse tem Desvantagem. A ficha determina a dificuldade e o resultado confirmado entra no Diário com a perícia e os dados. Escalada, Natação e Passos Leves abrem abordagens quando a ficha tem o recurso correspondente. Ação livre conserva a descrição e o desfecho manuais. O teste de navegador verificou a rolagem da rampa, a confirmação e a retomada do resultado antes de confirmar.
+- **Tabuleiro e leitura.** A abertura usa a quantidade já informada na cena. O teste passou da situação de duas aranhas ao tabuleiro e reimportou as duas com seus PV e posições. As cinco abas compartilham as medidas do cabeçalho. As entradas do Diário têm margens menores e usam divisórias dentro do mesmo grupo. O mapa de rotas carrega o original de 3.572 px de largura. O teste de navegador comparou os cabeçalhos e verificou a resolução carregada e a margem dos títulos do Diário.
+- **Mãos em combate.** A troca reutiliza as regras da ficha para carga, cópias, espaços, empunhadura e focos. Ambas as mãos podem ser ajustadas antes de confirmar uma única troca. O jogador escolhe entre gastar uma Ação e abrir mão de um Movimento ainda inteiro. O registro guarda a escolha, atualiza a ficha e contabiliza o gasto na rodada. O teste confirmou a troca de arco por adaga com Movimento, recarregou e guardou a adaga pagando a Ação.
+- **Conjuração.** Uma matriz verificou os 59 feitiços do catálogo nas sete entregas imediatas, em modo Efeito, com um Arquimago. Cada caso verifica a admissão da conjuração, o custo de Mana, o recibo e o bloqueio por Paralisia. Casos adicionais rejeitam alvos inválidos sem reduzir a seleção em silêncio e rejeitam centros fora do tabuleiro. Os efeitos específicos, a preparação de Imbuir e Glifo e os recursos de classe exigem cenários próprios.
+- **Tabuleiro no desktop.** Em 1.440 × 900 e 1.280 × 768, os participantes, o mapa e o inspetor permanecem lado a lado. O teste verificou o tamanho do mapa, a rolagem nos painéis laterais e que a roda do mouse sobre o cabeçalho não desloca a página tática na resolução menor.
+- **Cobertura a construir.** A matriz de regras deve exercitar o efeito de cada feitiço, os 110 talentos de catálogo e os 114 recursos de classe disponíveis até o nível 10 nas 19 classes. Os feitiços como caminhos de desafios, a preparação na arma da Cavaleira Arcana, as fórmulas em combate e o uso de itens e arremessáveis permanecem em implementação ou sem verificação.
+
+### Segunda rodada
+
+- **Cavaleira Arcana.** Enfeitiçar conserva o preparo na arma. A personagem pode substituir o feitiço na mesma arma ao abrir mão do Movimento, aplicar Surto arcano uma vez por rodada e usar o tipo de dano de Fluxo esotérico. O ataque e a entrega usam o mesmo teste. A Armadura incide uma vez sobre o dano combinado. Teletransporte exige um Movimento inteiro e um destino desocupado dentro do alcance, com linha livre no mapa. Aparar Feitiço e Espada e Feitiçaria ainda exigem integração.
+- **Catalisar e itens.** A ação Usar fabrica a fórmula conhecida com ferramentas na carga, uma mão disponível e 5 pratas em materiais carregados. A Mesa usa essa mão para manusear as ferramentas durante a ação. Mãos hábeis permite abrir mão do Movimento em vez de gastar a Ação. Fogo alquímico e Ácido básico entram na lista de arremessos com Ofício ou Pontaria. Um acerto resolve o dano e registra Em Chamas (Cd4), e o frasco se quebra mesmo no erro. As poções de cura do catálogo e as três de Icemark entram no menu de combate. Potência aplica o bônus e os dados explosivos. A campanha grava a rolagem antes de alterar a ficha e contabiliza o gasto no tabuleiro depois de salvar o item. Os demais itens, fórmulas compostas, Matéria-prima e Eureca ainda exigem integração.
+- **Evidência no navegador.** Seis cenários cobriram a mesa de combate em desktop e celular, o Arquivo interno em três colunas, a troca de arma, a espada imbuída e o fluxo de alquimia. O teste fabricou o frasco usando Movimento, arremessou com Ofício usando Ação e retomou a poção com a mesma rolagem depois de simular uma falha de gravação e recarregar a página.
+
+### Terceira rodada
+
+- **Em Chamas.** Fogo alquímico, Ácido básico, Combustão direta ou imbuída e os sopros dos dragões registram a fonte e o tipo de dano. Cada fonte tem seu próprio Cd, e uma nova aplicação da mesma fonte conserva o maior dado vigente. O Cd causa dano no início do turno. Um 1 reduz o dado ou encerra o efeito no Cd4. O dano ignora Armadura e usa a resistência dracônica da ficha e as fraquezas e imunidades conhecidas dos inimigos. A Ação Apagar chamas encerra o efeito na ficha do personagem.
+- **Ordem e persistência.** A companhia resolve o dano antes de agir, após a abertura de criaturas Velozes. O dano em um inimigo é aplicado antes do movimento ou ataque dele. Uma aplicação em um aliado durante o turno da companhia começa a causar dano no próximo turno. A ficha e o tabuleiro preservam o dado e os PV ao recarregar. Os registros antigos com dados no contador ou na nota continuam a avançar pelo Cd registrado. O teste no navegador aplicou dano à alquimista, apagou as chamas com uma Ação e resolveu duas fontes simultâneas na mesma aranha. A segunda recarga conservou o resultado e o histórico de cada fonte.
+
+### Divisão automática das recompensas
+
+- A Mesa divide o total de XP e o de prata em partes inteiras iguais entre as fichas participantes. Sorteia separadamente quem recebe cada sobra, com base no identificador da recompensa. O sorteio se mantém ao recarregar ou importar a campanha. Cada ficha recebe sua parcela uma vez, e os valores podem ser ajustados na ficha depois do crédito.
+- O cenário no navegador confirmou que a entrega e o encerramento da sessão creditam as parcelas entre uma ficha local e duas importadas, com 20 pratas divididas em 6, 7 e 7 e 2 XP divididos em 0, 1 e 1. Também confirmou que os ajustes manuais de XP e saldo sobrevivem ao recarregamento.
+
+### Glifos no tabuleiro
+
+- **Preparo e disparo.** A Mesa aplica a entrega da p. 91 de Vagabond. Preparar um Glifo usa uma Ação e custa 2 Mana antes dos descontos. O quadrado marcado fica fora da distância Imediata dos demais Glifos. Ao disparar, a Mesa recalcula quem está no cubo de 5 pés, cobra a combinação de dano, efeito e ampliações escolhida e resolve o feitiço sem gastar outra Ação.
+- **Duração.** No tabuleiro solo, o Glifo preparado vale até o fim da rodada ou enquanto o conjurador o sustenta por Concentração. Armadilheiro de raízes, da p. 72, permite preparar um Glifo de Brotar sem custo de preparo nem Concentração. O Glifo sustentado sai da ficha quando é consumido ou desfeito ou quando o combate é encerrado. A Concentração de outro feitiço é preservada. O disparo aguarda a conclusão de uma defesa ou reação já aberta.
+- **Cobertura.** O teste de motor percorre os 59 feitiços pelo preparo e pela entrega. A Combustão também percorre a interface com Concentração, recarga da página, avanço de rodada e dano e estado aplicados ao alvo. Um segundo cenário encerra o combate com o Glifo preparado e verifica a liberação da Concentração e a conservação do custo. Passaram o typecheck, 3.808 testes sem navegador e os nove cenários da mesa tática no navegador. A cobertura dos efeitos individuais continua em andamento.
+
+### Conjuração em desafios e derrota da companhia
+
+- As dez situações com opções de desafio ganharam duas sugestões de feitiço cada. A Mesa oferece o efeito Remoto básico se pelo menos uma ficha da companhia conhece o feitiço e pode conjurá-lo. Usa a melhor perícia de conjuração disponível naquela ficha, calcula as circunstâncias e grava o resultado com o nome do feitiço. O teste decide o sucesso da abordagem na cena. Ação livre continua disponível.
+- Portal pode abrir uma passagem na rampa com uma Esfera de 5 pés de raio. Considera 2 Mana pela entrega e 1 Mana pela travessia de um integrante. Hidrocinese usa um Cubo para esvaziar uma área junto às marcas da comporta. Geocinese usa um Cubo para afastar a terra solta que encobre o marco. A Mesa considera a Mana disponível, o limite de conjuração e o desconto de Sintonia natural. O custo é mostrado antes da rolagem, guardado com o resultado e debitado uma vez ao confirmar, inclusive no fracasso.
+- Metamorfose oferece uma forma Pequena ou Minúscula com Voo dentro do limite da ficha. Olhos élficos dá Vantagem nos testes de Detecção que dependem da visão. Passos sobre a água compensa a Desvantagem de Finesse junto à comporta se o integrante puder se mover. A cegueira remove as abordagens que precisam enxergar a área.
+- Quando todas as fichas vinculadas estão a 0 PV, Jogar mostra a derrota e interrompe as ações da campanha. Se houver um combate aberto, a derrota pode ser confirmada em Jogar e fica registrada no Diário. A condição também é verificada nas fichas quando a campanha é retomada. Uma ficha ausente por si só é insuficiente para declarar derrota.
+- As rotas com coordenadas de Icemark usam o PDF calibrado. Os locais esquemáticos têm seu próprio diagrama e podem ser consultados em Mundo junto ao mapa original. [Levantamento cartográfico](icemark-cartography.md)
+
+### Espada e feitiçaria
+
+- No turno da Cavaleira Arcana de nível 10, a Mesa aplica o recurso da p. 47 de Vagabond. A primeira Ação de Ataque ou Conjuração habilita a outra na mesma rodada. A segunda fecha o par no histórico do combate, inclusive se o teste falhar. Preparar um Glifo ou Imbuir pagando uma Ação conta como Conjuração. A entrega pela arma e o disparo do Glifo seguem as regras da própria forma de entrega.
+- O motor testa as duas ordens com conjuração direta, conserva a marca de Ação e recusa repetir o par ou apagar a marca manualmente. A habilidade segue o turno da companhia. A ação concedida pelo crítico de uma resistência continua usando o fluxo de reação.
+- No navegador, Iria imbuiu a espada e atacou na primeira rodada. Na seguinte, atacou e preparou um Glifo. A recarga preservou tanto a ação complementar disponível quanto o bloqueio depois de concluí-la. Os 11 cenários do tabuleiro e da interface passaram.
+
+### Aparar feitiço
+
+- A Mesa aplica a habilidade da p. 47 de Vagabond ao Raio de fogo do Mago do Fogo. Exige arma imbuída equipada, resistência bem-sucedida sem dano e margem de 10, 9 ou 8 nos níveis 2, 6 e 10. A Cavaleira Arcana pode escolher outro alvo com linha livre e conserva o benefício de um crítico na resistência.
+- O Raio de fogo redirecionado usa uma nova rolagem de 2d6, ignora Imunidade no dano e respeita a Armadura. A resistência dracônica a fogo reduz pela metade o dano após a Armadura, arredondado para baixo. A Mesa aplica Em Chamas (Cd4) quando o alvo sobrevive e é suscetível ao fogo. O dano salvo reaparece após recarregar e é aplicado uma única vez. No navegador, o dragão vermelho perdeu 5 PV apesar da imunidade, e Iria conservou seus PV, sua Mana e o ganho de 1 Sorte.
+- O Raio de fogo é a primeira Conjuração inimiga com redirecionamento automatizado. As outras conjurações inimigas ainda precisam ser auditadas.
+
+### Paredes, formas de entrega e resistência elemental
+
+- As paredes marcadas no terreno tático limitam ataques com posição registrada e a seleção de alvos nas sete entregas imediatas. Cubo, Esfera e o preparo de Glifo exigem um ponto visível do conjurador. Na área, basta que uma parte do alvo esteja coberta e tenha linha livre até a origem. O disparo parte do Glifo, e a Concentração em uma área usa a origem registrada. A preparação de Imbuir em uma arma de outro personagem exige linha livre entre os portadores.
+- Uma parede também leva um inimigo que ataca ou dispara uma teia a procurar outra posição. A imagem de fundo serve como referência para marcar as paredes. O histórico conserva a resolução registrada antes da adoção dessa validação.
+- A prévia e a aplicação de dano direto usam a resistência dracônica da ficha. Ácido, frio, fogo e choque causam metade do dano após a Armadura, arredondada para baixo, se corresponderem ao elemento do personagem.
+- Os testes percorrem os 59 feitiços nas entregas imediatas e no Glifo, conferem Imbuir, recarga, Concentração e a resistência dos quatro elementos. No navegador, um alvo do outro lado da parede saiu da seleção Remota. Cubo e Glifo ficaram bloqueados lá e o Glifo pôde ser preparado em um quadrado visível.
+
+### Escudo Arcano
+
+- O efeito da p. 98 concede +1 de Armadura no tabuleiro, inclusive quando entregue por Glifo ou Imbuir. O bônus entra na prévia e no dano resolvido. Duas aplicações simultâneas concedem um único +1. A ficha e o cadastro da criatura conservam a Armadura base.
+- O bônus expira na mudança de rodada ou acompanha a Concentração, com manutenção de 1 Mana por alvo. Encerrar ou perder a Concentração remove a proteção. Ao fechar o combate, a Mesa encerra o efeito tático e libera a Concentração vinculada na ficha.
+- Na defesa contra ataques inimigos ou Raio de fogo, o conjurador de um Escudo Arcano ativo pode amplificá-lo quando houver dano a reduzir. A Mesa rola a perícia escolhida e, em caso de êxito, subtrai 1d6 por Mana do dano após a Armadura e outras reduções. O gasto vale também na falha. A rolagem fica salva antes de confirmar a defesa, e o débito vai uma única vez para a ficha do conjurador, inclusive quando ele protege um aliado.
+- A reação também está disponível ao resolver ataques da companhia e dano de feitiço contra alvos protegidos. Uma área pode exigir rolagens separadas por alvo. A Mesa reserva o custo original da conjuração e das reações já roladas, guarda cada redução e aplica um único débito de amplificação por conjurador ao confirmar.
+- No Chromium, Iria protegeu dois personagens da mesma Combustão e conservou as duas reduções após recarregar. Os PV permaneceram iguais e a ficha recebeu um único débito de amplificação, além do custo da Aura. Em outro cenário, ela protegeu uma Aranha Gigante do próprio ataque. Os quatro cenários do Escudo Arcano e os 3.924 testes sem navegador passaram.
+
+### Teletransporte
+
+- A conjuração, o disparo de um Glifo e o acerto com uma arma imbuída concedem a opção de Teletransporte ao alvo no mapa. A Mesa destaca os destinos válidos em alcance Próximo. A passagem pode cruzar casas ocupadas por seres. Paredes, objetos no trajeto e aterrissagens ocupadas bloqueiam a escolha. Em caso de êxito, a Mesa consome o Movimento inteiro e preserva a Ação e o saldo numérico de Velocidade.
+- O efeito vale até o fim da rodada ou enquanto durar a Concentração. A escolha de movimento e os efeitos são validados no histórico da campanha. O jogador escolhe a aterrissagem, inclusive quando conduz uma criatura pelo mapa. O turno automático da oposição ainda usa o movimento normal.
+- Os testes de motor conferiram conjuração, Glifo, Imbuir, alcance, terrenos que bloqueiam, casa ocupada e Movimento já gasto. No Chromium, Iria recarregou com Concentração ativa, conservou a Ação ao se teletransportar na rodada seguinte e perdeu a opção ao encerrar o efeito. Passaram os 19 cenários da mesa tática no navegador, os 3.930 testes sem navegador e a checagem de tipos.
+
+### Eureca e Matéria-prima
+
+- Eureca usa o resultado final de Ofício, incluindo Vantagem, Desvantagem e rerrolagens. Nos níveis 2, 6 e 10, o Alquimista recebe um dado de Estudo ao superar a dificuldade por pelo menos 10, 9 ou 8, respectivamente. O crédito ocorre na confirmação de um ataque ou desafio apoiado e aparece na ficha. A duração dos dados de Estudo permanece sob controle do jogador.
+- Matéria-prima aparece em Fabricar fórmula no nível 10. Custa um dado de Estudo e permite fabricar qualquer item alquímico de até 10 ouros com ferramentas de alquimia e espaço na carga. Mãos hábeis permite gastar o Movimento. Fichas e campanhas anteriores conservam a fabricação de fórmulas conhecidas com materiais.
+- No navegador, Iria ganhou o dado com um arremesso de Fogo alquímico e fabricou uma Poção de Regeneração II na mesma rodada. Uma falha simulada de gravação deixou a fabricação pendente. Após recarregar e confirmar, a Mesa debitou um dado e entregou uma poção, com o saldo de materiais intacto. Outro cenário confirmou o crédito de Eureca pelo desafio da rampa.
+
+### Poções de Mana e Antitoxina
+
+- As Poções de Mana I, II e III entram no menu de combate com o dado e o bônus da p. 87. A Mesa aplica a recuperação até o máximo e registra o consumo na ficha quando a aplicação é confirmada. O bloqueio da próxima poção vale para os três graus e só sai com um Descanso que recupera Mana efetivamente.
+- A Antitoxina consome uma unidade carregada e encerra Enjoado. A opção aparece mesmo com PV cheios. Os demais estados permanecem na ficha.
+- No Chromium, Iria recuperou 10 Mana com uma Poção de Mana II depois de retomar uma gravação interrompida. Na rodada seguinte, a Antitoxina removeu Enjoado e preservou Amedrontado. Em outro cenário, o Descanso na estalagem restaurou Mana e liberou o consumo da poção que restava na carga.
+- Passaram os 3.947 testes sem navegador, os seis cenários de regressão selecionados no Chromium e a checagem de tipos.
+
+### Relâmpago
+
+- Relâmpago aplica Atordoado aos alvos suscetíveis ao escolher Efeito ou Dano e efeito. O benefício de crítico do feitiço aplica Paralisado. A Mesa aplica a regra na conjuração direta, no disparo de Glifo e no acerto de arma imbuída, respeitando as imunidades conhecidas a Choque e aos dois estados.
+- Atordoado exige uma Ação para mover ou manter Concentração. A oposição escolhe entre uma ação disponível no lugar e gastar a Ação para se mover. Paralisado impede agir e se mover. A Mesa conserva um estado anterior de outra fonte ao encerrar o efeito de Relâmpago.
+- O efeito é retomado ao recarregar e termina na troca de rodada ou ao encerrar a Concentração que o sustenta. No navegador, um crítico Paralisou a Aranha Gigante sem mudar seus PV. Em outro cenário, Iria recarregou Atordoada, teve o movimento bloqueado após usar a Ação e voltou a se mover na rodada seguinte.
+- Passaram os 3.957 testes sem navegador, sete cenários no Chromium e a checagem de tipos. O motor também conferiu a entrada e saída do cubo sustentado, a imunidade do Rimehorn a Atordoado e a manutenção que custa uma Ação mesmo quando o feitiço só afeta um aliado voluntário.
+
+### Imobilizar
+
+- Imobilizar paralisa alvos cujo nível ou DV cabe no nível efetivo do conjurador, acrescido de um ponto por Mana de amplificação. A Mesa usa o DV do bestiário e o nível das fichas vinculadas. Quando o DV de uma criatura é desconhecido, a interface sinaliza a decisão manual. Conjuração direta, Glifo e Imbuir usam o mesmo limite.
+- O efeito normal dura a rodada ou enquanto houver Concentração. O crítico do feitiço dura um minuto, contado em seis rodadas, e dispensa a Concentração. A Mesa preserva o estado ao recarregar e o encerra quando a duração acaba.
+- Um objeto fixado no mapa fica protegido contra movimento. Na tentativa de manipulá-lo, o teste da Concentração é resolvido com a perícia do conjurador e sem gasto de Mana. No Chromium, Iria aumentou o limite de 4 para 6 DV para paralisar a Aranha Gigante e confirmou a duração do crítico. Outro cenário recarregou com a porta de ferro fixa, registrou a falha no teste e moveu a porta depois.
+- Passaram os 3.963 testes sem navegador, nove cenários no Chromium e a checagem de tipos.
+
+### Sono
+
+- Sono compara a soma dos DV das criaturas e dos níveis dos protagonistas com 1 + o nível efetivo do conjurador, incluindo a amplificação. A seleção mostra a soma e o limite. Uma área que excede o limite deixa todos os alvos de fora. A Mesa aplica a regra na conjuração direta, no disparo de Glifo e no acerto de arma imbuída.
+- O alvo fica Inconsciente até sofrer dano, ser acordado por um personagem adjacente que gaste uma Ação, ou o efeito terminar. O despertar preserva estados de outras fontes. O dano do golpe que entrega Sono imbuído é aplicado antes do feitiço. Com Concentração ativa, o mesmo feitiço conserva o registro de quem já acordou.
+- Com DV desconhecidos, a Mesa indica a incerteza e o efeito fica para adjudicação.
+- No Chromium, Hazel acordou Nora depois de recarregar e a Mesa registrou a Ação. A regressão conferiu a derrota da companhia, a retomada da rota de Icemark e a divisão de XP e prata. A suíte sem navegador passou com 3.973 testes. A verificação focada após o ajuste de alcance passou com 212 testes.
+
+### (Des)Acelerar e Congelar
+
+- (Des)Acelerar oferece as duas direções na conjuração e na entrega por arma. A alteração inicial é de 5 pés e cada Mana de amplificação acrescenta outros 5 pés. O crítico dura seis rodadas. A Mesa aplica a Velocidade efetiva ao movimento dos protagonistas, às criaturas e à busca de posição da oposição. O deslocamento já gasto entra no cálculo. Aplicações da mesma magia sobre o mesmo alvo usam a mais recente. (Des)Acelerar e Congelar podem afetar o mesmo alvo.
+- Congelar retira 10 pés da Velocidade dos seres atingidos e congela a água marcada na área. A camada de gelo permite atravessar essa água com o custo normal do terreno e desaparece quando o efeito termina. O Glifo usa sua área de disparo. A arma entrega o efeito ao ser atingido. O crítico de Congelar continua no encontro sem Concentração. A criação de objetos de gelo fica para adjudicação.
+- No Chromium, Desacelerar permaneceu ativo ao recarregar e devolveu o alcance original ao encerrar a Concentração. Em outro cenário, a água virou gelo, permaneceu congelada ao recarregar e voltou ao estado anterior ao encerrar o efeito. Os testes do motor conferiram o custo do movimento, o limite das criaturas, a área sustentada, a entrega pelo Glifo e pela arma e a expiração dos críticos.
+- Passaram 3.981 testes sem navegador e seis cenários de regressão no Chromium. Os testes focados de conjuração e arma imbuída passaram com 177 casos, incluindo o crítico imbuído de Congelar.
+
+### Rajada Cromática, Confusão, Restauração e Calmaria
+
+- Rajada Cromática deixa seres suscetíveis Cegos e muda a cor dos objetos atingidos. O conjurador escolhe a cor na entrega. A cor base fica no cadastro do marcador e reaparece quando a magia termina. A oposição ainda pode atacar de perto com arma branca quando está Cega.
+- Confusão acrescenta Desvantagem a testes de perícia e de resistência e Vantagem a testes de resistência contra as ações de quem está Confuso. A reação com Escudo Arcano, a manutenção da Concentração e a prévia de ataque usam a mesma condição. Defender com o teste de uma arma segue a regra do teste de perícia. A duração contínua dos críticos de Confusão e Rajada Cromática está registrada no encontro. A conjuração direta, o Glifo e a arma entregam seus estados aos seres.
+- Restauração remove Cego e Enjoado. Calmaria remove Em Fúria, Enfeitiçado, Confuso e Amedrontado. Quando a magia remove um desses estados, a Mesa protege o alvo contra os estados daquela magia durante a duração. A ficha recebe a remoção e o histórico tático registra a imunidade. Outros estados, como Enjoado após Calmaria, continuam ativos.
+- No Chromium, a porta conservou a cor da Rajada após recarregar e recuperou a original ao encerrar a Concentração. Confusão mudou a rolagem de ataque de Nora para d20 − d6. Em outro cenário, Calmaria removeu Confuso da ficha, preservou Enjoado e mostrou as imunidades após recarregar. Passaram 3.990 testes sem navegador, sete cenários no Chromium e a checagem de tipos.
+
+### Enfeitiçar e Invisibilidade
+
+- O feitiço Enfeitiçar guarda a identidade do conjurador, inclusive quando outra pessoa empunha a arma imbuída. A oposição escolhe entre os outros alvos e evita que ataques de área atinjam quem a enfeitiçou. Conjurações hostis e redirecionamentos voluntários têm a mesma restrição, e feitiços benéficos continuam disponíveis. O efeito termina com dano recebido ou uma nova conjuração de Enfeitiçar pelo mesmo conjurador, inclusive quando a nova tentativa falha.
+- Invisibilidade aplicada a um ser permanece durante o Movimento e acaba quando o alvo usa uma Ação, inclusive se o ataque errar. O preparo de Glifo usa uma Ação, e o disparo segue sua regra própria. Ataques e conjurações contra seres invisíveis aplicam Desvantagem para quem depende de visão comum. A Mesa conserva estados de outras fontes ao encerrar o feitiço.
+- No Chromium, Enfeitiçar impediu Nora de atacar Iria e permitiu oferecer Escudo Arcano à mesma conjuradora. Em outro cenário, Nora recarregou invisível, moveu-se e perdeu o estado ao conjurar Escudo Arcano. Passaram 3.999 testes na suíte, 223 testes na regressão focada, quatro cenários no Chromium e a checagem de tipos.
+
+### Medo e Frenesi
+
+- Medo pede uma fonte visível no tabuleiro, distinta do alvo. O inspetor mostra de quem ou do que o alvo tem medo. A conjuração direta, o disparo de Glifo e o acerto com arma imbuída gravam a fonte. A nova conjuração do mesmo personagem encerra o efeito anterior, inclusive se a tentativa falhar. O crítico pode atravessar rodadas sem Concentração.
+- A oposição aplica −2 por dado de dano, contando os dados de cada golpe do combo separadamente. A penalidade também acompanha o dano do sopro do dragão entre as resistências dos alvos. O Fanático do Cultista, as imunidades do bestiário e o estado Em Fúria protegem contra Medo.
+- Frenesi encerra a Concentração, bloqueia conjurar e trocar equipamento, e mantém Movimento, Ataque, Salto e Corrida disponíveis conforme a rodada e os demais estados. Os testes cobrem a aplicação de Medo a um alvo já Em Fúria, o fim da Concentração e o movimento no mapa.
+- O Chromium conferiu a seleção da fonte, a persistência após recarregar e a disponibilidade das ações de Nora sob Frenesi. A regressão de conjuração, Glifo, arma imbuída e oposição passou com 291 testes. A suíte sem navegador passou com 4.007 testes.
+
+### Abertura do mapa de Icemark
+
+- O mapa ampliado aplica a centralização depois que a área rolável da janela é montada. Antes, a janela podia abrir a 600% no canto da imagem. O navegador abriu com Hagildrorn visível, clicou no centro de 32:27 sobre o PDF calibrado e retomou a viagem ao destino após recarregar. Os contornos e a seleção usam a mesma geometria dos 5.152 hexágonos impressos.
+
+### Hipnotista
+
+- Uma conjuração de Enfeitiçar ou Medo que aplica o estado e supera a dificuldade por dez ou mais abre o controle do próximo turno. O motor registra a rodada de cada alvo separadamente e conserva a ordem após recarregar. É possível dispensar o controle.
+- A Mesa oferece destinos até metade da Velocidade efetiva usando o custo real do terreno. Uma criatura pode atacar outro participante ou a si mesma. Ataques entre criaturas usam o dano fixo do tabuleiro. Quando um protagonista é obrigado a atacar outro ou a si próprio, quem recebe o ataque faz a resistência. A rolagem natural baixa concede o crítico do atacante, incluindo o limiar da propriedade Afiada.
+- Largar uma arma de criatura ou um item portátil de ficha cria um marcador no mapa. Apanhar confere a distância, paredes, Imobilizar e, para protagonistas, o espaço de carga. A atualização da ficha e o consumo da ordem são registrados juntos. Objetos decorativos, materiais com valor variável e equipamentos vestidos ainda exigem tratamento próprio.
+- A suíte sem navegador passou com 4.014 testes, incluindo margem exata, turno posterior, movimento fora de alcance, ataque da criatura contra si mesma, crítico Afiado no ataque entre protagonistas e o ciclo de largar e apanhar uma arma. [Vagabond, pp. 70 e 192](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=74)
+
+### Ataques da criatura sob Hipnotista
+
+- A Mesa oferece o golpe individual ou o combo compatível com o alvo escolhido. Usa a posição atual da criatura, confere o alcance de cada golpe, respeita paredes e estados que afetam a visão e conserva a ordem dos golpes ao retomar o combate. A matriz percorreu os 305 perfis do bestiário e validou o registro das ações já modeladas. [Vagabond, p. 109](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=113)
+- O Disparo de teia segue a recarga Cd4 e coloca no mapa uma teia com 4 PV e Armadura 1. Um protagonista pode atacá-la com uma arma ao alcance. O dano reduz os PV da teia e, ao destruí-la, a Mesa encerra o Contido causado por ela. O Chromium conferiu o disparo contra Nora, o estado após recarregar e o corte da teia com a espada sem perda dos PV de Nora. [Vagabond, p. 132](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=136)
+- Os sopros vermelho e negro usam o preparo e a descarga em turnos sucessivos. O alvo escolhido orienta o cone vermelho, e o negro descarrega na linha já preparada. O tabuleiro identifica os demais participantes atingidos pela área. Protagonistas fazem a resistência e a oposição recebe o dano fixo. A descarga registra a recarga Cd6. No Chromium, o preparo do dragão vermelho persistiu após recarregar e a descarga abriu a resistência dos alvos na rodada seguinte.
+- Passaram 4.326 testes na suíte, 616 na regressão focada, oito cenários no Chromium e a checagem de tipos.
+
+### Língua do Sapo Gigante e mordida dos crocodilos
+
+- O Sapo Gigante pode pegar um alvo Médio ou menor dentro de Perto. A língua contém e puxa o alvo sem causar dano. A mordida do combo só acontece se o alvo estiver ao alcance depois da língua. Paredes e espaços ocupados limitam o puxão. Hipnotista oferece Língua, Mordida e Combo conforme o tamanho e a posição do alvo. [Vagabond, p. 127](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=131)
+- O Crocodilo rola d8 e o Crocodilo Gigante, 3d8. A mordida contém alvos de tamanho igual ou menor. O acerto automático se aplica às mordidas seguintes daquele crocodilo contra o alvo que ele ainda segura. [Vagabond, p. 124](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=128)
+- No Tático, o protagonista gasta uma Ação para tentar Fortitude ou Reflexos. O êxito encerra a contenção escolhida e recupera metade da Velocidade naquela rodada. A Mesa remove a contenção após separação ou incapacitação da criatura e preserva estados de outras fontes. O Chromium confirmou puxão, sequência do combo, persistência após recarregar e fuga. [Vagabond, p. 13](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=17)
+- A suíte passou com 4.336 testes e a regressão de oposição com 353. Passaram os dois cenários de navegador e a checagem de tipos.
+
+### Arrasto e fuga entre criaturas
+
+- No tabuleiro quadriculado, o alvo acompanha o movimento da criatura que o contém. Um alvo menor custa o movimento normal. Um alvo de tamanho igual ou maior dobra o custo. A rota e o destino consideram o espaço dos dois, as paredes, o terreno difícil e outras contenções. Hipnotista continua limitando a ordem a metade da Velocidade. [Vagabond, p. 13](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=17)
+- Uma criatura contida por outra pode gastar a Ação em Tático para se soltar e recuperar metade da Velocidade. A oposição usa essa opção quando está contida e não tem ataque ao alcance. A Mesa aplica a regra de resolver interações entre criaturas sem rolagens e encerra só a contenção escolhida. [Vagabond, pp. 13 e 192](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=196)
+- O Chromium conferiu o arrasto a partir de uma campanha recarregada e a fuga em seguida. Os testes de oposição cobrem custo por tamanho, caminho bloqueado pelo lado do alvo, terreno difícil, limites do mapa, arquivos anteriores e fuga entre criaturas.
+
+### Agarrão de protagonistas
+
+- O preparo do ataque oferece Agarrar com ataque desarmado, manopla, chicote de couro ou chicote de corrente quando o personagem tem treinamento na perícia da arma e o alvo está ao alcance. O teste considera paredes, imunidade a Contido e tamanho. Para o Orc, Colossal aumenta o tamanho considerado. Brutamontes dá Vantagem contra alvos menores. O agarrão gasta uma Ação, deixa o alvo Contido no acerto e concede 1 Sorte no crítico. [Vagabond, pp. 8, 13 e 76](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=17)
+- O protagonista pode arrastar o alvo ou soltá-lo. A contenção também termina por separação, arma indisponível ou incapacitação. Se a criatura gasta sua Ação para escapar, o protagonista repete o teste com a ficha atual e pode gastar Sorte para rerrolar. A falha libera a criatura com metade da Velocidade. O Chromium conferiu o ciclo com Iria e o Goblin após recarregar e comparou os PV antes e depois.
+
+### Arte dos punhos
+
+- Cada dado de dano de um ataque de Briga do Pugilista abre a escolha de aumentar os dados seguintes, agarrar, derrubar ou empurrar. A Mesa aplica a categoria nova já ao próximo dado do mesmo ataque. A explosão conserva o tamanho do dado que a gerou. Cada aumento acima de d12 soma +1. A vantagem de tamanho expira no início do próximo turno. [Vagabond, pp. 7 e 51](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=55)
+- As opções de agarrar e empurrar conferem tamanho, alcance, imunidades e posição no tabuleiro. O empurrão oferece destinos desocupados. A Mesa registra a escolha depois de cada dado e aplica o dano e as manobras na confirmação do ataque. Dados de Ataque Furtivo e de feitiço seguem sua resolução própria. [Vagabond, pp. 13 e 20](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=24)
+
+### Brutamontes
+
+- Com as duas mãos livres e uma criatura de tamanho igual ou menor já agarrada, o protagonista pode usá-la como arma de Briga de duas mãos, com d4 de dano e Defesa. O acerto usa os mesmos dados contra o alvo e a criatura agarrada. Cada um aplica a própria Armadura, Fraqueza e Imunidade. Quando a Defesa reduz o dano do protagonista, a criatura recebe o dano integral do golpe. O agarrão continua enquanto a criatura e o protagonista puderem mantê-lo. [Vagabond, p. 67](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=71)
+- O Chromium conferiu o ataque pelos controles do Tático, o recarregamento depois de rolar o dano, os PV dos dois alvos e a persistência da Defesa e do agarrão após recarregar novamente.
+
+### Empurrar no tabuleiro
+
+- Empurrar usa a dificuldade de Briga do protagonista. O alvo deve estar em alcance Imediato, com caminho livre, e pode contar até uma categoria de tamanho acima de quem empurra. No acerto, a Mesa oferece Derrubar ou afastar o alvo uma casa, com a mesma validação de limites, paredes, ocupação e imunidade usada por Arte dos punhos. O teste gasta uma Ação mesmo na falha. [Vagabond, pp. 8 e 20](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=24)
+- Brutamontes dá Vantagem contra alvos menores. A Mesa aplica o tamanho considerado dos orcs, o aumento da Muralha e o bônus de Titã Blindado por categoria acima do alvo. [Vagabond, p. 67](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=71)
+- O Chromium confirmou a Vantagem, o teste pendente após recarregar e o deslocamento sem perda de PV. Os testes de resolução cobriram Derrubar, espaço inválido, limite de tamanho, falha e consumo da Ação.
+
+### Força Implacável
+
+- Na Vanguarda de nível 10, o acerto de Empurrar deixa o alvo Atordoado (Cd4), respeitada a imunidade. A escolha de arremessar usa a distância efetivamente percorrida pelo protagonista na rodada, com caminho livre, e destaca no mapa os destinos possíveis. Terreno difícil altera o custo do trajeto, enquanto teleporte e deslocamento forçado ficam fora da distância percorrida. [Vagabond, pp. 7 e 59](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=63)
+- A Mesa rola o Cd4 ao avançar a rodada, grava a face na campanha e remove o estado com 1. Se outra fonte ainda mantiver o alvo Atordoado, o estado continua. No Chromium, a Vanguarda percorreu duas casas, arremessou o alvo por duas e conservou o Cd4 com 4. Após recarregar, um 1 encerrou o efeito.
+
+### Controle de Campo
+
+- A Vanguarda pode tentar Empurrar sem gastar Ação quando um inimigo entra no alcance Imediato pelo trajeto ou quando faz um teste com arma de Defesa, inclusive ao usar a arma no lugar de Reflexos. O jogador pode dispensar a oportunidade. A Mesa retoma os dados do teste de ataque ou Defesa já registrados e reserva a Sorte comprometida com eles. Um empurrão bem-sucedido durante a aproximação faz a criatura recalcular a ação a partir da nova posição. [Vagabond, p. 59](../../Vagabond%20-%20Core%20Rulebook%20v3%20Alpha%205%20%5BInteractive%20PDF%5D.pdf#page=63)
+- O Chromium confirmou a reação à aproximação após recarregar e a retomada das rolagens originais de ataque e Defesa com escudo. Os testes do motor conferiram o consumo de Sorte, a preservação da Ação e a retomada do inimigo a partir da posição atual.
+- Em trajetos da oposição no tabuleiro quadrado ou hexagonal, a criatura pausa na primeira posição válida dentro do alcance, inclusive quando o destino fica além dele. A campanha grava a distância gasta para recalcular o saldo após a reação. O Chromium confirmou a pausa, o recarregamento e a retomada após dispensar a reação. Os testes cobrem o recálculo após um empurrão e o bloqueio de ataques quando uma criatura Atordoada já gastou sua Ação em movimento.
+- Depois de um empurrão bem-sucedido no próprio turno, a Vanguarda pode selecionar o alvo em **Empurrar à frente** e avançar pelo mapa quadrado. O deslocamento usa o saldo normal de movimento e confere o espaço dos dois marcadores. Em uma colisão, ambos param antes da casa ocupada e a tentativa consome o trecho de movimento. A Mesa rola o dano da arma uma vez, aplica as defesas de cada envolvido e registra a perda de PV. O Chromium confirmou o deslocamento após recarregar e o dano de uma colisão na ficha da aliada.
+
+### Abertura da Mesa Solo
+
+- A seleção de campanhas, Jogar e Mundo usam a mesma largura e o mesmo espaçamento no cabeçalho. Icemark aparece desde a primeira tela, inclusive enquanto o assentamento inicial aguarda confirmação. A visualização ampliada usa a imagem de 4.961 × 7.016 pixels. Depois da confirmação, a navegação acompanha o tipo de mapa da campanha.
+- O Chromium conferiu as três telas, a abertura de Exploração no celular, o retorno às rotas esquemáticas e o início em um assentamento real de Icemark.
+
+### Rajada
+
+- O preparo oferece Empurrar e Pluma. Para Empurrar, cada ampliação do efeito acrescenta 1 ao limite de nível ou DV. Cada ampliação de distância acrescenta uma casa. A Mesa aplica o deslocamento aos seres elegíveis e para diante de paredes, outros marcadores ou da borda do mapa. Pluma, objetos e alvos sem DV cadastrado seguem a descrição do feitiço.
+- O Chromium conferiu o bloqueio de um alvo acima do limite, a confirmação da conjuração depois de recarregar e o deslocamento até a parede. Os testes também cobriram falha na conjuração, gasto da Ação e replay das conjurações antigas.
+
+### Gosma
+
+- Gosma marca o chão como terreno difícil, respeita paredes e expira conforme a rodada ou a Concentração. O crítico aplica Contido aos alvos elegíveis. Conjurar com efeito e dano faz a área causar d6 de Ácido no início dos turnos, com a defesa aplicável de cada alvo.
+- O Chromium conferiu a conjuração crítica, a área após recarregar e a perda de PV da aranha no início do turno. Os testes do motor também cobriram imunidade, fraqueza, resistência, saída da área e preservação do terreno original.
+
+### Metamorfose e ataques da fera
+
+- Caça em grupo dá Vantagem quando o alvo está ao alcance Imediato de um aliado ativo da fera. O bônus de dano de flanqueamento continua vinculado ao flanqueamento. Bote derruba o alvo no acerto após percorrer 20 pés no mesmo turno, respeitando o tamanho permitido pela forma e a imunidade a Caído. Custo adicional de terreno difícil fica fora da distância percorrida.
+- Os testes do motor conferiram a geometria e as velocidades de todas as variantes de fera e os limites de tamanho das cinco feras com Bote. No Chromium, a druida virou Lobo atroz após recarregar a conjuração, percorreu quatro casas, acertou com a Mordida, derrubou a aranha e voltou à forma original ao encerrar Concentração.
+- O teste de Modo fera confirmou que a forma contínua persiste ao avançar a rodada e recarregar, e que o botão de voltar à forma original encerra o efeito.
+
+### Tempestade interior e defesas da forma
+
+- Na Mesa Solo, Tempestade interior reduz em 1 por dado o dano de Frio, Fogo e Choque no nível 4, e em 2 no nível 8. Aplica-se a dano recebido de ataques com tipo identificado, conjurações e Em Chamas. A Fraqueza acrescenta um dado e ignora a Armadura. A redução também conta o dado adicional. Imunidade ao tipo zera o dano.
+- As defesas usam a forma atual. O Lobo do inverno é imune a Frio e fraco a Fogo. A Lesma gigante ignora Contusão de fontes comuns. Os testes cobrem redução por nível, mudança e reversão de forma, dano de Em Chamas e Raio de fogo redirecionado.
+- Aparar Feitiço aplica as mesmas defesas ao novo alvo, inclusive quando um dragão vermelho é atingido por Raio de fogo. A imunidade preserva os PV e impede Em Chamas.
+
+### Força da natureza
+
+- Uma queda a 0 PV registrada pela Mesa Solo oferece a transformação à druida de nível 10, inclusive quando é a última integrante em pé. A escolha usa as feras acessíveis no nível, confere o espaço da forma e recupera os PV da variante até o máximo da ficha. A transformação continua até voltar à forma original. Ela mantém o turno em curso e não consome Ação, Mana ou Sorte.
+- Aceitar registra o uso na Jornada. Dispensar encerra a escolha atual e conserva o uso para uma nova queda. O histórico conserva a escolha, a forma e a Jornada de uso ao recarregar ou importar.
+
+### Ataques da fera com Recarga
+
+- A Lesma gigante pode usar Cuspir Ácido (3d6) e o Elefante pode usar Atropelar (4d8). Os dois usam as regras de ataque da forma, incluindo Selvageria, alcance, Armadura e imunidades. Cuspir Ácido aplica Em Chamas por Ácido (Cd6) quando acerta um alvo suscetível.
+- Cada tentativa inicia Recarga Cd4. Ao avançar a rodada, a Mesa registra a face e libera o ataque quando sai 1. Durante a recarga, os demais ataques continuam disponíveis. O estado é mantido ao recarregar a campanha e ao mudar de forma dentro do combate.
+- Modo fera ignora imunidades restritas a dano de fontes que não sejam relíquias, inclusive a de Contusão da Lesma gigante. Imunidades intrínsecas, como a imunidade do Lindworm a Ácido, continuam valendo.
+
+### Ações em área da fera
+
+- Gás nocivo do Besouro bombardeiro cobre um cone de 10 pés na direção escolhida, incluindo aliados atingidos. A Mesa aplica a Fortitude de cada aliado ao dano compartilhado de 2d6, soma Selvageria e inicia Recarga Cd6.
+- Sopro gélido do Lobo do inverno permite escolher alvos válidos na Aura Imediata. A Mesa resolve 6d4 de Frio com armadura, fraquezas, imunidades e Tempestade interior quando aplicáveis. A ação inicia Recarga Cd4.
+- Contra inimigos, a Mesa faz o teste de ataque ou conjuração pelo protagonista. Contra aliados, faz Fortitude por alvo. As duas ações respeitam paredes e podem usar a ação de Mudança feral.
+- Um crítico de Fortitude permite ganhar Sorte ou anular o dano e usar uma Ação imediata. A Mesa oferece as ações imediatas em sequência e conserva as ações normais. Ganhar Sorte resolve o dano como um sucesso comum na resistência.
+- Escudo Arcano pode ser amplificado por alvo quando ainda houver dano depois da resistência e da Armadura. A Mesa guarda as escolhas, os resultados e a Mana reservada ao recarregar. Os PV, a Sorte e a Mana são atualizados na confirmação, inclusive quando a pessoa protegida é a mesma que conjurou o escudo.
+
+### Hidrocinese no tabuleiro
+
+- Segue o catálogo Alpha 4 adotado pela aplicação. Entregas por área podem esvaziar água líquida ou preencher casas livres de paredes. Se houver um ser na área, a Mesa pede um teste de conjuração. A água criada pode secar com o fim do feitiço ou permanecer. A Mesa guarda o terreno original sob a água e o restaura quando a casa seca. [Conferência do catálogo](../source-magic.md)
+- O modo Empurrar usa nível, DV ou Espaços para os itens soltos cadastrados. Respeita paredes, casas ocupadas e o efeito de Imobilizar em objetos. Pode ampliar o limite ou a distância. Passos sobre a água permite usar Caminhada sobre essas casas com o custo normal.
+
+### Dominação no tabuleiro
+
+- As sete entregas diretas, o Glifo e a arma imbuída aplicam o efeito só em seres com nível ou DV inferior ao nível efetivo. Cada Mana de amplificação aumenta esse nível em um. A seleção direta indica quando o nível é desconhecido, quando alcança o limite ou quando o alvo é imune a Enfeitiçado.
+- No turno do alvo, o jogador pode usar a Velocidade efetiva e depois ordenar um ataque, uma interação com item ou que o alvo espere. O efeito dura a Rodada ou segue com Concentração. Uma ordem para o alvo se ferir encerra o efeito nele antes de qualquer ataque. A liberação de um alvo mantém o efeito nos demais.
+- O Chromium verificou amplificação, ordens após recarregar e a liberação sem ataque. Os testes do motor cobrem as entregas, imunidade, alvo com DV desconhecido, duração, custo de Imbuir, dano recebido durante o efeito e histórico anterior à mudança. A manipulação de objetos genéricos fica com o jogador, pois o tabuleiro guarda suas posições e símbolos.
+
+### Caravana de Ossos e ponto de retomada
+
+- Na T16 #123, Detecção bem-sucedida revela d10 rações. Um fracasso ao entardecer ou à noite desperta um Guerreiro Esqueleto por integrante. Durante o dia, a companhia pode seguir viagem. A Guarda Óssea acrescenta +1 à Armadura na presença de outro morto-vivo ativo adjacente.
+- Os cenários controlados no Chromium verificaram a coleta de rações após recarregar e a retomada do tabuleiro contra dois guerreiros. Os testes do motor conferiram os limites de horário e o recálculo da Guarda Óssea ao mover ou derrotar um guerreiro.
+- Na retomada, a T16 #127 ainda precisa do encontro com capangas montados, do roubo de 2 pratas quando causam dano e da recuperação das moedas ao derrotar o responsável. A matriz de cobertura registra outras integrações pendentes. As campanhas cegas finais e a regressão completa no navegador permanecem pendentes.

@@ -264,8 +264,8 @@
 		"gain the Vehement Magic Perk|spend your HP as Mana|reduces your Max HP by the same amount until you Rest|If you die from this reduction|Cast still resolves|body is vaporized"
 	],
 	"59:crowd-control": [
-		"sem gastar ação|tente Empurrar um alvo Imediato|quando ele se mover|quando você rolar um dado de dano de uma arma com Defesa|no mesmo turno|mover-se enquanto empurra esses alvos à sua frente|espaço ocupado|o alvo e o ocupante sofrem o dano da sua arma",
-		"Shove a Close Target (no Action)|when they Move Close to you|when you roll a Defense Weapon's damage die|push Targets you Shove ahead of you while you Move during the same Turn|occupied space|deals your Weapon's damage to the Target and whatever occupied the space"
+		"Empurrar um alvo Imediato sem gastar uma Ação|quando ele entra nesse alcance|quando você faz um teste de ataque com uma arma com Defesa|no mesmo turno|continuar empurrando o alvo à sua frente enquanto se move|espaço ocupado|o alvo e o ocupante sofrem o dano da sua arma",
+		"Shove a Close target without spending an Action|when it moves within Close range|when you make an Attack Check with a Defense Weapon|during the same Turn|keep pushing the target ahead of you as you Move|occupied space|the target and the occupant take your weapon's damage"
 	],
 	"59:stalwart": [
 		"ganha o talento Protetor|faz a ação Preparar|usar a ação ou o movimento preparado até o fim do seu próximo turno",

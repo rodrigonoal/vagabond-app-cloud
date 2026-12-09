@@ -143,7 +143,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
       const { item } = line
       const bought = state.purchases.find((entry) => itemKey(entry) === line.key)
       const needsSlots = line.carried > 0 && !outsideInventory(item) && needsSlotRuling(item, line.materialValue)
-      const worn = [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key].includes(line.key)
+      const worn = [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key, gear.wornHelmet?.key].includes(line.key)
       const equipped = gear.equipped.filter((weapon) => weapon.line.key === line.key)
       return <details key={line.key} id={pendingKeys.has(line.key) ? undefined : `buy-${line.key}`}>
         <summary><strong>{line.quantity} × {displayName(language, item)}{line.metal && ` · ${displayName(language, line.metal)}`}</strong><small>
@@ -204,6 +204,8 @@ export function EquippedGear({ state, sheet, change, play = false }: SheetProps 
     { key: 'armor', label: t('Armadura vestida', 'Worn armor'), selected: state.armor },
     { key: 'backpack', label: t('Mochila vestida', 'Worn backpack'), selected: state.backpack },
     { key: 'clothing', label: t('Roupas vestidas', 'Worn clothing'), selected: clothing },
+    ...(gear.lines.some(({ item, carried }) => item.helmet && carried)
+      ? [{ key: 'helmet' as const, label: t('Elmo vestido', 'Worn helmet'), selected: state.helmet ?? '' }] : []),
   ] as const
   const itemName = ({ item, metal }: Pick<SheetProps['sheet']['gear']['lines'][number], 'item' | 'metal'>) =>
     `${displayName(language, item)}${metal ? ` · ${displayName(language, metal)}` : ''}`

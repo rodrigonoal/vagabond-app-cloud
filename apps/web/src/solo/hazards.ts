@@ -2,11 +2,11 @@ import { checkPassed, checkTotal } from './checks'
 import type { CheckRoll } from './checks'
 import type { CombatEffect } from './opposition'
 
-export const hazardDice = [4, 6, 8, 10, 12, 20] as const
+export const hazardDice = [3, 4, 6, 8, 10, 12, 20] as const
 export type HazardDie = typeof hazardDice[number]
-export type HazardActor = { hero: string; hp: number; maxHp: number; luck: number; armor: number; reflex: number; autoFail?: true; hinder?: true; favor?: true; keepHighest?: true; ignoreHinder?: true }
+export type HazardActor = { hero: string; hp: number; maxHp: number; luck: number; armor: number; reflex: number; autoFail?: true; hinder?: true; favor?: true; keepHighest?: true; ignoreHinder?: true; immuneToSickness?: true }
 export type HazardSetup = { name: string; count: number; sides: HazardDie; avalanche?: true; actors: HazardActor[]; faces?: number[] }
-export type Hazard = HazardSetup & { poison?: true; announcedDamage?: true; saves: CheckRoll[]; review?: { key: string; survive: string[] } }
+export type Hazard = HazardSetup & { directHit?: true; poison?: true; announcedDamage?: true; saves: CheckRoll[]; review?: { key: string; survive: string[] } }
 const integer = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
 const heroId = (value: unknown) => typeof value === 'string' && /^[a-z0-9-]{1,60}$/i.test(value)
@@ -27,6 +27,7 @@ export function isHazardActors(value: unknown): value is HazardActor[] {
       && integer(actor.maxHp, actor.hp, 100000) && integer(actor.luck, 0, 100000) && integer(actor.armor, 0, 1000)
       && integer(actor.reflex, -100, 1000) && (actor.autoFail === undefined || actor.autoFail === true)
       && (actor.hinder === undefined || actor.hinder === true) && (actor.favor === undefined || actor.favor === true)
+      && (actor.immuneToSickness === undefined || actor.immuneToSickness === true)
       && (actor.keepHighest === undefined || actor.keepHighest === true) && (actor.ignoreHinder === undefined || actor.ignoreHinder === true))
     && new Set(value.map(actor => actor.hero)).size === value.length
 }
@@ -40,7 +41,7 @@ export function hazardPassed(hazard: Hazard, actor: HazardActor) {
 }
 
 export const hazardFailures = (hazard: Hazard) => hazard.actors.filter(actor => hazardPassed(hazard, actor) === false)
-export const hazardReady = (hazard: Hazard) => !nextHazardActor(hazard) && (hazard.poison || !hazardFailures(hazard).length || !!hazard.faces)
+export const hazardReady = (hazard: Hazard) => !nextHazardActor(hazard) && (hazard.poison && !hazard.directHit || !hazardFailures(hazard).length || !!hazard.faces)
 
 export function hazardSummary(hazard: Hazard) {
   const damage = hazard.faces?.reduce((total, face) => total + face, 0) ?? 0
@@ -48,7 +49,7 @@ export function hazardSummary(hazard: Hazard) {
     const passed = hazardPassed(hazard, actor)
     const harm = passed === false ? Math.max(0, damage - actor.armor) : 0
     const lethal = harm >= actor.hp
-    const sickened = passed === false && hazard.poison === true
+    const sickened = passed === false && hazard.poison === true && !actor.immuneToSickness
     return { ...actor, passed, harm, lethal, sickened, before: actor.hp, after: Math.max(0, actor.hp - harm),
       save: hazard.saves.find(roll => roll.actor === actor.hero) }
   })
@@ -64,7 +65,7 @@ export function hazardEffects(hazard: Hazard): CombatEffect[] {
     return [{ key: review.key + '-' + index, hero: actor.hero, hp: actor.hp, luck: actor.luck, nextLuck,
       nextHp: survived ? Math.min(actor.maxHp, nextLuck) : actor.after,
       ...(actor.sickened && { sickened: true as const }),
-      loseFocus: actor.harm && (actor.autoFail || actor.save && checkTotal(actor.save) <= actor.reflex - 5) ? true : undefined }]
+      loseFocus: actor.harm && (actor.autoFail && !hazard.directHit || actor.save && checkTotal(actor.save) <= actor.reflex - 5) ? true : undefined }]
   })
 }
 

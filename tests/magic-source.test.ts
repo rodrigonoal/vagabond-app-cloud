@@ -899,7 +899,7 @@ describe('inventário independente de feitiços da Alpha 5', () => {
     expect(bySpell.get('morph')?.original).toBe('Disguise');
   });
 
-	it('preserva custos, formas de entrega e Concentração das pp. 10 e 91', () => {
+	it('preserva custos, formas de entrega e a perda de Concentração da Alpha 5 nas pp. 10 e 91', () => {
 		expect(
 			Object.fromEntries(deliveries.map(({ id, cost }) => [id, cost])),
 		).toEqual({

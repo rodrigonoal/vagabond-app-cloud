@@ -8,7 +8,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, Check, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, UsersRound, X } from 'lucide-react'
+import { Bookmark, Check, ClipboardList, Cloud, Compass, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, UsersRound, X } from 'lucide-react'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { noWornClothing } from '@vagabond/domain/gear'
 import { advanceLevel } from '@vagabond/domain/advance'
@@ -447,6 +447,7 @@ export default function App() {
   const [cloudCampaign, setCloudCampaign] = useState<CampaignConnection>()
   const cloudAccount = access?.owner
   const gm = access?.gm === true
+  const soloAccess = access?.admin === true && Boolean(SoloWorkspace)
   const activeCampaign = cloudCampaign && cloudAccount === cloudCampaign.owner && (gm || cloudCampaign.role === 'gm')
     ? cloudCampaign : undefined
   const localGmPreview = import.meta.env.DEV && import.meta.env.VITE_GM_LOCAL_PREVIEW === '1'
@@ -454,7 +455,8 @@ export default function App() {
   const deskAccess = gm || Boolean(activeCampaign) || localGmPreview
   const requestedLibrary = gmLibraryRoute(requestedPage)
   const legacyGmGuide = requestedLibrary?.category === 'guide'
-  const restricted = requestedPage === 'gm' ? !deskAccess : !!requestedLibrary && !gm
+  const restricted = requestedPage === 'gm' ? !deskAccess
+    : requestedPage === 'solo' ? !soloAccess : !!requestedLibrary && !gm
   const page = restricted ? legacyGmGuide ? 'guia' : 'ficha'
     : requestedPage === 'herois' && !cloudAccount ? 'ficha' : requestedPage
   const [sheetVisited, setSheetVisited] = useState(() => page === 'ficha')
@@ -542,7 +544,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
   useEffect(() => {
-    if (access?.gm === false && restricted) location.replace(legacyGmGuide ? '#guia' : '#ficha')
+    if ((requestedPage === 'solo' ? access?.admin === false : access?.gm === false) && restricted) location.replace(legacyGmGuide ? '#guia' : '#ficha')
     if (access && !cloudAccount && requestedPage === 'herois') {
       location.replace('#ficha')
     }
@@ -775,6 +777,9 @@ export default function App() {
           {deskAccess && <a href="#gm" aria-current={gmView === 'gm' ? 'page' : undefined}>
             <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
           </a>}
+          {soloAccess && <a href="#solo" aria-current={solo ? 'page' : undefined}>
+            <Compass size={16} aria-hidden="true" />{t('Mesa Solo', 'Solo Table')}
+          </a>}
           {gm && <>
             <a href={gmLibraryHref(gmLibrary?.category === 'tables' ? 'tables' : 'bestiary')}
               aria-current={gmLibrary && gmLibrary.category !== 'guide' ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência do Mestre', 'GM Reference')}</a>
@@ -785,7 +790,7 @@ export default function App() {
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          {(gmView || heroesVisible) && cloudAccount && <HelperText text={campaignLabel}><button className="button header-cloud" type="button"
+          {(gmView || heroesVisible) && cloudAccount && <HelperText text={campaignLabel} interactive={false}><button className="button header-cloud" type="button"
             aria-label={campaignLabel} aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
             <Cloud size={17} aria-hidden="true" />
           </button></HelperText>}

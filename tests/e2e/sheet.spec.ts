@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { chooseCatalog, openCatalog } from './catalog';
 import { downloadCharacter } from './export';
+import { openNavigation } from './account-navigation';
 
 const normal = {
 	might: 4,
@@ -265,9 +266,10 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	await expect(tooltip).toHaveCount(0);
 	const endure = page.getByRole('button', { name: 'Fortitude 12' });
 	await endure.focus();
-	await expect(tooltip).toContainText('Resista a venenos');
+	const fortitudeTip = page.getByRole('tooltip').filter({ hasText: 'Resista a venenos' });
+	await expect(fortitudeTip).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(tooltip).toHaveCount(0);
+	await expect(fortitudeTip).toHaveCount(0);
 	await expect(endure).toBeFocused();
 	await fit(page);
 	await page.evaluate(() => window.scrollTo(0, 0));
@@ -373,6 +375,7 @@ test.describe('Ficha com toque', () => {
 		await page.getByRole('button', { name: 'Abrir menu' }).tap();
 		await page.getByRole('button', { name: 'EN — English', exact: true }).click();
 		await expect(travel).toHaveText('16 km');
+		await openNavigation(page);
 		await page.getByRole('button', { name: 'PT — Português', exact: true }).click();
 		await page.getByRole('button', { name: 'Fechar menu' }).tap();
 		await buy(page, 'heavy-armor');

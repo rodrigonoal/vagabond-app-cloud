@@ -1,7 +1,7 @@
 import { feetPerSquare } from '@vagabond/domain/distance'
 import { rangeLimits } from '@vagabond/domain/gear'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
-import type { GmToken } from '@vagabond/domain/gm-table'
+import type { GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { deliveryIncrement } from '@vagabond/domain/spell-calculator'
 import type { GmArea } from '../sheet/gm-map-geometry'
 
@@ -9,6 +9,12 @@ export type BreathCharge = { enemy: number; aim?: GmPoint; cooldown?: 4 | 6; las
 export type DragonColor = 'red' | 'black'
 export type BreathArea = { origin: GmPoint; end: GmPoint; acid?: true }
 const length = rangeLimits.near / feetPerSquare
+
+export function namedDragonColor(enemy: Pick<GmEnemy, 'profileId' | 'name'>): DragonColor | undefined {
+  if (enemy.profileId !== 'dragon-hatchling') return
+  if (/\b(?:negr[oa]|black)\b/i.test(enemy.name)) return 'black'
+  if (/\b(?:vermelh[oa]|red)\b/i.test(enemy.name)) return 'red'
+}
 
 export function breathDrawing(area: BreathArea): GmArea {
   const tool = area.acid ? 'line' : 'cone'

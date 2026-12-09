@@ -120,7 +120,7 @@ function variantIds(sheet: Character, perk: Perk) {
   switch (perk.choice) {
     case 'attribute': return statIds.filter((id) => (sheet.attributes[id] ?? 7) < 7)
     case 'training': return skillIds.filter((id) => !sheet.trainings.has(id))
-    case 'spell': return [...spellById.keys()].filter((id) => !sheet.spells.some(({ entry, temporary }) => entry.id === id && !temporary))
+    case 'spell': return [...spellById.keys()].filter((id) => id !== 'control' && !sheet.spells.some(({ entry, temporary }) => entry.id === id && !temporary))
     case 'being-type': return Object.keys(beingTypes).filter((id) => !sheet.perks.some(({ entry, decision }) =>
       entry.id === perk.id && decision?.variant === id))
     default: return []
@@ -152,7 +152,7 @@ export function classChoiceOptions(state: Decisions, sheet: Character, method: R
   const known = new Set(sheet.spells.filter(({ temporary }) => method === 'recall' || !temporary).map(({ entry }) => entry.id))
   const needsDamage = sheet.heroClass?.casting?.damageBase && location.kind === 'spell' && isClassSpell(location)
     && !sheet.spellSlots.some(({ id }) => id !== location.slot && id.startsWith('class-') && spellById.get(state.spells[id])?.damageBase)
-  return [...spellById.values()].filter((entry) => !known.has(entry.id) && (!needsDamage || entry.damageBase))
+  return [...spellById.values()].filter((entry) => entry.id !== 'control' && !known.has(entry.id) && (!needsDamage || entry.damageBase))
     .map((entry) => ({ entry, variants: [] }))
 }
 

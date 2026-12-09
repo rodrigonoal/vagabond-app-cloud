@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gmLimits, isGmEncounter, newEncounter, placeParticipant } from '@vagabond/domain/gm-table'
 import type { GmEnemy } from '@vagabond/domain/gm-table'
 import { placeStartingEnemies } from '../apps/web/src/solo/tactical-setup'
-import { combatStep, combatTerrain, movementAllowance, reachableCombatCells, tokenMovementRules } from '../apps/web/src/solo/combat-movement'
+import { canSkipCombatMove, combatStep, combatTerrain, movementAllowance, movementSpentAction, reachableCombatCells, recordCombatExpenditure, tokenMovementRules } from '../apps/web/src/solo/combat-movement'
 import type { CombatDestination, CombatMovement } from '../apps/web/src/solo/combat-movement'
 
 const enemies = (count: number): GmEnemy[] => Array.from({ length: count }, (_, index) => ({
@@ -40,6 +40,37 @@ describe('movement in the protagonists’ turn', () => {
   const from = { x: 0, y: 1 }
   const rules = { speed: 20, size: 1, footing: 'steady', weary: false, passBeings: false } as const
   const step = { actor: 1, round: 1, from, rules }
+
+  it('limita o Teletransporte à vista e ao alcance Próximo e troca o Movimento inteiro pela chegada', () => {
+    const board = placeParticipant(start(), { type: 'creature', id: 1 }, 1, 1)
+    const blink = { ...step, rules: { ...rules, blink: true as const }, mode: 'blink' as const }
+    const end = { x: 2, y: 1 }
+    expect(combatStep(board, undefined, { ...blink, to: { x: 1, y: 1 } })).toBeUndefined()
+    const wall = combatTerrain(board, undefined, { x: 1, y: 1 }, 'wall')
+    expect(combatStep(board, wall, { ...blink, to: end })).toBeUndefined()
+    expect(combatStep(board, undefined, { ...blink, rules: { ...blink.rules, footing: 'dazed' }, to: end })).toBeUndefined()
+    const moved = combatStep(board, undefined, { ...blink, to: end })!
+    expect(moved.movement.spent[1]).toEqual({ used: 0, skippedMove: true })
+    expect(moved.board.acted?.heroIds ?? []).toEqual([])
+    expect(movementAllowance(moved.board, moved.movement, 1, blink.rules)).toMatchObject({ remaining: 0, blink: false })
+    expect(combatStep(moved.board, moved.movement, { ...blink, from: end, to: { x: 3, y: 1 } })).toBeUndefined()
+  })
+
+  it('only exchanges an unused Move and preserves the Action and any extra Move from Rush', () => {
+    const board = start()
+    const walked = combatStep(board, undefined, { ...step, to: { x: 1, y: 1 }, mode: 'walk' })!
+    expect(canSkipCombatMove(walked.board, walked.movement, 1)).toBe(false)
+    const skipped = recordCombatExpenditure(board, undefined, 1, 'move')
+    expect(canSkipCombatMove(board, skipped, 1)).toBe(false)
+    expect(movementAllowance(board, skipped, 1, rules)).toMatchObject({ remaining: 0, walk: false, rush: true })
+    expect(combatStep(board, skipped, { ...step, to: { x: 1, y: 1 }, mode: 'walk' })).toBeUndefined()
+    const extra = combatStep(board, skipped, step)!
+    expect(movementAllowance(extra.board, extra.movement, 1, rules)).toMatchObject({ remaining: 20, walk: true, rush: false })
+    expect(movementSpentAction(extra.board, extra.movement, 1)).toBe(true)
+    const exchanged = recordCombatExpenditure(board, undefined, 1, 'action')
+    expect(movementAllowance(board, exchanged, 1, rules)).toMatchObject({ remaining: 20, walk: true, rush: false })
+    expect(movementSpentAction(board, exchanged, 1)).toBe(true)
+  })
 
   it('uses the 12-meter movement budget for each actual leg, with no rounding between destinations', () => {
     const origin = { x: 1, y: 1 }

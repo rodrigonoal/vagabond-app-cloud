@@ -4,15 +4,18 @@ import type { GmToken } from '@vagabond/domain/gm-table'
 import { useLanguage, useT } from '../sheet/language'
 import type { movementAllowance, movementRules, CombatDisplacement, Terrain, TravelMode } from './combat-movement'
 import { combatTravelModes } from './combat-movement'
+import type { WeaponOption } from './hero-attack'
 
 type MoveChoice = TravelMode | CombatDisplacement['mode']
 type PaintChoice = Terrain | 'clear'
 const modes: MoveChoice[] = [...combatTravelModes, 'forced', 'teleport', 'reposition']
 
-export function CombatMovementControls({ marker, name, allowance, stats, onTurn, mode, paint, busy, message,
+export function CombatMovementControls({ marker, allowance, stats, onTurn, mode, paint, busy, message, crowd,
   changeMode, changePaint, rush, saveSpeed }: {
-  marker?: GmToken; name?: string; allowance?: ReturnType<typeof movementAllowance>; stats: ReturnType<typeof movementRules>
+  marker?: GmToken; allowance?: ReturnType<typeof movementAllowance>; stats: ReturnType<typeof movementRules>
   onTurn: boolean; mode: MoveChoice; paint?: PaintChoice; busy: boolean; message: string
+  crowd?: { targets: { id: number; name: string }[]; target?: number; weapons: WeaponOption[]; weapon: string;
+    selectTarget: (target?: number) => void; selectWeapon: (weapon: string) => void }
   changeMode: (next: MoveChoice) => void; changePaint: (next?: PaintChoice) => void; rush?: () => void; saveSpeed?: (speed?: number) => void
 }) {
   const t = useT()
@@ -26,6 +29,7 @@ export function CombatMovementControls({ marker, name, allowance, stats, onTurn,
     glide: t('Planar', 'Glide'),
     cling: t('Aderir', 'Cling'),
     phase: t('Atravessar matéria', 'Phase'),
+    blink: stats.blink === 'spell' ? t('Teletransporte · Feitiço', 'Blink · Spell') : t('Teletransporte · Fluxo esotérico', 'Blink · Esoteric Flow'),
     forced: t('Movimento forçado', 'Forced movement'),
     teleport: t('Teleporte', 'Teleport'),
     reposition: t('Ajustar posição', 'Reposition'),
@@ -39,19 +43,33 @@ export function CombatMovementControls({ marker, name, allowance, stats, onTurn,
           ? t('Você precisa estar de pé para correr.', 'You must be standing to Rush.')
           : t('Correr e Saltar exigem uma Ação disponível.', 'Rush and Jump require an available Action.')
   return <section className="solo-card solo-movement" aria-label={t('Movimento tático', 'Tactical movement')}>
-    <h3>{name ?? t('Movimento', 'Movement')}</h3>
+    <h3>{t('Movimento', 'Movement')}</h3>
     {!marker && <p className="quiet">{t('Selecione um marcador no mapa para mover.', 'Select a marker on the map to move.')}</p>}
-    {remaining !== undefined && <p role="status"><strong>{t('Movimento restante', 'Movement remaining')}</strong>{' · '}{gmFormatMovement(remaining, english)}</p>}
+    {remaining !== undefined && <p role="status"><strong>{mode === 'blink' ? t('Alcance', 'Range') : t('Movimento restante', 'Movement remaining')}</strong>{' · '}{gmFormatMovement(remaining, english)}</p>}
     {marker && <label className="field">{t('Tipo de movimento', 'Movement type')}
       <select value={mode}
         disabled={busy || !!paint} onChange={event => changeMode(event.currentTarget.value as MoveChoice)}>
         {modes.filter((value) => value === 'jump' ? !!rush : value === 'climb' ? !!stats.climb || stats.speeds?.climb !== undefined
           : value === 'swim' ? !!stats.swim || stats.speeds?.swim !== undefined
-            : value === 'fly' || value === 'glide' || value === 'cling' || value === 'phase' ? stats.speeds?.[value] !== undefined : true)
+            : value === 'blink' ? !!stats.blink
+              : value === 'fly' || value === 'glide' || value === 'cling' || value === 'phase' ? stats.speeds?.[value] !== undefined : true)
           .map(value => <option value={value} key={value} disabled={value !== 'walk' && value !== 'forced' && value !== 'teleport' &&
             value !== 'reposition' && (!onTurn || !allowance?.[value])}>{names[value]}</option>)}
       </select>
     </label>}
+    {crowd && onTurn && !paint && <>
+      <label className="field">{t('Empurrar à frente', 'Push ahead')}
+        <select value={crowd.target ?? ''} disabled={busy} onChange={event => crowd.selectTarget(Number(event.currentTarget.value) || undefined)}>
+          <option value="">{t('Mover normalmente', 'Move normally')}</option>
+          {crowd.targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
+        </select>
+      </label>
+      {crowd.target && crowd.weapons.length > 1 && <label className="field">{t('Arma na colisão', 'Collision weapon')}
+        <select value={crowd.weapon} disabled={busy} onChange={event => crowd.selectWeapon(event.currentTarget.value)}>
+          {crowd.weapons.map(weapon => <option key={weapon.id} value={weapon.id}>{t(...weapon.name)} · {weapon.damage}</option>)}
+        </select>
+      </label>}
+    </>}
     {saveSpeed && <details className="solo-inline-guide">
       <summary>{t('Ajustar velocidade', 'Set speed')}</summary>
       <form className="solo-inline" onSubmit={(event) => {
@@ -75,9 +93,11 @@ export function CombatMovementControls({ marker, name, allowance, stats, onTurn,
       : !allowance.remaining ? t('O saldo volta no início do próximo turno.', 'Movement resets at the start of the next turn.')
         : t('Alcance teórico. Confira obstáculos e terreno na imagem antes de mover.',
           'Theoretical reach. Check obstacles and terrain in the map image before moving.')}</p>}
-    {allowance && travelMode && travelMode !== 'walk' && travelMode !== 'jump' && <p className="quiet">{t('Alcance teórico. Confira o terreno na imagem.',
+    {allowance && travelMode && travelMode !== 'walk' && travelMode !== 'jump' && travelMode !== 'blink' && <p className="quiet">{t('Alcance teórico. Confira o terreno na imagem.',
       'Theoretical reach. Check terrain in the map image.')}</p>}
     {mode === 'jump' && <p className="quiet">{t('Escolha a aterrissagem. Saltar gasta uma Ação e metade da Velocidade.', 'Choose where to land. Jump spends an Action and half your Speed.')}</p>}
+    {mode === 'blink' && <p className="quiet">{t('Escolha uma casa livre e visível em alcance Próximo. Teletransportar usa o Movimento inteiro.',
+      'Choose a visible, unoccupied space at Near range. Blinking uses the full Move.')}</p>}
     {marker && (mode === 'forced' || mode === 'teleport' || mode === 'reposition') &&
       <p className="quiet">{t('Aplique no mapa a posição já determinada pelo efeito ou pelo ajuste.', 'Apply the destination already determined by the effect or adjustment.')}</p>}
     <details className="solo-inline-guide" open={paint ? true : undefined}>
@@ -88,8 +108,8 @@ export function CombatMovementControls({ marker, name, allowance, stats, onTurn,
           <option value="difficult">{t('Terreno difícil', 'Difficult terrain')}</option>
           <option value="magical">{t('Terreno difícil mágico', 'Magical difficult terrain')}</option>
           <option value="climb">{t('Superfície para escalar', 'Climbable surface')}</option>
-          <option value="water">{t('Líquido acima da meia altura', 'Liquid above half height')}</option>
-          <option value="wall">{t('Bloqueio de movimento', 'Movement barrier')}</option>
+          <option value="water">{t('Água acima da meia altura', 'Water above half height')}</option>
+          <option value="wall">{t('Parede · bloqueia passagem e visão', 'Wall · blocks movement and sight')}</option>
           <option value="clear">{t('Remover marcação', 'Clear marking')}</option>
         </select>
       </label>

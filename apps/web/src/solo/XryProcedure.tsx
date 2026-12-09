@@ -79,6 +79,7 @@ export function XryProcedure({ state, heroes, headingId, send }: {
         </button>
       </div>
     </form>}
-    {!pending.xryOpened && !tournament?.wins && <p className="quiet">{t('A primeira aposta consome uma Jornada (6 h).', 'The first bet takes one Shift (6 h).')}</p>}
+    {pending.xryFree ? <p className="quiet">{t('O convite da taverna cobre esta partida sem gastar tempo.', 'The tavern invitation lets you play this match without spending time.')}</p>
+      : !pending.xryOpened && !tournament?.wins && <p className="quiet">{t('A primeira aposta consome uma Jornada (6 h).', 'The first bet takes one Shift (6 h).')}</p>}
   </section>
 }

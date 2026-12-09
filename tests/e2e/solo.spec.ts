@@ -5,35 +5,54 @@ import example from '../../docs/example-hazel.json' with { type: 'json' }
 import { readCharacterBackup } from '@vagabond/domain/backup'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { coin } from '@vagabond/domain/choices'
+import type { Decisions } from '@vagabond/domain/choices'
 import { formatDistance } from '@vagabond/domain/distance'
 import { gmFormatMovement, gmMovementDistance } from '@vagabond/domain/gm-path'
 import { planCustomInventoryChange, planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
-import { iceMawPlains, icemarkAdjacent, icemarkDifficultTerrain, icemarkPlace, icemarkRoute } from '../../apps/web/src/solo/icemark-world'
+import { icemarkCenter } from '../../apps/web/src/solo/icemark-geometry'
+import { iceMawPlains, icemarkAdjacent, icemarkDifficultTerrain, icemarkLocationHex, icemarkPlace, icemarkRoute, isNamedIcemarkPlace } from '../../apps/web/src/solo/icemark-world'
 import { dungeonContractOffer } from '../../apps/web/src/solo/icemark-dungeon-contracts'
 import { nearestStones } from '../../apps/web/src/solo/icemark-missions'
 import { newEncounter, placeParticipant } from '@vagabond/domain/gm-table'
 import { addProfileEnemies } from '../../apps/web/src/sheet/GmEnemies'
 import { carriedMeat } from '../../apps/web/src/solo/hunting'
-import { carriedAxes, carriedWood } from '../../apps/web/src/solo/woodcutting'
+import type { HuntTerrain } from '../../apps/web/src/solo/hunting'
+import { icemarkTerritory } from '../../apps/web/src/solo/icemark-territories'
+import { addBandages, woundSupplies } from '../../apps/web/src/solo/icemark-urban'
+import { addLumberAxe, carriedAxes, carriedWood } from '../../apps/web/src/solo/woodcutting'
 import { corruptedGround, nearbyRimehornGround, rimehornGround } from '../../apps/web/src/solo/icemark-hunts'
 import { wagonRoad } from '../../apps/web/src/solo/frostcrown'
-import { herbDestination } from '../../apps/web/src/solo/foraging'
-import { append, exportCampaign, replay, storageKey } from '../../apps/web/src/solo/library'
+import { changeSickle, herbDestination } from '../../apps/web/src/solo/foraging'
+import { append, encodeLibrary, exportCampaign, localSheetLink, replay, storageKey } from '../../apps/web/src/solo/library'
 import type { CampaignRecord } from '../../apps/web/src/solo/library'
 import { forbiddenTemple, mediationFortress, xryCity } from '../../apps/web/src/solo/icemark-diplomacy'
-import { activeMission, currentGuardhouseVersion, missionTargets } from '../../apps/web/src/solo/engine'
+import { activeMission, currentGuardhouseVersion, geographicRoute, huntingTerrain, missionTargets } from '../../apps/web/src/solo/engine'
 import type { Command } from '../../apps/web/src/solo/engine'
 import { distantTrollMountains } from '../../apps/web/src/solo/icemark-world'
 import { createRecruit } from '../../apps/web/src/solo/recruits'
 import { serializeSheet } from '../../apps/web/src/export/sheet'
 import { openNavigation } from './account-navigation'
 import { buyer } from '../fixtures/purchases'
+import { advancedPlayClass } from '../fixtures/class-play'
+
+import { enableGmAccount } from './account-navigation'
+
+test.beforeEach(({ context }) => enableGmAccount(context))
 
 const sheetKey = 'vagabond-character-draft'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const location = (page: Page) => page.locator('.solo-status dd').first()
+
+function icemarkImageWidth(image: ReturnType<Page['locator']>) {
+  return image.evaluate(async node => {
+    const artwork = new Image()
+    artwork.src = (node as SVGImageElement).href.baseVal
+    await artwork.decode()
+    return artwork.naturalWidth
+  })
+}
 
 async function storedHero(page: Page, index = 0) {
   const content = await page.evaluate(({ key, index }) => JSON.parse(localStorage.getItem(key)!).heroes[index].content as string, { key: storageKey, index })
@@ -54,10 +73,10 @@ async function closeXpSession(page: Page) {
   await button(page, 'Diário').click()
   await button(page, 'Encerrar sessão').click()
   const wrapUp = page.getByRole('dialog', { name: /^Encerrar sessão$/i })
-  await expect(wrapUp.getByRole('status')).toHaveText('XP por ficha 0')
+  await expect(wrapUp.getByRole('status')).toContainText('0 XP a dividir automaticamente')
   await wrapUp.getByRole('checkbox', { name: 'Concluiu uma missão?' }).check()
   await wrapUp.getByRole('checkbox', { name: 'Fez uma descoberta?' }).check()
-  await expect(wrapUp.getByRole('status')).toHaveText('XP por ficha 2')
+  await expect(wrapUp.getByRole('status')).toContainText('2 XP a dividir automaticamente')
   await wrapUp.getByRole('button', { name: 'Encerrar sessão', exact: true }).click()
   await expect(wrapUp).toBeHidden()
   await expect(page.getByRole('status').filter({ hasText: 'Sessão atual 2' })).toBeVisible()
@@ -93,12 +112,16 @@ async function resolve(page: Page, outcome: string, total: string, detail: strin
   await confirm(page)
 }
 
-async function rollFromButton(page: Page, name: string, sides: number, faces: number[]) {
+async function rollFromButton(page: Page, name: string, sides: number | number[], faces: number[]) {
   const roll = button(page, name)
   await roll.evaluate((control, { fixed, sides }) => {
     control.addEventListener('click', () => {
       const original = Math.random
-      Math.random = () => fixed.length ? (fixed.shift()! - 0.5) / sides : original()
+      Math.random = () => {
+        const face = fixed.shift()
+        const die = typeof sides === 'number' ? sides : sides.shift()
+        return face !== undefined && die ? (face - 0.5) / die : original()
+      }
       setTimeout(() => { Math.random = original }, 0)
     }, { once: true })
   }, { fixed: [...faces], sides })
@@ -121,6 +144,14 @@ async function discoverSettlement(page: Page, sides: 6 | 10, faces: number[]) {
   await confirm(page)
 }
 
+async function resolveQuietArrival(page: Page) {
+  if (!await button(page, 'Ver chegada ao assentamento').isVisible()) return
+  await start(page, 'Ver chegada ao assentamento')
+  await rollFromButton(page, 'Rolar chegada · d100', 10, [10, 1])
+  await start(page, 'Continuar')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+}
+
 async function travel(page: Page, name: string, complication = false, maxShifts = 5) {
   for (let shift = 0; shift < maxShifts; shift++) {
     await start(page, 'Viajar')
@@ -132,10 +163,3284 @@ async function travel(page: Page, name: string, complication = false, maxShifts 
     await start(page, 'Verificar complicações da viagem')
     await procedureRoll(page, arrived && complication ? [1, 2] : [2, 1])
     await confirm(page)
+    await resolveQuietArrival(page)
     if (arrived) break
   }
   await expect(location(page)).toHaveText(name)
 }
+
+for (const terrain of ['hill', 'mountain'] as const) {
+  test('uses the Icemark wilderness table and saves the ' + (terrain === 'hill' ? 'ruins' : 'scout payment'), async ({ page }) => {
+    const parsed = readCharacterBackup(JSON.stringify(example))
+    if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+    const origin = 'hex-35-33'
+    const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' }]
+    const base = replay(commands)
+    const near = [...new Set(icemarkAdjacent(origin).flatMap(id => [id, ...icemarkAdjacent(id)]))]
+    const field = near.find(id => huntingTerrain(base, id) === terrain && !isNamedIcemarkPlace(icemarkLocationHex(id)!))
+    if (!field) throw new Error('No wilderness fixture for ' + terrain)
+    commands.push({ type: 'begin', id: 'travel', target: field, route: icemarkRoute(origin, field), navigator: 'hazel', pace: 'normal', speed: 100 },
+      { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' })
+    const campaign: CampaignRecord = { id: 't16-' + terrain, name: 'Rota de Icemark', archived: false, commands }
+    const balance = 12 * coin.silver
+    const content = serializeSheet({ ...parsed.backup.state, tracking: { ...parsed.backup.state.tracking, currency: balance } })
+    const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content }] })
+    await page.goto('/#solo')
+    await page.getByLabel('Importar campanha').setInputFiles({ name: 't16.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+    await button(page, 'Usar um encontro no lugar').click()
+    await rollFromButton(page, 'Rolar encontro · d66', 6, terrain === 'hill' ? [5, 6] : [4, 6])
+    await expect(page.getByRole('heading', { name: terrain === 'hill' ? 'As ruínas abandonadas' : 'O guia encapuzado' })).toBeVisible()
+    await page.reload()
+    if (terrain === 'hill') {
+      await page.getByLabel('Nome das ruínas (opcional)').fill('Arco das Teias')
+      await button(page, 'Marcar no mapa').click()
+      await expect(location(page)).toHaveText('Arco das Teias')
+      await page.reload()
+      await button(page, 'Ampliar mapa').click()
+      const map = page.getByRole('dialog', { name: 'Mapa de Icemark' })
+      await expect(map.locator('.solo-icemark-pin[data-pin="discovery"]')).toHaveCount(1)
+      await map.getByLabel('Locais no mapa').selectOption(field)
+      await expect(map.getByRole('status')).toContainText('infestadas por aranhas')
+      await page.keyboard.press('Escape')
+      await button(page, 'Entrar no local').click()
+      await expect(button(page, 'Rolar Visão geral da ruína · d10')).toBeVisible()
+    } else {
+      await button(page, 'Contratar por 5 pratas').click()
+      await expect(button(page, 'Contratar por 5 pratas')).toBeHidden()
+      await page.reload()
+      const sheet = await storedHero(page)
+      expect(currentResources(sheet.character, sheet.state.tracking).currency).toBe(balance - 5 * coin.silver)
+      await button(page, 'Diário').click()
+      await expect(page.getByText('5 pratas pagas.', { exact: false })).toBeVisible()
+    }
+  })
+}
+
+for (const terrain of ['plains', 'mountain'] as const) {
+  test('aplica a consequência da T16 após recarregar ' + (terrain === 'plains' ? 'no Lamaçal Gelado' : 'na saliência'), async ({ page }) => {
+    const parsed = readCharacterBackup(JSON.stringify(example))
+    if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+    const origin = 'hex-35-33'
+    const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' }]
+    const base = replay(commands)
+    const near = [...new Set(icemarkAdjacent(origin).flatMap(id => [id, ...icemarkAdjacent(id)]))]
+    const destination = near.find(id => huntingTerrain(base, id) === terrain && !isNamedIcemarkPlace(icemarkLocationHex(id)!))
+    if (!destination) throw new Error('No wilderness fixture for ' + terrain)
+    commands.push({ type: 'begin', id: 'travel', target: destination, route: icemarkRoute(origin, destination),
+      navigator: 'hazel', pace: 'normal', speed: 100 }, { type: 'confirm' },
+      { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' })
+    const sheet = parsed.backup.state
+    const plan = planInventoryChange(sheet, deriveCharacter(sheet), { id: 'rations', quantity: 4, carried: 4 })
+    if (plan.error) throw new Error(plan.error)
+    const content = serializeSheet({ ...sheet, ...plan.patch, tracking: { ...plan.patch.tracking, fatigue: 0, soloFatigue: true } })
+    const campaign = { id: 't16-' + terrain, name: 'Travessia de Icemark', archived: false, commands }
+    const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content }] })
+    await page.goto('/#solo')
+    await page.getByLabel('Importar campanha').setInputFiles({ name: 't16.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+    await button(page, 'Usar um encontro no lugar').click()
+    await rollFromButton(page, 'Rolar encontro · d66', 6, [1, 2])
+    if (terrain === 'plains') {
+      await button(page, 'Continuar').click()
+      await rollFromButton(page, 'Rolar consequência', 6, [1])
+      await expect(page.getByText('Até 3 rações na carga da companhia são perdidas.')).toBeVisible()
+      await page.reload()
+      await button(page, 'Aplicar consequência').click()
+      await expect(page.getByRole('heading', { name: 'O lamaçal gelado' })).toHaveCount(0)
+    } else {
+      await rollFromButton(page, 'Revelar dano e enfrentar o perigo', 6, [1])
+      await expect(page.getByText('Dano rolado · d6 · 1')).toBeVisible()
+      await rollFromButton(page, 'Rolar Reflexos', 20, [1])
+      await expect(page.getByText('Cada integrante exposto ganha 5 Fadiga.')).toBeVisible()
+      await page.reload()
+      await button(page, 'Confirmar perigo').click()
+      await expect(page.getByRole('heading', { name: 'A saliência desmorona' })).toHaveCount(0)
+    }
+    await page.reload()
+    const stored = await storedHero(page)
+    const stats = currentResources(stored.character, stored.state.tracking)
+    expect(stats.fatigue).toBe(terrain === 'plains' ? 2 : 5)
+    expect(stored.character.gear.lines.find(({ item }) => item.id === 'rations')?.carried).toBe(terrain === 'plains' ? 1 : 4)
+    await button(page, 'Diário').click()
+    await expect(page.getByText(terrain === 'plains' ? '3 rações perdidas.' : 'A travessia causou 5 Fadiga', { exact: false })).toBeVisible()
+  })
+}
+
+for (const [terrain, resource, actionLabel, faces] of [
+  ['forest', 'madeira', 'Cortar madeira', [4, 3]],
+  ['hill', 'ervas', 'Coletar recursos', [4, 5]],
+  ['plains', 'rações da caça', 'Caçar', [4, 5]],
+] as const) {
+  test('aproveita a próxima Jornada da T16 para colher o dobro de ' + resource, async ({ page }) => {
+    const parsed = readCharacterBackup(JSON.stringify(example))
+    if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+    const origin = 'hex-35-33'
+    const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' }]
+    const base = replay(commands)
+    const near = [...new Set(icemarkAdjacent(origin).flatMap(id => [id, ...icemarkAdjacent(id)]))]
+    const destination = near.find(id => huntingTerrain(base, id) === terrain && !isNamedIcemarkPlace(icemarkLocationHex(id)!))
+    if (!destination) throw new Error('No wilderness fixture for ' + terrain)
+    commands.push({ type: 'begin', id: 'travel', target: destination, route: icemarkRoute(origin, destination),
+      navigator: 'hazel', pace: 'normal', speed: 100 }, { type: 'confirm' },
+      { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' })
+    const sheet = terrain === 'forest' ? addLumberAxe(parsed.backup.state)
+      : terrain === 'hill' ? changeSickle(parsed.backup.state, true, false) : parsed.backup.state
+    if (!sheet) throw new Error('Could not equip gathering tool')
+    const campaign = { id: 'gather-' + terrain, name: 'Recursos de Icemark', archived: false, commands }
+    const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: serializeSheet(sheet) }] })
+    await page.goto('/#solo')
+    await page.getByLabel('Importar campanha').setInputFiles({ name: 't16.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+    await button(page, 'Usar um encontro no lugar').click()
+    await rollFromButton(page, 'Rolar encontro · d66', 6, [...faces])
+    await button(page, 'Ficar neste hexágono').click()
+    const action = button(page, actionLabel)
+    await expect(action).toHaveAttribute('data-recommended', 'true')
+    await page.reload()
+    await action.click()
+    if (terrain === 'plains') {
+      await button(page, 'Procurar caça').click()
+      await rollFromButton(page, 'Rolar Sobrevivência', 20, [20])
+      await page.getByLabel('20 natural · Escolha da caça').selectOption('hare')
+      await button(page, 'Seguir os rastros').click()
+      await button(page, 'Iniciar combate').click()
+      await button(page, 'Abrir tabuleiro').click()
+      await button(page, 'Atacar com Hazel').click()
+      await page.evaluate(() => { Math.random = () => .99 })
+      await button(page, 'Rolar ataque · d20').click()
+      await expect(page.getByLabel('Resultado de ataque')).toContainText('20 = 20 · Crítico')
+      await page.getByRole('button', { name: /Somar atributo ao dano/ }).click()
+      await button(page, 'Confirmar ataque').click()
+      await button(page, 'Registrar fim do combate').click()
+      await page.getByLabel('Fim do combate').selectOption('victory')
+      await button(page, 'Revisar consequência').click()
+      await expect(page.getByRole('combobox', { name: 'Coleta', exact: true })).toContainText('6 rações')
+      await page.reload()
+      await button(page, 'Colher · 10 min').click()
+      await expect(page.locator('.solo-procedure')).toHaveCount(0)
+      const before = parsed.backup.character.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0
+      expect((await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'rations')?.carried).toBe(before + 6)
+      return
+    }
+    if (terrain === 'hill') await button(page, 'Começar coleta').click()
+    await rollFromButton(page, 'Rolar Sobrevivência', 20, [19])
+    if (terrain === 'forest') await rollFromButton(page, 'Rolar tipo de madeira · d100', 10, [2, 1])
+    else await rollFromButton(page, 'Rolar erva na T17 · d100', 10, [1, 1])
+    await rollFromButton(page, 'Rolar quantidade · d6', 6, [3])
+    await expect(button(page, terrain === 'forest' ? 'Concluir corte' : 'Concluir coleta')).toBeVisible()
+    await page.reload()
+    await button(page, terrain === 'forest' ? 'Concluir corte' : 'Concluir coleta').click()
+    await expect(page.locator('.solo-procedure')).toHaveCount(0)
+    await page.reload()
+    const stored = await storedHero(page)
+    if (terrain === 'forest') expect(carriedWood(stored.character)).toBe(6)
+    else {
+      expect(stored.character.gear.customItems.find(item => item.name === 'Folha de Chama Doce')?.carried).toBe(6)
+      expect(stored.character.gear.customItems.find(item => item.name === 'Pó de Runa de Vínculo')?.carried).toBe(1)
+    }
+    await expect(page.locator('button[aria-description*="dobro"]')).toHaveCount(0)
+  })
+}
+
+async function openMiningField(page: Page) {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const origin = 'hex-35-33'
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' }]
+  const base = replay(commands)
+  const near = [...new Set(icemarkAdjacent(origin).flatMap(id => [id, ...icemarkAdjacent(id)]))]
+  const destination = near.find(id => huntingTerrain(base, id) === 'mountain' && !isNamedIcemarkPlace(icemarkLocationHex(id)!))!
+  commands.push({ type: 'begin', id: 'travel', target: destination, route: icemarkRoute(origin, destination),
+    navigator: 'hazel', pace: 'normal', speed: 100 }, { type: 'confirm' },
+    { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' })
+  const sheet = parsed.backup.state
+  const tools = planInventoryChange(sheet, parsed.backup.character, { id: 'pickaxe', quantity: 1, carried: 1 })
+  if (!tools.patch) throw new Error('Could not equip pickaxe')
+  const campaign = { id: 'rich-veins', name: 'Veios de Icemark', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: serializeSheet({ ...sheet, ...tools.patch }) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'mining.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await button(page, 'Usar um encontro no lugar').click()
+  await rollFromButton(page, 'Rolar encontro · d66', 6, [5, 2])
+  await button(page, 'Ficar neste hexágono').click()
+  await expect(button(page, 'Minerar')).toHaveAttribute('data-recommended', 'true')
+}
+
+test('mina o veio rico da T16, guarda o minério e marca a caverna descoberta na escavação seguinte', async ({ page }) => {
+  await openMiningField(page)
+  await button(page, 'Minerar').click()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [19])
+  await rollFromButton(page, 'Rolar tipo de minério · d100', 10, [2, 1])
+  await rollFromButton(page, 'Rolar quantidade · d6', 6, [2])
+  await expect(page.getByText('4 unidades de minério')).toBeVisible()
+  await page.reload()
+  await button(page, 'Concluir mineração').click()
+  await expect(page.getByText('4 unidades de minério')).toHaveCount(0)
+  await page.reload()
+  expect((await storedHero(page)).character.gear.customItems.find(item => item.name === 'Ferro')?.carried).toBe(4)
+
+  await button(page, 'Minerar').click()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
+  await rollFromButton(page, 'Rolar incidente · d10', 10, [7])
+  await expect(page.getByText('Caverna oculta · d10 7')).toBeVisible()
+  await page.reload()
+  await button(page, 'Concluir mineração').click()
+  await expect(location(page)).toHaveText('Caverna oculta')
+  await page.reload()
+  await button(page, 'Ampliar mapa').click()
+  const map = page.getByRole('dialog', { name: 'Mapa de Icemark' })
+  await expect(map.locator('.solo-icemark-pin[data-pin="discovery"]')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await button(page, 'Entrar no local').click()
+  await expect(button(page, 'Rolar Visão geral da caverna · d10')).toBeVisible()
+})
+
+test('anuncia o dano da escavação e conduz as aranhas da mineração ao tabuleiro', async ({ page }) => {
+  await openMiningField(page)
+  const before = await storedHero(page)
+  const hp = currentResources(before.character, before.state.tracking).hp!
+  const armor = trackedStatistics(before.character, before.state.tracking).armor ?? 0
+  await button(page, 'Minerar').click()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
+  await rollFromButton(page, 'Rolar incidente · d10', 10, [4])
+  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await rollFromButton(page, 'Revelar dano · d6', 6, [2])
+  await expect(page.getByText('Dano rolado · 1')).toBeVisible()
+  await rollFromButton(page, 'Rolar Reflexos', 20, [1])
+  await expect(button(page, 'Concluir mineração')).toBeVisible()
+  await page.reload()
+  await button(page, 'Concluir mineração').click()
+  await expect(page.getByText('Dano rolado · 1')).toHaveCount(0)
+  const after = await storedHero(page)
+  expect(currentResources(after.character, after.state.tracking).hp).toBe(hp - Math.max(0, 1 - armor))
+
+  await button(page, 'Minerar').click()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
+  await rollFromButton(page, 'Rolar incidente · d10', 10, [1])
+  await rollFromButton(page, 'Verificar emboscada · d6', 6, [2])
+  await button(page, 'Iniciar combate').click()
+  await expect(button(page, 'Abrir tabuleiro')).toBeDisabled()
+  await button(page, 'Testar Detecção da emboscada').click()
+  await rollFromButton(page, 'Rolar Detecção', 20, [1])
+  await button(page, 'Registrar Detecção').click()
+  await expect(button(page, 'Abrir tabuleiro')).toBeEnabled()
+  await page.reload()
+  const { columns, rows } = newEncounter(1)
+  await rollFromButton(page, 'Abrir tabuleiro', columns * rows, [1, 1, 1])
+  const spider = page.getByRole('article', { name: 'Aranha de Icemark', exact: true })
+  await expect(spider).toHaveCount(1)
+  await expect(spider.getByRole('img', { name: 'No mapa' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Companhia no combate' }).getByRole('button', { name: 'Ação realizada' }))
+    .toHaveAttribute('aria-pressed', 'true')
+})
+
+test('mantém a Desvantagem dos vapores da mina em uma nova perícia após recarregar', async ({ page }) => {
+  await openMiningField(page)
+  await button(page, 'Minerar').click()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
+  await rollFromButton(page, 'Rolar incidente · d10', 10, [2])
+  await rollFromButton(page, 'Rolar Vontade', 20, [1])
+  await button(page, 'Concluir mineração').click()
+  await expect(button(page, 'Minerar')).toBeVisible()
+  await page.reload()
+  await button(page, 'Minerar').click()
+  await expect(page.getByText('Os vapores da mina impõem Desvantagem a este teste.')).toBeVisible()
+  await rollFromButton(page, 'Rolar Sobrevivência', [20, 6], [19, 3])
+  await expect(page.getByLabel('Resultado do teste')).toContainText('19 − 3 = 16')
+})
+
+async function openWildernessEncounter(page: Page, faces: number[], terrain: HuntTerrain = 'mountain', initial?: { silver?: number; hp?: number; sheet?: Decisions; companion?: Decisions; evening?: true; near?: string; iceguard?: true; destination?: string }) {
+  const origin = 'hex-35-33'
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' }]
+  if (initial?.companion) commands.push({ type: 'link', hero: 'rowan' })
+  if (initial?.iceguard) commands.push({ type: 'iceguardStatus', hero: 'hazel', iceguard: true })
+  const base = replay(commands)
+  const near = [...new Set(icemarkAdjacent(initial?.near ?? origin).flatMap(id => [id, ...icemarkAdjacent(id)]))]
+  const destination = initial?.destination ?? near.find(id => huntingTerrain(base, id) === terrain && !isNamedIcemarkPlace(icemarkLocationHex(id)!))
+  if (!destination) throw new Error('No wilderness fixture for ' + terrain)
+  if (initial?.evening) commands.push({ type: 'begin', id: 'rest' }, { type: 'confirm' })
+  commands.push({ type: 'begin', id: 'travel', target: destination, route: icemarkRoute(origin, destination),
+    navigator: 'hazel', pace: initial?.destination ? 'fast' : 'normal', speed: initial?.destination ? 300 : 100 }, { type: 'confirm' },
+    { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: initial?.destination ? [1, 1, 6] : [1, 1] }, { type: 'confirm' })
+  const campaign = { id: 'wilderness-encounter', name: 'Encontro em Icemark', archived: false, commands }
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = initial?.sheet ?? parsed.backup.state
+  const content = initial ? serializeSheet({ ...sheet, tracking: { ...sheet.tracking,
+    ...(initial.silver !== undefined && { currency: initial.silver * coin.silver }),
+    ...(initial.hp !== undefined && { hp: initial.hp }),
+  } }) : JSON.stringify(example)
+  const heroes = [{ id: 'hazel', content }]
+  if (initial?.companion) heroes.push({ id: 'rowan', content: serializeSheet(initial.companion) })
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'wilderness.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await button(page, 'Usar um encontro no lugar').click()
+  await rollFromButton(page, 'Rolar encontro · d66', 6, faces)
+  return { destination, base, campaign, heroes }
+}
+
+test('recebe 10 pratas por socorrer o viajante com a bandagem de outra ficha', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const companion = addBandages({ ...parsed.backup.state, name: 'Rowan' }, 1, false)
+  if (!companion) throw new Error('Could not add a bandage')
+  await openWildernessEncounter(page, [3, 3], 'hill', { companion })
+  const coins = (entry: typeof parsed.backup) => currentResources(entry.character, entry.state.tracking).currency
+  const opening = [coins(await storedHero(page)), coins(await storedHero(page, 1))]
+  await button(page, 'Seguir os rastros de sangue').click()
+  await expect(page.getByLabel('De qual ficha sai a bandagem?').locator('option:checked')).toHaveText('Rowan')
+  await expect(page.getByLabel('Quem faz o teste?').locator('option:checked')).toHaveText('Hazel')
+  await rollFromButton(page, 'Usar 1 bandagem e rolar Medicina', 20, [20])
+  await expect(button(page, 'Registrar socorro e receber 10 pratas')).toBeVisible()
+  expect(woundSupplies((await storedHero(page, 1)).character, 'bandage')).toHaveLength(0)
+  expect(coins(await storedHero(page))).toBe(opening[0])
+  await page.reload()
+  await button(page, 'Registrar socorro e receber 10 pratas').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect(coins(await storedHero(page))).toBe(opening[0]! + 10 * coin.silver)
+  expect(coins(await storedHero(page, 1))).toBe(opening[1])
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/alertou sobre as aves negras e entregou 10 pratas/)).toBeVisible()
+})
+
+test('a falha no socorro ao viajante abre o combate dos corvos quando o d6 dá 3', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = addBandages(parsed.backup.state, 1, false)
+  if (!sheet) throw new Error('Could not add a bandage')
+  await openWildernessEncounter(page, [3, 3], 'hill', { sheet })
+  await button(page, 'Seguir os rastros de sangue').click()
+  await rollFromButton(page, 'Usar 1 bandagem e rolar Medicina', 20, [1])
+  await expect(button(page, 'Rerrolar d20 · 1 Sorte')).toBeVisible()
+  await button(page, 'Registrar tratamento').click()
+  await expect(button(page, 'Ver o que se aproxima · d6')).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Ver o que se aproxima · d6', 6, [3])
+  await rollFromButton(page, 'Compor o bando · d10', 10, [2])
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const bird = arena.getByRole('article', { name: 'Corvo Faminto', exact: true })
+  await expect(bird.getByRole('img', { name: 'No mapa' })).toBeVisible()
+  await page.reload()
+  await expect(bird.getByRole('img', { name: 'No mapa' })).toBeVisible()
+  expect(woundSupplies((await storedHero(page)).character, 'bandage')).toHaveLength(0)
+})
+
+test('no rastro de sangue a bolsa do viajante paga o d6 só após o tratamento', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = addBandages(parsed.backup.state, 1, false)
+  if (!sheet) throw new Error('Could not add a bandage')
+  await openWildernessEncounter(page, [4, 1], 'hill', { sheet })
+  const currency = async () => {
+    const { character, state } = await storedHero(page)
+    return currentResources(character, state.tracking).currency
+  }
+  const starting = await currency()
+  await button(page, 'Seguir os rastros de sangue').click()
+  await expect(page.getByText(/ferido por mordidas de lobo/)).toBeVisible()
+  await rollFromButton(page, 'Usar 1 bandagem e rolar Medicina', 20, [19])
+  await button(page, 'Registrar tratamento').click()
+  await expect(button(page, 'Contar as pratas · d6')).toBeVisible()
+  expect(await currency()).toBe(starting)
+  await page.reload()
+  await rollFromButton(page, 'Contar as pratas · d6', 6, [4])
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect(await currency()).toBe(starting + 4 * coin.silver)
+  await button(page, 'Diário').click()
+  await expect(page.getByText('Pratas na bolsa do viajante · d6 → 4')).toBeVisible()
+})
+
+test('aplica a mordida da armadilha do lobo só em quem tentou abri-la', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [2, 5], 'forest', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  const before = await storedHero(page)
+  const other = await storedHero(page, 1)
+  await expect(page.getByLabel('Quem abre a armadilha?').locator('option:checked')).toContainText('Hazel')
+  await button(page, 'Tentar libertar o lobo').click()
+  await rollFromButton(page, 'Rolar Força', 20, [1])
+  await expect(button(page, 'Rerrolar d20 · 1 Sorte')).toBeVisible()
+  await button(page, 'Registrar teste').click()
+  await page.reload()
+  await rollFromButton(page, 'Rolar dano da mordida · d3', 3, [3])
+  await expect(page.getByText('Dano rolado · d3 · 3')).toBeVisible()
+  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await button(page, 'Confirmar perigo').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const hp = (entry: typeof before) => currentResources(entry.character, entry.state.tracking).hp
+  const armor = trackedStatistics(before.character, before.state.tracking).armor
+  expect(hp(await storedHero(page))).toBe(Math.max(0, hp(before)! - Math.max(0, 3 - (armor ?? 0))))
+  expect(hp(await storedHero(page, 1))).toBe(hp(other))
+  await button(page, 'Diário').click()
+  await expect(page.getByText('O lobo morde quem tentou abrir a armadilha.')).toBeVisible()
+})
+
+test('salva a ração oferecida e leva o lobo resgatado ao próximo combate', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const inventory = planInventoryChange(parsed.backup.state, parsed.backup.character, { id: 'rations', quantity: 2, carried: 2 })
+  if (inventory.error) throw new Error(inventory.error)
+  await openWildernessEncounter(page, [2, 5], 'forest', { sheet: { ...parsed.backup.state, ...inventory.patch } })
+  await button(page, 'Tentar libertar o lobo').click()
+  await rollFromButton(page, 'Rolar Força', 20, [19])
+  await button(page, 'Registrar teste').click()
+  await button(page, 'Oferecer 1 ração').click()
+  const carried = async () => (await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'rations')?.carried
+  await expect.poll(carried).toBe(1)
+  await page.reload()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [20])
+  await button(page, 'Registrar teste').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await carried()).toBe(1)
+  await button(page, 'Companhia').click()
+  const animal = page.getByRole('heading', { name: 'Companheiros animais' }).locator('..')
+  await expect(animal).toContainText('Lobo resgatado')
+  await expect(animal).toContainText('9 / 9 PV')
+  await button(page, 'Jogar').click()
+  await button(page, 'Caçar').click()
+  await button(page, 'Procurar caça').click()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [20])
+  await page.getByLabel('20 natural · Escolha da caça').selectOption('boar')
+  await button(page, 'Seguir os rastros').click()
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  const ally = page.getByRole('region', { name: 'Combate tático' }).getByRole('article', { name: 'Lobo resgatado', exact: true })
+  await expect(ally.getByRole('img', { name: 'No mapa' })).toBeVisible()
+  await page.reload()
+  await expect(ally.getByRole('img', { name: 'No mapa' })).toBeVisible()
+})
+
+test('alimenta o cão faminto, sorteia seu nome e leva o companheiro ao combate', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const inventory = planInventoryChange(parsed.backup.state, parsed.backup.character, { id: 'rations', quantity: 2, carried: 2 })
+  if (inventory.error) throw new Error(inventory.error)
+  await openWildernessEncounter(page, [3, 6], 'plains', { sheet: { ...parsed.backup.state, ...inventory.patch } })
+  await button(page, 'Oferecer 1 ração').click()
+  const carried = async () => (await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'rations')?.carried
+  await expect.poll(carried).toBe(1)
+  await page.reload()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [20])
+  await button(page, 'Registrar teste').click()
+  await rollFromButton(page, 'Sortear nome · T25', 10, [2, 2])
+  await expect(page.getByText('Garra de Gelo', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Adotar com esse nome').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await carried()).toBe(1)
+  await button(page, 'Companhia').click()
+  const animal = page.getByRole('heading', { name: 'Companheiros animais' }).locator('..')
+  await expect(animal).toContainText('Garra de Gelo')
+  await expect(animal).toContainText('8 / 8 PV')
+  await button(page, 'Jogar').click()
+  await button(page, 'Caçar').click()
+  await button(page, 'Procurar caça').click()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [20])
+  await page.getByLabel('20 natural · Escolha da caça').selectOption('boar')
+  await button(page, 'Seguir os rastros').click()
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  const ally = page.getByRole('region', { name: 'Combate tático' }).getByRole('article', { name: 'Garra de Gelo', exact: true })
+  await expect(ally.getByRole('img', { name: 'No mapa' })).toBeVisible()
+  await page.reload()
+  await expect(ally.getByRole('img', { name: 'No mapa' })).toBeVisible()
+})
+
+test('espera o fim do banquete dos dragões e retoma a viagem ao amanhecer após recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 3], 'plains')
+  await expect(page.getByText('Dragões avistados · 1', { exact: true })).toBeVisible()
+  await button(page, 'Ficar imóvel no esconderijo').click()
+  await expect(page.getByText(/retomará a viagem ao amanhecer.*Dia 2 · 06:00/)).toBeVisible()
+  await page.reload()
+  await button(page, 'Esperar até o amanhecer').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await expect(page.getByText('Dia 2 · 06:00', { exact: true })).toBeVisible()
+})
+
+test('recolhe as pratas e rações da T16 no campo de batalha uma vez', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 4], 'hill')
+  const before = await storedHero(page)
+  const rations = (entry: typeof before) => entry.character.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0
+  await start(page, 'Vasculhar o campo de batalha')
+  await rollFromButton(page, 'Rolar busca · d6', 6, [5])
+  await rollFromButton(page, 'Rolar consequência', 6, [4, 2])
+  await expect(page.getByText('4 pratas encontradas', { exact: true })).toBeVisible()
+  await page.reload()
+  await start(page, 'Aplicar consequência')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  const after = await storedHero(page)
+  expect(currentResources(after.character, after.state.tracking).currency)
+    .toBe(currentResources(before.character, before.state.tracking).currency + 4 * coin.silver)
+  expect(rations(after)).toBe(rations(before) + 2)
+})
+
+test('aplica o golpe da faca do campo de batalha ao integrante escolhido', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [1, 4], 'hill', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  const before = await storedHero(page)
+  const companion = await storedHero(page, 1)
+  await start(page, 'Vasculhar o campo de batalha')
+  await rollFromButton(page, 'Rolar busca · d6', 6, [6])
+  await expect(page.getByLabel('Quem recebe o golpe?')).toBeVisible()
+  await page.reload()
+  await page.getByLabel('Quem recebe o golpe?').selectOption({ label: 'Rowan' })
+  await rollFromButton(page, 'Rolar o dano da faca · d6', 6, [3])
+  await expect(page.getByRole('status').filter({ hasText: 'Dano rolado · d6 · 3' })).toBeVisible()
+  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Dano por integrante' })).toContainText('Rowan')
+  await start(page, 'Confirmar perigo')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const after = await storedHero(page, 1)
+  expect(after.state.tracking?.hp).toBe(currentResources(companion.character, companion.state.tracking).hp!
+    - Math.max(0, 3 - (trackedStatistics(companion.character, companion.state.tracking).armor ?? 0)))
+  expect((await storedHero(page)).state.tracking?.hp).toBe(before.state.tracking?.hp)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/O último golpe · Exposição direta/)).toBeVisible()
+})
+
+test('dispensa Vontade de quem veste roupas de inverno e aplica a Fadiga da ventania nas duas fichas', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = parsed.backup.state
+  const purchases = [...sheet.purchases, { id: 'winter-clothes', quantity: 1 }]
+  const companion = { ...sheet, name: 'Rowan', clothing: 'winter-clothes', purchases }
+  await openWildernessEncounter(page, [2, 3], 'mountain', { sheet: { ...sheet, purchases }, companion })
+  const fatigue = async (slot: number) => {
+    const saved = await storedHero(page, slot)
+    return currentResources(saved.character, saved.state.tracking).fatigue
+  }
+  const before = [await fatigue(0), await fatigue(1)]
+  await expect(page.getByText('Com roupas de inverno · Rowan')).toBeVisible()
+  await start(page, 'Enfrentar o vento')
+  await rollFromButton(page, 'Rolar Vontade', 20, [1])
+  await expect(button(page, 'Registrar teste')).toBeVisible()
+  await page.reload()
+  await start(page, 'Registrar teste')
+  await expect(button(page, 'Rolar Vontade')).toHaveCount(0)
+  await start(page, 'Aplicar consequência')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect([await fatigue(0), await fatigue(1)]).toEqual(before.map(value => value + 1))
+})
+
+function forestElf(): Decisions {
+  const fey = createRecruit({ id: 'forest-elf', ancestry: 'elf', names: [1, 1, 1], profile: 1, quirk: 1 })
+  if (!fey) throw new Error('Invalid Fey fixture')
+  return { ...fey.choices, name: 'Rowan' }
+}
+
+for (const withFey of [false, true]) {
+  test('atravessa a mata fechada da T16 ' + (withFey ? 'com apoio feérico' : 'sem apoio feérico'), async ({ page }) => {
+    await openWildernessEncounter(page, [2, 2], 'forest', withFey ? { companion: forestElf() } : undefined)
+    const fatigue = async () => {
+      const current = await storedHero(page)
+      return currentResources(current.character, current.state.tracking).fatigue
+    }
+    const before = await fatigue()
+    await start(page, 'Atravessar a mata fechada')
+    await expect(button(page, 'Aplicar consequência')).toBeVisible()
+    await page.reload()
+    await start(page, 'Aplicar consequência')
+    await expect(page.locator('.solo-procedure')).toHaveCount(0)
+    await page.reload()
+    expect(await fatigue()).toBe(before + (withFey ? 0 : 4))
+  })
+}
+
+test('retoma o Abraço da floresta e registra Sobrevivência feérica sem inventar um crítico', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 3], 'forest', { companion: forestElf() })
+  await start(page, 'Prosseguir pela floresta')
+  await expect(page.getByText('Integrantes feéricos têm êxito automático em Sobrevivência enquanto permanecerem nesta floresta hoje.')).toBeVisible()
+  await start(page, 'Aplicar consequência')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  await start(page, 'Caçar')
+  await start(page, 'Procurar caça')
+  const actor = page.getByLabel('Quem faz o teste?')
+  await actor.selectOption({ label: 'Hazel' })
+  await expect(button(page, 'Rolar Sobrevivência')).toBeVisible()
+  await actor.selectOption({ label: 'Rowan' })
+  await expect(button(page, 'Rolar Sobrevivência')).toHaveCount(0)
+  await start(page, 'Registrar êxito em Sobrevivência')
+  await expect(page.getByText(/Êxito automático · Abraço da floresta/).first()).toBeVisible()
+  await expect(page.getByLabel('20 natural · Escolha da caça')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText(/Êxito automático · Abraço da floresta/).first()).toBeVisible()
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/Sobrevivência · Êxito automático · Abraço da floresta/).first()).toBeVisible()
+})
+
+for (const loot of ['armor', 'silver'] as const) {
+  test('conserva os espólios do campo de batalha antigo: ' + (loot === 'armor' ? 'armadura leve' : 'pratas'), async ({ page }) => {
+    await openWildernessEncounter(page, [2, 3], 'hill')
+    const before = await storedHero(page)
+    const armor = (entry: typeof before) => entry.character.gear.lines.find(({ item, metal }) => item.id === 'light-armor' && !metal)?.carried ?? 0
+    const silver = (entry: typeof before) => currentResources(entry.character, entry.state.tracking).currency
+    await start(page, 'Preparar encontro')
+    await rollFromButton(page, 'Compor o bando · 2d10', 10, [2, 10])
+    await start(page, 'Iniciar combate')
+    await start(page, 'Abrir tabuleiro')
+    const arena = page.getByRole('region', { name: 'Combate tático' })
+    const beasts = arena.getByRole('article', { name: /Rato[s]? da Geada/ })
+    await expect(beasts).toHaveCount(2)
+    await expect(button(page, 'Vasculhar o campo · d6')).toHaveCount(0)
+    for (const beast of await beasts.all()) {
+      await beast.getByRole('button', { name: /Rato[s]? da Geada/ }).click()
+      await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+      await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+      await expect(beast.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+    }
+    await start(page, 'Registrar fim do combate')
+    await page.getByLabel('Fim do combate').selectOption('victory')
+    await start(page, 'Revisar consequência')
+    await expect(button(page, 'Vasculhar o campo · d6')).toBeVisible()
+    await expect(button(page, 'Concluir encontro')).toHaveCount(0)
+    await page.reload()
+    await rollFromButton(page, 'Vasculhar o campo · d6', 6, [loot === 'armor' ? 3 : 6])
+    if (loot === 'silver') await rollFromButton(page, 'Rolar recompensa · d10', 10, [8])
+    await expect(page.getByText(loot === 'armor' ? 'Recompensa · Armadura de couro · Armadura leve' : 'Recompensa · 8 pratas', { exact: true })).toBeVisible()
+    await page.reload()
+    await start(page, 'Recolher recompensa')
+    await expect(button(page, 'Concluir encontro')).toBeVisible()
+    await page.reload()
+    await start(page, 'Concluir encontro')
+    await expect(page.locator('.solo-procedure')).toHaveCount(0)
+    const after = await storedHero(page)
+    expect(armor(after)).toBe(armor(before) + Number(loot === 'armor'))
+    expect(after.state.armor).toBe(before.state.armor)
+    expect(silver(after)).toBe(silver(before) + (loot === 'silver' ? 8 * coin.silver : 0))
+    await button(page, 'Diário').click()
+    await expect(page.getByText('Busca · d6 → ' + (loot === 'armor' ? 3 : 6), { exact: true })).toBeVisible()
+  })
+}
+
+test('o capitão da Guarda do Gelo dispersa o bando de Corvos Famintos', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 5], 'plains', { iceguard: true })
+  await expect(page.getByText(/As aves dão uma volta e se dispersam/)).toBeVisible()
+  await expect(button(page, 'Preparar encontro')).toHaveCount(0)
+  await start(page, 'Seguir viagem')
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await expect(page.getByText(/reconheceram a liderança da Guarda do Gelo/)).toBeVisible()
+})
+
+test('Caravana de Ossos entrega as rações na ficha e conserva a recompensa ao recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [3, 1], 'hill')
+  await expect(page.getByRole('heading', { name: 'Caravana de Ossos' })).toBeVisible()
+  const rations = async () => (await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0
+  const before = await rations()
+  await expect(page.getByRole('radio', { name: 'Investigar os destroços' })).toBeChecked()
+  await start(page, 'Preparar teste')
+  await rollFromButton(page, 'Rolar Detecção', 20, [19])
+  await start(page, 'Registrar teste')
+  await rollFromButton(page, 'Rolar rações encontradas · d10', 10, [7])
+  await expect(page.getByText('Recompensa · 7 rações', { exact: true })).toBeVisible()
+  await page.reload()
+  await start(page, 'Recolher recompensa')
+  await expect.poll(rations).toBe(before + 7)
+  await page.reload()
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await rations()).toBe(before + 7)
+})
+
+test('Caravana de Ossos desperta dois guerreiros quando Detecção falha ao entardecer', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [3, 1], 'hill', { evening: true, companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await expect(page.getByRole('heading', { name: 'Caravana de Ossos' })).toBeVisible()
+  await start(page, 'Preparar teste')
+  await rollFromButton(page, 'Rolar Detecção', 20, [1])
+  await start(page, 'Registrar teste')
+  await expect(page.getByText('Os condutores mortos-vivos se erguem das carroças.', { exact: true })).toBeVisible()
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  await expect(arena.getByRole('article', { name: /^Guerreiro Esqueleto/ })).toHaveCount(2)
+  await page.reload()
+  await expect(arena.getByRole('article', { name: /^Guerreiro Esqueleto/ })).toHaveCount(2)
+})
+
+test('derruba os Totens de Sangue e recebe dois pontos de Reputação após vencer', async ({ page }) => {
+  await openWildernessEncounter(page, [6, 5], 'mountain')
+  await expect(page.getByText('T16 · d66 65 · #112 · p. 311')).toBeVisible()
+  await page.getByRole('radio', { name: 'Derrubar os totens' }).check()
+  await start(page, 'Derrubar os totens')
+  await rollFromButton(page, 'Compor o bando · d10', 10, [1])
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const enemies = arena.getByRole('region', { name: 'Inimigos', exact: true })
+  const enemy = enemies.getByRole('article')
+  await expect(enemy).toHaveCount(1)
+  await enemy.getByRole('button', { name: /Ulrok/ }).first().click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(enemy.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await page.reload()
+  await expect(page.getByLabel('Estado da campanha').getByText('2', { exact: true })).toBeVisible()
+})
+
+test('vence a Prova de Força com a segunda ficha da companhia', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [6, 6], 'mountain', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await expect(page.getByText('T16 · d66 66 · #114 · p. 312')).toBeVisible()
+  await page.getByLabel('Quem enfrenta o jovem Ulrok?').selectOption({ label: 'Rowan' })
+  await start(page, 'Escolher duelista')
+  await page.reload()
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  await expect(button(page, 'Posicionar Rowan')).toBeVisible()
+  await expect(button(page, 'Posicionar Hazel')).toHaveCount(0)
+  await expect(arena.getByRole('button', { name: 'Novo', exact: true })).toHaveCount(0)
+  const rival = arena.getByRole('article', { name: 'Jovem Ulrok', exact: true })
+  await rival.getByRole('button', { name: 'Jovem Ulrok', exact: true }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(rival.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  const endings = page.getByLabel('Fim do combate')
+  await expect(endings.locator('option[value="victory"]')).toHaveCount(1)
+  await expect(endings.locator('option[value="escape"], option[value="defeat"]')).toHaveCount(0)
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await page.reload()
+  await expect(page.getByLabel('Estado da campanha').getByText('2', { exact: true })).toBeVisible()
+  await expect(page.getByText(/abriram passagem em reconhecimento à companhia/)).toBeVisible()
+})
+
+test('a morte do duelista na Prova de Força libera a companhia sem conceder Reputação', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const companion = { ...parsed.backup.state, name: 'Rowan', tracking: { hp: 1 } }
+  await openWildernessEncounter(page, [6, 6], 'mountain', { companion })
+  await page.getByLabel('Quem enfrenta o jovem Ulrok?').selectOption({ label: 'Rowan' })
+  await start(page, 'Escolher duelista')
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const grid = arena.locator('.gm-grid')
+  const marker = grid.locator('.gm-marker[title="Jovem Ulrok"]')
+  const x = Number(await marker.getAttribute('data-x'))
+  const y = Number(await marker.getAttribute('data-y'))
+  const cell = await grid.evaluate(element => element.clientWidth / 12)
+  await start(page, 'Posicionar Rowan')
+  await grid.click({ position: { x: (x === 0 ? 1.5 : x - .5) * cell, y: (y + .5) * cell } })
+  await start(page, 'Encerrar turno da companhia')
+  const turns = arena.getByRole('region', { name: 'Turnos e resistências' })
+  await expect(turns.getByText('Jovem Ulrok → Rowan', { exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Reflexos · d20', [20, 6], [1, 6])
+  await start(page, 'Aplicar dano e registrar morte')
+  expect((await storedHero(page, 1)).state.tracking?.hp).toBe(0)
+  expect((await storedHero(page, 0)).state.tracking?.hp ?? 5).toBeGreaterThan(0)
+  await page.reload()
+  await start(page, 'Registrar fim do combate')
+  await expect(page.getByLabel('Fim do combate')).toHaveValue('defeat')
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await expect(page.getByText(/Os Ulroks deixaram o restante da companhia partir/)).toBeVisible()
+  await expect(page.getByLabel('Estado da campanha').getByText('0', { exact: true })).toBeVisible()
+})
+
+test('segue os rastros da T16, derrota a matilha e recebe dos pastores uma vez', async ({ page }) => {
+  test.setTimeout(75_000)
+  await openWildernessEncounter(page, [6, 2], 'plains', { silver: 5 })
+  const startingPlace = (await location(page).innerText()).trim()
+  await expect(page.getByText('T16 · d66 62 · #109 · p. 310')).toBeVisible()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
+  await page.reload()
+  const originalRandom = await page.evaluateHandle(() => Math.random)
+  try {
+    await page.evaluate(() => { Math.random = () => .99 })
+    await start(page, 'Rerrolar d20 · 1 Sorte')
+    await expect(page.getByLabel('Resultado do teste').locator('strong')).toHaveText('20')
+  } finally {
+    await page.evaluate(original => { Math.random = original }, originalRandom)
+    await originalRandom.dispose()
+  }
+  await start(page, 'Registrar rastreamento')
+  const quest = page.getByRole('region', { name: 'A ameaça dos lobos' })
+  await expect(quest.getByText('Montanha da matilha')).toBeVisible()
+  await page.reload()
+
+  const follow = async (label: string) => {
+    await start(page, label)
+    const site = (await page.getByLabel('Destino').locator('option:checked').innerText()).trim()
+    await page.getByLabel('Ritmo').selectOption('normal')
+    await start(page, 'Revisar viagem')
+    await confirm(page)
+    await start(page, 'Verificar complicações da viagem')
+    await procedureRoll(page, [2, 1])
+    await confirm(page)
+    await resolveQuietArrival(page)
+    if ((await location(page).innerText()).trim() !== site) await travel(page, site)
+    await expect(location(page)).toHaveText(site)
+  }
+  await follow('Traçar rota até a matilha')
+  await start(page, 'Enfrentar a matilha')
+  await rollFromButton(page, 'Compor o bando · d10', 10, [2])
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const wolf = arena.getByRole('article', { name: 'Lobo', exact: true })
+  await wolf.getByRole('button', { name: 'Lobo', exact: true }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(wolf.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await rollFromButton(page, 'Rolar espólios dos lobos · d6', 6, [3])
+  await start(page, 'Recolher recompensa')
+  await start(page, 'Concluir encontro')
+  await expect(quest.getByText('Onde os pastores aguardam')).toBeVisible()
+  expect((await storedHero(page)).character.gear.customItems.find(line => line.name === 'Presa de lobo')?.carried).toBe(1)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(5 * coin.silver)
+  await expect(button(page, 'Receber 15 pratas dos pastores')).toHaveCount(0)
+
+  await follow('Traçar rota de volta aos pastores')
+  await expect(location(page)).toHaveText(startingPlace)
+  await start(page, 'Receber 15 pratas dos pastores')
+  await page.reload()
+  await expect(button(page, 'Receber 15 pratas dos pastores')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(20 * coin.silver)
+  await start(page, 'Missões')
+  await expect(page.getByText(/Pastores pagaram 15 pratas/)).toBeVisible()
+})
+
+test('liberta Krakuul, paga pela ficha escolhida e conserva o aliado no backup', async ({ browser, page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const companion = { ...parsed.backup.state, name: 'Rowan', tracking: { currency: 20 * coin.silver } }
+  await openWildernessEncounter(page, [5, 4], 'hill', { silver: 25, companion })
+  await expect(page.getByText('T16 · d66 54 · #106 · p. 308')).toBeVisible()
+  await page.reload()
+  await page.getByLabel('Quem paga as 20 pratas?').selectOption({ label: 'Rowan' })
+  await start(page, 'Pagar e convidar para a companhia')
+  await expect(page.getByText(/O Troll do Gelo aceitou viajar com o grupo/)).toBeVisible()
+  const resources = async (target: Page, index: number) => {
+    const { character, state } = await storedHero(target, index)
+    return currentResources(character, state.tracking).currency
+  }
+  expect(await resources(page, 0)).toBe(25 * coin.silver)
+  expect(await resources(page, 1)).toBe(0)
+  await page.reload()
+  await start(page, 'Companhia')
+  const allies = page.getByRole('listitem').filter({ hasText: 'Krakuul' })
+  await expect(allies).toContainText('16 / 16 PV')
+  await page.locator('.solo-library > summary').click()
+  const download = page.waitForEvent('download')
+  await start(page, 'Exportar campanha')
+  const buffer = await readFile(await (await download).path())
+  const fresh = await browser.newPage()
+  await enableGmAccount(fresh.context())
+  try {
+    await fresh.goto('/#solo')
+    await fresh.getByLabel('Importar campanha').setInputFiles({ name: 'krakuul.json', mimeType: 'application/json', buffer })
+    await start(fresh, 'Companhia')
+    await expect(fresh.getByRole('listitem').filter({ hasText: 'Krakuul' })).toContainText('16 / 16 PV')
+    expect(await resources(fresh, 1)).toBe(0)
+  } finally {
+    await fresh.close()
+  }
+})
+
+test('atravessa a mata sob as gaiolas sem preencher um relato', async ({ page }) => {
+  await openWildernessEncounter(page, [6, 1], 'forest')
+  await expect(page.getByRole('heading', { name: 'As gaiolas suspensas' })).toBeVisible()
+  await expect(page.getByText(/Gaiolas de ferro balançam nos galhos/)).toBeVisible()
+  await expect(page.locator('.solo-procedure textarea')).toHaveCount(0)
+  await start(page, 'Seguir viagem')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await expect(page.getByText(/A companhia passou sob as gaiolas/)).toBeVisible()
+})
+
+test('o Vingativo ataca, ergue um novo servo na rodada seguinte e deixa o elmo', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const companion = { ...parsed.backup.state, name: 'Rowan' }
+  await openWildernessEncounter(page, [6, 1], 'plains', { companion })
+  await expect(page.getByText('T16 · d66 61 · #105 · p. 308')).toBeVisible()
+  await start(page, 'Preparar encontro')
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  await expect(arena.getByRole('article', { name: 'O Vingativo', exact: true })).toBeVisible()
+
+  const damage = async (label: string) => {
+    const enemy = arena.getByRole('article', { name: label, exact: true })
+    await enemy.getByRole('button', { name: label, exact: true }).click()
+    await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+    await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+    await expect(enemy.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  }
+  await damage('Servo Esqueleto')
+  await page.reload()
+  const grid = arena.locator('.gm-grid')
+  const marker = grid.locator('.gm-marker[title="O Vingativo"]')
+  const x = Number(await marker.getAttribute('data-x'))
+  const y = Number(await marker.getAttribute('data-y'))
+  const place = async (hero: string, column: number, row: number) => {
+    await start(page, 'Posicionar ' + hero)
+    const cell = await grid.evaluate(element => element.clientWidth / 12)
+    await grid.click({ position: { x: (column + .5) * cell, y: (row + .5) * cell } })
+  }
+  const fallen = grid.locator('.gm-marker[title="Servo Esqueleto"]')
+  const fallenX = Number(await fallen.getAttribute('data-x'))
+  const fallenY = Number(await fallen.getAttribute('data-y'))
+  const closeRow = y < 5 ? y + 2 : y - 2
+  await place('Hazel', fallenX === x && fallenY === closeRow ? (x === 0 ? x + 1 : x - 1) : x, closeRow)
+  const farColumn = x < 6 ? 11 : 0
+  const farRow = y < 5 ? 7 : 0
+  await place('Rowan', farColumn, farColumn === fallenX && farRow === fallenY ? 4 : farRow)
+  await start(page, 'Encerrar turno da companhia')
+  const turns = page.getByRole('region', { name: 'Turnos e resistências' })
+  await expect(turns.getByText('O Vingativo → Hazel', { exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Reflexos · d20', 20, [19])
+  await start(page, 'Registrar defesa')
+  await start(page, 'Começar próxima rodada')
+  const servant = arena.getByRole('article', { name: 'Servo Esqueleto', exact: true })
+  await expect(servant.getByLabel('Pontos de vida')).toHaveText('8/8')
+  await page.reload()
+  await expect(servant.getByLabel('Pontos de vida')).toHaveText('8/8')
+
+  await damage('O Vingativo')
+  await damage('Servo Esqueleto')
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await expect(page.getByText('Recompensa · Elmo do Vingativo', { exact: true })).toBeVisible()
+  await start(page, 'Recolher recompensa')
+  await start(page, 'Concluir encontro')
+  await page.reload()
+  const { character } = await storedHero(page)
+  expect(character.gear.lines.find(line => line.key === 'vengeful-helmet')?.quantity).toBe(1)
+})
+
+test('enfrenta os Corvos Famintos e conserva os materiais de cada ave derrotada', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 5], 'plains')
+  await start(page, 'Preparar encontro')
+  await rollFromButton(page, 'Compor o bando · 4d10', 10, [2, 5, 6, 10])
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const birds = arena.getByRole('article', { name: /^Corvo/ })
+  await expect(birds).toHaveCount(4)
+  await expect(arena.getByRole('article', { name: 'Corvo da Carnificina', exact: true })).toBeVisible()
+  for (const bird of await birds.all()) {
+    await bird.getByRole('button', { name: /^Corvo/ }).click()
+    await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+    await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+    await expect(bird.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  }
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await rollFromButton(page, 'Rolar espólios dos corvos · 4d6', 6, [1, 3, 5, 6])
+  const loot = page.getByText('Recompensa · 2 × Pena de Corvo · 2 × Olho de Corvo', { exact: true })
+  await expect(loot).toBeVisible()
+  await page.reload()
+  await expect(loot).toBeVisible()
+  await start(page, 'Recolher recompensa')
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  const { character } = await storedHero(page)
+  expect(character.gear.customItems.find(line => line.name === 'Pena de Corvo')?.carried).toBe(2)
+  expect(character.gear.customItems.find(line => line.name === 'Olho de Corvo')?.carried).toBe(2)
+})
+
+test('só recolhe o Totem Skulkrin depois da vitória e preserva o achado ao recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 5], 'mountain')
+  await start(page, 'Preparar encontro')
+  await rollFromButton(page, 'Compor o bando · d10', 10, [2])
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const foe = arena.getByRole('article', { name: /Skulkrin/ })
+  await expect(foe).toHaveCount(1)
+  await expect(button(page, 'Vasculhar os pertences · d6')).toHaveCount(0)
+  await foe.getByRole('button', { name: /Skulkrin/ }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(foe.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await rollFromButton(page, 'Vasculhar os pertences · d6', 6, [5])
+  const reward = page.getByText('Recompensa · Totem Skulkrin', { exact: true })
+  await expect(reward).toBeVisible()
+  await page.reload()
+  await expect(reward).toBeVisible()
+  await start(page, 'Recolher recompensa')
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect((await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'skulkrin-totem')?.carried).toBe(1)
+})
+
+test('encontra apenas os restos Skraeth’khar durante o dia', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 4], 'forest')
+  await expect(page.getByText('Ossos e restos ainda frescos de Skraeth’khar estão espalhados pela trilha.')).toBeVisible()
+  await expect(button(page, 'Intervir')).toHaveCount(0)
+  await start(page, 'Seguir viagem')
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+})
+
+test('salva os Skraeth’khar ao anoitecer e guarda a adaga venenosa de Icemark', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 4], 'forest', { evening: true })
+  await expect(page.getByText('Sanguessugas noturnas atacam dois Skraeth’khar. Eles mal conseguem se defender.')).toBeVisible()
+  await start(page, 'Intervir')
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const leech = arena.getByRole('article', { name: 'Sanguessuga noturna', exact: true })
+  await expect(leech).toBeVisible()
+  await leech.getByRole('button', { name: /^Sanguessuga noturna/ }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(leech.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await expect(page.getByText(/Recompensa · Adaga Venenosa/)).toBeVisible()
+  await page.reload()
+  await start(page, 'Recolher recompensa')
+  await expect(button(page, 'Concluir encontro')).toBeVisible()
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  const after = await storedHero(page)
+  const dagger = after.character.gear.lines.find(({ item }) => item.id === 'skraeth-poison-dagger')
+  expect(dagger?.carried).toBe(1)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/Skraeth’khar sobreviveram e agradeceram/)).toBeVisible()
+})
+
+test('resgata Baraldak e preserva os PV com que ele entra na companhia', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 4], 'mountain')
+  await expect(page.getByText('Gritos e uivos atravessam o ar. Algo aconteceu logo adiante.')).toBeVisible()
+  await expect(page.getByText(/Quatro viajantes jazem/)).toHaveCount(0)
+  await start(page, 'Aproximar-se dos gritos')
+  await page.reload()
+  await expect(page.getByText(/Quatro viajantes jazem/)).toBeVisible()
+  await start(page, 'Intervir')
+  await start(page, 'Iniciar combate')
+  await expect(page.getByText(/Baraldak luta ao lado da companhia/)).toBeVisible()
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const wolf = arena.getByRole('article', { name: /^Lobo atroz/ })
+  const ally = arena.getByRole('article', { name: 'Baraldak', exact: true })
+  await expect(wolf).toHaveCount(1)
+  await expect(ally).toBeVisible()
+  const injury = async (target: typeof ally, name: string, damage: number) => {
+    await target.getByRole('button', { name: new RegExp('^' + name) }).click()
+    await arena.getByLabel('PV a ajustar', { exact: true }).fill(String(damage))
+    await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  }
+  const max = Number((await ally.getByLabel('Pontos de vida').innerText()).split('/')[1])
+  await injury(ally, 'Baraldak', max - 2)
+  await expect(ally.getByLabel('Pontos de vida')).toHaveText('2/' + max)
+  await injury(wolf, 'Lobo atroz', 100)
+  await expect(wolf.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await button(page, 'Confirmar').click()
+  await expect(page.getByRole('heading', { name: 'Baraldak após o resgate', level: 2 })).toBeVisible()
+  await page.reload()
+  const offer = page.getByRole('region', { name: 'Proposta de recrutamento' })
+  await expect(offer.getByRole('heading', { name: 'Baraldak' })).toBeVisible()
+  await expect(offer).toContainText('2 / ' + max)
+  await expect(offer).toContainText('Convite gratuito')
+  await start(page, 'Adicionar à companhia')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  await button(page, 'Companhia').click()
+  await expect(page.getByRole('heading', { name: 'Baraldak', exact: true })).toBeVisible()
+  expect((await storedHero(page, 1)).state).toMatchObject({ name: 'Baraldak', tracking: { hp: 2 }, weapons: [{ item: 'warhammer' }] })
+})
+
+test('a caravana presa cobra uma Jornada por tentativa, aplica Fadiga e recupera a recompensa na segunda', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = parsed.backup.state
+  const companion = { ...sheet, name: 'Rowan', base: { ...sheet.base, might: 6, dexterity: 4 } }
+  await openWildernessEncounter(page, [1, 4], 'plains', { silver: 10, companion })
+  const before = await storedHero(page)
+  const fatigue = async (slot: number) => {
+    const saved = await storedHero(page, slot)
+    return currentResources(saved.character, saved.state.tracking).fatigue
+  }
+  await page.getByRole('checkbox', { name: 'Rowan', exact: true }).check()
+  await button(page, 'Ajudar a caravana').click()
+  await expect(page.getByText('Ajudantes · Rowan', { exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Força', 20, [1])
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByText('· +3 Fadiga', { exact: true })).toHaveCount(2)
+  await button(page, 'Aplicar consequência').click()
+  await expect(button(page, 'Tentar de novo')).toBeVisible()
+  expect(await fatigue(0)).toBe(3)
+  expect(await fatigue(1)).toBe(3)
+  await expect(page.getByText('Dia 1 · 18:00', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(button(page, 'Tentar de novo')).toBeVisible()
+  await expect(page.getByText('Dia 1 · 18:00', { exact: true })).toBeVisible()
+  await button(page, 'Tentar de novo').click()
+  await rollFromButton(page, 'Rolar Força', 20, [19])
+  await button(page, 'Registrar teste').click()
+  await rollFromButton(page, 'Rolar consequência', [10, 6], [8, 3])
+  await expect(page.getByText('8 pratas encontradas', { exact: true })).toBeVisible()
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const after = await storedHero(page)
+  expect(after.state.tracking?.currency).toBe(18 * coin.silver)
+  await expect(page.getByText('Dia 2 · 00:00', { exact: true })).toBeVisible()
+  const rations = (entry: typeof before) => entry.character.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0
+  expect(rations(after)).toBe(rations(before) + 3)
+})
+
+test('o desafio do bandido louco limita o duelo ao capitão mesmo ao recarregar', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [3, 2], 'mountain', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await expect(page.getByText('Quem lidera a companhia · Hazel')).toBeVisible()
+  await start(page, 'Aceitar duelo')
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  await page.reload()
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const chief = arena.getByRole('article', { name: 'Chefe Bandido', exact: true })
+  await expect(chief).toHaveCount(1)
+  await expect(arena.getByRole('article', { name: 'Bandido', exact: true })).toHaveCount(0)
+  await expect(arena.getByRole('button', { name: 'Posicionar Hazel', exact: true })).toBeVisible()
+  await expect(arena.getByRole('button', { name: 'Posicionar Rowan', exact: true })).toHaveCount(0)
+  await chief.getByRole('button', { name: 'Chefe Bandido', exact: true }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(chief.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await expect(page.getByText(/os demais bandidos fugiram/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Rowan', exact: true })).toBeVisible()
+})
+
+test('recusa o desafio do bandido louco e aplica a fadiga ao fugir pela borda', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [3, 2], 'mountain', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  const site = (await location(page).innerText()).trim()
+  await start(page, 'Recusar duelo')
+  await start(page, 'Iniciar combate')
+  const { columns, rows } = newEncounter(1)
+  const sides = Array.from({ length: 5 }, (_, i) => columns * rows - i)
+  await rollFromButton(page, 'Abrir tabuleiro', sides, sides)
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  await expect(arena.getByRole('article', { name: 'Chefe Bandido', exact: true })).toHaveCount(1)
+  await expect(arena.getByRole('article', { name: /^Bandido/ })).toHaveCount(4)
+  const grid = arena.locator('.gm-grid')
+  const cellSize = await grid.evaluate((element, count) => element.clientWidth / count, columns)
+  await start(page, 'Posicionar Hazel')
+  await grid.click({ position: { x: .5 * cellSize, y: 1.5 * cellSize } })
+  await start(page, 'Posicionar Rowan')
+  await grid.click({ position: { x: 1.5 * cellSize, y: .5 * cellSize } })
+  const bandit = arena.getByRole('article', { name: /^Bandido/ }).first()
+  await bandit.getByRole('button', { name: /^Bandido/ }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(bandit.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  const roster = arena.getByRole('region', { name: 'Companhia no combate' })
+  const exit = roster.getByRole('button', { name: 'Sair pela borda', exact: true })
+  await expect(exit).toHaveCount(2)
+  await exit.first().click()
+  await expect(exit).toHaveCount(1)
+  await page.reload()
+  await expect(exit).toHaveCount(1)
+  await expect(roster.getByRole('button', { name: /Hazel/ })).toHaveCount(0)
+  await exit.click()
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('escape')
+  const withdrawal = page.getByLabel('Hexágono de retirada')
+  if (!await withdrawal.inputValue()) await withdrawal.selectOption({ index: 1 })
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await expect(location(page)).not.toHaveText(site)
+  await page.reload()
+  expect((await storedHero(page)).state.tracking?.fatigue).toBe(4)
+  expect((await storedHero(page, 1)).state.tracking?.fatigue).toBe(4)
+  await start(page, 'Viajar')
+  await page.getByLabel('Destino').selectOption({ label: site })
+  await page.getByLabel('Ritmo').selectOption('normal')
+  await start(page, 'Revisar viagem')
+  await confirm(page)
+  await expect(location(page)).toHaveText(site)
+  await start(page, 'Reencontrar os bandidos')
+  await start(page, 'Recusar duelo')
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  await expect(arena.getByRole('article', { name: /^Bandido/ })).toHaveCount(3)
+})
+
+test('escolta a família saqueada até o acampamento e recebe as pratas após devolver os bens', async ({ page }) => {
+  await openWildernessEncounter(page, [4, 3], 'plains', { silver: 5 })
+  await rollFromButton(page, 'Ajudar a família e sortear acampamento · 2d6', 6, [1, 1])
+  await expect(page.getByText('A família acompanha a companhia até recuperar os bens.')).toBeVisible()
+  await page.reload()
+  await button(page, 'Traçar rota até o acampamento dos bandidos').click()
+  const destination = await page.getByLabel('Destino').locator('option:checked').innerText()
+  await page.getByLabel('Ritmo').selectOption('normal')
+  await start(page, 'Revisar viagem')
+  await confirm(page)
+  await start(page, 'Verificar complicações da viagem')
+  await procedureRoll(page, [2, 1])
+  await confirm(page)
+  await resolveQuietArrival(page)
+  await expect(location(page)).toHaveText(destination)
+  await start(page, 'Confrontar os bandidos da caravana')
+  await rollFromButton(page, 'Compor o bando · d10', 10, [1])
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const bandit = arena.getByRole('article', { name: 'Capanga Bandido', exact: true })
+  await bandit.getByRole('button', { name: 'Capanga Bandido', exact: true }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(bandit.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await rollFromButton(page, 'Rolar recompensa · 2d6', 6, [3, 5])
+  await expect(page.getByText('· 8 pratas', { exact: false })).toBeVisible()
+  await page.reload()
+  await start(page, 'Recolher recompensa')
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(13 * coin.silver)
+  await start(page, 'Missões')
+  await expect(page.getByText(/Bens devolvidos à família/)).toBeVisible()
+})
+
+test('o pedido do Treant leva ao acampamento e troca os machados pela maça na volta', async ({ page }) => {
+  await openWildernessEncounter(page, [3, 1], 'forest')
+  const origin = (await location(page).innerText()).trim()
+  await rollFromButton(page, 'Aceitar e sortear acampamento · 2d6', 6, [1, 1])
+  const request = page.getByRole('heading', { name: 'O pedido do Treant', exact: true })
+  await expect(request).toBeVisible()
+  await page.reload()
+  const followRoute = async (label: string) => {
+    await start(page, label)
+    const destination = await page.getByLabel('Destino').locator('option:checked').innerText()
+    await page.getByLabel('Ritmo').selectOption('normal')
+    await start(page, 'Revisar viagem')
+    await confirm(page)
+    await start(page, 'Verificar complicações da viagem')
+    await procedureRoll(page, [2, 1])
+    await confirm(page)
+    await resolveQuietArrival(page)
+    await expect(location(page)).toHaveText(destination)
+  }
+  await followRoute('Traçar rota do acampamento')
+  await start(page, 'Enfrentar os bandidos')
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const bandit = arena.getByRole('article', { name: 'Bandido', exact: true })
+  await expect(bandit).toBeVisible()
+  await bandit.getByRole('button', { name: 'Bandido', exact: true }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(bandit.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await page.reload()
+  await start(page, 'Recolher machados')
+  await expect(page.getByText('1 / 1 machados recolhidos', { exact: true })).toBeVisible()
+  expect((await storedHero(page)).character.gear.customItems.find(item => item.name === 'Machado de lenhador')?.carried).toBe(1)
+  await followRoute('Traçar rota de volta ao Treant')
+  await expect(location(page)).toHaveText(origin)
+  await start(page, 'Entregar machados · Maça do Treant')
+  await expect(request).toHaveCount(0)
+  await page.reload()
+  const saved = await storedHero(page)
+  expect(carriedAxes(saved.character)).toBe(0)
+  expect(saved.character.gear.lines.find(line => line.item.id === 'treant-mace')?.carried).toBe(1)
+  await start(page, 'Diário')
+  await expect(page.getByText('O Treant recebeu os machados e entregou sua maça.', { exact: true })).toBeVisible()
+})
+
+test('a Torre Arruinada sorteia uma runa da T27 e a registra na carga escolhida', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [2, 6], 'mountain', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  const before = await storedHero(page)
+  await start(page, 'Explorar a torre')
+  await rollFromButton(page, 'Rolar Detecção', 20, [19])
+  await start(page, 'Registrar teste')
+  await rollFromButton(page, 'Sortear runa · T27 · d100', 10, [10, 10])
+  await expect(page.getByText('Runa do Golpe Certeiro', { exact: true })).toBeVisible()
+  await page.reload()
+  await page.getByLabel('Quem recolhe?').selectOption({ label: 'Rowan' })
+  await start(page, 'Aplicar consequência')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect((await storedHero(page, 1)).character.gear.customItems).toContainEqual(
+    expect.objectContaining({ name: 'Runa do Golpe Certeiro', carried: 1 }))
+  expect((await storedHero(page)).character.gear.customItems).toEqual(before.character.gear.customItems)
+  await start(page, 'Diário')
+  await expect(page.getByText('T27 · d100 → 100', { exact: true })).toBeVisible()
+})
+
+test('a Torre Arruinada revela o dano do desabamento e pede Reflexos a toda a companhia', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [2, 6], 'mountain', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  const before = await storedHero(page)
+  const rowan = await storedHero(page, 1)
+  await start(page, 'Explorar a torre')
+  await rollFromButton(page, 'Rolar Detecção', 20, [1])
+  await start(page, 'Registrar teste')
+  await expect(page.getByText(/A alvenaria desaba sobre a companhia/)).toBeVisible()
+  await expect(button(page, 'Sortear runa · T27 · d100')).toHaveCount(0)
+  await page.reload()
+  await rollFromButton(page, 'Revelar dano e enfrentar o perigo', 6, [2])
+  await expect(page.getByRole('status').filter({ hasText: 'Dano rolado · d6 · 2' })).toBeVisible()
+  await rollFromButton(page, 'Rolar Reflexos', 20, [19])
+  await expect(page.locator('.solo-check-dice').getByText('Rowan', { exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Reflexos', 20, [1])
+  await expect(page.getByRole('list', { name: 'Resistências da companhia' }).getByText(/^1 \/ .*Falhou/)).toBeVisible()
+  await page.reload()
+  await start(page, 'Confirmar perigo')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const harm = Math.max(0, 2 - (trackedStatistics(rowan.character, rowan.state.tracking).armor ?? 0))
+  const after = await storedHero(page, 1)
+  expect(currentResources(after.character, after.state.tracking).hp)
+    .toBe(Math.max(0, currentResources(rowan.character, rowan.state.tracking).hp! - harm))
+  expect((await storedHero(page)).state.tracking?.hp).toBe(before.state.tracking?.hp)
+  await start(page, 'Diário')
+  const collapse = page.locator('details').filter({ has: page.getByText('Desabamento da torre · Testes de Reflexos', { exact: true }) })
+  await collapse.locator('summary').click()
+  await expect(collapse.getByText('d6 · 2', { exact: true })).toBeVisible()
+})
+
+test('as Pedras Sussurrantes aplicam cura e perda de PV por integrante e permitem despertar após recarregar', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const companion = { ...parsed.backup.state, name: 'Rowan', tracking: { ...parsed.backup.state.tracking, hp: 1 } }
+  await openWildernessEncounter(page, [3, 1], 'plains', { hp: 1, companion })
+  await expect(page.getByRole('heading', { name: 'As Pedras Sussurrantes' })).toBeVisible()
+  await expect(button(page, 'Tocar as pedras')).toBeDisabled()
+  const volunteers = page.getByRole('group', { name: 'Quem toca as pedras?' })
+  await volunteers.getByRole('checkbox').first().check()
+  await volunteers.getByLabel('Rowan').check()
+  await start(page, 'Tocar as pedras')
+  await rollFromButton(page, 'Rolar Vontade', 20, [17])
+  await start(page, 'Registrar teste')
+  await rollFromButton(page, 'Rolar Vontade', 20, [1])
+  await start(page, 'Registrar teste')
+  await rollFromButton(page, 'Rolar consequência', [10, 3], [8, 3])
+  await expect(page.getByText('· Perde 3 PV', { exact: true })).toBeVisible()
+  await page.reload()
+  await start(page, 'Aplicar consequência')
+  await expect(button(page, 'Esperar que despertem')).toBeVisible()
+  const healed = await storedHero(page)
+  expect(healed.state.tracking?.hp).toBe(currentResources(healed.character, healed.state.tracking).maxHp)
+  expect(healed.state.tracking?.conditions?.map(condition => condition.id)).toContain('unconscious')
+  expect((await storedHero(page, 1)).state.tracking?.hp).toBe(0)
+  await page.reload()
+  await start(page, 'Esperar que despertem')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.conditions?.map(condition => condition.id) ?? []).not.toContain('unconscious')
+  expect((await storedHero(page, 1)).state.tracking?.hp).toBe(0)
+  await start(page, 'Diário')
+  await expect(page.getByText(/Cura d10 → 8/)).toBeVisible()
+  await expect(page.getByText(/Rowan .* Perda de PV d3 → 3/)).toBeVisible()
+})
+
+for (const poisoned of [false, true]) {
+  test('o Lago Silencioso afeta apenas quem bebe: ' + (poisoned ? 'água envenenada' : 'cura'), async ({ page }) => {
+    const parsed = readCharacterBackup(JSON.stringify(example))
+    if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+    const companion = { ...parsed.backup.state, name: 'Rowan', tracking: { ...parsed.backup.state.tracking, hp: 1 } }
+    await openWildernessEncounter(page, [2, 4], 'forest', { hp: 1, companion })
+    await expect(button(page, 'Beber da água')).toBeDisabled()
+    await page.getByRole('group', { name: 'Quem bebe da água?' }).getByLabel('Rowan').check()
+    await start(page, 'Beber da água')
+    await expect(button(page, 'Rolar Vontade')).toHaveCount(0)
+    await rollFromButton(page, 'Rolar pela água · d6', 6, [poisoned ? 6 : 5])
+    await page.reload()
+    await expect(page.getByText('Beberam · Rowan', { exact: true })).toBeVisible()
+    if (poisoned) {
+      await rollFromButton(page, 'Rolar Vontade', 20, [1])
+      await start(page, 'Registrar teste')
+      await expect(button(page, 'Rolar Vontade')).toHaveCount(0)
+    } else await rollFromButton(page, 'Rolar cura · d6', 6, [3])
+    await page.reload()
+    await start(page, 'Aplicar consequência')
+    await expect(page.locator('.solo-procedure')).toHaveCount(0)
+    const hazel = await storedHero(page)
+    const rowan = await storedHero(page, 1)
+    expect(hazel.state.tracking?.hp).toBe(1)
+    expect(hazel.state.tracking?.conditions?.map(condition => condition.id) ?? []).not.toContain('sickened')
+    if (poisoned) expect(rowan.state.tracking?.conditions?.map(condition => condition.id)).toContain('sickened')
+    else expect(rowan.state.tracking?.hp).toBe(Math.min(4, currentResources(rowan.character, rowan.state.tracking).maxHp!))
+  })
+}
+
+test('bagas venenosas afetam apenas quem falhou em Vontade e mantêm o resultado após recarregar', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [1, 6], 'forest', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await button(page, 'Comer as bagas').click()
+  await expect(button(page, 'Rolar Vontade')).toHaveCount(0)
+  await rollFromButton(page, 'Rolar pelas bagas · d6', 6, [6])
+  await expect(page.getByText(/Venenosas. Cada integrante testa Vontade/)).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Rolar Vontade', 20, [1])
+  await button(page, 'Registrar teste').click()
+  await rollFromButton(page, 'Rolar Vontade', 20, [19])
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByText('Enjoado', { exact: false })).toBeVisible()
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect((await storedHero(page, 0)).state.tracking?.conditions?.map(condition => condition.id)).toContain('sickened')
+  expect((await storedHero(page, 1)).state.tracking?.conditions?.map(condition => condition.id) ?? []).not.toContain('sickened')
+})
+
+test('acampar na caverna adiante sorteia seus moradores e abre o combate nativo', async ({ page }) => {
+  await openWildernessEncounter(page, [4, 4])
+  await button(page, 'Acampar aqui').click()
+  await rollFromButton(page, 'Rolar moradores da caverna · d6', 6, [3])
+  await expect(page.getByText('Skraeth’khar · d6 → 3', { exact: true })).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Compor o bando · d10', 10, [1])
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  await expect(page.getByRole('region', { name: 'Combate tático' }).getByRole('article', { name: /^Guerreiro Skraeth’khar/ })).toHaveCount(1)
+})
+
+test('explorar a caverna adiante abre a exploração comum após recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [4, 4])
+  await button(page, 'Explorar a caverna').click()
+  await expect(button(page, 'Rolar Visão geral da caverna · d10')).toBeVisible()
+  await page.reload()
+  await expect(button(page, 'Rolar Visão geral da caverna · d10')).toBeVisible()
+})
+
+test('negocia o pedágio da ponte Skulkrin e só cobra o preço confirmado', async ({ page }) => {
+  await openWildernessEncounter(page, [3, 1], 'mountain', { silver: 20 })
+  const balance = async () => (await storedHero(page)).state.tracking?.currency
+  await page.getByRole('radio', { name: 'Negociar', exact: true }).check()
+  await button(page, 'Preparar teste').click()
+  await rollFromButton(page, 'Rolar Influência', 20, [19])
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByText('Pedágio · 5 pratas', { exact: true })).toBeVisible()
+  expect(await balance()).toBe(20 * coin.silver)
+  await page.reload()
+  await expect(page.getByText('Pedágio · 5 pratas', { exact: true })).toBeVisible()
+  await button(page, 'Confirmar pagamento').click()
+  await expect(button(page, 'Concluir encontro')).toBeVisible()
+  expect(await balance()).toBe(15 * coin.silver)
+  await page.reload()
+  await button(page, 'Concluir encontro').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await balance()).toBe(15 * coin.silver)
+})
+
+test('recusa a ponte Skulkrin, recua e vê o bloqueio no mapa após recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [3, 1], 'mountain', { silver: 20 })
+  const crossing = await location(page).innerText()
+  await page.getByRole('radio', { name: 'Negociar', exact: true }).check()
+  await button(page, 'Preparar teste').click()
+  await rollFromButton(page, 'Rolar Influência', 20, [1])
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByText('Pedágio · 15 pratas', { exact: true })).toBeVisible()
+  await button(page, 'Recusar e voltar').click()
+  await expect(page.getByText(/A ponte fica bloqueada/)).toBeVisible()
+  await button(page, 'Concluir encontro').click()
+  await expect(location(page)).not.toHaveText(crossing)
+  await page.reload()
+  await button(page, 'Abrir mapa de Icemark').click()
+  const map = page.getByRole('dialog', { name: 'Mapa de Icemark' })
+  await expect(map.locator('[data-pin="bridge"][data-blocked="true"]')).toHaveCount(1)
+  await expect(map.getByText('Pontes registradas')).toBeVisible()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(20 * coin.silver)
+})
+
+test('sai da caverna oculta pela câmara final no mesmo hexágono', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 6])
+  await button(page, 'Entrar pela abertura').click()
+  await page.reload()
+  await rollFromButton(page, 'Rolar Visão geral da caverna · d10', 10, [2])
+  await rollFromButton(page, 'Rolar Sala · d10', 10, [2])
+  await rollFromButton(page, 'Rolar Tamanho · 4d6', 6, [6, 1, 1, 1])
+  await rollFromButton(page, 'Rolar Encontro · d10', 10, [10])
+  await rollFromButton(page, 'Rolar Verificação de evento · d6', 6, [6])
+  await button(page, 'Confirmar').click()
+  await expect(button(page, 'Sair pela câmara final')).toHaveCount(0)
+  await button(page, 'Explorar uma sala').click()
+  await start(page, 'Passagem 1 · Passagem livre')
+  await rollFromButton(page, 'Rolar Sala · d10', 10, [1])
+  await rollFromButton(page, 'Rolar Tamanho · d6', 6, [1])
+  await rollFromButton(page, 'Rolar Encontro · d10', 10, [10])
+  await rollFromButton(page, 'Rolar Verificação de evento · d6', 6, [6])
+  await button(page, 'Confirmar').click()
+  await button(page, 'Sair pela câmara final').click()
+  await button(page, 'Confirmar').click()
+  await button(page, 'Diário').click()
+  await expect(page.getByText('A companhia saiu da caverna no mesmo hexágono. A saída está marcada no mapa.')).toBeVisible()
+})
+
+test('descobre o poço do abrigo com Detecção e pode marcá-lo sem descer', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 3])
+  await button(page, 'Procurar na gruta').click()
+  await rollFromButton(page, 'Rolar Detecção', 20, [19])
+  await button(page, 'Registrar teste').click()
+  await page.reload()
+  await expect(button(page, 'Descer pelo poço')).toBeVisible()
+  await button(page, 'Marcar e seguir viagem').click()
+  await button(page, 'Diário').click()
+  await expect(page.getByText('A entrada encoberta está marcada no mapa.')).toBeVisible()
+})
+
+test('escapa dos tambores Skulkrin com uma rerrolagem após recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [4, 1])
+  await page.getByRole('radio', { name: 'Correr', exact: true }).check()
+  await button(page, 'Preparar teste').click()
+  await rollFromButton(page, 'Rolar Reflexos', 20, [1])
+  const retry = 'Rerrolar d20 · 1 Sorte'
+  await expect(button(page, retry)).toBeVisible()
+  await page.reload()
+  await page.evaluate(() => { Math.random = () => .925 })
+  await button(page, retry).click()
+  await expect(page.getByLabel('Resultado do teste')).toContainText('19')
+  await page.reload()
+  await button(page, 'Registrar teste').click()
+  await button(page, 'Concluir encontro').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/A companhia evitou o confronto e seguiu viagem/)).toBeVisible()
+})
+
+test('abre o tabuleiro do Passo dos Uivos com o mestre de feras e o lobo após recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [6, 4])
+  await button(page, 'Preparar teste').click()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByText(/1 × Mestre de Feras Ulrok/)).toBeVisible()
+  await page.reload()
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  const board = page.getByRole('region', { name: 'Combate tático' })
+  await expect(board.getByRole('article', { name: 'Mestre de Feras Ulrok', exact: true }).getByRole('img', { name: 'No mapa' })).toBeVisible()
+  await expect(board.getByRole('article', { name: 'Lobo do Mestre de Feras', exact: true }).getByRole('img', { name: 'No mapa' })).toBeVisible()
+  await page.reload()
+  await expect(board.getByRole('article', { name: 'Lobo do Mestre de Feras', exact: true }).getByRole('img', { name: 'No mapa' })).toBeVisible()
+})
+
+test('cobra o pedágio ampliado da T16 uma única vez após falha em Influência', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 1], 'plains', { silver: 25 })
+  await page.getByRole('radio', { name: 'Negociar', exact: true }).check()
+  await button(page, 'Preparar teste').click()
+  await rollFromButton(page, 'Rolar Influência', 20, [1])
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByText('Pedágio · 3 pratas', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Confirmar pagamento').click()
+  await expect(button(page, 'Concluir encontro')).toBeVisible()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(22 * coin.silver)
+  await page.reload()
+  await button(page, 'Concluir encontro').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(22 * coin.silver)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/pagou 3 pratas e seguiu viagem/)).toBeVisible()
+})
+
+test('retoma as três rações de Fogo na neve e guarda a recompensa na ficha', async ({ page }) => {
+  await openWildernessEncounter(page, [4, 6], 'forest')
+  const carried = async () => (await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0
+  const before = await carried()
+  await button(page, 'Preparar teste').click()
+  await rollFromButton(page, 'Rolar Influência', 20, [20])
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByText('Recompensa · 3 rações', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Recolher recompensa').click()
+  await expect(button(page, 'Concluir encontro')).toBeVisible()
+  expect(await carried()).toBe(before + 3)
+  await page.reload()
+  await button(page, 'Concluir encontro').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await carried()).toBe(before + 3)
+})
+
+test('desenterra a bolsa do batedor depois da vitória sobre os dois lobos da T16', async ({ page }) => {
+  await openWildernessEncounter(page, [5, 1], 'forest', { silver: 10 })
+  await button(page, 'Continuar cavando').click()
+  await rollFromButton(page, 'Compor o bando · 2d10', 10, [2, 9])
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  for (const wolf of ['Lobo', 'Lobo alfa']) {
+    const enemy = arena.getByRole('article', { name: wolf, exact: true })
+    await enemy.getByRole('button', { name: new RegExp('^' + wolf + '$') }).click()
+    await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+    await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+    await expect(enemy.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  }
+  await button(page, 'Registrar fim do combate').click()
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await button(page, 'Revisar consequência').click()
+  await rollFromButton(page, 'Rolar recompensa · 2d10', 10, [4, 7])
+  await expect(page.getByText('Recompensa · 11 pratas', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Recolher recompensa').click()
+  await expect(button(page, 'Concluir encontro')).toBeVisible()
+  await button(page, 'Concluir encontro').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(21 * coin.silver)
+})
+
+test('retoma a busca da Cabana Silenciosa e guarda as pratas e as rações do esconderijo', async ({ page }) => {
+  await openWildernessEncounter(page, [6, 5], 'forest', { silver: 10 })
+  const rations = async () => (await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0
+  const before = await rations()
+  await button(page, 'Entrar na cabana').click()
+  await expect(button(page, 'Revelar o interior · d6')).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Revelar o interior · d6', 6, [3])
+  await button(page, 'Preparar teste').click()
+  await rollFromButton(page, 'Rolar Detecção', 20, [20])
+  await button(page, 'Registrar teste').click()
+  await rollFromButton(page, 'Rolar consequência', 6, [5, 3])
+  await expect(page.getByText('5 pratas encontradas', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(15 * coin.silver)
+  expect(await rations()).toBe(before + 3)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/T16 · d66 65 → #120 · d6 3 → #52/)).toBeVisible()
+})
+
+test('resolve a armadilha da Cabana Silenciosa e retoma a coleta de bandagens depois de recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [6, 5], 'forest')
+  const carried = async () => woundSupplies((await storedHero(page)).character, 'bandage').reduce((total, item) => total + item.carried, 0)
+  const before = await carried()
+  await button(page, 'Entrar na cabana').click()
+  await rollFromButton(page, 'Revelar o interior · d6', 6, [4])
+  await expect(button(page, 'Recolher as bandagens')).toHaveCount(0)
+  await rollFromButton(page, 'Revelar dano e enfrentar o perigo', 6, [3])
+  await rollFromButton(page, 'Rolar Reflexos', 20, [20])
+  await button(page, 'Confirmar perigo').click()
+  await expect(button(page, 'Recolher as bandagens')).toBeVisible()
+  await page.reload()
+  await button(page, 'Recolher as bandagens').click()
+  await rollFromButton(page, 'Rolar consequência', 6, [4])
+  await expect(page.getByText('4 bandagens encontradas', { exact: true })).toBeVisible()
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await carried()).toBe(before + 4)
+})
+
+test('o eremita da Cabana Silenciosa trata a pessoa ferida e mantém os PV ao recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [6, 5], 'forest', { hp: 1 })
+  const sheet = await storedHero(page)
+  const maxHp = currentResources(sheet.character, sheet.state.tracking).maxHp
+  await button(page, 'Entrar na cabana').click()
+  await rollFromButton(page, 'Revelar o interior · d6', 6, [5])
+  await button(page, 'Aceitar o tratamento').click()
+  await rollFromButton(page, 'Rolar consequência', 6, [2])
+  await expect(page.getByText(/Recupera até 2 PV/)).toBeVisible()
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect((await storedHero(page)).state.tracking?.hp).toBe(Math.min(3, maxHp!))
+})
+
+test('leva o bilhete do soldado na carga, chega à capital e recebe a recompensa uma vez', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 1], 'hill', { silver: 10, near: 'hex-30-43' })
+  await expect(page.getByRole('heading', { name: 'O último recado do soldado', exact: true })).toBeVisible()
+  await start(page, 'Levar o bilhete')
+  await expect(page.getByRole('heading', { name: 'Bilhete ensanguentado', exact: true })).toBeVisible()
+  const dispatch = async () => (await storedHero(page)).character.gear.customItems.find(line => line.note.startsWith('Icemark T16 #30 · '))
+  expect(await dispatch()).toMatchObject({ carried: 1 })
+  await expect(button(page, 'Entregar o bilhete')).toHaveCount(0)
+  await page.reload()
+  await expect(button(page, 'Traçar rota até a capital')).toBeVisible()
+  await travel(page, 'Glormane')
+  await expect(page.getByText('Chegada dentro do prazo', { exact: false })).toBeVisible()
+  await page.reload()
+  await start(page, 'Entregar o bilhete')
+  await expect(page.getByLabel('Estado da campanha').locator('dd').last()).toHaveText('2')
+  expect(await dispatch()).toBeUndefined()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(30 * coin.silver)
+  await page.reload()
+  await expect(button(page, 'Entregar o bilhete')).toHaveCount(0)
+  await start(page, 'Diário')
+  await expect(page.getByText('Bilhete entregue aos comandantes', { exact: true })).toHaveCount(1)
+})
+
+test('escolta a criança perdida até o assentamento aliado e conserva uma única recompensa', async ({ page }) => {
+  await openWildernessEncounter(page, [3, 3], 'plains', { silver: 10 })
+  const settlement = await page.getByText('Assentamento aliado mais próximo', { exact: false }).locator('strong').innerText()
+  await start(page, 'Acolher e escoltar a criança')
+  await expect(page.getByRole('heading', { name: 'Escolta da criança perdida', exact: true })).toBeVisible()
+  await expect(button(page, 'Rolar recompensa da escolta · d10')).toHaveCount(0)
+  await page.reload()
+  await expect(button(page, 'Traçar rota da escolta')).toBeVisible()
+  await travel(page, settlement)
+  await expect(button(page, 'Viajar')).toHaveCount(0)
+  await rollFromButton(page, 'Rolar recompensa da escolta · d10', 10, [7])
+  const reward = page.getByRole('status').filter({ hasText: 'Recompensa · 7 pratas e +1 Reputação' })
+  await expect(reward).toBeVisible()
+  await page.reload()
+  await expect(reward).toBeVisible()
+  await start(page, 'Concluir escolta da criança')
+  await expect(page.getByLabel('Estado da campanha').locator('dd').last()).toHaveText('1')
+  expect((await storedHero(page)).state.tracking?.currency).toBe(17 * coin.silver)
+  await page.reload()
+  await expect(button(page, 'Concluir escolta da criança')).toHaveCount(0)
+  await start(page, 'Diário')
+  await expect(page.getByText('Criança entregue em segurança', { exact: true })).toHaveCount(1)
+})
+
+for (const accept of [true, false]) {
+  test('o Escaldo Errante aplica ' + (accept ? 'cura mediante pagamento' : 'Fadiga após a recusa'), async ({ page }) => {
+    const parsed = readCharacterBackup(JSON.stringify(example))
+    if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+    const companion = { ...parsed.backup.state, name: 'Rowan', tracking: { ...parsed.backup.state.tracking, hp: 1, currency: 0 } }
+    await openWildernessEncounter(page, [3, 2], 'plains', { silver: accept ? 10 : 4, hp: 1, companion })
+    if (accept) {
+      await start(page, 'Aceitar a canção')
+      await rollFromButton(page, 'Rolar cura da canção · d10', 10, [2])
+    } else {
+      await expect(button(page, 'Aceitar a canção')).toBeDisabled()
+      await start(page, 'Recusar a canção')
+      await expect(button(page, 'Rolar cura da canção · d10')).toHaveCount(0)
+    }
+    await expect(button(page, 'Aplicar consequência')).toBeVisible()
+    await page.reload()
+    await start(page, 'Aplicar consequência')
+    await expect(page.locator('.solo-procedure')).toHaveCount(0)
+    expect((await storedHero(page)).state.tracking).toMatchObject({ currency: (accept ? 5 : 4) * coin.silver, hp: accept ? 3 : 1, fatigue: accept ? 0 : 5 })
+    expect((await storedHero(page, 1)).state.tracking).toMatchObject({ hp: accept ? 3 : 1, fatigue: accept ? 0 : 5 })
+  })
+}
+
+test('paga os menestréis uma vez, reduz a Fadiga e mantém a companhia até o fim do dia', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = { ...parsed.backup.state, tracking: { ...parsed.backup.state.tracking, fatigue: 4 } }
+  await openWildernessEncounter(page, [1, 6], 'plains', { silver: 10, sheet })
+  await start(page, 'Aceitar os menestréis')
+  await rollFromButton(page, 'Rolar alívio da Fadiga · d10', 10, [2])
+  await page.reload()
+  await start(page, 'Aplicar consequência')
+  await expect(page.getByText('Os menestréis acompanham a companhia até o fim do dia.', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Os menestréis acompanham a companhia até o fim do dia.', { exact: true })).toBeVisible()
+  expect((await storedHero(page)).state.tracking).toMatchObject({ fatigue: 2, currency: 5 * coin.silver })
+})
+
+test('move as pedras do marco, refaz o resultado em branco da T11 e recolhe a ração', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 3], 'hill')
+  const rations = async () => (await storedHero(page)).character.gear.lines.find(line => line.item.id === 'rations')?.carried ?? 0
+  const before = await rations()
+  await start(page, 'Mover as pedras')
+  await rollFromButton(page, 'Rolar Força', 20, [20])
+  await start(page, 'Registrar teste')
+  await rollFromButton(page, 'Sortear equipamento · T11 · d100', 10, [2, 9])
+  await page.reload()
+  await expect(page.getByRole('status').filter({ hasText: 'O resultado 29 está em branco na T11.' })).toBeVisible()
+  await rollFromButton(page, 'Sortear equipamento · T11 · d100', 10, [5, 1])
+  await page.reload()
+  await expect(page.getByText('Ração', { exact: true })).toBeVisible()
+  await start(page, 'Aplicar consequência')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect(await rations()).toBe(before + 1)
+})
+
+test('registra duas Fadigas no marco quando o teste de Força falha', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [1, 3], 'hill', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await start(page, 'Mover as pedras')
+  await rollFromButton(page, 'Rolar Força', 20, [1])
+  await start(page, 'Registrar teste')
+  await expect(button(page, 'Sortear equipamento · T11 · d100')).toHaveCount(0)
+  await start(page, 'Aplicar consequência')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.fatigue).toBe(2)
+  expect((await storedHero(page, 1)).state.tracking?.fatigue).toBe(2)
+})
+
+test('escapa do lamaçal após sofrer os espinhos e retoma a viagem', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = parsed.backup.state
+  const companion = { ...sheet, name: 'Rowan', base: { ...sheet.base, might: 6, dexterity: 4 } }
+  await openWildernessEncounter(page, [3, 5], 'forest', { companion })
+  const before = await storedHero(page)
+  const other = await storedHero(page, 1)
+  await rollFromButton(page, 'Sortear quem cai · d6', 6, [6, 1])
+  await expect(page.getByText('está preso no lamaçal.', { exact: false })).toContainText('Hazel')
+  await page.getByRole('checkbox', { name: 'Rowan', exact: true }).check()
+  await rollFromButton(page, 'Rolar Força', 20, [1])
+  await expect(button(page, 'Rerrolar d20 · 1 Sorte')).toBeVisible()
+  await button(page, 'Registrar tentativa').click()
+  await rollFromButton(page, 'Rolar dano dos espinhos · d3', 3, [2])
+  await expect(page.getByText('Dano rolado · d3 · 2')).toBeVisible()
+  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await button(page, 'Confirmar perigo').click()
+  await expect(button(page, 'Rolar Força')).toBeVisible()
+  await page.reload()
+  const hp = (entry: typeof before) => currentResources(entry.character, entry.state.tracking).hp
+  const armor = trackedStatistics(before.character, before.state.tracking).armor
+  expect(hp(await storedHero(page))).toBe(hp(before)! - Math.max(0, 2 - (armor ?? 0)))
+  expect(hp(await storedHero(page, 1))).toBe(hp(other))
+  await rollFromButton(page, 'Rolar Força', 20, [1])
+  await page.evaluate(() => { Math.random = () => .875 })
+  await button(page, 'Rerrolar d20 · 1 Sorte').click()
+  await expect(page.getByLabel('Resultado do teste')).toContainText('18')
+  await page.reload()
+  await button(page, 'Registrar tentativa').click()
+  const after = await storedHero(page)
+  expect(currentResources(after.character, after.state.tracking).luck).toBe(currentResources(before.character, before.state.tracking).luck! - 1)
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await button(page, 'Diário').click()
+  await expect(page.getByText('O personagem se soltou dos espinhos e saiu do lamaçal.')).toBeVisible()
+})
+
+test('socorre a pessoa feérica com a bandagem de outra ficha e recebe o amuleto', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const companion = addBandages({ ...parsed.backup.state, name: 'Rowan' }, 1, false)
+  if (!companion) throw new Error('Could not add a bandage')
+  await openWildernessEncounter(page, [5, 1], 'plains', { companion })
+  await page.getByLabel('De qual ficha sai a bandagem?').selectOption({ label: 'Rowan' })
+  await rollFromButton(page, 'Usar 1 bandagem e rolar Medicina', 20, [20])
+  await expect(button(page, 'Receber Amuleto Feérico')).toBeVisible()
+  expect(woundSupplies((await storedHero(page, 1)).character, 'bandage')).toHaveLength(0)
+  await page.reload()
+  await button(page, 'Receber Amuleto Feérico').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).character.gear.customItems).toContainEqual(expect.objectContaining({
+    name: 'Amuleto Feérico', carried: 1, note: expect.stringContaining('#93'),
+  }))
+  expect(woundSupplies((await storedHero(page, 1)).character, 'bandage')).toHaveLength(0)
+  await button(page, 'Diário').click()
+  await expect(page.getByText('A pessoa feérica sobreviveu e entregou o Amuleto Feérico a quem prestou o socorro.')).toBeVisible()
+})
+
+test('resolve a cobra do baú do mercador e recolhe as pratas com outra ficha', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [3, 5], 'mountain', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await expect(page.getByRole('heading', { name: 'A insensatez do mercador', exact: true })).toBeVisible()
+  const before = await storedHero(page)
+  const other = await storedHero(page, 1)
+  await expect(page.getByLabel('Quem abre o baú?').locator('option:checked')).toContainText('Hazel')
+  await button(page, 'Abrir o baú').click()
+  await rollFromButton(page, 'Rolar conteúdo · d6', 6, [4])
+  await rollFromButton(page, 'Rolar dano da cobra · d6', 6, [2])
+  await expect(page.getByText('Dano rolado · d6 · 2')).toBeVisible()
+  await expect(page.getByText('Enjoado pelo veneno', { exact: false })).toBeVisible()
+  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await button(page, 'Confirmar perigo').click()
+  await expect(button(page, 'Rolar pratas · d6')).toBeVisible()
+  await page.reload()
+  const hp = (entry: typeof before) => currentResources(entry.character, entry.state.tracking).hp
+  const currency = (entry: typeof before) => currentResources(entry.character, entry.state.tracking).currency
+  const armor = trackedStatistics(before.character, before.state.tracking).armor
+  const bitten = await storedHero(page)
+  expect(hp(bitten)).toBe(hp(before)! - Math.max(0, 2 - (armor ?? 0)))
+  expect(bitten.state.tracking?.conditions).toContainEqual({ id: 'sickened', note: '' })
+  expect(hp(await storedHero(page, 1))).toBe(hp(other))
+  await rollFromButton(page, 'Rolar pratas · d6', 6, [5])
+  await page.getByLabel('Quem leva o conteúdo?').selectOption({ label: 'Rowan' })
+  await button(page, 'Recolher o conteúdo').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(currency(await storedHero(page))).toBe(currency(before))
+  expect(currency(await storedHero(page, 1))).toBe(currency(other) + 5 * coin.silver)
+  await button(page, 'Diário').click()
+  await expect(page.getByText('5 pratas recolhidas do baú.')).toBeVisible()
+})
+
+test('guarda a poção do baú do mercador como item da carga', async ({ page }) => {
+  await openWildernessEncounter(page, [3, 5], 'mountain')
+  await button(page, 'Abrir o baú').click()
+  await rollFromButton(page, 'Rolar conteúdo · d6', 6, [6])
+  await rollFromButton(page, 'Rolar poção · d10', 10, [2])
+  await expect(page.getByText('Poção de Cura Maior', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Recolher o conteúdo').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).character.gear.customItems).toContainEqual(expect.objectContaining({
+    note: expect.stringContaining('Icemark T26-2'), carried: 1,
+  }))
+  await button(page, 'Diário').click()
+  await expect(page.getByText('Poção recolhida: Poção de Cura Maior.')).toBeVisible()
+})
+
+test('escava o estandarte e recolhe um machado de uma mão na ficha escolhida', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [3, 5], 'hill', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await button(page, 'Escavar sob o estandarte').click()
+  await rollFromButton(page, 'Rolar busca · d6', 6, [2])
+  await expect(page.getByText('Machado do Estandarte Partido · Uma mão · d8 + 2 · Defesa')).toBeVisible()
+  await page.reload()
+  await page.getByLabel('Quem recolhe?').selectOption({ label: 'Rowan' })
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page, 1)).character.gear.lines.find(line => line.item.id === 'broken-banner-axe')?.carried).toBe(1)
+  expect((await storedHero(page)).character.gear.lines.find(line => line.item.id === 'broken-banner-axe')).toBeUndefined()
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/Equipamento recolhido: Machado do Estandarte Partido/)).toBeVisible()
+})
+
+test('aplica Fadiga a toda a companhia ao escavar o estandarte sem achar o machado', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [3, 5], 'hill', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await button(page, 'Escavar sob o estandarte').click()
+  await rollFromButton(page, 'Rolar busca · d6', 6, [6])
+  await expect(page.getByText('+2 Fadiga', { exact: false })).toHaveCount(2)
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.fatigue).toBe(2)
+  expect((await storedHero(page, 1)).state.tracking?.fatigue).toBe(2)
+})
+
+async function travelAfterWanderer(page: Page, destination: string) {
+  await start(page, 'Viajar')
+  await page.getByLabel('Destino').selectOption(destination)
+  await page.getByLabel('Ritmo').selectOption('normal')
+  await start(page, 'Revisar viagem')
+  await confirm(page)
+}
+
+test('paga o andarilho e atravessa o próximo hexágono sem ocorrência aleatória', async ({ page }) => {
+  const { destination, base } = await openWildernessEncounter(page, [5, 1], 'hill', { silver: 9 })
+  const next = icemarkAdjacent(destination).find(id => huntingTerrain(base, id) === 'plains' && !isNamedIcemarkPlace(icemarkLocationHex(id)!))!
+  await start(page, 'Pagar 5 pratas')
+  await expect(page.getByText('Passagem protegida · até 18:00')).toBeVisible()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(4 * coin.silver)
+  await page.reload()
+  await travelAfterWanderer(page, next)
+  await expect(location(page)).toContainText('Hexágono')
+  await expect(button(page, 'Verificar complicações da viagem')).toHaveCount(0)
+  await expect(button(page, 'Resolver ocorrência do andarilho')).toHaveCount(0)
+  await expect(page.getByText('Passagem protegida · até 18:00')).toHaveCount(0)
+})
+
+test('recusa o andarilho e resolve a ocorrência no hexágono ao entrar', async ({ page }) => {
+  const { destination, base } = await openWildernessEncounter(page, [5, 1], 'hill')
+  const next = icemarkAdjacent(destination).find(id => huntingTerrain(base, id) === 'plains' && !isNamedIcemarkPlace(icemarkLocationHex(id)!)
+    && icemarkTerritory(icemarkLocationHex(id)!) === 'dwarf')!
+  await start(page, 'Recusar o aviso')
+  await travelAfterWanderer(page, next)
+  await expect(button(page, 'Resolver ocorrência do andarilho')).toBeVisible()
+  await expect(button(page, 'Verificar complicações da viagem')).toHaveCount(0)
+  await expect(button(page, 'Usar um encontro no lugar')).toHaveCount(0)
+  await page.reload()
+  await start(page, 'Resolver ocorrência do andarilho')
+  await rollFromButton(page, 'Rolar encontro · d66', 6, [5, 2])
+  await expect(page.getByRole('heading', { name: 'Os vendedores de pó', exact: true })).toBeVisible()
+  await start(page, 'Seguir viagem')
+  await expect(button(page, 'Resolver ocorrência do andarilho')).toHaveCount(0)
+})
+
+test('retoma o movimento da mesma Jornada depois de resolver a primeira ocorrência do andarilho', async ({ page }) => {
+  const { destination, base, campaign, heroes } = await openWildernessEncounter(page, [5, 1], 'hill')
+  const candidates = [...new Set(icemarkAdjacent(destination).flatMap(icemarkAdjacent))]
+  const route = candidates.map(id => icemarkRoute(destination, id)).find(path => path.length === 3 && path.slice(1).every(site =>
+    !!huntingTerrain(base, site) && !isNamedIcemarkPlace(icemarkLocationHex(site)!) && icemarkTerritory(icemarkLocationHex(site)!) === 'dwarf'))
+  if (!route) throw new Error('Missing open route for the warning')
+  const target = route[2]!
+  const commands: Command[] = [...campaign.commands, { type: 'begin', id: 'event', target: 'wilderness', guided: true },
+    { type: 'rollPool', faces: [5, 1] }, { type: 'wildernessChoice' },
+    { type: 'begin', id: 'travel', target, route, navigator: 'hazel', pace: 'normal', speed: 100 }, { type: 'confirm' }]
+  const interrupted = { ...campaign, id: 'interrupted-route', name: 'Rota interrompida', commands }
+  const backup = exportCampaign(interrupted, { campaigns: [interrupted], heroes })
+  await page.getByLabel('Importar campanha', { exact: true }).setInputFiles({
+    name: 'wanderer-route.json', mimeType: 'application/json', buffer: Buffer.from(backup),
+  })
+
+  await expect(location(page)).toContainText(route[1]!.slice(4).replace('-', ':'))
+  await start(page, 'Resolver ocorrência do andarilho')
+  const quiet: Record<HuntTerrain, number[]> = { plains: [5, 2], forest: [1, 6], hill: [3, 5], mountain: [3, 5] }
+  await rollFromButton(page, 'Rolar encontro · d66', 6, quiet[huntingTerrain(base, route[1]!)!])
+  await start(page, 'Seguir viagem')
+  await page.reload()
+  await start(page, 'Retomar viagem nesta Jornada')
+  await confirm(page)
+  await expect(location(page)).toContainText(target.slice(4).replace('-', ':'))
+  await expect(button(page, 'Resolver ocorrência do andarilho')).toBeVisible()
+})
+
+test('doa duas rações de Rowan ao círculo de mendigos', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const base = { ...parsed.backup.state, name: 'Rowan' }
+  const pack = planInventoryChange(base, deriveCharacter(base), { id: 'rations', quantity: 3, carried: 3 })
+  if (!pack.patch) throw new Error('Could not pack the rations')
+  await openWildernessEncounter(page, [5, 6], 'plains', { companion: { ...base, ...pack.patch } })
+  await page.getByLabel('Quem doa rações?').selectOption({ label: 'Rowan · 3' })
+  await page.getByLabel('Rações para doar').fill('2')
+  await start(page, 'Doar rações')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  expect((await storedHero(page, 1)).character.gear.lines.find(line => line.item.id === 'rations')?.carried).toBe(1)
+  await start(page, 'Diário')
+  await expect(page.getByText('O grupo agradeceu a doação de 2 rações.')).toBeVisible()
+})
+
+test('registra o furto após recusar a doação e conserva a perda ao recarregar', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [5, 6], 'plains', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await rollFromButton(page, 'Recusar a doação', 6, [6])
+  await expect(button(page, 'Verificar a mochila')).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Verificar a mochila', [2, 5], [2, 1])
+  await expect(page.getByText('Item perdido · Adaga', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Item perdido · Adaga', { exact: true })).toBeVisible()
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).character.gear.lines.find(line => line.item.id === 'dagger')?.carried).toBe(1)
+  expect((await storedHero(page, 1)).character.gear.lines.find(line => line.item.id === 'dagger')?.carried ?? 0).toBe(0)
+  await start(page, 'Diário')
+  await expect(page.getByText('Risco de furto · d6 → 6')).toBeVisible()
+})
+
+test('uma posição vazia no encontro de equipamento perdido na mata deixa a carga intacta', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 1], 'forest')
+  await expect(page.getByRole('heading', { name: 'Equipamento perdido na mata' })).toBeVisible()
+  await rollFromButton(page, 'Verificar a mochila', [1, 5], [1, 5])
+  await expect(page.getByText('A posição sorteada estava vazia.')).toBeVisible()
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).character.gear.lines.find(line => line.item.id === 'dagger')?.carried).toBe(1)
+})
+
+test('o contratempo de coleta remove um item da mochila de quem forrageou', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = changeSickle({ ...parsed.backup.state, tracking: { ...parsed.backup.state.tracking, currency: 40 * coin.silver } }, true, false)
+  if (!sheet) throw new Error('Could not pack the sickle')
+  await openWildernessEncounter(page, [4, 5], 'hill', { sheet })
+  await start(page, 'Ficar neste hexágono')
+  await start(page, 'Coletar recursos')
+  await page.getByLabel('O que procurar?').selectOption('herbs')
+  await start(page, 'Começar coleta')
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
+  await rollFromButton(page, 'Rolar dificuldade da coleta · d10', 10, [8])
+  await expect(button(page, 'Verificar a mochila')).toBeVisible()
+  await expect(page.getByLabel('Como ficou a companhia?')).toHaveCount(0)
+  await rollFromButton(page, 'Verificar a mochila', 5, [1])
+  await expect(page.getByText('Item perdido · Adaga', { exact: true })).toBeVisible()
+  await page.reload()
+  await start(page, 'Concluir coleta')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).character.gear.lines.find(line => line.item.id === 'dagger')?.carried ?? 0).toBe(0)
+})
+
+test('o furto no acampamento do túnel atualiza a carga antes de concluir o descanso', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const base = parsed.backup.state
+  const pack = planInventoryChange(base, deriveCharacter(base), { id: 'rations', quantity: 3, carried: 3 })
+  if (!pack.patch) throw new Error('Could not pack the rations')
+  const home = 'hex-35-33'
+  const gate = 'hex-54-38'
+  const commands: Command[] = [{ type: 'startIcemark', site: home }, { type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'travel', target: gate, route: icemarkRoute(home, gate), navigator: 'hazel', pace: 'fast', speed: 300 }, { type: 'confirm' },
+    { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [6, 6, 6] }, { type: 'confirm' },
+    { type: 'begin', id: 'enterTunnel', target: 'hex-59-35' }, { type: 'confirm' }]
+  for (let shift = 1; shift <= 2; shift++) {
+    commands.push({ type: 'begin', id: 'tunnelTravel', companySize: 1, managedJourney: true }, { type: 'roll', face: 6 },
+      { type: 'journeyReview', review: { key: 'secret-trail-' + shift, effects: [{ hero: 'hazel', result: 'travel', fatigue: 0 }] } }, { type: 'confirm' })
+  }
+  const campaign = { id: 'camp-theft', name: 'Furto no túnel', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: serializeSheet({ ...base, ...pack.patch }) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha', { exact: true }).setInputFiles({
+    name: 'camp-theft.json', mimeType: 'application/json', buffer: Buffer.from(backup),
+  })
+  await start(page, 'Acampar no túnel')
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
+  await rollFromButton(page, 'Rolar consequência na T51 · d10', 10, [10])
+  await expect(page.getByText('Roubo no acampamento', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('O que aconteceu?')).toHaveCount(0)
+  await rollFromButton(page, 'Verificar a mochila', [1, 5], [1, 1])
+  await expect(page.getByText('Item perdido · Adaga', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Item perdido · Adaga', { exact: true })).toBeVisible()
+  expect((await storedHero(page)).character.gear.lines.find(line => line.item.id === 'dagger')?.carried ?? 0).toBe(0)
+  await confirm(page)
+  expect((await storedHero(page)).character.gear.lines.find(line => line.item.id === 'rations')?.carried).toBe(2)
+  await expect(button(page, 'Avançar pelo túnel')).toBeVisible()
+})
+
+test('o Ente de Farorn recua quando salva um Guarda do Gelo', async ({ page }) => {
+  await openWildernessEncounter(page, [6, 2], 'forest', { iceguard: true, destination: 'hex-30-10' })
+  await expect(page.getByText('T16 · d66 62 · #115 · p. 312')).toBeVisible()
+  await expect(page.getByText(/Hazel escorrega/)).toBeVisible()
+  await page.reload()
+  await start(page, 'Agradecer ao Treant')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await expect(page.getByText(/reconheceu a Guarda do Gelo e recuou/)).toBeVisible()
+})
+
+test('fala com o Ente de Fangrim e recolhe um espólio de cada inimigo derrotado', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [6, 2], 'forest', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  await expect(page.getByText('T16 · d66 62 · #102 · p. 306')).toBeVisible()
+  await expect(page.getByText(/Hazel escorrega/)).toBeVisible()
+  await start(page, 'Falar com o Treant')
+  await rollFromButton(page, 'Rolar Influência', 20, [1])
+  await expect(button(page, 'Rerrolar d20 · 1 Sorte')).toBeVisible()
+  await page.reload()
+  await start(page, 'Registrar teste')
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const treants = arena.getByRole('article', { name: 'Ente de Fangrim', exact: false })
+  await expect(treants).toHaveCount(2)
+  for (const treant of await treants.all()) {
+    await treant.getByRole('button', { name: /^Ente de Fangrim/ }).click()
+    await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+    await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+    await expect(treant.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  }
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await rollFromButton(page, 'Rolar espólios dos Entes · 2d10', 10, [2, 9])
+  const loot = page.getByText('Recompensa · 1 × Resina de ente · 1 × Cerne de ente', { exact: true })
+  await expect(loot).toBeVisible()
+  await page.reload()
+  await expect(loot).toBeVisible()
+  await page.getByLabel('Quem recolhe?').selectOption({ label: 'Rowan' })
+  await start(page, 'Recolher recompensa')
+  await start(page, 'Concluir encontro')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const { character } = await storedHero(page, 1)
+  expect(character.gear.customItems).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: 'Resina de ente', carried: 1 }),
+    expect.objectContaining({ name: 'Cerne de ente', carried: 1 }),
+  ]))
+})
+
+test('vende escamas de dragão da carga e guarda o rumor de Xarthuun no Diário', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const base = parsed.backup.state
+  const pack = planCustomInventoryChange(base, deriveCharacter(base),
+    { name: 'Escama de dragão negro', quantity: 3, carried: 2, slots: 1, note: 'Armaduras · Icemark p. 339' })
+  if (!pack.patch) throw new Error('Could not pack the scales')
+  await openWildernessEncounter(page, [5, 5], 'plains', { sheet: { ...base, ...pack.patch }, silver: 3 })
+  await expect(page.getByText(/Citam Xarthuun/)).toBeVisible()
+  await page.getByLabel('Quantidade').fill('2')
+  await start(page, 'Vender · 40 pratas')
+  await expect(page.getByText('A companhia não tem escamas na carga.')).toBeVisible()
+  await page.reload()
+  const seller = await storedHero(page)
+  expect(currentResources(seller.character, seller.state.tracking).currency).toBe(43 * coin.silver)
+  expect(seller.character.gear.customItems.find(item => item.name === 'Escama de dragão negro')).toMatchObject({ quantity: 1, carried: 0 })
+  await start(page, 'Seguir viagem')
+  await start(page, 'Diário')
+  await expect(page.getByText(/Os caçadores falaram de Xarthuun/)).toBeVisible()
+})
+
+test('recolhe as pratas da árvore oca na ficha escolhida após recarregar', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [5, 3], 'forest', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  const currency = async (index: number) => {
+    const entry = await storedHero(page, index)
+    return currentResources(entry.character, entry.state.tracking).currency
+  }
+  const before = [await currency(0), await currency(1)]
+  await start(page, 'Investigar a abertura')
+  await rollFromButton(page, 'Rolar busca · d6', 6, [1])
+  await rollFromButton(page, 'Rolar pratas · d6', 6, [5])
+  await expect(page.getByText('5 pratas na caixa.')).toBeVisible()
+  await page.reload()
+  await page.getByLabel('Quem recolhe as moedas?').selectOption({ label: 'Rowan' })
+  await start(page, 'Recolher as moedas')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await currency(0)).toBe(before[0])
+  expect(await currency(1)).toBe(before[1] + 5 * coin.silver)
+})
+
+test('a ferroada da árvore oca afeta apenas a ficha escolhida sem deduzir PV', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await openWildernessEncounter(page, [5, 3], 'forest', { companion: { ...parsed.backup.state, name: 'Rowan' } })
+  const hp = (entry: Awaited<ReturnType<typeof storedHero>>) => currentResources(entry.character, entry.state.tracking).hp
+  const before = [hp(await storedHero(page)), hp(await storedHero(page, 1))]
+  await start(page, 'Investigar a abertura')
+  await rollFromButton(page, 'Rolar busca · d6', 6, [6])
+  await expect(page.getByLabel('Quem pôs a mão no tronco?')).toBeVisible()
+  await page.reload()
+  await page.getByLabel('Quem pôs a mão no tronco?').selectOption({ label: 'Rowan' })
+  await start(page, 'Registrar ferroada')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const unaffected = await storedHero(page)
+  const stung = await storedHero(page, 1)
+  expect([hp(unaffected), hp(stung)]).toEqual(before)
+  expect(unaffected.state.tracking?.conditions ?? []).not.toContainEqual(expect.objectContaining({ id: 'sickened' }))
+  expect(stung.state.tracking?.conditions).toContainEqual({ id: 'sickened', note: '' })
+})
+
+test('compra pó direto na T28 por cinco pratas e conserva a oferta ao recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [5, 2], 'plains', { silver: 12 })
+  await start(page, 'Ver a mercadoria')
+  await expect(button(page, 'Rolar oferta · d100')).toHaveCount(0)
+  await rollFromButton(page, 'Rolar tipo de pó · d100', 10, [10, 10])
+  await expect(page.getByRole('heading', { name: 'Pó de Impulso', exact: true })).toBeVisible()
+  await page.reload()
+  await start(page, 'Comprar · 5 pratas')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const bought = await storedHero(page)
+  expect(bought.state.tracking?.currency).toBe(7 * coin.silver)
+  expect(bought.character.gear.customItems.find(line => line.note.startsWith('Icemark T28-100 · '))?.carried).toBe(1)
+  await start(page, 'Diário')
+  await expect(page.getByText('T28 · d100 → 100')).toBeVisible()
+})
+
+async function talkToPilgrims(page: Page, face: number, silver = 30) {
+  await openWildernessEncounter(page, [3, 5], 'plains', { silver })
+  await expect(page.getByRole('heading', { name: 'Peregrinos Errantes', exact: true })).toBeVisible()
+  await page.getByRole('radio', { name: 'Negociar', exact: true }).check()
+  await button(page, 'Preparar teste').click()
+  await rollFromButton(page, 'Rolar Influência', 20, [face])
+  await button(page, 'Registrar teste').click()
+}
+
+test('negocia com os peregrinos e compra o pó rúnico depois de recarregar a oferta', async ({ page }) => {
+  await talkToPilgrims(page, 20)
+  await expect(page.getByRole('heading', { name: 'Mercado clandestino dos peregrinos', exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar oferta · d100', 10, [7, 1])
+  await expect(button(page, 'Rolar tipo de pó · d100')).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Rolar tipo de pó · d100', 10, [1, 2])
+  await expect(page.getByRole('heading', { name: 'Pó de Vontade', exact: true })).toBeVisible()
+  await button(page, 'Comprar · 10 pratas').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await page.reload()
+  const bought = await storedHero(page)
+  expect(bought.state.tracking?.currency).toBe(20 * coin.silver)
+  expect(bought.character.gear.customItems.find(line => line.note.startsWith('Icemark T28-12 · '))?.carried).toBe(1)
+  await button(page, 'Diário').click()
+  await expect(page.getByText('T28 · d100 → 12')).toBeVisible()
+})
+
+test('após fracassar com os peregrinos, o d6 3 abre o tabuleiro de bandidos', async ({ page }) => {
+  await talkToPilgrims(page, 1)
+  const risk = button(page, 'Rolar reação dos peregrinos · d6')
+  await expect(risk).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Rolar reação dos peregrinos · d6', 6, [3])
+  await rollFromButton(page, 'Compor o bando · d10', 10, [1])
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  const bandit = page.getByRole('region', { name: 'Combate tático' }).getByRole('article', { name: 'Capanga Bandido', exact: true })
+  await expect(bandit.getByRole('img', { name: 'No mapa' })).toBeVisible()
+  await page.reload()
+  await expect(bandit.getByRole('img', { name: 'No mapa' })).toBeVisible()
+})
+
+test('recebe o empréstimo dos peregrinos e quita a dívida no hexágono da oferta', async ({ page }) => {
+  await talkToPilgrims(page, 20)
+  const lender = await location(page).innerText()
+  await rollFromButton(page, 'Rolar oferta · d100', 10, [10, 10])
+  await button(page, 'Aceitar empréstimo · 20 pratas').click()
+  const status = page.getByLabel('Estado da campanha')
+  await expect(status.getByText('Dívida', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(status.locator('.solo-debt-detail')).toContainText(lender)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(50 * coin.silver)
+  await button(page, 'Quitar dívida do mercado clandestino').click()
+  await button(page, 'Pagar dívida · 25 pratas').click()
+  await expect(status.getByText('Dívida', { exact: true })).toHaveCount(0)
+  await page.reload()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(25 * coin.silver)
+})
+
+test('compra dos mercadores anões e recebe a hospitalidade uma vez por encontro', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const fatigued = { ...parsed.backup.state, tracking: { ...parsed.backup.state.tracking, fatigue: 4, soloFatigue: true as const } }
+  const companion = { ...fatigued, name: 'Rowan', tracking: { ...fatigued.tracking, fatigue: 2, currency: 12 * coin.silver } }
+  await openWildernessEncounter(page, [3, 2], 'hill', { silver: 12, sheet: fatigued, companion })
+  await expect(page.getByRole('heading', { name: 'Mercadores anões', exact: true })).toBeVisible()
+  const stock = page.getByLabel('Mercadorias dos anões')
+  await expect(stock.locator('option')).toHaveCount(11)
+  await expect(page.getByLabel('Item na carga para vender')).toHaveCount(0)
+  await expect(stock.locator('option').filter({ hasText: /flechas|pedras de funda/i })).toHaveCount(0)
+  await stock.selectOption('T16-56-compass')
+  await expect(button(page, 'Comprar · 16 pratas')).toBeDisabled()
+  await stock.selectOption('T16-56-bandages')
+  await button(page, 'Comprar · 2 pratas').click()
+  const hospitality = page.getByText('A companhia já recebeu a hospitalidade dos anões.', { exact: true })
+  await expect(hospitality).toBeVisible()
+  await page.reload()
+  await expect(hospitality).toBeVisible()
+  const hazel = await storedHero(page)
+  expect(woundSupplies(hazel.character, 'bandage')[0]?.carried).toBe(5)
+  expect(hazel.state.tracking?.currency).toBe(10 * coin.silver)
+  expect(hazel.state.tracking?.fatigue).toBe(1)
+  expect((await storedHero(page, 1)).state.tracking?.fatigue).toBe(0)
+  const trader = page.getByLabel('Quem negocia?')
+  const rowan = await trader.locator('option').filter({ hasText: 'Rowan' }).getAttribute('value')
+  await trader.selectOption(rowan!)
+  await stock.selectOption('T16-56-lockpick')
+  const previous = (await storedHero(page, 1)).character.gear.lines.find(line => line.item.id === 'lockpick')?.carried ?? 0
+  await button(page, 'Comprar · 2 pratas').click()
+  await expect.poll(async () => (await storedHero(page, 1)).character.gear.lines.find(line => line.item.id === 'lockpick')?.carried).toBe(previous + 5)
+  expect((await storedHero(page, 1)).state.tracking?.currency).toBe(10 * coin.silver)
+  expect((await storedHero(page)).state.tracking?.fatigue).toBe(1)
+  await button(page, 'Seguir viagem').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/A hospitalidade dos anões remove até 3 Fadiga/)).toHaveCount(1)
+})
+
+test('seguir viagem sem comprar dos anões deixa a Fadiga e as moedas intactas', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const sheet = { ...parsed.backup.state, tracking: { ...parsed.backup.state.tracking, fatigue: 4, soloFatigue: true as const } }
+  await openWildernessEncounter(page, [3, 2], 'hill', { silver: 0, sheet })
+  await expect(button(page, 'Comprar · 2 pratas')).toBeDisabled()
+  await button(page, 'Seguir viagem').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const saved = await storedHero(page)
+  expect(saved.state.tracking?.fatigue).toBe(4)
+  expect(saved.state.tracking?.currency).toBe(0)
+})
+
+test('negocia com a caravana mercante e preserva a oferta de venda ao recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 3], 'plains', { silver: 60 })
+  await expect(page.getByRole('heading', { name: 'Caravana mercante itinerante', exact: true })).toBeVisible()
+  const rations = async () => (await storedHero(page)).character.gear.lines.find(line => line.item.id === 'rations')?.carried ?? 0
+  const before = await rations()
+  await expect(page.getByLabel('Mercadoria da caravana').locator('option')).toHaveCount(14)
+  await page.getByLabel('Mercadoria da caravana').selectOption('T19-rations')
+  await start(page, 'Comprar · 4 pratas')
+  await expect.poll(rations).toBe(before + 5)
+  await page.getByLabel('Item na carga para vender').selectOption('rations')
+  await rollFromButton(page, 'Pedir oferta', 6, [4])
+  await page.reload()
+  await expect(page.locator('.solo-review')).toContainText('Rações de viagem')
+  await expect(page.locator('.solo-review')).toContainText('4 pratas')
+  await start(page, 'Vender item')
+  await expect.poll(rations).toBe(before + 4)
+  await page.reload()
+  await expect(button(page, 'Vender item')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(60 * coin.silver)
+  await page.getByLabel('Mercadoria da caravana').selectOption('T19-mule')
+  await start(page, 'Comprar · 40 pratas')
+  await expect(button(page, 'Comprar · 40 pratas')).toBeDisabled()
+  await expect(page.getByText('A companhia já tem uma mula.', { exact: true })).toBeVisible()
+  expect((await storedHero(page)).character.gear.lines.find(line => line.item.id === 'mule')).toMatchObject({ quantity: 1, item: { transport: 11 } })
+  expect((await storedHero(page)).state.tracking?.currency).toBe(20 * coin.silver)
+  await start(page, 'Seguir viagem')
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  await start(page, 'Diário')
+  await expect(page.getByText('Venda à beira da estrada', { exact: true })).toHaveCount(1)
+})
+
+test('colhe a erva da T17 encontrada na trilha da T16 e a conserva depois de recarregar', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 1], 'plains')
+  await button(page, 'Continuar').click()
+  await rollFromButton(page, 'Rolar consequência', [6, 10, 10], [4, 2, 1])
+  await expect(page.getByText('4 × Folha de Chama Doce', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect((await storedHero(page)).character.gear.customItems.find(({ note }) => note === 'Icemark T17 · sweetflame'))
+    .toMatchObject({ name: 'Folha de Chama Doce', carried: 4 })
+})
+
+test('guarda as rações da clareira antes de rolar o risco dos lobos', async ({ page }) => {
+  await openWildernessEncounter(page, [1, 3], 'forest')
+  const carried = async () => (await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0
+  const before = await carried()
+  await button(page, 'Investigar a clareira').click()
+  await rollFromButton(page, 'Rolar consequência', 6, [4])
+  await expect(button(page, 'Verificar a presença de lobos · d6')).toHaveCount(0)
+  await button(page, 'Registrar achado').click()
+  await expect(button(page, 'Verificar a presença de lobos · d6')).toBeVisible()
+  expect(await carried()).toBe(before + 4)
+  await page.reload()
+  await rollFromButton(page, 'Verificar a presença de lobos · d6', 6, [1])
+  await rollFromButton(page, 'Compor o bando · d10', 10, [2])
+  await expect(button(page, 'Iniciar combate')).toBeVisible()
+  expect(await carried()).toBe(before + 4)
+})
+
+test('uma busca fracassada no acampamento pode abrir a T4 e terminar em conversa', async ({ page }) => {
+  await openWildernessEncounter(page, [2, 5], 'hill')
+  const carried = async () => (await storedHero(page)).character.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0
+  const before = await carried()
+  await button(page, 'Vasculhar o acampamento').click()
+  await rollFromButton(page, 'Rolar Detecção', 20, [1])
+  await button(page, 'Registrar teste').click()
+  await rollFromButton(page, 'Rolar encontro da T2 · d10', 10, [2])
+  await expect(button(page, 'Sortear grupo e disposição da T4')).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Sortear grupo e disposição da T4', 10, [3, 3, 7, 9])
+  await expect(page.getByRole('heading', { name: 'Mensageiros com pergaminhos lacrados', exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Influência', [20, 6], [20, 3])
+  await rollFromButton(page, 'Rolar rações · d6', 6, [2])
+  await button(page, 'Receber rações').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await carried()).toBe(before + 2)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/T16 · d66 25 → #43/)).toBeVisible()
+  await expect(page.getByText(/T2 · d10 → 2/)).toBeVisible()
+})
+
+test('conserva os três suprimentos do acampamento coberto de gelo na ficha', async ({ page }) => {
+  await openWildernessEncounter(page, [3, 4], 'hill')
+  const supplies = async () => {
+    const sheet = (await storedHero(page)).character
+    return {
+      rations: sheet.gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0,
+      bandages: woundSupplies(sheet, 'bandage').reduce((total, item) => total + item.carried, 0),
+      torches: sheet.gear.lines.find(({ item }) => item.id === 'torch-basic')?.carried ?? 0,
+    }
+  }
+  const before = await supplies()
+  await button(page, 'Investigar o acampamento').click()
+  await rollFromButton(page, 'Rolar Detecção', 20, [20])
+  await button(page, 'Registrar teste').click()
+  await rollFromButton(page, 'Rolar consequência', 6, [2, 2, 1])
+  await expect(page.getByText('1 tocha encontrada', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  expect(await supplies()).toEqual({ rations: before.rations + 2, bandages: before.bandages + 2, torches: before.torches + 1 })
+})
+
+test('retoma o encontro do cadáver solitário na T2 e descarta resultado de NPC', async ({ page }) => {
+  await openWildernessEncounter(page, [5, 2], 'hill')
+  await button(page, 'Revistar o corpo').click()
+  await rollFromButton(page, 'Rolar busca · d6', 6, [6])
+  await rollFromButton(page, 'Rolar encontro da T2 · d10', 10, [2])
+  await expect(page.getByText('O d10 indicou um NPC. Role de novo para descobrir a ameaça.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(/O cadáver solitário · #96/)).toBeVisible()
+  await expect(button(page, 'Sortear grupo e disposição da T4')).toHaveCount(0)
+  await rollFromButton(page, 'Rolar encontro da T2 · d10', 10, [4])
+  await expect(page.getByText(/3 × Cão da Geada/)).toBeVisible()
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  await expect(arena.getByRole('article', { name: /^Cão da Geada/ })).toHaveCount(3)
+})
+
+test('guarda o amuleto da árvore oca e reduz a dificuldade do próximo teste social', async ({ browser, page }) => {
+  await openWildernessEncounter(page, [1, 2], 'forest')
+  await button(page, 'Vasculhar o tronco').click()
+  await rollFromButton(page, 'Rolar Detecção', 20, [20])
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByText(/Amuleto de Madeira da Persuasão/)).toBeVisible()
+  await button(page, 'Aplicar consequência').click()
+  await expect(page.locator('.solo-procedure')).toHaveCount(0)
+  const recovered = await storedHero(page)
+  expect(recovered.character.gear.customItems.find(({ name }) => name === 'Amuleto de Madeira da Persuasão'))
+    .toMatchObject({ carried: 1 })
+  const difficulty = recovered.character.skillList.find(({ id }) => id === 'influence')!.difficulty!
+  const resumedContext = await browser.newContext({ baseURL: new URL(page.url()).origin })
+  await enableGmAccount(resumedContext)
+  try {
+    const resumed = await resumedContext.newPage()
+    await openWildernessEncounter(resumed, [4, 4], 'plains', { sheet: recovered.state })
+    await button(resumed, 'Preparar teste').click()
+    await expect(resumed.getByText('Hazel · Dificuldade ' + (difficulty - 1), { exact: true })).toBeVisible()
+  } finally { await resumedContext.close() }
+})
+
+test('checks a fortress arrival and charges a solo prisoner only once after reloading', async ({ page }) => {
+  const origin = 'hex-35-33'
+  const destination = 'hex-32-34'
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw Error('Invalid character fixture')
+  const choices = { ...parsed.backup.state, tracking: { ...parsed.backup.state.tracking, currency: 25 * coin.silver } }
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' }]
+  const campaign: CampaignRecord = { id: 'mistaken-arrest', name: 'Chegada à fortaleza', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: serializeSheet(choices, false) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'arrive.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await expect(button(page, 'Ver chegada ao assentamento')).toHaveCount(0)
+  await start(page, 'Viajar')
+  await page.getByLabel('Destino').selectOption(destination)
+  await start(page, 'Revisar viagem')
+  await confirm(page)
+  await start(page, 'Verificar complicações da viagem')
+  await procedureRoll(page, [2, 1])
+  await confirm(page)
+  await start(page, 'Ver chegada ao assentamento')
+  await rollFromButton(page, 'Rolar chegada · d100', 10, [4, 9])
+  await expect(page.getByRole('heading', { name: 'Prisão por engano' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Resultado de procedimento')).toContainText('T12 · d100 49')
+  await start(page, 'Registrar a prisão')
+  await expect(button(page, 'Viajar')).toHaveCount(0)
+  await start(page, 'Pagar pela soltura')
+  await expect(page.getByLabel('Quem será solto?').locator('option:checked')).toHaveText('Hazel')
+  await start(page, 'Pagar 10 pratas e soltar')
+  await expect(button(page, 'Pagar pela soltura')).toHaveCount(0)
+  await page.reload()
+  const restored = await storedHero(page)
+  expect(currentResources(restored.character, restored.state.tracking).currency).toBe(15 * coin.silver)
+  await start(page, 'Diário')
+  await expect(page.getByText('Soltura após prisão por engano', { exact: true })).toBeVisible()
+})
+
+test('uses the offered settlement lodging without spending silver or rations', async ({ page }) => {
+  const origin = 'hex-35-33'
+  const destination = 'hex-32-34'
+  const commands: Command[] = [{ type: 'startIcemark', site: origin, urbanSettlements: true },
+    { type: 'rollPool', faces: [1, 2, 4, 7, 8, 10] }, { type: 'confirm' }, { type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'travel', target: destination, route: icemarkRoute(origin, destination), navigator: 'hazel', pace: 'normal',
+      speed: 200, settlementEvents: true },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [2, 1] }, { type: 'confirm' },
+    { type: 'begin', id: 'settlementEvent' }, { type: 'rollPool', faces: [3, 1] }]
+  const campaign: CampaignRecord = { id: 'guest-house', name: 'Pouso oferecido', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'guest-house.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await expect(page.getByRole('heading', { name: 'Velha amizade' })).toBeVisible()
+  const resources = async () => {
+    const sheet = await storedHero(page)
+    return { money: currentResources(sheet.character, sheet.state.tracking).currency,
+      rations: sheet.character.gear.lines.find(line => line.item.id === 'rations')?.carried }
+  }
+  const before = await resources()
+  await start(page, 'Continuar')
+  await start(page, 'Descansar uma Jornada')
+  await page.getByLabel('Como a companhia descansa?').selectOption({ label: 'Aceitar pouso e refeição oferecidos' })
+  await expect(page.getByText('Total da companhia · 0 pratas', { exact: true })).toBeVisible()
+  await confirm(page)
+  await page.reload()
+  expect(await resources()).toEqual(before)
+})
+
+async function importSettlementRoll(page: Page, faces: number[], heroContent = JSON.stringify(example), destination = 'hex-32-34') {
+  const origin = 'hex-35-33'
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'travel', target: destination, route: icemarkRoute(origin, destination), navigator: 'hazel',
+      pace: 'normal', speed: 200, settlementEvents: true }, { type: 'confirm' },
+    { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [2, 1] }, { type: 'confirm' },
+    { type: 'begin', id: 'settlementEvent' }, { type: 'rollPool', faces }]
+  const campaign: CampaignRecord = { id: 't12-' + faces.join('-'), name: 'Chegada ao assentamento', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: heroContent }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'streets.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+}
+
+function settlementShopHero(fillPack = false) {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw Error('Invalid character fixture')
+  const base = { ...parsed.backup.state, tracking: { ...parsed.backup.state.tracking, currency: 30 * coin.silver } }
+  if (!fillPack) return serializeSheet(base, false)
+  const sheet = deriveCharacter(base)
+  const { occupied, capacity } = sheet.gear
+  if (occupied === null || capacity === null || occupied >= capacity) throw Error('Expected available space to fill')
+  const remaining = capacity - occupied
+  const filled = planCustomInventoryChange(base, sheet, { name: 'Fardo', quantity: remaining, carried: remaining, slots: 1, note: '' })
+  if (filled.error) throw Error('Could not fill the character’s pack')
+  return serializeSheet({ ...base, ...filled.patch }, false)
+}
+
+test('rola a T13 na Fonte e conserva a cura e o abrigo após recarregar', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw Error('Invalid character fixture')
+  const origin = 'hex-35-33'
+  const target = 'hex-34-40'
+  const choices = { ...parsed.backup.state, tracking: { hp: 1, fatigue: 2, conditions: [{ id: 'burning' as const, note: '' }] } }
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'travel', target, route: icemarkRoute(origin, target), navigator: 'hazel', pace: 'normal', speed: 200 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [2, 1] }, { type: 'confirm' }]
+  const campaign: CampaignRecord = { id: 'fountain-t13', name: 'Fonte de Icemark', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: serializeSheet(choices, false) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'fountain.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await expect(location(page)).toHaveText('Fonte · 34:40')
+  await start(page, 'Entrar na Fonte')
+  await expect(button(page, 'Rolar evento · d6')).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Rolar evento · d6', 6, [5])
+  await expect(page.getByText('Águas da Vida', { exact: true })).toBeVisible()
+  await expect(button(page, 'Sair da Fonte')).toBeVisible()
+  await expect(button(page, 'Viajar')).toHaveCount(0)
+  await page.reload()
+  await expect(button(page, 'Sair da Fonte')).toBeVisible()
+  const hero = await storedHero(page)
+  expect(hero.state.tracking).toMatchObject({ hp: currentResources(deriveCharacter(choices), choices.tracking).maxHp, fatigue: 2, conditions: [] })
+  await start(page, 'Sair da Fonte')
+  await confirm(page)
+  await expect(button(page, 'Entrar na Fonte')).toHaveCount(0)
+  await button(page, 'Diário').click()
+  await expect(page.getByText('Águas da Vida', { exact: true })).toHaveCount(1)
+})
+
+test('rola a T13 nas Pedras Desgastadas e conserva a mudança de hora após recarregar', async ({ page }) => {
+  const origin = 'hex-35-33'
+  const target = 'hex-35-31'
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'travel', target, route: icemarkRoute(origin, target), navigator: 'hazel', pace: 'normal', speed: 50 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [2, 1] }, { type: 'confirm' }]
+  const campaign: CampaignRecord = { id: 'stones-t13', name: 'Pedras Desgastadas', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'stones.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await expect(location(page)).toHaveText('Pedras Desgastadas · 35:31')
+  await expect(page.getByText('Dia 1 · 12:00', { exact: true })).toBeVisible()
+  await start(page, 'Entrar nas Pedras Desgastadas')
+  await rollFromButton(page, 'Rolar evento · d6', 6, [1])
+  await expect(page.getByText('Chamas da Alvorada', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Dia 1 · 06:00', { exact: true })).toBeVisible()
+  await expect(button(page, 'Entrar nas Pedras Desgastadas')).toHaveCount(0)
+})
+
+async function beginRoadsideNpc(page: Page, faces: number[]) {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw Error('Invalid character fixture')
+  const origin = 'hex-35-33'
+  const base: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' }]
+  const startingState = replay(base)
+  const field = [...new Set(icemarkAdjacent(origin).flatMap(id => [id, ...icemarkAdjacent(id)]))]
+    .find(id => huntingTerrain(startingState, id) === 'hill')!
+  const commands: Command[] = [...base, { type: 'begin', id: 'travel', target: field, route: icemarkRoute(origin, field), navigator: 'hazel', pace: 'normal', speed: 100 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' }]
+  const campaign: CampaignRecord = { id: 't4-road', name: 'Encontro na estrada', archived: false, commands }
+  const choices = { ...parsed.backup.state, tracking: { currency: 20 * coin.silver } }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: serializeSheet(choices, false) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 't4.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await start(page, 'Sortear encontro por terreno')
+  await rollFromButton(page, 'Rolar encontro da T2 · d10', 10, [2])
+  await rollFromButton(page, 'Sortear grupo e disposição da T4', 10, faces)
+}
+
+test('negocia na T4, acrescenta cinco rações uma vez e retoma a viagem', async ({ page }) => {
+  await beginRoadsideNpc(page, [5, 10, 7, 10])
+  await expect(page.getByRole('heading', { name: 'Anões discutindo negócios', exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Influência', 20, [20, 10])
+  await expect(page.getByLabel('Resultado do teste')).toContainText('Êxito')
+  const rations = async () => (await storedHero(page)).character.gear.lines.find(line => line.item.id === 'rations')?.carried ?? 0
+  const before = await rations()
+  await page.reload()
+  await start(page, 'Comprar 5 rações · 4 pratas')
+  await page.reload()
+  await expect(button(page, 'Comprar 5 rações · 4 pratas')).toHaveCount(0)
+  expect(await rations()).toBe(before + 5)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(16 * coin.silver)
+  await start(page, 'Seguir viagem')
+  await expect(button(page, 'Viajar')).toBeVisible()
+  await start(page, 'Diário')
+  await expect(page.getByText('Compra à beira da estrada', { exact: true })).toBeVisible()
+})
+
+test('mantém a mercadoria da T19 sorteada no encontro da T4', async ({ page }) => {
+  await beginRoadsideNpc(page, [5, 10, 3, 10])
+  await expect(page.getByRole('heading', { name: 'Mercadores com trenós', exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Influência', 20, [20, 10])
+  await rollFromButton(page, 'Sortear mercadoria · T19 · d100', 10, [4, 4])
+  await page.reload()
+  await start(page, 'Comprar 5 rações · 4 pratas')
+  await expect(button(page, 'Sortear mercadoria · T19 · d100')).toHaveCount(0)
+  await expect(button(page, 'Comprar 5 rações · 4 pratas')).toHaveCount(0)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(16 * coin.silver)
+  await start(page, 'Seguir viagem')
+  await start(page, 'Diário')
+  await expect(page.getByText(/Mercadoria d100 44/)).toBeVisible()
+})
+
+test('conserva o pedágio da T4 na recarga e cobra somente a ficha escolhida', async ({ page }) => {
+  await beginRoadsideNpc(page, [2, 3, 10, 1])
+  await expect(page.getByRole('heading', { name: 'Criminosos fugitivos exigindo pedágio', exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Influência', 20, [1, 10])
+  await expect(button(page, 'Rerrolar d20 · 1 Sorte')).toBeVisible()
+  await rollFromButton(page, 'Rolar pedágio · d10', 10, [7])
+  await page.reload()
+  await expect(page.getByText('Exigem 7 pratas para liberar a passagem.')).toBeVisible()
+  await start(page, 'Pagar pedágio')
+  await page.reload()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(13 * coin.silver)
+  await expect(button(page, 'Pagar pedágio')).toHaveCount(0)
+  await start(page, 'Diário')
+  await expect(page.getByText('Pedágio pago · 7 pratas.', { exact: true })).toBeVisible()
+})
+
+test('recusa o pedágio da T4 e retoma o bando no tabuleiro', async ({ page }) => {
+  await beginRoadsideNpc(page, [2, 3, 10, 1])
+  await rollFromButton(page, 'Rolar Influência', 20, [1, 10])
+  await rollFromButton(page, 'Rolar pedágio · d10', 10, [7])
+  await start(page, 'Recusar e lutar')
+  await rollFromButton(page, 'Compor o bando · 2d10', 10, [1, 1])
+  await page.reload()
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  await page.reload()
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  await expect(arena.getByRole('article', { name: /^Capanga Bandido/ })).toHaveCount(2)
+  expect((await storedHero(page)).state.tracking?.currency).toBe(20 * coin.silver)
+})
+
+test('rola a T14 e descansa na Torre com a bênção e as rações preservadas', async ({ page }) => {
+  const origin = 'hex-35-33'
+  const target = 'hex-37-35'
+  const choices = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in choices)) throw Error('Invalid character fixture')
+  const wounded = { ...choices.backup.state, tracking: { hp: 1 } }
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'travel', target, route: icemarkRoute(origin, target), navigator: 'hazel', pace: 'normal', speed: 100 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [2, 1] }, { type: 'confirm' }]
+  const campaign: CampaignRecord = { id: 'tower-t14', name: 'Torre de Icemark', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: serializeSheet(wounded, false) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'tower.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await expect(location(page)).toHaveText('Torre · 37:35')
+  const before = (await storedHero(page)).character.gear.lines.find(line => line.item.id === 'rations')?.carried
+  await start(page, 'Entrar na Torre')
+  await page.reload()
+  await rollFromButton(page, 'Rolar evento · d10', 10, [5])
+  await expect(page.getByText('Sustento da Torre', { exact: true }).last()).toBeVisible()
+  await expect(page.getByText(/Só os túneis levam à cidade de Imiriel/)).toBeVisible()
+  await page.reload()
+  await start(page, 'Descansar no abrigo da Torre')
+  await expect(page.getByText('Sustento da Torre · 0 rações', { exact: true })).toBeVisible()
+  await confirm(page)
+  await page.reload()
+  const rested = await storedHero(page)
+  expect(rested.state.tracking?.hp).toBe(currentResources(deriveCharacter(wounded), wounded.tracking).maxHp)
+  expect(rested.character.gear.lines.find(line => line.item.id === 'rations')?.carried).toBe(before)
+  await start(page, 'Sair da Torre')
+  await confirm(page)
+  await expect(page.getByText('Dia 2 · 00:00', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Bênçãos da Torre/)).toHaveCount(0)
+  await start(page, 'Diário')
+  await expect(page.getByText('d10 · 5', { exact: true })).toBeVisible()
+})
+
+test('aplica a Vantagem da T14 no teste de orientação após sair da Torre', async ({ page }) => {
+  const origin = 'hex-35-33'
+  const target = 'hex-37-35'
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'travel', target, route: icemarkRoute(origin, target), navigator: 'hazel', pace: 'normal', speed: 100 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [2, 1] }, { type: 'confirm' },
+    { type: 'begin', id: 'towerVisit' }, { type: 'siteArrival', key: 'pathfinder', face: 8 },
+    { type: 'begin', id: 'towerLeave' }, { type: 'confirm' },
+    { type: 'begin', id: 'travel', target: origin, route: icemarkRoute(target, origin), navigator: 'hazel', pace: 'normal', speed: 100 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 2] }, { type: 'confirm' },
+    { type: 'begin', id: 'event', guided: true, trackWeather: true }]
+  const campaign: CampaignRecord = { id: 'tower-pathfinder-t14', name: 'Intuição do Guia', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'pathfinder.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  const check = button(page, 'Rolar Sobrevivência')
+  await expect(check).toBeVisible()
+  await expect(page.getByText('Intuição do Guia · Vantagem · d20 + d6', { exact: true })).toBeVisible()
+  await check.evaluate(control => control.addEventListener('click', () => {
+    const original = Math.random
+    const values = [(12 - 0.5) / 20, (4 - 0.5) / 6]
+    Math.random = () => values.shift() ?? original()
+    setTimeout(() => { Math.random = original }, 0)
+  }, { once: true }))
+  await check.click()
+  await expect(page.getByLabel('Resultado do teste')).toContainText('12 + 4 = 16')
+  await page.reload()
+  await expect(page.getByLabel('Resultado do teste')).toContainText('12 + 4 = 16')
+})
+
+test('conserva uma Detecção de surpresa pendente e aplica Sorte antes do primeiro turno', async ({ page }) => {
+  const commands: Command[] = [{ type: 'link', hero: 'hazel' }, { type: 'begin', id: 'settle' },
+    { type: 'roll', face: 1 }, { type: 'confirm' },
+    { type: 'begin', id: 'travel', target: 'crossing', navigator: 'hazel', speed: 35, pace: 'normal' }, { type: 'confirm' },
+    { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 2] }, { type: 'confirm' },
+    { type: 'begin', id: 'event', target: 'encounter' }, { type: 'roll', face: 1 }]
+  const campaign: CampaignRecord = { id: 'surprise-detect', name: 'Surpresa no caminho', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'surprise.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await start(page, 'Iniciar combate')
+  await start(page, 'A companhia foi surpreendida')
+  await rollFromButton(page, 'Rolar Detecção', 20, [1])
+  await expect(page.getByLabel('Resultado do teste')).toContainText('Fracasso')
+  await expect(button(page, 'Abrir tabuleiro')).toBeDisabled()
+  await page.reload()
+  const saved = await storedHero(page)
+  const before = currentResources(deriveCharacter(saved.state), saved.state.tracking).luck
+  await page.evaluate(() => {
+    const original = Math.random
+    Math.random = () => {
+      Math.random = original
+      return (20 - 0.5) / 20
+    }
+  })
+  await start(page, 'Rerrolar d20 · 1 Sorte')
+  await expect(page.getByLabel('Resultado do teste')).toContainText('Êxito')
+  expect((await storedHero(page)).state.tracking?.luck).toBe(before! - 1)
+  await start(page, 'Registrar Detecção')
+  await expect(page.getByText(/Age na primeira rodada/)).toBeVisible()
+  expect((await storedHero(page)).state.tracking?.luck).toBe(before)
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const grid = arena.locator('.gm-grid')
+  const cellSize = await grid.evaluate((element, count) => element.clientWidth / count, newEncounter(1).columns)
+  await start(page, 'Posicionar Hazel')
+  await grid.click({ position: { x: 1.5 * cellSize, y: 1.5 * cellSize } })
+  await expect(button(page, 'Encerrar turno da companhia')).toBeVisible()
+})
+
+test('defende a muralha da T12 com três guerreiros aliados e recebe a recompensa uma vez', async ({ page }) => {
+  test.setTimeout(60_000)
+  page.setDefaultTimeout(7500)
+  await importSettlementRoll(page, [9, 7], settlementShopHero())
+  await start(page, 'Defender a muralha')
+  await rollFromButton(page, 'Rolar 6d10', 10, [1, 1, 1, 1, 1, 1])
+  await start(page, 'Iniciar combate')
+  await expect(page.getByText('Três guerreiros aliados defendem a muralha com a companhia.')).toBeVisible()
+  await expect(page.getByText(/Aliados agem ao fim do turno da companhia/)).toBeVisible()
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const defenders = arena.getByRole('article', { name: /^Guerreiro da muralha/ })
+  const attackers = arena.getByRole('article', { name: /^Guerreiro da Guarda do Gelo/ })
+  await expect(defenders).toHaveCount(3)
+  await expect(attackers).toHaveCount(6)
+  for (const attacker of await attackers.all()) {
+    await attacker.getByRole('button', { name: /^Guerreiro da Guarda do Gelo/ }).click()
+    await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+    await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+    await expect(attacker.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  }
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await expect(button(page, 'Rolar recompensa · d10')).toBeVisible()
+  await page.reload()
+  const balance = async () => (await storedHero(page)).state.tracking?.currency
+  await expect.poll(balance).toBe(30 * coin.silver)
+  await rollFromButton(page, 'Rolar recompensa · d10', 10, [7])
+  await expect(button(page, 'Confirmar')).toBeVisible()
+  await page.reload()
+  await expect(button(page, 'Rolar recompensa · d10')).toHaveCount(0)
+  await confirm(page)
+  await expect.poll(balance).toBe(37 * coin.silver)
+  await page.reload()
+  await expect(page.getByLabel('Estado da campanha').getByText('2', { exact: true })).toBeVisible()
+  await expect.poll(balance).toBe(37 * coin.silver)
+})
+
+test('debita as pratas roubadas da T12 e devolve a mesma quantia após vencer os ladrões', async ({ page }) => {
+  page.setDefaultTimeout(7500)
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw Error('Invalid character fixture')
+  const retained = coin.gold + 9
+  const full = retained + 30 * coin.silver
+  const sheet = serializeSheet({ ...parsed.backup.state, tracking: { ...parsed.backup.state.tracking, currency: full } }, false)
+  const balance = async () => (await storedHero(page)).state.tracking?.currency
+  await importSettlementRoll(page, [7, 8], sheet, 'hex-30-43')
+  await expect(page.getByText('30 pratas serão debitadas das fichas.')).toBeVisible()
+  await start(page, 'Registrar o roubo')
+  await expect.poll(balance).toBe(retained)
+  await page.reload()
+  await expect(page.getByText('Os ladrões guardam as pratas na câmara final dos esgotos.')).toBeVisible()
+  await expect.poll(balance).toBe(retained)
+  await start(page, 'Descer aos esgotos')
+  await rollFromButton(page, 'Rolar Visão geral dos esgotos · d10', 10, [1])
+  await rollFromButton(page, 'Rolar Sala · d10', 10, [1])
+  await rollFromButton(page, 'Rolar Tamanho · 4d6', 6, [1, 1, 1, 1])
+  await expect(page.getByRole('heading', { name: 'Os ladrões na câmara final' })).toBeVisible()
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const chief = arena.getByRole('article', { name: 'Chefe Bandido', exact: true })
+  await chief.getByRole('button', { name: 'Chefe Bandido', exact: true }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(chief.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await expect.poll(balance).toBe(full)
+  await page.reload()
+  await expect(page.getByText('A companhia recuperou as pratas roubadas.', { exact: false })).toBeVisible()
+  await expect.poll(balance).toBe(full)
+})
+
+test('conclui a limpeza T12 depois de voltar da câmara final dos esgotos', async ({ page }) => {
+  await importSettlementRoll(page, [8, 8], undefined, 'hex-30-43')
+  await start(page, 'Aceitar a limpeza')
+  await expect(page.getByText('Limpeza dos esgotos. Chegue à câmara final', { exact: false })).toBeVisible()
+  await start(page, 'Descer aos esgotos')
+  const roll = (label: string, sides: number, faces: number[]) => rollFromButton(page, 'Rolar ' + label, sides, faces)
+  await roll('Visão geral dos esgotos · d10', 10, [1])
+  await roll('Sala · d10', 10, [2])
+  await roll('Tamanho · 4d6', 6, [1, 1, 1, 3])
+  await roll('Encontro · d10', 10, [10])
+  await roll('Verificação de evento · d6', 6, [6])
+  await confirm(page)
+  await start(page, 'Explorar uma sala')
+  await start(page, 'Passagem 1 · Passagem livre')
+  await roll('Sala · d10', 10, [1])
+  await roll('Tamanho · d6', 6, [2])
+  await roll('Encontro · d10', 10, [10])
+  await roll('Verificação de evento · d6', 6, [6])
+  await confirm(page)
+  await page.reload()
+  await expect(page.getByText('Câmara final alcançada.', { exact: false })).toBeVisible()
+  const status = page.getByLabel('Estado da campanha')
+  await expect(status.getByText('0', { exact: true })).toBeVisible()
+  await start(page, 'Vasculhar sala')
+  await roll('Detecção', 20, [20])
+  await roll('descoberta · d100', 10, [7, 2])
+  await expect(page.getByText('T29 · d100 72')).toBeVisible()
+  await start(page, 'Confirmar busca')
+  await expect.poll(async () => (await storedHero(page)).character.gear.customItems).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: 'Pingente de percepção', carried: 1, quantity: 1 }),
+  ]))
+  await expect(button(page, 'Vasculhar sala')).toHaveCount(0)
+  await start(page, 'Voltar à entrada')
+  await roll('Encontro · d100', 10, [5, 5])
+  await confirm(page)
+  await start(page, 'Sair do local')
+  await confirm(page)
+  await page.reload()
+  await expect(status.getByText('2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Limpeza concluída ao voltar à superfície.', { exact: false })).toBeVisible()
+  expect((await storedHero(page)).character.gear.customItems.filter(item => item.name === 'Pingente de percepção'))
+    .toMatchObject([{ carried: 1, quantity: 1 }])
+})
+
+test('retoma a oferta T26 do alquimista e compra a mesma poção uma vez', async ({ page }) => {
+  await importSettlementRoll(page, [8, 2], settlementShopHero())
+  await start(page, 'Consultar oferta')
+  await rollFromButton(page, 'Rolar oferta · d10', 10, [2])
+  await expect(page.getByRole('heading', { name: 'Poção de Cura Maior' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Poção de Cura Maior' })).toBeVisible()
+  await start(page, 'Voltar às ações')
+  await start(page, 'Consultar o alquimista')
+  await expect(button(page, 'Rolar oferta · d10')).toHaveCount(0)
+  await start(page, 'Comprar · 10 pratas')
+  await expect(button(page, 'Consultar o alquimista')).toHaveCount(0)
+  await page.reload()
+  const bought = await storedHero(page)
+  expect(bought.state.tracking?.currency).toBe(20 * coin.silver)
+  expect(bought.character.gear.customItems).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: 'Poção de Cura Maior', quantity: 1, carried: 1 }),
+  ]))
+})
+
+test('mantém a oferta e as pratas se a compra da T26 não cabe na ficha', async ({ page }) => {
+  await importSettlementRoll(page, [8, 2], settlementShopHero(true))
+  await start(page, 'Consultar oferta')
+  await rollFromButton(page, 'Rolar oferta · d10', 10, [2])
+  await start(page, 'Comprar · 10 pratas')
+  await expect(page.getByRole('alert').filter({ hasText: 'espaço na carga da ficha escolhida' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Poção de Cura Maior' })).toBeVisible()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(30 * coin.silver)
+})
+
+test('recebe e quita o empréstimo T20 com saldo e recibos persistentes', async ({ page }) => {
+  await importSettlementRoll(page, [4, 1], settlementShopHero())
+  await start(page, 'Consultar oferta')
+  await rollFromButton(page, 'Rolar oferta · d100', 10, [10, 10])
+  await start(page, 'Aceitar empréstimo · 20 pratas')
+  const status = page.getByLabel('Estado da campanha')
+  await expect(status.getByText('Dívida', { exact: true })).toBeVisible()
+  await page.reload()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(50 * coin.silver)
+  await page.setViewportSize({ width: 320, height: 800 })
+  await expect(status.getByText('25 pratas', { exact: false })).toBeVisible()
+  await expect(status.getByText(/Torormarg · até Dia/)).toBeVisible()
+  expect(await status.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(320)
+  await start(page, 'Quitar dívida do mercado clandestino')
+  await start(page, 'Pagar dívida · 25 pratas')
+  await expect(button(page, 'Quitar dívida do mercado clandestino')).toHaveCount(0)
+  await page.reload()
+  expect((await storedHero(page)).state.tracking?.currency).toBe(25 * coin.silver)
+  await start(page, 'Diário')
+  await expect(page.getByText('Dívida quitada', { exact: true })).toBeVisible()
+})
+
+test('defende a loja da T12 no tabuleiro e recebe 20 pratas uma única vez', async ({ page }) => {
+  await importSettlementRoll(page, [5, 4])
+  await expect(page.getByRole('heading', { name: 'Briga de rua' })).toBeVisible()
+  const balance = async () => {
+    const sheet = await storedHero(page)
+    return currentResources(sheet.character, sheet.state.tracking).currency
+  }
+  const before = await balance()
+  await start(page, 'Defender os comerciantes')
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const bandit = arena.getByRole('article', { name: 'Bandido', exact: true })
+  await expect(bandit).toBeVisible()
+  await page.reload()
+  await start(page, 'Registrar fim do combate')
+  await expect(page.getByLabel('Fim do combate').getByRole('option', { name: 'Vitória' })).toHaveCount(0)
+  await start(page, 'Voltar ao tabuleiro')
+  await bandit.getByRole('button', { name: 'Bandido', exact: true }).click()
+  await arena.getByLabel('PV a ajustar', { exact: true }).fill('100')
+  await arena.getByRole('button', { name: 'Dano', exact: true }).click()
+  await expect(bandit.getByLabel('Pontos de vida')).toHaveText(/^0\//)
+  await start(page, 'Registrar fim do combate')
+  await page.getByLabel('Fim do combate').selectOption('victory')
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await expect.poll(balance).toBe(before + 20 * coin.silver)
+  await page.reload()
+  await expect.poll(balance).toBe(before + 20 * coin.silver)
+})
+
+test('preserva o tumulto da T12 e retoma a composição do bando após recarregar', async ({ page }) => {
+  await importSettlementRoll(page, [7, 5])
+  await expect(page.getByRole('heading', { name: 'Multidão agitada' })).toBeVisible()
+  await rollFromButton(page, 'Acalmar · rolar Influência', 20, [1])
+  await expect(page.getByText('O 1 natural provoca uma briga, se o resultado for registrado.')).toBeVisible()
+  await expect(button(page, 'Rerrolar d20 · 1 Sorte')).toBeVisible()
+  await page.reload()
+  await start(page, 'Enfrentar os bandidos')
+  await expect(page.getByRole('heading', { name: 'Tumulto nas ruas' })).toBeVisible()
+  await rollFromButton(page, 'Rolar d10', 10, [10])
+  await expect(button(page, 'Rolar d6')).toBeVisible()
+  await page.reload()
+  await rollFromButton(page, 'Rolar d6', 6, [1])
+  await expect(page.getByText('1 × Rask the Butcher', { exact: true })).toBeVisible()
+  await start(page, 'Iniciar combate')
+  await start(page, 'Abrir tabuleiro')
+  await expect(page.getByRole('region', { name: 'Combate tático' }).getByRole('article', { name: 'Rask the Butcher' })).toBeVisible()
+})
+
+test('rolls a Fey patrol on the tabletop and applies territorial retreat once', async ({ page }) => {
+  const origin = 'hex-35-33'
+  const field = 'hex-30-56'
+  const route = icemarkRoute(origin, field)
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' },
+    { type: 'begin', id: 'travel', target: field, route, navigator: 'hazel', pace: 'normal', speed: 300 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' }]
+  const campaign: CampaignRecord = { id: 'fey-road', name: 'Fronteira Fey', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'fey-road.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await button(page, 'Usar um encontro no lugar').click()
+  await expect(page.getByRole('heading', { name: 'Domínio dos Fey', level: 2 })).toBeVisible()
+  await rollFromButton(page, 'Rolar d6', 6, [1])
+  await rollFromButton(page, 'Rolar d10', 10, [10])
+  await page.reload()
+  await rollFromButton(page, 'Rolar d6', 6, [1])
+  await expect(page.getByText('1 × Arandriel the Moonbound', { exact: true })).toBeVisible()
+  await button(page, 'Iniciar combate').click()
+  await button(page, 'Abrir tabuleiro').click()
+  await expect(page.getByRole('region', { name: 'Combate tático' })).toBeVisible()
+  await button(page, 'Registrar fim do combate').click()
+  await page.getByLabel('Fim do combate').selectOption('escape')
+  const retreat = page.getByLabel('Hexágono de retirada')
+  await retreat.selectOption(route.at(-2)!)
+  await button(page, 'Revisar consequência').click()
+  await confirm(page)
+  const fatigue = async () => {
+    const sheet = await storedHero(page)
+    return currentResources(sheet.character, sheet.state.tracking).fatigue
+  }
+  expect(await fatigue()).toBe(4)
+  await page.reload()
+  expect(await fatigue()).toBe(4)
+  await button(page, 'Abrir mapa de Icemark').click()
+  const map = page.getByRole('dialog', { name: 'Mapa de Icemark' })
+  await expect(map.locator('[data-pin="patrol"]')).toBeVisible()
+  await map.getByLabel('Coordenada', { exact: true }).fill('30:56')
+  await map.getByRole('button', { name: 'Localizar hexágono', exact: true }).click()
+  await expect(map.getByText('Bando aguardando no hexágono', { exact: true })).toBeVisible()
+  await map.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/O bando sobrevivente continua no hexágono/)).toBeVisible()
+})
+
+test('uses the Icemark night encounter table and resumes a Swift wolf attack', async ({ page }) => {
+  const origin = 'hex-35-33'
+  const field = icemarkAdjacent(origin).find(id => !isNamedIcemarkPlace(icemarkLocationHex(id)!))!
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, { type: 'link', hero: 'hazel' }]
+  for (let shift = 0; shift < 3; shift++) commands.push({ type: 'begin', id: 'rest' }, { type: 'confirm' })
+  commands.push({ type: 'begin', id: 'travel', target: field, route: icemarkRoute(origin, field), navigator: 'hazel', pace: 'normal', speed: 100 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' })
+  const campaign: CampaignRecord = { id: 't2-night', name: 'Viagem da madrugada', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'night.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await button(page, 'Usar um encontro no lugar').click()
+  await expect(page.getByRole('heading', { name: 'Encontro noturno', level: 2 })).toBeVisible()
+  await rollFromButton(page, 'Rolar d10', 10, [2])
+  await rollFromButton(page, 'Rolar 3d10', 10, [9, 9, 10])
+  await page.reload()
+  await rollFromButton(page, 'Rolar d10', 10, [8])
+  await expect(page.getByText('1 × Lobo alfa', { exact: true })).toBeVisible()
+  await expect(page.getByText('1 × Lobo atroz', { exact: true })).toBeVisible()
+  await button(page, 'Iniciar combate').click()
+  const { columns, rows } = newEncounter(1)
+  await rollFromButton(page, 'Abrir tabuleiro', columns * rows, [1, 1, 1])
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const grid = arena.locator('.gm-grid')
+  const cellSize = await grid.evaluate((element, count) => element.clientWidth / count, columns)
+  await start(page, 'Posicionar Hazel')
+  await grid.click({ position: { x: 1.5 * cellSize, y: 1.5 * cellSize } })
+  const turns = arena.getByRole('region', { name: 'Turnos e resistências' })
+  const reflex = turns.getByRole('button', { name: /^Rolar Reflexos/ })
+  await expect(reflex).toBeVisible()
+  await page.reload()
+  const label = (await reflex.textContent())!.trim()
+  await rollFromButton(page, label, 20, [19])
+  await button(page, 'Registrar defesa').click()
+  await expect.poll(async () => {
+    const current = await page.evaluate(key => {
+      const library = JSON.parse(localStorage.getItem(key)!)
+      return library.campaigns.find((entry: CampaignRecord) => entry.id === library.active) as CampaignRecord
+    }, storageKey)
+    return replay(current.commands, current.icemarkReputation).pending?.opposition?.log.some(entry => entry.text[0].includes('evitou o ataque'))
+  }).toBe(true)
+})
+
+function mistTrip(heroes: string[], complication: number): Command[] {
+  const origin = 'hex-35-33'
+  const commands: Command[] = [{ type: 'startIcemark', site: origin }, ...heroes.map(hero => ({ type: 'link' as const, hero }))]
+  const initial = replay(commands)
+  const neighbors = [...new Set(icemarkAdjacent(origin).flatMap(id => [id, ...icemarkAdjacent(id)]))]
+  const field = neighbors.find(id => huntingTerrain(initial, id) === 'plains' && !isNamedIcemarkPlace(icemarkLocationHex(id)!))!
+  return [...commands, { type: 'begin', id: 'travel', target: field, route: icemarkRoute(origin, field), navigator: heroes[0]!, pace: 'normal', speed: 100 },
+    { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, complication] }, { type: 'confirm' }]
+}
+
+test('marks Icemark Mist on the map and applies Hinder to Survival outside the Iceguard', async ({ page }) => {
+  const commands = mistTrip(['hazel'], 3)
+  const campaign: CampaignRecord = { id: 'icemark-mist', name: 'Caminho na Névoa', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'mist.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await start(page, 'Resolver complicação')
+  await expect(page.getByRole('heading', { name: 'Névoa de Icemark', level: 2 })).toBeVisible()
+  await confirm(page)
+  await page.reload()
+  await button(page, 'Ampliar mapa').click()
+  const map = page.getByRole('dialog', { name: 'Mapa de Icemark' })
+  await expect(map.locator('.solo-icemark-effect[data-mist="true"]')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await start(page, 'Companhia')
+  const iceguard = page.getByRole('checkbox', { name: /Guarda do Gelo/ })
+  await iceguard.click()
+  await expect(iceguard).toBeChecked()
+  await page.reload()
+  await start(page, 'Companhia')
+  await expect(iceguard).toBeChecked()
+  const beginHunt = async () => {
+    await start(page, 'Jogar')
+    await start(page, 'Caçar')
+    await start(page, 'Procurar caça')
+  }
+  await beginHunt()
+  await expect(page.getByText('A Névoa impõe Desvantagem a este teste.', { exact: true })).toHaveCount(0)
+  await start(page, 'Cancelar')
+  await start(page, 'Companhia')
+  await iceguard.click()
+  await expect(iceguard).not.toBeChecked()
+  await beginHunt()
+  await expect(page.getByText('A Névoa impõe Desvantagem a este teste.', { exact: true })).toBeVisible()
+  await rollFromButton(page, 'Rolar Sobrevivência', 20, [16, 8])
+  await expect(page.getByLabel('Resultado do teste')).toContainText('16 − 3 = 13')
+})
+
+test('opens the T16 Mistblood ambush with one enemy for two travelers and saves a hindered attack', async ({ page }) => {
+  const imported = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in imported)) throw new Error('Invalid character fixture')
+  const commands = mistTrip(['hazel', 'lia'], 1)
+  const campaign: CampaignRecord = { id: 'icemark-mistblood', name: 'Sangues da Névoa', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) },
+    { id: 'lia', content: serializeSheet({ ...imported.backup.state, name: 'Lia' }) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'mistbloods.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await start(page, 'Usar um encontro no lugar')
+  await rollFromButton(page, 'Rolar encontro · d66', 6, [2, 6])
+  await expect(page.getByText('1 × Sangue da Névoa', { exact: true })).toBeVisible()
+  await start(page, 'Iniciar combate')
+  const { columns, rows } = newEncounter(1)
+  await rollFromButton(page, 'Abrir tabuleiro', columns * rows, [1])
+  const arena = page.getByRole('region', { name: 'Combate tático' })
+  const grid = arena.locator('.gm-grid')
+  const cellSize = await grid.evaluate((element, count) => element.clientWidth / count, columns)
+  await start(page, 'Posicionar Hazel')
+  await grid.click({ position: { x: 1.5 * cellSize, y: .5 * cellSize } })
+  await start(page, 'Posicionar Lia')
+  await grid.click({ position: { x: 2.5 * cellSize, y: .5 * cellSize } })
+  await start(page, 'Atacar com Hazel')
+  await expect(page.getByText('Desvantagem pela Névoa.', { exact: true })).toBeVisible()
+  await start(page, 'Rolar ataque · d20 − d6')
+  const result = page.getByLabel('Resultado de ataque')
+  await expect(result).toHaveText(/d20 \d+\s*−\s*[1-6]\s*=/)
+  const saved = await result.textContent()
+  await page.reload()
+  await expect(result).toHaveText(saved!.trim())
+})
+
+test('collects a saved Mistblood spoil into the selected sheet once', async ({ page }) => {
+  const imported = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in imported)) throw new Error('Invalid character fixture')
+  const board = addProfileEnemies({ ...newEncounter(1), heroIds: [1, 2], time: { round: 1, scene: 0, shift: 0 } },
+    'mistblood', 'Sangue da Névoa', 1, 0, { undead: true })
+  const commands: Command[] = [...mistTrip(['hazel', 'lia'], 1),
+    { type: 'begin', id: 'event', target: 'wilderness', companySize: 2, geographicRetreat: true, guided: true },
+    { type: 'rollPool', faces: [2, 6] },
+    { type: 'tactical', board: { ...board, enemies: board.enemies.map(enemy => ({ ...enemy, hp: 0 })) } },
+    { type: 'review', resolution: { outcome: 'success', ending: 'victory', note: '' } }]
+  const campaign: CampaignRecord = { id: 'mist-loot-test', name: 'Materiais da Névoa', archived: false, commands }
+  const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) },
+    { id: 'lia', content: serializeSheet({ ...imported.backup.state, name: 'Lia' }) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha').setInputFiles({ name: 'spoil.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await rollFromButton(page, 'Rolar espólios da Névoa', 6, [4])
+  await expect(page.getByText('1 × Fragmento de Névoa Viva', { exact: true })).toBeVisible()
+  await page.getByLabel('Quem recolhe os materiais da Névoa?').selectOption({ label: 'Hazel' })
+  await expect(button(page, 'Confirmar')).toBeVisible()
+  await page.reload()
+  await expect(button(page, 'Rolar espólios da Névoa')).toHaveCount(0)
+  await confirm(page)
+  await page.reload()
+  const { state } = await storedHero(page)
+  expect(state.tracking?.customInventory?.filter(item => item.name === 'Fragmento de Névoa Viva')).toMatchObject([{ quantity: 1, carried: 1 }])
+})
 
 test('plays a local campaign through encounters and a dungeon, then completes and fails missions', async ({ context, page }) => {
   test.setTimeout(120_000)
@@ -253,14 +3558,14 @@ test('keeps pending procedures in duplicates, archives and imports at 320 px', a
   await button(page, 'Ampliar mapa').click()
   const mapDialog = page.getByRole('dialog', { name: 'Mapa de Icemark' })
   const image = mapDialog.getByRole('img', { name: /Mapa colorido de Icemark/ })
-  await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(3000)
+  await expect.poll(() => icemarkImageWidth(image)).toBeGreaterThan(3000)
   const coordinate = mapDialog.getByLabel('Coordenada', { exact: true })
   const findHex = mapDialog.getByRole('button', { name: 'Localizar hexágono' })
   await coordinate.fill('01.01')
   await findHex.click()
   await expect(mapDialog.getByRole('status')).toContainText('Imgarorn · 01:01')
   await mapDialog.getByRole('checkbox', { name: 'Destacar vizinhos' }).check()
-  await expect(mapDialog.locator('.solo-icemark-hex[data-hex]')).toHaveCount(4)
+  await expect(mapDialog.locator('.solo-icemark-hex[data-hex]:not(.solo-icemark-effect)')).toHaveCount(4)
   await mapDialog.getByRole('button', { name: 'Medir a partir daqui' }).click()
   await coordinate.fill('02:01')
   await findHex.click()
@@ -504,6 +3809,7 @@ test('colhe carne para a Guarda, entrega vinte peças e conserva o excedente', a
   await start(page, 'Verificar complicações da viagem')
   await procedureRoll(page, [2, 1])
   await confirm(page)
+  await resolveQuietArrival(page)
   await start(page, 'Entregar carne')
   const pieces = page.getByRole('spinbutton', { name: /Hazel · 23 na carga/ })
   await pieces.fill('19')
@@ -538,46 +3844,100 @@ test('usa o piso e a recompensa de Icemark apenas na campanha configurada', asyn
   await expect(page.getByText('Recompensa · 20 pratas e +1 reputação', { exact: true })).toBeVisible()
 })
 
-test('orienta pelo mapa de Icemark e abre a Jornada no próximo trecho acessível', async ({ page }) => {
+test('mantém o cabeçalho alinhado e o mapa visível antes de confirmar o primeiro assentamento', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1916, height: 940 })
+  await page.goto('/#solo')
+  const header = page.locator('.solo-workspace .library-header')
+  await expect(header.getByRole('heading', { name: 'Mesa Solo' })).toBeVisible({ timeout: 15_000 })
+  const position = (element: HTMLElement) => {
+    const { x, y, width, height } = element.getBoundingClientRect()
+    return { x, y, width, height }
+  }
+  const checkPreview = async () => {
+    const preview = button(page, 'Abrir mapa de Icemark')
+    await expect(preview).toBeVisible()
+    await expect(preview.locator('.solo-icemark-grid')).toBeVisible()
+    await expect.poll(() => preview.locator('image').evaluate(async image => {
+      const picture = new Image()
+      picture.src = (image as SVGImageElement).href.baseVal
+      await picture.decode()
+      return picture.naturalWidth
+    })).toBe(1280)
+  }
+  const headerBefore = await header.evaluate(position)
+  await checkPreview()
+  await page.getByLabel('Nome da campanha').fill('Ponte antes da confirmação')
+  await button(page, 'Criar campanha').click()
+  await expect(page.getByLabel('Áreas da Mesa Solo')).toBeVisible()
+  await start(page, 'Gerar assentamento inicial', 1)
+  await expect(page.getByRole('heading', { name: 'Ponte da Bruma', exact: true })).toBeVisible()
+  await checkPreview()
+  expect(await header.evaluate(position)).toEqual(headerBefore)
+  await page.screenshot({ path: testInfo.outputPath('mapa-antes-do-assentamento.png') })
+
+  await button(page, 'Mundo').click()
+  await checkPreview()
+  expect(await header.evaluate(position)).toEqual(headerBefore)
+  await expect(location(page)).toHaveText('Por descobrir')
+  await button(page, 'Ampliar mapa').click()
+  const map = page.getByRole('dialog', { name: 'Mapa de Icemark' })
+  await expect.poll(() => icemarkImageWidth(map.getByRole('img', { name: /Mapa colorido de Icemark/ }))).toBe(4961)
+  await expect(map.locator('[data-pin="position"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('navigation', { name: 'Áreas da Mesa Solo' }).getByRole('button', { name: /^Jogar/ }).click()
+  await button(page, 'Exploração').click()
+  await checkPreview()
+  await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await confirm(page)
+  await expect(location(page)).toHaveText('Ponte da Bruma')
+  await button(page, 'Exploração').click()
+  const exploration = page.getByRole('dialog', { name: 'Exploração' })
+  await expect(exploration.getByRole('button', { name: 'Ampliar mapa' })).toBeVisible()
+  await expect(exploration.getByRole('button', { name: 'Posicionar locais no mapa' })).toBeVisible()
+  await expect(exploration.getByText('Rotas esquemáticas', { exact: true })).toHaveCount(0)
+})
+
+test('mantém as viagens antigas disponíveis sem desenhar um mapa esquemático', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1916, height: 940 })
   await create(page, 'Caminho da comporta')
   await start(page, 'Gerar assentamento inicial', 2)
   await confirm(page)
   await start(page, 'Obter uma missão', 2)
   await confirm(page)
   const map = page.getByRole('region', { name: 'Navegação da campanha' })
-  await expect(map.getByText('Você está', { exact: true })).toBeVisible()
-  await expect(map.getByText('Sino de Chumbo', { exact: true })).toBeVisible()
-  await expect(map.getByText('Próximo trecho', { exact: true })).toBeVisible()
-  await expect(map.getByText('Encruzilhada Baixa', { exact: true })).toBeVisible()
-  await expect(map.getByText('Destino da missão', { exact: true })).toBeVisible()
-  await expect(map.getByText('Caminho da Comporta', { exact: true })).toBeVisible()
-  await expect(map.locator('.gm-hex-lines')).toBeVisible()
-  await expect.poll(() => map.locator('img.solo-map-underlay').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  const preview = button(page, 'Abrir mapa de Icemark')
+  await expect(preview.locator('.solo-icemark-grid')).toBeVisible()
+  await expect(preview.locator('svg > image')).toBeVisible()
+  await expect(map.getByRole('button', { name: 'Posicionar locais no mapa' })).toBeVisible()
+  await expect(map.getByText('Rotas esquemáticas', { exact: true })).toHaveCount(0)
+  await expect(map.locator('[data-route]')).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('mapa-em-sino-de-chumbo.png') })
   await button(page, 'Vincular ficha para viajar').click()
   await page.getByLabel('Adicionar backup de ficha').setInputFiles('docs/example-hazel.json')
   await button(page, 'Vincular ficha').click()
   await expect(button(page, 'Remover da companhia')).toBeVisible()
   await button(page, 'Jogar').click()
-  await expect(button(page, 'Ir para Caminho da Comporta')).toHaveCount(0)
-  await button(page, 'Planejar viagem para Encruzilhada Baixa').click()
+  await button(page, 'Viajar').click()
   await expect(page.getByRole('combobox', { name: 'Destino', exact: true })).toHaveValue('crossing')
   await expect(location(page)).toHaveText('Sino de Chumbo')
   await page.getByRole('combobox', { name: 'Ritmo', exact: true }).selectOption('slow')
   await button(page, 'Revisar viagem').click()
   await confirm(page)
-  await expect(map.getByText('Em viagem', { exact: true })).toBeVisible()
-  await expect(map.locator('[data-marker="here"]')).toBeVisible()
+  await expect(location(page)).toContainText('A caminho de')
   await expect(map.getByText('Resolva a verificação de viagem antes de seguir.')).toBeVisible()
-  await expect(button(page, 'Ir para Encruzilhada Baixa')).toHaveCount(0)
   await start(page, 'Verificar complicações da viagem')
   await procedureRoll(page, [3, 2, 2])
   await confirm(page)
   await button(page, 'Mundo').click()
-  await button(page, 'Consultar Encruzilhada Baixa').click()
+  await page.getByRole('combobox', { name: 'Locais da campanha', exact: true }).selectOption('crossing')
   const inspector = page.getByRole('complementary', { name: 'Informações do local' })
   await expect(inspector.getByRole('heading', { name: 'Encruzilhada Baixa' })).toBeVisible()
-  await inspector.getByRole('checkbox', { name: 'Usar Icemark como fundo das rotas' }).click()
-  await expect(page.locator('.solo-map-underlay')).toHaveCount(0)
+  await expect(page.getByText('Rotas esquemáticas', { exact: true })).toHaveCount(0)
+  await expect(map.locator('[data-route]')).toHaveCount(0)
+  await expect(button(page, 'Ampliar mapa')).toBeVisible()
   await expect(location(page)).toContainText('A caminho de')
   await inspector.getByRole('button', { name: 'Planejar viagem', exact: true }).click()
   await expect(page.getByRole('combobox', { name: 'Destino', exact: true })).toHaveValue('crossing')
@@ -588,8 +3948,76 @@ test('orienta pelo mapa de Icemark e abre a Jornada no próximo trecho acessíve
   await procedureRoll(page, [3, 2, 2])
   await confirm(page)
   await expect(location(page)).toHaveText('Encruzilhada Baixa')
-  await expect(page.locator('.solo-map-underlay')).toHaveCount(0)
-  await expect(button(page, 'Ir para Caminho da Comporta')).toBeVisible()
+  await expect(map.locator('[data-route]')).toHaveCount(0)
+  await expect(button(page, 'Viajar')).toBeVisible()
+})
+
+test('posiciona uma campanha antiga e percorre um hexágono no mesmo mapa em Jogar e Mundo', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 980 })
+  await create(page, 'Campanha posicionada')
+  await start(page, 'Gerar assentamento inicial', 2)
+  await confirm(page)
+  await start(page, 'Obter uma missão', 3)
+  await confirm(page)
+  await button(page, 'Companhia').click()
+  await page.getByLabel('Adicionar backup de ficha').setInputFiles('docs/example-hazel.json')
+  await button(page, 'Vincular ficha').click()
+  await button(page, 'Mundo').click()
+  await page.getByText('Posicionar campanha em Icemark', { exact: true }).click()
+  const placement = page.locator('.solo-icemark-placement')
+  const save = placement.getByRole('button', { name: 'Salvar posições' })
+  await expect(save).toBeDisabled()
+  const dialog = page.getByRole('dialog', { name: 'Mapa de Icemark' })
+  await button(page, 'Ampliar mapa').click()
+  const coordinate = dialog.getByLabel('Coordenada', { exact: true })
+  await coordinate.fill('35:34')
+  await dialog.getByRole('button', { name: 'Localizar hexágono' }).click()
+  await dialog.getByRole('button', { name: 'Fechar' }).click()
+  await placement.getByLabel('Sino de Chumbo', { exact: true }).fill('35:33')
+  await placement.getByLabel('Encruzilhada Baixa', { exact: true }).locator('..').locator('..')
+    .getByRole('button', { name: 'Usar 35:34' }).click()
+  await placement.getByLabel('Ruínas do Caminho', { exact: true }).fill('36:35')
+  const missionAddress = placement.getByRole('textbox').last()
+  await missionAddress.fill('35:34')
+  await expect(save).toBeDisabled()
+  await missionAddress.fill('35:35')
+  await save.click()
+  await expect(placement).toHaveCount(0)
+  await expect(page.getByText('Rotas esquemáticas', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.solo-icemark-inset [data-pin="position"]')).toHaveAttribute('data-hex', '35:33')
+  await button(page, 'Ampliar mapa').click()
+  await expect(coordinate).toHaveValue('35:34')
+  await expect(dialog.locator('[data-pin="goal"]')).toHaveAttribute('data-hex', '35:35')
+  const adjacent = await dialog.locator('.solo-icemark-canvas').evaluate((svg, point) => {
+    const position = new DOMPoint(point.x, point.y).matrixTransform((svg as SVGSVGElement).getScreenCTM()!)
+    return { x: position.x, y: position.y }
+  }, icemarkCenter({ column: 35, row: 34 }))
+  await page.mouse.move(adjacent.x, adjacent.y)
+  await expect(dialog.locator('[data-hovered]')).toHaveAttribute('data-hovered', '35:34')
+  await page.mouse.click(adjacent.x, adjacent.y)
+  await expect(coordinate).toHaveValue('35:34')
+  await expect(dialog.locator('[data-pin="goal"]')).toHaveAttribute('data-hex', '35:34')
+  await expect(dialog.locator('[data-pin="mission"]')).toHaveAttribute('data-hex', '35:35')
+  await dialog.locator('.solo-map-viewport').screenshot({ path: testInfo.outputPath('route-and-mission-600.png') })
+  await dialog.getByRole('button', { name: 'Planejar viagem', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: 'Destino', exact: true })).toHaveValue('hex-35-34')
+  await expect(page.locator('.solo-icemark-inset [data-hex="35:34"][data-selected]')).toBeAttached()
+  await expect(page.locator('.solo-icemark-inset [data-route-hex][data-next]')).toHaveAttribute('data-route-hex', '35:34')
+  await expect(page.getByText('Próximo hexágono', { exact: false })).toContainText('35:34')
+  await expect.poll(() => page.locator('.solo-icemark-inset').evaluate(svg => (svg as SVGSVGElement).viewBox.baseVal.width)).toBe(116)
+  await page.locator('.solo-icemark-inset').screenshot({ path: testInfo.outputPath('play-zoom-next-hex.png') })
+  const planned = page.getByRole('combobox', { name: 'Destino', exact: true })
+  await planned.selectOption('hex-35-35')
+  await expect(page.locator('.solo-icemark-inset [data-pin="goal"]')).toHaveAttribute('data-hex', '35:35')
+  await planned.selectOption('hex-35-34')
+  await button(page, 'Revisar viagem').click()
+  await confirm(page)
+  await expect(location(page)).toHaveText('Encruzilhada Baixa')
+  await page.reload()
+  await expect(location(page)).toHaveText('Encruzilhada Baixa')
+  await button(page, 'Mundo').click()
+  await expect(page.locator('.solo-icemark-inset [data-pin="position"]')).toHaveAttribute('data-hex', '35:34')
+  await expect(page.locator('.solo-icemark-inset [data-pin="goal"]')).toHaveAttribute('data-hex', '35:35')
 })
 
 test('parte de um assentamento real e retoma a rota de Icemark depois de recarregar', async ({ page }, testInfo) => {
@@ -606,10 +4034,25 @@ test('parte de um assentamento real e retoma a rota de Icemark depois de recarre
   await expect(button(page, 'Remover da companhia')).toBeVisible()
 
   await button(page, 'Mundo').click()
+  const inset = page.locator('.solo-icemark-inset')
+  await expect(inset.locator(':scope > image')).toBeVisible()
+  await expect(inset.locator('.solo-icemark-grid')).toBeVisible()
+  const position = await inset.locator('[data-pin="position"]').evaluate((pin, expected) => {
+    const translation = (pin as SVGGElement).transform.baseVal.getItem(0).matrix
+    return Math.hypot(translation.e - expected.x, translation.f - expected.y)
+  }, icemarkCenter({ column: 32, row: 27 }))
+  expect(position).toBeLessThan(.001)
   await button(page, 'Ampliar mapa').click()
   const map = page.getByRole('dialog', { name: 'Mapa de Icemark' })
   await expect(map.getByRole('button', { name: 'Ajustar mapa à janela' })).toHaveText('600%')
-  await expect(map.locator('[data-pin="position"]')).toBeVisible()
+  await expect(map.locator('[data-pin="position"]')).toBeInViewport()
+  const picture = map.locator('.solo-icemark-canvas > image')
+  await expect.poll(() => icemarkImageWidth(picture)).toBeGreaterThan(4500)
+  const bounds = (await picture.boundingBox())!
+  const x = 45.3925 + 31 * 17.44875
+  const y = 49.22 + 25.5 * 20.3725
+  await page.mouse.click(bounds.x + bounds.width * x / 1190.64, bounds.y + bounds.height * y / 1683.84)
+  await expect(map.getByLabel('Coordenada', { exact: true })).toHaveValue('32:27')
   await map.getByRole('combobox', { name: 'Locais no mapa', exact: true }).selectOption('hex-36-30')
   await expect(map.getByLabel('Coordenada', { exact: true })).toHaveValue('36:30')
   await expect(map.locator('[data-pin="goal"]')).toBeVisible()
@@ -798,20 +4241,14 @@ test('recebe uma encomenda em Icemark, entrega no destino e continua em outro as
   await button(page, 'Companhia').click()
   await button(page, 'Recompensas da campanha').click()
   const rewards = page.getByRole('dialog', { name: 'Recompensas da campanha' })
-  await expect(rewards.getByText('Nenhuma recompensa pendente nesta seleção.')).toBeVisible()
+  await expect(rewards.getByRole('listitem').filter({ hasText: '20 pratas' })).toContainText('Creditado')
   await rewards.getByRole('button', { name: 'Fechar', exact: true }).click()
   await closeXpSession(page)
   await page.reload()
   await button(page, 'Companhia').click()
   await button(page, 'Recompensas da campanha').click()
-  await expect(rewards.getByRole('checkbox', { name: 'Sessão 1 Torormarg 2 XP' })).toBeVisible()
-  await rewards.getByLabel('Selecionar todas', { exact: true }).check()
-  await rewards.getByRole('button', { name: 'Creditar 2 XP', exact: true }).click()
-  await expect(rewards.getByText('Recompensas creditadas na ficha de Hazel.')).toBeVisible()
-  await rewards.getByRole('combobox', { name: 'Tipo de recompensa', exact: true }).selectOption('silver')
-  await rewards.getByLabel('Selecionar todas', { exact: true }).check()
-  await rewards.getByRole('button', { name: 'Creditar 20 pratas', exact: true }).click()
-  await expect(rewards.getByText('Nenhuma recompensa pendente nesta seleção.')).toBeVisible()
+  await expect(rewards.getByRole('listitem').filter({ hasText: 'Sessão 1' })).toContainText('2 XP')
+  await expect(rewards.getByText('Creditado', { exact: true })).toHaveCount(2)
   await rewards.getByRole('button', { name: 'Fechar', exact: true }).click()
   await button(page, 'Consultar ficha').click()
   const hazel = page.getByRole('dialog', { name: 'Hazel', exact: true })
@@ -824,49 +4261,85 @@ test('recebe uma encomenda em Icemark, entrega no destino e continua em outro as
   await page.reload()
   await button(page, 'Companhia').click()
   await button(page, 'Recompensas da campanha').click()
-  await expect(rewards.getByText('Nenhuma recompensa pendente nesta seleção.')).toBeVisible()
+  await expect(rewards.getByText('Creditado', { exact: true })).toHaveCount(2)
 })
 
-test('credita uma recompensa na ficha local vinculada e conserva o recibo no backup', async ({ page }) => {
-  const validated = readCharacterBackup(JSON.stringify(example))
-  if (!('backup' in validated)) throw new Error('Invalid character fixture')
-  await page.addInitScript(({ key, choices }) => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 3, choices }))
-  }, { key: sheetKey, choices: { ...validated.backup.state, name: 'Nina' } })
-  await create(page, 'Recompensa de Nina')
-  await button(page, 'Começar em Icemark').click()
-  await page.getByRole('combobox', { name: 'Assentamento inicial', exact: true }).selectOption('hex-35-33')
-  await button(page, 'Começar campanha aqui').click()
-  await discoverSettlement(page, 10, [1, 2, 4, 7, 8, 10])
-  await button(page, 'Companhia').click()
-  await button(page, 'Vincular ficha').click()
-  await button(page, 'Jogar').click()
-  await start(page, 'Aceitar entrega na Casa da Guarda')
-  await procedureRoll(page, [1, 1])
+test('divide pratas e XP com sobra entre a ficha local e duas importadas', async ({ page }) => {
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const { state, character } = parsed.backup
+  const choices = { ...state, name: 'Nina' }
+  const local = localSheetLink(choices.name, choices.ancestry, choices.heroClass)
+  let campaign: CampaignRecord = { id: 'group-rewards', name: 'Recompensas da companhia', archived: false,
+    commands: [{ type: 'startIcemark', site: 'hex-35-33' }, { type: 'link', hero: local },
+      { type: 'link', hero: 'hazel' }, { type: 'link', hero: 'liz' },
+      { type: 'begin', id: 'dispatch' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' }] }
+  const target = 'hex-32-34'
+  const delivery: Command[] = [{ type: 'begin', id: 'travel', target, navigator: local, pace: 'fast', speed: 35,
+    route: geographicRoute(replay(campaign.commands), target) }, { type: 'confirm' }, { type: 'begin', id: 'checkTravel' },
+  { type: 'rollPool', faces: [3, 2, 2] }, { type: 'confirm' }, { type: 'begin', id: 'success' }]
+  for (const command of delivery) campaign = append(campaign, command)!
+  const library = encodeLibrary({ campaigns: [campaign], active: campaign.id, heroes: [
+    { id: 'hazel', content: serializeSheet(state) }, { id: 'liz', content: serializeSheet({ ...state, name: 'Liz' }) },
+  ] })
+  await page.addInitScript(({ sheetKey, storageKey, choices, library }) => {
+    if (!localStorage.getItem(sheetKey)) localStorage.setItem(sheetKey, JSON.stringify({ version: 3, choices }))
+    if (!localStorage.getItem(storageKey)) localStorage.setItem(storageKey, library)
+  }, { sheetKey, storageKey, choices, library })
+  await page.goto('/#solo')
   await confirm(page)
-  await travel(page, 'Torormarg')
-  await start(page, 'Conhecer o assentamento')
-  await discoverSettlement(page, 6, [1, 2, 5, 6])
-  await start(page, 'Entregar a missão')
-  await confirm(page)
+  await expect(page.getByText('Abra Companhia para receber as recompensas na ficha.', { exact: true })).toHaveCount(0)
   await closeXpSession(page)
+  const initialCurrency = currentResources(character, state.tracking).currency
+  const balances = async () => {
+    const draft = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).choices as typeof choices, sheetKey)
+    const sheets = [draft, (await storedHero(page, 0)).state, (await storedHero(page, 1)).state]
+    return sheets.map(sheet => ({ name: sheet.name,
+      silver: ((sheet.tracking?.currency ?? initialCurrency) - initialCurrency) / coin.silver,
+      xp: (sheet.progress?.xp ?? 0) - (state.progress?.xp ?? 0),
+    }))
+  }
+  await expect.poll(async () => (await balances()).map(hero => hero.silver).sort()).toEqual([6, 7, 7])
+  await expect.poll(async () => (await balances()).map(hero => hero.xp).sort()).toEqual([0, 1, 1])
+  const credited = await balances()
+  await page.reload()
   await button(page, 'Companhia').click()
   await button(page, 'Recompensas da campanha').click()
   const rewards = page.getByRole('dialog', { name: 'Recompensas da campanha' })
-  await rewards.getByLabel('Selecionar todas', { exact: true }).check()
-  await rewards.getByRole('button', { name: 'Creditar 2 XP', exact: true }).click()
-  await expect(rewards.getByText('Recompensas creditadas na ficha de Nina.')).toBeVisible()
+  await expect(rewards.getByText('Creditado', { exact: true })).toHaveCount(5)
+  expect(await balances()).toEqual(credited)
   await rewards.getByRole('button', { name: 'Fechar', exact: true }).click()
   await page.locator('.solo-library > summary').click()
   const download = page.waitForEvent('download')
   await button(page, 'Exportar campanha').click()
   const archive = JSON.parse(await readFile(await (await download).path(), 'utf8'))
-  const backup = readCharacterBackup(archive.heroes[0].content)
-  expect('backup' in backup && backup.backup.state.progress?.xp).toBe(2)
-  expect('backup' in backup && backup.backup.state.tracking?.soloReceipts?.[0]).toMatch(/^xp:/)
-  await page.goto('/#ficha')
+  const exportedLocal = archive.heroes.find((hero: { id: string }) => hero.id === 'export-' + local)
+  expect(exportedLocal).toBeDefined()
+  const backup = readCharacterBackup(exportedLocal.content)
+  if (!('backup' in backup)) throw new Error('Invalid local hero in exported campaign')
+  expect(backup.backup.state.tracking?.soloReceipts).toEqual(expect.arrayContaining([expect.stringMatching(/^silver-share:/)]))
+  expect(backup.backup.state.progress?.xp ?? 0).toBe((state.progress?.xp ?? 0) + credited[0]!.xp)
+
+  await button(page, 'Recompensas da campanha').click()
+  await rewards.getByRole('listitem').filter({ hasText: /\d+ pratas/ }).getByRole('button', { name: 'Abrir ficha de Liz', exact: true }).click()
+  const liz = page.getByRole('dialog', { name: 'Liz', exact: true })
+  await liz.getByRole('button', { name: /^Editar XP/ }).click()
+  const xpEditor = page.getByRole('dialog', { name: 'Editar XP', exact: true })
+  await xpEditor.getByRole('spinbutton', { name: 'XP atual', exact: true }).fill('12')
+  await xpEditor.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(liz.getByRole('button', { name: 'Editar XP · 12 XP' })).toBeVisible()
+  await liz.getByRole('button', { name: 'Ajustar saldo', exact: true }).click()
+  const wallet = page.getByRole('dialog', { name: 'Ajustar Saldo', exact: true })
+  await wallet.getByLabel('Pratas').fill('40')
+  await wallet.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect.poll(async () => {
+    const sheet = (await storedHero(page, 1)).state
+    return Math.floor((sheet.tracking?.currency ?? 0) / coin.silver) % (coin.gold / coin.silver)
+  }).toBe(40)
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Editar XP · 2 XP', exact: true })).toBeVisible()
+  const edited = (await storedHero(page, 1)).state
+  expect(edited.progress?.xp).toBe(12)
+  expect(Math.floor(edited.tracking!.currency! / coin.silver) % (coin.gold / coin.silver)).toBe(40)
 })
 
 test('remove o vínculo da companhia e exclui campanhas ativas e arquivadas após confirmar', async ({ page }) => {
@@ -1092,7 +4565,7 @@ test('mostra clima e terreno difícil no hexágono de Icemark', async ({ page })
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'clima.json', mimeType: 'application/json', buffer: Buffer.from(file) })
   await expect(page.getByText('Tempestade · Cd6', { exact: true })).toBeVisible()
   await button(page, 'Mundo').click()
-  await expect(page.locator('.solo-icemark-inset-weather').first()).toBeVisible()
+  await expect(page.locator('.solo-icemark-inset .solo-icemark-weather').first()).toBeVisible()
   await button(page, 'Ampliar mapa').click()
   const map = page.getByRole('dialog', { name: 'Mapa de Icemark' })
   await expect(map.locator('.solo-icemark-effect[data-hex="36:30"]')).toHaveAttribute('data-weather', 'true')
@@ -1174,6 +4647,7 @@ test('gera uma caverna comum de Icemark, explora dois ramos e confere os habitan
   await button(page, 'Exportar campanha').click()
   const exported = await (await exportStarted).path()
   const newBrowser = await page.context().browser()!.newContext()
+  await enableGmAccount(newBrowser)
   try {
     const restored = await newBrowser.newPage()
     await restored.goto(page.url())
@@ -1318,6 +4792,7 @@ test('leva o rebanho da SM20 à fortaleza em três Jornadas e preserva a confer�
   await confirm(page)
   await expect(page.getByText('90%', { exact: true })).toBeVisible()
   await expect(button(page, 'Conferir o rebanho')).toHaveCount(0)
+  await resolveQuietArrival(page)
   await start(page, 'Entregar o rebanho')
   await confirm(page)
   await start(page, 'Entregar a missão')
@@ -1466,7 +4941,11 @@ test('joga a SM35, paga a concessão uma vez e descansa na fortaleza antes de re
   await rollFromButton(page, 'Rolar autoridade e perícia · 2d6', 6, [1, 5])
   await expect(page.getByText('Perícia da autoridade 70 · Impõe Desvantagem', { exact: true })).toBeVisible()
   await page.reload()
-  await rollFromButton(page, 'Rolar Influência', 20, [20])
+  await page.getByText('Usar dados físicos · d20', { exact: true }).click()
+  await page.getByLabel('Resultado do d20', { exact: true }).fill('20')
+  await page.getByLabel('Resultado do d6', { exact: true }).fill('1')
+  await button(page, 'Registrar teste').click()
+  await expect(page.getByLabel('Resultado do teste')).toContainText('20 natural')
   await start(page, 'Prosseguir para a disputa')
   await start(page, 'Resolver a disputa')
   await page.getByLabel('Como você enfrenta a disputa?').selectOption('trade')
@@ -1602,6 +5081,7 @@ test('joga a SM40, retoma um empate e recebe o prêmio do torneio de Xry', async
   const file = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
   await page.goto('/#solo')
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'torneio.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await expect(button(page, 'Consultar missões na Casa da Guarda')).toBeVisible()
   const wallet = async () => {
     const hero = await storedHero(page)
     return currentResources(hero.character, hero.state.tracking).currency
@@ -1629,18 +5109,15 @@ test('joga a SM40, retoma um empate e recebe o prêmio do torneio de Xry', async
   await rollFromButton(page, 'Rolar Xry · 2d6 por lado', 6, [6, 5, 6, 4])
   await start(page, 'Registrar resultado')
   await expect(page.locator('.solo-procedure')).toHaveCount(0)
-  await expect.poll(wallet).toBe(initialCurrency)
+  await expect.poll(wallet).toBe(initialCurrency + 22 * coin.silver)
   await page.reload()
   await start(page, 'Missões')
   await expect(page.getByText(/Recompensa conquistada.*22 pratas/)).toBeVisible()
   await start(page, 'Companhia')
   await start(page, 'Recompensas da campanha')
   const rewards = page.getByRole('dialog', { name: 'Recompensas da campanha' })
-  await rewards.getByRole('combobox', { name: 'Tipo de recompensa', exact: true }).selectOption('silver')
-  await rewards.getByLabel('Selecionar todas', { exact: true }).check()
-  await start(page, 'Creditar 22 pratas')
   await expect.poll(wallet).toBe(initialCurrency + 22 * coin.silver)
-  await expect(rewards.getByText('Nenhuma recompensa pendente nesta seleção.')).toBeVisible()
+  await expect(rewards.getByRole('listitem').filter({ hasText: '22 pratas' })).toContainText('Creditado')
 })
 
 test('Xry comum debita a ficha e paga a vitória uma vez após recarregar', async ({ page }) => {
@@ -2225,7 +5702,7 @@ test('joga a SM30, paga o pedágio T5 e leva o animal da última sala à superf�
   await confirm(page)
   await start(page, 'Missões')
   await expect(page.getByText(/Recompensa conquistada.*20 pratas/)).toBeVisible()
-  expect((await storedHero(page)).state.tracking?.currency).toBe(1500)
+  await expect.poll(async () => (await storedHero(page)).state.tracking?.currency).toBe(1500 + 20 * coin.silver)
 })
 
 test('joga a SM29, recupera a carga e escolta os trabalhadores da caravana', async ({ browser, page }) => {
@@ -2279,6 +5756,7 @@ test('joga a SM29, recupera a carga e escolta os trabalhadores da caravana', asy
   await start(page, 'Exportar campanha')
   const backup = await (await download).path()
   const context = await browser.newContext()
+  await enableGmAccount(context)
   try {
     const restored = await context.newPage()
     await restored.goto(page.url())
@@ -2601,6 +6079,7 @@ test('joga a SM24, perde um machado, carrega madeira e entrega exatamente vinte 
   await roll('Rolar Sobrevivência', 20, [1])
   await expect(button(page, 'Rerrolar d20 · 1 Sorte')).toBeVisible()
   await roll('Rolar incidente · d6', 6, [6])
+  await expect(page.getByText('Machado quebrado · d6 6', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByText('Machado quebrado · d6 6', { exact: true })).toBeVisible()
   await start(page, 'Concluir corte')
@@ -2612,6 +6091,7 @@ test('joga a SM24, perde um machado, carrega madeira e entrega exatamente vinte 
     await roll('Rolar tipo de madeira · d100', 10, [result!, result!])
     await roll('Rolar quantidade · d6', 6, [quantity!])
     if (result === 4) {
+      await expect(button(page, 'Concluir corte')).toBeVisible()
       await page.reload()
       await page.getByLabel('Escolha o Pó de Runa').selectOption({ label: 'Lentidão' })
     }
@@ -2723,7 +6203,7 @@ test('na SM50, anuncia o sopro ácido, pede Reflexos e guarda os espólios no in
   await start(page, 'Registrar vitória')
   await start(page, 'Revisar consequência')
   await rollFromButton(page, 'Rolar espólios dos dragões', 6, [1, 6, 3])
-  const bearer = page.getByLabel('Quem recolhe os espólios?')
+  const bearer = page.getByLabel('Quem recolhe os materiais?')
   await expect(bearer).toBeVisible()
   await expect(button(page, 'Confirmar')).toHaveCount(0)
   await bearer.selectOption({ label: 'Hazel' })
@@ -2881,8 +6361,10 @@ test('atravessa um trecho real da SM23, retoma o acampamento e volta por terra',
     await roll('Verificar passagem · d6', 6, [shift < 2 ? 1 : 6])
     if (shift === 0) {
       await roll('Rolar evento na T15 · d100', 10, [8, 2])
+      const cartographer = page.getByText('Cartógrafa cega', { exact: true })
+      await expect(cartographer).toBeVisible()
       await page.reload()
-      await expect(page.getByText('Cartógrafa cega', { exact: true })).toBeVisible()
+      await expect(cartographer).toBeVisible()
       await start(page, 'Pagar 5 pratas')
       await expect(button(page, 'Pagar 5 pratas')).toHaveCount(0)
       const paid = await storedHero(page)
@@ -2896,8 +6378,10 @@ test('atravessa um trecho real da SM23, retoma o acampamento e volta por terra',
     if (camped === 0) {
       await expect(button(page, 'Rerrolar d20 · 1 Sorte')).toBeVisible()
       await roll('Rolar consequência na T51 · d10', 10, [4])
+      const campEvent = page.getByText('Sussurros na escuridão', { exact: true })
+      await expect(campEvent).toBeVisible()
       await page.reload()
-      await expect(page.getByText('Sussurros na escuridão', { exact: true })).toBeVisible()
+      await expect(campEvent).toBeVisible()
     }
     await confirm(page)
     camped++
@@ -3576,6 +7060,7 @@ test('joga SM6 da Guarda à libertação da região e registra a rendição do b
   await button(page, 'Exportar campanha').click()
   const exported = await (await exportStarted).path()
   const clean = await browser.newContext()
+  await enableGmAccount(clean)
   try {
     const restored = await clean.newPage()
     await restored.goto('/#solo')
@@ -3799,6 +7284,7 @@ test('faz uma Pausa em masmorra, compartilha rações e conserva a Cena e a recu
   const exported = await download
   const buffer = await readFile(await exported.path())
   const context = await browser.newContext()
+  await enableGmAccount(context)
   try {
     const restored = await context.newPage()
     await restored.goto('/#solo')
@@ -3883,6 +7369,24 @@ test('cobra refeição e hospedagem uma vez no descanso e conserva o saldo após
   expect((await storedHero(page)).state.tracking?.currency).toBe(currency - total)
 })
 
+test('libera outra poção de Mana após recuperar Mana no Descanso', async ({ page }) => {
+  const wizard = { ...advancedPlayClass('wizard', 10), name: 'Iria', tracking: { hp: 4, mana: 1, manaPotionUsed: true as const,
+    currency: 30_000, inventory: [{ id: 'potion-mana-i', quantity: 1 }] } }
+  const campaign: CampaignRecord = { id: 'mana-rest', name: 'Descanso da conjuradora', archived: false,
+    commands: [{ type: 'startIcemark', site: 'hex-35-33' }, { type: 'link', hero: 'iria' }, { type: 'begin', id: 'rest', managedJourney: true }] }
+  const file = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'iria', content: serializeSheet(wizard) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha', { exact: true }).setInputFiles({ name: 'descanso-mana.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await page.getByRole('combobox', { name: 'Como a companhia descansa?', exact: true }).selectOption('room')
+  expect((await storedHero(page)).state.tracking).toMatchObject({ mana: 1, manaPotionUsed: true })
+  await confirm(page)
+  await expect.poll(async () => (await storedHero(page)).state.tracking?.mana).toBe(deriveCharacter(wizard).mana)
+  await page.reload()
+  const saved = await storedHero(page)
+  expect(saved.state.tracking?.manaPotionUsed).toBeUndefined()
+  expect(saved.character.gear.lines.find(({ item }) => item.id === 'potion-mana-i')?.carried).toBe(1)
+})
+
 test('descansa e acampa na masmorra com Sobrevivência, Sorte e Tensão persistentes', async ({ page }) => {
   const parsed = readCharacterBackup(JSON.stringify(example))
   if (!('backup' in parsed)) throw new Error('Invalid supplied sheet fixture')
@@ -3947,17 +7451,22 @@ test('descansa e acampa na masmorra com Sobrevivência, Sorte e Tensão persiste
 })
 
 test('vasculha uma sala com Detecção, credita a descoberta e registra uma falha na Tensão', async ({ page }) => {
-  const commands = quietCavern(['hazel'])
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  const commands = quietCavern(['hazel', 'nina'])
   const campaign: CampaignRecord = { id: 'search-test', name: 'Busca na caverna', archived: false, commands }
-  const file = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  const file = exportCampaign(campaign, { campaigns: [campaign], heroes: [
+    { id: 'hazel', content: JSON.stringify(example) }, { id: 'nina', content: serializeSheet({ ...parsed.backup.state, name: 'Nina' }) },
+  ] })
   await page.goto('/#solo')
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'busca.json', mimeType: 'application/json', buffer: Buffer.from(file) })
-  const currency = async () => {
-    const saved = await storedHero(page)
+  const currency = async (index: number) => {
+    const saved = await storedHero(page, index)
     return saved.state.tracking?.currency ?? saved.character.gear.balance
   }
   await expect(button(page, 'Vasculhar sala')).toBeVisible()
-  const before = await currency()
+  const before = await Promise.all([currency(0), currency(1)])
+  const gains = async () => (await Promise.all([currency(0), currency(1)])).map((balance, i) => (balance - before[i]!) / coin.silver)
   const physical = async (faces: number[]) => {
     const entry = page.getByLabel('Resultados em ordem')
     if (!await entry.isVisible()) await page.getByText(/^Usar dados físicos/).click()
@@ -3970,17 +7479,19 @@ test('vasculha uma sala com Detecção, credita a descoberta e registra uma falh
   await button(page, 'Registrar teste').click()
   await physical([6, 6])
   await expect(button(page, 'Rolar quantidade · d6')).toBeVisible()
-  await physical([4])
-  const quantity = page.getByText('Quantidade · 4', { exact: true })
+  await physical([5])
+  const quantity = page.getByText('Quantidade · 5', { exact: true })
   await expect(quantity).toBeVisible()
   await page.reload()
   await expect(quantity).toBeVisible()
-  expect(await currency()).toBe(before)
+  expect(await gains()).toEqual([0, 0])
+  await expect(page.getByRole('combobox', { name: 'Quem recolhe o achado?' })).toHaveCount(0)
   await button(page, 'Confirmar busca').click()
-  await expect.poll(currency).toBe(before + 400)
+  await expect.poll(async () => (await gains()).sort()).toEqual([2, 3])
+  const awarded = await gains()
   await expect(button(page, 'Vasculhar sala')).toHaveCount(0)
   await page.reload()
-  expect(await currency()).toBe(before + 400)
+  expect(await gains()).toEqual(awarded)
   await start(page, 'Explorar uma sala')
   await button(page, 'Passagem 1 · Passagem livre').click()
   for (const faces of [[1], [6, 6, 6, 6], [3], [4]]) await physical(faces)
@@ -4085,6 +7596,7 @@ test('descobre, abre, vasculha e revisita uma sala secreta sem consumir dados de
   const exported = await download
   const buffer = await readFile(await exported.path())
   const context = await browser.newContext()
+  await enableGmAccount(context)
   try {
     const restored = await context.newPage()
     await restored.goto('/#solo')
@@ -4096,6 +7608,36 @@ test('descobre, abre, vasculha e revisita uma sala secreta sem consumir dados de
     expect((await storedHero(restored)).character.gear.customItems.find(item => item.name === 'Cristal gélido')?.carried).toBe(3)
     await expect(button(restored, 'Vasculhar sala')).toHaveCount(0)
   } finally { await context.close() }
+})
+
+test('identifica e recolhe a runa da T50 ao vasculhar a sala secreta', async ({ page }) => {
+  const commands: Command[] = [...quietCavern(['hazel']),
+    { type: 'begin', id: 'roomSearch' },
+    { type: 'checkRoll', roll: { kind: 'roomSearch', actor: 'hazel', difficulty: 8, d20: 20, adjustment: 0 } },
+    { type: 'roomSearchDice', faces: [1, 1] }, { type: 'roomSearchReview', review: { key: 'secret-rune-door' } }, { type: 'confirm' },
+    { type: 'openDungeonPassage', passage: 4, note: 'A companhia encontrou uma chave.' },
+    { type: 'begin', id: 'explore', target: 'passage-4' }, { type: 'roll', face: 10 }, { type: 'rollPool', faces: [3, 5] },
+    { type: 'secretSleeper', key: 'secret-rune-sleeper' }, { type: 'confirm' }]
+  const campaign: CampaignRecord = { id: 'secret-rune', name: 'Runa da sala secreta', archived: false, commands }
+  const file = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha', { exact: true }).setInputFiles({
+    name: 'runa-secreta.json', mimeType: 'application/json', buffer: Buffer.from(file),
+  })
+  await expect(page.getByRole('region', { name: 'Planta descoberta' })).toBeVisible()
+  await start(page, 'Vasculhar sala')
+  await rollFromButton(page, 'Rolar Detecção', 20, [19])
+  await rollFromButton(page, 'Rolar descoberta · 2d10', 10, [8, 8])
+  await rollFromButton(page, 'Rolar identificação · d6', 6, [6])
+  await expect(page.getByText('Runa · 6 · Runa da Restauração', { exact: true })).toBeVisible()
+  await page.reload()
+  await start(page, 'Confirmar busca')
+  await expect(button(page, 'Vasculhar sala')).toHaveCount(0)
+  expect((await storedHero(page)).character.gear.customItems).toContainEqual(expect.objectContaining({
+    name: 'Runa da Restauração', carried: 1,
+  }))
+  await start(page, 'Diário')
+  await expect(page.getByText('Runa da Restauração', { exact: true })).toBeVisible()
 })
 
 test('resolve os dardos da T48 com Reflexos e preserva o veneno ao retomar a campanha', async ({ browser, page }) => {
@@ -4163,6 +7705,7 @@ test('resolve os dardos da T48 com Reflexos e preserva o veneno ao retomar a cam
   const exported = await download
   const buffer = await readFile(await exported.path())
   const context = await browser.newContext()
+  await enableGmAccount(context)
   try {
     const restored = await context.newPage()
     await restored.goto('/#solo')
@@ -4247,6 +7790,7 @@ test('usa gazua em Anvulane, registra a falha e abre a passagem depois de gastar
   const exported = await download
   const buffer = await readFile(await exported.path())
   const context = await browser.newContext()
+  await enableGmAccount(context)
   try {
     const restored = await context.newPage()
     await restored.goto('/#solo')
@@ -4409,10 +7953,12 @@ test('sorteia os seis defensores de Anvulane e conserva o tabuleiro depois da re
   await expect(page.getByText('1 × Chefe Ulrok', { exact: true })).toBeVisible()
   await expect(page.getByText('2 × Guerreiro Ulrok', { exact: true })).toBeVisible()
   await expect(page.locator('.solo-mobile-next')).toContainText('Escolha Iniciar combate e abra o tabuleiro com a composição registrada.')
-  const guide = page.locator('.solo-game-card .solo-inline-guide > summary')
-  await guide.click()
-  await expect(page.getByText(/^Role um d10 para cada acompanhante\./)).toBeVisible()
-  await guide.click()
+  await start(page, 'Guia de jogo')
+  const guide = page.getByRole('dialog', { name: 'Guia de jogo' })
+  const instructions = guide.getByText('Como resolver', { exact: true })
+  if (!await instructions.evaluate(node => (node.parentElement as HTMLDetailsElement).open)) await instructions.click()
+  await expect(guide.getByText(/^Role um d10 para cada acompanhante\./)).toBeVisible()
+  await guide.getByRole('button', { name: 'Fechar', exact: true }).click()
   await button(page, 'Iniciar combate').click()
   await button(page, 'Abrir tabuleiro').click()
   const arena = page.getByRole('region', { name: 'Combate tático' })
@@ -4431,11 +7977,166 @@ test('sorteia os seis defensores de Anvulane e conserva o tabuleiro depois da re
   await expect(button(page, 'Rolar 5d10')).toHaveCount(0)
 })
 
+test('rola Acuidade na rampa, mantém ação livre e conserva o resultado no Diário', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await create(page, 'Desafio da rampa')
+  await button(page, 'Companhia').click()
+  await page.getByLabel('Adicionar backup de ficha').setInputFiles('docs/example-hazel.json')
+  await button(page, 'Vincular ficha').click()
+  await button(page, 'Jogar').click()
+  await start(page, 'Gerar assentamento inicial', 1)
+  await confirm(page)
+  await travel(page, 'Encruzilhada Baixa')
+  await travel(page, 'Ruínas do Caminho')
+  await start(page, 'Entrar no local', 1)
+  await confirm(page)
+  await start(page, 'Explorar uma sala', 1)
+  const approach = page.getByRole('combobox', { name: 'Como agir?' })
+  await expect(approach.locator('option:checked')).toHaveText('Ação livre')
+  await expect(page.getByRole('combobox', { name: 'Desfecho', exact: true })).toBeVisible()
+  await approach.selectOption({ label: 'Rolar Acuidade com Desvantagem' })
+  await expect(page.locator('.solo-check-dice')).toContainText('Hazel · Dificuldade')
+  await expect(page.getByRole('combobox', { name: 'Desfecho', exact: true })).toHaveCount(0)
+  const check = button(page, 'Rolar Acuidade')
+  await check.evaluate(control => control.addEventListener('click', () => {
+    const original = Math.random
+    const values = [.975, .41]
+    Math.random = () => values.shift() ?? original()
+    setTimeout(() => { Math.random = original }, 0)
+  }, { once: true }))
+  await check.click()
+  await expect(page.getByLabel('Resultado do teste')).toHaveText('20 − 3 = 17 · Êxito · 20 natural')
+  await page.reload()
+  await expect(page.getByLabel('Resultado do teste')).toHaveText('20 − 3 = 17 · Êxito · 20 natural')
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+
+  const header = page.locator('.solo-workspace .library-header')
+  const headerDimensions = () => header.evaluate(el => [el.clientWidth, el.clientHeight, getComputedStyle(el.querySelector('h1')!).fontSize])
+  const playingHeader = await headerDimensions()
+  for (const tab of ['Companhia', 'Missões', 'Mundo', 'Diário']) {
+    await button(page, tab).click()
+    await expect.poll(headerDimensions).toEqual(playingHeader)
+    if (tab === 'Mundo') await expect(button(page, 'Ampliar mapa')).toBeVisible()
+  }
+  const entry = page.locator('.solo-journal-group > ol > li').filter({ hasText: 'Acuidade · 20 − 3 = 17' })
+  await expect(entry).toHaveCount(1)
+  await expect(entry.getByRole('heading')).toHaveCSS('margin-block-start', '0px')
+})
+
+test('registra Eureca uma vez ao resolver com Ofício o desafio da rampa', async ({ page }) => {
+  const alchemist = { ...advancedPlayClass('alchemist', 2), name: 'Iria', pack: 'alchemist',
+    base: { ...buyer.base, awareness: 3, reason: 6 }, trainings: { 0: 'brawl', 1: 'survival', 2: 'detect' } as const }
+  await create(page, 'Eureca na rampa')
+  await button(page, 'Companhia').click()
+  await page.getByLabel('Adicionar backup de ficha').setInputFiles({ name: 'iria.json', mimeType: 'application/json', buffer: Buffer.from(serializeSheet(alchemist)) })
+  await button(page, 'Vincular ficha').click()
+  await button(page, 'Jogar').click()
+  await start(page, 'Gerar assentamento inicial', 1)
+  await confirm(page)
+  await travel(page, 'Encruzilhada Baixa')
+  await travel(page, 'Ruínas do Caminho')
+  await start(page, 'Entrar no local', 1)
+  await confirm(page)
+  await start(page, 'Explorar uma sala', 1)
+  await page.getByRole('combobox', { name: 'Como agir?' }).selectOption({ label: 'Rolar Ofício' })
+  await page.evaluate(() => { Math.random = () => .9 })
+  await button(page, 'Rolar Ofício').click()
+  await expect(page.getByLabel('Resultado do teste')).toContainText('19')
+  await page.reload()
+  expect((await storedHero(page)).state.tracking?.counters?.study ?? 0).toBe(0)
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await page.reload()
+  expect((await storedHero(page)).state.tracking?.counters?.study).toBe(1)
+})
+
+test('sugere Metamorfose na rampa somente para a companhia que conhece o feitiço', async ({ page }) => {
+  const wizard = { ...buyer, heroClass: 'wizard', name: 'Iria', trainings: { 0: 'brawl', 1: 'detect' },
+    spells: { 'class-1': 'polymorph', 'class-2': 'ward', 'class-3': 'cure', 'class-4': 'light' }, tracking: { hp: 4, mana: 4, luck: 4 } }
+  await create(page, 'Conjuração na rampa')
+  await button(page, 'Companhia').click()
+  await page.getByLabel('Adicionar backup de ficha').setInputFiles('docs/example-hazel.json')
+  await button(page, 'Vincular ficha').click()
+  await page.getByLabel('Adicionar backup de ficha').setInputFiles({ name: 'iria.json', mimeType: 'application/json', buffer: Buffer.from(serializeSheet(wizard)) })
+  await button(page, 'Vincular ficha').click()
+  await button(page, 'Jogar').click()
+  await start(page, 'Gerar assentamento inicial', 1)
+  await confirm(page)
+  await travel(page, 'Encruzilhada Baixa')
+  await travel(page, 'Ruínas do Caminho')
+  await start(page, 'Entrar no local', 1)
+  await confirm(page)
+  await start(page, 'Explorar uma sala', 1)
+  const approach = page.getByRole('combobox', { name: 'Como agir?' })
+  await expect(approach.locator('option:checked')).toHaveText('Ação livre')
+  await expect(approach.getByRole('option', { name: /Rajada|Luz/ })).toHaveCount(0)
+  await approach.selectOption({ label: 'Rolar Conjuração · Metamorfose com Vantagem' })
+  await expect(page.locator('.solo-check-dice')).toContainText('Iria · Dificuldade')
+  await expect(page.getByRole('combobox', { name: 'Quem faz o teste?' })).toHaveCount(0)
+  const roll = button(page, 'Rolar Conjuração · Metamorfose')
+  await roll.evaluate(element => element.addEventListener('click', () => {
+    const original = Math.random
+    const values = [.975, .41]
+    Math.random = () => values.shift() ?? original()
+    setTimeout(() => { Math.random = original }, 0)
+  }, { once: true }))
+  await roll.click()
+  await expect(page.getByLabel('Resultado do teste')).toHaveText('20 + 3 = 23 · Êxito · 20 natural')
+  await page.reload()
+  await expect(page.getByText(/Conjuração · Metamorfose · (Falcão|Coruja|Morcego)/)).toBeVisible()
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/Conjuração · Metamorfose · 20 \+ 3 = 23/)).toBeVisible()
+  expect((await storedHero(page, 1)).state.tracking?.mana).toBe(4)
+})
+
+test('Portal na rampa registra a conjuração e gasta Mana uma vez mesmo quando falha', async ({ page }) => {
+  const wizard = { ...buyer, heroClass: 'wizard', name: 'Iria',
+    trainings: { 0: 'brawl', 1: 'detect' } as const, spells: { 'class-1': 'portal', 'class-2': 'ward', 'class-3': 'cure', 'class-4': 'light' },
+    tracking: { hp: 4, mana: 3, luck: 4 } }
+  await create(page, 'Portal na rampa')
+  await button(page, 'Companhia').click()
+  await page.getByLabel('Adicionar backup de ficha').setInputFiles({ name: 'iria.json', mimeType: 'application/json', buffer: Buffer.from(serializeSheet(wizard)) })
+  await button(page, 'Vincular ficha').click()
+  await button(page, 'Jogar').click()
+  await start(page, 'Gerar assentamento inicial', 1)
+  await confirm(page)
+  await travel(page, 'Encruzilhada Baixa')
+  await travel(page, 'Ruínas do Caminho')
+  await start(page, 'Entrar no local', 1)
+  await confirm(page)
+  await start(page, 'Explorar uma sala', 1)
+  await page.getByRole('combobox', { name: 'Como agir?' }).selectOption({ label: 'Rolar Conjuração · Portal com Vantagem' })
+  await expect(page.locator('.solo-check-dice')).toContainText('3 Mana ao confirmar')
+  await page.evaluate(() => { Math.random = () => .01 })
+  await button(page, 'Rolar Conjuração · Portal').click()
+  await expect(page.getByLabel('Resultado do teste')).toContainText('Fracasso')
+  expect((await storedHero(page)).state.tracking?.mana).toBe(3)
+  await page.reload()
+  await expect(page.getByText('Conjuração · Portal · 3 Mana ao confirmar', { exact: true })).toBeVisible()
+  await start(page, 'Revisar consequência')
+  await confirm(page)
+  await page.reload()
+  const tracking = (await storedHero(page)).state.tracking
+  expect(tracking?.mana).toBe(0)
+  expect(tracking?.soloCombatReceipts?.filter(receipt => receipt.startsWith('challenge-'))).toHaveLength(1)
+  await button(page, 'Diário').click()
+  await expect(page.getByText(/Conjuração · Portal.*3 Mana/)).toBeVisible()
+})
+
 test('retoma o combate tático com PV e posições e registra fuga e rendição separadamente', async ({ browser, page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await create(page, 'Exploração tática')
   await button(page, 'Companhia').click()
   await page.getByLabel('Adicionar backup de ficha').setInputFiles('docs/example-hazel.json')
+  await button(page, 'Vincular ficha').click()
+  const parsed = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+  await page.getByLabel('Adicionar backup de ficha').setInputFiles({
+    name: 'rowan.json', mimeType: 'application/json', buffer: Buffer.from(serializeSheet({ ...parsed.backup.state, name: 'Rowan' })),
+  })
   await button(page, 'Vincular ficha').click()
   await button(page, 'Jogar').click()
   await start(page, 'Gerar assentamento inicial', 1)
@@ -4468,7 +8169,8 @@ test('retoma o combate tático com PV e posições e registra fuga e rendição 
   await button(page, 'Rolar reação · 2d6').click()
   await expect(page.getByText('Reação de NPC', { exact: true })).toBeVisible()
   await button(page, 'Iniciar combate').click()
-  await page.getByRole('spinbutton', { name: 'Quantidade inicial de inimigos' }).fill('2')
+  await expect(page.getByRole('spinbutton', { name: 'Quantidade inicial de inimigos' })).toHaveCount(0)
+  await expect(page.locator('.solo-tactical-setup')).toContainText('2 × Aranha Gigante')
   await button(page, 'Abrir tabuleiro').click()
 
   const arena = page.getByRole('region', { name: 'Combate tático' })
@@ -4564,6 +8266,7 @@ test('retoma o combate tático com PV e posições e registra fuga e rendição 
   const buffer = await readFile(await saved.path())
   await page.locator('.solo-library > summary').click()
   const recoveredContext = await browser.newContext()
+  await enableGmAccount(recoveredContext)
   try {
     const recovered = await recoveredContext.newPage()
     await create(recovered, 'Campanha preexistente')
@@ -4661,6 +8364,7 @@ test('contrata um aliado na taverna e conserva a proposta, ficha e pagamento no 
     expect.objectContaining({ backup: expect.objectContaining({ state: expect.objectContaining({ name, tracking: expect.objectContaining({ currency: 0 }) }) }) }),
   ]))
   const recoveredContext = await browser.newContext()
+  await enableGmAccount(recoveredContext)
   try {
     const recovered = await recoveredContext.newPage()
     await recovered.goto('/#solo')
@@ -4731,8 +8435,10 @@ test('resolve a teia e a mordida da Aranha Gigante pelo turno automático', asyn
   await expect(turns.getByText(/Disparo de teia/)).toBeVisible()
   await turns.getByRole('button', { name: /^Rolar Reflexos/ }).click()
   await button(page, 'Registrar defesa').click()
-  await expect.poll(async () => (await storedHero(page)).state.tracking?.conditions).toContainEqual(
-    expect.objectContaining({ id: 'restrained' }))
+  const web = page.getByLabel('Grade de combate').getByRole('button', { name: /^Teia/ })
+  await expect(web).toBeVisible()
+  await page.reload()
+  await expect(web).toBeVisible()
   await button(page, 'Começar próxima rodada').click()
   await button(page, 'Encerrar turno da companhia').click()
   await expect(turns.getByText(/Mordida/)).toBeVisible()
@@ -4854,6 +8560,77 @@ test('a Dançarina pode contra-atacar após um crítico em Reflexos mesmo depois
   expect(state.pending?.tactical?.acted?.heroIds).toEqual([1])
 })
 
+test('mantém a Concentração entre rodadas e importa o teste pendente sem cobrar Mana duas vezes', async ({ browser, page }) => {
+  test.setTimeout(75_000)
+  page.setDefaultTimeout(7500)
+  const choices = { ...buyer, heroClass: 'wizard', name: 'Iria', trainings: { 0: 'brawl', 1: 'detect' },
+    spells: { 'class-1': 'gust', 'class-2': 'ward', 'class-3': 'cure', 'class-4': 'burn' }, tracking: { hp: 4, mana: 4, luck: 4 } }
+  const content = serializeSheet(choices, false)
+  const encounter = { ...newEncounter(1), heroIds: [1], time: { round: 1, scene: 0, shift: 0 }, enemies: [{
+    id: 1, name: 'Goblin sentinela', profileId: 'goblin', hp: 10, maxHp: 10, armor: 1, morale: 8, conditions: [], attacks: '',
+  }] }
+  const board = placeParticipant(placeParticipant(encounter, { type: 'hero', id: 1 }, 1, 3), { type: 'creature', id: 1 }, 4, 3)
+  const commands: Command[] = [{ type: 'link', hero: 'iria' }, { type: 'begin', id: 'settle' },
+    { type: 'roll', face: 1 }, { type: 'confirm' },
+    { type: 'begin', id: 'travel', target: 'crossing', navigator: 'iria', speed: 35, pace: 'normal' }, { type: 'confirm' },
+    { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [1, 2] }, { type: 'confirm' },
+    { type: 'begin', id: 'event', target: 'encounter' }, { type: 'roll', face: 1 }, { type: 'tactical', board }]
+  const camp: CampaignRecord = { id: 'focus-test', name: 'Iria mantém o vendaval', archived: false, commands }
+  const backup = exportCampaign(camp, { campaigns: [camp], heroes: [{ id: 'iria', content }] })
+  await page.goto('/#solo')
+  await page.getByLabel('Importar campanha', { exact: true }).setInputFiles({ name: 'concentracao.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+
+  const combat = page.getByRole('region', { name: 'Combate tático' })
+  await combat.getByRole('button', { name: 'Conjurar com Iria' }).click()
+  const setup = combat.getByRole('region', { name: 'Preparar conjuração' })
+  await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('gust')
+  await setup.getByRole('checkbox', { name: 'Goblin sentinela', exact: true }).check()
+  await setup.getByRole('checkbox', { name: 'Manter Concentração se a conjuração funcionar' }).check()
+  await page.evaluate(() => { Math.random = () => .92 })
+  await setup.getByRole('button', { name: 'Rolar conjuração · d20' }).click()
+  await button(page, 'Confirmar conjuração').click()
+  const upkeep = combat.getByRole('region', { name: 'Concentração de Iria' })
+  await expect(upkeep).toContainText('Concentração ativa')
+  await button(page, 'Avançar rodada').click()
+  await expect(upkeep).toContainText('Manutenção da rodada · 1 Mana · d20')
+  await expect(button(page, 'Encerrar turno da companhia')).toBeDisabled()
+  await upkeep.getByRole('button', { name: 'Manter Concentração', exact: true }).click()
+  const review = combat.getByRole('region', { name: 'Resolver manutenção' })
+  await expect(review.getByRole('status')).toContainText('19')
+
+  await page.locator('.solo-library > summary').click()
+  const download = page.waitForEvent('download')
+  await button(page, 'Exportar campanha').click()
+  const buffer = await readFile(await (await download).path())
+  const context = await browser.newContext()
+  await enableGmAccount(context)
+  try {
+    const recovered = await context.newPage()
+    recovered.setDefaultTimeout(7500)
+    await recovered.goto('/#solo')
+    await recovered.getByLabel('Importar campanha', { exact: true }).setInputFiles({ name: 'manutencao.json', mimeType: 'application/json', buffer })
+    const pending = recovered.getByRole('region', { name: 'Resolver manutenção' })
+    await expect(pending.getByRole('status')).toContainText('19')
+    expect((await storedHero(recovered)).state.tracking?.mana).toBe(4)
+    await pending.getByRole('button', { name: 'Confirmar manutenção' }).click()
+    await expect(recovered.getByRole('region', { name: 'Concentração de Iria' })).toContainText('Concentração ativa')
+    await expect(button(recovered, 'Conjurar com Iria')).toBeEnabled()
+    await expect.poll(async () => (await storedHero(recovered)).state.tracking?.mana).toBe(3)
+    await recovered.reload()
+    await expect(pending).toHaveCount(0)
+    await expect(recovered.getByRole('region', { name: 'Concentração de Iria' })).toContainText('Concentração ativa')
+    expect((await storedHero(recovered)).state.tracking?.mana).toBe(3)
+    await button(recovered, 'Avançar rodada').click()
+    await recovered.evaluate(() => { Math.random = () => 0 })
+    await button(recovered, 'Manter Concentração').click()
+    await expect(pending.getByRole('status')).toContainText('Falha')
+    await pending.getByRole('button', { name: 'Confirmar manutenção' }).click()
+    await expect(recovered.getByRole('region', { name: 'Concentração de Iria' })).toHaveCount(0)
+    await expect.poll(async () => (await storedHero(recovered)).state.tracking?.mana).toBe(2)
+    expect((await storedHero(recovered)).state.tracking?.concentration ?? []).toEqual([])
+  } finally { await context.close() }
+})
+
 test('registra a defesa da oposição uma vez e leva a rolagem até a retomada do combate', async ({ browser, page }) => {
   const encounter = { ...newEncounter(1), heroIds: [1], time: { round: 1, scene: 0, shift: 0 },
     acted: { heroIds: [1], enemyIds: [] }, enemies: [{
@@ -4904,6 +8681,7 @@ test('registra a defesa da oposição uma vez e leva a rolagem até a retomada d
   const saved = await download
   const buffer = await readFile(await saved.path())
   const recoveredContext = await browser.newContext()
+  await enableGmAccount(recoveredContext)
   try {
     const recovered = await recoveredContext.newPage()
     await recovered.goto('/#solo')
@@ -4920,6 +8698,7 @@ test('registra a defesa da oposição uma vez e leva a rolagem até a retomada d
     weapons: [...recruit.weapons, { item: 'shield', copy: 1, grip: '1h' }] }, false)
   const shieldBackup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: equipped }] })
   const shieldContext = await browser.newContext()
+  await enableGmAccount(shieldContext)
   try {
     const guarded = await shieldContext.newPage()
     await guarded.goto('/#solo')

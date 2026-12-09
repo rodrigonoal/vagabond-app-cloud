@@ -19,7 +19,7 @@ export function dragonHill(site?: string, includeSurvey = false) {
 export const blackDragons = (companySize: number) => Math.max(2, companySize - 2)
 
 export type DragonSpoil = { face: number; quantity?: number[] }
-export type DragonLootWave = { draws: DragonSpoil[]; party: string[]; site: string; pickup?: { hero?: string } }
+export type DragonLootWave = { draws: DragonSpoil[]; party: string[]; site: string; pickup?: { hero?: string }; rewardId?: string }
 
 export function recoveredDragonScales(waves: readonly DragonLootWave[] = []) {
   return waves.reduce((total, wave) => total + (!wave.pickup || wave.pickup.hero ? dragonTreasure(wave.draws).scales : 0), 0)
@@ -41,7 +41,7 @@ export function dragonTreasure(specimens: readonly DragonSpoil[]) {
   }, { ashes: 0, scales: 0, silver: 0 })
 }
 
-export function collectDragonTreasure(choices: Decisions, draws: readonly DragonSpoil[], english: boolean) {
+export function collectDragonTreasure(choices: Decisions, draws: readonly DragonSpoil[], english: boolean, creditSilver = true) {
   const { ashes, scales, silver } = dragonTreasure(draws)
   const materials: { amount: number; name: Text; note: Text }[] = [
     { amount: ashes, name: ['Cinza de coração de dragão', 'Dragon Heart Ashes'], note: ['Alquimia · Icemark p. 339', 'Alchemy · Icemark p. 339'] },
@@ -58,7 +58,7 @@ export function collectDragonTreasure(choices: Decisions, draws: readonly Dragon
     if ('error' in change) return
     updated = { ...updated, ...change.patch }
   }
-  if (!silver) return updated
+  if (!creditSilver || !silver) return updated
   const currency = currentResources(deriveCharacter(updated), updated.tracking).currency + silver * coin.silver
   if (Number.isSafeInteger(currency)) return { ...updated, tracking: { ...updated.tracking, currency } }
 }

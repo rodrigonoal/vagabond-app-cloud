@@ -17,7 +17,7 @@ export class BackupSizeError extends Error {}
 export type BackupFailure = 'size' | 'json' | 'format' | 'version' | 'data' | 'choices'
 export type ImportedCharacter = { state: Decisions; character: Character; legacy: boolean; retiredHomebrew?: true }
 type BackupResult = { backup: ImportedCharacter } | { error: BackupFailure }
-const optionalFields = ['heldFocus', 'focusHand', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath', 'ancestryCastSkill']
+const optionalFields = ['heldFocus', 'focusHand', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath', 'ancestryCastSkill', 'helmet']
 
 const backupObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -97,7 +97,7 @@ function hasUsableCatalogIds(state: Decisions, character: Character) {
     && character.ancestry && character.heroClass
 }
 
-export function readCharacterBackup(text: string): BackupResult {
+export function readCharacterBackup(text: string, { preserveSoloControl = false } = {}): BackupResult {
   if (text.length > maxBackupBytes || new TextEncoder().encode(text).byteLength > maxBackupBytes) return { error: 'size' }
   let raw: unknown
   try { raw = JSON.parse(text.replace(/^\uFEFF/, '')) } catch { return { error: 'json' } }
@@ -112,7 +112,7 @@ export function readCharacterBackup(text: string): BackupResult {
     if (!stored) return { error: 'data' }
     const oldRules = raw.rulesetVersion === legacyRulesetVersion
     const migrated = oldRules ? materializeAlpha4Perks(stored) : stored
-    const state = removeRetiredHomebrew(migrated)
+    const state = removeRetiredHomebrew(migrated, preserveSoloControl)
     const retiredHomebrew = state !== migrated
     const character = deriveCharacter(state)
     if (!hasUsableCatalogIds(state, character) || (!oldRules && !retiredHomebrew && !canBackUpCharacter(character, state))) return { error: 'choices' }

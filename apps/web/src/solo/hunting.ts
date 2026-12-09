@@ -54,18 +54,19 @@ const meatLots = (sheet: ReturnType<typeof deriveCharacter>) => sheet.gear.custo
 
 export const carriedMeat = (sheet: ReturnType<typeof deriveCharacter>) => meatLots(sheet).reduce((sum, item) => sum + item.carried, 0)
 
-export function harvestYield(game: WildGame, kind: HarvestKind) {
+export function harvestYield(game: WildGame, kind: HarvestKind, abundant = false) {
   const beast = wildGame[game]
   const hp = gmCreatureById.get(beast.profile)?.hp
   const maxHp = Number(hp)
-  return kind === 'materials' ? maxHp * 5 : maxHp * (beast.prey ? 3 : 1)
+  return kind === 'materials' ? maxHp * 5 : maxHp * (beast.prey ? 3 : 1) * (abundant ? 2 : 1)
 }
 
-export function applyHarvest(choices: Decisions, game: WildGame, harvest: Harvest) {
+export function applyHarvest(choices: Decisions, game: WildGame, harvest: Harvest, abundant = false) {
   if (choices.tracking?.soloCombatReceipts?.includes(harvest.key)) return choices
-  const amount = harvest.quantity ?? harvestYield(game, harvest.kind)
+  const maximum = harvestYield(game, harvest.kind, abundant)
+  const amount = harvest.quantity ?? maximum
   if (harvest.kind === 'meat') {
-    if (!Number.isSafeInteger(amount) || amount < 1 || amount > harvestYield(game, 'meat')) return
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > maximum) return
     const sheet = deriveCharacter(choices)
     const stock = meatLots(sheet)[0]
     const inventory = planCustomInventoryChange(choices, sheet, { id: stock?.id, name: meatName, note: meatNote, slots: 0,

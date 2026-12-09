@@ -22,16 +22,12 @@ export function materializeAlpha4Perks(state: Decisions): Decisions {
 const retiredPerks = new Set(['check-hook', 'chicanery', 'guardian-angel', 'interceptor', 'mage-slayer'])
 const retiredSpells = new Set(['control', 'exalt'])
 
-function keepSpell(id: string) {
-  return !retiredSpells.has(id)
-}
-
-function currentPerk(decision: PerkDecision | undefined) {
-  if (!decision || retiredPerks.has(decision.id)) return undefined
-  return decision.variant && retiredSpells.has(decision.variant) ? { ...decision, variant: undefined } : decision
-}
-
-export function removeRetiredHomebrew(state: Decisions): Decisions {
+export function removeRetiredHomebrew(state: Decisions, preserveSoloControl = false): Decisions {
+  const keepSpell = (id: string) => preserveSoloControl && id === 'control' || !retiredSpells.has(id)
+  const currentPerk = (decision: PerkDecision | undefined) => {
+    if (!decision || retiredPerks.has(decision.id)) return undefined
+    return decision.variant && !keepSpell(decision.variant) ? { ...decision, variant: undefined } : decision
+  }
   const perks = Object.fromEntries(Object.entries(state.perks).flatMap(([key, decision]) => {
     const current = currentPerk(decision)
     return current ? [[key, current]] : []
@@ -83,6 +79,7 @@ export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | un
       && (item.grip === '1h' || item.grip === '2h') && hand(item.hand))
     && items(choices.purchases, (item) => record(item) && string(item.id) && number(item.quantity)
       && (item.metal === undefined || string(item.metal)) && (item.materialValue === undefined || number(item.materialValue)))
+    && (choices.helmet === undefined || string(choices.helmet))
     && (choices.heldFocus === undefined || string(choices.heldFocus)) && hand(choices.focusHand)
     && (choices.ritualDagger === undefined || (record(choices.ritualDagger) && weaponRef(choices.ritualDagger)))
   if (!valid) return

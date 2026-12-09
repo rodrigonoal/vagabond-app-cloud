@@ -776,6 +776,9 @@
   .character-sheet .field-grid.identity-choices { gap: .85rem; }
   .character-sheet .choice-description { font-size: .94rem; line-height: 1.48; }
   .attribute-toolbar { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  @media (min-width: 24rem) {
+    .attribute-toolbar[data-has-array='true'] { grid-template-columns: minmax(0, 1fr) max-content; }
+  }
   .attribute-toolbar .rollable-field { width: 100%; }
   .attribute-toolbar[data-has-array='false'] > .dice-button, .stat-grid[data-has-array='false'] { display: none; }
   .character-sheet .stat-cell .field { font-size: .95rem; }

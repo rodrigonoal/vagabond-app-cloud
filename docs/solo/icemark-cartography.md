@@ -2,17 +2,33 @@
 
 O levantamento usa o PDF colorido fornecido pelo usuário. A primeira página mede 1190,640 × 1683,840 pt e tem a origem no canto superior esquerdo. A comparação por redução das duas imagens confirmou correlação 0,9980 com o WebP usado na Mesa. O mapa original já inclui a grade hexagonal e os endereços impressos. O procedimento de direção da p. 231 é consistente com hexágonos de topo plano. [Dados calibrados e pontos de controle](icemark-calibration.json)
 
+A Mesa usa uma renderização de 4.961 × 7.016 px a 300 dpi do PDF colorido. A imagem, a grade, os contornos, as rotas e os cliques usam a proporção da página calibrada. Nas prévias, a imagem e a grade vivem no mesmo SVG e recebem o mesmo recorte.
+
+## Mapa de campanha
+
+Jogar, Mundo e o mapa ampliado renderizam a mesma cena SVG em pontos da página. A seleção do hexágono acompanha a campanha ao trocar de aba. A imagem, as rotas da Jornada, a posição da companhia, os destinos, as descobertas e os hexágonos visitados usam as coordenadas impressas.
+
+Em **Jogar**, a prévia aproxima a companhia e os quatro primeiros passos da rota restante. O próximo hexágono aparece com realce e endereço. No mapa ampliado, **Ver rota** enquadra o trajeto inteiro a partir da posição atual.
+
+Em uma campanha antiga, abra **Mundo → Posicionar campanha em Icemark**. O formulário exige um endereço impresso distinto para cada local, inclusive o assentamento inicial e o local da missão. A confirmação registra todas as posições de uma vez. A próxima viagem usa a grade de Icemark. O diário conserva as entradas anteriores e os locais posicionados conservam as visitas e áreas exploradas.
+
+O mapa ampliado oferece **Calibração da grade** em desenvolvimento. A sobreposição mostra as bordas, os centros, os endereços, a origem 01:01 e as dimensões medidas. As células das colunas pares nos extremos norte e sul terminam no recorte horizontal da arte em y = 34,92 pt e y = 1674,12 pt. Seus centros e endereços continuam disponíveis.
+
+A conferência do PDF fornecido mediu 15.744 arestas em 16 regiões e nas três orientações. O maior deslocamento médio por região e orientação foi de 0,086 pixel a 300 dpi. As capturas de verificação cobrem a página inteira a 100%, o centro, os quatro cantos e as quatro bordas a 1.200%, além da vista móvel e de uma rota de campanha a 600%.
+
 ## Calibração e controles
 
-O avaliador renderizou o PDF original a quatro pixels por ponto. A detecção de bordas e segmentos por Canny e Hough permitiu medir o espaçamento horizontal e vertical. A verificação sobrepôs o contorno de cada controle calculado à mesma célula de seu nome e símbolo no PDF. As posições em pontos no JSON são os centros calculados pelo modelo. Os símbolos podem estar deslocados dentro da célula impressa.
+O avaliador renderizou o PDF original a quatro pixels por ponto. A detecção de bordas por Canny e Hough forneceu a calibração inicial. O refinamento ajustou a origem e os passos diretamente às bordas do WebP servido pela Mesa, usando amostras horizontais e diagonais em 64 recortes. Os centros de controle gravados no JSON são estimativas anteriores. Os símbolos podem estar deslocados dentro da célula impressa.
 
-O centro de 01:01 fica em (45,3925, 49,22) pt. O passo entre colunas é 17,44875 pt. Cada linha avança 20,3725 pt. As colunas pares sobem meia linha. Existem 64 colunas. As ímpares têm linhas 1 a 80 e as pares têm linhas 1 a 81. As primeiras e últimas células pares nas bordas podem aparecer recortadas. Existência geométrica e possibilidade de atravessar o terreno são informações distintas.
+O centro de 01:01 fica em (45,59457, 49,32810) pt. O passo entre colunas é 17,44985 pt. Cada linha avança 20,36546 pt. As colunas pares sobem meia linha. Existem 64 colunas. As ímpares têm linhas 1 a 80 e as pares têm linhas 1 a 81. As primeiras e últimas células pares nas bordas podem aparecer recortadas. Existência geométrica e possibilidade de atravessar o terreno são informações distintas.
 
 Doze controles representativos no JSON cobrem noroeste, nordeste, centro, extremos leste, oeste e sul. O livro usa Moridriel em 05:73 e o PDF imprime Morildriel no mesmo hexágono. Em 64:24, o PDF confirma o endereço, enquanto o portão de Ushorthium permanece em revisão. As fontes consultadas não forneceram controle de ilha.
 
-A calibração numérica usou Canny (40, 120) e Hough probabilística (rho 1 px, theta π/360, limiar 35, comprimento mínimo 25 px, lacuna máxima 4 px). Nos 312 segmentos quase horizontais de 39–52 px, selecionados dentro de ±7 px em X e ±5 px em Y da malha, o erro absoluto mediano foi 0,30 pt em X e 0,34 pt em Y.
+A calibração inicial usou Canny (40, 120) e Hough probabilística (rho 1 px, theta π/360, limiar 35, comprimento mínimo 25 px, lacuna máxima 4 px). No refinamento, os contornos foram amostrados perpendicularmente na imagem original. O deslocamento da linha impressa em relação à linha calculada caiu de 0,84 para 0,04 pixel na mediana dos grupos amostrados. O maior deslocamento entre esses grupos caiu de 1,80 para 0,18 pixel.
 
-A verificação determinística das fórmulas percorreu 5.152 centros e 15.168 adjacências bidirecionais. Norte e sul alteram apenas a linha. Entre colunas, uma coluna ímpar tem vizinhos diagonais na linha atual e na seguinte. Uma coluna par tem vizinhos nas linhas anterior e atual. A planilha de coordenadas conserva a geometria no formato do PDF, independente da resolução do WebP.
+A verificação percorre 5.152 células, 15.168 adjacências bidirecionais e 15.744 arestas únicas. Norte e sul alteram apenas a linha. Entre colunas, uma coluna ímpar tem vizinhos diagonais na linha atual e na seguinte. Uma coluna par tem vizinhos nas linhas anterior e atual. A comparação independente com o PDF rasterizado a 300 dpi encontrou um deslocamento máximo de 0,10 pixel no perfil médio por combinação de região e orientação. O teste no Chromium compara a grade renderizada com os pixels do WebP em 16 regiões e nas três orientações das linhas. Também verifica os sete níveis de zoom, os cliques nas bordas e os controles de camada em desktop e celular.
+
+A conferência da prévia e do mapa ampliado mediu 204.672 pontos ao longo das arestas em cada imagem. Nas 48 combinações de região e orientação, o maior desvio do centro do perfil foi de 0,091 pixel no PDF a 300 dpi, 0,090 no WebP ampliado e 0,135 no WebP da prévia. O ajuste a 100% mostra a página inteira em janelas de 320, 390 e 1.916 pixels de largura. A grade diminui junto com a imagem para preservar a leitura da arte e ganha um traço mais visível quando o fundo está oculto.
 
 ## Locais de campanha
 
@@ -35,6 +51,10 @@ Na p. 31, o Palácio tem um frontão triangular sobre colunas. A comparação ma
 Na mesma legenda, o Templo aparece como uma pirâmide baixa. A comparação mascarada em várias escalas retornou 135 candidatos. A inspeção dos recortes e da numeração impressa confirmou 34 templos e distinguiu os picos e as manchas de terreno. Pela distância geométrica, o templo mais próximo de Imgorarg é 40:35. As coordenadas determinam o destino da SM19. Templos podem ser explorados fora da missão pelas tabelas T34 e T40. [Templos verificados](icemark-locations.json)
 
 As Pedras Desgastadas aparecem na p. 31 como um grupo de quatro monólitos irregulares. Comparei o símbolo mascarado, em 16 escalas, com a imagem calibrada do mapa. A inspeção dos 190 melhores recortes confirmou 102 ocorrências com coordenadas legíveis. O ponto mais próximo é calculado pela distância na grade, com desempate pela coordenada. Cada um dos 19 emissores anões tem um destino confirmado. A Guarda de Imgorarg aponta para 35:31, a dois hexágonos. [Pedras verificadas](icemark-locations.json)
+
+A Fonte aparece na p. 31 como uma coluna de água sobre uma base retangular. A comparação do símbolo em 14 escalas com o PDF produziu 220 recortes para inspeção. A fonte e o número impresso na célula foram confirmados em 54 coordenadas, entre elas 09:01 na borda norte e 41:78 no sul. [Fontes verificadas](icemark-locations.json)
+
+A Torre comum tem o topo ameado e sem telhado na legenda da p. 30. A comparação em 14 escalas com a imagem calibrada e a leitura das células no PDF produziram 128 ocorrências verificadas. Tarilane, na célula 11:22, continua entre os locais especiais. O marco de Rimehorn em 54:50 coincide com uma Torre comum. [Torres verificadas](icemark-locations.json)
 
 Na SM23, o mapa identifica os 32 endereços de portões das pp. 192–195 e mostra as 34 conexões com suas durações. O mapa impresso mostra 31 símbolos. Ushorthium usa a coordenada 64:24 do livro, na borda arborizada, onde o símbolo permanece em revisão. A rede preserva os tempos publicados em cada sentido, com 2 dias de Malorthia a Ushortharg e 4 dias de Ushortharg a Malorthia. Thangriel (51:43) e Thangril (59:35) são portões distintos.
 
@@ -76,6 +96,8 @@ A auditoria independente confirmou oito endereços no livro e no PDF colorido. O
 | Imgormand | 43:60 | p. 69 |
 | Glormane | 30:43 | pp. 67, 126 |
 | Planícies de Thoriel | 30:56 | p. 264 |
+
+As divisas pontilhadas do mapa fornecido delimitam cinco domínios. O traçado usado pela Mesa acompanha as sete partes da divisa na imagem calibrada. O centro de cada hexágono indica o reino fora da faixa de incerteza de oito pixels na referência de 1.350 pixels de altura. A consulta mantém sem rótulo os hexágonos cujo centro cai nessa faixa, salvo Thoriel 30:56, conferido como destino Fey. A aproximação atende a encontros territoriais. Missões continuam usando seus destinos publicados.
 
 Glormane e Glormarg são assentamentos distintos. Thoriel é um rótulo regional. O hexágono 30:56 tem planície junto à divisa pontilhada sobre a borda norte. A Mesa usa esse ponto como destino no território Fey e registra o terreno como planície, com custo regular de Jornada. O Passo de Malorthim 48:36, da p. 264, usa terreno montanhoso.
 

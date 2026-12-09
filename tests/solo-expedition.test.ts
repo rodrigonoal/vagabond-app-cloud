@@ -3,7 +3,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import { coin } from '@vagabond/domain/choices'
 import { collectDragonTreasure } from '../apps/web/src/solo/dragon-occupation'
-import { outstandingRewards } from '../apps/web/src/solo/rewards'
+import { automaticRewardShares, outstandingRewards } from '../apps/web/src/solo/rewards'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { addProfileEnemies } from '../apps/web/src/sheet/GmEnemies'
@@ -1578,6 +1578,17 @@ describe('room searches', () => {
     expect(applyRoomFind(starting, [6, 6], undefined, 'missing-amount', false)).toBeUndefined()
   })
 
+  it('identifies the T50 rune by its d6 and credits the same crafting stock as T27', () => {
+    const starting = hero()
+    expect(applyRoomFind(starting, [8, 8], undefined, 'secret-rune', false, true)).toBeUndefined()
+    expect(applyRoomFind(starting, [8, 8], 7, 'secret-rune', false, true)).toBeUndefined()
+    const result = applyRoomFind(starting, [8, 8], 6, 'secret-rune', false, true)!
+    expect(deriveCharacter(result).gear.customItems).toContainEqual(expect.objectContaining({
+      name: 'Runa da Restauração', note: expect.stringContaining('Icemark T27 · restoration ·'), carried: 1,
+    }))
+    expect(applyRoomFind(result, [8, 8], 6, 'secret-rune', false, true)).toBe(result)
+  })
+
   it('uses one Scene and opens the immediate encounter when a failed search fills the last segment', () => {
     const id = 'hex-31-31'
     const start = base()
@@ -2992,9 +3003,10 @@ describe('SM50 dragon occupation', () => {
       { type: 'begin', id: 'travel', target: home, route: icemarkRoute(hill, home), navigator: 'hazel', speed: 100, pace: 'normal' },
       { type: 'confirm' }, { type: 'begin', id: 'checkTravel' }, { type: 'rollPool', faces: [2, 1] }, { type: 'confirm' },
       { type: 'begin', id: 'dragonClaim' })
+    const campaign = { id: 'camp', name: 'Camp', archived: false, commands: [] }
     const returned = claim(collected)
     expect(procedureDice(returned, returned.pending!)).toBe(3)
-    expect(outstandingRewards({ id: 'camp', name: 'Camp', archived: false, commands: [] }, collected, 'hazel', 'silver', new Set())).toEqual([])
+    expect(outstandingRewards(campaign, collected, 'hazel', 'silver', new Set())).toEqual([])
     const left = apply(rolled, { type: 'dragonLoot' }, { type: 'confirm' })
     const noBonus = claim(left)
     expect(procedureDice(noBonus, noBonus.pending!)).toBe(0)
@@ -3002,6 +3014,13 @@ describe('SM50 dragon occupation', () => {
 
     const choices = hero()
     const initialCurrency = currentResources(deriveCharacter(choices), choices.tracking).currency
+    const shared = apply({ ...rolled, party: ['hazel', 'nina', 'liz'] },
+      { type: 'dragonLoot', hero: 'hazel' }, { type: 'confirm', rewardId: 'dragon-spoils' })
+    const shares = automaticRewardShares(campaign, shared, new Set())
+    expect(shares.map(share => share.amount).sort()).toEqual([7, 7, 8])
+    expect(shares.every(share => share.key === 'silver-share:dragon-spoils')).toBe(true)
+    const materialsOnly = collectDragonTreasure(choices, draws, false, false)!
+    expect(currentResources(deriveCharacter(materialsOnly), materialsOnly.tracking).currency).toBe(initialCurrency)
     const inventory = collectDragonTreasure(choices, [...draws, { face: 1 }], false)!
     const twice = collectDragonTreasure(inventory, [{ face: 6, quantity: [1] }], true)!
     const final = deriveCharacter(twice)

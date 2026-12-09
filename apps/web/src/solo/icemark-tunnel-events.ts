@@ -82,7 +82,7 @@ export const tunnelCampEvent = (face: number, nightly: boolean): TunnelEvent => 
     { label: ['Medo no túnel', 'Fear in the tunnel'], guide: [nightly ? 'Um frio sobrenatural acorda todos.' : 'Vozes distantes assustam a companhia.', nightly ? 'Supernatural cold wakes everyone.' : 'Distant voices frighten the company.'], fatigue: 1 },
     { label: ['Bandagens arruinadas', 'Ruined bandages'], guide: ['Se a companhia carrega bandagens, descarte d6 delas.', 'If the company carries bandages, discard d6 of them.'], guided: true },
     nightly
-      ? { label: ['Roubo no acampamento', 'Camp theft'], guide: ['Sorteie um integrante e uma posição d5 na mochila. Remova o item, se houver.', 'Randomly select a member and a d5 backpack slot. Remove the item if present.'], guided: true }
+      ? { label: ['Roubo no acampamento', 'Camp theft'], guide: ['Algo revirou uma mochila durante a noite. Confira o que sumiu.', 'Something disturbed a pack during the night. Check what went missing.'], guided: true }
       : { label: ['Acampamento inundado', 'Flooded camp'], guide: ['Água escura invade o acampamento.', 'Dark water floods the camp.'], fatigue: 1 },
   ]
   return rows[face - 1]!

@@ -2,7 +2,7 @@ import { traitTitles } from '@vagabond/rulebook/editorial-names'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'
 import { namedForCharacter } from '@vagabond/rulebook/character-names'
 import type { Ancestry, Perk, Requirement } from '@vagabond/rulebook/people'
-import { objectSpellRulings, spells } from '@vagabond/rulebook/magic'
+import { legacyControl, objectSpellRulings, spells } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { arrays, beingTypes, check, skillIds, skills, statIds, stats } from './choices'
 import type { Decisions, IssueReporter, PerkDecision, Skill, Stat } from './choices'
@@ -12,7 +12,7 @@ import { activeFeatureRevision } from './feature-revision'
 import { classFeatureTitles } from '@vagabond/rulebook/editorial-names'
 
 export const perkById = new Map(perks.map((perk) => [perk.id, perk]))
-export const spellById = new Map(spells.map((spell) => [spell.id, spell]))
+export const spellById = new Map([...spells, legacyControl].map((spell) => [spell.id, spell]))
 
 export type PerkSlot = { id: string; label: string; mode: 'normal' | 'fighter' | 'hunter' | 'witch'; grantedChoices?: readonly string[] }
 export type SpellSlot = { id: string; label: string; source: string; skill?: Skill; allowed?: readonly string[] }

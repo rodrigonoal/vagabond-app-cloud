@@ -66,6 +66,7 @@ export function planInventoryChange(state: Decisions, sheet: Character, change: 
   const patch: Partial<Decisions> = {
     tracking: { ...state.tracking, inventory }, stored, weapons,
     ...(whenEmpty(state.armor) && { armor: '' }), ...(whenEmpty(state.clothing) && { clothing: '' }),
+    ...(whenEmpty(state.helmet) && { helmet: undefined }),
     ...(whenEmpty(state.backpack) && { backpack: '' }),
     ...(whenEmpty(state.heldFocus) && { heldFocus: undefined, focusHand: undefined }),
     ...(removeDagger && { ritualDagger: undefined }),

@@ -6,7 +6,9 @@ import { rollQuickDice } from '@vagabond/domain/quick-roll'
 import { useT } from '../sheet/language'
 import { procedures } from './catalog'
 import { CheckDice } from './CheckDice'
-import { availableTunnelRoutes, locationFor, preview, tunnelDice, tunnelEventAt, tunnelEventNeedsNote } from './engine'
+import { towerBonusText } from './icemark-towers'
+import { PackLossProcedure } from './PackLossProcedure'
+import { availableTunnelRoutes, locationFor, packLossScene, preview, tunnelDice, tunnelEventAt, tunnelEventNeedsNote } from './engine'
 import type { Command, SoloState } from './engine'
 import { LuckReroll } from './LuckReroll'
 import type { RerollLuck } from './LuckReroll'
@@ -84,11 +86,12 @@ export function TunnelProcedure({ state, heroes, send, reroll, headingId, journe
   const expression = dice?.kind === 'event' ? 'd100' : (dice?.count === 1 ? '' : dice?.count ?? '') + 'd' + dice?.sides
   const shelter = state.tunnel?.shelter && pending.id === 'tunnelTravel' && pending.face && pending.face <= 3
   const result = preview(state)
+  const campTheft = packLossScene(state) === 'tunnel'
   const [titlePt, titleEn] = pending.id === 'tunnelCamp' && !state.tunnel?.campDue ? ['Descansar no túnel', 'Rest in the tunnel'] : procedures[pending.id].label
   return <section className="solo-procedure" aria-labelledby={headingId}>
     <h2 id={headingId} tabIndex={-1}>{t(titlePt, titleEn)}</h2>
     <TunnelNotice state={state} />
-    {pending.id === 'tunnelCamp' && <CheckDice kind="tunnelCamp" actors={actors} roll={pending.check}
+    {pending.id === 'tunnelCamp' && <CheckDice kind="tunnelCamp" actors={actors} roll={pending.check} physical={false} favorSource={towerBonusText(state, 'shelter')}
       label={t('Rolar Sobrevivência', 'Roll Survival')} onRoll={roll => send({ type: 'checkRoll', roll })} />}
     {pending.id === 'tunnelCamp' && <LuckReroll state={state} heroes={heroes} reroll={reroll} />}
     {event && <div className="solo-consequence" role="status">
@@ -109,7 +112,8 @@ export function TunnelProcedure({ state, heroes, send, reroll, headingId, journe
         <button type="button" className="button" disabled={busy} onClick={() => void record({ type: 'tunnelChoice' })}>{t('Recusar', 'Decline')}</button>
       </div>
     </div>}
-    {!dice && tunnelEventNeedsNote(state) && !pending.resolution && <form className="solo-inline" onSubmit={event => {
+    {campTheft && <PackLossProcedure state={state} heroes={heroes} send={send} />}
+    {!dice && tunnelEventNeedsNote(state) && !pending.resolution && !campTheft && <form className="solo-inline" onSubmit={event => {
       event.preventDefault()
       if (note.trim()) void record({ type: 'review', resolution: { note: note.trim() } })
     }}>

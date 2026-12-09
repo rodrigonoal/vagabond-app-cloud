@@ -12,6 +12,8 @@ import { dispatchCargo, enemyRealms, enemyRealmName, explorationDirections, purg
 import { cavernPurgeTrophy, dungeonContractTrophy } from './icemark-dungeon-contracts'
 import { courtPatron } from './icemark-patrons'
 import { icemarkHexLabel } from './icemark-geometry'
+import { activeWandererWarning } from './icemark-wanderer'
+import { debtAmount } from './icemark-commerce'
 import { warbandLeaderName, warbandName } from './icemark-warband'
 import { icemarkArtifacts, icemarkLocationHex } from './icemark-world'
 import { dayMinutes, herdPercentage } from './livestock'
@@ -24,7 +26,7 @@ import { sewerPet } from './icemark-sewers'
 import { herbName, herbRequirements, questHerbs } from './foraging'
 import type { Mission, SoloState } from './engine'
 import type { HeroLink } from './PlayArea'
-import { weatherNames } from './travel'
+import { weatherName } from './travel'
 
 const contacts: Text[] = [
   ['Responsável pela travessia', 'Crossing keeper'],
@@ -47,9 +49,10 @@ export function MissionBrief({ mission, state, expanded = false }: { mission: Mi
   const label = (value: Text) => t(...value)
   if (mission.kind) return <RegionalMissionBrief mission={mission} state={state} expanded={expanded} />
   const assignment = assignments[mission.assignment]!
-  const place = locationFor(state, mission.id)
+  const destination = mission.destination ?? mission.id
+  const place = locationFor(state, destination)
   const issuer = locationFor(state, missionHub(state))
-  const searching = mission.status === 'active' && !mission.objectiveDone && state.current === mission.id && !!place?.dungeon?.special
+  const searching = mission.status === 'active' && !mission.objectiveDone && state.current === destination && !!place?.dungeon?.special
   const canInvestigate = searching && fieldObjectiveAt(state, mission)
   const steps = [
     { text: t('Chegar ao local da missão', 'Reach the mission site'), status: place?.visited ? 'done' : 'active' },
@@ -431,37 +434,48 @@ export function CampaignStatus({ state }: { state: SoloState }) {
   const occupied = occupiedByDragons(state, state.current)?.witnessedAt !== undefined
   const [day, time, shift] = calendar(state.minute, english).split(' · ')
   const shiftIndex = Math.floor((state.minute % 1440) / 360)
+  const debt = state.marketDebt
+  const warning = activeWandererWarning(state)
+  const lender = debt && locationFor(state, debt.site)
   return <dl className="solo-status" aria-label={t('Estado da campanha', 'Campaign status')}>
     <div><dt>{t('Localização', 'Location')}</dt><dd>{state.tunnel ? t('Nos túneis de Icemark', 'In the Icemark tunnels')
+      : state.travelCheck?.warned && current ? t(...current.name)
       : next ? t('A caminho de ', 'On the way to ') + t(...next.name)
       : current ? t(...current.name) : t('Por descobrir', 'Undiscovered')}{occupied && <span className="solo-shift-label">{t('Ocupado por dragões', 'Dragon-occupied')}</span>}</dd></div>
     <div><dt>{day} · {time}</dt><dd>
       <span className="solo-shifts" aria-hidden="true">{Array.from({ length: 4 }, (_, i) => <span key={i} data-active={i === shiftIndex} />)}</span>
       <span className="solo-shift-label">{shift} <span className="sr-only">{t('Jornada', 'Shift')} {shiftIndex + 1} / 4</span></span>
+      {warning && <span className="solo-shift-label">{warning.safe ? t('Passagem protegida', 'Safe passage')
+        : t('Ocorrência em cada hexágono aberto', 'Incident in every open hex')}
+        {' · '}{t('até', 'until')} {calendar(warning.until, english).split(' · ')[1]}</span>}
     </dd></div>
-    <div><dt>{t('Reputação', 'Reputation')}</dt><dd>{state.reputation}</dd></div>
+    <div><dt>{t('Reputação', 'Reputation')}</dt><dd>{state.reputation}</dd>
+      {debt && <><dt>{t('Dívida', 'Debt')}</dt><dd>
+        {debtAmount(debt, state.minute)} {t('pratas', 'silver')}{debt.defaulted && ' · ' + t('Vencida', 'Overdue')}
+        <span className="solo-shift-label solo-debt-detail">{lender && t(...lender.name)}
+          {!debt.defaulted && ` · ${t('até', 'by')} ${calendar(debt.due, english).split(' · ').slice(0, 2).join(' · ')}`}
+        </span>
+      </dd></>}
+    </div>
   </dl>
 }
 
-export function CampaignSidebar({ state, heroes, context, map, onCompany, onWorld, onInspect }: {
-  state: SoloState; heroes: HeroLink[]; context?: ProcedureId; map?: ReactNode; onCompany: () => void; onWorld: () => void; onInspect: (id: string) => void
+export function CampaignCompanyOverview({ state, heroes, context, onCompany, onInspect }: {
+  state: SoloState; heroes: HeroLink[]; context?: ProcedureId; onCompany: () => void; onInspect: (id: string) => void
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const party = heroes.filter(hero => state.party.includes(hero.id))
-  const latestReminder = state.journal.findLast(entry => entry.id !== 'countdown')?.reminder
   const onRoute = context === 'prepare' || context === 'travel' || context === 'checkTravel' || context === 'event'
   const withCreature = context === 'explore' || context === 'event'
-  return <div className="solo-state-stack">
-    {map && <section className="solo-card">
-      <h2><Map size={16} aria-hidden="true" />{state.inside ? t('Exploração', 'Exploration') : t('Rotas da campanha', 'Campaign routes')}</h2>
-      {map}
-      {!state.inside && <button className="text-button" type="button" onClick={onWorld}>{t('Ver mapa de Icemark', 'View map of Icemark')}</button>}
-    </section>}
-    <section className="solo-card">
+  return <section className="solo-card solo-company-overview">
       <h2><UsersRound size={16} aria-hidden="true" />{t('Companhia', 'Company')}</h2>
       {party.length ? party.map(hero => <div key={hero.id} className="solo-party">
-        <h3>{hero.name}</h3>
+        <div className="solo-party-heading">
+          <h3>{hero.name}</h3>
+          <button className="text-button" type="button" onClick={() => onInspect(hero.id)} aria-label={t('Consultar ficha de ', 'View sheet for ') + hero.name}>
+            <UserRound size={15} aria-hidden="true" />{t('Abrir ficha', 'Open sheet')}</button>
+        </div>
         <div className="solo-party-health">
           <span>{t('PV', 'HP')}</span><strong>{hero.hp ?? '—'}{hero.maxHp !== null && ' / ' + hero.maxHp}</strong>
           {hero.maxHp !== null && hero.maxHp > 0 && <meter min={0} max={hero.maxHp} value={hero.hp ?? 0}
@@ -481,11 +495,23 @@ export function CampaignSidebar({ state, heroes, context, map, onCompany, onWorl
         {!!hero.conditions?.length && <ul className="solo-party-conditions" aria-label={t('Condições', 'Conditions')}>
           {hero.conditions.map(value => <li key={value[1]}>{t(...value)}</li>)}
         </ul>}
-        <button className="text-button" type="button" onClick={() => onInspect(hero.id)} aria-label={t('Consultar ficha de ', 'View sheet for ') + hero.name}>
-          <UserRound size={15} aria-hidden="true" />{t('Abrir ficha', 'Open sheet')}</button>
       </div>) : <p className="quiet">{t('Vincule uma ficha para viajar.', 'Link a character sheet to travel.')}</p>}
       <button className="text-button" type="button" onClick={onCompany}>{party.length
         ? t('Consultar companhia', 'View company') : t('Vincular ficha', 'Link a sheet')}</button>
+    </section>
+}
+
+export function CampaignExploration({ state, context, map, onWorld, actions }: {
+  state: SoloState; context?: ProcedureId; map: ReactNode; onWorld: () => void; actions?: ReactNode
+}) {
+  const t = useT()
+  const latestReminder = state.journal.findLast(entry => entry.id !== 'countdown')?.reminder
+  const title = state.inside ? t('Exploração', 'Exploration') : t('Mapa de Icemark', 'Map of Icemark')
+  return <div className="solo-state-stack">
+    <section className="solo-card solo-exploration-overview">
+      <h2><Map size={16} aria-hidden="true" />{title}</h2>
+      {map}
+      {actions}
     </section>
     {!state.tunnel && state.weather.some(effect => state.current && effect.affected.includes(state.current)) &&
       <section className="solo-card"><WeatherSummary state={state} at={state.current} /></section>}
@@ -511,10 +537,11 @@ export function WeatherSummary({ state, at }: { state: SoloState; at?: string })
   return <>
     <h2><CloudSun size={16} aria-hidden="true" />{at ? t('Clima da companhia', 'Company weather') : t('Clima ativo no mapa', 'Active weather on the map')}</h2>
     <ul className="solo-weather">
-      {effects.map(({ code, origin, next, sides }) => {
+      {effects.map(effect => {
+        const { code, origin, next, sides } = effect
         const place = locationFor(state, origin)
         return <li key={origin + '-' + code}>
-          <strong>{t(...weatherNames[code])} · Cd{sides}</strong>
+          <strong>{t(...weatherName(effect))} · Cd{sides}</strong>
           {!at && place && <small>{t(...place.name)}</small>}
           <small>{next <= state.minute ? t('Atualizando automaticamente', 'Updating automatically')
             : t('Próxima verificação', 'Next check') + ' · ' + calendar(next, english).split(' · ').slice(0, 2).join(' · ')}</small>

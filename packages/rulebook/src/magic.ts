@@ -66,6 +66,16 @@ const continualCrit = 'A duração passa a ser contínua.';
 const minuteCrit =
 	'A duração passa a ser de 1 minuto, sem exigir Concentração.';
 
+// Preserve the spell ID used by existing sheets and Solo campaign records.
+export const legacyControl = spell(
+		'Control',
+		'Controlar',
+		94,
+		null,
+		'Manipule Objetos afetados de maneira simples, como acionar uma alavanca ou tombar um copo. O efeito não é capaz de erguer Objetos. Seres afetados ficam Enfeitiçados e obedecem às suas ordens durante a duração. Contra um Ser com nível ou DV igual ou superior ao seu nível, o efeito falha automaticamente. O efeito acaba automaticamente se você ordenar que o Alvo cause dano a si mesmo.',
+		{ upcast: 'Aumente seu nível efetivo em 1 por ponto de Mana gasto para isso nesta conjuração.' },
+	);
+
 export const spells: Spell[] = [
 	spell(
 		"Adhere",

@@ -48,6 +48,7 @@ export type Decisions = {
   stored: Record<string, number>
   armor: string
   clothing: string
+  helmet?: string
   backpack: string
   weapons: EquippedWeapon[]
   heldFocus?: string

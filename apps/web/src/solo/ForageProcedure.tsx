@@ -5,11 +5,11 @@ import { useT } from '../sheet/language'
 import { procedures } from './catalog'
 import type { Text } from './catalog'
 import { CheckDice } from './CheckDice'
+import { PackLossProcedure } from './PackLossProcedure'
 import { checkPassed } from './checks'
-import { PhysicalDungeonDice } from './DungeonPassages'
-import { forageMissionAt, foragedHerb, locationFor, preview, reservedForageQuantity, shiftMinutes } from './engine'
+import { activeWildernessGathering, forageMissionAt, foragedHerb, locationFor, packLossScene, preview, reservedForageQuantity, shiftMinutes, usesForagingSickle } from './engine'
 import type { Command, SoloState } from './engine'
-import { forageKinds, forageTrouble, herbName, isForageKind } from './foraging'
+import { forageKinds, forageTrouble, herbMissionTitle, herbName, isForageKind } from './foraging'
 import type { ForageKind } from './foraging'
 import { explorationDirections, rollPercentile } from './icemark-missions'
 import { LuckReroll } from './LuckReroll'
@@ -23,7 +23,7 @@ type Send = (command: Command) => Promise<boolean>
 const resourceLabels: Record<ForageKind, Text> = {
   rations: ['Rações', 'Rations'],
   materials: ['Materiais', 'Materials'],
-  herbs: ['Ervas para a alquimia', 'Herbs for the alchemist'],
+  herbs: ['Ervas e vegetais', 'Herbs and vegetables'],
 }
 
 function ForageRoll({ sides, count = 1, label, onRoll }: {
@@ -36,13 +36,10 @@ function ForageRoll({ sides, count = 1, label, onRoll }: {
     setBusy(true)
     try { await onRoll(faces) } finally { setBusy(false) }
   }
-  return <>
-    <button className="button solo-primary" type="button" disabled={busy}
-      onClick={() => void record(rollQuickDice([{ sides, count }]).groups[0]!.dice.map(chain => chain[0]!))}>
-      <Dices size={16} aria-hidden="true" />{label} · {expression}
-    </button>
-    <PhysicalDungeonDice count={count} sides={sides} busy={busy} expression={expression} record={record} />
-  </>
+  return <button className="button solo-primary" type="button" disabled={busy}
+    onClick={() => void record(rollQuickDice([{ sides, count }]).groups[0]!.dice.map(chain => chain[0]!))}>
+    <Dices size={16} aria-hidden="true" />{label} · {expression}
+  </button>
 }
 
 export function HerbOffer({ state, headingId, send }: { state: SoloState; headingId: string; send: Send }) {
@@ -69,9 +66,11 @@ export function HerbOffer({ state, headingId, send }: { state: SoloState; headin
 export function ForageSetup({ state, heroes, send, close }: { state: SoloState; heroes: HeroLink[]; send: Send; close: () => void }) {
   const t = useT()
   const quest = forageMissionAt(state)
-  const [kind, setKind] = useState<ForageKind>(quest ? 'herbs' : 'rations')
-  const berryForage = quest?.kind === 'ale' && kind === 'herbs'
-  const hasTool = !berryForage || heroes.some(hero => state.party.includes(hero.id) && hero.sickle && canFight(hero))
+  const richGround = activeWildernessGathering(state)?.action === 'forage'
+  const canForageHerbs = !!quest || richGround
+  const [kind, setKind] = useState<ForageKind>(canForageHerbs ? 'herbs' : 'rations')
+  const usesSickle = (quest?.kind === 'ale' || richGround) && kind === 'herbs'
+  const hasTool = !usesSickle || heroes.some(hero => state.party.includes(hero.id) && hero.sickle && canFight(hero))
   const berries: Text = ['Frutas do Gelo para a taverna', 'Frostberries for the tavern']
   return <form className="solo-inline" onSubmit={async event => {
     event.preventDefault()
@@ -82,7 +81,8 @@ export function ForageSetup({ state, heroes, send, close }: { state: SoloState; 
         const value = event.currentTarget.value
         if (isForageKind(value)) setKind(value)
       }}>
-        {forageKinds.filter(kind => kind !== 'herbs' || !!quest).map(kind => <option value={kind} key={kind}>{t(...(kind === 'herbs' && quest?.kind === 'ale' ? berries : resourceLabels[kind]))}</option>)}
+        {forageKinds.filter(kind => kind !== 'herbs' || canForageHerbs).map(kind => <option value={kind} key={kind}>
+          {t(...(kind === 'herbs' && quest ? quest.kind === 'ale' ? berries : herbMissionTitle : resourceLabels[kind]))}</option>)}
       </select>
     </label>
     {kind === 'herbs' && <p className="quiet">{t('A Pétala Lunar pode aparecer entre 12h e 18h ou entre 0h e 6h.',
@@ -107,27 +107,30 @@ export function ForageProcedure({ state, heroes, headingId, send, reroll, inspec
   const herb = foragedHerb(state)
   const mission = forageMissionAt(state)
   const berryForage = quest && mission?.kind === 'ale'
+  const usesSickle = usesForagingSickle(state)
   const actors = heroes.flatMap(hero => state.party.includes(hero.id) && canFight(hero) && hero.survival != null
-    && (!berryForage || hero.sickle || check?.actor === hero.id)
+    && (!usesSickle || hero.sickle || check?.actor === hero.id)
     ? [{ id: hero.id, name: hero.name, difficulty: hero.survival }] : [])
   const quantity = harvest?.quantity
   const reserved = herb && mission && quantity ? reservedForageQuantity(mission, herb, quantity) : 0
   const plan = preview(state)
+  const lostPackItem = packLossScene(state) === 'forage'
   const [note, setNote] = useState('')
   const [dustChoice, setDustChoice] = useState(0)
   const [leaderId, setLeaderId] = useState('')
   const [selectedHelpers, setHelpers] = useState<string[]>([])
   const leader = actors.find(actor => actor.id === (check?.actor ?? leaderId)) ?? actors[0]
-  const helpers = berryForage && leader ? heroes.filter(hero => hero.id !== leader.id && hero.survivalTrained && actors.some(actor => actor.id === hero.id)) : []
+  const helpers = usesSickle && leader ? heroes.filter(hero => hero.id !== leader.id && hero.survivalTrained && actors.some(actor => actor.id === hero.id)) : []
   const assisting = helpers.filter(helper => selectedHelpers.includes(helper.id)).map(helper => helper.id)
   const recordedHelpers = pending.forageAssistants?.map(id => heroes.find(hero => hero.id === id)?.name ?? id)
-  const availableActors = berryForage && leader ? [leader] : actors
-  const dust = berryForage ? dustAt(pending.faces) : []
+  const availableActors = usesSickle && leader ? [leader] : actors
+  const dust = usesSickle ? dustAt(pending.faces) : []
   const actor = check?.actor
   return <section className="solo-procedure" aria-labelledby={headingId}>
     <h2 id={headingId} tabIndex={-1}>{t(...procedures.forage.label)}</h2>
     {isForageKind(pending.target) && <p>{berryForage ? t('Frutas do Gelo para a taverna', 'Frostberries for the tavern') : t(...resourceLabels[pending.target])} · {shiftMinutes / 60} h</p>}
-    {berryForage && !check && actors.length > 1 && <label className="field">{t('Quem faz o teste?', 'Who makes the check?')}
+    {pending.gatheringBonus && <p>{t('Terreno rico em ervas · rendimento dobrado', 'Herb-Rich Grounds · double yield')}</p>}
+    {usesSickle && !check && actors.length > 1 && <label className="field">{t('Quem faz o teste?', 'Who makes the check?')}
       <select value={leader?.id} onChange={event => {
         setLeaderId(event.currentTarget.value)
         setHelpers([])
@@ -143,11 +146,11 @@ export function ForageProcedure({ state, heroes, headingId, send, reroll, inspec
       </label>)}
     </fieldset>}
     {recordedHelpers?.length ? <p>{t('Ajudaram', 'Assisted')} · {recordedHelpers.join(', ')}</p> : null}
-    {!pending.luckReroll && (actors.length > 0 || check) && <CheckDice key={berryForage ? leader?.id : undefined}
-      kind="foraging" actors={availableActors} roll={check} fixedMode={assisting.length ? 'favor' : undefined}
+    {!pending.luckReroll && (actors.length > 0 || check) && <CheckDice key={usesSickle ? leader?.id : undefined}
+      kind="foraging" actors={availableActors} roll={check} physical={false} fixedMode={assisting.length ? 'favor' : undefined}
       label={t('Rolar Sobrevivência', 'Roll Survival')}
       onRoll={roll => send({ type: 'checkRoll', roll, forageAssistants: assisting.length ? assisting : undefined })} />}
-    {!check && actors.length === 0 && berryForage && <p>{t('Vincule um personagem apto com uma foice de coleta.',
+    {!check && actors.length === 0 && usesSickle && <p>{t('Vincule um personagem apto com uma foice de coleta.',
       'Link an eligible character carrying a sickle.')}</p>}
     {!check && <button className="text-button" type="button" onClick={() => void send({ type: 'cancel' })}>{t('Cancelar', 'Cancel')}</button>}
     <LuckReroll state={state} heroes={heroes} reroll={reroll} />
@@ -169,7 +172,8 @@ export function ForageProcedure({ state, heroes, headingId, send, reroll, inspec
       {quest && !success && face === undefined && <ForageRoll sides={10} label={t('Rolar dificuldade da coleta', 'Roll foraging trouble')}
         onRoll={([face]) => send({ type: 'forageTrouble', face: face! })} />}
       {face !== undefined && <div className="solo-consequence"><strong>d10 · {face}</strong><p>{t(...forageTrouble[face - 1]!)}</p></div>}
-      {face !== undefined && face !== 4 && !(berryForage && face === 7) && !pending.resolution && <form className="solo-inline" onSubmit={event => {
+      {lostPackItem && <PackLossProcedure state={state} heroes={heroes} send={send} />}
+      {face !== undefined && face !== 4 && !(usesSickle && face === 7) && !pending.resolution && !lostPackItem && <form className="solo-inline" onSubmit={event => {
         event.preventDefault()
         if (note.trim()) void send({ type: 'forageNote', note: note.trim() })
       }}>
@@ -179,10 +183,12 @@ export function ForageProcedure({ state, heroes, headingId, send, reroll, inspec
         </label>
         <button className="button" disabled={!note.trim()}>{t('Registrar consequência', 'Record consequence')}</button>
       </form>}
-      {plan?.detail && <div className="solo-consequence" role="status">
+      {plan?.detail && !lostPackItem && <div className="solo-consequence" role="status">
         <strong>{t(...plan.detail)}</strong>
         {!!reserved && <p>{reserved} {berryForage ? t('para a taverna', 'for the tavern') : t('para o alquimista', 'for the alchemist')}</p>}
-        {quest && quantity && quantity > reserved && <p>{(quantity - reserved) * 5} {t('pratas em materiais na ficha', 'silver of materials on the sheet')}</p>}
+        {quest && quantity && quantity > reserved && (pending.gatheringBonus
+          ? <p>{quantity - reserved} {t('unidades na carga', 'units added to the load')}</p>
+          : <p>{(quantity - reserved) * 5} {t('pratas em materiais na ficha', 'silver of materials on the sheet')}</p>)}
         {pending.resolution?.note && <p>{pending.resolution.note}</p>}
       </div>}
       {plan && <div className="solo-actions">

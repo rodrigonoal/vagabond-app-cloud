@@ -8,6 +8,7 @@ import { sewerOverview, sewerRoom } from './icemark-sewers'
 import type { SewerKin } from './icemark-sewers'
 import type { WarbandFamily } from './icemark-warband'
 import { ordinaryDungeonType } from './icemark-world'
+import type { DungeonDiscovery } from './icemark-world'
 import type { WarbandDraw } from './icemark-warband'
 import type { DungeonFamily } from './icemark-dungeon-contracts'
 
@@ -88,11 +89,18 @@ const ordinaryTables = {
   temple: { overview: templeOverview, room: templeRoom, source: 'T34 · pp. 481–482 / T40 · pp. 491–494' },
   sewer: { overview: sewerOverview, room: sewerRoom, source: 'T35 · pp. 482–483 / T39 · pp. 489–491' },
 }
-const tablesFor = (site: string) => ordinaryTables[ordinaryDungeonType(site) ?? 'cavern']
-export const specialRoom = (site: string, face: number, entryPassage?: number): RoomDescription =>
-  entryPassage === secretPassage ? secretRoom : halls[site]?.rooms[face - 1] ?? tablesFor(site).room(face)
-export const specialRoomSource = (site: string) => halls[site]?.source ?? tablesFor(site).source
-export const ordinaryOverviewFor = (site: string, face: number) => tablesFor(site).overview(face)
+const tablesFor = (site: string, discovery?: DungeonDiscovery) => ordinaryTables[ordinaryDungeonType(site, discovery) ?? 'cavern']
+export const specialRoom = (site: string, face: number, entryPassage?: number, discovery?: DungeonDiscovery): RoomDescription =>
+  entryPassage === secretPassage ? secretRoom : halls[site]?.rooms[face - 1] ?? tablesFor(site, discovery).room(face)
+export const specialRoomSource = (site: string, discovery?: DungeonDiscovery) => halls[site]?.source ?? tablesFor(site, discovery).source
+export const ordinaryOverviewFor = (site: string, face: number, discovery?: DungeonDiscovery) => {
+  const overview = tablesFor(site, discovery).overview(face)
+  if (discovery !== true) return overview
+  // Event #41 fixes the approach and inhabitants; the T33 roll still supplies size and danger.
+  return { ...overview, title: ['Ruínas abandonadas', 'Abandoned ruins'] as Text,
+    entrance: ['Um arco coberto de teias desce sob as estátuas.', 'A web-covered arch leads down beneath the statues.'] as Text,
+    inhabitants: ruinOverview(4).inhabitants }
+}
 
 export const passageNames: Record<Passage, Text> = {
   open: ['Passagem livre', 'Open passage'], stuck: ['Porta emperrada', 'Stuck door'],
@@ -118,7 +126,7 @@ export type DoorAttempt = { roll: CheckRoll; failures: number }
 type OrdinaryDungeon = { overview: number; inhabitants?: number }
 export type SpecialDungeon = { entrance: number; entranceOpened?: number[]; dice: number; final?: number; attempts?: Record<string, DoorAttempt>; cavern?: OrdinaryDungeon; palace?: OrdinaryDungeon; ruin?: OrdinaryDungeon; temple?: OrdinaryDungeon; sewer?: OrdinaryDungeon; tension?: { danger: 1 | 2 | 3; filled: number; doubleNext?: true } }
 export const doorId = (room: number | undefined, passage: number) => (room ?? 'entrance') + '-' + passage
-export type SpecialSurvey = { plague?: string; tension?: true; entrance?: true; known?: number; members?: number; overview?: number; overviewTable?: 'T32' | 'T33' | 'T34' | 'T35'; inhabitants?: number; repopulate?: true; face?: number; size?: number[];
+export type SpecialSurvey = { plague?: string; cleanup?: string; tension?: true; entrance?: true; known?: number; members?: number; overview?: number; overviewTable?: 'T32' | 'T33' | 'T34' | 'T35'; inhabitants?: number; repopulate?: true; face?: number; size?: number[];
   danger?: number[]; count?: number; defenders?: number[]; warband?: WarbandDraw & { family: DungeonFamily | WarbandFamily | 'brigand' }; sewerEncounter?: number; sewerKin?: SewerKin; sewerChoice?: 'fight' | 'paid' | 'withdraw'; eventCheck?: number; event?: number[]; secretRoom?: true; secretEvent?: number[]; alarm?: true; trap?: number; sleeper?: { key: string; face?: number } }
 
 export const tensionSegments = (danger: 1 | 2 | 3) => 10 - 2 * danger
