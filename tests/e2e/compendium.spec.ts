@@ -93,7 +93,7 @@ test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos
   await expect(usage).toHaveAccessibleDescription(/até 12 DV/)
   await expect(hitDice.locator('option[value="13"]')).toHaveCount(0)
   await hitDice.selectOption('12')
-  await expect(card('Lesma gigante')).toBeVisible()
+  await expect(card('Lesma Gigante')).toBeVisible()
   await search.fill('thunderfoot')
   await expect(cards).toHaveCount(0)
 
