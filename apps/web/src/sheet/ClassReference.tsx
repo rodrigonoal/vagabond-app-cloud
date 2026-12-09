@@ -5,11 +5,13 @@ import type { CharacterGender } from '@vagabond/rulebook/character-rules'
 import type { HeroClass } from '@vagabond/rulebook/people'
 import { coin, money, skills, stats } from '@vagabond/domain/choices'
 import type { Skill, Stat } from '@vagabond/domain/choices'
-import { classGrowth } from '@vagabond/domain/progress'
+import { classGrowth, supportedLevel } from '@vagabond/domain/progress'
+import { classFeaturesAt } from '@vagabond/domain/character'
 import { englishSkills, englishStats, useLanguage, useT } from './language'
 import { Complexity } from './ClassIndicators'
 import { classHelp } from '@vagabond/rulebook/people-help'
 import { MechanicalText } from './MechanicalText'
+import { PerkPurposeIcons } from './PerkIndicators'
 
 const actions: Record<string, string> = {
   'Use (Craft & Attack)': 'Usar (fabricar e atacar)',
@@ -63,11 +65,13 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
       .map(pack => startingPackName(pack, gender, language === 'en')).join(', ') || '—'],
   ]
   if (entry.casting) facts.push([t('Perícia de conjuração', 'Casting skill'), nameOfSkill(entry.casting.skill)])
+  const featureByName = new Map(classFeaturesAt(entry, supportedLevel).map((feature) => [feature.original, feature]))
   const features = data.features.map((feature) => {
     const initial = entry.features.find(({ original }) => original === feature.name)
     const note = initial && advancementNotes[initial.id]
     return {
       levels: feature.levels,
+      ability: featureByName.get(feature.name),
       title: titleCase(t(initial?.name ?? feature.title ?? feature.name, feature.name)),
       description: t(initial ? [initial.text, note].filter(Boolean).join(' ') : feature.pt ?? feature.en, feature.en),
     }
@@ -108,8 +112,9 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
     <section>
       <h3>{t('Talentos de Classe', 'Class Features')}</h3>
       <dl className="reference-abilities">
-        {features.map(({ levels, title, description }) => <div key={title}>
-          <dt>{title} <small>{t(levels.length === 1 ? 'Nível' : 'Níveis', levels.length === 1 ? 'Level' : 'Levels')} {levels.join(', ')}</small></dt>
+        {features.map(({ levels, title, description, ability }) => <div key={title}>
+          <dt><span className="marked-title"><span>{title}</span>{ability && <PerkPurposeIcons entry={ability} />}</span>{' '}
+            <small>{t(levels.length === 1 ? 'Nível' : 'Níveis', levels.length === 1 ? 'Level' : 'Levels')} {levels.join(', ')}</small></dt>
           <dd><MechanicalText text={description} /></dd>
         </div>)}
       </dl>

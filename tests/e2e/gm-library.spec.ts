@@ -152,6 +152,8 @@ test('oculta opções sem resultados no bestiário do mestre e permite limpar os
   await expect(homebrew.locator('option[value="homebrew"]')).toHaveCount(0)
   await homebrew.selectOption('official')
   await expect(catalog.getByRole('status')).toContainText('306 de 306 criaturas')
+  await catalog.getByLabel('Buscar criaturas').fill('almiraj ágil')
+  await expect(catalog.getByRole('img', { name: 'Ágil', exact: true }).locator('svg.lucide-rabbit')).toBeVisible()
   await catalog.getByLabel('Buscar criaturas').fill('zzzz-sem-criatura')
   await expect(catalog.getByRole('status')).toContainText('0 de 306 criaturas')
   await expect(catalog.getByText('Nenhuma criatura corresponde aos filtros atuais.')).toBeVisible()

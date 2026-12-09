@@ -275,7 +275,9 @@ test('mostra os traços de cada ancestralidade de prévia em jogo no desktop e n
       await page.setViewportSize({ width, height: 900 })
       await expect(page.locator('.character-heading').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
       for (const trait of visibleTraits) {
-        await expect(entries.and(page.getByText(titleCase(trait.name), { exact: true }))).toBeVisible()
+        const title = entries.filter({ has: page.getByText(titleCase(trait.name), { exact: true }) })
+        await expect(title).toBeVisible()
+        await expect(title.getByRole('img')).toHaveCount(trait.id === 'antimagic-susceptible' ? 0 : 1)
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }

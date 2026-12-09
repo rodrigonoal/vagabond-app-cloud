@@ -17,7 +17,7 @@ import { SpellTitle } from './SpellIndicators'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
 import { BookPages } from './BookPages'
 import { creatureReferencePages } from './reference-routes'
-import { HomebrewPerkMarker } from './PerkIndicators'
+import { PerkPurposeIcons } from './PerkIndicators'
 import { AttributeHint, SkillLabel } from './SheetLabels'
 import { perkAcquisition, perkSourceText } from './perk-text'
 
@@ -93,7 +93,7 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   })
   const groupOrder = { class: 0, general: 1, ancestry: 2 }
   const perks = new Map<string, { name: string; text: string; group: keyof typeof groupOrder; origin?: string; level?: number;
-    count: number; granted?: boolean; homebrew?: boolean; hideInPlayList?: true; creatureUse?: typeof perkCreatureUse[keyof typeof perkCreatureUse] }>()
+    count: number; granted?: boolean; entry: Character['perks'][number]['entry']; creatureUse?: typeof perkCreatureUse[keyof typeof perkCreatureUse] }>()
   for (const { entry, slot, decision } of sheet.perks) {
     const { group, level } = perkAcquisition(slot)
     const origin = group === 'ancestry' ? ancestry : group === 'class' ? heroClass : undefined
@@ -111,21 +111,23 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
       : entry.choice === 'training' ? (english ? englishSkills[variant as Skill] : skills[variant as Skill]?.name)
         : chosenSpell ? displayName(language, chosenSpell) : entry.choice === 'being-type' ? t(beingTypes[variant as keyof typeof beingTypes], variant) : undefined
     const creatureUse = perkCreatureUse[entry.id as keyof typeof perkCreatureUse]
-    perks.set(key, { ...localized, name: [localized.name, choice].filter(Boolean).join(' · '), group, origin, level, count: 1, homebrew: entry.homebrew,
-      granted: slot.startsWith('ancestry-'), hideInPlayList: entry.hideInPlayList, creatureUse })
+    perks.set(key, { ...localized, name: [localized.name, choice].filter(Boolean).join(' · '), group, origin, level, count: 1,
+      granted: slot.startsWith('ancestry-'), entry, creatureUse })
   }
   const entries = [
     ...sheet.traits.map((entry) => ({ id: entry.id, name: displayName(language, entry),
       text: traitText(entry, sheet.draconicElement, english), source: ancestry, group: groupOrder.ancestry,
+      indicator: <PerkPurposeIcons entry={entry} />,
       sortLevel: 0, hideInPlayList: entry.hideInPlayList })),
     ...sheet.features.map((entry) => ({ id: entry.id, ...localize(entry), source: perkSourceText(language, heroClass, entry.level),
+      indicator: <PerkPurposeIcons entry={entry} />,
       group: groupOrder.class, sortLevel: entry.level, hideInPlayList: entry.hideInPlayList })),
     ...[...perks].map(([id, perk]) => ({ id, name: perk.count > 1 ? `${perk.name} ×${perk.count}` : perk.name,
       text: perk.text, source: perk.granted ? [t('Talento concedido', 'Granted perk'), perk.origin].filter(Boolean).join(' · ')
         : perkSourceText(language, perk.origin, perk.level),
-      indicator: perk.homebrew && <HomebrewPerkMarker />,
+      indicator: <PerkPurposeIcons entry={perk.entry} source />,
       group: groupOrder[perk.group],
-      hideInPlayList: perk.hideInPlayList,
+      hideInPlayList: perk.entry.hideInPlayList,
       related: perk.creatureUse && <p><a href={`#${creatureReferencePages[perk.creatureUse]}`}>
         {t('Ver criaturas elegíveis', 'See eligible creatures')}</a></p>,
       sortLevel: perk.group === 'class' ? (perk.level ?? 1) : 0 })),

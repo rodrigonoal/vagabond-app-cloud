@@ -193,14 +193,16 @@ test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhid
     await chooseCatalog(page, 'spell-class-1', 'ward')
     const classSlot = page.locator('#spell-class-2')
     const rollClassSpell = classSlot.getByRole('button', { name: 'Sortear feitiço' })
+    const learnedDamage = page.locator('#magia .known-spells summary').getByRole('img', { name: /^Dano:/ })
     await setDice(page, 1, [1])
     await rollClassSpell.click()
-    await expect(classSlot.getByRole('img', { name: /^Dano:/ })).toBeVisible()
+    await expect(learnedDamage).toBeVisible()
+    await expect(classSlot.getByRole('img', { name: /^Dano:/ })).toHaveCount(0)
     const first = await classSlot.getAttribute('data-selected-id')
     await setDice(page, 1, [1])
     await rollClassSpell.click()
     await expect(classSlot).not.toHaveAttribute('data-selected-id', first!)
-    await expect(classSlot.getByRole('img', { name: /^Dano:/ })).toBeVisible()
+    await expect(learnedDamage).toBeVisible()
     const chosenClassSpell = await classSlot.getAttribute('data-selected-id')
     await chooseCatalog(page, 'perk-initial', 'magical-secret')
     const elf = page.locator('#spell-elf')
@@ -228,6 +230,11 @@ test('separa os traços, talentos concedidos e treinamentos por origem no resumo
     const entries = '.text-blocks > details > summary'
     await expect(ancestry.locator(entries)).toHaveText(['Voo de Harpia', 'Canto Enfeitiçante'])
     await expect(classGroup.locator(entries)).toHaveText(['FúriaNível 1', 'IraNível 1', 'Superar LimitesNível 1'])
+    const song = ancestry.locator(entries).filter({ hasText: 'Canto Enfeitiçante' })
+    await expect(song.getByRole('img', { name: 'Avanço' })).toBeVisible()
+    await expect(song.getByRole('img')).toHaveCount(1)
+    await expect(classGroup.locator(entries).filter({ hasText: 'Fúria' }).getByRole('img', { name: 'Ofensiva' })).toBeVisible()
+    await expect(identity.locator('.perk-requirement-chip')).toHaveCount(0)
     await expect(classGroup).toContainText('Armas Brancas, Sobrevivência')
     expect((await ancestry.boundingBox())!.y).toBeCloseTo((await classGroup.boundingBox())!.y)
     await expect(classGroup.locator(entries).filter({ hasText: 'Dilacerar' })).toHaveCount(0)
@@ -266,6 +273,9 @@ test('o elfo pode escolher qualquer perícia para a conjuração ancestral, mesm
     expect(await elfSkill.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value).sort())).toEqual(
         ['', ...skillIds].sort(),
     )
+    await setDice(page, 2, [1])
+    await page.getByRole('button', { name: 'Sortear perícia', exact: true }).click()
+    await expect(elfSkill).toHaveValue('detect')
     await elfSkill.selectOption('finesse')
     await page.locator('#ancestryTraining').selectOption('finesse')
     await chooseCatalog(page, 'spell-elf', 'guide')
@@ -285,6 +295,34 @@ test('o elfo pode escolher qualquer perícia para a conjuração ancestral, mesm
     await expect(castRow).toContainText('Arcanismo 12')
     await page.locator('#magia .known-spells summary').getByText('Marca Mística', { exact: true }).click()
     await expect(page.locator('#magia .known-spells')).not.toContainText('Dificuldade')
+})
+
+test('sorteia a conjuração ancestral entre as melhores perícias treinadas', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/#ficha')
+    await chooseCatalog(page, 'ancestry', 'harpy')
+    const roll = page.getByRole('button', { name: 'Sortear perícia', exact: true })
+    await expect(roll).toBeDisabled()
+    await chooseCatalog(page, 'heroClass', 'barbarian')
+    await page.locator('#array').selectOption('2')
+    await page.locator('#might').selectOption('4')
+    await page.locator('#dexterity').selectOption('6')
+    await page.locator('#awareness').selectOption('6')
+    await page.locator('#reason').selectOption('3')
+    await page.locator('#train-0').selectOption('ranged')
+    await page.locator('#train-1').selectOption('craft')
+    const skill = page.getByRole('combobox', { name: 'Perícia de conjuração ancestral' })
+    await setDice(page, 2, [1])
+    await roll.click()
+    await expect(skill).toHaveValue('survival')
+    await setDice(page, 2, [2])
+    await roll.click()
+    await expect(skill).toHaveValue('ranged')
+    await page.locator('#train-0').selectOption('brawl')
+    await roll.click()
+    await expect(skill).toHaveValue('survival')
+    await expect(roll).toBeEnabled()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
 test('expõe as descrições das ancestralidades e os 18 valores de complexidade em português por padrão', async ({
@@ -512,8 +550,10 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(page.locator('.main-nav a[href="#sobre"]')).toHaveAttribute('aria-current', 'page');
 	await expect(about.getByRole('heading', { name: 'Sobre Vagabond' })).toBeVisible();
 	await expect(about).toContainText('Taron “Indestructoboy” Pounds');
-	await expect(about.getByRole('region', { name: /^Como se joga\?$/i })).toContainText('role 1d20');
-	await expect(about.getByRole('region', { name: 'Magia livre' })).toContainText('Minha parte favorita');
+	await expect(about.getByRole('region', { name: 'Um Núcleo Simples e Ágil' })).toContainText('role 1d20');
+	const customization = about.getByRole('region', { name: 'Profunda e Personalizável' });
+	await expect(customization).toContainText('Desde o nível 1');
+	await expect(customization).toContainText('Metamorfose');
 	await expect(
 		about.getByRole('link', { name: 'Livro oficial na Land of the Blind' }),
 	).toHaveAttribute('href', 'https://landoftheblind.myshopify.com/');

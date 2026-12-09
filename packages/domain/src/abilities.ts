@@ -1,7 +1,7 @@
 import { traitTitles } from '@vagabond/rulebook/editorial-names'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'
 import { namedForCharacter } from '@vagabond/rulebook/character-names'
-import type { Ancestry, Perk } from '@vagabond/rulebook/people'
+import type { Ancestry, Perk, Requirement } from '@vagabond/rulebook/people'
 import { objectSpellRulings, spells } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { arrays, beingTypes, check, skillIds, skills, statIds, stats } from './choices'
@@ -40,13 +40,20 @@ export function ancestryTrainingSkills(ancestry?: Ancestry): readonly Skill[] {
 
 const skillName = (id: string) => validSkill(id) ? skills[id].name : id
 
+export function perkRequirementsForSlot(perk: Perk, slot?: Pick<PerkSlot, 'mode' | 'grantedChoices'>): Requirement[] {
+  if (slot?.grantedChoices) return []
+  if (slot?.mode !== 'hunter' && slot?.mode !== 'fighter') return perk.requires
+  const allowed: readonly string[] = perkSlotTrainings[slot.mode]
+  const any = [...new Set(perk.requires.flatMap((rule) => rule.kind === 'training' ? rule.any : []).filter((id) => allowed.includes(id)))]
+  return any.length ? [{ kind: 'training', any }] : []
+}
+
 export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignoreStats = false, guaranteedStartingSpell = false) {
   const { mode } = slot
   if (mode === 'hunter' || mode === 'fighter') {
-    const allowed: readonly string[] = perkSlotTrainings[mode]
-    const matches = perk.requires.flatMap((rule) => rule.kind === 'training' ? rule.any : []).filter((id) => allowed.includes(id))
-    if (!matches.length) return [mode === 'hunter' ? 'Exige um talento com treino em Sobrevivência.' : 'Exige um talento com treino de combate entre seus requisitos.']
-    return matches.some((id) => facts.trained.has(id as Skill)) ? [] : [`Treino necessário: ${matches.map(skillName).join(' ou ')}.`]
+    const [training] = perkRequirementsForSlot(perk, slot)
+    if (training?.kind !== 'training') return [mode === 'hunter' ? 'Exige um talento com treino em Sobrevivência.' : 'Exige um talento com treino de combate entre seus requisitos.']
+    return training.any.some((id) => facts.trained.has(id as Skill)) ? [] : [`Treino necessário: ${training.any.map(skillName).join(' ou ')}.`]
   }
   const missing = mode === 'witch' && !perk.requires.some((rule) => rule.kind === 'training' && rule.any.includes(perkSlotTrainings.witch[0]))
     ? ['Exige um talento com treino em Misticismo.'] : []

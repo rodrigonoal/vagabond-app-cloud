@@ -39,7 +39,7 @@ import { ClassReference } from './ClassReference'
 import { Complexity, useClassMarkers } from './ClassIndicators'
 import { beastSize, beastStatText } from './BeastReference'
 import { useBeastMarkers } from './BeastIndicators'
-import { isSpellRequirement, usePerkMarkers } from './PerkIndicators'
+import { homebrewMarker, isSpellRequirement, PerkRequirements, usePerkPurposeMarkers } from './PerkIndicators'
 import { AncestryReference } from './AdditionalReferences'
 import { CreatureReference, creatureType, creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
@@ -98,14 +98,16 @@ function matchesCreatureFilters(entry: (typeof creatureProfiles)[number], { home
   return matchesHomebrew(entry, homebrew) && (!hitDice || entry.hd === Number(hitDice))
 }
 
-export function ReferenceCard({ title, preview, kind, markers = [], metadata, open, actionLabel }: {
+export function ReferenceCard({ title, preview, kind, markers = [], metadata, prerequisites, open, actionLabel, origin }: {
   title: string; preview: string; kind: ReferenceCatalog;
-  markers?: RuleMarker[]; metadata?: ReactNode; open: (markers: RuleMarker[]) => void; actionLabel?: string
+  markers?: RuleMarker[]; metadata?: ReactNode; prerequisites?: ReactNode
+  open: (markers: RuleMarker[]) => void; actionLabel?: string; origin?: RuleMarker
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const markerId = useId()
   const metadataId = useId()
+  const prerequisitesId = useId()
   const action = {
     spells: t('Ler feitiço', 'Read spell'),
     perks: t('Ler talento', 'Read perk'),
@@ -119,12 +121,14 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, op
       <h2 className="reference-card-title">{title}</h2>
       <RuleMarkers markers={markers} id={markerId} />
     </div>
+    {prerequisites && <div className="reference-card-prerequisites" id={prerequisitesId}>{prerequisites}</div>}
     <p className="reference-preview">{distanceText(preview, english)}</p>
     {metadata && <div className="reference-metadata" id={metadataId}>{metadata}</div>}
     <button className="reference-card-action" type="button" aria-haspopup="dialog"
       aria-label={`${actionLabel ?? action} ${title}`}
-      aria-describedby={[markers.length && markerId, metadata && metadataId].filter(Boolean).join(' ') || undefined}
+      aria-describedby={[markers.length && markerId, metadata && metadataId, prerequisites && prerequisitesId].filter(Boolean).join(' ') || undefined}
       onClick={() => open(markers)}><BookOpen size={17} aria-hidden="true" /></button>
+    {origin && <span className="reference-card-origin"><RuleMarkers markers={[origin]} /></span>}
   </Card>
 }
 
@@ -172,7 +176,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const words = distanceText(query, english).trim().split(/\s+/).filter(Boolean)
   const effectLabels = useSpellEffectLabels()
   const spellMarkersFor = useSpellMarkers()
-  const perkMarkersFor = usePerkMarkers()
+  const perkMarkersFor = usePerkPurposeMarkers()
   const beastMarkersFor = useBeastMarkers()
   const markersFor = useFormulaMarkers()
   const classMarkersFor = useClassMarkers()
@@ -370,7 +374,9 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       })}
       {perkResults.map(({ entry, name, requirements, description }) => <ReferenceCard key={entry.id} title={name} preview={description} kind="perks"
         markers={perkMarkersFor(entry)}
-        open={(markers) => setDetail({ title: name, markers, content: <>
+        prerequisites={entry.requires.length > 0 ? <PerkRequirements entry={entry} /> : undefined}
+        origin={entry.homebrew ? homebrewMarker : undefined}
+        open={() => setDetail({ title: name, markers: entry.homebrew ? [homebrewMarker] : [], content: <>
           <p className="mechanics"><MechanicalText text={description} /></p>
           {requirements.length > 0 && <p className="reference-requirements">
             <strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}

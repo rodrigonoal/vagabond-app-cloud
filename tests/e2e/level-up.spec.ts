@@ -153,6 +153,11 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
     'Extrovertido', 'Resistência a Venenos',
     'Ágil', 'Destemido', 'Mobilidade Tática', 'Sortudo',
   ])
+  const virtuoso = rows.filter({ hasText: 'Virtuoso' })
+  await expect(virtuoso.getByRole('img', { name: 'Suporte' })).toBeVisible()
+  await expect(virtuoso.getByRole('img')).toHaveCount(1)
+  await expect(rows.filter({ hasText: 'Destemido' }).getByRole('img', { name: 'Defensiva' })).toBeVisible()
+  await expect(page.locator('#habilidades-jogo .perk-requirement-chip')).toHaveCount(0)
   const skirmishers = rows.filter({ hasText: 'Mobilidade Tática' }).locator('small')
   await expect(skirmishers).toHaveText(['Barda · Nv. 1', 'Talento concedido · Hobbit'])
   await expect(rows.filter({ hasText: 'Resistência a Venenos' }).locator('small')).toHaveText('Nível 1')
@@ -259,6 +264,9 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   const spells = await openCatalog(page, 'advance-spell')
   await expect(spells.locator('[data-option-id="guide"], [data-option-id="burn"]')).toHaveCount(0)
   await spells.locator('[data-option-id="raise"]').click()
+  const classSpell = third.locator('#advance-spell')
+  await expect(classSpell.getByRole('combobox').getByRole('img')).toHaveCount(0)
+  await expect(classSpell.locator('summary').getByRole('img').first()).toBeVisible()
   await chooseCatalog(page, 'advance-perk', 'magical-secret')
   await expect(confirm).toBeDisabled()
   const variant = third.getByRole('combobox', { name: 'Feitiço do talento' })

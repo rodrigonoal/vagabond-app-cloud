@@ -5,6 +5,7 @@ import { englishTypes } from '@vagabond/rulebook/locale'
 import { BookPages } from './BookPages'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
+import { PerkPurposeIcons } from './PerkIndicators'
 
 export function AncestryReference({ entry }: { entry: Ancestry }) {
   const language = useLanguage()
@@ -19,7 +20,7 @@ export function AncestryReference({ entry }: { entry: Ancestry }) {
     <section>
       <h3>{t('Traços Ancestrais', 'Ancestry Traits')}</h3>
       <dl className="reference-abilities">{entry.features.map((feature) => <div key={feature.id}>
-        <dt>{displayName(language, feature)}</dt>
+        <dt><span className="marked-title"><span>{displayName(language, feature)}</span><PerkPurposeIcons entry={feature} /></span></dt>
         <dd><MechanicalText text={traitText(feature, '', english)} /></dd>
       </div>)}</dl>
     </section>

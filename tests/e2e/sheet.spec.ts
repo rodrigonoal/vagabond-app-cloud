@@ -552,7 +552,7 @@ test('a vaga de Bruxa explica Misticismo e aceita um só talento', async ({
 	await expect(slot).toHaveAttribute('data-selected-id', 'familiar');
 	await slot.locator('summary').click();
 	await expect(
-		slot.getByText(/Treino em Arcanismo ou Misticismo/),
+		slot.locator('.catalog-description').getByText(/Treino em Arcanismo ou Misticismo/),
 	).toBeVisible();
 });
 
@@ -675,17 +675,20 @@ for (const [heroClass, mandatory, available, mana] of [
 	});
 }
 
-test('exibe os símbolos de talentos e feitiços nas opções e nas descrições da ficha', async ({ page }) => {
+test('exibe pré-requisitos de talentos e símbolos de feitiços na ficha', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
 	await base(page, 'draken', 'wizard', { element: 'fire' });
 	const talents = await openCatalog(page, 'perk-initial');
 	const ritualist = talents.locator('[data-option-id="ritualist"]');
-	await expect(ritualist.getByRole('img', { name: 'Conjuração e efeitos mágicos' })).toBeVisible();
+	await expect(ritualist.getByRole('img', { name: 'Utilidade' })).toBeVisible();
+	await expect(ritualist.getByRole('img')).toHaveCount(1);
+	await expect(ritualist.locator('.perk-requirement-chip')).toHaveText('Treino em Arcanismo ou Misticismo');
 	await ritualist.click();
 	const perk = page.locator('#perk-initial');
 	await expect(perk.getByRole('combobox')).toHaveText('Ritualista');
+	await expect(perk.getByRole('combobox').getByRole('img')).toHaveCount(0);
 	const summary = perk.locator('summary').filter({ hasText: 'Ritualista' });
-	await expect(summary.getByRole('img', { name: 'Conjuração e efeitos mágicos' })).toBeVisible();
+	await expect(summary.getByRole('img', { name: 'Utilidade' })).toBeVisible();
 	await summary.click();
 	await expect(perk.getByText('Pré-requisitos', { exact: true })).toBeVisible();
 
@@ -693,7 +696,9 @@ test('exibe os símbolos de talentos e feitiços nas opções e nas descrições
 	const zap = spells.locator('[data-option-id="zap"]');
 	await expect(zap.getByRole('img', { name: 'Dano: Choque' })).toBeVisible();
 	await zap.click();
-	await expect(page.locator('#spell-class-1').getByRole('img', { name: 'Dano: Choque' })).toBeVisible();
+	const spell = page.locator('#spell-class-1').getByRole('combobox');
+	await expect(spell).toHaveText('Relâmpago');
+	await expect(spell.getByRole('img')).toHaveCount(0);
 	await expect(page.locator('#magia .known-spells summary').filter({ hasText: 'Relâmpago' })
 		.getByRole('img', { name: 'Dano: Choque' })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
@@ -733,7 +738,9 @@ test('a vaga de classe preserva a escolha explícita e exclui o feitiço já con
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled();
 	await pick(page, 'spell-class-2', 'burn');
-	await expect(slot.getByRole('img', { name: 'Dano: Fogo' })).toBeVisible();
+	await expect(slot.getByRole('combobox').getByRole('img')).toHaveCount(0);
+	await expect(page.locator('#magia .known-spells summary').filter({ hasText: 'Combustão' })
+		.getByRole('img', { name: 'Dano: Fogo' })).toBeVisible();
 	await expect(slot.getByRole('status')).toHaveCount(0);
 	await expect(
 		page.getByRole('button', { name: 'Exportar ficha', exact: true }),

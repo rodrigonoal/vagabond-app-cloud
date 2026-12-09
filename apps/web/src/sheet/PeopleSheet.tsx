@@ -13,7 +13,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { arrays, beingTypes, money, skillIds, skills, statIds, stats } from '@vagabond/domain/choices'
 import { assignClassAttributes, attributePriorities, suggestTrainings } from '@vagabond/domain/creation-suggestions'
 import type { Decisions, Issue, PerkDecision, Skill, Stat } from '@vagabond/domain/choices'
-import { ancestryTrainingSkills, perkById, perkSlotTrainings } from '@vagabond/domain/abilities'
+import { ancestryTrainingSkills, perkById, perkRequirementsForSlot, perkSlotTrainings } from '@vagabond/domain/abilities'
 import { jesterPaths } from '@vagabond/domain/progress'
 import { RandomSelectField, Section, SelectField, TextBlocks } from './controls'
 import { assignedSpellIds, SpellPicker } from './SpellPicker'
@@ -23,7 +23,7 @@ import { displayName, englishSkills, englishStats, englishTypes, useLanguage, us
 import type { Language } from './language'
 import { ancestryMarker, RuleMarkers } from './RuleMarker'
 import { ClassIndicators } from './ClassIndicators'
-import { HomebrewPerkMarker, perkSelectOptions, usePerkMarkers } from './PerkIndicators'
+import { PerkPurposeIcons, perkSelectOptions } from './PerkIndicators'
 import { AttributeHint, attributeEffects, SkillLabel, skillAttributeTag } from './SheetLabels'
 
 export type SheetProps = { state: Decisions; sheet: Character; change: (patch: Partial<Decisions>) => void }
@@ -32,6 +32,7 @@ function ancestryTraitEntries(sheet: Character, language: Language) {
   return sheet.traits.map((entry) => ({
     id: entry.id, name: displayName(language, entry),
     text: traitText(entry, sheet.draconicElement, language === 'en'),
+    indicator: <PerkPurposeIcons entry={entry} />,
   }))
 }
 
@@ -45,6 +46,7 @@ function abilityEntry(entry: Character['features'][number] | Character['perks'][
 function classFeatureEntries(sheet: Character, language: Language, origin?: string) {
   return sheet.features.map((entry) => ({
     ...abilityEntry(entry, language), source: perkSourceText(language, origin, entry.level),
+    indicator: <PerkPurposeIcons entry={entry} />,
   }))
 }
 
@@ -98,7 +100,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
     const { group, level } = perkAcquisition(slot)
     if (group === 'general') return []
     return [{ ...abilityEntry(entry, language), id: slot, group,
-      source: perkSourceText(language, undefined, level), indicator: entry.homebrew && <HomebrewPerkMarker /> }]
+      source: perkSourceText(language, undefined, level), indicator: <PerkPurposeIcons entry={entry} source /> }]
   })
   const ancestryTraining = ancestry && trainings(ancestry.name)
   const classTraining = sheet.heroClass && trainings(sheet.heroClass.name)
@@ -300,7 +302,6 @@ export function Abilities({ state, sheet, change }: SheetProps) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
-  const markersFor = usePerkMarkers()
   const heroClass = sheet.heroClass && displayName(language, sheet.heroClass)
   const ancestry = sheet.ancestry && displayName(language, sheet.ancestry)
   const slotSource = (slot: string) => {
@@ -326,6 +327,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
     <TextBlocks entries={[
       ...sheet.perks.filter(({ decision }) => !decision).map(({ entry, slot }) => ({ ...entry,
         name: displayName(language, entry), text: t(entry.text, englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text),
+        indicator: <PerkPurposeIcons entry={entry} source />,
         source: slotSource(slot) })),
       ...ancestryTraitEntries(sheet, language).filter(({ id }) => id !== 'ascendancy')
         .map((entry) => ({ ...entry, source: ancestry })),
@@ -361,8 +363,8 @@ export function Abilities({ state, sheet, change }: SheetProps) {
         delete otherPerks[slot.id]
         const preview = decision ? deriveCharacter({ ...state, perks: otherPerks }) : sheet
         const eligible = perks.filter((item) => item.id !== entry?.id && preview.perkReasons(item, slot).length === 0)
-        const options = perkSelectOptions(entry ? [...eligible, entry] : eligible, language, markersFor)
-        const requirements = !slot.grantedChoices && entry ? entry.requires.map((rule) => perkRequirementText(rule, language)) : undefined
+        const options = perkSelectOptions(entry ? [...eligible, entry] : eligible, language, slot)
+        const requirements = entry && perkRequirementsForSlot(entry, slot).map((rule) => perkRequirementText(rule, language))
         const variantOptions = entry?.choice === 'attribute' ? statOptions(english)
           : entry?.choice === 'training' ? optionsTraining()
           : entry?.choice === 'being-type' ? Object.entries(beingTypes).map(([id, name]) => ({ id, name: english ? `${id[0].toUpperCase()}${id.slice(1)}` : name }))
@@ -376,7 +378,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
               <strong>{t('Treinamento', 'Training')}: {training.map(skillName).join(t(' ou ', ' or '))}</strong>
               {' '}<span>{otherRequirements}</span>
             </p>}
-            <RandomSelectField id={`${fieldId}-input`} label={label} value={decision?.id ?? ''} options={options} showSelectedIndicators
+            <RandomSelectField id={`${fieldId}-input`} label={label} value={decision?.id ?? ''} options={options} catalog
               blank={options.length ? undefined : t('Nenhum talento elegível', 'No eligible perks')}
               randomLabel={t('Sortear talento', 'Randomize perk')}
               descriptionId={training ? `${fieldId}-training` : undefined}
@@ -384,7 +386,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
             {entry && <details key={entry.id} className="reference catalog-detail">
               <summary><span className="marked-title">
                 <span>{displayName(language, entry)}</span>
-                <RuleMarkers markers={markersFor(entry)} />
+                <PerkPurposeIcons entry={entry} source />
               </span>{source && <small>{source}</small>}</summary>
               <div className="catalog-description">
                 <p className="mechanics"><MechanicalText text={t(entry.text, entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text)} /></p>

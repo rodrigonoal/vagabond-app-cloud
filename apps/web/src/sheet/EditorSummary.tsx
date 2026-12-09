@@ -14,7 +14,7 @@ export function EditorSummary({ sheet, tracking, compact, children }: {
   const current = currentResources(sheet, tracking)
   const { armor } = trackedStatistics(sheet, tracking)
   const resources = [
-    { id: 'hp', label: t('Pontos de Vida', 'Hit Points'), value: current.hp, limit: current.maxHp, Icon: Heart },
+    { id: 'hp', label: t('PV', 'HP'), value: current.hp, limit: current.maxHp, Icon: Heart },
     { id: 'armor', label: t('Armadura', 'Armor'), value: armor, Icon: Shield },
     { id: 'luck', label: t('Sorte', 'Luck'), value: current.luck, limit: sheet.luck, Icon: Clover },
     ...(current.mana === null ? [] : [{ id: 'mana', label: 'Mana', value: current.mana, limit: current.maxMana, Icon: Sparkles }]),

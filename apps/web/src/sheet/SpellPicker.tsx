@@ -4,7 +4,8 @@ import type { Character } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { RandomSelectField } from './controls'
 import { RuleMarkers } from './RuleMarker'
-import { useSpellMarkers } from './SpellIndicators'
+import { SpellTitle, useSpellMarkers } from './SpellIndicators'
+import { SpellText } from './SpellText'
 import { displayName, useLanguage, useT } from './language'
 
 export function assignedSpellIds(state: Decisions, sheet: Character) {
@@ -15,9 +16,9 @@ export function assignedSpellIds(state: Decisions, sheet: Character) {
   return new Set([...Object.values(state.spells), ...sheet.spells.map(({ entry }) => entry.id), ...secrets])
 }
 
-export function SpellPicker({ id, label, value, available, canRoll, onChange, descriptionId }: {
+export function SpellPicker({ id, label, value, available, canRoll, onChange, descriptionId, showSummary = false }: {
   id: string; label: string; value: string; available: (spell: Spell) => boolean;
-  canRoll: (spell: Spell) => boolean; onChange: (id: string) => void; descriptionId?: string
+  canRoll: (spell: Spell) => boolean; onChange: (id: string) => void; descriptionId?: string; showSummary?: boolean
 }) {
   const language = useLanguage()
   const english = language === 'en'
@@ -30,10 +31,15 @@ export function SpellPicker({ id, label, value, available, canRoll, onChange, de
     name: displayName(language, spell),
     indicators: <RuleMarkers markers={markersFor(spell)} tooltips={false} />,
   }))
+  const selectedSpell = showSummary ? choices.find((spell) => spell.id === value) : undefined
   return <div id={id} className="spell-picker" data-selected-id={value}>
-    <RandomSelectField id={`${id}-input`} label={label} value={value} options={options} onChange={onChange} showSelectedIndicators
+    <RandomSelectField id={`${id}-input`} label={label} value={value} options={options} onChange={onChange} catalog
       blank={options.length ? undefined : t('Nenhum feitiço elegível', 'No eligible spells')}
       descriptionId={descriptionId} randomLabel={t('Sortear feitiço', 'Randomize spell')}
       randomChoices={choices.filter(canRoll).map(({ id }) => id)} />
+    {selectedSpell && <details className="reference catalog-detail" key={selectedSpell.id}>
+      <summary><SpellTitle entry={selectedSpell} /></summary>
+      <div className="catalog-description"><SpellText entry={selectedSpell} showDamage={false} /></div>
+    </details>}
   </div>
 }

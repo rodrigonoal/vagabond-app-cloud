@@ -44,7 +44,7 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
   await expect(page.getByRole('tooltip').filter({ hasText: 'velocidade base' })).toBeVisible()
   await page.mouse.move(8, 8)
 
-  const hp = summary.locator('.editor-summary-metrics > div').filter({ hasText: 'Pontos de Vida' }).locator('dd')
+  const hp = summary.locator('.editor-summary-metrics > div').filter({ has: page.getByText('PV', { exact: true }) }).locator('dd')
   await expect(hp).toHaveText('4 / 10')
   await levelEdit.click()
   await page.getByLabel('Nível do personagem').selectOption('1')

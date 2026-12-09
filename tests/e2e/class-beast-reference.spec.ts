@@ -202,9 +202,10 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 		'20',
 		'6',
 	]);
-	await expect(
-		detail.getByText('Selvageria', { exact: false }).last(),
-	).toContainText('Níveis 4, 8');
+	const savagery = detail.locator('.reference-abilities dt').filter({ hasText: 'Selvageria' });
+	await expect(savagery).toContainText('Níveis 4, 8');
+	await expect(savagery.getByRole('img', { name: 'Ofensiva' })).toBeVisible();
+	await expect(savagery.getByRole('img')).toHaveCount(1);
 	await expect(detail.getByText('Soltar a Fera', { exact: false }).last()).toBeVisible();
 	await page.keyboard.press('Escape');
 	await cards
@@ -247,7 +248,10 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	const owl = markers('Coruja');
 	await expect(owl.nth(0)).toHaveAccessibleName('Voo · 24 m');
 	await expect(owl.nth(1)).toHaveAccessibleName('Visão no escuro');
-	await expect(owl).toHaveCount(2);
+	await expect(owl.nth(2)).toHaveAccessibleName('Ágil');
+	await expect(owl).toHaveCount(3);
+	await expect(markers('Almiraj').filter({ has: page.locator('svg.lucide-rabbit') })).toHaveAccessibleName('Ágil');
+	await expect(markers('Cavalo de Montaria').filter({ has: page.locator('svg.lucide-rabbit') })).toHaveCount(0);
 	await expect(markers('Enguia Elétrica').nth(0)).toHaveAccessibleName(
 		'Natação · 12 m',
 	);

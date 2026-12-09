@@ -1,4 +1,4 @@
-import { Droplets, Ear, Eye, Feather, Footprints, Lightbulb, Link, Mountain, PawPrint, Waves, createLucideIcon } from 'lucide-react'
+import { Droplets, Ear, Eye, Feather, Footprints, Lightbulb, Link, Mountain, PawPrint, Rabbit, Waves, createLucideIcon } from 'lucide-react'
 import { beastsWithVenomousAttacks, mountSizes } from '@vagabond/rulebook/beasts'
 import type { Beast } from '@vagabond/rulebook/beasts'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
@@ -19,6 +19,10 @@ const Horseshoe = createLucideIcon('Horseshoe', [
   ['path', { d: 'M3 4h4v8a5 5 0 0 0 10 0V4h4v8a9 9 0 0 1-18 0Z', key: 'shoe' }],
   ['path', { d: 'M5 8h.01M19 8h.01M6 16h.01M18 16h.01M12 19h.01', key: 'nails' }],
 ])
+
+export function nimbleMarker(t: ReturnType<typeof useT>): RuleMarker {
+  return { icon: Rabbit, tone: 'protection', label: t('Ágil', 'Nimble') }
+}
 
 export function useBeastMarkers() {
   const t = useT()
@@ -65,6 +69,7 @@ export function useBeastMarkers() {
       !swim && abilities.has('Amphibious') && { icon: Droplets, tone: 'cold', label: t('Respira no ar e na água', 'Breathes air and water') },
     ].find((marker) => marker !== false)
     const markers = (special ? [...mobility, special] : mobility).slice(0, 2)
+    if (abilities.has('Nimble')) markers.push(nimbleMarker(t))
     if (beastsWithVenomousAttacks.has(creature.id)) {
       markers.push({ ...damageTypes.Veneno, label: t('Ataque venenoso', 'Venomous attack') })
     }

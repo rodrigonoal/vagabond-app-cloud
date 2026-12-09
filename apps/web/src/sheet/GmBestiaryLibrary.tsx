@@ -6,6 +6,7 @@ import { gmRandomTableById } from '@vagabond/rulebook/gm-random-tables'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { statusRules } from '@vagabond/rulebook/status'
 import { beastSize, beastStatText } from './BeastReference'
+import { nimbleMarker } from './BeastIndicators'
 import { BookPages } from './BookPages'
 import { fold } from './controls'
 import { creatureType } from './CreatureReference'
@@ -26,11 +27,12 @@ type ProfileFilters = { homebrew: string; type: string; size: string; movement: 
   weak: string; trait: string; ranges: Partial<Record<GmProfileNumber, Range>> }
 const initialFilters: ProfileFilters = { homebrew: '', type: '', size: '', movement: '', damage: '', immune: '', status: '', weak: '', trait: '', ranges: {} }
 const hasWord = (text: string | undefined, term: string) => Boolean(text && new RegExp(`\\b${term}\\b`, 'i').test(text))
+const isNimble = ({ actions }: GmReferenceProfile) => actions.some((action) => action.startsWith('Nimble:'))
 const statText = (key: string, value: string, english: boolean) => key === 'Zone' && !english ? creatureZones[value] ?? value
   : value === '-' ? '—' : beastStatText(english ? value : value.replace(/\bAdamant Weapons\b/g, 'Armas de Adamante'), english)
 const keywords = new Map(gmReferenceProfiles.map((entry) => [entry.id, fold([entry.name, entry.original, entry.id, entry.type, creatureType(entry.type, false),
   entry.size, beastSize(entry.size, false), entry.threat, entry.description, ...Object.entries(entry.stats).flatMap(([key, value]) => [key, creatureStatNames[key], value, statText(key, value, false)]),
-  ...entry.actions, ...entry.translation, ...creatureDamage.filter(([id]) => entry.damage.includes(id)).flat(),
+  ...entry.actions, ...entry.translation, isNimble(entry) && 'Ágil', ...creatureDamage.filter(([id]) => entry.damage.includes(id)).flat(),
   ...creatureMovement.filter(([id]) => entry.moves.includes(id)).flat(),
 ].filter(Boolean).join(' '))]))
 
@@ -221,6 +223,7 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
         if (profile.boss) markers.push({ icon: Crown, tone: 'melee', label: traits.boss[english ? 1 : 0] })
         if (profile.moves.some((move) => move === 'Fly')) markers.push({ icon: Feather, tone: 'exploration', label: t('Voo', 'Flight') })
         if (profile.stats.Immune || profile.stats['Status Immunities']) markers.push({ icon: Shield, tone: 'magic', label: t('Imunidades', 'Immunities') })
+        if (isNimble(profile)) markers.push(nimbleMarker(t))
         const metadata = [profile.hd === null ? '' : `${profile.stats.HD?.split(' ')[0] ?? profile.hd} ${t('DV', 'HD')}`,
           profile.hp === null ? t('PV variáveis', 'Variable HP') : `${profile.hp} ${t('PV', 'HP')}`,
           profile.threat && `${t('NA', 'TL')} ${english ? profile.threat : profile.threat.replaceAll('.', ',')}`].filter(Boolean).join(' · ')

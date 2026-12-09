@@ -457,7 +457,14 @@
 .reference-filters { flex: 2 1 23rem; display: flex; align-items: end; flex-wrap: wrap; gap: .55rem .65rem; }
 .reference-filters[hidden] { display: none; }
 .reference-filters > .field { flex: 1 1 8rem; min-width: 0; }
-#referencia-bestiario .reference-filters { flex: 1 1 24rem; max-width: 32rem; }
+#referencia-bestiario .reference-toolbar { align-items: start; }
+#referencia-bestiario .reference-filters { flex: 1 1 30rem; max-width: 42rem; }
+#referencia-bestiario .reference-clear-filters.MuiButton-root { min-height: 2.75rem; white-space: nowrap; }
+@media (width > 42rem) {
+  #referencia-bestiario .reference-filters > .field { flex: 0 1 clamp(8rem, 24%, 10.25rem); }
+  #referencia-talentos .reference-grid { align-items: stretch; }
+  #referencia-talentos .reference-card { min-block-size: 10.75rem; }
+}
 .reference-use-hint { margin: -.35rem 0 .85rem; font-size: .9rem; }
 .reference-lookup { display: grid; gap: .55rem; }
 .reference-lookup > .MuiButton-root { justify-self: start; }
@@ -607,11 +614,14 @@
 .reference-marker-exploration { color: var(--olive); }
 .reference-marker-homebrew { color: var(--accent); }
 .reference-marker-social, .reference-marker-tarot-cards { color: var(--markerSocial); }
-.reference-marker-requirement { color: var(--muted); }
+.reference-marker-perk-defense { color: var(--markerFinesse); }
+.reference-marker-perk-offense { color: var(--error); }
+.reference-marker-perk-support { color: var(--markerHealing); }
+.reference-marker-perk-utility { color: var(--markerSocial); }
+.reference-marker-perk-advancement { color: var(--markerMagic); }
 .reference-marker-shield, .reference-marker-heavy-armor { color: var(--markerFinesse); }
 .reference-marker-light-armor { color: var(--accent); }
 .reference-marker-medium-armor { color: var(--markerMediumArmor); }
-.reference-marker-requirement svg { width: .8rem; height: .8rem; }
 .reference-marker-buff, .reference-marker-healing { color: var(--markerHealing); }
 .reference-marker-debuff, .reference-marker-fire { color: var(--markerFire); }
 .reference-marker-utility { color: var(--muted); }
@@ -637,6 +647,21 @@
   color: var(--accent);
 }
 .reference-card .reference-card-action:focus-visible { outline-offset: -3px; }
+.reference-card-origin { position: absolute; inset-block-start: 2.25rem; inset-inline-end: .94rem; pointer-events: none; }
+.reference-card-prerequisites { margin-block-start: .45rem; }
+.perk-requirement-chips { display: flex; flex-wrap: wrap; align-items: baseline; gap: .24rem .32rem; min-width: 0; }
+.perk-requirement-chip {
+  display: inline-block;
+  padding: .12rem .38rem;
+  border: 1px solid var(--rule);
+  border-radius: .24rem;
+  background: var(--recess);
+  color: var(--ink);
+  font: 650 .82rem/1.26 var(--sans);
+  letter-spacing: .01em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .reference-card .rule-markers, .reference-card .class-difficulty { position: relative; z-index: 1; }
 .helper-text.MuiTooltip-tooltip {
   max-width: min(22rem, calc(100vw - 2rem));

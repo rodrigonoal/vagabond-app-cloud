@@ -165,13 +165,13 @@ test('troca o pacote inicial diretamente pelo seletor', async ({ page }) => {
   await menu.locator('[data-option-id="astronomer"]').click()
   await expect(pack).toHaveAttribute('data-selected-id', 'astronomer')
   await expect(pack.getByRole('combobox')).toHaveText('Astrônomo')
-  await expect(pack.getByRole('combobox').getByRole('img', { name: 'Foco de conjuração' })).toBeVisible()
+  await expect(pack.getByRole('combobox').getByRole('img')).toHaveCount(0)
   await expect(pack.locator('summary').getByRole('img', { name: 'Foco de conjuração' })).toBeVisible()
   await pick(page, 'pack', 'courtesan')
-  await expect(pack.getByRole('combobox').getByRole('img', { name: 'Kit de maquiagem' })).toBeVisible()
+  await expect(pack.getByRole('combobox').getByRole('img')).toHaveCount(0)
   await expect(pack.locator('summary').getByRole('img', { name: 'Kit de maquiagem' })).toBeVisible()
   await pick(page, 'pack', 'hermit')
-  await expect(pack.getByRole('combobox').getByRole('img', { name: 'Baralho de tarô' })).toBeVisible()
+  await expect(pack.getByRole('combobox').getByRole('img')).toHaveCount(0)
   await expect(pack.locator('summary').getByRole('img', { name: 'Baralho de tarô' })).toBeVisible()
 })
 
@@ -184,19 +184,20 @@ test('adapta os ícones de armas do pacote aos atributos e treinamentos da ficha
   const melee = 'Armas Brancas'
   const finesse = 'Armas de Acuidade'
   const brawl = 'Armas de Briga'
-  await expect(combobox.getByRole('img', { name: finesse })).toBeVisible()
-  await expect(combobox.getByRole('img', { name: melee })).toHaveCount(0)
+  await expect(combobox.getByRole('img')).toHaveCount(0)
+  await expect(summary.getByRole('img', { name: finesse })).toBeVisible()
+  await expect(summary.getByRole('img', { name: melee })).toHaveCount(0)
 
   await page.locator('#train-0').selectOption('melee')
-  await expect(combobox.getByRole('img', { name: melee })).toBeVisible()
   await expect(summary.getByRole('img', { name: melee })).toBeVisible()
   await expect(summary.getByRole('img', { name: finesse })).toHaveCount(0)
 
   await page.locator('#train-1').selectOption('brawl')
   await pick(page, 'pack', 'monk')
-  await expect(combobox.getByRole('img', { name: melee })).toBeVisible()
-  await expect(combobox.getByRole('img', { name: brawl })).toBeVisible()
-  await expect(combobox.getByRole('img', { name: finesse })).toHaveCount(0)
+  await expect(combobox.getByRole('img')).toHaveCount(0)
+  await expect(summary.getByRole('img', { name: melee })).toBeVisible()
+  await expect(summary.getByRole('img', { name: brawl })).toBeVisible()
+  await expect(summary.getByRole('img', { name: finesse })).toHaveCount(0)
 
   await page.locator('#reason').selectOption('')
   await page.locator('#might').selectOption('3')

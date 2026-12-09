@@ -1,49 +1,96 @@
-// Classify each perk by its main benefit. Its prerequisites are indexed separately.
-export const perksByPurpose = {
-  attack: [
-    'akimbo-trigger', 'ambusher', 'beat-rush', 'bravado', 'bully',
-    'covering-fire', 'cross-counter', 'cryptozoologist', 'drunken-master', 'dusted-knuckle',
-    'heavy-arms', 'instant-weapon', 'knife-juggler',
-    'marksmanship', 'mounted-combatant', 'poisoner', 'quick-draw', 'ricochet',
-    'sentinel', 'sharpshooter', 'steady-aim', 'strategist', 'ungarmax',
+// Classify talents and traits by their main mechanical effect.
+const perksByPurpose = {
+  defense: [
+    'abjurer', 'cat-like-reflexes', 'fallaway-reverse', 'mithridatism', 'panache', 'patience',
+    'perfect-parry', 'protector', 'provoker', 'selfless', 'shieldmaster', 'situational-awareness', 'sixth-sense',
   ],
-  protection: [
-    'abjurer', 'assured-healer', 'briar-healer', 'fallaway-reverse', 'grim-harvest',
-    'inspiring-presence', 'master-chef', 'medic', 'mithridatism',
-    'panache', 'patience', 'perfect-parry', 'protector', 'second-wind', 'selfless', 'shieldmaster',
-    'situational-awareness', 'tough', 'unfailing-guidance',
+  offense: [
+    'akimbo-trigger', 'ambusher', 'animal-companion', 'beat-rush', 'bravado', 'bully', 'cardistry',
+    'conjurer', 'corpse-exploder', 'covering-fire', 'cross-counter', 'cryptozoologist', 'drunken-master',
+    'dusted-knuckle', 'heavy-arms', 'infesting-burst', 'instant-weapon', 'knife-juggler', 'marksmanship',
+    'mesmer', 'mounted-combatant', 'poisoner', 'quick-draw', 'reanimator', 'ricochet', 'salbenist',
+    'sentinel', 'sharpshooter', 'snareroot-trapper', 'steady-aim', 'strategist', 'vehement-magic', 'vituperation',
   ],
-  magic: [
-    'athame', 'cardistry', 'celestial-illuminator', 'conjurer', 'corpse-exploder', 'esoteric-recall',
-    'familiar', 'gish', 'harmonic-resonance', 'ice-knife', 'infesting-burst',
-    'magical-secret', 'medium', 'mesmer', 'necromancer', 'reanimator', 'ritualist',
-    'salbenist', 'shapechanger', 'snareroot-trapper', 'storm-raiser', 'telepath',
-    'transvection', 'vehement-magic', 'witchsight',
+  support: [
+    'assured-healer', 'briar-healer', 'endless-stamina', 'favors-the-bold', 'grim-harvest', 'inspiring-presence',
+    'master-chef', 'medic', 'necromancer', 'quality-assurance', 'rally', 'sage', 'second-wind',
+    'unfailing-guidance', 'ungarmax',
   ],
-  exploration: [
-    'animal-companion', 'archaeologist', 'cat-like-reflexes', 'climber',
-    'endless-stamina', 'fluid-motion', 'infravision', 'master-breaker', 'natural-instinct',
-    'peerless-athlete', 'scout', 'sixth-sense', 'skirmisher', 'swimmer',
-    'treads-lightly', 'vigilance', 'wander-the-wooded', 'water-walker',
+  utility: [
+    'arcane-artisan', 'archaeologist', 'athame', 'bookworm', 'celestial-illuminator', 'climber', 'deft-hands',
+    'diplomat', 'esoteric-recall', 'extrovert', 'familiar', 'fluid-motion', 'gish', 'harmonic-resonance',
+    'heightened-cognition', 'heightened-intellect', 'heightened-magnetism', 'ice-knife', 'impersonator',
+    'infravision', 'limit-break', 'master-artisan', 'master-breaker', 'medium', 'natural-instinct',
+    'pack-mule', 'peerless-athlete', 'resourceful', 'ritualist', 'scout', 'shapechanger', 'silver-tongued',
+    'skirmisher', 'storm-raiser', 'swimmer', 'telepath', 'transvection', 'treads-lightly', 'vigilance',
+    'wander-the-wooded', 'water-walker', 'witchsight',
   ],
-  resources: [
-    'advancement', 'arcane-artisan', 'bookworm', 'deft-hands', 'favors-the-bold',
-    'heightened-cognition', 'heightened-intellect', 'limit-break', 'master-artisan',
-    'new-training', 'pack-mule', 'quality-assurance', 'resourceful', 'sage',
-    'secret-of-mana',
-  ],
-  social: [
-    'diplomat', 'extrovert', 'heightened-magnetism', 'impersonator',
-    'provoker', 'rally', 'silver-tongued', 'vituperation',
-  ],
+  advancement: ['advancement', 'magical-secret', 'new-training', 'secret-of-mana', 'tough'],
 } as const
 
 export type PerkPurpose = keyof typeof perksByPurpose
 
+const ancestryTraitsByPurpose = {
+  defense: [
+    'constructed-body', 'corrosive-form', 'devilish-resilience', 'draconic-resilience', 'fearless', 'flame-form',
+    'frost-form', 'lightning-form', 'nimble', 'righting-reflex', 'scale', 'scavenger', 'sturdy',
+  ],
+  offense: ['breath-attack', 'hulking', 'pack-instincts'],
+  support: ['tricksy'],
+  utility: [
+    'amorphous', 'aquatic', 'burden-bearer', 'darksight', 'doppelgang', 'elven-eyes', 'false-life',
+    'grimalkin-claws', 'harpy-flight', 'jetstream', 'jumper', 'spry', 'swift', 'trap-craft',
+  ],
+  advancement: [
+    'abyssal-magics', 'affinity-acid-kindled', 'affinity-air-kindled', 'affinity-flame-kindled',
+    'affinity-frost-kindled', 'affinity-spark-kindled', 'affinity-water-kindled', 'aptitude',
+    'ascendancy', 'beefy', 'beguiler', 'dwarf-tough', 'enthralling-song', 'naturally-attuned',
+    'one-with-nature', 'strong-potential',
+  ],
+} satisfies Record<PerkPurpose, string[]>
+
+const classFeaturesByPurpose = {
+  defense: [
+    'barbarian-rancor', 'bard-enjoy-the-silence', 'dancer-don-t-stop-me-now', 'druid-tempest-within',
+    'footloose', 'jester-perfect-goad', 'jester-tricky-maneuvers', 'magus-spell-parry', 'pugilist-moxie',
+    'revelator-divine-resolve', 'stalwart',
+  ],
+  offense: [
+    'alchemist-potency', 'barbarian-bloodthirsty', 'barbarian-rip-and-tear', 'bard-audacity', 'crowd-control',
+    'dancer-captivator', 'deadeye', 'druid-savagery', 'enspell', 'feral-shift', 'fighter-harrying',
+    'fighter-valor', 'fisticuffs', 'gunslinger-bad-medicine', 'gunslinger-grit', 'gunslinger-headshot',
+    'gunslinger-high-noon', 'hex', 'hunter-apex-predator', 'hunter-lethal-precision', 'hunters-mark',
+    'magus-esoteric-flow', 'magus-sword-sorcery', 'momentum', 'pugilist-haymaker', 'pugilist-title-holder',
+    'rage', 'revelator-holy-diver', 'revelator-paragon-s-aura', 'rogue-lethal-weapon', 'rope-a-dope',
+    'shooting-irons', 'sneak-attack', 'sorcerer-spell-slinger', 'sorcerer-twinned-spell', 'vanguard-armored-titan',
+    'vanguard-force-unrelenting', 'vanguard-indestructible', 'vanguard-wall', 'witch-misery-business',
+    'witch-soul-link', 'witch-widdershins',
+  ],
+  support: [
+    'bard-climax', 'bard-overtuned', 'dancer-double-time', 'druid-force-of-nature', 'jester-lucky-streak',
+    'luminary-ever-cure', 'luminary-life-giver', 'luminary-overheal', 'luminary-revivify', 'merchant-line-goes-up',
+    'radiant-healer', 'revelator-lay-on-hands', 'rogue-knack', 'sorcerer-overpowered', 'step-up', 'virtuoso',
+  ],
+  utility: [
+    'alchemist-eureka', 'alchemist-mix', 'alchemist-prima-materia', 'barbarian-aggressor', 'catalyze',
+    'dancer-evasive', 'deep-pockets', 'druid-beast-mode', 'fighter-muster-for-battle', 'gold-sink',
+    'hunter-killer-instinct', 'hunter-rover', 'infiltrator', 'magus-arcane-surge', 'merchant-diamond-hands',
+    'merchant-midas-touch', 'merchant-opportunist', 'nimbus', 'page-master', 'rogue-agile-maneuver',
+    'rogue-evasive', 'sorcerer-quickening', 'tap', 'wizard-extracurricular', 'wizard-sculpt-spell', 'wrath',
+  ],
+  advancement: [
+    'alchemy', 'arcanum', 'fighting-style', 'glamour', 'jester-finale', 'jester-hybrid', 'jester-mockery',
+    'jester-sickle-and-lute', 'jester-sickle-lute-enhancement', 'occultist', 'primal-mystic', 'righteous',
+    'spellcaster', 'survivalist', 'theurgy', 'well-versed', 'witch-grudge-bearer', 'wizard-archwizard',
+    'wizard-manifold-mind',
+  ],
+} satisfies Record<PerkPurpose, string[]>
+
 const purposes = Object.keys(perksByPurpose) as PerkPurpose[]
-const purposeById = new Map<string, PerkPurpose>(
-  purposes.flatMap((purpose) => perksByPurpose[purpose].map((id) => [id, purpose] as const)),
-)
+const purposeById = new Map<string, PerkPurpose>(purposes.flatMap((purpose) =>
+  [...perksByPurpose[purpose], ...ancestryTraitsByPurpose[purpose], ...classFeaturesByPurpose[purpose]]
+    .map((id) => [id, purpose] as const),
+))
 
 export function purposeOfPerk(id: string) {
   return purposeById.get(id)

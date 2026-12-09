@@ -79,8 +79,6 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .suggestion-controls { margin-block: .65rem; }
 .field .select-with-indicators { border-radius: .24rem; }
 .select-with-indicators .MuiSelect-select { padding-block: .55rem; padding-left: .65rem; }
-.catalog-selection { display: flex; align-items: center; gap: .45rem; min-width: 0; }
-.catalog-selection > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .catalog-option { display: grid; gap: .18rem; padding-block: .18rem; }
 .ancestry-option-details { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
 .filterable-select { display: grid; gap: .4rem; }

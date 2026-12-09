@@ -42,6 +42,10 @@ export function Magic({ state, sheet, change }: SheetProps) {
   const replacements = sheet.overlapSource === 'elf'
     ? [...overlapOptions, ...(sheet.multipleOverlap ? [multipleOverlapOption] : [])] : [secretOverlapOption]
   const rules = english ? englishCastingRules : castingRules
+  const trained = sheet.skillList.filter(({ trained }) => trained)
+  const bestDifficulty = Math.min(...trained.map(({ difficulty }) => difficulty ?? Infinity))
+  const castingSkillChoices = trained.filter(({ difficulty }) => (difficulty ?? Infinity) === bestDifficulty).map(({ id }) => id)
+  const randomizeSkill = t('Sortear perícia', 'Randomize skill')
   const setSpell = (slot: string, id: string) => {
     const spells = { ...state.spells }
     if (id) spells[slot] = id
@@ -50,13 +54,14 @@ export function Magic({ state, sheet, change }: SheetProps) {
   }
   return <Section id="magia" title={t('Feitiços', 'Spells')} lead={`${slotsLeft} ${t('escolhas restantes', 'choices remaining')}`}>
     {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
-    {state.ancestry === 'elf' && <SelectField id="elfSkill" label={t('Perícia de conjuração élfica', 'Elven casting skill')}
-      value={state.elfSkill} options={skillOptions(english)}
+    {state.ancestry === 'elf' && <RandomSelectField id="elfSkill" label={t('Perícia de conjuração élfica', 'Elven casting skill')}
+      value={state.elfSkill} options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
       blank={sheet.heroClass?.casting ? t('Usar perícia da classe', 'Use class skill') : undefined}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
-    {sheet.ancestry?.innateCasting?.chooseSkill && <SelectField id="ancestryCastSkill"
+    {sheet.ancestry?.innateCasting?.chooseSkill && <RandomSelectField id="ancestryCastSkill"
       label={t('Perícia de conjuração ancestral', 'Ancestry casting skill')} value={state.ancestryCastSkill ?? ''}
-      options={skillOptions(english)} onChange={(id) => change({ ancestryCastSkill: id ? id as Skill : undefined })} />}
+      options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
+      onChange={(id) => change({ ancestryCastSkill: id ? id as Skill : undefined })} />}
     <div className="choice-list">{sheet.spellSlots.map(({ id, label, allowed }) => {
       const requireDamage = needsDamage(id)
       return <SpellPicker key={id} id={`spell-${id}`}

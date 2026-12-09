@@ -12,7 +12,7 @@ import { useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { HelperText } from './HelperText'
 
-export type Option = { id: string; name: string; hint?: string; indicators?: ReactNode }
+export type Option = { id: string; name: string; hint?: string; indicators?: ReactNode; titleIndicators?: ReactNode }
 export const integerOptions = (min: number, max: number): Option[] => Array.from({ length: max - min + 1 }, (_, index) => {
   const value = String(min + index)
   return { id: value, name: value }
@@ -53,28 +53,25 @@ export function RollButton({ label, dice, onRoll, describe, disabled, draw }: {
 }
 
 export function SelectField({ id, label, labelContent, value, options, onChange, blank, disabled = false, descriptionId, roll,
-  showSelectedIndicators = false, hideUnavailableOption = false }: {
+  catalog = false, hideUnavailableOption = false }: {
   id: string; label: string; labelContent?: ReactNode; value: string; options: Option[]; onChange: (value: string) => void; blank?: string;
-  disabled?: boolean; descriptionId?: string; roll?: OptionRoll; showSelectedIndicators?: boolean; hideUnavailableOption?: boolean
+  disabled?: boolean; descriptionId?: string; roll?: OptionRoll; catalog?: boolean; hideUnavailableOption?: boolean
 }) {
   const invalidValue = value && !options.some((option) => option.id === value)
   const t = useT()
   const flash = useValueFlash(value)
-  const choices = [{ id: '', name: blank ?? t('Selecione', 'Select') }, ...options]
+  const choices: Option[] = [{ id: '', name: blank ?? t('Selecione', 'Select') }, ...options]
   if (invalidValue) choices.splice(1, 0, { id: value, name: t('Escolha anterior indisponível', 'Previous choice unavailable') })
-  const field = showSelectedIndicators || options.some((option) => option.indicators) ? <div className="field" ref={flash}>
+  const optionTitle = (option: Option) => option.titleIndicators
+    ? <span className="marked-title"><span>{option.name}</span>{option.titleIndicators}</span> : option.name
+  const field = catalog || options.some((option) => option.indicators || option.titleIndicators) ? <div className="field" ref={flash}>
     <span id={`${id}-label`}>{labelContent ?? label}</span>
     <Select id={id} labelId={`${id}-label`} className="select-with-indicators" size="small" displayEmpty
       value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}
-      SelectDisplayProps={showSelectedIndicators ? { 'aria-labelledby': `${id}-label` } : undefined}
-      renderValue={(selected) => {
-        const option = choices.find(({ id }) => id === selected)
-        return showSelectedIndicators && option?.indicators
-          ? <span className="catalog-selection"><span>{option.name}</span>{option.indicators}</span>
-          : option?.name
-      }}>
+      SelectDisplayProps={catalog ? { 'aria-labelledby': `${id}-label` } : undefined}
+      renderValue={(selected) => choices.find(({ id }) => id === selected)?.name}>
       {choices.map((option) => <MenuItem key={option.id} value={option.id} data-option-id={option.id}>
-        <span className="catalog-option"><strong>{option.name}</strong>{option.indicators}{option.hint && <small>{option.hint}</small>}</span>
+        <span className="catalog-option"><strong>{optionTitle(option)}</strong>{option.indicators}{option.hint && <small>{option.hint}</small>}</span>
       </MenuItem>)}
     </Select>
   </div> : <label className="field" htmlFor={id} ref={flash}>
@@ -94,11 +91,11 @@ export function SelectField({ id, label, labelContent, value, options, onChange,
   </div> : field
 }
 
-export function RandomSelectField({ randomLabel, randomChoices, ...field }: ComponentProps<typeof SelectField> & {
-  randomLabel: string; randomChoices?: readonly string[]
+export function RandomSelectField({ randomLabel, randomChoices, allowRepeat = false, ...field }: ComponentProps<typeof SelectField> & {
+  randomLabel: string; randomChoices?: readonly string[]; allowRepeat?: boolean
 }) {
   const t = useT()
-  const choices = (randomChoices ?? field.options.map(({ id }) => id)).filter((id) => id !== field.value)
+  const choices = (randomChoices ?? field.options.map(({ id }) => id)).filter((id) => allowRepeat || id !== field.value)
   return <div className="rollable-field">
     <SelectField {...field} />
     <HelperText text={!choices.length ? t('Nenhuma outra opção disponível.', 'No other options available.') : undefined}><span>
