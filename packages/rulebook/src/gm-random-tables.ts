@@ -1,4 +1,4 @@
-import { rolledAncestry, rolledClass } from './creation-rolls'
+import { ancestryDie, classDie } from './creation-rolls'
 import { spellTitles } from './editorial-names'
 import { equipment, startingPacks } from './gear'
 import { gmRuleTables } from './gm-rule-tables'
@@ -28,7 +28,7 @@ export type GmRandomTable = Omit<GmRuleTable, 'dice' | 'rows'> & {
   description: Translation
   instructions?: Translation
   pages?: number[]
-  mode?: 'presence' | 'pool' | 'highest' | 'cards'
+  mode?: 'presence' | 'pool' | 'highest' | 'cards' | 'creation'
   rows: GmRandomRow[]
 }
 
@@ -87,19 +87,6 @@ const potionForms: Translation[] = [
   ['Golfinho', 'Dolphin'], ['Pombo', 'Pigeon'], ['Tigre', 'Tiger'], ['Leão', 'Lion'], ['Touro', 'Bull'], ['Tubarão', 'Shark'],
   ['Águia', 'Eagle'], ['Urso', 'Bear'], ['Elefante', 'Elephant'], ['Caranguejo', 'Crab'], ['Enguia Elétrica', 'Electric Eel'], ['Tiranossauro', 'Tyrannosaurus'],
 ]
-
-function characterBands(entries: typeof ancestries | typeof classes, lookup: (value: number) => string | undefined) {
-  const rows: GmRandomRow[] = []
-  let prior: string | undefined
-  for (const result of diceDomain('d66')) {
-    const id = lookup(result)
-    if (id === prior) { rows[rows.length - 1].last = result; continue }
-    const entry = entries.find((candidate) => candidate.id === id)!
-    rows.push(row(result, result, entry.name, entry.original))
-    prior = id
-  }
-  return rows
-}
 
 const gearById = new Map(equipment.map((item) => [item.id, item]))
 const moneyText = (balance: number, silver: string, gold: string) =>
@@ -171,10 +158,12 @@ export const gmRandomTables: GmRandomTable[] = [
   { ...useTable('recipientes-liga', 'loot', ['Descubra o que há dentro de um recipiente.', 'Discover what is inside a container.']), rows: canonical.get('recipientes-liga')!.rows.map((entry) => ({
     ...entry, links: entry.first === 3 ? ['armadilhas-liga'] : entry.first === 5 ? ['tesouro'] : undefined,
   })) },
-  { id: 'ancestralidade-aleatoria', title: ['Ancestralidade Aleatória', 'Random Ancestry'], page: 20, dice: 'd66', category: 'characters',
-    description: ['Sorteie uma ancestralidade na criação de um herói ou NPC.', 'Draw an ancestry for a hero or NPC.'], rows: characterBands(ancestries, rolledAncestry) },
-  { id: 'classe-aleatoria', title: ['Classe Aleatória', 'Random Class'], page: 20, dice: 'd66', category: 'characters',
-    description: ['Sorteie uma classe na criação de um herói ou NPC.', 'Draw a class for a hero or NPC.'], rows: characterBands(classes, rolledClass) },
+  { id: 'ancestralidade-aleatoria', title: ['Ancestralidade Aleatória', 'Random Ancestry'], page: 0, dice: ancestryDie, category: 'characters', mode: 'creation',
+    description: ['Sorteie uma ancestralidade do catálogo completo para um herói ou NPC.', 'Draw an ancestry from the full catalog for a hero or NPC.'],
+    rows: numbered(ancestries.map(({ name, original }) => [name, original])) },
+  { id: 'classe-aleatoria', title: ['Classe Aleatória', 'Random Class'], page: 0, dice: classDie, category: 'characters', mode: 'creation',
+    description: ['Sorteie uma classe do catálogo completo para um herói ou NPC.', 'Draw a class from the full catalog for a hero or NPC.'],
+    rows: numbered(classes.map(({ name, original }) => [name, original])) },
   { id: 'atributos-aleatorios', title: ['Conjuntos de Atributos', 'Stat Arrays'], page: 20, dice: 'd8', category: 'characters',
     description: ['Sorteie um conjunto de seis valores de atributo.', 'Draw a set of six Stat scores.'],
     instructions: ['Distribua os valores em qualquer ordem.', 'Assign the scores in any order.'], rows: numbered(arrays.map((entry) => [entry.join(', '), entry.join(', ')])) },
@@ -192,14 +181,14 @@ export const gmRandomTables: GmRandomTable[] = [
     description: ['Determine a forma da Poção de Metamorfose quando o consumidor não souber o que bebeu ou não escolher.',
       'Determine the potion form when the consumer is unaware of the potion or does not choose a form.'],
     rows: diceDomain('d66').map((result, index) => row(result, result, ...potionForms[index])) },
-  { id: 'orbe-energias', title: ['Orbe das Muitas Energias', 'Orb of Many Energies'], page: 106, dice: 'd8', category: 'magic',
+  { id: 'orbe-energias', title: ['Orbe das Muitas Energias', 'Orb of Many Energies'], page: 105, dice: 'd8', category: 'magic',
     description: ['Determine a cor inicial do orbe ou a cor posterior à conjuração.', 'Determine the orb’s starting color or its color after casting.'], rows: numbered([
       [`Vermelho · ${spellTitles.burn}`, 'Red · Burn'], [`Laranja · ${spellTitles.amplify}`, 'Orange · Amplify'], [`Amarelo · ${spellTitles.zap}`, 'Yellow · Zap'],
       [`Verde · ${spellTitles.sprout}`, 'Green · Sprout'], [`Azul · ${spellTitles.freeze}`, 'Blue · Freeze'], [`Índigo · ${spellTitles.ward}`, 'Indigo · Ward'],
       [`Violeta · ${spellTitles.color}`, 'Violet · Color'], ['Duas cores. Role duas vezes e repita qualquer 8. Gastar uma Ação para conjurar uma cor permite também conjurar a outra.',
         'Two colors. Roll twice, rerolling 8s. Casting one color allows the other spell in the same Action.'],
     ]) },
-  { id: 'baralho-muitas-coisas', title: ['Baralho das Muitas Coisas', 'Deck of Many Things'], page: 104, pages: [104, 105], dice: 'd22', mode: 'cards', category: 'magic',
+  { id: 'baralho-muitas-coisas', title: ['Baralho das Muitas Coisas', 'Deck of Many Things'], page: 104, dice: 'd22', mode: 'cards', category: 'magic',
     description: ['Consulte os efeitos das 22 cartas da Relíquia.', 'Look up each of the Relic’s 22 cards.'],
     instructions: ['O sorteio digital tira uma carta dentre as disponíveis. Desmarque as cartas que estão fora do baralho, inclusive durante a compra de até quatro cartas. Devolva as que voltam conforme o texto da Relíquia.',
       'A digital draw selects one available card. Uncheck cards outside the deck, including during a draw of up to four cards. Return cards according to the Relic text.'],

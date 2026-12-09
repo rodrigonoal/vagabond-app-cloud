@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { ancestries, classes } from '@vagabond/rulebook/people'
-import { ancestryHelp, classHelp } from '@vagabond/rulebook/people-help'
+import { ancestryHelp, classHelp, describeAncestry, summarizeAncestry } from '@vagabond/rulebook/people-help'
 
 // Playing panels, pp. 29–63. Filled and empty complexity glyphs recorded from the PDF.
 const reference = [
@@ -31,6 +31,22 @@ it('todas as ancestralidades e classes têm uma frase de ajuda em cada idioma', 
     expect(pt).toMatch(/^[^.!?]+\.$/)
     expect(en).toMatch(/^[^.!?]+\.$/)
     if (page !== 0) expect(page).toBeGreaterThanOrEqual(23)
+  }
+})
+
+it('reserva a descrição completa para a referência de todas as ancestralidades', () => {
+  for (const english of [false, true]) {
+    const originals = ancestries.filter(({ page }) => page > 0).map(({ id }) => summarizeAncestry(id, undefined, english).length)
+    for (const entry of ancestries) {
+      const summary = summarizeAncestry(entry.id, undefined, english)
+      const description = describeAncestry(entry, english)
+      expect(description).toBe(entry.description?.[english ? 'en' : 'pt'])
+      expect(description.length, entry.id).toBeGreaterThan(summary.length)
+      if (entry.spellbookPreview) {
+        expect(summary.length, entry.id).toBeGreaterThanOrEqual(Math.min(...originals))
+        expect(summary.length, entry.id).toBeLessThanOrEqual(Math.max(...originals))
+      }
+    }
   }
 })
 

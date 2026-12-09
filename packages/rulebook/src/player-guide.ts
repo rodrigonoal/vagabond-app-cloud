@@ -152,7 +152,7 @@ export const playerGuide: Category[] = [
 				[10, 11],
 				[
 					rule('Descanso · uma Jornada', 'Alimente-se e descanse por 6 horas. Recupere todos os PV e Mana e reponha a Sorte no valor do atributo. Se já tinha todos os PV, remova 1 Fadiga.'),
-					rule('Pausa · uma Cena', 'Uma vez por Jornada, use uma Cena para comer uma ração e beber água. Recupere PV iguais à sua Força.'),
+					rule('Pausa · uma Cena', 'Uma vez por Jornada, use uma Cena para se alimentar. Recupere PV iguais à sua Força.'),
 					rule('Fadiga', statusRules.fatigued.pt.text),
 				],
 				'Breather Rest Fatigue cura sono',
@@ -182,8 +182,8 @@ export const playerGuide: Category[] = [
 						`${terms.actions.attack}. Teste com uma arma equipada. Se passar, cause o dano da arma. Algumas ações permitem mais de um ataque.`,
 						`${terms.actions.cast}. Lance um feitiço.`,
 						`${terms.actions.use}. Utilize um objeto.`,
-						`${terms.actions.hold}. Use uma ação ou Movimento no turno da oposição.`,
-						`${terms.actions.jump}. Gaste metade da Velocidade e salte até essa distância na horizontal ou um quarto dela na vertical.`,
+						`${terms.actions.hold}. Use uma ação ou Movimento em outro Turno da Rodada.`,
+						`${terms.actions.jump}. Gaste metade da Velocidade e salte até essa distância na horizontal.`,
 						`${terms.actions.rush}. Ganhe um Movimento extra igual à Velocidade no mesmo turno.`,
 					]),
 				],
@@ -208,7 +208,7 @@ export const playerGuide: Category[] = [
 					rule('Terreno difícil', 'Vegetação densa, escombros, escaladas e líquido acima de metade da sua altura custam o dobro da Velocidade. Cada quadrado percorrido consome 2 quadrados de movimento e você fica Vulnerável.'),
 					'Escalada ignora terreno difícil de subida. Aderência também permite andar no teto. Voo permite movimento aéreo à Velocidade total. Natação ignora terreno difícil por líquido. Movimento em fase atravessa espaços ocupados, mas terminar o turno em um deles empurra para o espaço livre mais próximo e causa 5 de dano.',
 					'Uma queda em superfície dura causa 1d6 a cada 10 pés, ignorando Armadura, até 20d6 a 200 pés. Se sofrer dano, você fica Caído.',
-					'Para montar, use uma ação ou abra mão do Movimento. A montaria deve aceitar e ter pelo menos um tamanho a mais do que você. Montarias inteligentes agem por conta própria. Se você controla a montaria, use a Velocidade dela em lugar da sua. Ela usa sua perícia aplicável para os testes.',
+					'Para montar, use uma ação ou abra mão do Movimento. Você pode embarcar num veículo ou montar um ser disposto pelo menos um tamanho maior. Montarias inteligentes agem por conta própria. Uma montaria controlada obedece a você e usa sua perícia aplicável nos testes.',
 				],
 				'movimento Velocidade base Destreza quadrados Speed andar montaria voo escalada natação',
 			),
@@ -244,7 +244,7 @@ export const playerGuide: Category[] = [
 				topic(
 					`propriedade-${id}`,
 					property.name,
-					id === 'grapple' ? [14, 76] : [76],
+					id === 'grapple' ? [13, 76] : [76],
 					[property.description],
 					id,
 				),
@@ -379,7 +379,7 @@ export const playerGuide: Category[] = [
 			topic(
 				'metais',
 				'Equipamentos de metais especiais',
-				[8, 76, 82],
+				[8, 74, 76],
 				[
 					'O custo de um equipamento feito de metal especial é o valor básico multiplicado pelo fator do metal.',
 					...metals.map(
@@ -469,7 +469,7 @@ export const playerGuide: Category[] = [
 			topic(
 				'usar-alquimia',
 				'Usar, arremessar e aplicar itens alquímicos',
-				[12, 76, 83, 85],
+				[12, 77, 83],
 				[
 					'Siga a descrição do item ao usar a ação Usar.',
 					...alchemyUseRules.map((text) => rule('Carga e arremesso', text)),

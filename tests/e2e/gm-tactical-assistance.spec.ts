@@ -195,7 +195,7 @@ test('preenche o alcance da Lesma gigante desde a ocupação atual e usa a mesma
   await expect(rangeAt(14, 0)).toHaveCount(0)
   await expect(target).toHaveAttribute('data-tactical-target', 'true')
   await expect(corner).not.toHaveAttribute('data-tactical-target', 'true')
-  await page.getByRole('button', { name: 'Girar à esquerda', exact: true }).click()
+  await page.getByRole('group', { name: 'Girar participante' }).getByRole('button', { name: 'Girar à esquerda', exact: true }).click()
   await expect(rangeAt(14, 5)).toHaveCount(0)
   await expect(rangeAt(7, 0)).toBeVisible()
   await expect(target).not.toHaveAttribute('data-tactical-target', 'true')
@@ -364,14 +364,14 @@ test('retoma o resultado informado pelos jogadores e aplica consequências em um
 
 test('confirma Moral e recarga separadamente e permite ajustar uma ficha simplificada', async ({ page }) => {
   await openBats(page, true, (encounter) => {
-    encounter.enemies[0] = { ...encounter.enemies[0], name: 'Lesma', profileId: 'slug-giant', hp: 2, group: 'A' }
+    encounter.enemies[0] = { ...encounter.enemies[0], name: 'Lesma', profileId: 'slug-giant', hp: 1, group: 'A' }
     encounter.enemies[1] = { ...encounter.enemies[1], name: 'Urso', profileId: 'bear', group: 'B' }
   })
   const slug = page.locator('.gm-marker[data-token="1"]')
   const inspector = page.getByRole('region', { name: 'Participante selecionado' })
   await slug.click()
   await inspector.locator('.gm-inspector-section > summary').filter({ hasText: 'Teste pendente' }).click()
-  await expect(inspector.getByText('Metade dos PV ou menos · Lesma', { exact: true })).toBeVisible()
+  await expect(inspector.getByText('Abaixo da metade dos PV · Lesma', { exact: true })).toBeVisible()
   await inspector.getByLabel('Total de Moral em 2d6').fill('10')
   await inspector.getByRole('button', { name: 'Confirmar Moral', exact: true }).click()
   await expect(inspector.getByText('10 / 8 · Fugir ou se render', { exact: true })).toBeVisible()
@@ -433,11 +433,11 @@ test('posiciona uma criatura Enorme junto à borda, com a ocupação inferida do
   await expect(crocodile).toHaveAttribute('data-x', '8')
   await expect(crocodile).toHaveAttribute('data-facing', 'east')
   await expect(inspector.getByText('Centro do movimento · 10,5 × 8,5', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Girar à direita', exact: true }).click()
+  await page.getByRole('group', { name: 'Girar participante' }).getByRole('button', { name: 'Girar à direita', exact: true }).click()
   await expect(crocodile).toHaveAttribute('data-facing', 'east')
   await grid.click({ position: { x: cell * 7.5, y: cell * 4.5 } })
   await expect(inspector.getByText('Centro do movimento · 7,5 × 4,5', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Girar à direita', exact: true }).click()
+  await page.getByRole('group', { name: 'Girar participante' }).getByRole('button', { name: 'Girar à direita', exact: true }).click()
   await expect(crocodile).toHaveAttribute('data-facing', 'south')
   await expect(inspector.getByText('Centro do movimento · 7,5 × 4,5', { exact: true })).toBeVisible()
   await expect(inspector.getByText('Enorme · 8 quadrados ocupados · 2 × 4', { exact: true })).toBeVisible()
@@ -494,7 +494,7 @@ test('revê uma ocupação salva e mantém a mesma frente para mestre e jogadore
   await expect(published.locator('.gm-footprint-cell')).toHaveCount(8)
   await expect(published.locator('.gm-footprint-front')).toHaveText('▲')
   await expect(published).toHaveAccessibleDescription('Frente: Norte')
-  await page.getByRole('button', { name: 'Girar à direita', exact: true }).click()
+  await page.getByRole('group', { name: 'Girar participante' }).getByRole('button', { name: 'Girar à direita', exact: true }).click()
   await expect(published.locator('.gm-footprint-cell[data-x="2"][data-y="0"]')).toBeVisible()
   await expect(published.locator('.gm-footprint-cell[data-x="2"][data-y="3"]')).toHaveCount(0)
   await expect(marker.locator('.gm-footprint-front')).toHaveText('▶')

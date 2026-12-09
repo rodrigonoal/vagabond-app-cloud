@@ -1,4 +1,4 @@
-import { decodeDraftChoices, materializeAlpha4Perks } from '@vagabond/domain/decisions-codec'
+import { decodeDraftChoices, materializeAlpha4Perks, removeRetiredHomebrew } from '@vagabond/domain/decisions-codec'
 import type { Decisions } from '@vagabond/domain/choices'
 import type { HeroRecord } from '@vagabond/contracts/heroes'
 
@@ -14,7 +14,7 @@ export function cloudHeroDraft(hero: CloudHero) {
     if (saved && Number.isSafeInteger(saved.revision)) {
       const readChoices = (value: unknown) => {
         const decoded = decodeDraftChoices(value, 2)
-        return decoded && saved.version === undefined ? materializeAlpha4Perks(decoded) : decoded
+        return decoded && removeRetiredHomebrew(saved.version === undefined ? materializeAlpha4Perks(decoded) : decoded)
       }
       const state = readChoices(saved.state)
       const editingBaseline = readChoices(saved.editingBaseline)

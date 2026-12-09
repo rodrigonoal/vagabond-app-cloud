@@ -37,7 +37,7 @@ export function Magic({ state, sheet, change }: SheetProps) {
     const replacesDamage = Boolean(spellById.get(state.spells[id])?.damageBase)
     return !otherDamage && (replacesDamage || otherChoices.every(Boolean))
   }
-  const slotsLeft = sheet.issues.filter(({ field }) => field.startsWith('spell-') && field !== 'spell-overlap').length
+  const slotsLeft = sheet.issues.filter(({ field }) => field === 'ancestryCastSkill' || field.startsWith('spell-') && field !== 'spell-overlap').length
   const damagePending = sheet.issues.some(({ field }) => field === 'damage-base')
   const replacements = sheet.overlapSource === 'elf'
     ? [...overlapOptions, ...(sheet.multipleOverlap ? [multipleOverlapOption] : [])] : [secretOverlapOption]
@@ -54,15 +54,18 @@ export function Magic({ state, sheet, change }: SheetProps) {
       value={state.elfSkill} options={skillOptions(english).filter(({ id }) => castingSkills.has(id as Skill))
         .sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
-    <div className="choice-list">{sheet.spellSlots.map(({ id, label }) => {
+    {sheet.ancestry?.innateCasting?.chooseSkill && <SelectField id="ancestryCastSkill"
+      label={t('Perícia de conjuração ancestral', 'Ancestry casting skill')} value={state.ancestryCastSkill ?? ''}
+      options={skillOptions(english)} onChange={(id) => change({ ancestryCastSkill: id ? id as Skill : undefined })} />}
+    <div className="choice-list">{sheet.spellSlots.map(({ id, label, allowed }) => {
       const requireDamage = needsDamage(id)
       return <SpellPicker key={id} id={`spell-${id}`}
-        label={english ? ({ elf: 'Naturally Attuned spell', 'elf-replacement': 'Elven replacement spell', 'class-replacement': 'Class replacement spell' }[id] ?? `Class spell ${id.split('-').at(-1)}`) : label}
+        label={english ? ({ ancestry: 'Ancestry spell', elf: 'Naturally Attuned spell', 'elf-replacement': 'Elven replacement spell', 'class-replacement': 'Class replacement spell' }[id] ?? `Class spell ${id.split('-').at(-1)}`) : label}
         value={state.spells[id] ?? ''}
         descriptionId={damagePending && id.startsWith('class-') ? 'damage-base' : undefined}
-        available={(entry) => (!requireDamage || Boolean(entry.damageBase)) &&
+        available={(entry) => allowed ? allowed.includes(entry.id) : (!requireDamage || Boolean(entry.damageBase)) &&
           (!selected.has(entry.id) || id === 'elf' && sheet.heroClass?.casting?.requiredSpell === entry.id)}
-        canRoll={(entry) => !assigned.has(entry.id)}
+        canRoll={(entry) => Boolean(allowed?.includes(entry.id)) || !assigned.has(entry.id)}
         onChange={(value) => setSpell(id, value)} />
     })}</div>
     {sheet.overlap && <SelectField id="spell-overlap" label={t('Substituição de feitiço · decisão da mesa', 'Redundant spell · GM ruling')}
@@ -70,9 +73,12 @@ export function Magic({ state, sheet, change }: SheetProps) {
       onChange={(id) => change({ rulings: { ...state.rulings, 'spell-overlap': id } })} />}
     {sheet.spells.length > 0 && <h3 className="known-spells-heading">{t('Feitiços Aprendidos', 'Known Spells')}</h3>}
     <div className="text-blocks known-spells">
-      {sheet.spells.map(({ entry, source, casts }) => <details key={entry.id}>
+      {sheet.spells.map(({ entry, source, casts, ancestryDeliveryDiscount }) => <details key={entry.id}>
         <summary><SpellTitle entry={entry} /><small>{english ? englishSource(source) : source}</small></summary>
         <SpellText entry={entry} />
+        {Boolean(ancestryDeliveryDiscount) && <p className="quiet">
+          {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
+        </p>}
         {casts.some(({ discount }) => discount) && <p className="quiet">
           <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} />
         </p>}

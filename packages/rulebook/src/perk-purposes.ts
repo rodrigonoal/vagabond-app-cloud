@@ -1,27 +1,27 @@
 // Classify each perk by its main benefit. Its prerequisites are indexed separately.
 export const perksByPurpose = {
   attack: [
-    'akimbo-trigger', 'ambusher', 'beat-rush', 'bravado', 'bully', 'check-hook',
-    'cross-counter', 'cryptozoologist', 'drunken-master', 'dusted-knuckle',
-    'heavy-arms', 'instant-weapon', 'interceptor', 'knife-juggler', 'mage-slayer',
+    'akimbo-trigger', 'ambusher', 'beat-rush', 'bravado', 'bully',
+    'covering-fire', 'cross-counter', 'cryptozoologist', 'drunken-master', 'dusted-knuckle',
+    'heavy-arms', 'instant-weapon', 'knife-juggler',
     'marksmanship', 'mounted-combatant', 'poisoner', 'quick-draw', 'ricochet',
     'sentinel', 'sharpshooter', 'steady-aim', 'strategist', 'ungarmax',
   ],
   protection: [
     'abjurer', 'assured-healer', 'briar-healer', 'fallaway-reverse', 'grim-harvest',
-    'guardian-angel', 'inspiring-presence', 'master-chef', 'medic', 'mithridatism',
-    'panache', 'patience', 'perfect-parry', 'protector', 'second-wind', 'selfless',
+    'inspiring-presence', 'master-chef', 'medic', 'mithridatism',
+    'panache', 'patience', 'perfect-parry', 'protector', 'second-wind', 'selfless', 'shieldmaster',
     'situational-awareness', 'tough', 'unfailing-guidance',
   ],
   magic: [
-    'athame', 'cardistry', 'celestial-illuminator', 'conjurer', 'esoteric-recall',
+    'athame', 'cardistry', 'celestial-illuminator', 'conjurer', 'corpse-exploder', 'esoteric-recall',
     'familiar', 'gish', 'harmonic-resonance', 'ice-knife', 'infesting-burst',
     'magical-secret', 'medium', 'mesmer', 'necromancer', 'reanimator', 'ritualist',
     'salbenist', 'shapechanger', 'snareroot-trapper', 'storm-raiser', 'telepath',
     'transvection', 'vehement-magic', 'witchsight',
   ],
   exploration: [
-    'animal-companion', 'archaeologist', 'cat-like-reflexes', 'chicanery', 'climber',
+    'animal-companion', 'archaeologist', 'cat-like-reflexes', 'climber',
     'endless-stamina', 'fluid-motion', 'infravision', 'master-breaker', 'natural-instinct',
     'peerless-athlete', 'scout', 'sixth-sense', 'skirmisher', 'swimmer',
     'treads-lightly', 'vigilance', 'wander-the-wooded', 'water-walker',

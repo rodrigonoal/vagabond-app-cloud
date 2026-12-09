@@ -175,6 +175,9 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
       </>}
       {effect === 'ward' && quantity('ward', t(`Mana na reação de ${spellTitles.ward}`, 'Mana for the Ward reaction'))}
     </div>
+    {choices.ancestryDeliveryDiscount > 0 && <p className="quiet">
+      {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
+    </p>}
     {choices.elven && delivery !== 'touch' && <label className="check-field">
       <input type="checkbox" checked={elvenDiscount} onChange={(event) => setElvenDiscount(event.target.checked)} />
       {t(`${traitTitles['naturally-attuned']} disponível · −1 Mana na Entrega`, 'Naturally Attuned available · −1 Delivery Mana')}

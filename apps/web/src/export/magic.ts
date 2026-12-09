@@ -35,12 +35,13 @@ export function exportMagic(sheet: Character, english: boolean) {
   if (sheet.overlapRuling === 'class-replacement') redundancy = sheet.classReplacementSource === 'elf' ? redundancyNotes.keepElf : redundancyNotes.keepSecret
   if (sheet.overlapRuling === 'class-and-elf-replacement') redundancy = redundancyNotes.replaceBoth
   const magic = sheet.spells.length ? {
-    feiticos: sheet.spells.map(({ entry, source, casts, temporary }) => {
+    feiticos: sheet.spells.map(({ entry, source, casts, temporary, ancestryDeliveryDiscount }) => {
       const { original: _original, page: _page, aliases: _aliases, ...publicSpell } = entry
       return {
         ...publicSpell, ...(english ? englishSpells[entry.id] : {}), name: nameInLanguage(entry, english),
         origem: sourceName(source),
         ...(temporary && { temporario: true }),
+        ...(ancestryDeliveryDiscount && { descontoEntregaAncestral: ancestryDeliveryDiscount }),
         conjuracoes: casts.map((cast) => english
           ? { ...cast, name: cast.id[0].toUpperCase() + cast.id.slice(1), source: sourceName(cast.source) }
           : cast),

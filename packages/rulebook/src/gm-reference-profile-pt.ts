@@ -96,8 +96,8 @@ export const gmProfilesPt: Record<string, string[]> = {
   ogler: ['Combo: 3 (d6) Raios Oculares Remotos e uma Mordida de 5 (2d4). Role um d8 para cada raio.',
     'Cone Antimagia II: testes de Conjuração falham no Cone Distante do olho central, que também suspende efeitos mágicos na área. Pode conjurar em Fúria.'],
   phoenix: ['Ressuscitar (1/dia, toque): um aliado morto volta com PV máximos e Fadiga zero. Combo: duas Garras de 7 (2d6) e um Bico de 14 (4d6).',
-    'Renascimento Ígneo (1/dia): ao morrer, explode em Aura Próxima. Falha em Reflexos causa 55 (d10×10) e Em Chamas (Cd6). O fogo divino ignora imunidade a Fogo. A Fênix volta em 1 Rodada com PV máximos e procura fugir até recuperar a habilidade.',
-    'Emite luz solar até Próximo. Seres Imediatos ficam Em Chamas (2d6). A penugem vale 2.500 ouros e revive um corpo morto com PV máximos, exceto Mortos-Vivos.', ward(2)],
+    'Renascimento Ígneo (1/dia): ao morrer, explode em Aura Próxima. Falha em Reflexos causa 55 (d10×10) e Em Chamas (Cd6). O fogo divino ignora imunidade a Fogo. A Fênix volta em 1 Rodada com PV máximos e procura fugir durante 1 dia.',
+    'Emite luz solar até Próximo. Seres Imediatos ficam Em Chamas (2d6). A penugem vale 2.500 ouros. Revive com PV máximos um ser que tenha morrido no último minuto, exceto Artificiais e Mortos-Vivos.', ward(2)],
   'pit-fiend': ['Símbolo da Dor (1/dia): Aura Distante contra Vontade. Amaldiçoado (Cd6 Rodadas), com −4 em ataques e −2 em Reflexos.',
     'Bola de Fogo: Esfera de 20 pés contra Reflexos, 21 (6d6) e Em Chamas (Cd4), recarga Cd4. Muralha de Fogo (3/dia, Concentração): Linha contra Reflexos, Em Chamas (2d6). Imobilizar Remoto contra Fortitude causa Paralisado (Cd4), recarga Cd4.',
     'Combo: Maça +2 de 5 (d6+2) e Em Chamas (Cd6), Mordida de 10 (3d6) com Fortitude −1 contra Enjoado (dano Cd6), e Cauda de 5 (2d4) que deixa Contido e repete o dano no início de cada Turno do demônio.',
@@ -126,6 +126,6 @@ export const gmProfilesPt: Record<string, string[]> = {
     'Toque Amaldiçoado: corpo a corpo, 10 (3d6), Fortitude ou maldição que impede recuperar PV e tira 10 (3d6) PV por dia. Inimigos Próximos não recebem Vantagem.', zombie, ward(2)],
   'zombie-dragon': ['Combo: duas Garras +1 de 4 (d6+1), uma Mordida de 9 (2d8) e Jato de Vísceras em Cone Distante de 7 (2d6) e Enjoado (Cd6), com recarga Cd4.',
     'Terror III: inimigos que o vêem pela primeira vez e no início dos seus Turnos testam Vontade. A falha causa Amedrontado até passar no teste num Turno posterior ou por Cd8 depois.', harvester, zombie],
-  'grim-reaper': ['Foice: ataque corpo a corpo, 9 (2d8). Inevitável: seus ataques sempre acertam.',
+  'grim-reaper': ['Tem metade dos PV de quem o invocou. Foice: ataque corpo a corpo, 9 (2d8). Inevitável: seus ataques sempre acertam.',
     'O resultado Crânio do Baralho das Muitas Coisas invoca um Ceifador. Se outro ser tentar ajudar, outro Ceifador surge para atacá-lo.'],
 }

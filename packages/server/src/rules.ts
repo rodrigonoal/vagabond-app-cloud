@@ -19,7 +19,7 @@ import { gmRandomTables } from '@vagabond/rulebook/gm-random-tables'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import { playerGuide } from '@vagabond/rulebook/player-guide'
 import { englishPlayerGuide } from '@vagabond/rulebook/player-guide-en'
-import { englishSkillDescriptions, englishSkills, englishStats } from '@vagabond/rulebook/locale'
+import { englishSkillDescriptions, englishSkills, englishStats, englishTypes, englishDamageBases } from '@vagabond/rulebook/locale'
 import { skills, stats } from '@vagabond/rulebook/character-rules'
 import { statusRules } from '@vagabond/rulebook/status'
 import { rulebookVersion } from '@vagabond/rulebook/version'
@@ -62,14 +62,18 @@ function catalogs(): Record<RuleCatalog, Bilingual[]> {
   return {
     classes: classes.map((entry) => {
       const enriched = { ...entry, reference: reference[entry.id] }
-      return bilingual(entry.id, [entry.name, entry.original], entry.homebrew ? [] : [entry.page],
+      return bilingual(entry.id, [entry.name, entry.original], entry.page ? [entry.page] : [],
         [{ ...enriched, description: describeClass(entry, undefined, false) }, {
           ...enriched, name: entry.original, description: describeClass(entry, undefined, true), features: entry.features.map(translateFeature),
         }], { training: entry.trainings })
     }),
-    ancestries: ancestries.map((entry) => bilingual(entry.id, [entry.name, entry.original], [entry.page],
-      [{ ...entry, description: describeAncestry(entry.id, undefined, false) }, {
-        ...entry, name: entry.original, description: describeAncestry(entry.id, undefined, true), features: entry.features.map(translateFeature),
+    ancestries: ancestries.map((entry) => bilingual(entry.id, [entry.name, entry.original], entry.page ? [entry.page] : [],
+      [{ ...entry, description: describeAncestry(entry, false) }, {
+        ...entry, name: entry.original, type: englishTypes[entry.type] ?? entry.type, size: englishTypes[entry.size] ?? entry.size,
+        description: describeAncestry(entry, true), features: entry.features.map(translateFeature),
+        damageImmunities: entry.damageImmunities?.map((damage) => englishDamageBases[damage]),
+        damageReduction: entry.damageReduction && (entry.damageReduction === 'innate-spell'
+          ? entry.damageReduction : englishDamageBases[entry.damageReduction]),
       }], { type: [entry.type], size: [entry.size], training: entry.trainings ?? [] })),
     attributes: (Object.keys(stats) as (keyof typeof stats)[]).map((id) =>
       bilingual(id, [stats[id], englishStats[id]], [], [stats[id], englishStats[id]])),

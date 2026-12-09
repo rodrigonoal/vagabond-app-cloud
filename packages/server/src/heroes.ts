@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import type { HeroBackup, HeroDirectoryEntry, HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
+import type { HeroBackup, HeroDirectoryEntry, HeroGmShare, HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
 import { heroPortraitMaxBytes } from '@vagabond/contracts/heroes'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advanceLevel, confirmAdvance } from '@vagabond/domain/advance'
 import { isLevelChoices, supportedLevel } from '@vagabond/domain/progress'
 import { canBackUpCharacter, legacyRulesetVersion, maxBackupBytes, readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
-import { materializeAlpha4Perks } from '@vagabond/domain/decisions-codec'
+import { materializeAlpha4Perks, removeRetiredHomebrew } from '@vagabond/domain/decisions-codec'
 import { ApiError, exactObject, integer, json, methodNotAllowed, queryInt, readJson, uuid } from './http'
 import { heroPortrait, parsePortrait, portraitPayload } from './hero-portrait'
 import { authenticate, mutationClient } from './supabase'
@@ -35,7 +35,7 @@ function record(row: FullHeroRow): HeroRecord {
   if ((row.ruleset_version !== rulesetVersion && row.ruleset_version !== legacyRulesetVersion) || row.schema_version !== schemaVersion) {
     throw new ApiError('CONFLICT', 'This hero belongs to a different ruleset or schema version.')
   }
-  const estado = row.ruleset_version === legacyRulesetVersion ? materializeAlpha4Perks(row.state) : row.state
+  const estado = removeRetiredHomebrew(row.ruleset_version === legacyRulesetVersion ? materializeAlpha4Perks(row.state) : row.state)
   return { ...summary(row), estado, rulesetVersion: row.ruleset_version, schemaVersion }
 }
 
@@ -74,16 +74,28 @@ export async function canReadHeroDirectory(principal: Principal) {
   return permission.allowed
 }
 
-async function getHero(principal: Principal, id: string, includeTrash = false, directory = false) {
+export async function accountPermissions(principal: Principal) {
+  const [permission] = await principal.read<{ directory: boolean; gm: boolean }>(
+    'select private.can_read_hero_directory() as directory, private.can_use_gm_tools() as gm', [],
+  )
+  return { canReadAllHeroes: permission.directory, canUseGmTools: permission.gm }
+}
+
+export async function canUseGmTools(principal: Principal) {
+  return (await accountPermissions(principal)).canUseGmTools
+}
+
+async function getHero(principal: Principal, id: string, includeTrash = false, directory = false, table = false) {
   const [data] = await principal.read<FullHeroRow>(
-    'select ' + recordFields + ' from public.heroes where id = $1 and ($4 or owner_id = $2) and ($3 or deleted_at is null)',
-    [id, principal.id, includeTrash, directory],
+    'select ' + recordFields + ' from public.heroes where id = $1 and ($4 or owner_id = $2 or ($5 and private.can_read_shared_hero(id)))'
+      + ' and ($3 or deleted_at is null)',
+    [id, principal.id, includeTrash && !table, directory, table],
   )
   if (!data) throw missing()
   return record(data)
 }
 
-async function listHeroes(principal: Principal, query: URLSearchParams, directory: boolean) {
+async function listHeroes(principal: Principal, query: URLSearchParams, directory: boolean, table: boolean) {
   const offset = queryInt(query.get('offset'), 0, 0, 10000, 'offset')
   const limit = queryInt(query.get('limit'), 30, 1, 100, 'limit')
   const trash = query.get('trash')
@@ -91,8 +103,8 @@ async function listHeroes(principal: Principal, query: URLSearchParams, director
   if (term.length > 100 || (trash !== null && trash !== 'true' && trash !== 'false')) {
     throw new ApiError('BAD_REQUEST', 'Invalid hero library filter.')
   }
-  const filter = ' from public.heroes where ($6 or owner_id = $1) and (deleted_at is not null) = $2 and ($3::text is null or name ilike $3)'
-  const values = [principal.id, trash === 'true', term ? '%' + term.replace(/[\\%_]/g, '\\$&') + '%' : null]
+  const filter = ' from public.heroes where ($6 or owner_id = $1 or ($7 and private.can_read_shared_hero(id))) and (deleted_at is not null) = $2 and ($3::text is null or name ilike $3)'
+  const values = [principal.id, !table && trash === 'true', term ? '%' + term.replace(/[\\%_]/g, '\\$&') + '%' : null]
   const fields = summaryFields + ",state->>'gender' as gender" + (directory ? ',owner_id' : '')
   const pageFields = directory ? '*, private.hero_directory_username(owner_id) as owner_username' : '*'
   const [page] = await principal.read<{ items: (HeroRow | DirectoryRow)[]; total: number }>(
@@ -100,7 +112,7 @@ async function listHeroes(principal: Principal, query: URLSearchParams, director
       + ' select (select count(*)::int from matching) as total,'
       + " coalesce((select jsonb_agg(page order by page.updated_at desc, page.id) from"
       + ` (select ${pageFields} from matching order by updated_at desc, id limit $4 offset $5) page), '[]'::jsonb) as items`,
-    [...values, limit, offset, directory],
+    [...values, limit, offset, directory, table],
   )
   const items = page.items.map((row): HeroSummary | HeroDirectoryEntry => 'owner_id' in row
     ? { ...summary(row), ownerId: row.owner_id, ownerUsername: row.owner_username }
@@ -205,20 +217,43 @@ async function moderateHero(request: Request, principal: Principal, environment:
   return mutationResponse(result)
 }
 
+async function heroShares(request: Request, principal: Principal, environment: SupabaseEnvironment, heroId: string, recipient?: string) {
+  if (!recipient) {
+    if (request.method !== 'GET') return methodNotAllowed(['GET'])
+    const [row] = await principal.read<{ items: HeroGmShare[] }>(
+      'select private.hero_sharing_options($1) as items', [heroId],
+    )
+    if (!Array.isArray(row?.items)) throw missing()
+    return json(row.items)
+  }
+  if (request.method !== 'PUT' && request.method !== 'DELETE') return methodNotAllowed(['PUT', 'DELETE'])
+  const gm = uuid(recipient, 'gmId')
+  const shared = request.method === 'PUT'
+  const { data, error } = await mutationClient(environment).rpc('set_hero_gm_share', {
+    p_user: principal.id, p_hero: heroId, p_gm: gm, p_granted: shared,
+  })
+  if (error) throw databaseUnavailable()
+  if (data === 'missing') throw missing()
+  if (data === 'invalid') throw new ApiError('INVALID_DATA', 'That account cannot receive this sheet.')
+  if (data !== 'saved') throw databaseUnavailable()
+  return json({ id: gm, shared })
+}
+
 export async function heroes(request: Request, parts: readonly string[], query: URLSearchParams, environment: SupabaseEnvironment) {
   const principal = await authenticate(request, environment)
-  const [segment, action, ...extra] = parts
-  if (extra.length) throw missing()
+  const [segment, action, recipient, ...extra] = parts
+  if (extra.length || recipient && action !== 'shares') throw missing()
   const scope = query.get('scope')
-  if (scope !== null && (scope !== 'all' || request.method !== 'GET' || action && action !== 'portrait')) {
+  if (scope !== null && (!['all', 'table'].includes(scope) || request.method !== 'GET' || action && action !== 'portrait')) {
     throw new ApiError('BAD_REQUEST', 'Invalid hero directory scope.')
   }
   const directory = scope === 'all'
-  if (action === 'portrait') return heroPortrait(request, principal, environment, uuid(segment), query, directory)
+  const table = scope === 'table'
+  if (action === 'portrait') return heroPortrait(request, principal, environment, uuid(segment), query, directory, table)
   if (directory && !await canReadHeroDirectory(principal)) {
     throw new ApiError('FORBIDDEN', 'Your account cannot read the hero directory.')
   }
-  if (!segment && request.method === 'GET') return listHeroes(principal, query, directory)
+  if (!segment && request.method === 'GET') return listHeroes(principal, query, directory, table)
   if ((!segment || segment === 'import' && !action) && request.method === 'POST') {
     const limit = segment === 'import' ? maxBackupBytes : maxBackupBytes + Math.ceil(heroPortraitMaxBytes / 3) * 4 + 16
     const submitted = await readJson(request, limit)
@@ -231,8 +266,9 @@ export async function heroes(request: Request, parts: readonly string[], query: 
   if (!segment) return methodNotAllowed(['GET', 'POST'])
   if (segment === 'import' && !action) return methodNotAllowed(['POST'])
   const id = uuid(segment)
+  if (action === 'shares') return heroShares(request, principal, environment, id, recipient)
   if (action === 'moderation') return moderateHero(request, principal, environment, id)
-  if (!action && request.method === 'GET') return json(await getHero(principal, id, query.get('trash') === 'true', directory))
+  if (!action && request.method === 'GET') return json(await getHero(principal, id, query.get('trash') === 'true', directory, table))
   if (action === 'export' && request.method === 'GET') {
     return json(backup(await getHero(principal, id, true)), {
       headers: { 'Content-Disposition': 'attachment; filename="vagabond-hero-' + id + '.json"' },

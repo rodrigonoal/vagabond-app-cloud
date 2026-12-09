@@ -47,5 +47,5 @@
   "lich": {"name": "Lich", "original": "Lich", "page": 178, "size": "Medium", "type": "Undead", "hd": 11, "hp": 49},
   "mummy-lord": {"name": "Lorde Múmia", "original": "Mummy Lord", "page": 178, "size": "Medium", "type": "Undead", "hd": 13, "hp": 58},
   "zombie-dragon": {"name": "Dragão Zumbi", "original": "Zombie Dragon", "page": 181, "size": "Giant", "type": "Undead (Cryptid, Wyrm)", "hd": 25, "hp": 112},
-  "grim-reaper": {"name": "Ceifador", "original": "Grim Reaper", "page": 105, "size": "Medium", "type": "Undead", "hd": null, "hp": null}
+  "grim-reaper": {"name": "Ceifador", "original": "Grim Reaper", "page": 161, "size": "Medium", "type": "Undead", "hd": null, "hp": null}
 }

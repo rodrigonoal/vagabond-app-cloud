@@ -6,7 +6,7 @@ import { alchemyItems, alchemyItemUse, alchemyUseRules } from '@vagabond/ruleboo
 import { englishAlchemyItems, englishAlchemyItemUse, englishAlchemyUseRules } from '@vagabond/rulebook/magic-en'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { englishPeopleNames } from '@vagabond/rulebook/character-names'
-import { englishCoreRules, englishSkillDescriptions, englishElements, englishSkills, englishStats, englishTypes } from '@vagabond/rulebook/locale'
+import { englishCoreRules, englishSkillDescriptions, englishElements, englishSkills, englishStats, englishDamageBases, englishTypes } from '@vagabond/rulebook/locale'
 import { statusRules } from '@vagabond/rulebook/status'
 import { coreRules, deriveCharacter } from '@vagabond/domain/character'
 import { spellById } from '@vagabond/domain/abilities'
@@ -79,6 +79,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     treinoAncestral: state.ancestryTraining || null, treinos: state.trainings, talentos: state.perks, feiticos: state.spells,
     ...(state.classTrainings && { treinosDeClasse: state.classTrainings }),
     ...(state.jesterPath && { foiceEAlaude: state.jesterPath }),
+    ...(state.ancestryCastSkill && { periciaDeConjuracaoAncestral: state.ancestryCastSkill }),
     periciaElfica: sheet.elfSkill ?? null, formulas: sheet.formulas.map(({ id }) => id), pacote: state.pack || null, compras: state.purchases,
     armaduraVestida: state.armor || null, roupaVestida: state.clothing || null, mochilaVestida: state.backpack || null,
     ...(gear.heldFocus && { focoEmpunhado: gear.heldFocus.line.key }),
@@ -91,12 +92,21 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     ({ id, name, damage, alternativeDamage, range, rangeDoubled, grip, rangeFeet, closeHindered,
       critic, criticEffect, properties, skills, ammunition, notes }))
   const activeTraitText = (entry: typeof sheet.traits[number]) => traitText(entry, sheet.draconicElement, english)
+  const damageName = (damage: keyof typeof englishDamageBases) => english ? englishDamageBases[damage] : damage.toLocaleLowerCase('pt-BR')
+  const resistanceNotes = sheet.resistance && state.resistance
+    ? [english ? 'Half damage from ' + englishElements[state.resistance] + '.' : 'Metade do dano de ' + sheet.resistance.toLocaleLowerCase('pt-BR') + '.'] : []
+  const reduction = sheet.damageReduction
+  if (reduction) {
+    const source = reduction.damage ? damageName(reduction.damage) : shownName(spellById.get(reduction.spellId))
+    resistanceNotes.push(english ? 'Reduce damage from ' + source + ' by ' + reduction.amount + '.'
+      : 'Reduza em ' + reduction.amount + ' o dano de ' + source + '.')
+  }
   return {
     schemaVersion, rulesetVersion, idioma: english ? 'en' : 'pt-BR', escolhas: choices,
     identidade: {
       nome: state.name.trim(), genero: state.gender ?? 'masculine', nivel: sheet.level, xp: state.progress?.xp ?? 0,
-      ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size },
-      classe: { id: heroClass?.id, nome: shownName(heroClass) },
+      ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size, spellbookPreview: ancestry?.spellbookPreview },
+      classe: { id: heroClass?.id, nome: shownName(heroClass), spellbookPreview: heroClass?.spellbookPreview },
       tamanhoEfetivo: english && sheet.effectiveSize ? 'Large for grappling and shoving' : sheet.effectiveSize,
       notas: state.notes,
     },
@@ -119,8 +129,9 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     movimento: { basePes: sheet.speedBase, bonusPes: sheet.speedBonus, efetivoPes: speed, exploracaoPes: sheet.crawl,
       viagemMilhasPorJornada: speed === null ? null : speed / 5, modos: english ? sheet.modes.map(localizeMode) : sheet.modes },
     sentidos: english ? sheet.senses.map(() => ({ name: 'Darksight', text: 'You can see in darkness.' })) : sheet.senses,
-    resistencias: sheet.resistance && state.resistance ? [english ? `Half damage from ${englishElements[state.resistance]}.` : `Metade do dano de ${sheet.resistance.toLocaleLowerCase('pt-BR')}.`] : [],
-    imunidades: sheet.immunities.map((id) => statusRules[id][english ? 'en' : 'pt'].name),
+    resistencias: resistanceNotes,
+    imunidades: [...sheet.immunities.map((id) => statusRules[id][language].name),
+      ...sheet.damageImmunities.map((damage) => english ? englishDamageBases[damage] + ' damage' : 'Dano de ' + damageName(damage))],
     fraquezas: sheet.weaknesses.map(({ id, pt, en }) => ({ id, text: english ? en : pt })),
     atributos: sheet.stats.map((stat) => ({ ...stat, name: english ? englishStats[stat.id] : stat.name, bonuses: stat.bonuses.map((bonus) => ({ ...bonus, source: sourceName(bonus.source) })) })),
     pericias: sheet.skillList.map((skill) => ({ ...skill, name: english ? englishSkills[skill.id] : skill.name, text: english ? englishSkillDescriptions[skill.id] : skill.text, sources: skill.sources.map(sourceName),

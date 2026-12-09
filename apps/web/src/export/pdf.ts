@@ -273,6 +273,8 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   )
 
   const knownSpells = magia?.feiticos.map((spell) => detail(spell.name, [
+    spell.descontoEntregaAncestral ? t(spell.descontoEntregaAncestral + ' Mana de desconto na Forma de Entrega por afinidade ancestral.',
+      spell.descontoEntregaAncestral + ' Mana discount on Delivery from ancestry affinity.') : undefined,
     ...spell.conjuracoes.flatMap(({ discount }) => discount
       ? [t(`${discount} Mana de desconto na Forma de Entrega por rodada.`, `${discount} Mana discount on Delivery per Round.`)] : []),
     spell.description,

@@ -80,7 +80,7 @@ export function purchasePrice(choice: Purchase, rulings: Decisions['rulings'] = 
   return item.price * (metal?.multiplier ?? 1)
 }
 
-export const outsideInventory = (item: GearItem) => item.service || item.transport !== undefined || (item.slots === null && item.category === 'Animais, montarias e transporte')
+export const outsideInventory = (item: GearItem) => item.service || item.stationary || item.transport !== undefined || (item.slots === null && item.category === 'Animais, montarias e transporte')
 
 export function needsSlotRuling(item: GearItem, materialValue?: number) {
   return item.slots === null || item.ruling === 'sack' ||
@@ -245,7 +245,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   const might = abilities.attributes.might
   const classSlots = (abilities.heroClass?.slotsBonus ?? 0) * (abilities.heroClass?.id === 'merchant' ? 1 + Math.floor((abilities.level - 1) / 3) : 1)
-  const slotBonus = 2 * abilities.countPerk('pack-mule') + classSlots
+  const slotBonus = 2 * abilities.countPerk('pack-mule') + classSlots + (abilities.ancestry?.slotsBonus ?? 0)
   const capacityBase = might === undefined ? null : inventoryRules.baseSlots + might
   const capacity = capacityBase === null ? null : capacityBase + slotBonus + (wornBackpack ? inventoryRules.backpackPrintedCapacity : 0)
   if (capacity !== null && total > capacity) issue('equipamento', 'capacity', 'Alivie o inventário para respeitar o limite de espaços.', 'error')
@@ -274,10 +274,12 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const weaponFocus = canLearnSpells && equipped.find(({ line, copy }) => gish
     || (ritualDagger && line === ritualDagger.line && copy === ritualDagger.copy))
   const focus = heldFocus?.line ?? (weaponFocus ? weaponFocus.line : undefined)
-  const castingEquipment = canLearnSpells ? { focus, ready: hands <= 2 && (hands === 0 || Boolean(focus)), focusOptions } : undefined
+  const voiceTrinket = Boolean(abilities.ancestry?.innateCasting?.voiceTrinket)
+  const castingEquipment = canLearnSpells ? { focus, ready: hands <= 2 && (hands === 0 || voiceTrinket || Boolean(focus)),
+    focusOptions, voiceTrinket } : undefined
 
   const armor = wornArmor?.item.armor
-  const armorRating = (armor?.rating ?? 0) + (wornArmor?.metal?.armor ?? 0) + Number(abilities.ancestry?.id === 'draken')
+  const armorRating = (armor?.rating ?? 0) + (wornArmor?.metal?.armor ?? 0) + (abilities.ancestry?.armorBonus ?? 0)
   const armorPenalty = Math.max(0, (wornArmor?.equippedSlots ?? 0) - abilities.countPerk('skirmisher'))
   const restrained = armor && might === undefined && armor.might > 2 ? null : Boolean(armor && might !== undefined && might < armor.might)
   const akimbo = abilities.countPerk('akimbo-trigger') > 0 && equipped.length === 2

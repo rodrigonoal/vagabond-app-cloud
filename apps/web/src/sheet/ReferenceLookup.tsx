@@ -11,6 +11,7 @@ import { equipment } from '@vagabond/rulebook/gear'
 import { alchemyItems, spells } from '@vagabond/rulebook/magic'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { relics } from '@vagabond/rulebook/relics'
+import { relicTables } from '@vagabond/rulebook/relic-tables'
 import { playerGuide } from '@vagabond/rulebook/player-guide'
 import { englishPlayerGuide } from '@vagabond/rulebook/player-guide-en'
 import { eligibleBestiaryCreature } from '@vagabond/domain/player-creatures'
@@ -52,14 +53,25 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
     ...classes.map((entry) => named({ ...entry, name: characterName(entry, gender, false) }, label('Classe', 'Class'),
       () => <ClassReference entry={entry} description={describeClass(entry, gender, english)} gender={gender} />)),
     ...ancestries.map((entry) => named({ ...entry, name: characterName(entry, gender, false) }, label('Ancestralidade', 'Ancestry'),
-      () => <AncestryReference entry={entry} gender={gender} />)),
+      () => <AncestryReference entry={entry} />)),
     ...alchemyItems.map((entry) => named(entry, label('Alquimia', 'Alchemy'), () => <FormulaText entry={entry} />)),
     ...equipment.filter(({ id }) => !formulas.has(id)).map((item) =>
       named(item, label('Equipamento', 'Equipment'), () => <EquipmentReference item={item} />)),
-    ...relics.map((entry) => named(entry, label('Relíquia', 'Relic'), () => <>
-      <p><MechanicalText text={entry.text[language]} /></p>
-      <BookPages pages={entry.pages} />
-    </>)),
+    ...relics.map((entry) => named(entry, label('Relíquia', 'Relic'), () => {
+      const table = relicTables[entry.id]
+      const column = english ? 1 : 0
+      return <>
+        <p><MechanicalText text={entry.text[language]} /></p>
+        {table && <table>
+          <caption>{table.title[column]}</caption>
+          <thead><tr>{table.columns.map(([pt, en]) => <th key={en} scope="col">{label(pt, en)}</th>)}</tr></thead>
+          <tbody>{table.rows.map(({ id, label, text }) => <tr key={id}>
+            <th scope="row">{label[column]}</th><td><MechanicalText text={text[column]} /></td>
+          </tr>)}</tbody>
+        </table>}
+        <BookPages pages={entry.pages} />
+      </>
+    })),
     ...(includePlayerCreatures ? creatureProfiles : []).flatMap((entry) => {
       const use = (['druid', 'summon', 'familiar', 'companion'] as const).find((type) => eligibleBestiaryCreature(entry, type))
       if (!use) return []

@@ -32,6 +32,7 @@ beforeAll(async () => {
   await initializeCampaignDatabase(db, [owner, player, gm])
   identity = await startIsolatedIdentity(db, [owner, player, gm])
   await db.query('insert into private.hero_directory_admins values ($1), ($2)', [owner, gm])
+  await db.query('insert into private.gm_accounts values ($1), ($2)', [owner, gm])
 }, 30_000)
 afterAll(async () => { await identity?.close(); await db.close() })
 

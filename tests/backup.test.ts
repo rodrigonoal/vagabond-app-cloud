@@ -36,6 +36,25 @@ describe('cópias JSON de personagens', () => {
     if ('backup' in result) expect(JSON.parse(serializeSheet(result.backup.state, english))).toEqual(JSON.parse(raw))
   })
 
+  it('abre fichas com homebrew retirado para revisão e preserva as escolhas permitidas', () => {
+    const original = JSON.parse(serializeSheet(wizard))
+    const { spells, perks, tracking } = original.estado
+    const slot = Object.keys(spells)[0]
+    original.estado = { ...original.estado, spells: { ...spells, [slot]: 'control' },
+      perks: { ...perks, removed: { id: 'check-hook' }, allowed: { id: 'natural-instinct' } },
+      tracking: { ...tracking, temporarySpells: ['exalt', 'freeze'], concentration: ['control'],
+        preparations: [{ spell: 'control', delivery: 'glyph', note: '' }] } }
+    const result = readCharacterBackup(JSON.stringify(original))
+    expect(result).toMatchObject({ backup: { retiredHomebrew: true, character: { ready: false }, state: {
+      perks: { allowed: { id: 'natural-instinct' } }, tracking: { hp: 4, temporarySpells: ['freeze'] },
+    } } })
+    if (!('backup' in result)) return
+    expect(result.backup.state.perks.removed).toBeUndefined()
+    expect(result.backup.state.spells[slot]).toBeUndefined()
+    expect(result.backup.state.tracking?.concentration).toEqual([])
+    expect(result.backup.state.tracking?.preparations).toEqual([])
+  })
+
   it('migra a ficha Hazel publicada no formato 1', () => {
     expect(readCharacterBackup(JSON.stringify(sampleV1))).toMatchObject({ backup: {
       legacy: true, state: { name: 'Hazel', heroClass: 'rogue', ancestry: 'dwarf', armor: 'light-armor', tracking: { hp: 5 } },

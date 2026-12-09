@@ -24,7 +24,7 @@ export const coreRules = [
 	},
 	{
 		name: 'Descanso e Pausa',
-		text: 'Descanse e alimente-se durante uma Jornada (6 horas) para restaurar PV e Mana aos máximos e repor Sorte. Se os PV já estiverem no máximo, o Descanso remove 1 Fadiga. Uma vez por Jornada, coma uma ração e beba água durante uma Pausa para recuperar PV iguais à sua Força.',
+		text: 'Descanse e alimente-se durante uma Jornada (6 horas) para restaurar PV e Mana aos máximos e repor Sorte. Se os PV já estiverem no máximo, o Descanso remove 1 Fadiga. Uma vez por Jornada, alimente-se durante uma Pausa para recuperar PV iguais à sua Força.',
 	},
 	{
 		name: 'Dano e dados',
@@ -44,7 +44,7 @@ export const coreRules = [
 	},
 	{
 		name: 'Concentração e duração contínua',
-		text: 'Um efeito que exige Concentração continua ativo até você abandoná-lo, sofrer pelo menos 5 de dano de uma única vez ou começar a manter Concentração em outro efeito. Um efeito contínuo termina quando é dispensado ou quando o ser que o causou morre.',
+		text: 'Um efeito que exige Concentração continua ativo até você abandoná-lo, sofrer dano em uma resistência que falhou por 5 ou mais ou começar a manter Concentração em outro efeito. Um efeito contínuo termina quando é dispensado ou quando o ser que o causou morre.',
 	},
 	{
 		name: 'Ações e Movimento',
@@ -52,7 +52,7 @@ export const coreRules = [
 	},
 	{
 		name: 'Preparar, Saltar e Correr',
-		text: 'Preparar permite usar uma ação ou Movimento no turno da oposição. Para Saltar, gaste metade da sua Velocidade e salte até essa distância na horizontal ou um quarto dela na vertical. Correr concede um Movimento extra no turno, igual à sua Velocidade.',
+		text: 'Preparar permite usar uma ação ou Movimento em outro Turno da Rodada. Para Saltar, gaste metade da sua Velocidade e salte até essa distância na horizontal. Correr concede um Movimento extra no turno, igual à sua Velocidade.',
 	},
 	{
 		name: 'Flanquear',
@@ -149,7 +149,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const hp = maxHpForLevel(might, level, countPerk('tough'));
 	const speedBase = baseMovement(dexterity);
 	const speedBonus =
-		5 * (countPerk('skirmisher') + countPerk('treads-lightly')
+		(ancestry?.speedBonusFeet ?? 0) + 5 * (countPerk('skirmisher') + countPerk('treads-lightly')
 			+ (heroClass?.id === 'barbarian' || heroClass?.id === 'hunter' ? Math.floor((level + 2) / 4) : 0));
 	const speed =
 		speedBase === null || gear.restrained === null
@@ -358,7 +358,13 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 		: [];
 	const immunities = heroClass?.id === 'barbarian' && level >= 4 ? ['charmed', 'confused', 'frightened'] as const
 		: heroClass?.id === 'revelator' && level >= 6 ? ['blinded', 'paralyzed', 'sickened'] as const : [];
-	const senses = countPerk('infravision')
+	const reduction = ancestry?.damageReduction;
+	const damageImmunities = ancestry?.damageImmunities ?? [];
+	const reductionAmount = Math.ceil(level / 2);
+	const damageReduction = reduction === 'innate-spell'
+		? abilities.innateSpell ? { spellId: abilities.innateSpell, amount: reductionAmount } : undefined
+		: reduction ? { damage: reduction, amount: reductionAmount } : undefined;
+	const senses = ancestry?.darksight || countPerk('infravision')
 		? [
 				{
 					name: 'Visão no escuro',
@@ -369,20 +375,17 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const modes = [
 		{ name: 'Caminhada', text: 'Movimento terrestre em chão firme.' },
 	];
-	if (countPerk('climber'))
+	const wildMovement = heroClass?.id === 'hunter' && level >= 2;
+	if (wildMovement || ancestry?.movement?.includes('climb') || countPerk('climber'))
 		modes.push({
 			name: 'Escalada',
 			text: 'Ignore terreno difícil causado por escalada.',
 		});
-	if (countPerk('swimmer'))
+	if (wildMovement || ancestry?.movement?.includes('swim') || countPerk('swimmer'))
 		modes.push({
 			name: 'Natação',
 			text: 'Ignore terreno difícil causado por líquidos.',
 		});
-	if (heroClass?.id === 'hunter' && level >= 2) {
-		if (!modes.some(({ name }) => name === 'Escalada')) modes.push({ name: 'Escalada', text: 'Ignore terreno difícil causado por escalada.' });
-		if (!modes.some(({ name }) => name === 'Natação')) modes.push({ name: 'Natação', text: 'Ignore terreno difícil causado por líquidos.' });
-	}
 
 	return {
 		...abilities,
@@ -395,6 +398,8 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 		sneakAttackDice,
 		conditions,
 		immunities,
+		damageReduction,
+		damageImmunities,
 		senses,
 		modes,
 		stats: statIds.map((id) => ({

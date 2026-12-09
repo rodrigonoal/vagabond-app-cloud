@@ -1,7 +1,7 @@
 import { traitTitles } from '@vagabond/rulebook/editorial-names'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'
 import { namedForCharacter } from '@vagabond/rulebook/character-names'
-import type { Perk } from '@vagabond/rulebook/people'
+import type { Ancestry, Perk } from '@vagabond/rulebook/people'
 import { objectSpellRulings, spells } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { arrays, beingTypes, check, skillIds, skills, statIds, stats } from './choices'
@@ -15,8 +15,8 @@ export const perkById = new Map(perks.map((perk) => [perk.id, perk]))
 export const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 
 export type PerkSlot = { id: string; label: string; mode: 'normal' | 'fighter' | 'hunter' | 'witch'; grantedChoices?: readonly string[] }
-export type SpellSlot = { id: string; label: string; source: string; skill?: Skill }
-type KnownSpell = { entry: Spell; source: string; skill?: Skill; options?: Skill[]; discount?: number; extra?: { source: string; skill: Skill; discount: number }; secretSource?: string; temporary?: boolean }
+export type SpellSlot = { id: string; label: string; source: string; skill?: Skill; allowed?: readonly string[] }
+type KnownSpell = { entry: Spell; source: string; skill?: Skill; options?: Skill[]; discount?: number; extra?: { source: string; skill: Skill; discount: number }; secretSource?: string; temporary?: boolean; innate?: true; ancestryDeliveryDiscount?: number }
 type PerkInstance = { entry: Perk; source: string; slot: string; decision?: PerkDecision }
 type Mod = { amount: number; source: string }
 type Facts = {
@@ -33,6 +33,11 @@ export const perkSlotTrainings = {
 } satisfies Record<Exclude<PerkSlot['mode'], 'normal'>, Skill[]>
 export const secretSkills: Skill[] = ['arcana', 'influence', 'mysticism']
 const validSkill = (skill: string): skill is Skill => skillIds.includes(skill as Skill)
+export function ancestryTrainingSkills(ancestry?: Ancestry): readonly Skill[] {
+  const options = ancestry?.trainingsChoice
+  return options === true ? skillIds : options?.filter(validSkill) ?? []
+}
+
 const skillName = (id: string) => validSkill(id) ? skills[id].name : id
 export const castingSkills = new Set(classes.flatMap(({ casting }) => casting && validSkill(casting.skill) ? [casting.skill] : []))
 
@@ -105,10 +110,12 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   const train = (id: Skill, source: string) => facts.trained.set(id, [...(facts.trained.get(id) ?? []), source])
   for (const id of ancestry?.trainings ?? []) if (validSkill(id)) train(id, ancestry!.name)
   for (const id of heroClass?.trainings ?? []) if (validSkill(id)) train(id, heroClass!.name)
-  if (ancestry?.id === 'human' || ancestry?.id === 'elf') {
+  const trainingOptions = ancestryTrainingSkills(ancestry)
+  if (ancestry && trainingOptions.length) {
     const training = state.ancestryTraining
-    if (training && validSkill(training) && !facts.trained.has(training)) train(training, ancestry.name)
-    else issue('treinos', 'ancestryTraining', 'Escolha uma perícia ainda disponível para o treino de ancestralidade.', training ? 'error' : 'pending')
+    const distinct = ancestry.trainingsChoice === true
+    if (training && trainingOptions.includes(training) && (!distinct || !facts.trained.has(training))) train(training, ancestry.name)
+    else issue('treinos', 'ancestryTraining', 'Escolha uma perícia disponível para o treino de ancestralidade.', training ? 'error' : 'pending')
   }
   const classTrainingCount = heroClass?.extraTrainings ?? 0
   for (let index = 0; index < classTrainingCount; index++) {
@@ -152,6 +159,26 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   const casting = heroClass?.casting
   const classSkill = casting && validSkill(casting.skill) ? casting.skill : undefined
   const elfSkill = ancestry?.id === 'elf' ? classSkill ?? (state.elfSkill && castingSkills.has(state.elfSkill) ? state.elfSkill : undefined) : undefined
+  const innate = ancestry?.innateCasting
+  const ancestryCastSkill = innate?.chooseSkill
+    ? state.ancestryCastSkill && validSkill(state.ancestryCastSkill) ? state.ancestryCastSkill : undefined
+    : classSkill ?? 'arcana'
+  const innateSpell = typeof innate?.spell === 'string' ? innate.spell : state.spells.ancestry
+  if (ancestry && innate) {
+    if (typeof innate.spell !== 'string') {
+      spellSlots.push({ id: 'ancestry', label: 'Feitiço de ancestralidade', source: ancestry.name, skill: ancestryCastSkill, allowed: innate.spell })
+    }
+    const entry = innateSpell && spellById.get(innateSpell)
+    if (entry && (typeof innate.spell === 'string' || innate.spell.includes(entry.id))) {
+      facts.known.set(entry.id, { entry, source: ancestry.name, skill: ancestryCastSkill,
+        innate: true, ancestryDeliveryDiscount: innate.deliveryDiscount })
+    } else {
+      issue('magia', 'spell-ancestry', 'Escolha um dos feitiços de ancestralidade.', innateSpell ? 'error' : 'pending')
+    }
+    if (innate.chooseSkill && !ancestryCastSkill) {
+      issue('magia', 'ancestryCastSkill', 'Escolha a perícia de conjuração do feitiço de ancestralidade.', state.ancestryCastSkill ? 'error' : 'pending')
+    }
+  }
   const mandatorySpell = casting?.requiredSpell
   const elfOverlap = Boolean(ancestry?.id === 'elf' && mandatorySpell && mandatorySpell === state.spells.elf)
   const secretOverlap = mandatorySpell && slots.find(({ id }) => {
@@ -183,6 +210,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     issue('magia', 'spell-overlap', 'Duas fontes concedem o feitiço obrigatório da classe. Registre a decisão da mesa para a substituição.')
   }
   for (const slot of spellSlots) {
+    if (slot.id === 'ancestry') continue
     const id = state.spells[slot.id]
     const entry = spellById.get(id)
     if (slot.id === 'elf' && elfOverlap) {
@@ -394,13 +422,13 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const entry = spellById.get(id)
     if (entry && !facts.known.has(id)) facts.known.set(id, { entry, source: classFeatureTitles['page-master'], skill: classSkill, temporary: true })
   }
-  const spellList = [...facts.known.values()].map(({ entry, source, skill, discount, options, extra, secretSource, temporary }) => ({
-    entry, source, temporary, casts: [
+  const spellList = [...facts.known.values()].map(({ entry, source, skill, discount, options, extra, secretSource, temporary, innate, ancestryDeliveryDiscount }) => ({
+    entry, source, temporary, ancestryDeliveryDiscount, casts: [
       ...(skill ? [castProfile(skill, source, discount)] : []),
       ...(options ?? []).map((option) => castProfile(option, source)),
       ...(extra ? [castProfile(extra.skill, extra.source, extra.discount)] : []),
       ...(secretSource ? secretSkills.map((option) => castProfile(option, secretSource)) : []),
-      ...(classSkill && heroClass && skill !== classSkill && !options?.includes(classSkill) ? [castProfile(classSkill, heroClass.name)] : []),
+      ...(classSkill && heroClass && !innate && skill !== classSkill && !options?.includes(classSkill) ? [castProfile(classSkill, heroClass.name)] : []),
     ],
   }))
 
@@ -408,7 +436,8 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     ancestry, heroClass, attributes, bonuses, trainings: facts.trained, trainingCount: trainingCount(),
     perks: acquired, perkSlots: slots, spellSlots, spells: spellList, overlap: Boolean(overlapSource), overlapSource, overlapRuling,
     classReplacementSource, multipleOverlap: elfOverlap && Boolean(secretOverlap), objectRulingCandidates,
-    elfSkill, castingSkill: classSkill ?? elfSkill,
+    elfSkill, innateSpell: facts.known.get(innateSpell)?.innate ? innateSpell : undefined,
+    castingSkill: classSkill ?? elfSkill ?? (innate ? ancestryCastSkill : undefined),
     level, previewChoices,
     mana: advancedCasting || secrets ? (advancedCasting?.mana ?? 0) + 2 * secrets : null,
     castMax: advancedCasting || secrets ? (advancedCasting?.castMax ?? 0) + secrets : null,

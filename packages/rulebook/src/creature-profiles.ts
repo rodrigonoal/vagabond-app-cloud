@@ -9,19 +9,19 @@ export type CreatureStats = {
 
 export type CreatureProfile = {
   id: string; name: string; original: string; page: number; size: string; type: string
-  hd: number; hp: number | string; stats: CreatureStats; beast?: Beast
+  hd: number; hp: number | string; stats: CreatureStats; beast?: Beast; homebrew?: true
 }
 
-type SummonRow = [id: string, original: string, name: string, page: number, size: string, type: string, hd: number, hp: number, stats: CreatureStats]
+type SummonRow = [id: string, original: string, name: string, page: number, size: string, type: string, hd: number, hp: number, stats: CreatureStats, homebrew?: true]
 
-// The Alpha 4 profiles provide fixed player-facing facts. Threat, enemy behavior and encounter data are omitted.
+// The Alpha 5 profiles provide fixed player-facing facts. Threat, enemy behavior and encounter data are omitted.
 export const creatureProfiles: CreatureProfile[] = [
   ...beasts.map((beast) => ({
     id: beast.id, name: beast.name, original: beast.original, page: beast.page, size: beast.size,
     type: 'Beast', hd: beast.hd, hp: beast.hp, stats: beast.stats, beast,
   })),
-  ...(summonProfiles as SummonRow[]).map(([id, original, name, page, size, type, hd, hp, stats]) =>
-    ({ id, original, name, page, size, type, hd, hp, stats })),
+  ...(summonProfiles as SummonRow[]).map(([id, original, name, page, size, type, hd, hp, stats, homebrew]) =>
+    ({ id, original, name, page, size, type, hd, hp, stats, homebrew })),
 ]
 
 export const isBeastType = ({ type }: Pick<CreatureProfile, 'type'>) => /\bBeast\b/u.test(type)

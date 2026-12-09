@@ -59,9 +59,12 @@ export function PlayMagic({ sheet, castMax, openCalculator }: {
     </button>
   }>
     {castMax !== null && <p className="play-cast-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{castMax}</strong></p>}
-    <div className="text-blocks known-spells">{sheet.spells.map(({ entry, source, casts, temporary }) => <details key={entry.id}>
+    <div className="text-blocks known-spells">{sheet.spells.map(({ entry, source, casts, temporary, ancestryDeliveryDiscount }) => <details key={entry.id}>
       <summary><SpellTitle entry={entry} /><small>{temporary ? t('Até o fim da Jornada', 'Until the end of the Shift') : english ? englishSource(source) : source}</small></summary>
       <SpellText entry={entry} />
+      {Boolean(ancestryDeliveryDiscount) && <p className="quiet">
+        {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
+      </p>}
       {casts.some(({ discount }) => discount) && <p className="quiet">
         <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} />
       </p>}

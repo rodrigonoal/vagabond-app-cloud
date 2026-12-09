@@ -19,6 +19,7 @@ export type HeroSummary = {
   portraitVersion?: string | null
 }
 export type HeroPortraitResult = { version: string | null }
+export type HeroGmShare = { id: string; username: string; shared: boolean }
 export type HeroDirectoryEntry = HeroSummary & { ownerId: string; ownerUsername: string | null }
 export type HeroRecord = HeroSummary & {
   rulesetVersion: typeof rulesetVersion | typeof legacyRulesetVersion

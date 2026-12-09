@@ -43,7 +43,7 @@ function GmTacticalMorale({ encounter, enemy, edit }: { encounter: GmEncounter; 
   const resolved = (prior?.passes ?? 0) >= 3
   const reason = {
     'first-fall': t('Primeira morte do grupo', 'First death in the group'),
-    'half-hp': t('Metade dos PV ou menos', 'At half HP or less'),
+    'half-hp': t('Abaixo da metade dos PV', 'Below half HP'),
     'half-disabled': t('Metade do grupo incapacitada', 'Half of the group is incapacitated'),
     leader: t('Perda do líder', 'Leader lost'),
     'damage-free': t('Rodada sem dano causado pelo grupo', 'Group dealt no damage during the round'),

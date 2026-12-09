@@ -1,4 +1,5 @@
 import { statusRules } from '@vagabond/rulebook/status'
+import { ancestryAppearances } from './ancestry-appearance'
 import { itemById } from './gear'
 import type { GmHeroCombat } from './gm-hero-combat'
 import type { GmResolutionDraft, GmResolutionReceipt } from './gm-resolution'
@@ -18,6 +19,7 @@ export const tokenKinds = ['hero', 'enemy', 'npc', 'object'] as const
 export const tokenSymbols = [
   'initials', 'shield', 'sword', 'skull', 'star', 'person', 'box', 'flag', 'gem', 'wall', 'door',
   'compass', 'pickaxe', 'leaf', 'clover', 'flame', 'moon', 'axe', 'feather', 'mountain', 'paw', 'sparkles', 'sun',
+  'lightbulb', 'wind', 'eye', 'biceps', 'waves', 'snowflake', 'zap', 'droplet', 'cloud', 'rabbit', 'cat', 'brick-wall', 'masks', 'horseshoe',
 ] as const
 export const tokenColors = [
   'green', 'red', 'blue', 'purple', 'amber', 'ink', 'teal', 'rose', 'copper', 'olive', 'gold',
@@ -29,12 +31,8 @@ const classColors = new Map(Object.entries<typeof tokenColors[number]>({
   gunslinger: 'copper', hunter: 'olive', luminary: 'gold', magus: 'cyan', merchant: 'amber', pugilist: 'walnut',
   revelator: 'navy', rogue: 'ink', sorcerer: 'fuchsia', vanguard: 'steel', witch: 'purple', wizard: 'indigo', jester: 'ocher',
 }))
-const ancestrySymbols = new Map(Object.entries<typeof tokenSymbols[number]>({
-  human: 'compass', dwarf: 'pickaxe', elf: 'leaf', halfling: 'clover', draken: 'flame', goblin: 'moon', orc: 'axe',
-}))
-
 export function gmHeroAppearance(classId?: string, ancestryId?: string): Pick<GmHero, 'color' | 'symbol'> {
-  return { color: classColors.get(classId ?? '') ?? 'blue', symbol: ancestrySymbols.get(ancestryId ?? '') ?? 'initials' }
+  return { color: classColors.get(classId ?? '') ?? 'blue', symbol: ancestryAppearances.get(ancestryId ?? '')?.symbol ?? 'initials' }
 }
 
 export type GmCondition = keyof typeof statusRules
@@ -330,7 +328,7 @@ const resolution = (value: unknown, receipt: boolean) => record(value) && text(v
   [value.outcome, value.secondary].every((item) => optional(item, (outcome) => contains(gmOutcomes, outcome))) &&
   optional(value.roll, (item) => integer(item, 1, 20)) && optional(value.difficulty, signed) && optional(value.guardCrit, (item) => integer(item, 1, 20)) &&
   [value.rawDamage, value.armor, value.damage, value.weakRoll].every((item) => optional(item, integer)) &&
-  optional(value.damageType, (item) => contains(gmDruidDamageTypes, item)) && optional(value.relicDamage, bool) &&
+  optional(value.damageType, (item) => contains(gmDruidDamageTypes, item)) && optional(value.damageSpell, (item) => text(item)) && optional(value.relicDamage, bool) &&
   [value.usedLuck, value.registerRecharge, value.flankingBonus].every((item) => optional(item, bool)) &&
   optional(value.condition, (item) => item === 'none' || typeof item === 'string' && Object.hasOwn(statusRules, item)) &&
   (!receipt || integer(value.round) && contains(gmOutcomes, value.confirmedOutcome) && integer(value.confirmedDamage) &&
@@ -349,6 +347,10 @@ const combat = (value: unknown) => record(value) &&
   value.modifiers.every((item) => record(item) && text(item.kind) && integer(item.amount, -gmLimits.number) && text(item.note, gmLimits.description)) &&
   optional(value.size, (size) => integer(size, 0, 5)) && optional(value.rushBlockedByLoad, bool) &&
   optional(value.immunities, conditions) && optional(value.ignoresReflexHinder, bool) && optional(value.reflexCrit, (item) => integer(item, 1, 20)) &&
+  optional(value.damageImmunities, (items) => Array.isArray(items) && items.length <= gmDruidDamageTypes.length
+    && items.every((item) => contains(gmDruidDamageTypes, item))) &&
+  optional(value.damageReduction, (item) => record(item) && integer(item.amount, 1, 5)
+    && (item.spellId === undefined ? contains(gmDruidDamageTypes, item.type) : text(item.spellId) && item.type === undefined)) &&
   optional(value.saveNotes, bilingualNotes)
   && optional(value.classId, (item) => text(item))
   && optional(value.castCheck, (item) => record(item) && signed(item.difficulty) && pairedText(item.names))

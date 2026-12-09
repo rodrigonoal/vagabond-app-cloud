@@ -79,9 +79,9 @@ const nonnegativeInteger = (value: number) => Number.isSafeInteger(value) && val
 
 export function spellForCalculator(sheet: Character, id: string) {
   const known = sheet.spells.find(({ entry }) => entry.id === id)
-  if (known) return { entry: known.entry, casts: known.casts, archwizard: false, temporary: known.temporary }
+  if (known) return { entry: known.entry, casts: known.casts, archwizard: false, temporary: known.temporary, ancestryDeliveryDiscount: known.ancestryDeliveryDiscount }
   const entry = sheet.heroClass?.id === 'wizard' && sheet.level >= 10 ? spellById.get(id) : undefined
-  if (entry) return { entry, casts: [], archwizard: true, temporary: false }
+  if (entry) return { entry, casts: [], archwizard: true, temporary: false, ancestryDeliveryDiscount: undefined }
 }
 
 export function castingOptions(sheet: Character, spellId: string, delivery: DeliveryId, mode: SpellMode) {
@@ -106,6 +106,7 @@ export function castingOptions(sheet: Character, spellId: string, delivery: Deli
     deliveryUpcast: canUpcast ? deliveryIncrement[delivery] : undefined,
     effect,
     isSorcerer,
+    ancestryDeliveryDiscount: spell?.ancestryDeliveryDiscount ?? 0,
     elven: spell?.casts.some(({ discount }) => Boolean(discount)) ?? false,
     sculpt: isWizard ? Math.floor(level / 4) : 0,
     aura: isRevelator && delivery === 'aura' ? 1 + Math.floor(level / 4) : 0,
@@ -174,11 +175,11 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
   const expandedDelivery = rawDelivery - deliveryRule.cost
   const sculpt = Math.min(expandedDelivery, choices.sculpt)
   const minusElven = Number(Boolean(draft.elvenDiscount))
-  const directDiscount = Math.min(rawDelivery, sculpt + choices.aura + Number(choices.resonance) + minusElven)
+  const directDiscount = Math.min(rawDelivery, sculpt + choices.aura + Number(choices.resonance) + minusElven + choices.ancestryDeliveryDiscount)
   const payment = { maximumMana, currentMana, currentHp }
   const prep = delayed ? price({
     ...payment, base: deliveryRule.cost, deliveryUpcast: 0, damage: 0, effect: 0, both: 0,
-    discount: Math.min(deliveryRule.cost, draft.snareroot ? deliveryRule.cost : minusElven),
+    discount: Math.min(deliveryRule.cost, draft.snareroot ? deliveryRule.cost : minusElven + choices.ancestryDeliveryDiscount),
     hp: prepHpPayment, limit: limits.firstCast,
   }) : undefined
   const effectCost = effectSteps + pushDistanceSteps
@@ -187,7 +188,7 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
   const cast = price({
     ...payment, base: castBase, deliveryUpcast: delayed ? 0 : expandedDelivery,
     discount: delayed
-      ? Math.min(castBase + damageSteps + effectCost + both, Math.min(castBase, minusElven) + (draft.arcaneSurge ? choices.surge : 0))
+      ? Math.min(castBase + damageSteps + effectCost + both, Math.min(castBase, minusElven + choices.ancestryDeliveryDiscount) + (draft.arcaneSurge ? choices.surge : 0))
       : directDiscount,
     damage: damageSteps, effect: effectCost, both, hp: hpPayment, limit: delayed ? limits.normal : limits.firstCast,
   })

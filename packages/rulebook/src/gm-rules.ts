@@ -14,6 +14,12 @@ export const gmRules: GmRule[] = [
     ['Em jogo guiado, prepare apenas o necessário para apresentar riscos, facções e locais. Trate o mestre como árbitro e mantenha os heróis no centro da história.',
       'In guided play, prepare only what you need to present risks, factions and places. Referee impartially and keep the heroes at the center of the story.'],
   ] },
+  { id: 'heroi-contra-heroi', title: ['Herói contra herói', 'Hero versus hero'], pages: [192], paragraphs: [
+    ['Quando um inimigo controla um herói, presuma que as rolagens desse herói contra outros heróis têm sucesso. Os heróis afetados fazem as resistências correspondentes.',
+      'A hero controlled by an enemy is assumed to succeed on rolls against other heroes. The affected heroes make the relevant Saves.'],
+    ['Quando um herói ataca outro, o defensor faz a resistência. Um 1 no d20 do defensor conta como crítico do atacante. Uma arma Afiada e outros modificadores podem elevar esse limite.',
+      'When a hero attacks another hero, the defender makes a Save. A 1 on the defender’s d20 counts as the attacker’s Crit. Keen and similar modifiers can raise that threshold.'],
+  ] },
   { id: 'encontro-reacao', title: ['Encontro, reação e surpresa', 'Encounters, reactions and surprise'], pages: [12, 13], tables: ['distancia-npc', 'reacao'], paragraphs: [
     ['Use distância e reação iniciais quando precisar orientar o encontro. Para negociar o fim da luta, um sucesso em Influência permite somar Carisma à reação de 2d6.',
       'Use starting distance and reaction to frame an encounter. To negotiate an end to a fight, a successful Influence check adds Presence to the 2d6 reaction roll.'],

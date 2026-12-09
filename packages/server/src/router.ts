@@ -1,7 +1,7 @@
 import { apiPrefix } from '@vagabond/contracts/api'
 import { ApiError, errorResponse, json, methodNotAllowed } from './http'
 import { campaigns } from './campaigns'
-import { canReadHeroDirectory, heroes } from './heroes'
+import { accountPermissions, heroes } from './heroes'
 import { authenticate, cloudEnvironmentForRequest, publicAuthConfig, vercelEnvironment } from './supabase'
 import type { SupabaseEnvironment } from './supabase'
 import { identityResponse, identityServices } from './identity'
@@ -28,7 +28,7 @@ export async function handleRequest(request: Request, environment: SupabaseEnvir
     if (resource === 'account' && (!parts.length || parts.length === 1 && parts[0] === 'hero-directory')) {
       if (request.method !== 'GET') return methodNotAllowed(['GET'])
       const principal = await authenticate(request, environment)
-      return parts.length ? json({ canReadAllHeroes: await canReadHeroDirectory(principal) })
+      return parts.length ? json(await accountPermissions(principal))
         : json({ id: principal.id, username: principal.username })
     }
     if (resource === 'campaigns') return await campaigns(request, parts, searchParams, environment)

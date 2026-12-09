@@ -12,7 +12,8 @@ import { weaponProperties } from '@vagabond/rulebook/gear'
 import { weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { openQuickDice } from './QuickDiceRoller'
 import { MechanicalText } from './MechanicalText'
-import { useLanguage, useT } from './language'
+import { spellById } from '@vagabond/domain/abilities'
+import { displayName, useLanguage, useT } from './language'
 
 export function GmTacticalResolution({ enemy, actions, recipients, update, confirm, markActed, acted, flanked, targetRef, picking, pickTarget, chooseTarget, outsideRange }: {
   enemy: GmEnemy; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
@@ -37,7 +38,10 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const defenseNames = { save: t('Resistência', 'Save'), guard: t('Defesa com arma', 'Guard with a weapon'), manual: t('Procedimento manual', 'Manual procedure') }
   const rules = gmActionConsequences(pendingAction)
   const hero = target?.type === 'hero' ? target.participant as GmHero | undefined : undefined
-  const formDefense = !!target?.form || !!hero && gmDruidFeatures(hero).tempest > 0
+  const ancestry = target?.form ? undefined : hero?.combat
+  const reductionSpell = ancestry?.damageReduction?.spellId && spellById.get(ancestry.damageReduction.spellId)
+  const typeMatters = !!target?.form || !!hero && gmDruidFeatures(hero).tempest > 0
+    || !!ancestry?.damageImmunities?.length || !!ancestry?.damageReduction?.type
   const recordDamage = !!review?.outcome && (review.damage === undefined || draft?.rawDamage !== undefined)
   const guards = target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
   const hints = gmResistanceHints(enemy, target, pendingAction, draft?.defense === 'save' ? pendingAction?.save : undefined)
@@ -80,6 +84,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
         </div>
         {target && <>
           {outsideRange && <small className="warning">{t('Alvo fora do alcance geométrico.', 'Target outside geometric range.')}</small>}
+          {draft.defense === 'save' && pendingAction?.alwaysHits && <small>{t('Este ataque acerta automaticamente.', 'This attack hits automatically.')}</small>}
           {draft.defense === 'save' && pendingAction?.save && <div className="gm-player-prompt">
             <span>{t('Peça ao jogador', 'Ask the player for')}</span>
             <strong>{saveNames[pendingAction.save]} · {review?.difficulty ?? t('dificuldade em aberto', 'difficulty unknown')}</strong>
@@ -92,7 +97,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
               {gmOutcomes.map((id) => <option key={id} value={id}>{outcomeNames[id]}</option>)}
             </select>
           </label>
-          {!draft.outcome && numberField(t('Valor d20 informado', 'Reported d20 face'), 'roll', { min: 1, max: 20, short: 'd20' })}
+          {!draft.outcome && !(draft.defense === 'save' && pendingAction?.alwaysHits) && numberField(t('Valor d20 informado', 'Reported d20 face'), 'roll', { min: 1, max: 20, short: 'd20' })}
           </div>
           {rules.secondary && (review?.outcome === 'fail' || draft.defense === 'guard' && (review?.damage ?? 0) > 0) && <>
             <label className="field">{t('Resultado secundário', 'Secondary outcome')} · {saveNames[rules.secondary]}
@@ -145,7 +150,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
           <label><input type="checkbox" checked={!!draft.usedLuck} onChange={(event) => patch({ usedLuck: event.currentTarget.checked })} />
             {' '}{t('Jogador informou uso de Sorte', 'Player reported using Luck')}</label>
             <h4>{t('Dano e efeitos', 'Damage and effects')}</h4>
-            {formDefense && <>
+            {typeMatters && <>
               <label className="field">{t('Tipo de dano', 'Damage type')}
                 <select value={draft.damageType ?? rules.damageType ?? ''} onChange={(event) =>
                   patch({ damageType: gmDruidDamageTypes.find((type) => type === event.currentTarget.value), weakRoll: undefined })}>
@@ -161,10 +166,20 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
                   'Weak ignores Armor and Immunity and adds one damage die.')}</small>
                 {numberField(t('Resultado do dado adicional', 'Extra damage die result'), 'weakRoll', { min: 1 })}
               </>}
-              {review?.damageDefense?.immune && !review.damageDefense.weak &&
-                <small>{t('A forma é imune a este dano.', 'The form is immune to this damage.')}</small>}
-              {!!review?.damageDefense?.reduction && <small>{t('Tempestade interior', 'Tempest Within')} · −{review.damageDefense.reduction} {t('por aplicação de dano', 'per instance of damage')}</small>}
             </>}
+            {reductionSpell && <label className="field">{t('Feitiço que causou o dano', 'Spell that caused the damage')}
+              <select value={draft.damageSpell === reductionSpell.id ? reductionSpell.id : ''} onChange={(event) =>
+                patch({ damageSpell: event.currentTarget.value || undefined })}>
+                <option value="">{t('Outro efeito', 'Other effect')}</option>
+                <option value={reductionSpell.id}>{displayName(locale, reductionSpell)}</option>
+              </select>
+            </label>}
+            {review?.damageDefense?.immune && !review.damageDefense.weak && <small>
+              {target.form ? t('A forma é imune a este dano.', 'The form is immune to this damage.')
+                : t('A ancestralidade é imune a este dano.', 'The ancestry is immune to this damage.')}
+            </small>}
+            {!!review?.druidReduction && <small>{t('Tempestade interior', 'Tempest Within')} · −{review.druidReduction} {t('por aplicação de dano', 'per instance of damage')}</small>}
+            {!!review?.ancestryReduction && <small>{t('Redução de dano ancestral', 'Ancestral damage reduction')} · −{review.ancestryReduction}</small>}
             {rules.pool && <button type="button" className="gm-button" onClick={() => openQuickDice(rules.pool!)}>
               {t('Abrir dados de dano', 'Open damage dice')}</button>}
             {!recordDamage && rules.average !== undefined && <button type="button" className="text-button" onClick={() => patch({ rawDamage: rules.average })}>

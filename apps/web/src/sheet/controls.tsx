@@ -7,6 +7,7 @@ import { titleCase } from '@vagabond/rulebook/editorial-names'
 import type { ComponentProps, ReactNode } from 'react'
 import type { Issue } from '@vagabond/domain/choices'
 import { rollDice } from '@vagabond/rulebook/roll-dice'
+import type { DiceExpression } from '@vagabond/rulebook/roll-dice'
 import { useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { HelperText } from './HelperText'
@@ -16,8 +17,8 @@ export const integerOptions = (min: number, max: number): Option[] => Array.from
   const value = String(min + index)
   return { id: value, name: value }
 })
-type CreationDie = 'd4' | 'd8' | 'd20' | 'd66'
-type OptionRoll = { dice: CreationDie; option: (result: number) => string | undefined }
+type CreationDie = DiceExpression
+type OptionRoll = { dice: CreationDie; option: (result: number) => string | undefined; draw?: () => number }
 export const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
 export const contains = (text: string, search: string) => fold(text).includes(fold(search.trim()))
 
@@ -34,8 +35,8 @@ function useValueFlash(value: string) {
   return useCallback((element: HTMLElement | null) => { target.current = element }, [])
 }
 
-export function RollButton({ label, dice, onRoll, describe, disabled }: {
-  label: string; dice: CreationDie; onRoll?: (result: number) => void; describe?: (result: number) => string | undefined; disabled?: boolean
+export function RollButton({ label, dice, onRoll, describe, disabled, draw }: {
+  label: string; dice: CreationDie; onRoll?: (result: number) => void; describe?: (result: number) => string | undefined; disabled?: boolean; draw?: () => number
 }) {
   const t = useT()
   const [result, setResult] = useState<number>()
@@ -43,7 +44,7 @@ export function RollButton({ label, dice, onRoll, describe, disabled }: {
   return <div className="dice-control">
     <button className="dice-button" type="button" disabled={disabled}
       aria-label={t(`Rolar ${dice} · ${label}`, `Roll ${dice} · ${label}`)} onClick={() => {
-        const { value } = rollDice(dice)
+        const value = draw ? draw() : rollDice(dice).value
         if (describe) setResult(value)
         onRoll?.(value)
       }}><Dices aria-hidden="true" size={17} /> {dice}</button>
@@ -76,7 +77,7 @@ export function SelectField({ id, label, labelContent, value, options, onChange,
   </label>
   return roll ? <div className="rollable-field">
     {field}
-    <RollButton label={label} dice={roll.dice} disabled={disabled} onRoll={(result) => {
+    <RollButton label={label} dice={roll.dice} draw={roll.draw} disabled={disabled} onRoll={(result) => {
       const option = roll.option(result)
       if (option !== undefined) onChange(option)
     }} />
@@ -215,6 +216,7 @@ export function TextBlocks({ entries, defaultOpen = false }: { entries: {
   id?: string; name: string; text: string; source?: string; related?: ReactNode; indicator?: ReactNode; hidden?: boolean
 }[]; defaultOpen?: boolean }) {
   const id = useId()
+  if (entries.every((entry) => entry.hidden)) return null
   return <div className="text-blocks">{entries.map((entry, index) => entry.hidden ? null :
     <details key={`${entry.id ?? entry.name}-${index}`} open={defaultOpen || undefined}>
       <summary><strong className={entry.indicator ? 'marked-title' : undefined}>

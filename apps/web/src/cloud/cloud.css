@@ -281,3 +281,8 @@
   .hero-portrait-editor { gap: .65rem; }
   .hero-portrait-editor :is(.hero-portrait, .hero-portrait-crop) { width: min(100%, 12rem); }
 }
+
+.sheet-save-slot:not(:empty) { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.sheet-save-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; }
+.sheet-save-button:disabled { opacity: .6; }
+.sheet-save-error { color: var(--accent); font-size: .8rem; }

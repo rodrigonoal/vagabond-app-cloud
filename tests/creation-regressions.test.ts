@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import classReference from '@vagabond/rulebook/class-reference.json';
-import { rolledAncestry, rolledClass } from '@vagabond/rulebook/creation-rolls';
-import { classes } from '@vagabond/rulebook/people';
+import { ancestryDie, classDie, rollAncestry, rollClass, rolledAncestry, rolledClass } from '@vagabond/rulebook/creation-rolls';
+import { diceDomain } from '@vagabond/rulebook/roll-dice';
+import { ancestries, classes } from '@vagabond/rulebook/people';
 import { deriveCharacter } from '@vagabond/domain/character';
 import { arrays, initialDecisions } from '@vagabond/domain/choices';
 import type { Decisions } from '@vagabond/domain/choices';
@@ -16,17 +17,19 @@ it('mantém os oito conjuntos da p. 20 disponíveis para alocação manual', () 
     ]);
 });
 
-it('reproduz as 36 entradas de cada tabela d66 de criação da p. 20', () => {
-    const dice = [1, 2, 3, 4, 5, 6];
-    const rolls = dice.flatMap((tens) => dice.map((units) => 10 * tens + units));
-    expect(rolls.map(rolledAncestry)).toEqual([
-        ...Array(12).fill('human'), ...Array(6).fill('dwarf'), ...Array(6).fill('elf'),
-        ...['halfling', 'draken', 'goblin', 'orc'].flatMap((id) => [id, id, id]),
-    ]);
-    expect(rolls.map(rolledClass)).toEqual([
-        'alchemist', 'barbarian', 'bard', 'dancer', 'druid', 'fighter', 'gunslinger', 'hunter', 'luminary',
-        'magus', 'merchant', 'pugilist', 'revelator', 'rogue', 'sorcerer', 'vanguard', 'witch', 'wizard',
-    ].flatMap((id) => [id, id]));
+it('sorteia todo o catálogo com resultados únicos, incluindo Spellbook Preview', () => {
+    expect(ancestryDie).toBe('d24');
+    expect(classDie).toBe('d20');
+    expect(diceDomain(ancestryDie).map(rolledAncestry).filter(Boolean)).toEqual(ancestries.map(({ id }) => id));
+    expect(diceDomain(classDie).map(rolledClass).filter(Boolean)).toEqual(classes.map(({ id }) => id));
+    for (const face of [6, 7, 8]) {
+        const draws = [.99, (face - .5) / 8, .8, 4.5 / 8];
+        expect(rollAncestry(() => draws.shift()!)).toBe(21);
+        expect(draws).toHaveLength(0);
+    }
+    const draws = [.999, .925];
+    expect(rollClass(() => draws.shift()!)).toBe(19);
+    expect(draws).toHaveLength(0);
 });
 
 it('a sugestão de distribuição preserva os valores da p. 20 e os atributos-chave do livro', () => {
@@ -198,7 +201,7 @@ describe('escolhas válidas e limites de equipamento', () => {
 			/Arremess|arremess/,
 		);
 		expect(en.inventario.regrasDeUsoAlquimico.join(' ')).toContain(
-			'Crude Weapon',
+			'Glass Bottle',
 		);
 	});
 	it('saldo exato, fração de moeda e compra insuficiente ou inválida', () => {

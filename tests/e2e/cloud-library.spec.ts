@@ -229,7 +229,7 @@ test('copies a cloud hero into the GM encounter without synchronizing later chan
     const path = new URL(request.url()).pathname
     if (path === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
     if (path === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
-    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     if (path.startsWith('/api/v1/heroes') && request.method() !== 'GET') writes.push(request.method())
     if (path === '/api/v1/heroes') return route.fulfill({ json: { items: [source], total: 1, limit: 100, offset: 0 } })
     if (path === `/api/v1/heroes/${id}`) return route.fulfill({ json: source })
@@ -271,7 +271,7 @@ test('archives and restores a player hero from the administrator library', async
     const url = new URL(request.url())
     if (url.pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
     if (url.pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
-    if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     if (url.pathname === '/api/v1/heroes') {
       expect(url.searchParams.get('scope')).toBe('all')
       const items = (url.searchParams.get('trash') === 'true') === archived ? [entry()] : []
@@ -334,7 +334,7 @@ test('registers in the header modal and verifies the administrator session after
       signedIn = true
       return route.fulfill({ json: { user: account } })
     }
-    if (path === '/api/v1/account/hero-directory' && signedIn) return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (path === '/api/v1/account/hero-directory' && signedIn) return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     return route.fulfill({ status: 401, json: {} })
   })
   await page.clock.install()
@@ -422,7 +422,7 @@ test('recovers account drafts after an involuntary session loss and clears them 
       return route.fulfill({ json: { ok: true } })
     }
     if (!signedIn || request.headers()['x-vagabond-account'] !== owner) return route.fulfill({ status: 401, json: {} })
-    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     if (path === '/api/v1/heroes') return route.fulfill({ json: { items: [hero], total: 1, limit: 20, offset: 0 } })
     if (path === '/api/v1/heroes/' + id && request.method() === 'GET') return route.fulfill({ json: hero })
     if (path === '/api/v1/heroes/' + id && request.method() === 'PATCH') heroWrites += 1
@@ -628,7 +628,7 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
     const url = new URL(request.url())
     if (url.pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
     if (url.pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
-    if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     if (request.headers()['x-vagabond-account'] !== owner) return route.fulfill({ status: 401, json: {} })
     if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname)
     if (url.pathname === '/api/v1/campaigns') return route.fulfill({ json: { items: [campaign], total: 1, limit: 20, offset: 0 } })
@@ -780,7 +780,7 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
       const path = url.pathname.replace('/api/v1', '')
       if (path === '/auth/config') return route.fulfill({ json: { enabled: true } })
       if (path === '/auth/get-session') return route.fulfill({ json: { user: account } })
-      if (path === '/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+      if (path === '/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
       if (request.headers()['x-vagabond-account'] !== owner) return route.fulfill({ status: 401, json: {} })
       if (path === '/heroes') return route.fulfill({ json: { items: [hero], total: 1, limit: 20, offset: 0 } })
       if (path === '/heroes/' + id && request.method() === 'GET') return route.fulfill({ json: hero })
@@ -929,4 +929,65 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
     releaseRestore?.()
     await Promise.all(contexts.map((context) => context.close()))
   }
+})
+
+test('saves on entering play and enables an explicit save after play changes', async ({ context, page }) => {
+  const backup = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in backup)) throw new Error('Invalid hero fixture')
+  const initial = { ...backup.backup.state, name: 'Sílvia', tracking: undefined }
+  await context.addInitScript((state) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: state }))
+  }, initial)
+  let hero: HeroRecord | undefined
+  const requests: string[] = []
+  await context.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
+    if (pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
+    if (pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: false, canUseGmTools: false } })
+    if (pathname === '/api/v1/heroes' && request.method() === 'POST'
+      || pathname === '/api/v1/heroes/' + id && request.method() === 'PATCH') {
+      requests.push(request.method())
+      const { estado, revision } = request.postDataJSON() as { estado: HeroRecord['estado']; revision?: number }
+      expect(revision).toBe(hero?.revision)
+      hero = { id, name: estado.name, revision: (revision ?? 0) + 1, level: 1, ancestry: estado.ancestry, heroClass: estado.heroClass,
+        estado, rulesetVersion, schemaVersion, createdAt: '', updatedAt: '', deletedAt: null, portraitVersion: null }
+      return route.fulfill({ status: revision ? 200 : 201, json: hero })
+    }
+    return route.fulfill({ status: 404, json: {} })
+  })
+  await page.goto('/#ficha')
+  await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible({ timeout: 18_000 })
+  const header = page.locator('.character-heading')
+  await expect(header.getByRole('button', { name: /Salvar|Guardar ficha/ })).toHaveCount(0)
+  expect(requests).toEqual([])
+  await header.getByRole('button', { name: 'Jogar', exact: true }).click()
+  const save = header.getByRole('button', { name: 'Salvar alterações na nuvem' })
+  await expect(save).toBeDisabled()
+  expect(requests).toEqual(['POST'])
+  expect(hero?.estado.tracking?.hp).toBeGreaterThan(1)
+
+  await page.setViewportSize({ width: 360, height: 800 })
+  await expect(save).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  await page.getByRole('button', { name: 'Ajustar Pontos de Vida' }).click()
+  const hp = page.getByRole('dialog', { name: 'Pontos de Vida' })
+  await hp.getByLabel('Valor', { exact: true }).fill('1')
+  await hp.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(save).toBeEnabled()
+  expect(requests).toEqual(['POST'])
+  await save.click()
+  await expect(save).toBeDisabled()
+  expect(requests).toEqual(['POST', 'PATCH'])
+  expect(hero?.estado.tracking?.hp).toBe(1)
+
+  await header.getByRole('button', { name: 'Editar', exact: true }).click()
+  await expect(save).toHaveCount(0)
+  await header.getByRole('textbox', { name: 'Nome do personagem' }).fill('Sílvia do Bosque')
+  await header.getByRole('button', { name: 'Jogar', exact: true }).click()
+  await page.getByRole('button', { name: 'Salvar e jogar' }).click()
+  await expect.poll(() => hero?.name).toBe('Sílvia do Bosque')
+  await expect(save).toBeDisabled()
+  expect(requests).toEqual(['POST', 'PATCH', 'PATCH'])
 })

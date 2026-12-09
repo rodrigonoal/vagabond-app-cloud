@@ -1,0 +1,25 @@
+type AncestryAppearance = { symbol: string; color: string; feature: string }
+
+export const ancestryAppearances = new Map(Object.entries({
+  human: { symbol: 'lightbulb', color: 'light-dark(#8b5c13, #f5c46b)', feature: 'aptitude' },
+  dwarf: { symbol: 'shield', color: 'light-dark(#9c4628, #eaa17f)', feature: 'sturdy' },
+  elf: { symbol: 'leaf', color: 'light-dark(#2b653e, #8bd29b)', feature: 'naturally-attuned' },
+  halfling: { symbol: 'clover', color: 'light-dark(#656916, #ced66e)', feature: 'tricksy' },
+  draken: { symbol: 'wind', color: 'light-dark(#734485, #cf9fe2)', feature: 'breath-attack' },
+  goblin: { symbol: 'eye', color: 'light-dark(#21665d, #6ed3be)', feature: 'darksight' },
+  orc: { symbol: 'biceps', color: 'light-dark(#96313e, #f397a3)', feature: 'hulking' },
+  'water-kindled': { symbol: 'waves', color: 'light-dark(#2464a7, #83bdff)', feature: 'aquatic' },
+  'flame-kindled': { symbol: 'flame', color: 'light-dark(#b0371d, #ff906e)', feature: 'flame-form' },
+  'frost-kindled': { symbol: 'snowflake', color: 'light-dark(#117089, #7edbea)', feature: 'frost-form' },
+  'spark-kindled': { symbol: 'zap', color: 'light-dark(#807015, #efda61)', feature: 'lightning-form' },
+  'acid-kindled': { symbol: 'droplet', color: 'light-dark(#397222, #a6de7d)', feature: 'corrosive-form' },
+  'air-kindled': { symbol: 'cloud', color: 'light-dark(#536678, #adcadc)', feature: 'jetstream' },
+  lepus: { symbol: 'rabbit', color: 'light-dark(#9b366a, #f3a5cc)', feature: 'jumper' },
+  kobold: { symbol: 'pickaxe', color: 'light-dark(#825139, #d8a489)', feature: 'trap-craft' },
+  harpy: { symbol: 'feather', color: 'light-dark(#5153a2, #aab0ff)', feature: 'harpy-flight' },
+  grimalkin: { symbol: 'cat', color: 'light-dark(#864468, #e0a1c8)', feature: 'righting-reflex' },
+  golem: { symbol: 'brick-wall', color: 'light-dark(#515658, #bbbebd)', feature: 'constructed-body' },
+  fiend: { symbol: 'skull', color: 'light-dark(#7d253d, #ed86b0)', feature: 'abyssal-magics' },
+  changeling: { symbol: 'masks', color: 'light-dark(#62438c, #beadff)', feature: 'doppelgang' },
+  centaur: { symbol: 'horseshoe', color: 'light-dark(#2a604e, #94ccae)', feature: 'burden-bearer' },
+} as const satisfies Record<string, AncestryAppearance>))

@@ -25,8 +25,9 @@ const translated = ({ name, text }: Feature) => {
 }
 
 const printedPerks = perks.filter(({ homebrew }) => !homebrew)
-const printedClasses = classes.filter(({ homebrew }) => !homebrew)
-const featureOccurrences = [...ancestries.flatMap(({ features }) => features), ...printedClasses.flatMap(({ features }) => features), ...printedPerks]
+const printedClasses = classes.filter(({ spellbookPreview }) => !spellbookPreview)
+const printedAncestries = ancestries.filter(({ spellbookPreview }) => !spellbookPreview)
+const featureOccurrences = [...printedAncestries.flatMap(({ features }) => features), ...printedClasses.flatMap(({ features }) => features), ...printedPerks]
 const mechanicalText = [
   ...featureOccurrences.map(({ page, id, original, text, englishText }) => ({ key: `${page}:${id}`, name: original, pt: text, en: englishText ?? englishPeopleText[`${page}:${original}`] })),
   ...Object.entries(statusRules).map(([id, { pt, en }]) => ({ key: `11:${id}`, name: en.name, pt: pt.text, en: en.text })),
@@ -87,7 +88,7 @@ describe('identidades e metadados levantados diretamente do Alpha 5', () => {
     for (const [entries, titles] of [
       [spells, spellTitles], [perks, perkTitles],
       [printedClasses.flatMap(({ features }) => features), classFeatureTitles],
-      [ancestries.flatMap(({ features }) => features), traitTitles],
+      [printedAncestries.flatMap(({ features }) => features), traitTitles],
     ] as const) {
       expect(Object.fromEntries(entries.map(({ id, name }) => [id, name]))).toEqual(titles)
       expect(new Set(entries.map(({ id, name }) => `${id}:${name}`)).size).toBe(Object.keys(titles).length)
@@ -96,9 +97,9 @@ describe('identidades e metadados levantados diretamente do Alpha 5', () => {
   })
 
   it('reconcilia as sete ancestralidades e vinte ocorrências de traços nos dois sentidos', () => {
-    expect(ancestries.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
+    expect(printedAncestries.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
       .toEqual(reference.ancestries.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
-    expect(ancestries.reduce((count, entry) => count + entry.features.length, 0)).toBe(20)
+    expect(printedAncestries.reduce((count, entry) => count + entry.features.length, 0)).toBe(20)
     for (const entry of reference.ancestries) {
       const ancestry = ancestries.find(({ id }) => id === entry.id)
       expect(ancestry?.features.map(identity)).toEqual(entry.featureIds.map((id, index) => `${entry.page}:${id}:${entry.features[index]}`))

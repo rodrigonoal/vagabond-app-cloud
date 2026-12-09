@@ -19,7 +19,7 @@ export const creatureMovement = [
 ] as const
 export const creatureZones: Record<string, string> = { Frontline: 'Vanguarda', Midline: 'Linha Intermediária', Backline: 'Retaguarda' }
 export const creatureStatNames: Record<string, string> = {
-  HD: 'Dados de Vida', Speed: 'Velocidade', Zone: 'Zona', Morale: 'Moral', '# Appearing': 'Quantidade encontrada', Senses: 'Sentidos',
+  HD: 'Dados de Vida', HP: 'Pontos de Vida', Speed: 'Velocidade', Zone: 'Zona', Morale: 'Moral', '# Appearing': 'Quantidade encontrada', Senses: 'Sentidos',
   Armor: 'Armadura', Fortified: 'Fortificado', Immune: 'Imunidades', Weak: 'Fraquezas', 'Status Immunities': 'Imunidades a Estados', Resistant: 'Resistências',
 }
 const recognizedTypes = /\b(?:Artificial|Beast|Cryptid|Fae|Humanlike|Outer|Primordial|Undead|Beyonder|Divine|Djinn|Hellspawn|Plant|Shapechanger|Slime|Wyrm)\b/g

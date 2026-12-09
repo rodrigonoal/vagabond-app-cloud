@@ -1,7 +1,7 @@
 import { classes } from '@vagabond/rulebook/people'
 import { deriveCharacter } from './character'
 import { arrays, initialDecisions, skillIds } from './choices'
-import type { Decisions } from './choices'
+import type { Decisions, PerkDecision } from './choices'
 import { isProgressState, jesterPaths } from './progress'
 import { migrateLegacyTracking, readSheetTracking } from './sheet-tracking'
 
@@ -19,6 +19,50 @@ export function materializeAlpha4Perks(state: Decisions): Decisions {
   return { ...state, perks: { ...state.perks, 'ancestry-beefy': { id: 'bully' } } }
 }
 
+const retiredPerks = new Set(['check-hook', 'chicanery', 'guardian-angel', 'interceptor', 'mage-slayer'])
+const retiredSpells = new Set(['control', 'exalt'])
+
+function keepSpell(id: string) {
+  return !retiredSpells.has(id)
+}
+
+function currentPerk(decision: PerkDecision | undefined) {
+  if (!decision || retiredPerks.has(decision.id)) return undefined
+  return decision.variant && retiredSpells.has(decision.variant) ? { ...decision, variant: undefined } : decision
+}
+
+export function removeRetiredHomebrew(state: Decisions): Decisions {
+  const perks = Object.fromEntries(Object.entries(state.perks).flatMap(([key, decision]) => {
+    const current = currentPerk(decision)
+    return current ? [[key, current]] : []
+  }))
+  const spells = Object.fromEntries(Object.entries(state.spells).filter(([, id]) => keepSpell(id)))
+  const progress = state.progress
+  const tracking = state.tracking
+  const advances = progress?.advances?.map((advance) => {
+    const { choices } = advance
+    return { ...advance, choices: { ...choices, perk: currentPerk(choices.perk),
+      fightingStyle: currentPerk(choices.fightingStyle), spell: choices.spell && keepSpell(choices.spell) ? choices.spell : undefined } }
+  })
+  const revisions = progress?.revisions?.filter(({ before, after }) => [before, after].every((value) =>
+    typeof value === 'string' ? keepSpell(value) : currentPerk(value) === value))
+  const concentration = tracking?.concentration?.filter(keepSpell)
+  const temporarySpells = tracking?.temporarySpells?.filter(keepSpell)
+  const preparations = tracking?.preparations?.filter(({ spell }) => keepSpell(spell))
+  const changed = Object.keys(perks).length !== Object.keys(state.perks).length
+    || Object.entries(perks).some(([key, decision]) => decision !== state.perks[key])
+    || Object.keys(spells).length !== Object.keys(state.spells).length
+    || advances?.some(({ choices }, index) => {
+      const prior = progress!.advances![index].choices
+      return choices.perk !== prior.perk || choices.fightingStyle !== prior.fightingStyle || choices.spell !== prior.spell
+    })
+    || revisions?.length !== progress?.revisions?.length || concentration?.length !== tracking?.concentration?.length
+    || temporarySpells?.length !== tracking?.temporarySpells?.length || preparations?.length !== tracking?.preparations?.length
+  if (!changed) return state
+  return { ...state, perks, spells, progress: progress && { ...progress, advances, revisions },
+    tracking: tracking && { ...tracking, concentration, temporarySpells, preparations } }
+}
+
 export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | undefined {
   if (!record(raw)) return
   const { play, ...fields } = raw
@@ -30,6 +74,7 @@ export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | un
     && (choices.array === null || (Number.isInteger(choices.array) && choices.array >= 0 && choices.array < arrays.length))
     && values(choices.base, number) && values(choices.trainings, string)
     && (choices.classTrainings === undefined || values(choices.classTrainings, (item) => skillIds.some((skill) => skill === item)))
+    && (choices.ancestryCastSkill === undefined || skillIds.some((skill) => skill === choices.ancestryCastSkill))
     && (choices.jesterPath === undefined || jesterPaths.some((path) => path === choices.jesterPath))
     && values(choices.spells, string) && values(choices.rulings, string) && values(choices.stored, number)
     && values(choices.perks, (item) => record(item) && string(item.id)

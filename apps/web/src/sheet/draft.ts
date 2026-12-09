@@ -1,6 +1,6 @@
 import { initialDecisions } from '@vagabond/domain/choices'
 import type { Decisions } from '@vagabond/domain/choices'
-import { decodeDraftChoices, materializeAlpha4Perks } from '@vagabond/domain/decisions-codec'
+import { decodeDraftChoices, materializeAlpha4Perks, removeRetiredHomebrew } from '@vagabond/domain/decisions-codec'
 
 const key = 'vagabond-character-draft'
 
@@ -19,7 +19,7 @@ export function loadDraft(): { state: Decisions; issue?: DraftIssue } {
     if (record(stored)) {
       if (stored.version !== 1 && stored.version !== 2 && stored.version !== 3) return { state: initialDecisions, issue: 'version' }
       const state = decodeDraftChoices(stored.choices, stored.version === 1 ? 1 : 2)
-      if (state) return { state: stored.version === 3 ? state : materializeAlpha4Perks(state) }
+      if (state) return { state: removeRetiredHomebrew(stored.version === 3 ? state : materializeAlpha4Perks(state)) }
     }
   } catch { /* An unreadable draft must not prevent use of the builder. */ }
   return { state: initialDecisions, issue: 'unreadable' }

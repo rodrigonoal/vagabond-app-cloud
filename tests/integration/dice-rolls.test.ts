@@ -18,6 +18,7 @@ beforeAll(async () => {
   await initializeCampaignDatabase(db, [player, other, admin])
   identity = await startIsolatedIdentity(db, [player, other, admin])
   await db.query('insert into private.hero_directory_admins values ($1)', [admin])
+  await db.query('insert into private.gm_accounts values ($1)', [admin])
   await db.query("insert into public.heroes (id, owner_id, name, ancestry_id, class_id, level, ruleset_version, schema_version, state) values ($1,$2,'Vera','elf','druid',1,'Alpha 5',2,'{}')", [heroId, player])
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => queryCampaignDatabase(db, new Request(input, init)))
 }, 30_000)
@@ -151,6 +152,7 @@ it('only lets the co-GM delete sessions and encounters they created', async () =
   const current = (await saved.json()).revision
   const deleteOwnerSession = splitCloudDesk({ ...table, activeSession: ownSession.id, sessions: [ownSession] })
   expect((await save(expanded, deleteOwnerSession, current)).status).toBe(403)
+  expect((await campaignApi(admin, '/' + id, 'PATCH', { revision: current, desk: diffCloudDesk(expanded, base) })).status).toBe(403)
   const onlyNewEncounter = { ...plusEncounter, activeEncounter: ownEncounter.id, encounters: [ownEncounter] }
   expect((await save(expanded, splitCloudDesk({ ...table, sessions: [onlyNewEncounter, ownSession] }), current)).status).toBe(403)
   expect((await save(expanded, base, current)).status).toBe(200)

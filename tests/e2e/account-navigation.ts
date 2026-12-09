@@ -5,7 +5,7 @@ export async function enableGmAccount(context: BrowserContext) {
   await context.route('**/api/v1/auth/get-session', (route) => route.fulfill({
     json: { user: { id: '00000000-0000-4000-8000-000000000001', username: 'admin' } },
   }))
-  await context.route('**/api/v1/account/hero-directory', (route) => route.fulfill({ json: { canReadAllHeroes: true } }))
+  await context.route('**/api/v1/account/hero-directory', (route) => route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } }))
 }
 
 export async function openNavigation(page: Page) {

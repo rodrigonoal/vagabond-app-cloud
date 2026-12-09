@@ -918,7 +918,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       return { ...enemy, pendingResolution: { ...draft,
         target: target && { id: target.id, name: target.name, type: target.type },
         outcome: undefined, roll: undefined, secondary: undefined, difficulty: undefined, guardCrit: undefined, damage: undefined, armor: undefined,
-        condition: undefined, rawDamage: undefined, damageType: undefined, relicDamage: undefined, weakRoll: undefined,
+        condition: undefined, rawDamage: undefined, damageType: undefined, damageSpell: undefined, relicDamage: undefined, weakRoll: undefined,
         reduction: 0, usedLuck: undefined, flankingBonus: undefined } }
     }))
     setTargeting(false)

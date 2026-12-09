@@ -57,13 +57,14 @@ const complexity = new Map([
 	['Mago', 3],
 ]);
 
-async function setDice(page: Page, sides: number, faces: number[]) {
+async function setDice(page: Page, sides: number | number[], faces: number[]) {
     await page.evaluate(({ sides, faces }) => {
         const original = Math.random
         Math.random = () => {
             const face = faces.shift()
             if (!faces.length) Math.random = original
-            return face === undefined ? original() : (face - 0.5) / sides
+            const dieSides = typeof sides === 'number' ? sides : sides.shift()
+            return face === undefined || dieSides === undefined ? original() : (face - 0.5) / dieSides
         }
     }, { sides, faces })
 }
@@ -99,10 +100,10 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
-test('rola Draconato na tabela d66 e sorteia a resistência separadamente', async ({ page }) => {
+test('rola Draconato na tabela d24 e sorteia a resistência separadamente', async ({ page }) => {
     await page.goto('/')
-    await setDice(page, 6, [5, 6])
-    await page.getByRole('button', { name: 'Rolar d66 · Ancestralidade' }).click()
+    await setDice(page, [6, 8], [1, 5])
+    await page.getByRole('button', { name: 'Rolar d24 · Ancestralidade' }).click()
     await expect(page.locator('#ancestry')).toHaveValue('draken')
     const element = page.getByRole('combobox', { name: 'Elemento dracônico' })
     await expect(element).toHaveValue('')
@@ -122,8 +123,8 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     await page.setViewportSize({ width: 320, height: 800 })
     await page.goto('/')
     await chooseCatalog(page, 'ancestry', 'elf')
-    await setDice(page, 6, [3, 5])
-    await page.getByRole('button', { name: 'Rolar d66 · Classe' }).click()
+    await setDice(page, 20, [20, 10])
+    await page.getByRole('button', { name: 'Rolar d20 · Classe' }).click()
     await expect(page.locator('#heroClass')).toHaveText('Clérigo')
     await setDice(page, 8, [8])
     await page.getByRole('button', { name: 'Rolar d8 · Valores' }).click()

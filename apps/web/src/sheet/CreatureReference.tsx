@@ -56,6 +56,6 @@ export function CreatureReference({ profile, use }: { profile: CreatureProfile; 
       </div>)}</dl>
     </section>)}
     {!rules && <p>{t('Consulte a ficha da criatura na página indicada para ler suas ações e habilidades.', 'See the creature’s stat block on the cited page for its actions and abilities.')}</p>}
-    <BookPages pages={[profile.page]} />
+    {!profile.homebrew && <BookPages pages={[profile.page]} />}
   </article>
 }

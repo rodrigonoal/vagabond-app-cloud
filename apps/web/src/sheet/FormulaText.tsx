@@ -30,7 +30,6 @@ export function useFormulaMarkers() {
   }
   const damageLabels = {
     hit: t('Dano', 'Damage'),
-    contact: t('Dano ao tocar as chamas', 'Damage on contact with flames'),
     countdown: t('Dano da condição', 'Condition damage'),
   }
   return (entry: AlchemyItem): RuleMarker[] => {
@@ -62,6 +61,6 @@ export function FormulaText({ entry }: { entry: AlchemyItem }) {
     <p className="quiet">{kind && `${alchemyKindName(kind, english)} · `}{money(entry.price, english)}{entry.singleUse ? ` · ${t('Uso único', 'Single use')}` : ''}</p>
     <p><MechanicalText text={alchemyDescription(entry, english)} /></p>
     {kind && <p><MechanicalText text={t(alchemyItemUse[kind], englishAlchemyItemUse[kind].description)} /></p>}
-    <BookPages pages={[entry.page]} />
+    {!entry.homebrew && <BookPages pages={[entry.page]} />}
   </div>
 }

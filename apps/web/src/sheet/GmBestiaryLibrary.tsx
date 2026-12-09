@@ -10,6 +10,7 @@ import { BookPages } from './BookPages'
 import { fold } from './controls'
 import { creatureType } from './CreatureReference'
 import { GmLibraryPanel } from './GmLibraryPanel'
+import { HomebrewFilter, matchesHomebrew } from './HomebrewFilter'
 import { displayName, LanguageContext, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { ReferenceCard } from './RulesReference'
@@ -20,9 +21,9 @@ const types = [...new Set(gmReferenceProfiles.flatMap((profile) => profile.types
 const sizes = ['Small', 'Medium', 'Large', 'Huge', 'Giant', 'Colossal']
 const numberKeys = ['hd', 'hp', 'threat', 'armor', 'morale'] as const
 type Range = { min?: string; max?: string }
-type ProfileFilters = { type: string; size: string; movement: string; damage: string; immune: string; status: string;
+type ProfileFilters = { homebrew: string; type: string; size: string; movement: string; damage: string; immune: string; status: string;
   weak: string; trait: string; ranges: Partial<Record<GmProfileNumber, Range>> }
-const initialFilters: ProfileFilters = { type: '', size: '', movement: '', damage: '', immune: '', status: '', weak: '', trait: '', ranges: {} }
+const initialFilters: ProfileFilters = { homebrew: '', type: '', size: '', movement: '', damage: '', immune: '', status: '', weak: '', trait: '', ranges: {} }
 const hasWord = (text: string | undefined, term: string) => Boolean(text && new RegExp(`\\b${term}\\b`, 'i').test(text))
 const statText = (key: string, value: string, english: boolean) => key === 'Zone' && !english ? creatureZones[value] ?? value
   : value === '-' ? '—' : beastStatText(english ? value : value.replace(/\bAdamant Weapons\b/g, 'Armas de Adamante'), english)
@@ -79,7 +80,7 @@ function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
       {profile.stats.HD && <div><dt>{t('Dados de Vida', 'Hit Dice')}</dt><dd>{profile.stats.HD.split(' ')[0]}</dd></div>}
       {hp !== null && <div><dt>{t('Pontos de Vida', 'Hit Points')}</dt><dd>{hp}</dd></div>}
       {threat && <div><dt>{t('Nível de Ameaça', 'Threat Level')}</dt><dd>{threat}</dd></div>}
-      {Object.entries(profile.stats).filter(([key]) => key !== 'HD').map(([key, value]) => <div key={key} data-wide={value.length > 38 || undefined}>
+      {Object.entries(profile.stats).filter(([key]) => key !== 'HD' && key !== 'HP').map(([key, value]) => <div key={key} data-wide={value.length > 38 || undefined}>
         <dt>{english ? key : creatureStatNames[key] ?? key}</dt><dd>{statText(key, value, english)}</dd>
       </div>)}
     </dl>
@@ -96,7 +97,7 @@ function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
       <a href={gmLibraryHref('tables', id)} onClick={followGmLibraryEntry}>{titleCase(gmRandomTableById.get(id)!.title[english ? 1 : 0])}</a>
     </li>)}</ul>}
     {profile.stats['Status Immunities'] && <p><a href="#guia-condicoes">{t('Estados no Guia do Jogador', 'Statuses in the Player Guide')}</a></p>}
-    {profile.source === 'icemark' ? <p className="quiet">Icemark v1.4 · p. {profile.page}</p> : <BookPages pages={[profile.page]} />}
+    {!profile.homebrew && (profile.source === 'icemark' ? <p className="quiet">Icemark v1.4 · p. {profile.page}</p> : <BookPages pages={[profile.page]} />)}
   </article>
 }
 
@@ -118,7 +119,8 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
 
   const results = useMemo(() => {
     const words = query.trim().split(/\s+/).filter(Boolean).map(fold)
-    return gmReferenceProfiles.filter((profile) => (!filters.type || profile.types.includes(filters.type))
+    return gmReferenceProfiles.filter((profile) => matchesHomebrew(profile, filters.homebrew)
+      && (!filters.type || profile.types.includes(filters.type))
       && (!filters.size || profile.size.split(/[\[\]/]/).includes(filters.size))
       && (!filters.movement || profile.moves.some((type) => type === filters.movement))
       && (!filters.damage || profile.damage.some((type) => type === filters.damage))
@@ -156,6 +158,7 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
       <label className="field">{t('Tamanho', 'Size')}<select value={filters.size} onChange={(event) => patch('size', event.target.value)}>
         <option value="">{t('Qualquer tamanho', 'Any size')}</option>{sizes.map((value) => <option value={value} key={value}>{beastSize(value, english)}</option>)}
       </select></label>
+      <HomebrewFilter id="gm-bestiary-homebrew" value={filters.homebrew} onChange={(value) => patch('homebrew', value)} />
       <label className="field">{t('Ordenar por', 'Sort by')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}>
         <option value="name">{t('Nome', 'Name')}</option>{numberKeys.map((key) => <option value={key} key={key}>{names[key]}</option>)}
       </select></label>

@@ -7,9 +7,9 @@ import { displayName, useLanguage, useT } from './language'
 
 export type SheetMode = 'create' | 'play'
 
-export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, onReset, cloudSlot }: SheetProps & {
+export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, onReset, saveSlot }: SheetProps & {
   mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; progressActions?: ReactNode; portrait?: ReactNode;
-  onReset?: () => void; cloudSlot?: Ref<HTMLSpanElement>
+  onReset?: () => void; saveSlot?: Ref<HTMLSpanElement>
 }) {
   const t = useT()
   const language = useLanguage()
@@ -34,7 +34,6 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
             onChange={(event) => change({ name: event.target.value })} />
           <PencilLine size={17} aria-hidden="true" />
         </div>}
-        <span className="sheet-cloud-slot" ref={cloudSlot} />
       </div>
       {(ancestry || characterClass) && <p className="character-identity-line">{[ancestry, characterClass].filter(Boolean).join(' · ')}</p>}
     </div>
@@ -46,6 +45,7 @@ export function CharacterHeader({ state, sheet, change, mode, canPlay, switchMod
         <button type="button" aria-pressed={mode === 'play'} disabled={!canPlay}
           aria-describedby={canPlay ? undefined : 'creation-status'} onClick={() => switchMode('play')}><Swords size={17} aria-hidden="true" />{t('Jogar', 'Play')}</button>
       </div>
+      {mode === 'play' && <span className="sheet-save-slot" ref={saveSlot} />}
       {onReset && <button className="draft-reset" type="button" onClick={onReset}>
         <RotateCcw size={16} aria-hidden="true" />{t('Resetar ficha', 'Reset sheet')}
       </button>}

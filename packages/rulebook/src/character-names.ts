@@ -8,6 +8,7 @@ const feminine: Readonly<Record<string, string>> = {
   dwarf: 'Anã',
   elf: 'Elfa',
   draken: 'Draconata',
+  centaur: 'Centaura',
   barbarian: 'Bárbara',
   bard: 'Barda',
   jester: 'Arlequina',

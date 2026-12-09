@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ancestryAppearances } from '@vagabond/domain/ancestry-appearance'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, gmHeroAppearance, gmStoredImageIds, gmStoredTable, initialGmTable, moveGmToken, readGmBackup } from '@vagabond/domain/gm-table'
 import type { GmHero, GmToken } from '@vagabond/domain/gm-table'
@@ -14,6 +15,12 @@ const raster = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFc
 it('atribui uma cor distinta a cada classe e um símbolo distinto a cada ancestralidade', () => {
   expect(new Set(classes.map(({ id }) => gmHeroAppearance(id).color)).size).toBe(classes.length)
   expect(new Set(ancestries.map(({ id }) => gmHeroAppearance(undefined, id).symbol)).size).toBe(ancestries.length)
+  expect(new Set([...ancestryAppearances.values()].map(({ color }) => color)).size).toBe(ancestries.length)
+  for (const { id, features } of ancestries) {
+    const appearance = ancestryAppearances.get(id)
+    expect(appearance?.symbol).toBe(gmHeroAppearance(undefined, id).symbol)
+    expect(features.some(({ id: feature }) => feature === appearance?.feature)).toBe(true)
+  }
   expect(gmHeroAppearance('wizard', 'elf')).toEqual({ color: 'indigo', symbol: 'leaf' })
   expect(gmHeroAppearance()).toEqual({ color: 'blue', symbol: 'initials' })
 })

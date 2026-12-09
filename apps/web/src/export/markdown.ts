@@ -127,6 +127,10 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
       const details: [string, Cell][] = [[t('Origem', 'Source'), spell.origem]]
       if (spell.temporario) details.push([t('Duração do aprendizado', 'Learned for'), t('Até o fim da Jornada', 'Until the end of the Shift')])
       if (spell.damageBase) details.push([t('Dano', 'Damage'), spell.damageBase])
+      if (spell.descontoEntregaAncestral) details.push([t('Entrega', 'Delivery'), t(
+        spell.descontoEntregaAncestral + ' Mana de desconto por afinidade ancestral',
+        spell.descontoEntregaAncestral + ' Mana discount from ancestry affinity',
+      )])
       for (const cast of spell.conjuracoes) {
         if (cast.discount) details.push([t('Entrega', 'Delivery'), t(
           `${cast.discount} Mana de desconto, uma vez por rodada`,

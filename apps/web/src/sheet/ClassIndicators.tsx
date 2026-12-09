@@ -5,7 +5,6 @@ import { useT } from './language'
 import { RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { HelperText } from './HelperText'
-import { homebrewMarker } from './PerkIndicators'
 
 const Dagger = createLucideIcon('Dagger', [
   ['path', { d: 'm9 12 6-7 6-2-2 6-7 6', key: 'blade' }],
@@ -14,7 +13,7 @@ const Dagger = createLucideIcon('Dagger', [
 
 export function useClassMarkers() {
   const t = useT()
-  return ({ casting, trainings, homebrew }: HeroClass) => {
+  return ({ casting, trainings }: HeroClass) => {
     const markers: RuleMarker[] = []
     if (trainings.includes('melee')) markers.push({ icon: Sword, tone: 'melee', label: t('Treino em Armas Brancas', 'Melee training') })
     if (trainings.includes('finesse')) markers.push({ icon: Dagger, tone: 'finesse', label: t('Treino em Acuidade', 'Finesse training') })
@@ -22,7 +21,6 @@ export function useClassMarkers() {
     if (trainings.includes('brawl')) markers.push({ icon: HandFist, tone: 'brawl', label: t('Treino em Briga', 'Brawl training') })
     if (casting) markers.push({ icon: Sparkles, tone: 'magic', label: t('Conjurador', 'Spellcaster') })
     if (trainings.includes('craft')) markers.push({ icon: FlaskRound, tone: 'craft', label: t('Treino em Ofício', 'Craft training') })
-    if (homebrew) markers.push(homebrewMarker)
     return markers
   }
 }

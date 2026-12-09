@@ -20,7 +20,7 @@ const packHunter = rule('Caça em grupo', 'Alvos a até 5 pés de um aliado da c
   'Pack Hunter', 'Targets within 5 feet of its Ally are Vulnerable to its attacks.')
 const dagger = melee('Adaga', 'Dagger', '2 (d4)')
 
-// Player summaries of the Alpha 4 profiles for character-driven creature abilities.
+// Player summaries of the Alpha 5 profiles for character-driven creature abilities.
 export const creatureActions: Readonly<Record<string, CreatureRules>> = {
   ...humanlikeRules,
   ...artificialRules,
@@ -113,7 +113,7 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
       rule('Invisibilidade maior', 'Pode ficar Invisível no seu turno sem gastar uma ação. Exige Concentração.',
         'Major Invisibility', 'Can become Invisible on its Turn without an Action. Requires Focus.'),
       rule('Pó de fada', 'Produz uma dose por dia. Esse pó concede Voo por uma hora a um ser Médio ou menor.',
-        'Pixie Dust', 'Produces one dose per day. Its dust grants Fly for one hour to a Medium or smaller Being.'),
+        'Pixie Dust', 'Produces one dose per day of a consumable Relic worth 10 gold. Sprinkling it on a Medium or smaller Being grants Fly for 1 Hour.'),
     ],
   },
   dethbat: {

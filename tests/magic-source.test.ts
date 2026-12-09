@@ -169,7 +169,7 @@ const alchemyRows = [
 
 // Clause witnesses from the individual descriptions (pp. 83–89), indexed by item.
 // The price inventory above is independent of these description rows. Inherited clauses are
-// checked separately so every oil, candle, and torch variant retains the parent rule.
+// checked separately for candles and torches. Oil usage is checked by category.
 const alchemyClauses = [
 	[
 		'acid-basic',
@@ -182,8 +182,8 @@ const alchemyClauses = [
 		'acid-defoliator',
 		83,
 		'Ácido',
-		'atingido|d6 de dano|madeira ou plantas|Em Chamas (Cd6)|Alvo for um ponto|plantas naturais|distância Imediata|morrem de imediato',
-		'hit|d6 damage|wood or plants|Burning (Cd6)|Target is a point|natural plants|Close to it|immediately die',
+		"d6 de dano|madeira ou plantas|Em Chamas (Cd4)|ignorando Imunidade a Ácido|plantas naturais|distância Imediata|morrem",
+		"d6 damage|wood or plants|Burning (Cd4)|ignoring Acid Immunity|natural plants|Close to the target|die",
 	],
 	[
 		'acid-green-slime',
@@ -196,22 +196,22 @@ const alchemyClauses = [
 		'acid-oxidizing',
 		83,
 		'Ácido',
-		'atingido|d6 de dano|for de metal|Em Chamas (Cd6)',
-		'hit|d6 damage|made of metal|Burning (Cd6)',
+		"d6 de dano|de metal|Em Chamas (Cd4)|ignorando Imunidade a Ácido",
+		"d6 damage|metal target|Burning (Cd4)|ignoring Acid Immunity",
 	],
 	[
 		'adhesive',
 		83,
 		'Preparado',
-		'Objeto de até 10 libras|sem estar equipado ou preso a uma Estrutura|prende esse Objeto|pelo menos 10 libras',
-		'Object weighing 10 pounds or less|neither Equipped nor fastened to a Structure|bonds the Object|at least 10 pounds',
+		"objeto de até 1 espaço|adesivo ser removido",
+		"object of 1 Slot or less|adhesive is removed",
 	],
 	[
 		'alchemists-fire',
 		83,
 		'Explosivo',
-		'acende ao entrar em contato com oxigênio|Alvo atingido|d6 de dano|Em Chamas (Cd4)',
-		'ignites when exposed to oxygen|hit Target|d6 damage|Burning (Cd4)',
+		"d6 de dano|Em Chamas (d6)|gaste uma ação",
+		"d6 damage|Burning (d6)|uses an Action",
 	],
 	[
 		'alkahest',
@@ -223,9 +223,9 @@ const alchemyClauses = [
 	[
 		'antitoxin',
 		83,
-		'Preparado',
-		'consumo|encerra a condição Enjoado',
-		'consumer|Removes the Sickened Status',
+		'Consumível',
+		"Beba|Enjoado causado por veneno",
+		"Drink|Sickened status caused by poison",
 	],
 	[
 		'candle-basic',
@@ -243,24 +243,24 @@ const alchemyClauses = [
 	],
 	[
 		'candle-insectbane',
-		84,
+		83,
 		'Tocha',
-		'Insetos|como se estivessem Amedrontados|enquanto estiverem na Luz',
-		'Insects|act as Frightened|while within the light',
+		"Insetos|como se estivessem Amedrontados|enquanto estiverem na Luz",
+		"Insects|act as Frightened|while within the light",
 	],
 	[
 		'candle-restful',
 		84,
 		'Tocha',
-		'aroma acolhedor|distância Próxima|Uma vez por Jornada|fizer uma Pausa nessa área|Vantagem|próximo teste de resistência de Vontade nessa Jornada',
-		'cozy odor|within Near|Once per Shift|takes a Breather in this area|Favor|next Will Save that Shift',
+		"distância Imediata|Pausa sob essa luz|Vantagem|resistência de Vontade da Jornada",
+		"out to Close|Breather in the light|Favor|next Will Save that Shift",
 	],
 	[
 		'clearbreath',
 		84,
-		'Poção',
-		'inalar|Vantagem em testes de resistência|odores nocivos e gases|1 hora',
-		'inhales|Favor on Saves|foul smells and gases|1 Hour',
+		'Consumível',
+		"beber|Vantagem|odores nocivos e gases|1 hora",
+		"drinker|Favor on Saves|foul smells and gases|1 Hour",
 	],
 	[
 		'darksight-powder',
@@ -271,24 +271,24 @@ const alchemyClauses = [
 	],
 	[
 		'dwarfblind-stone',
-		85,
+		84,
 		'Explosivo',
-		'Alvo atingido|Visão no Escuro|Cego (Cd6)',
-		'hit Target|Darksight|Blinded (Cd6)',
+		"Visão no Escuro|Cego (Cd6)",
+		"Darksight|Blinded (Cd6)",
 	],
 	[
 		'frigid-azote',
-		85,
+		84,
 		'Explosivo',
-		'Alvo atingido|d6 de dano|Velocidade cai à metade|fim do próximo Turno dele',
-		'hit with this Item|d6 damage|Speed is halved|end of its next Turn',
+		"d6 de dano|Velocidade cai à metade|fim do próximo Turno",
+		"d6 damage|Speed is halved|end of its next Turn",
 	],
 	[
 		'gravebane',
 		85,
 		'Preparado',
-		'fumaça até distância Próxima|1 minuto|vento forte|Mortos-Vivos na fumaça|Atordoados|ignorando imunidades',
-		'smoke fills the area out to Near|1 Minute|strong wind|Undead|Dazed while in the smoke|ignoring Immunities',
+		"obscurece a área a distância Próxima|1 minuto|vento|Mortos-Vivos na fumaça|Atordoados|ignorando Imunidade",
+		"obscures the Near area|1 Minute|wind|Undead in the smoke|Dazed|ignoring Immunity",
 	],
 	[
 		'holy-water',
@@ -301,22 +301,22 @@ const alchemyClauses = [
 		'homunculus-soup',
 		85,
 		'Preparado',
-		'sob o controle do alquimista|Ofício do alquimista em todos os testes|sangue do mesmo alquimista|mais antigo morre|Artificial Pequeno|1 DV (1 PV)|10 pés e Voo 40 pés|linha intermediária|Moral 3|1 encontrado|Visão no Escuro e Ecolocalização|Armadura 0|Imune a veneno, Enfeitiçado e Enjoado|Mordida (ataque corpo a corpo)|1 (d3)|uma vez por dia|exige Fortitude|Enjoado (Cd6 Rodadas, Inconsciente até sofrer dano)|Cuspir Ácido (ataque à distância, Próxima)|2 (d4) e Em Chamas (Cd4)',
-		'under the Alchemist’s control|Craft Skill for any Checks|same Alchemist’s blood|oldest dies|Small Artificial|1 HD (1 HP)|10-foot Speed and 40-foot Fly|Midline|Morale 3|1 appearing|Darksight and Echolocation|Armor 0|immune to Poison, Charmed, and Sickened|Bite (Melee)|1 (d3)|1/Day|pass Endure|Sickened (Cd6 Rounds, Unconscious until it takes damage)|Spit Acid (Ranged, Near)|2 (d4) and Burning (Cd4)',
+		"homúnculo (p. 120)|sob controle|perícia Ofício|mesmo sangue|mais antigo morre",
+		"homunculus (p. 120)|under the maker’s control|Craft Skill|same maker’s blood|oldest one dies",
 	],
 	[
 		'ice-skin',
 		85,
 		'Preparado',
-		'Uma dose|Ser Médio ou menor|1 Jornada|protege-o de Frio Intenso',
-		'One dose|Medium or smaller Being|for a Shift|protected against Bitter Cold',
+		"Médio ou menor|Frio Extremo|uma Jornada",
+		"Medium or smaller|Bitter Cold|a Shift",
 	],
 	[
 		'insect-repellent',
 		85,
 		'Preparado',
-		'Ser Médio ou menor|1 Jornada|insetos até distância Próxima|como se estivessem Amedrontados',
-		'Medium or Smaller Being|for a Shift|insects Near it|act as Frightened',
+		"Médio ou menor|uma Jornada|Insetos a distância Próxima|Amedrontados",
+		"Medium or Smaller Being|a Shift|insects Near it|act as Frightened",
 	],
 	[
 		'instant-rope',
@@ -336,8 +336,8 @@ const alchemyClauses = [
 		'levin-shell',
 		85,
 		'Explosivo',
-		'faíscas ao contato com oxigênio|Alvo atingido|d6 de dano|demais Seres a distância Imediata sofrem metade|Ser que sofrer esse dano|Atordoado|fim do próprio próximo Turno',
-		'sparks when exposed to oxygen|Target hit|d6 damage|any other Close Beings take half|Being that takes this damage|Dazed|end of its next Turn',
+		"d6 de dano|distância Imediata sofrem metade|Atordoado|fim do próprio próximo Turno",
+		"d6 damage|Close Beings take half|Dazed|end of its next Turn",
 	],
 	[
 		'longbreath',
@@ -350,52 +350,58 @@ const alchemyClauses = [
 		'oil-basic',
 		85,
 		'Óleo',
-		'5 pés de lado|Alvo Médio ou menor|até 1 semana|lavado',
-		"5' square area|Medium or smaller Target|1 week|washed off",
+		"incendiados|Em Chamas (Cd4|fogo ser apagado",
+		"ignited|Burning (Cd4|fire is put out",
 	],
 	[
 		'oil-anointing',
 		85,
 		'Óleo',
-		'acenda o óleo|conta como Prateada|Seres Infernais, Licantropos e Mortos-Vivos|ignora Armadura e Imunidade|um dado de dano a mais',
-		'then ignited|counts as Silvered|Hellspawn, Lycanthropes, and Undead|ignores Armor and Immunity|an extra damage die',
+		"Armas cobertas|Prateadas",
+		"Weapons coated|Silvered",
 	],
 	[
 		'oil-bladefire',
 		85,
 		'Óleo',
-		'acenda o óleo|emite Luz até distância Próxima|ataques deixam o Alvo Em Chamas (Cd4)',
-		'then ignited|sheds Light out to Near|attacks with it cause the Target to be Burning (Cd4)',
+		"luz a distância Próxima|ataques deixam o alvo Em Chamas (Cd4|fogo ser apagado",
+		"sheds Near light|attacks leave the target Burning (Cd4|fire is put out",
 	],
 	[
 		'oil-bloodletter',
 		86,
 		'Óleo',
-		'acenda o óleo|acertar um Ser com metade dos PV ou menos|explodir com 1|sangra profusamente por uma Jornada|Vantagem em testes de Sobrevivência para rastreá-lo',
-		'then ignited|attacks that hit Beings with half their HP or less|Explode on a 1|bleed profusely for the Shift|Favor on Survival Checks to track it',
+		"explodir|metade dos PV ou menos|rastrear esse ser recebem Vantagem",
+		"Explode|half HP or less|Checks to track that Being have Favor",
 	],
 	[
 		'oil-crones-ire',
 		86,
 		'Óleo',
-		'acenda o óleo|explodir com 1|Alvo capaz de conjurar|mantendo a Concentração|algum dado explodir|perde a Concentração',
-		'then ignited|Explode on a 1|Target can Cast|Target is Focusing|any of the dice do Explode|its Focus ends',
+		"explodir|capaz de conjurar|Concentração do alvo termina",
+		"Explode|capable of Casting|target’s Focus",
 	],
 	[
 		'oil-ghostflame',
 		86,
 		'Óleo',
-		'acenda o óleo|ataques podem acertar|Seres incorpóreos',
-		'then ignited|attacks can hit|incorporeal Beings',
+		"ignoram a Imunidade a dano|seres incorpóreos",
+		"ignore damage Immunity|incorporeal Beings",
 	],
 	[
 		'oil-wyrmwound',
 		86,
 		'Óleo',
-		'acenda o óleo|Seres com escamas|dados de dano podem explodir|ignora 2 de Armadura',
-		'then ignited|scaled Beings|damage against scaled Beings can Explode|ignores 2 Armor',
+		"+2 de dano|Dragão (Wyrm)",
+		"+2 damage|Wyrms",
 	],
-	['perfume', 86, 'Preparado', 'spray|aroma agradável', 'fragrant|spray'],
+	[
+		'perfume',
+		86,
+		'Preparado',
+		"distância Imediata|fragrância",
+		"Close area|pleasant scent",
+	],
 	[
 		'poison-basic',
 		86,
@@ -464,22 +470,22 @@ const alchemyClauses = [
 		'potion-control-monster',
 		86,
 		'Poção',
-		'Dragões, Plantas, Gigantes e Mortos-Vivos',
-		'Dragon, Plant, Giant, Undead',
+		"Dragões, Plantas, Gigantes e Mortos-Vivos",
+		"Plant, Giant, Undead, Wyrm",
 	],
 	[
 		'potion-esp',
-		87,
+		86,
 		'Poção',
-		'1 hora|Telepatia até distância Distante|enxergar qualquer Ser capaz de pensar|exige Concentração|obstruído por pedra densa e metal|se você a abandonar|pelo menos 5 de dano de uma vez|manter Concentração em outro efeito',
-		'1 Hour|Telepathy (Far)|see any Being capable of thought|requires Focus|obstructed by dense stone and metal|if you drop it|at least 5 damage from one instance|Focus on another effect',
+		"1 hora|Telepatia a distância Distante|Concentração|Pedra densa e metal",
+		"1 Hour|Telepathy out to Far|Focusing|Dense stone and metal",
 	],
 	[
 		'potion-diminution',
-		87,
+		86,
 		'Poção',
-		'1 hora|se torna Pequeno|dados de dano diminuem uma categoria|mínimo d4',
-		'1 Hour|becomes Small|damage dice are reduced by one size|minimum d4',
+		"1 hora|tamanho e os dados de dano dos seus ataques diminuem um tamanho",
+		"1 Hour|size and attack damage dice each decrease one size",
 	],
 	[
 		'potion-flying',
@@ -499,22 +505,22 @@ const alchemyClauses = [
 		'potion-gaseous-form',
 		87,
 		'Poção',
-		'1 hora|nuvem de gás|derruba de imediato tudo o que tem equipado|impossibilitado de equipar|infiltrando-se em espaços minúsculos|impossibilitado de atacar ou conjurar|imune a todo dano de ataques que não sejam feitos com Relíquias',
-		"1 Hour|cloud of gas|immediately drop anything they have equipped|can't equip anything|seeping into tiny spaces|can't Attack or Cast|Immune to all damage from attacks that aren't made by Relics",
+		"1 hora|nuvem de gás|solta imediatamente tudo|não pode equipar nada, atacar nem conjurar|frestas|Imune ao dano de ataques feitos sem Relíquias",
+		"1 Hour|cloud of gas|immediately drop everything equipped|cannot equip anything, attack, or Cast|seep through cracks|Immune to damage from attacks made without Relics",
 	],
 	[
 		'potion-giant-strength',
 		87,
 		'Poção',
-		'1 hora|um dado de dano adicional|rochedos como armas brancas com a propriedade Arremessável (3d6 de dano)|até uma dessas poções por vez',
-		'1 Hour|extra die of damage|boulders as Melee Weapons|Thrown Property (3d6 damage)|no more than one of these potions at a time',
+		"Aumenta em um tamanho o dado de dano|não sejam à distância|uma dessas poções por vez",
+		"other than Ranged attacks by one size|only one of these potions at a time",
 	],
 	[
 		'potion-growth',
 		87,
 		'Poção',
-		'1 hora|Tamanho aumenta uma categoria|um dado de dano adicional|até uma dessas poções por vez',
-		'1 Hour|size increases by one|extra die of damage|no more than one of these potions at a time',
+		"1 hora|aumenta um tamanho|dado de dano extra|uma dessas poções por vez",
+		"1 Hour|grow one size|gain one damage die|one of these potions at a time",
 	],
 	[
 		'potion-healing-i',
@@ -541,8 +547,8 @@ const alchemyClauses = [
 		'potion-invisibility',
 		87,
 		'Poção',
-		'tudo o que estiver vestindo ou carregando|Invisíveis por 1 hora|tentar ferir outro Ser',
-		'everything they are wearing and carrying|Invisible|1 Hour|attempt to harm another Being',
+		"veste ou carrega|Invisíveis por até 1 hora|ataca ou conjura",
+		"everything you wear or carry|Invisible for up to 1 Hour|attack or Cast",
 	],
 	[
 		'potion-invulnerability-i',
@@ -569,8 +575,8 @@ const alchemyClauses = [
 		'potion-levitation',
 		87,
 		'Poção',
-		'1 hora|verticalmente no ar como em Voo|ganhar impulso para mover-se na horizontal',
-		'1 Hour|vertically up and down in the air as if by Fly|gain momentum to Move horizontally',
+		"1 hora|subir ou descer pelo ar|como se tivesse Voo",
+		"1 Hour|ascend or descend through the air|as if by Fly",
 	],
 	[
 		'potion-mana-i',
@@ -595,10 +601,10 @@ const alchemyClauses = [
 	],
 	[
 		'potion-polymorph',
-		88,
+		87,
 		'Poção',
-		'1 hora|conforme Metamorfose|Velocidade, passivos, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades da Fera|Mantenha seus PV e, quando possível, suas Ações e habilidades|não souber que está bebendo a poção ou se não escolher uma forma|d66',
-		'1 Hour|as with Polymorph|Speed, Passives, Senses, Armor, immunities, weaknesses, Actions, and Abilities|Keep the consumer’s HP and, if possible, their Actions and Abilities|do not know they are drinking the potion or do not choose a form|d66',
+		"1 hora|Metamorfose|Velocidade, sentidos, Armadura, imunidades, fraquezas, ações e habilidades|não escolher uma forma",
+		"1 Hour|as with Polymorph|Speed, Senses, Armor, immunities, weaknesses, Actions, and Abilities|do not choose a form",
 	],
 	[
 		'potion-regeneration-i',
@@ -681,8 +687,8 @@ const alchemyClauses = [
 		'smoke-stick',
 		88,
 		'Preparado',
-		'Cd6|fumaça opaca de 10 pés de largura|visível a até 1 milha ao ar livre|arremessado em ambiente fechado|esfera de até 60 pés',
-		"Cd6|10' wide column of thick smoke|visible out to one mile outdoors|thrown indoors|up to a 60' sphere",
+		"coluna de fumaça de 10 pés|1 milha|esfera de até 60 pés|1 minuto|vento",
+		"10-foot-wide column|1 mile|60-foot sphere|1 Minute|wind",
 	],
 	[
 		'soap',
@@ -693,31 +699,31 @@ const alchemyClauses = [
 	],
 	[
 		'splash-catalyst',
-		89,
+		88,
 		'Explosivo',
-		'outro Item alquímico usado em ataques|um único Ser|um ponto no mesmo alcance|Se passar no teste|todos os Seres a distância Imediata do ponto|como se tivessem sido atingidos',
-		'another alchemical item used to make attacks|a single Being|a point within the same range|If you Pass|all Beings Close to the point|as if they had been hit',
+		"outro item alquímico|mesmo teste de ataque|distância Imediata do alvo",
+		"another Alchemical Item|same Attack Check|Close to the target",
 	],
 	[
 		'sunrod',
-		89,
+		88,
 		'Tocha',
-		'golpear a haste|Luz até distância Próxima por uma Jornada|distância Imediata conta como luz solar',
-		'when struck|Light out to Near for a Shift|within Close is Sunlight',
+		"golpear a haste|Luz até distância Próxima por uma Jornada|distância Imediata conta como luz solar",
+		"when struck|Light out to Near for a Shift|within Close is Sunlight",
 	],
 	[
 		'tanglefoot-bag',
-		89,
+		88,
 		'Explosivo',
-		'estoura com o impacto|Alvo atingido|Contido (Cd4 Rodadas)|Sem efeito debaixo d’água',
-		'bursts on impact|Target who is hit|Restrained (Cd4 Rounds)|no effect underwater',
+		"piche pegajoso|Agarra os alvos|efeito debaixo d’água",
+		"sticky tar Grapples targets|no effect underwater",
 	],
 	[
 		'thunderstone',
-		89,
+		88,
 		'Explosivo',
-		'contra um Ser ou um ponto|estrondo ensurdecedor|distância Próxima do Alvo não consegue ouvir|fim do próprio próximo Turno',
-		"ear-shattering bang|thrown at a Being or a point|Near the Target can't hear|end of its next Turn",
+		"distância Próxima do alvo fica sem ouvir|fim do próprio próximo Turno",
+		"Near the target is deafened|end of its next Turn",
 	],
 	[
 		'toothpaste',
@@ -728,17 +734,17 @@ const alchemyClauses = [
 	],
 	[
 		'torch-basic',
-		83,
+		84,
 		'Tocha',
-		'Luz a distância Próxima por 1 hora',
-		'light out to Near for 1 Hour',
+		"Luz a distância Próxima por 1 hora",
+		"light out to Near for 1 Hour",
 	],
 	[
 		'torch-frigidflame',
 		89,
 		'Tocha',
-		'Enquanto queimar|luz lunar|fonte de gelo em lugar de fogo',
-		'While burning|Moonlight|source of ice rather than fire',
+		"luz lunar|Frio em vez de Fogo",
+		"moonlight|Cold instead of Fire",
 	],
 	[
 		'torch-repel-beast',
@@ -751,15 +757,15 @@ const alchemyClauses = [
 		'torch-sentry',
 		89,
 		'Tocha',
-		'Enquanto queimar|efeitos que causam Invisibilidade|suspensos dentro de sua Luz',
-		'While burning|effects that cause Invisibility|suspended while in its Light',
+		"Invisível fica visível sob essa luz",
+		"Invisible things become visible in the light",
 	],
 	[
 		'tindertwig',
 		89,
 		'Tocha',
-		'riscado em uma superfície áspera|Luz até distância Próxima|Não se consome com o tempo|reutilizado com a frequência e por quanto tempo desejar',
-		'struck against a rough surface|casts light out to Near|do not burn out over time|reused as often and for as long as the user desires',
+		"luz a distância Próxima|não se apaga por se consumir|pode ser reutilizada",
+		"Near light|does not burn out|can be reused",
 	],
 ] as const;
 
@@ -888,8 +894,8 @@ describe('inventário independente de feitiços da Alpha 5', () => {
     expect(englishSpells[id].description).toContain(en);
   });
 
-  it('conserva os feitiços retirados como homebrew', () => {
-    expect(spells.filter(({ homebrew }) => homebrew).map(({ id }) => id)).toEqual(['control', 'exalt']);
+  it('remove os feitiços retirados do catálogo', () => {
+    expect(spells.filter(({ homebrew }) => homebrew)).toEqual([]);
     expect(bySpell.get('morph')?.original).toBe('Disguise');
   });
 
@@ -1180,8 +1186,8 @@ describe('itens alquímicos e fórmulas', () => {
 		(id) => {
 			verifyAlchemyClauses(
 				id,
-				'Alvo não for uma Relíquia|1 pé de diâmetro|1 polegada de profundidade|reduza a Armadura em 1|chegue a 0|diminua seu dado de dano em uma categoria|até ser reparada|dado já era d4|Arma é destruída',
-				"Target is a non-Relic|1' circle|1-inch deep|Armor is reduced by 1|breaking at 0|damage die by one size|until repaired|damage die is a d4|it is destroyed",
+				'que não seja Relíquia|1 pé de diâmetro|1 polegada de profundidade|reduza a Armadura em 1|chegar a 0|reduza o dado de dano em um tamanho|até o reparo|dado já era d4|arma é destruída',
+				"non-Relic|1 foot across|1 inch deep|reduce Armor by 1|destroying it at 0|damage die one size|until repaired|die was already a d4",
 			);
 		},
 	);
@@ -1194,30 +1200,14 @@ describe('itens alquímicos e fórmulas', () => {
 	);
 
 	it.each([
-		'oil-basic',
-		'oil-anointing',
-		'oil-bladefire',
-		'oil-bloodletter',
-		'oil-crones-ire',
-		'oil-ghostflame',
-		'oil-wyrmwound',
-	])('%s conserva cada aplicação do óleo básico', (id) => {
-		verifyAlchemyClauses(
-			id,
-			'5 pés de lado|Alvo Médio ou menor|até 1 semana|lavado|pode ser incendiado|Em Chamas (Cd6, a menos que seja apagado)|Outros Seres que toquem as chamas|d6 de dano|Em Chamas (d6)|enquanto estiverem em contato|frasco cheio alimenta uma lanterna acesa por uma Jornada',
-			"5' square area|Medium or smaller Target|1 week|washed off|Target can then be ignited|Burning (Cd6, unless doused)|Other Beings that touch the flames|d6 damage|Burning (d6)|while still in contact|full flask fuels a burning lantern for a Shift",
-		);
-	});
-
-	it.each([
 		'potion-control-beast',
 		'potion-control-person',
 		'potion-control-monster',
 	])('%s compartilha o procedimento de controle', (id) => {
 		verifyAlchemyClauses(
 			id,
-			'Por 1 hora|controlar com Concentração|Ser visível|Escolha o Ser|teste de resistência de Vontade|Em caso de sucesso|Enfeitiçado e sob seu controle pela duração|ordens que claramente causem dano a si mesmo|Hostil ao final',
-			'Being they can see for 1 Hour|requires their Focus|Once a Being is chosen|consumer must make a Will Save|On a pass|Charmed and under their control for the duration|will not obey commands that clearly cause harm to itself|Being becomes Hostile',
+			'Durante 1 hora|usar uma ação ou abrir mão do movimento|mantendo Concentração|resistência de Vontade|Em caso de sucesso|Enfeitiçado e sob seu controle enquanto durar o efeito|dano a si mesmo',
+			'For 1 Hour|use an Action or skip their Move and Focus|Will Save when Focus begins|On a pass|Charmed and under their control for the duration|harm itself',
 		);
 	});
 
@@ -1286,11 +1276,11 @@ describe('itens alquímicos e fórmulas', () => {
 		const generalRules = [
 			[
 				alchemyUseRules.join(' '),
-				'1 espaço|uso único|arma improvisada|Arremessável|usar Ofício|arma comparável|rolar 1 no dado de dano|recipiente quebra|Próximos, ou Distantes com Desvantagem|como parte do ataque|mesmo sem treinamento',
+				'1 espaço|uso único|perfil do Frasco de vidro|efeito indicado|recipiente quebra',
 			],
 			[
 				englishAlchemyUseRules.join(' '),
-				'1 Slot|single-use|Crude Weapons|can use Craft|comparable Weapon|damage roll is 1|container breaks|Near, or Far with Hinder|as part of the attack|even if untrained',
+				'1 Slot|single-use|Glass Bottle profile|effect specified|container breaks',
 			],
 			[
 				alchemyRules.join(' '),
@@ -1302,11 +1292,11 @@ describe('itens alquímicos e fórmulas', () => {
 			],
 			[
 				alchemyItemUse.Óleo,
-				'Arma|até 5 munições|5 pés de lado|Pequeno a Grande|1 Jornada ou até outro óleo',
+				'Arma|até 5 munições|5 pés de lado|Pequeno a Grande|1 Jornada ou até outro óleo|lanterna acesa por uma Jornada',
 			],
 			[
 				englishAlchemyItemUse.Óleo.description,
-				'Weapon|up to 5 rounds of ammo|5-foot square|Small to Large Being|one Shift or until another oil',
+				'Weapon|up to 5 rounds of ammo|5-foot square|Small to Large Being|one Shift or until another oil|lit lantern for one Shift',
 			],
 			[
 				alchemyItemUse.Veneno,
@@ -1372,7 +1362,7 @@ describe('itens alquímicos e fórmulas', () => {
 			/2 DV \(9 PV\).*2d8.*bactérias/,
 		);
 		expect(byAlchemy.get('homunculus-soup')?.description).toMatch(
-			/1 DV \(1 PV\).*1 \(d3\).*2 \(d4\)/,
+			/homúnculo \(p\. 120\).*Ofício/,
 		);
 	});
 });
@@ -1380,7 +1370,7 @@ describe('itens alquímicos e fórmulas', () => {
 describe('paridade do catálogo em inglês', () => {
 	it('traduz todos os registros sem carregar páginas ou identificadores do PDF', () => {
 		expect(Object.keys(englishSpells).sort()).toEqual(
-			[...spellRows.map(({ id }) => id), 'control', 'exalt'].sort(),
+			spellRows.map(({ id }) => id).sort(),
 		);
 		expect(Object.keys(englishAlchemyItems).sort()).toEqual(
 			alchemyRows.map(([id]) => id).sort(),

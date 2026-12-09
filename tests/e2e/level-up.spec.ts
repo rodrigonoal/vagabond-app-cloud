@@ -23,7 +23,7 @@ async function setCreationLevel(page: Page, level: number) {
 test('cria um Arlequim, aplica Foice e Alaúde e escolhe Grande Final ao subir de nível', async ({ page }) => {
   const start = advancedPlayClass('vanguard', 9)
   await openSheet(page, { ...start, heroClass: 'jester', trainings: { 0: 'detect', 1: 'brawl' }, tracking: undefined })
-  await expect(page.locator('#class-help').getByRole('img', { name: 'Homebrew' })).toBeVisible()
+  await expect(page.locator('#class-help').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
   await expect(page.locator('#heroClass')).toHaveText('Arlequim')
   const pack = page.locator('#pack')
   await expect(pack.locator('option[value="courtesan"]')).toHaveText('Cortesão · Sugerido pela classe')

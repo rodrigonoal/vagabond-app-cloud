@@ -1,9 +1,8 @@
 import type { DamageBase } from './magic'
 
-type AlchemyDamage = { type?: DamageBase; dice: string; trigger?: 'contact' | 'countdown' }
+type AlchemyDamage = { type?: DamageBase; dice: string; trigger?: 'countdown' }
 
 const acidHit = { type: 'Ácido', dice: 'd6' } as const
-const litOil = { type: 'Fogo', dice: 'd6', trigger: 'contact' } as const
 const sickeningPoison = { type: 'Veneno', dice: 'Cd4', trigger: 'countdown' } as const
 
 // Only damage inflicted by the item or its own effect is shown on the card.
@@ -15,13 +14,8 @@ export const alchemyDamage: Partial<Record<string, AlchemyDamage>> = {
   'frigid-azote': { type: 'Frio', dice: 'd6' },
   'holy-water': { dice: 'd6' },
   'levin-shell': { type: 'Choque', dice: 'd6' },
-  'oil-basic': litOil,
-  'oil-anointing': litOil,
-  'oil-bladefire': litOil,
-  'oil-bloodletter': litOil,
-  'oil-crones-ire': litOil,
-  'oil-ghostflame': litOil,
-  'oil-wyrmwound': litOil,
+  'oil-basic': { type: 'Fogo', dice: 'Cd4', trigger: 'countdown' },
+  'oil-bladefire': { type: 'Fogo', dice: 'Cd4', trigger: 'countdown' },
   'poison-basic': sickeningPoison,
   'poison-deadly-nightshade': sickeningPoison,
 }

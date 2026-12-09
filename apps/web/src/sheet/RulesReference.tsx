@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BicepsFlexed, BookOpen, Clover, Eye, FlaskConical, Leaf, Lightbulb, PawPrint, Shield, SlidersHorizontal, Sparkles, Star, Swords, Users, Wind, X } from 'lucide-react'
+import { BookOpen, FlaskConical, PawPrint, SlidersHorizontal, Sparkles, Star, Swords, Users, X } from 'lucide-react'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Dialog from '@mui/material/Dialog'
@@ -12,7 +12,7 @@ import type { AlchemyKind } from '@vagabond/rulebook/magic'
 import { englishSpells } from '@vagabond/rulebook/magic-en'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'
 import type { Perk } from '@vagabond/rulebook/people'
-import { classHelp, describeAncestry, describeClass } from '@vagabond/rulebook/people-help'
+import { classHelp, describeClass, summarizeAncestry } from '@vagabond/rulebook/people-help'
 import { characterName } from '@vagabond/rulebook/character-names'
 import { creatureProfiles } from '@vagabond/rulebook/creature-profiles'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
@@ -21,6 +21,7 @@ import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { effectsOfSpell, spellEffects } from '@vagabond/rulebook/spell-effects'
 import { money, skillIds, skills, statIds, stats } from '@vagabond/domain/choices'
 import type { CharacterGender } from '@vagabond/domain/choices'
+import { ancestryAppearances } from '@vagabond/domain/ancestry-appearance'
 import { spellById } from '@vagabond/domain/abilities'
 import { bestiaryLimits, eligibleBestiaryCreature } from '@vagabond/domain/player-creatures'
 import { supportedLevel } from '@vagabond/domain/progress'
@@ -33,7 +34,7 @@ import { useSpellEffectLabels, useSpellMarkers } from './SpellIndicators'
 import { LibraryHeader } from './LibraryHeader'
 import { distanceText } from '@vagabond/domain/distance'
 import { alchemyDescription, alchemyKindName, FormulaText, useFormulaMarkers } from './FormulaText'
-import { damageTypes, RuleMarkers } from './RuleMarker'
+import { damageTypes, RuleMarkers, spellbookPreviewMarker } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { ClassReference } from './ClassReference'
 import { Complexity, useClassMarkers } from './ClassIndicators'
@@ -44,20 +45,13 @@ import { AncestryReference } from './AdditionalReferences'
 import { CreatureReference, creatureType, creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
 import { BookPages } from './BookPages'
+import { markerIcons } from './gm-marker-icons'
+import { HomebrewFilter, matchesHomebrew } from './HomebrewFilter'
 import { bestiaryUseForPage, referenceCatalogs, referenceLabels, referencePages } from './reference-routes'
 import type { ReferenceCatalog } from './reference-routes'
 
 const referenceIcons = {
   spells: Sparkles, perks: Star, alchemy: FlaskConical, classes: Swords, bestiary: PawPrint, ancestries: Users,
-}
-const ancestryMarkers: Record<string, Pick<RuleMarker, 'icon' | 'tone'> & { feature: string }> = {
-  human: { icon: Lightbulb, tone: 'social', feature: 'aptitude' },
-  dwarf: { icon: Shield, tone: 'melee', feature: 'sturdy' },
-  elf: { icon: Leaf, tone: 'exploration', feature: 'naturally-attuned' },
-  halfling: { icon: Clover, tone: 'exploration', feature: 'tricksy' },
-  draken: { icon: Wind, tone: 'magic', feature: 'breath-attack' },
-  goblin: { icon: Eye, tone: 'magic', feature: 'darksight' },
-  orc: { icon: BicepsFlexed, tone: 'melee', feature: 'hulking' },
 }
 const defaultPerkFilters = { training: '', stat: '', spell: '' }
 const defaultSpellFilters = { damage: '', effect: '' }
@@ -129,6 +123,9 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const [alchemyFilters, setAlchemyFilters] = useState(defaultAlchemyFilters)
   const [creatureUse, setCreatureUse] = useState<BestiaryUse>(() => bestiaryUseForPage(window.location.hash.slice(1)) ?? 'druid')
   const [hitDice, setHitDice] = useState('')
+  const [homebrewFilters, setHomebrewFilters] = useState<Partial<Record<ReferenceCatalog, string>>>({})
+  const homebrew = homebrewFilters[catalog] ?? ''
+  const setHomebrew = (value: string) => setHomebrewFilters((current) => ({ ...current, [catalog]: value }))
   const [detail, setDetail] = useState<{ title: string; markers: RuleMarker[]; content: ReactNode }>()
   const [showFilters, setShowFilters] = useState(false)
   const detailTitle = useId()
@@ -172,6 +169,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const compare = (a: string, b: string) => a.localeCompare(b, english ? 'en' : 'pt-BR')
   const sortOptions = (options: { id: string; name: string }[]) => options.sort((a, b) => compare(a.name, b.name))
   const spellResults = catalog === 'spells' ? spells.filter((entry) => {
+    if (!matchesHomebrew(entry, homebrew)) return false
     const { damage, effect } = spellFilters
     if (damage && (damage === 'none' ? entry.damageBase !== null : entry.damageBase !== damage)) return false
     const effects = effectsOfSpell(entry.id)
@@ -180,7 +178,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     return matches([entry.name, entry.original, ...(entry.aliases ?? []), spell.damageBase,
       spell.description, spell.duration, spell.critical, spell.upcast, ...effects.map((id) => effectLabels[id])])
   }).sort((a, b) => compare(displayName(language, a), displayName(language, b))) : []
-  const perkResults = catalog === 'perks' ? perks.filter((entry) => matchesPerkFilters(entry, perkFilters)).map((entry) => {
+  const perkResults = catalog === 'perks' ? perks.filter((entry) => matchesHomebrew(entry, homebrew) && matchesPerkFilters(entry, perkFilters)).map((entry) => {
     const description = english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text
     const requirements = entry.requires.map((rule) => perkRequirementText(rule, language))
     const requiredSpellNames = entry.requires.flatMap((rule) => rule.kind === 'spell' ? rule.any : []).flatMap((id) => {
@@ -193,7 +191,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     .sort((a, b) => compare(a.name, b.name)) : []
   const alchemyResults = catalog === 'alchemy' ? alchemyItems.filter((entry) => {
     const { kind, maxPrice } = alchemyFilters
-    return (!kind || entry.kind === kind) && (!maxPrice || entry.price <= Number(maxPrice))
+    return matchesHomebrew(entry, homebrew) && (!kind || entry.kind === kind) && (!maxPrice || entry.price <= Number(maxPrice))
   }).map((entry) => {
     const name = displayName(language, entry)
     const description = alchemyDescription(entry, english)
@@ -205,7 +203,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     entry, title: titleCase(characterName(entry, gender, english)), preview: describeClass(entry, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
   const ancestryResults = catalog === 'ancestries' ? ancestries.map((entry) => ({
-    entry, title: titleCase(characterName(entry, gender, english)), preview: describeAncestry(entry.id, gender, english),
+    entry, title: titleCase(characterName(entry, gender, english)), preview: summarizeAncestry(entry.id, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
   const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) => eligibleBestiaryCreature(entry, creatureUse)) : []
   const bestiaryHelp = {
@@ -219,7 +217,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   }[creatureUse]
   const hitDiceOptions = [...new Set(bestiaryProfiles.map(({ hd }) => hd))].sort((a, b) => a - b)
   const creatureResults = bestiaryProfiles
-    .filter(({ hd }) => !hitDice || hd === Number(hitDice))
+    .filter((entry) => matchesHomebrew(entry, homebrew) && (!hitDice || entry.hd === Number(hitDice)))
     .map((entry) => ({ entry, markers: beastMarkersFor(entry.beast ?? entry) }))
     .filter(({ entry, markers }) => {
       if (!words.length) return true
@@ -235,9 +233,9 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   }[catalog] > 0
   const filterValues = {
     spells: Object.values(spellFilters), perks: Object.values(perkFilters), alchemy: Object.values(alchemyFilters),
-    bestiary: [], classes: undefined, ancestries: undefined,
+    bestiary: [hitDice], classes: undefined, ancestries: undefined,
   }[catalog]
-  const hasActiveFilters = filterValues?.some(Boolean)
+  const hasActiveFilters = Boolean(homebrew) || filterValues?.some(Boolean)
   const collapsibleFilters = fullScreen && Boolean(filterValues) && catalog !== 'bestiary'
   const HeaderIcon = referenceIcons[catalog]
   const catalogLabel = t(...referenceLabels[catalog])
@@ -317,11 +315,14 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
             value={hitDice} blank={t('Qualquer DV', 'Any HD')} onChange={setHitDice}
             options={hitDiceOptions.map((hd) => ({ id: String(hd), name: String(hd) }))} />}
         </>}
+        {filterValues && <HomebrewFilter id="reference-homebrew" value={homebrew} onChange={setHomebrew} />}
         {hasActiveFilters && <Button type="button" className="reference-clear-filters" onClick={() => {
           if (catalog === 'spells') setSpellFilters(defaultSpellFilters)
           else if (catalog === 'perks') setPerkFilters(defaultPerkFilters)
           else if (catalog === 'alchemy') setAlchemyFilters(defaultAlchemyFilters)
-          document.getElementById('reference-query')?.focus()
+          else if (catalog === 'bestiary') setHitDice('')
+          setHomebrew('')
+          document.getElementById(catalog === 'bestiary' ? 'reference-creature-use' : 'reference-query')?.focus()
         }}>{t('Limpar filtros', 'Clear filters')}</Button>}
       </div>}
     </div>}
@@ -348,7 +349,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       {alchemyResults.map(({ entry, name, metadata, description }) => <ReferenceCard key={entry.id} title={name} preview={description}
         kind="alchemy" markers={markersFor(entry)} metadata={metadata} open={(markers) => setDetail({ title: name, markers, content: <FormulaText entry={entry} /> })} />)}
       {classResults.map(({ entry, title, preview }) =>
-        <ReferenceCard key={entry.id} title={title} preview={preview} kind="classes" markers={classMarkersFor(entry)}
+        <ReferenceCard key={entry.id} title={title} preview={preview} kind="classes" markers={entry.spellbookPreview ? [...classMarkersFor(entry), spellbookPreviewMarker] : classMarkersFor(entry)}
           metadata={<Complexity value={classHelp[entry.id].complexity} />}
           open={(markers) => setDetail({ title, markers, content: <ClassReference entry={entry} description={preview} /> })} />,
       )}
@@ -360,11 +361,15 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           open={(markers) => setDetail({ title, markers, content: <CreatureReference profile={entry} use={creatureUse} /> })} />
       })}
       {ancestryResults.map(({ entry, title, preview }) => {
-        const marker = ancestryMarkers[entry.id]
-        const trait = entry.features.find(({ id }) => id === marker?.feature)
-        const markers = marker && trait ? [{ icon: marker.icon, tone: marker.tone, label: displayName(language, trait) }] : []
+        const appearance = ancestryAppearances.get(entry.id)
+        const trait = entry.features.find(({ id }) => id === appearance?.feature)
+        const markers: RuleMarker[] = appearance
+          ? [{ icon: markerIcons[appearance.symbol], tone: 'ancestry', color: appearance.color,
+            label: trait ? displayName(language, trait) : title }]
+          : []
         return <ReferenceCard key={entry.id} title={title} kind="ancestries" preview={preview} markers={markers}
-          open={(markers) => setDetail({ title, markers, content: <AncestryReference entry={entry} gender={gender} /> })} />
+          open={(markers) => setDetail({ title, markers: entry.spellbookPreview ? [...markers, spellbookPreviewMarker] : markers,
+            content: <AncestryReference entry={entry} /> })} />
       })}
     </ul>}
     <Dialog open={Boolean(detail)} fullScreen={fullScreen} aria-labelledby={detailTitle}
@@ -376,8 +381,9 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       </DialogTitle>
       <DialogContent dividers>
         {detail && detail.markers.length > 0 && <ul className="reference-detail-markers" aria-label={t('Marcadores', 'Markers')}>
-          {detail.markers.map(({ icon: Icon, tone, label }) => <li key={label}>
-            <Icon className={`reference-marker reference-marker-${tone}`} size={16} aria-hidden="true" />{label}
+          {detail.markers.map(({ icon: Icon, tone, label, iconOnly, color }) => <li key={label}>
+            <Icon className={`reference-marker reference-marker-${tone}`} size={16} role={iconOnly ? "img" : undefined} aria-label={iconOnly ? label : undefined}
+              aria-hidden={iconOnly ? undefined : true} style={color ? { color } : undefined} />{!iconOnly && label}
           </li>)}
         </ul>}
         {detail?.content}

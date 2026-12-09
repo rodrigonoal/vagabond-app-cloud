@@ -1,10 +1,10 @@
 import { Dices } from 'lucide-react'
 import { perkTitles, titleCase, traitTitles } from '@vagabond/rulebook/editorial-names'
 import classReference from '@vagabond/rulebook/class-reference.json' with { type: 'json' }
-import { rolledAncestry, rolledClass } from '@vagabond/rulebook/creation-rolls'
+import { ancestryDie, classDie, rollAncestry, rollClass, rolledAncestry, rolledClass } from '@vagabond/rulebook/creation-rolls'
 import { draconicElements, elementName, traitText } from '@vagabond/rulebook/draconic'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'
-import { describeAncestry, describeClass } from '@vagabond/rulebook/people-help'
+import { describeClass, summarizeAncestry } from '@vagabond/rulebook/people-help'
 import { characterName, englishPeopleNames } from '@vagabond/rulebook/character-names'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { englishSkillDescriptions } from '@vagabond/rulebook/locale'
@@ -13,7 +13,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { arrays, beingTypes, money, skillIds, skills, statIds, stats } from '@vagabond/domain/choices'
 import { assignClassAttributes, attributePriorities, suggestTrainings } from '@vagabond/domain/creation-suggestions'
 import type { Decisions, Issue, PerkDecision, Skill, Stat } from '@vagabond/domain/choices'
-import { perkById, perkSlotTrainings } from '@vagabond/domain/abilities'
+import { ancestryTrainingSkills, perkById, perkSlotTrainings } from '@vagabond/domain/abilities'
 import { jesterPaths } from '@vagabond/domain/progress'
 import { RandomSelectField, Section, SelectField, TextBlocks } from './controls'
 import { assignedSpellIds, SpellPicker } from './SpellPicker'
@@ -55,6 +55,7 @@ export function englishIssue({ area, field, severity }: Issue) {
   if (field === 'damage-base') return 'At least one class spell needs a damage base.'
   if (field === 'spell-overlap') return 'Record the GM’s ruling for the redundant spell grant.'
   if (field.startsWith('spell-')) return 'Choose an available spell for this slot.'
+  if (field === 'ancestryCastSkill') return 'Choose a casting skill for the ancestry spell.'
   if (field === 'elfSkill') return 'Choose a casting skill for the elven spell.'
   if (field.startsWith('formula')) return 'Choose unique formulas within the limit and fill each available slot.'
   if (field === 'balance') return 'Purchases exceed available wealth.'
@@ -89,9 +90,9 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
         <SelectField id="ancestry" label={t('Ancestralidade', 'Ancestry')} value={state.ancestry}
           options={ancestries.map((entry) => ({ id: entry.id, name: titleCase(characterName(entry, gender, english)) }))}
           onChange={(id) => change({ ancestry: id })} descriptionId={ancestry ? 'ancestry-help' : undefined}
-          roll={{ dice: 'd66', option: rolledAncestry }} />
+          roll={{ dice: ancestryDie, option: rolledAncestry, draw: rollAncestry }} />
         {ancestry && <div className="choice-description" id="ancestry-help">
-          <p>{describeAncestry(ancestry.id, gender, english)}</p>
+          <p>{summarizeAncestry(ancestry.id, gender, english)}</p>
         </div>}
         {ancestry?.id === 'draken' && <div className="draconic-element">
           <SelectField id="resistance" label={t('Elemento dracônico', 'Draconic element')} value={sheet.draconicElement}
@@ -104,7 +105,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
         <SelectField id="heroClass" label={t('Classe', 'Class')} value={state.heroClass} options={classes.map((entry) => ({
           id: entry.id, name: titleCase(characterName(entry, gender, english)), indicators: <ClassIndicators entry={entry} />,
         }))} onChange={selectClass} descriptionId={sheet.heroClass ? 'class-help' : undefined}
-          roll={{ dice: 'd66', option: rolledClass }} />
+          roll={{ dice: classDie, option: rolledClass, draw: rollClass }} />
         {heroClass && <div className="choice-description" id="class-help">
           <p>{describeClass(heroClass, gender, english)}</p>
           <ClassIndicators entry={heroClass} />
@@ -184,7 +185,8 @@ export function Training({ state, sheet, change }: SheetProps) {
   const options = skillOptions(english)
   const orphaned = Object.keys(state.trainings).map(Number).filter((slot) => slot >= count)
   const remaining = sheet.issues.filter(({ field }) => field.startsWith('train-') && Number(field.slice(6)) < count).length
-  const ancestryPending = ['human', 'elf'].includes(state.ancestry) && !state.ancestryTraining
+  const ancestryOptions = ancestryTrainingSkills(sheet.ancestry)
+  const ancestryPending = ancestryOptions.length > 0 && !state.ancestryTraining
   const hasOpenTraining = ancestryPending || classTrainingSlots.some((index) => !state.classTrainings?.[index])
     || Array.from({ length: count }, (_, index) => !state.trainings[index]).some(Boolean)
   const fillUnavailable = !sheet.heroClass || sheet.stats.some(({ value }) => value === null)
@@ -199,8 +201,9 @@ export function Training({ state, sheet, change }: SheetProps) {
       {fillUnavailable && <small className="unavailable-reason" id="training-suggestion-status">{fillUnavailable}</small>}
     </div>
     <div className="field-grid">
-      {['human', 'elf'].includes(state.ancestry) && <SelectField id="ancestryTraining" label={t('Treinamento de ancestralidade', 'Ancestry training')} value={state.ancestryTraining}
-        options={options.filter(({ id }) => !sheet.trainings.has(id) || state.ancestryTraining === id)} onChange={(id) => change({ ancestryTraining: id as Skill | '' })} />}
+      {ancestryOptions.length > 0 && <SelectField id="ancestryTraining" label={t('Treinamento de ancestralidade', 'Ancestry training')} value={state.ancestryTraining}
+        options={options.filter(({ id }) => ancestryOptions.includes(id) && (sheet.ancestry?.trainingsChoice !== true
+          || !sheet.trainings.has(id) || state.ancestryTraining === id))} onChange={(id) => change({ ancestryTraining: id as Skill | '' })} />}
       {classTrainingSlots.map((index) => <SelectField key={`class-${index}`} id={`class-train-${index}`}
         label={`${t('Treinamento de classe', 'Class training')} ${index + 1}`} value={state.classTrainings?.[index] ?? ''}
         options={options.filter(({ id }) => !sheet.trainings.has(id) || state.classTrainings?.[index] === id)}

@@ -44,6 +44,7 @@ export interface GearItem {
 	transportBonus?: number;
 	travelSpeed?: number;
 	service?: boolean;
+	stationary?: true;
 	unit?: string;
 	ammunition?: { kind: AmmoKind; container: boolean };
 	metal?: boolean | 'table';
@@ -156,13 +157,13 @@ export const gearRulings = {
 	},
 	metal: {
 		name: 'Fabricação em metal',
-		pages: [76, 77, 82],
+		pages: [74, 76, 77],
 		description:
 			'O preço por metal vale para armas fabricadas com esse metal. A tabela desta arma não especifica uma construção metálica. Confirme a variante com a mesa antes de comprar.',
 	},
 	spellbook: {
 		name: 'Disponibilidade do livro de feitiços',
-		pages: [79, 107],
+		pages: [79, 106],
 		description:
 			'O preço de 30 ouros vem com um asterisco. Os feitiços inscritos têm seu próprio valor. A aquisição e o conteúdo da relíquia dependem do mestre.',
 	},
@@ -185,7 +186,7 @@ export const weaponProperties: Record<
 	grapple: {
 		name: 'Agarrar',
 		description:
-			'Você pode agarrar com o teste de ataque, sem causar dano. O alvo deve estar ao alcance e ter no máximo um tamanho acima do seu. Ele fica Contido até sair do alcance. Você pode mover um alvo menor consigo. Para mover a si e um alvo do seu tamanho ou maior, gaste movimento em dobro. Um herói agarrado pode usar uma Ação para fazer um teste de resistência de Fortitude ou Reflexos. Se passar, escapa e recupera metade da velocidade. Um inimigo agarrado pode usar uma Ação para obrigar o herói a repetir o teste. Se o herói falhar, o inimigo escapa e recupera metade da velocidade.',
+			'Você pode agarrar com o teste de ataque, sem causar dano. O alvo deve estar ao alcance e ter no máximo um tamanho acima do seu. Ele fica Contido até sair do alcance. Mover um alvo menor consigo não custa Velocidade extra. Para mover a si e um alvo do seu tamanho ou maior, gaste movimento em dobro. Inimigos agarram ao aplicar um efeito que causa Contido. Um herói agarrado pode usar uma Ação para fazer um teste de resistência de Fortitude ou Reflexos. Se passar, escapa e recupera metade da velocidade. Um inimigo agarrado pode usar uma Ação para obrigar o herói a fazer o teste. Se o herói falhar, o inimigo escapa e recupera metade da velocidade.',
 	},
 	keen: {
 		name: 'Afiada',
@@ -243,7 +244,7 @@ export const equipmentRules = [
 	{
 		name: 'Montarias',
 		description:
-			'Monte um ser disposto que seja pelo menos um tamanho maior, usando uma Ação ou abrindo mão do Movimento. Uma montaria inteligente age por si. Uma montaria controlada obedece a quem a cavalga, cuja velocidade é substituída pela dela. A montaria usa a perícia aplicável de quem a cavalga para os testes.',
+			'Monte um ser disposto que seja pelo menos um tamanho maior, ou embarque em um veículo, usando uma Ação ou abrindo mão do Movimento. Uma montaria inteligente age por si. Uma montaria controlada obedece a quem a cavalga e usa a perícia aplicável de quem a cavalga nos testes.',
 	},
 ];
 
@@ -252,7 +253,7 @@ export const metals: Metal[] = [
 		id: 'adamant',
 		name: 'Adamante',
 		original: 'Adamant',
-		page: 82,
+		page: 74,
 		multiplier: 50,
 		equipSlots: 1,
 		armor: 1,
@@ -264,14 +265,14 @@ export const metals: Metal[] = [
 		id: 'bronze',
 		name: 'Bronze',
 		original: 'Bronze',
-		page: 82,
+		page: 74,
 		multiplier: 1,
 	},
 	{
 		id: 'cold-iron',
 		name: 'Ferro frio',
 		original: 'Cold Iron',
-		page: 82,
+		page: 74,
 		multiplier: 20,
 		description:
 			'Féricos têm Fraqueza ao dano deste metal. Uma Fraqueza ignora Armadura e Imunidade e causa um dado de dano a mais.',
@@ -280,27 +281,27 @@ export const metals: Metal[] = [
 		id: 'gold',
 		name: 'Ouro',
 		original: 'Gold',
-		page: 82,
+		page: 74,
 		multiplier: 100,
 		countdown: true,
 		description:
 			'O dado de dano de uma arma é um dado de contagem regressiva. Uma armadura perde 1 ponto de Armadura depois de sofrer dano e quebra ao chegar a 0.',
 	},
-	{ id: 'iron', name: 'Ferro', original: 'Iron', page: 82, multiplier: 1 },
+	{ id: 'iron', name: 'Ferro', original: 'Iron', page: 74, multiplier: 1 },
 	{
 		id: 'silver',
 		name: 'Prata',
 		original: 'Silver',
-		page: 82,
+		page: 74,
 		multiplier: 10,
 		description:
-			'Infernais, Licantropos e Mortos-vivos têm Fraqueza ao dano deste metal. Uma Fraqueza ignora Armadura e Imunidade e causa um dado de dano a mais.',
+			'O dano deste metal ignora a Imunidade de Infernais, Licantropos e Mortos-Vivos.',
 	},
 	{
 		id: 'mythral',
 		name: 'Mitral',
 		original: 'Mythral',
-		page: 82,
+		page: 74,
 		multiplier: 50,
 		equipSlots: -1,
 		dieSteps: -1,
@@ -311,14 +312,14 @@ export const metals: Metal[] = [
 		id: 'orichalcum',
 		name: 'Oricalco',
 		original: 'Orichalcum',
-		page: 82,
+		page: 74,
 		multiplier: 50,
 		equipSlots: 1,
 		dieSteps: 1,
 		description:
 			'Ocupa 1 espaço a mais para equipar. Aumente em um tamanho o dado de dano da arma.',
 	},
-	{ id: 'steel', name: 'Aço', original: 'Steel', page: 82, multiplier: 1 },
+	{ id: 'steel', name: 'Aço', original: 'Steel', page: 74, multiplier: 1 },
 ];
 
 const skillCodes = {
@@ -964,6 +965,7 @@ interface GearOptions {
 	transportBonus?: number;
 	travelSpeed?: number;
 	service?: boolean;
+	stationary?: true;
 	unit?: string;
 	ruling?: keyof typeof gearRulings;
 }
@@ -2017,6 +2019,7 @@ const supplies: GearItem[] = [
 		['pipe', 'Cachimbo', 'Pipe, smoking', '10s', 1],
 	]),
 	...shop(82, 'Ferraria', [
+		['anvil', 'Bigorna', 'Anvil', '2g', null, { stationary: true, description: 'Pesada demais para carregar no inventário durante aventuras.' }],
 		[
 			'blacksmithing-tools',
 			'Ferramentas de ferreiro',

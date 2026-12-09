@@ -94,7 +94,7 @@ function TableReader({ table, draft, change }: { table: GmRandomTable; draft: Ta
       </tr>)}</tbody>
     </table>
     {table.id === 'tesouro' && <p><a href="#guia-inventario">{t('Inventário e equipamentos no Guia do Jogador', 'Inventory and equipment in the Player Guide')}</a></p>}
-    <BookPages pages={table.pages ?? [table.page]} />
+    <BookPages pages={table.pages ?? (table.page ? [table.page] : [])} />
   </article>
 }
 

@@ -1,3 +1,4 @@
+import { ancestries } from '@vagabond/rulebook/people'
 import { traitTitles } from '@vagabond/rulebook/editorial-names'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
@@ -13,7 +14,7 @@ import { advanceLevel } from '@vagabond/domain/advance'
 import { rewindClassChoices } from '@vagabond/domain/class-choices'
 import { initialProgress, recordProgress, resizeCreationProgress } from '@vagabond/domain/progress'
 import type { LevelChoices } from '@vagabond/domain/progress'
-import { perkById, spellById } from '@vagabond/domain/abilities'
+import { ancestryTrainingSkills, perkById, spellById } from '@vagabond/domain/abilities'
 import { arrays, initialDecisions, statIds } from '@vagabond/domain/choices'
 import { statusRules } from '@vagabond/rulebook/status'
 import { currentResources, modifierTotal } from '@vagabond/domain/sheet-tracking'
@@ -166,9 +167,14 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       state.potential = ''
       mention(traitTitles['strong-potential'], 'Strong Potential')
     }
-    if (!['human', 'elf'].includes(state.ancestry) && state.ancestryTraining) {
+    const ancestry = ancestries.find(({ id }) => id === state.ancestry)
+    if (state.ancestryTraining && !ancestryTrainingSkills(ancestry).includes(state.ancestryTraining)) {
       state.ancestryTraining = ''
       mention('treino de ancestralidade', 'ancestry training')
+    }
+    if (!ancestry?.innateCasting?.chooseSkill && state.ancestryCastSkill) {
+      delete state.ancestryCastSkill
+      mention('perícia de conjuração ancestral', 'ancestry casting skill')
     }
     if (state.ancestry !== 'elf' && state.elfSkill) {
       state.elfSkill = ''
@@ -226,8 +232,17 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
         mention(`escolha de ${spell?.name ?? id}, agora concedido pela classe`, `choice of ${spell?.original ?? id}, now granted by the class`)
       }
     }
+    if (current.innateSpell) {
+      for (const [slot, id] of Object.entries(spells)) {
+        if (!slot.startsWith('class-') || id !== current.innateSpell) continue
+        delete spells[slot]
+        const spell = spellById.get(id)
+        mention('escolha de ' + (spell?.name ?? id) + ', agora concedido pela ancestralidade',
+          'choice of ' + (spell?.original ?? id) + ', now granted by ancestry')
+      }
+    }
     const occupied = new Set([
-      mandatory,
+      mandatory, current.innateSpell,
       ...Object.entries(spells).flatMap(([slot, id]) => spellSlots.has(slot) ? [id] : []),
       ...current.perks.flatMap(({ entry, decision }) => entry.id === 'magical-secret' ? [decision?.variant] : []),
     ])
@@ -429,15 +444,15 @@ export default function App() {
   const [access, setAccess] = useState<AccountAccess>()
   const [cloudCampaign, setCloudCampaign] = useState<CampaignConnection>()
   const cloudAccount = access?.owner
-  const admin = access?.admin === true
-  const activeCampaign = cloudCampaign && cloudAccount === cloudCampaign.owner && (admin || cloudCampaign.role === 'gm')
+  const gm = access?.gm === true
+  const activeCampaign = cloudCampaign && cloudAccount === cloudCampaign.owner && (gm || cloudCampaign.role === 'gm')
     ? cloudCampaign : undefined
   const localGmPreview = import.meta.env.DEV && import.meta.env.VITE_GM_LOCAL_PREVIEW === '1'
     && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-  const deskAccess = admin || Boolean(activeCampaign) || localGmPreview
+  const deskAccess = gm || Boolean(activeCampaign) || localGmPreview
   const requestedLibrary = gmLibraryRoute(requestedPage)
   const legacyGmGuide = requestedLibrary?.category === 'guide'
-  const restricted = requestedPage === 'gm' ? !deskAccess : !!requestedLibrary && !admin
+  const restricted = requestedPage === 'gm' ? !deskAccess : !!requestedLibrary && !gm
   const page = restricted ? legacyGmGuide ? 'guia' : 'ficha'
     : requestedPage === 'herois' && !cloudAccount ? 'ficha' : requestedPage
   const [sheetVisited, setSheetVisited] = useState(() => page === 'ficha')
@@ -445,7 +460,7 @@ export default function App() {
   const [gmDeskVisited, setGmDeskVisited] = useState(false)
   const [gmLibraryVisited, setGmLibraryVisited] = useState(false)
   const previousView = useRef(page)
-  const guide = page === 'guia' || admin && legacyGmGuide
+  const guide = page === 'guia' || gm && legacyGmGuide
   const about = page === 'sobre'
   const solo = page === 'solo'
   const reference = catalogForPage(page)
@@ -456,7 +471,7 @@ export default function App() {
   const gmReference = !!gmLibrary
   const t = translate(language)
   const english = language === 'en'
-  const guideName = admin ? t('Guia do Mestre', 'GM Guide') : t('Guia do Jogador', 'Player Guide')
+  const guideName = gm ? t('Guia do Mestre', 'GM Guide') : t('Guia do Jogador', 'Player Guide')
   const aboutTitle = t('Sobre Vagabond', 'About Vagabond')
   const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table')
     : gmLibrary ? t('Referência do Mestre', 'GM Reference')
@@ -476,7 +491,8 @@ export default function App() {
   const [accountDialog, setAccountDialog] = useState(() => new URLSearchParams(location.search).get('cloud') === '1' && requestedPage !== 'gm')
   const [menuOpen, setMenuOpen] = useState(false)
   const menuToggle = useRef<HTMLButtonElement>(null)
-  const [sheetCloudSlot, setSheetCloudSlot] = useState<HTMLSpanElement | null>(null)
+  const [sheetSaveSlot, setSheetSaveSlot] = useState<HTMLSpanElement | null>(null)
+  const [playSaveRequest, setPlaySaveRequest] = useState(0)
   const gmWorkspace = useRef<GmWorkspaceHandle>(null)
   const openCampaign = useCallback((campaign: CampaignConnection) => {
     setCloudCampaign(campaign)
@@ -523,7 +539,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
   useEffect(() => {
-    if (access?.admin === false && restricted) location.replace(legacyGmGuide ? '#guia' : '#ficha')
+    if (access?.gm === false && restricted) location.replace(legacyGmGuide ? '#guia' : '#ficha')
     if (access && !cloudAccount && requestedPage === 'herois') {
       location.replace('#ficha')
     }
@@ -534,8 +550,8 @@ export default function App() {
     if (gmView) setGmDeskVisited(true)
     if (gmReference) setGmLibraryVisited(true)
     if (!deskAccess) setGmDeskVisited(false)
-    if (!admin) setGmLibraryVisited(false)
-  }, [admin, deskAccess, editing, gmView, gmReference, guide])
+    if (!gm) setGmLibraryVisited(false)
+  }, [gm, deskAccess, editing, gmView, gmReference, guide])
   useEffect(() => {
     document.documentElement.lang = english ? 'en' : 'pt-BR'
     document.title = `Vagabond · ${title}`
@@ -552,7 +568,8 @@ export default function App() {
   const props = { state, sheet: mode === 'create' ? creation : sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
   const canPlay = sheet.ready || state.tracking !== undefined
   const current = currentResources(sheet, state.tracking)
-  const enterPlay = () => {
+  const enterPlay = (sync = false) => {
+    if (sync && cloudAccount) setPlaySaveRequest((request) => request + 1)
     setCreateBaseline(undefined)
     setConfirmCreation(false)
     setMode('play')
@@ -571,14 +588,13 @@ export default function App() {
       if (JSON.stringify(createBaseline) !== JSON.stringify(state)) {
         setCreationSaveError(false)
         setConfirmCreation(true)
-      } else if (cloudHero) discardCreation()
-      else enterPlay()
+      } else enterPlay(true)
       return
     }
     if (!state.tracking) dispatch({ patch: { tracking: {
       hp: current.hp ?? undefined, mana: current.mana ?? undefined, luck: current.luck ?? undefined,
     } } })
-    enterPlay()
+    enterPlay(true)
   }
   const saveCreation = () => {
     if (!backupReady) return
@@ -592,7 +608,7 @@ export default function App() {
     lastDraft.current = updated
     dispatch({ import: updated })
     setSaved(true)
-    enterPlay()
+    enterPlay(true)
   }
   const discardCreation = () => {
     if (!createBaseline) return
@@ -618,7 +634,7 @@ export default function App() {
     setDraftIssue(undefined)
     setSaved(true)
     setImportNotice(false)
-    setMode(value.tracking && !editingBaseline ? 'play' : 'create')
+    setMode(value.tracking && !editingBaseline && canBackUpCharacter(deriveCharacter(value), value) ? 'play' : 'create')
     setCalculatorOpen(false)
   }, [])
   const leaveCloudHero = useCallback((keepDraft = false) => {
@@ -653,14 +669,14 @@ export default function App() {
     setLocalPortrait(portrait ?? undefined)
     return true
   }
-  const importCharacter = ({ state: imported }: ImportedCharacter) => {
+  const importCharacter = ({ state: imported, character }: ImportedCharacter) => {
     if (!writeDraft(imported)) return false
     saveLocalPortrait(null)
     setCloudHero(undefined)
     lastDraft.current = imported
     dispatch({ import: imported })
     setCreateBaseline(undefined)
-    setMode(imported.tracking ? 'play' : 'create')
+    setMode(imported.tracking && canBackUpCharacter(character, imported) ? 'play' : 'create')
     setSaved(true)
     setDraftIssue(undefined)
     setDownloadError(undefined)
@@ -756,7 +772,7 @@ export default function App() {
           {deskAccess && <a href="#gm" aria-current={gmView === 'gm' ? 'page' : undefined}>
             <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
           </a>}
-          {admin && <>
+          {gm && <>
             <a href={gmLibraryHref(gmLibrary?.category === 'tables' ? 'tables' : 'bestiary')}
               aria-current={gmLibrary && gmLibrary.category !== 'guide' ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência do Mestre', 'GM Reference')}</a>
           </>}
@@ -784,18 +800,18 @@ export default function App() {
     </header>
     <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
-      onSessionChange={setAccess} sheetCloudSlot={sheetCloudSlot} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
+      onSessionChange={setAccess} sheetSaveSlot={sheetSaveSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
       editingSheetPortrait={mode === 'create' && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
       campaign={activeCampaign} onOpenCampaign={openCampaign} onLeaveCampaign={leaveCampaign}
-      active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} autosave={!createBaseline}
+      active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} canCopyDraft={!createBaseline}
       onOpenHero={showCloudHero} onLeaveHero={leaveCloudHero} onSaveHero={saveCloudHero} /></Suspense>
     {editing && mode === 'create' && !cloudHero && portraitEditorId === portraitHero.id && <Suspense fallback={null}>
       <HeroPortraitEditor hero={portraitHero} close={() => setPortraitEditorId(undefined)}
         target={{ kind: 'local', portrait: localPortrait, onSave: saveLocalPortrait }} />
     </Suspense>}
-    {(guide || guideVisited) && (admin ? <Suspense fallback={null}>
+    {(guide || guideVisited) && (gm ? <Suspense fallback={null}>
       <GmGuide hidden={!guide} entry={legacyGmGuide ? requestedLibrary?.entry : undefined} />
     </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
@@ -816,14 +832,14 @@ export default function App() {
     </Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
-        account={admin || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
+        account={gm || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
         renderHeroSheet={(hero) => <ViewHeroSheet state={hero.estado} />} />
     </Suspense>}
-    {admin && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
+    {gm && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />
     </Suspense>}
     {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} cloudSlot={setSheetCloudSlot}
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} saveSlot={setSheetSaveSlot}
           portrait={mode === 'create' ? <HelperText text={portraitLabel}>
             <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
               onClick={() => setPortraitEditorId(portraitHero.id)}>

@@ -140,3 +140,16 @@ test.describe('referência do mestre por toque', () => {
     await expect(english.locator('tr[data-matched]')).toHaveCount(1)
   })
 })
+
+test('filtra Homebrew no bestiário do mestre e limpa o filtro', async ({ page }) => {
+  await page.goto('/#gm-referencia-bestiario')
+  const catalog = page.getByRole('region', { name: 'Catálogo de criaturas do mestre' })
+  const homebrew = catalog.getByRole('combobox', { name: 'Origem' })
+  await homebrew.selectOption('homebrew')
+  await expect(catalog.getByRole('status')).toContainText('0 de 306 criaturas')
+  await expect(catalog.getByText('Nenhuma criatura corresponde aos filtros atuais.')).toBeVisible()
+  await homebrew.selectOption('official')
+  await expect(catalog.getByRole('status')).toContainText('306 de 306 criaturas')
+  await catalog.getByRole('button', { name: 'Limpar filtros' }).click()
+  await expect(homebrew).toHaveValue('')
+})

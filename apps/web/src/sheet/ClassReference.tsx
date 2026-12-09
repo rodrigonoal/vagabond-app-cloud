@@ -115,6 +115,6 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
       </dl>
     </section>
     {entry.id === 'jester' && <p><strong>{t('Arlequins Icônicos', 'Iconic Jesters')}</strong> · Buggy (<em>One Piece</em>), Jester (<em>Darkest Dungeon</em>), Kefka (<em>Final Fantasy VI</em>), Kinch Na Shannock (<em>Blacktongue Thief</em>).</p>}
-    {!entry.homebrew && <small className="quiet">{t('págs. 20, 27 e', 'pp. 20, 27 and')} {entry.page}</small>}
+    {entry.page > 0 && <small className="quiet">{t('págs. 20, 27 e', 'pp. 20, 27 and')} {entry.page}</small>}
   </article>
 }

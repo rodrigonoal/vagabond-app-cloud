@@ -41,6 +41,7 @@ export type Decisions = {
   perks: Record<string, PerkDecision>
   spells: Record<string, string>
   elfSkill: Skill | ''
+  ancestryCastSkill?: Skill
   formulas: string[]
   pack: string
   purchases: Purchase[]

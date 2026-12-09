@@ -1,4 +1,5 @@
 import type { HeroClass } from '@vagabond/rulebook/people'
+import { ancestryTrainingSkills } from './abilities'
 import { deriveCharacter } from './character'
 import type { Character } from './character'
 import { skillIds, skills, statIds } from './choices'
@@ -55,17 +56,20 @@ export function assignClassAttributes(values: readonly number[], heroClass: Hero
 
 export function suggestTrainings(state: Decisions, sheet: Character, random: () => number) {
   let current = sheet
+  const trainingChoices = ancestryTrainingSkills(sheet.ancestry)
   const draft = { ...state, trainings: { ...state.trainings }, classTrainings: { ...state.classTrainings } }
 
   while (true) {
-    const ancestrySlot = (state.ancestry === 'human' || state.ancestry === 'elf') && !draft.ancestryTraining
+    const ancestrySlot = trainingChoices.length > 0 && !draft.ancestryTraining
     const classSlot = Array.from({ length: current.heroClass?.extraTrainings ?? 0 }, (_, index) => index)
       .find((index) => !draft.classTrainings[index])
     const slots = Array.from({ length: current.trainingCount ?? 0 }, (_, index) => index)
     const reasonSlot = slots.find((index) => !draft.trainings[index])
     if (!ancestrySlot && classSlot === undefined && reasonSlot === undefined) break
     const existing = new Set([draft.ancestryTraining, ...Object.values(draft.classTrainings), ...Object.values(draft.trainings), ...current.trainings.keys()])
-    const available = skillIds.filter((skill) => !existing.has(skill))
+    const eligible = ancestrySlot ? trainingChoices : skillIds
+    const available = eligible.filter((skill) => !existing.has(skill))
+    if (ancestrySlot && !available.length && sheet.ancestry?.trainingsChoice !== true) available.push(...eligible)
     if (!available.length) break
 
     const score = (skill: Skill) => current.attributes[skills[skill].stat] ?? -Infinity

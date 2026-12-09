@@ -453,6 +453,7 @@
 .reference-filter-toggle.MuiButton-root { color: var(--ink); border-color: var(--border); white-space: nowrap; }
 .reference-metadata { display: flex; gap: .45rem; margin-top: .55rem; color: var(--muted); font-size: .79rem; }
 .class-indicators { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .65rem; }
+#habilidades > .section-heading + .choice-list { margin-top: .25rem; }
 .perk-slot-requirement { display: flex; flex-wrap: wrap; gap: .12rem .5rem; margin: 0 0 .4rem; color: var(--muted); }
 .perk-slot-requirement strong { color: var(--accent); }
 .known-spells-heading { margin-top: 1.1rem; font: 600 1.4rem/1.1 var(--serif); }
@@ -567,6 +568,8 @@
   line-height: 1.1;
 }
 .reference-card .reference-title-line { align-items: center; flex-wrap: nowrap; gap: .4rem; }
+#referencia-ancestralidades .reference-card-title { white-space: normal; overflow-wrap: anywhere; }
+#referencia-ancestralidades .reference-title-line { align-items: baseline; }
 .rule-markers { display: inline-flex; align-items: center; flex: none; gap: .45rem; }
 .marked-title { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
 .formula-title, .spell-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; min-width: 0; }
@@ -753,23 +756,6 @@
 
 .character-name-line { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .character-name-line h1 { overflow-wrap: anywhere; }
-.sheet-cloud-slot { display: inline-flex; flex: none; }
-.sheet-cloud-slot:empty { display: none; }
-.sheet-cloud-badge {
-  display: inline-grid;
-  place-items: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  padding: 0;
-  border: 0;
-  border-radius: .25rem;
-  background: transparent;
-  color: var(--muted);
-  cursor: default;
-}
-button.sheet-cloud-badge { cursor: pointer; color: var(--accent); }
-.sheet-cloud-badge[data-state='error'] { color: var(--accent); }
-button.sheet-cloud-badge:hover { background: var(--hover); }
 .inventory-heading-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: .65rem; flex-wrap: wrap; }
 
 @media (max-width: 42rem), (max-width: 64rem) and (pointer: coarse) {

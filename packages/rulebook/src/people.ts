@@ -1,3 +1,4 @@
+import type { DamageBase } from './magic';
 import { glossary } from './glossary';
 import {
 	classFeatureTitles,
@@ -51,7 +52,23 @@ export interface Ancestry {
 	features: Feature[];
 	trainings?: string[];
 	perks?: string[];
+	trainingsChoice?: true | readonly string[];
 	perkGrantChoices?: readonly string[];
+	spellbookPreview?: true;
+	description?: { pt: string; en: string };
+	speedBonusFeet?: number;
+	armorBonus?: number;
+	slotsBonus?: number;
+	movement?: readonly ('climb' | 'swim')[];
+	darksight?: true;
+	innateCasting?: {
+		spell: string | readonly string[];
+		chooseSkill?: true;
+		deliveryDiscount?: number;
+		voiceTrinket?: true;
+	};
+	damageReduction?: DamageBase | 'innate-spell';
+	damageImmunities?: readonly DamageBase[];
 }
 
 export interface HeroClass {
@@ -62,7 +79,7 @@ export interface HeroClass {
 	features: Feature[];
 	trainings: string[];
 	extraTrainings?: number;
-	homebrew?: true;
+	spellbookPreview?: true;
 	perks?: string[];
 	recommended: string[];
 	perkChoice?: 'fighter' | 'hunter' | 'witch' | 'bard';
@@ -105,7 +122,7 @@ const ancestry = (
 	original: string,
 	type: string,
 	texts: Text[],
-	options: Pick<Ancestry, 'perks' | 'perkGrantChoices' | 'trainings'> = {},
+	options: Omit<Ancestry, 'id' | 'name' | 'original' | 'page' | 'type' | 'size' | 'features'> = {},
 ): Ancestry => ({
 	id,
 	name,
@@ -116,6 +133,28 @@ const ancestry = (
 	features: texts.map((entry) => feature(page, entry, traitTitles)),
 	...options,
 });
+
+const kindledDescription = {
+	pt: 'Descendentes dos elementais primordiais nascidos da Centelha da Criação, têm forma humanoide e afinidade inata com os elementos.',
+	en: 'Descendants of primal elementals born from the Spark of Creation, Kindled are humanoid primordials with an innate affinity with the elements.',
+};
+const previewDarksight: Text = ['darksight', 'Visão no escuro', 'Darksight', 'A escuridão não deixa você Cego.', 'You aren’t Blinded by Dark.'];
+const swift: Text = ['swift', 'Veloz', 'Swift', 'Você recebe um bônus de 5 pés na Velocidade.', 'You have a 5-foot bonus to Speed.'];
+const previewAncestry = (
+	id: string, name: string, original: string, type: string, texts: Text[], options: Parameters<typeof ancestry>[6],
+) => ancestry(0, id, name, original, type, texts, { ...options, spellbookPreview: true });
+const kindled = (
+	id: string, name: string, original: string, element: string, englishElement: string,
+	spell: keyof typeof spellTitles, englishSpell: string, body: Text[], options: Parameters<typeof ancestry>[6] = {},
+) => previewAncestry(id, name, original, 'Primordial', [
+		['affinity-' + id, 'Afinidade ' + element, englishElement + ' Affinity',
+			`Você conhece o feitiço ${spellTitles[spell]} e pode conjurá-lo com desconto de 1 Mana na forma de entrega.`,
+			`You know the ${englishSpell} Spell and can Cast it with a 1 Mana discount on Delivery.`],
+		...body,
+	], { ...options, innateCasting: { spell, deliveryDiscount: 1 }, description: kindledDescription });
+const elementalForm = (id: string, name: string, original: string, damage: string, englishDamage: string): Text =>
+	[id, name, original, `Reduza o dano de ${damage} que sofrer pela metade do seu nível, arredondada para cima.`,
+		`You reduce ${englishDamage}-based damage by half your Level, rounded up.`];
 
 export const ancestries: Ancestry[] = [
 	ancestry(23, 'human', 'Humano', 'Human', 'Humanoide', [
@@ -131,7 +170,10 @@ export const ancestries: Ancestry[] = [
 			'Strong Potential',
 			'Aumente um atributo de sua escolha em 1, até o máximo de 7.',
 		],
-	]),
+	], { trainingsChoice: true, description: {
+		pt: 'Os humanos são seres sociáveis e costumam ter papel central na formação de grandes civilizações onde muitas culturas se encontram. Seus vastos impérios e a diversidade de seus povos fazem deles aventureiros que se adaptam com facilidade.',
+		en: 'Social by nature, humans often help shape large civilizations where many cultures come together. Their far-reaching empires and varied cultures make them adaptable adventurers.',
+	} }),
 	ancestry(
 		24,
 		'dwarf',
@@ -158,7 +200,10 @@ export const ancestries: Ancestry[] = [
 				`Você ganha o talento ${perkTitles.tough}.`,
 			],
 		],
-		{ perks: ['infravision', 'tough'] },
+		{ perks: ['infravision', 'tough'], description: {
+			pt: 'Há mitos em que os anões foram forjados pelos deuses logo após a formação das montanhas e receberam vontade de ferro, língua de prata e coração de ouro. São um povo industrioso que vive em ambientes extremos. Quando descobrem um minério raro, fundam o povoado sobre o maior veio que encontrarem e resolvem depois como conseguir água e cultivar a terra.',
+			en: 'Some myths say the gods forged the dwarves shortly after the mountains formed, giving them wills of iron, silver tongues, and hearts of gold. An industrious people from harsh places, dwarves will found a town on the richest vein of rare ore they can find and work out where to get water and grow food afterward.',
+		} },
 	),
 	ancestry(
 		24,
@@ -186,7 +231,10 @@ export const ancestries: Ancestry[] = [
 				'Você conhece um feitiço de sua escolha e pode conjurá-lo com uma perícia de sua escolha. Uma vez por rodada, pode conjurá-lo com desconto de 1 Mana na forma de entrega.',
 			],
 		],
-		{ trainings: ['detect'] },
+		{ trainings: ['detect'], trainingsChoice: true, description: {
+			pt: 'Os elfos são conhecidos pela estatura alta, pela beleza etérea e pela curiosidade diante do que causa admiração. Esse encanto transparece nas roupas, na língua, nas artes e na culinária de um povo que procura saborear cada momento. Poucos povos convivem em tanta harmonia com os feéricos, a fauna e a flora.',
+			en: 'Elves are known for their height, ethereal beauty, and eagerness to experience wonder. Their clothing, language, art, and food show how much they value each moment. Few peoples live as harmoniously alongside the fae, animals, and plants.',
+		} },
 	),
 	ancestry(
 		25,
@@ -214,7 +262,10 @@ export const ancestries: Ancestry[] = [
 				'Quando recupera Sorte com um Descanso, ganha 1 ponto adicional de Sorte.',
 			],
 		],
-		{ perks: ['skirmisher'] },
+		{ perks: ['skirmisher'], description: {
+			pt: 'Os hobbits são um povo destemido das colinas. Vivem intensamente, encaram desafios com prontidão e sabem rir das próprias derrotas. Nas encostas onduladas, põem os alimentos nos pontos mais altos, seguidos pelas moradias e pelos mercados. O descarte de resíduos fica na parte mais baixa. Essa disposição reduz os danos de enchentes e ajuda a manter a temperatura agradável o ano inteiro.',
+			en: 'A spirited people of the shire, halflings take on challenges readily, enjoy life, and can even take pleasure in their failures. They settle on rolling hills, placing food at the top, then homes and markets, and waste at the bottom. This layout limits flood damage and keeps temperatures comfortable year-round.',
+		} },
 	),
 	ancestry(25, 'draken', glossary.people.draken, 'Draken', 'Criptídeo', [
 		[
@@ -230,7 +281,10 @@ export const ancestries: Ancestry[] = [
 			'Draconic Resilience',
 			'Você sofre metade do dano, arredondada para baixo, de um tipo à sua escolha entre ácido, frio, fogo e choque.',
 		],
-	]),
+	], { armorBonus: 1, description: {
+		pt: 'Os draconatos parecem dragões humanoides e são parentes dos dragões temíveis das lendas. Têm escamas de cores vivas, presas que fecham como uma tenaz serrilhada e dedos que lembram garras de dragão.',
+		en: 'Draken resemble humanoid dragons and are kin to the fearsome dragons of legend. Their bright scales come in many colors, their fangs often close like a serrated clamp, and their fingers resemble dragon talons.',
+	} }),
 	ancestry(
 		26,
 		'goblin',
@@ -257,7 +311,10 @@ export const ancestries: Ancestry[] = [
 				'Você tem Vantagem nos testes de resistência contra ficar Enjoado.',
 			],
 		],
-		{ perks: ['infravision', 'skirmisher'] },
+		{ perks: ['infravision', 'skirmisher'], description: {
+			pt: 'Os goblins são humanoides de baixa estatura, geralmente de pele verde, amarela, cinza ou azulada. Gostam de provocar o caos, o que costuma colocá-los em conflito com os costumes e as leis de outros povos. Quando a situação aperta, a criatividade goblin pode ser indispensável.',
+			en: 'Goblins are small humanoids whose skin is usually green, yellow, gray, or bluish. They delight in chaos, often clashing with the customs and laws of other societies. Their ingenuity can make them indispensable.',
+		} },
 	),
 	ancestry(
 		26,
@@ -285,8 +342,120 @@ export const ancestries: Ancestry[] = [
 				'Para Agarrar e Empurrar, você conta como uma categoria de tamanho maior.',
 			],
 		],
-		{ perks: ['infravision'], perkGrantChoices: ['bully', 'pack-mule'] },
+		{ perks: ['infravision'], perkGrantChoices: ['bully', 'pack-mule'], description: {
+			pt: 'Os orcs são seres noturnos mutantes de aparência variada. Alguns têm focinho e presas, outros têm pelos e chifres ou pele calejada e verde-azulada. Costumam viver em grupos unidos onde prevalece a lei do mais forte. Há orcs conhecidos por comandar bandos guerreiros de goblins.',
+			en: 'Orcs are nocturnal mutants with varied appearances. Some have snouts and tusks, others fur and horns or calloused, blue-green skin. They usually live in tight-knit groups where strength confers authority, and some are known to command goblin warbands.',
+		} },
 	),
+	kindled('water-kindled', 'Primordial da Água', 'Water Kindled', 'com a água', 'Water', 'aqua', 'Aqua', [
+		['aquatic', 'Aquático', 'Aquatic', 'Você tem Natação e pode respirar no ar e na água.',
+			'You have Swim and can breathe air and water.'],
+	], { movement: ['swim'] }),
+	kindled('flame-kindled', 'Primordial do Fogo', 'Flame Kindled', 'com o fogo', 'Fire', 'burn', 'Burn', [
+		elementalForm('flame-form', 'Forma flamejante', 'Flame Form', 'fogo', 'Fire'),
+	], { damageReduction: 'Fogo' }),
+	kindled('frost-kindled', 'Primordial do Gelo', 'Frost Kindled', 'com o gelo', 'Ice', 'freeze', 'Freeze', [
+		elementalForm('frost-form', 'Forma glacial', 'Frost Form', 'frio', 'Cold'),
+	], { damageReduction: 'Frio' }),
+	kindled('spark-kindled', 'Primordial do Relâmpago', 'Spark Kindled', 'com a eletricidade', 'Shock', 'zap', 'Zap', [
+		elementalForm('lightning-form', 'Forma elétrica', 'Lightning Form', 'choque', 'Shock'),
+	], { damageReduction: 'Choque' }),
+	kindled('acid-kindled', 'Primordial do Ácido', 'Acid Kindled', 'com o ácido', 'Acid', 'goop', 'Goop', [
+		['amorphous', 'Amorfo', 'Amorphous', 'Você pode se mover pelo espaço de outros Seres e se espremer por espaços apertados sem prejudicar seu Movimento.',
+			'You can Move through the space of other Beings and squeezing doesn’t impede your Move.'],
+		elementalForm('corrosive-form', 'Forma corrosiva', 'Corrosive Form', 'ácido', 'Acid'),
+	], { damageReduction: 'Ácido' }),
+	kindled('air-kindled', 'Primordial do Ar', 'Air Kindled', 'com o ar', 'Air', 'gust', 'Gust', [
+		['jetstream', 'Corrente de ar', 'Jetstream', `Enquanto não estiver Incapacitado, você fica sob o efeito do feitiço ${spellTitles.levitate}.`,
+			'While you aren’t Incapacitated, you are under the effects of the Levitate Spell.'],
+	]),
+	previewAncestry('lepus', 'Lepus', 'Lepus', 'Fera', [
+		['jumper', 'Salto longo', 'Jumper', 'Ao Saltar, você pode percorrer 5 pés a mais na horizontal ou na vertical.',
+			'You can leap an extra 5 feet horizontally or vertically when you Jump.'],
+		['spry', 'Arranque', 'Spry', 'Sua Velocidade dobra na primeira Rodada do combate.',
+			'Your Speed is doubled during the first Round of Combat.'],
+		swift,
+	], { speedBonusFeet: 5, description: {
+		pt: 'Os lepus são um povo-coelho que vive em tocas. Ágeis e velozes, dão saltos impressionantes tanto em distância quanto em altura e são especialmente rápidos na primeira rodada de um combate.',
+		en: 'Lepus are rabbitfolk of the warren, known for their dramatic jumps and dazzling speed. They can leap farther or higher than other folk and are especially quick in the opening round of a fight.',
+	} }),
+	previewAncestry('kobold', 'Kobold', 'Kobold', 'Criptídeo (Dragão)', [
+		previewDarksight,
+		['pack-instincts', 'Instinto de matilha', 'Pack Instincts', 'Alvos Próximos aos seus Aliados ficam Vulneráveis aos seus Ataques.',
+			'Targets Close to your Allies are Vulnerable to your Attacks.'],
+		['trap-craft', 'Ofício de armadilheiro', 'Trap Craft',
+			'Você tem treino em Ofício. Pode dedicar uma Cena para fabricar qualquer item que custe até 1 ouro usando só 5 pratas em materiais. O item quebra no primeiro uso.',
+			'You are Trained in Craft and can spend a Scene to Craft any Item worth 1g or less with only 5s of materials. Items created this way break after their first use.'],
+	], { darksight: true, trainings: ['craft'], description: {
+		pt: 'Os kobolds são criptídeos dracônicos com visão no escuro. Hábeis no Ofício, fabricam itens com poucos materiais. Em combate, seus ataques são mais perigosos contra alvos próximos a seus aliados.',
+		en: 'Kobolds are Wyrm cryptids with Darksight. Skilled at Craft, they make items from little material. They fight as a pack and take advantage when their targets are close to their allies.',
+	} }),
+	previewAncestry('harpy', 'Harpia', 'Harpy', 'Criptídeo', [
+		['harpy-flight', 'Voo de harpia', 'Harpy Flight',
+			'Com os braços livres e no máximo metade dos Espaços do Inventário ocupados, você pode usar uma Ação e iniciar a Concentração para ganhar Voo até parar de se Concentrar nesta habilidade.',
+			'While your arms are free and your Slots are no more than half occupied, you can use an Action and begin Focusing to gain Fly until your Focus on this Ability ends.'],
+		['enthralling-song', 'Canto enfeitiçante', 'Enthralling Song',
+			`Sua voz conta como um Foco para conjurar. Você também conhece o feitiço ${spellTitles.charm} e pode conjurá-lo com uma perícia de sua escolha.`,
+			'Your voice counts as a Trinket for Casting. You also know the Charm Spell, and can Cast it with a Skill of your choice.'],
+	], { innateCasting: { spell: 'charm', chooseSkill: true, voiceTrinket: true }, description: {
+		pt: 'As harpias têm corpo de ave e rosto humano. Nascem em ninhos nas árvores mais altas das montanhas e usam seu canto para atrair presas à beira de precipícios.',
+		en: 'Born in nests in the tallest trees of the highest mountains, harpies are avian creatures with human-like faces. They have an innate ability to lure in others, which has been used to draw their prey off cliffs and mountains.',
+	} }),
+	previewAncestry('grimalkin', 'Grimalkin', 'Grimalkin', 'Humanoide', [
+		['grimalkin-claws', 'Garras', 'Claws', 'Você tem Escalada.', 'You have Climb.'],
+		previewDarksight,
+		['righting-reflex', 'Sempre de pé', 'Righting Reflex', `Você ganha o talento ${perkTitles['cat-like-reflexes']}.`, 'You gain the Cat-Like Reflexes Perk.'],
+	], { movement: ['climb'], darksight: true, perks: ['cat-like-reflexes'], description: {
+		pt: 'Humanoides felinos com laços tão estreitos com o povo feérico que alguns são feéricos e têm traços sobrenaturais discretos.',
+		en: 'Catlike humanoids who often have ties to the fae. The tie can be so tight that Grimalkin may be fae themselves, with slight supernatural features that distinguish them from common catfolk.',
+	} }),
+	previewAncestry('golem', 'Golem', 'Golem', 'Artificial', [
+		['antimagic-susceptible', 'Suscetível à antimagia', 'Antimagic Susceptible',
+			'Se falhar em um teste contra um efeito antimagia, você fica Atordoado (Cd4).',
+			'If you fail a Check against an antimagical effect, you are Dazed (Cd4).'],
+		['false-life', 'Vida artificial', 'False Life',
+			'Você não precisa respirar e não ganha Fadiga por falta de comida ou água.',
+			'You don’t need to breathe and don’t gain Fatigue from going without food or water.'],
+		['constructed-body', 'Corpo construído', 'Constructed Body', 'Você é Imune a veneno e recebe +1 de Armadura.',
+			'You are Immune to Poison and have a +1 bonus to Armor Rating.'],
+	], { armorBonus: 1, damageImmunities: ['Veneno'], description: {
+		pt: 'Golems são seres corpulentos de madeira, metal ou pedra que ganharam consciência por magia ou fenômenos incomuns. Arcanistas costumam criá-los para proteger, servir ou fazer companhia.',
+		en: 'Crafted beings granted sentience through anomalous or magical means, golems are hulking creatures of wood, metal and stone. Arcanists often create them for protection, servitude and companionship.',
+	} }),
+	previewAncestry('fiend', 'Descendente Infernal', 'Fiend', 'Extraplanar (Infernal)', [
+		previewDarksight,
+		['abyssal-magics', 'Magia abissal', 'Abyssal Magics',
+			`Escolha um feitiço entre ${spellTitles.burn}, ${spellTitles.frostburn} e ${spellTitles.gas}. Você o conhece e pode conjurá-lo com uma perícia de sua escolha e desconto de 1 Mana na forma de entrega.`,
+			'You know either the Burn, Frostburn, or Gas Spell, and can Cast it with a Skill of your choice with a 1 Mana discount on its Delivery.'],
+		['devilish-resilience', 'Resistência diabólica', 'Devilish Resilience',
+			'Reduza o dano que sofrer do feitiço escolhido em Magia abissal pela metade do seu nível, arredondada para cima.',
+			'You reduce damage you take from the Spell chosen for Abyssal Magics by half your Level, rounded up.'],
+	], { darksight: true, innateCasting: { spell: ['burn', 'frostburn', 'gas'], chooseSkill: true, deliveryDiscount: 1 },
+		damageReduction: 'innate-spell', description: {
+			pt: 'Descendem das criaturas do Inferno. A origem aparece em traços como chifres, pele de cor intensa ou cauda diabólica.',
+			en: 'Descendants of the Hellspawn of the Infernal, Fiends have easy tells like horns, saturated skin tones or devilish tails.',
+		} }),
+	previewAncestry('changeling', 'Dúplice', 'Changeling', 'Feérico', [
+		['beguiler', 'Lábia', 'Beguiler', 'Você tem treino em Influência e Vantagem nos testes para convencer outros Seres de que você é um Aliado deles.',
+			'You are Trained in Influence and have Favor on Checks to convince other Beings you are their Ally.'],
+		['doppelgang', 'Tomar a forma', 'Doppelgang',
+			'Use sua Ação ou abra mão do Movimento para assumir a forma de um Humanoide com a aparência que escolher enquanto mantiver Concentração neste traço. Seu equipamento e suas habilidades permanecem os mesmos.',
+			'You can use your Action or skip your Move to assume the form of a Humanlike of any appearance you choose while you Focus on this Trait. Doing so does not transform your Equipment or change your Abilities.'],
+	], { trainings: ['influence'], description: {
+		pt: 'Assim como um rio esculpe a rocha, as linhas de energia alteram o ambiente e os seres que nele surgem. É dessa influência que nascem os dúplices.',
+		en: 'Leylines warp the environment like a river eroding rock, and the creatures that originate from these areas are warped by their influence. Such is the changeling.',
+	} }),
+	previewAncestry('centaur', 'Centauro', 'Centaur', 'Feérico', [
+		['burden-bearer', 'Porte de carga', 'Burden Bearer',
+			'Você tem +2 Espaços. Seres do seu tamanho ou menores podem usar você como Montaria. O Inventário deles não conta nos seus Espaços enquanto estiverem montados.',
+			'You have +2 Slots, and Beings that are your size or smaller can ride you as a Mount. Their Inventory doesn’t count toward your total Slots while they Mount you.'],
+		['one-with-nature', 'Em sintonia com a natureza', 'One with Nature', 'Escolha o treino em Medicina, Sobrevivência ou Pontaria.',
+			'You are Trained in either Medicine, Survival, or Ranged.'],
+		swift,
+	], { slotsBonus: 2, speedBonusFeet: 5, trainingsChoice: ['medicine', 'survival', 'ranged'], description: {
+		pt: 'Centauros são humanoides da cintura para cima e têm corpo de cavalo abaixo dela. Vivem principalmente nas florestas e alguns viajam para ensinar nas cidades.',
+		en: 'Centaurs are humanoid from the waist up and have the four legs of a horse below. They typically dwell in forests, but some venture out to teach in civilization.',
+	} }),
 ];
 
 const heroClass = (
@@ -300,7 +469,7 @@ const heroClass = (
 	options: Partial<
 		Pick<
 			HeroClass,
-			'perks' | 'perkChoice' | 'casting' | 'formulae' | 'slotsBonus' | 'extraTrainings' | 'homebrew'
+			'perks' | 'perkChoice' | 'casting' | 'formulae' | 'slotsBonus' | 'extraTrainings' | 'spellbookPreview'
 		>
 	> = {},
 ): HeroClass => ({
@@ -391,7 +560,7 @@ export const classes: HeroClass[] = [
 			'Choose the Bard’s Virtuoso or the Rogue’s Sneak Attack. Gain the other Feature at Level 6.'],
 		['jester-mockery', 'Zombaria', 'Mockery', 'Você ganha o talento Provocador. Pode usar seu efeito abrindo mão do movimento e afetar todos os seres Próximos à sua escolha que possam ouvir ou ver você.',
 			'You gain Provoker. You may skip your Move to use it and choose all Near Beings who can see or hear you.'],
-	], { homebrew: true, extraTrainings: 2, perks: ['provoker'] }),
+	], { spellbookPreview: true, extraTrainings: 2, perks: ['provoker'] }),
 	heroClass(
 		35,
 		'dancer',
@@ -792,7 +961,6 @@ const stat = (id: StatId, min: number): Requirement => ({
 const training = (...any: string[]): Requirement => ({ kind: 'training', any });
 const spell = (...any: string[]): Requirement => ({ kind: 'spell', any });
 
-const legacyHomebrewPerks = new Set(["check-hook", "chicanery", "guardian-angel", "infesting-burst", "interceptor", "mage-slayer"]);
 
 const perk = (
 	page: number,
@@ -805,7 +973,7 @@ const perk = (
 	const former = formerPerkTitles[title.id];
 	if (former) title.aliases = [...new Set([...(title.aliases ?? []), ...former])];
 	return { ...title, requires, ...(repeat && { repeat }), ...(choice && { choice }),
-		...(legacyHomebrewPerks.has(title.id) && { homebrew: true }),
+		...(title.id === 'infesting-burst' && { homebrew: true }),
 	};
 };
 
@@ -992,26 +1160,6 @@ export const perks: Perk[] = [
 	perk(
 		68,
 		[
-			'check-hook',
-			'Gancho de bloqueio',
-			'Check Hook',
-			'Uma vez por rodada, quando um inimigo Imediato se mover ou atacar, você pode fazer um ataque com uma arma de Briga sem gastar ação.',
-		],
-		[stat('dexterity', 4), training('brawl')],
-	),
-	perk(
-		68,
-		[
-			'chicanery',
-			'Trapaça',
-			'Chicanery',
-			'Quando falha em um teste, a falha não alerta seres da sua presença nem avança relógios de progresso.',
-		],
-		[stat('dexterity', 4), training('sneak')],
-	),
-	perk(
-		68,
-		[
 			'climber',
 			'Escalador',
 			'Climber',
@@ -1184,16 +1332,6 @@ export const perks: Perk[] = [
 	perk(
 		69,
 		[
-			'guardian-angel',
-			'Anjo da guarda',
-			'Guardian Angel',
-			'Uma vez por rodada, se um inimigo escolher um aliado seu como alvo, você pode gastar 1 ponto de Sorte para atacar o inimigo. Se acertar, o aliado tem Vantagem no teste de resistência.',
-		],
-		[stat('awareness', 4), training('melee', 'ranged')],
-	),
-	perk(
-		69,
-		[
 			'harmonic-resonance',
 			'Ressonância harmônica',
 			'Harmonic Resonance',
@@ -1304,16 +1442,6 @@ export const perks: Perk[] = [
 	perk(
 		69,
 		[
-			'interceptor',
-			'Interceptador',
-			'Interceptor',
-			'Uma vez por rodada, quando um inimigo ao seu alcance começar a se mover, você pode atacá-lo imediatamente uma vez com um ataque de Armas Brancas.',
-		],
-		[stat('awareness', 4), training('melee')],
-	),
-	perk(
-		69,
-		[
 			'knife-juggler',
 			'Malabarista de facas',
 			'Knife Juggler',
@@ -1330,16 +1458,6 @@ export const perks: Perk[] = [
 			'Quando seus PV caírem abaixo da metade, se você estiver sem Fadiga, pode imediatamente fazer uma ação e ganhar 1 ponto de Fadiga.',
 		],
 		[stat('might', 7)],
-	),
-	perk(
-		70,
-		[
-			'mage-slayer',
-			'Caçador de magos',
-			'Mage Slayer',
-			'Quando causa dano a um ser que mantém Concentração, os dados de dano podem explodir. Se superar a dificuldade do teste por 10 ou mais, a Concentração termina.',
-		],
-		[training('arcana', 'mysticism')],
 	),
 	perk(
 		69,

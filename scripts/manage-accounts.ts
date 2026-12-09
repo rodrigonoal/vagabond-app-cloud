@@ -6,11 +6,11 @@ import { postgresPoolConfig } from '../packages/server/src/postgres'
 const settings = identitySettings(process.env)
 const [action, argument, ...extra] = process.argv.slice(2)
 const withoutArgument = ['list', 'usage']
-const withArgument = ['migrate', 'recover', 'revoke', 'disable', 'enable', 'grant-hero-admin', 'revoke-hero-admin']
+const withArgument = ['migrate', 'recover', 'revoke', 'disable', 'enable', 'grant-hero-admin', 'revoke-hero-admin', 'grant-gm', 'revoke-gm']
 const validAction = action === 'invite' || withoutArgument.includes(action) && argument === undefined ||
   withArgument.includes(action) && Boolean(argument?.trim())
 if (!settings || extra.length || !validAction) {
-  throw new Error('Set DATABASE_URL, BETTER_AUTH_URL and BETTER_AUTH_SECRET. Run invite [hours], list, usage, migrate <verified legacy UUID>, recover <username>, revoke <username>, disable <username>, enable <username>, grant-hero-admin <account UUID> or revoke-hero-admin <account UUID>.')
+  throw new Error('Set DATABASE_URL, BETTER_AUTH_URL and BETTER_AUTH_SECRET. Run invite [hours], list, usage, migrate <verified legacy UUID>, recover <username>, revoke <username>, disable <username>, enable <username>, grant-hero-admin <account UUID>, revoke-hero-admin <account UUID>, grant-gm <account UUID> or revoke-gm <account UUID>.')
 }
 
 const pool = new pg.Pool({ ...postgresPoolConfig(settings.connectionString), max: 1, connectionTimeoutMillis: 4_000 })
@@ -54,16 +54,19 @@ try {
     console.table(rows)
     const { rows: [database] } = await pool.query('select pg_database_size(current_database())::float8 as bytes')
     console.log('PostgreSQL bytes:', database.bytes)
-  } else if (action === 'grant-hero-admin' || action === 'revoke-hero-admin') {
+  } else if (action === 'grant-hero-admin' || action === 'revoke-hero-admin' || action === 'grant-gm' || action === 'revoke-gm') {
     if (!argument || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(argument)) throw new Error('Provide the verified account UUID.')
     const user = await pool.query('select 1 from vagabond_identity."user" where id = $1', [argument])
     if (!user.rowCount) throw new Error('Account not found.')
-    if (action === 'grant-hero-admin') {
-      await pool.query('insert into private.hero_directory_admins values ($1) on conflict do nothing', [argument])
-      console.log('Hero directory access granted.')
+    const gm = action === 'grant-gm' || action === 'revoke-gm'
+    const table = gm ? 'private.gm_accounts' : 'private.hero_directory_admins'
+    const privilege = gm ? 'GM tools' : 'Hero directory access'
+    if (action === 'grant-hero-admin' || action === 'grant-gm') {
+      await pool.query('insert into ' + table + ' values ($1) on conflict do nothing', [argument])
+      console.log(privilege + ' granted.')
     } else {
-      await pool.query('delete from private.hero_directory_admins where account_id = $1', [argument])
-      console.log('Hero directory access revoked.')
+      await pool.query('delete from ' + table + ' where account_id = $1', [argument])
+      console.log(privilege + ' revoked.')
     }
   } else if (action === 'disable' || action === 'enable') {
     const { rowCount } = await pool.query(`

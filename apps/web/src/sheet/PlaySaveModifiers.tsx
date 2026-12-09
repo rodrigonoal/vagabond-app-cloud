@@ -1,3 +1,5 @@
+import { spellById } from '@vagabond/domain/abilities'
+import { damageTypes } from './RuleMarker'
 import { spellTitles, traitTitles } from '@vagabond/rulebook/editorial-names'
 import { statusRules } from '@vagabond/rulebook/status'
 import type { Character } from '@vagabond/domain/character'
@@ -17,7 +19,6 @@ const situationalEffects: Record<string, readonly [string, string]> = {
   archaeologist: ['Vantagem contra armadilhas. Se for afetado por uma Relíquia Amaldiçoada, pode testar Vontade para quebrar o controle da maldição.', 'Favor on Saves against traps. If affected by a Cursed Relic, you may make a Will Save to break the curse’s hold.'],
   'fallaway-reverse': ['Em um crítico na resistência contra um ataque de Armas Brancas, o atacante fica Caído.', 'When you Crit on a Save against a Melee attack, the attacker falls Prone.'],
   'perfect-parry': ['Em um crítico na resistência contra um ataque de Armas Brancas, você pode desviá-lo e rolar o dano novamente.', 'When you Crit on a Save against a Melee attack, you can redirect it and reroll the damage.'],
-  'guardian-angel': ['O aliado tem Vantagem no teste de resistência se você acertar o ataque concedido pelo talento.', 'The ally has Favor on the Save if you hit with the attack granted by the perk.'],
   'master-breaker': ['Vantagem contra armadilhas acionadas por uma falha em Acuidade ao abrir uma fechadura.', 'Favor on Saves against traps triggered by a failed Finesse Check to pick a lock.'],
   mithridatism: ['Vantagem contra ficar Enjoado e −2 no dano de veneno recebido por dado.', 'Favor on Saves against becoming Sickened and 2 less poison damage per die.'],
   panache: ['Ao acertar um inimigo ao seu alcance, ganhe Vantagem no próximo teste de resistência contra um ataque antes do seu próximo turno.', 'After hitting an Enemy in reach, gain Favor on your next Save against an attack before your next Turn.'],
@@ -62,6 +63,18 @@ export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; track
   if (sheet.immunities.length) notes.set('immunities', {
     label: t('Imunidades', 'Immunities'), text: sheet.immunities.map((id) => statusRules[id][language].name).join(', '),
   })
+  if (sheet.damageImmunities.length) notes.set('damage-immunities', {
+    label: t('Imunidades a dano', 'Damage immunities'),
+    text: sheet.damageImmunities.map((damage) => t(damage, damageTypes[damage].name)).join(', '),
+  })
+  const reduction = sheet.damageReduction
+  if (reduction) {
+    const spell = reduction.spellId ? spellById.get(reduction.spellId) : undefined
+    const source = spell ? displayName(language, spell) : reduction.damage && t(reduction.damage, damageTypes[reduction.damage].name)
+    if (source) notes.set('ancestry-damage-reduction', {
+      label: t('Redução de dano', 'Damage reduction'), text: '−' + reduction.amount + ' · ' + source,
+    })
+  }
   if (sheet.draconicElement) notes.set('draconic-resilience', {
     label: t(traitTitles['draconic-resilience'], 'Draconic Resilience'),
     text: `${t('Metade do dano de', 'Half damage from')} ${elementName(sheet.draconicElement, language === 'en')}, ${t('arredondada para baixo', 'rounded down')}.`,

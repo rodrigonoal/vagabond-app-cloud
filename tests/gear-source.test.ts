@@ -131,7 +131,7 @@ const SUPPLIES = `
 82 air-bladder:100:1 bedroll:100:1 caltrops:400:1 fishing-rod:3000:1 fishing-tackle:500:1 flint-and-steel:400:1 grappling-hook:1000:1 hammock:5000:1
 82 heatsuit-outfit:20000:2 hunting-trap:7000:1 lamp:500:1 bullseye-lantern:10000:1 hooded-lantern:5000:1 leatherworking-tools:5000:2 net:1000:2 signal-whistle:5:1
 82 one-person-tent:3000:1 two-person-tent:5000:2 four-person-tent:12500:3 ten-person-tent:25000:3 tinderbox:500:1 blank-book:2000:1 pipe:1000:1
-82 blacksmithing-tools:5000:2 copper-ingot:50:1 silver-ingot:5000:1 gold-ingot:500000:1
+82 anvil:20000:- blacksmithing-tools:5000:2 copper-ingot:50:1 silver-ingot:5000:1 gold-ingot:500000:1
 `.trim().split('\n').flatMap(line => {
   const [page, ...rows] = line.split(' ')
   return rows.map(row => {
@@ -251,7 +251,7 @@ describe('Aquisição por linha independente de equipamento', () => {
   it.each([
     ['adamant', 50], ['bronze', 1], ['cold-iron', 20], ['gold', 100], ['iron', 1],
     ['silver', 10], ['mythral', 50], ['orichalcum', 50], ['steel', 1],
-  ] as const)('uma adaga de %s aplica o multiplicador de metal da p. 82', (metal, multiplier) => {
+  ] as const)('uma adaga de %s aplica o multiplicador de metal da p. 74', (metal, multiplier) => {
     const state = { ...buyer, purchases: [{ id: 'dagger', quantity: 1, metal }] }
     const balance = 30000 - 1000 * multiplier
     expect(deriveCharacter(state).gear.balance).toBe(balance)

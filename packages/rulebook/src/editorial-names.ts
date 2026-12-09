@@ -13,7 +13,6 @@ export const spellTitles = {
   charm: 'Enfeitiçar',
   color: 'Rajada Cromática',
   confuse: 'Confusão',
-  control: 'Dominação',
   cure: 'Restauração',
   disintegrate: 'Desintegrar',
   dispel: 'Quebrar feitiço',
@@ -21,7 +20,6 @@ export const spellTitles = {
   enchant: 'Encantar',
   enflesh: 'Encarnar',
   erupt: 'Erupção',
-  exalt: 'Exaltar',
   fade: 'Invisibilidade',
   fear: 'Medo',
   fog: 'Névoa',
@@ -31,7 +29,7 @@ export const spellTitles = {
   gas: 'Gás Tóxico',
   goop: 'Gosma',
   guide: 'Marca mística',
-  hand: 'Mão Etérea',
+  hand: 'Mão Mágica',
   gust: 'Brisa',
   hold: 'Imobilizar',
   hymn: 'Calmaria',
@@ -44,7 +42,7 @@ export const spellTitles = {
   light: 'Luz',
   mend: 'Reparar',
   mirage: 'Miragem',
-  missile: 'Projéteis Arcanos',
+  missile: 'Míssil Mágico',
   moon: 'Luar',
   morph: 'Disfarce',
   mute: 'Silêncio',
@@ -65,10 +63,10 @@ export const spellTitles = {
 } as const
 
 export const formerSpellTitles: Readonly<Record<string, readonly string[]>> = {
-  morph: ['Morph'],
+  morph: ['Morph'], hand: ['Mão Etérea'], missile: ['Projéteis Arcanos'],
   amplify: ['Amplificar som'], aqua: ['Controlar Água', 'Criar ou destruir água'], babble: ['Voz de marionete'],
   blink: ['Teletransporte curto'], color: ['Cegueira cromática'], dispel: ['Dissipar Magia', 'Suspender magia'],
-  exalt: ['Exaltação'], guide: ['Marcação mística'], gust: ['Rajada'], hymn: ['Hino de Serenidade'],
+  guide: ['Marcação mística'], gust: ['Rajada'], hymn: ['Hino de Serenidade'],
   tempo: ['Alterar ritmo'], terraform: ['Moldar terra'], ward: ['Proteção'], zap: ['Descarga elétrica'],
 }
 
@@ -91,8 +89,6 @@ export const perkTitles = {
   cardistry: 'Cartomancia',
   'cat-like-reflexes': 'Reflexos felinos',
   'celestial-illuminator': 'Luz celestial',
-  'check-hook': 'Gancho de contra-ataque',
-  chicanery: 'Discreto',
   climber: 'Escalador',
   conjurer: 'Invocador',
   'corpse-exploder': 'Explosão Cadavérica',
@@ -112,7 +108,6 @@ export const perkTitles = {
   'fluid-motion': 'Movimento fluido',
   gish: 'Mago de Batalha',
   'grim-harvest': 'Colheita sombria',
-  'guardian-angel': 'Anjo da guarda',
   'harmonic-resonance': 'Ressonância harmônica',
   'heavy-arms': 'Mestre em armas grandes',
   'heightened-cognition': 'Instinto aguçado',
@@ -120,14 +115,12 @@ export const perkTitles = {
   'heightened-magnetism': 'Personalidade magnética',
   'ice-knife': 'Gelo afiado',
   impersonator: 'Imitador de vozes',
-  'infesting-burst': 'Cadáver explosivo',
+  'infesting-burst': 'Cadáver Explosivo',
   infravision: 'Visão Noturna',
   'inspiring-presence': 'Presença inspiradora',
   'instant-weapon': 'Arma instantânea',
-  interceptor: 'Interceptador',
   'knife-juggler': 'Atirador de facas',
   'limit-break': 'Superar limites',
-  'mage-slayer': 'Martelo dos Feiticeiros',
   'magical-secret': 'Segredo arcano',
   marksmanship: 'Pontaria letal',
   'master-artisan': 'Mestre artesão',
@@ -189,8 +182,8 @@ export const perkTitles = {
 } as const
 
 export const formerPerkTitles: Readonly<Record<string, readonly string[]>> = {
-  ambusher: ['Emboscador'], 'arcane-artisan': ['Artesão arcano'], cardistry: ['Cartomagia'], chicanery: ['Trapaça'],
-  'fallaway-reverse': ['Contra-ataque acrobático'], gish: ['Conjurador de guerra'], 'mage-slayer': ['Caçador de conjuradores'],
+  ambusher: ['Emboscador'], 'arcane-artisan': ['Artesão arcano'], cardistry: ['Cartomagia'],
+  'fallaway-reverse': ['Contra-ataque acrobático'], gish: ['Conjurador de guerra'],
   rally: ['Brado inspirador'], transvection: ['Voo de objetos'], vituperation: ['Intimidação debilitante'],
   'wander-the-wooded': ['Andarilho da mata'],
 }

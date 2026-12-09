@@ -1,17 +1,26 @@
-// Upper ends of the printed d66 bands in Alpha 4, p. 20.
-const ancestryBands = [
-  [26, 'human'], [36, 'dwarf'], [46, 'elf'], [53, 'halfling'],
-  [56, 'draken'], [63, 'goblin'], [66, 'orc'],
-] as const
+import { ancestries, classes } from './people'
+import { rollDice } from './roll-dice'
 
-const classBands = [
-  [12, 'alchemist'], [14, 'barbarian'], [16, 'bard'],
-  [22, 'dancer'], [24, 'druid'], [26, 'fighter'],
-  [32, 'gunslinger'], [34, 'hunter'], [36, 'luminary'],
-  [42, 'magus'], [44, 'merchant'], [46, 'pugilist'],
-  [52, 'revelator'], [54, 'rogue'], [56, 'sorcerer'],
-  [62, 'vanguard'], [64, 'witch'], [66, 'wizard'],
-] as const
+export const ancestryDie = 'd24'
+export const classDie = 'd20'
+export const rolledAncestry = (result: number) => ancestries[result - 1]?.id
+export const rolledClass = (result: number) => classes[result - 1]?.id
 
-export const rolledAncestry = (result: number) => ancestryBands.find(([upper]) => result <= upper)?.[1]
-export const rolledClass = (result: number) => classBands.find(([upper]) => result <= upper)?.[1]
+export function rollAncestry(random = Math.random) {
+  let result: number
+  do {
+    const { value: groupDie } = rollDice('d6', {}, random)
+    const { value: position } = rollDice('d8', {}, random)
+    // Each pair of d6 faces selects one of the three groups.
+    result = Math.floor((groupDie - 1) / 2) * 8 + position
+  } while (result > ancestries.length)
+  return result
+}
+
+export function rollClass(random = Math.random) {
+  let result: number
+  do {
+    result = rollDice(classDie, {}, random).value
+  } while (result > classes.length)
+  return result
+}

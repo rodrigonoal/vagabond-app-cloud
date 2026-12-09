@@ -83,8 +83,7 @@ describe('Referência do jogador no Alpha 5', () => {
   it('pp. 76 e 83 conservam as condições do arremesso e da aplicação alquímica', () => {
     const text = guideText('usar-alquimia')
     expect(text).toMatch(/1 Espaço e é de uso único, salvo indicação específica/i)
-    expect(text).toMatch(/arma improvisada.*Ofício.*rolar 1 no dado de dano.*recipiente quebra/i)
-    expect(text).toMatch(/Próxim[oa]s?, ou Distantes? com Desvantagem.*sacar.*mesmo sem treinamento/i)
+    expect(text).toMatch(/perfil do Frasco de vidro.*efeito indicado.*recipiente quebra/i)
     expect(text).toMatch(/Arma, até 5 munições, um quadrado de 5 pés.*Pequeno a Grande/i)
     expect(text).toMatch(/dura 1 Jornada ou até outro óleo/i)
     expect(text).toMatch(/até acertar um ataque ou até passar 1 Jornada, o que ocorrer primeiro/i)

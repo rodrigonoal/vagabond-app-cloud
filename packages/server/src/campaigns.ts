@@ -15,7 +15,7 @@ import type { CampaignDeskSlice } from '@vagabond/contracts/campaign-transfer'
 import { ApiError, exactObject, integer, json, methodNotAllowed, object, parseJson, queryInt, readJson, uuid } from './http'
 import { authenticate, mutationClient } from './supabase'
 import type { Principal, SupabaseEnvironment } from './supabase'
-import { canReadHeroDirectory } from './heroes'
+import { canReadHeroDirectory, canUseGmTools } from './heroes'
 
 type CampaignRow = {
   id: string; owner_id: string; name: string; description: string; revision: number
@@ -354,7 +354,7 @@ export async function campaigns(request: Request, parts: readonly string[], quer
   if (campaign && !action && request.method === 'GET') return json(await campaignById(principal, uuid(campaign)))
   if (campaign && action === 'heroes') return associations(request, principal, environment, uuid(campaign), child)
   if (!campaign && request.method === 'POST') {
-    if (!await canReadHeroDirectory(principal)) throw missing()
+    if (!await canUseGmTools(principal)) throw missing()
     const input = exactObject(await readJson(request), ['name', 'description', 'desk'])
     const name = text(input.name, 1, 200, 'name')
     const description = text(input.description ?? '', 0, 4000, 'description')
@@ -368,7 +368,7 @@ export async function campaigns(request: Request, parts: readonly string[], quer
   if (!campaign) return methodNotAllowed(['GET', 'POST'])
   const id = uuid(campaign)
   const scope = await campaignById(principal, id)
-  if (scope.role === 'player' || (scope.role === 'owner' && !await canReadHeroDirectory(principal))) throw missing()
+  if (scope.role === 'player' || (scope.role === 'owner' && !await canUseGmTools(principal))) throw missing()
   if (action === 'assets') return campaignImages(request, principal, environment, scope, query, child, assetAction)
   if (action === 'members') return membership(request, principal, environment, id, child)
   if (action === 'desk' && child === 'uploads' && assetAction) return deskUpload(request, principal, environment, id, uuid(assetAction))

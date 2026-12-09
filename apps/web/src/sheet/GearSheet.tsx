@@ -255,10 +255,11 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   const language = useLanguage()
   const { castingEquipment, hands } = sheet.gear
   if (!castingEquipment) return null
-  const { ready, focus } = castingEquipment
+  const { ready, focus, voiceTrinket } = castingEquipment
   return <p role="status" className={ready ? 'quiet' : 'warning'}>
     {hands > 2 ? t('O equipamento em mãos excede o limite de duas mãos.', 'Held equipment exceeds the two-hand limit.')
       : ready ? focus ? <>{t('Foco de conjuração em uso', 'Casting Trinket in use')} · {displayName(language, focus.item)}</>
+        : voiceTrinket ? t('Sua voz serve como Foco de conjuração.', 'Your voice serves as a Casting Trinket.')
         : t('As duas mãos estão livres para conjurar.', 'Both hands are free for casting.')
         : t('Para conjurar, libere as duas mãos ou segure um Foco válido.', 'To cast, free both hands or hold a valid Trinket.')}
   </p>

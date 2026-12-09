@@ -93,6 +93,10 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
         </div>
         {loading && <p role="status">{t('Lendo a ficha…', 'Reading the sheet…')}</p>}
         {error && <Alert severity="error">{errors[error]}</Alert>}
+        {selected?.retiredHomebrew && <Alert severity="info">
+          {t('As escolhas personalizadas retiradas do catálogo foram limpas nesta cópia.',
+            'Retired custom choices were cleared from this copy.')}
+        </Alert>}
         {selected && !selected.character.ready && <Alert severity="warning">
           {t('Revise na criação as escolhas afetadas pela atualização das regras.', 'Review choices affected by the rules update in character creation.')}
         </Alert>}

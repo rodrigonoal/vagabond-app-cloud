@@ -188,14 +188,6 @@ export const spells: Spell[] = [
 		},
 	),
 	spell(
-		'Control',
-		'Controlar',
-		94,
-		null,
-		'Manipule Objetos afetados de maneira simples, como acionar uma alavanca ou tombar um copo. O efeito não é capaz de erguer Objetos. Seres afetados ficam Enfeitiçados e obedecem às suas ordens durante a duração. Contra um Ser com nível ou DV igual ou superior ao seu nível, o efeito falha automaticamente. O efeito acaba automaticamente se você ordenar que o Alvo cause dano a si mesmo.',
-		{ upcast: 'Aumente seu nível efetivo em 1 por ponto de Mana gasto para isso nesta conjuração.', homebrew: true },
-	),
-	spell(
 		"Cure",
 		"Curar",
 		94,
@@ -254,14 +246,6 @@ export const spells: Spell[] = [
 		{
 			critical: "As chamas causam d8 no lugar de d6.",
 		},
-	),
-	spell(
-		'Exalt',
-		'Exaltar',
-		94,
-		null,
-		'Os Alvos ganham +1 em cada dado de dano que causarem e nos testes de resistência de Vontade contra Amedrontado. Esse bônus é dobrado se a criatura atacada ou que exigir o teste de resistência for um Ser Infernal ou Morto-Vivo.',
-		{ homebrew: true },
 	),
 	spell(
 		"Fade",
@@ -623,7 +607,7 @@ export const spells: Spell[] = [
 	),
 	spell(
 		"Hand",
-		"Mão Etérea",
+		spellTitles.hand,
 		95,
 		"Contusão",
 		"Conjure apêndices etéreos flutuantes que caibam na Forma de Entrega ou tenham o tamanho de uma mão humana. Use a regra de criaturas conjuradas (p. 93) para controlá-los. A mão tem Velocidade terrestre 0 e Voo de 30 pés. Pode servir de montaria se tiver tamanho adequado.",
@@ -633,7 +617,7 @@ export const spells: Spell[] = [
 	),
 	spell(
 		"Missile",
-		"Projéteis Arcanos",
+		spellTitles.missile,
 		97,
 		"Magia",
 		"Dispare um projétil mágico por dado de dano. Use dados uma categoria menores e escolha um alvo para cada projétil. Este feitiço dispensa teste de conjuração.",
@@ -835,7 +819,7 @@ export const spellReferences = {
 	difficultTerrain:
 		'Terreno Difícil custa 2 pés de Velocidade por pé percorrido e deixa quem o atravessa Vulnerável.',
 	silvered:
-		'Armas Prateadas ativam a fraqueza de Seres Infernais, Licantropos e Mortos-Vivos. Dano contra uma Fraqueza ignora Armadura e Imunidade e causa um dado de dano a mais.',
+		'Dano de armas Prateadas ignora Imunidade de Infernais, Licantropos e Mortos-Vivos. Se o perfil do alvo indicar Fraqueza a armas Prateadas, aplique também essa Fraqueza.',
 };
 
 export const objectSpellRulings = {
@@ -861,6 +845,7 @@ export const castingLimitReference = {
 export type AlchemyKind =
 	| 'Ácido'
 	| 'Preparado'
+	| 'Consumível'
 	| 'Explosivo'
 	| 'Óleo'
 	| 'Veneno'
@@ -869,6 +854,7 @@ export type AlchemyKind =
 
 export interface AlchemyItem {
 	id: string;
+	homebrew?: true;
 	name: string;
 	original: string;
 	page: number;
@@ -909,33 +895,28 @@ function alchemical(
 
 const candle = 'Emite Luz a distância Imediata por 1 hora.';
 const torch = 'Emite Luz a distância Próxima por 1 hora.';
-const basicOil =
-	'Cubra uma área de 5 pés de lado ou um Alvo Médio ou menor por até 1 semana, a menos que o óleo seja lavado. Enquanto estiver coberto, o Alvo pode ser incendiado, ficando Em Chamas (Cd6, a menos que seja apagado). Outros Seres que toquem as chamas sofrem d6 de dano e ficam Em Chamas (d6) enquanto estiverem em contato. Um frasco cheio alimenta uma lanterna acesa por uma Jornada.';
-const oilWeapon =
-	'Conserve os usos do óleo básico. Cubra uma Arma e acenda o óleo para ativar o efeito especial. ';
 const poison =
 	'Afeta quem o ingerir ou for ferido por uma Arma coberta com ele. O Alvo fica Enjoado (dano de Cd4).';
-const corrosion =
-	'Se o Alvo não for uma Relíquia, destrua um círculo de 1 pé de diâmetro com 1 polegada de profundidade. Se for uma Armadura, reduza a Armadura em 1 e quebre-a caso chegue a 0. Se for uma Arma, diminua seu dado de dano em uma categoria até ser reparada. Se o dado já era d4, a Arma é destruída.';
 const controlPotion =
-	'Por 1 hora, você pode controlar com Concentração um Ser visível de um tipo indicado abaixo. Escolha o Ser e faça um teste de resistência de Vontade. Em caso de sucesso o Ser fica Enfeitiçado e sob seu controle pela duração. Ele se recusa a seguir ordens que claramente causem dano a si mesmo e se torna Hostil ao final. ';
+	'Durante 1 hora, você pode usar uma ação ou abrir mão do movimento para tentar controlar um alvo do tipo indicado, mantendo Concentração. Ao iniciar a Concentração, faça uma resistência de Vontade. Em caso de sucesso o alvo fica Enfeitiçado e sob seu controle enquanto durar o efeito. Ele se recusa a seguir ordens que causem dano a si mesmo. ';
 const polymorphForms =
 	'Role dois d6 para formar o d66: o primeiro indica a dezena. 11 sapo, 12 ovelha, 13 galinha, 14 raposa, 15 javali, 16 falcão, 21 cabra, 22 rato, 23 texugo, 24 polvo, 25 coelho, 26 coruja, 31 camelo, 32 cavalo, 33 lhama, 34 gato, 35 crocodilo, 36 vaca, 41 alce, 42 uapiti, 43 aranha gigante, 44 víbora, 45 lobo, 46 símio, 51 golfinho, 52 pombo, 53 tigre, 54 leão, 55 touro, 56 tubarão, 61 águia, 62 urso, 63 elefante, 64 caranguejo, 65 enguia elétrica, 66 tiranossauro.';
 
 export const alchemyItemUse: Record<AlchemyKind, string> = {
 	Ácido: 'Substância corrosiva.',
+	Consumível: 'Beba para obter o efeito.',
 	Preparado:
 		'Substância de uso geral. Siga a descrição do Item para aplicar seu efeito.',
 	Explosivo:
 		'Bomba ou substância combustível. Siga a descrição do Item para aplicar seu efeito.',
-	Óleo: 'Cubra uma Arma, até 5 munições, um quadrado de 5 pés de lado ou um Ser de tamanho Pequeno a Grande. A camada dura 1 Jornada ou até outro óleo ser aplicado, salvo a duração específica do Item.',
+	Óleo: 'Cubra uma Arma, até 5 munições, um quadrado de 5 pés de lado ou um Ser de tamanho Pequeno a Grande. A camada dura 1 Jornada ou até outro óleo ser aplicado, salvo a duração específica do Item. Um frasco cheio alimenta uma lanterna acesa por uma Jornada.',
 	Veneno: 'Afeta quem for exposto de uma das formas indicadas no Item. Uma Arma permanece coberta até acertar um ataque ou até passar 1 Jornada, o que ocorrer primeiro.',
 	Poção: 'Um preparado com efeito mágico quando consumido. Use a forma de consumo indicada na descrição.',
 	Tocha: 'Por padrão emite Luz a distância Próxima por 1 hora. A descrição do Item pode mudar esses parâmetros.',
 };
 
 export const alchemyUseRules = [
-	'Um item alquímico ocupa 1 espaço e é de uso único, salvo indicação específica. Para atacar, trate-o como arma improvisada com a propriedade Arremessável. Você pode usar Ofício para o teste de ataque. Use o perfil de uma arma comparável e siga o dano e o efeito específicos do item. Armas improvisadas quebram se você rolar 1 no dado de dano. Ao arremessar o item, o recipiente quebra. Arremessável permite alcançar alvos Próximos, ou Distantes com Desvantagem. Você pode sacar o item do inventário como parte do ataque e usar essa propriedade mesmo sem treinamento.',
+	'Um item alquímico ocupa 1 espaço e é de uso único, salvo indicação específica. Para atacar, use o perfil do Frasco de vidro e siga o efeito indicado no item. Ao arremessá-lo, o recipiente quebra.',
 ];
 
 export const alchemyRules = [
@@ -961,8 +942,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Ácido',
 		silver(50),
-		'O Alvo atingido sofre d6 de dano. Se for de madeira ou plantas, também fica Em Chamas (Cd6). Se o Alvo for um ponto, todas as plantas naturais a distância Imediata dele morrem de imediato. ' +
-			corrosion,
+		"O alvo sofre d6 de dano. Se for feito de madeira ou plantas, também fica Em Chamas (Cd4), ignorando Imunidade a Ácido. Plantas naturais a distância Imediata do alvo morrem. Em um objeto de madeira que não seja Relíquia, o ácido destrói um círculo de 1 pé de diâmetro e 1 polegada de profundidade. Se for armadura, reduza a Armadura em 1 até o reparo. A peça é destruída ao chegar a 0. Se for arma, reduza o dado de dano em um tamanho até o reparo. A arma é destruída se o dado já era d4.",
 	),
 	alchemical(
 		'acid-green-slime',
@@ -980,8 +960,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Ácido',
 		silver(50),
-		'O Alvo atingido sofre d6 de dano. Se for de metal, também fica Em Chamas (Cd6). ' +
-			corrosion,
+		"O alvo sofre d6 de dano. Se for de metal, também fica Em Chamas (Cd4), ignorando Imunidade a Ácido. Em um objeto de metal que não seja Relíquia, o ácido destrói um círculo de 1 pé de diâmetro e 1 polegada de profundidade. Se for armadura, reduza a Armadura em 1 até o reparo. A peça é destruída ao chegar a 0. Se for arma, reduza o dado de dano em um tamanho até o reparo. A arma é destruída se o dado já era d4.",
 	),
 	alchemical(
 		'adhesive',
@@ -990,7 +969,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Preparado',
 		silver(50),
-		'Aplique a um Objeto de até 10 libras que esteja solto, sem estar equipado ou preso a uma Estrutura. O adesivo prende esse Objeto a algo que pese pelo menos 10 libras.',
+		"Prende um objeto de até 1 espaço a outra coisa até o adesivo ser removido.",
 	),
 	alchemical(
 		'alchemists-fire',
@@ -999,7 +978,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Explosivo',
 		silver(50),
-		'O líquido inflamável acende ao entrar em contato com oxigênio. O Alvo atingido sofre d6 de dano e fica Em Chamas (Cd4).',
+		"O alvo sofre d6 de dano e fica Em Chamas (d6) até que alguém gaste uma ação para apagar o fogo.",
 	),
 	alchemical(
 		'alkahest',
@@ -1015,9 +994,9 @@ export const alchemyItems: AlchemyItem[] = [
 		'Antitoxin',
 		'Antitoxina',
 		83,
-		'Preparado',
+		'Consumível',
 		silver(50),
-		'O consumo encerra a condição Enjoado.',
+		"Beba para encerrar o estado Enjoado causado por veneno.",
 	),
 	alchemical(
 		'candle-basic',
@@ -1042,7 +1021,7 @@ export const alchemyItems: AlchemyItem[] = [
 		'candle-insectbane',
 		'Candle, Insectbane',
 		'Vela repelente',
-		84,
+		83,
 		'Tocha',
 		silver(1),
 		candle +
@@ -1055,17 +1034,16 @@ export const alchemyItems: AlchemyItem[] = [
 		84,
 		'Tocha',
 		gold(2) + silver(50),
-		candle +
-			' Um aroma acolhedor se espalha até distância Próxima. Uma vez por Jornada, um Ser que fizer uma Pausa nessa área ganha Vantagem em seu próximo Teste de resistência de Vontade nessa Jornada.',
+		"Emite luz a distância Imediata por 1 hora. Quem fizer uma Pausa sob essa luz tem Vantagem na próxima resistência de Vontade da Jornada.",
 	),
 	alchemical(
 		'clearbreath',
 		'Clearbreath',
 		'Respiração Limpa',
 		84,
-		'Poção',
+		'Consumível',
 		silver(50),
-		'Quem inalar este preparado tem Vantagem em testes de resistência contra odores nocivos e gases por 1 hora.',
+		"Quem beber ganha Vantagem nas resistências contra odores nocivos e gases por 1 hora.",
 	),
 	alchemical(
 		'darksight-powder',
@@ -1080,7 +1058,7 @@ export const alchemyItems: AlchemyItem[] = [
 		'dwarfblind-stone',
 		'Dwarfblind Stone',
 		'Pedra Ofuscante',
-		85,
+		84,
 		'Explosivo',
 		gold(2),
 		'Um Alvo atingido que tenha Visão no Escuro fica Cego (Cd6).',
@@ -1089,10 +1067,10 @@ export const alchemyItems: AlchemyItem[] = [
 		'frigid-azote',
 		'Frigid Azote',
 		'Azoto Frígido',
-		85,
+		84,
 		'Explosivo',
 		silver(50),
-		'O Alvo atingido sofre d6 de dano e seu Velocidade cai à metade até o fim do próximo Turno dele.',
+		"O alvo sofre d6 de dano e sua Velocidade cai à metade até o fim do próximo Turno dele.",
 	),
 	alchemical(
 		'gravebane',
@@ -1101,7 +1079,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Preparado',
 		gold(2),
-		'Encha a área de fumaça até distância Próxima por 1 minuto ou até que vento forte a disperse. Mortos-Vivos na fumaça ficam Atordoados, ignorando imunidades.',
+		"A fumaça obscurece a área a distância Próxima por 1 minuto ou até o vento dispersá-la. Mortos-Vivos na fumaça ficam Atordoados, ignorando Imunidade.",
 	),
 	alchemical(
 		'holy-water',
@@ -1119,7 +1097,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Preparado',
 		gold(7) + silver(50),
-		'Crie um homúnculo sob o controle do alquimista. Ele usa a perícia Ofício do alquimista em todos os testes. Se outro for criado do sangue do mesmo alquimista, o mais antigo morre. Perfil: Artificial Pequeno, 1 DV (1 PV), Velocidade 10 pés e Voo 40 pés, linha intermediária, Moral 3, 1 encontrado, Visão no Escuro e Ecolocalização, Armadura 0, Imune a veneno, Enfeitiçado e Enjoado. Mordida (ataque corpo a corpo): 1 (d3), e uma vez por dia exige Fortitude para evitar Enjoado (Cd6 Rodadas, Inconsciente até sofrer dano). Cuspir Ácido (ataque à distância, Próxima): 2 (d4) e Em Chamas (Cd4).',
+		"Cria um homúnculo (p. 120) sob controle de quem preparou a sopa. Ele usa a perícia Ofício da pessoa que o criou para os testes. Se o mesmo sangue for usado para criar outro homúnculo, o mais antigo morre.",
 	),
 	alchemical(
 		'ice-skin',
@@ -1128,7 +1106,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Preparado',
 		silver(50),
-		'Uma dose cobre um Ser Médio ou menor por 1 Jornada. Nesse período, protege-o de Frio Intenso.',
+		"Reveste um ser Médio ou menor e o protege do Frio Extremo por uma Jornada.",
 	),
 	alchemical(
 		'insect-repellent',
@@ -1137,7 +1115,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Preparado',
 		silver(50),
-		'Cubra um Ser Médio ou menor por 1 Jornada. Durante esse tempo, insetos até distância Próxima dele agem como se estivessem Amedrontados.',
+		"Reveste um ser Médio ou menor por uma Jornada. Insetos a distância Próxima dele agem como se estivessem Amedrontados.",
 	),
 	alchemical(
 		'instant-rope',
@@ -1164,7 +1142,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Explosivo',
 		silver(50),
-		'A massa elétrica solta faíscas ao contato com oxigênio. O Alvo atingido sofre d6 de dano e demais Seres a distância Imediata sofrem metade. Cada Ser que sofrer esse dano fica Atordoado até o fim do próprio próximo Turno.',
+		"O alvo sofre d6 de dano e os demais seres a distância Imediata sofrem metade. Cada ser que sofrer esse dano fica Atordoado até o fim do próprio próximo Turno.",
 	),
 	alchemical(
 		'longbreath',
@@ -1182,7 +1160,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Óleo',
 		silver(10),
-		basicOil,
+		"Ao serem incendiados, os alvos ficam Em Chamas (Cd4, ou até o fogo ser apagado).",
 	),
 	alchemical(
 		'oil-anointing',
@@ -1191,11 +1169,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Óleo',
 		silver(50),
-		oilWeapon +
-			'A Arma conta como Prateada. ' +
-			spellReferences.silvered +
-			' ' +
-			basicOil,
+		"Armas cobertas com este óleo contam como Prateadas (p. 74).",
 	),
 	alchemical(
 		'oil-bladefire',
@@ -1204,9 +1178,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Óleo',
 		silver(50),
-		oilWeapon +
-			'A Arma emite Luz até distância Próxima e seus ataques deixam o Alvo Em Chamas (Cd4). ' +
-			basicOil,
+		"A arma coberta emite luz a distância Próxima. Seus ataques deixam o alvo Em Chamas (Cd4, ou até o fogo ser apagado).",
 	),
 	alchemical(
 		'oil-bloodletter',
@@ -1215,9 +1187,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		oilWeapon +
-			'Ao acertar um Ser com metade dos PV ou menos, os dados de dano podem explodir com 1. O Ser sangra profusamente por uma Jornada, concedendo Vantagem em testes de Sobrevivência para rastreá-lo nesse período. ' +
-			basicOil,
+		"O dano de ataques da arma coberta pode explodir quando acertar um ser com metade dos PV ou menos. Se explodir, os testes para rastrear esse ser recebem Vantagem.",
 	),
 	alchemical(
 		'oil-crones-ire',
@@ -1226,9 +1196,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		oilWeapon +
-			'Os dados de dano podem explodir com 1 contra um Alvo capaz de conjurar. Se o Alvo estiver mantendo a Concentração e algum dado explodir, ele perde a Concentração. ' +
-			basicOil,
+		"O dano de ataques da arma coberta pode explodir ao ferir um ser capaz de conjurar. Se explodir, a Concentração do alvo termina.",
 	),
 	alchemical(
 		'oil-ghostflame',
@@ -1237,9 +1205,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		oilWeapon +
-			'Seus ataques podem acertar Seres incorpóreos, como fantasmas. ' +
-			basicOil,
+		"Ataques da arma coberta ignoram a Imunidade a dano de seres incorpóreos, como fantasmas.",
 	),
 	alchemical(
 		'oil-wyrmwound',
@@ -1248,18 +1214,16 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		oilWeapon +
-			'Contra Seres com escamas, os dados de dano podem explodir e o dano ignora 2 de Armadura. ' +
-			basicOil,
+		"Ataques da arma coberta recebem +2 de dano contra seres do tipo Dragão (Wyrm).",
 	),
 	alchemical(
 		'perfume',
-		'Perfume (vial)',
-		'Perfume (frasco)',
+		'Perfume',
+		'Perfume',
 		86,
 		'Preparado',
 		silver(50),
-		'Frasco de líquido em spray com aroma agradável.',
+		"Preenche a área a distância Imediata com uma fragrância.",
 	),
 	alchemical(
 		'poison-basic',
@@ -1364,19 +1328,19 @@ export const alchemyItems: AlchemyItem[] = [
 		'potion-esp',
 		'Potion, ESP',
 		'Poção de Percepção Extrassensorial',
-		87,
+		86,
 		'Poção',
 		gold(250),
-		'Por 1 hora, ganhe Telepatia até distância Distante. Esse sentido permite enxergar qualquer Ser capaz de pensar, exige Concentração e é obstruído por pedra densa e metal. A Concentração termina se você a abandonar, sofrer pelo menos 5 de dano de uma vez ou manter Concentração em outro efeito.',
+		'Por 1 hora, ganhe Telepatia a distância Distante enquanto mantiver Concentração. Pedra densa e metal bloqueiam esse sentido.',
 	),
 	alchemical(
 		'potion-diminution',
 		'Potion, Diminution',
 		'Poção de Diminuição',
-		87,
+		86,
 		'Poção',
 		gold(25),
-		'Por 1 hora, seu Tamanho se torna Pequeno e seus dados de dano diminuem uma categoria (mínimo d4).',
+		'Por 1 hora, seu tamanho e os dados de dano dos seus ataques diminuem um tamanho.',
 	),
 	alchemical(
 		'potion-flying',
@@ -1403,7 +1367,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(250),
-		'Por 1 hora, seu corpo vira uma nuvem de gás. Você derruba de imediato tudo o que tem equipado e fica impossibilitado de equipar Itens. Você pode se mover infiltrando-se em espaços minúsculos. Você fica impossibilitado de atacar ou conjurar e imune a todo dano de ataques que não sejam feitos com Relíquias.',
+		"Por 1 hora, o consumidor se torna uma nuvem de gás. Solta imediatamente tudo que tem equipado e não pode equipar nada, atacar nem conjurar. Pode passar por frestas e é Imune ao dano de ataques feitos sem Relíquias.",
 	),
 	alchemical(
 		'potion-giant-strength',
@@ -1412,7 +1376,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(250),
-		'Por 1 hora, seus ataques causam um dado de dano adicional e você trata rochedos como armas brancas com a propriedade Arremessável (3d6 de dano). Um Ser pode se beneficiar de até uma dessas poções por vez.',
+		"Aumenta em um tamanho o dado de dano dos ataques que não sejam à distância. Um ser só pode se beneficiar de uma dessas poções por vez.",
 	),
 	alchemical(
 		'potion-growth',
@@ -1421,7 +1385,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(175),
-		'Por 1 hora, seu Tamanho aumenta uma categoria e seus ataques causam um dado de dano adicional. Um Ser pode se beneficiar de até uma dessas poções por vez.',
+		"Por 1 hora, você aumenta um tamanho e seus ataques ganham um dado de dano extra. Um ser só pode se beneficiar de uma dessas poções por vez.",
 	),
 	alchemical(
 		'potion-healing-i',
@@ -1457,7 +1421,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(50),
-		'Você e tudo o que estiver vestindo ou carregando ficam Invisíveis por 1 hora. A invisibilidade acaba antes se você tentar ferir outro Ser.',
+		"Você e tudo que veste ou carrega ficam Invisíveis por até 1 hora. O efeito termina quando você ataca ou conjura.",
 	),
 	alchemical(
 		'potion-invulnerability-i',
@@ -1493,7 +1457,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(40),
-		'Por 1 hora, mova-se verticalmente no ar como em Voo. É preciso ganhar impulso para mover-se na horizontal.',
+		"Por 1 hora, você pode subir ou descer pelo ar como se tivesse Voo.",
 	),
 	alchemical(
 		'potion-mana-i',
@@ -1526,10 +1490,10 @@ export const alchemyItems: AlchemyItem[] = [
 		'potion-polymorph',
 		'Potion, Polymorph',
 		'Poção de Metamorfose',
-		88,
+		87,
 		'Poção',
 		gold(70),
-		'Por 1 hora, transforme-se conforme Metamorfose. Use Velocidade, passivos, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades da Fera. Mantenha seus PV e, quando possível, suas Ações e habilidades. Se você não souber que está bebendo a poção ou se não escolher uma forma, determine-a aleatoriamente. ' +
+		'Por 1 hora, transforme-se conforme Metamorfose. Use Velocidade, sentidos, Armadura, imunidades, fraquezas, ações e habilidades da Fera. Mantenha seus PV e, quando possível, suas Ações e habilidades. Se você não souber que está bebendo a poção ou se não escolher uma forma, determine-a aleatoriamente. ' +
 			polymorphForms,
 	),
 	alchemical(
@@ -1638,7 +1602,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Preparado',
 		silver(10),
-		'Produz por Cd6 uma coluna de fumaça opaca de 10 pés de largura, visível a até 1 milha ao ar livre. Se arremessado em ambiente fechado, preenche uma esfera de até 60 pés.',
+		"Ao ar livre, produz uma coluna de fumaça de 10 pés de largura, visível a até 1 milha. Em local fechado, a fumaça preenche uma esfera de até 60 pés. A fumaça dura 1 minuto ou até o vento dispersá-la.",
 	),
 	alchemical(
 		'soap',
@@ -1653,16 +1617,16 @@ export const alchemyItems: AlchemyItem[] = [
 		'splash-catalyst',
 		'Splash Catalyst',
 		'Catalisador de salpicos',
-		89,
+		88,
 		'Explosivo',
 		gold(2) + silver(50),
-		'Combine com outro Item alquímico usado em ataques para aumentar sua volatilidade. Se aquele Item afetaria um único Ser, você pode escolher um ponto no mesmo alcance. Se passar no teste, todos os Seres a distância Imediata do ponto sofrem o efeito do Item como se tivessem sido atingidos por ele.',
+		"Combine com outro item alquímico. Num ataque com a mistura, use o mesmo teste de ataque contra tudo a distância Imediata do alvo.",
 	),
 	alchemical(
 		'sunrod',
 		'Sunrod',
 		'Bastão solar',
-		89,
+		88,
 		'Tocha',
 		silver(50),
 		'Ao golpear a haste de ferro com ponta de ouro, ela emite Luz até distância Próxima por uma Jornada. A Luz a distância Imediata conta como luz solar.',
@@ -1671,19 +1635,19 @@ export const alchemyItems: AlchemyItem[] = [
 		'tanglefoot-bag',
 		'Tanglefoot Bag',
 		'Bolsa de Piche',
-		89,
+		88,
 		'Explosivo',
 		silver(50),
-		'A bolsa de piche preto pegajoso estoura com o impacto. O Alvo atingido fica Contido (Cd4 Rodadas). Sem efeito debaixo d’água.',
+		"O piche pegajoso da bolsa Agarra os alvos (p. 13). A bolsa não tem efeito debaixo d’água.",
 	),
 	alchemical(
 		'thunderstone',
 		'Thunderstone',
 		'Pedra do trovão',
-		89,
+		88,
 		'Explosivo',
 		silver(50),
-		'Arremesse contra um Ser ou um ponto para causar um estrondo ensurdecedor. Quem estiver a distância Próxima do Alvo não consegue ouvir até o fim do próprio próximo Turno.',
+		"Tudo a distância Próxima do alvo fica sem ouvir até o fim do próprio próximo Turno.",
 	),
 	alchemical(
 		'toothpaste',
@@ -1698,7 +1662,7 @@ export const alchemyItems: AlchemyItem[] = [
 		'torch-basic',
 		'Torch, Basic',
 		'Tocha básica',
-		83,
+		84,
 		'Tocha',
 		silver(1),
 		torch,
@@ -1710,8 +1674,7 @@ export const alchemyItems: AlchemyItem[] = [
 		89,
 		'Tocha',
 		gold(2),
-		'Enquanto queimar, emite luz lunar e conta como fonte de gelo em lugar de fogo. ' +
-			torch,
+		"Emite luz lunar a distância Próxima por 1 hora. Sua chama conta como Frio em vez de Fogo.",
 	),
 	alchemical(
 		'torch-repel-beast',
@@ -1730,8 +1693,7 @@ export const alchemyItems: AlchemyItem[] = [
 		89,
 		'Tocha',
 		gold(5),
-		'Enquanto queimar, todos os efeitos que causam Invisibilidade ficam suspensos dentro de sua Luz. ' +
-			torch,
+		"Emite luz a distância Próxima por 1 hora. Tudo o que estiver Invisível fica visível sob essa luz.",
 	),
 	alchemical(
 		'tindertwig',
@@ -1740,7 +1702,7 @@ export const alchemyItems: AlchemyItem[] = [
 		89,
 		'Tocha',
 		silver(50),
-		'O graveto de madeira acende ao ser riscado em uma superfície áspera e emite Luz até distância Próxima. Não se consome com o tempo e pode ser reutilizado com a frequência e por quanto tempo desejar.',
+		"Emite luz a distância Próxima. A tocha não se apaga por se consumir e pode ser reutilizada.",
 		false,
 	),
 ];

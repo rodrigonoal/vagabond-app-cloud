@@ -36,7 +36,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await expect(main).toBeFocused()
   await expect(main.getByRole('heading', { name: 'Feitiços', level: 1 })).toBeVisible()
   const list = main.getByRole('list', { name: 'Feitiços' })
-  expect(spells).toHaveLength(59)
+  expect(spells).toHaveLength(60)
   expect(await list.locator('.reference-card-title').allTextContents()).toEqual(
     spells.map((entry) => nameInLanguage(entry, false)).sort((a, b) => a.localeCompare(b, 'pt-BR')),
   )
@@ -91,7 +91,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await main.getByRole('link', { name: 'Talentos', exact: true }).click()
   await expect(main).toBeFocused()
   const perkList = main.getByRole('list', { name: 'Talentos' })
-  expect(perks.filter(({ homebrew }) => !homebrew)).toHaveLength(109)
+  expect(perks.filter(({ homebrew }) => !homebrew)).toHaveLength(106)
   expect(await perkList.locator('.reference-card-title').allTextContents()).toEqual(
     perks.map((entry) => nameInLanguage(entry, false)).sort((a, b) => a.localeCompare(b, 'pt-BR')),
   )
@@ -127,7 +127,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await perkPanel.getByRole('button', { name: 'Fechar descrição' }).click()
   await expect(perkPanel).toHaveCount(0)
   await expect(perkList.getByRole('heading', { name: 'Sempre Preparado', exact: true })).toHaveCount(0)
-  await expect(main.getByRole('group', { name: 'Filtros da referência' }).getByRole('combobox')).toHaveCount(3)
+  await expect(main.getByRole('group', { name: 'Filtros da referência' }).getByRole('combobox')).toHaveCount(4)
   await page.getByRole('link', { name: 'Ficha', exact: true }).click()
   await expect(page.getByRole('main')).toBeFocused()
   await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel')
@@ -195,7 +195,7 @@ test('abre talentos por link direto no celular e traduz a consulta ao alternar i
   await expect(panel).toHaveCSS('width', '320px')
   await panel.getByRole('button', { name: 'Close description' }).click()
   await main.getByRole('link', { name: 'Spells', exact: true }).click()
-  await expect(main.getByRole('list', { name: 'Spells' }).getByRole('listitem')).toHaveCount(59)
+  await expect(main.getByRole('list', { name: 'Spells' }).getByRole('listitem')).toHaveCount(spells.length)
   await expect(main.getByRole('heading', { name: 'Ward', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await page.goBack()
@@ -225,6 +225,9 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
   await expect(main.getByRole('combobox', { name: 'Tipo de item' })).toHaveCount(0)
   await filters.press('Enter')
+  const homebrew = main.getByRole('combobox', { name: 'Origem' })
+  await homebrew.selectOption('official')
+  await expect(cards.getByRole('listitem')).toHaveCount(alchemyItems.length)
   await main.getByRole('combobox', { name: 'Tipo de item' }).selectOption('Ácido')
   await main.getByRole('combobox', { name: 'Valor máximo' }).selectOption('5000')
   await filters.press('Enter')
@@ -239,7 +242,7 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await read.click()
   const panel = page.getByRole('dialog', { name: 'Ácido Desfolhante' })
   await expect(panel.getByText('Dano: Ácido · d6', { exact: true })).toBeVisible()
-  await expect(panel).toContainText('40 cm de diâmetro com 3 cm de profundidade')
+  await expect(panel).toContainText('40 cm de diâmetro e 3 cm de profundidade')
   await expect(panel).toHaveCSS('width', '320px')
   await panel.getByRole('button', { name: 'Fechar descrição' }).click()
   await expect(read).toBeFocused()
@@ -251,4 +254,42 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await page.getByRole('button', { name: 'EN — English', exact: true }).click()
   await expect(main.getByRole('button', { name: 'Read alchemical item Acid, Defoliator' })).toBeVisible()
   await expect(main.getByRole('img', { name: 'Damage: Acid · d6', exact: true })).toBeVisible()
+})
+
+test('filtra Homebrew por catálogo e preserva as buscas e a navegação', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#referencia')
+  const main = page.getByRole('main')
+  const homebrew = main.getByRole('combobox', { name: 'Origem' })
+  const spellCards = main.getByRole('list', { name: 'Feitiços' }).getByRole('listitem')
+
+  await homebrew.selectOption('homebrew')
+  await expect(main.getByRole('status')).toHaveText('Nenhum resultado encontrado.')
+  await main.getByRole('searchbox').fill('Bênção')
+  await homebrew.selectOption('official')
+  await expect(main.getByRole('heading', { name: 'Bênção', exact: true })).toBeVisible()
+  await main.getByRole('searchbox').clear()
+
+  await main.getByRole('link', { name: 'Talentos', exact: true }).click()
+  await expect(homebrew).toHaveValue('')
+  await homebrew.selectOption('homebrew')
+  await expect(main.getByRole('list', { name: 'Talentos' }).getByRole('listitem')).toHaveCount(2)
+  await expect(main.getByRole('heading', { name: 'Instinto Natural', exact: true })).toBeVisible()
+  await main.getByRole('button', { name: 'Limpar filtros' }).click()
+  await expect(homebrew).toHaveValue('')
+
+  for (const catalog of ['Alquimia', 'Bestiário']) {
+    await main.getByRole('link', { name: catalog, exact: true }).click()
+    await homebrew.selectOption('homebrew')
+    await expect(main.getByRole('status')).toHaveText('Nenhum resultado encontrado.')
+    await homebrew.selectOption('official')
+    await expect(main.locator('.reference-grid')).toBeVisible()
+  }
+  for (const catalog of ['Classes', 'Ancestralidades']) {
+    await main.getByRole('link', { name: catalog, exact: true }).click()
+    await expect(homebrew).toHaveCount(0)
+  }
+  await main.getByRole('link', { name: 'Feitiços', exact: true }).click()
+  await expect(homebrew).toHaveValue('official')
+  await expect(spellCards).toHaveCount(60)
 })
