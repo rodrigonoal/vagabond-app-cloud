@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { chooseCatalog } from './catalog';
 import { downloadCharacter } from './export';
+import { openNavigation } from './account-navigation';
 
 const scores = {
 	might: 4,
@@ -48,7 +49,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await expect(attributes).toHaveCount(6);
 	for (const attribute of await attributes.all())
 		await expect(attribute).toBeInViewport({ ratio: 1 });
-	await expect(page.locator('.character-monogram')).toHaveText('H');
+	await expect(page.getByRole('button', { name: 'Adicionar retrato' }).locator('.hero-portrait')).toHaveText('H');
 	await expect(
 		page.locator('.character-heading img, input[type="file"]'),
 	).toHaveCount(0);
@@ -140,7 +141,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 		'ambusher',
 	);
 	await page.reload();
-	await expect(page.locator('.character-monogram')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Adicionar retrato' })).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Hazel', exact: true })).toBeVisible();
 	expect(JSON.parse(await exportSheet(page))).toEqual(enteredPlay);
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
@@ -170,12 +171,14 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 740 });
 	await page.goto('/');
 	const progress = page.locator('.creation-progress');
+	await openNavigation(page);
 	const lockedExport = page.getByRole('button', { name: 'Exportar ficha' });
 	await expect(lockedExport).toBeVisible();
 	await expect(lockedExport).toBeDisabled();
 	await expect(lockedExport).toHaveAccessibleDescription(
 		'Conclua as pendências da ficha para exportar.',
 	);
+	await page.getByRole('button', { name: 'Fechar menu', exact: true }).click();
 	await expect(progress.getByRole('status')).toHaveText(
 		'3 seções a concluir',
 	);
@@ -298,9 +301,11 @@ test.describe('conjurador no celular', () => {
 		await expect(
 			creationSpell.getByRole('img', { name: 'Dano: Fogo' }),
 		).toBeVisible();
+		await openNavigation(page);
 		await expect(
 			page.getByRole('button', { name: /^Exportar ficha/ }),
 		).toBeEnabled();
+		await page.getByRole('button', { name: 'Fechar menu', exact: true }).tap();
 		await page.getByRole('button', { name: 'Jogar', exact: true }).tap();
 		await expect(page.locator('.character-identity-line')).toHaveText(
 			'Elfo · Cavaleiro Arcano',
@@ -362,10 +367,7 @@ test.describe('conjurador no celular', () => {
 		const exportButton = page.getByRole('button', {
 			name: 'Exportar ficha',
 		});
-		await exportButton.tap();
-		const markdownDownload = page.waitForEvent('download');
-		await page.getByRole('menuitem', { name: 'Markdown (.md)' }).tap();
-		const markdown = await markdownDownload;
+		const markdown = await downloadCharacter(page, 'Markdown (.md)');
 		expect(markdown.suggestedFilename()).toBe(
 			'erica-da-conceicao-vagabond.md',
 		);
@@ -397,6 +399,7 @@ test.describe('conjurador no celular', () => {
 			await page.evaluate(() => document.documentElement.scrollWidth),
 		).toBe(390);
 
+		await openNavigation(page);
 		await page.getByRole('link', { name: 'Referência', exact: true }).tap();
 		await page
 			.getByRole('searchbox', { name: 'Buscar feitiços' })
@@ -409,6 +412,7 @@ test.describe('conjurador no celular', () => {
 		await expect(
 			page.getByRole('searchbox', { name: 'Buscar feitiços' }),
 		).toHaveValue('queimar');
+		await openNavigation(page);
 		await page.getByRole('link', { name: 'Ficha', exact: true }).tap();
 		await expect(
 			page.getByRole('button', { name: 'Jogar', exact: true }),

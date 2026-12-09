@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useT } from '../sheet/language'
 import { CheckDice } from './CheckDice'
+import { towerBonusText } from './icemark-towers'
 import { preview, prompt } from './engine'
 import type { Command, SoloState } from './engine'
 import { LuckReroll } from './LuckReroll'
@@ -26,7 +27,7 @@ export function ChildAid({ state, heroes, send, headingId, rerollLuck }: {
   return <section className="solo-procedure" aria-labelledby={headingId}>
     <h2 id={headingId}>{t(...info.title)}</h2>
     {info.detail && <p>{t(...info.detail)}</p>}
-    {!pending.childWithoutAid && healers.length > 0 && <CheckDice kind="childMedicine" actors={healers} roll={pending.check}
+    {!pending.childWithoutAid && healers.length > 0 && <CheckDice kind="childMedicine" actors={healers} roll={pending.check} favorSource={towerBonusText(state, 'healer')}
       label={t('Rolar Medicina', 'Roll Medicine')}
       onRoll={roll => send({ type: 'childMedicine', roll, key: 'child-aid-' + globalThis.crypto.randomUUID() })} />}
     {!pending.check && !pending.childWithoutAid && !healers.length && <p className="quiet">

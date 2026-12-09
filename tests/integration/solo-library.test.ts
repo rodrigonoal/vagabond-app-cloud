@@ -6,8 +6,9 @@ import type { CampaignRecord } from '../../apps/web/src/solo/library'
 import type { Command } from '../../apps/web/src/solo/engine'
 import { geographicRoute } from '../../apps/web/src/solo/engine'
 import { readCharacterBackup } from '@vagabond/domain/backup'
+import { coin } from '@vagabond/domain/choices'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
-import { creditRewards, outstandingRewards } from '../../apps/web/src/solo/rewards'
+import { applyRewardShares, automaticRewardShares, creditRewards, outstandingRewards } from '../../apps/web/src/solo/rewards'
 import { createRecruit } from '../../apps/web/src/solo/recruits'
 import { serializeSheet } from '../../apps/web/src/export/sheet'
 
@@ -193,6 +194,48 @@ describe('solo persistence', () => {
     const credited = creditRewards(sheet, character, 'xp', sessionXp, ['xp:session-wrap-up'], false)!
     expect(credited.progress?.xp).toBe((sheet.progress?.xp ?? 0) + 3)
     expect(outstandingRewards(remapped, reopened, remappedHero, 'xp', new Set(credited.tracking?.soloReceipts))).toEqual([])
+  })
+
+  it('splits the full pools, preserves the draw on import and keeps later sheet adjustments', () => {
+    let next = 0
+    const makeId = () => 'split-' + ++next
+    const original = createCampaign(emptyLibrary(), 'Company rewards', makeId)!
+    const parsed = readCharacterBackup(JSON.stringify(example))
+    if (!('backup' in parsed)) throw new Error('Invalid character fixture')
+    const { state: sheet, character } = parsed.backup
+    const library = ['Hazel', 'Nina', 'Liz'].reduce((data, name) =>
+      addHeroFile(data, serializeSheet({ ...sheet, name }), makeId)!, original)
+    const party = library.heroes.map(hero => hero.id)
+    const navigator = party[0]!
+    const accepted = apply(library.campaigns[0]!, { type: 'startIcemark', site: 'hex-35-33' },
+      ...party.map((hero): Command => ({ type: 'link', hero })),
+      { type: 'begin', id: 'dispatch' }, { type: 'rollPool', faces: [1, 1] }, { type: 'confirm' })
+    const target = 'hex-32-34'
+    const complete = apply(accepted, { type: 'begin', id: 'travel', target, navigator, pace: 'fast', speed: 35,
+      route: geographicRoute(replay(accepted.commands), target) }, { type: 'confirm' }, { type: 'begin', id: 'checkTravel' },
+    { type: 'rollPool', faces: [3, 2, 2] }, { type: 'confirm' }, { type: 'begin', id: 'success' },
+    { type: 'confirm', rewardId: 'company-prize', sessionXp: true },
+    { type: 'closeSession', key: 'company-wrap-up', session: 1, answers: ['quest', 'discovery'], party })
+    const state = replay(complete.commands)
+    const shares = automaticRewardShares(complete, state, new Set())
+    expect(shares.filter(share => share.kind === 'silver').map(share => share.amount).sort()).toEqual([6, 7, 7])
+    expect(shares.filter(share => share.kind === 'xp').map(share => share.amount)).toEqual([1, 1])
+    expect(automaticRewardShares(complete, state, new Set(['silver:company-prize'])))
+      .toEqual(shares.filter(share => share.kind === 'xp'))
+    const imported = importCampaign(emptyLibrary(), exportCampaign(complete, library), makeId)!
+    const restored = imported.campaigns[0]!
+    const importedShares = automaticRewardShares(restored, replay(restored.commands), new Set())
+    expect(importedShares).toEqual(shares.map(share => ({ ...share, hero: imported.heroes[party.indexOf(share.hero)]!.id })))
+
+    const share = shares.filter(entry => entry.hero === navigator)
+    const credited = applyRewardShares(sheet, character, share)!
+    const silver = share.find(entry => entry.kind === 'silver')!
+    expect(credited.tracking?.currency).toBe(currentResources(character, sheet.tracking).currency + silver.amount * coin.silver)
+    const edited = { ...credited, tracking: { ...credited.tracking, currency: 0 } }
+    const restoredSheet = readCharacterBackup(serializeSheet(edited))
+    if (!('backup' in restoredSheet)) throw new Error('Invalid reward backup')
+    expect(applyRewardShares(restoredSheet.backup.state, character, share)).toEqual(restoredSheet.backup.state)
+    expect(restoredSheet.backup.state.tracking?.currency).toBe(0)
   })
 
   it('keeps damaged saves, rejects invalid imports and refuses a stale concurrent write', () => {

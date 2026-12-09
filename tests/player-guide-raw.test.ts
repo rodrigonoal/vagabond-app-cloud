@@ -71,9 +71,9 @@ describe('Referência do jogador no Alpha 4', () => {
     expect(text).toMatch(/Glifo e Imbuir adiam a escolha de dano, efeito ou ambos, o gasto correspondente e o teste/i)
   })
 
-  it('pp. 10 e 91 registram as perdas de Concentração e os pagamentos recorrentes', () => {
+  it('pp. 10 e 91 da Alpha 5 registram as perdas de Concentração e os pagamentos recorrentes', () => {
     const text = guideText('foco')
-    expect(text).toMatch(/Concentração termina.*abandonar.*5 de dano de uma única vez.*Concentração em outro efeito/i)
+    expect(text).toMatch(/Concentração termina.*abandonar.*dano num teste de resistência que falhou por 5 ou mais.*Concentração em outro efeito/i)
     expect(text).toMatch(/Ser involuntário.*pague 1 Mana.*teste de conjuração a cada Rodada/i)
     expect(text).toMatch(/primeira vez em cada Rodada que um Ser involuntário se tornar Alvo/i)
     expect(text).toMatch(/Efeitos instantâneos mantidos com Concentração.*início do seu Turno/i)

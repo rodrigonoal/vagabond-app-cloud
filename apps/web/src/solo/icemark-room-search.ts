@@ -5,11 +5,14 @@ import { planCustomInventoryChange, planInventoryChange } from '@vagabond/domain
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import type { Text } from './catalog'
 import type { CheckRoll } from './checks'
+import { rollPercentile } from './icemark-missions'
+import { addIcemarkRune, secretRoomRune } from './icemark-runes'
+import { specialLoot } from './icemark-special-loot'
 
 type Stock = { id: string; quantity?: number } | { custom: Text; note?: Text; quantity?: number; slots?: number }
-type Find = { detail: Text; stock?: readonly Stock[]; silver?: true; quantity?: 6 | 10; guided?: true; revealsSecret?: true; rollLabel?: Text }
-export type RoomSearch = { check: CheckRoll; dice?: number[]; quantity?: number; note?: string; secret?: true }
-export type RoomSearchReview = { key: string; carrier?: string; note?: string }
+type Find = { detail: Text; stock?: readonly Stock[]; silver?: true; rune?: true; quantity?: 6 | 10; guided?: true; revealsSecret?: true; rollLabel?: Text }
+export type RoomSearch = { check: CheckRoll; dice?: number[]; quantity?: number; note?: string; secret?: true; special?: true }
+export type RoomSearchReview = { key: string; carrier?: string; note?: string; splitSilver?: true }
 
 // Icemark T49, pp. 520–522. Equipment uses Vagabond's own entries; regional
 // objects without an equivalent remain identifiable custom inventory items.
@@ -90,9 +93,8 @@ const secretFinds: readonly Find[] = [
     stock: [{ id: 'greatshield', quantity: 1 }, { custom: ['Fragmento rúnico', 'Runestone fragment'] }], quantity: 6 },
   { detail: ['Uma alavanca aciona espinhos no chão. Cada integrante testa Reflexos. Role d6 de dano para cada falha.',
     'A lever triggers spikes in the floor. Every member makes a Reflex Save. Roll d6 damage for each failure.'], guided: true },
-  { detail: ['Uma pedra traz uma runa. Role d6 e registre o tipo na ficha. 1 Vínculo de Sangue, 2 Vontade de Ferro, 3 Quebra do Medo, 4 Vigília, 5 Trama do Destino, 6 Restauração.',
-    'A stone bears a rune. Roll d6 and record its kind on the sheet. 1 Bloodbinding, 2 Iron Will, 3 Dreadbane, 4 Nightwatch, 5 Fateweaving, 6 Restoration.'],
-    quantity: 6, rollLabel: ['Runa', 'Rune'], guided: true },
+  { detail: ['Uma pedra traz uma runa. Identifique qual é e escolha quem a guarda na carga.',
+    'A stone bears a rune. Identify it and choose who carries it.'], quantity: 6, rollLabel: ['Runa', 'Rune'], rune: true },
   { detail: ['Um malho de duas mãos, grande demais para a maioria, ainda pode ser usado.', 'An oversized two-handed maul can still be wielded.'],
     stock: [{ custom: ['Malho gigante', 'Giant maul'], slots: 2,
       note: ['Use o perfil de malho. Cada acerto reduz a Velocidade do alvo em 2 m. Registre o efeito no combate.',
@@ -107,15 +109,22 @@ const secretFinds: readonly Find[] = [
     'A chest contains special treasure. Roll on T29 and record the find on the sheet.'], guided: true },
 ]
 
-export function roomFind(dice?: readonly number[], secret = false) {
-  if (dice?.length === 2) return (secret ? secretFinds : table)[dice[0]! + dice[1]! - 2]
+export function roomFind(dice?: readonly number[], secret = false, special = false): Find | undefined {
+  if (dice?.length !== 2) return
+  if (special && !secret) {
+    const { name, silver } = specialLoot(rollPercentile(dice))
+    const appraisal: Text = ['Avaliado em ' + silver + ' pratas.', 'Appraised at ' + silver + ' silver.']
+    return { detail: [name[0] + ' · ' + appraisal[0], name[1] + ' · ' + appraisal[1]], stock: [{ custom: name, slots: 1,
+      note: ['Icemark T29, pp. 469–476. ' + appraisal[0], 'Icemark T29, pp. 469–476. ' + appraisal[1]] }] }
+  }
+  return (secret ? secretFinds : table)[dice[0]! + dice[1]! - 2]
 }
 
-export const carriesRoomFind = (find?: Find) => Boolean(find?.stock || find?.silver)
+export const carriesRoomFind = (find?: Find) => Boolean(find?.stock || find?.silver || find?.rune)
 
-export function applyRoomFind(choices: Decisions, dice: number[], quantity: number | undefined, key: string, english: boolean, secret = false) {
+export function applyRoomFind(choices: Decisions, dice: number[], quantity: number | undefined, key: string, english: boolean, secret = false, special = false) {
   if (choices.tracking?.soloCombatReceipts?.includes(key)) return choices
-  const found = roomFind(dice, secret)
+  const found = roomFind(dice, secret, special)
   if (!found || found.quantity && !quantity || !carriesRoomFind(found)) return
   let updated = choices
   for (const stock of found.stock ?? []) {
@@ -136,6 +145,13 @@ export function applyRoomFind(choices: Decisions, dice: number[], quantity: numb
       if ('error' in change) return
       updated = { ...updated, ...change.patch }
     }
+  }
+  if (found.rune) {
+    const rune = quantity && secretRoomRune(quantity)
+    if (!rune) return
+    const carrying = addIcemarkRune(updated, rune, english)
+    if (!carrying) return
+    updated = carrying
   }
   const currency = found.silver ? currentResources(deriveCharacter(updated), updated.tracking).currency + quantity! * coin.silver : undefined
   if (currency !== undefined && !Number.isSafeInteger(currency)) return

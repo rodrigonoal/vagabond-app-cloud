@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { chooseCatalog } from './catalog';
 import { downloadCharacter } from './export';
+import { openNavigation } from './account-navigation';
 
 const normal = {
 	might: 4,
@@ -215,7 +216,7 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	const dagger = attackTable
 		.getByRole('row')
 		.filter({
-			has: page.getByRole('rowheader', { name: 'Adaga', exact: true }),
+			has: page.getByRole('rowheader', { name: /^Adaga(?: |$)/ }),
 		});
 	await expect(dagger).toContainText('Finesse 8');
 	await expect(dagger).not.toContainText('Armas Brancas');
@@ -256,7 +257,7 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	).toContainText('19+');
 	const reflex = page.getByRole('button', { name: 'Reflexos 9' });
 	await reflex.hover();
-	const tooltip = page.getByRole('tooltip');
+	const tooltip = page.getByRole('tooltip').filter({ hasText: 'Evite ataques' });
 	await expect(tooltip).toContainText('Penalidade da armadura +1');
 	await expect(tooltip).not.toContainText('Dificuldade base');
 	await tooltip.hover();
@@ -265,9 +266,10 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	await expect(tooltip).toHaveCount(0);
 	const endure = page.getByRole('button', { name: 'Fortitude 12' });
 	await endure.focus();
-	await expect(tooltip).toContainText('Resista a venenos');
+	const fortitudeTip = page.getByRole('tooltip').filter({ hasText: 'Resista a venenos' });
+	await expect(fortitudeTip).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(tooltip).toHaveCount(0);
+	await expect(fortitudeTip).toHaveCount(0);
 	await expect(endure).toBeFocused();
 	await fit(page);
 	await page.evaluate(() => window.scrollTo(0, 0));
@@ -358,6 +360,9 @@ test.describe('Ficha com toque', () => {
 		await training(page, 'arcana', 'detect');
 		await pick(page, 'perk-initial', 'new-training');
 		await page.locator('#variant-initial').selectOption('survival');
+		await page
+			.getByRole('complementary', { name: 'Resumo da Ficha', exact: true })
+			.locator('summary').click();
 		const movement = page.locator('.speed-grid');
 		const combatSpeed = movement.locator('strong').nth(0);
 		const crawl = movement.locator('strong').nth(1);
@@ -371,8 +376,10 @@ test.describe('Ficha com toque', () => {
 		await expect(crawl).toHaveText('42 m');
 		await expect(movement.getByText('21 quadrados', { exact: true })).toBeVisible();
 		await expect(travel).toHaveText('16 km');
+		await openNavigation(page);
 		await page.getByRole('button', { name: 'EN — English', exact: true }).click();
 		await expect(travel).toHaveText('16 km');
+		await openNavigation(page);
 		await page.getByRole('button', { name: 'PT — Português', exact: true }).click();
 		await buy(page, 'heavy-armor');
 		await page.locator('#compras summary').first().click();
@@ -510,7 +517,7 @@ test('mostra o ataque mais fácil da adaga e prefere Armas Brancas no empate', a
 	const dagger = page
 		.getByRole('row')
 		.filter({
-			has: page.getByRole('rowheader', { name: 'Adaga', exact: true }),
+			has: page.getByRole('rowheader', { name: /^Adaga(?: |$)/ }),
 		});
 	await expect(dagger).toContainText('Armas Brancas 12');
 	await expect(dagger).not.toContainText('Finesse');
@@ -640,6 +647,7 @@ test('Orc Caçador usa a exceção de Sobrevivência, com companheiro futuro', a
 }) => {
 	await base(page, 'orc', 'hunter');
 	await training(page, 'detect', 'brawl');
+	await page.locator('#perk-ancestry-beefy-input').selectOption('bully');
 	await pick(page, 'perk-initial', 'pack-mule');
 	await pick(page, 'perk-class-hunter', 'animal-companion');
 	const { data } = await exportData(page);

@@ -1,21 +1,25 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { CloudSun, Crosshair, Flag, Leaf, MapPin, Maximize2, Minus, Mountain, Plus, Route } from 'lucide-react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
+import { CloudSun, Crosshair, Flag, Landmark, Leaf, MapPin, Maximize2, Minus, Mountain, Plus, Route, Swords } from 'lucide-react'
 import { PlayDialog } from '../sheet/PlayDialog'
-import { useT } from '../sheet/language'
+import { useLanguage, useT } from '../sheet/language'
+import { calendar } from './engine'
 import map from './maps/icemark.webp'
 import preview from './maps/icemark-preview.webp'
-import { icemarkCenter, icemarkControl, icemarkDistance, icemarkHexAt, icemarkHexKilometers, icemarkHexLabel, icemarkHighlight,
-  icemarkInReview, icemarkNeighbors, icemarkPageSize, icemarkPolygon, readIcemarkHex } from './icemark-geometry'
+import { icemarkCenter, icemarkControl, icemarkDistance, icemarkGridPath, icemarkHexAt, icemarkHexKilometers, icemarkHexLabel, icemarkHighlight,
+  icemarkInReview, icemarkNeighbors, icemarkPageSize, icemarkPolygon, icemarkRasterSize, readIcemarkHex } from './icemark-geometry'
 import type { IcemarkHex, MapPoint } from './icemark-geometry'
-import { icemarkDifficultTerrain, icemarkLocationId, icemarkLocationHex, icemarkOrigins, icemarkPlace, icemarkRoute, isNamedIcemarkPlace, knownIcemarkPlaces, ordinaryDungeonType, verifiedMountainHexes } from './icemark-world'
+import { icemarkTerritory, territories } from './icemark-territories'
+import { dungeonDiscovery, icemarkDifficultTerrain, icemarkLocationId, icemarkLocationHex, icemarkOrigins, icemarkPlace, icemarkRoute, isNamedIcemarkPlace, knownIcemarkPlaces, ordinaryDungeonType, verifiedMountainHexes } from './icemark-world'
 
 import type { Location, SoloState } from './engine'
-import { isStorm, weatherNames } from './travel'
+import { isStorm, weatherName } from './travel'
 import { tunnelRoutes } from './icemark-tunnels'
 
 const zoomLevels = [1, 2, 3, 4, 6, 8, 12]
 const detailLevel = zoomLevels.indexOf(6)
 const { width: pageWidth, height: pageHeight } = icemarkPageSize
+const { width: imageWidth, height: imageHeight } = icemarkRasterSize
+const pageViewBox = `0 0 ${pageWidth} ${pageHeight}`
 const mappedDifficult = icemarkDifficultTerrain
 
 function pagePoint(hex: IcemarkHex) {
@@ -33,6 +37,11 @@ function IcemarkRouteLine({ route }: { route: IcemarkHex[] }) {
     <polyline points={points} vectorEffect="non-scaling-stroke" />
     <polyline points={points} vectorEffect="non-scaling-stroke" />
   </g>
+}
+
+function IcemarkGrid({ overPaper = false }: { overPaper?: boolean }) {
+  return <path className="solo-icemark-grid" d={icemarkGridPath} fill="none"
+    data-over-paper={overPaper || undefined} vectorEffect={overPaper ? 'non-scaling-stroke' : undefined} />
 }
 
 function RegionalPreview({ current, route, weatherHexes, difficult, collecting }: {
@@ -53,7 +62,8 @@ function RegionalPreview({ current, route, weatherHexes, difficult, collecting }
     <defs><pattern id={hatch} width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
       <line className="solo-icemark-inset-hatch" x1="0" y1="0" x2="0" y2="3.5" />
     </pattern></defs>
-    <image className="solo-icemark-picture" href={map} width={pageWidth} height={pageHeight} />
+    <image href={map} width={pageWidth} height={pageHeight} preserveAspectRatio="none" />
+    <IcemarkGrid />
     {[...new Set([...difficult, ...weatherHexes, ...collecting])].map(id => {
       const hex = icemarkLocationHex(id)
       if (!hex) return null
@@ -81,14 +91,17 @@ function MapPinAt({ hex, goal }: { hex: IcemarkHex; goal?: boolean }) {
 
 import { shatteredMonolith } from './cursed-site'
 
-export function IcemarkMap({ position, route = [], lockedDestination, progress, onTravel, onStart, weather = [], mappedTerrain = [], collectingArea = [], mountainSearch = false }: {
-  position?: string; route?: string[]; lockedDestination?: string; progress?: string; onTravel?: (id: string) => void; onStart?: (id: string) => void
+export function IcemarkMap({ position, route = [], lockedDestination, progress, onTravel, onStart, weather = [], mappedTerrain = [], collectingArea = [], mountainSearch = false, patrols, bridgeTolls, settlementVisits, minute = 0, overview = false }: {
+  position?: string; route?: string[]; lockedDestination?: string; progress?: string; onTravel?: (id: string) => void; onStart?: (id: string) => void; overview?: boolean
   weather?: SoloState['weather']; mappedTerrain?: Location[]; collectingArea?: string[]; mountainSearch?: boolean
+  patrols?: SoloState['territorialPatrols']; bridgeTolls?: SoloState['bridgeTolls']; settlementVisits?: SoloState['settlementVisits']; minute?: number
 }) {
   const t = useT()
+  const english = useLanguage() === 'en'
   const [open, setOpen] = useState(false)
   const [level, setLevel] = useState(0)
   const [showOriginal, setShowOriginal] = useState(true)
+  const [showGrid, setShowGrid] = useState(true)
   const [showNeighbors, setShowNeighbors] = useState(false)
   const [coordinate, setCoordinate] = useState('')
   const [selected, setSelected] = useState<IcemarkHex>()
@@ -106,13 +119,26 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
   const control = label ? icemarkControl.get(label) : undefined
   const review = label ? icemarkInReview.get(label) : undefined
   const current = icemarkLocationHex(position)
-  const here = icemarkPlace(position)
+  const mappedPlace = (id?: string) => mappedTerrain.find(entry => entry.id === id) ?? icemarkPlace(id)
+  const discoveries = mappedTerrain.filter(entry => dungeonDiscovery(entry))
+  const knownPatrols = Object.keys(patrols ?? {}).flatMap(id => {
+    const hex = icemarkLocationHex(id)
+    return hex ? [hex] : []
+  })
+  const bridgePins = Object.entries(bridgeTolls ?? {}).flatMap(([site, status]) => {
+    const hex = icemarkLocationHex(site)
+    return hex ? [{ hex, cleared: status === 'cleared' }] : []
+  })
+  const mapPlaces = [...knownIcemarkPlaces.filter(entry => !discoveries.some(site => site.id === entry.id)), ...discoveries]
+  const here = mappedPlace(position)
   const selectedId = selected && icemarkLocationId(selected)
-  const place = mappedTerrain.find(entry => entry.id === selectedId) ?? icemarkPlace(selectedId)
-  const dungeon = ordinaryDungeonType(selectedId)
+  const place = mappedPlace(selectedId)
+  const territory = place?.realm === 'dwarven' ? 'dwarf' : place?.realm ?? (selected && icemarkTerritory(selected))
+  const dungeon = ordinaryDungeonType(selectedId, dungeonDiscovery(place))
   const connectedGates = tunnelRoutes(selectedId)
   const selectedWeather = weather.filter(effect => selectedId && effect.affected.includes(selectedId))
   const weatherHexes = new Set(weather.flatMap(effect => effect.affected))
+  const mistHexes = new Set(weather.filter(effect => effect.mist).flatMap(effect => effect.affected))
   const collecting = new Set(collectingArea)
   const areaLabel = mountainSearch ? t('Busca nas montanhas', 'Mountain search') : t('Área de coleta', 'Gathering area')
   const difficult = new Set([
@@ -124,28 +150,46 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
   const marked = new Set([...difficult, ...weatherHexes])
   const localWeather = weather.filter(effect => position && effect.affected.includes(position))
   const localDifficult = position && difficult.has(position)
-  const travelSelection = !!(onTravel && selectedId && (lockedDestination ? lockedDestination === selectedId : position !== selectedId))
+  const entryClosed = (id: string) => (settlementVisits?.[id]?.entryClosedUntil ?? 0) > minute
+  const visit = selectedId ? settlementVisits?.[selectedId] : undefined
+  const bridge = selectedId ? bridgeTolls?.[selectedId] : undefined
+  const travelSelection = !!(onTravel && selectedId && !entryClosed(selectedId) && (lockedDestination ? lockedDestination === selectedId : position !== selectedId))
   const startSelection = !!(onStart && icemarkOrigins.some(item => item.id === selectedId))
   const measureFrom = origin ?? current
   const steps = measureFrom && selected ? icemarkDistance(measureFrom, selected) : undefined
   const campaignRoute = route.flatMap(id => icemarkLocationHex(id) ?? [])
-  const activeRoute = selectedId && travelSelection && !lockedDestination ? icemarkRoute(position, selectedId) : route
+  const activeRoute = selectedId && travelSelection && !lockedDestination
+    ? icemarkRoute(position, selectedId, id => entryClosed(id) || id !== selectedId && !!bridgeTolls?.[id] && bridgeTolls[id] !== 'cleared') : route
   const routeHexes = activeRoute.flatMap(id => icemarkLocationHex(id) ?? [])
   const target = routeHexes.length > 1 ? routeHexes.at(-1) : undefined
-  const destination = target && icemarkPlace(icemarkLocationId(target))
+  const destination = target && mappedPlace(icemarkLocationId(target))
 
-  const centerViewport = ({ x, y }: MapPoint) => {
+  const centerViewport = useCallback(({ x, y }: MapPoint) => {
     const frame = viewport.current
     const canvas = mapCanvas.current
     if (!frame || !canvas) return false
     const bounds = frame.getBoundingClientRect()
     const picture = canvas.getBoundingClientRect()
+    if (!frame.clientWidth || !frame.clientHeight || !picture.width || !picture.height) return false
     frame.scrollBy({
-      left: picture.left - bounds.left + x * picture.width - frame.clientWidth / 2,
-      top: picture.top - bounds.top + y * picture.height - frame.clientHeight / 2,
+      left: picture.left - bounds.left - frame.clientLeft + x * picture.width - frame.clientWidth / 2,
+      top: picture.top - bounds.top - frame.clientTop + y * picture.height - frame.clientHeight / 2,
+      behavior: 'instant',
     })
     return true
-  }
+  }, [])
+  const applyCenter = useCallback(() => {
+    if (center.current && centerViewport(center.current)) center.current = undefined
+  }, [centerViewport])
+  const attachViewport = useCallback((frame: HTMLDivElement | null) => {
+    viewport.current = frame
+    if (!frame) return
+    const paint = requestAnimationFrame(applyCenter)
+    return () => {
+      cancelAnimationFrame(paint)
+      viewport.current = null
+    }
+  }, [applyCenter])
   const focusHex = (hex: IcemarkHex) => {
     if (level < detailLevel) {
       center.current = pagePoint(hex)
@@ -168,8 +212,8 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
     const top = Math.min(...ys), bottom = Math.max(...ys)
     const availableWidth = Math.min(frame.clientWidth * pageWidth / (right - left + 55),
       frame.clientHeight * pageWidth / (bottom - top + 55))
-    const baseWidth = Math.min(frame.clientWidth, window.innerHeight * .49)
-    const next = Math.max(0, zoomLevels.findLastIndex(scale => Math.min(baseWidth * scale, 3572) <= availableWidth))
+    const baseWidth = Math.min(frame.clientWidth, frame.clientHeight * pageWidth / pageHeight)
+    const next = Math.max(0, zoomLevels.findLastIndex(scale => Math.min(baseWidth * scale, imageWidth) <= availableWidth))
     const midpoint = { x: (left + right) / (2 * pageWidth), y: (top + bottom) / (2 * pageHeight) }
     if (level === next) centerViewport(midpoint)
     else {
@@ -191,9 +235,7 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
     setLevel(next)
   }
 
-  useLayoutEffect(() => {
-    if (center.current && centerViewport(center.current)) center.current = undefined
-  }, [open, level])
+  useLayoutEffect(applyCenter, [level, applyCenter])
 
   const openMap = () => {
     const focus = current ?? selected
@@ -203,26 +245,32 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
   }
 
   return <>
-    <div className="solo-icemark" data-regional={!!current}>
+    <div className="solo-icemark" data-regional={!!current} data-overview={overview || undefined}>
       <button className="solo-icemark-preview" type="button" onClick={openMap}
-        aria-label={t('Abrir mapa de Icemark', 'Open Icemark map')}>
+        aria-label={overview ? undefined : t('Abrir mapa de Icemark', 'Open Icemark map')}>
         {current ? <RegionalPreview current={current} route={campaignRoute} weatherHexes={weatherHexes} difficult={difficult} collecting={collecting} />
-          : <img src={preview} width={440} height={623} alt="" decoding="async" />}
+          : <svg className="solo-icemark-overview" viewBox={pageViewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <image href={preview} width={pageWidth} height={pageHeight} preserveAspectRatio="none" />
+            <IcemarkGrid />
+          </svg>}
+        {overview && <span className="solo-icemark-expand"><Maximize2 size={16} aria-hidden="true" />{t('Ampliar mapa', 'Enlarge map')}</span>}
       </button>
-      <div className="solo-icemark-meta">
+      {!overview && <div className="solo-icemark-meta">
         <div><h3>{title}</h3>
           {current && here ? <p>{withCoordinate(t(...here.name), icemarkHexLabel(current))}</p> : <p>The Five Kingdoms of the Icemark · v1.4</p>}
           {localDifficult && <p className="solo-map-condition" data-terrain><Mountain size={15} aria-hidden="true" />
             {t('Terreno difícil · metade do avanço', 'Difficult terrain · half progress')}</p>}
+          {position && (settlementVisits?.[position]?.stormUntil ?? 0) > minute && <p className="solo-map-condition" data-weather>
+            <CloudSun size={15} aria-hidden="true" />{t('Tempestade bloqueando a saída', 'Storm blocking departure')}</p>}
           {localWeather.length > 0 && <p className="solo-map-condition" data-weather><CloudSun size={15} aria-hidden="true" />
-            {[...new Set(localWeather.map(effect => t(...weatherNames[effect.code])))].join(' · ')}</p>}
+            {[...new Set(localWeather.map(effect => t(...weatherName(effect))))].join(' · ')}</p>}
           {position && collecting.has(position) && <p className="solo-map-condition" data-collecting><Leaf size={15} aria-hidden="true" />
             {areaLabel}</p>}
         </div>
         <button type="button" className="button" onClick={openMap}>
           <Maximize2 size={16} aria-hidden="true" />{t('Ampliar mapa', 'Enlarge map')}
         </button>
-      </div>
+      </div>}
     </div>
     {open && <PlayDialog title={title} open wide className="solo-map-dialog" onClose={() => setOpen(false)}>
       <div className="solo-map-workspace" data-selected={!!selected}>
@@ -252,7 +300,7 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
             <strong>{t(...destination.name)}</strong>{progress && <span>{progress}</span>}
             {travelSelection && selectedId && <button type="button" className="button solo-primary" onClick={() => { setOpen(false); onTravel?.(selectedId) }}>
               {t('Planejar viagem', 'Plan travel')}</button>}</div>}
-          <div className="solo-map-viewport" ref={viewport} tabIndex={0} role="region" aria-label={title}
+          <div className="solo-map-viewport" ref={attachViewport} tabIndex={0} role="region" aria-label={title}
             onPointerDown={event => {
               moved.current = false
               if (event.pointerType === 'mouse' && event.button === 0) {
@@ -271,7 +319,8 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
               event.currentTarget.scrollTo(start.left - x, start.top - y)
             }}
             onPointerUp={() => { drag.current = undefined }}>
-            <div className="solo-icemark-canvas" ref={mapCanvas} style={{ width: `min(${zoom * 100}%, ${zoom * 49}dvh, 3572px)` }}
+            <div className="solo-icemark-canvas" ref={mapCanvas}
+              style={{ width: `min(${zoom * 100}cqw, ${zoom * 100 * pageWidth / pageHeight}cqh, ${imageWidth}px)`, aspectRatio: pageWidth / pageHeight }}
               onClick={event => {
                 if (moved.current) return
                 const rect = event.currentTarget.getBoundingClientRect()
@@ -281,15 +330,17 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
                 })
                 if (hex) selectHex(hex)
               }}>
-              <img src={map} width={3572} height={5052} draggable={false} data-hidden={!showOriginal || undefined}
-                onLoad={() => { if (center.current && centerViewport(center.current)) center.current = undefined }}
+              <img src={map} width={imageWidth} height={imageHeight} draggable={false} data-hidden={!showOriginal || undefined}
+                onLoad={applyCenter}
                 alt={t('Mapa colorido de Icemark com regiões, cidades, fortalezas, portões e rotas.', 'Colour map of Icemark with regions, cities, fortresses, gates, and roads.')} />
               {[...marked].map(id => {
                 const hex = icemarkLocationHex(id)
                 return hex && <span key={id} className="solo-icemark-hex solo-icemark-effect" aria-hidden="true"
-                  data-hex={icemarkHexLabel(hex)} data-difficult={difficult.has(id) || undefined} data-weather={weatherHexes.has(id) || undefined} style={icemarkHighlight(hex)} />
+                  data-hex={icemarkHexLabel(hex)} data-difficult={difficult.has(id) || undefined} data-weather={weatherHexes.has(id) || undefined}
+                  data-mist={mistHexes.has(id) || undefined} style={icemarkHighlight(hex)} />
               })}
-              <svg className="solo-icemark-route-overlay" viewBox={`0 0 ${pageWidth} ${pageHeight}`} aria-hidden="true">
+              <svg className="solo-icemark-route-overlay" viewBox={pageViewBox} preserveAspectRatio="none" aria-hidden="true">
+                {showGrid && <IcemarkGrid overPaper={!showOriginal} />}
                 {collectingArea.map(id => {
                   const hex = icemarkLocationHex(id)
                   return hex && <polygon className="solo-icemark-collecting" key={id} points={icemarkPolygon(hex)} vectorEffect="non-scaling-stroke" />
@@ -302,25 +353,49 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
                 className="solo-icemark-hex" data-hex={icemarkHexLabel(hex)} style={icemarkHighlight(hex)} />)}
               {selected && <span className="solo-icemark-hex" data-hex={label} data-selected="true" aria-hidden="true"
                 style={icemarkHighlight(selected)} />}
+              {discoveries.map(site => {
+                const hex = icemarkLocationHex(site.id)!
+                const { x, y } = pagePoint(hex)
+                const Icon = site.discoveredCavern ? Mountain : Landmark
+                return <span key={site.id} className="solo-icemark-pin" data-pin="discovery" aria-hidden="true"
+                  title={t(...site.name)} style={{ left: x * 100 + '%', top: y * 100 + '%' }}><Icon size={14} /></span>
+              })}
+              {knownPatrols.map(hex => {
+                const { x, y } = pagePoint(hex)
+                return <span key={icemarkHexLabel(hex)} className="solo-icemark-pin" data-pin="patrol" aria-hidden="true"
+                  title={t('Bando aguardando no hexágono', 'Warband waiting in this hex')} style={{ left: x * 100 + '%', top: y * 100 + '%' }}>
+                  <Swords size={14} /></span>
+              })}
+              {bridgePins.map(({ hex, cleared }) => {
+                const { x, y } = pagePoint(hex)
+                return <span key={icemarkHexLabel(hex)} className="solo-icemark-pin" data-pin="bridge" data-blocked={!cleared} aria-hidden="true"
+                  title={cleared ? t('Ponte liberada', 'Bridge cleared') : t('Ponte bloqueada pelos Skulkrins', 'Bridge blocked by the Skulkrin')}
+                  style={{ left: x * 100 + '%', top: y * 100 + '%' }}><Route size={14} /></span>
+              })}
               {current && <MapPinAt hex={current} />}
               {target && <MapPinAt hex={target} goal />}
             </div>
           </div>
           {current && <p className="solo-map-legend"><span className="solo-map-legend-position"><MapPin size={14} />{t('Companhia', 'Company')}</span>
             <span className="solo-map-legend-terrain">{t('Terreno difícil', 'Difficult terrain')}</span>
-            {weather.length > 0 && <span className="solo-map-legend-weather">{t('Área com clima ativo', 'Active weather area')}</span>}
+            {weather.some(effect => !effect.mist) && <span className="solo-map-legend-weather">{t('Área com clima ativo', 'Active weather area')}</span>}
+            {mistHexes.size > 0 && <span className="solo-map-legend-mist">{t('Névoa de Icemark', 'Icemark Mist')}</span>}
             {collecting.size > 0 && <span className="solo-map-legend-collecting">{areaLabel}</span>}
+            {knownPatrols.length > 0 && <span className="solo-map-legend-patrol"><Swords size={14} />{t('Bando conhecido', 'Known warband')}</span>}
+            {bridgePins.length > 0 && <span><Route size={14} />{t('Pontes registradas', 'Recorded bridges')}</span>}
+            {discoveries.some(site => site.discoveredRuin) && <span><Landmark size={14} />{t('Ruínas descobertas', 'Discovered ruins')}</span>}
+            {discoveries.some(site => site.discoveredCavern) && <span><Mountain size={14} />{t('Cavernas descobertas', 'Discovered caverns')}</span>}
             {target && <><span className="solo-map-legend-destination"><Flag size={14} />{t('Destino', 'Destination')}</span><span className="solo-map-legend-line">{t('Rota', 'Route')}</span></>}</p>}
         </div>
         <aside className="solo-map-inspector" aria-label={t('Consulta ao mapa', 'Map lookup')}>
           <label className="field">{t('Locais no mapa', 'Map locations')}
-            <select value={selectedId && knownIcemarkPlaces.some(item => item.id === selectedId) ? selectedId : ''}
+            <select value={selectedId && mapPlaces.some(item => item.id === selectedId) ? selectedId : ''}
               onChange={event => {
                 const hex = icemarkLocationHex(event.currentTarget.value)
                 if (hex) { selectHex(hex); focusHex(hex) }
               }}>
               <option value="">{t('Escolha um local', 'Choose a location')}</option>
-              {knownIcemarkPlaces.map(item => <option value={item.id} key={item.id}>{withCoordinate(t(...item.name), icemarkHexLabel(icemarkLocationHex(item.id)!))}</option>)}
+              {mapPlaces.map(item => <option value={item.id} key={item.id}>{withCoordinate(t(...item.name), icemarkHexLabel(icemarkLocationHex(item.id)!))}</option>)}
             </select>
           </label>
           <form className="solo-map-coordinate" onSubmit={event => {
@@ -340,10 +415,20 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
           {invalid && <p className="warning" role="alert">{t('Informe uma coordenada do mapa, como 36:30.', 'Enter a map coordinate such as 36:30.')}</p>}
           {selected && <div className="solo-map-selection">
             <div role="status">
-              <strong>{place ? isNamedIcemarkPlace(selected) ? withCoordinate(t(...place.name), label!) : t(...place.name) : label}</strong>
+              <strong>{place ? (dungeonDiscovery(place) || isNamedIcemarkPlace(selected)) ? withCoordinate(t(...place.name), label!) : t(...place.name) : label}</strong>
               {place && 'destroyedMonolith' in place && place.destroyedMonolith && <p>{t(...shatteredMonolith)}</p>}
               {place && <p>{mountainSearch && selectedId && verifiedMountainHexes.includes(selectedId) ? t('Montanha', 'Mountain')
-                : t(...place.description).split(' · ').slice(1).join(' · ')}{control && 'mapLabel' in control ? ' · ' + control.mapLabel : ''}</p>}
+                : dungeonDiscovery(place) ? t(...place.description) : t(...place.description).split(' · ').slice(1).join(' · ')}{control && 'mapLabel' in control ? ' · ' + control.mapLabel : ''}</p>}
+              {territory && <p>{t(...territories[territory])}</p>}
+              {selectedId && entryClosed(selectedId) && <p className="warning">
+                {t('Entrada interditada até', 'Entry closed until')} {calendar(visit!.entryClosedUntil!, english)}</p>}
+              {visit?.stormUntil !== undefined && visit.stormUntil > minute && <p className="solo-map-condition" data-weather>
+                <CloudSun size={15} aria-hidden="true" />{t('Saída bloqueada pela tempestade até', 'Storm blocks departure until')} {calendar(visit.stormUntil, english)}</p>}
+              {bridge && <p className="solo-map-condition"><Route size={15} aria-hidden="true" />
+                {bridge === 'cleared' ? t('Ponte liberada', 'Bridge cleared')
+                  : t('Ponte bloqueada · rotas contornam este hexágono', 'Bridge blocked · routes go around this hex')}</p>}
+              {selectedId && patrols?.[selectedId] && <p className="solo-map-condition"><Swords size={15} aria-hidden="true" />
+                {t('Bando aguardando no hexágono', 'Warband waiting in this hex')}</p>}
               {selectedId && difficult.has(selectedId) &&
                 <p className="solo-map-condition" data-terrain><Mountain size={15} aria-hidden="true" />{t('Terreno difícil · metade do avanço', 'Difficult terrain · half progress')}</p>}
               {selectedId && collecting.has(selectedId) && <p className="solo-map-condition" data-collecting><Leaf size={15} aria-hidden="true" />
@@ -357,14 +442,18 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
                 </ul>
               </div>}
               {selectedWeather.map(effect => <p key={effect.origin + '-' + effect.code} className="solo-map-condition" data-weather>
-                <CloudSun size={15} aria-hidden="true" />{t(...weatherNames[effect.code])} · Cd{effect.sides}</p>)}
-              {dungeon === 'cavern' && <p>{t('Entrada de caverna marcada no mapa original. Viaje até aqui para explorar.',
+                <CloudSun size={15} aria-hidden="true" />{t(...weatherName(effect))} · Cd{effect.sides}</p>)}
+              {place?.oneWayCave && <p className="solo-map-condition">
+                <Mountain size={15} aria-hidden="true" />{place.oneWayCave === 'exit'
+                  ? t('A saída da câmara final também serve de entrada.', 'The exit in the final chamber also serves as an entrance.')
+                  : t('A caverna tem passagem à superfície pela câmara final.', 'The cave leads back to the surface through the final chamber.')}</p>}
+              {dungeon === 'cavern' && !place?.discoveredCavern && <p>{t('Entrada de caverna marcada no mapa original. Viaje até aqui para explorar.',
                 'Cavern entrance marked on the original map. Travel here to explore.')}</p>}
               {dungeon === 'palace' && <p>{t('Palácio marcado no mapa original. Viaje até aqui para explorar.',
                 'Palace marked on the original map. Travel here to explore.')}</p>}
               {dungeon === 'temple' && <p>{t('Templo marcado no mapa original. Viaje até aqui para explorar.',
                 'Temple marked on the original map. Travel here to explore.')}</p>}
-              {dungeon === 'ruin' && <p>{t('Ruínas marcadas no mapa original. Viaje até aqui para explorar.',
+              {dungeon === 'ruin' && !place?.discoveredRuin && <p>{t('Ruínas marcadas no mapa original. Viaje até aqui para explorar.',
                 'Ruins marked on the original map. Travel here to explore.')}</p>}
               {review && <p>{t('Localidade em revisão cartográfica', 'Location under cartographic review')} · {review.name}</p>}
               {steps !== undefined && measureFrom && <p>{icemarkHexLabel(measureFrom)} → {label} · {steps} {t('hex', 'hexes')} · {steps * icemarkHexKilometers} km
@@ -377,6 +466,8 @@ export function IcemarkMap({ position, route = [], lockedDestination, progress, 
             </div>
           </div>}
           <div className="solo-map-options">
+            <label className="solo-map-grid-option"><input type="checkbox" checked={showGrid}
+              onChange={event => setShowGrid(event.currentTarget.checked)} />{t('Mostrar grade de hexágonos', 'Show hex grid')}</label>
             <label className="solo-map-grid-option"><input type="checkbox" checked={showOriginal}
               onChange={event => setShowOriginal(event.currentTarget.checked)} />{t('Mostrar mapa original', 'Show original map')}</label>
             <label className="solo-map-grid-option"><input type="checkbox" checked={showNeighbors}

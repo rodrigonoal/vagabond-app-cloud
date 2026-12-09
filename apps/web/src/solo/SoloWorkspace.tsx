@@ -4,18 +4,49 @@ import { Backpack, BookOpen, Compass, Download, FolderArchive, Map, Plus, Scroll
 import { canBackUpCharacter, maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { check, coin } from '@vagabond/domain/choices'
+import { isFeyAncestry, scoutPrice } from './icemark-wilderness'
+import { canHelpMireEscape, mireEscapeDifficulty } from './icemark-hungry-mire'
+import { merchantChestReward } from './icemark-merchant-chest'
+import { lostPackItem, removePackItem } from './icemark-pack-loss'
+import { applyDragonScaleSale, applyMerchantPayment, applyRoadMarketSale, dragonScaleInventory, dwarvenHospitalityFatigue, merchantPayment, ownsRoadMarketMule, roadMarketInventory } from './icemark-commerce'
+import { applySettlementEffect, bailSilver, planSettlementEvent, robbedSilver, settlementEventAt } from './icemark-settlement-events'
+import { applyFieldDispatch, carriesFieldDispatch, fieldDispatchAtCapital, fieldDispatchExpired } from './icemark-field-dispatch'
+import { collectTreantAxes, deliverTreantAxes } from './icemark-treant'
+import { wandererPrice } from './icemark-wanderer'
+import { banditWithdrawalOptions, isBanditChallenge, isDwarvenRoadMarket, isUlrokTrial } from './engine'
+import { houndTamingDifficulty, wolfTamingDifficulty } from './icemark-animal-companions'
+import { bloodTrailSilver, collectFeyCharm } from './icemark-blood-trails'
+import { applyFountainEffect, siteEvent } from './icemark-site-events'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advanceLevel, confirmAdvance } from '@vagabond/domain/advance'
 import { initialProgress, recordProgress } from '@vagabond/domain/progress'
 import type { LevelChoices } from '@vagabond/domain/progress'
-import { applyCastToSheet, castBurn, castCures, castHarm, castHits, castResources, prepareCast, rollCast } from './spell-cast'
+import { blinkSpellActive, endedCombatFocus, focusBlocked, focusMatches, nextFocusReview, sleepAreaCast, prepareFocusUpkeep, releaseFocus, wardedCombatants, wardSources } from './spell-focus'
+import { breaksOnDamage, heroSpellConditionIds, protectedConditions, withHeroSpellConditions } from './spell-effects'
+import { spellSpeed } from './spell-movement'
+import type { Text } from './catalog'
+import { hasTerritorialEncounter, mistHindersHero, roadsidePurchaseLot, vapoursHinderHero, wildernessResult, wildernessSupplyReview } from './engine'
+import { applyWildernessSupply, canHelpFrozenCaravan, carriesPersuasionAmulet, endStoneSleep, wildernessHazardEvents, wildernessHazardFatigue } from './icemark-wilderness-supplies'
+import { collectCraftingMaterials, collectMistTreasure } from './mist-spoils'
+import { isTreantHand, leastAgileTraveler } from './icemark-treant-hand'
+import { wildernessCraftMaterials } from './engine'
+import { applyCastToSheet, castAttacksCharmer, castBurn, castCleanses, castHarm, castHits, castResources, castSpellCondition, fearSources, prepareCast, rollCast } from './spell-cast'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { rollQuickDice } from '@vagabond/domain/quick-roll'
-import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
+import { planCustomInventoryChange, planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { statusRules } from '@vagabond/rulebook/status'
-import { collectDragonTreasure } from './dragon-occupation'
-import { movementRules } from './combat-movement'
+import { collectDragonTreasure, dragonTreasure } from './dragon-occupation'
+import { adjustCombatSpeed, combatStep, movementRules, tokenMovementRules } from './combat-movement'
+import { gmDruidFeatures, gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
+import { beastRecharge, beastRechargeDice } from './beast-actions'
+import { beastAreaHeroLosses, rollBeastArea } from './beast-area'
+import { forceOfNatureAvailable, forceOfNatureOffers, forceOfNatureShape } from './force-of-nature'
+import { ForceOfNaturePrompt } from './ForceOfNaturePrompt'
+import type { CombatForm } from './polymorph'
+import { webAttackOptions, webAttackRoll } from './combat-web'
+import { changeMesmerInventory, heroMesmerAttackOptions, mesmerHeroOrder } from './mesmer'
+import { linkedToken } from '@vagabond/domain/gm-table'
 import { doublesDungeonTension } from './icemark-dungeon-events'
 import { applyForbiddenRelic, applyPlunder, applyWeaponSack, mediationSkill, tradeConcession } from './icemark-diplomacy'
 import { applyRoomFind } from './icemark-room-search'
@@ -34,34 +65,56 @@ import { PlayArea } from './PlayArea'
 import type { ConfirmBreather } from './BreatherProcedure'
 import { CampaignStatus } from './CampaignPanels'
 import { CampaignRewards } from './CampaignRewards'
-import { campaignAdvanceRequirement, campaignProgress, creditRewards, outstandingRewards } from './rewards'
-import type { RewardSubmission } from './rewards'
+import { applyRewardShares, automaticRewardShares, campaignAdvanceRequirement, campaignProgress } from './rewards'
+import type { RewardShare } from './rewards'
 import { QuickDiceRoller } from '../sheet/QuickDiceRoller'
 import type { HeroAttackActions, HeroLink, JourneyActions, SaveTactical } from './PlayArea'
-import { applyAttackToBoard, applyAttackToSheet, prepareAttack, rollAttackCheck, weaponOptions } from './hero-attack'
+import { applyAttackToBoard, applyAttackToSheet, bullyAttackOnCaptive, isTowerBlessedWeapon, prepareAttack, rollAttackCheck, rollAttackDamage, weaponOptions } from './hero-attack'
+import { hasTowerBlessing } from './icemark-towers'
 import type { CombatEffect } from './opposition'
 import { createRecruit, hireReceipt, payJoiningFee } from './recruits'
 import type { AcceptRecruit } from './RecruitOffer'
 import { Company, Journal, Missions, World, downloadJson, heroDownload } from './Records'
+import { IcemarkMap } from './IcemarkMap'
 import { addHeroFile, append, copyCampaign, createCampaign, deleteCampaign, draftLink, emptyLibrary, exportCampaign, importCampaign,
   encodeLibrary, isLocalSheetLink, localSheetLink, maxSoloBytes, readLibrary, replay, storageKey, writeLibrary } from './library'
 import type { CampaignRecord, Library, StoredLibrary } from './library'
-import { activeMission, applyWeatherRoll, available, consecratedWeaponsFor, currentPickpocketAttempt, dragonBattleAt, dueWeather, foragedHerb, forageMissionAt, reservedForageQuantity, huntGame, inSecretRoom, isContractBattle, isDungeonMission, luckRollTarget, tunnelEventAt, weaponBlessingAt, willCompleteXry, xryMatch, xryTournamentAt } from './engine'
+import { activeMission, applyWeatherRoll, available, canAdvanceWeather, consecratedWeaponsFor, currentPickpocketAttempt, dragonBattleAt, dueWeather, foragedHerb, forageMissionAt, reservedForageQuantity, huntGame, inSecretRoom, isContractBattle, isDungeonMission, luckRollTarget, tunnelEventAt, weaponBlessingAt, willCompleteXry, xryMatch, xryTournamentAt } from './engine'
 import { applyBleedingDue, applyPickpocketAttempt, useWoundSupply, woundSupplies } from './icemark-urban'
 import type { BeginWoundCare } from './WoundCare'
 import { hazardEffects, hazardSummary } from './hazards'
 import type { ConfirmHazard } from './HazardProcedure'
-import { checkPassed } from './checks'
+import { assistedDifficulty, checkPassed, checkTotal } from './checks'
+import { conflictActorDifficulty, conflictCheck, covertSkillDifficulty } from './icemark-wilderness-conflicts'
+import { wildernessConflictSpec, wildernessConflictTransfer, wildernessSupplySpec } from './engine'
+import { challengeOptions } from './challenges'
+import { prompt } from './engine'
+import { gearChanged, gearSwapDraft } from './combat-gear'
+import { wolfMenaceReward } from './icemark-wolf-menace'
+import { krakuulRansom } from './icemark-krakuul'
+import { alchemicalThrow, eurekaMargin, gainStudiedDie, manaPotionNeedsRest, planCombatUse, usableRemedies } from './combat-alchemy'
+import { applyHeroBurn, burnCondition, burnDamage, enemyTurnBurnDice, heroBurnDice, matchingBurnRolls, rollBurnDice, sludgeBurnDice } from './combat-burning'
+import { battleRoundDice } from './combat-countdowns'
+import { crowdTriggers, defenseWeaponCheck, eligibleCrowdTargets } from './crowd-control'
+import { applyCrowdImpact, crowdImpactTokens, crowdImpactWeapons, rollCrowdImpact } from './crowd-impact'
+import { endedGlyphFocus, glyphActive, glyphMatchesCast, payGlyph, prepareGlyph, releaseGlyph } from './combat-glyph'
+import { activeImbues, canChangeImbueWithMove, canKeepImbue, canPrepareImbue, imbueBearerInSight, imbueWeapons, magicDamageRelation,
+  payImbue, planImbue, usedArcaneSurge } from './weapon-imbue'
+import { soloDragonColor, usesNativeTrollCombat } from './engine'
 import type { ConfirmPickpocket } from './PickpocketProcedure'
 import { applyGatheredSupplies, applyHarvest, carriedMeat, giveMeat, isHuntingBow } from './hunting'
-import { carriesSickle, changeSickle, sicklePrice } from './foraging'
+import { addForagedHerb, carriesSickle, changeSickle, sicklePrice } from './foraging'
 import { addRuneDust, addLumberAxe, addWood, breakLumberAxe, carriedAxes, carriedWood, giveWood, lumberAxePrice } from './woodcutting'
-import { fugitiveSurrenderReady, shakenInForest, woodGathered } from './engine'
-import { canFight, relentlessDice } from './opposition'
+import { fugitiveSurrenderReady, miningOutcome, shakenInForest, usesForagingSickle, woodGathered } from './engine'
+import { addOre, breakPickaxe, carriesPickaxe, miningDifficulty } from './mining'
+import { canAmplifyWard, canFight, canParrySpell, compelledDragonBreath, finishDefense, knowsSwordSorcery, relentlessDice, rollSpellParry, spellParryTargets, swordSorceryUse } from './opposition'
+import { payWardReaction, payWardReactions, rollWardReaction, wardReactionChoices } from './ward-reaction'
+import type { WardReaction } from './ward-reaction'
+import { imbueManaActor, mainSpellMana, reservedWardMana, stagedWardReactions, wardHitTarget } from './ward-hit'
 import { sewerKin, sewerTollSilver } from './icemark-sewers'
 import type { HarvestKind, MeatShare } from './hunting'
 import type { Command, SoloState, TensionEffect } from './engine'
-import { applyBreatherEffect, applyJourneyEffect, applyTensionFatigue, breatherVitals, carriedRations, isDungeonRest, journeyEffect } from './journey'
+import { applyBreatherEffect, applyFlightFatigue, applyJourneyEffect, applyTensionFatigue, breatherVitals, carriedRations, consumeRations, isDungeonRest, journeyEffect } from './journey'
 import type { BreatherReview, JourneyEffect } from './journey'
 import './solo.css'
 
@@ -70,6 +123,8 @@ const tabs = [
   ['world', 'Mundo', 'World', Map], ['journal', 'Diário', 'Journal', BookOpen],
 ] as const
 const makeId = () => globalThis.crypto.randomUUID()
+const skillHinderCount = (state: SoloState, actor?: string) =>
+  Number(mistHindersHero(state, actor)) + Number(vapoursHinderHero(state, actor))
 
 function snapshot(): StoredLibrary {
   try { return readLibrary(window.localStorage) } catch { return { data: emptyLibrary(), raw: null, issue: 'unavailable' } }
@@ -79,28 +134,43 @@ function characterLink(id: string, choices: Decisions, sheet = deriveCharacter(c
   if (!choices.name.trim() || !canBackUpCharacter(sheet, choices)) return
   const { hp, maxHp, fatigue, mana, luck, currency } = currentResources(sheet, choices.tracking)
   const { speed, armor, saves } = trackedStatistics(sheet, choices.tracking)
+  const conditionIds = [...new Set(choices.tracking?.conditions?.map(({ id }) => id))]
+  const burns = heroBurnDice(choices.tracking?.conditions, sheet.draconicElement)
+  const sneak = covertSkillDifficulty(sheet, 'sneak')
+  const hasAmulet = carriesPersuasionAmulet(sheet)
+  const skills = sheet.skillList.map(skill => {
+    if (skill.id === 'influence' && skill.difficulty !== null && hasAmulet) return { ...skill, difficulty: skill.difficulty - 1 }
+    if (skill.id === 'sneak' && sneak !== skill.difficulty) return { ...skill, difficulty: sneak }
+    return skill
+  })
+  const axes = carriedAxes(sheet)
+  const { capacity, occupied } = sheet.gear
   return { id, name: choices.name, speed, armor, level: sheet.level, hp, maxHp, fatigue, mana, luck,
+    lumberAxes: axes, freeLoad: capacity !== null && occupied !== null ? Math.max(0, capacity - occupied) : undefined,
+    draconicElement: sheet.draconicElement, winterClothes: sheet.gear.wornClothing?.item.id === 'winter-clothes',
     tunnelLight: !!sheet.countPerk('infravision') || sheet.gear.lines.some(({ item, carried }) => carried > 0
       && ['torch-basic', 'hooded-lantern', 'bullseye-lantern', 'lamp'].includes(item.id))
       || choices.tracking?.concentration?.includes('light'),
     breather: breatherVitals(choices, sheet), rations: carriedRations(choices, sheet), lockpicks: carriedLockpicks(sheet),
     rewardReceipts: choices.tracking?.soloReceipts, combatReceipts: choices.tracking?.soloCombatReceipts, usesDestiny: choices.progress?.method === 'destiny',
-    currency, weapons: weaponOptions(sheet),
+    currency, weapons: weaponOptions(sheet), grappleFavor: !!sheet.countPerk('bully'),
     casting: sheet.spells.length || sheet.heroClass?.id === 'wizard' && sheet.level >= 10
-      ? { sheet, resources: castResources(sheet, choices), focus: choices.tracking?.concentration?.[0] } : undefined, meat: carriedMeat(sheet), wood: carriedWood(sheet), lumberAxe: carriedAxes(sheet) > 0, sickle: carriesSickle(sheet),
+      ? { sheet, resources: castResources(sheet, choices), focus: choices.tracking?.concentration?.[0], focusKey: choices.tracking?.soloFocusKey } : undefined, meat: carriedMeat(sheet), wood: carriedWood(sheet), lumberAxe: axes > 0, sickle: carriesSickle(sheet), pickaxe: carriesPickaxe(sheet),
     mightTest: check(sheet.attributes.might, false),
     small: sheet.ancestry?.size === 'Pequeno', skirmisher: !!sheet.countPerk('skirmisher'),
     treadsLightly: !!sheet.countPerk('treads-lightly'), climb: sheet.modes.some(({ name }) => name === 'Escalada'),
-    swim: sheet.modes.some(({ name }) => name === 'Natação'), rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
+    swim: sheet.modes.some(({ name }) => name === 'Natação'), waterWalk: !!sheet.countPerk('water-walker'), rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     steadyAim: !!sheet.countPerk('steady-aim'), naturalHazardFavor: !!sheet.countPerk('wander-the-wooded'), poisonSaveFavor: !!sheet.countPerk('mithridatism'),
+    immuneToSickness: sheet.immunities.some(id => id === 'sickened'),
     restrained: !!sheet.gear.restrained || !!choices.tracking?.conditions?.some(condition => condition.id === 'restrained'),
     detect: sheet.skillList.find(skill => skill.id === 'detect')?.difficulty,
     survival: sheet.skillList.find(skill => skill.id === 'survival')?.difficulty,
     survivalTrained: sheet.skillList.find(skill => skill.id === 'survival')?.trained,
-    influence: sheet.skillList.find(skill => skill.id === 'influence')?.difficulty,
+    influence: skills.find(skill => skill.id === 'influence')?.difficulty,
     leadership: sheet.skillList.find(skill => skill.id === 'leadership')?.difficulty,
-    sneak: sheet.skillList.find(skill => skill.id === 'sneak')?.difficulty,
-    finesse: sheet.skillList.find(skill => skill.id === 'finesse')?.difficulty,
+    sneak,
+    sneakTrained: sheet.skillList.find(skill => skill.id === 'sneak')?.trained,
+    finesse: covertSkillDifficulty(sheet, 'finesse'),
     medicine: sheet.skillList.find(skill => skill.id === 'medicine')?.difficulty,
     woundSupplies: { bandage: woundSupplies(sheet, 'bandage').length, leaf: woundSupplies(sheet, 'leaf').length },
     ancestry: choices.ancestry, heroClass: choices.heroClass,
@@ -109,9 +179,20 @@ function characterLink(id: string, choices: Decisions, sheet = deriveCharacter(c
       reflex: saves.find(save => save.id === 'reflex')?.difficulty ?? null,
       will: saves.find(save => save.id === 'will')?.difficulty ?? null,
     },
-    conditionIds: choices.tracking?.conditions?.map(({ id }) => id),
-    conditions: choices.tracking?.conditions?.map(({ id }) => [statusRules[id].pt.name, statusRules[id].en.name]) }
+    conditionIds, burns,
+    skills, inventory: choices,
+    equipment: sheet.gear.lines.some(line => line.carried > 0 && line.item.weapon)
+      || sheet.gear.castingEquipment?.focusOptions.length ? choices : undefined,
+    battleItems: sheet.formulas.length || usableRemedies(sheet, choices).length || manaPotionNeedsRest(sheet, choices) ? choices : undefined,
+    conditions: conditionIds.map(id => {
+      const { pt, en } = statusRules[id]
+      const dice = id === 'burning' && burns.length ? ' · ' + burns.map(burn => 'Cd' + burn.sides).join(' + ') : ''
+      return [pt.name + dice, en.name + dice]
+    }) }
 }
+
+const losesCombatFocus = (effect: CombatEffect) => effect.loseFocus || effect.nextHp === 0
+  || effect.conditions?.some(condition => focusBlocked([condition.id]))
 
 function applyCombatEffect(choices: Decisions, effect: CombatEffect): Decisions | undefined {
   const tracking = choices.tracking
@@ -119,28 +200,64 @@ function applyCombatEffect(choices: Decisions, effect: CombatEffect): Decisions 
   const { hp, maxHp, luck } = currentResources(deriveCharacter(choices), tracking)
   if (hp !== effect.hp || (luck ?? 0) !== effect.luck || maxHp === null) return
   const nextHp = Math.min(maxHp, effect.nextHp)
-  const focus = effect.loseFocus && tracking?.concentration?.length
+  const focus = tracking?.concentration?.length && losesCombatFocus(effect)
   const sickened = effect.sickened && !tracking?.conditions?.some(condition => condition.id === 'sickened')
-  const fire = effect.burning && 'Cd4 · ' + effect.burning
-  const burning = fire && !tracking?.conditions?.some(condition => condition.id === 'burning' && condition.note === fire)
+  const burning = effect.burning && effect.burningSource ? burnCondition(tracking?.conditions, effect.burningDie ?? 4, effect.burningSource, effect.burning) : undefined
   const newConditions = effect.conditions?.filter(condition => !tracking?.conditions?.some(current => current.id === condition.id && current.note === condition.note)) ?? []
   const wound = 'Ferimento sangrando / Bleeding wound'
   const newWound = effect.wound && !tracking?.modifiers?.some(modifier => modifier.kind === 'note' && modifier.note === wound)
   if (nextHp === hp && effect.nextLuck === (luck ?? 0) && !focus && !sickened && !burning && !newConditions.length && !newWound) return choices
   return { ...choices, tracking: { ...tracking, hp: nextHp, luck: effect.nextLuck,
-    concentration: focus ? [] : tracking?.concentration,
+    ...(focus && { concentration: [], soloFocusKey: undefined }),
     ...(newWound && { modifiers: [...tracking?.modifiers ?? [], { kind: 'note', amount: 0, note: wound }] }),
-    ...(sickened || burning || newConditions.length ? { conditions: [...tracking?.conditions ?? [], ...newConditions,
-      ...(sickened ? [{ id: 'sickened' as const, note: '' }] : []),
-      ...(burning ? [{ id: 'burning' as const, note: fire }] : [])] } : {}),
+    ...(sickened || burning || newConditions.length ? { conditions: [...burning ?? tracking?.conditions ?? [], ...newConditions,
+      ...(sickened ? [{ id: 'sickened' as const, note: '' }] : [])] } : {}),
     soloCombatReceipts: [...(tracking?.soloCombatReceipts ?? []), effect.key].slice(-4096) } }
 }
 
-function companyChoices(data: Library, id: string, draft: Decisions) {
-  if (isLocalSheetLink(id)) return id === localSheetLink(draft.name, draft.ancestry, draft.heroClass) || id === draftLink ? draft : undefined
+function companyChoices(data: Library, id: string, draft?: Decisions) {
+  if (isLocalSheetLink(id)) return draft && (id === draftLink || id === localSheetLink(draft.name, draft.ancestry, draft.heroClass)) ? draft : undefined
   const file = data.heroes.find(hero => hero.id === id)
   const parsed = file && readCharacterBackup(file.content)
   return parsed && 'backup' in parsed ? parsed.backup.state : undefined
+}
+
+function combatHeroLink(hero: HeroLink, state: SoloState, warded: ReadonlySet<number>): HeroLink {
+  const board = state.pending?.tactical
+  if (!board) return hero
+  const actor = state.party.indexOf(hero.id) + 1
+  const extra = heroSpellConditionIds(state.pending?.spellHeroConditions, actor).filter(id => !hero.conditionIds?.includes(id))
+  const form = gmHeroForm(board, actor)
+  const shape = gmDruidProfile(form)
+  const conditions = extra.length || shape ? gmFormConditions([...hero.conditionIds ?? [], ...extra], form) : hero.conditionIds
+  const armor = shape ? shape.profile.armor ?? 0 : hero.armor
+  return warded.has(actor) || extra.length || form ? { ...hero, form, armor: warded.has(actor) ? (armor ?? 0) + 1 : armor,
+    beastRecharges: form ? state.pending?.beastRecharges?.filter(entry => entry.actor === actor && entry.profileId === form.profileId) : undefined,
+    inventory: hero.inventory && extra.length ? withHeroSpellConditions(hero.inventory, state.pending?.spellHeroConditions, actor) : hero.inventory,
+    conditionIds: conditions, conditions: conditions?.map(id => [statusRules[id].pt.name, statusRules[id].en.name] as Text),
+    casting: hero.casting && { ...hero.casting, resources: { ...hero.casting.resources,
+      conditionIds: conditions?.filter(id => id !== 'fatigued') } },
+  } : hero
+}
+
+function companyDefeated(party: readonly string[], hpFor: (id: string) => number | null | undefined) {
+  return party.length > 0 && party.every(id => hpFor(id) === 0)
+}
+
+function fellWithForceOfNature(previous: Decisions | undefined, current: Decisions | undefined) {
+  if (!previous || !current || current.heroClass !== 'druid') return false
+  const sheet = deriveCharacter(current)
+  const resources = currentResources(sheet, current.tracking)
+  return gmDruidFeatures({ heroClass: sheet.heroClass?.id, level: sheet.level }).forceOfNature
+    && resources.hp === 0 && (resources.maxHp ?? 0) > 0
+    && (currentResources(deriveCharacter(previous), previous.tracking).hp ?? 0) > 0
+}
+
+function commandAfterDefeat(command: Command, state: SoloState) {
+  return command.type === 'note' || command.type === 'editNote' || command.type === 'link'
+    || command.type === 'confirm' && !!state.pending?.mining?.review
+    || !!state.pending?.tactical && (command.type === 'review' && command.resolution.ending === 'defeat'
+      || command.type === 'confirm' && state.pending.resolution?.ending === 'defeat')
 }
 
 function reviewJourney(state: SoloState, data: Library, draft: Decisions, lodging: boolean, share: boolean, firstMeal?: string) {
@@ -197,6 +314,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
   const [stored, setStored] = useState(snapshot)
   const [storedLocal, setLocal] = useState(readLocalHero)
   const localState = localSheet?.state
+  const saveLinkedDraft = localSheet?.saveLinkedDraft
   const local = useMemo(() => localState
     ? characterLink(localSheetLink(localState.name, localState.ancestry, localState.heroClass), localState)
     : storedLocal, [localState, storedLocal])
@@ -223,6 +341,101 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       return link ? [link] : []
     }),
   ], [library.heroes, local])
+  const combatHeroes = useMemo(() => {
+    const board = state?.pending?.tactical
+    if (!board) return heroes
+    const warded = wardedCombatants(board, state.pending).heroes
+    return heroes.map(hero => combatHeroLink(hero, state, warded))
+  }, [heroes, state])
+  const rewardShares = useMemo(() => campaign && state
+    ? automaticRewardShares(campaign, state, new Set(heroes.flatMap(hero => hero.rewardReceipts ?? []))) : [], [campaign, state, heroes])
+  const rewardHeroes = useMemo(() => local ? [...heroes, { ...local, id: draftLink }] : heroes, [heroes, local])
+  const defeated = !!state && companyDefeated(state.party, id => rewardHeroes.find(hero => hero.id === id)?.hp)
+  const forceOffer = state && forceOfNatureOffers(state)[0]
+  const expiredGlyphs = useMemo(() => campaign && state && endedGlyphFocus(campaign.commands, state.pending?.glyphs ?? []), [campaign, state])
+  const expiredCombatFocus = useMemo(() => campaign && state && endedCombatFocus(campaign.commands, state.pending?.focusedSpells), [campaign, state])
+
+  useEffect(() => {
+    if (!campaign) return
+    const writable = rewardHeroes.filter(hero => !isLocalSheetLink(hero.id) || saveLinkedDraft)
+    const needsReward = rewardShares.some(share => writable.some(hero => hero.id === share.hero && !hero.rewardReceipts?.includes(share.key)))
+    const needsFocusCleanup = writable.some(hero => hero.casting?.focusKey
+      && (expiredGlyphs?.has(hero.casting.focusKey) || expiredCombatFocus?.has(hero.casting.focusKey)))
+    if (!needsReward && !needsFocusCleanup) return
+    let active = true
+    const save = () => {
+      if (!active) return
+      const base = snapshot()
+      const current = base.data.campaigns.find(entry => entry.id === campaign.id)
+      if (!current || base.issue) return
+      const draft = readDraft()
+      const files = base.data.heroes.map(file => {
+        const parsed = readCharacterBackup(file.content)
+        return { file, choices: 'backup' in parsed ? parsed.backup.state : undefined }
+      })
+      const receipts = new Set([draft, ...files.map(({ choices }) => choices)]
+        .flatMap(choices => choices?.tracking?.soloReceipts ?? []))
+      const resumed = replay(current.commands, current.icemarkReputation)
+      const expired = endedGlyphFocus(current.commands, resumed.pending?.glyphs ?? [])
+      const combatFocus = endedCombatFocus(current.commands, resumed.pending?.focusedSpells)
+      const byHero = new globalThis.Map<string, RewardShare[]>()
+      for (const share of automaticRewardShares(current, resumed, receipts)) {
+        const group = byHero.get(share.hero)
+        if (group) group.push(share)
+        else byHero.set(share.hero, [share])
+      }
+      let failed = false
+      const updateSheet = (choices: Decisions, shares: RewardShare[]) => {
+        const focus = choices.tracking?.soloFocusKey
+        const glyph = focus ? expired.get(focus) : undefined
+        if (glyph) choices = releaseGlyph(choices, glyph)
+        const endedSpell = focus && combatFocus.get(focus)
+        if (endedSpell && choices.tracking?.concentration?.includes(endedSpell))
+          choices = { ...choices, tracking: { ...choices.tracking, concentration: [], soloFocusKey: undefined } }
+        if (!shares.length) return choices
+        const sheet = deriveCharacter(choices)
+        if (!canBackUpCharacter(sheet, choices)) return choices
+        const updated = applyRewardShares(choices, sheet, shares)
+        if (!updated) failed = true
+        return updated ?? choices
+      }
+      let changed = false
+      const updatedFiles = files.map(({ file, choices }) => {
+        if (!choices) return file
+        const updated = updateSheet(choices, byHero.get(file.id) ?? [])
+        if (updated === choices) return file
+        const content = serializeSheet(updated, english)
+        if (!('backup' in readCharacterBackup(content))) {
+          failed = true
+          return file
+        }
+        changed = true
+        return { ...file, content }
+      })
+      if (changed) {
+        const saved = writeLibrary(window.localStorage, base, { ...base.data, heroes: updatedFiles })
+        if (!saved) throw new Error('Unable to save automatic sheet updates')
+        setStored(saved)
+      }
+      const draftId = localSheetLink(draft.name, draft.ancestry, draft.heroClass)
+      const draftShares = [...(byHero.get(draftId) ?? []), ...(byHero.get(draftLink) ?? [])]
+      if (saveLinkedDraft) {
+        const updated = updateSheet(draft, draftShares)
+        if (updated !== draft && !saveLinkedDraft(draft, updated)) failed = true
+      }
+      if (failed) throw new Error('Unable to apply automatic sheet updates')
+    }
+    const sync = async () => {
+      try {
+        if (navigator.locks) await navigator.locks.request(storageKey, save)
+        else save()
+      } catch {
+        setWarning(t('Não foi possível salvar todas as atualizações automáticas nas fichas.', 'Unable to save all automatic updates to the character sheets.'))
+      }
+    }
+    void sync()
+    return () => { active = false }
+  }, [campaign, expiredGlyphs, expiredCombatFocus, rewardHeroes, rewardShares, saveLinkedDraft, english, t])
 
   useEffect(() => {
     const masthead = document.querySelector('.masthead')
@@ -249,9 +462,57 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
   const transact = async (change: (data: Library) => Library | undefined, invalid?: string, readCurrent = false) => {
     const run = () => {
       const base = readCurrent ? snapshot() : stored
-      const next = change(base.data)
-      if (!next) return { invalid: true } as const
-      return { result: writeLibrary(window.localStorage, base, next) } as const
+      const draftBefore = state?.party.some(isLocalSheetLink) && saveLinkedDraft ? readDraft() : undefined
+      const requested = change(base.data)
+      if (!requested) return { invalid: true } as const
+      let next = requested
+      const previousCampaign = base.data.campaigns.find(entry => entry.id === base.data.active)
+      const nextCampaign = requested.campaigns.find(entry => entry.id === requested.active)
+      const changedHistory = nextCampaign && previousCampaign?.id === nextCampaign.id && previousCampaign.commands !== nextCampaign.commands
+      const draftAfter = changedHistory && draftBefore ? readDraft() : undefined
+      const draftChanged = draftBefore && draftAfter && JSON.stringify(draftBefore) !== JSON.stringify(draftAfter)
+      let forceChanged = changedHistory && nextCampaign.commands.at(-1)?.type === 'forceOfNature'
+      if (changedHistory && (draftChanged || requested.heroes !== base.data.heroes)) {
+        const reached = replay(nextCampaign.commands, nextCampaign.icemarkReputation)
+        const fallen = reached.party.filter(id => forceOfNatureAvailable(reached, id) && (isLocalSheetLink(id)
+          ? draftChanged && fellWithForceOfNature(companyChoices(base.data, id, draftBefore), companyChoices(requested, id, draftAfter))
+          : fellWithForceOfNature(companyChoices(base.data, id), companyChoices(requested, id))))
+        if (fallen.length) {
+          const recorded = append(nextCampaign, { type: 'offerForceOfNature', heroes: fallen })
+          if (!recorded) {
+            if (draftBefore && draftAfter && draftChanged) saveLinkedDraft?.(draftAfter, draftBefore)
+            return { invalid: true } as const
+          }
+          next = replace(next, recorded)
+          forceChanged = true
+        }
+      }
+      const changed = next
+      if (state?.fieldDispatches?.some(dispatch => dispatch.arrivedAt === undefined && !fieldDispatchExpired(dispatch, state.minute))
+        && changed.active === campaign?.id) {
+        const previous = base.data.campaigns.find(entry => entry.id === changed.active)
+        const current = changed.campaigns.find(entry => entry.id === changed.active)
+        if (current && previous && current.commands.length > previous.commands.length) {
+          const reached = replay(current.commands, current.icemarkReputation)
+          const arrivals = reached.fieldDispatches?.filter(dispatch => dispatch.arrivedAt === undefined
+            && !fieldDispatchExpired(dispatch, reached.minute) && fieldDispatchAtCapital(reached, dispatch)) ?? []
+          if (arrivals.length) {
+            const draft = readDraft()
+            let updated = current
+            for (const dispatch of arrivals) {
+              const hero = reached.party.find(id => {
+                const choices = companyChoices(changed, id, draft)
+                return !!choices && carriesFieldDispatch(choices, dispatch.key) && (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0
+              })
+              if (hero) updated = append(updated, { type: 'fieldDispatch', action: 'arrive', hero, key: dispatch.key }) ?? updated
+            }
+            if (updated !== current) next = replace(changed, updated)
+          }
+        }
+      }
+      const result = writeLibrary(window.localStorage, base, next)
+      if (!result && forceChanged && draftBefore && draftAfter && draftChanged) saveLinkedDraft?.(draftAfter, draftBefore)
+      return { result } as const
     }
     try {
       const output = navigator.locks ? await navigator.locks.request(storageKey, run) : run()
@@ -278,17 +539,17 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     ({ ...data, active, campaigns: data.campaigns.map(entry => entry.id === next.id ? next : entry) })
 
   useEffect(() => {
-    if (!campaign || !state || state.pending && state.pending.id !== 'countdown' || !dueWeather(state) || weatherInFlight.current === campaign) return
+    if (!campaign || !state || defeated || forceOffer || !canAdvanceWeather(state) || !dueWeather(state) || weatherInFlight.current === campaign) return
     weatherInFlight.current = campaign
     void transact(data => {
       const current = data.campaigns.find(entry => entry.id === data.active)
       if (current?.id !== campaign.id || current.commands.length !== campaign.commands.length) return
       let next = replay(current.commands, current.icemarkReputation)
-      if (next.pending && next.pending.id !== 'countdown') return
+      if (!canAdvanceWeather(next)) return
       const faces: number[] = []
       let effect = dueWeather(next)
       while (effect && faces.length < 512) {
-        const face = (!faces.length ? next.pending?.face : undefined)
+        const face = (!faces.length && next.pending?.id === 'countdown' ? next.pending.face : undefined)
           ?? rollQuickDice([{ sides: effect.sides, count: 1 }]).groups[0]!.dice[0]![0]!
         const result = applyWeatherRoll(next, face)
         if (!result) return
@@ -302,7 +563,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     }, undefined, true).finally(() => {
       if (weatherInFlight.current === campaign) weatherInFlight.current = undefined
     })
-  }, [campaign, state])
+  }, [campaign, defeated, forceOffer, state])
 
   const resolveLuckReroll = async (die?: number, actor?: string) => {
     if (!campaign || !state?.pending) return false
@@ -467,7 +728,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       if (harvest.key !== key) return
       const draft = readDraft()
       const choices = companyChoices(data, harvest.hero, draft)
-      const updated = choices && applyHarvest(choices, game, harvest)
+      const updated = choices && applyHarvest(choices, game, harvest, resumed.pending?.gatheringBonus)
       const reviewed = resumed.pending?.harvest ? current : append(current, { type: 'huntHarvest', harvest })
       const next = reviewed && append(reviewed, { type: 'confirm' })
       if (!choices || !updated || !reviewed || !next) return
@@ -514,7 +775,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       if (pending?.meatDelivery ? pending.meatDelivery.key !== delivery.key
         : JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
       const reviewed = pending?.meatDelivery ? current : append(current, { type: kind === 'wood' ? 'woodDelivery' : 'meatDelivery', delivery })
-      const next = reviewed && append(reviewed, { type: 'confirm', sessionXp: true, rewardId: current.icemarkReputation ? delivery.key : undefined })
+      const next = reviewed && append(reviewed, { type: 'confirm', sessionXp: true, rewardId: delivery.key })
       if (!reviewed || !next) return
       const draft = readDraft()
       let updatedDraft = draft
@@ -591,16 +852,22 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       const draft = readDraft()
       let updatedDraft = draft
       const contents = new globalThis.Map<string, string>()
-      for (const effect of hazardEffects(hazard)) {
-        const choices = companyChoices(data, effect.hero, draft)
-        const updated = choices && applyCombatEffect(choices, effect)
+      const event = wildernessResult(resumed)
+      const fatigue = event ? wildernessHazardFatigue(wildernessHazardEvents[event.number], hazard) : 0
+      const effects = new globalThis.Map(hazardEffects(hazard).map(effect => [effect.hero, effect]))
+      const affected = fatigue ? hazard.actors.map(actor => actor.hero) : effects.keys()
+      for (const hero of affected) {
+        const choices = companyChoices(data, hero, draft)
+        const effect = effects.get(hero)
+        let updated = choices && (fatigue ? applySettlementEffect(choices, { fatigue }, key + '-fatigue') : choices)
+        if (updated && effect) updated = applyCombatEffect(updated, effect)
         if (!updated) return
         if (updated === choices) continue
         if (choices === draft) updatedDraft = updated
         else {
           const content = serializeSheet(updated, english)
           if (!('backup' in readCharacterBackup(content))) return
-          contents.set(effect.hero, content)
+          contents.set(hero, content)
         }
       }
       const updatedCampaign = { ...replace(data, next), heroes: data.heroes.map(file => {
@@ -694,8 +961,8 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     } finally { bleedingInFlight.current = undefined }
   }
   useEffect(() => {
-    if (bleedingKey) void settleBleeding()
-  }, [campaign?.id, bleedingKey])
+    if (bleedingKey && !forceOffer) void settleBleeding()
+  }, [campaign?.id, bleedingKey, forceOffer])
 
   const tensionKey = state?.pending?.tensionWear?.key
   const settleTension = async () => {
@@ -757,10 +1024,10 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     } finally { if (tensionInFlight.current === tensionKey) tensionInFlight.current = undefined }
   }
   useEffect(() => {
-    if (tensionKey) void settleTension()
-  }, [campaign?.id, tensionKey])
+    if (tensionKey && !defeated && !forceOffer) void settleTension()
+  }, [campaign?.id, defeated, forceOffer, tensionKey])
 
-  const finishRoomSearch: FinishRoomSearch = async (carrier, note) => {
+  const finishRoomSearch: FinishRoomSearch = async (carrier, note, splitSilver) => {
     if (!campaign || state?.pending?.id !== 'roomSearch') return false
     const saved = state.pending.roomSearch?.review
     const key = saved?.key ?? 'search-' + makeId()
@@ -772,7 +1039,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       const resumed = replay(current.commands, current.icemarkReputation)
       const review = resumed.pending?.roomSearch?.review
       if (review ? review.key !== key : JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
-      return review ? current : append(current, { type: 'roomSearchReview', review: { key, carrier, note } })
+      return review ? current : append(current, { type: 'roomSearchReview', review: { key, carrier, note, splitSilver } })
     }
     const recipient = saved?.carrier ?? carrier
     if (!saved && recipient && isLocalSheetLink(recipient)) {
@@ -782,7 +1049,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         const resumed = replay(reviewed.commands, reviewed.icemarkReputation)
         const search = resumed.pending?.roomSearch
         const choices = companyChoices(data, recipient, readDraft())
-        if (!choices || !search?.dice || !applyRoomFind(choices, search.dice, search.quantity, key, english, inSecretRoom(resumed))) return
+        if (!choices || !search?.dice || !applyRoomFind(choices, search.dice, search.quantity, key, english, inSecretRoom(resumed), search.special)) return
         return replace(data, reviewed)
       }, invalid, true)
       if (!prepared) return false
@@ -799,7 +1066,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       if (!id) return updatedCampaign
       const draft = readDraft()
       const choices = companyChoices(data, id, draft)
-      const updated = choices && search.dice && applyRoomFind(choices, search.dice, search.quantity, key, english, inSecretRoom(resumed))
+      const updated = choices && search.dice && applyRoomFind(choices, search.dice, search.quantity, key, english, inSecretRoom(resumed), search.special)
       if (!updated) return
       if (isLocalSheetLink(id)) {
         encodeLibrary(updatedCampaign)
@@ -881,14 +1148,17 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       if (!choices) return
       const herb = foragedHerb(resumed)
       const mission = forageMissionAt(resumed)
-      const amount = herb && mission ? (harvest.quantity - reservedForageQuantity(mission, herb, harvest.quantity)) * 5 : harvest.quantity
+      const amount = harvest.quantity - (herb && mission ? reservedForageQuantity(mission, herb, harvest.quantity) : 0)
       const alreadyGathered = choices.tracking?.soloCombatReceipts?.includes(harvest.key)
-      const supplied = amount ? applyGatheredSupplies(choices, harvest.kind, amount, harvest.key) : choices
+      const supplied = alreadyGathered || !amount ? choices
+        : herb && pending?.gatheringBonus ? addForagedHerb(choices, herb, amount, english)
+          : applyGatheredSupplies(choices, harvest.kind, herb ? amount * 5 : amount, harvest.key)
       let updated = supplied
       if (!alreadyGathered && supplied && harvest.dust !== undefined && pending?.faces) {
-        const dust = addRuneDust(supplied, pending.faces, harvest.dust)
-        updated = dust && (amount ? dust : { ...dust, tracking: { ...dust.tracking,
-          soloCombatReceipts: [...dust.tracking?.soloCombatReceipts ?? [], harvest.key].slice(-4096) } })
+        updated = addRuneDust(supplied, pending.faces, harvest.dust)
+      }
+      if (updated && !alreadyGathered && (amount || harvest.dust !== undefined)) {
+        updated = applySettlementEffect(updated, {}, harvest.key)
       }
       if (updated && pending?.check?.d20 === 20) {
         const { hp, luck } = currentResources(deriveCharacter(updated), updated.tracking)
@@ -1006,8 +1276,10 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     }, invalid, true)
   }
 
-  const send = async (command: Command) => {
-    if (!campaign) return false
+  const send = async (command: Command): Promise<boolean> => {
+    if (!campaign || command.type === 'glyphPrepare') return false
+    if (forceOffer && command.type !== 'note' && command.type !== 'editNote') return false
+    if (defeated && state && !commandAfterDefeat(command, state)) return false
     if (command.type === 'woodReview' || command.type === 'confirm' && state?.pending?.id === 'woodcut' && state.pending.wood?.key) {
       return confirmWoodcut(command.type === 'woodReview' ? command : undefined)
     }
@@ -1016,6 +1288,24 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     if (command.type === 'confirm' && (state?.pending?.id === 'treatBleeding' || state?.pending?.id === 'recoverChild' || state?.pending?.id === 'recoverPriest')) return confirmWoundCare()
     if (command.type === 'confirm' && state?.pending?.id === 'breather') return confirmBreather([], false)
     const result = await transact(data => {
+      if (state && !commandAfterDefeat(command, state)) {
+        const draft = readDraft()
+        if (companyDefeated(state.party, id => {
+          const choices = companyChoices(data, id, draft)
+          return choices ? currentResources(deriveCharacter(choices), choices.tracking).hp : undefined
+        })) return
+      }
+      if (state && isUlrokTrial(state)) {
+        if (command.type === 'chooseUlrokChampion') {
+          const choices = companyChoices(data, command.hero, readDraft())
+          if (!choices || !canFight(characterLink(command.hero, choices))) return
+        }
+        if (command.type === 'review' && command.resolution.ending === 'defeat') {
+          const champion = state.pending?.trialChampion
+          const choices = champion && companyChoices(data, champion, readDraft())
+          if (!choices || currentResources(deriveCharacter(choices), choices.tracking).hp !== 0) return
+        }
+      }
       if (command.type === 'mediationTerms') {
         const mission = state && activeMission(state)
         const actor = mission?.kind === 'mediation' ? mission.opening?.actor : undefined
@@ -1037,6 +1327,85 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
           })) return
         } else if (hero.saves?.[state?.pending?.face === 4 ? 'will' : 'reflex'] !== command.roll.difficulty) return
       }
+      if (command.type === 'beginSupply' && state) {
+        const spec = wildernessSupplySpec(state)
+        if (spec?.singleWound) {
+          const patient = command.members[0]
+          const choices = patient && companyChoices(data, patient, readDraft())
+          const resources = choices && currentResources(deriveCharacter(choices), choices.tracking)
+          if (!resources || resources.hp === null || resources.maxHp === null || resources.hp <= 0 || resources.hp >= resources.maxHp) return
+        }
+        if (spec?.caravan || spec?.taste || spec?.winterClothes || spec?.feyForest || spec?.declineFatigue || spec?.stoneTouch || spec?.onFailure === 'hazard') {
+          const draft = readDraft()
+          const members = state.party.flatMap(id => {
+            const choices = companyChoices(data, id, draft)
+            const hero = choices && characterLink(id, choices)
+            return hero && (spec.stoneTouch ? canFight(hero) : (hero.hp ?? 0) > 0) ? [hero] : []
+          })
+          if (spec.taste === 'water' || spec.stoneTouch ? command.members.some(id => !members.some(hero => hero.id === id))
+            : members.length !== command.members.length || members.some(hero => !command.members.includes(hero.id))) return
+          if (spec.winterClothes && command.actors.length !== members.filter(hero => !hero.winterClothes).length) return
+          if (spec.feyForest) {
+            const guides = members.filter(hero => isFeyAncestry(hero.ancestry))
+            if (guides.length !== (command.feyGuides?.length ?? 0) || guides.some(hero => !command.feyGuides?.includes(hero.id))) return
+          }
+          const assistants = command.assistants ?? []
+          if (assistants.some(id => !members.some(hero => hero.id === id && canFight(hero) && canHelpFrozenCaravan(hero)))) return
+          if (command.actors.some(actor => !members.some(hero => {
+            if (hero.id !== actor.id || spec.winterClothes && hero.winterClothes) return false
+            if (spec.onFailure === 'hazard') return canFight(hero) && hero.detect === actor.difficulty
+            const difficulty = spec.taste || spec.winterClothes || spec.stoneTouch ? hero.saves?.will : canFight(hero) ? hero.mightTest : undefined
+            return difficulty != null && actor.difficulty === assistedDifficulty(difficulty, assistants.length)
+          }))) return
+        }
+      }
+      if (command.type === 'beginWildernessConflict' && state) {
+        if (command.approach === 'duel') {
+          const id = state.party[0]
+          const choices = id ? companyChoices(data, id, readDraft()) : undefined
+          if (!choices || !canFight(characterLink(id!, choices))) return
+        }
+        const spec = wildernessConflictSpec(state)
+        const test = spec && conflictCheck(spec, command.approach)
+        if (test) {
+          const draft = readDraft()
+          const profiles = state.party.flatMap(id => {
+            const choices = companyChoices(data, id, draft)
+            const member = choices && characterLink(id, choices)
+            const difficulty = member && conflictActorDifficulty(member, test.attribute)
+            return member && canFight(member) && difficulty != null ? [{ member, difficulty }] : []
+          })
+          const assistance = command.assistants ?? []
+          if (assistance.some(id => !profiles.find(({ member }) => member.id === id)?.member.sneakTrained)
+            || command.actors.length !== (test.everyone ? profiles.length : Math.min(1, profiles.length))
+            || command.actors.some(actor => !profiles.some(({ member, difficulty }) =>
+              member.id === actor.id && actor.difficulty === assistedDifficulty(difficulty + (test.difficultyIncrease ?? 0), assistance.length)))) return
+        }
+      }
+      if (command.type === 'checkRoll' && command.roll.kind === 'wildernessSkill' && state
+        && wildernessResult(state)?.number === 109 && !state.pending?.wolfMenaceKey) {
+        const { actor, difficulty } = command.roll
+        const choices = actor && companyChoices(data, actor, readDraft())
+        const hero = actor && choices ? characterLink(actor, choices) : undefined
+        if (!canFight(hero) || hero?.survival !== difficulty) return
+      }
+      if (command.type === 'miningCheck' || command.type === 'checkRoll' &&
+        (command.roll.kind === 'miningReflex' || command.roll.kind === 'miningWill')) {
+        const draft = readDraft()
+        const actor = command.roll.actor
+        const choices = actor && companyChoices(data, actor, draft)
+        const hero = actor && choices ? characterLink(actor, choices) : undefined
+        if (!hero) return
+        if (command.type === 'miningCheck') {
+          if (!canFight(hero) || !hero.pickaxe || hero.survival == null ||
+            command.roll.difficulty !== miningDifficulty(hero.survival, command.assistants.length) ||
+            command.assistants.some(id => {
+              const helper = companyChoices(data, id, draft)
+              const link = helper && characterLink(id, helper)
+              return !canFight(link) || !link?.pickaxe || !link.survivalTrained
+            })) return
+        } else if (hero.saves?.[command.roll.kind === 'miningWill' ? 'will' : 'reflex'] !== command.roll.difficulty) return
+      }
       if (state?.tunnel && (command.type === 'begin' && command.id === 'loseTunnel' || command.type === 'confirm' && state.pending?.id === 'loseTunnel')) {
         const draft = readDraft()
         if (state.party.some(id => {
@@ -1044,24 +1413,52 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
           return choices && (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0
         })) return
       }
+      if (command.type === 'checkRoll' && command.roll.kind === 'challenge') {
+        const { actor, skill, spell, difficulty, adjustment, challengeCast } = command.roll
+        const scene = state && prompt(state)?.challenge
+        const choices = actor && companyChoices(data, actor, readDraft())
+        const hero = actor && choices && characterLink(actor, choices)
+        const option = scene && hero && challengeOptions(scene, [hero]).find(option => option.id === (spell ? 'spell-' + spell : skill))
+        const caster = option && option.actors[0]
+        if (!option || !state || !caster || !state.party.includes(caster.id) || caster.skill !== skill || caster.difficulty !== difficulty
+          || caster.challengeCast?.mana !== challengeCast?.mana || caster.challengeCast?.form !== challengeCast?.form) return
+        const balance = Number(option.mode === 'favor') - Number(option.mode === 'hinder') + Number(!!caster.favorSource)
+          - Number(!!caster.hindered) - skillHinderCount(state, actor)
+        if (!command.roll.automatic && Math.sign(adjustment) !== Math.sign(balance)) return
+      }
+      if (command.type === 'checkRoll' && (command.roll.kind === 'settlementSearch' || command.roll.kind === 'settlementInfluence')) {
+        const actor = command.roll.actor
+        const choices = actor && companyChoices(data, actor, readDraft())
+        const member = actor && choices ? characterLink(actor, choices) : undefined
+        if (!canFight(member) || (command.roll.kind === 'settlementSearch' ? member?.detect : member?.influence) !== command.roll.difficulty) return
+      }
       if (command.type === 'checkRoll' && command.roll.kind === 'sewerInfluence') {
         const actor = command.roll.actor
         const choices = actor && companyChoices(data, actor, readDraft())
         const hero = actor && choices ? characterLink(actor, choices) : undefined
         if (!canFight(hero) || hero?.influence !== command.roll.difficulty || sewerKin(hero?.ancestry) !== command.roll.kin) return
       }
-      if ((command.type === 'tunnelChoice' || command.type === 'sewerChoice' && command.choice === 'paid'
+      if (command.type === 'wildernessChoice' && command.fey && state) {
+        const draft = readDraft()
+        if (!state.party.some(id => {
+          const choices = companyChoices(data, id, draft)
+          return choices && isFeyAncestry(choices.ancestry)
+            && (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0
+        })) return
+      }
+      if ((command.type === 'tunnelChoice' || command.type === 'wildernessChoice' || command.type === 'sewerChoice' && command.choice === 'paid'
         || command.type === 'mediationTerms' && command.approach === 'trade') && command.payer && state) {
         const current = data.campaigns.find(entry => entry.id === campaign.id && data.active === entry.id)
         if (!current || JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
         const payer = command.payer
         const toll = command.type === 'mediationTerms' ? tradeConcession
-          : command.type === 'tunnelChoice' ? tunnelEventAt(state)?.toll : sewerTollSilver
+          : command.type === 'tunnelChoice' ? tunnelEventAt(state)?.toll : command.type === 'wildernessChoice' ? (wildernessResult(state)?.number === 95 ? wandererPrice : scoutPrice) : sewerTollSilver
         const key = command.type === 'mediationTerms' ? 'concession-' + campaign.id.slice(0, 32) + '-' + campaign.commands.length
           : command.key ?? 'toll-' + campaign.id.slice(0, 40) + '-' + campaign.commands.length
         if (!toll) return
         const next = append(current, command.type === 'tunnelChoice' ? { type: 'tunnelChoice', payer, key }
-          : command.type === 'mediationTerms' ? command : { type: 'sewerChoice', choice: 'paid', payer, key })
+          : command.type === 'wildernessChoice' ? { type: 'wildernessChoice', payer, key }
+            : command.type === 'mediationTerms' ? command : { type: 'sewerChoice', choice: 'paid', payer, key })
         if (!next) return
         const draft = readDraft()
         const choices = companyChoices(data, payer, draft)
@@ -1095,7 +1492,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         if (choices.tracking?.soloCombatReceipts?.includes(receipt)) return updatedCampaign
         const carried = change(choices)
         if (!carried) return
-        const updated = { ...carried, tracking: { ...carried.tracking,
+        const updated = carried.tracking?.soloCombatReceipts?.includes(receipt) ? carried : { ...carried, tracking: { ...carried.tracking,
           soloCombatReceipts: [...carried.tracking?.soloCombatReceipts ?? [], receipt].slice(-4096) } }
         if (isLocalSheetLink(hero)) {
           encodeLibrary(updatedCampaign)
@@ -1104,6 +1501,698 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         const content = serializeSheet(updated, english)
         if (!('backup' in readCharacterBackup(content))) return
         return { ...updatedCampaign, heroes: data.heroes.map(file => file.id === hero ? { ...file, content } : file) }
+      }
+      const saveCompanyChanges = (next: CampaignRecord, members: readonly string[],
+        change: (choices: Decisions, hero: string) => Decisions | undefined) => {
+        const draft = readDraft()
+        let updatedDraft = draft
+        const contents = new globalThis.Map<string, string>()
+        for (const hero of members) {
+          const choices = companyChoices(data, hero, draft)
+          if (!choices) return
+          const updated = change(choices, hero)
+          if (!updated) return
+          if (updated === choices) continue
+          if (isLocalSheetLink(hero)) updatedDraft = updated
+          else {
+            const content = serializeSheet(updated, english)
+            if (!('backup' in readCharacterBackup(content))) return
+            contents.set(hero, content)
+          }
+        }
+        const updatedCampaign = { ...replace(data, next),
+          heroes: data.heroes.map(file => contents.has(file.id) ? { ...file, content: contents.get(file.id)! } : file) }
+        encodeLibrary(updatedCampaign)
+        if (updatedDraft !== draft && !localSheet?.saveLinkedDraft(draft, updatedDraft)) return
+        return updatedCampaign
+      }
+      if (command.type === 'bloodTrailMedicine') {
+        if (!state || !campaignIsCurrent(data)) return
+        const { roll, payer } = command
+        const choices = roll.actor && companyChoices(data, roll.actor, readDraft())
+        const medic = choices && characterLink(roll.actor!, choices)
+        if (!medic || !canFight(medic) || medic.medicine !== roll.difficulty) return
+        const key = 'aid-' + campaign.id.slice(0, 34) + '-' + campaign.commands.length
+        const next = append(campaign, { ...command, key })
+        return next && saveInventory(next, payer, key, sheet => useWoundSupply(sheet, { key, supply: 'bandage' }))
+      }
+      if (command.type === 'recordBloodTrail' || command.type === 'bloodTrailDie') {
+        if (!state || !campaignIsCurrent(data)) return
+        const trail = state.pending?.bloodTrail
+        const roll = command.type === 'recordBloodTrail' ? state.pending?.check : trail?.medicine
+        const face = command.type === 'bloodTrailDie' ? command.face : undefined
+        const event = wildernessResult(state)?.number
+        const charm = event === 93 && !!roll && checkPassed(roll)
+        const silver = bloodTrailSilver(event, roll, face)
+        const next = append(campaign, command)
+        if (!next) return
+        if ((!silver && !charm) || !roll?.actor || !trail?.aid) return replace(data, next)
+        const key = 'reward-' + trail.aid.key
+        return saveInventory(next, roll.actor, key, sheet => {
+          const updated = charm ? collectFeyCharm(sheet, english) : sheet
+          return updated && applySettlementEffect(updated, { silver, criticalLuck: roll.d20 === 20 ? true : undefined }, key)
+        })
+      }
+      if (command.type === 'beginWolfTrap' || command.type === 'offerWolfRation' || command.type === 'offerHoundRation') {
+        if (!state || !campaignIsCurrent(data)) return
+        const choices = companyChoices(data, command.actor, readDraft())
+        const hero = choices && characterLink(command.actor, choices)
+        if (!hero || !canFight(hero)) return
+        if (command.type === 'beginWolfTrap') {
+          if (hero.mightTest !== command.difficulty) return
+          const next = append(campaign, command)
+          return next && replace(data, next)
+        }
+        const difficulty = command.type === 'offerHoundRation' ? houndTamingDifficulty : wolfTamingDifficulty
+        if (hero.survival == null || difficulty(hero.survival) !== command.difficulty) return
+        const key = 'ration-' + (campaign.origin ?? campaign.id).slice(0, 34) + '-' + campaign.commands.length
+        const next = append(campaign, { ...command, key })
+        return next && saveInventory(next, command.payer, key, choices => {
+          const sheet = deriveCharacter(choices)
+          const ration = sheet.gear.lines.find(line => line.item.id === 'rations' && line.carried > 0)
+          const spent = ration && planInventoryChange(choices, sheet, { id: 'rations', carried: ration.carried - 1, quantity: ration.quantity - 1 })
+          return spent && !spent.error ? { ...choices, ...spent.patch } : undefined
+        })
+      }
+      if (command.type === 'settleWildernessConflict') {
+        if (!state || !campaignIsCurrent(data)) return
+        const transfer = wildernessConflictTransfer(state)
+        const amount = transfer?.amount
+        if (!transfer || amount === undefined) return
+        const next = append(campaign, command)
+        if (!next) return
+        const hero = command.hero
+        if (!hero) return replace(data, next)
+        const key = 'road-' + (campaign.origin ?? campaign.id).slice(0, 32) + '-' + campaign.commands.length
+        return saveInventory(next, hero, key, choices => {
+          if (!canFight(characterLink(hero, choices))) return
+          if (transfer.kind === 'silver') return applySettlementEffect(choices, { silver: amount }, key)
+          if (transfer.kind === 'rations') return applyGatheredSupplies(choices, 'rations', amount, key)
+          const materials = wildernessCraftMaterials(transfer)
+          if (materials) return collectCraftingMaterials(choices, materials, english)
+          const sheet = deriveCharacter(choices)
+          if (transfer.kind === 'equipment') {
+            const line = sheet.gear.lines.find(line => line.item.id === transfer.item && !line.metal)
+            const inventory = planInventoryChange(choices, sheet, { id: transfer.item,
+              quantity: (line?.quantity ?? 0) + amount, carried: (line?.carried ?? 0) + amount })
+            if ('patch' in inventory) return { ...choices, ...inventory.patch }
+            return
+          }
+          const note = 'Icemark · T16 · #87'
+          const previous = sheet.gear.customItems.find(item => item.note === note && item.slots === 0)
+          const name = previous?.name ?? (english ? 'Fowl meat' : 'Carne de ave')
+          const inventory = planCustomInventoryChange(choices, sheet, { id: previous?.id, name, note, slots: 0,
+            quantity: (previous?.quantity ?? 0) + amount, carried: (previous?.carried ?? 0) + amount })
+          if ('patch' in inventory) return { ...choices, ...inventory.patch }
+        })
+      }
+      if (command.type === 'miningReview' || command.type === 'confirm' && state?.pending?.id === 'mine' && !state.pending.tactical) {
+        const current = data.campaigns.find(entry => entry.id === campaign.id && data.active === entry.id)
+        const resumed = current && replay(current.commands, current.icemarkReputation)
+        const result = resumed && miningOutcome(resumed)
+        const review = resumed?.pending?.mining?.review
+        if (!current || !resumed || !result) return
+        const gather = (choices: Decisions, recorded: { dust?: number; leaveFind?: true }) => {
+          if (!result.ore || recorded.leaveFind) return choices
+          const updated = addOre(choices, result.ore, result.quantity, english)
+          return updated && recorded.dust !== undefined && resumed.pending?.faces
+            ? addRuneDust(updated, resumed.pending.faces, recorded.dust) : updated
+        }
+        if (command.type === 'miningReview') {
+          if (!campaignIsCurrent(data)) return
+          const next = append(current, command)
+          if (!next) return
+          const choices = companyChoices(data, result.hero, readDraft())
+          if (!choices || !gather(choices, command)) return
+          const sheet = deriveCharacter(choices)
+          const { hp, luck } = currentResources(sheet, choices.tracking)
+          if (command.survive && (!hp || (luck ?? 0) <= 1 || result.damage - (trackedStatistics(sheet, choices.tracking).armor ?? 0) < hp)) return
+          return replace(data, next)
+        }
+        if (!review) return
+        const next = append(current, command)
+        if (!next) return
+        const members = result.fatigue ? resumed.party : [result.hero]
+        return saveCompanyChanges(next, members, (choices, hero) => {
+          const { key } = review
+          if (choices.tracking?.soloCombatReceipts?.includes(key)) return choices
+          let updated: Decisions | undefined = choices
+          if (hero === result.hero) {
+            updated = gather(choices, review)
+            if (result.incident?.kind === 'pickaxe' && carriesPickaxe(deriveCharacter(choices))) updated = breakPickaxe(choices)
+            if (updated && result.damage) {
+              const sheet = deriveCharacter(updated)
+              const { hp, luck } = currentResources(sheet, updated.tracking)
+              if (hp == null) return
+              const armor = trackedStatistics(sheet, updated.tracking).armor ?? 0
+              const harm = Math.max(0, result.damage - armor)
+              const currentLuck = luck ?? 0
+              const survive = review.survive && hp > 0 && harm >= hp && currentLuck > 1
+              updated = applyCombatEffect(updated, { key: key + '-damage', hero, hp, luck: currentLuck,
+                nextHp: survive ? currentLuck - 1 : Math.max(0, hp - harm),
+                nextLuck: currentLuck - Number(!!survive), loseFocus: harm > 0 && result.loseFocus ? true : undefined })
+            }
+          }
+          return updated && applySettlementEffect(updated, { fatigue: result.fatigue || undefined,
+            criticalLuck: hero === result.hero && result.critical ? true : undefined }, key)
+        })
+      }
+      if (command.type === 'supplyReview' || command.type === 'supplyApply' || command.type === 'recoverStoneTouch') {
+        const current = data.campaigns.find(entry => entry.id === campaign.id && data.active === entry.id)
+        const resumed = current && replay(current.commands, current.icemarkReputation)
+        const draw = resumed?.pending?.wildernessSupply
+        const outcome = resumed && wildernessSupplyReview(resumed)
+        if (!current || !draw || !outcome) return
+        if (command.type === 'recoverStoneTouch') {
+          const next = append(current, command)
+          return next && saveCompanyChanges(next, draw.members, choices => endStoneSleep(choices, command.key))
+        }
+        if (command.type === 'supplyApply') {
+          const next = append(current, command)
+          return draw.review && next && saveCompanyChanges(next, draw.members,
+            (choices, hero) => applyWildernessSupply(choices, hero, outcome, draw.review!, english))
+        }
+        if (!campaignIsCurrent(data)) return
+        const draft = readDraft()
+        const losses: { hero: string; amount: number }[] = []
+        let remaining = outcome.loot.spoiled
+        for (const hero of draw.members) {
+          if (!remaining) break
+          const choices = companyChoices(data, hero, draft)
+          if (!choices) return
+          const amount = Math.min(remaining, carriedRations(choices))
+          if (amount) losses.push({ hero, amount })
+          remaining -= amount
+        }
+        const review = { ...command.review, losses: losses.length ? losses : undefined }
+        for (const hero of draw.members) {
+          const choices = companyChoices(data, hero, draft)
+          if (!choices || !applyWildernessSupply(choices, hero, outcome, review, english)) return
+        }
+        const next = append(current, { type: 'supplyReview', review })
+        return next && replace(data, next)
+      }
+      if (command.type === 'wardReact') {
+        const pending = state?.pending
+        const incoming = pending?.opposition?.turn?.incoming
+        const board = pending?.tactical
+        if (!state || !pending || !board || !campaignIsCurrent(data)) return
+        const draft = readDraft()
+        const protectedHeroes = wardedCombatants(board, pending).heroes
+        const party = state.party.map((id, index) => {
+          const choices = companyChoices(data, id, draft)
+          const hero = choices && characterLink(id, withHeroSpellConditions(choices, pending.spellHeroConditions, index + 1))
+          return hero && protectedHeroes.has(index + 1) ? { ...hero, armor: (hero.armor ?? 0) + 1 } : hero
+        })
+        const target = command.hit ? wardHitTarget(board, pending, command.hit, usesNativeTrollCombat(state), party)
+          : incoming && canAmplifyWard(incoming) ? { type: 'hero' as const, id: incoming.hero } : undefined
+        if (!target) return
+        const reserved = command.hit ? reservedWardMana(pending, imbueManaActor(pending, state.party, activeImbues(state))) : undefined
+        const options = wardReactionChoices(wardSources(board, pending, target), party, reserved)
+        const caster = options.find(source => source.source === command.source)
+        if (!caster) return
+        const reaction = rollWardReaction(command, options, party, mistHindersHero(state, state.party[caster.actor - 1]))
+        const next = reaction && append(campaign, { ...command, reaction })
+        return next && replace(data, next)
+      }
+      if (command.type === 'spellParry') {
+        const pending = state?.pending
+        const incoming = pending?.opposition?.turn?.incoming
+        const board = pending?.tactical
+        if (!state || !board || !incoming || incoming.parry || !campaignIsCurrent(data)) return
+        const draft = readDraft()
+        const warded = wardedCombatants(board, pending).heroes
+        const party = state.party.map((id, index) => {
+          const choices = companyChoices(data, id, draft)
+          const hero = choices && characterLink(id, choices)
+          return hero && warded.has(index + 1) ? { ...hero, armor: (hero.armor ?? 0) + 1 } : hero
+        })
+        const defender = party[incoming.hero - 1]
+        if (!defender || !canParrySpell(incoming, defender, activeImbues(state))
+          || !spellParryTargets(board, incoming, party, pending.movement, pending.spellHeroConditions).some(target => target.token === command.target)) return
+        const next = append(campaign, { ...command, roll: rollSpellParry(board, command.target, party) })
+        if (next) return replace(data, next)
+        return
+      }
+      if (command.type === 'imbuePrepare') {
+        const pending = state?.pending
+        const board = pending?.tactical
+        const { imbue } = command
+        if (!state || !board || !campaignIsCurrent(data)) return
+        const draft = readDraft()
+        const actor = state.party.indexOf(imbue.caster) + 1
+        const saved = companyChoices(data, imbue.caster, draft)
+        const choices = saved && withHeroSpellConditions(saved, pending.spellHeroConditions, actor)
+        const bearer = imbue.wielder === imbue.caster ? choices : companyChoices(data, imbue.wielder, draft)
+        if (!choices || !bearer) return
+        const sheet = deriveCharacter(choices)
+        const resources = castResources(sheet, choices)
+        if (!canPrepareImbue(sheet, imbue.spell, resources)
+          || !imbueWeapons(deriveCharacter(bearer)).some(weapon => weapon.id === imbue.weapon)
+          || imbue.continual && !canKeepImbue(sheet, imbue.spell)) return
+        if (!imbueBearerInSight(board, actor, state.party.indexOf(imbue.wielder) + 1, pending.movement)) return
+        if (command.move) {
+          const previous = activeImbues(state).find(entry => entry.caster === imbue.caster && entry.continual)
+          const token = linkedToken(board, { id: actor, type: 'hero' })
+          const rules = adjustCombatSpeed(movementRules(characterLink(imbue.caster, choices)), spellSpeed(pending.spellSpeeds, token?.id))
+          if (!canChangeImbueWithMove(sheet, previous, imbue) || !rules.speed
+            || rules.footing === 'dazed' || rules.footing === 'prone-dazed') return
+        }
+        const focus = pending.focusedSpells?.find(entry => entry.plan.actor === actor)
+        if (focus && focusMatches(focus, choices.tracking?.concentration?.[0], choices.tracking?.soloFocusKey)
+          && nextFocusReview(board, focus, pending.movement, resources.conditionIds?.includes('dazed'))) return
+        const swordSorcery = !command.move && knowsSwordSorcery(sheet.heroClass?.id, sheet.level)
+          ? swordSorceryUse(board, pending.movement, pending.opposition, actor, 'cast') : undefined
+        const next = append(campaign, { ...command, swordSorcery, respectsWalls: true })
+        return next && replace(data, next)
+      }
+      if (command.type === 'gearSwap') {
+        const pending = state?.pending
+        const board = pending?.tactical
+        const actor = state?.party[command.actor - 1]
+        if (!state || !board || !actor || !campaignIsCurrent(data)) return
+        const token = linkedToken(board, { id: command.actor, type: 'hero' })
+        const grip = token?.grip
+        const choices = companyChoices(data, actor, readDraft())
+        const equipped = choices && gearSwapDraft(choices, command.changes)
+        const dropsGrip = grip?.kind === 'hero-grapple' && equipped && !weaponOptions(deriveCharacter(equipped)).some(weapon =>
+          weapon.id === grip.weapon && weapon.skills.some(skill => skill.id === grip.skill && skill.grapple))
+        const next = append(campaign, { ...command, releaseGrip: dropsGrip ? true : undefined })
+        if (!next) return
+        return saveInventory(next, actor, command.key, choices => {
+          const hero = characterLink(actor, withHeroSpellConditions(choices, pending.spellHeroConditions, command.actor))
+          if (!canFight(hero) || hero?.conditionIds?.includes('berserk') || hero?.name !== command.actorName || shakenInForest(state, actor)) return
+          const rules = adjustCombatSpeed(movementRules(hero), spellSpeed(pending.spellSpeeds, token?.id))
+          if (command.cost === 'move' && (!rules.speed || rules.footing === 'dazed' || rules.footing === 'prone-dazed')) return
+          const focus = pending.focusedSpells?.find(entry => entry.plan.actor === command.actor)
+          if (focus && focusMatches(focus, hero.casting?.focus, hero.casting?.focusKey)
+            && nextFocusReview(board, focus, pending.movement, hero.conditionIds?.includes('dazed'))) return
+          return equipped && gearChanged(choices, equipped) ? equipped : undefined
+        })
+      }
+      if (command.type === 'combatUse') {
+        const pending = state?.pending
+        const board = pending?.tactical
+        const actor = state?.party[command.actor - 1]
+        if (!state || !board || !actor || !campaignIsCurrent(data)) return
+        const choices = companyChoices(data, actor, readDraft())
+        const hero = choices && characterLink(actor, withHeroSpellConditions(choices, pending?.spellHeroConditions, command.actor))
+        if (!choices || !canFight(hero) || hero?.conditionIds?.includes('berserk') || shakenInForest(state, actor)) return
+        const token = linkedToken(board, { id: command.actor, type: 'hero' })
+        const rules = adjustCombatSpeed(movementRules(hero), spellSpeed(pending?.spellSpeeds, token?.id))
+        if (command.cost === 'move' && (!rules.speed || rules.footing === 'dazed' || rules.footing === 'prone-dazed')) return
+        const focus = pending.focusedSpells?.find(entry => entry.plan.actor === command.actor)
+        if (focus && focusMatches(focus, hero?.casting?.focus, hero?.casting?.focusKey)
+          && nextFocusReview(board, focus, pending.movement, hero?.conditionIds?.includes('dazed'))) return
+        const plan = planCombatUse(choices, deriveCharacter(choices), command)
+        if (!plan) return
+        const next = append(campaign, plan.result)
+        return next && replace(data, next)
+      }
+      if (command.type === 'combatUseApply') {
+        const current = data.campaigns.find(entry => entry.id === campaign.id && data.active === entry.id)
+        if (!current) return
+        const resumed = replay(current.commands, current.icemarkReputation)
+        const action = resumed.pending?.itemUse
+        if (!action || action.key !== command.key) return resumed.pending?.attacks?.some(entry => entry.gearKey === command.key) ? data : undefined
+        const actor = resumed.party[action.actor - 1]
+        const next = actor && append(current, command)
+        if (!actor || !next) return
+        return saveInventory(next, actor, command.key, choices => {
+          const plan = planCombatUse(choices, deriveCharacter(choices), action, action.dice)
+          return plan && plan.result.healed === action.healed && plan.result.restoredMana === action.restoredMana
+            && plan.result.potency === action.potency ? plan.updated : undefined
+        })
+      }
+      if (command.type === 'glyphApply' || command.type === 'glyphDrop') {
+        const current = data.campaigns.find(entry => entry.id === campaign.id && data.active === entry.id)
+        if (!current) return
+        const resumed = replay(current.commands, current.icemarkReputation)
+        const glyph = command.type === 'glyphApply' ? resumed.pending?.glyphReview?.glyph
+          : resumed.pending?.glyphs?.find(entry => entry.key === command.key)
+        const actor = glyph && resumed.party[glyph.actor - 1]
+        const next = glyph && actor && append(current, command)
+        if (!glyph || glyph.key !== command.key || !actor || !next) return
+        const review = resumed.pending?.glyphReview
+        return command.type === 'glyphApply' && review
+          ? saveInventory(next, actor, command.key, choices => payGlyph(choices, review.glyph))
+          : saveInventory(next, actor, 'drop-' + glyph.key.slice(0, 55), choices => releaseGlyph(choices, glyph))
+      }
+      if (command.type === 'burnEnemyTurn') {
+        const board = state?.pending?.tactical
+        if (!board || !campaignIsCurrent(data)) return
+        const enemy = board.enemies.find(entry => entry.id === command.actor)
+        const rolls = rollBurnDice(enemyTurnBurnDice(board, state.pending?.movement, enemy))
+        const next = rolls.length && append(campaign, { ...command, rolls })
+        return next ? replace(data, next) : undefined
+      }
+      if (command.type === 'burnHeroTurn') {
+        const board = state?.pending?.tactical
+        if (!board || !campaignIsCurrent(data)) return
+        const actor = state.party[command.actor - 1]
+        const choices = actor && companyChoices(data, actor, readDraft())
+        if (!choices) return
+        const sheet = deriveCharacter(choices)
+        const { hp } = currentResources(sheet, choices.tracking)
+        const sludge = sludgeBurnDice(board, state.pending?.movement, { type: 'hero', id: command.actor }, sheet.draconicElement === 'acid' ? 'half' : undefined)
+        const defender = { heroClass: sheet.heroClass?.id, level: sheet.level, form: gmHeroForm(board, command.actor) }
+        const rolls = rollBurnDice([...heroBurnDice(choices.tracking?.conditions, sheet.draconicElement, defender), ...sludge])
+        const next = hp && rolls.length && append(campaign, { ...command, name: choices.name, hp, rolls })
+        return next ? replace(data, next) : undefined
+      }
+      if (command.type === 'burnHeroApply') {
+        const current = data.campaigns.find(entry => entry.id === campaign.id && data.active === entry.id)
+        if (!current) return
+        const resumed = replay(current.commands, current.icemarkReputation)
+        const review = resumed.pending?.burnReview
+        const board = resumed.pending?.tactical
+        if (!board || !review || review.key !== command.key) return
+        const actor = resumed.party[review.actor - 1]
+        const next = actor && append(current, command)
+        if (!actor || !next) return
+        return saveInventory(next, actor, command.key, choices => {
+          const { tracking } = choices
+          const sheet = deriveCharacter(choices)
+          const { hp } = currentResources(sheet, tracking)
+          const sludge = sludgeBurnDice(board, resumed.pending?.movement, { type: 'hero', id: review.actor }, sheet.draconicElement === 'acid' ? 'half' : undefined)
+          const defender = { heroClass: sheet.heroClass?.id, level: sheet.level, form: gmHeroForm(board, review.actor) }
+          const latest = [...heroBurnDice(tracking?.conditions, sheet.draconicElement, defender), ...sludge]
+          const legacy = [...heroBurnDice(tracking?.conditions, sheet.draconicElement), ...sludge]
+          if (hp !== review.hp || !matchingBurnRolls(latest, review.rolls) && !matchingBurnRolls(legacy, review.rolls)) return
+          const nextHp = Math.max(0, hp - burnDamage(review.rolls))
+          return { ...choices, tracking: { ...tracking, hp: nextHp, conditions: applyHeroBurn(tracking?.conditions, review.rolls),
+            ...(nextHp === 0 && { concentration: [], soloFocusKey: undefined }) } }
+        })
+      }
+      if (command.type === 'mireVictim' || command.type === 'mireAttempt') {
+        if (!state || !campaignIsCurrent(data)) return
+        const draft = readDraft()
+        const member = (id: string) => {
+          const choices = companyChoices(data, id, draft)
+          return choices && characterLink(id, choices)
+        }
+        const ready = state.party.flatMap(id => {
+          const hero = member(id)
+          return hero && canFight(hero) && hero.mightTest != null ? [hero] : []
+        })
+        if (command.type === 'mireVictim') {
+          if (ready.length !== command.members.length || ready.some((hero, index) => hero.id !== command.members[index])) return
+        } else {
+          const victim = ready.find(hero => hero.id === state.pending?.hungryMire?.victim)
+          if (victim?.mightTest == null || mireEscapeDifficulty(victim.mightTest, command.helpers.length) !== command.roll.difficulty
+            || command.helpers.some(id => !canHelpMireEscape(ready.find(hero => hero.id === id)?.mightTest))) return
+        }
+        const next = append(campaign, command)
+        return next && replace(data, next)
+      }
+      if (command.type === 'openMerchantChest') {
+        if (!campaignIsCurrent(data)) return
+        const choices = companyChoices(data, command.actor, readDraft())
+        if (!choices || !canFight(characterLink(command.actor, choices))) return
+        const next = append(campaign, command)
+        return next && replace(data, next)
+      }
+      if (command.type === 'claimMerchantChest') {
+        if (!state || !campaignIsCurrent(data)) return
+        const { hero } = command
+        if (!hero) {
+          const next = append(campaign, command)
+          return next && replace(data, next)
+        }
+        const payment = merchantChestReward(state.pending?.merchantChest)
+        const key = 'merchant-chest-' + (campaign.origin ?? campaign.id).slice(0, 27) + '-' + campaign.commands.length
+        const next = payment && append(campaign, { ...command, key })
+        return next && saveInventory(next, hero, key, choices =>
+          canFight(characterLink(hero, choices)) ? applyMerchantPayment(choices, payment, english) : undefined)
+      }
+      if (command.type === 'merchantDeal') {
+        if (!state || !campaignIsCurrent(data)) return
+        if (command.action === 'leave') {
+          const next = append(campaign, command)
+          return next && replace(data, next)
+        }
+        if (!command.hero) return
+        const recorded = { ...command, key: 'market-' + makeId() }
+        const payment = merchantPayment(state, recorded)
+        const next = payment && append(campaign, recorded)
+        return next && saveInventory(next, command.hero, recorded.key, choices => applyMerchantPayment(choices, payment, english))
+      }
+      if (command.type === 'banditWithdraw' && state) {
+        if (!campaignIsCurrent(data) || !banditWithdrawalOptions(state).includes(command.actor)) return
+        const id = state.party[command.actor - 1]
+        if (!id) return
+        const choices = companyChoices(data, id, readDraft())
+        if (!choices || !canFight(characterLink(id, choices))) return
+        const next = append(campaign, command)
+        return next && saveCompanyChanges(next, [id], sheet => sheet.tracking?.concentration?.length || sheet.tracking?.soloFocusKey
+          ? { ...sheet, tracking: { ...sheet.tracking, concentration: [], soloFocusKey: undefined } } : sheet)
+      }
+      if (command.type === 'treantRequest') {
+        if (!campaignIsCurrent(data)) return
+        const next = append(campaign, command)
+        if (!next) return
+        if (command.action === 'accept' || command.action === 'battle') return replace(data, next)
+        if (command.action === 'collect') return saveCompanyChanges(next, [command.hero], choices =>
+          (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0 ? collectTreantAxes(choices, command) : undefined)
+        const members = [...new Set([command.hero, ...command.shares.map(share => share.hero)])]
+        return saveCompanyChanges(next, members, (choices, id) =>
+          (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0 ? deliverTreantAxes(choices, id, command) : undefined)
+      }
+      if (command.type === 'wolfMenace' && command.action === 'claim') {
+        if (!campaignIsCurrent(data)) return
+        const receipt = (campaign.origin ?? campaign.id).slice(0, 32) + '-' + command.key
+        const next = append(campaign, { ...command, receipt })
+        return next && saveInventory(next, command.hero, receipt, choices =>
+          canFight(characterLink(command.hero, choices)) ? applySettlementEffect(choices, { silver: wolfMenaceReward }, receipt) : undefined)
+      }
+      if (command.type === 'lostChild') {
+        if (!campaignIsCurrent(data)) return
+        if (command.action !== 'deliver') {
+          const next = append(campaign, command)
+          return next && replace(data, next)
+        }
+        const silver = state?.lostChildren?.find(escort => escort.key === command.key)?.silver
+        if (silver === undefined) return
+        const next = append(campaign, command)
+        const receipt = 'deliver-' + command.key
+        return next && saveInventory(next, command.hero, receipt, choices =>
+          (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0 ? applySettlementEffect(choices, { silver }, receipt) : undefined)
+      }
+      if (command.type === 'fieldDispatch') {
+        if (command.action === 'arrive' || !campaignIsCurrent(data)) return
+        const next = append(campaign, command)
+        return next && saveInventory(next, command.hero, command.action + '-' + command.key,
+          choices => applyFieldDispatch(choices, command.key, command.action === 'take', english))
+      }
+      if (command.type === 'meetTreant') {
+        if (!state || !campaignIsCurrent(data)) return
+        const event = wildernessResult(state)
+        if (!isTreantHand(event?.number)) return
+        const draft = readDraft()
+        const travelers = state.party.flatMap(id => {
+          const choices = companyChoices(data, id, draft)
+          const hero = choices && characterLink(id, choices)
+          return hero && canFight(hero) ? [hero] : []
+        })
+        const rescued = leastAgileTraveler(travelers)
+        if (!rescued || rescued.id !== command.actor) return
+        const fey = isFeyAncestry(rescued.ancestry)
+        const greeted = event!.number === 115 ? state.iceguards?.includes(rescued.id) : fey
+        if (!greeted && rescued.influence == null) return
+        const next = append(campaign, { type: 'meetTreant', actor: rescued.id,
+          difficulty: greeted ? undefined : rescued.influence!, fey: fey ? true : undefined })
+        return next && replace(data, next)
+      }
+      if (command.type === 'sellDragonScales') {
+        if (!state || !campaignIsCurrent(data)) return
+        const { hero, item, amount, key } = command
+        const choices = companyChoices(data, hero, readDraft())
+        const scale = dragonScaleInventory(choices).find(entry => entry.key === item && entry.carried >= amount)
+        const next = scale && append(campaign, { ...command, name: scale.name[0] })
+        return next && saveInventory(next, hero, key, sheet => applyDragonScaleSale(sheet, item, amount))
+      }
+      if (command.type === 'resolveShackledStrength' && (command.decision === 'free' || command.decision === 'recruit')) {
+        if (!state || !campaignIsCurrent(data)) return
+        const { hero } = command
+        const key = 'krakuul-ransom-' + (campaign.origin ?? campaign.id).slice(0, 37)
+        const next = append(campaign, { ...command, key })
+        return next && saveInventory(next, hero, key, choices =>
+          canFight(characterLink(hero, choices)) ? applySettlementEffect(choices, { silver: -krakuulRansom }, key) : undefined)
+      }
+      if (command.type === 'giveBeggarRations') {
+        if (!state || !campaignIsCurrent(data)) return
+        const { hero, amount } = command
+        const key = 'beggar-rations-' + (campaign.origin ?? campaign.id).slice(0, 25) + '-' + campaign.commands.length
+        const next = append(campaign, { ...command, key })
+        return next && saveInventory(next, hero, key, choices =>
+          canFight(characterLink(hero, choices)) ? consumeRations(choices, deriveCharacter(choices), amount) : undefined)
+      }
+      if (command.type === 'rollPackLoss') {
+        if (!state || !campaignIsCurrent(data)) return
+        const { loss } = command
+        const draft = readDraft()
+        if (loss.members) {
+          const present = state.party.filter(id => {
+            const choices = companyChoices(data, id, draft)
+            return choices && (characterLink(id, choices)?.hp ?? 0) > 0
+          })
+          if (present.length !== loss.members.length || present.some((id, index) => id !== loss.members?.[index])) return
+        }
+        const choices = companyChoices(data, loss.actor, draft)
+        if (!choices || !(characterLink(loss.actor, choices)?.hp ?? 0)) return
+        const slot = lostPackItem(choices, loss.face, loss.sides)
+        if (!slot || slot.item?.id !== loss.item?.id) return
+        const item = slot.item && { id: slot.item.id, name: slot.item.name }
+        const recorded = { ...loss, item }
+        const next = append(campaign, { type: 'rollPackLoss', loss: recorded })
+        if (!next) return
+        return item ? saveInventory(next, loss.actor, loss.key, sheet => removePackItem(sheet, recorded)) : replace(data, next)
+      }
+      if (command.type === 'resolveHollowTree') {
+        if (!state || !campaignIsCurrent(data)) return
+        const { hero } = command
+        if (!hero) {
+          const next = append(campaign, command)
+          return next && replace(data, next)
+        }
+        const tree = state.pending?.hollowTree
+        if (!tree) return
+        const key = 'hollow-tree-' + (campaign.origin ?? campaign.id).slice(0, 27) + '-' + campaign.commands.length
+        const next = append(campaign, { ...command, key })
+        return next && saveInventory(next, hero, key, sheet => !canFight(characterLink(hero, sheet)) ? undefined
+          : tree.face === 6 ? applySettlementEffect(sheet, { sickened: true }, key)
+          : tree.silver !== undefined ? applyMerchantPayment(sheet, { silver: tree.silver }, english) : undefined)
+      }
+      if (command.type === 'roadMarketQuote') {
+        if (!state || !campaignIsCurrent(data)) return
+        const choices = companyChoices(data, command.hero, readDraft())
+        const item = roadMarketInventory(choices).find(entry => entry.key === command.item)
+        const next = choices && item && append(campaign, { ...command, name: item.name })
+        return next && replace(data, next)
+      }
+      if (command.type === 'roadMarketSale') {
+        const quote = state?.pending?.roadMarketQuote
+        if (!quote || !campaignIsCurrent(data)) return
+        const next = append(campaign, command)
+        return next && saveInventory(next, quote.hero, command.key, choices => applyRoadMarketSale(choices, quote))
+      }
+      if (command.type === 'npcTrade') {
+        if (!state || !campaignIsCurrent(data)) return
+        const lot = roadsidePurchaseLot(state, command.lot)
+        if (lot?.key === 'T19-mule') {
+          const draft = readDraft()
+          if (state.party.some(hero => ownsRoadMarketMule(companyChoices(data, hero, draft)))) return
+        }
+        const dwarves = isDwarvenRoadMarket(state)
+        const key = dwarves ? 'dwarf-' + campaign.id.slice(0, 34) + '-' + campaign.commands.length : command.key
+        const next = lot && append(campaign, { ...command, key })
+        if (!lot || !next) return
+        if (dwarves && !state.pending?.dwarvenHospitality) {
+          const draft = readDraft()
+          const members = state.party.filter(id => {
+            const choices = companyChoices(data, id, draft)
+            return id === command.hero || choices && (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0
+          })
+          return saveCompanyChanges(next, members, (choices, id) => {
+            if (choices.tracking?.soloCombatReceipts?.includes(key)) return choices
+            const updated = id === command.hero ? applyMerchantPayment(choices, { silver: -lot.silver, lot }, english) : choices
+            return updated && applySettlementEffect(updated, { fatigue: -dwarvenHospitalityFatigue }, key)
+          })
+        }
+        return saveInventory(next, command.hero, key, choices => {
+          if (!lot.sell) return applyMerchantPayment(choices, { silver: -lot.silver, lot }, english)
+          const sheet = deriveCharacter(choices)
+          const paid = applyMerchantPayment(choices, { silver: lot.silver }, english)
+          if (!paid) return
+          const ration = lot.sell === 'rations' && sheet.gear.lines.find(line => line.item.id === 'rations' && line.carried > 0)
+          const hide = lot.sell === 'hide' && sheet.gear.customItems.find(line =>
+            line.carried > 0 && lot.name.some(name => name.toLocaleLowerCase() === line.name.trim().toLocaleLowerCase()))
+          const planned = ration ? planInventoryChange(choices, sheet, { id: 'rations', carried: ration.carried - 1, quantity: ration.quantity - 1 })
+            : hide ? planCustomInventoryChange(choices, sheet, { ...hide, carried: hide.carried - 1, quantity: hide.quantity - 1 })
+              : undefined
+          return planned && !planned.error ? { ...paid, ...planned.patch } : undefined
+        })
+      }
+      if (command.type === 'npcResolve' && command.action === 'gift') {
+        const quantity = state?.pending?.npc?.detail
+        if (!quantity || !command.hero || !command.key || !campaignIsCurrent(data)) return
+        const next = append(campaign, command)
+        if (!next) return
+        return saveInventory(next, command.hero, command.key, choices => {
+          const sheet = deriveCharacter(choices)
+          if (!currentResources(sheet, choices.tracking).hp) return
+          const rations = sheet.gear.lines.find(line => line.item.id === 'rations')
+          const planned = planInventoryChange(choices, sheet, { id: 'rations',
+            quantity: (rations?.quantity ?? 0) + quantity, carried: (rations?.carried ?? 0) + quantity })
+          return planned.error ? undefined : { ...choices, ...planned.patch }
+        })
+      }
+      if (command.type === 'siteArrival' || command.type === 'settlementChoice' || command.type === 'settlementBail'
+        || command.type === 'npcResolve' && (command.action === 'pay' || command.action === 'heal')) {
+        if (!state || !campaignIsCurrent(data)) return
+        const draft = readDraft()
+        const fountain = command.type === 'siteArrival' && state.pending?.id === 'fountainVisit'
+          ? siteEvent('fountain', command.face)?.result : undefined
+        const robbery = command.type === 'settlementChoice' && command.accept && settlementEventAt(state)?.id === 'thieves'
+        const key = command.type === 'siteArrival' || command.type === 'npcResolve' ? command.key
+          : robbery ? 'theft-' + (campaign.origin ?? campaign.id).slice(0, 20) + '-' + state.minute.toString(36) + '-' + state.current
+          : 'settlement-' + makeId()
+        if (!key) return
+        const recorded = { ...command, key }
+        if (recorded.type === 'settlementChoice' && robbery) {
+          const stolen: NonNullable<typeof recorded.stolen> = []
+          for (const hero of state.party) {
+            const choices = companyChoices(data, hero, draft)
+            if (!choices) return
+            const silver = robbedSilver(choices, key)
+            if (silver > 0) stolen.push({ hero, silver })
+          }
+          recorded.stolen = stolen
+        }
+        if (recorded.type === 'settlementChoice' && recorded.accept && settlementEventAt(state)?.id === 'siege') {
+          const leader = state.party.find(id => {
+            const choices = companyChoices(data, id, draft)
+            return choices && canFight(characterLink(id, choices))
+          })
+          const choices = leader && companyChoices(data, leader, draft)
+          if (!leader || !choices || !choices.ancestry) return
+          recorded.hero = leader
+          recorded.siegeAncestry = choices.ancestry
+        }
+        const reviewed = recorded.type === 'settlementChoice' ? planSettlementEvent(state, recorded) : undefined
+        if (recorded.type === 'settlementChoice' && !reviewed) return
+        const next = append(campaign, recorded)
+        if (!next) return
+        if (recorded.type === 'settlementChoice' && recorded.hero) {
+          const selected = companyChoices(data, recorded.hero, draft)
+          if (!selected || !currentResources(deriveCharacter(selected), selected.tracking).hp) return
+        }
+        if (reviewed?.skirmish && reviewed.skirmish.cause !== 'siege') {
+          const living = state.party.filter(id => {
+            const choices = companyChoices(data, id, draft)
+            return choices && (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0
+          })
+          if (living.length !== reviewed.skirmish.companySize) return
+        }
+        const npcAmount = state.pending?.npc?.detail ?? 0
+        const effects: Record<string, Parameters<typeof applySettlementEffect>[1]> = recorded.type === 'settlementBail' ? { [recorded.payer]: { silver: -bailSilver } }
+          : recorded.type === 'npcResolve' ? recorded.action === 'pay' && recorded.hero ? { [recorded.hero]: { silver: -npcAmount } }
+            : Object.fromEntries(state.party.map(hero => [hero, { hp: npcAmount }]))
+            : reviewed?.effects ?? {}
+        const affected = fountain ? state.party : Object.keys(effects)
+        return saveCompanyChanges(next, affected, (choices, hero) => {
+          const effect = effects[hero]
+          const receipt = effect?.involuntary && effect.silver ? key + '-stolen-' + -effect.silver : key
+          return fountain === 'heal' || fountain === 'fatigue' ? applyFountainEffect(choices, fountain, receipt)
+            : applySettlementEffect(choices, effect!, receipt)
+        })
+      }
+      if (command.type === 'focusDrop') {
+        const focus = state?.pending?.focusedSpells?.find(entry => entry.key === command.source)
+        const hero = focus && state?.party[focus.plan.actor - 1]
+        if (!focus || !hero || !campaignIsCurrent(data)) return
+        const next = append(campaign, command)
+        return next && saveInventory(next, hero, 'focus-end-' + focus.key.slice(5, 53), choices => releaseFocus(choices, focus))
       }
       const saveCargo = (next: CampaignRecord, hero: string, key: string, operation: 'take' | 'bless' | 'return') =>
         saveInventory(next, hero, operation + '-' + key, choices =>
@@ -1171,8 +2260,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         const hero = actor && choices ? characterLink(actor, choices) : undefined
         if (!hero || hero.survival !== command.roll.difficulty) return
       }
-      if (command.type === 'checkRoll' && command.roll.kind === 'foraging' && state?.pending?.target === 'herbs'
-        && forageMissionAt(state)?.kind === 'ale') {
+      if (command.type === 'checkRoll' && command.roll.kind === 'foraging' && state && usesForagingSickle(state)) {
         const draft = readDraft()
         const actor = command.roll.actor
         const choices = actor && companyChoices(data, actor, draft)
@@ -1202,11 +2290,160 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         }).length
         if (!living || beginsBattle && command.companySize !== living) return
       }
+      if (command.type === 'wakeSleeper') {
+        const pending = state?.pending
+        const board = pending?.tactical
+        const actor = state?.party[command.actor - 1]
+        const choices = actor && companyChoices(data, actor, readDraft())
+        if (!board || !pending || !actor || !choices || !campaignIsCurrent(data)) return
+        const hero = characterLink(actor, withHeroSpellConditions(choices, pending.spellHeroConditions, command.actor))
+        if (!hero || !canFight(hero) || hero.conditionIds?.includes('berserk')) return
+        const focus = pending.focusedSpells?.find(entry => entry.plan.actor === command.actor)
+        if (focus && focusMatches(focus, hero.casting?.focus, hero.casting?.focusKey)
+          && nextFocusReview(board, focus, pending.movement, hero.conditionIds?.includes('dazed'))) return
+      }
+      if (command.type === 'webStrike') {
+        const record = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
+        if (!record || JSON.stringify(record.commands) !== JSON.stringify(campaign.commands)) return
+        const resumed = replay(record.commands, record.icemarkReputation)
+        const pending = resumed.pending
+        const board = pending?.tactical
+        const actor = command.plan.actor
+        const id = resumed.party[actor - 1]
+        const draft = readDraft()
+        const sheet = id && companyChoices(data, id, draft)
+        const target = board?.tokens.find(token => token.id === command.plan.target && token.web)
+        if (!id || !sheet || !board || !target || !pending || command.damage) return
+        if (shakenInForest(resumed, id)) return
+        const choices = withHeroSpellConditions(sheet, pending.spellHeroConditions, actor)
+        const plan = webAttackOptions(board, pending.movement, target, actor, choices)
+          .find(plan => JSON.stringify(plan) === JSON.stringify(command.plan))
+        if (!plan) return
+        const attempt = webAttackRoll({ ...command, plan })
+        const next = append(record, { ...command, plan, damage: rollAttackDamage(attempt) })
+        const updated = applyAttackToSheet(sheet, attempt)
+        return next && updated && commitCombatSheets(data, next, draft, updated === sheet ? new globalThis.Map() : new globalThis.Map([[id, updated]]))
+      }
+      if (command.type === 'mesmerAction' && state?.pending?.tactical) {
+        const { decision, token } = command
+        const { tactical, spellHeroConditions } = state.pending
+        const marker = tactical.tokens.find(marker => marker.id === token)
+        if (!marker) return
+        const actor = marker.heroId
+        const victim = decision.kind === 'attack' ? tactical.tokens.find(target => target.id === decision.target)?.heroId : undefined
+        const draft = readDraft()
+        if (decision.kind === 'breath') {
+          const enemy = tactical.enemies.find(enemy => enemy.id === marker.enemyId)
+          const target = tactical.tokens.find(token => token.id === decision.target)
+          const record = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
+          if (!enemy || !target || !record || JSON.stringify(record.commands) !== JSON.stringify(campaign.commands)) return
+          const heroes = state.party.flatMap((id, index) => {
+            const choices = companyChoices(data, id, draft)
+            return choices && (currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0) > 0 ? [index + 1] : []
+          })
+          const plan = compelledDragonBreath(tactical, state.pending.opposition, enemy, target, soloDragonColor(state), new Set(heroes), state.pending.movement)
+          if (!plan) return
+          const dice = plan.kind === 'release' ? rollQuickDice([{ sides: 6, count: plan.area.acid ? 1 : 2 }]).groups[0]!.dice.map(chain => chain[0]!) : undefined
+          const next = append(record, { ...command, decision: { ...decision, heroes, dice } })
+          return next && replace(data, next)
+        }
+        if (actor !== undefined) {
+          const id = state.party[actor - 1]
+          const choices = id && companyChoices(data, id, draft)
+          const hero = id && choices && characterLink(id, withHeroSpellConditions(choices, spellHeroConditions, actor))
+          if (!hero || !id || !choices || !canFight(hero) || decision.kind === 'move' && JSON.stringify(movementRules(hero)) !== JSON.stringify(decision.step.rules)) return
+          if (decision.kind === 'drop' || decision.kind === 'pickup') {
+            if (hero.conditionIds?.includes('berserk')) return
+            const item = decision.kind === 'drop' ? decision.item : tactical.tokens.find(token => token.id === decision.target)?.item
+            const updated = item && changeMesmerInventory(choices, item, decision.kind === 'drop' ? -1 : 1)
+            const record = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
+            if (!updated || !record || JSON.stringify(record.commands) !== JSON.stringify(campaign.commands)) return
+            const next = append(record, command)
+            return next && commitCombatSheets(data, next, draft, new globalThis.Map([[id, updated]]))
+          }
+        }
+        if (victim !== undefined) {
+          const id = state.party[victim - 1]
+          const choices = id && companyChoices(data, id, draft)
+          if (!id || !choices || !(currentResources(deriveCharacter(choices), choices.tracking).hp ?? 0)) return
+          if (decision.kind === 'attack' && decision.heroPlan) {
+            const sourceId = actor && state.party[actor - 1]
+            const source = sourceId && companyChoices(data, sourceId, draft)
+            const target = tactical.tokens.find(token => token.id === decision.target)!
+            const hero = characterLink(id, withHeroSpellConditions(choices, spellHeroConditions, victim))
+            if (!hero) return
+            const warded = wardedCombatants(tactical, state.pending).heroes.has(victim)
+            const defender = warded ? { ...hero, armor: (hero.armor ?? 0) + 1 } : hero
+            const plan = source && actor && heroMesmerAttackOptions(tactical, marker, target,
+              withHeroSpellConditions(source, spellHeroConditions, actor), defender, state.pending.movement)
+              .find(plan => JSON.stringify(plan) === JSON.stringify(decision.heroPlan))
+            if (!sourceId || !source || !plan) return
+            const record = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
+            if (!record || JSON.stringify(record.commands) !== JSON.stringify(campaign.commands)) return
+            const next = append(record, command)
+            const updated = applyAttackToSheet(source, { key: decision.key, plan: { ...plan, knack: false, forcedCrit: false }, d20: [1] })
+            return next && updated && commitCombatSheets(data, next, draft, updated === source ? new globalThis.Map() : new globalThis.Map([[sourceId, updated]]))
+          }
+        }
+      }
       if (command.type === 'combatMove' || command.type === 'combatRush') {
-        const id = state?.party[command.step.actor - 1]
-        const choices = id && companyChoices(data, id, readDraft())
-        const member = id && choices ? characterLink(id, choices) : undefined
-        if (!member || JSON.stringify(movementRules(member)) !== JSON.stringify(command.step.rules)) return
+        const pending = state?.pending
+        const board = pending?.tactical
+        if (!board || !pending) return
+        const { actor, token: asToken } = command.step
+        const token = asToken ? board.tokens.find(token => token.id === actor) : linkedToken(board, { id: actor, type: 'hero' })
+        if (!token) return
+        const id = !asToken && state?.party[actor - 1]
+        const draft = readDraft()
+        const choices = id && companyChoices(data, id, draft)
+        const member = id && choices ? characterLink(id, withHeroSpellConditions(choices, pending.spellHeroConditions, actor)) : undefined
+        const focus = member && pending.focusedSpells?.find(entry => entry.plan.actor === actor)
+        if (member && focus && focusMatches(focus, member.casting?.focus, member.casting?.focusKey)
+          && nextFocusReview(board, focus, pending.movement, member.conditionIds?.includes('dazed'))) return
+        const blink = blinkSpellActive(board, pending, token)
+        const rules = asToken ? tokenMovementRules(board, token, blink) : member && movementRules(member, blink, gmHeroForm(board, actor))
+        if (!rules || JSON.stringify(rules) !== JSON.stringify(command.step.rules)) return
+        if (command.type === 'combatMove' && command.step.pushEnemy !== undefined) {
+          if (!state || member?.heroClass !== 'vanguard' || !choices || command.impact) return
+          const current = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
+          if (!current || JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
+          const target = command.step.pushEnemy
+          const moved = combatStep(board, pending.movement, command.step, spellSpeed(pending.spellSpeeds, token.id))
+          if (!moved) return
+          if (!moved.impact) {
+            const next = append(current, { type: 'combatMove', step: command.step })
+            return next && replace(data, next)
+          }
+          const weapon = crowdImpactWeapons(weaponOptions(deriveCharacter(choices))).find(option => option.id === command.pushWeapon)
+          if (!weapon) return
+          const warded = wardedCombatants(board, pending)
+          const victims = crowdImpactTokens(moved.board, target, moved.impact).flatMap(marker => marker.heroId !== undefined ? [marker.heroId] : [])
+          const sheets = new globalThis.Map<string, Decisions>()
+          const heroes = victims.flatMap(actor => {
+            const id = state.party[actor - 1]
+            const sheet = id && companyChoices(data, id, draft)
+            const ally = sheet && characterLink(id!, sheet)
+            if (!sheet || !ally || ally.hp === null) return []
+            sheets.set(ally.id, sheet)
+            return [{ actor, name: ally.name, hp: ally.hp, armor: (ally.armor ?? 0) + Number(warded.heroes.has(actor)) }]
+          })
+          if (victims.length !== heroes.length) return
+          const impact = rollCrowdImpact(moved.board, target, moved.impact, 'attack-' + makeId(), weapon, heroes)
+          const collision = applyCrowdImpact(moved.board, target, moved.impact, impact, warded.enemies)
+          if (!collision) return
+          const next = append(current, { type: 'combatMove', step: command.step, impact })
+          if (!next) return
+          for (const victim of collision.heroDamage) {
+            const id = state.party[victim.actor - 1]!
+            const sheet = sheets.get(id)!
+            const luck = currentResources(deriveCharacter(sheet), sheet.tracking).luck ?? 0
+            const updated = applyCombatEffect(sheet, { key: impact.key, hero: id, hp: victim.hp, nextHp: victim.after, luck, nextLuck: luck })
+            if (!updated) return
+            if (updated === sheet) sheets.delete(id)
+            else sheets.set(id, updated)
+          }
+          return commitCombatSheets(data, next, draft, sheets)
+        }
       }
       if (command.type === 'consecrateWeapons') {
         const draft = readDraft()
@@ -1238,7 +2475,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         if (!choices) return
         const sheet = deriveCharacter(choices)
         if (!currentResources(sheet, choices.tracking).hp || !carriedLockpicks(sheet)
-          || sheet.skillList.find(skill => skill.id === 'finesse')?.difficulty !== command.roll.difficulty
+          || covertSkillDifficulty(sheet, 'finesse') !== command.roll.difficulty
           || choices.tracking?.conditions?.some(condition => ['incapacitated', 'unconscious', 'paralyzed'].includes(condition.id))) return
         const next = append(campaign, { ...command, spareLockpick: sheet.countPerk('master-breaker') ? true : undefined })
         return next && replace(data, next)
@@ -1253,7 +2490,8 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         if (!choices) return
         const sheet = deriveCharacter(choices)
         const skillId = campCheck || herdCheck || forageCheck || tunnelCheck ? 'survival' : command.roll.kind === 'disarm' ? 'finesse' : 'detect'
-        if (!currentResources(sheet, choices.tracking).hp || sheet.skillList.find(skill => skill.id === skillId)?.difficulty !== command.roll.difficulty
+        const difficulty = skillId === 'finesse' ? covertSkillDifficulty(sheet, skillId) : sheet.skillList.find(skill => skill.id === skillId)?.difficulty
+        if (!currentResources(sheet, choices.tracking).hp || difficulty !== command.roll.difficulty
           || (campCheck || herdCheck || forageCheck || tunnelCheck || fugitiveCheck || command.roll.kind === 'disarm') && choices.tracking?.conditions?.some(condition => ['incapacitated', 'unconscious', 'paralyzed'].includes(condition.id))) return
       }
       if (command.type === 'checkRoll' && command.roll.kind === 'hunting' && state?.pending?.contractHunt) {
@@ -1270,26 +2508,42 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       }
       const completedQuest = command.type === 'confirm' && state?.pending
         && (['success', 'dragonClaim'].includes(state.pending.id) || willCompleteXry(state))
+      const dragonSilver = command.type === 'confirm' && state?.pending?.id === 'dragonBattle'
+        && state.pending.resolution?.ending === 'victory' && dragonTreasure(state.pending.dragonSpoils ?? []).silver > 0
       const roomEvent = command.type === 'confirm' && state?.pending?.survey?.event
       const recorded: Command = command.type === 'checkRoll' && command.roll.kind === 'disarm' ? { ...command, pressureKey: 'trap-' + makeId() }
         : command.type === 'doorCheck' || campCheck ? { ...command, pressureKey: 'tension-' + makeId() }
         : command.type === 'beginLockpick' ? { ...command, key: 'lock-' + makeId() }
         : command.type === 'secretSleeper' ? { ...command, key: 'sleeper-' + makeId() }
-        : completedQuest ? { ...command, sessionXp: true, rewardId: state.icemarkReputation ? makeId() : undefined }
+        : completedQuest ? { ...command, sessionXp: true, rewardId: makeId() }
+        : dragonSilver ? { ...command, rewardId: makeId() }
           : roomEvent && doublesDungeonTension(rollPercentile(roomEvent)) ? { type: 'confirm', tensionEvent: true } : command
       const appended = append(campaign, recorded)
       const next = (command.type === 'fugitiveRelocate' || command.type === 'missingEscort') && appended ? append(appended, { type: 'confirm' }) : appended
       if (!next) return
+      if (command.type === 'confirm' && state?.pending?.resolution?.ending === 'escape'
+        && (hasTerritorialEncounter(state.pending) || isBanditChallenge(state))) {
+        if (!campaignIsCurrent(data)) return
+        const receipt = 'territorial-flight-' + (campaign.origin ?? campaign.id).slice(0, 27) + '-' + campaign.commands.length
+        return saveCompanyChanges(next, state.party, choices => applyFlightFatigue(choices, receipt))
+      }
+      if (command.type === 'confirm' && state?.pending?.mistLoot?.hero) {
+        const { mistLoot: { hero }, mistSpoils } = state.pending
+        if (!mistSpoils || !campaignIsCurrent(data)) return
+        const receipt = 'mist-loot-' + (campaign.origin ?? campaign.id).slice(0, 30) + '-' + campaign.commands.length
+        return saveInventory(next, hero, receipt, choices =>
+          canFight(characterLink(hero, choices)) ? collectMistTreasure(choices, mistSpoils, english) : undefined)
+      }
       if (command.type === 'confirm' && state?.pending?.id === 'dragonBattle' && state.pending.dragonLoot?.hero) {
         const { dragonLoot: { hero }, dragonSpoils } = state.pending
         const dragon = dragonBattleAt(state)
         if (!dragon || !hero || !dragonSpoils || !campaignIsCurrent(data)) return
         const receipt = 'dragon-loot-' + (campaign.origin ?? campaign.id).slice(0, 27) + '-' + dragon.id + '-' + (dragon.loot?.length ?? 0)
         return saveInventory(next, hero, receipt, choices =>
-          canFight(characterLink(hero, choices)) ? collectDragonTreasure(choices, dragonSpoils, english) : undefined)
+          canFight(characterLink(hero, choices)) ? collectDragonTreasure(choices, dragonSpoils, english, false) : undefined)
       }
-      if (command.type === 'confirm' && state?.pending?.id === 'forage' && state.pending.face === 7 && state.pending.target === 'herbs'
-        && forageMissionAt(state)?.kind === 'ale' && state.pending.check?.actor) {
+      if (command.type === 'confirm' && state?.pending?.id === 'forage' && state.pending.face === 7
+        && usesForagingSickle(state) && state.pending.check?.actor) {
         if (!campaignIsCurrent(data)) return
         const key = 'broken-sickle-' + campaign.id.slice(0, 28) + '-' + campaign.commands.length
         return saveInventory(next, state.pending.check.actor, key, choices =>
@@ -1326,10 +2580,34 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       const updatedCampaign = replace(data, next)
       const pending = state?.pending
       const roll = pending?.check
-      if (command.type !== 'confirm' || roll?.d20 !== 20 || !roll.actor) return updatedCampaign
+      if (command.type === 'confirm' && roll?.kind === 'challenge' && roll.challengeCast?.mana && roll.actor) {
+        if (!campaignIsCurrent(data)) return
+        const cost = roll.challengeCast.mana
+        const index = campaign.commands.findLastIndex(command => command.type === 'checkRoll' && command.roll.kind === 'challenge')
+        if (index < 0) return
+        const receipt = 'challenge-' + (campaign.origin ?? campaign.id).slice(0, 36) + '-' + index
+        return saveInventory(next, roll.actor, receipt, choices => {
+          const mana = currentResources(deriveCharacter(choices), choices.tracking).mana
+          if (mana === null || mana < cost) return
+          return { ...choices, tracking: { ...choices.tracking, mana: mana - cost } }
+        })
+      }
+      if (command.type === 'confirm' && roll?.kind === 'challenge' && roll.skill === 'craft' && !roll.spell && roll.actor && roll.difficulty !== undefined) {
+        if (!campaignIsCurrent(data)) return
+        const choices = companyChoices(data, roll.actor, readDraft())
+        const threshold = choices && eurekaMargin(deriveCharacter(choices))
+        if (threshold !== undefined && checkTotal(roll) - roll.difficulty >= threshold) {
+          const receipt = 'eureka-' + (campaign.origin ?? campaign.id).slice(0, 40) + '-' + campaign.commands.length
+          return saveInventory(next, roll.actor, receipt, gainStudiedDie)
+        }
+      }
+      const recordedWilderness = command.type === 'supplyCheckRecord' || command.type === 'recordWildernessCheck' || command.type === 'recordWolfCheck' || command.type === 'recordHoundCheck' || command.type === 'recordMireCheck'
+      if (command.type !== 'confirm' && command.type !== 'recordSurprise' && !recordedWilderness || roll?.d20 !== 20 || !roll.actor) return updatedCampaign
       const criticalReceipt = roll.kind === 'disarm' ? pending?.dungeonTrap?.key : roll.kind === 'herdCare' ? 'herd-' + makeId()
         : roll.kind === 'fugitiveDetect' ? 'detect-' + campaign.id.slice(0, 40) + '-' + campaign.commands.length
-          : roll.kind === 'mediation' ? 'mediation-' + campaign.id.slice(0, 32) + '-' + campaign.commands.length : undefined
+          : roll.kind === 'mediation' ? 'mediation-' + campaign.id.slice(0, 32) + '-' + campaign.commands.length
+            : command.type === 'recordSurprise' || recordedWilderness
+              ? command.type + '-' + (campaign.origin ?? campaign.id).slice(0, 28) + '-' + campaign.commands.length : undefined
       if (!criticalReceipt) return updatedCampaign
       const draft = readDraft()
       const choices = companyChoices(data, roll.actor, draft)
@@ -1346,7 +2624,50 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       const content = serializeSheet(updated, english)
       if (!('backup' in readCharacterBackup(content))) return
       return { ...updatedCampaign, heroes: data.heroes.map(file => file.id === roll.actor ? { ...file, content } : file) }
-    }, command.type === 'xryBet' ? t('Confira se o personagem está apto e tem saldo para a aposta.', 'Check that the hero can play and cover the stake.')
+    }, command.type === 'confirm' && state?.pending?.check?.challengeCast?.mana
+      ? t('Confira a Mana de quem conjurou no desafio.', 'Check the Mana of the character who cast during the challenge.')
+      : command.type === 'wardReact'
+      ? t('Confira a Mana e a Concentração de quem conjurou o Escudo Arcano.', 'Check the Ward caster’s Mana and Focus.')
+      : command.type === 'spellParry'
+      ? t('Confira a arma imbuída e o alvo do redirecionamento.', 'Check the imbued weapon and the target of the redirection.')
+      : command.type === 'imbuePrepare'
+      ? t('Confira a arma, o feitiço conhecido, o Foco e o gasto disponível.', 'Check the weapon, known spell, Trinket, and available expenditure.')
+      : command.type === 'gearSwap'
+      ? t('Confira o equipamento e a Ação ou Movimento disponível.', 'Check the equipment and your available Action or Move.')
+      : command.type === 'burnEnemyTurn' || command.type === 'burnHeroTurn' || command.type === 'burnHeroApply'
+      ? t('Confira os estados e retome o efeito Em Chamas.', 'Check the conditions and resume the Burning effect.')
+      : command.type === 'glyphApply' || command.type === 'glyphDrop'
+      ? t('Confira a ficha e conclua o registro do Glifo.', 'Check the sheet and finish recording the Glyph.')
+      : command.type === 'combatUse' || command.type === 'combatUseApply'
+      ? t('Confira o item, a carga e o gasto disponível.', 'Check the item, inventory, and available expenditure.')
+      : command.type === 'treantRequest' && (command.action === 'collect' || command.action === 'deliver')
+      ? t('Confira os machados e o espaço na carga das fichas escolhidas.', 'Check the axes and carrying space on the selected sheets.')
+      : command.type === 'wolfMenace' && command.action === 'claim'
+      ? t('Escolha uma ficha apta para receber as pratas dos pastores.', 'Choose an eligible character to receive the herders’ silver.')
+      : command.type === 'lostChild' && command.action === 'deliver'
+      ? t('Escolha uma ficha ativa para receber a recompensa da escolta.', 'Choose an active character to receive the escort reward.')
+      : command.type === 'fieldDispatch'
+      ? t('Confira a ficha e se o bilhete ainda está na carga para entregá-lo.', 'Check the character sheet and whether the dispatch is still being carried.')
+      : command.type === 'chooseUlrokChampion'
+      ? t('Escolha alguém capaz de combater na Prova de Força.', 'Choose a character able to fight in the Trial of Strength.')
+      : command.type === 'resolveShackledStrength' && command.hero
+      ? t('Confira se a ficha escolhida tem 20 pratas para pagar pela liberdade do Troll do Gelo.',
+        'Check that the chosen character has 20 silver to pay for the Ice Troll’s freedom.')
+      : command.type === 'giveBeggarRations'
+      ? t('Confira a quantidade de rações na carga da ficha escolhida.', 'Check the number of carried rations on the selected sheet.')
+      : command.type === 'rollPackLoss' || command.type === 'roadMarketSale' || command.type === 'roadMarketQuote' || command.type === 'sellDragonScales'
+      ? t('Confira se o item ainda está na carga da ficha escolhida.', 'Check whether the item is still in the selected character’s inventory.')
+      : command.type === 'merchantDeal' || command.type === 'npcTrade' || command.type === 'npcResolve' && (command.action === 'gift' || command.action === 'pay')
+      ? t('Confira o saldo e o espaço na carga da ficha escolhida.', 'Check the selected character’s funds and inventory space.')
+      : command.type === 'settleWildernessConflict'
+      ? t('Confira o saldo e o espaço na carga da ficha escolhida.', 'Check the selected character’s funds and inventory space.')
+      : command.type === 'miningReview' || command.type === 'confirm' && state?.pending?.id === 'mine'
+      ? t('Confira a carga e a ficha antes de registrar a mineração.', 'Check the sheet and its load before recording the mining results.')
+      : command.type === 'siteArrival' || command.type === 'supplyReview' || command.type === 'supplyApply' || command.type === 'recoverStoneTouch'
+      ? t('Confira as fichas da companhia e tente registrar o evento novamente.', 'Check the company’s sheets and retry recording the event.')
+      : command.type === 'settlementChoice' || command.type === 'settlementBail'
+      ? t('Confira as fichas e o saldo antes de registrar o acontecimento.', 'Check the sheets and available funds before recording the event.')
+      : command.type === 'xryBet' ? t('Confira se o personagem está apto e tem saldo para a aposta.', 'Check that the hero can play and cover the stake.')
       : command.type === 'weaponCargo'
       ? t('Confira se o personagem está de pé e tem 2 espaços livres na carga.', 'Check that the hero is standing and has two open inventory slots.')
       : command.type === 'confirm' && state?.pending?.id === 'success' && activeMission(state)?.kind === 'weaponBlessing'
@@ -1357,12 +2678,26 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         : command.type === 'relicCustody' ? command.action === 'take'
       ? t('Confira se o personagem está de pé e tem 1 espaço livre na carga.', 'Check that the hero is standing and has one open inventory slot.')
       : t('Confira se a relíquia está na carga do portador e há um integrante de pé.', 'Check that the bearer is carrying the relic and a company member is standing.')
-      : command.type === 'confirm' && state?.pending?.id === 'dragonBattle' && state.pending.dragonLoot?.hero
+      : command.type === 'confirm' && (state?.pending?.mistLoot?.hero || state?.pending?.id === 'dragonBattle' && state.pending.dragonLoot?.hero)
         ? t('Confira se o personagem consegue carregar os espólios e tente novamente.', 'Check whether the hero can carry the spoils and retry.')
-      : undefined, command.type === 'xryBet' || command.type === 'weaponCargo' || command.type === 'relicCustody' || command.type === 'mediationTerms' || command.type === 'plunderCargo'
-        || command.type === 'confirm' && !!state && (state.pending?.id === 'xry' || state.pending?.id === 'dragonBattle' && !!state.pending.dragonLoot?.hero || activeMission(state)?.kind === 'weaponBlessing' || activeMission(state)?.kind === 'palacePlunder' && state.pending?.id === 'success'
-          || state.pending?.id === 'forage' && state.pending.face === 7 && forageMissionAt(state)?.kind === 'ale'))
+      : undefined, command.type === 'checkRoll' && command.roll.kind === 'challenge' || command.type === 'confirm' && !!state?.pending?.check?.challengeCast?.mana
+        || command.type === 'imbuePrepare' || command.type === 'spellParry' || command.type === 'wardReact'
+        || command.type === 'gearSwap' || command.type === 'combatUse' || command.type === 'combatUseApply'
+        || command.type === 'glyphApply' || command.type === 'glyphDrop' || command.type === 'supplyReview' || command.type === 'supplyApply' || command.type === 'recoverStoneTouch'
+        || command.type === 'wolfMenace' && command.action === 'claim'
+        || command.type === 'resolveShackledStrength' && !!command.hero
+        || command.type === 'sellDragonScales' || command.type === 'resolveHollowTree' || command.type === 'giveBeggarRations' || command.type === 'rollPackLoss'
+        || command.type === 'banditWithdraw' || command.type === 'settleWildernessConflict' || command.type === 'miningReview' || command.type === 'confirm' && state?.pending?.id === 'mine'
+        || command.type === 'burnEnemyTurn' || command.type === 'burnHeroTurn' || command.type === 'burnHeroApply' || command.type === 'merchantDeal' || command.type === 'npcResolve' || command.type === 'npcTrade' || command.type === 'roadMarketSale' || command.type === 'roadMarketQuote' || command.type === 'fieldDispatch' || command.type === 'lostChild' || command.type === 'treantRequest' || command.type === 'siteArrival' || command.type === 'settlementChoice' || command.type === 'settlementBail' || command.type === 'focusDrop' || command.type === 'xryBet' || command.type === 'weaponCargo' || command.type === 'relicCustody' || command.type === 'mediationTerms' || command.type === 'plunderCargo'
+        || command.type === 'confirm' && !!state && (state.pending?.id === 'xry' || (hasTerritorialEncounter(state.pending) || isBanditChallenge(state)) && state.pending?.resolution?.ending === 'escape' || !!state.pending?.mistLoot?.hero || state.pending?.id === 'dragonBattle' && !!state.pending.dragonLoot?.hero || activeMission(state)?.kind === 'weaponBlessing' || activeMission(state)?.kind === 'palacePlunder' && state.pending?.id === 'success'
+          || state.pending?.id === 'forage' && state.pending.face === 7 && usesForagingSickle(state)))
     if (result && command.type === 'begin' && command.id === 'travel') setRouteRequest(undefined)
+    if (result && command.type === 'combatUse') {
+      await send({ type: 'combatUseApply', key: command.key })
+    }
+    if (result && command.type === 'burnHeroTurn') return send({ type: 'burnHeroApply', key: command.key })
+    if (result && command.type === 'supplyReview') return send({ type: 'supplyApply', key: command.review.key })
+    if (result && command.type === 'miningReview') return send({ type: 'confirm' })
     return result
   }
   const beginWoundCare: BeginWoundCare = treatment => send({ type: 'beginTreatment', treatment: { ...treatment, key: 'aid-' + makeId() } })
@@ -1379,7 +2714,8 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       const content = serializeSheet({ ...candidate.choices, notes: candidate.quirk[english ? 1 : 0] }, english)
       if (!('backup' in readCharacterBackup(content))) return
       const id = makeId()
-      const next = append(current, { type: 'recruitAccept', offer: offerId, hero: id })
+      const captainAncestry = 'kind' in offer && state.party[0] ? companyChoices(data, state.party[0], readDraft())?.ancestry : undefined
+      const next = append(current, { type: 'recruitAccept', offer: offerId, hero: id, captainAncestry })
       if (!next) return
       const updatedCampaign = { ...replace(data, next), heroes: [...data.heroes, { id, content }] }
       if (!offer.silver || hasRecruitPayment(data, offerId)) return updatedCampaign
@@ -1416,16 +2752,197 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       if (!current || JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
       const resumed = replay(current.commands, current.icemarkReputation)
       const board = resumed.pending?.tactical
+      if (board && beastRecharge(resumed.pending?.beastRecharges, gmHeroForm(board, selection.actor), selection.weapon)) return
       const actor = resumed.party[selection.actor - 1]
-      const choices = actor && companyChoices(data, actor, readDraft())
-      const plan = board && actor && choices && !shakenInForest(resumed, actor) && prepareAttack(board, selection, choices, resumed.pending?.attacks ?? [], resumed.pending?.movement,
-        consecratedWeaponsFor(resumed, actor))
-      if (!plan) return
-      const next = append(current, { type: 'attackCheck', attack: rollAttackCheck('attack-' + makeId(), plan) })
+      const draft = readDraft()
+      const saved = actor && companyChoices(data, actor, draft)
+      const choices = saved && withHeroSpellConditions(saved, resumed.pending?.spellHeroConditions, selection.actor)
+      const focus = resumed.pending?.focusedSpells?.find(focus => focus.plan.actor === selection.actor)
+      if (selection.grapple !== 'hold' && !selection.crowdControl && board && focus && choices && focusMatches(focus, choices.tracking?.concentration?.[0], choices.tracking?.soloFocusKey)
+        && nextFocusReview(board, focus, resumed.pending?.movement, choices.tracking?.conditions?.some(condition => condition.id === 'dazed'))) return
+      const livingHeroes = board && gmHeroForm(board, selection.actor) ? new Set(resumed.party.flatMap((id, index) => {
+        const sheet = companyChoices(data, id, draft)
+        return sheet && (currentResources(deriveCharacter(sheet), sheet.tracking).hp ?? 0) > 0 ? [index + 1] : []
+      })) : undefined
+      const plan = board && actor && choices && (selection.grapple === 'hold' || !shakenInForest(resumed, actor)) && prepareAttack(board, selection, choices, resumed.pending?.attacks ?? [], resumed.pending?.movement,
+        consecratedWeaponsFor(resumed, actor), skillHinderCount(resumed, actor), !!resumed.pending?.opposition?.turn?.swift, !resumed.pending?.opposition?.turn, livingHeroes)
+      if (!plan && selection.grapple === 'hold' && board && actor && choices) {
+        const marker = linkedToken(board, { id: selection.actor, type: 'hero' })
+        const target = linkedToken(board, { id: selection.target, type: 'creature' })
+        if (marker?.grip?.kind === 'hero-grapple' && target && marker.grip.target === target.id) {
+          const next = append(current, { type: 'releaseGrapple', actor: selection.actor, target: target.id, round: board.time.round })
+          if (next) return replace(data, next)
+        }
+      }
+      if (!plan || !board || !actor || !choices) return
+      const wardedTargets = wardedCombatants(board, resumed.pending).enemies
+      if (wardedTargets.has(plan.target)) plan.armor += 1
+      const captive = plan.bully && board.tokens.find(token => token.id === plan.bully?.token)?.enemyId
+      if (plan.bully && captive && wardedTargets.has(captive)) plan.bully.armor += 1
+      const sheet = deriveCharacter(choices)
+      const controlled = !resumed.pending?.opposition?.turn && mesmerHeroOrder(board, resumed.pending?.mesmerOrders, selection.actor)
+      if (!plan.shove && !plan.grapple?.hold && !controlled && knowsSwordSorcery(sheet.heroClass?.id, sheet.level))
+        plan.swordSorcery = swordSorceryUse(board, resumed.pending?.movement, resumed.pending?.opposition, selection.actor, 'attack')
+      if (!plan.grapple && hasTowerBlessing(resumed, 'blades') && isTowerBlessedWeapon(plan.weapon)) plan.towerBlade = true
+      if (selection.imbue) {
+        const prepared = activeImbues(resumed).find(entry => entry.key === selection.imbue?.source
+          && entry.wielder === actor && entry.weapon === plan.weapon)
+        const savedCaster = prepared && companyChoices(data, prepared.caster, draft)
+        const source = savedCaster && withHeroSpellConditions(savedCaster, resumed.pending?.spellHeroConditions, resumed.party.indexOf(prepared.caster) + 1)
+        const target = board.enemies.find(enemy => enemy.id === selection.target)
+        if (!prepared || !source || !target) return
+        const caster = deriveCharacter(source)
+        const imbue = planImbue(prepared, selection.imbue, caster, castResources(caster, source), target, usedArcaneSurge(resumed, prepared.caster))
+        if (!imbue) return
+        if (imbue.release?.fearSource !== undefined) {
+          const hidden = new Set(resumed.party.flatMap((id, index) => {
+            const member = companyChoices(data, id, draft)
+            return member?.tracking?.conditions?.some(condition => condition.id === 'invisible')
+              || heroSpellConditionIds(resumed.pending?.spellHeroConditions, index + 1).includes('invisible') ? [index + 1] : []
+          }))
+          if (!fearSources(board, resumed.party.indexOf(prepared.caster) + 1, resumed.pending?.movement, hidden,
+            source.tracking?.conditions?.some(condition => condition.id === 'blinded')).some(token =>
+            token.id === imbue.release?.fearSource && token.enemyId !== target.id)) return
+        }
+        plan.imbue = imbue
+        if (imbue.converted) {
+          const relation = magicDamageRelation(target, imbue.converted)
+          if (relation !== 'guided') plan.relation = relation
+        }
+      }
+      const crowdTargets = defenseWeaponCheck(plan) ? eligibleCrowdTargets(board, plan.actor, characterLink(actor, choices, sheet), resumed.pending?.movement, plan.bully?.token,
+        !resumed.pending?.opposition?.turn) : []
+      const next = append(current, { type: 'attackCheck', attack: rollAttackCheck('attack-' + makeId(), plan),
+        ...(crowdTargets.length && { crowdTargets }) })
       return next && replace(data, next)
-    }, t('Confira a arma, o alcance e a munição antes de atacar.', 'Check the weapon, range, and ammunition before attacking.'), true)
+    }, t('Confira a arma, o alcance, a munição e a Mana antes de atacar.', 'Check the weapon, range, ammunition, and Mana before attacking.'), true)
   }
-  const finishAttack: HeroAttackActions['finishAttack'] = (key, acted, sunlight) => {
+  const settleWardPayments = (data: Library, draft: Decisions, state: SoloState, key: string, sheets: globalThis.Map<string, Decisions>) => {
+    if (!state.pending) return false
+    const reactions = stagedWardReactions(state.pending)
+    if (!reactions.length) return true
+    const reserved = mainSpellMana(state.pending, imbueManaActor(state.pending, state.party, activeImbues(state)))
+    const byActor = new globalThis.Map<number, WardReaction[]>()
+    for (const reaction of reactions) {
+      const group = byActor.get(reaction.actor)
+      if (group) group.push(reaction)
+      else byActor.set(reaction.actor, [reaction])
+    }
+    for (const [actor, group] of byActor) {
+      const id = state.party[actor - 1]
+      const choices = id && (sheets.get(id) ?? companyChoices(data, id, draft))
+      const paid = choices && payWardReactions(choices, group, key, reserved.get(actor))
+      if (!id || !paid) return false
+      if (paid !== choices) sheets.set(id, paid)
+    }
+    return true
+  }
+  const commitCombatSheets = (data: Library, next: CampaignRecord, draft: Decisions, sheets: ReadonlyMap<string, Decisions>) => {
+    const files = new globalThis.Map<string, string>()
+    let updatedDraft: Decisions | undefined
+    for (const [hero, sheet] of sheets) {
+      if (isLocalSheetLink(hero)) {
+        if (updatedDraft) return
+        updatedDraft = sheet
+      } else {
+        const content = serializeSheet(sheet, english)
+        if (!('backup' in readCharacterBackup(content))) return
+        files.set(hero, content)
+      }
+    }
+    const campaignUpdate = { ...replace(data, next), heroes: data.heroes.map(file => files.has(file.id)
+      ? { ...file, content: files.get(file.id)! } : file) }
+    if (updatedDraft) {
+      encodeLibrary(campaignUpdate)
+      if (!localSheet?.saveLinkedDraft(draft, updatedDraft)) return
+    }
+    return campaignUpdate
+  }
+  const startBeastArea: HeroAttackActions['startBeastArea'] = selection => {
+    if (!campaign) return Promise.resolve(false)
+    return transact(data => {
+      const current = data.campaigns.find(entry => entry.id === campaign.id && data.active === entry.id)
+      if (!current || JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
+      const resumed = replay(current.commands, current.icemarkReputation)
+      const board = resumed.pending?.tactical
+      if (!board) return
+      const draft = readDraft()
+      const warded = wardedCombatants(board, resumed.pending).heroes
+      const members = resumed.party.map(id => {
+        const choices = companyChoices(data, id, draft)
+        const hero = choices && characterLink(id, choices)
+        return hero && combatHeroLink(hero, resumed, warded)
+      })
+      const hero = members[selection.actor - 1]
+      const focus = resumed.pending?.focusedSpells?.find(entry => entry.plan.actor === selection.actor)
+      if (!hero || focus && focusMatches(focus, hero.casting?.focus, hero.casting?.focusKey)
+        && nextFocusReview(board, focus, resumed.pending?.movement, hero.conditionIds?.includes('dazed'))) return
+      const attempt = rollBeastArea(board, selection, 'beast-' + makeId(), members, resumed.pending?.movement, skillHinderCount(resumed, hero.id))
+      const next = attempt && append(current, { type: 'beastAreaCheck', attempt })
+      return next && replace(data, next)
+    }, undefined, true)
+  }
+  const finishBeastArea: HeroAttackActions['finishBeastArea'] = (key, critical) => {
+    if (!campaign) return Promise.resolve(false)
+    return transact(data => {
+      const current = data.campaigns.find(entry => entry.id === campaign.id && data.active === entry.id)
+      if (!current || JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
+      const resumed = replay(current.commands, current.icemarkReputation)
+      const board = resumed.pending?.tactical
+      const attempt = resumed.pending?.beastArea
+      if (!board || !attempt || attempt.key !== key) return
+      const draft = readDraft()
+      const sheets = new globalThis.Map<string, Decisions>()
+      for (const loss of beastAreaHeroLosses(board, attempt, critical)) {
+        const id = resumed.party[loss.actor - 1]
+        const choices = id && companyChoices(data, id, draft)
+        if (!id || !choices) return
+        const updated = applyCombatEffect(choices, { key, hero: id, hp: loss.hp, luck: loss.luck, nextHp: loss.nextHp, nextLuck: loss.nextLuck ?? loss.luck,
+          loseFocus: loss.loseFocus ? true : undefined })
+        if (!updated) return
+        if (updated !== choices) sheets.set(id, updated)
+      }
+      if (attempt.check && (attempt.draft.spendLuck || critical === 'luck')) {
+        const id = resumed.party[attempt.draft.actor - 1]
+        const choices = id && companyChoices(data, id, draft)
+        if (!id || !choices) return
+        const hp = currentResources(deriveCharacter(choices), choices.tracking).hp
+        if (!hp) return
+        const effect = applyCombatEffect(choices, { key, hero: id, hp, nextHp: hp, luck: attempt.check.luck,
+          nextLuck: attempt.check.luck - Number(!!attempt.draft.spendLuck) + Number(critical === 'luck') })
+        if (!effect) return
+        sheets.set(id, effect)
+      }
+      if (!settleWardPayments(data, draft, resumed, key, sheets)) return
+      const next = append(current, { type: 'beastAreaApply', key, critical })
+      return next && commitCombatSheets(data, next, draft, sheets)
+    }, undefined, true)
+  }
+  const resolveForceOfNature = (hero: string, form?: CombatForm) => {
+    if (!campaign) return Promise.resolve(false)
+    return transact(data => {
+      const current = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
+      if (!current) return
+      if (!form) {
+        const next = append(current, { type: 'forceOfNature', hero })
+        return next && replace(data, next)
+      }
+      const draft = readDraft()
+      const choices = companyChoices(data, hero, draft)
+      const shape = forceOfNatureShape(form)
+      if (!choices || !shape) return
+      const sheet = deriveCharacter(choices)
+      const { hp, maxHp } = currentResources(sheet, choices.tracking)
+      if (!gmDruidFeatures({ heroClass: sheet.heroClass?.id, level: sheet.level }).forceOfNature || hp !== 0 || !maxHp) return
+      const recovered = Math.min(maxHp, shape.variant.hp)
+      const next = append(current, { type: 'forceOfNature', hero, choice: { form, hp: recovered } })
+      if (!next) return
+      const revived = { ...choices, tracking: { ...choices.tracking, hp: recovered, concentration: [], soloFocusKey: undefined } }
+      return commitCombatSheets(data, next, draft, new globalThis.Map([[hero, revived]]))
+    }, t('Não foi possível registrar a forma. Confira os PV e o espaço no tabuleiro.',
+      'The form could not be recorded. Check HP and room on the battlemap.'), true)
+  }
+  const finishAttack: HeroAttackActions['finishAttack'] = (key, acted, sunlight, shove) => {
     if (!campaign) return Promise.resolve(false)
     return transact(data => {
       const current = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
@@ -1439,38 +2956,95 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       const choices = companyChoices(data, id, draft)
       const updated = choices && applyAttackToSheet(choices, attack)
       const board = resumed.pending.tactical
-      const zombie = sunlight ? 'sunlight' : 'protect'
-      const damage = applyAttackToBoard(board, attack, acted, zombie)
+      const zombie = attack.plan.shove ? undefined : sunlight ? 'sunlight' : 'protect'
+      const damage = applyAttackToBoard(board, attack, (acted || !!alchemicalThrow(attack.plan.weapon)) && attack.plan.swordSorcery !== 'second'
+        && resumed.pending.opposition?.turn?.reaction !== attack.plan.actor, zombie, usesNativeTrollCombat(resumed))
       const count = relentlessDice(board, damage, resumed.pending.opposition, attack.plan.target, resumed.minute)
       const relentless = count > 0 ? rollQuickDice([{ sides: 4, count }]).groups[0]!.dice.map(chain => chain[0]!) : undefined
-      const next = append(current, { type: 'attackApply', key, acted, zombie, relentless })
+      const controlled = !resumed.pending.opposition?.turn && mesmerHeroOrder(board, resumed.pending.mesmerOrders, attack.plan.actor)
+      const captive = bullyAttackOnCaptive(board, attack)
+      const captiveCount = captive ? relentlessDice(board, damage, resumed.pending.opposition, captive.plan.target, resumed.minute) : 0
+      const captiveRelentless = captiveCount > 0 ? rollQuickDice([{ sides: 4, count: captiveCount }]).groups[0]!.dice.map(chain => chain[0]!) : undefined
+      const next = append(current, { type: 'attackApply', key, acted: acted || !!controlled, zombie, relentless, captiveRelentless, shove })
       if (!choices || !updated || !next) return
-      const campaignUpdate = replace(data, next)
-      if (updated === choices) return campaignUpdate
-      if (isLocalSheetLink(id)) {
-        encodeLibrary(campaignUpdate)
-        return localSheet?.saveLinkedDraft(draft, updated) ? campaignUpdate : undefined
+      const sheets = new globalThis.Map<string, Decisions>()
+      if (updated !== choices) sheets.set(id, updated)
+      const magic = attack.plan.imbue
+      if (magic?.release) {
+        const caster = activeImbues(resumed).find(entry => entry.key === magic.source)?.caster
+        const source = caster && (sheets.get(caster) ?? companyChoices(data, caster, draft))
+        if (!caster || !source) return
+        const paid = payImbue(source, deriveCharacter(source), magic.release, 'imbue-' + attack.key.slice(7))
+        if (!paid) return
+        if (paid !== source) sheets.set(caster, paid)
       }
-      const content = serializeSheet(updated, english)
-      if (!('backup' in readCharacterBackup(content))) return
-      return { ...campaignUpdate, heroes: data.heroes.map(file => file.id === id ? { ...file, content } : file) }
+      if (!settleWardPayments(data, draft, resumed, key, sheets)) return
+      return commitCombatSheets(data, next, draft, sheets)
     }, t('O ataque ficou pendente. Confira a ficha antes de confirmar a mesma rolagem.',
       'The attack is pending. Check the character sheet before confirming the same roll.'), true)
   }
-  const startCast: HeroAttackActions['startCast'] = selection => {
-    if (!campaign) return Promise.resolve(false)
-    return transact(data => {
+  const startCast: HeroAttackActions['startCast'] = async selection => {
+    if (!campaign) return false
+    const preparing = 'actor' in selection && selection.delivery === 'glyph' && !selection.glyph
+    const key = 'cast-' + makeId()
+    const saved = await transact(data => {
       const current = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
       if (!current || JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
       const resumed = replay(current.commands, current.icemarkReputation)
       const board = resumed.pending?.tactical
-      const actor = resumed.party[selection.actor - 1]
-      const choices = actor && companyChoices(data, actor, readDraft())
-      const plan = board && choices && prepareCast(board, selection, choices, resumed.pending?.movement)
-      if (!plan) return
-      const next = append(current, { type: 'spellCheck', cast: rollCast('cast-' + makeId(), plan) })
+      const selectedFocus = 'key' in selection ? resumed.pending?.focusedSpells?.find(focus => focus.key === selection.key) : undefined
+      const actor = selectedFocus?.plan.actor ?? ('actor' in selection ? selection.actor : undefined)
+      const id = actor === undefined ? undefined : resumed.party[actor - 1]
+      const localDraft = readDraft()
+      const saved = id && companyChoices(data, id, localDraft)
+      if (!board || !saved || actor === undefined) return
+      const choices = withHeroSpellConditions(saved, resumed.pending?.spellHeroConditions, actor)
+      const sheet = deriveCharacter(choices)
+      const swordSorcery = 'actor' in selection && !selection.glyph && knowsSwordSorcery(sheet.heroClass?.id, sheet.level)
+        ? swordSorceryUse(board, resumed.pending?.movement, resumed.pending?.opposition, selection.actor, 'cast') : undefined
+      const focus = resumed.pending?.focusedSpells?.find(focus => focus.plan.actor === actor)
+      if ('actor' in selection && focus && focusMatches(focus, choices.tracking?.concentration?.[0], choices.tracking?.soloFocusKey)
+        && nextFocusReview(board, focus, resumed.pending?.movement, choices.tracking?.conditions?.some(condition => condition.id === 'dazed'))) return
+      if ('actor' in selection && selection.delivery === 'glyph') {
+        const tracked = resumed.pending?.glyphs ?? []
+        if (preparing) {
+          const active = tracked.filter(glyph => {
+            const hero = resumed.party[glyph.actor - 1]
+            const source = hero && companyChoices(data, hero, localDraft)
+            return !!source && glyphActive(glyph, board.time.round, currentResources(deriveCharacter(source), source.tracking).hp,
+              source.tracking?.soloFocusKey)
+          })
+          const glyph = prepareGlyph(board, choices, selection, key, active, resumed.pending?.movement)
+          const expired = tracked.filter(entry => !active.includes(entry)).map(entry => entry.key)
+          const next = glyph && append(current, { type: 'glyphPrepare', glyph, swordSorcery, ...(expired.length && { expired }) })
+          return next && replace(data, next)
+        }
+        const glyph = tracked.find(entry => entry.key === selection.glyph)
+        if (!glyph || glyph.actor !== actor || glyph.spellId !== selection.spellId
+          || !glyphActive(glyph, board.time.round, currentResources(deriveCharacter(choices), choices.tracking).hp, choices.tracking?.soloFocusKey)) return
+      }
+      const partyLevels = 'actor' in selection && ['hold', 'sleep', 'aqua', 'control'].includes(selection.spellId) ? resumed.party.map(hero => {
+        const member = companyChoices(data, hero, localDraft)
+        return member ? deriveCharacter(member).level : null
+      }) : undefined
+      const invisibleHeroes = new Set(resumed.party.flatMap((id, index) => {
+        const choices = companyChoices(data, id, localDraft)
+        return choices?.tracking?.conditions?.some(condition => condition.id === 'invisible')
+          || heroSpellConditionIds(resumed.pending?.spellHeroConditions, index + 1).includes('invisible') ? [index + 1] : []
+      }))
+      const plan = 'actor' in selection ? prepareCast(board, selection, choices, resumed.pending?.movement,
+        skillHinderCount(resumed, id || undefined), partyLevels, invisibleHeroes, resumed.pending?.objectHolds)
+        : selectedFocus && prepareFocusUpkeep(board, selectedFocus, selection, choices, skillHinderCount(resumed, id || undefined), resumed.pending?.movement)
+      if (!plan || castAttacksCharmer(board, plan, plan.targets.map(target => target.token), resumed.pending?.spellHeroConditions)) return
+      if (swordSorcery) plan.swordSorcery = swordSorcery
+      if (plan.glyph && !plan.upkeep && !resumed.pending?.glyphs?.some(entry => glyphMatchesCast(entry, plan))) return
+      const next = append(current, { type: 'spellCheck', cast: rollCast(key, plan) })
       return next && replace(data, next)
-    }, t('Confira a forma de entrega, os alvos e os recursos da ficha.', 'Check the delivery, targets, and sheet resources.'), true)
+    }, preparing ? t('Confira o local do Glifo, os recursos e o Foco na ficha.', 'Check the Glyph’s location, sheet resources, and Trinket.')
+      : 'key' in selection ? t('Confira a Concentração, os estados e a Mana disponível na ficha.', 'Check Focus, conditions, and available Mana on the sheet.')
+      : t('Confira a forma de entrega, os alvos e os recursos da ficha.', 'Check the delivery, targets, and sheet resources.'), true)
+    if (saved && preparing) await send({ type: 'glyphApply', key })
+    return saved
   }
   const finishCast: HeroAttackActions['finishCast'] = key => {
     if (!campaign) return Promise.resolve(false)
@@ -1481,76 +3055,156 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       const cast = resumed.pending?.spellCast
       const board = resumed.pending?.tactical
       if (!cast || !board || cast.key !== key) return
-      const next = append(current, { type: 'spellApply', key })
-      if (!next) return
-      const nextLibrary = replace(data, next)
       const draft = readDraft()
+      const effectCast = sleepAreaCast(board, cast, resumed.pending?.focusedSpells, resumed.pending?.movement)
+      const warded = wardedCombatants(board, resumed.pending).heroes
       const recipients = new globalThis.Map<number, typeof cast.plan.targets[number] | undefined>([[cast.plan.actor, undefined]])
       if (castHits(cast)) for (const target of cast.plan.targets) {
         const marker = board.tokens.find(token => token.id === target.token)
         if (marker?.heroId !== undefined && target.relation !== 'guided' && target.relation !== 'immune') recipients.set(marker.heroId, target)
       }
-      let nextDraft: Decisions | undefined
-      const files = new globalThis.Map<string, string>()
+      const sheets = new globalThis.Map<string, Decisions>()
+      const focusLost: number[] = []
+      const damagedHeroes: number[] = []
+      const cleansedHeroes: number[] = []
+      const fearImmuneHeroes: number[] = []
+      const gripLost: number[] = []
+      const cleansing = cast.plan.tracksCleanse && castCleanses(cast)
       for (const [actor, target] of recipients) {
         const id = resumed.party[actor - 1]
         const choices = id && companyChoices(data, id, draft)
         if (!id || !choices) return
-        const harm = target ? castHarm(cast, target, trackedStatistics(deriveCharacter(choices), choices.tracking).armor ?? 0) : 0
-        if (!harm && actor !== cast.plan.actor && !(target && (castBurn(cast, target) || castCures(cast)))) continue
-        const updated = applyCastToSheet(choices, cast, actor === cast.plan.actor, harm, target)
+        const sheet = deriveCharacter(choices)
+        const activeForm = gmHeroForm(board, actor)
+        const form = gmDruidProfile(activeForm)
+        const armor = (form ? form.profile.armor ?? 0 : trackedStatistics(sheet, choices.tracking).armor ?? 0) + Number(warded.has(actor))
+        const harm = target ? castHarm(cast, target, armor, sheet.draconicElement,
+          { heroClass: sheet.heroClass?.id, level: sheet.level, form: activeForm }) : 0
+        if (target && cleansing && choices.tracking?.conditions?.some(condition => cleansing.includes(condition.id))) cleansedHeroes.push(actor)
+        const condition = target && effectCast.plan.targets.includes(target) && castSpellCondition(board, effectCast, target)
+        const losesFocus = condition === 'paralyzed' || condition === 'unconscious' || condition === 'berserk'
+        if (condition === 'frightened' && choices.tracking?.conditions?.some(status => status.id === 'berserk')) fearImmuneHeroes.push(actor)
+        if (harm > 0 && resumed.pending?.spellHeroConditions?.some(effect =>
+          effect.actor === actor && breaksOnDamage(effect.condition, effect.duration))) damagedHeroes.push(actor)
+        if (!harm && !losesFocus && actor !== cast.plan.actor && !(target && (castBurn(cast, target) || castCleanses(cast)))) continue
+        const updated = applyCastToSheet(choices, cast, actor === cast.plan.actor, harm, target, (current.origin ?? current.id) + ':' + cast.plan.actor)
         if (!updated) return
-        if (updated === choices) continue
-        if (isLocalSheetLink(id)) {
-          if (nextDraft) return
-          nextDraft = updated
-        } else {
-          const content = serializeSheet(updated, english)
-          if (!('backup' in readCharacterBackup(content))) return
-          files.set(id, content)
-        }
+        if (updated.tracking?.hp === 0 && board.tokens.some(token => token.heroId === actor && token.grip?.kind === 'hero-grapple')) gripLost.push(actor)
+        if (updated.tracking?.hp === 0 || losesFocus) focusLost.push(actor)
+        const nextSheet = losesFocus && updated.tracking?.concentration?.length
+          ? { ...updated, tracking: { ...updated.tracking, concentration: [], soloFocusKey: undefined } } : updated
+        if (nextSheet !== choices) sheets.set(id, nextSheet)
       }
-      const updated = { ...nextLibrary, heroes: nextLibrary.heroes.map(file => {
-        const content = files.get(file.id)
-        return content === undefined ? file : { ...file, content }
-      }) }
-      if (nextDraft) {
-        encodeLibrary(updated)
-        if (!localSheet?.saveLinkedDraft(draft, nextDraft)) return
-      }
-      return updated
+      const next = append(current, { type: 'spellApply', key, focusLost, damagedHeroes, cleansedHeroes, fearImmuneHeroes, gripLost })
+      if (!next || !settleWardPayments(data, draft, resumed, key, sheets)) return
+      return commitCombatSheets(data, next, draft, sheets)
     }, t('A conjuração ainda está pendente. Confira se as fichas vinculadas estão disponíveis e confirme a mesma rolagem.',
       'The cast is still pending. Check the linked sheets and confirm the same roll.'), true)
   }
   const saveTactical: SaveTactical = (command, effect) => {
-    if (!effect) return send(command)
-    if (!campaign || state?.pending?.opposition?.turn?.incoming?.id !== effect.key) return Promise.resolve(false)
+    if (!effect) {
+      const pending = state?.pending
+      const dice = battleRoundDice(pending?.tactical, command.board)
+      const roundCountdowns = dice.map(sides => rollQuickDice([{ sides, count: 1 }]).groups[0]!.dice[0]![0]!)
+      const rechargeDice = beastRechargeDice(pending?.beastRecharges, pending?.tactical, command.board)
+      const beastRechargeFaces = rechargeDice.map(sides => rollQuickDice([{ sides, count: 1 }]).groups[0]!.dice[0]![0]!)
+      const crowdControl = crowdTriggers(pending?.tactical, command.board, pending?.opposition, command.opposition, pending?.movement).flatMap(offer => {
+        const hero = combatHeroes.find(hero => hero.id === state?.party[offer.actor - 1])
+        if (hero && state && shakenInForest(state, hero.id)) return []
+        const eligible = eligibleCrowdTargets(command.board, offer.actor, hero, pending?.movement, undefined, false)
+        const targets = offer.targets.filter(target => eligible.includes(target))
+        return targets.length ? [{ ...offer, targets }] : []
+      })
+      return send({ ...command, ...(roundCountdowns.length && { roundCountdowns }), ...(beastRechargeFaces.length && { beastRechargeFaces }),
+        ...(crowdControl.length && { crowdControl }) })
+    }
+    const pending = state?.pending
+    const incoming = pending?.opposition?.turn?.incoming
+    if (!campaign || !state || !pending || incoming?.id !== effect.key) return Promise.resolve(false)
     return transact(data => {
       const current = data.campaigns.find(entry => entry.id === campaign.id && entry.id === data.active)
       if (!current || JSON.stringify(current.commands) !== JSON.stringify(campaign.commands)) return
-      const next = append(current, command)
+      const draft = readDraft()
+      let action = command
+      let effects = [effect]
+      if (incoming.parry && pending.tactical && pending.opposition) {
+        const board = pending.tactical
+        const defenderId = state.party[incoming.hero - 1]
+        const defenderChoices = defenderId && companyChoices(data, defenderId, draft)
+        const defender = defenderChoices && characterLink(defenderId, defenderChoices)
+        const target = board.tokens.find(token => token.id === incoming.parry?.target)
+        const recipientId = target?.heroId === undefined ? undefined : state.party[target.heroId - 1]
+        const recipientChoices = recipientId && companyChoices(data, recipientId, draft)
+        const recipient = recipientChoices && recipientId ? characterLink(recipientId, recipientChoices) : undefined
+        if (!defender || !canParrySpell(incoming, defender, activeImbues(state)) || recipientId && !recipient) return
+        const result = finishDefense(board, pending.opposition, defender, incoming.parry.choice, [], recipient, wardedCombatants(board, pending).enemies)
+        action = { type: 'tactical', board: result.board, opposition: result.opposition }
+        effects = result.redirectedEffect ? [result.effect, result.redirectedEffect] : [result.effect]
+      }
+      const focusLost = pending.focusedSpells?.flatMap(focus =>
+        effects.some(effect => effect.hero === state.party[focus.plan.actor - 1] && losesCombatFocus(effect)) ? [focus.plan.actor] : [])
+      const damagedHeroes = effects.flatMap(effect => {
+        const actor = state.party.indexOf(effect.hero) + 1
+        return actor && effect.nextHp < effect.hp && pending.spellHeroConditions?.some(entry =>
+          entry.actor === actor && breaksOnDamage(entry.condition, entry.duration)) ? [actor] : []
+      })
+      const next = append(current, { ...action, focusLost, damagedHeroes })
       if (!next) return
       const updatedCampaign = replace(data, next)
-      if (isLocalSheetLink(effect.hero)) {
-        const draft = readDraft()
-        if (effect.hero !== localSheetLink(draft.name, draft.ancestry, draft.heroClass)) return
-        const updated = applyCombatEffect(draft, effect)
-        encodeLibrary(updatedCampaign)
-        if (!updated || updated !== draft && !localSheet?.saveLinkedDraft(draft, updated)) return
-        // The draft has its own storage key. Its receipt lets a retry finish the campaign write safely.
-        return updatedCampaign
+      const contents = new globalThis.Map<string, string>()
+      let nextDraft = draft
+      const ward = incoming.ward
+      const payer = ward && state.party[ward.actor - 1]
+      if (ward && !payer) return
+      const recipients = new Set([...effects.map(effect => effect.hero), ...(payer ? [payer] : [])])
+      for (const id of recipients) {
+        const choices = companyChoices(data, id, nextDraft)
+        if (!choices) return
+        const effect = effects.find(entry => entry.hero === id)
+        const burningSource = effect?.burningSource && { ...effect.burningSource,
+          source: effect.burningSource.source + ':' + (campaign.origin ?? campaign.id) + ':' + state.minute }
+        const marker = pending.tactical && linkedToken(pending.tactical, { type: 'hero', id: state.party.indexOf(id) + 1 })
+        const immune = protectedConditions(pending.spellProtections, marker?.id)
+        let updated = effect ? applyCombatEffect(choices, { ...effect, burningSource,
+          sickened: immune.has('sickened') ? undefined : effect.sickened,
+          conditions: effect.conditions?.filter(condition => !immune.has(condition.id)),
+        }) : choices
+        if (updated && ward && id === payer) updated = payWardReaction(updated, ward, incoming.id)
+        if (!updated) return
+        if (updated === choices) continue
+        if (isLocalSheetLink(id)) {
+          nextDraft = updated
+        } else {
+          const content = serializeSheet(updated, english)
+          if (!('backup' in readCharacterBackup(content))) return
+          contents.set(id, content)
+        }
       }
-      const file = data.heroes.find(item => item.id === effect.hero)
-      const backup = file && readCharacterBackup(file.content)
-      if (!file || !backup || !('backup' in backup)) return
-      const updated = applyCombatEffect(backup.backup.state, effect)
-      if (!updated) return
-      const content = serializeSheet(updated, english)
-      if (!('backup' in readCharacterBackup(content))) return
-      return { ...updatedCampaign, heroes: data.heroes.map(item => item.id === file.id ? { ...item, content } : item) }
+      const updated = { ...updatedCampaign, heroes: data.heroes.map(file => {
+        const content = contents.get(file.id)
+        return content === undefined ? file : { ...file, content }
+      }) }
+      if (nextDraft !== draft) {
+        encodeLibrary(updated)
+        // The linked draft keeps a receipt so a retry can finish the campaign write.
+        if (!localSheet?.saveLinkedDraft(draft, nextDraft)) return
+      }
+      return updated
     }, t('Não foi possível registrar a defesa. Confira a ficha e recarregue a campanha para retomar da rolagem salva.',
       'The defense could not be recorded. Check the sheet and reload the campaign to resume from the saved roll.'), true)
   }
+  useEffect(() => {
+    const pending = state?.pending
+    if (!state || defeated || forceOffer || !pending?.tactical || pending.attack || pending.spellCast || pending.beastArea || pending.opposition?.turn?.incoming
+      || pending.burnReview || pending.glyphReview || pending.itemUse) return
+    const ended = pending.focusedSpells?.find(focus => {
+      if (!focus.plan.tracksWard) return false
+      const caster = heroes.find(hero => hero.id === state.party[focus.plan.actor - 1])
+      return !!caster && (caster.hp === 0 || focusBlocked(caster.conditionIds)
+        || !focusMatches(focus, caster.casting?.focus, caster.casting?.focusKey))
+    })
+    if (ended) void send({ type: 'focusDrop', source: ended.key })
+  }, [state, heroes, defeated, forceOffer])
   const localInspection = !!inspected && isLocalSheetLink(inspected)
   const inspectedFile = localInspection ? undefined : library.heroes.find(hero => hero.id === inspected)
   const inspectedBackup = inspectedFile && readCharacterBackup(inspectedFile.content)
@@ -1566,7 +3220,16 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       return { ...data, heroes: data.heroes.map(file => file.id === inspectedFile.id ? { ...file, content } : file) }
     }, t('A ficha não pôde ser atualizada. Confira as escolhas e a capacidade.', 'The sheet could not be updated. Check its choices and capacity.'))
   }
-  const changeSheet = localInspection ? localSheet?.change : inspectedFile && changeBackup
+  const editInspectedSheet = localInspection ? localSheet?.change : inspectedFile && changeBackup
+  const changeSheet = editInspectedSheet && ((patch: Partial<Decisions>) => {
+    if (inspected && state?.pending?.tactical && state.party.includes(inspected)
+      && ['weapons', 'heldFocus', 'focusHand', 'armor'].some(key => Object.hasOwn(patch, key))) {
+      setWarning(t('Durante o combate, use Trocar equipamento no tabuleiro. Vestir ou tirar armadura leva uma Cena.',
+        'Use Change equipment on the board during combat. Donning or removing armor takes one Scene.'))
+      return
+    }
+    return editInspectedSheet(patch)
+  })
   const shoppers = heroes.filter(hero => hero.hp !== 0 && state?.party.includes(hero.id) && (!isLocalSheetLink(hero.id) || localSheet))
   const closeMarket = () => { setMarketOpen(false); setInspected(undefined) }
   const progressActions = localInspection ? localSheet : sheet && inspectedFile ? {
@@ -1576,48 +3239,6 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       if (next !== sheet) changeBackup({ progress: next.progress, tracking: next.tracking })
     },
   } : undefined
-  const recipients = state ? heroes.filter(hero => (!isLocalSheetLink(hero.id) || localSheet)
-    && (state.missions.some(mission => mission.rewardParty?.includes(hero.id) || mission.kind === 'dragon' && mission.loot?.some(wave => wave.party.includes(hero.id)))
-      || state.sessionAwards?.some(award => award.answers.length && award.party.includes(hero.id)))) : []
-  const postRewards = async (input: RewardSubmission) => {
-    if (!campaign) return false
-    const run = () => {
-      const base = snapshot()
-      const current = base.data.campaigns.find(entry => entry.id === campaign.id && entry.id === base.data.active)
-      if (!current || base.issue) return false
-      const draft = readDraft()
-      const usesDraft = isLocalSheetLink(input.hero)
-      const file = base.data.heroes.find(item => item.id === input.hero)
-      const backup = file && readCharacterBackup(file.content)
-      const choices = usesDraft && localSheet && input.hero === localSheetLink(draft.name, draft.ancestry, draft.heroClass)
-        ? draft : backup && 'backup' in backup ? backup.backup.state : undefined
-      if (!choices) return false
-      const sheet = deriveCharacter(choices)
-      if (!canBackUpCharacter(sheet, choices)) return false
-      const receipts = new Set(choices.tracking?.soloReceipts)
-      if (input.kind === 'silver') {
-        for (const receipt of draft.tracking?.soloReceipts ?? []) receipts.add(receipt)
-        for (const item of base.data.heroes) {
-          const loaded = readCharacterBackup(item.content)
-          if ('backup' in loaded) for (const receipt of loaded.backup.state.tracking?.soloReceipts ?? []) receipts.add(receipt)
-        }
-      }
-      const updated = creditRewards(choices, sheet, input.kind,
-        outstandingRewards(current, replay(current.commands, current.icemarkReputation), input.hero, input.kind, receipts),
-        input.keys, input.alreadyRecorded)
-      if (!updated) return false
-      if (usesDraft) return localSheet?.saveLinkedDraft(draft, updated) ?? false
-      const content = serializeSheet(updated, english)
-      if (!('backup' in readCharacterBackup(content))) return false
-      const saved = writeLibrary(window.localStorage, base, {
-        ...base.data, heroes: base.data.heroes.map(item => item.id === input.hero ? { ...item, content } : item),
-      })
-      if (saved) setStored(saved)
-      return !!saved
-    }
-    try { return await (navigator.locks ? navigator.locks.request(storageKey, run) : run()) }
-    catch { return false }
-  }
   const requiresCampaignXp = !!(state?.icemarkReputation && inspected && state.party.includes(inspected))
   const requirement = requiresCampaignXp && sheet && inspectedCharacter
     ? campaignAdvanceRequirement(sheet, inspectedCharacter.level + 1) : undefined
@@ -1693,6 +3314,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     <LibraryHeader title={t('Mesa Solo', 'Solo Table')} icon={<Compass size={23} />}>
       <QuickDiceRoller />
     </LibraryHeader>
+    <div className="solo-library-layout" data-intake={!campaign || undefined}>
     <details className="solo-library" open={!campaign}>
       <summary>{campaign ? campaign.name : t('Campanhas locais', 'Local campaigns')}</summary>
       <div className="solo-library-body">
@@ -1757,6 +3379,11 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         </ul>}
       </div>
     </details>
+    {!campaign && <section className="solo-card" aria-labelledby="solo-library-map-heading">
+      <h2 id="solo-library-map-heading">{t('Mapa de Icemark', 'Map of Icemark')}</h2>
+      <IcemarkMap overview />
+    </section>}
+    </div>
     {stored.issue && <p className="warning" role="alert">{stored.issue === 'unreadable'
       ? t('O arquivo local de campanhas não pôde ser lido. O navegador preservou os dados originais.',
         'The local campaign library could not be read. The browser preserved the original data.')
@@ -1774,14 +3401,40 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         {warning && <button className="text-button" type="button" onClick={() => void settleBleeding()}>{t('Retomar registro', 'Resume recording')}</button>}
       </p>}
       </div>
-      {tab === 'play' && <PlayArea key={campaign.id} state={state} heroes={heroes} send={send} saveTactical={saveTactical} acceptRecruit={acceptRecruit} startAttack={startAttack} finishAttack={finishAttack} startCast={startCast} finishCast={finishCast}
+      {tab === 'play' && forceOffer && <ForceOfNaturePrompt key={forceOffer} state={state}
+        hero={heroes.find(hero => hero.id === forceOffer)} actor={state.party.indexOf(forceOffer) + 1}
+        onResolve={form => resolveForceOfNature(forceOffer, form)} />}
+      {tab === 'play' && defeated && !forceOffer && <section className="solo-card" aria-labelledby="solo-defeated-heading">
+        <h2 id="solo-defeated-heading">{t('Companhia derrotada', 'Company defeated')}</h2>
+        <p>{t('Todos os integrantes estão a 0 PV. A campanha está interrompida.', 'Every company member is at 0 HP. The campaign is halted.')}</p>
+        <div className="solo-actions">
+          {state.pending?.mining?.review && <button type="button" className="button solo-primary" onClick={() => void send({ type: 'confirm' })}>
+            {t('Concluir registro da mineração', 'Finish recording the mining results')}</button>}
+          {state.pending?.tactical && (state.pending.resolution?.ending === 'defeat'
+            ? <button type="button" className="button solo-primary" onClick={() => void send({ type: 'confirm' })}>
+              {t('Confirmar derrota', 'Confirm defeat')}</button>
+            : <button type="button" className="button solo-primary" onClick={() => void send({ type: 'review', resolution: {
+              outcome: 'failure', ending: 'defeat', note: t('Todos os integrantes da companhia caíram a 0 PV.', 'Every company member fell to 0 HP.'),
+            } })}>{t('Registrar derrota', 'Record defeat')}</button>)}
+          <button type="button" className="button" onClick={() => view('company')}>{t('Consultar companhia', 'View company')}</button>
+        </div>
+      </section>}
+      {tab === 'play' && !defeated && !forceOffer && !state.pending?.tactical && state.continualForms?.some(form => form.forceOfNature && state.party.includes(form.hero))
+        && <div className="solo-actions">{state.continualForms.flatMap(form => {
+          const actor = state.party.indexOf(form.hero) + 1
+          const hero = actor && form.forceOfNature && heroes.find(hero => hero.id === form.hero)
+          return hero ? [<button className="button" type="button" key={form.hero} onClick={() => void send({ type: 'endPolymorph', actor })}>
+            {hero.name} · {t('Voltar à forma original', 'Return to original form')}</button>] : []
+        })}</div>}
+      {tab === 'play' && !defeated && !forceOffer && <PlayArea key={campaign.id} state={state} heroes={combatHeroes} send={send} saveTactical={saveTactical} acceptRecruit={acceptRecruit} startAttack={startAttack} finishAttack={finishAttack} startCast={startCast} finishCast={finishCast}
+        startBeastArea={startBeastArea} finishBeastArea={finishBeastArea}
         journeyPreview={journeyPreview} confirmJourney={confirmJourney} confirmBreather={confirmBreather} confirmHarvest={confirmHarvest} confirmMeat={confirmMeat} buyGatheringTool={buyGatheringTool} confirmPickpocket={confirmPickpocket} finishRoomSearch={finishRoomSearch} settleTension={settleTension} rerollLuck={rerollLuck} beginWoundCare={beginWoundCare} confirmHazard={confirmHazard}
         requestedDestination={routeRequest?.campaign === campaign.id ? routeRequest.destination : undefined}
         onPlanDestination={destination => setRouteRequest(destination ? { campaign: campaign.id, destination } : undefined)}
         onCompany={() => view('company')} onWorld={() => view('world')} onInspect={inspectHero}
         onMarket={shoppers.length ? () => { setInspected(shoppers[0]!.id); setMarketOpen(true) } : undefined} />}
-      {tab === 'company' && <Company key={campaign.id} state={state} heroes={heroes} send={send}
-        importHero={file => void importFile(file, true)} exportHero={id => heroDownload(library, id)} inspectHero={inspectHero} onPlay={() => view('play')} onRewards={recipients.length ? () => setRewardOpen(true) : undefined} />}
+      {tab === 'company' && <Company key={campaign.id} state={state} heroes={heroes} send={send} defeated={defeated}
+        importHero={file => void importFile(file, true)} exportHero={id => heroDownload(library, id)} inspectHero={inspectHero} onPlay={() => view('play')} onRewards={rewardShares.length ? () => setRewardOpen(true) : undefined} />}
       {tab === 'missions' && <Missions state={state} />}
       {tab === 'world' && <World key={campaign.id} state={state} send={send} onPlay={() => view('play')}
         plannedDestination={routeRequest?.campaign === campaign.id ? routeRequest.destination : undefined}
@@ -1789,8 +3442,8 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
           ? destination => { setRouteRequest({ campaign: campaign.id, destination }); setTab('play') } : undefined} />}
       {tab === 'journal' && <Journal key={campaign.id} state={state} send={send} heroes={heroes} />}
     </>}
-    {rewardOpen && campaign && state && <CampaignRewards key={campaign.id} campaign={campaign} state={state} heroes={heroes}
-      recipients={recipients} close={() => setRewardOpen(false)} save={postRewards} />}
+    {rewardOpen && campaign && <CampaignRewards key={campaign.id} shares={rewardShares} heroes={rewardHeroes}
+      close={() => setRewardOpen(false)} inspectHero={id => { setRewardOpen(false); inspectHero(id) }} />}
     {toDelete && <PlayDialog title={t('Excluir campanha', 'Delete campaign')} open onClose={() => setDeleting(undefined)}>
       <div className="solo-delete-confirm">
         <p>{t('Excluir permanentemente', 'Permanently delete')} <strong>{toDelete.name}</strong>?</p>

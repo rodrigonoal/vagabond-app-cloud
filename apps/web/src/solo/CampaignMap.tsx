@@ -2,15 +2,16 @@ import type { ReactNode } from 'react'
 import { ArrowRight, CloudSun, Flag, Footprints, MapPin, Mountain, Signpost } from 'lucide-react'
 import { gmCellCenter, gmGridSize } from '@vagabond/domain/gm-grid'
 import { formatTravelDistance } from '@vagabond/domain/distance'
-import { GmHexLines } from '../sheet/GmHexLines'
 import { useLanguage, useT } from '../sheet/language'
 import { activeMission, currentMissionGoal, geographicRoute, locationFor, routeDestinations } from './engine'
 import { IcemarkMap } from './IcemarkMap'
+import { activeWolfMenaces, wolfMenaceDestination } from './icemark-wolf-menace'
+import { activeMerchantRaids } from './icemark-merchant-raid'
+import { treantDestination } from './icemark-treant'
 import { herbArea } from './foraging'
 import { icemarkLegUnits } from './icemark-world'
 import type { SoloState } from './engine'
-import { isStorm, weatherNames } from './travel'
-import preview from './maps/icemark-preview.webp'
+import { isStorm, weatherName } from './travel'
 
 const columns = 7
 const rows = 5
@@ -27,27 +28,32 @@ export function routeTo(state: SoloState, destination?: string) {
 }
 
 type MapProps = {
-  state: SoloState; selected?: string; mobile?: boolean; onTravel?: (id: string) => void; onInspect?: (id: string) => void; inspected?: string; blocked?: string; action?: ReactNode
+  state: SoloState; selected?: string; onTravel?: (id: string) => void; onInspect?: (id: string) => void; inspected?: string; blocked?: string; action?: ReactNode
 }
 
 export function RegionalMap(props: MapProps) {
-  return props.state.geographicHome ? <GeographicMap {...props} /> : <SchematicMap {...props} />
+  if (!props.state.current) return <IcemarkMap overview />
+  return props.state.geographicHome ? <GeographicMap {...props} /> : <><IcemarkMap overview /><SchematicMap {...props} /></>
 }
 
 function GeographicMap({ state, selected, onTravel, blocked, action }: MapProps) {
   const t = useT()
   const english = useLanguage() === 'en'
   const mission = activeMission(state)
-  const pendingDestination = state.pending?.id === 'forage' ? undefined : state.pending?.target
-  const destination = state.travel?.target ?? pendingDestination ?? selected ?? currentMissionGoal(state, mission)
+  const pendingDestination = state.pending?.id === 'forage' || state.pending?.id === 'event' ? undefined : state.pending?.target
+  const wolfDestination = activeWolfMenaces(state).map(wolfMenaceDestination)[0]
+  const destination = state.travel?.target ?? pendingDestination ?? (state.wildernessWander ? undefined
+    : selected ?? currentMissionGoal(state, mission) ?? treantDestination(state) ?? activeMerchantRaids(state)[0]?.camp ?? wolfDestination)
   const target = locationFor(state, destination)
   const route = geographicRoute(state, destination)
   return <section className="solo-regional" aria-label={t('Navegação da campanha', 'Campaign navigation')}>
-    <IcemarkMap position={state.current} route={route} weather={state.weather}
+    <IcemarkMap position={state.current} route={route} weather={state.weather} patrols={state.territorialPatrols}
+      bridgeTolls={state.bridgeTolls} settlementVisits={state.settlementVisits} minute={state.minute}
       collectingArea={mission?.kind === 'herbs' && !mission.objectiveDone ? herbArea(mission.destination)
         : mission?.kind === 'ulrokRescue' && !mission.destination ? mission.range : undefined}
       mountainSearch={mission?.kind === 'ulrokRescue'}
-      mappedTerrain={state.locations.filter(place => place.terrain || place.destroyedMonolith)} lockedDestination={state.travel?.target} onTravel={onTravel}
+      mappedTerrain={state.locations.filter(place => place.terrain || place.destroyedMonolith || place.discoveredRuin || place.discoveredCavern)}
+      lockedDestination={state.travel?.target} onTravel={state.wildernessWander ? undefined : onTravel}
       progress={state.travel && formatTravelDistance(state.travel.distance, english) + ' / ' + formatTravelDistance((route.length - 1) * icemarkLegUnits, english)} />
     {target && route.length > 1 && <dl className="solo-route-summary"><div><Flag size={16} aria-hidden="true" />
       <dt>{t('Destino', 'Destination')}</dt><dd>{t(...target.name)}
@@ -58,7 +64,7 @@ function GeographicMap({ state, selected, onTravel, blocked, action }: MapProps)
   </section>
 }
 
-function SchematicMap({ state, selected, mobile, onTravel, onInspect, inspected, blocked, action }: MapProps) {
+function SchematicMap({ state, selected, onTravel, onInspect, inspected, blocked, action }: MapProps) {
   const t = useT()
   const english = useLanguage() === 'en'
   const current = locationFor(state, state.current)
@@ -90,8 +96,6 @@ function SchematicMap({ state, selected, mobile, onTravel, onInspect, inspected,
   } : undefined
   const position = (x: number, y: number) => ({ left: x / width * 100 + '%', top: y / height * 100 + '%' })
   const graph = <div className="solo-map-graphic" style={{ aspectRatio: width / height }}>
-    {state.icemark !== false && <img className="solo-map-underlay" src={preview} alt="" decoding="async" />}
-    <GmHexLines columns={columns} rows={rows} />
     <svg viewBox={`0 0 ${width} ${height}`} className="solo-map-path" aria-hidden="true">
       {edges.map(({ from, to }) => {
         const ids = [from.place.id, to.place.id]
@@ -100,7 +104,6 @@ function SchematicMap({ state, selected, mobile, onTravel, onInspect, inspected,
           data-route={connects(path) ? 'selected' : connects(missionPath) ? 'mission' : undefined} />
       })}
     </svg>
-    {state.icemark !== false && <small className="solo-map-credit">{t('Rotas esquemáticas · fundo de Icemark', 'Schematic routes · Icemark background')}</small>}
     {points.map(({ x, y, place }) => {
       const here = place.id === current?.id
       const kind = here && !progress ? 'here' : place.id === goal?.id ? 'goal' : place.id === next?.id ? 'next' : 'known'
@@ -109,7 +112,7 @@ function SchematicMap({ state, selected, mobile, onTravel, onInspect, inspected,
       const weather = state.weather.filter(effect => effect.affected.includes(place.id))
       const difficult = place.hazardous || weather.some(effect => isStorm(effect.code))
       const label = [t(...place.name), ...(difficult ? [t('Terreno difícil', 'Difficult terrain')] : []),
-        ...weather.map(effect => t(...weatherNames[effect.code]))].join(' · ')
+        ...weather.map(effect => t(...weatherName(effect)))].join(' · ')
       const status = (difficult || weather.length > 0) ? <span className="solo-map-pin-conditions" aria-hidden="true">
         {difficult && <Mountain size={13} />}{weather.length > 0 && <CloudSun size={13} />}</span> : undefined
       const select = onInspect ?? (canChoose ? onTravel : undefined)
@@ -124,7 +127,12 @@ function SchematicMap({ state, selected, mobile, onTravel, onInspect, inspected,
     {progress && <span className="solo-map-pin" data-marker="here" style={position(progress.x, progress.y)} aria-hidden="true"><Footprints size={14} /></span>}
   </div>
   return <section className="solo-regional" aria-label={t('Navegação da campanha', 'Campaign navigation')}>
-    {mobile ? <details className="solo-map-disclosure"><summary>{t('Mapa de viagem', 'Travel map')}</summary>{graph}</details> : graph}
+    <details className="solo-schematic-routes" open={onInspect ? true : undefined}>
+      <summary>{t('Rotas esquemáticas', 'Schematic routes')}</summary>
+      <p className="quiet">{t('Os locais desta campanha têm conexões próprias, sem coordenadas em Icemark.',
+        'This campaign has its own connected locations, without coordinates in Icemark.')}</p>
+      {graph}
+    </details>
     <dl className="solo-route-summary">
       <div><MapPin size={16} aria-hidden="true" /><dt>{state.travel ? t('Em viagem', 'Traveling') : t('Você está', 'You are here')}</dt>
         <dd>{current ? t(...current.name) : t('Local por descobrir', 'Undiscovered location')}{state.travel && chosen && <>

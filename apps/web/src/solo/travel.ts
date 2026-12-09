@@ -17,6 +17,8 @@ export const weatherNames: Record<WeatherCode, Text> = {
   15: ['Tempestade', 'Storm'],
   16: ['Temperatura extrema', 'Extreme temperature'],
 }
+export const icemarkMistName: Text = ['Névoa de Icemark', 'Icemark Mist']
+export const weatherName = (weather: { code: WeatherCode; mist?: true }) => weather.mist ? icemarkMistName : weatherNames[weather.code]
 export const isStorm = (code: WeatherCode) => code === 14 || code === 15
 export const complications = gmRuleTables.find(table => table.id === 'complicacoes')!
 export const npcReaction = gmRuleTables.find(table => table.id === 'reacao')!

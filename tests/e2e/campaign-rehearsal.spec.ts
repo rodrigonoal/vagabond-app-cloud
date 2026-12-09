@@ -18,7 +18,7 @@ import { initializeCampaignDatabase, isolatedCampaignEnvironment as environment,
 import { presentationFixture } from '../fixtures/gm-presentation'
 import { serveVercelArtifact } from '../fixtures/vercel-artifact'
 import example from '../../docs/example-hazel.json' with { type: 'json' }
-import { openLogin } from './account-navigation'
+import { openLogin, withSessionNotes } from './account-navigation'
 
 const isolatedUserIds = {
   owner: '00000000-0000-4000-8000-000000000001',
@@ -441,7 +441,7 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     await gmPage.getByRole('combobox', { name: 'Encontro', exact: true }).selectOption(String(encounter.id))
     const note = 'Retomada em outro navegador'
     if (hostedUrl) await gmPage.context().setOffline(true)
-    await gmPage.getByLabel('Anotações da sessão').fill(note)
+    await withSessionNotes(gmPage, notes => notes.fill(note))
     if (hostedUrl) {
       await expect(gmPage.getByRole('status').filter({ hasText: 'Falha ao salvar na nuvem.' })).toBeVisible()
       const beforeRetry = await (await call('owner', path + '/desk')).json() as CampaignDesk

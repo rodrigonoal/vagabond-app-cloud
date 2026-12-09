@@ -87,6 +87,7 @@ export function WoodcutProcedure({ state, heroes, headingId, send, reroll }: {
   }
   return <section className="solo-procedure" aria-labelledby={headingId}>
     <h2 id={headingId} tabIndex={-1}>{t('Cortar madeira', 'Cut wood')}</h2>
+    {state.pending?.gatheringBonus && <p>{t('Floresta rica em madeira · rendimento dobrado', 'Timber-Rich Forest · double yield')}</p>}
     <p>{t('Uma Jornada · 6 h', 'One Shift · 6 h')}</p>
     {!check && leader && <>
       {cutters.length > 1 && <label className="field">{t('Quem conduz o corte?', 'Who leads the cutting?')}

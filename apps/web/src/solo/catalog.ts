@@ -1,3 +1,5 @@
+import { towerSource } from './icemark-towers'
+
 export type Text = readonly [pt: string, en: string]
 
 export const catalogVersion = 'solo-1'
@@ -8,9 +10,20 @@ export const procedures = {
   surveySettlement: { label: ['Conhecer o assentamento', 'Discover the settlement'], source: ice + ' · pp. 104, 120–122', dice: true },
   pickpocket: { label: ['Furtar na Praça Pública', 'Pick pockets in the Public Plaza'], source: ice + ' · pp. 130–131 / Vagabond · p. 21', dice: false },
   treatBleeding: { label: ['Tratar Sangramento', 'Treat Bleeding'], source: ice + ' · p. 96 / Vagabond · p. 21', dice: false },
+  settlementEvent: { label: ['Ver chegada ao assentamento', 'Check the settlement arrival'], source: ice + ' · pp. 104, 444–447 (T12)', dice: true },
+  stonesVisit: { label: ['Entrar nas Pedras Desgastadas', 'Enter the Weathered Stones'], source: ice + ' · pp. 103, 105, 447–448 (T13)', dice: false },
+  fountainVisit: { label: ['Entrar na Fonte', 'Enter the Fountain'], source: ice + ' · pp. 103, 105, 447–448 (T13)', dice: false },
+  fountainLeave: { label: ['Sair da Fonte', 'Leave the Fountain'], source: ice + ' · pp. 103, 105', dice: false },
+  towerVisit: { label: ['Entrar na Torre', 'Enter the Tower'], source: towerSource, dice: false },
+  towerLeave: { label: ['Sair da Torre', 'Leave the Tower'], source: towerSource, dice: false },
+  settlementSkirmish: { label: ['Enfrentar os bandidos', 'Fight the bandits'], source: ice + ' · pp. 324–327, 446 (T12)', dice: true },
+  settlementMerchant: { label: ['Consultar o alquimista', 'Visit the alchemist'], source: ice + ' · pp. 445, 447, 460–461, 467–469', dice: true },
+  repayMarketDebt: { label: ['Quitar dívida do mercado clandestino', 'Repay the black-market debt'], source: ice + ' · p. 461', dice: false },
+  settlementBail: { label: ['Pagar pela soltura', 'Pay for release'], source: ice + ' · p. 446 (T12)', dice: false },
   waitDetention: { label: ['Aguardar soltura', 'Wait for release'], source: ice + ' · p. 131', dice: false },
   mission: { label: ['Obter uma missão', 'Get a mission'], source: ice + ' · pp. 228–263', dice: true },
   woodcut: { label: ['Cortar madeira', 'Cut wood'], source: ice + ' · pp. 106, 112–113, 245', dice: false },
+  mine: { label: ['Minerar', 'Mine'], source: ice + ' · pp. 106, 110–111, 316–317', dice: false },
   redDragonTrail: { label: ['Seguir rastros dos dragões', 'Follow the dragon tracks'], source: ice + ' · pp. 245–246', dice: false },
   redDragonBattle: { label: ['Enfrentar os dragões vermelhos', 'Face the red dragons'], source: ice + ' · pp. 245–246, 336 / Vagabond · p. 139', dice: false },
   fugitiveOffer: { label: ['Localizar o fugitivo', 'Locate the fugitive'], source: ice + ' · p. 246', dice: true },
@@ -140,7 +153,7 @@ export const assignments = [
         'The signal lantern hangs from a hook above loose stones. Its glass is intact.'],
       step: ['Decida como alcançar o gancho. Registre a lanterna recuperada quando ela estiver com a companhia.',
         'Decide how to reach the hook. Record the lantern as recovered once the company has it.'],
-      success: ['Recuperamos a lanterna', 'We recovered the lantern'],
+      success: ['Recuperamos a lanterna', 'We recovered the lantern'], challenge: 'lantern',
     }, reward: 10 },
   { title: ['Medidas para a comporta', 'Measurements for the Sluice'], destination: ['Caminho da Comporta', 'Sluice Path'],
     objective: ['Registre as marcas de nível no local indicado e leve a medição de volta ao contato.', 'Record the waterline marks at the indicated site and bring the measurements back to the contact.'],
@@ -149,7 +162,7 @@ export const assignments = [
         'Three marks on the wall indicate water levels. Silt covers the lowest mark, but it can be examined from the dry floor.'],
       step: ['Examine o risco coberto, compare as três marcas e registre as medições para o contratante.',
         'Examine the covered mark, compare all three, and record the measurements for the contact.'],
-      success: ['Registramos as medidas', 'We recorded the measurements'],
+      success: ['Registramos as medidas', 'We recorded the measurements'], challenge: 'sluice',
     }, reward: 15 },
   { title: ['O mensageiro da ponte', 'The Bridge Courier'], destination: ['Rota do Mensageiro', 'Courier Route'],
     objective: ['Encontre o mensageiro no local indicado e acompanhe-o até o contato no assentamento.', 'Find the courier at the indicated site and escort them back to the contact at the settlement.'],
@@ -158,10 +171,10 @@ export const assignments = [
         'The courier is sheltering beyond an unstable stretch. He has the dispatch bag and asks which way you came in.'],
       step: ['Converse com o mensageiro e combine a saída. A escolta termina quando ele voltar com a companhia ao contratante.',
         'Speak with the courier and agree on a way out. The escort ends when he returns to the contact with the company.'],
-      success: ['O mensageiro veio com a companhia', 'The courier joined the company'],
+      success: ['O mensageiro veio com a companhia', 'The courier joined the company'], challenge: 'courier',
     }, reward: 20 },
 ] as const satisfies readonly { title: Text; destination: Text; objective: Text; reward: number
-  discovery: { detail: Text; step: Text; success: Text } }[]
+  discovery: { detail: Text; step: Text; success: Text; challenge: 'lantern' | 'sluice' | 'courier' } }[]
 
 export const roadEvents = [
   { title: ['Pegadas na margem', 'Tracks on the Bank'], detail: ['As marcas se dividem perto da água. Escolha um caminho ou use Sobrevivência para confirmar a rota. Em falha, volte ao local anterior.', 'Tracks split by the water. Choose a way through or use Survival to confirm the route. On failure, return to the previous location.'] },

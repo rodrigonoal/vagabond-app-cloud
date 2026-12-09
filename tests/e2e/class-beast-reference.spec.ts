@@ -141,7 +141,8 @@ test('coloca equipamento antes de combate e identifica o estilo das classes ao e
 test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 	await page.goto('/#referencia-classes');
 	const cards = page.getByRole('list', { name: 'Classes', exact: true });
-	await expect(cards.getByRole('listitem')).toHaveCount(18);
+	await expect(cards.getByRole('listitem')).toHaveCount(19);
+	await expect(cards.getByRole('heading', { name: 'Arlequim', exact: true })).toBeVisible();
 	const vanguard = cards
 		.getByRole('listitem')
 		.filter({

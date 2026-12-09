@@ -23,6 +23,7 @@ export interface WeaponProfile {
 	range: 'close' | 'near' | 'far';
 	grip: '1h' | '2h' | 'versatile';
 	damage: number;
+	bonus?: number;
 	die: boolean;
 	ammo?: AmmoKind;
 }
@@ -39,6 +40,7 @@ export interface GearItem {
 	weapon?: WeaponProfile;
 	armor?: { rating: number; might: number };
 	clothing?: boolean;
+	helmet?: { armor: number };
 	backpack?: boolean;
 	transport?: number;
 	transportBonus?: number;
@@ -2113,6 +2115,71 @@ const supplies: GearItem[] = [
 		],
 	]),
 ];
+
+const dagger = weapons.find(item => item.id === 'dagger')!
+export const skraethPoisonDagger: GearItem = {
+	id: 'skraeth-poison-dagger',
+	name: 'Adaga Venenosa Skraeth’khar',
+	original: 'Skraeth’khar Poisonous Dagger',
+	page: 278,
+	category: dagger.category,
+	price: money('20s'),
+	slots: dagger.slots,
+	metal: false,
+	weapon: { ...dagger.weapon!, properties: [...dagger.weapon!.properties, 'defense'] },
+	description: 'Icemark, T16 #19. Se o ataque acertar e superar a dificuldade em pelo menos 4, o alvo fica Enjoado por veneno.',
+};
+
+const mace = weapons.find(item => item.id === 'mace')!;
+export const treantMace: GearItem = {
+	id: 'treant-mace',
+	name: 'Maça do Treant',
+	original: 'Treant’s Mace',
+	page: 290,
+	category: mace.category,
+	price: null,
+	slots: mace.slots,
+	metal: false,
+	weapon: { ...mace.weapon!, bonus: 2, properties: [...mace.weapon!.properties, 'defense'] },
+	description: 'Icemark, T16 #55. Na Mesa Solo, um acerto com margem 5 ou maior deixa o alvo Atordoado pelo restante da Rodada.',
+};
+
+const battleaxe = weapons.find(item => item.id === 'battleaxe')!
+export const brokenBannerAxe: GearItem = {
+	id: 'broken-banner-axe',
+	name: 'Machado do Estandarte Partido',
+	original: 'Axe of the Broken Banner',
+	page: 293,
+	category: battleaxe.category,
+	price: null,
+	slots: battleaxe.slots,
+	metal: false,
+	weapon: { ...battleaxe.weapon!, grip: '1h', bonus: 2, properties: ['defense'] },
+	description: 'Icemark, T16 #61. O antigo dono gravou seu nome no cabo do machado.',
+};
+
+export const skulkrinTotem: GearItem = {
+	id: 'skulkrin-totem',
+	name: 'Totem Skulkrin',
+	original: 'Skulkrin Totem',
+	page: 287,
+	category: 'Equipamento de aventura',
+	price: null,
+	slots: 0,
+	description: 'Icemark, T16 #45. Na Mesa Solo, reduz em 1 a dificuldade de Furtividade e de Finesse para furtar, abrir fechaduras e desarmar armadilhas enquanto estiver na carga.',
+};
+
+export const vengefulHelmet: GearItem = {
+	id: 'vengeful-helmet',
+	name: 'Elmo do Vingativo',
+	original: 'Vengeful’s Helmet',
+	page: 308,
+	category: 'Armadura',
+	price: null,
+	slots: 1,
+	helmet: { armor: 1 },
+	description: 'Icemark, T16 #105. Este elmo rachado concede +1 de Armadura enquanto estiver vestido.',
+};
 
 export const equipment: GearItem[] = [
 	...armor,

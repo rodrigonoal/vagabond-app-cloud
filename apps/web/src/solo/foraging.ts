@@ -11,17 +11,18 @@ export const frostberryQuota = 10
 export const sicklePrice = 20
 export const sickleName: Text = ['Foice de coleta', 'Foraging Sickle']
 const sickleNote = 'Icemark T19 · Foice de coleta / Foraging Sickle'
+const isSickle = (item: { note: string }) => item.note === sickleNote || /^Icemark T(?:11|19)-forage-sickle · /.test(item.note)
 
 type Sheet = ReturnType<typeof deriveCharacter>
-export const carriesSickle = (sheet: Sheet) => sheet.gear.customItems.some(item => item.note === sickleNote && item.carried > 0)
+export const carriesSickle = (sheet: Sheet) => sheet.gear.customItems.some(item => isSickle(item) && item.carried > 0)
 
 export function changeSickle(choices: Decisions, buy: boolean, english: boolean) {
   const sheet = deriveCharacter(choices)
-  const line = sheet.gear.customItems.find(item => item.note === sickleNote && (buy || item.carried > 0))
+  const line = sheet.gear.customItems.find(item => isSickle(item) && (buy || item.carried > 0))
   if (!buy && !line) return
   const difference = buy ? 1 : -1
   const update = planCustomInventoryChange(choices, sheet, { id: line?.id, name: sickleName[english ? 1 : 0],
-    note: sickleNote, quantity: (line?.quantity ?? 0) + difference, carried: (line?.carried ?? 0) + difference, slots: 1 })
+    note: line?.note ?? sickleNote, quantity: (line?.quantity ?? 0) + difference, carried: (line?.carried ?? 0) + difference, slots: 1 })
   if (update.patch) return { ...choices, ...update.patch }
 }
 
@@ -55,6 +56,14 @@ export const herbName = (id: Herb): Text => {
   return [pt, en]
 }
 
+export function addForagedHerb(choices: Decisions, herb: Herb, amount: number, english: boolean) {
+  const sheet = deriveCharacter(choices)
+  const note = 'Icemark T17 · ' + herb
+  const stock = sheet.gear.customItems.find(item => item.note === note)
+  const result = planCustomInventoryChange(choices, sheet, { id: stock?.id, name: herbName(herb)[english ? 1 : 0],
+    note, slots: 0, quantity: (stock?.quantity ?? 0) + amount, carried: (stock?.carried ?? 0) + amount })
+  if (result.patch) return { ...choices, ...result.patch }
+}
 export function herbAtRoll(result: number, minute: number): Herb | undefined {
   const hour = Math.floor(minute / 60) % 24
   if (result === 100 && (hour >= 6 && hour < 12 || hour >= 18)) return
@@ -94,8 +103,8 @@ export const forageTrouble: readonly Text[] = [
   ['Espinhos escondidos. A pessoa que coletou sofre d6−2 de dano, mínimo 1.', 'Hidden thorns. The forager takes d6−2 damage, minimum 1.'],
   ['Ferramenta quebrada. Se foi usada uma ferramenta de coleta, retire-a da carga.',
     'Broken tool. If the forager used a harvesting tool, remove it from their load.'],
-  ['Equipamento perdido. Role d5 para indicar uma posição da mochila. Retire o item se a posição estiver ocupada.',
-    'Lost equipment. Roll d5 to select a backpack slot. Remove the item if the slot is occupied.'],
+  ['Equipamento perdido. Confira a mochila de quem coletou.',
+    'Lost equipment. Check the forager’s pack.'],
   ['Armadilha de caçador. A pessoa que coletou sofre d6−2 de dano, mínimo 1, e fica com Sangramento.',
     'Hunter’s trap. The forager takes d6−2 damage, minimum 1, and starts Bleeding.'],
   ['A companhia se perde. Cada integrante que se perdeu recebe 1 Fadiga da busca prolongada.',

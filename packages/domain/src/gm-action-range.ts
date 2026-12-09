@@ -110,7 +110,7 @@ function profileRows(id: string) {
   return rows
 }
 
-function gmProfileActions(id: string): GmTacticalAction[] {
+export function gmProfileActions(id: string): GmTacticalAction[] {
   const profile = gmReferenceProfileById.get(id)
   const canTranslate = profile?.beast?.actions ?? creatureActions[id]?.actions?.map(({ pt, en }) => ({
     pt: `${pt.name}: ${pt.text}`, en: `${en.name}: ${en.text}`,

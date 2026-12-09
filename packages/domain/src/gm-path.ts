@@ -62,14 +62,11 @@ export function gmFormatMovementGrid(feet: number, english: boolean) {
   return gmFormatMovement(feet, english) + ' · ' + (english ? en : pt).format(cells) + ' ' + label
 }
 
-export function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from) {
-  const distance = gmFootprintMovementDistance(from, to, footprint)
-  if (!distance) return { distance: 0, cost: 0 }
+function visitMovementCells(from: GmPoint, to: GmPoint, visit: (point: GmPoint) => boolean) {
   const dx = to.x - from.x
   const dy = to.y - from.y
   const width = Math.abs(dx)
   const height = Math.abs(dy)
-  const spans = Math.max(width, height)
   let x = from.x
   let y = from.y
   let nextX = .5 / width
@@ -80,8 +77,27 @@ export function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: I
     const advanceY = y !== to.y && nextY <= nextX + Number.EPSILON
     if (advanceX) { x += Math.sign(dx); nextX += 1 / width }
     if (advanceY) { y += Math.sign(dy); nextY += 1 / height }
-    if (inspect({ x, y }).blocked) return { distance, cost: Infinity }
+    if (!visit({ x, y })) return false
   }
+  return true
+}
+
+export function gmMovementCells(from: GmPoint, to: GmPoint) {
+  const cells: GmPoint[] = []
+  visitMovementCells(from, to, point => {
+    cells.push(point)
+    return true
+  })
+  return cells
+}
+
+export function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from) {
+  const distance = gmFootprintMovementDistance(from, to, footprint)
+  if (!distance) return { distance: 0, cost: 0 }
+  if (!visitMovementCells(from, to, point => !inspect(point).blocked)) return { distance, cost: Infinity }
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const spans = Math.max(Math.abs(dx), Math.abs(dy))
   let difficultSpans = 0
   for (let span = 1; span <= spans; span++) {
     const point = { x: Math.round(from.x + dx * span / spans), y: Math.round(from.y + dy * span / spans) }
@@ -130,8 +146,8 @@ export function gmDragWaypoints(trace: readonly GmPoint[]) {
   return [...kept].sort((a, b) => a - b).map((index) => ({ x: Math.floor(trace[index].x), y: Math.floor(trace[index].y) }))
 }
 
-type MovementCandidate = GmPoint & { cost: number; minimum: number; occupied: boolean; visited: boolean }
-export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell) {
+type MovementCandidate = GmPoint & { cost: number; distance: number; minimum: number; occupied: boolean; visited: boolean; previous?: MovementCandidate }
+export function gmReachableMovementDetails(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell, includeRoute = false) {
   if (budget <= 0) return []
   const board = new Map<number, GmMovementCell>()
   const inspectOnce = (point: GmPoint) => {
@@ -152,7 +168,7 @@ export function gmReachableMovement(from: GmPoint & Footprint, width: number, he
       const { blocked, occupied = false } = inspectOnce(point)
       if (blocked) continue
       const { cost } = gmMovementLeg(from, point, inspectOnce)
-      candidates.push({ ...point, cost, minimum, occupied, visited: false })
+      candidates.push({ ...point, cost, distance: minimum, minimum, occupied, visited: false })
     }
   }
   if (candidates.some(({ cost, minimum }) => cost > minimum)) {
@@ -168,11 +184,24 @@ export function gmReachableMovement(from: GmPoint & Footprint, width: number, he
         if (candidate.visited || candidate.cost === candidate.minimum) continue
         const lowerBound = next.cost + gmFootprintMovementDistance(next, candidate, from)
         if (lowerBound >= candidate.cost || !gmMovementFits(lowerBound, budget)) continue
-        const cost = next.cost + gmMovementLeg(next, candidate, inspectOnce, from).cost
-        if (cost < candidate.cost) candidate.cost = cost
+        const leg = gmMovementLeg(next, candidate, inspectOnce, from)
+        const cost = next.cost + leg.cost
+        if (cost < candidate.cost) {
+          candidate.cost = cost
+          candidate.distance = next.distance + leg.distance
+          if (includeRoute) candidate.previous = next
+        }
       }
     }
   }
-  return candidates.filter(({ occupied, cost }) => !occupied && gmMovementFits(cost, budget))
-    .map(({ x, y, cost }) => ({ x, y, cost })).sort((a, b) => a.cost - b.cost || a.y - b.y || a.x - b.x)
+  return candidates.filter(({ occupied, cost }) => !occupied && gmMovementFits(cost, budget)).map(candidate => {
+    const { x, y, cost, distance } = candidate
+    const via: GmPoint[] = []
+    for (let previous = candidate.previous; previous; previous = previous.previous) via.push({ x: previous.x, y: previous.y })
+    return { x, y, cost, distance, ...(via.length && { via: via.reverse() }) }
+  }).sort((a, b) => a.cost - b.cost || a.y - b.y || a.x - b.x)
+}
+
+export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell) {
+  return gmReachableMovementDetails(from, width, height, budget, inspect).map(({ x, y, cost }) => ({ x, y, cost }))
 }

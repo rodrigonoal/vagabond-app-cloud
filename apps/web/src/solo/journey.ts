@@ -6,6 +6,8 @@ import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, luckAfterRest } from '@vagabond/domain/sheet-tracking'
 import type { ProcedureId } from './catalog'
 import { checkPassed } from './checks'
+import { settlementHospitality } from './icemark-settlement-events'
+import { hasTowerBlessing } from './icemark-towers'
 import { tunnelFatigue } from './engine'
 import type { SoloState, TensionEffect } from './engine'
 
@@ -14,7 +16,7 @@ export type JourneyStatus = { shifts: number; fedDay?: number; breatherShift?: n
 export type JourneyEffect = {
   hero: string
   result: 'travel' | 'hungry' | 'recover' | 'fatigue' | 'fallen' | 'vigil'
-  food?: 'ration' | 'earlier' | 'lodging'
+  food?: 'ration' | 'earlier' | 'lodging' | 'tower'
   rationFrom?: string
   fatigue: -1 | 0 | 1 | 2
 }
@@ -27,6 +29,10 @@ export type BreatherReview = { key: string; water: true; effects: BreatherEffect
 
 export const isDungeonRest = (id?: ProcedureId) => id === 'dungeonRest' || id === 'dungeonCamp'
 export const untilNightfall = (minute: number) => Math.max(0, 3 * shiftMinutes - minute % (4 * shiftMinutes))
+export const untilNextDawn = (minute: number) => {
+  const fullDay = 4 * shiftMinutes
+  return (shiftMinutes - minute % fullDay + fullDay) % fullDay || fullDay
+}
 export const failedDungeonCamp = (pending: SoloState['pending']) =>
   (pending?.id === 'dungeonCamp' || pending?.id === 'tunnelCamp') && !!pending.check && checkPassed(pending.check) === false
 
@@ -42,6 +48,7 @@ export function atLodging(state: SoloState) {
 
 // Vagabond, pp. 10 and 80. The settlement seeds both prices so that reopening the panel keeps the quote.
 export function innPrices(state: SoloState) {
+  if (settlementHospitality(state)) return { room: 0, meal: 0 }
   if (!atLodging(state)) return
   const place = state.locations.find(place => place.id === state.current)!
   const lodging = [1, 2, 10, 20, 40, 100]
@@ -69,7 +76,7 @@ export function innTotal(state: SoloState, effects: readonly JourneyEffect[], se
 export const carriedRations = (choices: Decisions, sheet = deriveCharacter(choices)) =>
   sheet.gear.lines.find(line => line.item.id === 'rations')?.carried ?? 0
 
-const currentShift = (state: SoloState) => Math.floor(state.minute / shiftMinutes)
+export const currentShift = (state: Pick<SoloState, 'minute'>) => Math.floor(state.minute / shiftMinutes)
 
 export const breatherUsed = (state: SoloState, hero: string) => journeyStatus(state, hero).breatherShift === currentShift(state)
 
@@ -81,7 +88,7 @@ export function breatherVitals(choices: Decisions, sheet = deriveCharacter(choic
   return { hp, nextHp: Math.min(maxHp, hp + might) }
 }
 
-function consumeRations(choices: Decisions, sheet: Character, amount: number) {
+export function consumeRations(choices: Decisions, sheet: Character, amount: number) {
   if (!amount) return choices
   const ration = sheet.gear.lines.find(line => line.item.id === 'rations')
   if (!ration || ration.carried < amount) return
@@ -116,6 +123,13 @@ export function advanceBreather(state: SoloState, review: BreatherReview) {
   return journey
 }
 
+export function towerFeedsCamp(state: SoloState, hero: string) {
+  const procedure = state.pending?.id
+  const camp = procedure === 'dungeonCamp' || procedure === 'tunnelCamp' || procedure === 'rest'
+    && !state.locations.some(site => site.id === state.current && site.kind === 'settlement')
+  return camp && journeyStatus(state, hero).fedDay !== journeyDay(state) && hasTowerBlessing(state, 'sustenance')
+}
+
 export function journeyEffect(state: SoloState, choices: Decisions, hero: string, lodging = false, rationFrom?: string): JourneyEffect {
   const sheet = deriveCharacter(choices)
   const { hp, maxHp, fatigue } = currentResources(sheet, choices.tracking)
@@ -126,7 +140,8 @@ export function journeyEffect(state: SoloState, choices: Decisions, hero: string
     return { hero, result: 'travel', fatigue: Math.max(-fatigue, Math.min(5 - fatigue, wear)) as JourneyEffect['fatigue'] }
   }
   const food = lodging ? 'lodging' : status.fedDay === journeyDay(state) ? 'earlier'
-    : rationFrom || sheet.gear.lines.some(line => line.item.id === 'rations' && line.carried > 0) ? 'ration' : undefined
+    : towerFeedsCamp(state, hero) ? 'tower'
+      : rationFrom || sheet.gear.lines.some(line => line.item.id === 'rations' && line.carried > 0) ? 'ration' : undefined
   const nightWear = state.pending?.id === 'tunnelCamp' && fatigue < 5 ? Math.max(0, tunnelFatigue(state)) as 0 | 1 : 0
   if (!food) return { hero, result: 'hungry', fatigue: nightWear }
   const supply: Pick<JourneyEffect, 'hero' | 'food' | 'rationFrom'> = { hero, food, ...(food === 'ration' && rationFrom && { rationFrom }) }
@@ -143,7 +158,7 @@ export function applyJourneyEffect(state: SoloState, choices: Decisions, effect:
   const sheet = deriveCharacter(choices)
   const restCaps = effect.food && effect.result !== 'vigil' && choices.tracking?.castingHpSpent
     ? { ...choices.tracking, castingHpSpent: undefined } : choices.tracking
-  const { maxHp, maxMana, fatigue, luck, currency } = currentResources(sheet, restCaps)
+  const { maxHp, mana, maxMana, fatigue, luck, currency } = currentResources(sheet, restCaps)
   const payment = review.inn?.payer === effect.hero ? review.inn.total : 0
   if (payment > currency) return
   const guard = state.pending?.check
@@ -161,6 +176,7 @@ export function applyJourneyEffect(state: SoloState, choices: Decisions, effect:
     ...(guardLuck !== undefined && { luck: guardLuck }),
     ...(effect.food && effect.result !== 'vigil' && {
       mana: maxMana ?? undefined,
+      ...(mana !== null && maxMana !== null && mana < maxMana && { manaPotionUsed: undefined }),
       castingHpSpent: undefined,
       luck: luckAfterRest(sheet) ?? undefined,
     }),
@@ -173,7 +189,19 @@ export function applyTensionFatigue(choices: Decisions, effect: TensionEffect, k
   if (tracking?.soloCombatReceipts?.includes(key)) return choices
   const { fatigue, hp } = currentResources(deriveCharacter(choices), tracking)
   if (!hp || fatigue !== effect.fatigue) return
-  return { ...choices, tracking: { ...tracking, fatigue: Math.min(5, fatigue + 1), soloFatigue: true,
+  return saveSoloFatigue(choices, fatigue + 1, key)
+}
+
+export function applyFlightFatigue(choices: Decisions, key: string) {
+  const tracking = choices.tracking
+  if (tracking?.soloCombatReceipts?.includes(key)) return choices
+  const { fatigue, hp } = currentResources(deriveCharacter(choices), tracking)
+  return hp && fatigue < 5 ? saveSoloFatigue(choices, fatigue + 4, key) : choices
+}
+
+function saveSoloFatigue(choices: Decisions, fatigue: number, key: string): Decisions {
+  const tracking = choices.tracking
+  return { ...choices, tracking: { ...tracking, fatigue: Math.min(5, fatigue), soloFatigue: true,
     soloCombatReceipts: [...(tracking?.soloCombatReceipts ?? []), key].slice(-4096) } }
 }
 

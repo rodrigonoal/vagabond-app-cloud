@@ -1,9 +1,11 @@
 import { statusRules } from '@vagabond/rulebook/status'
 import type { Character } from './character'
 import type { Purchase } from './choices'
+import { isBurningSource } from './burning'
+import type { BurningSource } from './burning'
 
 export type SheetConditionId = Exclude<keyof typeof statusRules, 'fatigued'>
-export type SheetCondition = { id: SheetConditionId; note: string }
+export type SheetCondition = { id: SheetConditionId; note: string; burning?: BurningSource }
 
 export const sheetConditionIds = (Object.keys(statusRules) as (keyof typeof statusRules)[])
   .filter((id): id is SheetConditionId => id !== 'fatigued')
@@ -28,6 +30,7 @@ export type SheetTracking = {
   hpMaxOffset?: number
   castingHpSpent?: number
   mana?: number
+  manaPotionUsed?: true
   luck?: number
   fatigue?: number
   currency?: number
@@ -40,6 +43,7 @@ export type SheetTracking = {
   counters?: Record<string, number>
   details?: Record<string, string>
   concentration?: string[]
+  soloFocusKey?: string
   temporarySpells?: string[]
   preparations?: SheetPreparation[]
   soloReceipts?: string[]
@@ -84,8 +88,10 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
   }
   if (integer(value.hpMaxOffset)) parsed.hpMaxOffset = value.hpMaxOffset
   if (natural(value.castingHpSpent)) parsed.castingHpSpent = value.castingHpSpent
+  if (value.manaPotionUsed === true) parsed.manaPotionUsed = true
   if (Array.isArray(value.conditions)) {
-    parsed.conditions = value.conditions.filter((row): row is SheetCondition => isRecord(row) && conditionId(row.id) && notes(row.note))
+    parsed.conditions = value.conditions.filter((row): row is SheetCondition => isRecord(row) && conditionId(row.id) && notes(row.note)
+      && (row.burning === undefined || row.id === 'burning' && isBurningSource(row.burning)))
   }
   if (Array.isArray(value.modifiers)) {
     parsed.modifiers = value.modifiers.filter((row): row is SheetModifier =>
@@ -123,10 +129,11 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
   }
   if (Array.isArray(value.soloReceipts)) {
     const receipts = value.soloReceipts.filter((entry): entry is string => typeof entry === 'string'
-      && /^(xp|silver|hire):[a-z0-9-]+(?::[a-z0-9-]+)?$/i.test(entry) && entry.length <= 135)
+      && /^(xp|silver|xp-share|silver-share|hire):[a-z0-9-]+(?::[a-z0-9-]+)?$/i.test(entry) && entry.length <= 141)
     parsed.soloReceipts = [...new Set(receipts)].slice(0, 2048)
   }
   if (value.soloFatigue === true) parsed.soloFatigue = true
+  if (typeof value.soloFocusKey === 'string' && /^cast-[a-z0-9-]{1,55}$/i.test(value.soloFocusKey)) parsed.soloFocusKey = value.soloFocusKey
   if (Array.isArray(value.soloCombatReceipts)) {
     const receipts = value.soloCombatReceipts.filter((entry): entry is string => typeof entry === 'string'
       && /^[a-z0-9-]{1,60}$/i.test(entry))
@@ -221,7 +228,7 @@ export function migrateLegacyTracking(value: unknown, baseHp?: number | null): S
     hpMaxOffset = Math.min(Math.max(0, baseHp + (hpMaxOffset ?? 0)), exhaustedMax) - baseHp
   }
   return readSheetTracking({
-    hp: value.hp, mana: value.mana, luck: value.luck, fatigue: value.fatigue,
+    hp: value.hp, mana: value.mana, manaPotionUsed: value.manaPotionUsed, luck: value.luck, fatigue: value.fatigue,
     hpMaxOffset,
     conditions: conditions.length ? conditions : undefined,
     modifiers: modifiers.length ? modifiers : undefined,

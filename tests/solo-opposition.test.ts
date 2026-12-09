@@ -1,14 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { deriveCharacter } from '@vagabond/domain/character'
 import { gmCreatureById, gmCreatures } from '@vagabond/rulebook/gm-creatures'
 import { linkedToken, moveGmToken, newEncounter, placeParticipant } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
-import { actEnemy, defenseMode, defenseResult, finishDefense, guardChoices, initialOpposition, nextMorale, oppositionTargets,
-  planEnemy, rechargeWeb, dragonBreathAction, resolveMorale, resolveDragonBreath, rollDefense, webRecharge } from '../apps/web/src/solo/opposition'
+import { gmSetHeroBeastForm } from '@vagabond/domain/gm-size'
+import { gmHeroForm } from '@vagabond/domain/gm-druid'
+import { actEnemy, canParrySpell, defenseCircumstances, defenseMode, defenseResult, finishDefense, guardChoices, initialOpposition, nextMorale, oppositionTargets,
+  planEnemy, compelledCreatureAttacks, resolveCompelledCreatureStrike, stageHeroDuel, rechargeWeb, compelledDragonBreath, dragonBreathAction, resolveMorale, resolveDragonBreath, resolveCarrionCalls, rollDefense, rollSpellParry, spellParryMargin, spellParryTargets, swiftTurnDue, webRecharge, isOpposition } from '../apps/web/src/solo/opposition'
 import type { Opposition } from '../apps/web/src/solo/opposition'
 import type { HeroLink } from '../apps/web/src/solo/PlayArea'
 import type { WeaponOption } from '../apps/web/src/solo/hero-attack'
 import { decodeCommand } from '../apps/web/src/solo/library'
-import { combatTerrain } from '../apps/web/src/solo/combat-movement'
+import { advance, initialState } from '../apps/web/src/solo/engine'
+import { heroMesmerAttackOptions, mesmerDestinations, resolveMesmerMovement } from '../apps/web/src/solo/mesmer'
+import { combatWebHp, syncCombatWebs, webAttackOptions } from '../apps/web/src/solo/combat-web'
+import { castResources } from '../apps/web/src/solo/spell-cast'
+import type { WeaponImbue } from '../apps/web/src/solo/weapon-imbue'
+import { advancedPlayClass } from './fixtures/class-play'
+import { combatDestinationCost, combatStep, combatTerrain, movementAllowance, movementRules, reachableCombatCells, tokenMovementRules } from '../apps/web/src/solo/combat-movement'
+import { applyCreatureGrip, syncCombatGrips } from '../apps/web/src/solo/combat-grip'
 import type { CombatMovement } from '../apps/web/src/solo/combat-movement'
 
 const hero: HeroLink = { id: 'hazel', name: 'Hazel', speed: 35, hp: 15, maxHp: 15, armor: 2, level: 3,
@@ -23,7 +33,313 @@ const put = (board: GmEncounter, type: 'hero' | 'creature', id: number, x: numbe
 
 afterEach(() => vi.restoreAllMocks())
 
+it.each(Array.from({ length: 10 }, (_, index) => index + 1))('reduces actual damage dice from fire at druid level %i', level => {
+  const fireMage = enemy(1, 'mage-fire')
+  const board = put(put(initial([fireMage]), 'creature', 1, 0, 0), 'hero', 1, 4, 0)
+  const targets = oppositionTargets(board, [hero])
+  const acted = actEnemy(board, start, fireMage, planEnemy(board, fireMage, targets)!, 'fire-tempest')
+  const attack = acted.opposition.turn!.incoming!
+  const druid = { ...hero, heroClass: 'druid', level }
+  const faces = [.05, .75, .75]
+  vi.spyOn(Math, 'random').mockImplementation(() => faces.shift() ?? .75)
+  attack.roll = rollDefense(attack, druid, 'normal', false)
+  const expected = 2 * Math.floor(level / 4)
+  expect(defenseResult(attack)).toMatchObject({ damage: 8 - expected, tempest: expected })
+  expect(isOpposition(JSON.parse(JSON.stringify(acted.opposition)), acted.board)).toBe(true)
+})
+
+it('keeps form immunity and weakness in the saved defense and recalculates for the current form', () => {
+  const attacker = enemy(1, 'mage-fire')
+  const board = put(put(initial([attacker]), 'creature', 1, 0, 0), 'hero', 1, 5, 3)
+  const wolf = gmSetHeroBeastForm(board, 1, { profileId: 'wolf-winter', variant: 0, ownActions: false })
+  const druid = { ...hero, heroClass: 'druid', level: 8, form: gmHeroForm(wolf, 1) }
+  const targets = oppositionTargets(wolf, [druid])
+  const acted = actEnemy(wolf, start, attacker, planEnemy(wolf, attacker, targets)!, 'fire-winter-wolf')
+  const attack = acted.opposition.turn!.incoming!
+  const faces = [.05, .75, .75, .75]
+  vi.spyOn(Math, 'random').mockImplementation(() => faces.shift() ?? .75)
+  attack.roll = rollDefense(attack, druid, 'normal', false)
+  expect(attack.roll.damageDefense).toEqual({ weak: 5, perDie: 2 })
+  expect(defenseResult(attack)).toMatchObject({ damage: 9, tempest: 6 })
+  expect(isOpposition(acted.opposition, wolf)).toBe(true)
+  expect(isOpposition(acted.opposition, board)).toBe(false)
+  const cold = { ...attack, strike: { action: ['Frio', 'Cold'] as const, sides: 6 as const, count: 2, damageType: 'cold' as const, adjustment: 0 } }
+  faces.push(.05)
+  cold.roll = rollDefense(cold, druid, 'normal', false)
+  expect(cold.roll.damageDefense).toEqual({ immune: true })
+  expect(defenseResult(cold).damage).toBe(0)
+  faces.push(.05)
+  cold.roll = rollDefense(cold, { ...druid, form: undefined }, 'normal', false)
+  expect(defenseResult(cold)).toMatchObject({ damage: 4, tempest: 4 })
+})
+
+it('applies the giant slug immunity to a greatclub and leaves ordinary piercing damage intact', () => {
+  const ogre = { ...enemy(1, 'ogre'), weapon: 'greatclub' }
+  const board = put(put(initial([ogre]), 'creature', 1, 0, 0), 'hero', 1, 5, 4)
+  const shaped = gmSetHeroBeastForm(board, 1, { profileId: 'slug-giant', variant: 0, ownActions: false })
+  const slug = { ...hero, armor: 1, level: 10, heroClass: 'druid', form: gmHeroForm(shaped, 1) }
+  expect(slug.form).toBeDefined()
+  const attack = { id: 'enemy-club', enemy: 1, hero: 1, circumstances: 0,
+    strike: { action: ['Clava grande', 'Greatclub'] as const, sides: 8 as const, count: 1, adjustment: 0 } }
+  vi.spyOn(Math, 'random').mockReturnValueOnce(.05).mockReturnValueOnce(.9).mockReturnValueOnce(.05).mockReturnValueOnce(.9)
+  const blunt = { ...attack, roll: rollDefense(attack, slug, 'normal', false) }
+  expect(defenseResult(blunt)).toMatchObject({ damage: 0, tempest: 0 })
+  const pierced = { ...attack, strike: { ...attack.strike, damageType: 'pierce' as const } }
+  expect(defenseResult({ ...pierced, roll: rollDefense(pierced, slug, 'normal', false) })).toMatchObject({ damage: 7, tempest: 0 })
+})
+
+it('uses crow flight to close distance, adds a wound on a frenzied peck, and queues Carrion Call', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.06)
+  for (const profile of ['hunger-crow', 'gorecrow']) {
+    const crow = { ...enemy(1, profile), armor: 0 }
+    const board = put(put(initial([crow]), 'creature', 1, 0, 0), 'hero', 1, 4, 0)
+    const targets = oppositionTargets(board, [hero])
+    const plan = planEnemy(board, crow, targets)
+    expect(plan).toMatchObject({ kind: 'strike', steps: 3 })
+    const acted = actEnemy(board, start, crow, plan, 'crow-defense')
+    const incoming = acted.opposition.turn!.incoming!
+    incoming.roll = rollDefense(incoming, { ...hero, armor: 0 }, 'normal', false)
+    const finished = finishDefense(acted.board, acted.opposition, hero, 'normal', targets)
+    if (profile === 'hunger-crow') {
+      expect(defenseResult(incoming)).toMatchObject({ damage: 2, bleeding: true, crowCall: false })
+      expect(finished.effect.wound).toBe(true)
+    } else {
+      expect(finished.opposition.crowCalls).toEqual([{ source: 1, round: 2 }])
+      expect(resolveCarrionCalls(finished.board, finished.opposition).board.enemies).toHaveLength(1)
+      const next = { ...finished.board, time: { ...board.time, round: 2 } }
+      const summoned = resolveCarrionCalls(next, finished.opposition)
+      expect(summoned.board.enemies.map(item => item.profileId)).toEqual(['gorecrow', 'hunger-crow'])
+      expect(summoned.arrived).toBe(1)
+      expect(resolveCarrionCalls(summoned.board, summoned.opposition).board).toBe(summoned.board)
+    }
+  }
+})
+
+it('resolves an ordered attack against another hero with the defender’s save and inverts Keen for the attacker’s critical', () => {
+  const local = { ...advancedPlayClass('magus', 6), name: 'Iria', pack: 'knight', clothing: '',
+    weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] }
+  const board = put(put({ ...initial([enemy(1)]), heroIds: [1, 2], acted: { heroIds: [1], enemyIds: [] } }, 'hero', 1, 1, 1), 'hero', 2, 2, 1)
+  const [source, target] = board.tokens
+  const plan = heroMesmerAttackOptions(board, source!, target!, local, hero).find(plan => plan.weapon === 'longsword-1')!
+  expect(plan.crit).toBe(19)
+  expect(heroMesmerAttackOptions(board, source!, source!, local, hero)).not.toHaveLength(0)
+  const opposition = stageHeroDuel(board, initialOpposition, 'mesmer-hero-unit', plan)
+  const incoming = opposition.turn!.incoming!
+  vi.spyOn(Math, 'random').mockReturnValueOnce(.051).mockReturnValue(.74)
+  incoming.roll = rollDefense(incoming, hero, 'normal', false)
+  expect(incoming.roll.d20).toEqual([2])
+  expect(incoming.roll.heroDamage?.benefit).toBe('damage')
+  expect(defenseResult(incoming).damage).toBe(6 + plan.attribute - hero.armor!)
+  expect(decodeCommand({ type: 'tactical', board, opposition })).toBeDefined()
+  const finished = finishDefense(board, opposition, hero, 'normal')
+  expect(finished.opposition.turn).toBeUndefined()
+  expect(finished.board.acted).toEqual({ heroIds: [1], enemyIds: [] })
+  expect(finished.effect.nextHp).toBe(Math.max(0, hero.hp! - (6 + plan.attribute - hero.armor!)))
+})
+
+it('chooses a different defender when a knight is Charmed by the nearest hero', () => {
+  const knight: GmEnemy = { ...enemy(1, 'knight'), conditions: ['charmed'],
+    effects: [{ id: 1, condition: 'charmed', name: 'Enfeitiçar', timing: 'round', endsCondition: true,
+      spell: { key: 'cast-charm', round: 1, charmCaster: 1 } }] }
+  const board = put(put(put({ ...initial([knight]), heroIds: [1, 2] }, 'hero', 1, 2, 1),
+    'hero', 2, 4, 1), 'creature', 1, 1, 1)
+  const ally = { ...hero, id: 'ally', name: 'Ally' }
+  expect(planEnemy(board, knight, oppositionTargets(board, [hero, ally]))).toMatchObject({ kind: 'strike', target: { id: 2 } })
+  expect(planEnemy(board, knight, oppositionTargets(board, [hero]))).toMatchObject({ kind: 'move', steps: 0 })
+})
+
+it('gives Favor to a Save against a confused foe but not to a weapon guard', () => {
+  const confused: GmEnemy = { ...enemy(1, 'knight'), conditions: ['confused'] }
+  const board = put(put(initial([confused]), 'hero', 1, 2, 1), 'creature', 1, 1, 1)
+  const targets = oppositionTargets(board, [hero])
+  const plan = planEnemy(board, confused, targets)
+  const { opposition } = actEnemy(board, start, confused, plan, 'confused-attacker')
+  const attack = opposition.turn!.incoming!
+  expect(attack).toMatchObject({ baseCircumstances: 0, circumstances: 1 })
+  expect(defenseCircumstances(attack, hero, confused, false)).toBe(1)
+  expect(defenseCircumstances(attack, hero, confused, true)).toBe(0)
+  const both = { ...hero, conditionIds: ['confused' as const] }
+  expect(defenseCircumstances(attack, both, confused, false)).toBe(0)
+  expect(defenseCircumstances(attack, both, confused, true)).toBe(-1)
+})
+
+it('allows a blinded creature to strike an adjacent target without taking a ranged attack', () => {
+  const blinded: GmEnemy = { ...enemy(1, 'knight'), conditions: ['blinded'] }
+  const scene = put(put(initial([blinded]), 'hero', 1, 2, 1), 'creature', 1, 1, 1)
+  expect(planEnemy(scene, blinded, oppositionTargets(scene, [hero])).kind).toBe('strike')
+  const mage: GmEnemy = { ...blinded, profileId: 'mage-fire' }
+  const ranged = { ...scene, enemies: [mage] }
+  expect(planEnemy(ranged, mage, oppositionTargets(ranged, [hero])).kind).not.toBe('strike')
+})
+
+it('uses the slowed Speed when the opposition selects a position for a melee attack', () => {
+  const knight = enemy(1, 'knight')
+  const board = put(put(initial([knight]), 'hero', 1, 7, 2), 'creature', 1, 1, 2)
+  const targets = oppositionTargets(board, [hero])
+  const marker = linkedToken(board, { id: 1, type: 'creature' })!
+  expect(planEnemy(board, knight, targets).kind).toBe('strike')
+  const slowed = planEnemy(board, knight, targets, undefined, false, false, undefined,
+    [{ token: marker.id, spell: 'freeze', feet: -10, duration: { key: 'cast-freeze', round: 1 } }])
+  expect(slowed).toMatchObject({ kind: 'move', steps: 3 })
+})
+
+describe('Spell Parry on the Solo battlemap', () => {
+  const choices = { ...advancedPlayClass('magus', 6), pack: 'knight', clothing: '',
+    weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] }
+  const sheet = deriveCharacter(choices)
+  const magus: HeroLink = { ...hero, heroClass: 'magus', level: 6, casting: { sheet, resources: castResources(sheet, choices) } }
+  const imbue: WeaponImbue = { key: 'imbue-a', caster: hero.id, wielder: hero.id, weapon: 'longsword-1', spell: 'burn', round: 1, continual: true }
+  const caster = enemy(1, 'mage-fire')
+  const dragon = { ...enemy(2, 'dragon-hatchling'), name: 'Dragão vermelho', hp: 15, maxHp: 15 }
+  const alcove = { ...enemy(3), conditions: ['invisible' as const] }
+  const ally = { ...hero, id: 'ally', name: 'Ally', luck: 4 }
+  const first = put(put(put(put(put({ ...initial([caster, dragon, alcove]), heroIds: [1, 2] }, 'hero', 1, 1, 1),
+    'hero', 2, 1, 2), 'creature', 1, 3, 1), 'creature', 2, 4, 3), 'creature', 3, 2, 2)
+
+  function firebolt(d20: number, bonus?: number) {
+    const targets = oppositionTargets(first, [magus, ally])
+    const attack = actEnemy(first, start, caster, planEnemy(first, caster, targets), 'mage')
+    const incoming = attack.opposition.turn!.incoming!
+    incoming.roll = { d20: [d20], bonus, harm: d20 >= 9 ? [] : [5, 6], difficulty: 9, armor: 2, hp: 15, maxHp: 15, luck: 3 }
+    return { ...attack, incoming }
+  }
+
+  it('uses the level 2, 6, and 10 margins and requires an equipped imbued weapon and a successful enemy Cast save', () => {
+    expect([1, 2, 5, 6, 9, 10].map(level => spellParryMargin('magus', level))).toEqual([undefined, 10, 10, 9, 9, 8])
+    const { incoming } = firebolt(18)
+    expect(incoming.strike.spell).toBe('firebolt')
+    expect(canParrySpell(incoming, magus, [imbue])).toBe(true)
+    expect(canParrySpell(incoming, { ...magus, level: 5 }, [imbue])).toBe(false)
+    expect(canParrySpell(incoming, { ...magus, heroClass: 'wizard' }, [imbue])).toBe(false)
+    expect(canParrySpell(incoming, magus, [{ ...imbue, weapon: 'dagger-1' }])).toBe(false)
+    expect(canParrySpell(incoming, magus, [])).toBe(false)
+    expect(canParrySpell({ ...incoming, strike: { ...incoming.strike, spell: undefined } }, magus, [imbue])).toBe(false)
+    expect(canParrySpell({ ...incoming, roll: { ...incoming.roll!, harm: [5, 5] } }, magus, [imbue])).toBe(false)
+    expect(canParrySpell(firebolt(8).incoming, magus, [imbue])).toBe(false)
+  })
+
+  it('lists only visible living targets and replays stored damage through fire immunity while keeping the critical reward', () => {
+    const { board, opposition, incoming } = firebolt(20)
+    const targets = spellParryTargets(board, incoming, [magus, ally])
+    expect(targets.map(target => target.name)).toEqual([ally.name, caster.name, dragon.name])
+    const charmer = linkedToken(board, { id: 2, type: 'hero' })!
+    expect(spellParryTargets(board, incoming, [magus, ally], undefined,
+      [{ actor: 1, token: linkedToken(board, { id: 1, type: 'hero' })!.id, condition: 'charmed',
+        duration: { key: 'cast-charm', round: 1, charmCaster: 2 } }]).some(target => target.token === charmer.id)).toBe(false)
+    const target = targets.find(target => target.name === dragon.name)!.token
+    const state = { ...initialState(), party: [magus.id, ally.id], continualImbues: [imbue],
+      pending: { id: 'event' as const, face: 1, target: 'encounter', tactical: board, opposition } }
+    expect(decodeCommand({ type: 'spellParry', target, choice: 'luck', roll: { dice: [7, 5] } })).toBeUndefined()
+    const command = decodeCommand(JSON.parse(JSON.stringify({ type: 'spellParry', target, choice: 'luck', roll: { dice: [4, 5] } })))!
+    expect(advance({ ...state, continualImbues: [] }, command)).toBeUndefined()
+    const staged = advance(state, command)!
+    expect(advance(staged, command)).toBeUndefined()
+    expect(decodeCommand({ type: 'tactical', board, opposition: staged.pending?.opposition })).toBeDefined()
+    const next = finishDefense(board, staged.pending!.opposition!, magus, 'luck')
+    expect(next.board.enemies[1]).toMatchObject({ hp: 15, conditions: [] })
+    expect(next.effect).toMatchObject({ nextHp: 15, nextLuck: 4 })
+    expect(next.opposition.log.at(-1)?.text[1]).toContain('Spell Parry')
+  })
+
+  it('snapshots an ally’s resources and applies the two rolled dice, Armor and Cd4', () => {
+    const { board, opposition, incoming } = firebolt(18)
+    const target = linkedToken(board, { id: 2, type: 'hero' })!.id
+    vi.spyOn(Math, 'random').mockReturnValueOnce(.5).mockReturnValueOnce(.99)
+    const roll = rollSpellParry(board, target, [magus, ally])
+    expect(roll).toEqual({ dice: [4, 6], recipient: { hp: 15, luck: 4, armor: 2 } })
+    incoming.parry = { target, choice: 'normal', roll }
+    const next = finishDefense(board, opposition, magus, 'normal', [], ally)
+    expect(next.redirectedEffect).toMatchObject({ hero: ally.id, hp: 15, nextHp: 7, nextLuck: 4, burning: 'Raio de fogo' })
+    expect(next.board.enemies).toEqual(board.enemies)
+  })
+
+  it('resolves a redirected Firebolt against a winter wolf druid using their current form', () => {
+    const { board, opposition, incoming } = firebolt(18)
+    const moved = moveGmToken(board, linkedToken(board, { id: 2, type: 'hero' })!.id, 6, 3)
+    const shaped = gmSetHeroBeastForm(moved, 2, { profileId: 'wolf-winter', variant: 0, ownActions: false })
+    const target = linkedToken(shaped, { id: 2, type: 'hero' })!.id
+    const recipient = { ...ally, heroClass: 'druid', level: 8, form: gmHeroForm(shaped, 2) }
+    vi.spyOn(Math, 'random').mockReturnValue(.75)
+    const roll = rollSpellParry(shaped, target, [magus, recipient])
+    expect(roll).toMatchObject({ dice: [5, 5], recipient: { damageDefense: { weak: 5, perDie: 2 } } })
+    incoming.parry = { target, choice: 'normal', roll }
+    expect(isOpposition(JSON.parse(JSON.stringify(opposition)), shaped)).toBe(true)
+    expect(finishDefense(shaped, opposition, magus, 'normal', [], recipient).redirectedEffect?.nextHp).toBe(6)
+  })
+
+  it.each([[1, 6], [8, 4]])('resolves a failed Firebolt save of %i with Burning', (face, size) => {
+    const { board, opposition, incoming } = firebolt(face)
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const guard = { ...guardChoices(magus)[0]! }
+    expect(rollDefense(incoming, magus, 'normal', false, guard).guard).toBeUndefined()
+    expect(finishDefense(board, opposition, magus, 'normal').effect)
+      .toMatchObject({ nextHp: 6, burning: caster.name, burningDie: size })
+  })
+
+  it('rounds damage down after Armor when the original or redirected target has fire resistance', () => {
+    const failed = firebolt(8)
+    const resistant = { ...magus, draconicElement: 'fire' as const }
+    vi.spyOn(Math, 'random').mockReturnValueOnce(.35).mockReturnValueOnce(.75).mockReturnValueOnce(.95)
+    failed.incoming.roll = rollDefense(failed.incoming, resistant, 'normal', false)
+    expect(failed.incoming.roll).toMatchObject({ d20: [8], harm: [5, 6], fireResistant: true })
+    expect(finishDefense(failed.board, failed.opposition, resistant, 'normal').effect.nextHp).toBe(11)
+    const passed = firebolt(18)
+    const recipient = { ...ally, draconicElement: 'fire' as const }
+    const target = linkedToken(passed.board, { id: 2, type: 'hero' })!.id
+    vi.mocked(Math.random).mockReturnValueOnce(.75).mockReturnValueOnce(.95)
+    const roll = rollSpellParry(passed.board, target, [magus, recipient])
+    expect(roll).toMatchObject({ dice: [5, 6], recipient: { fireResistant: true } })
+    passed.incoming.parry = { target, choice: 'normal', roll }
+    expect(finishDefense(passed.board, passed.opposition, magus, 'normal', [], recipient).redirectedEffect?.nextHp).toBe(11)
+  })
+})
+
 describe('opposition turns on the Solo battlemap', () => {
+  it('regenerates one HP as a Mistblood starts its own turn', () => {
+    const mistblood = { ...enemy(1, 'mistblood'), hp: 7, maxHp: 10 }
+    const board = put(put(initial([mistblood]), 'hero', 1, 0, 0), 'creature', 1, 1, 0)
+    const attack = actEnemy(board, start, mistblood, planEnemy(board, mistblood, oppositionTargets(board, [hero])), 'mistblood')
+    expect(attack.board.enemies[0]?.hp).toBe(8)
+    expect(attack.opposition.log[0]?.text[0]).toContain('regenerou 1 PV')
+    expect(attack.opposition.turn?.incoming?.strike.action[0]).toBe('Garras')
+    expect(decodeCommand({ type: 'tactical', board: attack.board, opposition: attack.opposition })).toBeDefined()
+  })
+
+  it('lets a venom Mosqkrin pierce one Armor, heal from HP lost, and leave the defender Sickened', () => {
+    const insect = { ...enemy(1, 'mosqkrin-venom'), hp: 1, maxHp: 6 }
+    const board = put(put(initial([insect]), 'hero', 1, 0, 0), 'creature', 1, 1, 0)
+    const targets = oppositionTargets(board, [hero])
+    const attack = actEnemy(board, start, insect, planEnemy(board, insect, targets), 'mosqkrin')
+    const incoming = attack.opposition.turn!.incoming!
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(.99)
+    incoming.roll = rollDefense(incoming, hero, 'normal', false)
+    expect(incoming.roll.armor).toBe(1)
+    expect(decodeCommand({ type: 'tactical', board: attack.board, opposition: attack.opposition })).toBeDefined()
+    const result = finishDefense(attack.board, attack.opposition, hero, 'normal')
+    expect(result.effect).toMatchObject({ nextHp: 12, conditions: [{ id: 'sickened', note: 'Cd6 · ' + insect.name }] })
+    expect(result.board.enemies[0]?.hp).toBe(4)
+  })
+
+  it.each([
+    ['wolf-icemark', 5], ['wolf-icemark-leader', 5], ['wolf-icemark-dire', 4], ['wolfshadow', 5],
+  ] as const)('gives %s a Swift turn and applies its bite only at the source failure margin', (profile, margin) => {
+    const predator = enemy(1, profile)
+    const board = put(put(initial([predator]), 'hero', 1, 0, 0), 'creature', 1, 1, 0)
+    const targets = oppositionTargets(board, [hero])
+    expect(swiftTurnDue(board)).toBe(true)
+    const effects = [margin - 1, margin].map(miss => {
+      const attack = actEnemy(board, start, predator, planEnemy(board, predator, targets), profile)
+      const incoming = attack.opposition.turn!.incoming!
+      incoming.roll = { d20: [hero.saves!.reflex - miss], harm: [1], armor: 0, difficulty: hero.saves!.reflex,
+        hp: 15, maxHp: 15, luck: 3 }
+      return finishDefense(attack.board, attack.opposition, hero, 'normal').effect
+    })
+    expect(effects[0]?.wound).toBeUndefined()
+    expect(effects[0]?.conditions).toBeUndefined()
+    if (profile === 'wolfshadow') expect(effects[1]?.conditions?.[0]?.note).toContain('Mooncurse')
+    else expect(effects[1]?.wound).toBe(true)
+  })
+
   it('grants Favor when defending against an intoxicated Skulkrin', () => {
     const skulkrin = enemy(1, 'goblin')
     const board = put(put(initial([skulkrin]), 'hero', 1, 0, 0), 'creature', 1, 1, 0)
@@ -38,6 +354,16 @@ describe('opposition turns on the Solo battlemap', () => {
     const mode = defenseMode(attack.circumstances, 'normal', false, false)
     const defense = rollDefense(attack, hero, mode, false)
     expect(defense.bonus).toBe(6)
+  })
+
+  it.each(['spider-giant', 'mage-fire'])('%s procura outra posição quando uma parede encobre o alvo', profile => {
+    const attacker = enemy(1, profile)
+    const board = put(put(initial([attacker]), 'hero', 1, 0, 0), 'creature', 1, 4, 0)
+    const targets = oppositionTargets(board, [hero])
+    let motion: CombatMovement | undefined
+    for (let y = 0; y < board.rows; y++) motion = combatTerrain(board, motion, { x: 2, y }, 'wall')
+    expect(planEnemy(board, attacker, targets).kind).toBe('strike')
+    expect(planEnemy(board, attacker, targets, motion).kind).toBe('move')
   })
 
   it('resolves a frenzied bite and the last Bone Gnasher fleeing', () => {
@@ -249,8 +575,15 @@ describe('opposition turns on the Solo battlemap', () => {
     expect(shot.strike).toMatchObject({ special: 'web', count: 0 })
     shot.roll = rollDefense(shot, hero, 'normal', false)
     const caught = finishDefense(web.board, web.opposition, hero, 'normal')
-    expect(caught.effect).toMatchObject({ nextHp: 15, conditions: [{ id: 'restrained' }] })
-    const nextBoard = { ...board, time: { ...board.time, round: 2 } }
+    expect(caught.effect).toMatchObject({ nextHp: 15 })
+    const marker = linkedToken(caught.board, { type: 'hero', id: 1 })!
+    const webToken = caught.board.tokens.find(token => token.web?.target === marker.id)!
+    expect(webToken).toMatchObject({ kind: 'object', web: { hp: combatWebHp, target: marker.id } })
+    const bound = syncCombatWebs(caught.board)
+    expect(bound.heroes).toMatchObject([{ actor: 1, condition: 'restrained', web: webToken.id }])
+    const freed = syncCombatWebs({ ...caught.board, tokens: caught.board.tokens.filter(token => token !== webToken) }, bound.heroes)
+    expect(freed.heroes ?? []).toHaveLength(0)
+    const nextBoard = { ...caught.board, time: { ...caught.board.time, round: 2 }, acted: undefined }
     const nextTurn = { ...caught.opposition, turn: { round: 2, damage: 0 } }
     expect(webRecharge(nextBoard, nextTurn, spider)).toBe(true)
     random.mockReturnValueOnce(.99)
@@ -290,6 +623,126 @@ describe('opposition turns on the Solo battlemap', () => {
     expect(defenseResult(incoming)).toMatchObject({ passed: false, critical: false, damage: 6 })
     expect(decodeCommand({ type: 'tactical', ...combat })).toBeDefined()
   })
+
+  it('subtracts two damage per die independently for each Attack in a Frightened griffon’s Combo', () => {
+    const griffon: GmEnemy = { ...enemy(1, 'griffon'), conditions: ['frightened'] }
+    const board = put(put(initial([griffon]), 'hero', 1, 0, 0), 'creature', 1, 2, 0)
+    const plan = planEnemy(board, griffon, oppositionTargets(board, [hero]))
+    const combat = actEnemy(board, start, griffon, plan, 'fear-combo')
+    const attack = combat.opposition.turn!.incoming!
+    expect(attack.strike.adjustment).toBe(-2)
+    expect(attack.followups?.map(strike => strike.adjustment)).toEqual([-2, -4])
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValue(.99)
+    const roll = rollDefense(attack, hero, 'normal', false)
+    expect(roll.harm).toEqual([4])
+    expect(defenseResult({ ...attack, roll }).damage).toBe(0)
+    expect(defenseResult({ ...attack, roll: { ...roll, harm: [8, 8] }, strike: attack.followups![1]! }).damage).toBe(10)
+  })
+
+  it('offers the published claw, beak, and full combo for a compelled griffon without moving it', () => {
+    const griffon = enemy(1, 'griffon')
+    const prey = enemy(2, 'goblin')
+    const board = put(put(put(initial([griffon, prey]), 'hero', 1, 0, 0), 'creature', 1, 2, 0), 'creature', 2, 3, 0)
+    const marker = linkedToken(board, { id: 2, type: 'creature' })!
+    const choices = compelledCreatureAttacks(board, griffon, marker, start)
+    expect(choices.map(choice => choice.id)).toEqual(['strike-beak', 'strike-claw', 'combo'])
+    const combo = choices.find(choice => choice.id === 'combo')!.plan
+    expect(combo).toMatchObject({ steps: 0, strike: { sides: 4, count: 1 },
+      followups: [{ sides: 4, count: 1 }, { sides: 8, count: 2 }] })
+    const attacked = resolveCompelledCreatureStrike(board, start, griffon, combo, 'mesmer-griffon')
+    expect(attacked.board.enemies[1]?.hp).toBe(0)
+    expect(attacked.board.acted?.enemyIds).toEqual([1])
+    const distant = moveGmToken(board, marker.id, 6, 0)
+    expect(compelledCreatureAttacks(distant, griffon, linkedToken(distant, { id: 2, type: 'creature' })!, start)).toEqual([])
+  })
+
+  it('records a compelled Web Shot as a destructible restraint and releases only the web’s own status', () => {
+    const spider = enemy(1, 'spider-giant')
+    const prey = enemy(2, 'goblin')
+    const board = put(put(put(initial([spider, prey]), 'hero', 1, 2, 0), 'creature', 1, 4, 0), 'creature', 2, 3, 0)
+    const marker = linkedToken(board, { id: 2, type: 'creature' })!
+    const shot = compelledCreatureAttacks(board, spider, marker, start).find(choice => choice.id === 'web')!
+    const result = resolveCompelledCreatureStrike(board, start, spider, shot.plan, 'mesmer-web')
+    expect(result.opposition.webs).toEqual([{ enemy: 1, lastCheck: 1 }])
+    const trapped = syncCombatWebs(result.board).tactical
+    const web = trapped.tokens.find(token => token.web)!
+    expect(web.web).toEqual({ target: marker.id, hp: 4 })
+    expect(trapped.enemies[1]?.conditions).toEqual(['restrained'])
+    expect(compelledCreatureAttacks(trapped, spider, marker, result.opposition).map(choice => choice.id)).toEqual(['strike-bite'])
+    const base = { ...advancedPlayClass('magus', 6), name: 'Iria', pack: 'knight', clothing: '',
+      weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] }
+    const plan = webAttackOptions(trapped, undefined, web, 1, base).find(plan => plan.weapon === 'longsword-1')!
+    const action = { type: 'webStrike' as const, key: 'attack-web-choice', plan, damage: { dice: [[3]], sneak: [] } }
+    const state = { ...initialState(), party: ['iria'], pending: { id: 'event' as const, target: 'encounter', face: 2, tactical: trapped } }
+    const decoded = decodeCommand(JSON.parse(JSON.stringify(action)))!
+    const hit = advance(state, decoded)!
+    expect(hit.pending?.tactical?.tokens.find(token => token.id === web.id)?.web?.hp).toBe(2)
+    expect(hit.pending?.tactical?.enemies[1]?.conditions).toEqual(['restrained'])
+    expect(advance(hit, decoded)).toBeUndefined()
+    const paused = { ...hit.pending!.tactical!, acted: undefined, time: { ...board.time, round: 2 } }
+    const next = advance(hit, { type: 'tactical', board: paused })!
+    const final = advance(next, { ...action, key: 'attack-web-break' })!
+    expect(final.pending?.tactical?.tokens.some(token => token.id === web.id)).toBe(false)
+    expect(final.pending?.tactical?.enemies[1]?.conditions).toEqual([])
+    const independentlyRestrained = { ...result.board, enemies: [spider, { ...prey, conditions: ['restrained' as const] }] }
+    const bound = syncCombatWebs(independentlyRestrained).tactical
+    const cleared = syncCombatWebs({ ...bound, tokens: bound.tokens.filter(token => !token.web) }).tactical
+    expect(cleared.enemies[1]?.conditions).toEqual(['restrained'])
+  })
+
+  it('prepares and releases a compelled dragon breath at the chosen target, then records damage and cooldown', () => {
+    const dragon = enemy(1, 'dragon-hatchling')
+    const creature = enemy(2, 'goblin')
+    const board = put(put(put(initial([dragon, creature]), 'hero', 1, 4, 3), 'creature', 1, 1, 3), 'creature', 2, 5, 3)
+    const heroMarker = linkedToken(board, { id: 1, type: 'hero' })!
+    const creatureMarker = linkedToken(board, { id: 2, type: 'creature' })!
+    const dragonMarker = linkedToken(board, { id: 1, type: 'creature' })!
+    const order = { source: 'cast-dragon-mesmer', token: dragonMarker.id, round: 1 }
+    const state = { ...initialState(), party: ['hazel'], pending: { id: 'redDragonBattle' as const, face: 1, tactical: board,
+      opposition: start, mesmerOrders: [order] } }
+    const send = (target: number, dice?: number[]) => ({ type: 'mesmerAction' as const, token: dragonMarker.id, source: order.source,
+      decision: { kind: 'breath' as const, target, key: 'mesmer-dragon-breath', heroes: [1], dice } })
+    expect(advance(state, send(dragonMarker.id))).toBeUndefined()
+    const prepared = advance(state, decodeCommand(send(creatureMarker.id))!)!
+    expect(prepared.pending?.opposition?.breaths).toEqual([{ enemy: 1, aim: { x: 4, y: 0 } }])
+    expect(prepared.pending?.tactical?.acted?.enemyIds).toEqual([1])
+    expect(prepared.pending?.mesmerOrders).toBeUndefined()
+    const roundTwo = { ...prepared.pending!.tactical!, acted: undefined, time: { ...board.time, round: 2 } }
+    const ready = { ...prepared, pending: { ...prepared.pending!, tactical: roundTwo, mesmerOrders: [{ ...order, round: 2 }],
+      opposition: { ...prepared.pending!.opposition!, turn: { round: 2, damage: 0 } } } }
+    expect(advance(ready, send(heroMarker.id, [6]))).toBeUndefined()
+    const fired = advance(ready, decodeCommand(send(heroMarker.id, [6, 5]))!)!
+    expect(fired.pending?.opposition?.turn?.incoming).toMatchObject({ hero: 1, fire: [6, 5] })
+    expect(fired.pending?.opposition?.breaths).toEqual([{ enemy: 1, cooldown: 6, lastCheck: 2 }])
+    expect(fired.pending?.tactical?.enemies[1]).toMatchObject({ hp: 4, conditions: ['burning'] })
+    const moved = moveGmToken(roundTwo, heroMarker.id, 4, 6)
+    expect(compelledDragonBreath(moved, ready.pending.opposition, dragon, moved.tokens.find(token => token.id === heroMarker.id)!,
+      'black', new Set([1]))).toBeUndefined()
+  })
+
+  it.each(gmCreatures.map(creature => ({ profileId: creature.id })))(
+    'preserves supported compelled attacks in saved combat for $profileId', ({ profileId }) => {
+      const creature = enemy(1, profileId)
+      const board = put(put(initial([creature]), 'hero', 1, 2, 1), 'creature', 1, 1, 1)
+      const defender = linkedToken(board, { id: 1, type: 'hero' })!
+      const choices = compelledCreatureAttacks(board, creature, defender, start, undefined, hero)
+      expect(new Set(choices.map(option => option.id)).size).toBe(choices.length)
+      for (const { id, plan } of choices) {
+        expect(plan.target.token.id, id).toBe(defender.id)
+        expect(plan.steps, id).toBe(0)
+        expect(plan.strike.spell, id).toBeUndefined()
+        const attacked = resolveCompelledCreatureStrike(board, start, creature, plan, 'mesmer-catalog')
+        expect(decodeCommand(JSON.parse(JSON.stringify({ type: 'tactical', ...attacked }))), id).toBeDefined()
+      }
+
+      const farther = moveGmToken(board, defender.id, 4, 1)
+      const farTarget = linkedToken(farther, { id: 1, type: 'hero' })!
+      let wall: CombatMovement | undefined
+      for (let y = 0; y < farther.rows; y++) wall = combatTerrain(farther, wall, { x: 2, y }, 'wall')
+      expect(compelledCreatureAttacks(farther, creature, farTarget, start, wall, hero)).toEqual([])
+      expect(compelledCreatureAttacks(farther, { ...creature, conditions: ['blinded'] }, farTarget, start, undefined, hero)).toEqual([])
+    },
+  )
 
   it('resolves a published melee Combo in order across saves and reloads', () => {
     const griffon = enemy(1, 'griffon')
@@ -428,5 +881,278 @@ describe('opposition turns on the Solo battlemap', () => {
     expect(extra.opposition.turn).toMatchObject({ reaction: 1, incoming: undefined })
     expect(extra.effect.nextLuck).toBe(3)
     expect(finishDefense(board, pending.opposition, fragile, 'luck').effect.nextLuck).toBe(4)
+  })
+})
+
+describe('creature grapples', () => {
+  const confront = (profile: string, range = 1) => put(put(initial([enemy(1, profile)]), 'creature', 1, 1, 1), 'hero', 1, 1 + range, 1)
+  const attack = (board: GmEncounter, key: string, movement?: CombatMovement) => {
+    const foe = board.enemies[0]!
+    const plan = planEnemy(board, foe, oppositionTargets(board, [hero]), movement, false, true)
+    return actEnemy(board, start, foe, plan, key, movement)
+  }
+  const defend = (board: GmEncounter, opposition: Opposition, roll: number, movement?: CombatMovement) => {
+    const incoming = opposition.turn!.incoming!
+    vi.spyOn(Math, 'random').mockReturnValue(roll)
+    incoming.roll = rollDefense(incoming, hero, 'normal', false)
+    expect(decodeCommand({ type: 'tactical', board, opposition })).toBeDefined()
+    return finishDefense(board, opposition, hero, 'normal', [], undefined, undefined, movement)
+  }
+
+  it('pulls a Medium hero from Near, queues a legal bite and records restraint without damaging on the tongue hit', () => {
+    const board = confront('frog-toad-giant', 5)
+    const opening = attack(board, 'frog-tongue')
+    const result = defend(opening.board, opening.opposition, .01)
+    expect(result.effect.nextHp).toBe(hero.hp)
+    expect(linkedToken(result.board, { type: 'hero', id: 1 })).toMatchObject({ x: 2, y: 1 })
+    expect(result.opposition.turn?.incoming?.strike).toMatchObject({ action: ['Mordida', 'Bite'], sides: 6, count: 1 })
+    const held = syncCombatGrips(result.board, undefined)
+    expect(held.heroes).toMatchObject([{ actor: 1, condition: 'restrained' }])
+    const finished = defend(held.tactical, result.opposition, .25)
+    expect(finished.opposition.turn?.incoming).toBeUndefined()
+    expect(finished.board.acted?.enemyIds).toEqual([1])
+  })
+
+  it('skips the subsequent bite when the tongue misses or a blocker prevents pulling into Close', () => {
+    const board = confront('frog-toad-giant', 5)
+    const opening = attack(board, 'frog-miss')
+    const missed = defend(opening.board, opening.opposition, .96)
+    expect(missed.opposition.turn?.incoming).toBeUndefined()
+    expect(missed.board.tokens.every(token => !token.grip)).toBe(true)
+    const walls = [[1, 0], [1, 2], [2, 0], [2, 2]].reduce((motion, [x, y]) =>
+      combatTerrain(board, motion, { x: x!, y: y! }, 'wall'), undefined as CombatMovement | undefined)
+    const blocked: GmEncounter = { ...board, tokens: [...board.tokens, { id: 9, name: 'Portão', kind: 'object',
+      symbol: 'door', color: 'walnut', x: 2, y: 1 }] }
+    const targeted = attack(blocked, 'frog-blocked', walls)
+    const caught = defend(targeted.board, targeted.opposition, .01, walls)
+    expect(linkedToken(caught.board, { type: 'hero', id: 1 })?.x).toBe(6)
+    expect(caught.opposition.turn?.incoming).toBeUndefined()
+    expect(syncCombatGrips(caught.board, walls).heroes).toMatchObject([{ actor: 1, condition: 'restrained' }])
+    const adjacent = attack(confront('frog-toad-giant'), 'frog-adjacent')
+    expect(defend(adjacent.board, adjacent.opposition, .96).opposition.turn?.incoming?.strike.count).toBe(1)
+  })
+
+  it('offers the controlled frog its tongue and combo against Medium prey and only Bite against larger prey', () => {
+    const frog = enemy(1, 'frog-toad-giant')
+    const prey = enemy(2, 'goblin')
+    const board = put(put(initial([frog, prey]), 'creature', 1, 1, 1), 'creature', 2, 5, 1)
+    const victim = linkedToken(board, { id: prey.id, type: 'creature' })!
+    const choices = compelledCreatureAttacks(board, frog, victim, start)
+    expect(choices.map(choice => choice.id)).toEqual(['strike-tongue', 'combo'])
+    const combo = resolveCompelledCreatureStrike(board, start, frog, choices[1]!.plan, 'frog-combo')
+    const after = syncCombatGrips(combo.board, undefined).tactical
+    expect(linkedToken(after, { id: prey.id, type: 'creature' })).toMatchObject({ x: 2, y: 1 })
+    expect(after.enemies[1]).toMatchObject({ hp: 7, conditions: ['restrained'] })
+    const adjacent = moveGmToken(board, victim.id, 2, 1)
+    expect(compelledCreatureAttacks(adjacent, frog, { ...victim, x: 2, size: 'large' }, start).map(choice => choice.id)).toEqual(['strike-bite'])
+  })
+
+  it.each([['alligator-crocodile', 1], ['alligator-crocodile-giant', 3]] as const)(
+    'reads %s damage dice and automatically hits only the victim held by its own bite', (profile, count) => {
+    const board = confront(profile)
+    const first = attack(board, 'croc-first')
+    const incoming = first.opposition.turn!.incoming!
+    expect(incoming.strike).toMatchObject({ special: 'crocodile-bite', sides: 8, count })
+    expect(incoming.automaticBite).toBeUndefined()
+    const hit = defend(first.board, first.opposition, .01)
+    const source = linkedToken(hit.board, { type: 'creature', id: 1 })!
+    expect(source.grip?.kind).toBe('crocodile-bite')
+    expect(syncCombatGrips(hit.board, undefined).heroes).toMatchObject([{ actor: 1, condition: 'restrained', grip: source.id }])
+    const second = attack(hit.board, 'croc-next')
+    expect(second.opposition.turn?.incoming?.automaticBite).toBe(true)
+    const resolution = defend(second.board, second.opposition, .49)
+    expect(resolution.effect.nextHp).toBe(hero.hp! - (count * 4 - hero.armor!))
+    const alternate = put({ ...hit.board, heroIds: [1, 2] }, 'hero', 2, 1, 2)
+    const otherMarker = linkedToken(alternate, { id: 2, type: 'hero' })!
+    const other = compelledCreatureAttacks(alternate, alternate.enemies[0]!, otherMarker, start).find(choice => choice.id === 'strike-bite')!
+    expect(actEnemy(alternate, start, alternate.enemies[0]!, other.plan, 'croc-other').opposition.turn?.incoming?.automaticBite).toBeUndefined()
+  })
+
+  it('rules out oversize prey, releases an incapacitated or separated source, and preserves independent restraint', () => {
+    const board = confront('alligator-crocodile')
+    const victim = linkedToken(board, { type: 'hero', id: 1 })!
+    expect(applyCreatureGrip(board, undefined, 1, { ...victim, size: 'huge' }, 'crocodile-bite')).toBe(board)
+    const caught = applyCreatureGrip(board, undefined, 1, victim, 'crocodile-bite')
+    const independent = { actor: 1, token: victim.id, condition: 'restrained' as const,
+      duration: { key: 'independent', round: 1, continual: true as const } }
+    const held = syncCombatGrips(caught, undefined, [independent])
+    expect(held.heroes).toHaveLength(2)
+    const separated = moveGmToken(held.tactical, victim.id, 6, 6)
+    expect(syncCombatGrips(separated, undefined, held.heroes).heroes).toEqual([independent])
+    const incapacitated: GmEncounter = { ...held.tactical, enemies: [{ ...held.tactical.enemies[0]!, conditions: ['paralyzed'] }] }
+    expect(syncCombatGrips(incapacitated, undefined, held.heroes).heroes).toEqual([independent])
+    const killed = { ...held.tactical, enemies: [{ ...held.tactical.enemies[0]!, hp: 0 }] }
+    expect(syncCombatGrips(killed, undefined, held.heroes).tactical.tokens.every(token => !token.grip)).toBe(true)
+  })
+
+  it.each([['medium', 20], ['large', 10]] as const)('drags a %s victim with the matching movement cost and preserves the grip after replay', (size, remaining) => {
+    const original = confront('alligator-crocodile')
+    const board = { ...original, tokens: original.tokens.map(token => token.heroId === 1 ? { ...token, size } : token) }
+    const victim = linkedToken(board, { id: 1, type: 'hero' })!
+    const caught = applyCreatureGrip(board, undefined, 1, victim, 'crocodile-bite')
+    const source = linkedToken(caught, { id: 1, type: 'creature' })!
+    const rules = tokenMovementRules(caught, source)!
+    const state = { ...initialState(), party: [hero.id], pending: { id: 'event' as const, target: 'encounter', face: 2, tactical: caught } }
+    const step = { actor: source.id, round: 1, token: true as const, dragGrip: true as const,
+      from: { x: 1, y: 1 }, to: { x: 1, y: 3 }, mode: 'walk' as const, rules }
+    const command = decodeCommand(JSON.parse(JSON.stringify({ type: 'combatMove', step })))!
+    const moved = advance(state, command)!
+    expect(moved.pending?.tactical?.tokens).toMatchObject([{ x: 1, y: 3 }, { x: 2, y: 3 }])
+    expect(moved.pending?.spellHeroConditions).toMatchObject([{ actor: 1, condition: 'restrained' }])
+    expect(movementAllowance(moved.pending!.tactical!, moved.pending!.movement, source.id, rules, true).remaining).toBe(remaining)
+    expect(advance(moved, command)).toBeUndefined()
+    const legacy = advance(state, { type: 'combatMove', step: { ...step, dragGrip: undefined } })!
+    expect(linkedToken(legacy.pending!.tactical!, { id: 1, type: 'hero' })).toMatchObject({ x: 2, y: 1 })
+  })
+
+  it('checks the captive’s entire path and landing, including terrain the captor never touches', () => {
+    const board = confront('alligator-crocodile')
+    const victim = linkedToken(board, { id: 1, type: 'hero' })!
+    const caught = applyCreatureGrip(board, undefined, 1, victim, 'crocodile-bite')
+    const source = linkedToken(caught, { id: 1, type: 'creature' })!
+    const rules = tokenMovementRules(caught, source)!
+    const step = { actor: source.id, round: 1, token: true as const, dragGrip: true as const, rules,
+      from: { x: 1, y: 1 }, to: { x: 1, y: 3 }, via: [{ x: 1, y: 2 }], mode: 'walk' as const }
+    expect(combatDestinationCost(caught, undefined, step)).toBe(10)
+    const wall = combatTerrain(caught, undefined, { x: 2, y: 2 }, 'wall')
+    expect(combatStep(caught, wall, step)).toBeUndefined()
+    const blocked = put({ ...caught, heroIds: [1, 2] }, 'hero', 2, 2, 2)
+    expect(combatStep(blocked, undefined, step)).toBeUndefined()
+    const stone = combatTerrain(caught, undefined, { x: 2, y: 2 }, 'difficult')
+    expect(combatDestinationCost(caught, stone, step)).toBe(15)
+    const edge = { x: caught.columns - 1, y: 1 }
+    expect(reachableCombatCells(caught, undefined, source.id, { ...rules, speed: 500, speeds: { walk: 500 } },
+      'walk', true, [], true)).not.toContainEqual(expect.objectContaining(edge))
+  })
+
+  it('charges ordinary movement for a Small hero carried by a Medium frog, even when the map marker has no size field', () => {
+    const board = confront('frog-toad-giant')
+    const victim = linkedToken(board, { id: 1, type: 'hero' })!
+    const caught = applyCreatureGrip(board, undefined, 1, victim, 'frog-tongue')
+    const source = linkedToken(caught, { id: 1, type: 'creature' })!
+    const step = { actor: source.id, round: 1, token: true as const, dragGrip: true as const, rules: tokenMovementRules(caught, source)!,
+      from: { x: 1, y: 1 }, to: { x: 1, y: 2 }, mode: 'walk' as const }
+    expect(combatDestinationCost(caught, undefined, step)).toBe(10)
+    expect(combatDestinationCost(caught, undefined, { ...step, smallHeroes: [1] })).toBe(5)
+  })
+
+  it('combines the Hipnotista movement limit with the cost of dragging an equal-size captive', () => {
+    const original = confront('alligator-crocodile')
+    const board = { ...original, tokens: original.tokens.map(token => token.heroId === 1 ? { ...token, size: 'large' as const } : token) }
+    const victim = linkedToken(board, { id: 1, type: 'hero' })!
+    const caught = applyCreatureGrip(board, undefined, 1, victim, 'crocodile-bite')
+    const source = linkedToken(caught, { id: 1, type: 'creature' })!
+    const step = { actor: source.id, round: 1, token: true as const, dragGrip: true as const, rules: tokenMovementRules(caught, source)!,
+      from: { x: 1, y: 1 }, to: { x: 1, y: 2 }, mode: 'walk' as const }
+    const choices = mesmerDestinations(caught, undefined, step, 'walk', 0)
+    expect(choices).toContainEqual({ ...step.to, cost: 10 })
+    expect(choices).not.toContainEqual(expect.objectContaining({ x: 1, y: 3 }))
+    const moved = resolveMesmerMovement(caught, undefined, source, step, 0)!
+    expect(moved.board.tokens).toMatchObject([{ x: 1, y: 2 }, { x: 2, y: 2 }])
+    expect(moved.board.acted?.enemyIds).toEqual([1])
+  })
+
+  it('lets a creature spend its Action to escape another creature and immediately use half its speed without a roll', () => {
+    const crocodile = enemy(1, 'alligator-crocodile')
+    const frog = enemy(2, 'frog-toad-giant')
+    const board = put(put(put(initial([crocodile, frog]), 'creature', 1, 0, 0), 'creature', 2, 1, 0), 'hero', 1, 8, 0)
+    const target = linkedToken(board, { id: frog.id, type: 'creature' })!
+    const caught = syncCombatGrips(applyCreatureGrip(board, undefined, crocodile.id, target, 'crocodile-bite'), undefined).tactical
+    const captive = caught.enemies[1]!
+    const currentSource = linkedToken(caught, { id: crocodile.id, type: 'creature' })!
+    expect(captive.conditions).toContain('restrained')
+    const random = vi.spyOn(Math, 'random')
+    const plan = planEnemy(caught, captive, oppositionTargets(caught, [hero]))
+    expect(plan).toMatchObject({ kind: 'escape', source: currentSource.id, to: { x: 3, y: 0 } })
+    const moved = actEnemy(caught, start, captive, plan, 'opposing-escape')
+    expect(linkedToken(moved.board, { id: frog.id, type: 'creature' })?.x).toBe(3)
+    expect(moved.board.enemies[1]?.conditions).not.toContain('restrained')
+    expect(moved.board.acted?.enemyIds).toEqual([frog.id])
+    expect(moved.opposition.log.at(-1)?.text[0]).toContain('gastou a Ação')
+    const state = { ...initialState(), party: [hero.id], pending: { id: 'event' as const, target: 'encounter', face: 2, tactical: caught } }
+    const command = decodeCommand({ type: 'creatureGripEscape', token: target.id, source: currentSource.id, round: 1 })!
+    const freed = advance(state, command)!
+    const restored = freed.pending!.tactical!
+    expect(restored.enemies[1]?.conditions).not.toContain('restrained')
+    const rules = tokenMovementRules(restored, target)!
+    expect(movementAllowance(restored, freed.pending?.movement, target.id, rules, true).remaining).toBe(10)
+    expect(advance(freed, command)).toBeUndefined()
+    expect(random).not.toHaveBeenCalled()
+  })
+
+  it('consumes the Action on either escape outcome and restores half Speed on success including after replay', () => {
+    const board = confront('alligator-crocodile')
+    const marker = linkedToken(board, { id: 1, type: 'hero' })!
+    const caught = applyCreatureGrip(board, undefined, 1, marker, 'crocodile-bite')
+    const state = { ...initialState(), party: [hero.id], pending: { id: 'event' as const, target: 'encounter', face: 2, tactical: caught } }
+    const source = linkedToken(caught, { id: 1, type: 'creature' })!
+    const roll = { actor: 1, source: source.id, round: 1, save: 'fortitude' as const, difficulty: 12, dice: [2] }
+    const move = { type: 'combatMove' as const, step: { actor: 1, round: 1, from: { x: marker.x, y: marker.y },
+      to: { x: marker.x + 1, y: marker.y }, mode: 'walk' as const, rules: movementRules(hero) } }
+    expect(advance(state, move)).toBeUndefined()
+    const failed = advance(state, { type: 'gripEscape', roll })!
+    expect(failed.pending?.tactical?.acted?.heroIds).toEqual([1])
+    expect(failed.pending?.spellHeroConditions).toMatchObject([{ actor: 1, condition: 'restrained' }])
+    expect(advance(failed, { type: 'gripEscape', roll: { ...roll, dice: [20] } })).toBeUndefined()
+    const decoded = decodeCommand(JSON.parse(JSON.stringify({ type: 'gripEscape', roll: { ...roll, dice: [12] } })))!
+    const escaped = advance(state, decoded)!
+    expect(escaped.pending?.spellHeroConditions).toBeUndefined()
+    expect(escaped.pending?.tactical?.acted?.heroIds).toEqual([1])
+    expect(escaped.pending?.opposition?.log.at(-1)?.text[0]).toContain('Soltou-se')
+    const { tactical, movement } = escaped.pending!
+    const rules = movementRules(hero)
+    expect(movementAllowance(tactical!, movement, 1, rules).remaining).toBe(17.5)
+    expect(advance(escaped, move)?.pending?.tactical?.tokens.find(token => token.heroId === 1)).toMatchObject(move.step.to)
+    expect(movementAllowance({ ...tactical!, time: { ...tactical!.time, round: 2 } }, movement, 1, rules).remaining).toBe(35)
+    expect(decodeCommand({ type: 'gripEscape', roll: { ...roll, dice: [21] } })).toBeUndefined()
+  })
+})
+
+describe('Bully as a Defense weapon', () => {
+  const brawler: HeroLink = { ...hero, grappleFavor: true, inventory: {
+    ...advancedPlayClass('magus', 6), ancestry: 'orc', pack: 'knight', clothing: '', weapons: [],
+    perks: { 'ancestry-beefy': { id: 'bully' } },
+  } }
+  const shield = (hp = 9) => {
+    const captive: GmEnemy = { ...enemy(1, 'goblin'), kind: 'npc', hp, armor: 4 }
+    const foe: GmEnemy = { ...enemy(2, 'knight'), weapon: 'longsword' }
+    const scene = put(put(put(initial([captive, foe]), 'hero', 1, 1, 1), 'creature', 1, 2, 1), 'creature', 2, 1, 2)
+    const target = linkedToken(scene, { id: 1, type: 'creature' })!
+    const board = syncCombatGrips({ ...scene, tokens: scene.tokens.map(token => token.heroId === 1 ? {
+      ...token, grip: { kind: 'hero-grapple' as const, size: 'large' as const, target: target.id, reach: 1, weapon: 'unarmed', skill: 'brawl' as const },
+    } : token) }, undefined).tactical
+    const plan = planEnemy(board, foe, oppositionTargets(board, [brawler]), undefined, false, true)
+    const { opposition } = actEnemy(board, start, foe, plan, 'bully-defense')
+    return { board, target, opposition, attack: opposition.turn!.incoming!, choice: guardChoices(brawler, board, 1)[0]! }
+  }
+
+  it('uses the captured creature’s d4 Defense and redirects the full damage when it reduces the blow', () => {
+    const { board, target, opposition, attack, choice } = shield()
+    expect(choice.weapon).toMatchObject({ bully: target.id, roll: { base: 4 } })
+    vi.spyOn(Math, 'random').mockReturnValueOnce(.86).mockReturnValueOnce(.55).mockReturnValue(.74)
+    attack.roll = rollDefense(attack, brawler, 'normal', false, choice)
+    const resolved = defenseResult(attack)
+    expect(resolved).toMatchObject({ passed: true, reduction: 3, bullyDamage: 6, damage: 1 })
+    expect(decodeCommand(JSON.parse(JSON.stringify({ type: 'tactical', board, opposition })))).toBeDefined()
+    expect(decodeCommand({ type: 'tactical', board, opposition: { ...opposition, turn: { ...opposition.turn, incoming: {
+      ...attack, roll: { ...attack.roll, guard: { ...attack.roll.guard, bully: target.id + 19 } },
+    } } } })).toBeUndefined()
+    const defended = finishDefense(board, opposition, brawler, 'normal')
+    expect(defended.board.enemies[0]?.hp).toBe(3)
+    expect(defended.effect.nextHp).toBe(14)
+    expect(defended.opposition.log.at(-1)?.text[0]).toContain('sofreu 6 de dano')
+    expect(syncCombatGrips(defended.board, undefined).tactical.tokens[0]?.grip?.target).toBe(target.id)
+  })
+
+  it('keeps the passive Armor calculation and clears the grapple when the captive falls', () => {
+    const { board, opposition, attack, choice } = shield(4)
+    vi.spyOn(Math, 'random').mockReturnValueOnce(.86).mockReturnValueOnce(.55).mockReturnValue(.74)
+    attack.roll = rollDefense(attack, brawler, 'normal', false, choice)
+    const armored = { ...attack, roll: { ...attack.roll, armor: 8 } }
+    expect(defenseResult(armored)).toMatchObject({ bullyDamage: 0, damage: 0 })
+    const defended = finishDefense(board, opposition, brawler, 'normal')
+    expect(syncCombatGrips(defended.board, undefined).tactical.tokens[0]?.grip).toBeUndefined()
+    const failed = { ...attack, roll: { ...attack.roll, d20: [1], guard: { ...attack.roll.guard!, reductions: [] } } }
+    expect(defenseResult(failed)).toMatchObject({ bullyDamage: 0, passed: false })
   })
 })

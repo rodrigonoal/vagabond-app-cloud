@@ -32,6 +32,9 @@
   min-inline-size: 0;
   min-block-size: 2.45rem;
 }
+.gm-workspace .gm-toolbar .gm-session-control > .field > select {
+  min-block-size: 0;
+}
 .gm-workspace .gm-actions-row { column-gap: .4rem; }
 .gm-workspace .gm-button { line-height: 1.2; }
 .gm-workspace .gm-inspector-name h3, .gm-workspace .gm-enemy-title { overflow-wrap: anywhere; }

@@ -719,7 +719,7 @@ export const classes: HeroClass[] = [
 				'crowd-control',
 				'Controle de multidão',
 				'Crowd Control',
-				'Sem gastar ação, tente Empurrar um alvo Imediato quando ele se mover para perto o bastante para ficar Imediato a você ou quando você rolar um dado de dano de uma arma com Defesa. No mesmo turno, você pode mover-se enquanto empurra esses alvos à sua frente. Se empurrar um alvo para um espaço ocupado, o alvo e o ocupante sofrem o dano da sua arma.',
+				'Você pode tentar Empurrar um alvo Imediato sem gastar uma Ação quando ele entra nesse alcance ou quando você faz um teste de ataque com uma arma com Defesa. No mesmo turno, você pode continuar empurrando o alvo à sua frente enquanto se move. Se empurrá-lo para um espaço ocupado, o alvo e o ocupante sofrem o dano da sua arma.',
 			],
 			[
 				'stalwart',

@@ -38,6 +38,7 @@ export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | un
       && (item.grip === '1h' || item.grip === '2h') && hand(item.hand))
     && items(choices.purchases, (item) => record(item) && string(item.id) && number(item.quantity)
       && (item.metal === undefined || string(item.metal)) && (item.materialValue === undefined || number(item.materialValue)))
+    && (choices.helmet === undefined || string(choices.helmet))
     && (choices.heldFocus === undefined || string(choices.heldFocus)) && hand(choices.focusHand)
     && (choices.ritualDagger === undefined || (record(choices.ritualDagger) && weaponRef(choices.ritualDagger)))
   if (!valid) return

@@ -4,6 +4,7 @@ import { useLanguage, useT } from '../sheet/language'
 import { DungeonMap } from './Scene'
 import { dungeonTrap } from './icemark-traps'
 import { roomFind } from './icemark-room-search'
+import { rollPercentile } from './icemark-missions'
 import { surveyResults } from './DungeonPassages'
 import { MissionBrief, WeatherSummary } from './CampaignPanels'
 import { RegionalMap } from './CampaignMap'
@@ -16,8 +17,13 @@ import { knownIceguard } from './icemark-people'
 import { knownWarbandEnemies } from './icemark-warband'
 import { dragonOccupationTitle, dragonTreasure } from './dragon-occupation'
 import { checkPassed, checkTotal } from './checks'
+import { challengeSkillName, challengeSpellName } from './challenges'
 import { procedures } from './catalog'
-import { calendar, canRemoveMember, encounterEndings, epicCompleted, locationFor, mainStage, occupiedByDragons, outcomeLabels, routeDestinations } from './engine'
+import { wolfMenaceDestination, wolfMenaceName, wolfMenaceReward } from './icemark-wolf-menace'
+import { merchantRaidName } from './icemark-merchant-raid'
+import { krakuulMaxHp } from './icemark-krakuul'
+import { animalCompanion } from './icemark-animal-companions'
+import { calendar, canRemoveMember, encounterEndings, epicCompleted, krakuulWaitsOutside, locationFor, mainStage, occupiedByDragons, outcomeLabels, routeDestinations } from './engine'
 import type { Command, SoloState } from './engine'
 import type { HeroLink } from './PlayArea'
 import { isLocalSheetLink } from './library'
@@ -26,9 +32,9 @@ import { SessionWrapUp } from './SessionWrapUp'
 
 type Send = (command: Command) => Promise<boolean>
 
-export function Company({ state, heroes, importHero, exportHero, inspectHero, send, onPlay, onRewards }: {
+export function Company({ state, heroes, importHero, exportHero, inspectHero, send, onPlay, onRewards, defeated }: {
   state: SoloState; heroes: HeroLink[]; importHero: (file: File) => void
-  exportHero: (id: string) => void; inspectHero: (id: string) => void; send: Send; onPlay: () => void; onRewards?: () => void
+  exportHero: (id: string) => void; inspectHero: (id: string) => void; send: Send; onPlay: () => void; onRewards?: () => void; defeated?: boolean
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -68,7 +74,8 @@ export function Company({ state, heroes, importHero, exportHero, inspectHero, se
           {state.detentions?.[hero.id] && <p className="warning">{state.detentions[hero.id]!.released
             ? t('Soltura confirmada. Reencontre em ', 'Released. Rejoin at ') : t('Detenção em ', 'Detained at ')}
             {locationFor(state, state.detentions[hero.id]!.site)?.name[english ? 1 : 0]}
-            {!state.detentions[hero.id]!.released && ' · ' + calendar(state.detentions[hero.id]!.releaseAt, english)}</p>}
+            {state.detentions[hero.id]!.releaseAt !== undefined && !state.detentions[hero.id]!.released
+              ? ' · ' + calendar(state.detentions[hero.id]!.releaseAt!, english) : !state.detentions[hero.id]!.released && t(' · soltura por 10 pratas', ' · release costs 10 silver')}</p>}
           {state.urbanHistory?.[hero.id]?.banned?.length ? <p className="quiet">{t('Furto proibido em ', 'Barred from pickpocketing at ')}
             {state.urbanHistory[hero.id]!.banned!.map(site => locationFor(state, site)?.name[english ? 1 : 0]).join(' · ')}</p> : null}
           {state.urbanHistory?.[hero.id]?.wounds && <p className="warning">{t('Sangramento', 'Bleeding')}</p>}
@@ -80,8 +87,13 @@ export function Company({ state, heroes, importHero, exportHero, inspectHero, se
             <div><dt>{t('Fadiga', 'Fatigue')}</dt><dd>{hero.fatigue}</dd></div>
             <div><dt>{t('Viagem por Jornada', 'Travel per Shift')}</dt><dd>{formatTravelDistance(hero.speed === null ? null : hero.speed / feetPerSquare, english)}</dd></div>
           </dl>
+          {state.geographicHome && linked && <label className="solo-check-label">
+            <input type="checkbox" checked={state.iceguards?.includes(hero.id) ?? false} disabled={defeated || !!state.pending}
+              onChange={event => void send({ type: 'iceguardStatus', hero: hero.id, iceguard: event.currentTarget.checked })} />
+            {t('Guarda do Gelo · imune à Névoa', 'Iceguard · immune to Mist')}
+          </label>}
           <div className="solo-actions">
-            <button type="button" className={linked ? 'button solo-danger' : 'button'} disabled={linked ? !canRemoveMember(state, hero.id) : !!state.pending || !!state.detentions?.[hero.id]}
+            <button type="button" className={linked ? 'button solo-danger' : 'button'} disabled={linked ? defeated || !canRemoveMember(state, hero.id) : !!state.pending || !!state.detentions?.[hero.id]}
               onClick={() => send({ type: linked ? 'unlink' : 'link', hero: hero.id })}>
               {linked ? t('Remover da companhia', 'Remove from company') : t('Vincular ficha', 'Link sheet')}
             </button>
@@ -93,6 +105,25 @@ export function Company({ state, heroes, importHero, exportHero, inspectHero, se
         </li>)}</ul> : <p className="quiet">{t('Nenhum membro com ficha disponível.', 'No members with an available sheet.')}</p>}
       </section>
     })}
+    {state.krakuulHp !== undefined && <section className="solo-company-group">
+      <h3>{t('Aliados', 'Allies')}</h3>
+      <ul className="solo-records"><li>
+        <strong>Krakuul</strong> · {t('Troll do Gelo', 'Ice Troll')}
+        <p>{state.krakuulHp ? state.krakuulHp + ' / ' + krakuulMaxHp + ' ' + t('PV', 'HP') : t('Morto em combate', 'Fallen in combat')}</p>
+        {!!state.krakuulHp && <p className="quiet">{krakuulWaitsOutside(state)
+          ? t('Aguardando fora do assentamento. Pode acompanhar a companhia pelos esgotos.',
+            'Waiting outside the settlement. He can join the company in the sewers.')
+          : t('Acompanha a companhia em combate. Em cidades e fortalezas, aguarda do lado de fora.',
+            'Joins the company in combat. At cities and fortresses, he waits outside.')}</p>}
+      </li></ul>
+    </section>}
+    {!!state.animalCompanions?.length && <section className="solo-company-group">
+      <h3>{t('Companheiros animais', 'Animal companions')}</h3>
+      <ul className="solo-records">{state.animalCompanions.map(animalCompanion).map(animal => <li key={animal.namedId}>
+        <strong>{t(animal.name[0], animal.name[1])}</strong>
+        <p>{animal.hp ? animal.hp + ' / ' + animal.maxHp + ' ' + t('PV', 'HP') : t('Morto em combate', 'Fallen in combat')}</p>
+      </li>)}</ul>
+    </section>}
     {unavailable.length > 0 && <div className="solo-actions">
       <p role="status" className="warning">{t('A ficha local vinculada mudou ou está indisponível neste navegador.',
         'The linked local sheet changed or is unavailable in this browser.')}</p>
@@ -119,6 +150,26 @@ export function Missions({ state }: { state: SoloState }) {
       {Boolean(state.artifacts?.length) && <ul aria-label={t('Artefatos recuperados', 'Recovered artifacts')}>
         {icemarkArtifacts.filter(place => state.artifacts?.includes(place.id)).map(place => <li key={place.id}>{place.artifact}</li>)}
       </ul>}
+    </section>}
+    {Boolean(state.merchantRaids?.length || state.wolfMenaces?.length) && <section className="solo-card">
+      <h3>{t('Pedidos na estrada', 'Roadside requests')}</h3>
+      <ul className="solo-records">{state.merchantRaids?.map(raid => {
+        const camp = locationFor(state, raid.camp)
+        return <li key={raid.key}><strong>{t(...merchantRaidName)}</strong>
+          <p>{raid.recovered ? t('Bens devolvidos à família', 'Goods returned to the family')
+            : t('A família acompanha a companhia', 'The family travels with the company')}
+            {camp && ' · ' + t(...camp.name)}</p>
+        </li>
+      })}
+      {state.wolfMenaces?.map(hunt => {
+        const site = locationFor(state, wolfMenaceDestination(hunt))
+        return <li key={hunt.key}><strong>{t(...wolfMenaceName)}</strong>
+          <p>{hunt.claimed ? t('Pastores pagaram ' + wolfMenaceReward + ' pratas', 'Herders paid ' + wolfMenaceReward + ' silver')
+            : hunt.defeated ? t('Volte aos pastores para receber a recompensa', 'Return to the herders for the reward')
+              : t('Derrote a matilha na montanha', 'Defeat the pack on the mountain')}
+            {site && ' · ' + t(...site.name)}</p>
+        </li>
+      })}</ul>
     </section>}
     {!state.missions.length && <p>{t('Obtenha uma missão ao visitar o assentamento.', 'Get a mission when you visit the settlement.')}</p>}
     <ul className="solo-records">{[...state.missions].reverse().map(mission =>
@@ -148,11 +199,18 @@ export function World({ state, send, onTravel, onPlay, plannedDestination }: {
   const start = !state.current && !state.pending ? async (site: string) => {
     if (await send({ type: 'startIcemark', site, urbanSettlements: true })) onPlay()
   } : undefined
+  const showInspector = !!(start || place || state.weather.length)
   return <section className="solo-panel" aria-labelledby="solo-world-heading">
     <h2 id="solo-world-heading">{t('Mundo', 'World')}</h2>
-    <div className="solo-world-overview">
+    <div className="solo-world-overview" data-inspector={showInspector}>
       <div className="solo-world-route">
-        <h3>{t('Rotas da campanha', 'Campaign routes')}</h3>
+        <h3>{t('Mapa de Icemark', 'Map of Icemark')}</h3>
+        {!state.current ? <IcemarkMap overview onStart={start} />
+          : <RegionalMap state={state} selected={plannedDestination} onTravel={onTravel} onInspect={setInspected} inspected={inspected}
+            action={!onTravel && <button className="text-button" type="button" onClick={onPlay}>
+              {t('Ver próxima ação em Jogar', 'See next action in Play')}</button>} />}
+      </div>
+      {showInspector && <aside className="solo-world-inspector" aria-label={t('Informações do local', 'Location information')}>
         {start && <div className="solo-card solo-start">
           <h3>{t('Começar em Icemark', 'Start in Icemark')}</h3>
           <label className="field">{t('Assentamento inicial', 'Starting settlement')}
@@ -163,11 +221,6 @@ export function World({ state, send, onTravel, onPlay, plannedDestination }: {
           <button type="button" className="button solo-primary" onClick={() => void start(origin)}>
             {t('Começar campanha aqui', 'Start campaign here')}</button>
         </div>}
-        {state.current && <RegionalMap state={state} selected={plannedDestination} onTravel={onTravel} onInspect={setInspected} inspected={inspected}
-          action={state.current && !onTravel && <button className="text-button" type="button" onClick={onPlay}>
-            {t('Ver próxima ação em Jogar', 'See next action in Play')}</button>} />}
-      </div>
-      <aside className="solo-world-inspector" aria-label={t('Informações do local', 'Location information')}>
         {place && <div className="solo-card">
           <h3>{t(...place.name)}</h3>
           <p>{t(...place.description)}</p>
@@ -187,13 +240,8 @@ export function World({ state, send, onTravel, onPlay, plannedDestination }: {
             {t('Planejar viagem', 'Plan travel')}</button>}
         </div>}
         {state.weather.length > 0 && <div className="solo-card"><WeatherSummary state={state} /></div>}
-        {!state.geographicHome && <IcemarkMap onStart={start} />}
-        {state.current && !state.geographicHome && <label className="solo-map-grid-option"><input type="checkbox" checked={state.icemark !== false}
-          onChange={event => void send({ type: 'mapBackground', icemark: event.currentTarget.checked })} />
-          {t('Usar Icemark como fundo das rotas', 'Use Icemark as the route background')}</label>}
-      </aside>
+      </aside>}
     </div>
-    {!state.locations.length && <p>{t('O mapa começa no assentamento inicial.', 'The map starts at the initial settlement.')}</p>}
     <ul className="solo-map" aria-label={t('Locais e conexões', 'Locations and connections')}>
       {state.locations.map(location => <li key={location.id} data-current={location.id === state.current}>
         <div className="solo-record-heading"><h3>{t(...location.name)}</h3>
@@ -336,19 +384,24 @@ export function Journal({ state, send, heroes }: { state: SoloState; send: Send;
           {t('Editar anotação', 'Edit note')}</button>}
       </>}
       {view !== 'story' && entry.hazard && <details className="solo-guide-details">
-        <summary>{entry.survey?.trap ? t(...dungeonTrap(entry.survey.trap)!.name) : entry.hazard.name} · {entry.survey?.trap && !dungeonTrap(entry.survey.trap)?.save
+        <summary>{entry.survey?.trap ? t(...dungeonTrap(entry.survey.trap)!.name) : entry.hazard.name} · {entry.hazard.directHit || entry.survey?.trap && !dungeonTrap(entry.survey.trap)?.save
           ? t('Exposição direta', 'Direct exposure') : t('Testes de Reflexos', 'Reflex Saves')}</summary>
         {entry.hazard.faces && <p>d{entry.hazard.sides} · {entry.hazard.faces.join(' + ')}</p>}
         <ul>{entry.hazard.members.map(member => <li key={member.hero}>{heroes.find(hero => hero.id === member.hero)?.name ?? member.hero}
-          {member.rolled === undefined ? ' · ' + (entry.survey?.trap && !dungeonTrap(entry.survey.trap)?.save
+          {member.rolled === undefined ? ' · ' + (entry.hazard?.directHit || entry.survey?.trap && !dungeonTrap(entry.survey.trap)?.save
             ? t('Atingido', 'Hit') : t('Falha automática', 'Automatic failure')) : ` · ${member.d20s ? `2d20 ${member.d20s.join(', ')} →` : 'd20'} ${member.d20} · ${member.rolled} / ${member.difficulty}`}
-          {member.sickened ? ' · ' + t('Enjoado', 'Sickened') : !entry.survey?.trap || dungeonTrap(entry.survey.trap)?.save
+          {member.sickened ? ' · ' + t('Enjoado', 'Sickened') : !entry.hazard?.directHit && (!entry.survey?.trap || dungeonTrap(entry.survey.trap)?.save)
             ? ' · ' + (member.passed ? t('Êxito', 'Success') : t('Falha', 'Failure')) : ''}
           {member.harm > 0 && ` · ${member.hp} → ${member.nextHp} ${t('PV', 'HP')}`}
           {member.plotArmor && ' · ' + t('Armadura de Enredo', 'Plot Armor')}</li>)}</ul>
       </details>}
-      {view !== 'story' && entry.roomSearch?.dice && <p className="quiet">{entry.roomSearch.secret ? 'T50' : 'T49'} · 2d10 · {entry.roomSearch.dice.join(' + ')}
-        {entry.roomSearch.quantity && ' / d' + roomFind(entry.roomSearch.dice, entry.roomSearch.secret)?.quantity + ' · ' + entry.roomSearch.quantity}</p>}
+      {view !== 'story' && entry.npc && <p className="quiet">T4 · {t('Grupo', 'Group')} d10 {entry.npc.faces[0]}
+        {' · d100 '}{rollPercentile(entry.npc.faces.slice(1, 3))}{' · '}{t('Disposição', 'Disposition')} d10 {entry.npc.faces[3]}
+        {entry.npc.stock !== undefined && ' · ' + t('Mercadoria', 'Stock') + ' d100 ' + entry.npc.stock}
+        {entry.npc.detail !== undefined && ' · ' + t('Consequência', 'Consequence') + ' ' + entry.npc.detail}</p>}
+      {view !== 'story' && entry.roomSearch?.dice && <p className="quiet">{entry.roomSearch.special ? 'T29 · d100 ' + rollPercentile(entry.roomSearch.dice)
+        : (entry.roomSearch.secret ? 'T50' : 'T49') + ' · 2d10 · ' + entry.roomSearch.dice.join(' + ')}
+        {entry.roomSearch.quantity && ' / d' + roomFind(entry.roomSearch.dice, entry.roomSearch.secret, entry.roomSearch.special)?.quantity + ' · ' + entry.roomSearch.quantity}</p>}
       {entry.roomSearch?.note && <p>{entry.roomSearch.note}</p>}
       {view !== 'story' && !!entry.tensionEffects?.length && <ul>
         {entry.tensionEffects.map(({ hero, fatigue }) => <li key={hero}>
@@ -359,9 +412,15 @@ export function Journal({ state, send, heroes }: { state: SoloState; send: Send;
       {view !== 'story' && entry.tactical && <p className="quiet">
         {t('Rodadas', 'Rounds')} · {entry.tactical.rounds}
         {entry.tactical.enemies.map(enemy => ' / ' + enemy.name + ' · ' + enemy.hp + '/' + enemy.maxHp + ' ' + t('PV', 'HP'))}</p>}
-      {view !== 'story' && !!entry.tactical?.attacks?.length && <details className="solo-guide-details">
+      {view !== 'story' && entry.tactical?.attacks?.some(entry => !entry.gearKey) && <details className="solo-guide-details">
         <summary>{t('Ataques da companhia', 'Company attacks')}</summary>
-        <ol>{entry.tactical.attacks.map(({ round, text }, index) => <li key={index}>
+        <ol>{entry.tactical.attacks.filter(entry => !entry.gearKey).map(({ round, text }, index) => <li key={index}>
+          {t('Rodada', 'Round')} {round} · {t(...text)}
+        </li>)}</ol>
+      </details>}
+      {view !== 'story' && entry.tactical?.attacks?.some(entry => entry.gearKey) && <details className="solo-guide-details">
+        <summary>{t('Equipamento em combate', 'Equipment in combat')}</summary>
+        <ol>{entry.tactical.attacks.filter(entry => entry.gearKey).map(({ round, text, gearKey }) => <li key={gearKey}>
           {t('Rodada', 'Round')} {round} · {t(...text)}
         </li>)}</ol>
       </details>}
@@ -416,17 +475,106 @@ export function Journal({ state, send, heroes }: { state: SoloState; send: Send;
           {heroes.find(hero => hero.id === save.actor)?.name ?? save.actor} · d20 {save.d20} · {checkPassed(save) ? t('Êxito', 'Success') : t('Fracasso', 'Failure')}
         </li>)}
       </ul>}
-      {view !== 'story' && (entry.face !== undefined || entry.faces || entry.expeditionRolls?.length || entry.check || entry.result !== undefined || entry.outcome || entry.warband?.names?.length || entry.warband?.followers.length) && <p className="quiet">
-        {[(entry.id === 'dungeonContractSpoils' || entry.id === 'iceTrollSpoils' || entry.id === 'ulrokSpoils' || entry.id === 'stonesSpoils' || entry.id === 'tunnelCamp') && entry.face !== undefined ? 'd10 · ' + entry.face
+      {view !== 'story' && entry.mining && <ul>
+        {entry.mining.extra !== undefined && <li>
+          {entry.face === 8 ? 'd3' : 'd6'} · {entry.mining.extra}
+        </li>}
+        {entry.mining.save && <li>{entry.mining.save.kind === 'miningWill' ? t('Vontade', 'Will') : t('Reflexos', 'Reflex')}
+          {' · '}{checkTotal(entry.mining.save)} / {entry.mining.save.difficulty}
+          {' · '}{checkPassed(entry.mining.save) ? t('Êxito', 'Success') : t('Fracasso', 'Failure')}
+        </li>}
+        {entry.mining.assistants.length > 0 && <li>{t('Ajudaram', 'Assisted')} · {entry.mining.assistants.map(id =>
+          heroes.find(hero => hero.id === id)?.name ?? id).join(', ')}</li>}
+      </ul>}
+      {view !== 'story' && !!entry.supplyChecks?.length && <ul>
+        {entry.supplyChecks.map((roll, i) => {
+          const passed = checkPassed(roll)
+          const stoneFace = entry.wilderness?.number === 47 ? entry.supplyFaces?.[i] : undefined
+          return <li key={roll.actor}>
+            {heroes.find(hero => hero.id === roll.actor)?.name ?? roll.actor} · {roll.automatic
+              ? t('Êxito automático · Abraço da floresta', 'Automatic success · Forest’s Embrace')
+              : checkTotal(roll) + ' / ' + roll.difficulty + ' · ' + (passed ? t('Êxito', 'Success') : t('Fracasso', 'Failure'))}
+            {stoneFace !== undefined && ' · ' + (passed ? t('Cura', 'Healing') + ' d10' : t('Perda de PV', 'HP loss') + ' d3') + ' → ' + stoneFace}
+          </li>
+        })}
+      </ul>}
+      {view !== 'story' && !!entry.supplyAssistants?.length && <p className="quiet">{t('Ajudantes', 'Helpers')} · {
+        entry.supplyAssistants.map(id => heroes.find(hero => hero.id === id)?.name ?? id).join(', ')
+      }</p>}
+      {view !== 'story' && entry.supplyBerries !== undefined && <p className="quiet">
+        {t('Bagas', 'Berries')} · d6 → {entry.supplyBerries}
+      </p>}
+      {view !== 'story' && entry.supplyWater && <p className="quiet">
+        {t('Água', 'Water')} · d6 → {entry.supplyWater.face} · {entry.supplyWater.members.map(id => heroes.find(hero => hero.id === id)?.name ?? id).join(', ')}
+      </p>}
+      {view !== 'story' && !!entry.previousHerbRolls?.length && <p className="quiet">
+        {t('Sorteios anteriores na T17', 'Previous T17 rolls')} · {entry.previousHerbRolls.map(rollPercentile).join(', ')}
+      </p>}
+      {view !== 'story' && !!entry.supplyEquipmentMisses && <p className="quiet">
+        {t('Resultados em branco na T11', 'Blank results in T11')} · {'29 · '.repeat(entry.supplyEquipmentMisses - 1)}29
+      </p>}
+      {view !== 'story' && entry.wilderness?.number !== 47 && !!entry.supplyFaces?.length && <p className="quiet">
+        {entry.wilderness?.number === 48 && entry.percentile !== undefined ? 'T27 · d100 → ' + entry.percentile
+          : t('Dados da consequência', 'Consequence dice') + ' · ' + entry.supplyFaces.join(', ')}
+      </p>}
+      {view !== 'story' && entry.wildernessRisk !== undefined && <p className="quiet">
+        {entry.wilderness?.number === 10 ? t('Lobos na clareira', 'Wolves in the clearing')
+          : entry.wilderness?.number === 58 ? t('Chegada dos corvos', 'Crows approaching')
+            : entry.wilderness?.number === 71 ? t('Pratas na bolsa do viajante', 'Silver in the traveler’s purse')
+              : entry.wilderness?.number === 85 ? t('Retorno dos caçadores', 'Hunters returning')
+                : entry.wilderness?.number === 104 ? t('Risco de furto', 'Theft risk')
+                : t('Risco de emboscada', 'Ambush risk')} · d6 → {entry.wildernessRisk}
+      </p>}
+      {view !== 'story' && entry.packLoss && <p className="quiet">
+        {entry.packLoss.members && t('Integrante', 'Member') + ' · d' + entry.packLoss.members.length + ' → ' + entry.packLoss.memberFace + ' · '}
+        {t('Mochila', 'Pack')} · d{entry.packLoss.sides} → {entry.packLoss.face}
+      </p>}
+      {view !== 'story' && entry.merchantDust !== undefined && <p className="quiet">T28 · d100 → {entry.merchantDust}</p>}
+      {view !== 'story' && entry.wildernessSearch !== undefined && <p className="quiet">
+        {t('Busca', 'Search')} · d6 → {entry.wildernessSearch}
+      </p>}
+      {view !== 'story' && entry.wildernessT2?.face !== undefined && <p className="quiet">
+        T2{entry.wildernessT2.night ? ' · ' + t('Noite', 'Night') : ''} · d10 → {entry.wildernessT2.face}
+        {!!entry.wildernessT2.npcRerolls && ' · ' + t('Resultados 2 descartados', 'Discarded rolls of 2') + ' × ' + entry.wildernessT2.npcRerolls}
+      </p>}
+      {view !== 'story' && !!entry.wildernessRewards?.length && <p className="quiet">
+        {t('Dados da recompensa', 'Reward dice')} · {entry.wildernessRewards.join(', ')}
+      </p>}
+      {view !== 'story' && !!entry.wildernessChecks?.length && <ul>
+        {entry.wildernessChecks.map(roll => <li key={roll.actor}>
+          {heroes.find(hero => hero.id === roll.actor)?.name ?? roll.actor} · {roll.automatic
+            ? t('Êxito automático · Abraço da floresta', 'Automatic success · Forest’s Embrace')
+            : checkTotal(roll) + ' / ' + roll.difficulty + ' · ' + (checkPassed(roll) ? t('Êxito', 'Success') : t('Fracasso', 'Failure'))}
+        </li>)}
+      </ul>}
+      {view !== 'story' && (entry.face !== undefined || entry.faces || entry.mistSpoils || entry.wanderFace || entry.expeditionRolls?.length || entry.check || entry.result !== undefined || entry.outcome || entry.warband?.names?.length || entry.warband?.followers.length) && <p className="quiet">
+        {[(entry.id === 'dungeonContractSpoils' || entry.id === 'iceTrollSpoils' || entry.id === 'ulrokSpoils' || entry.id === 'stonesSpoils' || entry.id === 'tunnelCamp' || entry.id === 'towerVisit') && entry.face !== undefined ? 'd10 · ' + entry.face
           : entry.id === 'herbOffer' && entry.expeditionRolls?.length ? 'd10 · ' + entry.expeditionRolls[0] + ' / d6 · ' + entry.expeditionRolls.slice(1).join(' → ')
           : entry.id === 'forage' && entry.face !== undefined ? (entry.check && checkPassed(entry.check) ? 'd6 · ' : 'd10 · ') + entry.face
           : entry.expeditionRolls?.length ? 'd6 · ' + entry.expeditionRolls.join(' → ')
           : entry.face !== undefined && (entry.countdown ? 'Cd' + entry.countdown : 'd' + (entry.rewardDie ?? entry.lootDie ?? 6)) + ' · ' + entry.face,
           entry.warband?.followers.length && 'd10 · ' + entry.warband.followers.join(', '),
+          entry.settlementEventFaces?.length && t('Dados do acontecimento', 'Event dice') + ' · ' + entry.settlementEventFaces.join(', '),
           entry.warband?.names?.length && t('Nomeado', 'Named enemy') + ' · d' + (entry.warband.nameSides ?? 6) + ' · ' + entry.warband.names.join(', '),
-          entry.mawRolls?.length ? 'd10 · ' + entry.mawRolls.join(', ') : entry.chamberRolls?.length ? 'd10 · ' + entry.chamberRolls.join(', ') : entry.percentile !== undefined ? 'd100 · ' + entry.percentile : entry.faces && (entry.settlementDice ? 'd' + entry.settlementDice : entry.faces.length + (entry.lootDie ? 'd' + entry.lootDie : entry.id === 'dungeonContractSpoils' || entry.id === 'iceTrollSpoils' || entry.id === 'ulrokSpoils' || entry.id === 'stonesSpoils' || entry.id === 'justiceOffer' ? 'd10' : 'd6')) + ' · ' + entry.faces.join(' + ') + (entry.code !== undefined ? ' → ' + entry.code : ''), entry.check ? (entry.check.kind === 'sneak' ? t('Furtividade', 'Sneak') : (entry.check.kind === 'lockpick' || entry.check.kind === 'disarm') ? t('Finesse', 'Finesse') : entry.check.kind === 'fugitiveDetect' ? t('Detecção', 'Detect') : (entry.check.kind === 'survival' || entry.check.kind === 'ulrokTracks' || entry.check.kind === 'hunting' || entry.check.kind === 'foraging' || entry.check.kind === 'dungeonRest') ? t('Sobrevivência', 'Survival') : t('Teste', 'Check'))
-            + ' · ' + (entry.check.adjustment ? entry.check.d20 + (entry.check.adjustment < 0 ? ' − ' : ' + ') + Math.abs(entry.check.adjustment) + ' = ' : '') + checkTotal(entry.check)
+          entry.wilderness && entry.faces ? 'T16 · d66 ' + entry.faces.join('') + (entry.silentHut ? ' → #120 · d6 ' + entry.silentHut : '') + ' → #' + entry.wilderness.number + ' · p. ' + entry.wilderness.page
+          : entry.night ? 'T2 · d10 ' + entry.face
+          : entry.territory && entry.face ? 'Icemark p. 119 · d6 ' + entry.face
+          : entry.wanderFace ? t('Direção', 'Direction') + ' · d6 → ' + entry.wanderFace
+          : entry.mawRolls?.length ? 'd10 · ' + entry.mawRolls.join(', ') : entry.chamberRolls?.length ? 'd10 · ' + entry.chamberRolls.join(', ') : entry.percentile !== undefined ? 'd100 · ' + entry.percentile : entry.faces && (entry.settlementDice ? 'd' + entry.settlementDice : entry.faces.length + (entry.lootDie ? 'd' + entry.lootDie : entry.id === 'dungeonContractSpoils' || entry.id === 'iceTrollSpoils' || entry.id === 'ulrokSpoils' || entry.id === 'stonesSpoils' || entry.id === 'justiceOffer' ? 'd10' : 'd6')) + ' · ' + entry.faces.join(' + ') + (entry.code !== undefined ? ' → ' + entry.code : ''),
+          entry.check ? (entry.check.spell ? t('Conjuração', 'Casting') + ' · ' + challengeSpellName(entry.check.spell, english)
+            : entry.check.skill ? challengeSkillName(entry.check.skill, english)
+            : entry.check.kind === 'sneak' ? t('Furtividade', 'Sneak') : (entry.check.kind === 'lockpick' || entry.check.kind === 'disarm') ? t('Finesse', 'Finesse') : (entry.check.kind === 'fugitiveDetect' || entry.check.kind === 'settlementSearch') ? t('Detecção', 'Detect') : entry.check.kind === 'settlementInfluence' ? t('Influência', 'Influence') : (entry.check.kind === 'survival' || entry.check.kind === 'ulrokTracks' || entry.check.kind === 'hunting' || entry.check.kind === 'foraging' || entry.check.kind === 'woodcutting' || entry.check.kind === 'mining' || entry.check.kind === 'dungeonRest' || entry.check.kind === 'herdCare') ? t('Sobrevivência', 'Survival') : t('Teste', 'Check'))
+            + ' · ' + (entry.check.automatic ? t('Êxito automático · Abraço da floresta', 'Automatic success · Forest’s Embrace')
+              : (entry.check.adjustment ? entry.check.d20 + (entry.check.adjustment < 0 ? ' − ' : ' + ') + Math.abs(entry.check.adjustment) + ' = ' : '') + checkTotal(entry.check))
             : entry.result !== undefined && t('Teste', 'Check') + ' · ' + entry.result,
+          entry.check?.challengeCast?.mana && entry.check.challengeCast.mana + ' Mana',
+          entry.mireDraw && t('Vítima do lamaçal', 'Mire victim') + ' · d' + entry.mireDraw.sides + ' ' + entry.mireDraw.face
+            + ' · ' + (heroes.find(hero => hero.id === entry.mireDraw?.victim)?.name ?? entry.mireDraw.victim),
+          entry.animalNameRoll && 'T25 · ' + entry.animalNameRoll.map(face => 'd10 ' + face).join(' / '),
+          entry.merchantChest && t('Abertura do baú', 'Chest opening') + ' · d6 ' + entry.merchantChest.opening,
+          entry.merchantChest?.silver && t('Pratas no baú', 'Silver in the chest') + ' · d6 ' + entry.merchantChest.silver,
+          entry.merchantChest?.potion && 'T26 · d10 ' + entry.merchantChest.potion,
+          entry.mistSpoils && t('Espólios da Névoa', 'Mistblood spoils') + ' · d6 ' + entry.mistSpoils.join(', '),
           entry.outcome && t(...outcomeLabels[entry.outcome])].filter(Boolean).join(' / ')}
       </p>}
       {view !== 'story' && entry.id && <p className="solo-journal-rule quiet">

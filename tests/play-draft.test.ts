@@ -19,7 +19,7 @@ it('migra os registros de personagem do formato de sessão para a ficha do jogad
   localStorage.setItem(key, JSON.stringify({ version: 1, choices: { ...buyer, play, progress } }))
   const migrated = readDraft()
   expect(migrated).toMatchObject({ ...buyer, progress, tracking: {
-    hp: 2, fatigue: 1, conditions: [{ id: 'prone', note: '' }, { id: 'burning', note: 'Combustão · Cd4' }],
+    hp: 2, fatigue: 1, manaPotionUsed: true, conditions: [{ id: 'prone', note: '' }, { id: 'burning', note: 'Combustão · Cd4' }],
     inventory: [{ id: 'rations', quantity: 1 }],
   } })
   expect(migrated).not.toHaveProperty('play')

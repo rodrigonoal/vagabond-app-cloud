@@ -1,6 +1,6 @@
 import { perkTitles } from '@vagabond/rulebook/editorial-names'
 import { glossary } from '@vagabond/rulebook/glossary'
-import { coinValues, commonPackItems, equipment, gearRulings, inventoryRules, metals, startingPacks, startingWealth, unarmed, weaponProperties } from '@vagabond/rulebook/gear'
+import { brokenBannerAxe, coinValues, commonPackItems, equipment, gearRulings, inventoryRules, metals, skraethPoisonDagger, skulkrinTotem, startingPacks, startingWealth, treantMace, vengefulHelmet, unarmed, weaponProperties } from '@vagabond/rulebook/gear'
 import { freeStartingItems } from '@vagabond/rulebook/gear'
 import type { GearItem, Metal, WeaponProfile, WeaponProperty } from '@vagabond/rulebook/gear'
 import { metalsEn } from '@vagabond/rulebook/gear-en'
@@ -11,8 +11,9 @@ import type { deriveAbilities } from './abilities'
 import { damageDie, damageRollText } from './attack-dice'
 import type { DamageRoll } from './attack-dice'
 
-export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems].map((item) => [item.id, item]))
-export const itemCatalog = [...itemById.values()]
+const campaignItems = [brokenBannerAxe, skraethPoisonDagger, skulkrinTotem, treantMace, vengefulHelmet]
+export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems, ...campaignItems].map((item) => [item.id, item]))
+export const itemCatalog = [...itemById.values()].filter(item => !campaignItems.includes(item))
 export const metalById = new Map(metals.map((metal) => [metal.id, metal]))
 export const packById = new Map(startingPacks.map((pack) => [pack.id, pack]))
 export const rangeNames = glossary.ranges
@@ -196,14 +197,15 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     if (line.materialsRemaining !== undefined) line.carriedMaterials = Math.max(0, line.materialsRemaining - bundle * (line.quantity - line.carried))
   }
 
-  const getWorn = (key: string, kind: 'armor' | 'backpack' | 'clothing') => {
-    const line = lines.get(key)
+  const getWorn = (key: string | undefined, kind: 'armor' | 'backpack' | 'clothing' | 'helmet') => {
+    const line = key ? lines.get(key) : undefined
     if (key && (!line?.item[kind] || !line.carried)) issue('equipamento', kind, 'O item a vestir precisa estar na carga e ser do tipo indicado.', 'error')
     return line?.item[kind] && line.carried ? line : undefined
   }
   const wornArmor = getWorn(state.armor, 'armor')
   const wornBackpack = getWorn(state.backpack, 'backpack')
   const wornClothing = getWorn(state.clothing, 'clothing')
+  const wornHelmet = getWorn(state.helmet, 'helmet')
 
   const knifeJuggler = abilities.countPerk('knife-juggler') > 0
   const customItems = (state.tracking?.customInventory ?? []).map((item) => ({
@@ -276,7 +278,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const castingEquipment = canLearnSpells ? { focus, ready: hands <= 2 && (hands === 0 || Boolean(focus)), focusOptions } : undefined
 
   const armor = wornArmor?.item.armor
-  const armorRating = (armor?.rating ?? 0) + (wornArmor?.metal?.armor ?? 0) + Number(abilities.ancestry?.id === 'draken')
+  const armorRating = (armor?.rating ?? 0) + (wornArmor?.metal?.armor ?? 0) + (wornHelmet?.item.helmet?.armor ?? 0) + Number(abilities.ancestry?.id === 'draken')
   const armorPenalty = Math.max(0, (wornArmor?.equippedSlots ?? 0) - abilities.countPerk('skirmisher'))
   const restrained = armor && might === undefined && armor.might > 2 ? null : Boolean(armor && might !== undefined && might < armor.might)
   const akimbo = abilities.countPerk('akimbo-trigger') > 0 && equipped.length === 2
@@ -318,7 +320,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }] : [])
   return {
     pack, balance, lines: [...lines.values()].sort((a, b) => a.key.localeCompare(b.key)), customItems,
-    capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing,
+    capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing, wornHelmet,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
     armorRating, armorPenalty, restrained, hands, weaponSlots, equipped, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
     armoredTitan,
@@ -336,7 +338,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const wall = defenseWeapon && abilities.heroClass?.id === 'vanguard' ? Math.floor((abilities.level + 2) / 4) : 0
   const steps = Number(profile.grip === 'versatile' && (grip === '2h' || largeShieldDie))
     + Number(profile.skills.includes('ranged') && abilities.countPerk('marksmanship') > 0) + (metal?.dieSteps ?? 0) + wall
-  const bonus = (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
+  const bonus = (profile.bonus ?? 0) + (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
   const titleHolder = brawl && abilities.heroClass?.id === 'pugilist' && abilities.level >= 6
   const base = titleHolder ? abilities.level >= 10 ? 8 : 6 : profile.damage
   const die = titleHolder || profile.die
@@ -381,6 +383,11 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     ammunition: ammo?.map(({ item, carried }) => ({ name: item.name, quantity: carried, unlimitedTracking: item.ammunition?.container })),
     notes,
   }
+}
+
+export function describeHeldBeingAttack(id: string, name: string, abilities: Abilities) {
+  return describeAttack(id, name, { skills: ['brawl'], properties: ['defense'], range: 'close', grip: '2h', damage: 4, die: true },
+    '2h', abilities, new Map(), false)
 }
 
 export type GearAttack = ReturnType<typeof describeAttack>

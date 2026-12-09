@@ -134,7 +134,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
       const { item } = line
       const bought = state.purchases.find((entry) => itemKey(entry) === line.key)
       const needsSlots = line.carried > 0 && !outsideInventory(item) && needsSlotRuling(item, line.materialValue)
-      const worn = [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key].includes(line.key)
+      const worn = [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key, gear.wornHelmet?.key].includes(line.key)
       const equipped = gear.equipped.filter((weapon) => weapon.line.key === line.key)
       return <details key={line.key} id={pendingKeys.has(line.key) ? undefined : `buy-${line.key}`}>
         <summary><strong>{line.quantity} × {displayName(language, item)}{line.metal && ` · ${displayName(language, line.metal)}`}</strong><small>
@@ -194,6 +194,8 @@ export function EquippedGear({ state, sheet, change, play = false }: SheetProps 
     { key: 'armor', label: t('Armadura vestida', 'Worn armor') },
     { key: 'backpack', label: t('Mochila vestida', 'Worn backpack') },
     { key: 'clothing', label: t('Roupas vestidas', 'Worn clothing') },
+    ...(gear.lines.some(({ item, carried }) => item.helmet && carried)
+      ? [{ key: 'helmet' as const, label: t('Elmo vestido', 'Worn helmet') }] : []),
   ] as const
   const itemName = ({ item, metal }: Pick<SheetProps['sheet']['gear']['lines'][number], 'item' | 'metal'>) =>
     `${displayName(language, item)}${metal ? ` · ${displayName(language, metal)}` : ''}`
@@ -219,7 +221,7 @@ export function EquippedGear({ state, sheet, change, play = false }: SheetProps 
           options={options} blank={t('Livre', 'Free')} onChange={(id) => change(equipInHand(loadout, hand, choices.find((choice) => choice.id === id)))} />
       })}
     </div>
-    <div className="field-grid wearing">{wornFields.map(({ key, label }) => <SelectField key={key} id={key} label={label} value={state[key]} blank={t('Nenhuma', 'None')}
+    <div className="field-grid wearing">{wornFields.map(({ key, label }) => <SelectField key={key} id={key} label={label} value={state[key] ?? ''} blank={t('Nenhuma', 'None')}
       options={gear.lines.filter(({ item, carried }) => item[key] && carried).map((line) => ({ id: line.key, name: itemName(line) }))}
       onChange={(value) => change({ [key]: value })} />)}</div>
     {gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} />}

@@ -92,13 +92,18 @@ const markerShape = ({ width, height, footprint, size, shape, facing }: GmToken)
 const defaultShape: GmDruidMarker = { width: undefined, height: undefined, footprint: undefined, size: undefined, shape: undefined, facing: undefined }
 
 export function gmSetDruidForm(encounter: GmEncounter, hero: GmHero, choice?: GmDruidChoice) {
-  const prior = gmHeroForm(encounter, hero.id)
-  const token = encounter.tokens.find(({ heroId }) => heroId === hero.id)
-  if (!encounter.heroIds.includes(hero.id) || !choice && !prior) return encounter
   const profile = gmDruidProfile(choice)
   if (choice && (!profile || !gmDruidForms(hero).includes(profile.profile))) return encounter
+  const form = choice && { ...choice, continual: choice.continual && gmDruidFeatures(hero).beastMode }
+  return gmSetHeroBeastForm(encounter, hero.id, form)
+}
+
+export function gmSetHeroBeastForm(encounter: GmEncounter, actor: number, choice?: GmDruidChoice) {
+  const prior = gmHeroForm(encounter, actor)
+  const token = encounter.tokens.find(({ heroId }) => heroId === actor)
+  if (!encounter.heroIds.includes(actor) || !choice && !prior || choice && !gmDruidProfile(choice)) return encounter
   const originalMarker = prior ? prior.originalMarker : token && markerShape(token)
-  const forms = (encounter.druidForms ?? []).filter(({ heroId }) => heroId !== hero.id)
+  const forms = (encounter.druidForms ?? []).filter(({ heroId }) => heroId !== actor)
   const footprint = gmCreatureFootprint(choice)
   const marker = choice
     ? { width: footprint?.width, height: footprint?.height, footprint: footprint?.footprint, size: gmProfileSize(choice),
@@ -119,7 +124,7 @@ export function gmSetDruidForm(encounter: GmEncounter, hero: GmHero, choice?: Gm
     if (resized.x !== origin.x || resized.y !== origin.y) centerOffset = { x: origin.x - resized.x, y: origin.y - resized.y }
   }
   if (choice) forms.push({ profileId: choice.profileId, variant: choice.variant, ownActions: choice.ownActions,
-    continual: choice.continual && gmDruidFeatures(hero).beastMode, heroId: hero.id, originalMarker, centerOffset })
+    continual: choice.continual, usesCastingSkill: choice.usesCastingSkill, heroId: actor, originalMarker, centerOffset })
   const tokens = transformed ? encounter.tokens.map((item) => item.id === transformed.id ? transformed : item) : encounter.tokens
   return { ...encounter, tokens, druidForms: forms.length ? forms : undefined }
 }

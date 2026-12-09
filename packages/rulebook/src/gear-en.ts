@@ -51,6 +51,7 @@ export const gearUnitsEn: Record<string, string> = {
 }
 
 export const gearDescriptionsEn: Record<string, string> = {
+	'vengeful-helmet': 'Icemark, T16 #105. This cracked helmet grants +1 Armor while worn.',
   'glass-bottle': 'Holds 1½ pints.',
   'quiver': 'A container of mundane ammunition. While you have it, you do not have to count individual shots.',
   'bolt-case': 'A container of mundane ammunition. While you have it, you do not have to count individual shots.',

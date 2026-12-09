@@ -1935,7 +1935,7 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 		}
 	});
 
-	it('preserva custos, formas de entrega e Concentração das pp. 10 e 91', () => {
+	it('preserva custos, formas de entrega e a perda de Concentração da Alpha 5 nas pp. 10 e 91', () => {
 		expect(
 			Object.fromEntries(deliveries.map(({ id, cost }) => [id, cost])),
 		).toEqual({
@@ -1950,7 +1950,7 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 			touch: 0,
 		});
 		expect(castingRules.join(' ')).toMatch(
-			/pelo menos 5 de dano de uma única vez/,
+			/sofrer dano num teste de resistência que falhou por 5 ou mais/,
 		);
 		expect(castingRules.join(' ')).toMatch(
 			/primeira vez em cada Rodada que um Ser involuntário/,
@@ -2107,8 +2107,8 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 			/casting is instantaneous.*lasts for the round unless you focus on it.*choose to focus when you cast/i,
 		],
 		[
-			/concentração termina se você a abandonar.*pelo menos 5 de dano de uma única vez.*mantiver concentração em outro efeito/i,
-			/focus ends if you drop it, take at least 5 damage from one damage instance, or focus on another effect/i,
+			/concentração termina se você a abandonar.*sofrer dano num teste de resistência que falhou por 5 ou mais.*mantiver concentração em outro efeito/i,
+			/focus ends if you drop it, take damage from a save failed by 5 or more, or focus on another effect/i,
 		],
 		[
 			/um ser involuntário estiver afetado.*pague 1 mana e passe em um teste de conjuração a cada rodada.*primeira vez em cada rodada que um ser involuntário se tornar alvo/i,

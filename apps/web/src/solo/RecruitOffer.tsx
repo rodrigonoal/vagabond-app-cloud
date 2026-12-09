@@ -6,6 +6,7 @@ import { useLanguage, useT } from '../sheet/language'
 import { createRecruit, hireReceipt, recruitFee, rollRecruit } from './recruits'
 import type { RecruitOffer as Offer } from './recruits'
 import type { Command } from './engine'
+import { isFeyAncestry } from './icemark-wilderness'
 import type { HeroLink } from './PlayArea'
 
 export type AcceptRecruit = (offer: string, payer?: string) => Promise<boolean>
@@ -55,6 +56,14 @@ export function RecruitOffer({ offer, captain, party, reputation, tavern, send, 
     </button>
   </div>
 
+  const named = 'kind' in offer
+  if (named && isFeyAncestry(captain?.ancestry)) return <div className="solo-recruit-search">
+    <p>{t('Baraldak agradece o resgate e se despede da companhia liderada por alguém feérico.',
+      'Baraldak thanks his rescuers and bids farewell to the company led by a Fey captain.')}</p>
+    <button className="button solo-primary" type="button" disabled={saving}
+      onClick={() => void submit(() => send({ type: 'recruitDecline', offer: offer.id }))}>{t('Seguir viagem', 'Continue traveling')}</button>
+  </div>
+
   const { character, choices } = candidate
   const gear = choices.purchases.map(({ id, quantity }) => {
     const item = itemById.get(id)
@@ -72,11 +81,11 @@ export function RecruitOffer({ offer, captain, party, reputation, tavern, send, 
     </header>
     <p>{t(...candidate.quirk)}</p>
     <dl>
-      <div><dt>{t('Pontos de vida', 'Hit points')}</dt><dd>{character.hp}</dd></div>
+      <div><dt>{t('Pontos de vida', 'Hit points')}</dt><dd>{named ? (offer.hp + ' / ' + character.hp) : character.hp}</dd></div>
       <div><dt>{t('Armadura', 'Armor')}</dt><dd>{character.gear.armorRating}</dd></div>
       <div><dt>{t('Equipamento', 'Equipment')}</dt><dd>{gear}</dd></div>
     </dl>
-    <p className="quiet">{tavern ? t('A busca já consumiu uma Jornada. A taxa é única. Ao aceitar, a ficha do aliado entra na Companhia.',
+    <p className="quiet">{named ? t('A ficha de Baraldak mantém os PV que restaram após a luta.', 'Baraldak’s sheet keeps the HP he had left after the fight.') : tavern ? t('A busca já consumiu uma Jornada. A taxa é única. Ao aceitar, a ficha do aliado entra na Companhia.',
       'The search spent a Shift. The fee is paid once. Accept to add the ally’s sheet to the Company.')
       : t('Ao aceitar, a ficha do aliado entra na Companhia e a conversa consome uma Cena.',
         'Accept to add the ally’s sheet to the Company and spend one Scene on the conversation.')}</p>
@@ -90,7 +99,7 @@ export function RecruitOffer({ offer, captain, party, reputation, tavern, send, 
     </label>}
     {paid && <p role="status">{t('A taxa já foi registrada. Confirme para concluir a entrada do aliado.', 'The fee is recorded. Confirm to finish adding the ally.')}</p>}
     <div className="solo-actions">
-      <button className="button solo-primary" type="button" disabled={saving || fee > 0 && !payerId && !paid}
+      <button className="button solo-primary" type="button" disabled={saving || named && !captain?.ancestry || fee > 0 && !payerId && !paid}
         onClick={() => void submit(() => accept(offer.id, payerId || undefined))}>
         <UserRoundPlus size={16} aria-hidden="true" />{t('Adicionar à companhia', 'Add to the company')}
       </button>
@@ -98,10 +107,10 @@ export function RecruitOffer({ offer, captain, party, reputation, tavern, send, 
         {t('Recusar candidato', 'Decline candidate')}
       </button>
     </div>
-    <details className="solo-guide-details">
+    {'names' in offer && <details className="solo-guide-details">
       <summary>{t('Sorteios e regra de recrutamento', 'Recruitment dice and rules')}</summary>
       <p>{t('Nome', 'Name')} · d100 {offer.names.join(' / ')} · {t('Perfil', 'Profile')} d10 {offer.profile} · {t('Peculiaridade', 'Quirk')} d100 {offer.quirk}</p>
       <p>{t('Tabelas T21–T23 adaptadas à ficha de Vagabond.', 'Tables T21–T23 adapted to the Vagabond sheet.')}</p>
-    </details>
+    </details>}
   </section>
 }

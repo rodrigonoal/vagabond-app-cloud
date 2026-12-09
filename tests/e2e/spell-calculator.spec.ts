@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { buyer } from '../fixtures/purchases'
+import { openNavigation } from './account-navigation'
 
 test.use({ viewport: { width: 320, height: 800 }, hasTouch: true, isMobile: true })
 
@@ -43,7 +44,9 @@ test('estima custos a 320 px nos dois idiomas sem registrar gasto de Mana', asyn
 
   await page.keyboard.press('Escape')
   await expect(open).toBeFocused()
+  await openNavigation(page)
   await page.getByRole('button', { name: 'EN — English' }).tap()
+  await page.getByRole('button', { name: 'Close menu' }).tap()
   await expect(castingRow.getByRole('heading', { name: 'Cast', exact: true })).toBeVisible()
   await expect(castingRow).toContainText('Arcana 14')
   await expect(castingRow.getByRole('button', { name: 'Cast', exact: true })).toHaveCount(0)

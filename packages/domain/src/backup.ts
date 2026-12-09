@@ -16,7 +16,7 @@ export class BackupSizeError extends Error {}
 export type BackupFailure = 'size' | 'json' | 'format' | 'version' | 'data' | 'choices'
 export type ImportedCharacter = { state: Decisions; character: Character; legacy: boolean }
 type BackupResult = { backup: ImportedCharacter } | { error: BackupFailure }
-const optionalFields = ['heldFocus', 'focusHand', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath']
+const optionalFields = ['heldFocus', 'focusHand', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath', 'helmet']
 
 const backupObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)

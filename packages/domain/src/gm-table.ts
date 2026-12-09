@@ -1,5 +1,7 @@
 import { statusRules } from '@vagabond/rulebook/status'
-import { itemById } from './gear'
+import { skills } from '@vagabond/rulebook/character-rules'
+import type { Skill } from '@vagabond/rulebook/character-rules'
+import { itemById, metalById, outsideInventory } from './gear'
 import type { GmHeroCombat } from './gm-hero-combat'
 import type { GmResolutionDraft, GmResolutionReceipt } from './gm-resolution'
 import { gmFacings } from './gm-facing'
@@ -10,6 +12,8 @@ import { gmFootprintHasCell } from './gm-grid'
 import { gmMovementModes } from './gm-speed'
 import { gmDruidDamageTypes, gmDruidProfile } from './gm-druid'
 import type { GmMovementMode } from './gm-speed'
+import { isBurningSource } from './burning'
+import type { BurningSource } from './burning'
 export { gmMovementModes } from './gm-speed'
 export type { GmMovementMode } from './gm-speed'
 
@@ -38,7 +42,7 @@ export function gmHeroAppearance(classId?: string, ancestryId?: string): Pick<Gm
 }
 
 export type GmCondition = keyof typeof statusRules
-export type GmCounter = { id: number; name: string; value: number; max?: number }
+export type GmCounter = { id: number; name: string; value: number; max?: number; burning?: BurningSource }
 export type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean; showEffects?: boolean }
 export const gmOverlayTools = ['aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 export type GmOverlay = {
@@ -54,6 +58,7 @@ export type GmEnemy = {
   profileId?: string
   namedId?: string
   weapon?: string
+  disarmed?: true
   undead?: true
   variant?: number
   hp: number
@@ -95,8 +100,9 @@ export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
 export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
+export type GmSpellDuration = { key: string; round: number; focus?: string; lastRound?: number; continual?: true; charmCaster?: number; control?: true; fear?: { caster: number; source: number }; endsOnAction?: true; outsideArea?: true }
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
-  timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number }
+  timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; spell?: GmSpellDuration; web?: number; grip?: number; autoRound?: true }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
   last?: { roll?: number; leader?: string; target: number; passed: boolean; round: number } }
 export type GmMovementLog = {
@@ -104,6 +110,11 @@ export type GmMovementLog = {
   center?: { x: number; y: number }
   displacement: typeof gmDisplacements[number]; dazedAction?: boolean
 }
+export const gmGripKinds = ['frog-tongue', 'crocodile-bite'] as const
+export type GmCreatureGripKind = typeof gmGripKinds[number]
+export type GmHeroGrip = { kind: 'hero-grapple'; reach: number; size: GmSize; weapon: string; skill: Skill }
+export type GmGripKind = GmCreatureGripKind | GmHeroGrip['kind']
+export type GmGroundItem = { id: string; metal?: string }
 export type GmToken = {
   id: number
   name: string
@@ -119,6 +130,9 @@ export type GmToken = {
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
   terrain?: typeof gmTerrainTypes[number]
+  item?: GmGroundItem
+  web?: { hp: number; target?: number }
+  grip?: { target: number } & ({ kind: GmCreatureGripKind } | GmHeroGrip)
   size?: GmSize
   side?: typeof gmSides[number]
   allowPassage?: boolean
@@ -143,6 +157,7 @@ export const defaultGmGrid: GmGrid = { mode: 'square', hexKm: 10 }
 export type GmDruidMarker = Pick<GmToken, 'width' | 'height' | 'footprint' | 'size' | 'shape' | 'facing'>
 export type GmDruidForm = {
   heroId: number; profileId: string; variant: number; ownActions?: boolean; continual?: boolean
+  usesCastingSkill?: true
   originalMarker?: GmDruidMarker
   centerOffset?: { x: number; y: number }
 }
@@ -306,16 +321,28 @@ const clock = (value: unknown): value is GmClock => record(value) && id(value.id
   text(value.consequence, gmLimits.description) && optional(value.description, (item) => text(item, gmLimits.description)) &&
   optional(value.archived, bool) && optional(value.public, bool)
 const counter = (value: unknown): value is GmCounter => record(value) && id(value.id) && text(value.name) && !!value.name.trim() &&
-  integer(value.value) && (value.max === undefined || integer(value.max, value.value))
+  integer(value.value) && (value.max === undefined || integer(value.max, value.value)) && optional(value.burning, isBurningSource)
 const counters = (value: unknown) => rows(value, gmLimits.counters, counter)
 const group = (value: unknown) => text(value)
 const pairedText = (value: unknown) => Array.isArray(value) && value.length === 2 && value.every((part) => text(part, gmLimits.description))
 const bilingualNotes = (value: unknown) => Array.isArray(value) && value.length <= 20 && value.every(pairedText)
+const spellKey = (value: unknown) => typeof value === 'string' && /^(cast|attack)-[a-z0-9-]{1,55}$/i.test(value)
 const effect = (value: unknown): value is GmTimedEffect => record(value) && id(value.id) && text(value.name) &&
   (!!value.name.trim() || value.condition !== undefined) &&
   contains(gmEffectTimings, value.timing) && optional(value.condition, (item) => typeof item === 'string' && Object.hasOwn(statusRules, item)) &&
+  optional(value.web, (web) => id(web) && value.condition === 'restrained' && value.timing === 'manual' && value.spell === undefined && value.grip === undefined) &&
+  optional(value.grip, (grip) => id(grip) && value.condition === 'restrained' && value.timing === 'manual' && value.spell === undefined) &&
   optional(value.endsCondition, bool) && optional(value.die, (item) => contains(gmCountdownFaces, item)) &&
-  optional(value.remaining, (item) => integer(item, 1)) && optional(value.lastRoll, (item) => integer(item, 1, 12))
+  optional(value.autoRound, (item) => item === true && value.timing === 'round' && contains(gmCountdownFaces, value.die) && value.spell === undefined) &&
+  optional(value.remaining, (item) => integer(item, 1)) && optional(value.lastRoll, (item) => integer(item, 1, 12)) &&
+  optional(value.spell, (spell) => record(spell) && spellKey(spell.key) && integer(spell.round, 1)
+    && optional(spell.charmCaster, (caster) => value.condition === 'charmed' && integer(caster, 1, gmLimits.heroes))
+    && optional(spell.control, (control) => control === true && spell.charmCaster !== undefined)
+    && optional(spell.fear, (fear) => value.condition === 'frightened' && record(fear) && integer(fear.caster, 1, gmLimits.heroes) && id(fear.source))
+    && optional(spell.endsOnAction, (ends) => value.condition === 'invisible' && ends === true)
+    && optional(spell.outsideArea, (outside) => spell.focus !== undefined && outside === true)
+    && optional(spell.continual, (continual) => continual === true && spell.focus === undefined && spell.lastRound === undefined)
+    && optional(spell.focus, spellKey) && optional(spell.lastRound, (round) => spell.focus === undefined && integer(round, Number(spell.round))))
 const effects = (value: unknown) => rows(value, gmLimits.counters, effect)
 const morale = (value: unknown) => Array.isArray(value) && value.length <= gmLimits.enemies &&
   value.every((item) => record(item) && group(item.group) && Array.isArray(item.checked) && item.checked.length <= gmLimits.enemies * 2 + 5 &&
@@ -356,6 +383,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
   (value.profileId === undefined || text(value.profileId, 120)) &&
   optional(value.namedId, (item) => typeof item === 'string' && /^[a-z0-9-]{1,60}$/.test(item)) &&
   optional(value.weapon, (item) => typeof item === 'string' && !!itemById.get(item)?.weapon) &&
+  optional(value.disarmed, (item) => item === true && value.weapon === undefined) &&
   optional(value.undead, (item) => item === true) &&
   optional(value.variant, (item) => integer(item, 0, 1)) &&
   integer(value.maxHp, 1) && integer(value.hp, 0, value.maxHp) &&
@@ -392,6 +420,17 @@ const movement = (value: unknown) => record(value) && record(value.origin) &&
   [value.traveled, value.spent].every((item) => typeof item === 'number' && item >= 0 && item <= Number.MAX_SAFE_INTEGER) &&
   distance(value.extra) && bool(value.enabled) &&
   contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool)
+export function isGmGroundItem(value: unknown): value is GmGroundItem {
+  if (!record(value) || typeof value.id !== 'string') return false
+  const item = itemById.get(value.id)
+  return !!item && !outsideInventory(item) && value.id !== 'materials'
+    && (value.metal === undefined || typeof value.metal === 'string' && !!item.metal && metalById.has(value.metal))
+}
+
+export const isGmHeroGrip = (value: unknown): value is GmHeroGrip => record(value) && value.kind === 'hero-grapple'
+  && integer(value.reach, 1, gmLimits.maxGrid) && contains(gmSizes, value.size) && text(value.weapon, 120)
+  && typeof value.skill === 'string' && Object.hasOwn(skills, value.skill)
+
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
   contains(tokenKinds, value.kind) && contains(tokenSymbols, value.symbol) && contains(tokenColors, value.color) &&
   optional(value.enemyId, id) && optional(value.heroId, id) && !(value.enemyId !== undefined && value.heroId !== undefined) &&
@@ -401,6 +440,12 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
   optional(value.terrain, (item) => contains(gmTerrainTypes, item)) &&
+  optional(value.item, (item) => value.kind === 'object' && !value.enemyId && !value.heroId && isGmGroundItem(item)) &&
+  optional(value.web, (web) => value.kind === 'object' && !value.item && !value.enemyId && !value.heroId
+    && record(web) && integer(web.hp, 1, 4) && optional(web.target, id)) &&
+  optional(value.grip, (grip) => record(grip) && id(grip.target) && grip.target !== value.id
+    && (value.kind === 'hero' ? id(value.heroId) && isGmHeroGrip(grip)
+      : value.kind !== 'object' && id(value.enemyId) && contains(gmGripKinds, grip.kind))) &&
   optional(value.size, (item) => contains(gmSizes, item)) && optional(value.side, (item) => contains(gmSides, item)) &&
   optional(value.allowPassage, bool) &&
   optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
@@ -452,7 +497,7 @@ function encounterState(value: unknown): value is GmEncounterState {
       new Set(forms.map((form) => record(form) && form.heroId)).size === forms.length &&
       forms.every((form) => record(form) && id(form.heroId) && heroIds.includes(form.heroId) && typeof form.profileId === 'string' &&
         typeof form.variant === 'number' && !!gmDruidProfile({ profileId: form.profileId, variant: form.variant }) &&
-        optional(form.ownActions, bool) && optional(form.continual, bool) &&
+        optional(form.ownActions, bool) && optional(form.continual, bool) && optional(form.usesCastingSkill, (value) => value === true) &&
         optional(form.centerOffset, (offset) => record(offset) && [offset.x, offset.y].every((item) =>
           typeof item === 'number' && Math.abs(item) < gmLimits.maxGrid)) &&
         optional(form.originalMarker, (marker) => record(marker) && token({

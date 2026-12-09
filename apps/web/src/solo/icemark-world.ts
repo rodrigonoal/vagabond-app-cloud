@@ -5,7 +5,7 @@ import type { Location } from './engine'
 import { tunnelGates } from './icemark-tunnels'
 
 export type Realm = 'dwarven' | 'iceguard' | 'fey'
-import { icemarkControl, icemarkDistance, icemarkHexKilometers, icemarkHexLabel, icemarkNeighbors, readIcemarkHex } from './icemark-geometry'
+import { icemarkControl, icemarkDistance, icemarkHexKilometers, icemarkHexLabel, icemarkHexOnRay, icemarkNeighbors, readIcemarkHex } from './icemark-geometry'
 import type { IcemarkHex } from './icemark-geometry'
 
 export const icemarkLegUnits = icemarkHexKilometers / kilometersPerTravelUnit
@@ -103,7 +103,7 @@ export function icemarkTerrain(id?: string) {
   const hex = icemarkLocationHex(id)
   return hex && terrainByHex.get(icemarkHexLabel(hex))
 }
-// The atlas estimates unverified terrain for hunting only. Verified campaign terrain wins.
+// The atlas estimates unverified terrain for activities that classify it. Verified campaign terrain wins.
 export function icemarkHuntingTerrain(id?: string) {
   const hex = icemarkLocationHex(id)
   if (!hex) return
@@ -132,7 +132,19 @@ for (const hex of locations.mappedHuts) sourcesByHex.set(hex, { kind: 'hut', nam
 for (const hex of locations.mappedWeatheredStones) sourcesByHex.set(hex, {
   kind: 'stones', name: 'Pedras Desgastadas · ' + hex, original: 'Weathered Stones · ' + hex, bookPage: 31,
 })
+for (const hex of locations.mappedFountains) sourcesByHex.set(hex, {
+  kind: 'fountain', name: 'Fonte · ' + hex, original: 'Fountain · ' + hex, bookPage: 31,
+})
+for (const hex of locations.mappedTowers) sourcesByHex.set(hex, {
+  kind: 'tower', name: 'Torre · ' + hex, original: 'Tower · ' + hex, bookPage: 30,
+})
 for (const [hex, name] of tunnelGates) sourcesByHex.set(hex, { kind: 'gate', name: 'Portão de ' + name, original: 'Gate of ' + name, bookPage: 192 })
+
+export function icemarkSiteEventKind(id?: string) {
+  const hex = icemarkLocationHex(id)
+  const kind = hex && sourcesByHex.get(icemarkHexLabel(hex))?.kind
+  return kind === 'stones' || kind === 'fountain' || kind === 'tower' ? kind : undefined
+}
 
 export function icemarkPlace(id?: string): Location | undefined {
   const hex = icemarkLocationHex(id)
@@ -152,7 +164,19 @@ export function icemarkPlace(id?: string): Location | undefined {
 
 export const hasMappedCavern = (id?: string) => id !== undefined && icemarkCaverns.includes(id)
 export const hasMappedRuin = (id?: string) => id !== undefined && icemarkRuins.includes(id)
-export const ordinaryDungeonType = (id?: string) => hasMappedCavern(id) ? 'cavern' : hasMappedRuin(id) ? 'ruin'
+const otherSettlementHexes = new Set([...locations.otherSettlementHexes, ...locations.warbandSurveySettlements])
+export function isOutdoorIcemarkHex(hex: IcemarkHex) {
+  const label = icemarkHexLabel(hex)
+  const place = sourcesByHex.get(label)
+  const id = icemarkLocationId(hex)
+  return !otherSettlementHexes.has(label) && (!place || ['pass', 'plains', 'hill', 'forest', 'mountain', 'tower', 'fountain'].includes(place.kind))
+    && !hasMappedCavern(id) && !hasMappedRuin(id) && !icemarkPalaces.includes(id) && !icemarkTemples.includes(id)
+}
+export type DungeonDiscovery = true | 'cavern'
+export const dungeonDiscovery = (place?: { discoveredRuin?: true; discoveredCavern?: true }): DungeonDiscovery | undefined =>
+  place?.discoveredCavern ? 'cavern' : place?.discoveredRuin
+export const ordinaryDungeonType = (id?: string, discovery?: DungeonDiscovery) => (hasMappedCavern(id) || discovery === 'cavern') ? 'cavern'
+  : (hasMappedRuin(id) || discovery === true) ? 'ruin'
   : id === undefined ? undefined : icemarkPalaces.includes(id) ? 'palace' : icemarkTemples.includes(id) ? 'temple'
     : icemarkPlace(id)?.settlementType === 'city' ? 'sewer' : undefined
 
@@ -165,7 +189,7 @@ export function icemarkAdjacent(id?: string) {
   return hex ? icemarkNeighbors(hex).map(icemarkLocationId) : []
 }
 
-export function icemarkRoute(from?: string, to?: string) {
+export function icemarkRoute(from?: string, to?: string, blocked?: (id: string) => boolean) {
   const start = icemarkLocationHex(from)
   const goal = icemarkLocationHex(to)
   if (!start || !goal) return []
@@ -179,7 +203,34 @@ export function icemarkRoute(from?: string, to?: string) {
     route.push(icemarkLocationId(hex))
     remaining--
   }
-  return route
+  return blocked && route.slice(1).some(blocked) ? routeAround(route[0]!, route.at(-1)!, blocked) : route
+}
+
+export function icemarkCampSite(origin: string, distance: number, direction: number) {
+  if (![distance, direction].every(face => Number.isInteger(face) && face >= 1 && face <= 6)) return
+  const hex = icemarkLocationHex(origin)
+  const camp = hex && icemarkHexOnRay(hex, direction, distance)
+  if (!camp) return
+  const id = icemarkLocationId(camp)
+  if (icemarkRoute(origin, id).length) return id
+}
+
+function routeAround(start: string, goal: string, blocked: (id: string) => boolean) {
+  if (blocked(goal)) return []
+  const frontier = [start]
+  const cameFrom = new Map<string, string>([[start, start]])
+  for (let index = 0; index < frontier.length && !cameFrom.has(goal); index++) {
+    const current = frontier[index]!
+    for (const neighbor of icemarkAdjacent(current)) {
+      if (cameFrom.has(neighbor) || blocked(neighbor)) continue
+      cameFrom.set(neighbor, current)
+      frontier.push(neighbor)
+    }
+  }
+  if (!cameFrom.has(goal)) return []
+  const route = [goal]
+  while (route.at(-1) !== start) route.push(cameFrom.get(route.at(-1)!)!)
+  return route.reverse()
 }
 
 export function isIcemarkRoute(route: readonly string[], from?: string, to?: string) {
@@ -188,7 +239,8 @@ export function isIcemarkRoute(route: readonly string[], from?: string, to?: str
 }
 
 export function advanceIcemarkRoute(route: readonly string[], distance: number, budget: number,
-  isDifficult: (from: string, to: string) => boolean) {
+  isDifficult: (from: string, to: string) => boolean, stopAfterEntry?: (site: string, spent: number) => boolean) {
+  const initialBudget = budget
   const originIndex = Math.floor(distance / icemarkLegUnits)
   let index = originIndex
   while (budget > 0 && index < route.length - 1) {
@@ -197,11 +249,13 @@ export function advanceIcemarkRoute(route: readonly string[], distance: number, 
     const cost = remaining * multiplier
     if (budget < cost) {
       distance += budget / multiplier
+      budget = 0
       break
     }
     budget -= cost
     index++
     distance = index * icemarkLegUnits
+    if (stopAfterEntry?.(route[index]!, initialBudget - budget)) break
   }
-  return { distance, current: route[index]!, visited: route.slice(originIndex + 1, index + 1), arrived: index === route.length - 1 }
+  return { distance, spent: initialBudget - budget, current: route[index]!, visited: route.slice(originIndex + 1, index + 1), arrived: index === route.length - 1 }
 }

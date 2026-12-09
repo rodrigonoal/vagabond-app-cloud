@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { downloadCharacter } from './export'
+import { openNavigation } from './account-navigation'
 
 const draftKey = 'vagabond-character-draft'
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), draftKey)
@@ -59,6 +60,7 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
   try {
     const restored = await context.newPage()
     await restored.goto(new URL('/', page.url()).href)
+    await openNavigation(restored)
     const importButton = restored.getByRole('button', { name: 'Importar ficha', exact: true })
     const exportButton = restored.getByRole('button', { name: 'Exportar ficha', exact: true })
     await expect(importButton.getByText('Importar', { exact: true })).toBeHidden()

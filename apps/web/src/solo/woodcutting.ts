@@ -53,14 +53,26 @@ function addSupply(choices: Decisions, name: string, note: string, slots: number
   return 'patch' in change ? { ...choices, ...change.patch } : undefined
 }
 
-export const addLumberAxe = (choices: Decisions) => addSupply(choices, lumberAxe[0], axeNote, 1, 1)
+export const addLumberAxe = (choices: Decisions, amount = 1) => addSupply(choices, lumberAxe[0], axeNote, 1, amount)
 
-export function breakLumberAxe(choices: Decisions) {
+export const breakLumberAxe = (choices: Decisions) => removeLumberAxes(choices, 1)
+
+export function removeLumberAxes(choices: Decisions, amount: number) {
   const sheet = deriveCharacter(choices)
-  const lot = toolLots(sheet).find(item => item.carried > 0)
-  if (!lot) return
-  const change = planCustomInventoryChange(choices, sheet, { ...lot, quantity: lot.quantity - 1, carried: lot.carried - 1 })
-  return 'patch' in change ? { ...choices, ...change.patch } : undefined
+  if (!Number.isInteger(amount) || amount < 1 || carriedAxes(sheet) < amount) return
+  let updated = choices
+  let remaining = amount
+  for (const lot of toolLots(sheet)) {
+    if (!remaining) break
+    const used = Math.min(remaining, lot.carried)
+    if (!used) continue
+    const change = planCustomInventoryChange(updated, deriveCharacter(updated), { ...lot,
+      quantity: lot.quantity - used, carried: lot.carried - used })
+    if ('error' in change) return
+    updated = { ...updated, ...change.patch }
+    remaining -= used
+  }
+  return updated
 }
 
 export function addWood(choices: Decisions, faces: number[], quantity: number, dustChoice: number) {

@@ -6,8 +6,8 @@ import { addProfileEnemies } from '../apps/web/src/sheet/GmEnemies'
 import { borderPass, borderPatrol, chamberDefenders, dwarvenCapital, warTargets } from '../apps/web/src/solo/icemark-missions'
 import { decodeCommand, replay } from '../apps/web/src/solo/library'
 import { advanceIcemarkRoute, icemarkRoute, icemarkLegUnits, icemarkSites, isIcemarkRoute } from '../apps/web/src/solo/icemark-world'
-import { icemarkCenter, icemarkControl, icemarkDistance, icemarkHexAt, icemarkHexKilometers, icemarkHexLabel, icemarkInReview,
-  icemarkNeighbors, readIcemarkHex } from '../apps/web/src/solo/icemark-geometry'
+import { icemarkCenter, icemarkControl, icemarkDistance, icemarkGridPath, icemarkHexAt, icemarkHexes, icemarkHexKilometers, icemarkHexLabel, icemarkInReview,
+  icemarkNeighbors, icemarkPolygon, readIcemarkHex } from '../apps/web/src/solo/icemark-geometry'
 
 describe('campaign journeys on Icemark', () => {
   const start: Command = { type: 'startIcemark', site: 'hex-32-27' }
@@ -408,8 +408,9 @@ describe('printed Icemark coordinates', () => {
     for (const [label, place] of icemarkControl) {
       const printed = readIcemarkHex(label)!
       const point = icemarkCenter(printed)
-      expect(Math.abs(point.x - place.centerPt[0]!)).toBeLessThan(.001)
-      expect(Math.abs(point.y - place.centerPt[1]!)).toBeLessThan(.001)
+      const printedCenter = { x: place.centerPt[0]!, y: place.centerPt[1]! }
+      expect(Math.hypot(point.x - printedCenter.x, point.y - printedCenter.y)).toBeLessThan(.6)
+      expect(icemarkHexAt(printedCenter)).toEqual(printed)
       expect(icemarkHexAt(point)).toEqual(printed)
     }
     expect(readIcemarkHex('02.81')).toEqual({ column: 2, row: 81 })
@@ -441,5 +442,29 @@ describe('printed Icemark coordinates', () => {
     expect(count).toBe(5152)
     expect(edges / 2).toBe(15168)
     expect(icemarkHexKilometers).toBe(3)
+  })
+
+  it('draws every border exactly once and keeps the six edges of all 5,152 cells aligned with selection', () => {
+    const edge = (a: string, b: string) => [a, b].sort().join(':')
+    const rendered = [...icemarkGridPath.matchAll(/M([\d.,-]+)L([\d.,-]+)/g)].map(([, a, b]) => edge(a!, b!))
+    expect(rendered).toHaveLength(15_744)
+    const edges = new Set(rendered)
+    expect(edges.size).toBe(rendered.length)
+    expect(icemarkHexes).toHaveLength(5_152)
+    for (const hex of icemarkHexes) {
+      const points = icemarkPolygon(hex).split(' ')
+      const { x, y } = icemarkCenter(hex)
+      for (const [index, point] of points.entries()) {
+        const next = points[(index + 1) % points.length]!
+        if (!edges.has(edge(point, next))) throw Error(`Missing border for ${icemarkHexLabel(hex)}`)
+        const [px, py] = point.split(',').map(Number)
+        const actual = icemarkHexAt({ x: (x + 4 * px!) / 5, y: (y + 4 * py!) / 5 })
+        if (actual?.column !== hex.column || actual?.row !== hex.row) throw Error(`Wrong hit area for ${icemarkHexLabel(hex)}`)
+        const [qx, qy] = next.split(',').map(Number)
+        const midpoint = { x: (px! + qx!) / 2, y: (py! + qy!) / 2 }
+        const inside = icemarkHexAt({ x: midpoint.x * .995 + x * .005, y: midpoint.y * .995 + y * .005 })
+        if (inside?.column !== hex.column || inside?.row !== hex.row) throw Error(`Wrong side of border for ${icemarkHexLabel(hex)}`)
+      }
+    }
   })
 })

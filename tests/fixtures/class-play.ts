@@ -2,11 +2,12 @@ import type { Decisions } from '@vagabond/domain/choices'
 import type { LevelChoices, RecordedAdvance } from '@vagabond/domain/progress'
 import { buyer } from './purchases'
 
-export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' | 'rogue' | 'druid' | 'luminary' | 'alchemist' | 'wizard' | 'barbarian' | 'vanguard' | 'gunslinger' | 'pugilist', toLevel: number): Decisions {
+export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' | 'rogue' | 'druid' | 'luminary' | 'alchemist' | 'wizard' | 'barbarian' | 'vanguard' | 'gunslinger' | 'pugilist' | 'magus', toLevel: number): Decisions {
   const firstSpells = {
     sorcerer: ['burn', 'ward', 'sleep', 'light'],
     wizard: ['burn', 'ward', 'sleep', 'light'],
     revelator: ['burn', 'ward'],
+    magus: ['burn', 'ward'],
     luminary: ['burn', 'ward', 'sleep'],
     druid: ['burn'],
     bard: [],
@@ -25,7 +26,7 @@ export function advancedPlayClass(heroClass: 'sorcerer' | 'revelator' | 'bard' |
   for (let level = 2; level <= toLevel; level++) {
     const choices: LevelChoices = level % 2 === 0 ? { stat: attributes[level / 2 - 1] } : { perk: { id: 'pack-mule' } }
     if ((heroClass === 'sorcerer' || heroClass === 'luminary' || heroClass === 'wizard') && level % 2 === 1) choices.spell = newSpells[(level - 3) / 2]
-    if ((heroClass === 'revelator' || heroClass === 'druid') && (level - 1) % 3 === 0) choices.spell = newSpells[(level - 4) / 3]
+    if ((heroClass === 'revelator' || heroClass === 'druid' || heroClass === 'magus') && (level - 1) % 3 === 0) choices.spell = newSpells[(level - 4) / 3]
     if (heroClass === 'alchemist' && (level - 1) % 3 === 0) choices.formula = newFormulas[(level - 4) / 3]
     advances.push({ method: 'quick', choices })
   }

@@ -1,21 +1,68 @@
-import { moveGmToken, removeGmEnemy } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
+import { changeEnemyHp, firstOpenSquare, gmLimits, linkedToken, moveGmToken, placeParticipant, removeGmEnemy, toggleGmActed } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
-import { combatStep, combatTerrain, movementSpentAction } from './combat-movement'
+import { canSkipCombatMove, combatStep, combatTerrain, movementSpentAction, recordCombatExpenditure } from './combat-movement'
 import type { CombatDestination, CombatDisplacement, CombatMovement, CombatStep, Terrain } from './combat-movement'
-import { applyAttackToBoard, attackHits, attackSummary, isAttackCheck, isConsecratableWeapon, luckSpent, undeadTarget, validAttackDamage } from './hero-attack'
-import type { AttackCheck, AttackLog } from './hero-attack'
-import { applyCastToBoard, castLuckSpent, castRequiresReview, castSummary, isCastDamage, isTacticalCast, validCastDamage, validCastTargets } from './spell-cast'
+import type { GearSwap } from './combat-gear'
+import { isWebStrike, strikeCombatWeb, syncCombatWebs } from './combat-web'
+import { grippingCreatures, heroGripInReach, liveCreatureGrip } from './combat-contact'
+import { gripEscapePassed, isGripEscape, releaseHeroGrips, syncCombatGrips } from './combat-grip'
+import type { GripEscape } from './combat-grip'
+import type { WebStrike } from './combat-web'
+import { applyMesmerItem, currentMesmerOrders, endsControl, isMesmerCommand, mesmerHeroOrder, mesmerOrderFor, recordMesmerOrders, resolveMesmerMovement, spendMesmerTurn } from './mesmer'
+import type { MesmerCommand, MesmerOrder } from './mesmer'
+import { alchemicalThrow, validCombatUseResult } from './combat-alchemy'
+import type { CombatUseCommand, CombatUseResult } from './combat-alchemy'
+import { glyphLasts, glyphMatchesCast, glyphSiteAllowed, isGlyphPlacement } from './combat-glyph'
+import type { CombatGlyph, GlyphPrepare } from './combat-glyph'
+import { applyEnemyBurn, burnDamage, burningLog, burnTurnDue, enemyTurnBurnDice, isBurnRolls, matchingBurnRolls, recordBurnTurn, sludgeBurnDice } from './combat-burning'
+import type { BurnedTurns, EnemyBurnCommand, HeroBurnCommand, HeroBurnResult } from './combat-burning'
+import { activeImbues, imbueBearerInSight, imbueSpell, isImbueKey, isImbueWeapon, usedArcaneSurge } from './weapon-imbue'
+import type { ImbuePreparation, WeaponImbue } from './weapon-imbue'
+import { applyAttackToBoard, attackDistance, attackHits, attackNextLuck, attackSummary, attackTargetVisible, attackLineClear, bullyAttackOnCaptive, bullyDamageRelation, canShakeAwake, damageCount, fortifiedBlocks, isAttackCheck, isConsecratableWeapon, isTowerBlessedWeapon, luckSpent, naturalTactics, undeadTarget, usesFisticuffs, validAttackDamage, validFisticuffsDie } from './hero-attack'
+import type { AttackCheck, AttackLog, CriticalBenefit } from './hero-attack'
+import { validBullyGrip } from './bully'
+import { applyFisticuffs, fisticuffsChoices, fisticuffsSteps, sameFisticuffsChoice } from './fisticuffs'
+import type { FisticuffsChoice } from './fisticuffs'
+import { applyShove, heroShoveChoices, sameShoveChoice, shoveTarget } from './combat-shove'
+import type { ShoveChoice } from './combat-shove'
+import { applyBattleRoundCountdowns } from './combat-countdowns'
+import { beastAttacks, beastRecharge, recordBeastRecharge, stepBeastRecharges, validBeastRechargeRolls } from './beast-actions'
+import type { BeastRecharge } from './beast-actions'
+import { beastAreaAction, beastAreaEnemyDamage, beastAreaHeroLosses, beastAreaTargets, isBeastAreaCheck } from './beast-area'
+import type { BeastAreaCheck, BeastAreaCritical, BeastSaveCritical } from './beast-area'
+import { crowdTargets, crowdTriggers, defenseWeaponCheck, isCrowdControlOffers, isCrowdTargets, recordCrowdPush } from './crowd-control'
+import type { CrowdControlOffer, CrowdPush } from './crowd-control'
+import { applyCrowdImpact, crowdImpactHeroDamage, isCrowdImpact } from './crowd-impact'
+import type { CrowdImpact } from './crowd-impact'
+import { applyCastToBoard, castAppliesEffect, castAttacksCharmer, castBurn, castCleanses, castConditionDuration, castKeepsFocus, fearSources, castLuckSpent, castPointVisible, castRequiresReview, castSummary, isCastDamage, isTacticalCast, recordHeroSpellConditions, recordObjectHolds, recordObjectTints, tacticalSpells, validCastDamage, validCastTargets } from './spell-cast'
 import type { CastDamage, TacticalCast } from './spell-cast'
+import { activeSpellTargets, applyCreatureProtections, breaksOnDamage, charmerOf, cleansedConditions, expireEnemySpellConditions, forbidsOtherActions, heroSpellConditionIds, preventsSpellActions, protectedConditions, recordSpellProtections, sleepingToken, spellConditionActive, stopEnemySpellEffects } from './spell-effects'
+import type { HeroSpellCondition, ObjectHold, ObjectTint, SpellProtection } from './spell-effects'
+import { activeAquaPools, activeFrozenWater, activeSludge, applyAquaTerrain, applyAquaWater, applyCastSpeed, applyFrozenTerrain, applySludgeTerrain, freezeWater, recordSludge, applyImbueSpeed, spellSpeed, speedAreaTargets, syncSpeedAreas, updateSpellSpeeds } from './spell-movement'
+import type { AquaPool, FrozenWater, SludgePatch, SpellSpeed } from './spell-movement'
+import { expirePolymorph, placeContinualForms, recordPolymorph, revertPolymorph } from './polymorph'
+import type { ContinualForm, FormDuration } from './polymorph'
+import { applyForceOfNatureCommand, forceOfNatureOffers } from './force-of-nature'
+import type { ForceOfNatureCommand, ForceOfNatureRecord } from './force-of-nature'
+import { gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
+import { addRoundBlinks, addRoundWards, focusBlocked, blinkSpellActive, dropFocusFor, focusTargets, recordFocus, recordRoundBlink, recordRoundWard, sleepAreaCast, validFocusUpkeep, wardedCombatants, wardSources } from './spell-focus'
+import type { FocusSpell, RoundBlinks, RoundWards } from './spell-focus'
 import { feetPerSquare, formatTravelDistance } from '@vagabond/domain/distance'
 import { assignments, contacts, encounterProfiles, pick, procedures, roadEvents, roomSituations, settlements, siteEvents, sites, townEvents } from './catalog'
 import type { ProcedureId, Text } from './catalog'
-import { complicationResult, complicationText, isStorm, isWeatherCode, npcReaction, paces, weatherNames } from './travel'
+import { complicationResult, complicationText, isStorm, isWeatherCode, npcReaction, paces, weatherName, weatherNames, icemarkMistName } from './travel'
 import type { Pace, WeatherCode } from './travel'
-import { checkPassed, checkTotal, isCheckRoll } from './checks'
+import { activeWandererWarning } from './icemark-wanderer'
+import type { WandererWarning, WarnedShift } from './icemark-wanderer'
+import { checkPassed, checkTotal, isCheckRoll, isSurvivalCheck } from './checks'
+import { challengeApproach, validChallengeCast } from './challenges'
 import type { CheckRoll } from './checks'
-import { activeEnemy, canTakeHeroAction, finishCriticalAction, recordRelentless, relentlessDice, swiftTurnDue } from './opposition'
-import type { Opposition as OppositionTurn } from './opposition'
+import { activeEnemy, canAmplifyWard, canTakeHeroAction, canTakePairedAction, finishCriticalAction, initialOpposition, isCombatant, compelledCreatureAttacks, compelledCreatureStrike, compelledDragonBreath, resolveCompelledCreatureStrike, resolveCompelledDragonBreath, resolveCreatureEscape, resolveHeroGrappleContest, stageHeroDuel, startCriticalActions, recordRelentless, relentlessDice, resolveCarrionCalls, resolveWallDefenders, swiftEnemy, swiftTurnDue, validSpellParry } from './opposition'
+import { isWardReaction } from './ward-reaction'
+import type { WardReactionCommand } from './ward-reaction'
+import { imbueManaActor, reservedWardMana, stagedWardReactions, wardHitTarget } from './ward-hit'
+import type { Opposition as OppositionTurn, SpellParryCommand } from './opposition'
 import { borderPass, borderPatrol, dispatchCargo, dispatchDestination, dispatchTitle, dwarvenCapital, enemyRealms, enemyRealmName, epicTitle, escortTitle, sacredEscortTitle, graveyardTitle, expeditionDestination, expeditionPossible, expeditionTitle, explorationDirections,
   chamberDefenders, dungeonDefenders, hostileRoster, icemarkChamber, investigationTitle, mainOrder, mainRecoveryReputation, mainReputation, mainTitles, missingPersonTitle, nearestAlliedCity, nearestAlliedFortress, nearestAlliedSettlement, nearestHut, nearestStones, provisionsTitle, iceMawRoster, iceMawTitle, purgeMawDice, purgeRoster, purgeTitle, recoveryEnemy, recoveryTitle, rollPercentile, warTargets } from './icemark-missions'
 import type { EnemyGroup, MainKind, Opposition } from './icemark-missions'
@@ -26,7 +73,36 @@ import { wagonBandits, wagonIncident, wagonRoad, wagonTerrain, wagonTitle } from
 import { canLocateCaravan, caravanIncident, caravanLastDay, caravanSite, caravanTitle, caravanWorkersAlive } from './caravan'
 import { availableWarbandName, iceTrollTitle, infestationFamily, infestationRoster, infestationTitle, namedWarbandEnemy, warbandLeaderFace, warbandLeaderName, warbandName } from './icemark-warband'
 import type { WarbandDraw, WarbandSightings } from './icemark-warband'
-import { icemarkDistance, icemarkHexLabel } from './icemark-geometry'
+import { icemarkTerritory, territories } from './icemark-territories'
+import type { Territory } from './icemark-territories'
+import { icemarkSiteEventKind, isOutdoorIcemarkHex } from './icemark-world'
+import { siteEvent } from './icemark-site-events'
+import { daytimeEncounter } from './icemark-day-encounters'
+import { roadMarketLots, t4Consequence, t4MarketLots, t4Npc, t4Offers, t4StockLot, t4StockTable } from './icemark-npc-encounters'
+import type { NpcLot } from './icemark-npc-encounters'
+import { dwarvenHospitalityFatigue, dwarvenRoadLots } from './icemark-commerce'
+import type { NpcDraw } from './icemark-npc-encounters'
+import { hasTowerBlessing, towerBlessings, towerEntryBlocked, towerEvent } from './icemark-towers'
+import type { TowerState } from './icemark-towers'
+import { icemarkDistance, icemarkHexLabel, icemarkHexOnRay } from './icemark-geometry'
+import { hungryMireSides, hungryMireThorns } from './icemark-hungry-mire'
+import type { HungryMire, HungryMireCommand } from './icemark-hungry-mire'
+import { merchantChestBite, merchantChestDie, merchantChestReward, merchantChestSnake } from './icemark-merchant-chest'
+import { packLossResult } from './icemark-pack-loss'
+import type { PackLoss } from './icemark-pack-loss'
+import type { MerchantChest } from './icemark-merchant-chest'
+import { icemarkWildernessByNumber, icemarkWildernessEvent, isFeyAncestry, isGatheringEvent, scoutPrice, silentHutEvents, wildernessGatheringEvents } from './icemark-wilderness'
+import type { GatheringEvent } from './icemark-wilderness'
+import { hasWildernessLoot, supplyDice, supplyOutcome, tastedSupplyFace, triggeredSearchHazard, wildernessHazardEvents, wildernessHazardFatigue, wildernessSupplyEvents, woodenPersuasionAmulet } from './icemark-wilderness-supplies'
+import type { SupplyDraw, SupplyReview } from './icemark-wilderness-supplies'
+import { availableConflictApproaches, caveResidentFamily, conflictCheck, conflictEquipmentName, wildernessConflicts, wildernessSearchReward } from './icemark-wilderness-conflicts'
+import type { ConflictApproach, ConflictActors, WildernessConflict } from './icemark-wilderness-conflicts'
+import { nightKind, nightPack, nightTitle } from './icemark-night'
+import { fallenHungerCrows, hungerCrowRoster, hungerCrowSpoils } from './icemark-hunger-crows'
+import { skeletonWarriorName, skeletonWarriorProfile, syncSkeletonGuard } from './icemark-caravan-of-bones'
+import { resolveVengefulGuard, vengefulRoster, vengefulSlain } from './icemark-vengeful'
+import { fallenIcemarkTreants, fangrimTreant, farornTreant, icemarkTreantSpoils, isFarornForest, isIcemarkTreant, isTreantHand, treantName } from './icemark-treant-hand'
+import { mistTreasure } from './mist-spoils'
 import { settlementDice, settlementLayout, structureNames } from './icemark-settlements'
 import type { Settlement } from './icemark-settlements'
 import { doorId, ordinaryOverviewFor, passageIndex, secretPassage, sizeDiceLeft, specialRoom, tensionSegments } from './icemark-dungeons'
@@ -34,7 +110,10 @@ import type { SpecialDungeon, SpecialRoomPath, SpecialSurvey } from './icemark-d
 import { cavernFamilyOn, cavernPurgeTrophy, dungeonContract, dungeonContractLoot, dungeonContractOffer, dungeonContractTrophy, dungeonLootSides, isDungeonContract, nightleechWarband, palaceFamilyOn, relicFamilyOn } from './icemark-dungeon-contracts'
 import type { CavernFamily, DungeonContractKind, DungeonFamily, PalaceFamily, RelicFamily } from './icemark-dungeon-contracts'
 import { canLocateCorrupted, corruptedFamily, corruptedGround, corruptedPack, corruptedSpoils, corruptedTitle, frosthide, frostRatRoster, nearbyRimehornGround, rimehornGround, rimehornHorn, rimehornName, rimehornQuota, rimehornTitle } from './icemark-hunts'
-import { wolfHuntTitle, wolfPack } from './icemark-wolves'
+import { wolfCraftMaterials, wolfHuntTitle, wolfPack } from './icemark-wolves'
+import { youngUlrokName, youngUlrokProfile } from './icemark-ulrok-trial'
+import { activeWolfMenaces, wolfMenaceName, wolfMenaceOffer, wolfMenaceReward } from './icemark-wolf-menace'
+import type { WolfMenace, WolfMenaceCommand } from './icemark-wolf-menace'
 import { stonesTitle, undeadSpoils } from './icemark-stones'
 import { specialLoot } from './icemark-special-loot'
 import { nearestTunnelGate, tunnelClearanceTitle, tunnelExit, tunnelMissionTitle, tunnelRoutes } from './icemark-tunnels'
@@ -42,6 +121,14 @@ import type { TunnelTransit } from './icemark-tunnels'
 import { tunnelCampEvent, tunnelEvent } from './icemark-tunnel-events'
 import type { TunnelFight } from './icemark-tunnel-events'
 import { templeDragon } from './icemark-temples'
+import { lostChildAtDestination, lostChildDestination, lostChildEscorts, lostChildName } from './icemark-lost-child'
+import type { LostChildCommand, LostChildEscort } from './icemark-lost-child'
+import { atRoadRequestSite, merchantRaidName } from './icemark-merchant-raid'
+import type { MerchantRaid, MerchantRaidCommand } from './icemark-merchant-raid'
+import { atTreantSite, treantCampName, treantCampSite, treantRequestName } from './icemark-treant'
+import type { TreantCommand, TreantRequest } from './icemark-treant'
+import { fieldDispatchAtCapital, fieldDispatchCapital, fieldDispatchDuration, fieldDispatchExpired, fieldDispatchName, fieldDispatchReward } from './icemark-field-dispatch'
+import type { FieldDispatch, FieldDispatchCommand } from './icemark-field-dispatch'
 import { dayMinutes, firstHerdCheck, herdPercentage, herdRemaining, livestockTitle } from './livestock'
 import { addQuestHerbs, aleTitle, forageTrouble, frostberryQuota, reservedHerbQuantity, hasAllHerbs, herbArea, herbAtRoll, herbDestination, herbMissionTitle, herbName, isForageKind } from './foraging'
 import type { Herb, HerbStock } from './foraging'
@@ -50,27 +137,43 @@ import { dungeonTrap, isSecretTrap } from './icemark-traps'
 import { secretEventNumber, secretRoomEvent } from './icemark-secret-events'
 import { doublesDungeonTension, specialRoomEvent } from './icemark-dungeon-events'
 import { carriesRoomFind, roomFind } from './icemark-room-search'
+import { secretRoomRune } from './icemark-runes'
 import type { RoomSearch, RoomSearchReview } from './icemark-room-search'
 import { hazardFailures, hazardJournal, hazardReady, hazardSummary, isHazardActors, isHazardSetup, nextHazardActor } from './hazards'
 import type { Hazard, HazardActor, HazardSetup } from './hazards'
 import { arrestResult, bribeSilver, detentionRelease, morningAfter, pickpocketBlocked, pickpocketEnds, pickpocketLabel, pickpocketQuantityDie, urbanDay } from './icemark-urban'
+import { planSettlementEvent, settlementDayEnd, settlementDefenders, settlementEntryClosed, settlementEvent, settlementEventAt, settlementHospitality, settlementStorm, sewerCleanupAt, sewerRobberyAt, streetRewardSilver } from './icemark-settlement-events'
+import type { SettlementChoice, SettlementSkirmish, SewerCleanup, SewerRobbery, StolenSilver } from './icemark-settlement-events'
+import { alchemistHere, isRoadsideMerchant, merchantDice, merchantLot, merchantPayment, dragonScalePrice, isDragonScale, roadMarketSaleSilver, roadMarketSaleSides, secondPaymentDay } from './icemark-commerce'
+import type { AlchemistVisit, MarketDebt, MerchantDeal, MerchantStock, RoadMarketQuote } from './icemark-commerce'
 import type { BleedingDue, Detention, PickpocketAttempt, Pickpocketing, PickpocketReview, UrbanHistory, WoundTreatment } from './icemark-urban'
 import { gameFromRoll, gameIn, harvestYield, isHuntTerrain, meatQuota, wildGame } from './hunting'
 import type { Harvest, HuntTerrain, MeatDelivery, WildGame } from './hunting'
-import { advanceBreather, advanceJourney, atLodging, innTotal, breatherUsed, failedDungeonCamp, isDungeonRest, shiftMinutes, untilNightfall } from './journey'
+import { advanceBreather, advanceJourney, atLodging, innTotal, breatherUsed, failedDungeonCamp, isDungeonRest, shiftMinutes, towerFeedsCamp, untilNextDawn, untilNightfall } from './journey'
 import type { BreatherReview, JourneyEffect, JourneyReview, JourneyStatus } from './journey'
 import { allNamedIceguardDefeated, findIceguard, iceguardOn } from './icemark-people'
 import type { NamedIceguard, NamedSightings } from './icemark-people'
 import { courtPatron, recordAudience } from './icemark-patrons'
 import type { SoloStatePatrons } from './icemark-patrons'
 import type { DragonLootWave, DragonSpoil } from './dragon-occupation'
+import type { DragonColor } from './dragon-breath'
 import { blackDragons, dragonHill, dragonDeadlineMinutes, dragonName, dragonProfile, dragonTitle, recoveredDragonScales } from './dragon-occupation'
-import { recruitFee, recruitName } from './recruits'
+import { baraldakAlly, baraldakId, recruitFee, recruitName } from './recruits'
+import { addSupportingCreature } from './tactical-setup'
+import type { SupportingCreature } from './tactical-setup'
+import { animalCompanion, houndMaxHp, tamedBeastName, wolfBite, wolfMaxHp } from './icemark-animal-companions'
+import type { AnimalCompanion, AnimalRescueCommand, AnimalRescue } from './icemark-animal-companions'
+import { hangingCages, krakuulAlly, krakuulId, krakuulMaxHp, shackledOffer } from './icemark-krakuul'
+import type { ShackledCommand, ShackledDecision, ShackledOutcome } from './icemark-krakuul'
+import { bloodTrailNeedsDie, bloodTrailSilver, isBloodTrail } from './icemark-blood-trails'
+import type { BloodTrail, BloodTrailCommand } from './icemark-blood-trails'
 import type { RecruitDraw, RecruitOffer } from './recruits'
-import { advanceIcemarkRoute, distantTrollMountains, ordinaryDungeonType, icemarkAdjacent, icemarkLegUnits, icemarkBountyMountainBySettlement, icemarkHuntingTerrain, icemarkMountainBySettlement, icemarkLocationHex, icemarkOrigins, icemarkPlace, icemarkRoute, icemarkSites, iceMawPlains, icemarkTerrain, isIcemarkRoute, knownIcemarkPlaces, nearestMountainRegion, verifiedMountainHexes, verifiedRimehornTerrain, trollMountainsFrom, wolfHillBySettlement, woodForestFrom } from './icemark-world'
+import { advanceIcemarkRoute, dungeonDiscovery, icemarkCampSite, distantTrollMountains, ordinaryDungeonType, icemarkAdjacent, icemarkLegUnits, icemarkBountyMountainBySettlement, icemarkHuntingTerrain, icemarkMountainBySettlement, icemarkLocationHex, icemarkLocationId, icemarkOrigins, icemarkPlace, icemarkRoute, icemarkSites, iceMawPlains, icemarkTerrain, isIcemarkRoute, knownIcemarkPlaces, nearestMountainRegion, verifiedMountainHexes, verifiedRimehornTerrain, trollMountainsFrom, wolfHillBySettlement, woodForestFrom } from './icemark-world'
 
 import { dustAt, woodAt, woodMissionTitle, woodQuota, woodTrouble } from './woodcutting'
-import { leadFromTrail, redDragonGroup, redDragonTitle, trailSettlement } from './red-dragon-trail'
+import { miningDamage, miningOre, miningSaveKind, miningSpiders, miningTrouble, miningYield } from './mining'
+import type { Mining } from './mining'
+import { leadFromTrail, redDragonGroup, redDragonName, redDragonTitle, trailSettlement } from './red-dragon-trail'
 import type { TrailDraw } from './red-dragon-trail'
 import { xryCity, blessedSackName, weaponBlessingTitle, weaponSackName, forbiddenRelicName, forbiddenRelicTitle, forbiddenTemple, plunderName, isMediationApproach, mediationApproaches, mediationFortress, mediationModifier, mediationRoles, mediationTitle, mediatorSkill } from './icemark-diplomacy'
 import type { MediationApproach } from './icemark-diplomacy'
@@ -114,15 +217,57 @@ export function xryMatch(faces?: readonly number[]) {
   return { player, opponent, result } as const
 }
 
-type Start = { type: 'begin'; id: ProcedureId; target?: string; speed?: number; navigator?: string; pace?: Pace; difficult?: true; guided?: true; trackWeather?: true; sourceWorld?: true; route?: string[]; managedJourney?: true; habitat?: HuntTerrain; geographicRetreat?: true; dungeonBacktrack?: true; patrolMarch?: true; companySize?: number; contractHunt?: true; escortContract?: true; guardhouseVersion?: GuardhouseVersion }
-export type Command = Start | { type: 'startIcemark'; site: string; urbanSettlements?: true } | { type: 'roll'; face: number } | { type: 'rollPool'; faces: number[] } | { type: 'review'; resolution: Resolution }
+type Start = { type: 'begin'; id: ProcedureId; target?: string; speed?: number; navigator?: string; pace?: Pace; difficult?: true; guided?: true; trackWeather?: true; trackMist?: true; sourceWorld?: true; route?: string[]; managedJourney?: true; habitat?: HuntTerrain; geographicRetreat?: true; dungeonBacktrack?: true; patrolMarch?: true; companySize?: number; contractHunt?: true; escortContract?: true; guardhouseVersion?: GuardhouseVersion; wanderFace?: number; settlementEvents?: true }
+type WildernessChoice = { type: 'wildernessChoice'; descend?: true; camp?: true; investigate?: true; fey?: true; gather?: true; name?: string; note?: string; payer?: string; key?: string }
+export type Command = Start | SettlementChoice | MerchantDeal | { type: 'settlementBail'; prisoner: string; payer: string; key?: string } | { type: 'startIcemark'; site: string; urbanSettlements?: true } | { type: 'roll'; face: number } | { type: 'rollPool'; faces: number[] } | { type: 'review'; resolution: Resolution }
+  | { type: 'siteArrival'; face: number; key: string }
+  | { type: 'npcResolve'; action: NonNullable<NpcDraw['decision']>; hero?: string; key?: string; note?: string }
+  | { type: 'npcTrade'; lot: string; hero: string; key: string }
+  | ({ type: 'roadMarketQuote' } & RoadMarketQuote)
+  | { type: 'roadMarketDecline' }
+  | FieldDispatchCommand
+  | LostChildCommand
+  | TreantCommand
+  | MerchantRaidCommand
+  | { type: 'roadMarketSale'; key: string }
+  | { type: 'sellDragonScales'; hero: string; item: string; name: string; amount: number; key: string }
+  | { type: 'meetTreant'; actor: string; difficulty?: number; fey?: true }
+  | { type: 'chooseUlrokChampion'; hero: string }
+  | WolfMenaceCommand
+  | ShackledCommand
+  | { type: 'giveBeggarRations'; hero: string; amount: number; key?: string }
+  | { type: 'refuseBeggarRations'; face: number }
+  | { type: 'rollPackLoss'; loss: PackLoss }
+  | { type: 'searchHollowTree' }
+  | { type: 'resolveHollowTree'; hero?: string; key?: string }
+  | { type: 'beginWildernessConflict'; approach: ConflictApproach; actors: ConflictActors; assistants?: string[] }
+  | HungryMireCommand
+  | { type: 'inspectDustDealers' }
+  | { type: 'openMerchantChest'; actor: string }
+  | { type: 'claimMerchantChest'; hero?: string; key?: string }
+  | { type: 'enterSilentHut' }
+  | { type: 'recordWildernessCheck' }
+  | AnimalRescueCommand
+  | BloodTrailCommand
+  | { type: 'refuseWildernessToll'; retreat?: true }
+  | { type: 'settleWildernessConflict'; hero?: string }
+  | { type: 'beginSupply'; members: string[]; actors: SupplyDraw['actors']; assistants?: string[]; feyGuides?: string[]; decline?: true }
+  | { type: 'banditWithdraw'; actor: number }
+  | { type: 'supplyCheckRecord' }
+  | { type: 'supplyReview'; review: SupplyReview }
+  | { type: 'supplyApply'; key: string }
+  | { type: 'recoverStoneTouch'; key: string }
   | { type: 'tunnelChoice'; payer?: string; key?: string }
+  | WildernessChoice
+  | { type: 'iceguardStatus'; hero: string; iceguard: boolean }
   | { type: 'sewerChoice'; choice: 'fight' | 'withdraw' | 'paid'; payer?: string; key?: string; kin?: SewerKin }
   | { type: 'herbSurvey'; face: number }
   | { type: 'missingEscort'; escort: boolean }
   | { type: 'fugitiveRelocate'; site: string }
   | { type: 'redSearch'; faces: number[] }
   | { type: 'redDirection'; direction: number; distance: number }
+  | { type: 'miningCheck'; assistants: string[]; roll: CheckRoll }
+  | { type: 'miningReview'; key: string; dust?: number; survive?: true; leaveFind?: true }
   | { type: 'woodCheck'; roll: CheckRoll; assistants: string[] }
   | { type: 'woodSave'; roll: CheckRoll }
   | { type: 'woodReview'; key: string; dust: number }
@@ -163,23 +308,44 @@ export type Command = Start | { type: 'startIcemark'; site: string; urbanSettlem
   | { type: 'pickpocketApply'; key: string; fallen?: true; fatigue?: true }
   | { type: 'link' | 'unlink'; hero: string } | { type: 'note'; text: string } | { type: 'editNote'; index: number; text: string }
   | { type: 'mapBackground'; icemark: boolean } | { type: 'clock'; name: string; segments: number } | { type: 'tick'; index: number; filled: number }
-  | { type: 'combatMove'; step: CombatDestination } | { type: 'combatRush'; step: CombatStep }
+  | { type: 'releaseGrapple'; actor: number; target: number; round: number }
+  | { type: 'gripEscape'; roll: GripEscape } | { type: 'creatureGripEscape'; token: number; source: number; round: number }
+  | { type: 'combatMove'; step: CombatDestination; pushWeapon?: string; impact?: CrowdImpact } | { type: 'combatRush'; step: CombatStep }
+  | MesmerCommand | WebStrike | GearSwap | CombatUseCommand | { type: 'combatUseApply'; key: string } | ImbuePreparation
+  | HeroBurnCommand | EnemyBurnCommand | { type: 'burnHeroApply'; key: string }
   | { type: 'combatTerrain'; point: GmPoint; terrain?: Terrain } | { type: 'combatDisplace'; move: CombatDisplacement }
-  | { type: 'tactical'; board: GmEncounter; health?: CombatHealthEntry[]; opposition?: OppositionTurn }
+  | SpellParryCommand
+  | WardReactionCommand
+  | { type: 'tactical'; board: GmEncounter; health?: CombatHealthEntry[]; opposition?: OppositionTurn; focusLost?: number[]; wakeHeroes?: number[]; damagedHeroes?: number[]; roundCountdowns?: number[]; beastRechargeFaces?: number[]; crowdControl?: CrowdControlOffer[] }
+  | { type: 'beginSurprise'; actors: { id: string; difficulty: number }[] }
+  | { type: 'recordSurprise' }
+  | { type: 'cancelSurprise' }
   | { type: 'spellCheck'; cast: TacticalCast }
+  | GlyphPrepare | { type: 'glyphApply' | 'glyphDrop'; key: string }
   | { type: 'spellReroll'; key: string; face: number }
   | { type: 'spellDamage'; key: string; damage: CastDamage }
-  | { type: 'spellApply'; key: string }
-  | { type: 'attackCheck'; attack: AttackCheck }
+  | { type: 'spellApply'; key: string; focusLost?: number[]; wakeHeroes?: number[]; damagedHeroes?: number[]; cleansedHeroes?: number[]; fearImmuneHeroes?: number[]; gripLost?: number[] }
+  | { type: 'wakeSleeper'; actor: number; target: number }
+  | { type: 'focusDrop'; source: string }
+  | { type: 'endPolymorph'; actor: number } | ForceOfNatureCommand
+  | { type: 'beastAreaCheck'; attempt: BeastAreaCheck }
+  | { type: 'beastSaveCritical'; key: string; target: number; benefit: BeastSaveCritical }
+  | { type: 'beastAreaApply'; key: string; critical?: BeastAreaCritical }
+  | { type: 'attackCheck'; attack: AttackCheck; crowdTargets?: number[] }
+  | { type: 'crowdSkip'; actor: number }
   | { type: 'attackReroll'; key: string; face: number }
   | { type: 'attackDamage'; key: string; damage: NonNullable<AttackCheck['damage']> }
-  | { type: 'attackApply'; key: string; acted: boolean; zombie?: 'protect' | 'sunlight'; relentless?: number[] }
+  | { type: 'fisticuffsDie'; key: string; faces: number[]; benefit?: CriticalBenefit }
+  | { type: 'fisticuffsChoice'; key: string; choice: FisticuffsChoice; damage?: NonNullable<AttackCheck['damage']> }
+  | { type: 'attackApply'; key: string; acted: boolean; zombie?: 'protect' | 'sunlight'; relentless?: number[]; captiveRelentless?: number[]; shove?: ShoveChoice }
   | { type: 'checkRoll'; roll: CheckRoll; pressureKey?: string; spareLockpick?: true; forageAssistants?: string[] }
   | { type: 'recruitSearch'; draw: RecruitDraw }
   | { type: 'namedIceguard'; face: number }
   | { type: 'dragonSpoils'; draws: DragonSpoil[]; pack?: true }
   | { type: 'dragonLoot'; hero?: string }
-  | { type: 'recruitAccept'; offer: string; hero: string }
+  | { type: 'mistSpoils'; faces: number[] }
+  | { type: 'mistLoot'; hero?: string }
+  | { type: 'recruitAccept'; offer: string; hero: string; captainAncestry?: string }
   | { type: 'recruitDecline'; offer: string }
   | { type: 'encounterRoll'; check: 'distance' | 'reaction'; faces: number[] }
   | { type: 'journeyReview'; review: JourneyReview }
@@ -200,15 +366,21 @@ type TensionWear = { key: string; effects?: TensionEffect[] }
 
 type CombatHealthEntry = { name: string; round: number; before: number; after: number }
 type EncounterRolls = { distance?: number[]; reaction?: number[] }
-type HeldEncounter = EncounterRolls & { movement?: CombatMovement; tactical?: GmEncounter; tacticalParty?: string[]; chamberRolls?: number[]; mawRolls?: number[]; warband?: WarbandDraw }
+type HeldEncounter = EncounterRolls & { movement?: CombatMovement; tactical?: GmEncounter; tacticalParty?: string[]; chamberRolls?: number[]; mawRolls?: number[]; warband?: WarbandDraw; roundWards?: RoundWards; roundBlinks?: RoundBlinks; spellHeroConditions?: HeroSpellCondition[]; objectHolds?: ObjectHold[]; objectTints?: ObjectTint[]; spellProtections?: SpellProtection[]; spellSpeeds?: SpellSpeed[]; frozenWater?: FrozenWater[]; aquaPools?: AquaPool[]; sludge?: SludgePatch[]; polymorph?: FormDuration[]; beastRecharges?: BeastRecharge[]; beastArea?: BeastAreaCheck }
 type TunnelThreat = HeldEncounter & { id: number; position: number; roster: EnemyGroup[]; moraleChecks?: string[] }
 type TunnelClearance = { exit?: string; threats: TunnelThreat[]; cleared: number }
-type Pending = Omit<Start, 'type'> & HeldEncounter & { tunnelThreat?: number; forageAssistants?: string[]; xryWager?: { hero: string; silver: number; key: string }; xryOpened?: true; mediationTerms?: MediationApproach; missingEscort?: boolean; redSearch?: TrailDraw[]; wood?: { assistants: string[]; saves?: CheckRoll[]; yield?: number; damage?: number; key?: string; dust?: number }; tunnelRoll?: number; tunnelChoice?: 'paid' | 'declined'; dungeonTrap?: { key: string; alarmCount?: number }; lockpick?: { passage: number; key: string; spare?: true }; restPressure?: string; roomSearch?: Omit<RoomSearch, 'check'> & { review?: RoomSearchReview }; tensionWear?: TensionWear; luckReroll?: { key: string; face: number; die?: number; actor?: string }; face?: number; faces?: number[]; settlementRolls?: number[]; survey?: SpecialSurvey; hazard?: Hazard; pickpocketing?: Pickpocketing; treatment?: WoundTreatment; childAid?: { key: string; healer: string; supply: 'bandage' }; childWithoutAid?: true; resolution?: Resolution; check?: CheckRoll; health?: CombatHealthEntry[]; opposition?: OppositionTurn; recruit?: RecruitOffer; named?: NamedIceguard['id']; dragonCount?: number; dragonSpoils?: DragonSpoil[]; dragonSpoilsPack?: true; dragonLoot?: { hero?: string }; fromGuardhouse?: true; journeyReview?: JourneyReview; breatherReview?: BreatherReview; expeditionRolls?: number[]; cursedRoute?: number[]; game?: WildGame; harvest?: Harvest; guardhouseNumber?: number; meatDelivery?: MeatDelivery; attack?: AttackCheck; attacks?: AttackLog[]; spellCast?: TacticalCast }
-type Room = HeldEncounter & { altar?: true; depositedRelics?: string[]; face: number; outcome: Outcome; cleared: boolean; path?: SpecialRoomPath; survey?: SpecialSurvey; search?: RoomSearch; heldRoster?: EnemyGroup[] }
+type SurpriseReview = { actors: Extract<Command, { type: 'beginSurprise' }>['actors']; rolls: CheckRoll[] }
+type BridgeBlockade = { companySize: number; held?: HeldEncounter; roster?: EnemyGroup[]; moraleChecks?: OppositionTurn['checked'] }
+type BanditChallenge = { chief: boolean; followers: number }
+type RetreatEdge = 'west' | 'east' | 'north' | 'south'
+type WildernessFollowup = { faces: number[]; checks?: CheckRoll[]; searchRoll?: number; enemiesOnly?: true; npcRerolls?: number }
+
+type Pending = Omit<Start, 'type'> & HeldEncounter & { banditEntryEdges?: Record<number, RetreatEdge>; banditWithdrawn?: number[]; treantCampRoll?: [number, number]; merchantRaidRoll?: [number, number]; merchantRaidKey?: string; wolfMenaceKey?: string; trialChampion?: string; crowdControl?: CrowdControlOffer[]; crowdResume?: AttackCheck; crowdPushes?: CrowdPush[]; surprise?: SurpriseReview; npc?: NpcDraw; roadMarketQuote?: RoadMarketQuote; merchantChest?: MerchantChest; hollowTree?: { face?: number; silver?: number; hero?: string; key?: string }; packLoss?: PackLoss; beggarRisk?: number; beggarGift?: { hero: string; amount: number; key: string }; shackledDecision?: ShackledDecision; treantHand?: { actor: string; greeted: boolean }; hungryMire?: HungryMire; dwarvenHospitality?: true; animalRescue?: AnimalRescue; bloodTrail?: BloodTrail; wildernessSupply?: SupplyDraw; supplyRetries?: number; wildernessConflict?: WildernessConflict; wildernessFollowup?: WildernessFollowup; baraldakSeen?: true; silentHut?: { face?: number; trapCleared?: true }; gatheringBonus?: true; mining?: Mining; itemUse?: CombatUseResult; glyphs?: CombatGlyph[]; glyphReview?: GlyphPrepare; turnBurns?: BurnedTurns; burnReview?: HeroBurnResult; roundImbues?: WeaponImbue[]; wildernessChoice?: WildernessChoice; settlementSkirmish?: SettlementSkirmish; merchantStock?: MerchantStock; mistSpoils?: number[]; mistLoot?: { hero?: string }; tunnelThreat?: number; forageAssistants?: string[]; xryWager?: { hero: string; silver: number; key: string }; xryOpened?: true; xryFree?: true; mediationTerms?: MediationApproach; missingEscort?: boolean; redSearch?: TrailDraw[]; wood?: { assistants: string[]; saves?: CheckRoll[]; yield?: number; damage?: number; key?: string; dust?: number }; tunnelRoll?: number; tunnelChoice?: 'paid' | 'declined'; dungeonTrap?: { key: string; alarmCount?: number }; lockpick?: { passage: number; key: string; spare?: true }; restPressure?: string; roomSearch?: Omit<RoomSearch, 'check'> & { review?: RoomSearchReview }; tensionWear?: TensionWear; luckReroll?: { key: string; face: number; die?: number; actor?: string }; face?: number; faces?: number[]; settlementRolls?: number[]; survey?: SpecialSurvey; hazard?: Hazard; pickpocketing?: Pickpocketing; treatment?: WoundTreatment; childAid?: { key: string; healer: string; supply: 'bandage' }; childWithoutAid?: true; resolution?: Resolution; check?: CheckRoll; health?: CombatHealthEntry[]; opposition?: OppositionTurn; recruit?: RecruitOffer; named?: NamedIceguard['id']; dragonCount?: number; dragonSpoils?: DragonSpoil[]; dragonSpoilsPack?: true; dragonLoot?: { hero?: string }; fromGuardhouse?: true; journeyReview?: JourneyReview; breatherReview?: BreatherReview; expeditionRolls?: number[]; cursedRoute?: number[]; game?: WildGame; harvest?: Harvest; guardhouseNumber?: number; meatDelivery?: MeatDelivery; attack?: AttackCheck; attacks?: AttackLog[]; spellCast?: TacticalCast; focusedSpells?: FocusSpell[]; mesmerOrders?: MesmerOrder[] }
+type Room = HeldEncounter & { robbery?: string; altar?: true; depositedRelics?: string[]; face: number; outcome: Outcome; cleared: boolean; path?: SpecialRoomPath; survey?: SpecialSurvey; search?: RoomSearch; heldRoster?: EnemyGroup[] }
 type Dungeon = { style: number; rooms: Room[]; special?: SpecialDungeon; entranceRoom?: Room }
 export type Location = {
   id: string; name: Text; approach?: Text; description: Text; kind: 'settlement' | 'outdoors' | 'site'
-  visited: boolean; destroyedMonolith?: true; hazardous?: boolean; terrain?: HuntTerrain; dungeon?: Dungeon; realm?: Realm; settlementType?: 'city' | 'fortress'; settlement?: Settlement
+  visited: boolean; discoveredRuin?: true; discoveredCavern?: true; oneWayCave?: 'sealed' | 'exit'; destroyedMonolith?: true; hazardous?: boolean; terrain?: HuntTerrain; dungeon?: Dungeon; realm?: Realm; settlementType?: 'city' | 'fortress'; settlement?: Settlement
 }
 type MissionReward = { silver: number; reputation: number }
 type FieldWarbandContract = { issuer: string; destination: string; guardCount?: number; hideout?: HeldEncounter; lootDue?: number; trophies?: number; reward: MissionReward }
@@ -268,28 +440,62 @@ export type Mission = MissionRecord & (
 type FugitiveMission = Extract<Mission, { kind: 'fugitive' }>
 type CaravanMission = Extract<Mission, { kind: 'caravan' }>
 type ClearanceMission = Extract<Mission, { kind: 'tunnels' }> & { clearance: TunnelClearance }
-type Weather = { code: WeatherCode; origin: string; affected: string[]; sides: 4 | 6; next: number }
+type Weather = { code: WeatherCode; origin: string; affected: string[]; sides: 4 | 6; next: number; mist?: true }
 export const sessionCriteria = ['quest', 'failure', 'boss', 'hindered', 'discovery', 'treasure'] as const
 export type SessionCriterion = typeof sessionCriteria[number]
 type SessionAward = { key: string; session: number; answers: SessionCriterion[]; party: string[]; place?: Text }
-export type JournalEntry = { at: number; session: number; elapsed?: number; countdown?: 4 | 6; place?: Text; faces?: number[]; settlementDice?: 6 | 10; rewardDie?: 10; lootDie?: 6 | 10; chamberRolls?: number[]; mawRolls?: number[]; survey?: SpecialSurvey; percentile?: number; code?: number; title: Text; detail?: Text; reminder?: Text; id?: ProcedureId; face?: number; result?: number; outcome?: Outcome; ending?: EncounterEnding; check?: CheckRoll; encounterRolls?: EncounterRolls
-  redSearch?: TrailDraw[]; forageAssistants?: string[]; wood?: { yield?: number; damage?: number; saves?: CheckRoll[]; assistants: string[] }; roomSearch?: RoomSearch; expeditionRolls?: number[]; warband?: WarbandDraw; breather?: BreatherReview['effects']; tensionEffects?: TensionEffect[]; luckReroll?: { sides: 6 | 20; before: number; after: number }; questAward?: 'legacy' | 'session'; hazard?: { name: string; sides: number; faces?: number[]; members: ReturnType<typeof hazardJournal> }; patron?: string; actor?: string; effectKey?: string; recruit?: RecruitOffer; dragonSpoils?: DragonSpoil[]; journeyEffects?: JourneyEffect[]; tactical?: { rounds: number; enemies: { name: string; hp: number; maxHp: number }[]; health?: CombatHealthEntry[]; attacks?: AttackLog[]; opposition?: OppositionTurn['log'] }; note?: string; editable?: true }
-type Travel = { target: string; distance: number; route?: string[] }
+export type JournalEntry = { npc?: NpcDraw; packLoss?: PackLoss; merchantDust?: number; animalNameRoll?: [number, number]; mireDraw?: Pick<HungryMire, 'victim' | 'face' | 'sides'>; merchantChest?: { opening: number; silver?: number; potion?: number }; wildernessChecks?: CheckRoll[]; wildernessSearch?: number; wildernessT2?: { face?: number; npcRerolls?: number; night?: true }; silentHut?: number; wildernessRisk?: number; wildernessRewards?: number[]; mining?: Omit<Mining, 'review'>; supplyChecks?: CheckRoll[]; supplyFaces?: number[]; supplyEquipmentMisses?: number; supplyAssistants?: string[]; supplyBerries?: number; supplyWater?: { face: number; members: string[] }; previousHerbRolls?: number[][]; at: number; session: number; rewardSilver?: { amount: number; party: string[] }; returnedSilver?: { key: string; shares: StolenSilver[] }; elapsed?: number; countdown?: 4 | 6; place?: Text; faces?: number[]; settlementDice?: 6 | 10; rewardDie?: 10; lootDie?: 6 | 10; chamberRolls?: number[]; mawRolls?: number[]; survey?: SpecialSurvey; percentile?: number; settlementEventFaces?: number[]; code?: number; wilderness?: { number: number; page: number }; mistSpoils?: number[]; night?: true; territory?: true; wanderFace?: number; title: Text; detail?: Text; reminder?: Text; id?: ProcedureId; face?: number; result?: number; outcome?: Outcome; ending?: EncounterEnding; check?: CheckRoll; encounterRolls?: EncounterRolls
+  redSearch?: TrailDraw[]; forageAssistants?: string[]; wood?: { yield?: number; damage?: number; saves?: CheckRoll[]; assistants: string[] }; roomSearch?: RoomSearch; expeditionRolls?: number[]; warband?: WarbandDraw; breather?: BreatherReview['effects']; tensionEffects?: TensionEffect[]; luckReroll?: { sides: 6 | 20; before: number; after: number }; questAward?: 'legacy' | 'session'; hazard?: { name: string; directHit?: true; sides: number; faces?: number[]; members: ReturnType<typeof hazardJournal> }; patron?: string; actor?: string; effectKey?: string; recruit?: RecruitOffer; dragonSpoils?: DragonSpoil[]; journeyEffects?: JourneyEffect[]; tactical?: { rounds: number; enemies: { name: string; hp: number; maxHp: number }[]; health?: CombatHealthEntry[]; attacks?: AttackLog[]; opposition?: OppositionTurn['log'] }; note?: string; editable?: true }
+type Travel = { target: string; distance: number; route?: string[]; warnedShift?: WarnedShift }
 export type SoloState = {
   minute: number; session: number; locations: Location[]; current?: string; previous?: string; enteredFrom?: string; inside: boolean; room?: number; eventDue: boolean
-  travelCheck?: { from: string; pace: Pace; code?: number; previousTravel?: Travel; newVisits?: string[]; enteredFrom?: string; redSearch?: TrailDraw[]; ulrokTrail?: string[]; ulrokMountains?: true }
+  travelCheck?: { from: string; pace: Pace; code?: number; previousTravel?: Travel; warned?: true; newVisits?: string[]; enteredFrom?: string; redSearch?: TrailDraw[]; ulrokTrail?: string[]; ulrokMountains?: true }
   party: string[]; navigator?: string; travel?: Travel; travelShifts: number; journey?: Record<string, JourneyStatus>
   tunnel?: TunnelTransit
+  wildernessWander?: { face?: number }
+  wildernessGathering?: { event: GatheringEvent; site: string; until: number }
+  miningVapours?: Record<string, number>
+  wildernessScoutUntil?: number
+  wildernessMinstrelsUntil?: number
+  fieldDispatches?: FieldDispatch[]
+  lostChildren?: LostChildEscort[]
+  wolfMenaces?: (WolfMenace & { held?: HeldEncounter })[]
+  ulrokTrialPassage?: true
+  animalCompanions?: AnimalCompanion[]
+  shackledStrength?: ShackledOutcome
+  krakuulHp?: number
+  treantRequest?: TreantRequest & { held?: HeldEncounter }
+  merchantRaids?: (MerchantRaid & { held?: HeldEncounter })[]
+  forestEmbrace?: { until: number; guides: string[] }
+  iceguards?: string[]
   woodShaken?: Record<string, number>
   missions: Mission[]; reputation: number; pending?: Pending; journal: JournalEntry[]; icemark?: boolean; geographicHome?: string; icemarkReputation?: true; urbanSettlements?: true
   sessionAwards?: SessionAward[]
   clocks: { name: string; segments: number; filled: number }[]; weather: Weather[]
   urbanHistory?: UrbanHistory; detentions?: Record<string, Detention>; bleedingDue?: BleedingDue[]
+  settlementArrival?: { site: string; from: string }
+  siteVisit?: string
+  insideFountain?: true
+  refilledTravel?: true
+  wandererWarning?: WandererWarning
+  tower?: TowerState
+  sewerRobberies?: Record<string, SewerRobbery>
+  settlementVisits?: Record<string, { hospitalityUntil?: number; entryClosedUntil?: number; stormUntil?: number; alchemist?: AlchemistVisit; cleanup?: SewerCleanup }>
+  marketDebt?: MarketDebt
+  marketLoanBarred?: true
   guardhouseDraws?: Record<string, number>
   patrons?: SoloStatePatrons; namedIceguards?: NamedSightings; frontierGuard?: NamedIceguard['id']; namedWarbands?: WarbandSightings
   frontierSurvivors?: { site: string; roster: EnemyGroup[] }
+  territorialPatrols?: Record<string, { territory: Territory; roster: EnemyGroup[] }>
+  bridgeTolls?: Record<string, BridgeBlockade | 'cleared'>
+  banditChallenges?: Record<string, BanditChallenge | undefined>
+  baraldakOutcome?: 'died' | 'left' | 'joined'
+  vengefulDefeated?: true
   artifacts?: string[]; artifactBattles?: Record<string, HeldEncounter>
   consecrations?: Record<string, string[]>
+  continualImbues?: WeaponImbue[]
+  continualForms?: ContinualForm[]
+  forceOfNature?: Record<string, ForceOfNatureRecord>
 }
 
 export function sessionQuestAlreadyRewarded(state: SoloState) {
@@ -316,10 +522,19 @@ export function huntingTerrain(state: SoloState, id = state.current): HuntTerrai
   return mission?.kind === undefined && mission ? habitat[mission.assignment] ?? 'plains' : 'plains'
 }
 export const hasGeographicRetreat = (id: ProcedureId) =>
-  id === 'borderBattle' || id === 'dragonBattle' || id === 'dispatchAmbush' || id !== 'graveyardBattle' && isContractBattle(id) || id === 'event' || id === 'hunt' || id === 'woodcut'
+  id === 'borderBattle' || id === 'dragonBattle' || id === 'dispatchAmbush' || id !== 'graveyardBattle' && isContractBattle(id) || id === 'event' || id === 'hunt' || id === 'woodcut' || id === 'mine'
+
+export function caveExitHere(state: SoloState) {
+  const place = currentLocation(state)
+  const dungeon = place?.dungeon
+  const room = state.room === undefined ? dungeon?.entranceRoom : dungeon?.rooms[state.room]
+  return state.inside && !!place?.oneWayCave && !!room?.cleared && dungeon?.special?.final === (state.room ?? -1)
+}
+
+export const caveExitTitle = text('Sair pela câmara final', 'Leave through the final chamber')
 
 export function usesDungeonBacktrack(state: SoloState, id: ProcedureId) {
-  return !!state.geographicHome && state.inside && (id === 'explore' || id === 'artifactBattle' || id === 'dungeonContractBattle' || id === 'leave')
+  return !!state.geographicHome && state.inside && (id === 'explore' || id === 'artifactBattle' || id === 'dungeonContractBattle' || id === 'leave' && !caveExitHere(state))
 }
 
 export const dungeonBacktrackTitle = text('Voltar à entrada', 'Return to the entrance')
@@ -327,6 +542,10 @@ export const wantedBattleTitle = text('Enfrentar o bandido procurado', 'Face the
 
 export function retreatDestinations(state: SoloState, id?: ProcedureId) {
   if (!state.geographicHome || state.inside || !id || !hasGeographicRetreat(id)) return []
+  if (id === 'event' && (bridgeBlockadeHere(state) || wildernessResult(state)?.number === 50)) {
+    const back = bridgeRetreatHex(state)
+    return back ? [locationFor(state, back)!] : []
+  }
   const neighbors = icemarkAdjacent(state.current)
   const entry = state.enteredFrom ?? state.previous
   return [...neighbors.filter(place => place === entry), ...neighbors.filter(place => place !== entry)]
@@ -356,11 +575,12 @@ function dungeonClearanceAt(state: SoloState, mission = activeMission(state)) {
 
 function sewerPlagueAt(state: SoloState) {
   const mission = dungeonClearanceAt(state)
-  return mission?.kind === 'frostRatPurge' ? mission : undefined
+  return mission?.kind === 'frostRatPurge' && !sewerCleanupAt(state) ? mission : undefined
 }
 
 function heldRoomEncounter(room: Room | undefined, survey: SpecialSurvey) {
-  if (room && !room.cleared && (!survey.plague || room.survey?.plague === survey.plague)) return room
+  if (room && !room.cleared && (!survey.plague || room.survey?.plague === survey.plague)
+    && (!survey.cleanup || room.survey?.cleanup === survey.cleanup)) return room
 }
 
 function dungeonMissionAt(state: SoloState, mission = activeMission(state)) {
@@ -608,6 +828,712 @@ function dragonClaimAt(state: SoloState) {
     && mission.securedAt !== undefined && mission.status !== 'succeeded')
 }
 const currentLocation = (state: SoloState) => locationFor(state, state.current)
+
+function isOutdoorJourney(state: SoloState) {
+  const hex = icemarkLocationHex(state.current)
+  return Boolean(state.geographicHome && !state.inside && state.eventDue && state.travelCheck?.code !== undefined
+    && currentLocation(state)?.kind === 'outdoors' && hex && isOutdoorIcemarkHex(hex))
+}
+
+export function wildernessTerrain(state: SoloState) {
+  if (isOutdoorJourney(state)) return huntingTerrain(state)
+}
+
+function exposedToMist(state: SoloState) {
+  if (state.inside || state.tunnel || state.insideFountain || state.tower?.inside || currentLocation(state)?.kind !== 'outdoors') return false
+  const terrain = huntingTerrain(state)
+  return terrain !== undefined && terrain !== 'forest'
+}
+
+export function canTrackMist(state: SoloState) {
+  return isOutdoorJourney(state) && state.travelCheck?.code === 13 && exposedToMist(state)
+}
+
+function startMist(state: SoloState): Weather[] {
+  const origin = state.current!
+  if (state.weather.some(effect => effect.mist && effect.affected.includes(origin))) return state.weather
+  return [...state.weather.filter(effect => effect.code !== 13 || effect.origin !== origin),
+    { code: 13, origin, affected: [origin], sides: 6, next: state.minute + shiftMinutes, mist: true }]
+}
+
+export function icemarkMistAt(state: SoloState) {
+  return exposedToMist(state) && (hasWildernessMist(state)
+    || state.weather.some(effect => effect.mist && effect.affected.includes(state.current!)))
+}
+
+export function mistHindersHero(state: SoloState, hero?: string) {
+  return icemarkMistAt(state) && !state.iceguards?.includes(hero ?? '')
+}
+
+export function vapoursHinderHero(state: SoloState, hero?: string) {
+  return !!hero && (state.miningVapours?.[hero] ?? 0) > state.minute
+}
+
+export function mistTravelEncounter(state: SoloState) {
+  return isOutdoorJourney(state) && icemarkMistAt(state) && !ulrokReturnHindered(state)
+}
+
+const hasMistEncounter = (pending?: Pending) => pending?.id === 'event' && pending.target === 'mist'
+
+export function hasWildernessMist(state: SoloState) {
+  return state.pending?.companySize !== undefined && wildernessResult(state)?.number === 46
+}
+
+function mistbloods(state: SoloState): EnemyGroup[] {
+  const pending = state.pending!
+  if (!hasMistEncounter(pending) && !hasWildernessMist(state)) return []
+  const count = (pending.companySize ?? 0) - Number(hasWildernessMist(state))
+  return count > 0 ? [{ profile: 'mistblood', name: text('Sangue da Névoa', 'Mistblood'), count, undead: true }] : []
+}
+
+export function hasMistBattle(state: SoloState) {
+  return !!state.pending && mistbloods(state).length > 0
+}
+
+export function fallenMistbloods(state: SoloState) {
+  return hasMistBattle(state) && state.pending?.resolution?.ending === 'victory'
+    ? state.pending.tactical?.enemies.filter(enemy => enemy.profileId === 'mistblood' && enemy.hp === 0).length ?? 0 : 0
+}
+
+export function nightTravelEncounter(state: SoloState) {
+  // A full Journey ending at dawn was spent traveling at night. A warned encounter interrupts travel at entry.
+  const traveledAt = state.travelCheck?.warned ? state.minute : state.minute - shiftMinutes
+  return isOutdoorJourney(state) && traveledAt % dayMinutes < shiftMinutes
+    && !icemarkMistAt(state) && !ulrokReturnHindered(state)
+}
+
+export function warnedEncounterTarget(state: SoloState) {
+  if (!state.travelCheck?.warned) return
+  if (fixedWildernessEvent(state)) return 'wilderness'
+  if (territorialPatrolHere(state)) return 'territory'
+  if (mistTravelEncounter(state)) return 'mist'
+  if (nightTravelEncounter(state)) return 'night'
+  return travelingInForeignTerritory(state) ? 'territory' : 'wilderness'
+}
+
+export const hasNightEncounter = (pending?: Pending) => pending?.id === 'event' && pending.target === 'night'
+export const hasDayEncounter = (pending?: Pending) => pending?.id === 'event' && pending.target === 'day'
+export function daytimeTravelEncounter(state: SoloState) {
+  return wildernessTerrain(state) && !nightTravelEncounter(state) && !mistTravelEncounter(state) && !ulrokReturnHindered(state)
+}
+
+export function dayNpc(state: SoloState, pending = state.pending) {
+  if (pending?.npc && hasDayEncounter(pending)) return t4Npc(pending.npc, pending.companySize!)
+}
+
+export function dayNpcOutcome(state: SoloState, pending = state.pending) {
+  const npc = dayNpc(state, pending)
+  const passed = pending?.check && checkPassed(pending.check)
+  if (npc && passed !== undefined) return t4Consequence(npc, passed, pending?.npc?.detail)
+}
+
+export function dayNpcLots(state: SoloState) {
+  const draw = state.pending?.npc
+  return dayNpcOutcome(state) === 'offer' ? t4MarketLots(dayNpc(state)?.key, draw?.trades, draw?.stock) : []
+}
+
+export const isDwarvenRoadMarket = (state: SoloState) => wildernessResult(state)?.number === 56
+
+export function roadsideWildernessLots(state: SoloState): readonly NpcLot[] | undefined {
+  if (isDwarvenRoadMarket(state)) return dwarvenRoadLots
+  if (wildernessResult(state)?.number === 34) return roadMarketLots
+}
+
+export function roadsidePurchaseLot(state: SoloState, key: string) {
+  if (state.pending?.roadMarketQuote) return
+  const lots = roadsideWildernessLots(state) ?? dayNpcLots(state)
+  return lots.find(lot => lot.key === key)
+}
+
+function dayWarband(state: SoloState, pending: Pending) {
+  const terrain = wildernessTerrain(state)
+  if (!terrain || pending.face === undefined) return
+  const npc = dayNpc(state, pending)
+  const draw: WarbandDraw = pending.warband ?? { followers: [], nameSides: 10 }
+  const farorn = currentLocation(state)?.name.some(name => /\bFarorn\b/i.test(name))
+  const day = daytimeEncounter(terrain, pending.companySize!, pending.face, farorn)
+  const group = npc && (dayNpcOutcome(state, pending) === 'fight' || pending.npc?.decision === 'fight') ? npc : day
+  if (!group) return
+  return group.family ? { family: group.family, draw, ...infestationRoster(group.family, group.count, draw, territorialSightings(state), 'none') }
+    : day && { family: undefined, draw, roster: day.roster, remaining: 0, needsName: false }
+}
+
+export function dayEncounterDice(state: SoloState, pending = state.pending) {
+  if (!pending || !hasDayEncounter(pending)) return
+  if (pending.face === undefined) return { count: 1, sides: 10, step: 'terrain' } as const
+  if (pending.face === 2) {
+    if (!pending.npc) return { count: 4, sides: 10, step: 'identity' } as const
+    const outcome = dayNpcOutcome(state, pending)
+    if (outcome === 'offer' && pending.npc.stock === undefined) {
+      const table = t4StockTable(dayNpc(state, pending)?.key)
+      if (table) return { count: 2, sides: 10, step: 'stock', table } as const
+    }
+    if (pending.npc.detail === undefined) {
+      if (outcome === 'reaction' || outcome === 'gift') return { count: 1, sides: 6, step: outcome } as const
+      if (outcome === 'toll' || outcome === 'heal') return { count: 1, sides: 10, step: outcome } as const
+    }
+  }
+  const warband = dayWarband(state, pending)
+  if (warband?.remaining) return { count: warband.remaining, sides: 10, step: 'warband' } as const
+  if (warband?.needsName) return { count: 1, sides: 10, step: 'name' } as const
+}
+export const hasTerritorialEncounter = (pending?: Pending) => pending?.id === 'event' && pending.target === 'territory'
+
+export function territorialPatrolHere(state: SoloState) {
+  const patrol = !state.inside && state.current ? state.territorialPatrols?.[state.current] : undefined
+  if (!patrol || !state.current) return
+  const mission = activeMission(state)
+  if (battleRouteTargets(state, mission).includes(state.current)
+    || dueDispatchAmbush(state, mission) || investigationFoe(state, mission)) return
+  return patrol
+}
+
+export function travelingInForeignTerritory(state: SoloState) {
+  const territory = travelTerritory(state)
+  // The chosen captain can be recognized by the Iceguards independently of the Dwarven starting settlement.
+  return territory === 'iceguard' && state.iceguards?.includes(state.party[0]!) ? undefined : territory
+}
+
+function travelTerritory(state: SoloState) {
+  const hex = icemarkLocationHex(state.current)
+  if (!hex || !isOutdoorJourney(state) || state.travelCheck?.from === state.current || mistTravelEncounter(state)
+    || nightTravelEncounter(state) || ulrokReturnHindered(state)) return
+  const mission = activeMission(state)
+  if (state.current && battleRouteTargets(state, mission).includes(state.current) || dueDispatchAmbush(state, mission)) return
+  // All supported starting settlements are allied Dwarven settlements.
+  const territory = icemarkTerritory(hex)
+  if (territory && territory !== 'dwarf') return territory
+}
+
+function territorialSightings(state: SoloState) {
+  const sightings = { ...state.namedWarbands }
+  for (const [id, sighting] of Object.entries(state.namedIceguards ?? {})) {
+    if (sighting.defeatedAt !== undefined) sightings[id] = sighting
+  }
+  for (const [site, patrol] of Object.entries(state.territorialPatrols ?? {})) {
+    for (const group of patrol.roster) {
+      if (group.namedId) sightings[group.namedId] = { at: state.minute, site, sightings: 1, defeatedAt: state.minute }
+    }
+  }
+  return sightings
+}
+
+function territorialDraw(state: SoloState, pending: Pending) {
+  const territory = travelTerritory(state)
+  if (!territory || pending.face === undefined || !pending.companySize) return
+  const draw = pending.warband ?? { followers: [] }
+  return { territory, draw, ...infestationRoster(territory, Math.max(pending.face, pending.companySize),
+    draw, territorialSightings(state), 'none') }
+}
+
+function territorialDice(state: SoloState, pending: Pending) {
+  if (territorialPatrolHere(state)) return
+  if (pending.face === undefined) return { count: 1, sides: 6 as const }
+  const draw = territorialDraw(state, pending)
+  if (draw?.remaining) return { count: draw.remaining, sides: 10 as const }
+  if (draw?.needsName) return { count: 1, sides: 6 as const }
+}
+
+function nightDraw(state: SoloState, pending: Pending) {
+  const kind = nightKind(pending.face)
+  if (!kind || !pending.companySize) return
+  const pack = kind === 'undead' ? currentWarband(state, pending)
+    : nightPack(kind, pending.companySize, pending.warband?.followers ?? [])
+  if (pack) return { kind, ...pack }
+}
+
+function nightDice(state: SoloState, pending: Pending): { count: number; sides: 6 | 10 } | undefined {
+  if (pending.face === undefined) return { count: 1, sides: 10 }
+  const draw = nightDraw(state, pending)
+  if (!draw) return
+  if (draw.remaining) return { count: draw.remaining, sides: 10 }
+  if ('needsName' in draw && draw.needsName) return { count: 1, sides: draw.draw.nameSides ?? 6 }
+}
+
+export function treantCampBattle(state: SoloState) {
+  return state.pending?.id === 'event' && state.pending.target === 'treantCamp' ? state.treantRequest : undefined
+}
+
+function treantBandits(count: number): EnemyGroup[] {
+  return [{ profile: 'bandit', count, name: text('Bandido', 'Bandit') }]
+}
+
+export function travelEncounterVictory(state: SoloState) {
+  const pending = state.pending
+  if (!pending?.tactical) return false
+  const camp = treantCampBattle(state)
+  const roster = camp ? treantBandits(camp.bandits) : hasTerritorialEncounter(pending) ? territorialPatrolHere(state)?.roster ?? territorialDraw(state, pending)?.roster ?? []
+    : hasNightEncounter(pending) ? nightDraw(state, pending)?.roster ?? []
+      : hasDayEncounter(pending) ? dayWarband(state, pending)?.roster ?? []
+        : hasWildernessConflictBattle(state) ? wildernessConflictRoster(state)?.roster ?? [] : mistbloods(state)
+  const foes = pending.tactical.enemies.filter(isCombatant)
+  return !!roster.length && matchesRoster(foes, roster) && (foes.every(enemy => enemy.hp === 0) || !camp && Boolean(pending.opposition?.routed))
+}
+
+function bridgeBlockade(state: SoloState, site?: string) {
+  const bridge = site ? state.bridgeTolls?.[site] : undefined
+  return bridge === 'cleared' ? undefined : bridge
+}
+
+export function bridgeBlockadeHere(state: SoloState) {
+  return state.inside ? undefined : bridgeBlockade(state, state.current)
+}
+
+function bridgeRetreatHex(state: SoloState) {
+  const neighbors = icemarkAdjacent(state.current)
+  return [state.enteredFrom, state.previous, state.travelCheck?.from].find(site => site && neighbors.includes(site))
+}
+
+export function banditChallengeHere(state: SoloState) {
+  if (state.current && !state.inside && !state.tunnel && !state.insideFountain && !state.tower?.inside)
+    return state.banditChallenges?.[state.current]
+}
+
+function fixedWildernessEvent(state: SoloState) {
+  if (bridgeBlockadeHere(state)) return 50
+  if (banditChallengeHere(state)) return 54
+}
+
+export function wildernessResult(state: SoloState) {
+  const pending = state.pending
+  if (pending?.id !== 'event' || pending.target !== 'wilderness' && !pending.wildernessFollowup) return
+  if (pending.merchantRaidKey) return icemarkWildernessByNumber(75)
+  if (pending.wolfMenaceKey) return icemarkWildernessByNumber(109)
+  const fixed = pending.target === 'wilderness' && fixedWildernessEvent(state)
+  if (fixed) return icemarkWildernessByNumber(fixed)
+  const face = pending.silentHut?.face
+  if (face !== undefined) return icemarkWildernessByNumber(silentHutEvents[face - 1]!)
+  const terrain = wildernessTerrain(state)
+  if (terrain) {
+    const event = icemarkWildernessEvent(terrain, pending.wildernessFollowup?.faces ?? pending.faces)
+    return event?.number === 102 && !pending.wildernessChoice?.note?.trim() && isFarornForest(state.current) ? icemarkWildernessByNumber(115) : event
+  }
+}
+
+export function localWolfMenace(state: SoloState) {
+  return activeWolfMenaces(state).find(hunt => hunt.origin === state.current)
+}
+
+function nearestWolfMountain(state: SoloState) {
+  if (!state.geographicHome || !state.current) return
+  const queue = [state.current]
+  const seen = new Set(queue)
+  for (let index = 0; index < queue.length; index++) {
+    const hex = queue[index]!
+    if (huntingTerrain(state, hex) === 'mountain') return hex
+    for (const neighbor of icemarkAdjacent(hex).sort()) {
+      if (seen.has(neighbor)) continue
+      seen.add(neighbor)
+      queue.push(neighbor)
+    }
+  }
+}
+
+export const isBanditChallenge = (state: SoloState) => wildernessResult(state)?.number === 54
+export const isUlrokTrial = (state: SoloState) => wildernessResult(state)?.number === 114
+
+export function ulrokTrialWon(state: SoloState) {
+  const foes = state.pending?.tactical?.enemies
+  return !!foes?.some(enemy => enemy.profileId === youngUlrokProfile && enemy.hp === 0)
+}
+
+export function tacticalCompany(state: SoloState) {
+  return isBanditChallenge(state) && state.pending?.wildernessConflict?.approach === 'duel' ? state.party.slice(0, 1) : state.party
+}
+
+function banditChallengeGroup(state: SoloState): BanditChallenge {
+  return banditChallengeHere(state) ?? { chief: true, followers: (state.pending?.companySize ?? state.party.length) + 2 }
+}
+
+function banditChallengeRoster(state: SoloState): EnemyGroup[] {
+  const { chief, followers } = banditChallengeGroup(state)
+  const roster: EnemyGroup[] = chief ? [{ profile: 'commander', name: text('Chefe Bandido', 'Bandit Chief'), count: 1 }] : []
+  if (state.pending?.wildernessConflict?.approach !== 'duel' && followers) roster.push(...treantBandits(followers))
+  return roster
+}
+
+function distanceToBanditEdge(board: GmEncounter, token: GmToken, edge: RetreatEdge): number {
+  if (edge === 'west') return token.x
+  if (edge === 'east') return board.columns - token.x - (token.width ?? 1)
+  if (edge === 'north') return token.y
+  return board.rows - token.y - (token.height ?? 1)
+}
+
+function banditEntryEdges(board: GmEncounter, recorded: Pending['banditEntryEdges'] = {}) {
+  const edges = { ...recorded }
+  for (const token of board.tokens) {
+    if (token.heroId === undefined || edges[token.heroId]) continue
+    const sides: RetreatEdge[] = ['west', 'east', 'north', 'south']
+    edges[token.heroId] = sides.reduce((nearest, edge) =>
+      distanceToBanditEdge(board, token, edge) < distanceToBanditEdge(board, token, nearest) ? edge : nearest)
+  }
+  return edges
+}
+
+function heroAtBanditEntry(pending: Pending, actor: number) {
+  const board = pending.tactical
+  const marker = board?.tokens.find(token => token.heroId === actor)
+  if (!board || !marker) return false
+  const edge = pending.banditEntryEdges?.[actor]
+  return !!edge && distanceToBanditEdge(board, marker, edge) === 0
+}
+
+export function banditRetreatReady(state: SoloState) {
+  const pending = state.pending
+  if (!pending?.tactical || !isBanditChallenge(state)) return false
+  return !!pending.banditWithdrawn?.length && !pending.tactical.tokens.some(token => token.heroId !== undefined)
+}
+
+export function banditWithdrawalOptions(state: SoloState) {
+  const pending = state.pending
+  if (!pending?.tactical || !isBanditChallenge(state) || pending.opposition?.turn || pending.opposition?.routed
+    || pending.attack || pending.spellCast || pending.crowdControl || pending.itemUse || pending.glyphReview || pending.burnReview
+    || pending.resolution || travelEncounterVictory(state)) return []
+  const board = pending.tactical
+  return board.heroIds.filter(actor => heroAtBanditEntry(pending, actor)
+    && !board.acted?.heroIds.includes(actor) && !movementSpentAction(board, pending.movement, actor))
+}
+
+export function wildernessCaveChoice(state: SoloState) {
+  const event = wildernessResult(state)
+  if (event?.number === 23 || event?.number === 80 && !state.pending?.wildernessConflict) return { found: true }
+  if (event?.number !== 73 || state.pending?.check) return
+  const check = state.pending?.wildernessSupply?.checks[0]
+  if (check) return { found: checkPassed(check) }
+}
+
+export function wildernessSupplySpec(state: SoloState) {
+  const event = wildernessResult(state)
+  if (event && state.pending?.target === 'wilderness' && !state.pending.wildernessConflict
+    && !triggeredSearchHazard(event.number, state.pending.wildernessSupply) && (event.number !== 67 || state.pending.silentHut?.trapCleared)) return wildernessSupplyEvents[event.number]
+}
+
+export function wildernessHazardSpec(state: SoloState): (import('./icemark-wilderness-supplies').HazardSpec & { sides?: 3; victim?: string; venom?: true }) | undefined {
+  const event = wildernessResult(state)
+  if (!event || state.pending?.silentHut?.trapCleared) return
+  const mire = state.pending?.hungryMire
+  if (event.number === 70 && mire?.failure) return { ...hungryMireThorns, victim: mire.victim }
+  const chest = state.pending?.merchantChest
+  if (event.number === 62 && chest && merchantChestBite(chest)) return { ...merchantChestSnake, victim: chest.opener }
+  const strength = state.pending?.animalRescue?.strength
+  if (event.number === 44 && strength && !checkPassed(strength)) return { ...wolfBite, victim: strength.actor! }
+  const spec = wildernessHazardEvents[event.number]
+  if (!spec?.directHit && !spec?.exposesSearchParty || triggeredSearchHazard(event.number, state.pending?.wildernessSupply)) return spec
+}
+
+export function wildernessConflictSpec(state: SoloState) {
+  const event = wildernessResult(state)
+  if (!event || state.pending?.target !== 'wilderness' || wildernessSupplySpec(state)) return
+  const spec = wildernessConflicts[event.number]
+  if (event.number === 111 && spec && state.ulrokTrialPassage) return { ...spec, choices: ['ignore'] as const, check: undefined,
+    description: text('Os guardas reconhecem a companhia da Prova de Força e abrem caminho.',
+      'The guards recognize the company from the Trial of Strength and give way.') }
+  if (event.number === 75 && !state.pending.merchantRaidKey || event.number === 109 && !state.pending.wolfMenaceKey) return
+  if (spec?.family === 'vengeful' && state.vengefulDefeated) return { ...spec, choices: ['ignore'] as const,
+    description: text('O Vingativo já foi derrotado. A companhia pode seguir viagem.',
+      'The Vengeful has already fallen. The company can continue traveling.') }
+  if (spec?.family === 'treants' && state.pending.wildernessConflict?.checks.some(roll => !checkPassed(roll)))
+    return { ...spec, description: text('O Treant chama os outros. Galhos se movem entre as árvores e os Entes fecham a passagem.',
+      'The Treant calls to the others. Branches stir among the trees and the Treants block the way.') }
+  if (event.number === 57 && spec) {
+    const pilgrims = state.pending.wildernessConflict
+    if (pilgrims?.approach === 'negotiate' && pilgrims.checks.some(roll => !checkPassed(roll))) return { ...spec, risk: [1, 2, 3],
+      ...((pilgrims.risk ?? 6) <= 3 && { description: text('A conversa falha e os peregrinos avançam com as armas em punho.',
+        'The conversation breaks down and the pilgrims advance with weapons drawn.') }) }
+    if (pilgrims?.approach === 'refuse' && pilgrims.checks.some(checkPassed)) return { ...spec,
+      description: text('Os peregrinos reconhecem a companhia pela dívida vencida e avançam para cobrar.',
+        'The pilgrims recognize the company by its overdue debt and advance to collect.') }
+  }
+  if (event.number === 58 && !state.pending.wildernessConflict) return
+  if (event.number === 18 && (!state.pending.baraldakSeen || state.baraldakOutcome)) return
+  if (event.number === 54 && spec && !banditChallengeGroup(state).chief) return { ...spec, choices: ['refuse'] as const,
+    description: text('Os bandidos sobreviventes voltam a barrar a estrada.', 'The surviving bandits block the road again.') }
+  if (event.number === 38 && spec && state.iceguards?.includes(state.party[0]!)) return { ...spec, choices: ['ignore'] as const,
+    description: text('O bando reconhece a capitã ou o capitão como Guarda do Gelo. As aves dão uma volta e se dispersam.',
+      'The flock recognizes the captain as an Iceguard. The birds circle once and scatter.') }
+  if (event.number === 19 && spec && !wildernessNightfall(state)) return { ...spec, choices: ['ignore'] as const,
+    description: text('Ossos e restos ainda frescos de Skraeth’khar estão espalhados pela trilha.',
+      'Bones and fresh Skraeth’khar remains are scattered along the trail.') }
+  if (event.number === 80 && spec) {
+    const camp = state.pending.wildernessConflict
+    if (!camp) return
+    return { ...spec, family: caveResidentFamily(camp.risk ?? 1) }
+  }
+  if (spec?.toll !== 'bridge') return spec
+  if (state.current && state.bridgeTolls?.[state.current] === 'cleared') return { ...spec, choices: ['ignore'] as const,
+    description: text('A ponte está livre. A companhia pode atravessá-la.', 'The bridge is clear. The company can cross.') }
+  if (bridgeBlockadeHere(state)) return { ...spec, choices: ['refuse', 'turnBack'] as const,
+    description: text('Os guardas ainda bloqueiam a ponte. Para atravessar, será preciso derrotar o bando.',
+      'The guards still block the bridge. The company must defeat them to cross.') }
+  return spec
+}
+
+function recordWildernessCave(state: SoloState, place: Location, event: { number: number; title: Text }) {
+  const ordinary = event.number === 80
+  const cave: Location = { ...place, name: event.title, kind: 'site', discoveredCavern: true, visited: true,
+    ...(ordinary ? { description: text('Uma caverna que pode servir de abrigo.', 'A cave that can provide shelter.') }
+      : { oneWayCave: 'sealed' as const, description: text('Caverna com saída pela câmara final.', 'Cave with an exit in the final chamber.') }) }
+  return state.locations.some(location => location.id === place.id) ? updateLocation(state, cave) : [...state.locations, cave]
+}
+
+function followWildernessEncounter(state: SoloState, pending: Pending, draw: SupplyDraw, enemiesOnly?: true): Pending {
+  return { ...pending, target: nightTravelEncounter(state) ? 'night' : 'day', companySize: pending.companySize ?? draw.members.length,
+    faces: undefined, face: undefined, check: undefined, wildernessSupply: undefined,
+    wildernessFollowup: { faces: pending.faces!, checks: draw.checks, searchRoll: draw.searchRoll, enemiesOnly } }
+}
+
+function wildernessFollowupJournal(state: SoloState) {
+  const pending = state.pending
+  const followup = pending?.wildernessFollowup
+  const event = followup && wildernessResult(state)
+  if (event && pending && followup) return {
+    wilderness: { number: event.number, page: event.page },
+    face: undefined,
+    faces: followup.faces,
+    wildernessChecks: followup.checks,
+    wildernessSearch: followup.searchRoll,
+    wildernessT2: { face: pending.face, npcRerolls: followup.npcRerolls, night: hasNightEncounter(pending) ? true as const : undefined },
+  }
+}
+
+export function wildernessConflictPlan(state: SoloState) {
+  const spec = wildernessConflictSpec(state)
+  const conflict = state.pending?.wildernessConflict
+  if (!spec || !conflict) return
+  return conflictCheck(spec, conflict.approach)
+}
+
+export function wildernessNightfall(state: SoloState) {
+  const minute = state.minute % dayMinutes
+  return minute >= 3 * shiftMinutes || minute < shiftMinutes
+}
+
+export function wildernessConflictOutcome(state: SoloState) {
+  const spec = wildernessConflictSpec(state)
+  const conflict = state.pending?.wildernessConflict
+  if (!spec || !conflict || state.pending?.luckReroll || conflict.checks.length < conflict.actors.length) return
+  if (wildernessPaymentDue(spec, conflict)) return conflict.settled ? 'avoid' : undefined
+  if (conflict.approach === 'turnBack') return 'retreat'
+  if (spec.family === 'redDragons' && conflict.approach === 'wait') return 'pass'
+  if (conflict.approach === 'ignore' || spec.nightfall && !wildernessNightfall(state)) return 'pass'
+  if (spec.risk) {
+    if (conflict.risk === undefined) return
+    return spec.risk.includes(conflict.risk) ? 'fight' : 'avoid'
+  }
+  if (conflictCheck(spec, conflict.approach) && conflict.checks.length && conflict.checks.every(checkPassed)) return 'avoid'
+  if (spec.family === 'skeletonWarriors' && !wildernessNightfall(state)) return 'pass'
+  return 'fight'
+}
+
+function wildernessPaymentDue(spec: NonNullable<ReturnType<typeof wildernessConflictSpec>>, conflict: WildernessConflict) {
+  return conflict.approach === 'pay' || conflict.approach === 'negotiate' && conflict.checks.length > 0
+    && (spec.toll === 'bridge' || spec.toll === 'crossroads' && conflict.checks.some(check => !checkPassed(check)))
+}
+
+export function wildernessToll(state: SoloState) {
+  const spec = wildernessConflictSpec(state)
+  if (spec?.toll === 'rider') return 5
+  if (spec?.toll === 'bridge') {
+    const negotiation = state.pending?.wildernessConflict?.checks[0]
+    return negotiation ? checkPassed(negotiation) ? 5 : 15 : 10
+  }
+  if (spec?.toll === 'crossroads') {
+    const failed = state.pending?.wildernessConflict?.checks.some(check => !checkPassed(check))
+    return (failed ? 3 : 2) * (state.pending?.companySize ?? state.party.length)
+  }
+}
+
+export function reviewsWildernessVictory(state: SoloState) {
+  const spec = wildernessConflictSpec(state)
+  return !!(state.pending?.wolfMenaceKey || spec?.victoryReward || spec?.victorySearch || spec?.family === 'hungerCrows' || spec?.family === 'treants')
+}
+
+export function wildernessConflictTransfer(state: SoloState) {
+  const conflict = state.pending?.wildernessConflict
+  const spec = wildernessConflictSpec(state)
+  if (!conflict || !spec || conflict.settled) return
+  if (wildernessPaymentDue(spec, conflict)) {
+    return { kind: 'silver' as const, amount: -wildernessToll(state)! }
+  }
+  const victorious = state.pending?.resolution?.ending === 'victory'
+  if (victorious && spec.family === 'vengeful' && (!state.pending?.tactical || !vengefulSlain(state.pending.tactical))) return
+  if (victorious && spec.family === 'hungerCrows') {
+    const count = fallenHungerCrows(state.pending?.tactical)
+    if (count) return { kind: 'crowSpoils' as const, count, sides: 6 as const, amount: conflict.rewards?.length, faces: conflict.rewards }
+  }
+  if (victorious && spec.family === 'treants') {
+    const count = fallenIcemarkTreants(state.pending?.tactical)
+    if (count) return { kind: 'treantSpoils' as const, count, sides: 10 as const, amount: conflict.rewards?.length, faces: conflict.rewards }
+  }
+  if (victorious && state.pending?.wolfMenaceKey) {
+    const count = state.pending.tactical?.enemies.filter(enemy => isCombatant(enemy) && enemy.hp === 0).length ?? 0
+    if (count) return { kind: 'wolfSpoils' as const, count, sides: 6 as const, amount: conflict.rewards?.length, faces: conflict.rewards }
+  }
+  const reward = victorious
+    ? spec.victorySearch ? wildernessSearchReward(spec.victorySearch, conflict.search) : spec.victoryReward
+    : wildernessConflictOutcome(state) === 'avoid' ? spec.successReward : undefined
+  if (reward) {
+    if ('amount' in reward) return reward
+    return { ...reward, amount: conflict.rewards?.reduce((sum, face) => sum + face, 0) }
+  }
+}
+
+export function wildernessCraftMaterials(transfer: ReturnType<typeof wildernessConflictTransfer>) {
+  if (transfer?.kind === 'crowSpoils' && transfer.faces) return hungerCrowSpoils(transfer.faces)
+  if (transfer?.kind === 'treantSpoils' && transfer.faces) return icemarkTreantSpoils(transfer.faces)
+  if (transfer?.kind === 'wolfSpoils' && transfer.faces) return wolfCraftMaterials(transfer.faces)
+}
+
+function wildernessConflictRoster(state: SoloState) {
+  const pending = state.pending
+  const spec = wildernessConflictSpec(state)
+  if (!pending || !spec || wildernessConflictOutcome(state) !== 'fight') return
+  if (isBanditChallenge(state)) return { roster: banditChallengeRoster(state), remaining: 0 }
+  if (isUlrokTrial(state)) return { roster: [{ profile: youngUlrokProfile, name: youngUlrokName, count: 1, morale: null }], remaining: 0 }
+  const bridge = spec.toll === 'bridge' ? bridgeBlockadeHere(state) : undefined
+  if (bridge?.roster) return { roster: bridge.roster, remaining: 0 }
+  const count = (bridge?.companySize ?? pending.companySize ?? state.party.length) + (spec.extraFoes ?? 0)
+  const draw: WarbandDraw = pending.warband ?? { followers: [], ...(spec.family === 'troll' && { nameSides: 10 }) }
+  if (spec.family === 'skeletonWarriors') return { roster: [{ profile: skeletonWarriorProfile, name: skeletonWarriorName, count, morale: null }], remaining: 0 }
+  if (spec.family === 'redDragons') return { roster: [{ profile: dragonProfile, name: redDragonName, count, morale: null }], remaining: 0 }
+  if (spec.family === 'rimehorns') return { roster: [{ profile: 'rimehorn', name: rimehornName, count }], remaining: 0 }
+  if (spec.family === 'wolves') return wolfPack(count, draw.followers, true)
+  if (spec.family === 'direWolves') return { roster: [{ profile: 'wolf-icemark-dire', name: text('Lobo atroz', 'Dire Wolf'), count }], remaining: 0 }
+  if (spec.family === 'nightleeches') return { roster: [{ profile: 'leech-giant', name: text('Sanguessuga noturna', 'Nightleech'), count }], remaining: 0 }
+  if (spec.family === 'frostRats') return frostRatRoster(count, draw.followers)
+  if (spec.family === 'hungerCrows') return hungerCrowRoster(count, draw.followers, pending.wildernessConflict?.reinforcements)
+  if (spec.family === 'skulkrinHunters') return { roster: [{ profile: 'archer', name: text('Caçador Skulkrin', 'Skulkrin Hunter'), count }], remaining: 0 }
+  if (spec.family === 'vengeful') return { roster: vengefulRoster(count), remaining: 0 }
+  if (spec.family === 'treants') {
+    const farorn = wildernessResult(state)?.number === 115
+    return { roster: [{ profile: farorn ? farornTreant : fangrimTreant, name: treantName(farorn), count, morale: null }], remaining: 0 }
+  }
+  if (spec.family === 'gnashers') return corruptedPack(1, count, draw.followers)
+  const rolls = spec.forcedRole ? { ...draw, followers: [spec.forcedRole, ...draw.followers] } : draw
+  const group = infestationRoster(spec.family, count, rolls, state.namedWarbands, spec.chief ? 'leader' : 'none')
+  return { ...group, family: spec.family, draw }
+}
+
+export function wildernessAlly(state: SoloState) {
+  if (wildernessResult(state)?.number === 18 && hasWildernessConflictBattle(state)) return baraldakAlly()
+}
+
+export function krakuulWaitsOutside(state: SoloState) {
+  const place = currentLocation(state)
+  if (state.travel || !place?.settlementType) return false
+  return !state.inside || ordinaryDungeonType(state.current, dungeonDiscovery(place)) !== 'sewer'
+}
+
+function companyFollowers(state: SoloState, includeWaiting = false): (Omit<SupportingCreature, 'name'> & { name: Text; hp: number })[] {
+  const animals = (state.animalCompanions ?? []).map(animalCompanion)
+  if (state.krakuulHp === undefined) return animals
+  const waits = krakuulWaitsOutside(state)
+  return waits && !includeWaiting ? animals : [...animals, { ...krakuulAlly(state.krakuulHp), hp: waits ? 0 : state.krakuulHp }]
+}
+
+export function encounterAllies(state: SoloState): (Omit<SupportingCreature, 'name'> & { name: Text })[] {
+  if (isUlrokTrial(state)) return []
+  const campAlly = wildernessAlly(state)
+  const allies = [...settlementDefenders(state.pending?.settlementSkirmish), ...(campAlly ? [campAlly] : [])]
+  if (isBanditChallenge(state) && state.pending?.wildernessConflict?.approach === 'duel') return allies
+  const board = state.pending?.tactical
+  const companions = companyFollowers(state)
+  if (!companions.length) return allies
+  if (board) return [...allies, ...companions.filter(ally => board.enemies.some(enemy => enemy.namedId === ally.namedId))]
+  const encounter = prompt(state)?.encounter
+  const hostileCount = encounter?.roster?.reduce((total, group) => total + group.count, 0) ?? encounter?.count ?? 0
+  const slots = Math.max(0, gmLimits.enemies - hostileCount - allies.length - Number(!!ulrokHunterSetup(state)))
+  return [...allies, ...companions.filter(ally => ally.hp > 0).slice(0, slots)]
+}
+
+function wildernessConflictSearchPending(state: SoloState) {
+  const pending = state.pending
+  return pending?.resolution?.ending === 'victory' && pending.wildernessConflict?.search === undefined
+    && !!wildernessConflictSpec(state)?.victorySearch
+}
+
+export function wildernessConflictDice(state: SoloState) {
+  const conflict = state.pending?.wildernessConflict
+  if (!conflict) return
+  if (wildernessConflictSearchPending(state)) return { count: 1, sides: 6 as const, step: 'search' as const }
+  if (wildernessConflictSpec(state)?.risk && conflict.approach !== 'pay' && conflict.approach !== 'ignore' && conflict.risk === undefined)
+    return { count: 1, sides: 6 as const, step: 'risk' as const }
+  const transfer = wildernessConflictTransfer(state)
+  if (transfer && 'sides' in transfer && transfer.amount === undefined)
+    return { count: transfer.count, sides: transfer.sides, step: 'reward' as const }
+  const group = wildernessConflictRoster(state)
+  if (group?.remaining) return { count: group.remaining, sides: 10 as const, step: 'roster' as const }
+  if (group && 'draw' in group && group.needsName) return { count: 1, sides: group.draw.nameSides ?? (6 as const), step: 'name' as const }
+}
+
+export function hasWildernessConflictBattle(state: SoloState) {
+  const step = wildernessConflictDice(state)?.step
+  return wildernessConflictOutcome(state) === 'fight' && step !== 'roster' && step !== 'name'
+}
+
+export function requiresOpeningSurprise(state: SoloState) {
+  return miningAmbush(state) || hasWildernessConflictBattle(state) && !!wildernessConflictSpec(state)?.surprise
+}
+
+export function activeWildernessGathering(state: SoloState) {
+  const found = state.wildernessGathering
+  if (found && found.site === state.current && found.until > state.minute && !state.inside) return wildernessGatheringEvents[found.event]
+}
+
+function isOnForestHex(state: SoloState, id = state.current) {
+  return huntingTerrain(state, id) === 'forest' && !locationFor(state, id)?.settlementType
+}
+
+export function forestGuides(state: SoloState) {
+  if (!state.inside && !state.tunnel && isOnForestHex(state) && state.forestEmbrace && state.minute < state.forestEmbrace.until)
+    return state.forestEmbrace.guides.filter(id => state.party.includes(id))
+  return []
+}
+
+function forestAppliesToCheck(state: SoloState, roll: CheckRoll) {
+  if (!roll.actor || !forestGuides(state).includes(roll.actor)) return false
+  if (isSurvivalCheck(roll.kind) || roll.kind === 'challenge' && roll.skill === 'survival' && !roll.spell) return true
+  if (roll.kind === 'wildernessSkill') {
+    const conflict = state.pending?.wildernessConflict
+    const spec = conflict && wildernessConflictSpec(state)
+    return spec && conflict ? conflictCheck(spec, conflict.approach)?.attribute === 'survival'
+      : !!state.pending?.animalRescue?.taming || wildernessSupplySpec(state)?.check?.attribute === 'survival'
+        || wildernessResult(state)?.number === 109 && !state.pending?.wolfMenaceKey
+  }
+  return false
+}
+
+export function wildernessSupplyDice(state: SoloState) {
+  const spec = wildernessSupplySpec(state)
+  const draw = state.pending?.wildernessSupply
+  if (!spec || !draw) return []
+  const dice = supplyDice(spec, draw, draw.members.length)
+  if (!draw.faces) return dice
+  return wildernessHerbReroll(state) ? dice.filter(roll => roll.kind === 'herbType') : []
+}
+
+export function wildernessSupplyReview(state: SoloState) {
+  const spec = wildernessSupplySpec(state)
+  const draw = state.pending?.wildernessSupply
+  const outcome = spec && draw && supplyOutcome(spec, draw, state.minute)
+  if (!outcome?.missedHerbs) return outcome
+}
+
+export function wildernessHerbReroll(state: SoloState) {
+  const spec = wildernessSupplySpec(state)
+  const draw = state.pending?.wildernessSupply
+  return !!(spec && draw && supplyOutcome(spec, draw, state.minute)?.missedHerbs)
+}
+
+export function wildernessWanderRoutes(state: SoloState) {
+  const hex = icemarkLocationHex(state.current)
+  if (!hex || !state.wildernessWander) return []
+  return [1, 2, 3, 4, 5, 6].flatMap(face => {
+    const next = icemarkHexOnRay(hex, face, 1)
+    if (!next) return []
+    return [{ face, destination: icemarkLocationId(next) }]
+  })
+}
 function roomIndex(dungeon: Dungeon) {
   const unresolved = dungeon.rooms.findIndex(room => !room.cleared)
   return unresolved < 0 ? dungeon.rooms.length : unresolved
@@ -619,10 +1545,10 @@ export function dungeonPassages(state: SoloState) {
   if (!special || !place || !state.inside) return []
   const current = state.room === undefined ? undefined : dungeon.rooms[state.room]
   const opened = current?.path?.opened ?? (current ? undefined : special.entranceOpened)
-  const paths = specialRoom(place.id, current?.face ?? special.entrance, current?.path?.passage).passages
+  const paths = specialRoom(place.id, current?.face ?? special.entrance, current?.path?.passage, dungeonDiscovery(place)).passages
     .map((kind, index) => ({ kind, index }))
   const search = (current ?? dungeon.entranceRoom)?.search
-  if (roomFind(search?.dice, search?.secret)?.revealsSecret) paths.push({ kind: 'locked', index: secretPassage })
+  if (roomFind(search?.dice, search?.secret, search?.special)?.revealsSecret) paths.push({ kind: 'locked', index: secretPassage })
   return paths.map(({ kind, index }) => {
     const link = dungeon.rooms.findIndex(room => room.path?.parent === state.room && room.path?.passage === index)
     return { kind, index, room: link === -1 ? undefined : link, open: kind === 'open' || link !== -1 || !!opened?.includes(index),
@@ -638,15 +1564,16 @@ function altarRoomAt(state: SoloState, allowBypass = false) {
   const accessible = (room: Room | undefined) => room && (room.cleared || room.altar) && (allowBypass || room.outcome !== 'bypass' || room.altar)
   if (!site || !dungeon || !room || !allowBypass && !accessible(room)) return
   const hasAltar = (room: Room | undefined) => room && accessible(room)
-    && (room.altar || specialRoom(site.id, room.face, room.path?.passage).altar)
+    && (room.altar || specialRoom(site.id, room.face, room.path?.passage, dungeonDiscovery(site)).altar)
   const mission = activeMission(state)
   const blessing = mission?.kind === 'weaponBlessing' && mission.destination === site.id && !mission.objectiveDone
   const finalAltar = (blessing || mission?.kind === 'forbiddenRelic' && mission.destination === site.id && !mission.objectiveDone)
     && dungeon.special?.final === (state.room ?? -1) && ![dungeon.entranceRoom, ...dungeon.rooms].some(hasAltar)
-  if (hasAltar(room) || allowBypass && specialRoom(site.id, room.face, room.path?.passage).altar || finalAltar) return room
+  if (hasAltar(room) || allowBypass && specialRoom(site.id, room.face, room.path?.passage, dungeonDiscovery(site)).altar || finalAltar) return room
 }
 
 export function xryTournamentAt(state: SoloState) {
+  if (state.pending?.xryFree) return
   const mission = activeMission(state)
   if (mission?.kind === 'xryTournament' && mission.destination === state.current && !state.inside && !state.travel) return mission
 }
@@ -680,6 +1607,11 @@ export function consecratedWeaponsFor(state: SoloState, hero: string): readonly 
   return state.consecrations && Object.hasOwn(state.consecrations, hero) ? state.consecrations[hero]! : []
 }
 
+function inCleanupTreasureRoom(state: SoloState) {
+  return !!state.current && !!state.settlementVisits?.[state.current]?.cleanup?.reached
+    && currentLocation(state)?.dungeon?.special?.final === (state.room ?? -1)
+}
+
 export function inSecretRoom(state: SoloState) {
   return state.inside && state.room !== undefined
     && currentLocation(state)?.dungeon?.rooms[state.room]?.path?.passage === secretPassage
@@ -695,12 +1627,12 @@ function openDungeonPath(dungeon: Dungeon, room: number | undefined, passage: nu
 }
 
 function ordinaryDungeon(site?: Location) {
-  const type = ordinaryDungeonType(site?.id)
+  const type = ordinaryDungeonType(site?.id, dungeonDiscovery(site))
   return type && site?.dungeon?.special?.[type]
 }
 
 function ordinaryPopulation(site: Location, survey: SpecialSurvey) {
-  if (ordinaryDungeonType(site.id) === 'sewer') return
+  if (ordinaryDungeonType(site.id, dungeonDiscovery(site)) === 'sewer') return
   return survey.inhabitants ?? survey.overview ?? ordinaryDungeon(site)?.inhabitants
 }
 
@@ -717,12 +1649,13 @@ function earlyContract(state: SoloState, site: Location, survey: SpecialSurvey) 
   if (mission.kind === 'ruinRelic' || mission.kind === 'palacePurge') return { mission, family }
   const population = ordinaryPopulation(site, survey)
   if (!population) return
-  const profile = ordinaryOverviewFor(site.id, population).inhabitants?.profile
+  const profile = ordinaryOverviewFor(site.id, population, dungeonDiscovery(site)).inhabitants?.profile
   const inhabitant = { bandit: 'bandit', skulkrin: 'goblin', spider: 'spider-giant', skraeth: 'brigand', troll: 'troll' }[family]
   if (profile === inhabitant) return { mission, family }
 }
 
 function dungeonSurveyFamily(state: SoloState, site: Location, survey: SpecialSurvey) {
+  if (survey.cleanup) return 'bandit'
   if (survey.plague) return 'frostRat'
   if (survey.sewerEncounter) return sewerEnemy(survey.sewerEncounter, survey.sewerKin, site.realm === 'iceguard')
   const clearance = dungeonClearanceAt(state)
@@ -731,7 +1664,7 @@ function dungeonSurveyFamily(state: SoloState, site: Location, survey: SpecialSu
 }
 
 function surveyRoster(state: SoloState, site: Location, survey: SpecialSurvey, count: number, previouslyRevealed = false) {
-  const family = previouslyRevealed && !survey.sewerEncounter && !survey.plague ? survey.warband?.family : dungeonSurveyFamily(state, site, survey)
+  const family = previouslyRevealed && !survey.sewerEncounter && !survey.plague && !survey.cleanup ? survey.warband?.family : dungeonSurveyFamily(state, site, survey)
   if (survey.plague) return frostRatRoster(count, survey.warband?.followers ?? [])
   if (family === 'wolf') return { ...wolfPack(count, survey.warband?.followers ?? []), leader: false, namedSlot: false, needsName: false }
   if (family === 'nightleech') return { ...nightleechWarband(count, survey.warband?.followers ?? []), leader: false, namedSlot: false, needsName: false }
@@ -745,7 +1678,7 @@ function surveyRoster(state: SoloState, site: Location, survey: SpecialSurvey, c
     return roster
   }
   const population = ordinaryPopulation(site, survey)
-  const inhabitants = population ? ordinaryOverviewFor(site.id, population).inhabitants : undefined
+  const inhabitants = population ? ordinaryOverviewFor(site.id, population, dungeonDiscovery(site)).inhabitants : undefined
   const group = inhabitants ? { remaining: 0, roster: [{ ...inhabitants, count }] }
     : dungeonDefenders(site.id, survey.defenders ?? [], count)
   return { ...group, leader: false, namedSlot: false, needsName: false }
@@ -761,7 +1694,7 @@ function earlyContractTarget(state: SoloState, site: Location, survey: SpecialSu
 export function dungeonDanger(site?: Location, survey?: SpecialSurvey): 1 | 2 | 3 {
   const special = site?.dungeon?.special
   const overview = ordinaryDungeon(site)?.overview ?? survey?.overview
-  return special?.tension?.danger ?? (site && overview ? ordinaryOverviewFor(site.id, overview).danger : 3)
+  return special?.tension?.danger ?? (site && overview ? ordinaryOverviewFor(site.id, overview, dungeonDiscovery(site)).danger : 3)
 }
 
 function raiseDungeonTension(site: Location, special: SpecialDungeon, key: string | undefined, segments = 1) {
@@ -778,6 +1711,7 @@ function raiseDungeonTension(site: Location, special: SpecialDungeon, key: strin
 }
 
 function surveyingCompany(survey: SpecialSurvey, state: SoloState) {
+  if (survey.cleanup) return Math.max(1, survey.members ?? state.party.length)
   const rolled = survey.count!
   if (survey.plague) return Math.max(1, survey.members ?? state.party.length) + (rolled === 1 ? 0 : rolled === 6 ? 2 : 1)
   if (survey.tension) return Math.max(3, rolled)
@@ -789,11 +1723,25 @@ function finalSurveyRoom(site: Location, survey: SpecialSurvey) {
   const dungeon = site.dungeon
   if (!survey.size || survey.secretRoom || dungeon?.special?.final !== undefined) return false
   if (!sizeDiceLeft(survey.size)) return true
-  if (!ordinaryDungeonType(site.id)) return false
+  if (!ordinaryDungeonType(site.id, dungeonDiscovery(site))) return false
   const existing = (dungeon?.rooms ?? []).filter(room => room.path?.passage !== secretPassage)
   const faces = [dungeon?.entranceRoom?.face, ...existing.map(room => room.face), survey.face]
-  const exits = faces.reduce<number>((total, face) => total + (face ? specialRoom(site.id, face).passages.length : 0), 0)
+  const exits = faces.reduce<number>((total, face) => total + (face ? specialRoom(site.id, face, undefined, dungeonDiscovery(site)).passages.length : 0), 0)
   return exits <= existing.length + Number(!survey.entrance)
+}
+
+export function chamberRobbery(state: SoloState, pending = state.pending) {
+  const survey = pending?.survey
+  const site = currentLocation(state)
+  const robbery = sewerRobberyAt(state)
+  if (!robbery || !site || !survey || survey.tension || survey.secretRoom) return
+  const final = survey.known === undefined ? finalSurveyRoom(site, survey) : site.dungeon?.special?.final === survey.known
+  return final ? robbery : undefined
+}
+
+function robberyRoster(robbery: SewerRobbery): EnemyGroup[] {
+  const leader: EnemyGroup = { profile: 'commander', name: text('Chefe Bandido', 'Bandit Chief'), count: 1 }
+  return robbery.size > 1 ? [leader, { profile: 'bandit', name: text('Capanga Bandido', 'Bandit Thug'), count: robbery.size - 1 }] : [leader]
 }
 
 function templeDragonEncounter(state: SoloState, site: Location, survey: SpecialSurvey) {
@@ -825,11 +1773,11 @@ function sewerHostile(pending: Pending) {
 
 function dungeonEnemiesRoll(state: SoloState, pending: Pending, site: Location): DungeonDice | undefined {
   const survey = pending.survey!
-  if (ordinaryDungeonType(site.id) === 'sewer' && !survey.plague) {
+  if (ordinaryDungeonType(site.id, dungeonDiscovery(site)) === 'sewer' && !survey.plague && !survey.cleanup) {
     if (!survey.sewerEncounter) return { key: 'sewerEncounter', count: 1, sides: 10 }
     if (!sewerHostile(pending)) return
   }
-  if (!survey.count) return { key: 'count', count: 1, sides: 6 }
+  if (!survey.count && !survey.cleanup) return { key: 'count', count: 1, sides: 6 }
   if (!survey.tension && earlyContractTarget(state, site, survey)) return
   const { remaining, needsName } = surveyRoster(state, site, survey, surveyingCompany(survey, state))
   if (remaining) return { key: 'defenders', count: remaining, sides: 10 }
@@ -845,17 +1793,18 @@ export function dungeonRoll(state: SoloState, pending = state.pending): DungeonD
   if (survey.sewerEncounter) return dungeonEnemiesRoll(state, pending, site)
   const revisit = survey.known !== undefined
   const room = revisit ? (survey.known === -1 ? dungeon!.entranceRoom : dungeon!.rooms[survey.known!]) : undefined
-  if (heldRoomEncounter(room, survey)) return
+  if (revisit && chamberRobbery(state, pending) || heldRoomEncounter(room, survey)) return
+  if (survey.cleanup && room?.heldRoster?.length) return dungeonEnemiesRoll(state, pending, site)
   const mission = activeMission(state)
   const objective = isDungeonMission(mission) && !requiresDungeonClearance(mission) && !mission.defeated && (!isLastChamberRecovery(mission) || !mission.objectiveDone) && mission.destination === site.id
   if (revisit && (objective && dungeon?.special?.final === survey.known || templeDragonEncounter(state, site, survey))) return
-  const ordinary = ordinaryDungeonType(site.id)
+  const ordinary = ordinaryDungeonType(site.id, dungeonDiscovery(site))
   if (ordinary && (survey.entrance || survey.repopulate) && !survey.overview) return { key: 'overview', count: 1, sides: 10 }
   const ordinaryNewRoom = !revisit && !survey.secretRoom
   if (ordinaryNewRoom && !survey.face) return { key: 'face', count: 1, sides: 10 }
-  if (ordinaryNewRoom && !survey.size) return { key: 'size', count: survey.entrance ? survey.overview ? ordinaryOverviewFor(site.id, survey.overview).size : 10 : dungeon!.special!.dice, sides: 6 }
+  if (ordinaryNewRoom && !survey.size) return { key: 'size', count: survey.entrance ? survey.overview ? ordinaryOverviewFor(site.id, survey.overview, dungeonDiscovery(site)).size : 10 : dungeon!.special!.dice, sides: 6 }
   if (!ordinary && ordinaryNewRoom && !sizeDiceLeft(survey.size!)) return
-  if (objective && finalSurveyRoom(site, survey) || templeDragonEncounter(state, site, survey)) return
+  if (chamberRobbery(state, pending) || objective && finalSurveyRoom(site, survey) || templeDragonEncounter(state, site, survey)) return
   if (!survey.danger) return { key: 'danger', count: revisit ? 2 : 1, sides: 10 }
   const encounter = revisit ? rollPercentile(survey.danger) === 1 : survey.danger[0]! <= dungeonDanger(site, survey)
   if (encounter) return dungeonEnemiesRoll(state, pending, site)
@@ -879,7 +1828,7 @@ const eventTable = (location?: Location): readonly { title: Text; detail: Text }
   : location?.kind === 'site' ? siteEvents : roadEvents
 
 export function routeDestinations(state: SoloState, from = state.current): Location[] {
-  if (state.geographicHome) return icemarkAdjacent(from).map(id => locationFor(state, id)!)
+  if (state.geographicHome) return icemarkAdjacent(from).filter(id => !settlementEntryClosed(state, id)).map(id => locationFor(state, id)!)
   return state.locations.filter(location => from === crossing
     ? location.id !== crossing : from !== undefined && location.id === crossing)
 }
@@ -893,18 +1842,45 @@ export function trollOfferMountains(state: SoloState) {
 }
 
 export function geographicRoute(state: SoloState, to?: string) {
-  return state.travel?.route && state.travel.target === to ? state.travel.route : icemarkRoute(state.current, to)
+  return state.travel?.route && state.travel.target === to ? state.travel.route
+    : icemarkRoute(state.current, to, id => settlementEntryClosed(state, id) || id !== to && !!bridgeBlockade(state, id))
 }
 
 export function forecastIcemarkShift(state: SoloState, route: readonly string[], speed: number, pace: Pace, difficult: boolean) {
   const path = routeBeforeBattle(state, route)
   const travelBudget = travelDistance(escortTravelSpeed(state, speed), false, pace)
   const budget = escortingHerd(state) ? Math.min(travelBudget, icemarkLegUnits) : travelBudget
-  const mountainSearch = activeMission(state)?.kind === 'ulrokRescue'
-  return advanceIcemarkRoute(path, state.travel?.distance ?? 0, budget,
-    (from, to) => !!(difficult || locationFor(state, from)?.hazardous || locationFor(state, to)?.hazardous
-      || mountainSearch && (verifiedMountainHexes.includes(from) || verifiedMountainHexes.includes(to))
-      || stormAffectsRoute(state, from, to)))
+  const mission = activeMission(state)
+  const saved = state.travel?.warnedShift
+  const isDifficult = (from: string, to: string) => !!((saved?.difficult ?? difficult)
+    || locationFor(state, from)?.hazardous || locationFor(state, to)?.hazardous
+    || mission?.kind === 'ulrokRescue' && (verifiedMountainHexes.includes(from) || verifiedMountainHexes.includes(to))
+    || stormAffectsRoute(state, from, to))
+  const distance = state.travel?.distance ?? 0
+  const warning = activeWandererWarning(state)
+  if (!saved && !warning) return { ...advanceIcemarkRoute(path, distance, budget, isDifficult), warningTravel: undefined }
+
+  const shift = saved ?? { pace, difficult, total: budget, spent: 0 }
+  const elapsedAt = (spent: number) => Math.min(shiftMinutes, Math.ceil(shiftMinutes * spent / shift.total))
+  const alreadyElapsed = elapsedAt(shift.spent)
+  const missionFights = battleRouteTargets(state, mission)
+  let forced = false
+  let regular = false
+  const progress = advanceIcemarkRoute(path, distance, shift.total - shift.spent, isDifficult, (site, spent) => {
+    const hex = icemarkLocationHex(site)
+    if (!hex || !isOutdoorIcemarkHex(hex) || locationFor(state, site)?.kind !== 'outdoors' || missionFights.includes(site)) return false
+    const enteredAt = state.minute + elapsedAt(shift.spent + spent) - alreadyElapsed
+    if (!warning || enteredAt >= warning.until) {
+      regular = true
+      return false
+    }
+    forced = !warning.safe
+    return forced
+  })
+  const spent = Math.min(shift.total, shift.spent + progress.spent)
+  const minutes = (forced ? elapsedAt(spent) : shiftMinutes) - alreadyElapsed
+  return { ...progress, warningTravel: { minutes, forced, regular,
+    remainder: forced && !progress.arrived && spent < shift.total ? { ...shift, spent } : undefined } }
 }
 
 export function redSearchPath(state: SoloState) {
@@ -952,16 +1928,21 @@ export function ulrokHunterSetup(state: SoloState) {
     return { profileId: 'archer', name: ulrokHunterName, namedId: ulrokHunterId, hp: mission.hunterHp }
 }
 
-function routeBeforeBattle(state: SoloState, route: readonly string[]) {
-  const mission = activeMission(state)
-  const targets = (isMainMission(mission) || isDragon(mission) || mission?.kind === 'purge' || mission?.kind === 'infestation'
+function battleRouteTargets(state: SoloState, mission?: Mission) {
+  return (isMainMission(mission) || isDragon(mission) || mission?.kind === 'purge' || mission?.kind === 'infestation'
     || mission?.kind === 'justice' || mission?.kind === 'iceTrolls' || mission?.kind === 'wolves' || mission?.kind === 'corruptedBeasts' || mission?.kind === 'stones' || mission?.kind === 'wood' && mission.cut < woodQuota || mission?.kind === 'redDragons' && !!mission.destination || mission?.kind === 'fugitive' || mission?.kind === 'missingPerson' || mission?.kind === 'caravan' || mission?.kind === 'frostcrown' || mission?.kind === 'cursedSite' || mission?.kind === 'mountainBounty' || mission?.kind === 'fallenWarrior' || mission?.kind === 'iceMawAttack' || mission?.kind === 'rimehornHunt')
     && !mission.objectiveDone ? missionTargets(state, mission) : []
+}
+
+function routeBeforeBattle(state: SoloState, route: readonly string[]) {
+  const mission = activeMission(state)
+  const targets = battleRouteTargets(state, mission)
   const expiring = isDragon(mission) && mission.securedAt === undefined && mission.deadline <= state.minute + shiftMinutes ? mission.issuer : undefined
   const search = mission?.kind === 'ulrokRescue' && !mission.destination
     ? ulrokMountainEntries(mission, route.slice(route.indexOf(state.current!) + 1)) : []
   const rescue = mission?.kind === 'ulrokRescue' && mission.trail.length + search.length === 3 ? search.at(-1) : undefined
-  const battle = route.findIndex((id, index) => index > 0 && (id === rescue || targets.includes(id) || id === expiring || !!occupiedByDragons(state, id)))
+  const battle = route.findIndex((id, index) => index > 0 && (id === rescue || targets.includes(id) || id === expiring
+    || !!state.territorialPatrols?.[id] || !!bridgeBlockade(state, id) || !!occupiedByDragons(state, id)))
   return battle >= 0 ? route.slice(0, battle + 1) : route
 }
 
@@ -1010,6 +1991,11 @@ const dueDispatchAmbush = (state: SoloState, mission?: Mission) =>
   && state.minute >= (Math.floor(mission.acceptedAt / 1440) + 2) * 1440 + shiftMinutes
 
 export const dueWeather = (state: SoloState) => state.weather.find(effect => effect.next <= state.minute)
+
+export function canAdvanceWeather(state: SoloState) {
+  const pending = state.pending
+  return !pending || pending.id === 'countdown' || !!pending.supplyRetries && !pending.wildernessSupply
+}
 
 export function applyWeatherRoll(state: SoloState, face: number) {
   const effect = dueWeather(state)
@@ -1071,6 +2057,11 @@ export function foragedHerb(state: SoloState) {
   return p?.id === 'forage' && p.target === 'herbs' && p.faces ? herbAtRoll(rollPercentile(p.faces), state.minute) : undefined
 }
 
+export function usesForagingSickle(state: SoloState) {
+  const pending = state.pending
+  return pending?.id === 'forage' && pending.target === 'herbs' && (!!pending.gatheringBonus || forageMissionAt(state)?.kind === 'ale')
+}
+
 export function woodcutters(state: SoloState) {
   const pending = state.pending
   return pending?.id === 'woodcut' && pending.check?.actor ? [pending.check.actor, ...pending.wood?.assistants ?? []] : []
@@ -1097,7 +2088,45 @@ export function woodDice(state: SoloState) {
   }
 }
 
-export const woodGathered = (state: SoloState) => (state.pending?.wood?.yield ?? 0) * (state.pending?.check?.d20 === 20 ? 2 : 1)
+export const woodGathered = (state: SoloState) => (state.pending?.wood?.yield ?? 0) *
+  (state.pending?.check?.d20 === 20 ? 2 : 1) * (state.pending?.gatheringBonus ? 2 : 1)
+
+export function miningDice(state: SoloState) {
+  const pending = state.pending
+  const mine = pending?.mining
+  if (!mine || pending.check?.kind !== 'mining' || mine.review || pending.luckReroll) return
+  if (checkPassed(pending.check)) {
+    if (!pending.faces) return { kind: 'ore', sides: 10, count: 2 } as const
+    if (mine.extra === undefined) return { kind: 'quantity', sides: 6, count: 1 } as const
+  } else if (pending.face === undefined) return { kind: 'trouble', sides: 10, count: 1 } as const
+  else if (mine.extra === undefined) {
+    if (pending.face === 1) return { kind: 'ambush', sides: 6, count: 1 } as const
+    if (pending.face === 4 || pending.face === 6 || pending.face === 8)
+      return { kind: 'damage', sides: pending.face === 8 ? 3 : 6, count: 1 } as const
+  }
+}
+
+export const miningAmbush = (state: SoloState) =>
+  state.pending?.id === 'mine' && miningSpiders(state.pending.face, state.pending.mining?.extra)
+
+export function miningOutcome(state: SoloState) {
+  const p = state.pending
+  const progress = p?.mining
+  if (!p?.check?.actor || !progress || p.luckReroll || miningDice(state)) return
+  const face = p.face
+  const incident = miningTrouble(face)
+  if (miningSpiders(face, progress.extra) || miningSaveKind(face) && !progress.save) return
+  const ore = p.faces && miningOre(p.faces)
+  const quantity = miningYield(progress, p.check, !!p.gatheringBonus)
+  if (!ore && !incident) return
+  const damage = face && progress.extra && (face === 8 || progress.save && !checkPassed(progress.save))
+    ? miningDamage(face, progress.extra) : 0
+  return { hero: p.check.actor, ore, quantity, incident, damage,
+    critical: p.check.d20 === 20 || progress.save?.d20 === 20,
+    fatigue: face === 5 ? 2 : incident?.kind === 'lost' ? 4 : 0,
+    loseFocus: !!damage && !!progress.save && checkTotal(progress.save) <= (progress.save.difficulty ?? 0) - 5,
+    vapours: face === 2 && !!progress.save && !checkPassed(progress.save) }
+}
 
 export function woodCanReview(state: SoloState) {
   const p = state.pending
@@ -1113,6 +2142,12 @@ export function luckRollTarget(state: SoloState, die?: number, actor?: string) {
   const p = state.pending
   if (!p) return
   if (actor) {
+    const mineSave = p.mining?.save
+    if (mineSave?.actor === actor && !p.mining?.review && checkPassed(mineSave) === false) {
+      if (die === undefined) return { hero: actor, before: mineSave.d20, sides: 20 as const }
+      if (die === 1 && mineSave.adjustment) return { hero: actor, before: Math.abs(mineSave.adjustment), sides: 6 as const }
+      return
+    }
     if (p.id === 'woodcut') {
       const save = p.wood?.saves?.find(roll => roll.actor === actor)
       if (!save || p.wood?.key || p.wood?.damage || checkPassed(save) !== false) return
@@ -1133,15 +2168,16 @@ export function luckRollTarget(state: SoloState, die?: number, actor?: string) {
   }
   const roll = p.check
   if ((p.id === 'woodcut' && p.face === undefined || p.id === 'fugitiveSearch' && !p.target
-    || roll?.kind === 'sewerInfluence' && !p.survey?.count || roll?.kind === 'mediation') && roll?.actor && checkPassed(roll) === false) {
+    || roll?.kind === 'sewerInfluence' && !p.survey?.count || roll?.kind === 'mediation' || roll?.kind === 'settlementSearch'
+    || roll?.kind === 'settlementInfluence') && roll?.actor && checkPassed(roll) === false) {
     if (die === undefined) return { hero: roll.actor, before: roll.d20, sides: 20 as const }
     if (die === 1 && roll.adjustment) return { hero: roll.actor, before: Math.abs(roll.adjustment), sides: 6 as const }
   }
-  if ((roll?.kind === 'foraging' || roll?.kind === 'tunnelCamp') && roll.actor && p.face === undefined && checkPassed(roll) === false) {
+  if ((roll?.kind === 'foraging' || roll?.kind === 'tunnelCamp' || roll?.kind === 'mining') && roll.actor && p.face === undefined && checkPassed(roll) === false) {
     if (die === undefined) return { hero: roll.actor, before: roll.d20, sides: 20 as const }
     if (die === 1 && roll.adjustment) return { hero: roll.actor, before: Math.abs(roll.adjustment), sides: 6 as const }
   }
-  if (roll?.actor && (roll.kind === 'disarm' && !p.survey?.trap || roll.kind === 'survival' || roll.kind === 'ulrokTracks' || roll.kind === 'herdCare' || roll.kind === 'roomSearch' && !p.roomSearch?.review || roll.kind === 'dungeonRest' && !p.journeyReview || roll.kind === 'lockpick' || roll.kind === 'pickpocket' && !p.face || roll.kind === 'childMedicine')
+  if (roll?.actor && (roll.kind === 'disarm' && !p.survey?.trap || roll.kind === 'survival' || roll.kind === 'ulrokTracks' || roll.kind === 'herdCare' || roll.kind === 'roomSearch' && !p.roomSearch?.review || roll.kind === 'dungeonRest' && !p.journeyReview || roll.kind === 'lockpick' || roll.kind === 'pickpocket' && !p.face || roll.kind === 'childMedicine' || roll.kind === 'surprise' || roll.kind === 'npcInfluence' && !p.npc?.detail || roll.kind === 'wildernessSkill' || roll.kind === 'wildernessWill' || roll.kind === 'wildernessReflex')
     && checkPassed(roll) === false) {
     if (die === undefined) return { hero: roll.actor, before: roll.d20, sides: 20 as const }
     if (die === 1 && roll.adjustment) return { hero: roll.actor, before: Math.abs(roll.adjustment), sides: 6 as const }
@@ -1161,7 +2197,11 @@ export function canPickpocket(state: SoloState, actor: string) {
 }
 
 const nextDetentionRelease = (state: SoloState) => Object.values(state.detentions ?? {})
-  .filter(entry => entry.site === state.current && entry.releaseAt > state.minute).sort((a, b) => a.releaseAt - b.releaseAt)[0]?.releaseAt
+  .flatMap(entry => entry.site === state.current && entry.releaseAt !== undefined && entry.releaseAt > state.minute ? [entry.releaseAt] : [])
+  .sort((a, b) => a - b)[0]
+
+export const settlementPrisoners = (state: SoloState) => Object.entries(state.detentions ?? {})
+  .flatMap(([hero, entry]) => entry.site === state.current && 'bail' in entry ? [hero] : [])
 
 export function currentPickpocketAttempt(state: SoloState): PickpocketAttempt | undefined {
   const pending = state.pending
@@ -1175,7 +2215,7 @@ const friendlySettlement = (place?: Location) => place?.kind === 'settlement' &&
 
 export function available(state: SoloState): ProcedureId[] {
   if (state.bleedingDue?.length) return []
-  if (dragonBattleAt(state)) return state.party.length ? ['dragonBattle'] : []
+  if (!state.insideFountain && !state.tower?.inside && dragonBattleAt(state)) return state.party.length ? ['dragonBattle'] : []
   if (dueWeather(state)) return ['countdown']
   if (state.tunnel) {
     if (tunnelExit(state.tunnel) && !tunnelThreatAhead(state)) return ['exitTunnel', 'loseTunnel']
@@ -1184,6 +2224,9 @@ export function available(state: SoloState): ProcedureId[] {
     return state.tunnel.returning ? ['tunnelTravel', 'tunnelCamp', 'loseTunnel'] : ['tunnelTravel', 'tunnelCamp', 'turnTunnel', 'loseTunnel']
   }
   if (!state.current) return ['settle', 'free']
+  if (fixedWildernessEvent(state)) return state.party.length ? ['event'] : []
+  if (state.insideFountain) return ['rest', 'fountainLeave', 'free']
+  if (state.tower?.inside) return ['rest', 'towerLeave', 'free']
   const actions: ProcedureId[] = []
   const mission = activeMission(state)
   const current = currentLocation(state)
@@ -1195,6 +2238,7 @@ export function available(state: SoloState): ProcedureId[] {
   if (!state.inside && !state.travelCheck && !state.eventDue && mission?.kind === 'ulrokRescue' && state.current === mission.pursuit)
     return state.party.length ? ['ulrokRescueBattle', 'failure', 'abandon'] : ['failure', 'abandon']
   if (!state.inside && !state.travel && !state.travelCheck && !state.eventDue) {
+    if (state.settlementArrival?.site === state.current) return ['settlementEvent']
     if (mission?.kind === 'weaponBlessing' && !mission.cargo && state.current === mission.issuer && state.party.length) actions.push('weaponsPickup')
     if (mission?.kind === 'forbiddenRelic' && !mission.relic && state.current === mission.issuer && state.party.length) actions.push('relicPickup')
     if (mission?.kind === 'mediation' && state.current === mission.destination && !mission.restedAt) {
@@ -1208,6 +2252,7 @@ export function available(state: SoloState): ProcedureId[] {
     if (lastChamber?.kind === 'palacePlunder' && state.party.length) actions.push('recoverPlunder')
     if (mission?.kind === 'forbiddenRelic' && mission.relic && !mission.objectiveDone && state.current === mission.destination
       && state.party.includes(mission.relic.hero) && altarRoomAt(state)) actions.push('relicDeposit')
+    if (current?.oneWayCave && state.room === undefined && current.dungeon?.entranceRoom?.cleared === false) return ['enter']
     if (current?.dungeon?.special) {
       const dungeon = current.dungeon
       const room = state.room === undefined ? dungeon.entranceRoom : dungeon.rooms[state.room]
@@ -1219,10 +2264,10 @@ export function available(state: SoloState): ProcedureId[] {
       if (contract?.kind === 'ruinRelic' && !contract.objectiveDone && state.party.length) actions.push('recoverRelic')
       if (contract?.kind === 'wantedBandit' && !contract.objectiveDone && state.party.length) actions.push('secureBandit')
       if (state.party.length && room?.cleared && !room.search && (room.outcome !== 'bypass' || !room.survey?.count)
-        && (state.room ?? -1) !== dungeon.special?.final) actions.push('roomSearch')
+        && ((state.room ?? -1) !== dungeon.special?.final || inCleanupTreasureRoom(state))) actions.push('roomSearch')
       if (state.party.length && fieldObjectiveAt(state, mission)) actions.push('fieldObjective')
       if (dungeonPassages(state).length) actions.push('explore')
-      if ((state.room ?? -1) === current.dungeon.special.final && !ordinaryDungeonType(current.id) && !state.artifacts?.includes(current.id) && state.party.length) actions.push('artifactBattle')
+      if ((state.room ?? -1) === current.dungeon.special.final && !ordinaryDungeonType(current.id, dungeonDiscovery(current)) && !state.artifacts?.includes(current.id) && state.party.length) actions.push('artifactBattle')
     } else if (current?.dungeon && roomIndex(current.dungeon) < sites[current.dungeon.style]!.rooms.length) actions.push('explore')
     else if (state.geographicHome && current && icemarkChamber(current.id) && !state.artifacts?.includes(current.id) && state.party.length) actions.push('artifactBattle')
     const dungeon = current?.dungeon
@@ -1230,7 +2275,9 @@ export function available(state: SoloState): ProcedureId[] {
     const secure = !actions.includes('artifactBattle') && (!room || room.cleared && (room.outcome !== 'bypass' || !room.survey?.count))
     if (canBreathe && secure) actions.push('breather')
     if (state.party.length && dungeon?.special && room?.cleared && secure) actions.push(untilNightfall(state.minute) ? 'dungeonRest' : 'dungeonCamp')
-    actions.push('leave')
+    if (!current?.oneWayCave || state.room !== undefined || caveExitHere(state)) actions.push('leave')
+  } else if (territorialPatrolHere(state)) {
+    return state.party.length ? ['event'] : []
   } else if (state.travelCheck?.code === undefined && state.travelCheck) {
     actions.push('checkTravel')
   } else if (state.eventDue) {
@@ -1306,6 +2353,9 @@ export function available(state: SoloState): ProcedureId[] {
     const survey = state.geographicHome && current?.settlementType && !current.settlement && friendlySettlement(current)
     if (!state.travel && survey) actions.push('surveySettlement')
     if (!state.travel && nextDetentionRelease(state)) actions.push('waitDetention')
+    if (!state.travel && settlementPrisoners(state).length) actions.push('settlementBail')
+    if (state.party.length && alchemistHere(state)) actions.push('settlementMerchant')
+    if (state.party.length && state.marketDebt?.site === state.current && (!state.travel || state.marketDebt.roadside)) actions.push('repayMarketDebt')
     if (!state.travel && state.party.some(hero => state.urbanHistory?.[hero]?.wounds)) actions.push('treatBleeding')
     if (!state.travel && !(survey && state.urbanSettlements)) {
       if (!mission && state.current === missionHub(state) && (!state.geographicHome || geographicMissionSite(state))) actions.push('mission')
@@ -1357,31 +2407,43 @@ export function available(state: SoloState): ProcedureId[] {
     }
     if (!(survey && state.urbanSettlements) && state.geographicHome && state.party.length
       && (xryTournamentAt(state) || friendlySettlement(current) && atLodging(state))) actions.push('xry')
-    const dungeonType = state.geographicHome ? ordinaryDungeonType(state.current) : undefined
-    if (!state.travel && (dungeonType === 'sewer' ? (friendlySettlement(current) || !!sewerPlagueAt(state)) && state.party.length && !(survey && state.urbanSettlements)
+    const dungeonType = state.geographicHome ? ordinaryDungeonType(state.current, dungeonDiscovery(current)) : undefined
+    if (!state.travel && (dungeonType === 'sewer' ? (friendlySettlement(current) || !!sewerPlagueAt(state) || !!sewerCleanupAt(state) || !!sewerRobberyAt(state)) && state.party.length && !(survey && state.urbanSettlements)
       : current?.kind === 'site' || dungeonType)) actions.push('enter')
     if (!state.travel && state.party.length && availableTunnelRoutes(state).length) actions.push('enterTunnel')
+    if (state.geographicHome && state.party.length) {
+      const site = icemarkSiteEventKind(state.current)
+      if (site === 'tower') {
+        if (!towerEntryBlocked(state)) actions.push('towerVisit')
+      } else if (site && state.siteVisit !== state.current) actions.push(site === 'stones' ? 'stonesVisit' : 'fountainVisit')
+    }
     if (state.party.length && expeditionCamp(state, mission)?.waitMinutes) actions.push('waitCamp')
     if (state.party.length && routeDestinations(state).length) {
-      actions.push('travel', 'prepare')
+      if (!lostChildEscorts(state).some(escort => lostChildAtDestination(state, escort))) actions.push('travel')
+      actions.push('prepare')
     }
     if (canBreathe) actions.push('breather')
     actions.push('rest')
     if (state.party.length && (state.travel || current?.kind === 'outdoors' || current?.kind === 'site')) actions.push('hunt')
     if (state.party.length && !state.travel && (current?.kind === 'outdoors' || current?.kind === 'site')) actions.push('forage')
-    if (state.party.length && !state.travel && terrainAt(state) === 'forest') actions.push('woodcut')
+    if (state.party.length && !state.travel && (terrainAt(state) === 'forest' || activeWildernessGathering(state)?.action === 'woodcut')) actions.push('woodcut')
+    if (state.geographicHome && state.party.length && !state.travel && current?.kind === 'outdoors') actions.push('mine')
   }
   if (mission && (!isDragon(mission) || mission.securedAt === undefined)) actions.push('failure', 'abandon')
-  return [...actions, 'free']
+  return [...(settlementStorm(state) ? actions.filter(action => !['travel', 'prepare', 'hunt', 'forage', 'woodcut', 'mine'].includes(action)) : actions), 'free']
 }
 
 export function canRemoveMember(state: SoloState, hero: string) {
   const { pending } = state
-  return state.party.includes(hero) && !state.tunnel && pending?.id !== 'dungeonTension' && !isSecretTrap(pending?.survey?.secretEvent) && pending?.id !== 'roomSearch' && pending?.id !== 'lockpick' && !isDungeonRest(pending?.id) && !pending?.breatherReview
-    && pending?.xryWager?.hero !== hero && pending?.id !== 'woodcut' && !(pending?.id === 'prepare' && pending.target === hero)
+  return state.party.includes(hero) && !state.tunnel && !pending?.surprise && !pending?.wildernessSupply && pending?.id !== 'settlementEvent' && pending?.id !== 'settlementBail' && pending?.id !== 'settlementMerchant' && pending?.id !== 'repayMarketDebt' && !pending?.settlementSkirmish
+    && pending?.id !== 'dungeonTension' && !isSecretTrap(pending?.survey?.secretEvent) && pending?.id !== 'roomSearch' && pending?.id !== 'lockpick' && !isDungeonRest(pending?.id) && !pending?.breatherReview
+    && pending?.xryWager?.hero !== hero && !pending?.wildernessConflict && pending?.id !== 'woodcut' && pending?.id !== 'mine' && !(pending?.id === 'prepare' && pending.target === hero)
     && !(pending?.id === 'travel' && (pending.navigator ?? state.navigator) === hero)
     && !(state.travelCheck && state.navigator === hero)
-    && pending?.childAid?.healer !== hero && !(pending?.id === 'forage' && pending.check?.actor === hero)
+    && (pending?.animalRescue?.taming?.actor ?? pending?.animalRescue?.freeing?.actor) !== hero
+    && pending?.hungryMire?.victim !== hero && !pending?.hungryMire?.helpers?.includes(hero)
+    && !(pending?.merchantChest?.opener === hero && pending.merchantChest.loot === undefined)
+    && !pending?.bloodTrail?.aid && pending?.childAid?.healer !== hero && !(pending?.id === 'forage' && pending.check?.actor === hero)
     && !(pending?.id === 'recruit' || pending?.recruit || pending?.journeyReview || pending?.harvest || pending?.id === 'hunt')
     && !(pending && (isContractBattle(pending.id) || pending.id === 'dungeonContractBattle' || prompt(state)?.encounter))
 }
@@ -1395,15 +2457,29 @@ function resumeMovement(movement: CombatMovement | undefined, previous: readonly
   return { ...movement, spent }
 }
 
-function resumeTacticalBoard(board: GmEncounter, oldParty: readonly string[], party: readonly string[]): GmEncounter {
+function resumeTacticalBoard(board: GmEncounter, oldParty: readonly string[], party: readonly string[], companions: ReturnType<typeof companyFollowers>): GmEncounter {
+  board = (board.druidForms ?? []).reduce((current, form) => revertPolymorph(current, form.heroId), board)
   const match = (id: number) => party.indexOf(oldParty[id - 1]!) + 1
   const tokens = board.tokens.flatMap(token => {
     if (token.heroId === undefined) return [token]
     const heroId = match(token.heroId)
     return heroId ? [{ ...token, heroId }] : []
   })
-  return { ...board, tokens, heroIds: party.map((_, index) => index + 1),
+  let resumed: GmEncounter = { ...board, tokens, heroIds: party.map((_, index) => index + 1),
     acted: board.acted && { ...board.acted, heroIds: board.acted.heroIds.map(match).filter(Boolean) } }
+  for (const ally of companions) {
+    const current = resumed.enemies.find(enemy => enemy.namedId === ally.namedId)
+    if (current) {
+      resumed = ally.hp ? { ...resumed, enemies: resumed.enemies.map(enemy => enemy === current ? { ...enemy, hp: ally.hp } : enemy) }
+        : removeGmEnemy(resumed, current.id)
+    } else if (ally.hp) {
+      const reinforced = addSupportingCreature(resumed, { ...ally, name: ally.name[0] })
+      if (reinforced === resumed) continue
+      const { x, y } = firstOpenSquare(reinforced)
+      resumed = placeParticipant(reinforced, { type: 'creature', id: reinforced.enemies.at(-1)!.id }, x, y)
+    }
+  }
+  return resumed
 }
 
 export function huntGame(pending?: Pending) {
@@ -1412,6 +2488,10 @@ export function huntGame(pending?: Pending) {
 }
 
 export function needsRoll(state: SoloState, pending: Pending) {
+  if (hasDayEncounter(pending)) return Boolean(dayEncounterDice(state, pending))
+  if (pending.id === 'settlementEvent') return !pending.faces
+  if (pending.settlementSkirmish) return Boolean(settlementSkirmishDice(state, pending))
+  if (hasTerritorialEncounter(pending)) return Boolean(territorialDice(state, pending))
   const dungeon = currentLocation(state)?.dungeon
   const mission = activeMission(state)
   if (pending.survey) return !!dungeonRoll(state, pending)
@@ -1435,7 +2515,8 @@ export function needsRoll(state: SoloState, pending: Pending) {
   if (pending.id === 'success' && isDungeonMission(mission)) return dungeonDeliveryDice(mission) > 0
   if (pending.id === 'success' && (mission?.kind === 'corruptedBeasts' || mission?.kind === 'iceTrolls' || mission?.kind === 'wolves' || mission?.kind === 'ulrokRescue')) return Boolean(mission.trophies)
   if (pending.id === 'success' && isMainMission(mission)) return Boolean(mission.emblems)
-  if (pending.id === 'event' && state.travelCheck?.code !== undefined) return pending.target === 'encounter'
+  if (treantCampBattle(state) || pending.id === 'event' && pending.target === 'wilderness' && fixedWildernessEvent(state)) return false
+  if (pending.id === 'event' && state.travelCheck?.code !== undefined) return pending.target === 'encounter' || pending.target === 'wilderness'
   if (pending.id === 'enter') return !dungeon
   if (pending.id === 'explore' && dungeon) return !dungeon.rooms[roomIndex(dungeon)]
   return procedures[pending.id].dice
@@ -1449,17 +2530,24 @@ const isFieldWarbandBattle = (id: ProcedureId) => id === 'cursedBattle' || id ==
 const requiresNamedLeader = (id: ProcedureId) => id === 'mountainBountyBattle' || id === 'fallenWarriorBattle'
 export const isContractBattle = (id: ProcedureId) => isFieldWarbandBattle(id) || isSlayingBattle(id) || id === 'infestationBattle' || id === 'iceTrollBattle' || id === 'fugitiveBattle' || id === 'caravanBattle' || id === 'wagonBattle'
 export const isTunnelProcedure = (id?: ProcedureId) => id === 'tunnelTravel' || id === 'tunnelCamp'
-export const usesCompanySize = (id: ProcedureId) => isContractBattle(id) || isTunnelProcedure(id) || id === 'enter' || id === 'explore' || id === 'leave' || id === 'dungeonContractBattle' || id === 'woodcut'
+export const usesCompanySize = (id: ProcedureId) => id === 'event' || isContractBattle(id) || isTunnelProcedure(id) || id === 'enter' || id === 'explore' || id === 'leave' || id === 'dungeonContractBattle' || id === 'woodcut' || id === 'mine'
 const directedOffer = (id: ProcedureId) => id === 'expeditionOffer' || id === 'infestationOffer'
 const directionDistance = (id: ProcedureId) => id === 'infestationOffer' ? 10 : 6
 
 export const needsOutcome = (id: ProcedureId) => id === 'fieldObjective' || id === 'event' || id === 'contact' || id === 'explore' || id === 'borderBattle' || id === 'artifactBattle' || id === 'dragonBattle' || id === 'dungeonContractBattle' || isContractBattle(id)
 export function procedureOutcome(state: SoloState, pending: Pending) {
+  if (hasDayEncounter(pending)) return Boolean(dayWarband(state, pending)) && !dayEncounterDice(state, pending)
+  if (pending.settlementSkirmish) return !settlementSkirmishDice(state, pending)
+  if (hasNightEncounter(pending)) return !nightDice(state, pending)
+  if (hasTerritorialEncounter(pending)) return !territorialDice(state, pending)
+  if (hasMistBattle(state)) return true
+  if (pending.wildernessConflict) return hasWildernessConflictBattle(state)
   const code = state.travelCheck?.code
-  if (pending.hazard) return false
+  if (pending.hazard || pending.id === 'event' && pending.target === 'wilderness') return false
   if (pending.survey) return !dungeonRoll(state, pending) && Boolean(prompt(state)?.dungeonEvent || prompt(state)?.encounter)
   if (pending.id === 'hunt') return Boolean(huntGame(pending))
   if (pending.id === 'woodcut') return pending.face === 1
+  if (pending.id === 'mine') return miningSpiders(pending.face, pending.mining?.extra)
   if (isTunnelProcedure(pending.id)) return pending.tunnelThreat !== undefined || Boolean(tunnelFight(pending))
   if (pending.id === 'dispatchAmbush') return (pending.face ?? 0) >= 3
   return needsOutcome(pending.id) && (pending.id !== 'event' || code === undefined || code <= 12 || pending.target === 'encounter')
@@ -1502,7 +2590,7 @@ function wagonWolfPack(state: SoloState, pending: Pending) {
 
 function currentWarband(state: SoloState, pending: Pending) {
   const mission = activeMission(state)
-  if (isTunnelProcedure(pending.id) && tunnelFight(pending) === 'undead') {
+  if (isTunnelProcedure(pending.id) && tunnelFight(pending) === 'undead' || hasNightEncounter(pending) && nightKind(pending.face) === 'undead') {
     const draw = pending.warband ?? { followers: [] }
     return { family: 'undead' as const, draw, ...infestationRoster('undead', Math.max(3, pending.companySize!), draw, state.namedWarbands, 'none') }
   }
@@ -1558,6 +2646,7 @@ export function usesNativeTrollCombat(state: SoloState) {
   const pending = state.pending
   return pending?.id === 'iceTrollBattle' || pending?.id === 'fallenWarriorBattle' || pending?.id === 'caravanBattle' && currentWarband(state, pending)?.family === 'troll' || pending?.survey?.warband?.family === 'troll'
     || pending?.id === 'dungeonContractBattle' && activeMission(state)?.kind === 'palacePurge' && currentWarband(state, pending)?.family === 'troll'
+    || hasWildernessConflictBattle(state) && wildernessConflictSpec(state)?.family === 'troll'
 }
 
 function warbandDice(state: SoloState, pending: Pending): { sides: 6 | 10; count: number } | undefined {
@@ -1676,6 +2765,15 @@ export function tunnelEventAt(state: SoloState) {
   if (pending?.id === 'tunnelCamp' && pending.face) return tunnelCampEvent(pending.face, !!state.tunnel?.campDue)
 }
 
+export function packLossScene(state: SoloState) {
+  const pending = state.pending
+  if (pending?.resolution?.note) return
+  const wilderness = wildernessResult(state)?.number
+  if (wilderness === 28 || wilderness === 104 && (pending?.beggarRisk ?? 0) >= 5) return 'wilderness'
+  if (pending?.id === 'forage' && pending.target === 'herbs' && pending.face === 8) return 'forage'
+  if (pending?.id === 'tunnelCamp' && pending.face === 10 && state.tunnel?.campDue) return 'tunnel'
+}
+
 export function tunnelEventNeedsNote(state: SoloState) {
   return !!state.pending && !tunnelFight(state.pending) && !!tunnelEventAt(state)?.guided
 }
@@ -1788,7 +2886,54 @@ function warbandDeaths(state: SoloState, namedId?: string, board?: GmEncounter, 
   return state.namedWarbands
 }
 
+function settlementSkirmishDraw(state: SoloState, pending: Pending) {
+  const encounter = pending.settlementSkirmish
+  if (!encounter) return
+  if (encounter.cause !== 'brawl') {
+    const family = encounter.cause === 'siege' ? encounter.family : 'bandit'
+    const count = encounter.cause === 'siege' ? 6 : encounter.companySize
+    return infestationRoster(family, count, pending.warband ?? { followers: [] },
+      family === 'iceguard' ? state.namedIceguards : state.namedWarbands, 'none')
+  }
+  const roster: EnemyGroup[] = [{ profile: 'bandit', name: text('Bandido', 'Bandit'), count: encounter.companySize }]
+  return { roster, remaining: 0, needsName: false }
+}
+
+export function awaitingSiegeReward(state: SoloState) {
+  const pending = state.pending
+  return pending?.settlementSkirmish?.cause === 'siege' && pending.resolution?.ending === 'victory' && pending.face === undefined
+}
+
+function settlementSkirmishDice(state: SoloState, pending: Pending) {
+  const draw = settlementSkirmishDraw(state, pending)
+  if (draw?.remaining) return { kind: 'followers', count: draw.remaining, sides: 10 as const } as const
+  if (draw?.needsName) return { kind: 'name', count: 1, sides: 6 as const } as const
+  if (awaitingSiegeReward(state)) return { kind: 'reward', count: 1, sides: 10 as const } as const
+}
+
+export function settlementSkirmishVictory(state: SoloState) {
+  const pending = state.pending
+  if (!pending?.settlementSkirmish || !pending.tactical) return false
+  const { remaining, needsName, roster } = settlementSkirmishDraw(state, pending)!
+  if (remaining || needsName) return false
+  const opponents = pending.tactical.enemies.filter(isCombatant)
+  return matchesRoster(opponents, roster) && (opponents.every(enemy => enemy.hp === 0) || pending.opposition?.routed === true)
+}
+
+function settlementBattleReward(pending: Pending) {
+  if (pending.resolution?.ending !== 'victory') return
+  const cause = pending.settlementSkirmish?.cause
+  return cause === 'brawl' ? streetRewardSilver : cause === 'siege' ? pending.face : undefined
+}
+
 export function procedureDice(state: SoloState, pending: Pending) {
+  if (hasDayEncounter(pending)) return dayEncounterDice(state, pending)?.count ?? 0
+  if (pending.settlementSkirmish) return settlementSkirmishDice(state, pending)?.count ?? 0
+  if (pending.id === 'settlementEvent') return pending.faces ? 0 : 2
+  if (hasMistBattle(state)) return 0
+  if (hasNightEncounter(pending)) return nightDice(state, pending)?.count ?? 0
+  if (hasTerritorialEncounter(pending)) return territorialDice(state, pending)?.count ?? 0
+  if (pending.id === 'event' && pending.target === 'wilderness') return pending.faces || pending.hazard || fixedWildernessEvent(state) ? 0 : 2
   if (pending.survey) return dungeonRoll(state, pending)?.count ?? 0
   if (!needsRoll(state, pending)) return 0
   if (pending.id === 'cursedOffer') return pending.face ? 3 : 1
@@ -1847,6 +2992,11 @@ export function procedureDice(state: SoloState, pending: Pending) {
 }
 
 export function procedureDieSides(state: SoloState, pending: Pending): 4 | 6 | 10 {
+  if (hasDayEncounter(pending)) return dayEncounterDice(state, pending)?.sides ?? 10
+  if (pending.settlementSkirmish) return settlementSkirmishDice(state, pending)?.sides ?? 10
+  if (pending.id === 'settlementEvent') return 10
+  if (hasNightEncounter(pending)) return nightDice(state, pending)?.sides ?? 10
+  if (hasTerritorialEncounter(pending)) return territorialDice(state, pending)?.sides ?? 6
   if (pending.survey) return dungeonRoll(state, pending)?.sides ?? 6
   if (pending.id === 'surveySettlement') return settlementDice(currentLocation(state)!).sides
   if (pending.id === 'wagonBattle') return wagonWolfPack(state, pending) ? 10 : warbandDice(state, pending)?.sides ?? 10
@@ -1871,15 +3021,28 @@ export function travelDistance(speed: number, hazardous: boolean, pace: Pace = '
 }
 
 export function prompt(state: SoloState): {
-  title: Text; detail?: Text; dungeonEvent?: true; objective?: typeof assignments[number]['discovery']; encounter?: { profile: string; count: number; roster?: readonly EnemyGroup[] }
+  title: Text; detail?: Text; dungeonEvent?: true; objective?: typeof assignments[number]['discovery'];
+  challenge?: import('./challenges').ChallengeId; encounter?: { profile: string; count: number; roster?: readonly EnemyGroup[] }
 } | undefined {
   const pending = state.pending
   if (!pending) return
+  const camp = treantCampBattle(state)
+  if (camp) return { title: treantCampName,
+    detail: text('Os bandidos carregam os machados do pedido do Treant. Cada bandido abatido deixa um machado.',
+      'The bandits carry the axes the Treant requested. Each fallen bandit drops an axe.'), encounter: makeEncounter(treantBandits(camp.bandits)) }
+  if (pending.recruit && 'kind' in pending.recruit) return { title: text('Baraldak após o resgate', 'Baraldak after the rescue') }
   if (pending.id === 'woodcut' && pending.face === 1) {
     const profile = 'treant'
     const name = locationFor(state)?.realm === 'iceguard' ? text('Ente de Farorn', 'Farorn Treant') : text('Ente de Fangrim', 'Fangrim Treant')
     const count = Math.max(3, pending.companySize ?? state.party.length)
     return { title: woodTrouble[0]!.label, detail: woodTrouble[0]!.guide, encounter: { profile, count, roster: [{ profile, name, count }] } }
+  }
+  if (pending.id === 'mine' && miningSpiders(pending.face, pending.mining?.extra)) {
+    const profile = 'spider-giant'
+    const count = pending.companySize ?? state.party.length
+    const name = text('Aranha de Icemark', 'Icemark Spider')
+    return { title: miningTrouble(1)!.title, detail: text('As aranhas avançam da escavação.', 'Spiders rush out of the mine.'),
+      encounter: { profile, count, roster: [{ profile, name, count }] } }
   }
   const current = currentLocation(state)
   const chosen = pending.face ?? pending.faces?.[0]
@@ -1912,13 +3075,16 @@ export function prompt(state: SoloState): {
     const weather = dueWeather(state)!
     const [pt, en] = complicationText(weather.code)
     const die = 'Cd' + weather.sides
-    return { title: weatherNames[weather.code], detail: text(pt.replace('Cd6', die), en.replace('Cd6', die)) }
+    return { title: weatherName(weather), detail: weather.mist ? text('A Névoa continua em ' + die + '.', 'Mist remains at ' + die + '.')
+      : text(pt.replace('Cd6', die), en.replace('Cd6', die)) }
   }
   if (pending.id === 'checkTravel' && pending.faces) {
     const code = complicationResult(pending.faces, check!.pace)
     return { title: procedures.checkTravel.label, detail: complicationText(code) }
   }
-  if (pending.id === 'event' && check?.code !== undefined && pending.target !== 'encounter') {
+  if (pending.id === 'event' && check?.code !== undefined && pending.target === undefined) {
+    if (pending.trackMist) return { title: icemarkMistName, detail: text('A Névoa cobre o hexágono. Quem não pertence à Guarda do Gelo tem Desvantagem em testes de perícia ao ar livre.',
+      'Mist covers the hex. Outdoors, anyone outside the Iceguard has Hinder on Skill Checks.') }
     return { title: ['Complicação da viagem', 'Travel complication'], detail: complicationText(check.code) }
   }
   const encounter = (face: number) => ({ profile: pick(encounterProfiles, face), count: Math.max(1, Math.min(4, state.party.length)) })
@@ -2588,12 +3754,17 @@ export function prompt(state: SoloState): {
     const room = survey.known === -1 ? dungeon!.entranceRoom : survey.known === undefined ? undefined : dungeon!.rooms[survey.known]
     const face = survey.face ?? room?.face ?? dungeon?.special?.entrance
     const entry = survey.secretRoom ? secretPassage : room?.path?.passage
-    const shape = face === undefined ? undefined : specialRoom(site.id, face, entry)
-    const overview = survey.overview ? ordinaryOverviewFor(site.id, survey.overview) : undefined
+    const shape = face === undefined ? undefined : specialRoom(site.id, face, entry, dungeonDiscovery(site))
+    const overview = survey.overview ? ordinaryOverviewFor(site.id, survey.overview, dungeonDiscovery(site)) : undefined
     const title = shape?.title ?? overview?.title ?? site.name
     const phase = dungeonRoll(state, pending)
     const description = shape?.description ?? overview?.entrance
     if (phase) return { title, detail: description }
+    const robbery = chamberRobbery(state, pending)
+    if (robbery) return { title: text('Os ladrões na câmara final', 'The thieves in the final chamber'),
+      detail: text('O chefe e seu bando guardam as pratas roubadas. Vença o encontro para recuperar o dinheiro.',
+        'The chief and the gang guard the stolen silver. Defeat them to recover the money.'),
+      encounter: makeEncounter(robberyRoster(robbery)) }
     if (templeDragonEncounter(state, site, survey)) return { title,
       detail: text('O dragão vermelho guarda a câmara final. Seu sopro de fogo atinge um cone Próximo. Use Reflexos, com metade do dano se passar.',
         'A red dragon guards the final chamber. Its fire breath hits a Near cone. Use Reflex, taking half damage on a pass.'),
@@ -2612,7 +3783,9 @@ export function prompt(state: SoloState): {
     if (defenders.count) {
       const count = surveyingCompany(defenders, state)
       const enemies = surveyRoster(state, site, defenders, count, Boolean(knownSurvey)).roster
-      return { title, detail: dungeonClearanceAt(state)
+      return { title, detail: survey.cleanup
+        ? text('O bando que tomou os esgotos bloqueia a passagem. Escolha como reagir.', 'The bandits who overran the sewers block the passage. Decide how to react.')
+        : dungeonClearanceAt(state)
         ? text('Para concluir a missão, abata este bando. Se a companhia passar despercebida ou recuar, os inimigos ficam na sala.',
           'Defeat this warband to complete the mission. If the company sneaks past or withdraws, the enemies stay in this room.')
         : text('Há habitantes nesta sala. Escolha como reagir.', 'The room is occupied. Decide how to react.'), encounter: makeEncounter(enemies) }
@@ -2629,7 +3802,7 @@ export function prompt(state: SoloState): {
     const event = survey.event ?? knownSurvey?.event
     if (event) {
       const rolled = rollPercentile(event)
-      return { title, dungeonEvent: true, detail: (ordinaryDungeonType(site.id) === 'sewer' && sewerRoomEvent(rolled)) || specialRoomEvent(rolled) }
+      return { title, dungeonEvent: true, detail: (ordinaryDungeonType(site.id, dungeonDiscovery(site)) === 'sewer' && sewerRoomEvent(rolled)) || specialRoomEvent(rolled) }
     }
     return { title, detail: description ?? (survey.size && !sizeDiceLeft(survey.size)
       ? text('Os dados de tamanho se esgotaram nesta sala. Registre a chegada e investigue a câmara guardada.',
@@ -2650,9 +3823,82 @@ export function prompt(state: SoloState): {
       'Defeat the guardian to recover the artifact. Withdrawal preserves the encounter.'),
       encounter: makeEncounter(defenders?.roster ?? chamber.enemies) }
   }
+  if (pending.settlementSkirmish) {
+    const { cause } = pending.settlementSkirmish
+    const draw = settlementSkirmishDraw(state, pending)
+    const dice = settlementSkirmishDice(state, pending)
+    return { title: cause === 'siege' ? text('Defender a muralha norte', 'Defend the north wall')
+      : cause === 'brawl' ? text('Briga de rua', 'Street brawl') : cause === 'collectors'
+        ? text('Bando de cobradores', 'Debt collector warband') : text('Tumulto nas ruas', 'Violence in the streets'),
+      detail: dice?.kind === 'reward' ? text('A muralha está segura. Role as pratas da recompensa.', 'The wall is secure. Roll the silver reward.')
+        : dice ? text('Componha o bando pela tabela de Icemark.', 'Draw the warband using the Icemark table.')
+        : cause === 'siege' ? text('Três guerreiros aliados defendem a muralha com a companhia.', 'Three allied warriors defend the wall with the company.')
+        : cause === 'brawl' ? text('Derrote os bandidos para defender a loja e receber 20 pratas.',
+          'Defeat the bandits to protect the shop and earn 20 silver.')
+          : cause === 'collectors' ? text('Os cobradores atacam a companhia pelo atraso no pagamento.', 'The debt collectors attack the company over the late payment.')
+          : text('Enfrente o bando que atacou a companhia enquanto ela tentava dispersar a multidão.',
+            'Face the warband that attacked while the company tried to calm the crowd.'),
+      encounter: (!dice || dice.kind === 'reward') && draw ? makeEncounter(draw.roster) : undefined }
+  }
+  if (pending.id === 'settlementMerchant') return {
+    title: pending.merchantStock?.kind === 'alchemist' ? text('Alquimista visitante', 'Visiting alchemist') : text('Mercado clandestino', 'Black market'),
+  }
+  if (pending.id === 'settlementEvent') {
+    const event = settlementEventAt(state)
+    return event ? { title: event.title, detail: event.detail } : { title: procedures.settlementEvent.label }
+  }
   if (pending.id === 'mission' && chosen) {
     const assignment = pick(assignments, chosen)
     return { title: assignment.title, detail: assignment.objective }
+  }
+  if (hasMistBattle(state)) return { title: wildernessResult(state)?.title ?? text('Sangues da Névoa', 'Mistbloods'),
+    detail: text('Os Sangues da Névoa cercam a companhia. A Névoa impõe Desvantagem em testes de perícia.',
+      'Mistbloods surround the company. Mist imposes Hinder on Skill Checks.'), encounter: makeEncounter(mistbloods(state)) }
+  if (hasDayEncounter(pending)) {
+    const npc = dayNpc(state, pending)
+    const warband = dayWarband(state, pending)
+    return { title: npc ? npc.title : warband?.roster[0]?.name ?? text('Encontro por terreno', 'Terrain encounter'),
+      detail: npc ? text('Encontro de NPCs da T4.', 'T4 NPC encounter.') : text('Encontro diurno da T2.', 'Daytime encounter from T2.'),
+      encounter: warband?.roster.length && !dayEncounterDice(state, pending) ? makeEncounter(warband.roster) : undefined }
+  }
+  if (hasNightEncounter(pending)) {
+    const draw = nightDraw(state, pending)
+    if (!draw) return { title: text('Encontro noturno', 'Night encounter'),
+      detail: text('Role d10 na coluna Noite da T2 de Icemark.', 'Roll a d10 on the Night column of Icemark T2.') }
+    const step = nightDice(state, pending)
+    return { title: nightTitle[draw.kind],
+      detail: step ? text('Role as vagas restantes para compor o grupo.', 'Roll the remaining places to compose the group.')
+        : text('O grupo interceptou a companhia no escuro. Prepare o combate.', 'The group intercepted the company in the dark. Prepare for combat.'),
+      encounter: !step && draw.roster.length ? makeEncounter(draw.roster) : undefined }
+  }
+  if (hasTerritorialEncounter(pending)) {
+    const returned = territorialPatrolHere(state)
+    if (returned) return { title: territories[returned.territory],
+      detail: text('O bando que sobreviveu está de volta, com PV recuperados e sem condições do confronto anterior.',
+        'The surviving warband is back with restored HP and its previous conditions cleared.'),
+      encounter: makeEncounter(returned.roster) }
+    const territory = travelTerritory(state)!
+    const draw = territorialDraw(state, pending)
+    const step = territorialDice(state, pending)
+    return { title: territories[territory],
+      detail: pending.face === undefined ? text('Role d6 para determinar o tamanho do bando. Há pelo menos um adversário por integrante da companhia.',
+        'Roll a d6 for the warband size. There is at least one opponent per party member.')
+        : step ? text('Role na tabela do povo local para completar o bando.', 'Roll on the local people’s table to fill the warband.')
+          : text('O bando interceptou a companhia em seu território.', 'The warband intercepted the company in its territory.'),
+      encounter: !step && draw?.roster.length ? makeEncounter(draw.roster) : undefined }
+  }
+  if (pending.id === 'event' && pending.target === 'wilderness') {
+    const event = wildernessResult(state)
+    const roster = hasWildernessConflictBattle(state) && wildernessConflictRoster(state)?.roster
+    const detail = event?.number === 106 ? state.shackledStrength ? text('A cena já foi resolvida. A companhia pode seguir viagem.',
+      'This encounter was already resolved. The company can continue traveling.') : shackledOffer
+      : event?.number === 107 ? hangingCages
+        : event?.number === 109 && !pending.wolfMenaceKey ? wolfMenaceOffer
+          : event?.number === 123 && roster ? text('Os condutores mortos-vivos se erguem das carroças.', 'The undead drivers rise from the wagons.')
+            : wildernessConflictSpec(state)?.description
+    return { title: event?.title ?? text('Encontro nas terras selvagens', 'Wilderness encounter'),
+      detail: detail ?? (event && text('Icemark · T16 · p. ' + event.page, 'Icemark · T16 · p. ' + event.page)),
+      encounter: roster && roster.length ? makeEncounter(roster) : undefined }
   }
   if (pending.id === 'event' && chosen) {
     const mission = activeMission(state)
@@ -2661,6 +3907,9 @@ export function prompt(state: SoloState): {
     const discovery = event === roadEvents[1] && mission?.kind === 'investigation' && !mission.objectiveDone && !mission.discovery
     return { title: event.title, detail: discovery ? text(event.detail[0] + ' Há destroços de caravanas saqueadas nas imediações.',
       event.detail[1] + ' Wreckage from raided caravans lies nearby.') : event.detail,
+      challenge: event === roadEvents[2] ? 'waymark' : event === townEvents[0] ? 'watch' : event === townEvents[1] ? 'cargo'
+        : event === townEvents[2] ? 'message' : event === siteEvents[0] ? 'crossing' : event === siteEvents[1] ? 'traces'
+          : event === siteEvents[2] ? 'crevice' : undefined,
       encounter: event === roadEvents[1] ? encounter(chosen) : undefined }
   }
   if (pending.id === 'recruit') return { title: procedures.recruit.label,
@@ -2686,7 +3935,7 @@ export function prompt(state: SoloState): {
   if (pending.id === 'fieldObjective') {
     const mission = fieldObjectiveAt(state)!
     const objective = assignments[mission.assignment]!.discovery
-    return { title: procedures.fieldObjective.label, detail: objective.detail, objective }
+    return { title: procedures.fieldObjective.label, detail: objective.detail, objective, challenge: objective.challenge }
   }
   if (pending.id === 'explore' && current?.dungeon) {
     const index = roomIndex(current.dungeon)
@@ -2695,13 +3944,17 @@ export function prompt(state: SoloState): {
       const room = sites[current.dungeon.style]!.rooms[index]!
       const mission = activeMission(state)
       const objective = index === 2 && mission && !mission.kind && mission.id === current.id ? assignments[mission.assignment]?.discovery : undefined
+      const situation = pick(roomSituations, face)
+      const foes = index === 1 || index === 0 && situation === roomSituations[1]
       return {
         title: room, objective,
-        detail: objective?.detail ?? pick(roomSituations, face),
-        encounter: index === 1 || index === 0 && pick(roomSituations, face) === roomSituations[1] ? encounter(face) : undefined,
+        detail: objective?.detail ?? situation,
+        challenge: foes ? undefined : objective?.challenge ?? (situation === roomSituations[0] ? 'crossing' : 'traces'),
+        encounter: foes ? encounter(face) : undefined,
       }
     }
   }
+  if (pending.id === 'leave' && caveExitHere(state)) return { title: caveExitTitle }
   if (pending.id === 'leave' && pending.dungeonBacktrack && state.room !== undefined) return { title: dungeonBacktrackTitle }
   if (pending.id === 'prepare') return { title: procedures.prepare.label,
     detail: text('Escolha o navegador, confira rações, água, luz e ferramentas na Ficha e revise o percurso antes de partir.',
@@ -2761,7 +4014,8 @@ function regroupAfterFlee(pending: Pending, party: string[]): HeldEncounter {
   return {
     tactical: { ...pending.tactical!, time: { ...pending.tactical!.time, round: 1 }, acted: undefined,
       enemies: pending.tactical!.enemies.map(enemy => enemy.hp > 0 ? { ...enemy, hp: enemy.maxHp, conditions: [] } : enemy) },
-    tacticalParty: party, movement: pending.movement && { round: 1, spent: {}, terrain: pending.movement.terrain }, warband: pending.warband,
+    tacticalParty: party, movement: pending.movement && { round: 1, spent: {}, terrain: pending.movement.terrain,
+      aquaPermanent: pending.movement.aquaPermanent }, warband: pending.warband,
   }
 }
 
@@ -2774,6 +4028,12 @@ function markDragonOccupation(state: SoloState, mission: DragonMission, at: numb
   } : entry) }
 }
 
+export function soloDragonColor(state: SoloState): DragonColor | undefined {
+  const pending = state.pending
+  if (pending?.id === 'dragonBattle') return 'black'
+  if (activeMission(state)?.kind === 'templePurge' || pending?.id === 'redDragonBattle' || wildernessConflictSpec(state)?.family === 'redDragons') return 'red'
+}
+
 const fallenDragons = (pending: Pending) => pending.tactical?.enemies.filter(enemy => enemy.profileId === dragonProfile && enemy.hp === 0).length ?? 0
 function survivingPatrol(state: SoloState): EnemyGroup[] {
   const board = state.pending!.tactical!
@@ -2781,7 +4041,7 @@ function survivingPatrol(state: SoloState): EnemyGroup[] {
   let slot = 0
   return roster.flatMap(group => Array.from({ length: group.count }, (_, index) => {
     const id = ++slot
-    const enemy = board.enemies.find(candidate => candidate.id === id)
+    const enemy = board.enemies.find(candidate => group.namedId ? candidate.namedId === group.namedId : candidate.id === id)
     const suffix = index === 0 ? '' : ' ' + (index + 1)
     return enemy?.profileId === group.profile && enemy.hp > 0
       ? [{ ...group, name: text(group.name[0] + suffix, group.name[1] + suffix), count: 1 }] : []
@@ -2809,13 +4069,15 @@ export function infestationVictory(state: SoloState) {
 }
 
 export function dungeonClearanceCombat(state: SoloState) {
-  return Boolean(state.pending?.survey && dungeonClearanceAt(state) && prompt(state)?.encounter)
+  const survey = state.pending?.survey
+  return Boolean(survey && (survey.cleanup || chamberRobbery(state) || dungeonClearanceAt(state)) && prompt(state)?.encounter)
 }
 
 export function dungeonClearanceVictory(state: SoloState) {
   const roster = prompt(state)?.encounter?.roster
   const enemies = state.pending?.tactical?.enemies.filter(enemy => enemy.kind !== 'npc')
-  return Boolean(roster && enemies && enemies.every(enemy => enemy.hp === 0) && matchesRoster(enemies, roster))
+  const routedBandits = (state.pending?.survey?.cleanup || chamberRobbery(state)) && state.pending?.opposition?.routed
+  return Boolean(roster && enemies && (routedBandits || enemies.every(enemy => enemy.hp === 0)) && matchesRoster(enemies, roster))
 }
 
 function recordDungeonClearance(state: SoloState, mission: DungeonContractMission, dungeon: Dungeon, index: number, room: Room, battle: boolean, dragon = false) {
@@ -2848,15 +4110,19 @@ export function slayingVictory(state: SoloState) {
 export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
   const p = state.pending
   const fugitiveConcluded = p?.id === 'fugitiveBattle' && (fugitiveSurrenderReady(state) || fugitiveGangFled(state))
-  if (!p || p.spellCast || p.tensionWear || p.id === 'recruit' || p.id === 'hunt' && !huntGame(p) || p.recruit || (p.id === 'surveySettlement' ? procedureDice(state, p) > 0 : needsRoll(state, p) && !p.face && !p.faces) || procedureOutcome(state, p) && !p.resolution?.outcome && !fugitiveConcluded
-    || p.id === 'free' && !p.resolution?.note || p.id === 'dragonBattle' && p.resolution?.ending === 'victory' && fallenDragons(p) > 0 && (!p.dragonSpoils || p.dragonSpoilsPack && !p.dragonLoot)) return
+  if (!p || p.id === 'settlementEvent' || p.id === 'settlementBail' || p.merchantStock || p.id === 'settlementMerchant' || p.id === 'repayMarketDebt' || p.spellCast || p.tensionWear || p.id === 'recruit' || p.id === 'hunt' && !huntGame(p) || p.recruit || (p.id === 'surveySettlement' ? procedureDice(state, p) > 0 : needsRoll(state, p) && !p.face && !p.faces) || procedureOutcome(state, p) && !p.resolution?.outcome && !fugitiveConcluded
+    || p.id === 'free' && !p.resolution?.note || p.id === 'dragonBattle' && p.resolution?.ending === 'victory' && fallenDragons(p) > 0
+      && (!p.dragonSpoils || p.dragonSpoilsPack && !p.dragonLoot && p.dragonSpoils.some(draw => draw.face < 4 || draw.face === 6))) return
   const ending = p.resolution?.ending
   const mission = activeMission(state)
-  const combatChange = state.icemarkReputation && p.id !== 'fugitiveBattle' && p.id !== 'dragonBattle' && p.id !== 'hunt' && (p.id !== 'borderBattle' || ending === 'victory')
-    && (p.id !== 'dispatchAmbush' || ending === 'victory' || ending === 'enemySurrender')
-    ? ending === 'victory' || ending === 'enemySurrender' ? 1 : ending === 'escape' ? -1 : 0
+  const ritual = wildernessResult(state)?.number
+  const combatChange = ritual === 112 || ritual === 114 ? 0
+    : state.icemarkReputation && p.id !== 'fugitiveBattle' && p.id !== 'dragonBattle' && p.id !== 'hunt' && (p.id !== 'borderBattle' || ending === 'victory')
+    && p.id !== 'settlementSkirmish' && !(treantCampBattle(state) && p.opposition?.routed && ending === 'escape') && (p.id !== 'dispatchAmbush' || ending === 'victory' || ending === 'enemySurrender')
+    ? ending === 'victory' || ending === 'enemySurrender' ? 1 : ending === 'escape' ? hasTerritorialEncounter(p) || isBanditChallenge(state) ? -2 : -1 : 0
     : 0
-  const plan = (patch: Partial<SoloState> = {}, minutes = 0, detail?: Text, reminder?: Text, report?: Text): Plan => {
+  const plan = (patch: Partial<SoloState> = {}, minutes = 0, detail?: Text, reminder?: Text, report?: Text,
+    finalizedTravel?: Pick<NonNullable<SoloState['travelCheck']>, 'ulrokTrail' | 'redSearch'>): Plan => {
     const retreat = ending === 'escape' ? locationFor(state, p.resolution?.retreatTo) : undefined
     let next = { ...state, ...patch }
     if (retreat) {
@@ -2870,16 +4136,17 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       detail = detail ? text(detail[0] + ' ' + movement[0], detail[1] + ' ' + movement[1]) : movement
       report = report && text(report[0] + ' ' + movement[0], report[1] + ' ' + movement[1])
     }
-    const ulrokTrail = state.travelCheck?.ulrokTrail
-    if (mission?.kind === 'ulrokRescue' && ulrokTrail?.length && !next.travelCheck && next.current === state.current && !mission.destination) {
+    const recordedTrail = finalizedTravel ?? (next.current === state.current ? state.travelCheck : undefined)
+    const ulrokTrail = recordedTrail?.ulrokTrail
+    if (mission?.kind === 'ulrokRescue' && ulrokTrail?.length && !next.travelCheck && !mission.destination) {
       const trail = [...mission.trail, ...ulrokTrail]
       const destination = trail.length === 3 ? trail.at(-1) : undefined
       next = { ...next, missions: next.missions.map(entry => entry.id === mission.id ? { ...mission, trail, destination } : entry) }
       if (destination) reminder = text('A companhia entrou no terceiro hexágono de montanha e encontrou o acampamento Ulrok.',
         'The company entered the third mountain hex and found the Ulrok camp.')
     }
-    const search = state.travelCheck?.redSearch
-    if (mission?.kind === 'redDragons' && search?.length && !next.travelCheck && next.current === state.current) {
+    const search = recordedTrail?.redSearch
+    if (mission?.kind === 'redDragons' && search?.length && !next.travelCheck) {
       const searched = [...mission.searched, ...search.map(draw => draw.site)]
       const clue = search.find(draw => draw.face <= 3)?.site
       next = { ...next, missions: state.missions.map(entry => entry.id === mission.id ? { ...mission, searched, clue } : entry) }
@@ -2919,8 +4186,8 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
   const outcome = p.resolution?.outcome ?? (sewerWithdraw ? 'withdraw' : undefined)
   const fightingInSewer = !!sewer && sewerBattle(state)
   const sewerPass = sewerEncounterResult(p)
-  const clearance = p.survey ? dungeonClearanceAt(state, mission) : undefined
-  const clearanceBattle = !!clearance && dungeonClearanceCombat(state)
+  const clearance = p.survey && !p.survey.cleanup ? dungeonClearanceAt(state, mission) : undefined
+  const clearanceBattle = dungeonClearanceCombat(state)
   const bypass = clearanceBattle && outcome === 'bypass' && p.check?.kind === 'sneak' && checkPassed(p.check)
   const withdraw = clearanceBattle && !p.survey?.tension && !p.tactical && outcome === 'withdraw'
   if (clearanceBattle && (!ending && !bypass && !withdraw || ending === 'victory' && !dungeonClearanceVictory(state))) return
@@ -2960,12 +4227,18 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
     if (!current || !dungeon?.special || !room || !p.check || !review) return
     const { dice, quantity } = p.roomSearch!
     const secret = inSecretRoom(state) ? true : undefined
-    const search: RoomSearch = { check: p.check, dice, quantity, note: review.note, secret }
+    const special = p.roomSearch?.special
+    const search: RoomSearch = { check: p.check, dice, quantity, note: review.note, secret, special }
     const searched = { ...room, search }
     const passed = checkPassed(p.check)
-    const found = roomFind(dice, secret)
-    const detail = found && carriesRoomFind(found) && !review.carrier
-      ? text(found.detail[0] + ' A companhia deixou o achado no local.', found.detail[1] + ' The company left the find here.') : found?.detail
+    const found = roomFind(dice, secret, special)
+    const rune = found?.rune && quantity ? secretRoomRune(quantity) : undefined
+    const finding = rune?.title ?? found?.detail
+    // Earlier campaigns recorded these runes with a note instead of an inventory recipient.
+    const leftBehind = carriesRoomFind(found) && !review.carrier && !review.splitSilver && !(rune && review.note)
+    const detail = finding && leftBehind
+      ? text(finding[0] + (rune ? '. ' : ' ') + 'A companhia deixou o achado no local.',
+        finding[1] + (rune ? '. ' : ' ') + 'The company left the find here.') : finding
     const pressure = raiseDungeonTension(current, dungeon.special, passed ? undefined : review.key + '-wear')
     const visited = { ...current, dungeon: { ...dungeon, special: pressure.special,
       ...(state.room === undefined ? { entranceRoom: searched } : { rooms: dungeon.rooms.map((item, index) => index === state.room ? searched : item) }) } }
@@ -2974,7 +4247,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
   }
   if (p.id === 'dungeonTension') {
     if (!outcome && !sewerPass) return
-    if ((clearance && clearanceBattle || fightingInSewer || sewerWithdraw) && current?.dungeon) {
+    if ((clearanceBattle || fightingInSewer || sewerWithdraw) && current?.dungeon) {
       const dungeon = current.dungeon
       const index = state.room ?? -1
       const old = index === -1 ? dungeon.entranceRoom : dungeon.rooms[index]
@@ -2989,13 +4262,13 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       const missions = clearance ? recordDungeonClearance(state, clearance, next, index, room, true) : state.missions
       return plan({ locations: updateLocation(state, { ...current, dungeon: next }), missions,
         ...dungeonNamedDeaths(state, p.survey?.warband?.namedId, p.tactical),
-        inside: won || index !== -1, room: won ? state.room : room.path?.parent }, sceneMinutes, won
+        inside: won || index !== -1 || !!current.oneWayCave, room: won ? state.room : room.path?.parent }, sceneMinutes, won
         ? text('A companhia derrotou os inimigos atraídos pelo ruído.', 'The company defeated the enemies drawn by the noise.')
         : text('O bando que veio pelo ruído permanece na sala.', 'The enemies drawn by the noise remain in the room.'))
     }
     if (outcome === 'withdraw' || outcome === 'failure') {
       const parent = state.room === undefined ? undefined : current?.dungeon?.rooms[state.room]?.path?.parent
-      return plan({ inside: state.room !== undefined, room: parent }, sceneMinutes,
+      return plan({ inside: state.room !== undefined || !!current?.oneWayCave, room: parent }, sceneMinutes,
         text('A companhia recuou pela ligação conhecida. O novo nível de Perigo foi mantido.', 'The company withdrew through the known connection. The new Danger level remains.'))
     }
     return plan({}, sceneMinutes, text('A companhia continua na mesma sala. O novo nível de Perigo foi mantido.',
@@ -3017,18 +4290,19 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
     const boss = templeDragonEncounter(state, site, survey)
     const cleared = clearanceBattle ? ending === 'victory' : !outcome || outcome === 'success' || outcome === 'bypass'
     const population = ordinaryPopulation(site, survey)
-    const held = heldRoomEncounter(old, survey)
+    const robbery = chamberRobbery(state)
+    const held = robbery ? old?.robbery === robbery.key ? old : undefined : heldRoomEncounter(old, survey)
     const savedSurvey = held && !sewer ? held.survey : { ...survey,
       ...(sewerWithdraw && { sewerChoice: undefined }),
       ...(old?.survey?.secretEvent && { secretEvent: old.survey.secretEvent, sleeper: old.survey.sleeper, trap: old.survey.trap }),
       ...(population && { inhabitants: population }) }
     const stored = held?.heldRoster && (outcome === 'bypass' || !outcome && awaitingChamberContract(state, site, survey.known)) ? held : undefined
-    const room: Room = stored ?? { face, search: old?.search, altar: old?.altar, depositedRelics: old?.depositedRelics, path: entrance ? undefined : old?.path ?? { parent: state.room, passage: passageIndex(p.target)! },
+    const room: Room = stored ?? { face, robbery: robbery?.key, search: old?.search, altar: old?.altar, depositedRelics: old?.depositedRelics, path: entrance ? undefined : old?.path ?? { parent: state.room, passage: passageIndex(p.target)! },
       outcome: outcome ?? 'success', cleared, tactical: outcome === 'withdraw' || outcome === 'failure' ? p.tactical : undefined,
       tacticalParty: p.tactical ? [...state.party] : undefined, movement: p.movement, distance: p.distance, reaction: p.reaction,
-      survey: savedSurvey, heldRoster: cleared ? undefined : clearanceBattle || fightingInSewer ? held?.heldRoster ?? prompt(state)?.encounter?.roster?.slice() : held?.heldRoster }
+      survey: savedSurvey, heldRoster: cleared ? undefined : clearanceBattle || fightingInSewer || site.oneWayCave ? held?.heldRoster ?? prompt(state)?.encounter?.roster?.slice() : held?.heldRoster }
     const special: SpecialDungeon = dungeon.special ?? { entrance: face, dice: 10 }
-    const kind = ordinaryDungeonType(site.id)
+    const kind = ordinaryDungeonType(site.id, dungeonDiscovery(site))
     const ordinary = kind && survey.overview ? { overview: special[kind]?.overview ?? survey.overview,
       inhabitants: kind === 'sewer' ? undefined : survey.overview } : undefined
     const remaining = survey.size ? sizeDiceLeft(survey.size) : special.dice
@@ -3077,8 +4351,11 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
     const discovery = recovery?.kind === 'priestRescue'
       ? text('A companhia encontrou o sacerdote ferido na câmara final.', 'The company found the wounded priest in the final chamber.')
       : recovery && text('A companhia encontrou o saque na câmara final.', 'The company found the plunder in the final chamber.')
-    return plan({ locations: updateLocation(state, visited), inside: cleared || bypass || state.inside, missions: nextMissions, ...namedDeaths, pending: nextProcedure,
-      room: cleared || bypass ? (entrance ? undefined : index) : state.room }, sceneMinutes, sewerPass ?? discovery ?? (bypass
+    const recovered = robbery && cleared
+    const sewerRobberies = recovered ? Object.fromEntries(Object.entries(state.sewerRobberies ?? {}).filter(([city]) => city !== site.id)) : state.sewerRobberies
+    const refund = recovered && text('A companhia recuperou as pratas roubadas.', 'The company recovered the stolen silver.')
+    return plan({ locations: updateLocation(state, visited), inside: cleared || bypass || state.inside || !!site.oneWayCave, missions: nextMissions, ...namedDeaths, pending: nextProcedure,
+      sewerRobberies, room: cleared || bypass ? (entrance ? undefined : index) : state.room }, sceneMinutes, refund || sewerPass || discovery || (bypass
       ? text('A companhia atravessou sem alertar o bando. Os inimigos permanecem na sala e ainda impedem a conclusão da missão.',
         'The company passed without alerting the warband. The enemies remain in the room and must be cleared to complete the mission.')
       : !cleared
@@ -3096,6 +4373,10 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
           'The dragon was slain. Check the remaining rooms before returning to the settlement.')
       : final === index && isDungeonMission(mission) && !requiresDungeonClearance(mission) && mission.destination === site.id && !mission.defeated
         ? text('A companhia encontrou a câmara do líder.', 'The company found the leader’s chamber.')
+      : final === index && site.oneWayCave
+        ? text('A saída leva da câmara final de volta ao mesmo hexágono.', 'The exit in the final chamber leads back to the same hex.')
+      : entrance && site.oneWayCave && !state.inside
+        ? text('A passagem para a superfície ficou para trás. A saída fica na câmara final.', 'The way to the surface is sealed behind you. The exit lies in the final chamber.')
       : final === index && kind
         ? text('Esta é a última câmara. Registre a posição e volte por uma passagem conhecida.',
           'This is the final chamber. Record your position and return through a known passage.')
@@ -4096,7 +5377,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       if (travelling ? p.face === undefined && p.tunnelThreat === undefined : !p.check) return
       const event = tunnelEventAt(state)
       if (event?.toll && !p.tunnelChoice) return
-      if (tunnelEventNeedsNote(state) && !p.resolution?.note) return
+      if (tunnelEventNeedsNote(state) && !p.resolution?.note && !p.packLoss) return
       const clearance = tunnelClearanceAt(state, mission)
       const fight = tunnelFight(p) || p.tunnelThreat !== undefined
       if (fight && (clearance ? !legalClearanceEnding(state, p.resolution)
@@ -4111,7 +5392,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       const strict = clearance && tunnelClearanceStep(state, clearance, shelter, night ? true : undefined)
       const tunnel: TunnelTransit = strict?.tunnel ?? { ...transit, progress, shifts: transit.shifts + (!returning ? delay : 0), returning,
         shelter, campDue: night ? true : undefined }
-      const detail = strict?.detail ?? (reversed ? text('A companhia teve de voltar pelo túnel.', 'The company had to turn back through the tunnel.')
+      const detail = p.packLoss ? packLossResult(p.packLoss) : strict?.detail ?? (reversed ? text('A companhia teve de voltar pelo túnel.', 'The company had to turn back through the tunnel.')
         : bypassedEvent ? text('A passagem segura evitou um evento.', 'The safe passage prevented an event.')
           : event?.label ?? (travelling ? text('A companhia avançou sem incidente.', 'The company advanced without incident.')
             : text('O acampamento foi registrado.', 'Camp was recorded.')))
@@ -4125,6 +5406,34 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       return plan({ missions: [...state.missions, contract] }, 0,
         text('Área registrada. Viaje ao hexágono indicado ou a um vizinho e colete as ervas.',
           'Area recorded. Travel to the marked hex or one of its neighbors and gather the herbs.'))
+    }
+    case 'mine': {
+      if (miningSpiders(p.face, p.mining?.extra)) {
+        if (!p.tactical || !ending || ending === 'victory' && p.tactical.enemies.some(enemy => isCombatant(enemy) && enemy.hp > 0) && !p.opposition?.routed) return
+        return plan({}, shiftMinutes, text('A companhia encerrou o confronto na escavação.', 'The company ended the fight in the mine.'))
+      }
+      const result = miningOutcome(state)
+      if (!result || !p.mining?.review) return
+      if (result.ore && p.faces) {
+        if (p.mining.review.leaveFind) return plan({}, shiftMinutes,
+          text('A companhia deixou o minério na escavação.', 'The company left the ore in the mine.'))
+        const name = result.ore[2]
+        const dust = p.mining.review.dust === undefined ? undefined : dustAt(p.faces)[p.mining.review.dust]
+        return plan({}, shiftMinutes, text(result.quantity + ' × ' + name[0] + (dust ? ' · Pó de Runa de ' + dust[0] : ''),
+          result.quantity + ' × ' + name[1] + (dust ? ' · ' + dust[1] + ' Rune Dust' : '')))
+      }
+      if (result.incident?.kind === 'cave' && current) {
+        const cave: Location = { ...current, visited: true, kind: 'site', discoveredCavern: true,
+          name: text('Caverna oculta', 'Hidden cave'), description: text('Entrada de caverna revelada pela mineração.',
+            'A cavern entrance revealed by mining.') }
+        return plan({ locations: state.locations.some(site => site.id === cave.id) ? updateLocation(state, cave) : [...state.locations, cave] },
+          shiftMinutes, result.incident.detail)
+      }
+      if (result.vapours) {
+        const until = (Math.floor(state.minute / shiftMinutes) + 2) * shiftMinutes
+        return plan({ miningVapours: { ...state.miningVapours, [result.hero]: until } }, shiftMinutes, result.incident?.detail)
+      }
+      return plan({}, shiftMinutes, result.incident?.title)
     }
     case 'woodcut': {
       if (p.face === 1) {
@@ -4148,18 +5457,22 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
     case 'forage': {
       if (!p.check) return
       if (!checkPassed(p.check)) {
-        const brokenSickle = p.face === 7 && forageMissionAt(state)?.kind === 'ale'
-        if (p.target === 'herbs' && (!p.face || p.face !== 4 && !brokenSickle && !p.resolution?.note)) return
-        return plan({}, shiftMinutes,
-          p.face ? forageTrouble[p.face - 1] : text('Nenhum recurso encontrado.', 'No resources found.'))
+        const brokenSickle = p.face === 7 && usesForagingSickle(state)
+        if (p.target === 'herbs' && (!p.face || p.face !== 4 && !brokenSickle && !p.resolution?.note && !p.packLoss)) return
+        return plan({}, shiftMinutes, p.packLoss ? packLossResult(p.packLoss)
+          : p.face ? forageTrouble[p.face - 1] : text('Nenhum recurso encontrado.', 'No resources found.'))
       }
       if (!p.harvest?.quantity) return
       const amount = p.harvest.quantity
       if (p.target === 'herbs') {
         const contract = forageMissionAt(state)
         const herb = foragedHerb(state)
-        if (!contract || !herb) return
+        if (!herb) return
         const name = herbName(herb)
+        const dust = p.harvest.dust === undefined ? undefined : dustAt(p.faces)[p.harvest.dust]
+        const detail = text(name[0] + ' · ' + amount + (dust ? ' · Pó de Runa de ' + dust[0] : ''),
+          name[1] + ' · ' + amount + (dust ? ' · ' + dust[1] + ' Rune Dust' : ''))
+        if (!contract) return p.gatheringBonus ? plan({}, shiftMinutes, detail) : undefined
         let updated: Mission
         if (contract.kind === 'ale') {
           const berries = contract.berries + reservedForageQuantity(contract, herb, amount)
@@ -4168,10 +5481,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
           const stock = addQuestHerbs(contract.stock, herb, amount)
           updated = { ...contract, stock, objectiveDone: hasAllHerbs(stock) }
         }
-        const dust = p.harvest.dust === undefined ? undefined : dustAt(p.faces)[p.harvest.dust]
-        return plan({ missions: state.missions.map(entry => entry.id === contract.id ? updated : entry) }, shiftMinutes,
-          text(name[0] + ' · ' + amount + (dust ? ' · Pó de Runa de ' + dust[0] : ''),
-            name[1] + ' · ' + amount + (dust ? ' · ' + dust[1] + ' Rune Dust' : '')))
+        return plan({ missions: state.missions.map(entry => entry.id === contract.id ? updated : entry) }, shiftMinutes, detail)
       }
       return plan({}, shiftMinutes, p.target === 'rations' ? text(amount + ' rações coletadas.', amount + ' rations gathered.')
         : text('Materiais coletados · ' + amount + ' pratas.', 'Materials gathered · ' + amount + ' silver.'))
@@ -4181,7 +5491,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       if (!p.harvest) return plan({}, 0, ending === 'victory' ? text('A caça foi abatida.', 'The game was brought down.')
         : text('A companhia encerra a caçada sem colher recursos.', 'The company ends the hunt without harvesting.'))
       const { kind } = p.harvest
-      const amount = p.harvest.quantity ?? harvestYield(game, kind)
+      const amount = p.harvest.quantity ?? harvestYield(game, kind, p.gatheringBonus)
       const reward = kind === 'meat' ? text(amount + ' peças de carne', amount + ' pieces of meat')
         : kind === 'rations' ? text(amount + ' rações', amount + ' rations')
         : text('Materiais no valor de ' + amount + ' pratas', 'Materials worth ' + amount + ' silver')
@@ -4219,7 +5529,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       return plan({ reputation, missions: state.missions.map(entry => entry.id === dragon.id ? { ...dragon,
         status: 'succeeded', paidSilver: silver, reputation: reputation - state.reputation, rewardXp, rewardParty: [...state.party], rewardPlace: current?.name,
       } : entry) }, sceneMinutes, text(silver + ' pratas · +' + dragon.reward.reputation + ' de reputação.',
-        silver + ' silver · +' + dragon.reward.reputation + ' reputation.'), text('Receba os valores em Companhia.', 'Collect the rewards in Company.'))
+        silver + ' silver · +' + dragon.reward.reputation + ' reputation.'))
     }
     case 'dispatch': {
       const [cargo, place] = p.faces!
@@ -4319,13 +5629,17 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       const routeEnd = track ? plannedRoute!.indexOf(track.site) + 1 : undefined
       const route = plannedRoute && [...plannedRoute.slice(0, routeEnd)]
       const target = locationFor(state, route?.at(-1) ?? p.target)!
-      const travelShifts = state.travelShifts + 1
-      const warning = !p.managedJourney && travelShifts > 2
+      const refilled = Boolean(state.refilledTravel && route)
+      const continuing = Boolean(state.travel?.warnedShift && route)
+      const travelShifts = state.travelShifts + (refilled || continuing ? 0 : 1)
+      const warning = !refilled && !continuing && !p.managedJourney && travelShifts > 2
         ? text('Mais de duas Jornadas de viagem desde o Descanso. Aplique 1 Fadiga pela Ficha a quem viajou.',
           'More than two travel Shifts since Rest. Apply 1 Fatigue on the Sheet to those who traveled.')
         : undefined
       if (route && p.pace) {
         const progress = forecastIcemarkShift(state, route, p.speed!, p.pace, Boolean(p.difficult))
+        const warned = progress.warningTravel
+        const skipCheck = !!warned && !warned.forced && !warned.regular
         const newVisits = progress.visited.filter(id => !locationFor(state, id)?.visited)
         const visits = new Set(newVisits)
         const locations = state.locations.map(place => visits.delete(place.id) ? { ...place, visited: true } : place)
@@ -4335,12 +5649,25 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
           .some(id => verifiedMountainHexes.includes(id) || locationFor(state, id)?.terrain === 'mountain')
         const travelCheck = { from: state.current!, pace: p.pace, previousTravel: state.travel, newVisits, enteredFrom: state.enteredFrom,
           ...(ulrokTrail.length && { ulrokTrail }), ...(ulrokMountains && { ulrokMountains: true as const }),
-          ...(p.redSearch && { redSearch: p.redSearch }) }
+          ...(p.redSearch && { redSearch: p.redSearch }),
+          ...(warned?.forced && { code: 11, warned: true as const }) }
         const enteredFrom = progress.current === state.current ? state.enteredFrom : route[route.indexOf(progress.current) - 1]
-        return plan({ locations, previous: state.current, current: progress.current, enteredFrom, travelShifts, travelCheck,
-          navigator: p.navigator ?? state.navigator, travel: progress.arrived ? undefined : { target: target.id, route, distance: progress.distance } },
-        shiftMinutes, track ? text('A companhia parou onde encontrou os rastros.', 'The company stopped where it found tracks.')
-          : progressLabel(progress.distance, target.name, progress.arrived, (route.length - 1) * icemarkLegUnits), warning)
+        return plan({ locations, previous: state.current, current: progress.current, enteredFrom, travelShifts,
+          travelCheck: refilled || skipCheck ? undefined : travelCheck, eventDue: !refilled && !!warned?.forced, refilledTravel: undefined,
+          ...((refilled || skipCheck) && { missions: clearStrongholdWatch(state, mission) }),
+          navigator: p.navigator ?? state.navigator,
+          travel: progress.arrived ? undefined : { target: target.id, route, distance: progress.distance,
+            ...(warned?.remainder && { warnedShift: warned.remainder }) },
+          ...(state.forestEmbrace && progress.visited.some(id => !isOnForestHex(state, id)) && { forestEmbrace: undefined }),
+          ...(p.wanderFace && { wildernessWander: progress.arrived ? undefined : { face: p.wanderFace } }) },
+        refilled ? 0 : warned?.minutes ?? shiftMinutes, warned?.forced ? text('O aviso do andarilho se cumpre neste hexágono. A companhia precisa resolver o encontro.',
+          'The wanderer’s warning comes true in this hex. The company must resolve the encounter.')
+          : track ? text('A companhia parou onde encontrou os rastros.', 'The company stopped where it found tracks.')
+          : p.wanderFace && progress.arrived
+            ? text('A mata desviou a companhia até ' + target.name[0] + '. O deslocamento desta Jornada terminou.',
+              'The woods diverted the company to ' + target.name[1] + '. Travel for this Shift ended there.')
+            : progressLabel(progress.distance, target.name, progress.arrived, (route.length - 1) * icemarkLegUnits), warning, undefined,
+        refilled || skipCheck ? travelCheck : undefined)
       }
       const distance = Math.min(6, (state.travel?.target === target.id ? state.travel.distance : 0) +
         travelDistance(p.speed!, !!(current?.hazardous || target.hazardous || p.difficult || stormAffectsRoute(state, current!.id, target.id)), p.pace))
@@ -4360,16 +5687,530 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
     case 'checkTravel': {
       const check = state.travelCheck!
       const code = complicationResult(p.faces!, check.pace)
-      return plan({ travelCheck: code < 21 ? { ...check, code } : undefined, eventDue: code < 21,
-        missions: code < 21 ? state.missions : clearStrongholdWatch(state, mission) },
-        0, code < 21 ? text('A complicação ficou pendente para resolução.', 'The complication is ready to resolve.') : complicationText(code))
+      const guided = code === 12 && (state.wildernessScoutUntil ?? 0) > state.minute - shiftMinutes
+        && !ulrokReturnHindered({ ...state, travelCheck: { ...check, code } })
+      const unresolved = code < 21 && !guided
+      return plan({ travelCheck: unresolved ? { ...check, code } : undefined, eventDue: unresolved,
+        missions: unresolved ? state.missions : clearStrongholdWatch(state, mission) }, 0,
+        guided ? text('O guia manteve a companhia na rota.', 'The scout kept the company on course.')
+          : unresolved ? text('A complicação ficou pendente para resolução.', 'The complication is ready to resolve.') : complicationText(code))
+    }
+    case 'settlementSkirmish': {
+      if (!p.settlementSkirmish || !p.tactical || !ending || awaitingSiegeReward(state)) return
+      const named = dungeonNamedDeaths(state, p.warband?.namedId, p.tactical)
+      const reward = settlementBattleReward(p)
+      if (p.settlementSkirmish.cause === 'siege') {
+        const reputation = reward ? nextReputation(state, 2) : state.reputation
+        const gain = reputationLabel(reputation - state.reputation)
+        return plan({ ...named, reputation }, sceneMinutes, reward
+          ? text('A muralha foi defendida. Reputação ' + gain + ' e ' + reward + ' pratas para a companhia.',
+            'The wall was defended. Reputation ' + gain + ' and ' + reward + ' silver for the company.')
+          : text('A companhia deixou a defesa da muralha aos guerreiros que ficaram.', 'The company left the wall to the warriors who stayed.'))
+      }
+      return plan(named, sceneMinutes, reward ? text('Os comerciantes do bairro oferecem 20 pratas pela defesa da loja.',
+        'The local merchants offer 20 silver for defending the shop.') : undefined)
     }
     case 'event': {
+      const camp = treantCampBattle(state)
+      if (camp) {
+        if (!p.tactical || !ending || (ending === 'victory') !== travelEncounterVictory(state)) return
+        const victory = ending === 'victory'
+        return plan({ treantRequest: { ...camp, cleared: victory ? true : undefined,
+          held: victory ? undefined : regroupAfterFlee(p, state.party) } }, sceneMinutes, victory
+          ? text('O acampamento está livre. Recolha os machados dos bandidos.', 'The camp is clear. Collect the bandits’ axes.')
+          : text('O acampamento continua ocupado. Os bandidos abatidos e seus machados permanecem no local.',
+            'The camp is still occupied. Fallen bandits and their axes remain there.'))
+      }
       const check = state.travelCheck
       if (p.hazard) {
         if (!p.hazard.review || !hazardReady(p.hazard)) return
+        const event = wildernessResult(state)
+        const extraFatigue = event ? wildernessHazardFatigue(wildernessHazardEvents[event.number], p.hazard) : 0
+        if (event?.number === 67 && p.silentHut) return plan({ pending: { ...p, hazard: undefined,
+          silentHut: { ...p.silentHut, trapCleared: true } } }, 0, event.title)
+        if (event?.number === 62 && p.merchantChest) return plan({ pending: { ...p, hazard: undefined,
+          merchantChest: { ...p.merchantChest, biteResolved: true } } }, 0, merchantChestSnake.description)
+        if (event?.number === 70 && p.hungryMire) {
+          const hp = hazardJournal(p.hazard)[0]!.nextHp
+          if (!hp) return plan({ travelCheck: undefined, eventDue: false, missions: clearStrongholdWatch(state, mission) }, 0,
+            text('Os espinhos derrubaram a vítima no lamaçal.', 'The thorns brought down the trapped character.'))
+          const { victim, face, sides } = p.hungryMire
+          return plan({ pending: { ...p, hazard: undefined, hungryMire: { victim, face, sides } } }, 0,
+            text('Os espinhos atingiram quem está preso. Ainda é possível tentar escapar.', 'The thorns struck the trapped member, who can try to escape again.'))
+        }
+        const directHit = wildernessHazardSpec(state)?.directHit
         return plan({ travelCheck: undefined, eventDue: false, missions: clearStrongholdWatch(state, mission) }, 0,
-          p.hazard.avalanche ? text('Avalanche durante a jornada.', 'Avalanche during the Shift.') : text(p.hazard.name, p.hazard.name))
+          event?.number === 44 ? wolfBite.description
+          : directHit ? text('Um sobrevivente atacou com uma faca antes de morrer.', 'A survivor struck with a knife before dying.')
+          : event?.number === 48 ? text('A busca na torre provocou um desabamento.', 'The search in the tower caused a collapse.')
+          : extraFatigue ? text('A travessia causou ' + extraFatigue + ' Fadiga aos envolvidos.', 'The crossing caused ' + extraFatigue + ' Fatigue for those involved.')
+            : event?.title ?? (p.hazard.avalanche ? text('Avalanche durante a jornada.', 'Avalanche during the Shift.') : text(p.hazard.name, p.hazard.name)))
+      }
+      if (hasTerritorialEncounter(p)) {
+        const patrol = territorialPatrolHere(state)
+        const territory = patrol?.territory ?? travelTerritory(state)
+        if (!territory || !ending || !p.tactical || !prompt(state)?.encounter) return
+        const roster = ending === 'escape' ? survivingPatrol(state) : []
+        const territorialPatrols = { ...state.territorialPatrols }
+        if (roster.length) territorialPatrols[state.current!] = { territory, roster }
+        else delete territorialPatrols[state.current!]
+        const named = p.warband?.namedId ?? patrol?.roster.find(group => group.namedId)?.namedId
+        const iceguard = findIceguard(named)
+        const namedDefeated = iceguard && p.tactical.enemies.some(enemy => enemy.namedId === iceguard.id && !enemy.hp)
+        return plan({ travelCheck: undefined, eventDue: false, territorialPatrols,
+          missions: clearStrongholdWatch(state, mission), namedWarbands: warbandDeaths(state, named, p.tactical),
+          ...(namedDefeated && { namedIceguards: { ...state.namedIceguards, [iceguard.id]: {
+            at: state.minute, site: state.current!, sightings: state.namedIceguards?.[iceguard.id]?.sightings ?? 1,
+            ...state.namedIceguards?.[iceguard.id], defeatedAt: state.minute + sceneMinutes,
+          } } }) }, sceneMinutes, roster.length
+          ? text('O bando sobrevivente continua no hexágono. Quem recuou ganha 4 Fadiga.',
+            'The surviving warband remains in the hex. Those who escaped gain 4 Fatigue.') : prompt(state)?.detail)
+      }
+      if (hasDayEncounter(p) || hasNightEncounter(p) || hasMistBattle(state)) {
+        const encounter = prompt(state)
+        if (!encounter?.encounter || !ending || !p.tactical || fallenMistbloods(state) && !p.mistLoot) return
+        const materials = p.mistSpoils && mistTreasure(p.mistSpoils)
+        const detail = materials ? text((p.mistLoot?.hero ? 'Recolhido · ' : 'Deixado no local · ') + materials.map(item => item.quantity + ' × ' + item.name[0]).join(' · '),
+          (p.mistLoot?.hero ? 'Collected · ' : 'Left behind · ') + materials.map(item => item.quantity + ' × ' + item.name[1]).join(' · ')) : undefined
+        return plan({ travelCheck: undefined, eventDue: false,
+          missions: clearStrongholdWatch(state, mission), ...(hasWildernessMist(state) && { weather: startMist(state) }),
+          namedWarbands: warbandDeaths(state, p.warband?.namedId, p.tactical) }, sceneMinutes, detail ?? encounter.detail)
+      }
+      if (p.wildernessConflict) {
+        const result = wildernessConflictOutcome(state)
+        const event = wildernessResult(state)
+        if (!result || !event || wildernessConflictSearchPending(state) || wildernessConflictTransfer(state)) return
+        const follow = { travelCheck: undefined, eventDue: false, missions: clearStrongholdWatch(state, mission) }
+        const transfer = p.wildernessConflict.settled && wildernessConflictTransfer({
+          ...state, pending: { ...p, wildernessConflict: { ...p.wildernessConflict, settled: undefined } },
+        })
+        const amount = transfer?.amount
+        const units = transfer?.kind === 'rations' ? text('rações', 'rations')
+          : transfer?.kind === 'fowl' ? text('porções de carne de ave', 'portions of fowl meat') : text('pratas', 'silver')
+        const equipment = transfer?.kind === 'equipment' ? conflictEquipmentName(transfer.item) : undefined
+        const materials = wildernessCraftMaterials(transfer)
+        const settlement = materials ? text((p.wildernessConflict.settled?.hero ? 'Recolhido · ' : 'Deixado no local · ')
+          + materials.map(item => item.quantity + ' × ' + item.name[0]).join(' · '),
+          (p.wildernessConflict.settled?.hero ? 'Collected · ' : 'Left behind · ')
+          + materials.map(item => item.quantity + ' × ' + item.name[1]).join(' · ')) : equipment
+          ? p.wildernessConflict.settled?.hero
+            ? text('Item recolhido · ' + equipment[0], 'Item collected · ' + equipment[1])
+            : text('Item deixado no local · ' + equipment[0], 'Item left behind · ' + equipment[1])
+          : amount === undefined ? undefined : amount < 0
+          ? text('A companhia pagou ' + -amount + ' pratas e seguiu viagem.', 'The company paid ' + -amount + ' silver and continued traveling.')
+          : p.wildernessConflict.settled?.hero
+            ? text('A companhia recolheu ' + amount + ' ' + units[0] + '.', 'The company collected ' + amount + ' ' + units[1] + '.')
+            : text('A companhia deixou ' + amount + ' ' + units[0] + ' no local.', 'The company left ' + amount + ' ' + units[1] + ' behind.')
+        if (event.number === 50 && state.current) {
+          const site = state.current
+          if (result === 'retreat' || result === 'fight' && (ending === 'escape' || ending === 'defeat') && p.tactical) {
+            const previous = bridgeBlockadeHere(state)
+            const blockade: BridgeBlockade = previous ?? { companySize: p.companySize ?? state.party.length }
+            const back = bridgeRetreatHex(state)
+            const bridgeTolls = { ...state.bridgeTolls, [site]: p.tactical
+              ? { ...blockade, held: regroupAfterFlee(p, state.party), roster: wildernessConflictRoster(state)?.roster, moraleChecks: p.opposition?.checked }
+              : blockade }
+            const detail = back ? text('A companhia recuou. Os Skulkrins continuam bloqueando a ponte.',
+              'The company turned back. The Skulkrin still block the bridge.') : text('Os Skulkrins continuam bloqueando a ponte.',
+              'The Skulkrin still block the bridge.')
+            return plan({ ...follow, bridgeTolls, travel: undefined,
+              ...(back && { current: back, previous: site, enteredFrom: site }),
+              namedWarbands: warbandDeaths(state, p.warband?.namedId, p.tactical) }, p.tactical ? sceneMinutes : 0, detail)
+          }
+          if (ending === 'victory' && p.tactical && travelEncounterVictory(state)) return plan({ ...follow,
+            bridgeTolls: { ...state.bridgeTolls, [site]: 'cleared' }, namedWarbands: warbandDeaths(state, p.warband?.namedId, p.tactical),
+          }, sceneMinutes, text('A companhia derrotou os guardas. A ponte está livre.', 'The company defeated the guards. The bridge is clear.'))
+        }
+        if (result === 'avoid' && isTreantHand(event.number)) return plan(follow, 0,
+          text('O Treant acreditou na pessoa que salvou e voltou para a floresta.', 'The Treant believed the traveler it saved and returned to the woods.'))
+        if (result === 'avoid' && event.number === 57) return plan(follow, 0,
+          text('A conversa falhou, mas os peregrinos deixaram a companhia passar.',
+            'The conversation failed, but the pilgrims let the company pass.'))
+        if (result === 'avoid') return plan(follow, 0, settlement ?? text('A companhia evitou o confronto e seguiu viagem.',
+          'The company avoided the fight and continued traveling.'))
+        if (result === 'pass' && event.number === 19) return plan(follow, 0, wildernessNightfall(state)
+          ? text('A companhia deixou os Skraeth’khar cercados e seguiu viagem.', 'The company left the Skraeth’khar surrounded and continued traveling.')
+          : text('A companhia encontrou apenas os restos de Skraeth’khar.', 'The company found only Skraeth’khar remains.'))
+        if (result === 'pass' && event.number === 18) return plan({ ...follow, baraldakOutcome: 'left' }, 0,
+          text('A companhia deixou Baraldak cercado e seguiu viagem.', 'The company left Baraldak surrounded and continued traveling.'))
+        if (result === 'pass' && event.number === 3) return plan({ ...follow, travel: undefined }, untilNextDawn(state.minute),
+          text('A companhia ficou no esconderijo. Ao amanhecer, os dragões já tinham voltado para as tocas.',
+            'The company stayed hidden. By dawn the dragons had returned to their lairs.'))
+        if (result === 'pass' && event.number === 57) return plan(follow, 0,
+          text('A companhia se afastou dos peregrinos e seguiu viagem.', 'The company withdrew from the pilgrims and continued traveling.'))
+        if (result === 'pass' && event.number === 123 && p.wildernessConflict.approach === 'enter')
+          return plan(follow, 0, text('A busca nos destroços não rendeu provisões. A companhia seguiu viagem.',
+            'The search of the wreckage yielded no supplies. The company continued traveling.'))
+        if (result === 'pass' && event.number === 112) return plan(follow, 0,
+          text('A companhia se afastou dos totens sem chamar atenção.', 'The company withdrew from the totems without drawing attention.'))
+        if (result === 'pass' && event.number === 111 && state.ulrokTrialPassage) return plan(follow, 0,
+          text('Os guardas Ulroks reconheceram a companhia e liberaram a passagem.',
+            'The Ulrok guards recognized the company and granted passage.'))
+        if (result === 'pass' && event.number === 105) return plan(follow, 0,
+          text('A companhia seguiu viagem. O Vingativo já havia sido derrotado.',
+            'The company continued traveling. The Vengeful had already fallen.'))
+        if (result === 'pass' && event.number === 38) return plan(follow, 0,
+          text('Os Corvos Famintos reconheceram a liderança da Guarda do Gelo e se dispersaram.',
+            'The Hunger Crows recognized the Iceguard captain and scattered.'))
+        if (result === 'pass') return plan(follow, 0, event.number === 74
+          ? text('A companhia seguiu viagem. Os traficantes levaram os dois cativos.',
+            'The company continued traveling. The traders took both captives.')
+          : event.number === 64 ? text('A companhia deixou a região antes de os lobos se aproximarem.',
+            'The company left the area before the wolves drew near.')
+            : text('A companhia passou pelo local e seguiu viagem.', 'The company passed through and continued traveling.'))
+        if (!p.tactical || !ending || !hasWildernessConflictBattle(state) || ending === 'victory' && !travelEncounterVictory(state)) return
+        const namedWarbands = warbandDeaths(state, p.warband?.namedId, p.tactical)
+        if (event.number === 114 && (!p.trialChampion || ending !== 'victory' && ending !== 'defeat'
+          || (ending === 'victory') !== ulrokTrialWon(state))) return
+        if ((event.number === 112 || event.number === 114) && ending === 'victory') {
+          const reputation = nextReputation(state, 2)
+          const gain = reputationLabel(reputation - state.reputation)
+          const detail = event.number === 112
+            ? text('A companhia venceu os Ulroks junto aos totens.', 'The company defeated the Ulroks at the totems.')
+            : text('O jovem Ulrok caiu. Os combatentes abriram passagem em reconhecimento à companhia.',
+              'The young Ulrok fell. The warriors granted the company passage in recognition of the victory.')
+          const report = text(detail[0] + ' Reputação ' + gain + '.', detail[1] + ' Reputation ' + gain + '.')
+          return plan({ ...follow, namedWarbands, reputation, ...(event.number === 114 && { ulrokTrialPassage: true }) },
+            sceneMinutes, report)
+        }
+        if (event.number === 114) return plan(follow, sceneMinutes,
+          text('O jovem venceu o duelo e foi recebido como adulto. Os Ulroks deixaram o restante da companhia partir.',
+            'The youth won the duel and was welcomed as an adult. The Ulroks let the rest of the company leave.'))
+        if (event.number === 105 && vengefulSlain(p.tactical)) {
+          const detail = text('O Vingativo foi destruído.', 'The Vengeful was destroyed.')
+          return plan({ ...follow, vengefulDefeated: true }, sceneMinutes, detail, undefined,
+            settlement && text(detail[0] + ' ' + settlement[0], detail[1] + ' ' + settlement[1]))
+        }
+        if (isTreantHand(event.number)) {
+          return plan(follow, sceneMinutes, settlement ?? (ending === 'victory'
+            ? text('A companhia derrotou os Entes.', 'The company defeated the Treants.') : undefined))
+        }
+        if (event.number === 109 && p.wolfMenaceKey) {
+          const defeated = ending === 'victory'
+          const wolfMenaces = state.wolfMenaces?.map(hunt => hunt.key === p.wolfMenaceKey
+            ? { ...hunt, defeated: defeated ? true as const : undefined, held: defeated ? undefined : regroupAfterFlee(p, state.party) } : hunt)
+          const detail = defeated ? text('A matilha foi vencida. Volte ao hexágono dos pastores para receber 15 pratas.',
+            'The pack was defeated. Return to the herders’ hex to collect 15 silver.')
+            : text('Os lobos sobreviventes continuam na montanha.', 'The surviving wolves remain on the mountain.')
+          return plan({ ...follow, wolfMenaces }, sceneMinutes, detail, undefined,
+            settlement && text(detail[0] + ' ' + settlement[0], detail[1] + ' ' + settlement[1]))
+        }
+        if (event.number === 75 && p.merchantRaidKey) {
+          const recovered = ending === 'victory'
+          const held = recovered ? undefined : regroupAfterFlee(p, state.party)
+          const merchantRaids = state.merchantRaids?.map(raid => raid.key === p.merchantRaidKey
+            ? { ...raid, recovered: recovered ? true as const : undefined, held } : raid)
+          const detail = recovered ? text('A família recuperou seus bens e seguiu viagem.',
+            'The family recovered their goods and continued traveling.') : text('Os bandidos ainda guardam os bens roubados. A família permanece com a companhia.',
+            'The bandits still hold the stolen goods. The family remains with the company.')
+          return plan({ ...follow, namedWarbands, merchantRaids }, sceneMinutes, detail, undefined,
+            settlement && text(detail[0] + ' ' + settlement[0], detail[1] + ' ' + settlement[1]))
+        }
+        if (event.number === 57 && ending === 'victory') return plan({ ...follow, namedWarbands }, sceneMinutes,
+          text('A companhia derrotou o bando dos peregrinos.', 'The company defeated the pilgrims’ warband.'))
+        if (event.number === 58) {
+          const detail = ending === 'victory' ? text('O viajante morreu. A companhia derrotou os Corvos Famintos.',
+            'The traveler died. The company defeated the Hunger Crows.')
+            : ending === 'escape' ? text('O viajante morreu. A companhia se retirou do confronto com os corvos.',
+              'The traveler died. The company withdrew from the fight with the crows.')
+              : text('O viajante morreu. O confronto com os corvos terminou.', 'The traveler died. The encounter with the crows ended.')
+          const report = settlement && text(detail[0] + ' ' + settlement[0], detail[1] + ' ' + settlement[1])
+          return plan(follow, sceneMinutes, detail, undefined, report)
+        }
+        if (event.number === 54 && state.current) {
+          const duel = p.wildernessConflict.approach === 'duel'
+          const survivors = p.tactical.enemies.filter(enemy => enemy.hp > 0)
+          const returning = ending === 'escape' ? {
+            chief: survivors.some(enemy => enemy.profileId === 'commander'),
+            followers: duel ? banditChallengeGroup(state).followers : survivors.filter(enemy => enemy.profileId === 'bandit').length,
+          } : undefined
+          const detail = ending === 'escape'
+            ? text('A companhia abandonou o hexágono e ganhou 4 Fadiga. Os bandidos sobreviventes permanecem aqui.',
+              'The company left the hex and gained 4 Fatigue. Surviving bandits remain here.')
+            : duel ? ending === 'victory'
+              ? text('O capitão venceu o duelo e os demais bandidos fugiram.', 'The captain won the duel and the other bandits fled.')
+              : text('O chefe bandido venceu o duelo.', 'The bandit chief won the duel.')
+              : ending === 'victory' ? text('A companhia derrotou o bando.', 'The company defeated the gang.')
+                : text('O bando venceu o confronto.', 'The gang won the fight.')
+          return plan({ ...follow, banditChallenges: { ...state.banditChallenges, [state.current]: returning } }, sceneMinutes, detail)
+        }
+        if (event.number === 18) {
+          const hp = p.tactical.enemies.find(enemy => enemy.kind === 'npc' && enemy.namedId === baraldakId)?.hp ?? 0
+          if (!hp) return plan({ ...follow, baraldakOutcome: 'died' }, sceneMinutes,
+            text('Baraldak morreu durante o confronto.', 'Baraldak died during the encounter.'))
+          if (ending !== 'victory') return plan({ ...follow, baraldakOutcome: 'left' }, sceneMinutes,
+            text('A companhia se retirou enquanto Baraldak ainda lutava.', 'The company withdrew while Baraldak was still fighting.'))
+          if (!hasRoomForRecruit(state) || state.iceguards?.includes(state.party[0]!)) return plan({ ...follow, baraldakOutcome: 'left' }, sceneMinutes,
+            text('Baraldak agradeceu a ajuda e seguiu seu caminho.', 'Baraldak thanked the company and went on his way.'))
+          return plan({ ...follow, pending: { id: 'contact', guided: true,
+            recruit: { kind: 'baraldak', id: baraldakId, ancestry: 'dwarf', hp, silver: 0 } } }, sceneMinutes,
+            text('A companhia salvou Baraldak.', 'The company rescued Baraldak.'))
+        }
+        if (event.number === 80 && current) {
+          if (ending === 'victory') return plan({ ...follow, namedWarbands, travel: undefined,
+            locations: recordWildernessCave(state, current, event), pending: { id: 'rest', managedJourney: true, guided: true } },
+          sceneMinutes, text('A companhia afastou os saqueadores e pode acampar na caverna.',
+            'The company drove off the raiders and can camp in the cave.'))
+          return plan({ ...follow, namedWarbands }, sceneMinutes, text('Os saqueadores ainda ocupam a entrada da caverna.',
+            'The raiders still hold the entrance to the cave.'))
+        }
+        if (event.number === 19 && ending === 'victory') {
+          const thanks = text('Os dois Skraeth’khar sobreviveram e agradeceram o resgate.', 'Both Skraeth’khar survived and thanked the company for the rescue.')
+          return plan({ ...follow, namedWarbands }, sceneMinutes, settlement ? text(thanks[0] + ' ' + settlement[0], thanks[1] + ' ' + settlement[1]) : thanks)
+        }
+        if (event.number === 36 && ending === 'victory') return plan({ ...follow, namedWarbands }, sceneMinutes,
+          settlement ?? text('A companhia afastou os ratos e vasculhou o campo. Nada de valor foi encontrado.',
+            'The company drove off the rats and searched the field. Nothing of value was found.'))
+        if (event.number === 45 && ending === 'victory') return plan({ ...follow, namedWarbands }, sceneMinutes,
+          settlement ?? text('A companhia vasculhou os pertences dos Skulkrin e seguiu viagem sem encontrar um totem.',
+            'The company searched the Skulkrin belongings and continued without finding a totem.'))
+        return plan({ ...follow, namedWarbands },
+          sceneMinutes, settlement ?? (event.number === 74 && ending === 'victory'
+            ? text('Os dois cativos foram libertados.', 'Both captives were freed.') : undefined))
+      }
+      if (p.target === 'wilderness') {
+        const event = wildernessResult(state)
+        const choice = p.wildernessChoice
+        if (!event || !current) return
+        const follow = { travelCheck: undefined, eventDue: false, missions: clearStrongholdWatch(state, mission) }
+        if (event.number === 70 && p.hungryMire) {
+          if (!p.hungryMire.helpers || !p.check || !checkPassed(p.check)) return
+          return plan(follow, 0, text('O personagem se soltou dos espinhos e saiu do lamaçal.', 'The trapped character broke free of the thorns and escaped the mire.'))
+        }
+        if (isTreantHand(event.number)) {
+          if (!p.treantHand && choice?.note?.trim()) return plan(follow)
+          if (!p.treantHand?.greeted) return
+          return plan(follow, 0, event.number === 115
+            ? text('O Ente de Farorn reconheceu a Guarda do Gelo e recuou.', 'The Farorn Treant recognized the Iceguard and withdrew.')
+            : text('O Ente de Fangrim sorriu para a pessoa Feérica e voltou para a floresta.', 'The Fangrim Treant smiled at the Fey traveler and returned to the woods.'))
+        }
+        if (event.number === 28) {
+          if (p.packLoss) return plan(follow, 0, packLossResult(p.packLoss))
+          return choice?.note?.trim() ? plan(follow) : undefined
+        }
+        if (event.number === 104) {
+          if (p.beggarGift) {
+            const { amount } = p.beggarGift
+            return plan(follow, 0, text('O grupo agradeceu a doação de ' + amount + (amount === 1 ? ' ração.' : ' rações.'),
+              'The group thanked the company for donating ' + amount + (amount === 1 ? ' ration.' : ' rations.')))
+          }
+          if (p.packLoss) return plan(follow, 0, packLossResult(p.packLoss))
+          if (p.beggarRisk !== undefined && p.beggarRisk <= 4) return plan(follow, 0,
+            text('O grupo se dispersou, e a companhia conferiu a carga antes de seguir viagem.',
+              'The group scattered, and the company checked its load before traveling on.'))
+          if (p.beggarRisk === undefined && choice?.note?.trim()) return plan(follow)
+          return
+        }
+        if (event.number === 106) {
+          const decision = p.shackledDecision?.decision
+          if (decision === 'pass') return plan(follow, 0,
+            text('A companhia seguiu viagem.', 'The company continued traveling.'))
+          if (decision === 'free') return plan({ ...follow, shackledStrength: 'free' }, 0,
+            text('A companhia pagou 20 pratas e quebrou as correntes do Troll do Gelo. Ele partiu para a mata.',
+              'The company paid 20 silver and broke the Ice Troll’s chains. He left for the woods.'))
+          if (decision === 'recruit') return plan({ ...follow, shackledStrength: 'recruit', krakuulHp: krakuulMaxHp }, 0,
+            text('A companhia pagou 20 pratas pela liberdade de Krakuul. O Troll do Gelo aceitou viajar com o grupo.',
+              'The company paid 20 silver for Krakuul’s freedom. The Ice Troll agreed to travel with them.'))
+          if (decision === 'decline') return plan({ ...follow, shackledStrength: 'decline' }, 0,
+            text('A companhia recusou a oferta e deixou o traficante para trás.', 'The company declined the offer and left the trader behind.'))
+          if (choice?.note?.trim()) return plan({ ...follow, shackledStrength: state.shackledStrength ?? 'recorded' })
+          return
+        }
+        if (event.number === 107) return plan(follow, 0,
+          text('A companhia passou sob as gaiolas e seguiu viagem.', 'The company passed below the cages and continued traveling.'))
+        if (event.number === 109) {
+          const existing = localWolfMenace(state)
+          if (choice?.note?.trim()) return plan(follow)
+          if (existing && choice) return plan(follow, 0,
+            text('Os pastores se lembram do pedido. A companhia seguiu viagem.', 'The herders remember their request. The company continued traveling.'))
+          if (choice) return plan(follow, 0,
+            text('A companhia ouviu os pastores e seguiu viagem.', 'The company heard the herders out and continued traveling.'))
+          if (!p.check || p.luckReroll || !p.faces) return
+          if (!checkPassed(p.check)) return plan(follow, 0,
+            text('Os rastros se perderam. Os pastores ficaram sem saber onde a matilha se esconde.', 'The tracks were lost. The herders still do not know where the pack is hiding.'))
+          const mountain = nearestWolfMountain(state)
+          if (!mountain) return
+          const hunt: WolfMenace = { key: 'wolf-menace-' + (state.wolfMenaces?.length ?? 0), origin: current.id, mountain, eventFaces: p.faces }
+          const target = locationFor(state, mountain)!
+          return plan({ ...follow, travel: undefined, wolfMenaces: [...state.wolfMenaces ?? [], hunt],
+            locations: revealTerrain(state, mountain, 'mountain') }, 0,
+          text('Os rastros levam a ' + target.name[0] + '. Os pastores esperam aqui pelo desfecho.',
+            'The tracks lead to ' + target.name[1] + '. The herders will wait here for news.'))
+        }
+        if (event.number === 103) {
+          const tree = p.hollowTree
+          if (!tree) return choice && plan(follow, 0,
+            text('A companhia deixou a árvore para trás.', 'The company left the tree behind.'))
+          if (tree.face === 6 && tree.hero) return plan(follow, 0,
+            text('Um escorpião ferroou quem pôs a mão no tronco.', 'A scorpion stung the person who reached into the trunk.'))
+          if (tree.silver === undefined) return
+          if (tree.hero) return plan(follow, 0, text('A companhia recolheu ' + tree.silver + (tree.silver === 1 ? ' prata' : ' pratas') + ' da caixa.',
+            'The company collected ' + tree.silver + ' silver from the box.'))
+          return plan(follow, 0, text('A companhia deixou as moedas no tronco.', 'The company left the coins inside the trunk.'))
+        }
+        if (event.number === 62) {
+          const chest = p.merchantChest
+          if (!chest) return choice && plan(follow, 0, text('A companhia deixou o baú para trás.', 'The company left the chest behind.'))
+          const reward = merchantChestReward(chest)
+          if (!chest.claim || !reward) return
+          if (!chest.claim.hero) return plan(follow, 0, text('A companhia deixou o conteúdo do baú para trás.', 'The company left the chest’s contents behind.'))
+          const detail = reward.lot ? text('Poção recolhida: ' + reward.lot.name[0] + '.', 'Potion collected: ' + reward.lot.name[1] + '.')
+            : text(reward.silver === 1 ? '1 prata recolhida do baú.' : reward.silver + ' pratas recolhidas do baú.',
+              reward.silver + ' silver collected from the chest.')
+          return plan(follow, 0, detail)
+        }
+        if (isBloodTrail(event.number)) {
+          const trail = p.bloodTrail
+          if (!trail && choice?.note?.trim()) return plan(follow)
+          if (event.number === 93) {
+            if (choice && !trail?.aid) return plan(follow, 0,
+              text('A companhia deixou a pessoa feérica na estrada.', 'The company left the Fey traveler by the road.'))
+            if (!trail?.medicine) return
+            return plan(follow, 0, checkPassed(trail.medicine)
+              ? text('A pessoa feérica sobreviveu e entregou o Amuleto Feérico a quem prestou o socorro.',
+                'The Fey traveler survived and gave a Fey Charm to the character who treated them.')
+              : text('Apesar do socorro, a pessoa feérica morreu.', 'Despite receiving aid, the Fey traveler died.'))
+          }
+          if (choice && !trail?.aid) return plan(follow, 0, trail
+            ? text('A companhia encontrou o viajante ferido e seguiu viagem.', 'The company found the wounded traveler and continued traveling.')
+            : text('A companhia deixou os rastros para trás.', 'The company left the tracks behind.'))
+          if (!trail?.medicine || bloodTrailNeedsDie(event.number, trail)) return
+          const silver = bloodTrailSilver(event.number, trail.medicine, trail.face)
+          if (silver) {
+            const message = event.number === 58
+              ? text('O viajante agradeceu o socorro, alertou sobre as aves negras e entregou 10 pratas.',
+                'The traveler thanked the company, warned them about black birds, and gave them 10 silver.')
+              : text('O viajante entregou ' + silver + ' pratas e adormeceu.', 'The traveler gave the company ' + silver + ' silver and fell asleep.')
+            return plan(follow, 0, message)
+          }
+          return plan(follow, 0, event.number === 58
+            ? text('O viajante morreu após alertar sobre as aves negras. A companhia seguiu viagem.',
+              'The traveler died after warning the company about black birds. The company continued traveling.')
+            : text('O tratamento falhou. O viajante, com dor, mandou a companhia embora.',
+              'The treatment failed. In pain, the traveler told the company to leave.'))
+        }
+        if (event.number === 68) {
+          const rescue = p.animalRescue
+          if (!rescue) return choice && plan(follow, 0,
+            text('A companhia deixou o cão na neve e seguiu viagem.', 'The company left the hound in the snow and moved on.'))
+          if (!rescue.handling || !rescue.taming) return
+          if (!checkPassed(rescue.handling)) return plan(follow, 0,
+            text('O cão aceitou a ração, mas se afastou assustado.', 'The hound took the ration but limped away in fear.'))
+          if (!rescue.adopted) return
+          const hound = { namedId: 'hound-' + rescue.taming.key, hp: houndMaxHp, hound: true as const, name: rescue.name }
+          const name = animalCompanion(hound).name
+          return plan({ ...follow, animalCompanions: [...state.animalCompanions ?? [], hound] }, 0,
+            text(name[0] + ' agora acompanha o grupo.', name[1] + ' now travels with the company.'))
+        }
+        if (event.number === 44) {
+          const trap = p.animalRescue
+          if (trap?.taming && trap.handling) {
+            if (!checkPassed(trap.handling)) return plan(follow, 0,
+              text('A companhia ofereceu a ração, mas o lobo fugiu.', 'The company offered the ration, but the wolf fled.'))
+            const wolf = { namedId: 'wolf-' + trap.taming.key, hp: wolfMaxHp }
+            return plan({ ...follow, animalCompanions: [...state.animalCompanions ?? [], wolf] }, 0,
+              text('O lobo aceitou a ração e se juntou à companhia.', 'The wolf accepted the ration and joined the company.'))
+          }
+          if (!trap && choice?.note?.trim()) return plan(follow)
+          if (choice && (!trap || trap.strength && checkPassed(trap.strength) && !trap.taming))
+            return plan(follow, 0, trap
+              ? text('A companhia libertou o lobo e o deixou partir.', 'The company freed the wolf and let it go.')
+              : text('A companhia passou pela armadilha sem se aproximar.', 'The company passed the trap without approaching it.'))
+          return
+        }
+        if (!choice) return
+        if (event.number === 30) return plan(follow, 0,
+          text('A companhia deixou o bilhete e seguiu viagem.', 'The company left the dispatch and continued traveling.'))
+        if (event.number === 55) return plan(follow, 0,
+          text('A companhia despediu-se do Treant e seguiu viagem.', 'The company took leave of the Treant and moved on.'))
+        if (event.number === 51) {
+          const reputation = nextReputation(state, -1)
+          const loss = reputationLabel(reputation - state.reputation)
+          return plan({ ...follow, reputation }, 0,
+            text('A companhia deixou a criança na estrada. Reputação ' + loss + '.', 'The company left the child on the road. Reputation ' + loss + '.'))
+        }
+        if (event.number === 48) return plan(follow, 0,
+          text('A companhia deixou a torre em ruínas e seguiu viagem.', 'The company left the ruined tower and continued traveling.'))
+        if (event.number === 39) return plan(follow, 0,
+          text('A companhia deixou a água intocada.', 'The company left the water untouched.'))
+        if (event.number === 34) return plan(follow, 0,
+          text('A companhia se despediu da caravana mercante e seguiu viagem.', 'The company left the market caravan and continued traveling.'))
+        if (event.number === 56 && !choice.note?.trim()) return plan(follow, 0,
+          text('A companhia se despediu dos mercadores anões e seguiu viagem.', 'The company said farewell to the dwarven merchants and continued traveling.'))
+        if (event.number === 18) return plan({ ...follow, baraldakOutcome: state.baraldakOutcome ?? 'left' }, 0,
+          text('A companhia seguiu viagem.', 'The company continued traveling.'))
+        if (event.number === 4) {
+          if (choice.fey) return plan(follow, 0, text('A mata respeitou a presença feérica.', 'The woods respected the Fey presence.'))
+          return plan({ ...follow, wildernessWander: {}, travel: undefined }, 0,
+            text('Na próxima viagem, a mata força uma direção aleatória por um hexágono.',
+              'On the next journey, the woods force a random direction for one hex.'))
+        }
+        const caveChoice = wildernessCaveChoice(state)
+        if (caveChoice) {
+          const discovered = caveChoice.found && (choice.descend || event.number === 73)
+          const locations = discovered ? recordWildernessCave(state, current, event) : state.locations
+          const detail = choice.descend
+            ? event.number === 23 ? text('A entrada desaba atrás da companhia. A única saída fica na câmara final.',
+              'The entrance collapses behind the company. The only exit is in the final chamber.')
+              : event.number === 80 ? text('A companhia entrou para explorar a caverna.', 'The company entered to explore the cave.')
+              : text('O poço se estreita e leva a uma caverna. A saída fica na câmara final.',
+                'The shaft narrows into a cave. The exit lies in the final chamber.')
+            : discovered ? text('A entrada encoberta está marcada no mapa.', 'The concealed entrance is marked on the map.')
+              : caveChoice.found ? text('A companhia deixou a abertura para trás.', 'The company left the opening behind.')
+                : text('As rochas se aquietaram. A companhia saiu sem encontrar a abertura.', 'The rocks settled. The company left without finding the opening.')
+          return plan({ ...follow, locations, travel: choice.descend ? undefined : state.travel }, 0, detail)
+        }
+        if (event.number === 41) {
+          const name = choice.name?.trim()
+          const ruin: Location = { ...current, name: name ? text(name, name) : event.title,
+            description: text('Ruínas recém-descobertas, infestadas por aranhas de Icemark.', 'Newly discovered ruins infested with Icemark spiders.'),
+            kind: 'site', discoveredRuin: true, visited: true }
+          const locations = state.locations.some(location => location.id === current.id) ? updateLocation(state, ruin) : [...state.locations, ruin]
+          return plan({ ...follow, locations, travel: undefined }, 0,
+            text('As ruínas foram marcadas no mapa. A entrada está disponível agora ou numa visita futura.',
+              'The ruins were marked on the map. The entrance is available now or on a future visit.'))
+        }
+        if (hasWildernessMist(state)) return plan({ ...follow, weather: startMist(state) }, 0,
+          text('A Névoa cobriu o hexágono. Uma pessoa viajando só passa sem enfrentar os Sangues da Névoa.',
+            'Mist covered the hex. A lone traveler passes without facing any Mistbloods.'))
+        if (isGatheringEvent(event.number) && !choice.note) {
+          if (!choice.gather) return plan(follow, 0, text('A companhia seguiu viagem.', 'The company continued traveling.'))
+          return plan({ ...follow, travel: undefined,
+            wildernessGathering: { event: event.number, site: current.id, until: state.minute + shiftMinutes } },
+            0, wildernessGatheringEvents[event.number].hint)
+        }
+        if (event.number === 95) {
+          const until = (Math.floor(state.minute / shiftMinutes) + 1) * shiftMinutes
+          const safe = !!choice.payer
+          return plan({ ...follow, wandererWarning: { until, safe } }, 0, safe
+            ? text('Por 5 pratas, a companhia cruza os hexágonos sem ocorrências aleatórias até o fim do turno do dia.',
+              'For 5 silver, the company crosses hexes without random incidents until the end of the quarter.')
+            : text('Até o fim do turno do dia, cada hexágono aberto percorrido provoca uma ocorrência.',
+              'Until the end of the quarter, each open hex entered triggers an incident.'))
+        }
+        if (event.number === 125) {
+          if (!choice.payer) return plan(follow, 0, text('A companhia seguiu viagem sem contratar o guia.', 'The company continued without hiring the scout.'))
+          return plan({ ...follow, wildernessScoutUntil: (Math.floor(state.minute / dayMinutes) + 1) * dayMinutes }, 0,
+            text(scoutPrice + ' pratas pagas. O guia orienta a companhia até o fim do dia.',
+              scoutPrice + ' silver paid. The scout guides the company through the end of the day.'))
+        }
+        if (event.number === 15) return plan(follow, 0,
+          text('A companhia deixou o campo de batalha e seguiu viagem.', 'The company left the battlefield and continued traveling.'))
+        if (event.number === 120) return plan(follow, 0,
+          text('A companhia passou pela cabana sem entrar.', 'The company passed the hut without entering.'))
+        if (event.number === 101) return plan(follow, 0,
+          text('Os caçadores falaram de Xarthuun, um dragão que dizem existir em Icemark.', 'The hunters spoke of Xarthuun, a dragon rumored to live in Icemark.'))
+        if (event.number === 94) return plan(follow, 0,
+          text('A companhia deixou os vendedores de pó para trás.', 'The company left the dust dealers behind.'))
+        if (event.number === 75) return plan(follow, 0,
+          text('A companhia seguiu viagem sem procurar os bens da família.', 'The company continued traveling without looking for the family’s goods.'))
+        if (event.number === 61) return plan(follow, 0,
+          text('A companhia deixou o estandarte na neve.', 'The company left the banner in the snow.'))
+        if (event.number === 76) return plan(follow, 0,
+          text('A companhia seguiu viagem sem precisar das ervas do eremita.', 'The company continued without needing the hermit’s herbs.'))
+        if (event.number === 67) return plan(follow, 0,
+          text('A companhia deixou as bandagens na cabana.', 'The company left the bandages in the hut.'))
+        return plan(follow)
       }
       if (check?.code !== undefined) {
         const encounter = p.target === 'encounter'
@@ -4377,13 +6218,14 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
         const consequence = back ? text('A companhia voltou ao hexágono anterior.', 'The company returned to the previous hex.')
           : !encounter && check.code === 12 && outcome === 'success'
             ? text('O navegador reencontrou a rota. A companhia manteve o avanço.', 'The navigator found the route. The company kept its progress.')
-            : encounter ? prompt(state)!.detail : complicationText(check.code)
+            : encounter || p.trackMist ? prompt(state)!.detail : complicationText(check.code)
         let weather = state.weather
-        if (p.trackWeather && !encounter && isWeatherCode(check.code)) {
+        if (p.trackMist) weather = startMist(state)
+        else if (p.trackWeather && !encounter && isWeatherCode(check.code)) {
           const origin = current!.id
           const affected = isStorm(check.code) ? [origin, ...routeDestinations(state, origin).map(place => place.id)] : [origin]
           const name = weatherNames[check.code]
-          weather = [...weather.filter(effect => effect.origin !== origin || weatherNames[effect.code] !== name),
+          weather = [...weather.filter(effect => effect.origin !== origin || weatherName(effect) !== name),
             { code: check.code, origin, affected, sides: 6, next: state.minute + shiftMinutes }]
         }
         const reminder = weather !== state.weather
@@ -4521,16 +6363,30 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
           : cleared ? text('Sala registrada. A próxima passagem está disponível.', 'Room recorded. The next passage is available.')
             : text('A sala foi registrada e continua sem resolução.', 'The room has been recorded and remains unresolved.'))
     }
-    case 'leave':
+    case 'leave': {
       if (p.dungeonBacktrack && state.room !== undefined) return plan({ room: undefined }, sceneMinutes,
         text('A companhia chega à entrada. Você pode sair do local ou voltar a explorar.',
           'The party reaches the entrance. You can leave the site or resume exploration.'))
-      if (mission?.kind === 'lostPet' && mission.destination === state.current && mission.petRoom !== undefined && !mission.objectiveDone) {
-        return plan({ inside: false, room: undefined, missions: state.missions.map(entry => entry.id === mission.id
-          ? { ...mission, objectiveDone: true } : entry) }, sceneMinutes,
-          text('O animal chegou à superfície. Entregue-o nesta cidade.', 'The pet reached the surface. Return it to its owner in this city.'))
+      if (caveExitHere(state)) return plan({ inside: false, room: undefined,
+        locations: updateLocation(state, { ...current!, oneWayCave: 'exit' }) }, sceneMinutes,
+      text('A companhia saiu da caverna no mesmo hexágono. A saída está marcada no mapa.',
+        'The company left the cave in the same hex. The exit is marked on the map.'))
+      const pet = mission?.kind === 'lostPet' && mission.destination === state.current && mission.petRoom !== undefined && !mission.objectiveDone
+      const patch: Partial<SoloState> = { inside: false, room: undefined,
+        ...(pet && { missions: state.missions.map(entry => entry.id === mission.id ? { ...mission, objectiveDone: true } : entry) }),
       }
-      return plan({ inside: false, room: undefined }, sceneMinutes, text('As salas descobertas ficam no mapa.', 'Discovered rooms remain on the map.'))
+      const petNotice = pet && text('O animal chegou à superfície. Entregue-o nesta cidade.', 'The pet reached the surface. Return it to its owner in this city.')
+      const cleanup = sewerCleanupAt(state)
+      if (cleanup?.reached && (p.companySize ?? 0) > 0 && state.current) {
+        const reputation = nextReputation(state, 2)
+        const gain = reputationLabel(reputation - state.reputation)
+        return plan({ ...patch, reputation, settlementVisits: { ...state.settlementVisits,
+          [state.current]: { ...state.settlementVisits?.[state.current], cleanup: { ...cleanup, completed: true } },
+        } }, sceneMinutes, text('Limpeza concluída ao voltar à superfície. Reputação ' + gain + '.',
+          'Cleanup completed on returning to the surface. Reputation ' + gain + '.'), petNotice || undefined)
+      }
+      return plan(patch, sceneMinutes, petNotice || text('As salas descobertas ficam no mapa.', 'Discovered rooms remain on the map.'))
+    }
     case 'xry': {
       const match = xryMatch(p.faces)
       const wager = p.xryWager
@@ -4543,7 +6399,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       const report = won ? text(score + 'Vitória. Ganho de ' + wager.silver + ' pratas.', score + 'Win. Gained ' + wager.silver + ' silver.')
         : text(score + 'Derrota. Perda de ' + wager.silver + ' pratas.', score + 'Loss. Lost ' + wager.silver + ' silver.')
       const nextMatch = { ...p, faces: undefined, xryWager: undefined }
-      if (!tournament) return plan({ pending: nextMatch }, 0, report)
+      if (!tournament) return plan({ pending: p.xryFree ? undefined : nextMatch }, 0, report)
       const purse = tournament.purse + (won ? wager.silver : -wager.silver)
       const wins = tournament.wins + Number(won)
       const advanceTournament = won && wins < xryStakes.length
@@ -4556,7 +6412,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       const detail = text(report[0] + ' Devolução à Guarda: ' + returnedSilver + ' pratas.' + (won ? ' Prêmio: ' + xryPrize + ' pratas.' : ''),
         report[1] + ' Returned to the guardhouse: ' + returnedSilver + ' silver.' + (won ? ' Prize: ' + xryPrize + ' silver.' : ''))
       return plan({ pending: undefined, reputation, missions: state.missions.map(entry => entry.id === tournament.id ? updated : entry) }, 0,
-        detail, won ? text('Abra Companhia para receber o prêmio na ficha.', 'Open Company to collect the prize on the character sheet.') : undefined)
+        detail)
     }
     case 'success':
     case 'failure':
@@ -4591,10 +6447,8 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
       success ? text((p.meatDelivery ? mission.kind === 'wood' ? woodQuota + ' peças de madeira entregues. ' : meatQuota + ' peças de carne entregues. ' : '') + standings[0] + ' Recompensa oferecida: ' + silver + ' pratas.',
         (p.meatDelivery ? mission.kind === 'wood' ? woodQuota + ' pieces of wood delivered. ' : meatQuota + ' pieces of meat delivered. ' : '') + standings[1] + ' Reward offered: ' + silver + ' silver.')
         : text(standings[0] + ' Nenhuma recompensa.', standings[1] + ' No reward.'),
-      success && mission.kind === 'epic' ? text('A companhia recebeu o título de Lorde e o direito de governar uma futura fortaleza. Receba as moedas em Companhia.',
-        'The party earned the title of Lord and the right to rule a future stronghold. Collect the coins in Company.')
-        : rewards ? text('Abra Companhia para receber as recompensas na ficha.', 'Open Company to collect the rewards on the character sheet.')
-          : success ? text('Registre as moedas recebidas pela Ficha.', 'Record the received coins on the Sheet.') : undefined)
+      success && mission.kind === 'epic' ? text('A companhia recebeu o título de Lorde e o direito de governar uma futura fortaleza.',
+        'The party earned the title of Lord and the right to rule a future stronghold.') : undefined)
     }
     case 'breather': {
       const review = p.breatherReview
@@ -4603,6 +6457,11 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
         text('A companhia fez uma Pausa. O alimento e os PV foram registrados nas fichas.',
           'The company took a Breather. Food and HP were recorded on the sheets.'))
     }
+    case 'fountainLeave':
+      return plan({ insideFountain: undefined }, 0, text('A companhia voltou para o terreno aberto.', 'The company returned to open ground.'))
+    case 'towerLeave':
+      return state.tower?.inside === state.current ? plan({ tower: { ...state.tower, inside: undefined } }, shiftMinutes,
+        text('A companhia saiu da Torre durante esta Jornada.', 'The company left the Tower during this Shift.')) : undefined
     case 'rest': {
       if (mission?.kind === 'mediation' && mission.dispute && !mission.restedAt && state.current === mission.destination) {
         const passed = checkPassed(mission.dispute.check) === true
@@ -4685,9 +6544,11 @@ function isBeginValid(state: SoloState, command: Start) {
   if (command.id === 'treatBleeding' || command.id === 'lockpick' || isDungeonRest(command.id) && !command.managedJourney) return false
   const place = currentLocation(state)
   if (command.route && (!state.geographicHome || command.id !== 'travel')) return false
+  if (command.settlementEvents && (!state.geographicHome || command.id !== 'travel')) return false
   if (command.geographicRetreat && !retreatDestinations(state, command.id).length) return false
   if (command.dungeonBacktrack && !usesDungeonBacktrack(state, command.id)) return false
-  const legacyEvent = !command.guided && command.id === 'event' && !state.inside && !state.travel && !state.travelCheck && !state.tunnel
+  if (command.id === 'leave' && place?.oneWayCave && !caveExitHere(state) && !command.dungeonBacktrack) return false
+  const legacyEvent = !command.guided && command.id === 'event' && !state.inside && !state.travel && !state.travelCheck && !state.tunnel && !state.settlementArrival
     && (place?.kind === 'settlement' || place?.kind === 'site')
   if (state.pending || !available(state).includes(command.id) && !legacyEvent) return false
   const mission = activeMission(state)
@@ -4701,8 +6562,24 @@ function isBeginValid(state: SoloState, command: Start) {
   if ((command.escortContract || command.guardhouseVersion) && (command.id !== 'guardhouse' || !command.sourceWorld)) return false
   if (command.id === 'guardhouse' && state.guardhouseDraws?.[state.current!]
     && (!command.sourceWorld || !restoredContract(state, contractVersion(command)))) return false
-  if (command.id === 'enter' && ordinaryDungeonType(state.current) && !command.sourceWorld && !place?.dungeon?.special) return false
+  if (command.id === 'enter' && ordinaryDungeonType(state.current, dungeonDiscovery(place)) && !command.sourceWorld && !place?.dungeon?.special) return false
   if (command.id === 'explore' && place?.dungeon?.special) return dungeonPassages(state).some(passage => passage.open && passage.index === passageIndex(command.target))
+  if (command.trackMist && (command.id !== 'event' || command.target !== undefined || !command.trackWeather || !canTrackMist(state))) return false
+  if (command.id === 'event' && state.travelCheck?.warned && command.target !== warnedEncounterTarget(state)
+    && !(hasTerritorialEncounter(command) && travelTerritory(state) === 'iceguard' && state.iceguards?.includes(state.party[0]!))) return false
+  if (fixedWildernessEvent(state)) return command.id === 'event' && command.target === 'wilderness'
+  if (hasTerritorialEncounter(command)) return Boolean(command.companySize
+    && (territorialPatrolHere(state) || travelTerritory(state)) && command.geographicRetreat)
+  if (command.id === 'event' && territorialPatrolHere(state)) return false
+  if (hasMistEncounter(command)) return Boolean(command.companySize && mistTravelEncounter(state)
+    && (!retreatDestinations(state, 'event').length || command.geographicRetreat))
+  if (hasNightEncounter(command)) return Boolean(command.companySize && nightTravelEncounter(state)
+    && (!retreatDestinations(state, 'event').length || command.geographicRetreat))
+  if (hasDayEncounter(command)) return Boolean(command.companySize && daytimeTravelEncounter(state)
+    && (!retreatDestinations(state, 'event').length || command.geographicRetreat))
+  if (command.id === 'event' && command.target === 'wilderness') return Boolean(wildernessTerrain(state))
+    && (!command.companySize || !mistTravelEncounter(state) && (!retreatDestinations(state, 'event').length || command.geographicRetreat))
+  if (command.id === 'event' && command.companySize) return false
   if (command.id === 'event' && !state.travelCheck && investigationFoe(state)) return command.target === undefined
   if (command.id === 'event' && command.target === 'encounter') return state.travelCheck?.code !== undefined
   if (command.id === 'hunt') {
@@ -4712,8 +6589,9 @@ function isBeginValid(state: SoloState, command: Start) {
       && command.target === undefined && command.speed === undefined
   }
   if (command.id === 'pickpocket') return !!command.target && canPickpocket(state, command.target) && command.speed === undefined
-  if (command.id === 'forage') return isForageKind(command.target) && (command.target !== 'herbs' || !!forageMissionAt(state))
-  if (command.id === 'woodcut') return !!command.companySize && Number.isInteger(command.companySize) && command.companySize <= state.party.length
+  if (command.id === 'forage') return isForageKind(command.target) &&
+    (command.target !== 'herbs' || !!forageMissionAt(state) || activeWildernessGathering(state)?.action === 'forage')
+  if (command.id === 'woodcut' || command.id === 'mine') return !!command.companySize && Number.isInteger(command.companySize) && command.companySize <= state.party.length
   if (command.id === 'enterTunnel') return availableTunnelRoutes(state).some(route => route.exit === command.target)
   if (command.id === 'prepare') return !!command.target && state.party.includes(command.target)
   if (command.id !== 'travel') return command.target === undefined && command.speed === undefined
@@ -4725,7 +6603,14 @@ function isBeginValid(state: SoloState, command: Start) {
 }
 
 function validGeographicTravel(state: SoloState, command: Start) {
-  if (!command.pace || !command.route || !command.target || !state.current) return false
+  if (!command.pace || !command.route || !command.target || !state.current || command.route.slice(1).some(id => settlementEntryClosed(state, id))
+    || lostChildEscorts(state).some(escort => lostChildAtDestination(state, escort))) return false
+  if (state.wildernessWander && (!command.wanderFace || state.wildernessWander.face && state.wildernessWander.face !== command.wanderFace
+    || !wildernessWanderRoutes(state).some(route => route.face === command.wanderFace && route.destination === command.target)
+    || command.route.length !== 2 || command.route[0] !== state.current || command.route[1] !== command.target)) return false
+  if (!state.wildernessWander && command.wanderFace !== undefined) return false
+  const remaining = state.travel?.warnedShift
+  if (remaining && (command.pace !== remaining.pace || Boolean(command.difficult) !== remaining.difficult)) return false
   const ongoing = state.travel?.route
   if (ongoing) return ongoing.length === command.route.length && ongoing.every((id, index) => id === command.route?.[index])
   return isIcemarkRoute(command.route, state.current, command.target)
@@ -4754,10 +6639,236 @@ function observeDragons(previous: SoloState, next: SoloState): SoloState {
       detail: text('O assentamento foi evacuado. Os dragões impedem o acesso aos serviços.', 'The settlement was evacuated. The dragons block access to services.') }] }
 }
 
+function endCombatSpellEffects(state: SoloState, current: Pending, command: Command) {
+  const board = current.tactical!
+  const prior = state.pending
+  const before = prior?.tactical
+  const { spellHeroConditions, focusedSpells } = current
+  if (!before) return { board, heroConditions: spellHeroConditions, focus: focusedSpells }
+  const releasedControl = command.type === 'mesmerAction' && endsControl(command.decision, command.token) ? command : undefined
+  const controlEnded = (duration: { key: string; control?: true }, token?: number) => !!duration.control && releasedControl !== undefined
+    && releasedControl.source === duration.key && releasedControl.token === token
+  const watched = before.enemies.filter(enemy => enemy.effects?.some(effect =>
+    breaksOnDamage(effect.condition, effect.spell) || effect.spell?.endsOnAction || effect.spell?.fear || releasedControl && effect.spell?.control))
+  if (!watched.length && !prior.spellHeroConditions?.some(effect =>
+    breaksOnDamage(effect.condition, effect.duration) || effect.duration.endsOnAction || effect.duration.fear || controlEnded(effect.duration, effect.token))
+    && !prior.focusedSpells?.some(focus => focus.plan.spellId === 'charm' || focus.plan.spellId === 'fear')) return { board, heroConditions: spellHeroConditions, focus: focusedSpells }
+
+  const cast = command.type === 'spellApply' ? prior.spellCast : undefined
+  const attack = command.type === 'attackApply' ? prior.attack : undefined
+  const prepared = attack?.plan.imbue?.release?.tracksDebuff && (attack.plan.imbue.spell === 'charm' || attack.plan.imbue.spell === 'fear') && attackHits(attack)
+    ? activeImbues(state).find(imbue => imbue.key === attack.plan.imbue?.source) : undefined
+  const repeatedCast = !cast?.plan.upkeep && cast?.plan.tracksDebuff && (cast.plan.spellId === 'charm' || cast.plan.spellId === 'fear') ? cast : undefined
+  const recast = repeatedCast ? { spell: repeatedCast.plan.spellId, actor: repeatedCast.plan.actor, key: repeatedCast.key }
+    : prepared ? { spell: prepared.spell, actor: state.party.indexOf(prepared.caster) + 1, key: attack!.key } : undefined
+  const repeatsEffect = (duration: { charmCaster?: number; control?: true; fear?: { caster: number; source: number } }) =>
+    recast?.spell === 'charm' && !duration.control && duration.charmCaster === recast.actor || recast?.spell === 'fear' && duration.fear?.caster === recast.actor
+  const shaken = command.type === 'wakeSleeper' ? board.tokens.find(token => token.id === command.target) : undefined
+  const woundedHeroes = command.type === 'tactical' || command.type === 'spellApply' ? command.damagedHeroes
+    : command.type === 'beastAreaApply' && prior.beastArea
+      ? beastAreaHeroLosses(before, prior.beastArea, command.critical).filter(hero => hero.nextHp < hero.hp).map(hero => hero.actor)
+    : command.type === 'combatMove' && command.impact ? crowdImpactHeroDamage(command.impact).filter(hero => hero.after < hero.hp).map(hero => hero.actor)
+    : command.type === 'burnHeroApply' && prior.burnReview && burnDamage(prior.burnReview.rolls) > 0 ? [prior.burnReview.actor] : undefined
+  const wakingHeroes = command.type === 'tactical' || command.type === 'spellApply' ? command.wakeHeroes
+    : shaken?.heroId !== undefined ? [shaken.heroId] : undefined
+  const actionHero = (command.type === 'beastAreaApply' ? prior.beastArea?.draft.actor
+    : command.type === 'webStrike' ? command.plan.actor : attack?.plan.grapple?.hold || attack?.plan.shove?.crowdControl ? undefined : attack?.plan.actor) ?? (command.type === 'glyphApply' ? prior.glyphReview?.glyph.actor
+    : cast && (cast.plan.upkeep?.action || !cast.plan.upkeep && !cast.plan.glyph) ? cast.plan.actor : undefined)
+  const incoming = current.opposition?.turn?.incoming
+  const actionEnemy = !incoming?.heroPlan && incoming?.id !== prior.opposition?.turn?.incoming?.id ? incoming?.enemy : undefined
+  const rallied = current.opposition?.rallies?.filter(rally => !prior.opposition?.rallies?.some(previous =>
+    previous.round === rally.round && previous.enemy === rally.enemy)) ?? []
+  const readiedBreath = current.opposition?.breaths?.filter(breath => breath.aim && !prior.opposition?.breaths?.some(previous =>
+    previous.enemy === breath.enemy && previous.aim)) ?? []
+  const sameRound = board.time.round === before.time.round
+  const newAction = (group: 'heroIds' | 'enemyIds', actor: number) => sameRound
+    && !!board.acted?.[group].includes(actor) && !before.acted?.[group].includes(actor)
+
+  const released = new Map<string, number[]>()
+  const remember = (duration: { focus?: string }, token: number | undefined) => {
+    if (duration.focus && token !== undefined) released.set(duration.focus, [...released.get(duration.focus) ?? [], token])
+  }
+  const enemies = watched.length ? board.enemies.map(enemy => {
+    const previous = watched.find(entry => entry.id === enemy.id)
+    if (!previous) return enemy
+    const token = board.tokens.find(token => token.enemyId === enemy.id)?.id
+    const keys = new Set<string>()
+    for (const { condition, spell } of previous.effects ?? []) {
+      if (!spell) continue
+      const ended = breaksOnDamage(condition, spell) && enemy.hp < previous.hp
+        || condition === 'unconscious' && enemy.id === shaken?.enemyId
+        || repeatsEffect(spell)
+        || controlEnded(spell, token)
+        || spell.endsOnAction && (enemy.id === actionEnemy || rallied.some(rally => rally.enemy === enemy.id)
+          || readiedBreath.some(breath => breath.enemy === enemy.id)
+          || attack?.plan.grapple?.hold && enemy.id === attack.plan.target
+          || command.type === 'combatMove' && !!command.step.token && newAction('enemyIds', enemy.id))
+      if (ended) {
+        remember(spell, token)
+        keys.add(spell.key)
+      }
+    }
+    return keys.size ? stopEnemySpellEffects(enemy, keys) : enemy
+  }) : board.enemies
+  const heroConditions = spellHeroConditions?.filter(effect => {
+    const { duration, condition, actor, token } = effect
+    if (!prior.spellHeroConditions?.some(previous => previous.token === token && previous.duration.key === duration.key)) return true
+    const ended = breaksOnDamage(condition, duration) && woundedHeroes?.includes(actor)
+      || condition === 'unconscious' && wakingHeroes?.includes(actor)
+      || repeatsEffect(duration)
+      || controlEnded(duration, token)
+      || duration.endsOnAction && (actor === actionHero || newAction('heroIds', actor))
+    if (ended) remember(duration, token)
+    return !ended
+  })
+  const focus = focusedSpells?.flatMap(spell => {
+    if (recast && spell.plan.spellId === recast.spell && spell.plan.actor === recast.actor && spell.key !== recast.key) return []
+    const tokens = released.get(spell.key)
+    if (!tokens) return [spell]
+    const releasedTargets = [...new Set([...spell.releasedTargets ?? [], ...tokens])]
+    if ((spell.plan.spellId === 'charm' || spell.plan.spellId === 'fear' || spell.plan.spellId === 'fade' || spell.plan.control)
+      && !spell.plan.areaFocus && spell.plan.targets.every(target => releasedTargets.includes(target.token))) return []
+    return [{ ...spell, releasedTargets }]
+  })
+  return {
+    board: enemies.some((enemy, index) => enemy !== board.enemies[index]) ? { ...board, enemies } : board,
+    heroConditions: heroConditions?.length === spellHeroConditions?.length ? spellHeroConditions : heroConditions,
+    focus: focus?.length === focusedSpells?.length && focus?.every((entry, index) => entry === focusedSpells?.[index]) ? focusedSpells : focus,
+  }
+}
+
 export function advance(state: SoloState, command: Command): SoloState | undefined {
+  if (command.type === 'offerForceOfNature' || command.type === 'forceOfNature') return applyForceOfNatureCommand(state, command)
+  if (state.forceOfNature && command.type !== 'note' && command.type !== 'editNote' && forceOfNatureOffers(state).length) return
+  if (state.pending?.crowdControl?.length) {
+    const active = state.pending.attack?.plan.shove?.crowdControl
+    if (active ? command.type !== 'attackReroll' && command.type !== 'attackApply'
+      : command.type !== 'crowdSkip' && !(command.type === 'attackCheck' && command.attack.plan.shove?.crowdControl)) return
+  }
+  if (state.pending?.glyphReview && command.type !== 'glyphApply') return
+  if (state.pending?.itemUse && command.type !== 'combatUseApply') return
+  if (state.pending?.beastArea && command.type !== 'beastAreaApply' && command.type !== 'beastSaveCritical'
+    && !(command.type === 'wardReact' && command.hit?.type === 'beast')) return
+  if (state.pending?.burnReview && command.type !== 'burnHeroApply') return
+  if (state.pending?.mistSpoils && command.type !== 'mistLoot' && command.type !== 'confirm') return
   if (state.pending?.luckReroll && command.type !== 'luckApply') return
+  const supply = state.pending?.wildernessSupply
+  if (supply?.review && command.type !== (supply.stoneRecovery ? 'recoverStoneTouch' : 'supplyApply')) return
+  if (state.pending?.wildernessConflict?.settled && command.type !== 'confirm') return
+  if (state.pending?.mining?.review && command.type !== 'confirm') return
+  if (command.type === 'checkRoll' || command.type === 'woodCheck' || command.type === 'miningCheck') {
+    const { roll } = command
+    if (Boolean(roll.automatic) !== forestAppliesToCheck(state, roll)) return
+  }
   let next = applyCommand(state, command)
   if (!next) return
+  if (next.minute > state.minute && next.fieldDispatches?.length) {
+    const { minute, session, journal } = next
+    const place = currentLocation(next)?.name
+    const expired = next.fieldDispatches.filter(dispatch => !fieldDispatchExpired(dispatch, state.minute) && fieldDispatchExpired(dispatch, minute))
+    if (expired.length) next = { ...next, journal: [...journal, ...expired.map(dispatch => ({
+      at: minute, session, place,
+      title: text('Prazo de entrega encerrado', 'Dispatch deadline passed'), detail: fieldDispatchName,
+      effectKey: 'expire-' + dispatch.key,
+    }))] }
+  }
+  if (next.wildernessMinstrelsUntil !== undefined && next.minute >= next.wildernessMinstrelsUntil)
+    next = { ...next, wildernessMinstrelsUntil: undefined }
+  if (next.forestEmbrace && (next.minute >= next.forestEmbrace.until || next.tunnel || !isOnForestHex(next)))
+    next = { ...next, forestEmbrace: undefined }
+  if (next.pending?.tactical && next.pending.tactical.time.round > (state.pending?.tactical?.time.round ?? 0)) {
+    const arrived = resolveCarrionCalls(next.pending.tactical, next.pending.opposition, next.pending.movement)
+    const conflict = next.pending.wildernessConflict
+    if (arrived.board !== next.pending.tactical || arrived.opposition !== next.pending.opposition)
+      next = { ...next, pending: { ...next.pending, tactical: arrived.board, opposition: arrived.opposition,
+        wildernessConflict: conflict && arrived.arrived ? { ...conflict,
+          reinforcements: (conflict.reinforcements ?? 0) + arrived.arrived } : conflict } }
+  }
+  if (next.pending?.tactical) {
+    const { tactical: board, focusedSpells, movement, spellHeroConditions, objectHolds, objectTints, spellProtections, spellSpeeds, frozenWater, aquaPools, sludge, polymorph } = next.pending
+    const { board: endedBoard, heroConditions: remaining, focus } = endCombatSpellEffects(state, next.pending, command)
+    const { tactical: reverted, forms } = expirePolymorph(endedBoard, polymorph, focus, movement)
+    const shaped = placeContinualForms(reverted, next.party, next.continualForms, movement)
+    const areas = new Map((focus ?? []).filter(focus => (focus.plan.tracksZap || focus.plan.hold || focus.plan.sleep || focus.plan.tempo || focus.plan.tracksFreeze || focus.plan.tracksDebuff || focus.plan.tracksCleanse || focus.plan.tracksSludge) && focus.plan.areaFocus).map(focus => [focus.key,
+      new Set((focus.plan.tempo || focus.plan.tracksFreeze ? speedAreaTargets(board, focus, movement)
+        : focusTargets(board, focus, movement).filter(token => focus.seen.includes(token.id))).map(token => token.id))]))
+    const protections = activeSpellTargets(spellProtections, board.time.round, focus, areas)
+    const protectedBoard = applyCreatureProtections(expireEnemySpellConditions(shaped, focus, areas), protections)
+    const heroEffects = activeSpellTargets(remaining?.length ? remaining : undefined, board.time.round, focus, areas)
+    const retained = protections?.length && heroEffects ? heroEffects.filter(effect =>
+      effect.outsideArea || !protectedConditions(protections, effect.token).has(effect.condition)) : heroEffects
+    const webs = syncCombatWebs(protectedBoard, retained)
+    const { tactical: gripped, heroes } = syncCombatGrips(webs.tactical, movement, webs.heroes)
+    const tactical = syncSkeletonGuard(gripped)
+    const objects = activeSpellTargets(objectHolds, board.time.round, focus, areas)
+    const tints = activeSpellTargets(objectTints?.some(tint => !board.tokens.some(token => token.id === tint.token && token.kind === 'object'))
+      ? objectTints.filter(tint => board.tokens.some(token => token.id === tint.token && token.kind === 'object')) : objectTints,
+      board.time.round, focus, areas)
+    const speeds = updateSpellSpeeds(syncSpeedAreas(tactical, spellSpeeds, focus, areas), tactical, focus, areas)
+    const ice = activeFrozenWater(frozenWater, tactical, focus)
+    const patches = activeSludge(sludge, tactical, focus)
+    const pools = activeAquaPools(aquaPools, tactical, focus)
+    const terrain = applySludgeTerrain(tactical, applyFrozenTerrain(applyAquaTerrain(tactical, movement, pools), ice), patches)
+    const mesmer = next.pending.mesmerOrders
+    const mesmerOrders = currentMesmerOrders(tactical, mesmer, heroes)
+    if (mesmerOrders !== mesmer || tactical !== board || heroes !== spellHeroConditions || objects !== objectHolds || tints !== objectTints || focus !== focusedSpells || speeds !== spellSpeeds
+      || ice !== frozenWater || pools !== aquaPools || patches !== sludge || terrain !== movement || protections !== spellProtections || forms !== polymorph)
+      next = { ...next, pending: { ...next.pending, tactical, focusedSpells: focus, spellHeroConditions: heroes, objectHolds: objects, objectTints: tints?.length ? tints : undefined,
+        spellSpeeds: speeds, spellProtections: protections, frozenWater: ice, aquaPools: pools, sludge: patches, polymorph: forms, movement: terrain, mesmerOrders } }
+  }
+  const previousBoard = state.pending?.tactical
+  const battle = next.pending
+  if (previousBoard && battle?.tactical && battle.wildernessConflict && wildernessResult(next)?.number === 105) {
+    const { board, queue, arrivals } = resolveVengefulGuard(previousBoard, battle.tactical, battle.wildernessConflict.guardReturns, battle.movement)
+    if (board !== battle.tactical || queue !== battle.wildernessConflict.guardReturns) {
+      const opposition = battle.opposition ?? initialOpposition
+      next = { ...next, pending: { ...battle, tactical: board,
+        wildernessConflict: { ...battle.wildernessConflict, guardReturns: queue },
+        opposition: arrivals ? { ...opposition, log: [...opposition.log, {
+          round: board.time.round,
+          text: arrivals === 1 ? text('Um Servo Esqueleto se ergueu junto ao Vingativo.', 'A Skeleton Servant rose beside the Vengeful.')
+            : text(arrivals + ' Servos Esqueletos se ergueram junto ao Vingativo.', arrivals + ' Skeleton Servants rose beside the Vengeful.'),
+        }] } : battle.opposition } }
+    }
+  }
+  if (next.siteVisit && next.current !== next.siteVisit) next = { ...next, siteVisit: undefined, insideFountain: undefined }
+  if (next.wandererWarning && next.minute >= next.wandererWarning.until) next = { ...next, wandererWarning: undefined }
+  if (state.travel?.warnedShift && next.travel?.warnedShift && state.pending?.id !== 'travel' && next.minute - state.minute >= shiftMinutes)
+    next = { ...next, travel: { ...next.travel, warnedShift: undefined } }
+  if (next.wildernessGathering && (next.current !== next.wildernessGathering.site || next.minute >= next.wildernessGathering.until))
+    next = { ...next, wildernessGathering: undefined }
+  if (next.tower?.inside && next.current !== next.tower.inside) next = { ...next, tower: { ...next.tower, inside: undefined } }
+  const firstStrike = hasTowerBlessing(next, 'firstStrike')
+  if (next.pending?.tactical && !!next.pending.opposition?.firstStrike !== firstStrike) {
+    next = { ...next, pending: { ...next.pending,
+      opposition: { ...next.pending.opposition ?? initialOpposition, firstStrike: firstStrike ? true : undefined } } }
+  }
+  if (state.refilledTravel && next.refilledTravel && next.minute > state.minute) next = { ...next, refilledTravel: undefined }
+  if (next.settlementArrival && next.current !== next.settlementArrival.site) next = { ...next, settlementArrival: undefined }
+  const cleanup = sewerCleanupAt(next)
+  const cleanupCity = next.current
+  if (cleanup && cleanupCity && next.inside) {
+    const survey = next.pending?.survey
+    if (survey?.tension && !survey.cleanup) next = { ...next, pending: { ...next.pending!, survey: { ...survey, cleanup: cleanup.key } } }
+    if (!cleanup.reached && command.type === 'confirm' && state.pending?.survey?.cleanup === cleanup.key
+      && currentLocation(next)?.dungeon?.special?.final === (next.room ?? -1)) {
+      next = { ...next, settlementVisits: { ...next.settlementVisits,
+        [cleanupCity]: { ...next.settlementVisits?.[cleanupCity], cleanup: { ...cleanup, reached: true } },
+      } }
+    }
+  }
+  if (command.type === 'confirm' && state.pending?.id === 'travel' && state.pending.settlementEvents
+    && next.current && next.current !== state.current && next.enteredFrom && !next.travel && currentLocation(next)?.settlementType) {
+    next = { ...next, settlementArrival: { site: next.current, from: next.enteredFrom } }
+  }
+  if (next.marketDebt && !next.marketDebt.defaulted && next.minute >= next.marketDebt.due) {
+    const debt = next.marketDebt
+    next = { ...next, marketLoanBarred: true, marketDebt: { ...debt, defaulted: true },
+      journal: [...next.journal, { at: debt.due, session: next.session, place: locationFor(next, debt.site)?.name,
+        title: text('Dívida do mercado vencida', 'Black-market debt overdue'),
+        detail: text('Agora são 30 pratas. Cobradores substituem as próximas ofertas clandestinas.',
+          'You now owe 30 silver. Collectors replace future black-market offers.') }].sort((a, b) => a.at - b.at) }
+  }
   if (next.minute > state.minute || next.current !== state.current) next = observeDragons(state, next)
   if (next.detentions && !next.pending) next = observeDetentions(next)
   if (next.minute > state.minute && next.urbanHistory) next = scheduleBleeding(next)
@@ -4790,7 +6901,7 @@ function observeInvestigation(previous: SoloState, next: SoloState, mission: Ext
       title: text('Vestígios dos mercadores', 'Traces of the merchants'),
       detail: text('As caravanas saqueadas explicam o desaparecimento dos dois mercadores.', 'The raided caravans explain the disappearance of the two merchants.') }] }
   }
-  if (next.current !== mission.destination || next.travel || next.eventDue || next.travelCheck || next.pending || mission.foes?.length) return next
+  if (next.current !== mission.destination || next.travel || next.eventDue || next.travelCheck || next.settlementArrival || next.pending || mission.foes?.length) return next
   const arrived = update({ ...mission, objectiveDone: true, objectiveFound: !!mission.discovery })
   return { ...arrived, journal: [...next.journal, { at: next.minute, session: next.session, place: currentLocation(next)?.name,
     title: text('Fortaleza alcançada', 'Fortress reached'),
@@ -4818,7 +6929,7 @@ function observeDetentions(state: SoloState): SoloState {
   const party = [...state.party]
   let changed = false
   for (const [actor, detention] of Object.entries(detentions)) {
-    if (state.minute < detention.releaseAt) continue
+    if (detention.releaseAt === undefined || state.minute < detention.releaseAt) continue
     if (!detention.released) {
       changed = true
       detentions[actor] = { ...detention, released: true }
@@ -4834,6 +6945,16 @@ function observeDetentions(state: SoloState): SoloState {
   return changed ? { ...state, party, detentions, journal: journal.sort((a, b) => a.at - b.at) } : state
 }
 
+function finishMesmerAttack(state: SoloState, pending: Pending, board: GmEncounter, result: { board: GmEncounter; opposition: OppositionTurn },
+  mesmerOrders: MesmerOrder[]): SoloState {
+  const health = result.board.enemies.flatMap(enemy => {
+    const before = board.enemies.find(entry => entry.id === enemy.id)!.hp
+    return before !== enemy.hp ? [{ name: enemy.name, round: board.time.round, before, after: enemy.hp }] : []
+  })
+  return { ...state, pending: { ...pending, tactical: result.board, opposition: result.opposition, mesmerOrders,
+    health: health.length ? [...pending.health ?? [], ...health] : pending.health, resolution: undefined } }
+}
+
 function applyCommand(state: SoloState, command: Command): SoloState | undefined {
   const pending = state.pending
   switch (command.type) {
@@ -4846,12 +6967,796 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         journal: [...state.journal, { at: state.minute, session: state.session, place: origin.name,
           title: text('Início em Icemark', 'Starting in Icemark'), detail: origin.description }] }
     }
+    case 'npcTrade': {
+      const { hero, key } = command
+      const lot = roadsidePurchaseLot(state, command.lot)
+      const draw = pending?.npc
+      if (!lot || lot.guided || !pending || !state.party.includes(hero) || state.journal.some(entry => entry.effectKey === key)) return
+      const dwarves = isDwarvenRoadMarket(state)
+      const hospitality = dwarves && !pending.dwarvenHospitality
+      const quantity = dwarves && (lot.quantity ?? 1) > 1 ? lot.quantity + ' × ' : ''
+      const purchase = text(quantity + lot.name[0] + ' · ' + lot.silver + ' pratas', quantity + lot.name[1] + ' · ' + lot.silver + ' silver')
+      const detail = hospitality
+        ? text(purchase[0] + '. A hospitalidade dos anões remove até ' + dwarvenHospitalityFatigue + ' Fadiga de cada integrante ativo.',
+          purchase[1] + '. Dwarven hospitality clears up to ' + dwarvenHospitalityFatigue + ' Fatigue for each active member.')
+        : purchase
+      return { ...state, pending: draw ? { ...pending, npc: { ...draw, trades: [...draw.trades ?? [], lot.key] } }
+        : hospitality ? { ...pending, dwarvenHospitality: true } : pending,
+        journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name, actor: hero, effectKey: key,
+          ...(dwarves && { wilderness: { number: 56, page: wildernessResult(state)!.page } }),
+          title: lot.sell ? text('Venda à beira da estrada', 'Roadside sale') : text('Compra à beira da estrada', 'Roadside purchase'), detail }] }
+    }
+    case 'wolfMenace': {
+      const hunts = state.wolfMenaces ?? []
+      const hunt = hunts.find(entry => entry.key === command.key)
+      if (!hunt || hunt.claimed) return
+      if (command.action === 'hunt') {
+        if (hunt.defeated || !atRoadRequestSite(state, hunt.mountain) || !state.party.length) return
+        const companySize = hunt.companySize ?? state.party.length
+        const held = hunt.held
+        return { ...state, wolfMenaces: hunts.map(entry => entry === hunt ? { ...entry, companySize } : entry),
+          pending: { id: 'event', target: 'wilderness', guided: true, wolfMenaceKey: hunt.key, companySize, faces: hunt.eventFaces,
+            wildernessConflict: { approach: 'continue', actors: [], assistants: [], checks: [] }, warband: held?.warband,
+            tactical: held?.tactical && resumeTacticalBoard(held.tactical, held.tacticalParty ?? [], state.party, companyFollowers(state, true)),
+            movement: resumeMovement(held?.movement, held?.tacticalParty ?? [], state.party) } }
+      }
+      if (!hunt.defeated || !atRoadRequestSite(state, hunt.origin) || !state.party.includes(command.hero)
+        || !command.receipt || state.journal.some(entry => entry.effectKey === command.receipt)) return
+      return { ...state, wolfMenaces: hunts.map(entry => entry === hunt ? { ...entry, claimed: true } : entry),
+        journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name, actor: command.hero,
+          title: wolfMenaceName, wilderness: { number: 109, page: 310 }, effectKey: command.receipt,
+          detail: text('Os pastores pagaram ' + wolfMenaceReward + ' pratas pela derrota da matilha.',
+            'The herders paid ' + wolfMenaceReward + ' silver for defeating the pack.') }] }
+    }
+    case 'merchantRaid': {
+      const raids = state.merchantRaids ?? []
+      const raid = raids.find(item => item.key === command.key)
+      if (command.action === 'accept') {
+        if (raid || !state.geographicHome || !state.current || !state.party.length || !pending?.faces
+          || wildernessResult(state)?.number !== 75 || pending.merchantRaidKey) return
+        const { distance, direction } = command
+        if (![distance, direction].every(face => Number.isInteger(face) && face >= 1 && face <= 6)) return
+        const camp = icemarkCampSite(state.current, distance, direction)
+        const site = camp && locationFor(state, camp)
+        if (!camp || !site) return { ...state, pending: { ...pending, merchantRaidRoll: [distance, direction] } }
+        return { ...state, pending: undefined, travel: undefined, travelCheck: undefined, eventDue: false,
+          missions: clearStrongholdWatch(state, activeMission(state)),
+          merchantRaids: [...raids, { key: command.key, camp, eventFaces: pending.faces }],
+          journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name,
+            id: 'event', effectKey: 'accept-' + command.key, wilderness: { number: 75, page: 298 },
+            faces: pending.faces, supplyFaces: [distance, direction], title: merchantRaidName,
+            detail: text('A família se juntou à companhia. Acampamento dos bandidos · ' + site.name[0] + '.',
+              'The family joined the company. Bandit camp · ' + site.name[1] + '.') }] }
+      }
+      if (!raid || raid.recovered || !atRoadRequestSite(state, raid.camp) || !state.party.length) return
+      const companySize = raid.companySize ?? state.party.length
+      const held = raid.held
+      return { ...state, merchantRaids: raids.map(item => item === raid ? { ...item, companySize } : item),
+        pending: { id: 'event', target: 'wilderness', guided: true, merchantRaidKey: raid.key, companySize, faces: raid.eventFaces,
+          wildernessConflict: { approach: 'continue', actors: [], assistants: [], checks: [] }, warband: held?.warband,
+          tactical: held?.tactical && resumeTacticalBoard(held.tactical, held.tacticalParty ?? [], state.party, companyFollowers(state, true)),
+          movement: resumeMovement(held?.movement, held?.tacticalParty ?? [], state.party) } }
+    }
+    case 'treantRequest': {
+      const request = state.treantRequest
+      if (command.action === 'accept') {
+        if (request || !state.geographicHome || !state.current || !state.party.length || pending?.target !== 'wilderness'
+          || wildernessResult(state)?.number !== 55 || ![command.distance, command.direction].every(face => Number.isInteger(face) && face >= 1 && face <= 6)) return
+        const camp = treantCampSite(state.current, command.distance, command.direction)
+        if (!camp) return { ...state, pending: { ...pending, treantCampRoll: [command.distance, command.direction] } }
+        const site = locationFor(state, camp)
+        if (!site) return
+        return { ...state, pending: undefined, travel: undefined, travelCheck: undefined, eventDue: false,
+          missions: clearStrongholdWatch(state, activeMission(state)),
+          treantRequest: { key: command.key, origin: state.current, camp, bandits: state.party.length, collected: 0 },
+          journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name,
+            id: 'event', effectKey: 'accept-' + command.key, wilderness: { number: 55, page: 290 },
+            faces: pending.faces, supplyFaces: [command.distance, command.direction], title: treantRequestName,
+            detail: text('A companhia aceitou recuperar os machados. Acampamento · ' + site.name[0] + '.',
+              'The company agreed to recover the axes. Camp · ' + site.name[1] + '.') }] }
+      }
+      if (!request || command.key !== request.key || request.delivered) return
+      if (command.action === 'battle') {
+        if (request.cleared || !atTreantSite(state, request.camp) || !state.party.length) return
+        const old = request.held
+        return { ...state, pending: { id: 'event', target: 'treantCamp', guided: true,
+          tactical: old?.tactical && resumeTacticalBoard(old.tactical, old.tacticalParty ?? [], state.party, companyFollowers(state, true)),
+          movement: resumeMovement(old?.movement, old?.tacticalParty ?? [], state.party) } }
+      }
+      if (!state.party.includes(command.hero) || !request.cleared) return
+      if (command.action === 'collect') {
+        if (!atTreantSite(state, request.camp) || command.collected !== request.collected
+          || !Number.isInteger(command.amount) || command.amount < 1 || request.collected + command.amount > request.bandits) return
+        return { ...state, treantRequest: { ...request, collected: request.collected + command.amount },
+          journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name,
+            actor: command.hero, title: treantCampName, effectKey: command.key + '-axes-' + command.collected,
+            detail: text(command.amount + ' × Machado de lenhador na carga.', command.amount + ' × Lumber Axe carried.') }] }
+      }
+      if (request.collected !== request.bandits || !atTreantSite(state, request.origin)
+        || new Set(command.shares.map(share => share.hero)).size !== command.shares.length
+        || command.shares.some(share => !state.party.includes(share.hero) || !Number.isInteger(share.amount) || share.amount < 1)
+        || command.shares.reduce((total, share) => total + share.amount, 0) !== request.bandits) return
+      return { ...state, treantRequest: { ...request, delivered: true },
+        journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name,
+          actor: command.hero, title: treantRequestName, effectKey: command.key + '-mace',
+          detail: text('O Treant recebeu os machados e entregou sua maça.', 'The Treant took the axes and handed over its mace.') }] }
+    }
+    case 'lostChild': {
+      const escorts = state.lostChildren ?? []
+      const existing = escorts.find(escort => escort.key === command.key)
+      if (command.action === 'escort') {
+        const destination = lostChildDestination(state)
+        if (!destination || existing || pending?.target !== 'wilderness' || wildernessResult(state)?.number !== 51 || !state.party.length) return
+        return { ...state, travel: undefined, pending: undefined, travelCheck: undefined, eventDue: false,
+          missions: clearStrongholdWatch(state, activeMission(state)),
+          lostChildren: [...escorts, { key: command.key, destination: destination.id }],
+          journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name,
+            id: 'event', effectKey: 'escort-' + command.key, wilderness: { number: 51, page: 288 }, faces: pending.faces, title: lostChildName,
+            detail: text('A companhia acolheu a criança e segue para ' + destination.name[0] + '.',
+              'The company took the child in and is heading to ' + destination.name[1] + '.') }] }
+      }
+      if (!existing || existing.deliveredAt !== undefined || !lostChildAtDestination(state, existing) || pending) return
+      if (command.action === 'roll') {
+        if (existing.silver !== undefined || !Number.isInteger(command.face) || command.face < 1 || command.face > 10) return
+        return { ...state, lostChildren: escorts.map(escort => escort === existing ? { ...escort, silver: command.face } : escort) }
+      }
+      if (existing.silver === undefined || !state.party.includes(command.hero)) return
+      const reputation = nextReputation(state, 1)
+      const gain = reputationLabel(reputation - state.reputation)
+      return { ...state, reputation, lostChildren: escorts.map(escort => escort === existing ? { ...escort, deliveredAt: state.minute } : escort),
+        journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name, actor: command.hero,
+          title: text('Criança entregue em segurança', 'Child brought to safety'), effectKey: 'deliver-' + command.key, face: existing.silver,
+          detail: text('Recompensa de ' + existing.silver + ' pratas. Reputação ' + gain + '.',
+            'Reward of ' + existing.silver + ' silver. Reputation ' + gain + '.') }] }
+    }
+    case 'fieldDispatch': {
+      const { action, hero, key } = command
+      if (!state.party.includes(hero)) return
+      const dispatches = state.fieldDispatches ?? []
+      const existing = dispatches.find(dispatch => dispatch.key === key)
+      if (action === 'take') {
+        const destination = fieldDispatchCapital(state.geographicHome)
+        if (!destination || existing || pending?.target !== 'wilderness' || wildernessResult(state)?.number !== 30 || state.inside || state.tunnel) return
+        const deadline = state.minute + fieldDispatchDuration
+        const capital = locationFor(state, destination)!.name
+        return { ...state, pending: undefined, travelCheck: undefined, eventDue: false,
+          missions: clearStrongholdWatch(state, activeMission(state)), fieldDispatches: [...dispatches, { key, destination, deadline }],
+          journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name, actor: hero,
+            effectKey: 'take-' + key, id: 'event', wilderness: { number: 30, page: 281 }, faces: pending.faces, title: fieldDispatchName,
+            detail: text('Entregar em ' + capital[0] + ' até ' + calendar(deadline, false) + '.',
+              'Deliver to ' + capital[1] + ' by ' + calendar(deadline, true) + '.') }] }
+      }
+      if (!existing || existing.deliveredAt !== undefined || !fieldDispatchAtCapital(state, existing)
+        || fieldDispatchExpired(existing, state.minute) || pending) return
+      if (action === 'arrive') {
+        if (existing.arrivedAt !== undefined) return
+        return { ...state, fieldDispatches: dispatches.map(dispatch => dispatch === existing ? { ...dispatch, arrivedAt: state.minute } : dispatch) }
+      }
+      const reputation = nextReputation(state, fieldDispatchReward.reputation)
+      const gain = reputationLabel(reputation - state.reputation)
+      return { ...state, reputation, fieldDispatches: dispatches.map(dispatch => dispatch === existing
+        ? { ...dispatch, arrivedAt: dispatch.arrivedAt ?? state.minute, deliveredAt: state.minute } : dispatch),
+        journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name, actor: hero,
+          title: text('Bilhete entregue aos comandantes', 'Dispatch delivered to the commanders'), effectKey: 'deliver-' + key,
+          detail: text('Recompensa de ' + fieldDispatchReward.silver + ' pratas. Reputação ' + gain + '.',
+            'Reward of ' + fieldDispatchReward.silver + ' silver. Reputation ' + gain + '.') }] }
+    }
+    case 'roadMarketQuote': {
+      const { hero, item, name, origin, face } = command
+      const sides = roadMarketSaleSides[origin]
+      if (!pending || wildernessResult(state)?.number !== 34 || pending.roadMarketQuote || !state.party.includes(hero)
+        || sides === undefined || (sides ? !Number.isInteger(face) || face! < 1 || face! > sides : face !== undefined)) return
+      return { ...state, pending: { ...pending, roadMarketQuote: { hero, item, name, origin, face } } }
+    }
+    case 'roadMarketDecline': {
+      if (!pending?.roadMarketQuote || wildernessResult(state)?.number !== 34) return
+      return { ...state, pending: { ...pending, roadMarketQuote: undefined } }
+    }
+    case 'roadMarketSale': {
+      const quote = pending?.roadMarketQuote
+      if (!pending || !quote || wildernessResult(state)?.number !== 34
+        || !state.party.includes(quote.hero) || state.journal.some(entry => entry.effectKey === command.key)) return
+      const silver = roadMarketSaleSilver(quote)
+      return { ...state, pending: { ...pending, roadMarketQuote: undefined }, journal: [...state.journal, {
+        at: state.minute, session: state.session, place: currentLocation(state)?.name, actor: quote.hero, effectKey: command.key,
+        title: text('Venda à beira da estrada', 'Roadside sale'),
+        detail: text(quote.name[0] + ' · ' + silver + ' pratas', quote.name[1] + ' · ' + silver + ' silver'),
+        face: quote.face,
+      }] }
+    }
+    case 'sellDragonScales': {
+      const { hero, name, amount, key } = command
+      const event = wildernessResult(state)
+      if (!pending || event?.number !== 101 || !state.party.includes(hero) || !isDragonScale(name)
+        || !Number.isInteger(amount) || amount < 1 || amount > 9999 || state.journal.some(entry => entry.effectKey === key)) return
+      const silver = dragonScalePrice * amount
+      return { ...state, journal: [...state.journal, {
+        at: state.minute, session: state.session, place: currentLocation(state)?.name, actor: hero, effectKey: key,
+        title: text('Venda aos caçadores de dragões', 'Sale to the dragon hunters'),
+        wilderness: { number: event.number, page: event.page },
+        detail: text(name + ' × ' + amount + ' · ' + silver + ' pratas', name + ' × ' + amount + ' · ' + silver + ' silver'),
+      }] }
+    }
+    case 'npcResolve': {
+      const { action, hero, key, note } = command
+      const npc = dayNpc(state)
+      const outcome = dayNpcOutcome(state)
+      const draw = pending?.npc
+      if (!pending || !npc || !draw || !outcome || pending.recruit || draw.decision || pending.luckReroll || dayEncounterDice(state)
+        || key && state.journal.some(entry => entry.effectKey === key)) return
+      if (action === 'fight') {
+        if (outcome !== 'toll' || key || hero || note) return
+        return { ...state, pending: { ...pending, npc: { ...draw, decision: 'fight' } } }
+      }
+      if (outcome === 'fight' || outcome === 'reaction' || outcome === 'toll' && action !== 'pay'
+        || action === 'pay' && outcome !== 'toll' || action === 'heal' && outcome !== 'heal' || action === 'gift' && outcome !== 'gift'
+        || action !== 'leave' && (!key || !draw.detail)
+        || (action === 'pay' || action === 'gift' ? !hero || !state.party.includes(hero) : hero !== undefined)
+        || note && (action !== 'leave' || outcome !== 'offer' || note.trim().length > 1000)) return
+      const amount = draw.detail
+      const offer = npc.key && t4Offers[npc.key]
+      const detail = action === 'pay' ? text('Pedágio pago · ' + amount + ' pratas.', 'Toll paid · ' + amount + ' silver.')
+        : action === 'gift' ? text(amount + ' rações recebidas.', amount + ' rations received.')
+          : action === 'heal' ? text('O grupo recuperou até ' + amount + ' PV por integrante.', 'The group restored up to ' + amount + ' HP per member.')
+            : outcome === 'offer' && offer ? offer : text('Os grupos seguiram caminhos separados.', 'The groups went their separate ways.')
+      const minute = state.minute + sceneMinutes
+      return { ...state, pending: undefined, travelCheck: undefined, eventDue: false, minute,
+        missions: clearStrongholdWatch(state, activeMission(state)),
+        journal: [...state.journal, { at: minute, session: state.session, elapsed: sceneMinutes, place: currentLocation(state)?.name,
+          id: 'event', title: npc.title, detail, note: note?.trim(), actor: hero ?? pending.check?.actor, check: pending.check,
+          npc: draw, effectKey: key, ...wildernessFollowupJournal(state) }] }
+    }
+    case 'siteArrival': {
+      if (!pending || !state.current || state.journal.some(entry => entry.effectKey === command.key)) return
+      const kind = icemarkSiteEventKind(state.current)
+      if (pending.id === 'towerVisit') {
+        if (kind !== 'tower' || towerEntryBlocked(state)) return
+        const event = towerEvent(command.face, state.minute)
+        if (!event) return
+        const blessing = event.blessing && towerBlessings[event.blessing]
+        const tower = event.blessing ? { ...state.tower, inside: state.current,
+          blessings: { ...state.tower?.blessings, [event.blessing]: event.until } }
+          : { ...state.tower, inside: undefined, expelledUntil: { ...state.tower?.expelledUntil, [state.current]: event.until } }
+        return { ...state, pending: undefined, tower, journal: [...state.journal, { at: state.minute, session: state.session, id: pending.id,
+          place: currentLocation(state)?.name, face: command.face, effectKey: command.key,
+          title: blessing ? blessing.title : text('Expulsão da Torre', 'Expelled from the Tower'),
+          detail: blessing ? text(blessing.effect[0] + ' ' + blessing.clue[0], blessing.effect[1] + ' ' + blessing.clue[1])
+            : text('Uma força expulsa a companhia. Esta Torre fica fechada até o próximo dia.',
+              'A force expels the company. This Tower remains closed until tomorrow.') }] }
+      }
+      if (pending.id !== 'stonesVisit' && pending.id !== 'fountainVisit') return
+      if (kind !== (pending.id === 'stonesVisit' ? 'stones' : 'fountain')) return
+      const event = siteEvent(kind, command.face)
+      if (!event) return
+      const { result } = event
+      const dayStart = Math.floor(state.minute / dayMinutes) * dayMinutes
+      const minute = result === 'morning' ? dayStart + shiftMinutes : result === 'night' ? dayStart + 3 * shiftMinutes : state.minute
+      const refilledTravel = result === 'morning' && state.travel ? true as const : undefined
+      const healed = result === 'heal' && state.urbanHistory ? { ...state.urbanHistory } : undefined
+      if (healed) for (const hero of state.party) {
+        const history = healed[hero]
+        if (history?.wounds) healed[hero] = { ...history, wounds: undefined }
+      }
+      const detail = refilledTravel ? text(event.detail[0] + ' A companhia pode continuar a viagem com todo o movimento recuperado.',
+        event.detail[1] + ' The company can resume travel with its full movement restored.') : event.detail
+      return { ...state, minute, pending: undefined, siteVisit: state.current, refilledTravel,
+        insideFountain: kind === 'fountain' ? true : undefined,
+        ...(healed && { urbanHistory: healed }),
+        journal: [...state.journal, { at: minute, session: state.session, id: pending.id, place: currentLocation(state)?.name,
+          title: event.title, detail, face: command.face, effectKey: command.key }] }
+    }
+    case 'settlementChoice': {
+      const event = settlementEventAt(state)
+      const reviewed = planSettlementEvent(state, command)
+      const arrival = state.settlementArrival
+      if (!event || !reviewed || !arrival || !pending || command.key && state.journal.some(entry => entry.effectKey === command.key)) return
+      const site = arrival.site
+      const visit = { ...state.settlementVisits?.[site],
+        ...(reviewed.cleanup && { cleanup: reviewed.cleanup }),
+        ...(reviewed.hospitality && { hospitalityUntil: settlementDayEnd(state.minute) }),
+        ...(reviewed.storm && { stormUntil: settlementDayEnd(state.minute) }),
+        ...(reviewed.expel && { entryClosedUntil: reviewed.expel }),
+        ...(reviewed.visitAlchemist && { alchemist: (state.settlementVisits?.[site]?.alchemist?.until ?? 0) > state.minute
+          ? state.settlementVisits![site]!.alchemist : { until: settlementDayEnd(state.minute) } }) }
+      const minutes = reviewed.afterDark ? untilNightfall(state.minute) : 0
+      const actor = reviewed.arrest
+      const treated = event.id === 'healer' && command.hero ? state.urbanHistory?.[command.hero] : undefined
+      const robbery = reviewed.robbery
+      const hideout = robbery && locationFor(state, robbery.city)
+      const theftDetail = hideout && reviewed.detail && text(reviewed.detail[0] + ' A pista leva a ' + hideout.name[0] + '.',
+        reviewed.detail[1] + ' The lead points to ' + hideout.name[1] + '.')
+      return { ...state, pending: reviewed.merchant ? { id: 'settlementMerchant', merchantStock: {
+          kind: reviewed.merchant, ...(reviewed.merchant === 'alchemist' && { face: visit.alchemist?.face }),
+        } } : reviewed.tavernGame ? { id: 'xry', xryFree: true }
+        : reviewed.skirmish ? { id: 'settlementSkirmish', guided: true, settlementSkirmish: reviewed.skirmish } : undefined,
+        settlementArrival: undefined, minute: state.minute + minutes,
+        settlementVisits: { ...state.settlementVisits, [site]: visit },
+        ...(robbery && { sewerRobberies: { ...state.sewerRobberies, [robbery.city]: robbery.case } }),
+        ...(reviewed.expel && { current: arrival.from, previous: site, enteredFrom: site, travel: undefined }),
+        ...(reviewed.reputation && { reputation: nextReputation(state, reviewed.reputation) }),
+        ...(actor && { party: state.party.filter(id => id !== actor), detentions: { ...state.detentions, [actor]: { site, bail: true } },
+          ...(state.navigator === actor && { navigator: undefined }) }),
+        ...(treated && command.hero && { urbanHistory: { ...state.urbanHistory, [command.hero]: { ...treated, wounds: undefined } } }),
+        journal: [...state.journal, { at: state.minute + minutes, session: state.session, elapsed: minutes,
+          id: 'settlementEvent', place: currentLocation(state)?.name, title: event.title, detail: theftDetail || reviewed.detail || event.detail,
+          ...(reviewed.rewardSilver && { rewardSilver: { amount: reviewed.rewardSilver, party: [...state.party] } }),
+          actor: command.hero ?? pending.check?.actor, check: pending.check, percentile: event.result, faces: pending.faces, settlementEventFaces: command.faces,
+          note: command.note?.trim(), effectKey: command.key }] }
+    }
+    case 'inspectDustDealers': {
+      if (!pending || wildernessResult(state)?.number !== 94 || pending.merchantStock) return
+      return { ...state, pending: { ...pending, merchantStock: { kind: 'dustDealers' } } }
+    }
+    case 'merchantDeal': {
+      const roadside = isRoadsideMerchant(state)
+      if (!pending || !roadside && pending.id !== 'settlementMerchant' && pending.id !== 'repayMarketDebt' || !state.current) return
+      const stock = pending.merchantStock
+      const lot = merchantLot(stock)
+      const place = currentLocation(state)?.name
+      const event = roadside ? wildernessResult(state) : undefined
+      const context = event ? { wilderness: { number: event.number, page: event.page },
+        faces: pending.faces, wildernessChecks: pending.wildernessConflict?.checks, merchantDust: stock?.dust } : {}
+      const closed = { pending: undefined, ...(roadside && {
+        travelCheck: undefined, eventDue: false, missions: clearStrongholdWatch(state, activeMission(state)),
+      }) }
+      if (command.action === 'leave') {
+        if (command.hero || command.key) return
+        return { ...state, ...closed, journal: stock ? [...state.journal, { at: state.minute, session: state.session, place,
+          ...context, ...(roadside && { percentile: stock.face }), id: pending.id, title: stock.kind === 'dustDealers' && event ? event.title
+            : stock.kind === 'alchemist' ? text('Alquimista visitante', 'Visiting alchemist') : text('Mercado clandestino', 'Black market'),
+          detail: lot ? text(lot.name[0] + ' ficou com o vendedor.', lot.name[1] + ' stayed with the merchant.')
+            : text('A companhia encerrou a conversa.', 'The company ended the conversation.') }] : state.journal }
+      }
+      if (!command.hero || !state.party.includes(command.hero) || !command.key
+        || state.journal.some(entry => entry.effectKey === command.key)) return
+      const payment = merchantPayment(state, command)
+      if (!payment) return
+      const borrowing = command.action === 'borrow'
+      const repaying = command.action === 'repay'
+      const due = secondPaymentDay(state.minute)
+      const price = Math.abs(payment.silver)
+      const site = state.current
+      const visit = state.settlementVisits?.[site]
+      return { ...state, ...closed,
+        ...(borrowing && { marketDebt: { site, due, ...(roadside && { roadside: true as const }) } }), ...(repaying && { marketDebt: undefined }),
+        ...(command.action === 'buy' && stock?.kind === 'alchemist' && visit?.alchemist && { settlementVisits: {
+          ...state.settlementVisits, [site]: { ...visit, alchemist: { ...visit.alchemist, bought: true } },
+        } }),
+        journal: [...state.journal, { at: state.minute, session: state.session, place, id: pending.id, ...context,
+          title: borrowing ? text('Empréstimo do mercado clandestino', 'Black-market loan') : repaying ? text('Dívida quitada', 'Debt repaid') : payment.lot!.name,
+          detail: borrowing ? text('20 pratas recebidas. Pague 25 até ' + calendar(due, false) + '.',
+            'Received 20 silver. Repay 25 by ' + calendar(due, true) + '.')
+            : text(price + ' pratas pagas.', price + ' silver paid.'),
+          face: stock?.kind === 'alchemist' ? stock.face : undefined, percentile: stock?.kind === 'blackMarket' ? stock.face : undefined,
+          actor: command.hero, effectKey: command.key }] }
+    }
+    case 'settlementBail': {
+      if (pending?.id !== 'settlementBail' || !settlementPrisoners(state).includes(command.prisoner) || !command.key
+        || command.prisoner !== command.payer && !state.party.includes(command.payer)
+        || state.journal.some(entry => entry.effectKey === command.key)) return
+      return { ...state, pending: undefined, detentions: { ...state.detentions, [command.prisoner]: {
+        site: state.current!, released: true, releaseAt: state.minute,
+      } }, journal: [...state.journal, { at: state.minute, session: state.session, id: 'settlementBail',
+        place: currentLocation(state)?.name, actor: command.prisoner, effectKey: command.key,
+        title: text('Soltura após prisão por engano', 'Released after mistaken arrest'),
+        detail: text('A soltura custou 10 pratas.', 'Release cost 10 silver.') }] }
+    }
+    case 'enterSilentHut': {
+      if (!pending || wildernessResult(state)?.number !== 120 || pending.silentHut || pending.wildernessChoice) return
+      return { ...state, pending: { ...pending, silentHut: {} } }
+    }
+    case 'followBloodTrail': {
+      if (!pending || !isBloodTrail(wildernessResult(state)?.number) || pending.bloodTrail || pending.check) return
+      return { ...state, pending: { ...pending, bloodTrail: {} } }
+    }
+    case 'bloodTrailMedicine': {
+      const trail = pending?.bloodTrail
+      const { roll, payer, key } = command
+      if (!pending || (!trail && wildernessResult(state)?.number !== 93) || trail?.aid || pending.check || roll.kind !== 'wildernessSkill' || roll.automatic
+        || !isCheckRoll(roll) || !roll.actor || !state.party.includes(roll.actor) || !state.party.includes(payer)
+        || !key || !/^[a-z0-9-]{1,53}$/i.test(key) || state.journal.some(entry => entry.effectKey === key)) return
+      return { ...state, pending: { ...pending, check: roll, bloodTrail: { aid: { key, payer } } } }
+    }
+    case 'recordBloodTrail': {
+      const trail = pending?.bloodTrail
+      const check = pending?.check
+      if (!pending || !trail?.aid || trail.medicine || pending.luckReroll || check?.kind !== 'wildernessSkill') return
+      const bloodTrail = { ...trail, medicine: check }
+      const updated = { ...state, pending: { ...pending, bloodTrail, check: undefined } }
+      return bloodTrailNeedsDie(wildernessResult(state)?.number, bloodTrail) ? updated : applyCommand(updated, { type: 'confirm' })
+    }
+    case 'bloodTrailDie': {
+      const trail = pending?.bloodTrail
+      const die = bloodTrailNeedsDie(wildernessResult(state)?.number, trail)
+      const { face } = command
+      if (!pending || !trail || !die || !Number.isInteger(face) || face < 1 || face > 6) return
+      const bloodTrail = { ...trail, face }
+      if (die === 'crows' && face <= 3) return { ...state, pending: { ...pending, bloodTrail,
+        wildernessConflict: { approach: 'continue', actors: [], assistants: [], checks: [] } } }
+      return applyCommand({ ...state, pending: { ...pending, bloodTrail } }, { type: 'confirm' })
+    }
+    case 'beginWolfTrap':
+    case 'offerWolfRation':
+    case 'offerHoundRation': {
+      const hound = command.type === 'offerHoundRation'
+      if (!pending || wildernessResult(state)?.number !== (hound ? 68 : 44) || pending.check || pending.hazard
+        || !state.party.includes(command.actor) || !isCheckRoll({ kind: 'wildernessSkill', actor: command.actor,
+          difficulty: command.difficulty, d20: 1, adjustment: 0 })) return
+      const { actor, difficulty } = command
+      const trap = pending.animalRescue
+      if (command.type === 'beginWolfTrap') {
+        if (trap) return
+        return { ...state, pending: { ...pending, animalRescue: { freeing: { actor, difficulty } } } }
+      }
+      const { payer, key } = command
+      if ((hound ? !!trap : !trap?.strength || !checkPassed(trap.strength) || !!trap.taming) || !state.party.includes(payer)
+        || !key || !/^[a-z0-9-]{1,54}$/i.test(key) || state.journal.some(entry => entry.effectKey === key)) return
+      return { ...state, pending: { ...pending, animalRescue: { ...trap, taming: { actor, difficulty, payer, key } } } }
+    }
+    case 'recordWolfCheck':
+    case 'recordHoundCheck': {
+      const hound = wildernessResult(state)?.number === 68
+      if (hound !== (command.type === 'recordHoundCheck')) return
+      const trap = pending?.animalRescue
+      const check = pending?.check
+      if (!pending || !trap || check?.kind !== 'wildernessSkill') return
+      if (trap.freeing && !trap.strength)
+        return { ...state, pending: { ...pending, check: undefined, animalRescue: { ...trap, strength: check } } }
+      if (!trap.taming || trap.handling) return
+      const recorded = { ...state, pending: { ...pending, check: undefined, animalRescue: { ...trap, handling: check } } }
+      return hound && checkPassed(check) ? recorded : applyCommand(recorded, { type: 'confirm' })
+    }
+    case 'adoptHound': {
+      const rescue = pending?.animalRescue
+      if (!pending || wildernessResult(state)?.number !== 68 || !rescue?.handling || !checkPassed(rescue.handling)) return
+      const name = command.generated && rescue.nameRoll ? tamedBeastName(rescue.nameRoll) : undefined
+      if (command.generated && !name) return
+      return applyCommand({ ...state, pending: { ...pending, animalRescue: { ...rescue, adopted: true, name } } }, { type: 'confirm' })
+    }
+    case 'meetTreant': {
+      const event = wildernessResult(state)
+      const { actor, difficulty, fey } = command
+      if (!pending || !isTreantHand(event?.number) || pending.treantHand || pending.wildernessConflict || !state.party.includes(actor)) return
+      const greeted = event!.number === 115 ? state.iceguards?.includes(actor) === true : fey === true
+      if (greeted ? difficulty !== undefined : difficulty === undefined || !isCheckRoll({
+        kind: 'wildernessSkill', actor, difficulty, d20: 1, adjustment: 0,
+      })) return
+      const met = { ...state, pending: { ...pending, treantHand: { actor, greeted } } }
+      if (greeted) return applyCommand(met, { type: 'confirm' })
+      const wildernessConflict: WildernessConflict = { approach: 'continue', actors: [{ id: actor, difficulty: difficulty! }], assistants: [], checks: [] }
+      return { ...met, pending: { ...met.pending, wildernessConflict } }
+    }
+    case 'chooseUlrokChampion': {
+      if (!pending || !isUlrokTrial(state) || pending.trialChampion || pending.wildernessConflict || !state.party.includes(command.hero)) return
+      return { ...state, pending: { ...pending, trialChampion: command.hero,
+        wildernessConflict: { approach: 'duel', actors: [], assistants: [], checks: [] } } }
+    }
+    case 'beginWildernessConflict': {
+      const spec = wildernessConflictSpec(state)
+      const { approach, actors } = command
+      const assistants = command.assistants ?? []
+      if (!pending || !spec || spec.family === 'treants' || isUlrokTrial(state) || pending.wildernessConflict || pending.hazard || pending.wildernessSupply || pending.wildernessChoice
+        || !availableConflictApproaches(spec).includes(approach)) return
+      if (approach === 'turnBack' && !bridgeRetreatHex(state) || approach === 'duel' && !state.party.length
+        || approach === 'refuse' && wildernessResult(state)?.number === 57 && !state.party.length) return
+      const test = conflictCheck(spec, approach)
+      if ((approach === 'negotiate' || spec.family === 'skeletonWarriors' && approach === 'enter') && !actors.length
+        || actors.length > (test?.everyone ? state.party.length : test ? 1 : 0)
+        || new Set(actors.map(actor => actor.id)).size !== actors.length
+        || actors.some(actor => !state.party.includes(actor.id) || !isCheckRoll({
+          kind: 'wildernessSkill', actor: actor.id, difficulty: actor.difficulty, d20: 1, adjustment: 0,
+        })) || assistants.length > 0 && (!test?.assistance || !actors.length ||
+          new Set(assistants).size !== assistants.length ||
+          assistants.some(hero => !state.party.includes(hero) || hero === actors[0]?.id))) return
+      const bridge = approach === 'refuse' && spec.toll === 'bridge' ? bridgeBlockadeHere(state) : undefined
+      const held = bridge?.held
+      return { ...state, pending: { ...pending, wildernessConflict: { approach, actors, assistants, checks: [] },
+        ...(isBanditChallenge(state) && { geographicRetreat: true as const }),
+        ...(held?.tactical && { tactical: resumeTacticalBoard(held.tactical, held.tacticalParty ?? [], state.party, companyFollowers(state, true)),
+          movement: resumeMovement(held.movement, held.tacticalParty ?? [], state.party), warband: held.warband,
+          opposition: bridge?.moraleChecks?.length ? { passes: 0, checked: bridge.moraleChecks, log: [] } : undefined,
+        }) } }
+    }
+    case 'refuseWildernessToll': {
+      const conflict = pending?.wildernessConflict
+      const amount = wildernessConflictTransfer(state)?.amount
+      if (!pending || !conflict || amount === undefined || amount >= 0) return
+      if (command.retreat && (wildernessConflictSpec(state)?.toll !== 'bridge' || !bridgeRetreatHex(state))) return
+      return { ...state, pending: { ...pending, wildernessConflict: { ...conflict, approach: command.retreat ? 'turnBack' : 'refuse' } } }
+    }
+    case 'settleWildernessConflict': {
+      const conflict = pending?.wildernessConflict
+      const amount = wildernessConflictTransfer(state)?.amount
+      if (!pending || !conflict || amount === undefined || amount < 0 && !command.hero
+        || command.hero !== undefined && !state.party.includes(command.hero)) return
+      return { ...state, pending: { ...pending, wildernessConflict: { ...conflict, settled: { hero: command.hero } } } }
+    }
+    case 'recordWildernessCheck': {
+      const check = pending?.check
+      const conflict = pending?.wildernessConflict
+      if (!pending || !conflict || (check?.kind !== 'wildernessSkill' && check?.kind !== 'wildernessReflex')) return
+      const offer = wildernessResult(state)?.number === 57 && conflict.approach === 'negotiate' && checkPassed(check)
+      const collectors = offer && state.marketDebt?.defaulted
+      return { ...state, pending: { ...pending, check: undefined,
+        ...(offer && !collectors && { merchantStock: { kind: 'blackMarket' as const } }),
+        wildernessConflict: { ...conflict, approach: collectors ? 'refuse' : conflict.approach, checks: [...conflict.checks, check] } } }
+    }
+    case 'beginSupply': {
+      const spec = wildernessSupplySpec(state)
+      const { actors, members, assistants = [], feyGuides = [], decline } = command
+      if (!pending || !spec || pending.supplyRetries && dueWeather(state) || pending.wildernessSupply || !members.length || spec.singleWound && members.length !== 1 || new Set(members).size !== members.length
+        || decline && !spec.declineFatigue || members.some(id => !state.party.includes(id))
+        || (spec.winterClothes ? actors.length > members.length : actors.length !== (spec.check?.everyone ? members.length : spec.check ? 1 : 0))
+        || new Set(actors.map(actor => actor.id)).size !== actors.length
+        || feyGuides.length > 0 && (!spec.feyForest || new Set(feyGuides).size !== feyGuides.length
+          || feyGuides.some(id => !members.includes(id)))
+        || assistants.length > 0 && (!spec.caravan || new Set(assistants).size !== assistants.length
+          || assistants.some(id => id === actors[0]?.id || !members.includes(id)))
+        || actors.some(actor => !members.includes(actor.id) || !isCheckRoll({
+          kind: 'wildernessSkill', actor: actor.id, difficulty: actor.difficulty, d20: 1, adjustment: 0,
+        }))) return
+      return { ...state, pending: { ...pending, wildernessSupply: { members, actors, checks: [],
+        assistants: assistants.length ? assistants : undefined, feyGuides: feyGuides.length ? feyGuides : undefined, declined: decline } } }
+    }
+    case 'supplyCheckRecord': {
+      const draw = pending?.wildernessSupply
+      const check = pending?.check
+      if (!pending || !draw || check?.kind !== 'wildernessSkill' && check?.kind !== 'wildernessWill') return
+      const spec = wildernessSupplySpec(state)
+      const next = { ...draw, checks: [...draw.checks, check] }
+      if (next.checks.length === draw.actors.length && next.checks.some(roll => !checkPassed(roll))) {
+        if (spec?.onFailure === 't2') return { ...state, pending: followWildernessEncounter(state, pending, next) }
+        if (spec?.onFailure === 'fight') return { ...state, pending: { ...pending, check: undefined, wildernessSupply: undefined,
+          wildernessConflict: { approach: 'continue', actors: [], assistants: [], checks: next.checks } } }
+      }
+      return { ...state, pending: { ...pending, check: undefined, wildernessSupply: next } }
+    }
+    case 'supplyReview': {
+      const review = wildernessSupplyReview(state)
+      const draw = pending?.wildernessSupply
+      if (wildernessResult(state)?.number === 73) return
+      const { hero, key, losses, leaveLoot } = command.review
+      if (!pending || !draw || !review || draw.review || pending.check || state.journal.some(entry => entry.effectKey === key)) return
+      const { loot, price } = review
+      const prize = hasWildernessLoot(loot)
+      const carrier = !!(prize && !leaveLoot || price)
+      if (leaveLoot && (!prize || price)) return
+      if (carrier ? !hero || !draw.members.includes(hero) : hero !== undefined) return
+      if (losses && (new Set(losses.map(loss => loss.hero)).size !== losses.length
+        || losses.some(loss => !draw.members.includes(loss.hero) || !Number.isInteger(loss.amount) || loss.amount < 1)
+        || losses.reduce((sum, loss) => sum + loss.amount, 0) > loot.spoiled)) return
+      return { ...state, pending: { ...pending, wildernessSupply: { ...draw, review: command.review } } }
+    }
+    case 'supplyApply': {
+      const event = wildernessResult(state)
+      const spec = wildernessSupplySpec(state)
+      const review = wildernessSupplyReview(state)
+      const draw = pending?.wildernessSupply
+      if (!event || !spec || !pending || !review || !draw?.review || draw.review.key !== command.key) return
+      const stoneRecovery = !!spec.stoneTouch && Object.values(review.effects).some(effect => effect.stoneSleep)
+      const minutes = review.shelter || spec.caravan ? shiftMinutes : 0
+      const retry = !!spec.caravan && draw.checks.some(roll => !checkPassed(roll))
+      const minute = state.minute + minutes
+      const { hero, leaveLoot, losses } = draw.review
+      const spoiled = losses?.reduce((sum, loss) => sum + loss.amount, 0) ?? 0
+      const { rations, bandages, torches, silver, iron, herbs, persuasionAmulet, equipment, rune } = review.loot
+      const changes: Text[] = []
+      if (spec.caravan) changes.push(retry
+        ? text('A tentativa consumiu uma Jornada e causou 3 Fadiga. A companhia pode tentar novamente.',
+          'The attempt took one Shift and gave the company 3 Fatigue. The company can try again.')
+        : text('As carroças saíram do gelo após uma Jornada.', 'The carts were freed after one Shift.'))
+      if (draw.berries !== undefined) changes.push(draw.berries === 6
+        ? text('As bagas eram venenosas. Quem falhou em Vontade ficou Enjoado, salvo imunidades.',
+          'The berries were poisonous. Those who failed their Will Save became Sickened unless immune.')
+        : text('As bagas eram seguras.', 'The berries were safe.'))
+      if (draw.water !== undefined) changes.push(draw.water === 6
+        ? text('A água estava envenenada. Quem bebeu testou Vontade. As falhas causam Enjoado conforme as imunidades da ficha.',
+          'The water was poisoned. The drinkers made Will Saves. Failures cause Sickened, subject to sheet immunities.')
+        : text('A água restaurou os PV de quem bebeu.', 'The water restored the drinkers’ HP.'))
+      if (spec.winterClothes) {
+        const failed = draw.checks.filter(roll => !checkPassed(roll)).length
+        changes.push(failed ? text('A companhia recebeu ' + failed + ' Fadiga por causa do frio.',
+          'The company gained ' + failed + ' Fatigue from the cold.')
+          : text('A companhia atravessou o vento sem ganhar Fadiga.', 'The company made it through the wind without gaining Fatigue.'))
+      }
+      if (spec.feyForest === 'thicket') changes.push(draw.feyGuides?.length
+        ? text('Os integrantes feéricos guiaram a companhia sem Fadiga.', 'The Fey members guided the company without Fatigue.')
+        : text('A travessia causou 4 Fadiga aos integrantes ativos.', 'Crossing gave all active members 4 Fatigue.'))
+      if (spec.feyForest === 'embrace') changes.push(draw.feyGuides?.length
+        ? text('Os integrantes feéricos têm êxito em Sobrevivência enquanto permanecerem na floresta, até a meia-noite.',
+          'Fey members automatically pass Survival Checks while in the forest, until midnight.')
+        : text('A companhia atravessou a floresta sem receber sua proteção.', 'The company passed through the forest without its protection.'))
+      if (spoiled) changes.push(text(spoiled + ' rações perdidas.', 'Lost ' + spoiled + ' rations.'))
+      if (leaveLoot) changes.push(text('Achado deixado no local.', 'Find left behind.'))
+      else {
+        if (rations) changes.push(text(rations + ' rações recolhidas.', 'Collected ' + rations + ' rations.'))
+        if (bandages) changes.push(text(bandages + ' bandagens recolhidas.', 'Collected ' + bandages + ' bandages.'))
+        if (torches) changes.push(torches === 1 ? text('1 tocha recolhida.', 'Collected 1 torch.')
+          : text(torches + ' tochas recolhidas.', 'Collected ' + torches + ' torches.'))
+        if (silver) changes.push(text(silver + ' pratas recebidas.', 'Received ' + silver + ' silver.'))
+        if (iron) changes.push(text(iron + ' unidades de ferro recolhidas.', 'Collected ' + iron + ' units of iron.'))
+        if (persuasionAmulet) changes.push(woodenPersuasionAmulet)
+        if (equipment) changes.push(text('Equipamento recolhido: ' + equipment.name[0] + '.', 'Equipment collected: ' + equipment.name[1] + '.'))
+        if (rune) changes.push(text('Runa recolhida · ' + rune.title[0] + '.', 'Rune collected · ' + rune.title[1] + '.'))
+        if (herbs) {
+          const name = herbName(herbs.herb)
+          changes.push(text('Ervas recolhidas: ' + herbs.quantity + ' × ' + name[0] + '.', 'Herbs collected: ' + herbs.quantity + ' × ' + name[1] + '.'))
+        }
+      }
+      if (spec.stoneTouch) changes.push(text('Cada êxito recuperou PV e deixou o integrante brevemente inconsciente. Cada falha causou perda direta de PV.',
+        'Each success restored HP and briefly left that member unconscious. Each failure cost HP directly.'))
+      if (event.number === 49) changes.push(draw.declined
+        ? text('A companhia recusou a canção. A maldição causou 5 Fadiga a cada integrante.', 'The company declined the song. The curse caused 5 Fatigue to each member.')
+        : text('A canção recuperou até ' + draw.faces?.[0] + ' PV por integrante.', 'The song restored up to ' + draw.faces?.[0] + ' HP per member.'))
+      if (review.price) changes.push(text(review.price + ' pratas pagas.', 'Paid ' + review.price + ' silver.'))
+      if (spec.singleWound && draw.faces?.[0]) {
+        const hp = draw.faces[0]
+        changes.push(text('O tratamento recupera até ' + hp + ' PV.', 'Treatment restores up to ' + hp + ' HP.'))
+      }
+      if (spec.search && draw.searchRoll !== undefined && !spec.search.finds.includes(draw.searchRoll))
+        changes.push(spec.search.emptyFatigue ? text('A escavação revelou ferrugem e ossos. Cada integrante ativo ganhou ' + spec.search.emptyFatigue + ' Fadiga.',
+          'Digging uncovered rust and bones. Each active member gained ' + spec.search.emptyFatigue + ' Fatigue.')
+          : text('A companhia não encontrou nada de valor.', 'The company found nothing of value.'))
+      if (event.number === 61 && equipment)
+        changes.unshift(text('Junto aos ossos do guerreiro repousava o machado com o nome gravado no cabo.',
+          'Beside the warrior’s bones lay the axe, with a name carved in its haft.'))
+      const description = spec.description
+      const describe = (index: 0 | 1) => [description[index], ...changes.map(line => line[index])].join(' ')
+      const detail = changes.length ? text(describe(0), describe(1)) : description
+      const guides = spec.feyForest === 'embrace' ? draw.feyGuides : undefined
+      return { ...state, minute,
+        ...(guides?.length && { forestEmbrace: { until: (urbanDay(minute) + 1) * dayMinutes, guides } }),
+        ...(event.number === 16 && { wildernessMinstrelsUntil: (urbanDay(minute) + 1) * dayMinutes }),
+        ...(retry ? { pending: { ...pending, wildernessSupply: undefined, supplyRetries: (pending.supplyRetries ?? 0) + 1 } }
+        : stoneRecovery ? { pending: { ...pending, wildernessSupply: { ...draw, stoneRecovery: true } } }
+        : spec.afterCollection ? {
+        pending: { ...pending, wildernessSupply: undefined, wildernessConflict: {
+          approach: 'continue', actors: [], assistants: [], checks: [],
+        } },
+      } : { eventDue: false, travelCheck: undefined, pending: undefined,
+        missions: clearStrongholdWatch(state, activeMission(state)) }),
+        journal: [...state.journal, { at: minute, session: state.session, elapsed: minutes, place: currentLocation(state)?.name,
+          id: 'event', title: event.title, detail,
+          actor: hero ?? (spec.singleWound ? draw.members[0] : undefined), effectKey: command.key,
+          wilderness: { number: event.number, page: event.page }, silentHut: pending.silentHut?.face,
+          faces: pending.faces, supplyChecks: draw.checks, supplyFaces: draw.faces, supplyAssistants: draw.assistants,
+          ...(rune && draw.faces && { percentile: rollPercentile(draw.faces) }),
+          supplyBerries: draw.berries, supplyWater: draw.water === undefined ? undefined : { face: draw.water, members: draw.members },
+          wildernessSearch: draw.searchRoll, supplyEquipmentMisses: draw.equipmentMisses,
+          previousHerbRolls: draw.previousHerbRolls }] }
+    }
+    case 'recoverStoneTouch': {
+      const draw = pending?.wildernessSupply
+      if (!wildernessSupplySpec(state)?.stoneTouch || !draw?.stoneRecovery || draw.review?.key !== command.key) return
+      return { ...state, eventDue: false, travelCheck: undefined, pending: undefined,
+        missions: clearStrongholdWatch(state, activeMission(state)) }
+    }
+    case 'mireVictim': {
+      const { members, face } = command
+      const victim = members[face - 1]
+      if (!pending || wildernessResult(state)?.number !== 70 || pending.hungryMire
+        || !Number.isInteger(face) || face < 1 || !victim || new Set(members).size !== members.length
+        || members.length > state.party.length || state.party.filter(id => members.includes(id)).some((id, index) => id !== members[index])
+        || members.some(id => !state.party.includes(id))) return
+      return { ...state, pending: { ...pending, hungryMire: { victim, face, sides: hungryMireSides(members) } } }
+    }
+    case 'mireAttempt': {
+      const mire = pending?.hungryMire
+      const { helpers, roll } = command
+      if (!pending || !mire || mire.failure || pending.hazard || pending.check
+        || helpers.some(id => id === mire.victim || !state.party.includes(id))
+        || new Set(helpers).size !== helpers.length
+        || !isCheckRoll(roll) || roll.kind !== 'wildernessSkill' || roll.automatic || roll.actor !== mire.victim) return
+      return { ...state, pending: { ...pending, check: roll, hungryMire: { ...mire, helpers } } }
+    }
+    case 'recordMireCheck': {
+      const mire = pending?.hungryMire
+      if (!pending || !mire?.helpers || !pending.check || pending.luckReroll || pending.hazard) return
+      if (checkPassed(pending.check)) return applyCommand(state, { type: 'confirm' })
+      return { ...state, pending: { ...pending, check: undefined, hungryMire: { ...mire, failure: pending.check } } }
+    }
+    case 'openMerchantChest': {
+      if (pending?.target !== 'wilderness' || wildernessResult(state)?.number !== 62 || pending.merchantChest
+        || !state.party.includes(command.actor)) return
+      return { ...state, pending: { ...pending, merchantChest: { opener: command.actor } } }
+    }
+    case 'claimMerchantChest': {
+      const chest = pending?.merchantChest
+      if (!chest || pending?.hazard || !merchantChestReward(chest)
+        || Boolean(command.hero) !== Boolean(command.key)
+        || command.hero && (!state.party.includes(command.hero) || state.journal.some(entry => entry.effectKey === command.key))) return
+      return applyCommand({ ...state, pending: { ...pending!, merchantChest: { ...chest, claim: { hero: command.hero, key: command.key } } } }, { type: 'confirm' })
+    }
+    case 'resolveShackledStrength': {
+      if (!pending || wildernessResult(state)?.number !== 106 || pending.shackledDecision) return
+      const { decision, hero, key } = command
+      if (state.shackledStrength ? decision !== 'pass' : decision === 'pass') return
+      if (decision === 'free' || decision === 'recruit') {
+        if (!key || !state.party.includes(hero) || state.journal.some(entry => entry.effectKey === key)) return
+      }
+      return applyCommand({ ...state, pending: { ...pending, shackledDecision: command } }, { type: 'confirm' })
+    }
+    case 'giveBeggarRations': {
+      const { hero, amount, key } = command
+      if (!pending || wildernessResult(state)?.number !== 104 || pending.beggarRisk !== undefined || !key
+        || !state.party.includes(hero) || !Number.isInteger(amount) || amount < 1 || amount > 9999
+        || state.journal.some(entry => entry.effectKey === key)) return
+      return applyCommand({ ...state, pending: { ...pending, beggarGift: { hero, amount, key } } }, { type: 'confirm' })
+    }
+    case 'refuseBeggarRations':
+      if (!pending || wildernessResult(state)?.number !== 104 || pending.beggarRisk !== undefined || !state.party.length
+        || !Number.isInteger(command.face) || command.face < 1 || command.face > 6) return
+      return { ...state, pending: { ...pending, beggarRisk: command.face } }
+    case 'rollPackLoss': {
+      const scene = packLossScene(state)
+      const { loss } = command
+      if (!pending || !scene || pending.packLoss || pending.luckReroll || !state.party.includes(loss.actor)
+        || state.journal.some(entry => entry.effectKey === loss.key)
+        || !Number.isInteger(loss.sides) || loss.sides < 5 || loss.sides > 10000
+        || !Number.isInteger(loss.face) || loss.face < 1 || loss.face > loss.sides) return
+      if (scene === 'forage' ? loss.actor !== pending.check?.actor || loss.members || loss.memberFace !== undefined
+        : !loss.members?.length || new Set(loss.members).size !== loss.members.length || loss.members.some(hero => !state.party.includes(hero))
+          || !Number.isInteger(loss.memberFace) || loss.members[loss.memberFace! - 1] !== loss.actor) return
+      return { ...state, pending: { ...pending, packLoss: loss } }
+    }
+    case 'searchHollowTree':
+      if (!pending || wildernessResult(state)?.number !== 103 || pending.hollowTree || !state.party.length) return
+      return { ...state, pending: { ...pending, hollowTree: {} } }
+    case 'resolveHollowTree': {
+      const tree = pending?.hollowTree
+      const { hero, key } = command
+      if (!pending || !tree || wildernessResult(state)?.number !== 103 || Boolean(hero) !== Boolean(key)
+        || (tree.face === 6 ? !hero : tree.silver === undefined)
+        || hero && (!state.party.includes(hero) || state.journal.some(entry => entry.effectKey === key))) return
+      return applyCommand({ ...state, pending: { ...pending, hollowTree: { ...tree, hero, key } } }, { type: 'confirm' })
+    }
+    case 'wildernessChoice': {
+      const event = wildernessResult(state)
+      if (pending?.target !== 'wilderness') return
+      const cave = wildernessCaveChoice(state)
+      if (pending.bloodTrail?.aid || pending.merchantChest || pending.hollowTree || pending.packLoss || pending.beggarRisk !== undefined || pending.hungryMire || pending.merchantStock) return
+      if (pending.animalRescue && (!pending.animalRescue.strength || !checkPassed(pending.animalRescue.strength) || pending.animalRescue.taming)) return
+      if (pending?.wildernessSupply && !cave || pending?.wildernessConflict || pending?.silentHut && (!pending.silentHut.face || wildernessHazardSpec(state))) return
+      if (command.investigate) {
+        if (Object.keys(command).some(key => key !== 'type' && key !== 'investigate' && command[key as keyof WildernessChoice] !== undefined)
+          || event?.number !== 18 || pending.baraldakSeen || state.baraldakOutcome) return
+        return { ...state, pending: { ...pending, baraldakSeen: true } }
+      }
+      if (event?.number === 18 && pending.baraldakSeen || event?.number === 109 && pending.check) return
+      if (command.camp) {
+        if (event?.number !== 80 || !cave?.found || command.descend || !state.party.length) return
+        return { ...state, pending: { ...pending, wildernessConflict: { approach: 'continue', actors: [], assistants: [], checks: [] } } }
+      }
+      if (command.descend && (!cave?.found || !state.party.length)) return
+      if (!event || pending?.hazard || event.number === 5 || event.number === 54 || command.fey && event.number !== 4
+        || command.gather && (!isGatheringEvent(event.number) || command.note)
+        || command.name !== undefined && (event.number !== 41 || command.name.length > 80)
+        || Boolean(command.payer) !== Boolean(command.key)
+        || command.payer && (![95, 125].includes(event.number) || !state.party.includes(command.payer)
+          || state.journal.some(entry => entry.effectKey === command.key))) return
+      if (hasMistBattle(state) || wildernessSupplySpec(state)?.declineFatigue) return
+      const requiresNote = !hasWildernessMist(state) && ![4, 18, 23, 30, 34, 41, 44, 51, 55, 56, 58, 62, 68, 71, 75, 80, 93, 94, 95, 101, 103, 109, 120, 125].includes(event.number) &&
+        !isGatheringEvent(event.number) && !wildernessSupplyEvents[event.number]?.choice
+      if (requiresNote && !command.note?.trim() || (command.note?.length ?? 0) > 1000) return
+      const recorded = applyCommand({ ...state, pending: { ...pending!, wildernessChoice: command } }, { type: 'confirm' })
+      if (!recorded || !command.descend) return recorded
+      return applyCommand(recorded, { type: 'begin', id: 'enter', guided: true, sourceWorld: true, companySize: state.party.length })
+    }
     case 'beginHazard': {
       const { hazard } = command
-      if (pending || state.travelCheck?.code !== 11 || !available(state).includes('event') || !isHazardSetup(hazard)
-        || hazard.actors.some(actor => !state.party.includes(actor.hero))
-        || hazard.avalanche && terrainAt(state) !== 'mountain') return
-      return { ...state, pending: { id: 'event', guided: true, hazard: { ...hazard, announcedDamage: hazard.faces ? true : undefined, saves: [] } } }
+      const wilderness = pending?.hazard ? undefined : wildernessHazardSpec(state)
+      const victim = wilderness?.victim
+      if ((!wilderness && (hazard.sides === 3 || pending || state.travelCheck?.code !== 11 || state.travelCheck.warned || !available(state).includes('event')))
+        || !isHazardSetup(hazard) || hazard.actors.some(actor => !state.party.includes(actor.hero))
+        || (wilderness ? !!hazard.avalanche !== !!wilderness.avalanche || hazard.sides !== (wilderness.sides ?? 6) || hazard.count !== 1 || 'poison' in hazard && hazard.poison
+          || (wilderness.venom || pending?.hungryMire) && !hazard.faces
+          || wilderness.leastAgile && hazard.actors.length !== 1
+          || wilderness.exposesSearchParty && (hazard.actors.length !== pending?.wildernessSupply?.members.length
+            || hazard.actors.some(actor => !pending?.wildernessSupply?.members.includes(actor.hero)))
+          || wilderness.directHit && (hazard.actors.length !== 1 || !hazard.actors[0]?.autoFail
+            || (victim ? hazard.actors[0].hero !== victim : !pending?.wildernessSupply?.members.includes(hazard.actors[0].hero))) : hazard.avalanche && terrainAt(state) !== 'mountain')) return
+      return { ...state, pending: { ...(wilderness ? pending : undefined), id: 'event', guided: true,
+        hazard: { ...hazard, ...(wilderness?.directHit && { directHit: true as const }), ...(wilderness?.venom && { poison: true as const }), announcedDamage: hazard.faces ? true : undefined, saves: [] } } }
     }
     case 'hazardHarm': {
       const hazard = pending?.hazard
@@ -4966,10 +7871,10 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
     case 'roomSearchDice': {
       if (pending?.id !== 'roomSearch' || !pending.check || !checkPassed(pending.check) || pending.roomSearch?.dice
         || command.faces.length !== 2 || command.faces.some(face => !Number.isInteger(face) || face < 1 || face > 10)) return
-      return { ...state, pending: { ...pending, roomSearch: { dice: command.faces } } }
+      return { ...state, pending: { ...pending, roomSearch: { ...pending.roomSearch, dice: command.faces } } }
     }
     case 'roomSearchQuantity': {
-      const found = roomFind(pending?.roomSearch?.dice, inSecretRoom(state))
+      const found = roomFind(pending?.roomSearch?.dice, inSecretRoom(state), pending?.roomSearch?.special)
       if (pending?.id !== 'roomSearch' || !found?.quantity || pending.roomSearch?.quantity || pending.roomSearch?.review
         || !Number.isInteger(command.face) || command.face < 1 || command.face > found.quantity) return
       return { ...state, pending: { ...pending, roomSearch: { ...pending.roomSearch, quantity: command.face } } }
@@ -4978,9 +7883,10 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const { review } = command
       if (pending?.id !== 'roomSearch' || !pending.check || pending.roomSearch?.review
         || state.journal.some(entry => entry.effectKey === review.key)) return
-      const found = roomFind(pending.roomSearch?.dice, inSecretRoom(state))
+      const found = roomFind(pending.roomSearch?.dice, inSecretRoom(state), pending.roomSearch?.special)
       if (checkPassed(pending.check) && !found || found?.quantity && !pending.roomSearch?.quantity
         || review.carrier && (!carriesRoomFind(found) || !state.party.includes(review.carrier))
+        || review.splitSilver && (!found?.silver || review.carrier !== undefined || !state.party.length)
         || found?.guided && !review.note?.trim()) return
       return { ...state, pending: { ...pending, roomSearch: { ...pending.roomSearch, review } } }
     }
@@ -4998,7 +7904,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const detail = standing ? text('Os integrantes de pé ganharam 1 Fadiga antes do encontro.', 'Standing company members gained 1 Fatigue before the encounter.')
         : text('A companhia não tem integrantes de pé para enfrentar os habitantes.', 'No company member is standing to face the inhabitants.')
       const plague = sewerPlagueAt(state)
-      const survey = plague && pending.survey ? { ...pending.survey, plague: plague.id,
+      const survey = pending.survey && (plague || pending.survey.cleanup) ? { ...pending.survey, ...(plague && { plague: plague.id }),
         members: wear.effects.filter(effect => effect.fatigue < 4).length } : pending.survey
       return { ...state, pending: standing ? { ...pending, tensionWear: undefined, survey } : undefined,
         journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name,
@@ -5018,7 +7924,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const tournament = xryTournamentAt(state)
       if (tournament && (xryStakes[tournament.wins] !== command.silver || tournament.purse < command.silver)) return
       if (state.journal.some(entry => entry.effectKey === command.key)) return
-      const elapsed = pending.xryOpened || tournament?.wins ? 0 : shiftMinutes
+      const elapsed = pending.xryFree || pending.xryOpened || tournament?.wins ? 0 : shiftMinutes
       const minute = state.minute + elapsed
       return { ...state, minute, pending: { ...pending, xryOpened: true,
         xryWager: { hero: command.hero, silver: command.silver, key: command.key } },
@@ -5105,27 +8011,33 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       if (!isBeginValid(state, command)) return
       const dungeon = currentLocation(state)?.dungeon
       let survey: SpecialSurvey | undefined
-      const ordinary = ordinaryDungeonType(state.current)
+      const ordinary = ordinaryDungeonType(state.current, dungeonDiscovery(currentLocation(state)))
       const overviewTable = ordinary === 'ruin' ? 'T33' as const : ordinary === 'palace' ? 'T32' as const
         : ordinary === 'temple' ? 'T34' as const : ordinary === 'sewer' ? 'T35' as const : undefined
-      if (command.id === 'enter' && dungeon?.special) survey = { known: -1,
+      const cave = currentLocation(state)?.oneWayCave
+      if (command.id === 'enter' && cave === 'exit' && dungeon?.special?.final !== undefined) survey = { known: dungeon.special.final }
+      else if (command.id === 'enter' && dungeon?.special) survey = { known: -1,
         ...(ordinary && ordinary !== 'sewer' && dungeon.entranceRoom?.cleared && { repopulate: true as const, ...(overviewTable && { overviewTable }) }) }
       else if (command.id === 'enter' && !dungeon && command.sourceWorld && (icemarkChamber(state.current) || ordinary))
         survey = { entrance: true, members: command.companySize, ...(overviewTable && { overviewTable }) }
       else if (command.id === 'explore' && dungeon?.special) {
         const passage = dungeonPassages(state).find(item => item.index === passageIndex(command.target))
         survey = { known: passage?.room, members: command.companySize, secretRoom: passage?.index === secretPassage ? true : undefined }
-      } else if (command.id === 'leave' && dungeon?.special && state.room !== undefined) {
+      } else if (command.id === 'leave' && !caveExitHere(state) && dungeon?.special && state.room !== undefined) {
         survey = { known: dungeon.rooms[state.room]!.path?.parent ?? -1 }
       }
       const mission = activeMission(state)
       const plague = sewerPlagueAt(state)
       if (survey && plague) survey = { ...survey, plague: plague.id, members: command.companySize }
-      const foe = command.id === 'event' && command.target !== 'encounter' ? investigationFoe(state, mission) : undefined
+      const cleanup = sewerCleanupAt(state)
+      if (survey && cleanup) survey = { ...survey, cleanup: cleanup.key, members: command.companySize }
+      const foe = command.id === 'event' && command.target === undefined ? investigationFoe(state, mission) : undefined
       const visited = survey?.known === -1 ? dungeon?.entranceRoom : survey?.known === undefined ? undefined : dungeon?.rooms[survey.known]
       const waiting = visited?.heldRoster && awaitingChamberContract(state, currentLocation(state)!, survey?.known)
       const threat = command.id === 'tunnelTravel' ? tunnelThreatAhead(state) : undefined
-      const known = threat ?? (survey ? waiting ? undefined : heldRoomEncounter(visited, survey)
+      const robbery = survey?.known !== undefined && dungeon?.special?.final === survey.known && sewerRobberyAt(state)
+      const known = threat ?? (survey ? robbery ? visited?.robbery === robbery.key ? visited : undefined
+        : waiting ? undefined : heldRoomEncounter(visited, survey)
         : command.id === 'explore' && dungeon ? dungeon.rooms[roomIndex(dungeon)]
           : command.id === 'dungeonContractBattle' && isDungeonMission(mission) ? mission.hideout
           : command.id === 'fugitiveBattle' && mission?.kind === 'fugitive' ? mission.fight
@@ -5134,16 +8046,22 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
           : command.id === 'artifactBattle' ? state.artifactBattles?.[state.current!] : isContractBattle(command.id) && (mission?.kind === 'recovery' || mission?.kind === 'purge' || mission?.kind === 'infestation' || mission?.kind === 'justice' || mission?.kind === 'iceTrolls' || mission?.kind === 'wolves' || mission?.kind === 'corruptedBeasts' || mission?.kind === 'frostcrown' || mission?.kind === 'stones' || mission?.kind === 'graveyard' || mission?.kind === 'cursedSite' || mission?.kind === 'mountainBounty' || mission?.kind === 'fallenWarrior' || mission?.kind === 'ulrokRescue' || mission?.kind === 'iceMawAttack' || mission?.kind === 'rimehornHunt') ? mission.hideout : foe?.held)
       const revealed = (command.id === 'purgeBattle' && mission?.kind === 'purge' || command.id === 'infestationBattle' && mission?.kind === 'infestation' || command.id === 'corruptedBattle' && mission?.kind === 'corruptedBeasts') ? mission.foe : undefined
       const mediator = command.id === 'mediationOpening' && mission?.kind === 'mediation' ? mission.mediator : undefined
+      const gathering = activeWildernessGathering(state)
+      const gatheringBonus = gathering?.action === command.id && (command.id !== 'forage' || command.target === 'herbs')
       const started: SoloState = { ...state, pending: { id: command.id, tunnelThreat: threat?.id,
+        gatheringBonus: gatheringBonus ? true : undefined,
+        ...(command.id === 'settlementMerchant' && { merchantStock: { kind: 'alchemist', face: alchemistHere(state)?.face } }),
         opposition: threat?.moraleChecks?.length ? { passes: 0, checked: threat.moraleChecks, log: [] } : undefined,
         face: revealed ?? foe?.face, ...(mediator && { faces: mediator }), target: command.target, speed: command.speed, navigator: command.navigator,
-        pace: command.pace, difficult: command.difficult, guided: command.guided, trackWeather: command.trackWeather, route: command.route,
+        pace: command.pace, difficult: command.difficult, guided: command.guided, settlementEvents: command.settlementEvents, trackWeather: command.trackWeather, trackMist: command.trackMist, route: command.route, wanderFace: command.wanderFace,
         sourceWorld: command.sourceWorld, contractHunt: command.contractHunt, escortContract: command.escortContract, guardhouseVersion: command.guardhouseVersion, companySize: command.companySize, survey,
-        guardhouseNumber: command.id === 'guardhouse' && command.sourceWorld ? restoredContract(state, contractVersion(command)) : undefined, managedJourney: command.managedJourney, habitat: command.habitat,
+        guardhouseNumber: command.id === 'guardhouse' && command.sourceWorld ? restoredContract(state, contractVersion(command)) : undefined,
+        managedJourney: command.id === 'travel' && (state.refilledTravel || state.travel?.warnedShift) ? undefined : command.managedJourney, habitat: command.habitat,
         geographicRetreat: command.geographicRetreat, dungeonBacktrack: command.dungeonBacktrack, patrolMarch: command.patrolMarch,
+        roomSearch: command.id === 'roomSearch' && inCleanupTreasureRoom(state) ? { special: true } : undefined,
         pickpocketing: command.id === 'pickpocket' ? { attempts: [] } : undefined,
         dragonCount: command.id === 'dragonBattle' ? dragonBattleAt(state)?.troops ?? blackDragons(state.party.length) : undefined,
-        tactical: known?.tactical && resumeTacticalBoard(known.tactical, known.tacticalParty ?? [], state.party),
+        tactical: known?.tactical && resumeTacticalBoard(known.tactical, known.tacticalParty ?? [], state.party, companyFollowers(state, true)),
         movement: resumeMovement(known?.movement, known?.tacticalParty ?? [], state.party),
         chamberRolls: known?.chamberRolls ?? (!known && command.id === 'artifactBattle' && command.sourceWorld ? [] : undefined),
         distance: known?.distance, reaction: known?.reaction, mawRolls: known?.mawRolls, warband: known?.warband } }
@@ -5165,6 +8083,164 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
     case 'roll':
     case 'rollPool': {
       const faces = command.type === 'roll' ? [command.face] : command.faces
+      if (wildernessResult(state)?.number === 68 && pending?.animalRescue?.handling) {
+        const rescue = pending.animalRescue
+        if (rescue.nameRoll || faces.length !== 2 || !tamedBeastName([faces[0]!, faces[1]!])) return
+        return { ...state, pending: { ...pending, animalRescue: { ...rescue, nameRoll: [faces[0]!, faces[1]!] } } }
+      }
+      if (pending?.hollowTree) {
+        const tree = pending.hollowTree
+        const [face] = faces
+        if (faces.length !== 1 || face === undefined || !Number.isInteger(face) || face < 1 || face > 6
+          || tree.face === 6 || tree.silver !== undefined) return
+        return { ...state, pending: { ...pending, hollowTree: tree.face === undefined ? { face } : { ...tree, silver: face } } }
+      }
+      if (pending?.merchantChest) {
+        const chest = pending.merchantChest
+        const sides = merchantChestDie(chest)
+        const face = faces[0]
+        if (!sides || faces.length !== 1 || face === undefined || !Number.isInteger(face) || face < 1 || face > sides) return
+        const merchantChest = chest.face === undefined ? { ...chest, face } : { ...chest, loot: face }
+        return { ...state, pending: { ...pending, merchantChest } }
+      }
+      if (pending?.silentHut && pending.silentHut.face === undefined) {
+        const [face] = faces
+        if (faces.length !== 1 || face === undefined || !Number.isInteger(face) || face < 1 || face > 6) return
+        return { ...state, pending: { ...pending, silentHut: { face } } }
+      }
+      if (pending?.merchantStock && (pending.id === 'settlementMerchant' || isRoadsideMerchant(state))) {
+        const stock = pending.merchantStock
+        const dice = merchantDice(stock)
+        if (!dice || faces.length !== dice.count || faces.some(face => !Number.isInteger(face) || face < 1 || face > 10)) return
+        const result = dice.count === 2 ? rollPercentile(faces) : faces[0]!
+        const merchantStock = dice.table === 'T28' ? { ...stock, dust: result } : { ...stock, face: result }
+        const town = state.current!
+        const visit = state.settlementVisits?.[town]
+        return { ...state, pending: { ...pending, merchantStock },
+          ...(stock.kind === 'alchemist' && visit?.alchemist && { settlementVisits: {
+            ...state.settlementVisits, [town]: { ...visit, alchemist: { ...visit.alchemist, face: result } },
+          } }) }
+      }
+      if (pending?.wildernessConflict) {
+        const dice = wildernessConflictDice(state)
+        if (!dice || faces.length !== dice.count || faces.some(face => !Number.isInteger(face) || face < 1 || face > dice.sides)) return
+        const conflict = pending.wildernessConflict
+        if (dice.step === 'search') return { ...state, pending: { ...pending, wildernessConflict: { ...conflict, search: faces[0] } } }
+        if (dice.step === 'risk' || dice.step === 'reward') return { ...state, pending: { ...pending, wildernessConflict: {
+          ...conflict, ...(dice.step === 'risk' ? { risk: faces[0] } : { rewards: faces }),
+        } } }
+        const group = wildernessConflictRoster(state)
+        if (dice.step === 'name' && group && 'family' in group) {
+          const named = chooseWarbandName(state, group.family, group.draw, faces[0]!)
+          return { ...state, namedWarbands: named.namedWarbands, pending: { ...pending, warband: named.draw } }
+        }
+        const draw = group && 'draw' in group ? group.draw : pending.warband ?? { followers: [] }
+        return { ...state, pending: { ...pending, warband: { ...draw, followers: [...draw.followers, ...faces] } } }
+      }
+      if (pending?.id === 'mine') {
+        const dice = miningDice(state)
+        if (!dice || faces.length !== dice.count || faces.some(face => !Number.isInteger(face) || face < 1 || face > dice.sides)) return
+        if (dice.kind === 'ore') return { ...state, pending: { ...pending, faces } }
+        if (dice.kind === 'trouble') return { ...state, pending: { ...pending, face: faces[0] } }
+        return { ...state, pending: { ...pending, mining: { ...pending.mining!, extra: faces[0] } } }
+      }
+      if (pending?.wildernessSupply) {
+        const dice = wildernessSupplyDice(state)
+        if (!dice.length || dice.length !== faces.length ||
+          faces.some((face, i) => !Number.isInteger(face) || face < 1 || face > dice[i]!.sides)) return
+        const draw = pending.wildernessSupply
+        const taste = dice[0]?.kind
+        if (taste === 'berries' || taste === 'water') {
+          const face = faces[0]!
+          return { ...state, pending: { ...pending, wildernessSupply: { ...draw, [taste]: face, actors: face === 6 ? draw.actors : [] } } }
+        }
+        if (dice[0]?.kind === 'search') {
+          const searchRoll = faces[0]!
+          const search = wildernessSupplySpec(state)!.search!
+          const next = { ...draw, searchRoll }
+          return { ...state, pending: search.disturbance?.includes(searchRoll)
+            ? followWildernessEncounter(state, pending, next, search.enemiesOnly) : { ...pending, wildernessSupply: next } }
+        }
+        if (dice[0]?.kind === 'equipment' && !t4StockLot('T11', rollPercentile(faces))) return { ...state,
+          pending: { ...pending, wildernessSupply: { ...draw, equipmentMisses: (draw.equipmentMisses ?? 0) + 1 } } }
+        const next = draw.faces ? { ...draw, faces: [draw.faces[0]!, ...faces],
+          previousHerbRolls: [...draw.previousHerbRolls ?? [], draw.faces.slice(1)] } : { ...draw, faces }
+        return { ...state, pending: { ...pending, wildernessSupply: next } }
+      }
+      if (pending && hasDayEncounter(pending)) {
+        const step = dayEncounterDice(state, pending)
+        if (!step || faces.length !== step.count || faces.some(face => !Number.isInteger(face) || face < 1 || face > step.sides)) return
+        if (step.step === 'terrain') {
+          const followup = pending.wildernessFollowup
+          if (faces[0] === 2 && followup?.enemiesOnly) return { ...state, pending: { ...pending, wildernessFollowup: {
+            ...followup, npcRerolls: (followup.npcRerolls ?? 0) + 1,
+          } } }
+          return { ...state, pending: { ...pending, face: faces[0] } }
+        }
+        if (step.step === 'identity') return { ...state, pending: { ...pending, npc: { faces } } }
+        if (step.step === 'stock') {
+          const stock = rollPercentile(faces)
+          const listed = t4StockLot(step.table, stock)
+          return { ...state, pending: { ...pending, npc: { ...pending.npc!, stock: listed ? stock : undefined,
+            stockMiss: listed ? undefined : stock } } }
+        }
+        if (step.step !== 'warband' && step.step !== 'name') return { ...state, pending: { ...pending, npc: { ...pending.npc!, detail: faces[0] } } }
+        const group = dayWarband(state, pending)!
+        if (step.step === 'warband') return { ...state, pending: { ...pending, warband: { ...group.draw, followers: [...group.draw.followers, ...faces] } } }
+        const person = namedWarbandEnemy(group.family!, faces[0]!)
+        if (!person || territorialSightings(state)[person.id]?.defeatedAt !== undefined) return { ...state,
+          pending: { ...pending, warband: { ...group.draw, names: [...group.draw.names ?? [], faces[0]!] } } }
+        const named = chooseWarbandName(state, group.family!, group.draw, faces[0]!)
+        return { ...state, namedWarbands: named.namedWarbands, pending: { ...pending, warband: named.draw } }
+      }
+      if (pending?.settlementSkirmish) {
+        const step = settlementSkirmishDice(state, pending)
+        if (!step || faces.length !== step.count || faces.some(face => !Number.isInteger(face) || face < 1 || face > step.sides)) return
+        if (step.kind === 'reward') return { ...state, pending: { ...pending, face: faces[0] } }
+        const draw = pending.warband ?? { followers: [] }
+        if (step.kind === 'followers') return { ...state, pending: { ...pending, warband: { ...draw, followers: [...draw.followers, ...faces] } } }
+        const family = pending.settlementSkirmish.cause === 'siege' ? pending.settlementSkirmish.family : 'bandit'
+        if (family === 'iceguard') {
+          const person = iceguardOn(faces[0]!)!
+          const prior = state.namedIceguards?.[person.id]
+          const names = [...draw.names ?? [], faces[0]!]
+          const namedId = prior?.defeatedAt === undefined ? person.id : undefined
+          const namedIceguards = namedId ? { ...state.namedIceguards, [namedId]: {
+            at: state.minute, site: state.current!, sightings: (prior?.sightings ?? 0) + 1,
+          } } : state.namedIceguards
+          return { ...state, namedIceguards, pending: { ...pending, warband: { ...draw, names, namedId } } }
+        }
+        const named = chooseWarbandName(state, family, draw, faces[0]!)
+        return { ...state, namedWarbands: named.namedWarbands, pending: { ...pending, warband: named.draw } }
+      }
+      if (pending?.id === 'settlementEvent') {
+        if (pending.faces || !settlementEvent(faces)) return
+        return { ...state, pending: { ...pending, faces } }
+      }
+      if (pending && hasTerritorialEncounter(pending)) {
+        const step = territorialDice(state, pending)
+        if (!step || faces.length !== step.count || faces.some(face => !Number.isInteger(face) || face < 1 || face > step.sides)) return
+        if (pending.face === undefined) return { ...state, pending: { ...pending, face: faces[0] } }
+        const { territory, draw, remaining } = territorialDraw(state, pending)!
+        if (remaining) return { ...state, pending: { ...pending, warband: { ...draw, followers: [...draw.followers, ...faces] } } }
+        const face = faces[0]!
+        const person = namedWarbandEnemy(territory, face)!
+        if (territorialSightings(state)[person.id]?.defeatedAt !== undefined) {
+          return { ...state, pending: { ...pending, warband: { ...draw, names: [...(draw.names ?? []), face] } } }
+        }
+        const named = chooseWarbandName(state, territory, draw, face)
+        return { ...state, namedWarbands: named.namedWarbands, pending: { ...pending, warband: named.draw } }
+      }
+      if (pending && hasNightEncounter(pending)) {
+        const step = nightDice(state, pending)
+        if (!step || faces.length !== step.count || faces.some(face => !Number.isInteger(face) || face < 1 || face > step.sides)) return
+        if (pending.face === undefined) return { ...state, pending: { ...pending, face: faces[0] } }
+        const draw = nightDraw(state, pending)!
+        const warband = pending.warband ?? { followers: [] }
+        if (draw.remaining) return { ...state, pending: { ...pending, warband: { ...warband, followers: [...warband.followers, ...faces] } } }
+        const named = chooseWarbandName(state, 'undead', warband, faces[0]!)
+        return { ...state, namedWarbands: named.namedWarbands, pending: { ...pending, warband: named.draw } }
+      }
       if (pending?.id === 'woodcut') {
         const dice = woodDice(state)
         if (!dice || faces.length !== dice.count || faces.some(face => !Number.isInteger(face) || face < 1 || face > dice.sides)) return
@@ -5232,7 +8308,8 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         const family = dungeonSurveyFamily(state, currentLocation(state)!, current)
         if (family && family !== 'brigand' && step.key === 'defenders') {
           const warband = { ...current.warband, family, ...(family === 'troll' && { nameSides: 10 as const }), followers: [...(current.warband?.followers ?? []), ...faces] }
-          return { ...state, pending: { ...pending, survey: { ...current, warband } } }
+          return { ...state, pending: { ...pending, survey: { ...current, warband,
+            ...(current.cleanup && { count: surveyingCompany(current, state) }) } } }
         }
         if (family && family !== 'wolf' && family !== 'nightleech' && family !== 'brigand' && step.key === 'warbandName' && current.warband) {
           if (family === 'iceguard') {
@@ -5261,35 +8338,371 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       if (movement) return { ...state, pending: { ...pending, movement } }
       return
     }
+    case 'webStrike': {
+      const board = pending?.tactical
+      if (!board || !pending || !isWebStrike(command) || pending.attack || pending.spellCast || pending.opposition?.turn
+        || fugitiveSurrenderReady(state) || pending.attacks?.some(entry => entry.gearKey === command.key)) return
+      const { actor, target, actorName } = command.plan
+      const token = board.tokens.find(token => token.id === target && token.kind === 'object' && token.web)
+      const source = linkedToken(board, { id: actor, type: 'hero' })
+      if (!token || !source || !canTakeHeroAction(board, pending.opposition, actor) || mesmerHeroOrder(board, pending.mesmerOrders, actor)
+        || preventsSpellActions(heroSpellConditionIds(pending.spellHeroConditions, actor))
+        || !attackLineClear(board, pending.movement, source, token)) return
+      const result = strikeCombatWeb(board, token, command)
+      const note = result.hp ? text(`${result.damage} de dano · ${result.hp}/4 PV`, `${result.damage} damage · ${result.hp}/4 HP`)
+        : text('Teia destruída', 'Web destroyed')
+      return { ...state, pending: { ...pending, tactical: toggleGmActed(result.board, 'heroIds', actor),
+        movement: recordCombatExpenditure(board, pending.movement, actor, 'action'), resolution: undefined,
+        attacks: [...pending.attacks ?? [], { round: board.time.round, gearKey: command.key,
+          text: text(actorName + ' → Teia · ' + note[0], actorName + ' → Web · ' + note[1]) }] } }
+    }
+    case 'mesmerAction': {
+      const board = pending?.tactical
+      if (!board || !pending || !isMesmerCommand(command) || pending.attack || pending.spellCast || fugitiveSurrenderReady(state)) return
+      const { decision, token, source } = command
+      const marker = board.tokens.find(marker => marker.id === token)
+      const order = mesmerOrderFor(board, pending.mesmerOrders, marker)
+      if (!marker || !order || order.source !== source || pending.opposition?.routed) return
+      const opposition = pending.opposition
+      const turn = opposition?.turn
+      const enemy = board.enemies.find(enemy => enemy.id === marker.enemyId)
+      if (marker.heroId !== undefined ? turn || swiftTurnDue(board, opposition)
+        || preventsSpellActions(heroSpellConditionIds(pending.spellHeroConditions, marker.heroId))
+        : !enemy || !turn || turn.reaction || turn.incoming || turn.swift && !swiftEnemy(enemy)) return
+      if (enemy && burnTurnDue(pending.turnBurns, board.time.round, 'enemies', enemy.id) && enemyTurnBurnDice(board, pending.movement, enemy).length) return
+      const mesmerOrders = pending.mesmerOrders!.filter(entry => entry !== order)
+      if (decision.kind === 'release' || order.control && endsControl(decision, token)) return { ...state, pending: { ...pending, mesmerOrders } }
+      if (decision.kind === 'wait') {
+        if (!order.control) return
+        const result = spendMesmerTurn(board, pending.movement, marker)
+        return { ...state, pending: { ...pending, tactical: result.board, movement: result.movement, mesmerOrders } }
+      }
+      if (decision.kind === 'move') {
+        const moved = resolveMesmerMovement(board, pending.movement, marker, decision.step, spellSpeed(pending.spellSpeeds, marker.id), !!order.control)
+        return moved && { ...state, pending: { ...pending, tactical: moved.board, movement: moved.movement, mesmerOrders, resolution: undefined } }
+      }
+      if (decision.kind === 'drop' || decision.kind === 'pickup') {
+        if (marker.heroId !== undefined && forbidsOtherActions(heroSpellConditionIds(pending.spellHeroConditions, marker.heroId))) return
+        if (decision.kind === 'pickup' && pending.objectHolds?.some(hold => hold.token === decision.target && !hold.outsideArea)) return
+        const result = applyMesmerItem(board, pending.movement, marker, decision)
+        return result && { ...state, pending: { ...pending, tactical: result.board, movement: result.movement, mesmerOrders, resolution: undefined } }
+      }
+      const victim = board.tokens.find(entry => entry.id === decision.target)
+      if (order.control && victim?.heroId === order.control) return
+      if (decision.kind === 'breath') {
+        if (!enemy || !opposition || !victim || !decision.heroes?.every(id => board.heroIds.includes(id))) return
+        const plan = compelledDragonBreath(board, opposition, enemy, victim, soloDragonColor(state), new Set(decision.heroes), pending.movement)
+        if (!plan || order.control && plan.targets.includes(order.control)
+          || (plan.kind === 'release' ? decision.dice?.length !== (plan.area.acid ? 1 : 2) : decision.dice !== undefined)) return
+        const result = resolveCompelledDragonBreath(board, opposition, enemy, plan, decision.key, wardedCombatants(board, pending).enemies, decision.dice)
+        return finishMesmerAttack(state, pending, board, result, mesmerOrders)
+      }
+      if (decision.heroPlan) {
+        const plan = decision.heroPlan
+        if (!victim?.heroId || marker.heroId !== plan.actor || victim.heroId !== plan.target
+          || !attackLineClear(board, pending.movement, marker, victim)) return
+        const result = spendMesmerTurn(board, pending.movement, marker)
+        return { ...state, pending: { ...pending, tactical: result.board, movement: result.movement, mesmerOrders,
+          opposition: stageHeroDuel(board, opposition, decision.key, plan), resolution: undefined } }
+      }
+      const conditions = victim?.heroId !== undefined ? heroSpellConditionIds(pending.spellHeroConditions, victim.heroId) : undefined
+      const stats = conditions && { conditionIds: conditions }
+      const strike = enemy && victim && (decision.creatureAttack
+        ? compelledCreatureAttacks(board, enemy, victim, opposition, pending.movement, stats)
+          .find(option => option.id === decision.creatureAttack)?.plan
+        : compelledCreatureStrike(board, enemy, victim, pending.movement, stats))
+      if (!enemy || !opposition || !strike) return
+      const result = resolveCompelledCreatureStrike(board, opposition, enemy, strike, decision.key, pending.movement,
+        wardedCombatants(board, pending).enemies, wagonFoesHindered(state))
+      return finishMesmerAttack(state, pending, board, result, mesmerOrders)
+    }
+    case 'releaseGrapple': {
+      const board = pending?.tactical
+      if (!board || command.round !== board.time.round || pending.attack || pending.spellCast || pending.opposition?.turn?.incoming) return
+      const source = linkedToken(board, { id: command.actor, type: 'hero' })
+      if (source?.grip?.kind !== 'hero-grapple' || source.grip.target !== command.target) return
+      const tactical = releaseHeroGrips(board, [command.actor])
+      return { ...state, pending: { ...pending, tactical } }
+    }
+    case 'creatureGripEscape': {
+      const board = pending?.tactical
+      if (!board || command.round !== board.time.round || pending.attack || pending.spellCast || pending.opposition?.turn
+        || pending.opposition?.routed || swiftTurnDue(board, pending.opposition)) return
+      const marker = board.tokens.find(token => token.id === command.token)
+      const enemy = marker && board.enemies.find(enemy => enemy.id === marker.enemyId)
+      if (!marker || !enemy || mesmerOrderFor(board, pending.mesmerOrders, marker)) return
+      const escaped = resolveCreatureEscape(board, pending.opposition ?? initialOpposition, enemy, marker, command.source, pending.movement)
+      if (escaped) return { ...state, pending: { ...pending, tactical: escaped.board, movement: escaped.movement,
+        opposition: escaped.opposition, resolution: undefined } }
+      return
+    }
+    case 'gripEscape': {
+      const board = pending?.tactical
+      const roll = command.roll
+      if (!board || !isGripEscape(roll) || roll.round !== board.time.round || !state.party[roll.actor - 1]
+        || pending.attack || pending.spellCast || pending.opposition?.turn || !canTakeHeroAction(board, pending.opposition, roll.actor)
+        || mesmerHeroOrder(board, pending.mesmerOrders, roll.actor)
+        || forbidsOtherActions(heroSpellConditionIds(pending.spellHeroConditions, roll.actor))) return
+      const marker = linkedToken(board, { id: roll.actor, type: 'hero' })
+      const source = marker && grippingCreatures(board, marker.id, pending.movement).find(token => token.id === roll.source)
+      if (!source) return
+      const passed = gripEscapePassed(roll)
+      const released = passed ? { ...board, tokens: board.tokens.map(token => token === source ? { ...token, grip: undefined } : token) } : board
+      const tactical = toggleGmActed(released, 'heroIds', roll.actor)
+      const movement = recordCombatExpenditure(board, pending.movement, roll.actor, passed ? 'escape' : 'action')
+      const opposition = pending.opposition ?? initialOpposition
+      const dice = roll.dice.join('/') + (roll.hinder ? ' − ' + roll.hinder : '')
+      const pt = (roll.save === 'fortitude' ? 'Fortitude' : 'Reflexos') + ' ' + dice + ' / ' + roll.difficulty
+      const en = (roll.save === 'fortitude' ? 'Endure' : 'Reflex') + ' ' + dice + ' / ' + roll.difficulty
+      const note = { round: roll.round, text: text(marker.name + ' · ' + pt + (passed ? ' · Soltou-se de ' : ' · Continua contido por ') + source.name,
+        marker.name + ' · ' + en + (passed ? ' · Escaped from ' : ' · Still restrained by ') + source.name) }
+      return { ...state, pending: { ...pending, tactical, movement, opposition: { ...opposition, log: [...opposition.log, note] }, resolution: undefined } }
+    }
     case 'combatMove':
     case 'combatRush': {
       const board = pending?.tactical
       if (!board || pending.attack || pending.spellCast || pending.opposition?.turn || pending.opposition?.routed || swiftTurnDue(board, pending.opposition) ||
         (!command.step.token && (!state.party[command.step.actor - 1] || shakenInForest(state, state.party[command.step.actor - 1]!)))) return
-      const moved = combatStep(board, pending.movement, command.step)
-      if (moved) return { ...state, pending: { ...pending, tactical: moved.board, movement: moved.movement, resolution: undefined } }
-      return
+      if (!command.step.token) {
+        if (mesmerHeroOrder(board, pending.mesmerOrders, command.step.actor)) return
+        const conditions = heroSpellConditionIds(pending.spellHeroConditions, command.step.actor)
+        if (preventsSpellActions(conditions) || conditions.includes('berserk') && !command.step.rules.berserk
+          || conditions.includes('dazed') && !['dazed', 'prone-dazed'].includes(command.step.rules.footing)) return
+      }
+      const { actor, token: asToken } = command.step
+      const pushed = command.type === 'combatMove' ? command.step.pushEnemy : undefined
+      const impact = command.type === 'combatMove' ? command.impact : undefined
+      const follow = pushed !== undefined && pending.crowdPushes?.find(push => push.actor === actor && push.target === pushed && push.round === board.time.round)
+      if (pushed !== undefined && !follow) return
+      const token = asToken ? board.tokens.find(token => token.id === actor) : linkedToken(board, { id: actor, type: 'hero' })
+      if (!token || grippingCreatures(board, token.id, pending.movement).length || command.step.rules.blink === 'spell' && !blinkSpellActive(board, pending, token)) return
+      if (asToken && mesmerOrderFor(board, pending.mesmerOrders, token)?.control) return
+      const moved = combatStep(board, pending.movement, command.step, spellSpeed(pending.spellSpeeds, token.id))
+      if (!moved || !!moved.impact !== !!impact) return
+      if (!moved.impact) return { ...state, pending: { ...pending, tactical: moved.board, movement: moved.movement, resolution: undefined } }
+      if (!follow || !impact || !isCrowdImpact(impact) || (pending.attacks?.length ?? 0) >= 1000
+        || pending.attacks?.some(entry => entry.gearKey === impact.key)) return
+      const collision = applyCrowdImpact(moved.board, follow.target, moved.impact, impact, wardedCombatants(board, pending).enemies)
+      if (!collision) return
+      const health = board.enemies.flatMap(enemy => {
+        const after = collision.board.enemies.find(target => target.id === enemy.id)?.hp ?? enemy.hp
+        return after === enemy.hp ? [] : [{ name: enemy.name, round: board.time.round, before: enemy.hp, after }]
+      })
+      const fallen = collision.heroDamage.filter(hero => hero.hp > 0 && hero.after === 0).map(hero => hero.actor)
+      const tactical = fallen.length ? releaseHeroGrips(collision.board, fallen) : collision.board
+      const losses = [...health.map(entry => ({ name: entry.name, damage: entry.before - entry.after })),
+        ...collision.heroDamage.flatMap(hero => hero.name && hero.after < hero.hp ? [{ name: hero.name, damage: hero.hp - hero.after }] : [])]
+      const detail = losses.length ? ' · ' + losses.map(({ name, damage }) => name + ' −' + damage).join(', ') : ''
+      const log = { round: board.time.round, gearKey: impact.key, text: text(
+        collision.names + ' · Controle de Campo · Colisão · ' + collision.raw + ' de dano da arma' + detail,
+        collision.names + ' · Crowd Control · Collision · ' + collision.raw + ' weapon damage' + detail) }
+      return { ...state, pending: { ...pending, tactical, movement: moved.movement, health: [...pending.health ?? [], ...health],
+        crowdPushes: pending.crowdPushes?.filter(push => push !== follow), focusedSpells: dropFocusFor(pending.focusedSpells, fallen),
+        attacks: [...pending.attacks ?? [], log], resolution: undefined } }
     }
     case 'combatDisplace': {
       const board = pending?.tactical
       if (!board || pending.attack || pending.spellCast || command.move.round !== board.time.round) return
       const { token, from, to } = command.move
+      if (pending.objectHolds?.some(hold => hold.token === token && !hold.outsideArea)) return
       const old = board.tokens.find(marker => marker.id === token)
       if (!old || old.x !== from.x || old.y !== from.y) return
       const tactical = moveGmToken(board, token, to.x, to.y)
       if (tactical !== board) return { ...state, pending: { ...pending, tactical, resolution: undefined } }
       return
     }
+    case 'gearSwap':
+    case 'combatUse':
+    case 'combatUseApply': {
+      const board = pending?.tactical
+      const action = command.type === 'combatUseApply' ? pending?.itemUse : command
+      if (!action || action.key !== command.key) return
+      const { actor, round, cost, key, actorName } = action
+      if (!board || !pending || !board.heroIds.includes(actor) || !state.party[actor - 1] || round !== board.time.round
+        || pending.attack || pending.spellCast || pending.opposition?.turn || pending.opposition?.routed || swiftTurnDue(board, pending.opposition)
+        || pending.harvest || pending.dragonSpoils || fugitiveSurrenderReady(state) || (pending.attacks?.length ?? 0) >= 1000
+        || pending.attacks?.some(entry => entry.gearKey === key)) return
+      const activeForm = gmHeroForm(board, actor)
+      if (activeForm && !activeForm.ownActions && (command.type === 'gearSwap' || 'use' in action && action.use !== 'extinguish')) return
+      const conditions = heroSpellConditionIds(pending.spellHeroConditions, actor)
+      if (forbidsOtherActions(conditions) || mesmerHeroOrder(board, pending.mesmerOrders, actor) || cost === 'move' && conditions.includes('dazed')) return
+      if (cost === 'action' ? !canTakeHeroAction(board, pending.opposition, actor) : !canSkipCombatMove(board, pending.movement, actor)) return
+      if (command.type === 'combatUse') {
+        if (!validCombatUseResult(command) || shakenInForest(state, state.party[actor - 1]!)) return
+        return { ...state, pending: { ...pending, itemUse: command, resolution: undefined } }
+      }
+      const holder = action.type === 'gearSwap' && action.releaseGrip && linkedToken(board, { id: actor, type: 'hero' })
+      const released = holder && holder.grip?.kind === 'hero-grapple'
+        ? { ...board, tokens: board.tokens.map(token => token === holder ? { ...token, grip: undefined } : token) } : board
+      const tactical = cost === 'action' ? toggleGmActed(released, 'heroIds', actor) : released
+      const movement = recordCombatExpenditure(board, pending.movement, actor, cost)
+      let detail: Text
+      if (action.type === 'combatUse' && validCombatUseResult(action)) {
+        const [pt, en] = action.subject
+        const dice = action.dice?.map(chain => chain.join('+')).join(' / ')
+        const result = action.use === 'craft' ? action.primaMateria
+          ? text(' fabricou ' + pt + ' · Matéria-prima · 1 dado de Estudo', ' crafted ' + en + ' · Prima Materia · 1 Studied die')
+          : text(' fabricou ' + pt, ' crafted ' + en)
+          : action.use === 'extinguish' ? text(' apagou as chamas', ' put out the flames')
+          : action.item === 'antitoxin' ? text(' bebeu ' + pt + ' · Enjoado removido', ' drank ' + en + ' · Sickened removed')
+          : action.restoredMana !== undefined ? text(' bebeu ' + pt + ' · +' + action.restoredMana + ' Mana', ' drank ' + en + ' · +' + action.restoredMana + ' Mana')
+          : text(' bebeu ' + pt + ' · +' + action.healed + ' PV', ' drank ' + en + ' · +' + action.healed + ' HP')
+        const payment = cost === 'action' ? text('Ação', 'Action') : text('Movimento · Mãos hábeis', 'Move · Deft Hands')
+        detail = text(actorName + result[0] + (dice ? ' (' + dice + ')' : '') + ' · ' + payment[0],
+          actorName + result[1] + (dice ? ' (' + dice + ')' : '') + ' · ' + payment[1])
+      } else detail = cost === 'action' ? text(actorName + ' trocou o equipamento com uma Ação.', actorName + ' changed equipment using an Action.')
+        : text(actorName + ' trocou o equipamento no lugar do Movimento.', actorName + ' changed equipment in place of their Move.')
+      return { ...state, pending: { ...pending, tactical, movement, itemUse: undefined, resolution: undefined,
+        attacks: [...pending.attacks ?? [], { round, text: detail, gearKey: key }] } }
+    }
+    case 'burnEnemyTurn': {
+      const board = pending?.tactical
+      const opposition = pending?.opposition
+      const enemy = board?.enemies.find(entry => entry.id === command.actor)
+      if (!board || !pending || !enemy || !isCombatant(enemy) || !enemy.hp || board.time.round !== command.round
+        || opposition?.turn?.round !== command.round || opposition.turn.incoming || opposition.turn.reaction || opposition.routed
+        || opposition.turn.swift && !swiftEnemy(enemy) || board.acted?.enemyIds.includes(enemy.id) || pending.attack || pending.spellCast
+        || !burnTurnDue(pending.turnBurns, command.round, 'enemies', enemy.id) || !isBurnRolls(command.rolls)
+        || !matchingBurnRolls(enemyTurnBurnDice(board, pending.movement, enemy), command.rolls)) return
+      const tactical = applyEnemyBurn(board, enemy.id, command.rolls)
+      const after = tactical.enemies.find(entry => entry.id === enemy.id)!.hp
+      const note = burningLog(enemy.name, command.rolls, enemy.hp - after)
+      return { ...state, pending: { ...pending, tactical,
+        turnBurns: recordBurnTurn(pending.turnBurns, command.round, 'enemies', enemy.id),
+        opposition: { ...opposition, log: [...opposition.log, { round: command.round, text: note }].slice(-6000) },
+        health: after === enemy.hp ? pending.health : [...(pending.health ?? []), { name: enemy.name, round: command.round, before: enemy.hp, after }] } }
+    }
+    case 'burnHeroTurn': {
+      const board = pending?.tactical
+      const { actor, key, round, hp, rolls, name } = command
+      if (!board || !pending || !state.party[actor - 1] || !board.heroIds.includes(actor) || board.time.round !== round
+        || pending.opposition?.turn || pending.opposition?.routed || swiftTurnDue(board, pending.opposition) || pending.attack || pending.spellCast
+        || board.acted?.heroIds.includes(actor) || pending.resolution || !isBurnRolls(rolls) || !name?.trim() || !hp || !Number.isSafeInteger(hp) || hp < 1
+        || !/^burn-[a-z0-9-]{1,54}$/i.test(key) || !burnTurnDue(pending.turnBurns, round, 'heroes', actor)) return
+      const caustic = sludgeBurnDice(board, pending.movement, { type: 'hero', id: actor })
+      const causticRolls = rolls.filter(roll => roll.source.startsWith('sludge:'))
+      if (causticRolls.some(roll => roll.perDie || roll.defense && roll.defense !== 'half')
+        || !matchingBurnRolls(caustic, causticRolls.map(roll => ({ ...roll, defense: undefined })))) return
+      return { ...state, pending: { ...pending, burnReview: { actor, key, round, hp, rolls, name } } }
+    }
+    case 'burnHeroApply': {
+      const review = pending?.burnReview
+      if (!pending || !review || review.key !== command.key) return
+      const { actor, round, rolls, hp, name } = review
+      const opposition = pending.opposition ?? initialOpposition
+      const note = burningLog(name, rolls, Math.min(hp, burnDamage(rolls)))
+      const fallen = burnDamage(rolls) >= hp ? [actor] : undefined
+      return { ...state, pending: { ...pending, burnReview: undefined,
+        tactical: pending.tactical && releaseHeroGrips(pending.tactical, fallen),
+        focusedSpells: dropFocusFor(pending.focusedSpells, fallen),
+        turnBurns: recordBurnTurn(pending.turnBurns, round, 'heroes', actor),
+        opposition: { ...opposition, log: [...opposition.log, { round, text: note }].slice(-6000) } } }
+    }
+    case 'beginSurprise': {
+      const ambush = miningAmbush(state)
+      if (!pending || pending.tactical || pending.check && !ambush || pending.surprise || !prompt(state)?.encounter
+        || hasTowerBlessing(state, 'firstStrike') || !command.actors.length
+        || new Set(command.actors.map(actor => actor.id)).size !== command.actors.length
+        || command.actors.some(actor => !state.party.includes(actor.id) || !isCheckRoll({
+          kind: 'surprise', actor: actor.id, difficulty: actor.difficulty, d20: 1, adjustment: 0,
+        }))) return
+      return { ...state, pending: { ...pending, surprise: { actors: command.actors, rolls: [] },
+        ...(ambush && pending.mining && { check: undefined, mining: { ...pending.mining, openingCheck: pending.check } }) } }
+    }
+    case 'recordSurprise': {
+      if (!pending?.surprise || pending.check?.kind !== 'surprise' || pending.tactical) return
+      const check = pending.check
+      return { ...state, pending: { ...pending, check: undefined,
+        surprise: { ...pending.surprise, rolls: [...pending.surprise.rolls, check] } },
+        journal: [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name, actor: check.actor,
+          title: text('Detecção de surpresa', 'Detect surprise'), check,
+          detail: checkPassed(check) ? text('O integrante pode agir na primeira rodada.', 'The member can act in the first round.')
+            : text('O integrante perde o primeiro turno.', 'The member misses the first turn.') }] }
+    }
+    case 'cancelSurprise':
+      if (!pending?.surprise || pending.check || pending.tactical || pending.surprise.rolls.length || requiresOpeningSurprise(state)) return
+      return { ...state, pending: { ...pending, surprise: undefined } }
+    case 'wardReact': {
+      const { reaction, hit } = command
+      const board = pending?.tactical
+      if (!pending || !board || !isWardReaction(reaction) || reaction.source !== command.source
+        || reaction.skill !== command.skill || reaction.amount !== command.amount) return
+      if (forbidsOtherActions(heroSpellConditionIds(pending.spellHeroConditions, reaction.actor))) return
+      if (hit) {
+        const target = wardHitTarget(board, pending, hit, usesNativeTrollCombat(state))
+        const reserved = reservedWardMana(pending, imbueManaActor(pending, state.party, activeImbues(state)))
+        if (!target || !wardSources(board, pending, target).some(source => source.key === reaction.source && source.actor === reaction.actor)
+          || reaction.amount + (reserved.get(reaction.actor) ?? 0) > reaction.mana
+          || stagedWardReactions(pending).some(staged => staged.actor === reaction.actor && staged.mana !== reaction.mana)) return
+        if (hit.type === 'cast' && pending.spellCast) {
+          const cast = pending.spellCast
+          return { ...state, pending: { ...pending, spellCast: { ...cast, wards: [...cast.wards ?? [], { target: hit.target, reaction }] } } }
+        }
+        if (hit.type === 'attack' && pending.attack)
+          return { ...state, pending: { ...pending, attack: { ...pending.attack, ward: reaction, wardSunlight: hit.sunlight } } }
+        if (hit.type === 'beast' && pending.beastArea) {
+          const beastArea = pending.beastArea
+          return { ...state, pending: { ...pending, beastArea: { ...beastArea, wardCritical: hit.critical,
+            wards: [...beastArea.wards ?? [], { target: hit.target, reaction }] } } }
+        }
+        return
+      }
+      const opposition = pending?.opposition
+      const turn = opposition?.turn
+      const incoming = turn?.incoming
+      if (!opposition || !turn || !incoming || !canAmplifyWard(incoming)
+        || !wardSources(board, pending, { type: 'hero', id: incoming.hero })
+          .some(source => source.key === reaction.source && source.actor === reaction.actor)) return
+      return { ...state, pending: { ...pending, opposition: { ...opposition, turn: { ...turn,
+        incoming: { ...incoming, ward: reaction } } } } }
+    }
+    case 'spellParry': {
+      const { target, choice, roll } = command
+      const opposition = pending?.opposition
+      const turn = opposition?.turn
+      const incoming = turn?.incoming
+      const redirected = pending?.tactical?.tokens.find(token => token.id === target)?.heroId
+      if (!pending?.tactical || !opposition || !turn || !incoming || incoming.parry || incoming.ward || !roll
+        || redirected !== undefined && charmerOf(pending.spellHeroConditions, incoming.hero, redirected)
+        || forbidsOtherActions(heroSpellConditionIds(pending.spellHeroConditions, incoming.hero))
+        || !activeImbues(state).some(imbue => imbue.wielder === state.party[incoming.hero - 1])
+        || !validSpellParry(pending.tactical, incoming, { target, choice, roll }, pending.movement)) return
+      return { ...state, pending: { ...pending, opposition: { ...opposition, turn: { ...turn,
+        incoming: { ...incoming, parry: { target, choice, roll } } } } } }
+    }
+    case 'banditWithdraw': {
+      const actor = command.actor
+      const board = pending?.tactical
+      if (!pending || !board || !banditWithdrawalOptions(state).includes(actor)) return
+      const movement = recordCombatExpenditure(board, recordCombatExpenditure(board, pending.movement, actor, 'action'), actor, 'move')
+      return { ...state, pending: { ...pending, movement, banditWithdrawn: [...pending.banditWithdrawn ?? [], actor],
+        focusedSpells: dropFocusFor(pending.focusedSpells, [actor]),
+        tactical: { ...board, heroIds: board.heroIds.filter(id => id !== actor), tokens: board.tokens.filter(token => token.heroId !== actor),
+          druidForms: board.druidForms?.filter(form => form.heroId !== actor),
+          acted: board.acted && { ...board.acted, heroIds: board.acted.heroIds.filter(id => id !== actor) } } } }
+    }
     case 'tactical': {
-      if (command.board.enemies.some(enemy => enemy.profileId === 'rimehorn' && enemy.conditions.some(id => id === 'prone' || id === 'dazed'))) return
+      if (command.board.enemies.some(enemy => (enemy.profileId === 'rimehorn' || isIcemarkTreant(enemy.profileId)) && enemy.conditions.some(id => id === 'prone' || id === 'dazed'))) return
       const encounter = prompt(state)?.encounter
       const guest = ulrokHunterSetup(state)
-      const opposing = guest ? command.board.enemies.filter(enemy => enemy.kind !== 'npc') : command.board.enemies
+      const defenders = encounterAllies(state)
+      if (!defenders.some(ally => ally.namedId === krakuulId) && command.board.enemies.some(enemy => enemy.namedId === krakuulId)) return
+      const opposing = guest || defenders.length ? command.board.enemies.filter(isCombatant) : command.board.enemies
+      if (defenders.length) {
+        const allies = command.board.enemies.filter(enemy => !isCombatant(enemy) && enemy.namedId !== guest?.namedId)
+        if (allies.length !== defenders.length || !defenders.every(expected => allies.filter(enemy => enemy.namedId === expected.namedId
+          && enemy.kind === 'npc' && enemy.profileId === expected.profileId
+          && (expected.variant === undefined || enemy.variant === expected.variant)
+          && (expected.maxHp === undefined || enemy.maxHp === expected.maxHp)
+          && (expected.weapon === undefined || enemy.weapon === expected.weapon)
+          && (expected.armor === undefined || enemy.armor === expected.armor)
+          && (pending?.tactical || enemy.hp === (expected.hp ?? enemy.maxHp))).length === 1)) return
+      }
       if (guest) {
         const protectedNpc = command.board.enemies.filter(enemy => enemy.namedId === guest.namedId)
         const captive = protectedNpc[0]
         if (protectedNpc.length !== 1 || captive?.kind !== 'npc' || captive.profileId !== guest.profileId
-          || !pending?.tactical && (command.board.enemies.length !== opposing.length + 1
+          || !pending?.tactical && (command.board.enemies.length !== opposing.length + defenders.length + 1
             || captive.hp !== (guest.hp ?? captive.maxHp))) return
       }
       if (pending && !pending.tactical && encounter?.roster) {
@@ -5298,28 +8711,152 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         if (named && !command.board.enemies.some(enemy => enemy.profileId === named.profile && enemy.name === named.name
           && (returned || enemy.id === 6))) return
         if (!matchesRoster(opposing, encounter.roster) || encounter.roster.some(group => group.namedId
-          && !command.board.enemies.some(enemy => enemy.namedId === group.namedId && enemy.profileId === group.profile))
-          || encounter.roster.some(group => command.board.enemies.some(enemy => enemy.profileId === group.profile
+          && !opposing.some(enemy => enemy.namedId === group.namedId && enemy.profileId === group.profile))
+          || encounter.roster.some(group => opposing.some(enemy => enemy.profileId === group.profile
             && (group.armor !== undefined && enemy.armor !== group.armor
               || group.morale !== undefined && enemy.morale !== group.morale)))) return
       }
-      if (pending?.id === 'hunt' && encounter && (command.board.enemies.length !== 1
-        || command.board.enemies[0]?.profileId !== encounter.profile)) return
+      if (pending?.id === 'hunt' && encounter && (opposing.length !== 1
+        || opposing[0]?.profileId !== encounter.profile)) return
       if (pending?.movement?.round === command.board.time.round && command.board.heroIds.some(actor =>
         movementSpentAction(command.board, pending.movement, actor) && !command.board.acted?.heroIds.includes(actor))) return
-      if (pending?.attack || pending?.spellCast || pending?.dragonSpoils || pending?.harvest || !pending || !encounter || command.board.id !== 1 || command.board.time.round < 1
-        || command.board.heroIds.length !== state.party.length
-        || command.board.heroIds.some((id, index) => id !== index + 1)) return
-      return { ...state, pending: { ...pending, tactical: command.board, health: command.health, opposition: command.opposition, resolution: undefined } }
+      if (pending?.objectHolds?.some(hold => {
+        if (hold.outsideArea || !spellConditionActive(hold.duration, command.board.time.round, pending.focusedSpells)) return false
+        const from = pending.tactical?.tokens.find(token => token.id === hold.token)
+        const to = command.board.tokens.find(token => token.id === hold.token)
+        return from && to && (to.x !== from.x || to.y !== from.y)
+      })) return
+      if (pending?.attack || pending?.spellCast || pending?.dragonSpoils || pending?.harvest || !pending || !encounter || command.board.id !== 1 || command.board.time.round < 1) return
+      const combatIds = tacticalCompany(state).flatMap((hero, index) => {
+        if (pending.trialChampion && hero !== pending.trialChampion || pending.banditWithdrawn?.includes(index + 1)) return []
+        return [index + 1]
+      })
+      if (isUlrokTrial(state) && (!pending.trialChampion || opposing.length !== 1 || command.board.enemies.length !== 1
+        || opposing[0]?.profileId !== youngUlrokProfile || opposing[0].kind === 'npc' || opposing[0].morale !== null || command.opposition?.routed)) return
+      if (command.board.heroIds.length !== combatIds.length || command.board.heroIds.some((id, index) => id !== combatIds[index])
+        || command.board.tokens.some(token => token.heroId !== undefined && !combatIds.includes(token.heroId))) return
+      if (pending.settlementSkirmish?.cause === 'siege' && pending.resolution?.ending === 'victory' && pending.face !== undefined) return
+      const turn = command.opposition?.turn
+      if (command.focusLost?.length || command.wakeHeroes?.length || command.damagedHeroes?.length) {
+        const incoming = pending.opposition?.turn?.incoming
+        const redirected = pending.tactical?.tokens.find(token => token.id === incoming?.parry?.target)?.heroId
+        if (!incoming?.roll || [...command.focusLost ?? [], ...command.wakeHeroes ?? [], ...command.damagedHeroes ?? []].some(actor => actor !== incoming.hero && actor !== redirected)) return
+      }
+      if (turn?.swift && hasTowerBlessing(state, 'firstStrike')) return
+      const surprise = !pending.tactical ? pending.surprise : undefined
+      if (!pending.tactical && requiresOpeningSurprise(state) && !surprise && !hasTowerBlessing(state, 'firstStrike')) return
+      if (surprise && (pending.check || surprise.rolls.length !== surprise.actors.length || command.board.time.round !== 1
+        || command.opposition || command.board.acted?.heroIds.length)) return
+      const roundBoard = applyBattleRoundCountdowns(pending.tactical, command.board, command.roundCountdowns ?? [])
+      const rechargeFaces = command.beastRechargeFaces ?? []
+      if (!roundBoard || !validBeastRechargeRolls(pending.beastRecharges, pending.tactical, roundBoard, rechargeFaces)) return
+      if (command.crowdControl) {
+        const valid = crowdTriggers(pending.tactical, roundBoard, pending.opposition, command.opposition, pending.movement)
+        if (!isCrowdControlOffers(command.crowdControl) || command.crowdControl.some(offer => !valid.some(trigger =>
+          trigger.actor === offer.actor && trigger.source === offer.source && offer.targets.every(target => trigger.targets.includes(target))))) return
+      }
+      const alliesAct = defenders.length && pending.tactical && turn && !turn.swift && !pending.opposition?.turn
+        && turn.round === pending.tactical.time.round
+      const result = alliesAct && command.opposition && resolveWallDefenders(roundBoard, command.opposition,
+        defenders.map(defender => defender.namedId), pending.movement, wardedCombatants(roundBoard, pending).enemies, pending.spellSpeeds)
+      const allyDamage = result ? result.board.enemies.flatMap(enemy => {
+        const before = command.board.enemies.find(entry => entry.id === enemy.id)?.hp ?? enemy.hp
+        return before !== enemy.hp ? [{ name: enemy.name, round: result.board.time.round, before, after: enemy.hp }] : []
+      }) : []
+      let tactical = result ? result.board : roundBoard
+      let movement = pending.movement
+      const misses = surprise?.rolls.filter(roll => !checkPassed(roll)) ?? []
+      for (const roll of misses) {
+        const actor = state.party.indexOf(roll.actor!) + 1
+        tactical = toggleGmActed(tactical, 'heroIds', actor)
+        movement = recordCombatExpenditure(tactical, movement, actor, 'action')
+        movement = recordCombatExpenditure(tactical, movement, actor, 'move')
+      }
+      const journal = surprise ? [...state.journal, { at: state.minute, session: state.session, place: currentLocation(state)?.name,
+        title: text('Surpresa no início do combate', 'Surprise at the start of combat'),
+        detail: text(misses.length + ' de ' + surprise.rolls.length + ' integrantes perderam o primeiro turno após Detecção.',
+          misses.length + ' of ' + surprise.rolls.length + ' members missed their first turn after Detect Checks.') }] : state.journal
+      return { ...state, journal, pending: { ...pending, tactical, movement, crowdControl: command.crowdControl,
+        beastRecharges: stepBeastRecharges(pending.beastRecharges, rechargeFaces),
+        ...(isBanditChallenge(state) && { banditEntryEdges: banditEntryEdges(tactical, pending.banditEntryEdges) }),
+        ...(surprise && pending.mining?.openingCheck && { check: pending.mining.openingCheck }),
+        focusedSpells: dropFocusFor(pending.focusedSpells, command.focusLost),
+        roundWards: pending.roundWards?.round === tactical.time.round ? pending.roundWards : undefined,
+        roundBlinks: pending.roundBlinks?.round === tactical.time.round ? pending.roundBlinks : undefined,
+        health: allyDamage.length ? [...command.health ?? [], ...allyDamage] : command.health,
+        opposition: result ? result.opposition : command.opposition ?? (pending.opposition?.crowCalls?.length ? pending.opposition : undefined), resolution: undefined } }
+    }
+    case 'glyphPrepare': {
+      const { glyph, expired } = command
+      const board = pending?.tactical
+      const owner = state.party[glyph.actor - 1]
+      if (!board || !pending || !owner || !isGlyphPlacement(glyph) || glyph.round !== board.time.round
+        || !linkedToken(board, { id: glyph.actor, type: 'hero' })
+        || !canTakePairedAction(board, pending.movement, pending.opposition, glyph.actor, 'cast', command.swordSorcery)
+        || pending.spellCast || pending.attack || pending.recruit || pending.harvest || pending.dragonSpoils || fugitiveSurrenderReady(state)
+        || (pending.attacks?.length ?? 0) >= 1000 || shakenInForest(state, owner)) return
+      const conditions = heroSpellConditionIds(pending.spellHeroConditions, glyph.actor)
+      if (forbidsOtherActions(conditions) || !pending.opposition?.turn && mesmerHeroOrder(board, pending.mesmerOrders, glyph.actor)
+        || glyph.focus && conditions.includes('dazed')) return
+      const glyphs = pending.glyphs ?? []
+      if (glyphs.some(entry => entry.key === glyph.key) || expired?.some(key => !glyphs.some(entry => entry.key === key))) return
+      const active = glyphs.filter(entry => glyphLasts(entry, glyph.round) && !expired?.includes(entry.key))
+      if (!glyphSiteAllowed(board, glyph.point, active)
+        || glyph.respectsWalls && !castPointVisible(board, glyph.actor, glyph.point, pending.movement)
+        || glyph.snareroot && active.some(entry => entry.actor === glyph.actor && entry.snareroot)) return
+      return { ...state, pending: { ...pending, glyphReview: command, resolution: undefined } }
+    }
+    case 'glyphApply': {
+      const review = pending?.glyphReview
+      const board = pending?.tactical
+      if (!review || !pending || !board || review.glyph.key !== command.key) return
+      const { key, actor, round, spellId, point, focus, snareroot, name, cost, hpCost } = review.glyph
+      const active = (pending.glyphs ?? []).filter(entry => glyphLasts(entry, round) && !review.expired?.includes(entry.key)
+        && (!focus || entry.actor !== actor || !entry.focus))
+      const reaction = pending.opposition?.turn?.reaction === actor
+      const tactical = reaction || review.swordSorcery === 'second' ? board : toggleGmActed(board, 'heroIds', actor)
+      const entry = tacticalSpells.get(spellId)!
+      const paid = ' · ' + cost + ' Mana'
+      const detail = text(name + ' preparou Glifo de ' + entry.name + paid + (hpCost ? ' + ' + hpCost + ' PV' : ''),
+        name + ' prepared a Glyph of ' + entry.original + paid + (hpCost ? ' + ' + hpCost + ' HP' : ''))
+      return { ...state, pending: { ...pending, tactical, glyphReview: undefined,
+        glyphs: [...active, { key, actor, round, spellId, point, focus, ...(snareroot && { snareroot }) }],
+        focusedSpells: focus ? pending.focusedSpells?.filter(spell => spell.plan.actor !== actor) : pending.focusedSpells,
+        movement: reaction ? pending.movement : recordCombatExpenditure(board, pending.movement, actor, 'action', review.swordSorcery && 'cast'),
+        opposition: finishCriticalAction(pending.opposition, actor), attacks: [...pending.attacks ?? [], { round, text: detail }],
+      } }
+    }
+    case 'glyphDrop': {
+      if (!pending?.tactical || pending.attack || pending.spellCast || !pending.glyphs?.some(entry => entry.key === command.key)) return
+      return { ...state, pending: { ...pending, glyphs: pending.glyphs.filter(entry => entry.key !== command.key) } }
     }
     case 'spellCheck': {
       const board = pending?.tactical
       const { cast } = command
       const actor = state.party[cast.plan.actor - 1]
+      const upkeep = cast.plan.upkeep
+      const focused = upkeep && pending?.focusedSpells?.find(focus => focus.key === upkeep.source)
+      const glyph = !upkeep && cast.plan.glyph && pending?.glyphs?.find(entry => entry.key === cast.plan.glyph)
       if (!board || !actor || pending.spellCast || pending.attack || pending.recruit || pending.harvest || pending.dragonSpoils
-        || !canTakeHeroAction(board, pending.opposition, cast.plan.actor) || fugitiveSurrenderReady(state)
-        || shakenInForest(state, actor) || !isTacticalCast(cast) || cast.d20.length > 1 || !board.heroIds.includes(cast.plan.actor)
-        || (pending.attacks?.length ?? 0) >= 1000 || !validCastTargets(board, cast.plan)) return
+        || fugitiveSurrenderReady(state) || shakenInForest(state, actor) || !isTacticalCast(cast)
+        || cast.d20.length > 1 || !board.heroIds.includes(cast.plan.actor) || (pending.attacks?.length ?? 0) >= 1000) return
+      const conditions = heroSpellConditionIds(pending.spellHeroConditions, cast.plan.actor)
+      const activeForm = gmHeroForm(board, cast.plan.actor)
+      if (activeForm && !activeForm.ownActions && !upkeep && !glyph) return
+      if (!upkeep && !glyph && !pending.opposition?.turn && mesmerHeroOrder(board, pending.mesmerOrders, cast.plan.actor)
+        || castAttacksCharmer(board, cast.plan, cast.plan.targets.map(target => target.token), pending.spellHeroConditions, !!cast.plan.gust)
+        || forbidsOtherActions(conditions)
+        || cast.plan.focus && conditions.includes('dazed') && !upkeep?.action) return
+      if (!upkeep && cast.plan.fearSource !== undefined && !fearSources(board, cast.plan.actor, pending.movement,
+        new Set(pending.spellHeroConditions?.filter(effect => effect.condition === 'invisible' && !effect.outsideArea).map(effect => effect.actor)),
+        conditions.includes('blinded')).some(token => token.id === cast.plan.fearSource)) return
+      if (upkeep ? !focused || pending.opposition?.turn || pending.opposition?.routed || swiftTurnDue(board, pending.opposition)
+        || upkeep.object !== undefined && !pending.objectHolds?.some(hold => hold.token === upkeep.object && hold.duration.focus === upkeep.source && !hold.outsideArea)
+        || !validFocusUpkeep(board, focused, cast.plan, pending.movement)
+        : !validCastTargets(board, cast.plan, pending.movement, pending.objectHolds) || (cast.plan.glyph
+          ? !glyph || !glyphMatchesCast(glyph, cast.plan) || !glyphLasts(glyph, board.time.round) || pending.opposition?.routed
+            || pending.opposition?.turn?.incoming || pending.opposition?.turn?.reaction || swiftTurnDue(board, pending.opposition)
+          : !canTakePairedAction(board, pending.movement, pending.opposition, cast.plan.actor, 'cast', cast.plan.swordSorcery))) return
       return { ...state, pending: { ...pending, spellCast: cast, resolution: undefined } }
     }
     case 'spellReroll': {
@@ -5333,64 +8870,430 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       if (!pending || !cast || cast.key !== command.key || cast.rolled || !isCastDamage(command.damage) || !validCastDamage(cast, command.damage)) return
       return { ...state, pending: { ...pending, spellCast: { ...cast, rolled: command.damage } } }
     }
+    case 'wakeSleeper': {
+      const board = pending?.tactical
+      const target = board?.tokens.find(token => token.id === command.target)
+      if (!board || !pending || !target || pending.attack || pending.spellCast || pending.opposition?.turn
+        || pending.opposition?.routed || !canTakeHeroAction(board, pending.opposition, command.actor)
+        || forbidsOtherActions(heroSpellConditionIds(pending.spellHeroConditions, command.actor))
+        || !canShakeAwake(board, command.actor, target, pending.movement) || !sleepingToken(board, pending.spellHeroConditions, target)) return
+      return { ...state, pending: { ...pending, tactical: toggleGmActed(board, 'heroIds', command.actor),
+        movement: recordCombatExpenditure(board, pending.movement, command.actor, 'action') } }
+    }
     case 'spellApply': {
       const cast = pending?.spellCast
       const board = pending?.tactical
       if (!pending || !cast || !board || cast.key !== command.key || castRequiresReview(cast) && !cast.rolled) return
-      const tactical = applyCastToBoard(board, cast, pending.opposition?.turn?.reaction !== cast.plan.actor)
+      if ([...command.wakeHeroes ?? [], ...command.damagedHeroes ?? []].some(actor => !cast.plan.dice || !board.tokens.some(token => token.heroId === actor
+        && cast.plan.targets.some(target => target.token === token.id)))) return
+      if ([...command.focusLost ?? [], ...command.gripLost ?? []].some(actor => actor !== cast.plan.actor
+        && !board.tokens.some(token => token.heroId === actor && cast.plan.targets.some(target => target.token === token.id)))) return
+      const spendsAction = cast.plan.upkeep ? !!cast.plan.upkeep.action : !cast.plan.glyph && pending.opposition?.turn?.reaction !== cast.plan.actor
+      const effectCast = sleepAreaCast(board, cast, pending.focusedSpells, pending.movement)
+      const cleansing = cast.plan.tracksCleanse && castCleanses(cast)
+      const cleansed = cleansing ? board.tokens.filter(token => cast.plan.targets.some(target => target.token === token.id)
+        && (token.heroId !== undefined ? command.cleansedHeroes?.includes(token.heroId)
+          || heroSpellConditionIds(pending.spellHeroConditions, token.heroId).some(condition => cleansing.includes(condition))
+          : board.enemies.some(enemy => enemy.id === token.enemyId && enemy.conditions.some(condition => cleansing.includes(condition))))) : []
+      if (command.cleansedHeroes?.some(actor => !cleansed.some(token => token.heroId === actor))) return
+      const spellProtections = recordSpellProtections(pending.spellProtections, cast.plan.spellId,
+        castConditionDuration(board, cast), cleansed.map(token => token.id))
+      const tactical = releaseHeroGrips(applyCastToBoard(board, effectCast, spendsAction && cast.plan.swordSorcery !== 'second',
+        wardedCombatants(board, pending).enemies, pending.movement), command.gripLost)
+      const movement = cast.plan.swordSorcery || cast.plan.upkeep?.action
+        ? recordCombatExpenditure(board, pending.movement, cast.plan.actor, 'action', cast.plan.swordSorcery && 'cast') : pending.movement
       const health = tactical.enemies.flatMap(enemy => {
         const before = board.enemies.find(original => original.id === enemy.id)?.hp ?? enemy.hp
         return before !== enemy.hp ? [{ name: enemy.name, round: board.time.round, before, after: enemy.hp }] : []
       })
-      return { ...state, pending: { ...pending, tactical, health: health.length ? [...pending.health ?? [], ...health] : pending.health,
-        spellCast: undefined, opposition: finishCriticalAction(pending.opposition, cast.plan.actor),
+      let turnBurns = pending.turnBurns
+      if (!pending.opposition?.turn) for (const target of cast.plan.targets) {
+        const hero = castBurn(cast, target) && board.tokens.find(token => token.id === target.token)?.heroId
+        if (hero && burnTurnDue(turnBurns, board.time.round, 'heroes', hero))
+          turnBurns = recordBurnTurn(turnBurns, board.time.round, 'heroes', hero)
+      }
+      if (command.fearImmuneHeroes?.some(actor => !cast.plan.fearSource || !board.tokens.some(token =>
+        token.heroId === actor && cast.plan.targets.some(target => target.token === token.id)))) return
+      const spellHeroConditions = recordHeroSpellConditions(board, effectCast, pending.spellHeroConditions, command.fearImmuneHeroes)
+      const mesmerOrders = recordMesmerOrders(board, applyCreatureProtections(tactical, spellProtections), effectCast,
+        spellHeroConditions.filter(effect => !protectedConditions(spellProtections, effect.token).has(effect.condition)), pending.mesmerOrders)
+      const objectHolds = recordObjectHolds(board, cast, pending.objectHolds)
+      const objectTints = recordObjectTints(board, cast, pending.objectTints)
+      const sludge = recordSludge(board, effectCast, pending.movement, pending.sludge)
+      if (sludge !== pending.sludge && !pending.opposition?.turn) {
+        const coated = applySludgeTerrain(board, movement, sludge)
+        for (const actor of board.heroIds) if (burnTurnDue(turnBurns, board.time.round, 'heroes', actor)
+          && sludgeBurnDice(board, coated, { type: 'hero', id: actor }).length)
+          turnBurns = recordBurnTurn(turnBurns, board.time.round, 'heroes', actor)
+      }
+      const focusLost = [...command.focusLost ?? [], ...spellHeroConditions.filter(effect => focusBlocked([effect.condition]) && !effect.outsideArea).map(effect => effect.actor)]
+      const newForm = cast.plan.form && !cast.plan.upkeep && castAppliesEffect(cast) ? cast.plan.form : undefined
+      const polymorph = newForm ? recordPolymorph(board, cast, castConditionDuration(board, cast), pending.polymorph) : pending.polymorph
+      const changed = newForm && polymorph?.filter(entry => entry.duration.key === cast.key).map(entry => state.party[entry.actor - 1])
+      const continualForms = changed ? (state.continualForms ?? []).filter(entry => !changed.includes(entry.hero)) : state.continualForms
+      const retainedForms = newForm?.continual && changed?.[0] ? [...continualForms ?? [], { hero: changed[0], form: newForm }] : continualForms
+      const water = applyAquaWater(board, effectCast, movement, pending.aquaPools)
+      return { ...state, continualForms: retainedForms, pending: { ...pending, tactical, movement: water.movement, aquaPools: water.pools, polymorph,
+        health: health.length ? [...pending.health ?? [], ...health] : pending.health,
+        spellCast: undefined, turnBurns, spellProtections, mesmerOrders, spellSpeeds: applyCastSpeed(tactical, effectCast, pending.spellSpeeds),
+        frozenWater: freezeWater(board, effectCast, pending.movement, pending.frozenWater), sludge, roundWards: recordRoundWard(board, pending.roundWards, cast),
+        roundBlinks: recordRoundBlink(board, pending.roundBlinks, cast), spellHeroConditions: spellHeroConditions.length ? spellHeroConditions : undefined,
+        objectHolds: objectHolds.length ? objectHolds : undefined, objectTints: objectTints.length ? objectTints : undefined,
+        focusedSpells: dropFocusFor(recordFocus(board, pending.focusedSpells, cast), focusLost), opposition: finishCriticalAction(pending.opposition, cast.plan.actor),
+        glyphs: pending.glyphs?.filter(entry => (cast.plan.upkeep || entry.key !== cast.plan.glyph)
+          && (!entry.focus || entry.actor !== cast.plan.actor || !castKeepsFocus(cast))),
         attacks: [...pending.attacks ?? [], castSummary(cast, board, tactical)] } }
+    }
+    case 'focusDrop': {
+      if (!pending?.tactical || pending.spellCast || pending.attack) return
+      const focused = pending.focusedSpells?.find(focus => focus.key === command.source)
+      if (!focused) return
+      const spell = focused.plan.spellId
+      const name = focused.plan.caster
+      const entry = tacticalSpells.get(spell)!
+      return { ...state, pending: { ...pending, focusedSpells: pending.focusedSpells?.filter(focus => focus !== focused),
+        attacks: [...pending.attacks ?? [], { round: pending.tactical.time.round, text: [
+          name + ' · ' + entry.name + ' · Concentração encerrada', name + ' · ' + entry.original + ' · Focus ended',
+        ] }] } }
+    }
+    case 'beastAreaCheck': {
+      const board = pending?.tactical
+      const { attempt } = command
+      const { actor, kind } = attempt.draft
+      const action = board && beastAreaAction(board, attempt.draft)
+      const hero = state.party[actor - 1]
+      const feral = board && pending?.polymorph?.some(form => form.actor === actor && form.feralRound === board.time.round)
+      if (!board || !pending || !action || !hero || !isBeastAreaCheck(attempt) || pending.attack || pending.spellCast || pending.recruit
+        || pending.dragonSpoils || pending.harvest || pending.opposition?.turn || pending.opposition?.routed || swiftTurnDue(board, pending.opposition)
+        || !feral && !canTakeHeroAction(board, pending.opposition, actor) || fugitiveSurrenderReady(state) || shakenInForest(state, hero)
+        || mesmerHeroOrder(board, pending.mesmerOrders, actor) || (pending.attacks?.length ?? 0) >= 1000
+        || beastRecharge(pending.beastRecharges, gmHeroForm(board, actor), action.weapon)) return
+      const conditions = gmFormConditions(heroSpellConditionIds(pending.spellHeroConditions, actor), gmHeroForm(board, actor))
+      if (preventsSpellActions(conditions) || kind === 'frost' && conditions.includes('berserk')) return
+      const eligible = beastAreaTargets(board, attempt.draft, pending.movement)
+      const creatures = eligible.filter(token => token.enemyId !== undefined && (kind === 'gas' || attempt.draft.chosen.includes(token.id)))
+      const allies = attempt.saves.map(save => eligible.find(token => token.id === save.token)?.heroId)
+      if (creatures.length !== attempt.creatures.length || creatures.some((token, index) => token.id !== attempt.creatures[index])
+        || allies.some(id => id === undefined || charmerOf(pending.spellHeroConditions, actor, id))
+        || kind === 'frost' && (attempt.draft.chosen.length !== allies.length + creatures.length
+          || attempt.saves.some(save => !attempt.draft.chosen.includes(save.token)))) return
+      return { ...state, pending: { ...pending, beastArea: attempt, resolution: undefined } }
+    }
+    case 'beastSaveCritical': {
+      const attempt = pending?.beastArea
+      if (!pending || !attempt?.chooseSaveCritical || attempt.key !== command.key
+        || !attempt.saves.some(save => save.token === command.target && save.d20 === 20)
+        || attempt.wards?.some(ward => ward.target === command.target)) return
+      const saves = attempt.saves.map(save => save.token === command.target ? { ...save, benefit: command.benefit } : save)
+      return { ...state, pending: { ...pending, beastArea: { ...attempt, saves } } }
+    }
+    case 'beastAreaApply': {
+      const board = pending?.tactical
+      const attempt = pending?.beastArea
+      if (!board || !pending || !attempt || attempt.key !== command.key || (attempt.check?.d20 === 20) !== !!command.critical
+        || attempt.wards?.length && attempt.wardCritical !== command.critical
+        || attempt.chooseSaveCritical && attempt.saves.some(save => save.d20 === 20 && !save.benefit)) return
+      const { actor } = attempt.draft
+      const action = beastAreaAction(board, attempt.draft)
+      if (!action) return
+      const targets = board.tokens.filter(token => attempt.creatures.includes(token.id))
+      const losses = beastAreaHeroLosses(board, attempt, command.critical)
+      const reactions = losses.filter(hero => hero.react && hero.nextHp > 0).map(hero => hero.actor)
+      const fallen = losses.filter(hero => hero.nextHp === 0).map(hero => hero.actor)
+      const focusLost = losses.filter(hero => hero.loseFocus || hero.nextHp === 0).map(hero => hero.actor)
+      const armor = wardedCombatants(board, pending).enemies
+      let tactical = releaseHeroGrips(board, fallen)
+      const health = [...pending.health ?? []]
+      for (const token of targets) {
+        const enemy = board.enemies.find(enemy => enemy.id === token.enemyId)
+        if (!enemy) continue
+        const damage = Math.min(enemy.hp, beastAreaEnemyDamage(attempt, enemy, (enemy.armor ?? 0) + Number(armor.has(enemy.id)), command.critical, token.id))
+        if (!damage) continue
+        tactical = changeEnemyHp(tactical, enemy.id, -damage)
+        health.push({ name: enemy.name, round: board.time.round, before: enemy.hp, after: enemy.hp - damage })
+      }
+      const feral = pending.polymorph?.some(form => form.actor === actor && form.feralRound === board.time.round)
+      const polymorph = feral ? pending.polymorph?.map(form => form.actor === actor ? { ...form, feralRound: undefined } : form) : pending.polymorph
+      const faces = attempt.dice.join(' + ')
+      const log = text(action.names[0] + ' · ' + faces + ' · Recarga Cd' + action.recharge,
+        action.names[1] + ' · ' + faces + ' · Recharge Cd' + action.recharge)
+      return { ...state, pending: { ...pending, beastArea: undefined, tactical: feral ? tactical : toggleGmActed(tactical, 'heroIds', actor),
+        opposition: startCriticalActions(board, pending.opposition, reactions),
+        health, polymorph, focusedSpells: dropFocusFor(pending.focusedSpells, focusLost),
+        beastRecharges: recordBeastRecharge(pending.beastRecharges, board, actor, action.weapon, action.recharge),
+        attacks: [...pending.attacks ?? [], { round: board.time.round, text: log }] } }
+    }
+    case 'endPolymorph': {
+      if (pending?.spellCast || pending?.attack || pending?.opposition?.turn) return
+      const hero = state.party[command.actor - 1]
+      const current = state.continualForms?.find(form => form.hero === hero)
+      if (!current || !pending?.tactical && !current.forceOfNature) return
+      return { ...state, continualForms: state.continualForms?.filter(form => form !== current), pending: pending && { ...pending,
+        tactical: pending.tactical && revertPolymorph(pending.tactical, command.actor, pending.movement),
+        polymorph: pending.polymorph?.filter(form => form.actor !== command.actor) } }
+    }
+    case 'imbuePrepare': {
+      const board = pending?.tactical
+      const { imbue, move } = command
+      const actor = state.party.indexOf(imbue.caster) + 1
+      const bearer = state.party.indexOf(imbue.wielder) + 1
+      const spell = imbueSpell(imbue.spell)
+      const active = activeImbues(state)
+      const previous = active.find(entry => entry.caster === imbue.caster && entry.continual)
+      const sameWeapon = (entry: WeaponImbue) => entry.wielder === imbue.wielder && entry.weapon === imbue.weapon
+      if (!pending || !board || !spell || !isImbueKey(imbue.key) || !isImbueWeapon(imbue.weapon) || board.time.round !== imbue.round
+        || !actor || !bearer || command.respectsWalls && !imbueBearerInSight(board, actor, bearer, pending.movement)
+        || pending.opposition?.turn || pending.opposition?.routed
+        || swiftTurnDue(board, pending.opposition) || pending.spellCast || pending.attack || pending.harvest || pending.dragonSpoils
+        || fugitiveSurrenderReady(state) || shakenInForest(state, imbue.caster)
+        || imbue.continual && imbue.wielder !== imbue.caster
+        || active.some(entry => entry.key === imbue.key || sameWeapon(entry) && (entry.caster !== imbue.caster || entry.spell === imbue.spell))) return
+      const conditions = heroSpellConditionIds(pending.spellHeroConditions, actor)
+      if (forbidsOtherActions(conditions) || mesmerHeroOrder(board, pending.mesmerOrders, actor) || move && conditions.includes('dazed')) return
+      if (move ? !!command.swordSorcery || !imbue.continual || !previous || !sameWeapon(previous) || !canSkipCombatMove(board, pending.movement, actor)
+        : !canTakePairedAction(board, pending.movement, pending.opposition, actor, 'cast', command.swordSorcery)) return
+      const continual = (state.continualImbues ?? []).filter(entry => !sameWeapon(entry) && (!imbue.continual || entry.caster !== imbue.caster))
+      const round = (pending.roundImbues ?? []).filter(entry => entry.round === imbue.round && !sameWeapon(entry))
+      const movement = recordCombatExpenditure(board, pending.movement, actor, move ? 'move' : 'action', command.swordSorcery && 'cast')
+      return { ...state, continualImbues: imbue.continual ? [...continual, imbue] : continual,
+        pending: { ...pending, tactical: move || command.swordSorcery === 'second' ? board : toggleGmActed(board, 'heroIds', actor),
+          movement, roundImbues: imbue.continual ? round : [...round, imbue], resolution: undefined } }
     }
     case 'attackCheck': {
       const board = pending?.tactical
       const { attack } = command
-      if (!pending || !board || pending.recruit || pending.harvest || pending.dragonSpoils || pending.attack || pending.spellCast
-        || !canTakeHeroAction(board, pending.opposition, attack.plan.actor) || !isAttackCheck(attack)
+      const protectedEnemies = wardedCombatants(board, pending).enemies
+      const grapple = attack.plan.grapple
+      const freeShove = attack.plan.shove?.crowdControl
+      const activeForm = board && gmHeroForm(board, attack.plan.actor)
+      const feral = !!attack.plan.naturalDice && !pending?.opposition?.turn
+        && pending?.polymorph?.some(form => form.actor === attack.plan.actor && form.feralRound === board?.time.round)
+      const offer = pending?.crowdControl?.[0]
+      if (!pending || !board || pending.recruit || pending.harvest || pending.dragonSpoils || pending.attack && !freeShove || pending.spellCast
+        || !isAttackCheck(attack) || !!attack.plan.naturalDice !== !!(activeForm && !activeForm.ownActions)
+        || !feral && !freeShove && !grapple?.hold && !canTakePairedAction(board, pending.movement, pending.opposition, attack.plan.actor, 'attack', attack.plan.swordSorcery)
         || fugitiveSurrenderReady(state)
-        || shakenInForest(state, state.party[attack.plan.actor - 1] ?? '')
+        || !grapple?.hold && shakenInForest(state, state.party[attack.plan.actor - 1] ?? '')
         || !board.heroIds.includes(attack.plan.actor)
-        || !board.enemies.some(enemy => enemy.id === attack.plan.target && enemy.hp > 0 && enemy.armor === attack.plan.armor)
+        || !board.enemies.some(enemy => enemy.id === attack.plan.target && enemy.hp > 0 && enemy.armor !== null
+          && enemy.armor + Number(protectedEnemies.has(enemy.id)) === attack.plan.armor
+          && Boolean(attack.plan.ethereal) === (enemy.profileId === 'mistblood'))
+        || (alchemicalThrow(attack.plan.weapon) || attack.plan.respectsWalls) && !attackTargetVisible(board, attack.plan.actor, attack.plan.target, pending.movement)
         || attack.plan.consecrated && (!consecratedWeaponsFor(state, state.party[attack.plan.actor - 1] ?? '').includes(attack.plan.weapon)
           || !undeadTarget(board, attack.plan.target))
+        || !!attack.plan.towerBlade !== (!grapple && isTowerBlessedWeapon(attack.plan.weapon) && hasTowerBlessing(state, 'blades'))
         || pending.attacks && pending.attacks.length >= 1000) return
-      return { ...state, pending: { ...pending, attack, resolution: undefined } }
+      if (preventsSpellActions(gmFormConditions(heroSpellConditionIds(pending.spellHeroConditions, attack.plan.actor), activeForm))) return
+      if (activeForm && !activeForm.ownActions && attack.plan.naturalDice) {
+        const natural = beastAttacks(activeForm).find(option => option.weapon === attack.plan.weapon)
+        const distance = attackDistance(board, attack.plan.actor, attack.plan.target)
+        if (!natural || attack.plan.naturalDice !== natural.count || !!attack.plan.naturalAcid !== natural.acidBurn
+          || distance === undefined || natural.range !== null && distance > natural.range
+          || beastRecharge(pending.beastRecharges, activeForm, attack.plan.weapon)) return
+      }
+      if (attack.plan.naturalPackAlly || attack.plan.naturalPounce) {
+        const tactics = naturalTactics(board, attack.plan, pending.movement, undefined, !pending.opposition?.turn)
+        if (attack.plan.naturalPackAlly && !tactics.packAllies.includes(attack.plan.naturalPackAlly)
+          || attack.plan.naturalPounce && !tactics.naturalPounce) return
+      }
+      if (freeShove && (offer?.actor !== attack.plan.actor || !offer.targets.includes(attack.plan.target) || attack.plan.spendLuck || command.crowdTargets)) return
+      if (command.crowdTargets) {
+        const eligible = crowdTargets(board, attack.plan.actor, pending.movement, attack.plan.bully?.token)
+        if (!defenseWeaponCheck(attack.plan) || !isCrowdTargets(command.crowdTargets) || command.crowdTargets.some(target => !eligible.includes(target))) return
+      }
+      if (attack.plan.shove) {
+        const { actor, target, shove } = attack.plan
+        const pair = shoveTarget(board, actor, target)
+        if (!pair || !heroShoveChoices(board, pair, shove, pending.movement, !pending.opposition?.turn).length
+          || forbidsOtherActions(heroSpellConditionIds(pending.spellHeroConditions, actor))
+          || mesmerHeroOrder(board, pending.mesmerOrders, actor)) return
+      }
+      const bully = attack.plan.bully
+      if (bully) {
+        const captive = validBullyGrip(board, attack.plan.actor, bully.token, pending.movement)
+        const target = board.enemies.find(enemy => enemy.id === attack.plan.target)!
+        if (!captive || captive.id === target.id || !attack.plan.close
+          || (attackDistance(board, attack.plan.actor, target.id) ?? Infinity) > feetPerSquare || bully.armor !== (captive.armor ?? 0) + Number(protectedEnemies.has(captive.id))
+          || bully.relation !== bullyDamageRelation(captive) || attack.plan.relation !== bullyDamageRelation(target)
+          || attack.plan.fisticuffs?.grip) return
+      }
+      const fists = attack.plan.fisticuffs
+      if (fists && (Boolean(fists.opening) !== Boolean(pending.opposition?.turn?.swift)
+        || fists.steps !== fisticuffsSteps(pending.attacks ?? [], attack.plan.actor, board.time.round, !!fists.opening))) return
+      if (grapple) {
+        const source = linkedToken(board, { id: attack.plan.actor, type: 'hero' })
+        const target = linkedToken(board, { id: attack.plan.target, type: 'creature' })
+        if (!source || !target || !heroGripInReach(board, source, target, grapple, pending.movement)) return
+        if (grapple.hold) {
+          const enemy = board.enemies.find(enemy => enemy.id === attack.plan.target)!
+          const grip = liveCreatureGrip(board, source, pending.movement)
+          const turn = pending.opposition?.turn
+          if (!grip || grip.kind !== 'hero-grapple' || target.id !== grip.target || grip.weapon !== grapple.weapon || grip.skill !== grapple.skill
+            || !activeEnemy(enemy) || enemy.conditions.includes('berserk') || board.acted?.enemyIds.includes(enemy.id) || attack.plan.swordSorcery
+            || pending.opposition?.routed || (turn ? !!turn.incoming || !!turn.reaction || turn.swift && !swiftEnemy(enemy)
+              : enemy.kind !== 'npc' || swiftTurnDue(board, pending.opposition))
+            || mesmerOrderFor(board, pending.mesmerOrders, target)) return
+        }
+      }
+      const release = attack.plan.imbue?.release
+      if (release?.fearSource !== undefined) {
+        const owner = activeImbues(state).find(imbue => imbue.key === attack.plan.imbue?.source)
+        const actor = owner ? state.party.indexOf(owner.caster) + 1 : 0
+        if (!actor || !fearSources(board, actor, pending.movement,
+          new Set(pending.spellHeroConditions?.filter(effect => effect.condition === 'invisible' && !effect.outsideArea).map(effect => effect.actor)),
+          heroSpellConditionIds(pending.spellHeroConditions, actor).includes('blinded'))
+          .some(token => token.id === release.fearSource && token.enemyId !== attack.plan.target)) return
+      }
+      const magic = attack.plan.imbue
+      if (magic) {
+        const source = activeImbues(state).find(entry => entry.key === magic.source)
+        if (!source || source.spell !== magic.spell || source.weapon !== attack.plan.weapon
+          || source.wielder !== state.party[attack.plan.actor - 1] || magic.converted && (!source.continual || source.caster !== source.wielder)
+          || magic.release?.surge && usedArcaneSurge(state, source.caster)) return
+      }
+      if (freeShove) return { ...state, pending: { ...pending, attack, crowdResume: pending.attack, resolution: undefined } }
+      const crowdControl: CrowdControlOffer[] | undefined = command.crowdTargets && [{ actor: attack.plan.actor, source: 'weapon', targets: command.crowdTargets }]
+      return { ...state, pending: { ...pending, attack, crowdControl, resolution: undefined } }
+    }
+    case 'crowdSkip': {
+      if (!pending || pending.crowdControl?.[0]?.actor !== command.actor || pending.attack?.plan.shove?.crowdControl) return
+      return { ...state, pending: { ...pending, crowdControl: pending.crowdControl.length > 1 ? pending.crowdControl.slice(1) : undefined } }
     }
     case 'attackReroll': {
       const attack = pending?.attack
-      if (!pending || !attack || attack.key !== command.key || attack.damage || attack.d20.length >= 20
-        || !Number.isInteger(command.face) || command.face < 1 || command.face > 20 || luckSpent(attack) >= attack.plan.luck) return
+      const reserved = attack?.plan.shove?.crowdControl ? Number(pending?.crowdResume?.plan.spendLuck || pending?.opposition?.turn?.incoming?.roll?.usedLuck || false) : 0
+      if (!pending || !attack || attack.key !== command.key || attack.damage || attack.fists || attack.d20.length >= 20
+        || !Number.isInteger(command.face) || command.face < 1 || command.face > 20 || luckSpent(attack) >= attack.plan.luck - reserved) return
       return { ...state, pending: { ...pending, attack: { ...attack, d20: [...attack.d20, command.face], rerolls: (attack.rerolls ?? 0) + 1 } } }
+    }
+    case 'fisticuffsDie': {
+      const attack = pending?.attack
+      if (!pending || !attack || attack.key !== command.key || !validFisticuffsDie(attack, command.faces, command.benefit)) return
+      const fists = { benefit: attack.fists?.benefit ?? command.benefit, dice: [...attack.fists?.dice ?? [], { faces: command.faces }] }
+      return { ...state, pending: { ...pending, attack: { ...attack, fists } } }
+    }
+    case 'fisticuffsChoice': {
+      const attack = pending?.attack
+      const board = pending?.tactical
+      const fists = attack?.fists
+      const die = fists?.dice.at(-1)
+      if (!pending || !board || !attack || attack.key !== command.key || !fists || !die || die.choice || attack.damage
+        || !fisticuffsChoices(board, attack, pending.movement).some(choice => sameFisticuffsChoice(choice, command.choice))) return
+      const next = { ...attack, fists: { ...fists, dice: [...fists.dice.slice(0, -1), { ...die, choice: command.choice }] } }
+      if (Boolean(command.damage) !== (fists.dice.length === damageCount(attack))
+        || command.damage && !validAttackDamage(next, command.damage)) return
+      return { ...state, pending: { ...pending, attack: { ...next, damage: command.damage } } }
     }
     case 'attackDamage': {
       const attack = pending?.attack
-      if (!pending || !attack || attack.key !== command.key || attack.damage || !validAttackDamage(attack, command.damage)) return
+      if (!pending || !attack || attack.key !== command.key || attack.damage || usesFisticuffs(attack) || !validAttackDamage(attack, command.damage)) return
       return { ...state, pending: { ...pending, attack: { ...attack, damage: command.damage } } }
     }
     case 'attackApply': {
       const attack = pending?.attack
       const board = pending?.tactical
-      if (!pending || !attack || !board || attack.key !== command.key || attackHits(attack) && !attack.damage) return
+      if (!pending || !attack || !board || attack.key !== command.key) return
+      if (attack.plan.shove) {
+        const { actor, target, shove } = attack.plan
+        const hit = attackHits(attack)
+        const pair = shoveTarget(board, actor, target)
+        const choice = command.shove
+        if (!pair || !!choice !== hit || command.zombie || command.relentless || command.captiveRelentless
+          || choice && !heroShoveChoices(board, pair, shove, pending.movement, !pending.opposition?.turn).some(candidate => sameShoveChoice(candidate, choice))) return
+        const shoved = choice ? applyShove(board, pair.marker, target, choice, shove.forceUnrelenting) : board
+        const crowdPushes = choice && shove.pushAhead && !pending.opposition?.turn
+          ? recordCrowdPush(pending.crowdPushes, board, actor, target) : pending.crowdPushes
+        if (shove.crowdControl) {
+          const current = pending.crowdControl?.[0]
+          if (!current || current.actor !== actor) return
+          const opposition = pending.opposition
+          const turn = opposition?.turn
+          const incoming = turn?.incoming
+          const luck = attackNextLuck(attack)
+          const resume = pending.crowdResume
+          const resumed = resume && { ...resume, plan: { ...resume.plan, luck } }
+          const interrupted = current.source === 'approach' && choice && incoming?.enemy === target && !incoming.roll
+          const revised = turn && incoming?.roll && current.source === 'guard' && incoming.hero === actor
+            ? { ...turn, incoming: { ...incoming, roll: { ...incoming.roll, luck } } }
+            : turn && interrupted ? { ...turn, incoming: undefined, positioned: [...new Set([...turn.positioned ?? [], target])] } : turn
+          const webs = interrupted && incoming?.strike.special === 'web'
+            ? opposition?.webs?.filter(web => web.enemy !== target || web.lastCheck !== board.time.round) : opposition?.webs
+          const next = opposition && (revised !== turn || webs !== opposition.webs) ? { ...opposition, turn: revised, webs } : opposition
+          const offers = pending.crowdControl!.slice(1)
+          return { ...state, pending: { ...pending, tactical: shoved, attack: resumed, crowdResume: undefined, crowdPushes,
+            crowdControl: offers.length ? offers : undefined, opposition: next,
+            attacks: [...pending.attacks ?? [], attackSummary(attack, board, undefined, false, choice)] } }
+        }
+        const reaction = pending.opposition?.turn?.reaction === actor
+        const marked = reaction ? shoved : toggleGmActed(shoved, 'heroIds', actor)
+        const movement = reaction ? pending.movement : recordCombatExpenditure(board, pending.movement, actor, 'action')
+        return { ...state, pending: { ...pending, tactical: marked, movement, attack: undefined, crowdPushes,
+          opposition: finishCriticalAction(pending.opposition, actor),
+          attacks: [...pending.attacks ?? [], attackSummary(attack, board, undefined, false, choice)] } }
+      }
+      if (command.shove || !attack.plan.grapple && attackHits(attack) && !attack.damage) return
       const enemy = board.enemies.find(enemy => enemy.id === attack.plan.target)!
+      if (attack.plan.grapple?.hold) {
+        const source = linkedToken(board, { id: attack.plan.actor, type: 'hero' })
+        const marker = linkedToken(board, { id: enemy.id, type: 'creature' })
+        if (!source || !marker || !activeEnemy(enemy) || liveCreatureGrip(board, source, pending.movement)?.target !== marker.id) return
+        const resolved = resolveHeroGrappleContest(board, pending.movement, enemy, marker, source, attackHits(attack), !!pending.opposition?.turn, pending.spellSpeeds)
+        return { ...state, pending: { ...pending, tactical: resolved.board, movement: resolved.movement, attack: undefined,
+          attacks: [...pending.attacks ?? [], attackSummary(attack, board)] } }
+      }
       const nativeTrolls = usesNativeTrollCombat(state)
-      const spendsAction = command.acted && pending.opposition?.turn?.reaction !== attack.plan.actor
-      const damaged = applyAttackToBoard(board, attack, spendsAction, command.zombie, nativeTrolls)
+      const flask = alchemicalThrow(attack.plan.weapon)
+      const mesmer = !pending.opposition?.turn && mesmerHeroOrder(board, pending.mesmerOrders, attack.plan.actor)
+      const feral = !!attack.plan.naturalDice && !pending.opposition?.turn
+        && pending.polymorph?.some(form => form.actor === attack.plan.actor && form.feralRound === board.time.round)
+      const spendsAction = !feral && (command.acted || !!attack.plan.grapple || !!attack.plan.bully || !!attack.plan.naturalDice || !!flask || !!mesmer)
+        && pending.opposition?.turn?.reaction !== attack.plan.actor
+      if (attack.plan.swordSorcery === 'second' && !spendsAction) return
+      const imbue = attack.plan.imbue?.release && activeImbues(state).find(entry => entry.key === attack.plan.imbue?.source)
+      const caster = imbue ? state.party.indexOf(imbue.caster) + 1 : attack.plan.actor
+      const damaged = applyAttackToBoard(board, attack, spendsAction && attack.plan.swordSorcery !== 'second', command.zombie, nativeTrolls, caster)
       const dice = command.relentless
       if (dice && (!dice.length || dice.length !== relentlessDice(board, damaged, pending.opposition, enemy.id, state.minute)
         || dice.some(face => !Number.isInteger(face) || face < 1 || face > 4))) return
       const survived = dice && recordRelentless(damaged, pending.opposition, enemy.id, state.minute, dice)
-      const tactical = survived?.board ?? damaged
+      const captive = bullyAttackOnCaptive(board, attack)
+      const captiveDice = command.captiveRelentless
+      if (captiveDice && (!captive || !captiveDice.length || captiveDice.length !== relentlessDice(board, damaged, pending.opposition, captive.plan.target, state.minute)
+        || captiveDice.some(face => !Number.isInteger(face) || face < 1 || face > 4))) return
+      const afterTarget = survived?.board ?? damaged
+      const captiveSurvived = captive && captiveDice && recordRelentless(afterTarget, survived?.opposition ?? pending.opposition, captive.plan.target, state.minute, captiveDice)
+      const tactical = applyFisticuffs(captiveSurvived?.board ?? afterTarget, attack, pending.movement)
       const after = tactical.enemies.find(entry => entry.id === enemy.id)!.hp
-      const health = after === enemy.hp ? pending.health : [...(pending.health ?? []), {
-        name: enemy.name, round: board.time.round, before: enemy.hp, after,
-      }]
-      return { ...state, pending: { ...pending, tactical, health, attack: undefined,
-        opposition: finishCriticalAction(survived?.opposition ?? pending.opposition, attack.plan.actor),
-        attacks: [...(pending.attacks ?? []), attackSummary(attack, board, command.zombie, nativeTrolls)],
+      const release = attack.plan.imbue?.release
+      const cleansing = release?.tracksCleanse && cleansedConditions(attack.plan.imbue!.spell)
+      const cleansed = cleansing && after > 0 && attackHits(attack) && !fortifiedBlocks(board, attack)
+        && enemy.conditions.some(condition => cleansing.includes(condition)) && linkedToken(board, { id: enemy.id, type: 'creature' })
+      const spellProtections = cleansed ? recordSpellProtections(pending.spellProtections, attack.plan.imbue!.spell,
+        { key: attack.key, round: board.time.round }, [cleansed.id]) : pending.spellProtections
+      const blinkTarget = attack.plan.imbue?.release?.tracksBlink && after > 0 && attackHits(attack)
+        && linkedToken(board, { id: enemy.id, type: 'creature' })
+      const healthChanges = board.enemies.flatMap(original => {
+        const hp = tactical.enemies.find(entry => entry.id === original.id)?.hp ?? original.hp
+        return hp === original.hp ? [] : [{ name: original.name, round: board.time.round, before: original.hp, after: hp }]
+      })
+      const health = healthChanges.length ? [...pending.health ?? [], ...healthChanges] : pending.health
+      const movement = mesmer ? spendMesmerTurn(tactical, pending.movement, board.tokens.find(token => token.id === mesmer.token)!).movement
+        : spendsAction && (flask || attack.plan.grapple || attack.plan.bully || attack.plan.swordSorcery)
+          ? recordCombatExpenditure(board, pending.movement, attack.plan.actor, 'action', attack.plan.swordSorcery && 'attack') : pending.movement
+      const polymorph = feral ? pending.polymorph?.map(form => form.actor === attack.plan.actor ? { ...form, feralRound: undefined } : form) : pending.polymorph
+      const form = attack.plan.naturalDice && gmHeroForm(board, attack.plan.actor)
+      const recharge = form && beastAttacks(form).find(option => option.weapon === attack.plan.weapon)?.recharge
+      return { ...state, pending: { ...pending, tactical, health, attack: undefined, spellProtections, movement, polymorph,
+        beastRecharges: recharge ? recordBeastRecharge(pending.beastRecharges, board, attack.plan.actor, attack.plan.weapon, recharge) : pending.beastRecharges,
+        mesmerOrders: mesmer ? pending.mesmerOrders?.filter(order => order !== mesmer) : pending.mesmerOrders,
+        spellSpeeds: applyImbueSpeed(tactical, attack, pending.spellSpeeds),
+        roundWards: attack.plan.imbue?.release?.tracksWard && after > 0 && attackHits(attack)
+          ? addRoundWards(board.time.round, pending.roundWards, [{ enemyId: enemy.id }], { key: attack.key, actor: caster }) : pending.roundWards,
+        roundBlinks: blinkTarget ? addRoundBlinks(board.time.round, pending.roundBlinks, [blinkTarget.id]) : pending.roundBlinks,
+        roundImbues: imbue ? pending.roundImbues?.filter(entry => entry.key !== imbue.key) : pending.roundImbues,
+        opposition: finishCriticalAction(captiveSurvived?.opposition ?? survived?.opposition ?? pending.opposition, attack.plan.actor),
+        attacks: [...(pending.attacks ?? []), { ...attackSummary(attack, board, command.zombie, nativeTrolls),
+          arcaneSurge: imbue && attack.plan.imbue?.release?.surge ? imbue.caster : undefined }],
       } }
     }
     case 'encounterRoll':
@@ -5398,6 +9301,15 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         || command.faces.length !== (command.check === 'distance' ? 1 : 2)
         || command.faces.some(face => !Number.isInteger(face) || face < 1 || face > 6)) return
       return { ...state, pending: { ...pending, [command.check]: command.faces } }
+    case 'mistSpoils': {
+      if (!pending || pending.mistSpoils || !command.faces.length || command.faces.length !== fallenMistbloods(state)
+        || command.faces.some(face => !Number.isInteger(face) || face < 1 || face > 6)) return
+      return { ...state, pending: { ...pending, mistSpoils: command.faces } }
+    }
+    case 'mistLoot': {
+      if (!pending?.mistSpoils || !fallenMistbloods(state) || command.hero !== undefined && !state.party.includes(command.hero)) return
+      return { ...state, pending: { ...pending, mistLoot: { hero: command.hero } } }
+    }
     case 'dragonSpoils':
       if (pending?.id !== 'dragonBattle' || pending.dragonSpoils || pending.resolution?.ending !== 'victory'
         || !dragonsDefeated(pending) || command.draws.length !== fallenDragons(pending)) return
@@ -5407,7 +9319,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         || command.hero !== undefined && !state.party.includes(command.hero)) return
       return { ...state, pending: { ...pending, dragonLoot: { hero: command.hero } } }
     case 'recruitSearch': {
-      if (!pending || pending.recruit || !hasRoomForRecruit(state) || pending.id !== 'recruit' && !willingContact(state)
+      if (!pending || pending.recruit || command.draw.id === baraldakId || !hasRoomForRecruit(state) || pending.id !== 'recruit' && !willingContact(state) && dayNpcOutcome(state) !== 'invite'
         || state.journal.some(entry => entry.recruit?.id === command.draw.id)) return
       const paid = pending.id === 'recruit'
       const recruit = { ...command.draw, silver: paid ? recruitFee(state.reputation) : 0 }
@@ -5424,14 +9336,22 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       if (!offer || offer.id !== command.offer) return
       const accepted = command.type === 'recruitAccept'
       if (accepted && (!hasRoomForRecruit(state) || state.party.includes(command.hero))) return
-      const time = pending.id === 'contact' ? sceneMinutes : 0
+      const named = 'kind' in offer
+      if (accepted && named && (!command.captainAncestry || isFeyAncestry(command.captainAncestry)
+        || state.iceguards?.includes(state.party[0]!))) return
+      const roadside = hasDayEncounter(pending)
+      const time = !named && (pending.id === 'contact' || roadside) ? sceneMinutes : 0
       const minute = state.minute + time
       const name = recruitName(offer)
       const detail = offer.silver && accepted ? text(name + ' · ' + offer.silver + ' pratas', name + ' · ' + offer.silver + ' silver') : text(name, name)
       return { ...state, minute, pending: undefined, party: accepted ? [...state.party, command.hero] : state.party,
+        ...(named && { baraldakOutcome: accepted ? 'joined' as const : 'left' as const }),
+        ...(roadside && { travelCheck: undefined, eventDue: false, missions: clearStrongholdWatch(state, activeMission(state)) }),
         journal: [...state.journal, { at: minute, session: state.session, elapsed: time, place: currentLocation(state)?.name,
           id: pending.id, title: accepted ? text('Integrante entrou na companhia', 'New company member') : text('Proposta de companhia recusada', 'Recruit declined'),
-          detail, recruit: offer, faces: pending.id === 'contact' ? pending.faces : undefined,
+          detail, recruit: offer, faces: pending.id === 'contact' ? pending.faces : undefined, npc: pending.npc,
+          ...(named && { wilderness: { number: 18, page: icemarkWildernessByNumber(18)!.page } }),
+          ...wildernessFollowupJournal(state),
         }] }
     }
     case 'huntLeave':
@@ -5449,7 +9369,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         || !state.party.includes(command.harvest.hero)) return
       const { quantity, kind } = command.harvest
       if (kind === 'meat' ? !pending.contractHunt || activeMission(state)?.kind !== 'provisions'
-        || quantity === undefined || !Number.isInteger(quantity) || quantity <= 0 || quantity > harvestYield(huntGame(pending)!, kind)
+        || quantity === undefined || !Number.isInteger(quantity) || quantity <= 0 || quantity > harvestYield(huntGame(pending)!, kind, pending.gatheringBonus)
         : quantity !== undefined) return
       return { ...state, pending: { ...pending, harvest: command.harvest } }
     case 'bleedingApply': {
@@ -5521,6 +9441,22 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         || assistants.some(hero => hero === roll.actor || !state.party.includes(hero))) return
       return { ...state, pending: { ...pending, check: roll, wood: { assistants } } }
     }
+    case 'miningCheck': {
+      const { assistants, roll } = command
+      if (pending?.id !== 'mine' || pending.check || roll.kind !== 'mining' || !isCheckRoll(roll)
+        || !state.party.includes(roll.actor!) || new Set(assistants).size !== assistants.length
+        || assistants.some(hero => hero === roll.actor || !state.party.includes(hero))) return
+      return { ...state, pending: { ...pending, check: roll, mining: { assistants } } }
+    }
+    case 'miningReview': {
+      const result = miningOutcome(state)
+      const { key, dust, survive, leaveFind } = command
+      if (!pending?.mining || !result || pending.mining.review || state.journal.some(entry => entry.effectKey === key)
+        || (survive && !result.damage)
+        || (leaveFind && (!result.ore || dust !== undefined))
+        || (dust !== undefined && (!result.ore || !Number.isInteger(dust) || !dustAt(pending.faces)[dust]))) return
+      return { ...state, pending: { ...pending, mining: { ...pending.mining, review: { key, dust, survive, leaveFind } } } }
+    }
     case 'woodSave': {
       const { roll } = command
       if (pending?.id !== 'woodcut' || !pending.wood || roll.kind !== 'woodTrouble' || !isCheckRoll(roll) || roll.actor !== nextWoodSave(state)) return
@@ -5578,22 +9514,22 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         || state.journal.some(entry => entry.effectKey === command.key)
         || !Number.isInteger(command.face) || command.face < 1 || command.face > 6
         || pending.target === 'herbs' && !foragedHerb(state)) return
-      const dustOptions = pending.target === 'herbs' && forageMissionAt(state)?.kind === 'ale' ? dustAt(pending.faces) : []
+      const dustOptions = pending.target === 'herbs' && (pending.gatheringBonus || forageMissionAt(state)?.kind === 'ale') ? dustAt(pending.faces) : []
       const dust = dustOptions.length ? command.dust ?? 0 : undefined
       if (command.dust !== undefined && (!Number.isInteger(command.dust) || command.dust < 0 || command.dust >= dustOptions.length)) return
-      const quantity = command.face * (check.d20 === 20 ? 2 : 1) * (pending.target === 'materials' ? 5 : 1)
+      const quantity = command.face * (check.d20 === 20 ? 2 : 1) * (pending.target === 'materials' ? 5 : 1) * (pending.gatheringBonus ? 2 : 1)
       return { ...state, pending: { ...pending, harvest: { key: command.key, hero: check.actor,
         kind: pending.target === 'rations' ? 'rations' : 'materials', quantity, face: command.face, dust } } }
     }
     case 'weatherRolls': {
-      if (pending && pending.id !== 'countdown' || !command.faces.length || pending?.face !== undefined && pending.face !== command.faces[0]) return
-      let next = { ...state, pending: undefined, journal: [...state.journal] } as SoloState
+      if (!canAdvanceWeather(state) || !command.faces.length || pending?.id === 'countdown' && pending.face !== undefined && pending.face !== command.faces[0]) return
+      const next = { ...state, pending: pending?.id === 'countdown' ? undefined : pending, journal: [...state.journal] }
       for (const face of command.faces) {
         const roll = applyWeatherRoll(next, face)
         if (!roll) return
         next.weather = roll.weather
         next.journal.push({ at: roll.effect.next, session: state.session, place: locationFor(state, roll.effect.origin)?.name,
-          id: 'countdown', title: procedures.countdown.label, face, countdown: roll.effect.sides, detail: roll.detail })
+          id: 'countdown', title: roll.effect.mist ? icemarkMistName : procedures.countdown.label, face, countdown: roll.effect.sides, detail: roll.detail })
       }
       return next
     }
@@ -5613,7 +9549,9 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const rerolledCheck = (check: CheckRoll): CheckRoll => roll.die === undefined ? { ...check, d20: roll.face }
         : { ...check, adjustment: Math.sign(check.adjustment) * roll.face }
       let result: Partial<Pending>
-      if (roll.actor && pending.wood?.saves) {
+      if (roll.actor && pending.mining?.save) {
+        result = { mining: { ...pending.mining, save: rerolledCheck(pending.mining.save) } }
+      } else if (roll.actor && pending.wood?.saves) {
         result = { wood: { ...pending.wood, saves: pending.wood.saves.map(save => save.actor === roll.actor ? rerolledCheck(save) : save) } }
       } else if (roll.actor && pending.hazard) {
         const saves = pending.hazard.saves.map(save => {
@@ -5693,6 +9631,70 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
     }
     case 'checkRoll': {
       const roll = command.roll
+      if (pending?.hungryMire) return
+      if (pending?.animalRescue) {
+        const trap = pending.animalRescue
+        const actor = !trap.handling && (trap.taming ?? (!trap.strength ? trap.freeing : undefined))
+        if (!actor || pending.check || pending.hazard || roll.kind !== 'wildernessSkill' || !isCheckRoll(roll)
+          || roll.actor !== actor.actor || roll.difficulty !== actor.difficulty) return
+        return { ...state, pending: { ...pending, check: roll } }
+      }
+      if (pending?.wildernessConflict && (roll.kind === 'wildernessSkill' || roll.kind === 'wildernessReflex')) {
+        const conflict = pending.wildernessConflict
+        const test = wildernessConflictPlan(state)
+        const actor = conflict.actors[conflict.checks.length]
+        if (!test || !actor || pending.check || !isCheckRoll(roll) ||
+          roll.actor !== actor.id || roll.difficulty !== actor.difficulty ||
+          (roll.kind === 'wildernessReflex') !== (test.attribute === 'reflex')) return
+        return { ...state, pending: { ...pending, check: roll } }
+      }
+      if (roll.kind === 'wildernessReflex') return
+      if (roll.kind === 'miningReflex' || roll.kind === 'miningWill') {
+        if (pending?.id !== 'mine' || !pending.mining || pending.mining.save || miningDice(state)
+          || roll.kind !== miningSaveKind(pending.face) || roll.actor !== pending.check?.actor || !isCheckRoll(roll)) return
+        return { ...state, pending: { ...pending, mining: { ...pending.mining, save: roll } } }
+      }
+      if (roll.kind === 'mining' || pending?.id === 'mine' && roll.kind !== 'surprise') return
+      if (pending && wildernessResult(state)?.number === 109 && !pending.wolfMenaceKey) {
+        if (localWolfMenace(state) || pending.check || roll.kind !== 'wildernessSkill' || !isCheckRoll(roll)
+          || !roll.actor || !state.party.includes(roll.actor)) return
+        return { ...state, pending: { ...pending, check: roll } }
+      }
+      if (roll.kind === 'wildernessSkill' || roll.kind === 'wildernessWill') {
+        const draw = pending?.wildernessSupply
+        const spec = wildernessSupplySpec(state)
+        const actor = draw?.actors[draw.checks.length]
+        if (!pending || !actor || pending.check || !spec?.check || spec.taste && tastedSupplyFace(spec, draw) !== 6 || !isCheckRoll(roll) ||
+          roll.actor !== actor.id || roll.difficulty !== actor.difficulty ||
+          (roll.kind === 'wildernessWill') !== (spec.check.attribute === 'will')) return
+        return { ...state, pending: { ...pending, check: roll } }
+      }
+      if (roll.kind === 'npcInfluence') {
+        const npc = dayNpc(state)
+        if (!pending || pending.check || !npc || !isCheckRoll(roll) || !roll.actor || !state.party.includes(roll.actor)) return
+        return { ...state, pending: { ...pending, check: roll } }
+      }
+      if (roll.kind === 'surprise') {
+        const review = pending?.surprise
+        const actor = review?.actors[review.rolls.length]
+        if (!pending || pending.check || pending.tactical || !actor || !isCheckRoll(roll)
+          || roll.actor !== actor.id || roll.difficulty !== actor.difficulty) return
+        return { ...state, pending: { ...pending, check: roll } }
+      }
+      if (roll.kind === 'challenge') {
+        const challenge = prompt(state)?.challenge
+        if (!pending || pending.check || !challenge || !roll.skill || !roll.actor || !state.party.includes(roll.actor)
+          || !procedureOutcome(state, pending) || !isCheckRoll(roll) || !challengeApproach(challenge, roll.skill, roll.spell)
+          || roll.spell && !validChallengeCast(challenge, roll.spell, roll.challengeCast)) return
+        return { ...state, pending: { ...pending, check: roll, resolution: undefined } }
+      }
+      if (pending?.id === 'settlementEvent' || roll.kind === 'settlementSearch' || roll.kind === 'settlementInfluence') {
+        const id = settlementEventAt(state)?.id
+        if (pending?.id !== 'settlementEvent' || pending.check
+          || (id === 'child' ? roll.kind !== 'settlementSearch' : id !== 'crowd' || roll.kind !== 'settlementInfluence')
+          || !isCheckRoll(roll) || !roll.actor || !state.party.includes(roll.actor)) return
+        return { ...state, pending: { ...pending, check: roll } }
+      }
       if (roll.kind === 'mediation' || pending?.id === 'mediationOpening' || pending?.id === 'mediationDispute') {
         const mission = activeMission(state)
         if (!pending || pending.check || roll.kind !== 'mediation' || !isCheckRoll(roll) || !roll.actor || !state.party.includes(roll.actor)
@@ -5767,7 +9769,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         if (pending?.id !== 'forage' || pending.check || roll.kind !== 'foraging' || !isCheckRoll(roll)
           || !roll.actor || !state.party.includes(roll.actor)) return
         const helpers = command.forageAssistants
-        if (helpers && (pending.target !== 'herbs' || forageMissionAt(state)?.kind !== 'ale' || helpers.length === 0 || roll.adjustment <= 0
+        if (helpers && (!usesForagingSickle(state) || helpers.length === 0 || !roll.automatic && roll.adjustment <= 0
           || new Set(helpers).size !== helpers.length || helpers.some(hero => hero === roll.actor || !state.party.includes(hero)))) return
         return { ...state, pending: { ...pending, check: roll, ...(helpers && { forageAssistants: helpers }) } }
       }
@@ -5793,7 +9795,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       if (roll.kind === 'sneak' && (!roll.actor || !state.party.includes(roll.actor) || !prompt(state)?.encounter)) return
       if ((roll.kind === 'survival' || roll.kind === 'ulrokTracks') && (pending.id !== 'event' || pending.target === 'encounter'
         || state.travelCheck?.code !== 12 || roll.actor !== state.navigator || ulrokReturnHindered(state) !== (roll.kind === 'ulrokTracks')
-        || roll.kind === 'ulrokTracks' && roll.adjustment >= 0)) return
+        || roll.kind === 'ulrokTracks' && !roll.automatic && roll.adjustment > (hasTowerBlessing(state, 'pathfinder') ? 0 : -1))) return
       return { ...state, pending: { ...pending, check: roll, resolution: undefined } }
     }
     case 'review':
@@ -5830,7 +9832,20 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
           || ending === 'alternative' && (!alternative || outcome !== 'success' || !note.trim())
           || ending === 'enemySurrender' && (!note.trim() || contract?.kind === 'iceWidow')) return
       }
-      if (pending.id === 'event' && pending.target !== 'encounter' && ulrokReturnHindered(state)) {
+      if (pending.settlementSkirmish) {
+        if (pending.settlementSkirmish.cause === 'siege' && pending.face !== undefined) return
+        const { ending, outcome, retreatTo } = command.resolution
+        if (!pending.tactical || !ending || !['victory', 'escape', 'defeat'].includes(ending)
+          || outcome !== encounterEndings[ending].outcome || retreatTo || ending === 'victory' && !settlementSkirmishVictory(state)) return
+      }
+      if (treantCampBattle(state) || hasDayEncounter(pending) || hasNightEncounter(pending) || hasMistBattle(state) || hasTerritorialEncounter(pending) || pending.wildernessConflict) {
+        const ending = command.resolution.ending
+        if (!pending.tactical || !ending || !['victory', 'escape', 'defeat'].includes(ending)
+          || isUlrokTrial(state) && (!pending.trialChampion || ending === 'escape' || (ending === 'victory') !== ulrokTrialWon(state))
+          || ending === 'victory' && !travelEncounterVictory(state)
+          || treantCampBattle(state) && ending !== 'victory' && travelEncounterVictory(state)) return
+      }
+      if (pending.id === 'event' && pending.target === undefined && ulrokReturnHindered(state)) {
         const check = pending.check
         if (check?.kind !== 'ulrokTracks' || pending.luckReroll || command.resolution.outcome !== (checkPassed(check) ? 'success' : 'failure')) return
       }
@@ -5855,17 +9870,20 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
         || command.resolution.ending === 'enemySurrender' && !command.resolution.note.trim())) return
       if (pending.id === 'hunt' && (pending.harvest || !pending.tactical || !command.resolution.ending
         || !['victory', 'defeat', 'escape'].includes(command.resolution.ending)
-        || command.resolution.ending === 'victory' && (pending.tactical.enemies.length !== 1 || pending.tactical.enemies[0]?.hp !== 0))) return
+        || command.resolution.ending === 'victory' && (pending.tactical.enemies.filter(isCombatant).length !== 1 || pending.tactical.enemies.some(enemy => isCombatant(enemy) && enemy.hp > 0)))) return
       if (pending.id === 'dragonBattle' && (!pending.tactical || !command.resolution.ending
         || !['victory', 'defeat', 'escape'].includes(command.resolution.ending)
         || command.resolution.ending === 'victory' && !dragonsDefeated(pending)
         || command.resolution.ending !== 'victory' && (!!pending.dragonSpoils || fallenDragons(pending) === pending.dragonCount))) return
       if (pending.tactical && (!command.resolution.ending || pending.opposition?.turn?.incoming && command.resolution.ending === 'victory')) return
       const { result, outcome, ending, retreatTo } = command.resolution
-      if (pending.id === 'woodcut' && (pending.face !== 1 || !pending.tactical || !ending || ending === 'alternative')) return
+      if ((pending.id === 'woodcut' || pending.id === 'mine') &&
+        (pending.face !== 1 || !pending.tactical || !ending || ending === 'alternative')) return
       if (retreatTo !== undefined && (ending !== 'escape' || !pending.tactical
         || !retreatDestinations(state, pending.id).some(place => place.id === retreatTo))) return
       if (pending.geographicRetreat && ending === 'escape' && !retreatTo) return
+      if (isBanditChallenge(state) && ending === 'escape' && (!retreatTo || travelEncounterVictory(state) || !banditRetreatReady(state))) return
+      if (pending.check?.kind === 'challenge' && result === undefined) return
       if (pending.check && result !== undefined) {
         if (result !== checkTotal(pending.check)) return
         const passed = checkPassed(pending.check)
@@ -5899,7 +9917,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
     case 'journeyReview': {
       const { review } = command
       if (!pending || !requiresJourneyReview(pending) || pending.journeyReview || !preview(state)
-        || review.lodging && (pending.id !== 'rest' || !atLodging(state))
+        || review.lodging && (pending.id !== 'rest' || !atLodging(state) && !settlementHospitality(state))
         || review.inn && (!review.lodging || review.inn.service !== 'meal' && review.inn.service !== 'room'
           || !review.effects.some(effect => effect.hero === review.inn!.payer && effect.result !== 'fallen')
           || review.inn.total !== innTotal(state, review.effects, review.inn.service))
@@ -5908,6 +9926,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
             : pending.id === 'tunnelTravel' ? result !== 'travel' || food !== undefined || fatigue < Math.min(0, tunnelFatigue(state)) || fatigue > 1 + Math.max(0, tunnelFatigue(state))
             : pending.id === 'travel' ? result !== 'travel' || food !== undefined || fatigue < 0 || fatigue > 1
             : result === 'travel' || Boolean(food) !== (result !== 'hungry') || (food === 'lodging') !== Boolean(review.lodging)
+              || (food === 'tower') !== (!review.lodging && towerFeedsCamp(state, hero))
               || Boolean(food) && (result === 'vigil') !== failedDungeonCamp(pending)
               || (result === 'fatigue' ? fatigue > 0 : fatigue !== 0 && !(pending.id === 'tunnelCamp' && fatigue === 1 && tunnelFatigue(state) > 0
                 && (result === 'hungry' || result === 'vigil')))))) return
@@ -5915,8 +9934,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
     }
     case 'confirm': {
       const plan = preview(state, command.sessionXp)
-      if (!pending || !plan || requiresJourneyReview(pending) && !pending.journeyReview || command.rewardId !== undefined && (!(['success', 'dragonClaim'].includes(pending.id) || willCompleteXry(state)) || !state.icemarkReputation
-        || state.missions.some(mission => mission.rewardId === command.rewardId))) return
+      if (!pending || !plan || requiresJourneyReview(pending) && !pending.journeyReview) return
       if (command.tensionEvent) {
         const event = pending.survey?.event
         const site = currentLocation(plan.state)
@@ -5932,7 +9950,19 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const reward = completedQuest && plan.state.missions.find(mission => mission.id === completedQuest.id && mission.status === 'succeeded')
       const questAward = reward ? reward.rewardXp ? 'legacy' : 'session' : undefined
       if (command.rewardId) {
-        plan.state.missions = plan.state.missions.map(mission => mission.id === completedQuest?.id ? { ...mission, rewardId: command.rewardId } : mission)
+        const dragon = pending.id === 'dragonBattle' && pending.resolution?.ending === 'victory'
+          && pending.dragonSpoils?.some(draw => draw.face === 4 || draw.face === 5) ? dragonBattleAt(state) : undefined
+        if ((!reward && !dragon) || state.missions.some(mission => mission.rewardId === command.rewardId
+          || mission.kind === 'dragon' && mission.loot?.some(wave => wave.rewardId === command.rewardId))) return
+        plan.state.missions = plan.state.missions.map(mission => {
+          if (mission.id === reward?.id) return { ...mission, rewardId: command.rewardId,
+            rewardParty: reward.rewardParty ?? [...state.party], rewardPlace: reward.rewardPlace ?? currentLocation(state)?.name }
+          if (mission.id === dragon?.id && mission.kind === 'dragon' && mission.loot) {
+            return { ...mission, loot: mission.loot.map((wave, index, waves) =>
+              index === waves.length - 1 ? { ...wave, rewardId: command.rewardId } : wave) }
+          }
+          return mission
+        })
       }
       const minute = state.minute + plan.minutes
       const { result, outcome, ending, note } = pending.resolution ?? {}
@@ -5940,7 +9970,10 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const board = pending.tactical
       const tactical = board ? { rounds: board.time.round, health: pending.health, attacks: pending.attacks, opposition: pending.opposition?.log,
         enemies: board.enemies.map(({ name, hp, maxHp }) => ({ name, hp, maxHp })) } : undefined
-      const followup = pending.id === 'xry' || pending.id === 'missingInquiry' && plan.state.pending?.id === 'missingReport'
+      const followup = (plan.state.pending?.recruit && 'kind' in plan.state.pending.recruit)
+        || pending.id === 'xry' || plan.state.pending?.id === 'rest' && wildernessResult(state)?.number === 80
+        || pending.hazard && (plan.state.pending?.silentHut?.trapCleared || plan.state.pending?.merchantChest?.biteResolved || plan.state.pending !== pending && plan.state.pending?.hungryMire)
+        || pending.id === 'missingInquiry' && plan.state.pending?.id === 'missingReport'
         || pending.id === 'guardhouse' && (plan.state.pending?.id === 'dispatch' || plan.state.pending?.id === 'cursedOffer' || plan.state.pending?.id === 'caravanOffer' || plan.state.pending?.id === 'wagonOffer' || plan.state.pending?.id === 'corruptedOffer' || plan.state.pending?.id === 'lostPetOffer' || plan.state.pending?.id === 'fugitiveOffer' || plan.state.pending?.id === 'expeditionOffer' || plan.state.pending?.id === 'recoveryOffer' || plan.state.pending?.id === 'infestationOffer' || plan.state.pending?.id === 'justiceOffer' || plan.state.pending?.id === 'trollMountainOffer' || plan.state.pending?.id === 'fallenMountainOffer' || plan.state.pending?.id === 'herbOffer' || plan.state.pending?.id === 'iceMawOffer')
         || (pending.id === 'roomSearch' || pending.id === 'lockpick' || isDungeonRest(pending.id) || pending.survey?.sleeper || pending.dungeonTrap) && plan.state.pending?.id === 'dungeonTension'
         || pending.survey && (plan.state.pending?.id === 'recoverPriest' || plan.state.pending?.id === 'recoverPlunder')
@@ -5953,28 +9986,62 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const patron = audience?.patron && state.current ? courtPatron(state.current) : undefined
       const patrons = patron && audience ? recordAudience(state.patrons, patron, audience.id, minute) : state.patrons
       const lootContract = pending.id === 'dungeonContractSpoils' ? sewerPlagueAt(state) ?? dungeonMissionAt(state) : undefined
+      const wilderness = wildernessResult(state)
+      const robbery = ending === 'victory' ? chamberRobbery(state, pending) : undefined
+      const cityBattleReward = settlementBattleReward(pending)
+      const silverReward = cityBattleReward ?? (pending.roomSearch?.review?.splitSilver ? pending.roomSearch.quantity : undefined)
       const tunnelPlace = isTunnelProcedure(pending.id) ? text('Túneis de Icemark', 'Tunnels of Icemark') : undefined
-      return { ...plan.state, minute, pending: followup, journey, patrons, journal: [...state.journal, {
+      const animalCompanions = ending && pending.tactical ? plan.state.animalCompanions?.map(animal => {
+        const combatant = pending.tactical!.enemies.find(enemy => enemy.kind === 'npc' && enemy.namedId === animal.namedId)
+        return combatant ? { ...animal, hp: combatant.hp } : animal
+      }) : plan.state.animalCompanions
+      const krakuul = ending && pending.tactical?.enemies.find(enemy => enemy.kind === 'npc' && enemy.namedId === krakuulId)
+      return { ...plan.state, minute, pending: followup, journey, patrons, animalCompanions, krakuulHp: krakuul ? krakuul.hp : plan.state.krakuulHp, journal: [...state.journal, {
         at: minute, session: state.session, elapsed: plan.minutes, title: prompt(state)!.title, id: pending.id, detail: plan.report ?? plan.detail, reminder: plan.reminder,
         place: tunnelPlace ?? (pending.id === 'event' || pending.resolution?.retreatTo ? currentLocation(state) : currentLocation(plan.state))?.name,
         face: pending.face ?? (pending.id === 'forage' ? pending.harvest?.face : undefined), faces: pending.settlementRolls ?? pending.faces, chamberRolls: pending.chamberRolls, mawRolls: pending.mawRolls, survey: pending.survey,
-        redSearch: pending.redSearch, forageAssistants: pending.forageAssistants,
+        redSearch: pending.redSearch, forageAssistants: pending.forageAssistants, wanderFace: pending.wanderFace,
+        wilderness: wilderness && { number: wilderness.number, page: wilderness.page }, wildernessChecks: pending.bloodTrail?.medicine
+          ? [pending.bloodTrail.medicine] : pending.wildernessConflict?.checks ?? (pending.animalRescue &&
+          [pending.animalRescue.strength, pending.animalRescue.handling].filter((roll): roll is CheckRoll => !!roll)),
+        ...((wilderness?.number === 73 || wilderness?.number === 48 && pending.hazard) && { supplyChecks: pending.wildernessSupply?.checks }),
+        ...(pending.hazard?.directHit && { wildernessSearch: pending.wildernessSupply?.searchRoll }),
+        silentHut: pending.silentHut?.face,
+        mireDraw: pending.hungryMire && { victim: pending.hungryMire.victim, face: pending.hungryMire.face, sides: pending.hungryMire.sides },
+        ...(pending.hungryMire?.helpers && { supplyAssistants: pending.hungryMire.helpers }),
+        animalNameRoll: pending.animalRescue?.nameRoll,
+        merchantChest: pending.merchantChest?.face === undefined ? undefined : { opening: pending.merchantChest.face,
+          silver: pending.merchantChest.face === 6 ? undefined : pending.merchantChest.loot,
+          potion: pending.merchantChest.face === 6 ? pending.merchantChest.loot : undefined },
+        packLoss: pending.packLoss,
+        wildernessRisk: pending.beggarRisk ?? pending.bloodTrail?.face ?? pending.wildernessConflict?.risk, wildernessRewards: pending.wildernessConflict?.rewards,
+        ...(pending.wildernessConflict?.search !== undefined && { wildernessSearch: pending.wildernessConflict.search }),
+        ...(pending.hollowTree && { wildernessSearch: pending.hollowTree.face,
+          wildernessRewards: pending.hollowTree.silver === undefined ? undefined : [pending.hollowTree.silver] }),
+        ...wildernessFollowupJournal(state),
+        night: hasNightEncounter(pending) ? true : undefined, territory: hasTerritorialEncounter(pending) ? true : undefined, mistSpoils: pending.mistSpoils, npc: pending.npc,
+        mining: pending.mining && { assistants: pending.mining.assistants, extra: pending.mining.extra, save: pending.mining.save },
         wood: pending.wood && { yield: pending.wood.yield, damage: pending.wood.damage, saves: pending.wood.saves, assistants: pending.wood.assistants },
         expeditionRolls: pending.expeditionRolls, warband: pending.warband, breather: pending.breatherReview?.effects,
         roomSearch: pending.roomSearch?.review && pending.check && { check: pending.check, dice: pending.roomSearch.dice,
-          quantity: pending.roomSearch.quantity, note: pending.roomSearch.review.note, secret: inSecretRoom(state) ? true : undefined },
-        questAward, actor: pending.dragonLoot?.hero ?? pending.xryWager?.hero ?? pending.treatment?.patient ?? pending.childAid?.healer ?? (pending.lockpick || pending.dungeonTrap ? pending.check?.actor : undefined),
-        effectKey: pending.treatment?.key ?? pending.childAid?.key ?? pending.hazard?.review?.key ?? pending.roomSearch?.review?.key ?? pending.breatherReview?.key ?? pending.lockpick?.key ?? pending.dungeonTrap?.key
-          ?? pending.wood?.key ?? (pending.id === 'forage' ? pending.harvest?.key : undefined),
-        hazard: pending.hazard && { name: pending.hazard.name, sides: pending.hazard.sides,
+          quantity: pending.roomSearch.quantity, note: pending.roomSearch.review.note, secret: inSecretRoom(state) ? true : undefined,
+          special: pending.roomSearch.special },
+        questAward, actor: pending.packLoss?.actor ?? pending.beggarGift?.hero ?? pending.shackledDecision?.hero ?? pending.treantHand?.actor ?? pending.trialChampion ?? pending.hollowTree?.hero ?? pending.merchantChest?.claim?.hero ?? pending.wildernessConflict?.settled?.hero ?? pending.bloodTrail?.medicine?.actor ?? pending.wildernessChoice?.payer ?? pending.mistLoot?.hero ?? pending.dragonLoot?.hero ?? pending.xryWager?.hero ?? pending.treatment?.patient ?? pending.childAid?.healer ?? (pending.lockpick || pending.dungeonTrap ? pending.check?.actor : undefined),
+        ...(silverReward && { rewardSilver: { amount: silverReward, party: [...state.party] } }),
+        ...(robbery && { returnedSilver: { key: robbery.key, shares: robbery.shares } }),
+        effectKey: cityBattleReward && pending.settlementSkirmish ? pending.settlementSkirmish.key + '-victory'
+          : pending.bloodTrail?.aid?.key ?? pending.animalRescue?.taming?.key ?? pending.merchantChest?.claim?.key ?? pending.hollowTree?.key ?? pending.packLoss?.key ?? pending.beggarGift?.key ?? pending.shackledDecision?.key ?? pending.wildernessChoice?.key ?? pending.treatment?.key ?? pending.childAid?.key ?? pending.hazard?.review?.key ?? pending.roomSearch?.review?.key ?? pending.breatherReview?.key ?? pending.lockpick?.key ?? pending.dungeonTrap?.key
+          ?? pending.wood?.key ?? pending.mining?.review?.key ?? (pending.id === 'forage' ? pending.harvest?.key : undefined),
+        hazard: pending.hazard && { name: pending.hazard.name, directHit: pending.hazard.directHit, sides: pending.hazard.sides,
           faces: pending.hazard.faces, members: hazardJournal(pending.hazard) },
-        settlementDice: pending.id === 'surveySettlement' ? settlementDice(currentLocation(state)!).sides : undefined, result, outcome, ending, note, tactical, encounterRolls, check: pending.check, dragonSpoils: pending.dragonSpoils, journeyEffects,
+        settlementDice: pending.id === 'surveySettlement' ? settlementDice(currentLocation(state)!).sides : undefined, result, outcome, ending,
+        note: pending.wildernessChoice?.note?.trim() ?? note, tactical, encounterRolls, check: pending.check ?? pending.hungryMire?.failure, dragonSpoils: pending.dragonSpoils, journeyEffects,
         lootDie: lootContract ? dungeonLootSides(dungeonMissionFamily(lootContract)) : undefined,
-        patron: patron?.id, rewardDie: pending.id === 'success' && active?.kind === 'caravan' && caravanSurvivors(active) ? 10 : undefined,
+        patron: patron?.id, rewardDie: pending.settlementSkirmish?.cause === 'siege' && cityBattleReward || pending.id === 'success' && active?.kind === 'caravan' && caravanSurvivors(active) ? 10 : undefined,
         countdown: pending.id === 'countdown' ? dueWeather(state)?.sides : undefined,
         percentile: !(pending.id === 'success' && active?.kind === 'caravan') && pending.id !== 'dungeonContractSpoils' && pending.id !== 'iceTrollSpoils' && (pending.id !== 'ulrokSpoils' || !ulrokOrdinaryLootAt(state)) && pending.id !== 'wolfBattle' && pending.id !== 'wagonBattle' && pending.id !== 'corruptedBattle' && pending.id !== 'justiceOffer'
           && (pending.id !== 'stonesSpoils' || active?.kind === 'stones' && !active.lootDue) && pending.faces
-          && (pending.id === 'forage' || pending.id === 'woodcut' || pending.id === 'tunnelTravel' || procedureDieSides(state, pending) === 10) ? rollPercentile(pending.faces) : undefined,
+          && (pending.id === 'forage' || pending.id === 'woodcut' || pending.id === 'mine' || pending.id === 'tunnelTravel' || procedureDieSides(state, pending) === 10) ? rollPercentile(pending.faces) : undefined,
         code: pending.id === 'checkTravel' ? complicationResult(pending.faces!, state.travelCheck!.pace) : undefined,
       }] }
     }
@@ -5987,18 +10054,28 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       }] }
     }
     case 'cancel':
-      if (pending?.id === 'xry' && pending.xryWager) return
-      if ((pending?.id === 'forage' || pending?.id === 'woodcut') && pending.check) return
+      if (pending?.animalRescue || pending?.bloodTrail || pending?.wildernessSupply || pending?.wildernessFollowup || treantCampBattle(state) && pending?.tactical) return
+      if (pending?.id === 'enter' && pending.survey?.entrance && currentLocation(state)?.oneWayCave) return
+      if (hasDayEncounter(pending) && pending?.face !== undefined) return
+      if (pending?.surprise) return
+      if (pending?.settlementSkirmish || pending?.id === 'xry' && pending.xryWager) return
+      if ((pending?.id === 'forage' || pending?.id === 'woodcut' || pending?.id === 'mine') && pending.check) return
       if (pending && isTunnelProcedure(pending.id) && (pending.check || pending.tunnelChoice || pending.warband?.followers.length || pending.tunnelThreat !== undefined)) return
       if (((pending && isFieldWarbandBattle(pending.id)) || pending?.id === 'dungeonContractBattle' || pending?.id === 'justiceBattle' || pending?.id === 'caravanBattle' || pending?.id === 'iceTrollBattle' || pending?.id === 'wolfBattle' || pending?.id === 'wagonBattle' || pending?.id === 'stonesBattle' || pending?.id === 'graveyardBattle') && (pending.warband?.followers.length || pending.warband?.names?.length)) return
       if (pending?.id === 'mediationOpening' && pending.check || pending?.id === 'mediationDispute' && pending.mediationTerms) return
       if (pending?.id === 'recoverPriest' || pending?.id === 'recoverChild' && pending.check) return
-      if (pending?.redSearch || pending?.id === 'redDragonTrail' && pending.expeditionRolls?.length) return
+      if (pending?.wildernessConflict || pending?.tactical && (hasMistBattle(state) || hasTerritorialEncounter(pending))) return
+      if (pending?.wanderFace || pending?.redSearch || pending?.id === 'redDragonTrail' && pending.expeditionRolls?.length) return
       if (!pending || pending.id === 'dungeonTension' || (pending.id === 'herdCare' || pending.id === 'roomSearch' || pending.id === 'lockpick' || isDungeonRest(pending.id)) && pending.check || pending.attack || pending.spellCast || pending.journeyReview || pending.breatherReview || pending.meatDelivery || pending.harvest || pending.id === 'hunt' && pending.tactical || pending.fromGuardhouse || pending.id === 'dragonBattle' && pending.tactical || pending.recruit || pending.hazard && (pending.hazard.saves.length || pending.hazard.faces || pending.hazard.review) || pending.id === 'treatBleeding' && pending.check || pending.id === 'pickpocket' && (pending.check || pending.pickpocketing?.attempts.length) || pending.face || pending.faces && pending.id !== 'mediationOpening' || pending.settlementRolls || pending.chamberRolls?.length || pending.survey && (pending.survey.face || pending.survey.danger || pending.tactical) || (pending.id === 'borderBattle' || pending.id === 'artifactBattle' || pending.id === 'dungeonContractBattle' || isContractBattle(pending.id)) && pending.tactical) return
       return { ...state, pending: undefined }
     case 'link':
       if (state.pending || state.party.includes(command.hero) || state.detentions?.[command.hero] || state.party.length >= 12) return
       return { ...state, party: [...state.party, command.hero] }
+    case 'iceguardStatus': {
+      if (!state.geographicHome || state.pending || !state.party.includes(command.hero)) return
+      const iceguards = (state.iceguards ?? []).filter(hero => hero !== command.hero)
+      return { ...state, iceguards: command.iceguard ? [...iceguards, command.hero] : iceguards }
+    }
     case 'unlink':
       if (!canRemoveMember(state, command.hero)) return
       return { ...state, party: state.party.filter(id => id !== command.hero), navigator: state.navigator === command.hero ? undefined : state.navigator }
@@ -6010,7 +10087,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const place = currentLocation(state)?.name
       const points = party.length ? answers.length : 0
       const award = { key, session, answers, party, place }
-      const detail = points ? text(points + ' XP por ficha participante.', points + ' XP per participating sheet.') : undefined
+      const detail = points ? text('XP da companhia · ' + points, 'Company XP · ' + points) : undefined
       return { ...state, session: session + 1, sessionAwards: [...(state.sessionAwards ?? []), award],
         journal: [...state.journal, { at: state.minute, session, place, title: text('Encerramento da sessão', 'Session wrap-up'), detail }] }
     }

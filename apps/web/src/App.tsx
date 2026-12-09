@@ -766,7 +766,7 @@ export default function App() {
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          {(gmView || heroesVisible) && cloudAccount && <HelperText text={campaignLabel}><button className="button header-cloud" type="button"
+          {(gmView || heroesVisible) && cloudAccount && <HelperText text={campaignLabel} interactive={false}><button className="button header-cloud" type="button"
             aria-label={campaignLabel} aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
             <Cloud size={17} aria-hidden="true" />
           </button></HelperText>}

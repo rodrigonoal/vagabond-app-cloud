@@ -56,6 +56,30 @@ const warbands = {
       return [person.name, person.profile, person.page, person.id]
     }),
   },
+  barbarian: {
+    name: ['Bárbaros', 'Barbarians'],
+    leader: { profile: 'commander', name: ['Chefe Bárbaro', 'Barbarian Chieftain'] },
+    followers: [
+      [3, 'berserker', ['Guerreiro Bárbaro', 'Barbarian Warrior']], [6, 'archer', ['Arqueiro Bárbaro', 'Barbarian Archer']],
+      [8, 'acolyte', ['Xamã Bárbaro', 'Barbarian Shaman']],
+    ],
+    named: [
+      ['Margron Bloodtusk', 'berserker', 331], ['Draneth Ironthorn', 'commander', 331], ['Ragorn Stormhide', 'knight', 331],
+      ['Falgrun Skymandir', 'berserker', 332], ['Vornak Thundrak', 'commander', 332], ['Varkad Doomrorn', 'knight', 332],
+    ],
+  },
+  giant: {
+    name: ['Gigantes', 'Giants'],
+    leader: { profile: 'giant', name: ['Chefe Gigante', 'Giant Chieftain'] },
+    followers: [
+      [3, 'giant', ['Guerreiro Gigante', 'Giant Warrior']], [6, 'giant', ['Arqueiro Gigante', 'Giant Archer'], { weapon: 'longbow' }],
+      [8, 'acolyte', ['Guardião da Vida Gigante', 'Giant Lifekeeper']],
+    ],
+    named: [
+      ['Grondar Stonefist', 'giant', 359], ['Hagudruk the Tower', 'giant', 359], ['Ulgar Thunderstep', 'giant', 359],
+      ['Vaelkrin the Boulderlord', 'giant', 359], ['Grumthar Stonejaw', 'giant', 360], ['Thorgar, Son of the First Mountain', 'giant', 360],
+    ],
+  },
   skulkrin: {
     name: ['Skulkrins', 'Skulkrins'],
     leader: { profile: 'commander', name: ['Patriarca Skulkrin', 'Skulkrin Patriarch'] },
