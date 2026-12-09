@@ -150,7 +150,7 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
 
   const rows = page.locator('#habilidades-jogo summary')
   const names = rows.locator('strong')
-  const visibility = page.getByRole('button', { name: 'Mostrar talentos ocultos' })
+  const visibility = page.getByRole('button', { name: 'Mostrar habilidades ocultas' })
   await expect(names).toHaveText([
     'Mobilidade Tática', 'Virtuoso', 'Afinação Perfeita',
     'Extrovertido', 'Mobilidade Tática', 'Sortudo',
@@ -167,7 +167,7 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
   await expect(rows.filter({ hasText: 'Destemido' }).getByRole('img', { name: 'Defensiva' })).toBeVisible()
   await expect(page.locator('#habilidades-jogo .perk-requirement-chip')).toHaveCount(0)
   const skirmishers = rows.filter({ hasText: 'Mobilidade Tática' }).locator('small')
-  await expect(skirmishers).toHaveText(['Barda · Nv. 1', 'Talento concedido · Hobbit'])
+  await expect(skirmishers).toHaveText(['Barda · Nv. 1', 'Habilidade concedida · Hobbit'])
   await expect(rows.filter({ hasText: 'Resistência a Venenos' }).locator('small')).toHaveText('Nível 1')
   await expect(rows.filter({ hasText: 'Extrovertido' }).locator('small')).toHaveText('Nível 3')
 
@@ -277,7 +277,7 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   await expect(classSpell.locator('summary').getByRole('img').first()).toBeVisible()
   await chooseCatalog(page, 'advance-perk', 'magical-secret')
   await expect(confirm).toBeDisabled()
-  const variant = third.getByRole('combobox', { name: 'Feitiço do talento' })
+  const variant = third.getByRole('combobox', { name: 'Feitiço da habilidade' })
   const variants = await openCatalog(page, 'advance-perk-variant')
   await expect(variants.locator('[data-option-id="raise"]')).toHaveCount(0)
   await variants.locator('[data-option-id="blink"]').click()
@@ -295,7 +295,7 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   await expect(secret).toHaveCount(0)
   await expect(affinity).toHaveCount(0)
   await expect(perks.getByText('Aptidão Élfica', { exact: true })).toHaveCount(0)
-  const showHidden = perks.getByRole('button', { name: 'Mostrar talentos ocultos' })
+  const showHidden = perks.getByRole('button', { name: 'Mostrar habilidades ocultas' })
   await showHidden.click()
   await expect(secret).toContainText('Nível 3')
   await expect(affinity.locator('small')).toHaveText('Elfa')
@@ -360,7 +360,7 @@ test('guerreiro recebe estilo no nível 4 e talentos e habilidades repetidos mos
   await styles.locator('[data-option-id="pack-mule"]').click()
   await fourth.getByRole('button', { name: 'Confirmar avanço' }).click()
   const traits = page.locator('#habilidades-jogo')
-  const visibility = traits.getByRole('button', { name: 'Mostrar talentos ocultos' })
+  const visibility = traits.getByRole('button', { name: 'Mostrar habilidades ocultas' })
   await expect(traits.locator('summary').filter({ hasText: /Estilo de Combate|Burro de Carga/i })).toHaveCount(0)
   await visibility.click()
   await expect(traits.locator('summary').filter({ hasText: 'Estilo de combate' })).toContainText('Guerreiro · Nv. 4')

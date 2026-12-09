@@ -79,7 +79,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Noturno' })).toHaveCount(0);
-	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Visão Noturna' })).toContainText('Talento concedido · Anão');
+	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Visão Noturna' })).toContainText('Habilidade concedida · Anão');
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Duro Como Rocha' })).toHaveCount(0);
 	await expect(page.getByRole('list', { name: 'Modificadores de resistência' })).toContainText('Vantagem em testes de resistência contra ficar Amedrontado, Enjoado ou ser Empurrado.');
 	const dagger = page

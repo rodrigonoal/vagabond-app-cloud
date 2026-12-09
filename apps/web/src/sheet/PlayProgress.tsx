@@ -170,7 +170,7 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
   const english = language === 'en'
   const options = preview.previewChoices!
   const level = preview.level
-  const advancePerkLabels = { perk: t('Talento', 'Perk'), fightingStyle: t('Estilo de combate', 'Fighting Style') }
+  const advancePerkLabels = { perk: t('Habilidade geral', 'Perk'), fightingStyle: t('Estilo de combate', 'Fighting Style') }
   const perkFields = (['perk', 'fightingStyle'] as const).flatMap((field) => {
     const choicesForField = options.perks.find((entry) => entry.field === field)
     return choicesForField ?? (choices[field] ? [{ field, options: [] }] : [])
@@ -248,10 +248,10 @@ function LevelPerk({ prefix, field, label, perks, value, preview, change, showSp
   return <div className="advance-perk">
     <SelectField id={`${prefix}-${field}`} label={label} value={value?.id ?? ''} options={options} catalog
       onChange={(id) => change(id ? { id } : undefined)} />
-    {entry?.choice === 'spell' ? <SpellPicker id={`${prefix}-${field}-variant`} label={t('Feitiço do talento', 'Perk spell')}
+    {entry?.choice === 'spell' ? <SpellPicker id={`${prefix}-${field}-variant`} label={t('Feitiço da habilidade', 'Perk spell')}
       value={value?.variant ?? ''} available={({ id }) => !preview.spells.some(({ entry }) => entry.id === id)}
       canRoll={() => true} onChange={selectVariant} showSummary={showSpellSummary} />
-      : entry?.choice && <SelectField id={`${prefix}-${field}-variant`} label={t('Escolha do talento', 'Perk choice')}
+      : entry?.choice && <SelectField id={`${prefix}-${field}-variant`} label={t('Escolha da habilidade', 'Perk choice')}
         value={value?.variant ?? ''} options={variants} onChange={selectVariant} />}
     {entry && <TextBlocks entries={[{
       id: entry.id, name: displayName(language, entry),

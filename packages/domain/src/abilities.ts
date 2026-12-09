@@ -52,11 +52,11 @@ export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignor
   const { mode } = slot
   if (mode === 'hunter' || mode === 'fighter') {
     const [training] = perkRequirementsForSlot(perk, slot)
-    if (training?.kind !== 'training') return [mode === 'hunter' ? 'Exige um talento com treino em Sobrevivência.' : 'Exige um talento com treino de combate entre seus requisitos.']
+    if (training?.kind !== 'training') return [mode === 'hunter' ? 'Exige uma habilidade com treino em Sobrevivência.' : 'Exige uma habilidade com treino de combate entre seus requisitos.']
     return training.any.some((id) => facts.trained.has(id as Skill)) ? [] : [`Treino necessário: ${training.any.map(skillName).join(' ou ')}.`]
   }
   const missing = mode === 'witch' && !perk.requires.some((rule) => rule.kind === 'training' && rule.any.includes(perkSlotTrainings.witch[0]))
-    ? ['Exige um talento com treino em Misticismo.'] : []
+    ? ['Exige uma habilidade com treino em Misticismo.'] : []
   for (const rule of perk.requires) {
     if (rule.kind === 'stat' && !ignoreStats && (facts.attributes[rule.stat] ?? -1) < rule.min) {
       missing.push(`${stats[rule.stat]} ${rule.min} ou mais.`)
@@ -136,17 +136,17 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     }
   }
   if (heroClass?.id === 'jester' && !jesterPaths.some((path) => path === state.jesterPath)) {
-    issue('habilidades', 'jester-path', 'Escolha o primeiro talento de Foice e Alaúde.', state.jesterPath ? 'error' : 'pending')
+    issue('habilidades', 'jester-path', 'Escolha a primeira habilidade de Foice e Alaúde.', state.jesterPath ? 'error' : 'pending')
   }
 
   const acquired: PerkInstance[] = []
-  const slots: PerkSlot[] = [{ id: 'initial', label: 'Talento inicial', mode: 'normal' }]
+  const slots: PerkSlot[] = [{ id: 'initial', label: 'Habilidade inicial', mode: 'normal' }]
   if (ancestry?.perkGrantChoices) slots.unshift({
-    id: 'ancestry-beefy', label: `Talento de ${traitTitles.beefy}`, mode: 'normal', grantedChoices: ancestry.perkGrantChoices,
+    id: 'ancestry-beefy', label: `Habilidade de ${traitTitles.beefy}`, mode: 'normal', grantedChoices: ancestry.perkGrantChoices,
   })
-  if (ancestry?.id === 'human') slots.push({ id: 'ancestry', label: 'Talento de Aptidão', mode: 'normal' })
+  if (ancestry?.id === 'human') slots.push({ id: 'ancestry', label: 'Habilidade de Aptidão', mode: 'normal' })
   if (heroClass?.perkChoice) {
-    slots.push({ id: `class-${heroClass.id}`, label: `Talento de ${heroClass.name}`, mode: heroClass.perkChoice === 'bard' ? 'normal' : heroClass.perkChoice })
+    slots.push({ id: `class-${heroClass.id}`, label: `Habilidade de ${heroClass.name}`, mode: heroClass.perkChoice === 'bard' ? 'normal' : heroClass.perkChoice })
   }
   const countPerk = (id: string) => acquired.filter(({ entry }) => entry.id === id).length
   const addFixed = (ids: string[] | undefined, source: string, originId: string) => {
@@ -253,7 +253,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   }
   const studiedPerks: { entry: Perk; slot: PerkSlot; at: number }[] = []
   const reasons = (perk: Perk, slot: PerkSlot, decision?: PerkDecision) => {
-    if (slot.grantedChoices) return slot.grantedChoices.includes(perk.id) ? [] : ['Escolha um dos talentos concedidos pela ancestralidade.']
+    if (slot.grantedChoices) return slot.grantedChoices.includes(perk.id) ? [] : ['Escolha uma das habilidades concedidas pela ancestralidade.']
     const initialSlot = !slot.id.startsWith('level-')
     const missing = decision && studiedPerk(slot, decision) ? []
       : perkRequirements(perk, slot, facts, ignoreStats, initialSlot && guaranteedStartingSpell)
@@ -269,7 +269,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
         if (!variant || !spellById.has(variant) || facts.known.has(variant) && !validSecretReplacement(slot, decision)) missing.push('Escolha um feitiço ainda desconhecido ou resolva a redundância da concessão.')
       }
       if (perk.choice === 'being-type' && (!variant || !Object.hasOwn(beingTypes, variant) || acquired.some((entry) => entry.entry.id === perk.id && entry.decision?.variant === variant))) {
-        missing.push('Escolha um tipo de ser ainda não escolhido para este talento.')
+        missing.push('Escolha um tipo de ser ainda não escolhido para esta habilidade.')
       }
     }
     return missing
@@ -330,7 +330,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     issue('habilidades', `perk-${slot.id}`, missing, decision ? 'error' : 'pending')
   }
   for (const id of Object.keys(state.perks)) {
-    if (!slots.some((slot) => slot.id === id)) issue('habilidades', `perk-${id}`, 'Este talento está sem uma concessão ativa.', 'error')
+    if (!slots.some((slot) => slot.id === id)) issue('habilidades', `perk-${id}`, 'Esta habilidade está sem uma concessão ativa.', 'error')
   }
 
   const advance = (choices: LevelChoices, level: number) => {
@@ -340,7 +340,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     }
     if (heroClass?.id === 'jester' && level === 10) {
       if (!jesterFinales.some((finale) => finale === choices.jesterFinale)) {
-        report('jesterFinale', choices.jesterFinale, 'Escolha o talento de Grande Final.')
+        report('jesterFinale', choices.jesterFinale, 'Escolha a habilidade de Grande Final.')
       }
     } else if (choices.jesterFinale !== undefined) {
       report('jesterFinale', choices.jesterFinale, 'Este nível não concede Grande Final.')
@@ -364,7 +364,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
 
     const opportunities: { field: 'perk' | 'fightingStyle'; slot: PerkSlot }[] = []
     if (level % 2 === 1) opportunities.push({ field: 'perk', slot: { id: `level-${level}`, label: source, mode: 'normal' } })
-    else if (choices.perk !== undefined) report('perk', choices.perk, 'Este nível não concede um talento geral.')
+    else if (choices.perk !== undefined) report('perk', choices.perk, 'Este nível não concede uma habilidade geral.')
     if (heroClass?.id === 'fighter' && level % 4 === 0) {
       opportunities.push({ field: 'fightingStyle', slot: { id: `level-${level}-fighter`, label: `Estilo de combate · ${source}`, mode: 'fighter' } })
     } else if (choices.fightingStyle !== undefined) report('fightingStyle', choices.fightingStyle, 'Este nível não concede um Estilo de combate.')
@@ -395,7 +395,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     }
     const advancePerks = opportunities.map(({ field, slot }) => {
       const decision = choices[field]
-      if (!admitted.has(slot.id)) report(field, decision, 'Escolha um talento e cumpra seus requisitos e escolhas.')
+      if (!admitted.has(slot.id)) report(field, decision, 'Escolha uma habilidade e cumpra seus requisitos e escolhas.')
       return {
         field,
         options: perks.filter((entry) => (admitted.has(slot.id) && entry.id === decision?.id) || !reasons(entry, slot).length),

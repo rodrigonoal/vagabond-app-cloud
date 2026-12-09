@@ -153,8 +153,8 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     ]] },
     layout: grid,
   })
-  if (recursos.feiticosEmConcentracao) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'),
-    recursos.feiticosEmConcentracao.map(({ nome }) => nome).join(' · ')]]))
+  const focus = [...recursos.feiticosEmConcentracao ?? [], ...recursos.habilidadesEmConcentracao ?? []]
+  if (focus.length) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'), focus.map(({ nome }) => nome).join(' · ')]]))
   const notes: [string, Value][] = (recursos.registros ?? []).map(({ nome, valor }) => [nome, valor])
   if (recursos.preparosDeFeitico) notes.push([t('Preparos de feitiço', 'Spell preparations'),
     recursos.preparosDeFeitico.map(({ descricao }) => descricao).join(' / ')])
@@ -268,7 +268,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
         ...section(t('Regras dos ataques', 'Attack details'), attackDetails),
         ...section(t('Decisões da mesa', 'GM rulings'), sheet.decisoesDaMesa.map(paragraph)),
       ] },
-      { width: '*', stack: [sectionBar(t('Talentos', 'Perks'), true), ...traits, ...perks] },
+      { width: '*', stack: [sectionBar(t('Habilidades', 'Perks'), true), ...traits, ...perks] },
     ], margin: [0, 12, 0, 0] },
   )
 

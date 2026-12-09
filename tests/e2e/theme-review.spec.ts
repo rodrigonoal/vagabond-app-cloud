@@ -275,7 +275,7 @@ for (const { width, height, touch } of layouts) {
       const catalogs = page.getByRole('navigation', { name: 'Catálogos de regras' })
       const sections = [
         ['Ancestralidades', 'Elfo', 'ancestralidades'], ['Classes', 'Mago', 'classes'],
-        ['Talentos', 'Adaga Ritual', 'talentos'], ['Alquimia', 'Ácido Básico', 'alquimia'],
+        ['Habilidades Gerais', 'Adaga Ritual', 'talentos'], ['Alquimia', 'Ácido Básico', 'alquimia'],
         ['Feitiços', 'Congelar', 'feiticos'], ['Bestiário', 'Coruja', 'bestiario'],
       ]
       const reference = page.getByRole('main')

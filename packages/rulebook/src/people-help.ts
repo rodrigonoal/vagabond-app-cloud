@@ -7,7 +7,7 @@ type ClassHelp = Description & { complexity: 1 | 2 | 3 | 4 | 5 }
 
 // Short descriptions for character creation. Full ancestry descriptions are kept in the catalog.
 export const ancestryHelp: Record<string, Description> = {
-  human: { page: 23, pt: 'O humano é versátil e pode escolher um talento, um treinamento e um atributo para aumentar.', en: 'An adaptable human can choose a perk, a skill training, and a stat to increase.' },
+  human: { page: 23, pt: 'O humano é versátil e pode escolher uma habilidade, um treinamento e um atributo para aumentar.', en: 'An adaptable human can choose a perk, a skill training, and a stat to increase.' },
   dwarf: { page: 24, pt: 'O anão é robusto, enxerga no escuro e lida melhor com medo, enjoo e empurrões.', en: 'The sturdy dwarf sees in darkness and is better at resisting fear, sickness, and shoves.' },
   elf: { page: 24, pt: 'O elfo é um feérico observador com visão aguçada e afinidade natural com a magia.', en: 'The observant elf is a fae with keen eyesight and a natural affinity for magic.' },
   halfling: { page: 25, pt: 'Originário das colinas, o hobbit é destemido, reage com agilidade e recupera um ponto extra de Sorte ao descansar.', en: 'A fearless folk of the hills, halflings react nimbly and regain an extra point of Luck when they rest.' },
@@ -53,7 +53,7 @@ export const classHelp: Record<string, ClassHelp> = {
 }
 
 const feminineAncestryHelp: Record<string, string> = {
-  human: 'A humana é versátil e pode escolher um talento, um treinamento e um atributo para aumentar.',
+  human: 'A humana é versátil e pode escolher uma habilidade, um treinamento e um atributo para aumentar.',
   dwarf: 'A anã é robusta, enxerga no escuro e lida melhor com medo, enjoo e empurrões.',
   elf: 'A elfa é uma feérica observadora com visão aguçada e afinidade natural para a magia.',
   halfling: 'Originária das colinas, a hobbit é destemida, reage com agilidade e recupera um ponto extra de Sorte ao descansar.',

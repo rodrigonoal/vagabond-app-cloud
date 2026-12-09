@@ -49,9 +49,9 @@ describe('Referência do jogador no Alpha 5', () => {
     expect(text).toMatch(/PV máximos.*Força × nível/i)
     expect(text).toMatch(/classe.*habilidades novas ou aprimoradas/i)
     expect(text).toMatch(/níveis pares.*um atributo em 1 até 7/i)
-    expect(text).toMatch(/níveis ímpares depois do 1º.*um talento.*tabela da classe/i)
+    expect(text).toMatch(/níveis ímpares depois do 1º.*uma habilidade geral.*tabela da classe/i)
     expect(text).toMatch(/Razão.*outro treinamento.*metade arredondada para cima/i)
-    expect(text).toMatch(/já tem.*outro do mesmo tipo para o qual se qualifica/i)
+    expect(text).toMatch(/já tem.*uma opção do mesmo tipo para a qual se qualifica/i)
     expect(text).toMatch(/não tem nível máximo/i)
   })
 

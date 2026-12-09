@@ -68,7 +68,7 @@
 		"Your attacks and your Saves against attacks have Hinder|Attacks against you and Saves against your attacks have Favor"
 	],
 	"23:aptitude": [
-		"talento de sua escolha|cumpra os pré-requisitos|um treinamento de sua escolha",
+		"habilidade de sua escolha|cumpra os pré-requisitos|um treinamento de sua escolha",
 		"one Training|one Perk of your choice|meet the chosen Perk's prerequisites"
 	],
 	"23:strong-potential": [
@@ -76,7 +76,7 @@
 		"one of your Stats by 1|no higher than 7"
 	],
 	"24:darksight": [
-		"ganha o talento Visão Noturna",
+		"ganha a habilidade Visão Noturna",
 		"gain the Infravision Perk"
 	],
 	"24:sturdy": [
@@ -84,7 +84,7 @@
 		"Favor on Saves|Frightened, Sickened, or Shoved"
 	],
 	"24:dwarf-tough": [
-		"ganha o talento Robusto",
+		"ganha a habilidade Robusto",
 		"gain the Tough Perk"
 	],
 	"24:ascendancy": [
@@ -104,7 +104,7 @@
 		"reroll a failed Will Save|against being Frightened|once per Save"
 	],
 	"25:nimble": [
-		"ganha o talento Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
+		"ganha a habilidade Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
 		"gain the Skirmisher Perk|ignore Hinder on Reflex Saves"
 	],
 	"25:tricksy": [
@@ -124,11 +124,11 @@
 		"Acid, Cold, Fire, or Shock|half damage from the chosen type|rounded down"
 	],
 	"26:darksight": [
-		"ganha o talento Visão Noturna",
+		"ganha a habilidade Visão Noturna",
 		"gain the Infravision Perk"
 	],
 	"26:nimble": [
-		"ganha o talento Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
+		"ganha a habilidade Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
 		"gain the Skirmisher Perk|ignore Hinder on Reflex Saves"
 	],
 	"26:scavenger": [
@@ -148,7 +148,7 @@
 		"Choose 4 Alchemical Items|no higher than (your Level × 50s)|5s of Materials|Alchemy Tools equipped"
 	],
 	"29:catalyze": [
-		"ganha o talento Mãos rápidas|fabricar itens alquímicos com a ação Usar|não conta como passar uma Jornada",
+		"ganha a habilidade Mãos rápidas|fabricar itens alquímicos com a ação Usar|não conta como passar uma Jornada",
 		"gain the Deft Hands Perk|Craft Alchemical Items with the Use Action|does not count as spending a Shift"
 	],
 	"31:rage": [
@@ -164,7 +164,7 @@
 		"use your Action or skip your Move|choose one of the following benefits|Performance Check|If you pass, your Group gains the benefit for that Round|d6 bonus to Healing rolls|Favor on Saves|Favor on Attack and Cast Checks"
 	],
 	"33:well-versed": [
-		"ignora os pré-requisitos de valor mínimo de atributo dos talentos|um talento de sua escolha|demais pré-requisitos continuam valendo",
+		"ignora os pré-requisitos de valor mínimo de atributo das habilidades gerais|uma habilidade de sua escolha|demais pré-requisitos continuam valendo",
 		"ignore Stat minimum prerequisites for Perks|gain a Perk of your choice|Other prerequisites still apply"
 	],
 	"35:step-up": [
@@ -172,7 +172,7 @@
 		"once per Round when you Move|Finesse Check|On a pass|one Being of your choice other than yourself that sees you|immediately take an extra Action"
 	],
 	"35:footloose": [
-		"ganha o talento Passar a rasteira|teste de resistência de Reflexos|role dois d20 e use o resultado maior",
+		"ganha a habilidade Passar a rasteira|teste de resistência de Reflexos|role dois d20 e use o resultado maior",
 		"gain the Fallaway Reverse Perk|Reflex Save|roll two d20s and use the higher result"
 	],
 	"37:primal-mystic": [
@@ -180,11 +180,11 @@
 		"Cast Spells using Survival|learn 2 Spells|must always be Polymorph|Max Mana is equal to (2 × your Level)|Cast Max for Spells is equal to (1 + half your Level, round up)"
 	],
 	"37:feral-shift": [
-		"ganha o talento Metamorfo|conjurar Metamorfose sobre si|também pode realizar uma ação da fera",
+		"ganha a habilidade Metamorfo|conjurar Metamorfose sobre si|também pode realizar uma ação da fera",
 		"get the Shapechanger Perk|Cast Polymorph on yourself|also take an Action of the Beast"
 	],
 	"39:fighting-style": [
-		"ganha um talento|pré-requisito treinamento em Briga, Acuidade, Armas Brancas ou Pontaria|cumpra um desses requisitos de treinamento|ignore os demais pré-requisitos",
+		"ganha uma habilidade|pré-requisito treinamento em Briga, Acuidade, Armas Brancas ou Pontaria|cumpra um desses requisitos de treinamento|ignore os demais pré-requisitos",
 		"gain a Perk|Brawl, Finesse, Melee, or Ranged Training prerequisite|ignoring other prerequisites"
 	],
 	"39:momentum": [
@@ -196,7 +196,7 @@
 		"d20 roll 1 lower|up to 3 times|didn't hit a Ranged attack that Turn"
 	],
 	"41:shooting-irons": [
-		"ganha o talento Saque rápido|uma vez por rodada|responder a um ataque que acertaria com um ataque à distância|se passar no teste|reduza o dano do ataque do alvo pelo dano do seu próprio ataque",
+		"ganha a habilidade Saque rápido|uma vez por rodada|responder a um ataque que acertaria com um ataque à distância|se passar no teste|reduza o dano do ataque do alvo pelo dano do seu próprio ataque",
 		"gain the Quick Draw Perk|once per Round|a Ranged attack against an attack that would hit|If you pass|reduce the damage dealt by the Target's attack by your attack's damage"
 	],
 	"43:hunters-mark": [
@@ -204,7 +204,7 @@
 		"choose a Target when you attack it or by skipping your Move|your Mark until you declare a new Mark|attacks against it|Keen or Vicious property also have the other property|Crit if a Bonus causes the result to exceed your Crit range|roll two d20s on Checks to track it|use the higher result"
 	],
 	"43:survivalist": [
-		"ganha um talento que exija treinamento em Sobrevivência|ignorando os demais pré-requisitos|Vantagem nos testes de rastrear, navegar e resistir a temperaturas extremas|coletar ao viajar em ritmo normal",
+		"ganha uma habilidade que exija treinamento em Sobrevivência|ignorando os demais pré-requisitos|Vantagem nos testes de rastrear, navegar e resistir a temperaturas extremas|coletar ao viajar em ritmo normal",
 		"gain a Perk with Survival Training as a Prerequisite|ignoring other prerequisites|Favor on Checks to track, navigate, and against extreme temperatures|Forage at a Normal Travel Pace"
 	],
 	"45:theurgy": [
@@ -212,11 +212,11 @@
 		"Cast Spells using Mysticism|learn 4 Spells|must always be Life|Max Mana is equal to (4 × your Level)|Cast Max for Spells is equal to (2 + your Level)"
 	],
 	"45:radiant-healer": [
-		"ganha o talento Cura aprimorada|rolagens de cura dos seus feitiços também podem explodir no maior resultado do dado",
+		"ganha a habilidade Cura aprimorada|rolagens de cura dos seus feitiços também podem explodir no maior resultado do dado",
 		"get the Assured Healer Perk|healing rolls of your Spells can also Explode on their highest value"
 	],
 	"47:arcanum": [
-		"ganha o talento Mago de Batalha|conjura com Arcanismo|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
+		"ganha a habilidade Mago de Batalha|conjura com Arcanismo|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
 		"gain the Gish Perk|Cast Spells using Arcana|learn 2 Spells|must always have a damage base|Max Mana is equal to (2 × your Level)|Cast Max for Spells is equal to (1 + half your Level, round up)"
 	],
 	"47:enspell": [
@@ -224,7 +224,7 @@
 		"one Imbue Casting as continual duration on your Weapon|skip your Move to change the Spell"
 	],
 	"49:deep-pockets": [
-		"ganha o talento Mãos rápidas|2 espaços extras para itens no nível 1",
+		"ganha a habilidade Mãos rápidas|2 espaços extras para itens no nível 1",
 		"gain the Deft Hands Perk|2 extra Item Slots at Level 1"
 	],
 	"49:gold-sink": [
@@ -240,7 +240,7 @@
 		"Close Enemy|Brawl attack|5’"
 	],
 	"53:righteous": [
-		"ganha o talento Mago de Batalha|conjura com Liderança|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
+		"ganha a habilidade Mago de Batalha|conjura com Liderança|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
 		"gain the Gish Perk|Cast Spells using Leadership|learn 2 Spells|must always have a damage base|Max Mana is equal to (2 × your Level)|Cast Max for Spells is equal to (1 + half your Level, round up)"
 	],
 	"53:nimbus": [
@@ -252,7 +252,7 @@
 		"first time each Turn|Favored attack|Finesse, Keen, or Ranged Weapon|Level divided by 3|Armor equal to this number of extra dice"
 	],
 	"55:infiltrator": [
-		"ganha o talento Sempre preparado|Vantagem nos testes para preparar uma emboscada|contra armadilhas das quais tem conhecimento",
+		"ganha a habilidade Sempre preparado|Vantagem nos testes para preparar uma emboscada|contra armadilhas das quais tem conhecimento",
 		"gain the Resourceful Perk|Favor on Checks made to ambush|against traps that you are aware of"
 	],
 	"57:glamour": [
@@ -260,7 +260,7 @@
 		"Cast Spells using Influence|learn 4 Spells|Max Mana is equal to (4 × your Level)|Cast Max for Spells is equal to (2 + your Level)"
 	],
 	"57:tap": [
-		"ganha o talento Magia explosiva|gastar PV como Mana|reduzindo também seus PV máximos pelo mesmo valor até Descansar|se morrer por essa redução|conjuração ainda é resolvida|corpo é vaporizado",
+		"ganha a habilidade Magia explosiva|gastar PV como Mana|reduzindo também seus PV máximos pelo mesmo valor até Descansar|se morrer por essa redução|conjuração ainda é resolvida|corpo é vaporizado",
 		"gain the Vehement Magic Perk|spend your HP as Mana|reduces your Max HP by the same amount until you Rest|If you die from this reduction|Cast still resolves|body is vaporized"
 	],
 	"59:crowd-control": [
@@ -268,11 +268,11 @@
 		"Shove a Close Target (no Action)|when they Move Close to you|when you roll a Defense Weapon's damage die|push Targets you Shove ahead of you while you Move during the same Turn|occupied space|deals your Weapon's damage to the Target and whatever occupied the space"
 	],
 	"59:stalwart": [
-		"ganha o talento Protetor|faz a ação Preparar|usar a ação ou o movimento preparado até o fim do seu próximo turno",
+		"ganha a habilidade Protetor|faz a ação Preparar|usar a ação ou o movimento preparado até o fim do seu próximo turno",
 		"gain the Protector Perk|take the Hold Action|use the held Action or Move as late as the end of your next Turn"
 	],
 	"61:occultist": [
-		"talento com o pré-requisito de treinamento em Misticismo|cumprindo os demais requisitos do talento|conjure com Misticismo|aprenda quatro feitiços|Mana máxima é 4 no nível 1 (quatro vezes seu nível)|limite de conjuração é 3 (2 mais seu nível)",
+		"habilidade com o pré-requisito de treinamento em Misticismo|cumprindo os demais requisitos da habilidade|conjure com Misticismo|aprenda quatro feitiços|Mana máxima é 4 no nível 1 (quatro vezes seu nível)|limite de conjuração é 3 (2 mais seu nível)",
 		"Gain a Perk with the Trained: Mysticism prerequisite|meet its other prerequisites|Cast Spells using Mysticism|learn 4 Spells|Max Mana is equal to (4 × your Level)|Cast Max for Spells is equal to (2 + your Level)"
 	],
 	"61:hex": [
@@ -284,7 +284,7 @@
 		"Cast Spells using Arcana|learn 4 Spells|Max Mana is equal to (4 × your Level)|Cast Max for Spells is equal to (2 + your Level)"
 	],
 	"63:page-master": [
-		"ganha o talento Rato de biblioteca|gastar um dado de Estudo para aprender um feitiço pela Jornada",
+		"ganha a habilidade Rato de biblioteca|gastar um dado de Estudo para aprender um feitiço pela Jornada",
 		"gain the Bookworm Perk|spend a Studied die to learn a Spell for the Shift"
 	],
 	"64:abjurer": [
@@ -660,7 +660,7 @@
 		"bonus to Max HP equal to your Level|take this Perk multiple times"
 	],
 	"73:transvection": [
-		"conjura Levitar em um item|velocidade de voo de 30 pés|duração contínua e termina antes se você usar esse talento de novo",
+		"conjura Levitar em um item|velocidade de voo de 30 pés|duração contínua e termina antes se você usar essa habilidade de novo",
 		"Cast Levitate on an Item|gains 30' Fly Speed|continual, but ends early if you use this Ability again"
 	],
 	"73:treads-lightly": [

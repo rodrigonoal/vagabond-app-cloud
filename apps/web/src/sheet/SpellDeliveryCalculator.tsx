@@ -3,6 +3,7 @@ import { deliveries, spells } from '@vagabond/rulebook/magic'
 import { englishDeliveries } from '@vagabond/rulebook/magic-en'
 import { perkTitles, spellTitles, traitTitles } from '@vagabond/rulebook/editorial-names'
 import type { Character } from '@vagabond/domain/character'
+import type { ActiveHex } from '@vagabond/domain/hex'
 import { castingOptions, deliveryIds, estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
 import type { CastingResources, DeliveryId, SpellMode } from '@vagabond/domain/spell-calculator'
 import { QuantityField, SelectField } from './controls'
@@ -11,12 +12,15 @@ import { displayName, useLanguage, useT } from './language'
 import { ResourceEditor } from './PlayResources'
 import { SpellText } from './SpellText'
 import { DeliveryDiagram } from './DeliveryDiagram'
+import { SpellCastReview } from './SpellCastReview'
+import type { CastRecord } from './SpellCastReview'
 import './spell-calculator.css'
 
-type Props = CastingResources & { sheet: Character; onManaChange?: (mana: number) => void }
+type CastActions = { account?: string; heroId?: string; concentration?: readonly string[]; hex?: ActiveHex; onRecordCast?: (record: CastRecord) => void }
+type Props = CastingResources & CastActions & { sheet: Character; onManaChange?: (mana: number) => void }
 type Cost = NonNullable<ReturnType<typeof estimateSpell>>['cast']
 
-export function SpellDeliveryCalculator({ sheet, onManaChange, ...resources }: Props) {
+export function SpellDeliveryCalculator({ sheet, onManaChange, account, heroId, concentration, hex, onRecordCast, ...resources }: Props) {
   const t = useT()
   const language = useLanguage()
   const [spellId, setSpell] = useState('')
@@ -59,7 +63,8 @@ export function SpellDeliveryCalculator({ sheet, onManaChange, ...resources }: P
           disabled={!selected} options={deliveryRules.map(({ id, name, cost }) => ({ id, name, hint: `${cost} Mana` }))}
           onChange={(id) => setDelivery(deliveryIds.find((entry) => entry === id))} />
       </div>
-      {selected && delivery && <DeliveryEstimate key={`${spellId}/${delivery}`} sheet={sheet} spellId={spellId} delivery={delivery} resources={resources} />}
+      {selected && delivery && <DeliveryEstimate key={`${spellId}/${delivery}`} sheet={sheet} spellId={spellId} delivery={delivery} resources={resources}
+        account={account} heroId={heroId} concentration={concentration} hex={hex} onRecordCast={onRecordCast} />}
       {selected && delivery && <details className="reference calculator-spell-description">
         <summary>{t('Diagrama da entrega base', 'Base delivery diagram')}</summary>
         <DeliveryDiagram delivery={delivery} />
@@ -76,7 +81,7 @@ export function SpellDeliveryCalculator({ sheet, onManaChange, ...resources }: P
 type NumberField = 'delivery' | 'width' | 'height' | 'damage' | 'effect' | 'push'
   | 'hp' | 'prepHp' | 'ward'
 
-function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
+function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId, concentration, hex, onRecordCast }: CastActions & {
   sheet: Character; spellId: string; delivery: DeliveryId; resources: CastingResources
 }) {
   const t = useT()
@@ -88,6 +93,8 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
   const [snareroot, setSnareroot] = useState(false)
   const [arcaneSurge, setArcaneSurge] = useState(false)
   const [quickening, setQuickening] = useState(false)
+  const [review, setReview] = useState(false)
+  useEffect(() => { if (!onRecordCast) setReview(false) }, [onRecordCast])
   const choices = castingOptions(sheet, spellId, delivery, mode)
   const { spell, effect, delayed } = choices
   if (!spell) return null
@@ -170,11 +177,13 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
       {effect === 'enchant' && quantity('effect', t('Mana para conceder Poderes · 100 ouros por Mana', 'Mana to grant Powers · 100 gold per Mana'))}
       {choices.isSorcerer && <>
         {delivery === 'glyph' && quantity('prepHp', t('PV no lugar de Mana para o preparo', 'HP in place of Mana for preparation'))}
-        {quantity('hp', delayed ? t('PV no lugar de Mana no acionamento', 'HP in place of Mana on triggering')
-          : t('PV no lugar de Mana', 'HP in place of Mana'))}
+        {quantity('hp', delayed ? t('Drenagem Vital · PV no lugar de Mana no acionamento', 'Tap · HP in place of Mana on triggering')
+          : t('Drenagem Vital · PV no lugar de Mana', 'Tap · HP in place of Mana'))}
       </>}
       {effect === 'ward' && quantity('ward', t(`Mana na reação de ${spellTitles.ward}`, 'Mana for the Ward reaction'))}
     </div>
+    {choices.isSorcerer && <p className="quiet">{t('Cada PV gasto também reduz seus PV máximos em 1 até o Descanso.',
+      'Each HP spent also reduces your maximum HP by 1 until you Rest.')}</p>}
     {choices.ancestryDeliveryDiscount > 0 && <p className="quiet">
       {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
     </p>}
@@ -206,6 +215,17 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
       </dl>
       {warning && <p role="alert" className="warning">{warning}</p>}
     </div>
+    {onRecordCast && <>
+      {!!quote?.prohibitingConditions.length && <p role="status" className="warning">
+        {t('Um estado ativo impede a conjuração.', 'An active condition prevents casting.')}
+      </p>}
+      <button className="button spell-mana-edit" type="button" aria-haspopup="dialog"
+        disabled={!quote || quote.cast.exceedsLimit || quote.cast.exceedsPool || quote.prohibitingConditions.length > 0}
+        onClick={() => setReview(true)}>{delayed ? t('Acionar feitiço', 'Trigger spell') : t('Conjurar', 'Cast')}</button>
+      {review && quote && <SpellCastReview sheet={sheet} spell={spell.entry} mode={mode} cost={quote.cast} delivery={delivery} delayed={delayed}
+        active={concentration ?? []} hex={hex} account={account} heroId={heroId} onClose={() => setReview(false)}
+        onRecord={(record) => { setReview(false); onRecordCast(record) }} />}
+    </>}
   </div>
 }
 

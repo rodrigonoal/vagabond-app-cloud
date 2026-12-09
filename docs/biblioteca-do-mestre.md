@@ -36,7 +36,7 @@ Cada um dos 306 perfis do catálogo do mestre e dos nove perfis complementares d
 
 Na Mesa, os 315 perfis podem ser adicionados pelo seletor de inimigos ou pela Consulta. As criaturas complementares são marcadas como Icemark e não entram nos filtros de uso do jogador. Para o Ceifador, informe os PV do invocador: a Mesa usa metade, arredondada para baixo. Perfis que só têm habilidades conservam a Ação livre e mostram as regras no inspetor Tático, sem criar ataques.
 
-Ao copiar uma ficha para a Mesa, cada feitiço leva suas próprias opções de conjuração e descontos. Escolher uma ação para consulta não gasta Mana. Cópias antigas continuam válidas e podem ser atualizadas copiando a ficha novamente. Traços e habilidades de classe aparecem no Perfil; regras situacionais de resistência aparecem na resolução para conferência do mestre. A Resiliência dracônica reduz o dano sofrido quando o tipo corresponde ao registrado na ficha.
+Ao copiar uma ficha para a Mesa, cada feitiço leva suas próprias opções de conjuração e descontos. Escolher uma ação para consulta não gasta Mana. Cópias antigas continuam válidas e podem ser atualizadas copiando a ficha novamente. Habilidades ancestrais, de classe e gerais aparecem no Perfil; regras situacionais de resistência aparecem na resolução para conferência do mestre. A Resiliência dracônica reduz o dano sofrido quando o tipo corresponde ao registrado na ficha.
 
 ### Tabelas
 

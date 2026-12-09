@@ -17,6 +17,24 @@ const enemy = (id: number, profileId: string): GmEnemy => ({
 const marker = (id: number, x: number, y: number): GmToken => ({ id, x, y, kind: 'enemy', name: String(id), color: 'ink', symbol: 'skull' })
 
 describe('ocupação das criaturas na grade quadrada', () => {
+  it('posiciona e gira a base do centauro com dois quadrados enfileirados, sem ampliar no mapa hexagonal', () => {
+    const board = { ...initialGmTable().sessions[0].encounters[0], columns: 8, rows: 8, heroIds: [1], tokens: [] }
+    const link = { type: 'hero', id: 1 } as const
+    for (const ancestry of ['Centauro', 'Centaura', 'Centaur']) {
+      const placed = gmPlaceSizedParticipant(board, link, { x: 7, y: 7 }, { id: 1, ancestry })
+      const token = placed.tokens[0]
+      expect(token).toMatchObject({ width: 1, height: 2, facing: 'north' })
+      expect(gmFootprintCells(token)).toEqual([{ x: 7, y: 6 }, { x: 7, y: 7 }])
+      const turned = gmTurnToken(placed, { ...token, x: 3, y: 3 }, 1)
+      expect(turned).toMatchObject({ width: 2, height: 1, facing: 'east' })
+      expect(gmFootprintCells(turned)).toHaveLength(2)
+    }
+    const hex = gmPlaceSizedParticipant({ ...board, grid: { mode: 'hex', hexKm: 5 } }, link, { x: 2, y: 2 }, { id: 1, ancestry: 'Centaur' })
+    expect(gmFootprintCells(hex.tokens[0], true)).toEqual([{ x: 2, y: 2 }])
+    const human = gmPlaceSizedParticipant(board, link, { x: 2, y: 2 }, { id: 1, ancestry: 'Humano' })
+    expect(gmFootprintCells(human.tokens[0])).toEqual([{ x: 2, y: 2 }])
+  })
+
   it('preserva contagens explícitas e gera bases com o mesmo eixo de simetria', () => {
     for (const family of gmFootprintFamilies) {
       for (let count = 1; count <= 25; count++) {

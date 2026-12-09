@@ -150,7 +150,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
       </div>
     </div>
     {(ancestry || sheet.heroClass) && <details className="identity-extra">
-      <summary>{t('Traços, talentos e treinamentos', 'Traits, perks and training')}</summary>
+      <summary>{t('Habilidades e treinamentos', 'Traits, perks and training')}</summary>
       <div className="identity-origins">
         {ancestry && <section className="identity-origin" aria-label={t('Ancestralidade', 'Ancestry')}>
           <dl className="identity-facts">
@@ -293,8 +293,8 @@ export function englishSource(source: string): string {
   return englishPeopleNames.get(source)
     ?? ({ 'Razão': 'Reason', 'Gratuito': 'Free', 'Compra avulsa': 'Purchase', 'Recebido em jogo': 'Received in play',
       'Fabricado em jogo': 'Crafted in play', 'Lembrado com Sempre preparado': 'Recalled with Resourceful',
-      'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk' } as Record<string, string>)[source]
-    ?? (source.startsWith('Talento de ') ? `Class perk (${englishSource(source.slice('Talento de '.length))})`
+      'Habilidade inicial': 'Starting perk', 'Habilidade de Aptidão': 'Aptitude perk' } as Record<string, string>)[source]
+    ?? (source.startsWith('Habilidade de ') ? `Class perk (${englishSource(source.slice('Habilidade de '.length))})`
       : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 }
 
@@ -317,7 +317,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
   const pending = sheet.perkSlots.filter(({ id }) => !sheet.perks.some(({ slot }) => slot === id)).length
   const skillName = (id: Skill) => english ? englishSkills[id] : skills[id].name
   const assignedSpells = assignedSpellIds(state, sheet)
-  return <Section id="habilidades" title={t('Talentos', 'Perks')} lead={pending ? t(`${pending} por escolher`, `${pending} to choose`) : undefined}>
+  return <Section id="habilidades" title={t('Habilidades', 'Perks')} lead={pending ? t(`${pending} por escolher`, `${pending} to choose`) : undefined}>
     {sheet.heroClass?.id === 'jester' && <SelectField id="jester-path" label={t('Foice e Alaúde', 'Sickle & Lute')}
       value={state.jesterPath ?? ''} options={[
         { id: 'virtuoso', name: 'Virtuoso' },
@@ -333,7 +333,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
         .map((entry) => ({ ...entry, source: ancestry })),
     ]} />
     {sheet.heroClass?.id === 'bard' && <p className="quiet">{t(
-      'Versatilidade dispensa os pré-requisitos de atributo dos talentos.',
+      'Versatilidade dispensa os pré-requisitos de atributo das habilidades gerais.',
       'Well-Versed waives perk stat prerequisites.',
     )}</p>}
     {sheet.objectRulingCandidates.length > 0 && <details className="reference">
@@ -357,7 +357,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
         const fieldId = `perk-${slot.id}`
         const training = slot.mode === 'normal' ? undefined : perkSlotTrainings[slot.mode]
         const otherRequirements = slot.mode === 'witch'
-          ? t('Os demais pré-requisitos do talento também se aplicam.', 'The other perk prerequisites also apply.')
+          ? t('Os demais pré-requisitos da habilidade também se aplicam.', 'The other perk prerequisites also apply.')
           : t('A vaga dispensa os demais pré-requisitos.', 'This slot waives the other prerequisites.')
         const otherPerks = { ...state.perks }
         delete otherPerks[slot.id]
@@ -379,8 +379,8 @@ export function Abilities({ state, sheet, change }: SheetProps) {
               {' '}<span>{otherRequirements}</span>
             </p>}
             <RandomSelectField id={`${fieldId}-input`} label={label} value={decision?.id ?? ''} options={options} catalog
-              blank={options.length ? undefined : t('Nenhum talento elegível', 'No eligible perks')}
-              randomLabel={t('Sortear talento', 'Randomize perk')}
+              blank={options.length ? undefined : t('Nenhuma habilidade elegível', 'No eligible perks')}
+              randomLabel={t('Sortear habilidade', 'Randomize perk')}
               descriptionId={training ? `${fieldId}-training` : undefined}
               onChange={(id) => setPerk(slot.id, id ? { id } : undefined)} />
             {entry && <details key={entry.id} className="reference catalog-detail">

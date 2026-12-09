@@ -112,7 +112,7 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, pr
   const prerequisitesId = useId()
   const action = {
     spells: t('Ler feitiço', 'Read spell'),
-    perks: t('Ler talento', 'Read perk'),
+    perks: t('Ler habilidade', 'Read perk'),
     alchemy: t('Ler item alquímico', 'Read alchemical item'),
     classes: t('Ver classe', 'View class'),
     bestiary: t('Ver ficha de', 'View stat block for'),
@@ -168,7 +168,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   }, [])
   const searchLabel = {
     spells: t('Buscar feitiços', 'Search spells'),
-    perks: t('Buscar talentos', 'Search perks'),
+    perks: t('Buscar habilidades', 'Search perks'),
     alchemy: t('Buscar itens alquímicos', 'Search alchemical items'),
     bestiary: creatureUse !== 'familiar' ? t('Buscar criaturas', 'Search creatures') : undefined,
     classes: undefined,
@@ -310,17 +310,17 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
             onChange={(effect) => setSpellFilters({ ...spellFilters, effect })} />
         </> : catalog === 'perks' ? <>
           <ReferenceFilter id="reference-training" label={t('Treinamento exigido', 'Required training')} value={perkFilters.training}
-            blank={t('Todos os talentos', 'All perks')} options={perkOptions('training', [
+            blank={t('Todas as habilidades', 'All perks')} options={perkOptions('training', [
               { id: 'required', name: t('Exige algum treino', 'Requires training') },
               ...sortOptions(skillIds.map((id) => ({ id, name: t(skills[id].name, englishSkills[id]) }))),
             ])} onChange={(training) => setPerkFilters({ ...perkFilters, training })} />
           <ReferenceFilter id="reference-stat" label={t('Atributo exigido', 'Required stat')} value={perkFilters.stat}
-            blank={t('Todos os talentos', 'All perks')} options={perkOptions('stat', [
+            blank={t('Todas as habilidades', 'All perks')} options={perkOptions('stat', [
               { id: 'required', name: t('Exige algum atributo', 'Requires a stat') },
               ...sortOptions(statIds.map((id) => ({ id, name: t(stats[id], englishStats[id]) }))),
             ])} onChange={(stat) => setPerkFilters({ ...perkFilters, stat })} />
           <ReferenceFilter id="reference-spell" label={t('Feitiço exigido', 'Required spell')} value={perkFilters.spell}
-            blank={t('Todos os talentos', 'All perks')} options={perkOptions('spell', [
+            blank={t('Todas as habilidades', 'All perks')} options={perkOptions('spell', [
               { id: 'required', name: t('Tem pré-requisito de feitiço', 'Has a spell prerequisite') },
               { id: 'any-known', name: t('Aceita qualquer feitiço conhecido', 'Accepts any known spell') },
               { id: 'creates-object', name: t('Exige um feitiço que crie objetos', 'Requires a spell that creates objects') },

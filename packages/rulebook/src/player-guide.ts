@@ -107,7 +107,7 @@ export const playerGuide: Category[] = [
 				[8, 20, 21],
 				[
 					'Força mede vigor, Destreza mede agilidade, Percepção mede atenção e pontaria, Razão mede dedução e lógica, Carisma mede sua desenvoltura social e Sorte rege a reserva que você pode gastar. Na ficha, os valores vão de 2 a 7.',
-					'A classe dá treinamentos iniciais, e ancestralidades e talentos podem dar outros. Você tem um número adicional de treinamentos igual à metade da sua Razão, arredondada para cima. Treinar a mesma perícia novamente não dobra o benefício.',
+					'A classe dá treinamentos iniciais, e habilidades ancestrais e gerais podem dar outros. Você tem um número adicional de treinamentos igual à metade da sua Razão, arredondada para cima. Treinar a mesma perícia novamente não dobra o benefício.',
 				],
 			),
 			topic(
@@ -434,7 +434,7 @@ export const playerGuide: Category[] = [
 				[10, 57, 72, 91, 190],
 				[
 					'Mana é a reserva gasta para conjurar, ampliar dano, ampliar a forma de entrega e manter Concentração nos casos indicados. Sua classe e outras habilidades definem a reserva e o limite. Conhecer um feitiço por si só não concede uma reserva de Mana. Um Descanso restaura a Mana.',
-					'Alguns feitiços podem ser conjurados com custo zero. O talento Segredo de Mana aumenta a reserva em 2 e o limite em 1 por vez que for escolhido.',
+					'Alguns feitiços podem ser conjurados com custo zero. A habilidade Segredo de Mana aumenta a reserva em 2 e o limite em 1 a cada vez que for escolhida.',
 					castingLimitReference.pt,
 					rule('Amplificar dano', castingRules[2]),
 					rule('Amplificar efeito', 'Aplique a amplificação de efeito quando a descrição do feitiço oferecer essa opção.'),
@@ -516,10 +516,10 @@ export const playerGuide: Category[] = [
 				[
 					rule('Ganhos por nível', 'Seus PV máximos aumentam com Força × nível, e sua classe concede habilidades novas ou aprimoradas.', [
 						'Em níveis pares, aumente um atributo em 1 até 7.',
-						'Em níveis ímpares depois do 1º, ganhe um talento conforme a tabela da classe.',
+						'Em níveis ímpares depois do 1º, ganhe uma habilidade geral conforme a tabela da classe.',
 						'Um aumento de Razão pode trazer outro treinamento ao aumentar sua metade arredondada para cima.',
 					]),
-					rule('Concessões repetidas', 'Se uma característica, habilidade de classe ou talento conceder um talento ou feitiço que você já tem, pode escolher outro do mesmo tipo para o qual se qualifica. O jogo não tem nível máximo.'),
+					rule('Concessões repetidas', 'Se uma habilidade ancestral, de classe ou geral conceder uma habilidade geral ou feitiço que você já tem, pode escolher uma opção do mesmo tipo para a qual se qualifica. O jogo não tem nível máximo.'),
 				],
 				'Level Up Milestone',
 			),
@@ -534,8 +534,8 @@ export const playerGuide: Category[] = [
 				`Com ${classFeatureTitles['feral-shift']}, o Druida pode usar uma ação da Fera ao conjurar Metamorfose sobre si. Por Soltar a Fera, a partir do nível 6, pode dar duração contínua à conjuração quando for seu único alvo.`,
 			], 'Polymorph Savagery Feral Shift Beast Mode'),
 			topic('servos', 'Invocações, familiares e companheiros', [64, 68, 97], [
-				'O talento Invocador usa um ritual de uma Cena para determinar um ser com Dados de Vida de até o seu nível. Conjurar esse ser custa 1 Mana por Dado de Vida, e mantê-lo por Concentração custa 1 Mana no seu turno. Despedir e reconjurar a mesma ficha não recupera seus usos limitados.',
-				'O talento Familiar permite conjurar um ser Pequeno com 1 Dado de Vida. Ele usa sua perícia de conjuração nos testes, e você pode conjurar a partir dele. Companheiro animal exige uma Jornada para domar e treinar uma Fera não hostil com Dados de Vida de até seu nível. O companheiro usa sua Sobrevivência nos testes.',
+				'A habilidade Invocador usa um ritual de uma Cena para determinar um ser com Dados de Vida de até o seu nível. Conjurar esse ser custa 1 Mana por Dado de Vida, e mantê-lo por Concentração custa 1 Mana no seu turno. Despedir e reconjurar a mesma ficha não recupera seus usos limitados.',
+				'A habilidade Familiar permite conjurar um ser Pequeno com 1 Dado de Vida. Ele usa sua perícia de conjuração nos testes, e você pode conjurar a partir dele. Companheiro animal exige uma Jornada para domar e treinar uma Fera não hostil com Dados de Vida de até seu nível. O companheiro usa sua Sobrevivência nos testes.',
 				`${spellTitles.raise} usa as fichas originais dos corpos aptos, com as mudanças indicadas no feitiço. A soma de Dados de Vida dos seres reanimados pode chegar ao seu nível.`,
 			], 'Conjurer Familiar Animal Companion Raise undead summon'),
 			topic('mecanicas-de-classe', 'Recursos e progressão de classe', [27, 29, 41, 47, 57, 63], [

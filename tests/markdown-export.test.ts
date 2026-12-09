@@ -53,7 +53,7 @@ describe('Markdown export', () => {
 				'## Inventário',
 				'## Modificadores e Sentidos',
 				'## Regras dos Ataques',
-				'## Talentos',
+				'## Habilidades',
 				'## Feitiços',
 			],
 		);

@@ -55,8 +55,8 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   if (recursos.mana !== null) resources.push(['Mana', `${recursos.mana.atual} / ${recursos.mana.maximo}`])
   if (recursos.limiteDeConjuracao !== null) resources.push([t(glossary.casting.castMax, 'Max Mana per Spell'), recursos.limiteDeConjuracao])
   if (sheet.imunidades.length) resources.push([t('Imunidades', 'Immunities'), sheet.imunidades.join(' · ')])
-  if (recursos.feiticosEmConcentracao) resources.push([t(glossary.casting.focus, 'Focus'),
-    recursos.feiticosEmConcentracao.map(({ nome }) => nome).join(' · ')])
+  const focus = [...recursos.feiticosEmConcentracao ?? [], ...recursos.habilidadesEmConcentracao ?? []]
+  if (focus.length) resources.push([t(glossary.casting.focus, 'Focus'), focus.map(({ nome }) => nome).join(' · ')])
   for (const { nome, valor } of recursos.registros ?? []) resources.push([nome, valor])
   if (recursos.preparosDeFeitico) resources.push([t('Preparos de feitiço', 'Spell preparations'),
     recursos.preparosDeFeitico.map(({ descricao }) => descricao).join(' / ')])
@@ -116,7 +116,7 @@ export function formatSheetMarkdown(sheet: SheetPayload) {
   )
   section(t('Decisões da mesa', 'GM rulings'), sheet.decisoesDaMesa.map((text) => `- ${prose(text)}`).join('\n'))
 
-  section(t('Talentos', 'Perks'), textBlocks([...habilidades.tracos, ...habilidades.habilidadesDeClasse]), habilidades.talentos.map(({ nome, escolha, origem, efeito }) => {
+  section(t('Habilidades', 'Perks'), textBlocks([...habilidades.tracos, ...habilidades.habilidadesDeClasse]), habilidades.talentos.map(({ nome, escolha, origem, efeito }) => {
     const details: [string, Cell][] = [[t('Origem', 'Source'), origem]]
     if (escolha) details.push([t('Escolha', 'Choice'), escolha])
     return [`### ${inline(nome)}`, facts(details), efeito && prose(efeito)].filter(Boolean).join('\n\n')

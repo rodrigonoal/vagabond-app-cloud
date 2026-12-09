@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import {
-  Angry, ArrowDown, Ban, Brain, Eye, EyeOff, Flame, Ghost, HeartHandshake, Layers3,
+  Angry, ArrowDown, Ban, Brain, Eye, EyeOff, Flame, Ghost, HeartHandshake,
   Link2, LockKeyhole, Moon, Plus, ShieldOff, Skull, Wind, X, Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
-import { sheetConditionIds } from '@vagabond/domain/sheet-tracking'
+import { sheetConditionIds, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetConditionId } from '@vagabond/domain/sheet-tracking'
 import { Section } from './controls'
 import { HelperText } from './HelperText'
@@ -23,7 +23,9 @@ const visuals = {
   vulnerable: [ShieldOff, 'red'],
 } satisfies Record<SheetConditionId, [LucideIcon, string]>
 
-export function PlayConditions({ sheet, state, change }: Omit<SheetProps, 'change'> & { change?: SheetProps['change'] }) {
+export function PlayConditions({ sheet, state, change, inBeastForm }: Omit<SheetProps, 'change'> & {
+  change?: SheetProps['change']; inBeastForm?: boolean
+}) {
   const language = useLanguage()
   const t = useT()
   const addButton = useRef<HTMLButtonElement>(null)
@@ -35,7 +37,7 @@ export function PlayConditions({ sheet, state, change }: Omit<SheetProps, 'chang
     if (note.trim()) notes.add(note.trim())
     active.set(id, notes)
   }
-  if (sheet.gear.restrained) {
+  if (!inBeastForm && sheet.gear.restrained) {
     const notes = active.get('restrained') ?? new Set<string>()
     notes.add(t('A armadura exige mais Força.', 'The armor requires more Might.'))
     active.set('restrained', notes)
@@ -46,7 +48,11 @@ export function PlayConditions({ sheet, state, change }: Omit<SheetProps, 'chang
   const close = () => setSelection(undefined)
   const add = () => {
     const newConditions = (selection ?? []).filter((id) => !active.has(id)).map((id) => ({ id, note: '' }))
-    if (newConditions.length) change?.({ tracking: { ...state.tracking, conditions: [...recorded, ...newConditions] } })
+    if (newConditions.length) {
+      const tracking = newConditions.some(({ id }) => id === 'berserk')
+        ? trackConcentration(state.tracking, []) : state.tracking
+      change?.({ tracking: { ...tracking, conditions: [...recorded, ...newConditions] } })
+    }
     close()
   }
   const remove = (id: SheetConditionId) => {
@@ -54,7 +60,7 @@ export function PlayConditions({ sheet, state, change }: Omit<SheetProps, 'chang
     change?.({ tracking: { ...state.tracking, conditions: recorded.filter((entry) => entry.id !== id) } })
   }
 
-  return <Section id="estados-jogo" title={t('Estados', 'Conditions')} icon={<Layers3 size={24} aria-hidden="true" />} lead={change &&
+  return <Section id="estados-jogo" title={t('Estados', 'Conditions')} lead={change &&
     <button ref={addButton} type="button" className="play-condition-add" aria-haspopup="dialog"
       aria-label={t('Adicionar estados', 'Add conditions')} onClick={() => setSelection([])}>
       <Plus size={16} aria-hidden="true" />{t('Adicionar', 'Add')}

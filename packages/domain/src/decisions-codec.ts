@@ -3,7 +3,7 @@ import { deriveCharacter } from './character'
 import { arrays, initialDecisions, skillIds } from './choices'
 import type { Decisions, PerkDecision } from './choices'
 import { isProgressState, jesterPaths } from './progress'
-import { migrateLegacyTracking, readSheetTracking } from './sheet-tracking'
+import { migrateLegacyTracking, readSheetTracking, trackConcentration } from './sheet-tracking'
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -47,6 +47,7 @@ export function removeRetiredHomebrew(state: Decisions): Decisions {
   const revisions = progress?.revisions?.filter(({ before, after }) => [before, after].every((value) =>
     typeof value === 'string' ? keepSpell(value) : currentPerk(value) === value))
   const concentration = tracking?.concentration?.filter(keepSpell)
+  const hexEffects = tracking?.hex?.effects.filter(({ spellId }) => keepSpell(spellId))
   const temporarySpells = tracking?.temporarySpells?.filter(keepSpell)
   const preparations = tracking?.preparations?.filter(({ spell }) => keepSpell(spell))
   const changed = Object.keys(perks).length !== Object.keys(state.perks).length
@@ -58,9 +59,11 @@ export function removeRetiredHomebrew(state: Decisions): Decisions {
     })
     || revisions?.length !== progress?.revisions?.length || concentration?.length !== tracking?.concentration?.length
     || temporarySpells?.length !== tracking?.temporarySpells?.length || preparations?.length !== tracking?.preparations?.length
+    || hexEffects?.length !== tracking?.hex?.effects.length
   if (!changed) return state
   return { ...state, perks, spells, progress: progress && { ...progress, advances, revisions },
-    tracking: tracking && { ...tracking, concentration, temporarySpells, preparations } }
+    tracking: tracking && { ...(concentration ? trackConcentration(tracking, concentration) : tracking), temporarySpells, preparations,
+      hex: tracking.hex && hexEffects?.length ? { ...tracking.hex, effects: hexEffects } : undefined } }
 }
 
 export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | undefined {

@@ -8,8 +8,11 @@ import type { Character } from '@vagabond/domain/character'
 import { holyDiverSaveInEnglish, holyDiverSaves } from '@vagabond/domain/class-modifiers'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { elementName } from '@vagabond/rulebook/draconic'
+import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
+import { beastStatText } from './BeastReference'
 import { HelperText } from './HelperText'
 import { displayName, useLanguage, useT } from './language'
+import type { Language } from './language'
 
 const saveNames = {
   endure: ['Fortitude', 'Endure'], reflex: ['Reflexos', 'Reflex'], will: ['Vontade', 'Will'],
@@ -29,10 +32,10 @@ export function saveModifierInEnglish(text: string) {
   return `Skirmisher reduces the armor penalty by up to ${text.match(/\d+/)?.[0] ?? 1}.`
 }
 
-export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; tracking?: SheetTracking }) {
-  const t = useT()
-  const language = useLanguage()
-  const notes = new Map<string, { label?: string; text: ReactNode }>()
+type SaveNotes = Map<string, { label?: string; text: ReactNode }>
+
+function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, language: Language, t: ReturnType<typeof useT>): SaveNotes {
+  const notes: SaveNotes = new Map()
   const scavenger = sheet.saveConditions.find(({ id }) => id === 'scavenger')
   for (const { id, penalty, modifiers } of sheet.saves) {
     const [pt, en] = saveNames[id]
@@ -60,6 +63,14 @@ export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; track
     text: sheet.damageImmunities.map((damage) => t(damage, damageTypes[damage].name)).join(', '),
   })
   const reduction = sheet.damageReduction
+  if (tracking?.virtuoso === 'resolve' && sheet.features.some(({ id }) => id === 'virtuoso')) {
+    notes.set('virtuoso-resolve', { label: t('Resolução', 'Resolve'),
+      text: t('Vantagem nos testes de resistência do grupo nesta rodada.', 'The party has Favor on Saves this Round.') })
+  }
+  if (sheet.gear.rageDamageReduction) notes.set('rage-damage-reduction', {
+    label: t('Redução de dano', 'Damage reduction'),
+    text: t(`−${sheet.gear.rageDamageReduction} por dado recebido · Fúria`, `−${sheet.gear.rageDamageReduction} per incoming damage die · Rage`),
+  })
   if (reduction) {
     const spell = reduction.spellId ? spellById.get(reduction.spellId) : undefined
     const damage = reduction.damage ?? spell?.damageBase
@@ -85,6 +96,30 @@ export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; track
   for (const { entry, text } of situationalSaveReminders(sheet)) {
     notes.set(entry.id, { label: displayName(language, entry), text: t(...text) })
   }
+  return notes
+}
+
+export function PlaySaveModifiers({ sheet, tracking, shape }: { sheet: Character; tracking?: SheetTracking; shape?: CreatureProfile }) {
+  const t = useT()
+  const language = useLanguage()
+  const notes: SaveNotes = shape ? new Map() : ownSaveNotes(sheet, tracking, language, t)
+  if (shape) {
+    const stats = [
+      ['Senses', t('Sentidos', 'Senses')],
+      ['Immune', t('Imunidades a dano', 'Damage immunities')],
+      ['Weak', t('Fraquezas', 'Weaknesses')],
+      ['Status Immunities', t('Imunidades a condições', 'Condition immunities')],
+    ] as const
+    for (const [id, label] of stats) {
+      const value = shape.stats[id]
+      if (value) notes.set(id, { label, text: beastStatText(value, language === 'en') })
+    }
+    const armorType = shape.stats.Armor?.match(/\[(.+)\]/)?.[1]
+    if (armorType) notes.set('beast-armor', { label: t('Armadura da fera', 'Beast armor'), text: beastStatText(armorType, language === 'en') })
+    const tempest = Math.floor((sheet.level + 2) / 4)
+    if (tempest > 0) notes.set('tempest-within', { label: t('Tempestade interior', 'Tempest Within'),
+      text: t(`−${tempest} de dano de Frio, Fogo e Choque.`, `−${tempest} Cold, Fire, and Shock damage.`) })
+  }
   for (const [index, { kind, amount, note }] of (tracking?.modifiers ?? []).entries()) {
     if (kind !== 'endure' && kind !== 'reflex' && kind !== 'will') continue
     if (!amount && !note.trim()) continue
@@ -96,10 +131,10 @@ export function PlaySaveModifiers({ sheet, tracking }: { sheet: Character; track
   const active = new Set(tracking?.conditions?.map(({ id }) => id))
   if (active.has('confused')) notes.set('confused', { label: statusRules.confused[language].name, text: statusRules.confused[language].text })
   if (active.has('invisible')) notes.set('invisible', { label: statusRules.invisible[language].name, text: statusRules.invisible[language].text })
-  if (active.has('berserk') && !sheet.immunities.some((id) => id === 'frightened')) {
+  if (active.has('berserk') && (shape || !sheet.immunities.some((id) => id === 'frightened'))) {
     notes.set('berserk', { label: statusRules.berserk[language].name, text: t('Você não pode ficar Amedrontado.', 'You cannot become Frightened.') })
   }
-  if (sheet.gear.restrained || (['blinded', 'incapacitated', 'paralyzed', 'restrained', 'unconscious', 'vulnerable'] as const).some((id) => active.has(id))) {
+  if ((!shape && sheet.gear.restrained) || (['blinded', 'incapacitated', 'paralyzed', 'restrained', 'unconscious', 'vulnerable'] as const).some((id) => active.has(id))) {
     notes.set('vulnerable', { label: statusRules.vulnerable[language].name,
       text: t('Desvantagem nas resistências contra ataques.', 'Hinder on Saves against attacks.') })
   }

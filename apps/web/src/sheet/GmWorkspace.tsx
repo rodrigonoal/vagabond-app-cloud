@@ -18,7 +18,7 @@ import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
 import { gmApplyResolution, gmIsAttack, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
-import { gmApplyDruidForm, gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmPlaceSizedParticipant, gmTokenSize } from '@vagabond/domain/gm-size'
+import { gmApplyDruidForm, gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmParticipantFootprint, gmPlaceSizedParticipant, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmCanUseForceOfNature, gmDruidLevel, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { GmDruidPanel } from './GmDruidPanel'
 import type { GmDruidChoice } from '@vagabond/domain/gm-table'
@@ -831,8 +831,8 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
   const tacticalMap = encounter.grid?.mode !== 'hex'
   const assistance = !encounter.tacticalOff
   const pending = placement && (placement.type === 'hero' ? heroes : encounter.enemies).find(({ id }) => id === placement.id)
-  const pendingCreature = placement?.type === 'creature' ? encounter.enemies.find(({ id }) => id === placement.id) : undefined
-  const pendingFootprint = gmCreatureFootprint(pendingCreature ?? (placement?.type === 'hero' ? gmHeroForm(encounter, placement.id) : undefined))
+  const pendingHero = placement?.type === 'hero' ? heroes.find(({ id }) => id === placement.id) : undefined
+  const pendingFootprint = placement && gmParticipantFootprint(encounter, placement, pendingHero)
   const savedFootprint = selectedToken?.footprint
   const profileFootprint = savedFootprint && savedFootprint.archetype !== 'custom' && !selectedToken?.size
     ? gmCreatureFootprint(selectedCreature) : undefined
@@ -1005,7 +1005,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
           if (!measuring && window.matchMedia(gmCompactQuery).matches) focusMap()
         }} />}
       {flankers.length >= 2 && <small>{selectedHero?.combat?.perks.includes('situational-awareness')
-          ? t('Possível flanqueamento. O talento impede Vulnerável pelo flanqueamento. Dano de ataque +2 se confirmado.',
+          ? t('Possível flanqueamento. A habilidade impede Vulnerável pelo flanqueamento. Dano de ataque +2 se confirmado.',
             'Possible flank. The perk prevents Vulnerable from flanking. Attack damage +2 if confirmed.')
           : t('Possível flanqueamento. Vulnerável e dano de ataque +2 se confirmado.', 'Possible flank. Vulnerable and attack damage +2 if confirmed.')}{' '}
           {flankers.map(nameOf).join(', ')}</small>}
@@ -1035,7 +1035,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         cancelPlacement={() => setPlacement(undefined)} onPlace={(x, y) => {
           if (!placement) return
           if (tacticalMap && pendingFootprint && !gmFitFootprint(encounter, { x, y }, pendingFootprint)) return false
-          edit((current) => gmPlaceSizedParticipant(current, placement, { x, y }), true, t('Posicionamento no mapa', 'Map placement'))
+          edit((current) => gmPlaceSizedParticipant(current, placement, { x, y }, pendingHero), true, t('Posicionamento no mapa', 'Map placement'))
           setPlacement(undefined)
         }} onHeroAppearance={onHeroTokenChange}
         onSelect={(id) => {

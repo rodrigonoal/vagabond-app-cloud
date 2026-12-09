@@ -19,9 +19,12 @@ import type { LevelChoices } from '@vagabond/domain/progress'
 import { ancestryTrainingSkills, perkById, spellById } from '@vagabond/domain/abilities'
 import { arrays, initialDecisions, statIds } from '@vagabond/domain/choices'
 import { statusRules } from '@vagabond/rulebook/status'
-import { currentResources, modifierTotal } from '@vagabond/domain/sheet-tracking'
+import { currentResources, modifierTotal, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
+import { hasActiveHarpyFlight } from '@vagabond/domain/concentration'
+import { activeDruidForm } from '@vagabond/domain/player-creatures'
+import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import type { Decisions, Issue } from '@vagabond/domain/choices'
 import { BackupSizeError, canBackUpCharacter } from '@vagabond/domain/backup'
 import type { ImportedCharacter } from '@vagabond/domain/backup'
@@ -48,9 +51,14 @@ import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayAlchemy, PlayAttributes, PlayMagic, PlaySkills, PlayTraits } from './sheet/PlayDetails'
 import { PlayDialog } from './sheet/PlayDialog'
 import { PlayResources } from './sheet/PlayResources'
+import { PlayRage } from './sheet/PlayRage'
+import { PlayHex } from './sheet/PlayHex'
+import { PlayVirtuoso } from './sheet/PlayVirtuoso'
 import { PlaySaveModifiers, saveModifierInEnglish } from './sheet/PlaySaveModifiers'
 import { QuickDiceRoller } from './sheet/QuickDiceRoller'
 import { PlayConditions } from './sheet/PlayConditions'
+import { PlayConcentration } from './sheet/PlayConcentration'
+import { PlayBeastSpeeds, PlayWildShape } from './sheet/PlayWildShape'
 import { CreateProgress, PlayProgress } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
@@ -214,7 +222,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     state.perks = Object.fromEntries(Object.entries(state.perks).filter(([id, choice]) => {
       if (activePerks.has(id)) return true
       const perk = perkById.get(choice.id)
-      mention(`talento ${perk?.name ?? choice.id} sem concessão`, `perk ${perk?.original ?? choice.id} with no grant`)
+      mention(`habilidade ${perk?.name ?? choice.id} sem concessão`, `perk ${perk?.original ?? choice.id} with no grant`)
       return false
     }))
 
@@ -314,8 +322,8 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   return { state, removed }
 }
 
-function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> & {
-  play?: boolean; tracking?: SheetTracking
+function Resources({ sheet, play = false, tracking, shape }: Pick<SheetProps, 'sheet'> & {
+  play?: boolean; tracking?: SheetTracking; shape?: CreatureProfile
 }) {
   const language = useLanguage()
   const t = useT()
@@ -323,31 +331,43 @@ function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> 
   const distance = (feet: number | null) => feet === null ? '—' : formatDistance(feet, english, true)
   const { speed, saves } = trackedStatistics(sheet, tracking)
   const travel = formatTravelDistance(speed === null ? null : speed / feetPerSquare, english)
-  const movement = [
-    { name: t('Combate', 'Combat'), value: distance(speed), unit: t('por turno', 'per turn'), squares: speed === null ? undefined : formatSquares(speed, english) },
+  const alternateModes = play ? [
+    ...sheet.modes.flatMap(({ name }) => name === 'Escalada' ? [t('Escalada', 'Climb')]
+      : name === 'Natação' ? [t('Natação', 'Swim')] : []),
+    ...(hasActiveHarpyFlight(sheet, tracking?.concentration) ? [t('Voo', 'Fly')] : []),
+  ] : []
+  const perTurn = (name: string) => ({
+    name, value: distance(speed), unit: t('por turno', 'per turn'),
+    squares: speed === null ? undefined : formatSquares(speed, english),
+  })
+  const movement: { name: string; value: string; unit: string; squares?: string }[] = [
+    perTurn(t('Combate', 'Combat')),
+    ...alternateModes.map(perTurn),
     { name: t('Exploração', 'Crawl'), value: distance(sheet.crawl), unit: t('por cena', 'per scene'), squares: sheet.crawl === null ? undefined : formatSquares(sheet.crawl, english) },
     { name: t('Viagem', 'Travel'), value: travel, unit: t('por jornada', 'per shift') },
   ]
   const movementNotes = <>
     {sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.')}</p>}
-    {sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
+    {!play && sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
   </>
   return <>
     <Section id={play ? 'velocidades-jogo' : 'velocidades'} title={t('Velocidades', 'Speeds')}>
-      <dl className="speed-grid">
+      {shape ? <PlayBeastSpeeds shape={shape} tracking={tracking} /> : <dl className="speed-grid" data-extra-modes={alternateModes.length > 0 || undefined}>
         {movement.map(({ name, value, unit, squares }) => <div key={name}>
           <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
         </div>)}
-      </dl>
+      </dl>}
       {!play && sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
-      {(sheet.effectiveSize || sheet.modes.length > 1) && (play ? <details className="play-movement">
+      {!shape && (sheet.effectiveSize || (!play && sheet.modes.length > 1)) && (play ? <details className="play-movement">
         <summary>{t('Movimento e tamanho', 'Movement and size')}</summary>
         <div className="secondary-facts">{movementNotes}</div>
       </details> : <div className="text-blocks secondary-facts">{movementNotes}</div>)}
     </Section>
     <Section id={play ? 'resistencias-jogo' : 'recursos'} title={t('Resistências', 'Saves')}>
-      <SaveCards saves={saves} showModifiers={!play} />
-      {play ? <PlaySaveModifiers sheet={sheet} tracking={tracking} /> : <div className="text-blocks secondary-facts">
+      <SaveCards saves={shape ? saves.map((save) => ({ ...save,
+        difficulty: save.difficulty === null ? null : save.difficulty - save.penalty,
+      })) : saves} showModifiers={!play} />
+      {play ? <PlaySaveModifiers sheet={sheet} tracking={tracking} shape={shape} /> : <div className="text-blocks secondary-facts">
         {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, english)}.</p>}
         {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
         {sheet.saveConditions.map((condition) => <p key={condition.id}>{t(condition.pt, condition.en)}</p>)}
@@ -394,31 +414,45 @@ const playColumns = {
     ['saves', 'skills', 'spells', 'formulas', 'attributes', 'traits'],
   ],
   mobile: [
-    ['resources', 'saves', 'attacks', 'traits', 'skills', 'spells', 'attributes', 'inventory', 'formulas'],
+    ['resources', 'saves', 'attacks', 'skills', 'spells', 'traits', 'attributes', 'inventory', 'formulas'],
   ],
 } as const
 
-function PlayBoard({ state, sheet, change, hasMagic, openCalculator, stacked, confirmResourceSteps, showLuckRest }: Omit<SheetProps, 'change'> & {
-  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: () => void; stacked?: boolean; confirmResourceSteps?: boolean; showLuckRest?: boolean
+function PlayBoard({ state, sheet, change, hasMagic, openCalculator, enableTransfiguration, stacked, confirmResourceSteps, showLuckRest }: Omit<SheetProps, 'change'> & {
+  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: () => void; enableTransfiguration?: boolean
+  stacked?: boolean; confirmResourceSteps?: boolean; showLuckRest?: boolean
 }) {
   const desktopViewport = useMediaQuery('(min-width: 48rem) and (hover: hover)')
   const desktop = desktopViewport && !stacked
   const wide = useMediaQuery('(min-width: 90rem)')
   const layout = stacked ? 'solo' : desktop ? wide ? 'wide' : 'compact' : 'mobile'
   const props = { state, sheet, change }
-  const resources = <PlayResources {...props} confirmSteps={confirmResourceSteps} showLuckRest={showLuckRest} />
-  const conditions = <PlayConditions {...props} />
+  const shape = stacked ? undefined : activeDruidForm(sheet, state.tracking)
+  const resources = <PlayResources {...props} shape={shape} confirmSteps={confirmResourceSteps} showLuckRest={showLuckRest} recoveryActions={!stacked} />
+  const conditions = <PlayConditions {...props} inBeastForm={Boolean(shape)} />
+  const traits = <PlayTraits sheet={sheet} shape={shape} />
+  const magic = hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax} openCalculator={openCalculator} />
+  const focus = !stacked && change && <PlayConcentration {...props} change={change} />
+  const hasSpellStack = hasMagic || sheet.heroClass?.id === 'witch'
   const sections = {
     resources: <div className="play-resource-stack">{resources}{conditions}</div>,
     conditions,
-    saves: <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play /></div>,
-    attacks: <Combat sheet={sheet} play />,
-    traits: <PlayTraits sheet={sheet} />,
+    saves: <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play shape={shape} /></div>,
+    attacks: <Combat sheet={sheet} play shape={shape} hiddenAttacks={state.tracking?.hiddenAttacks}
+      tracking={state.tracking} onTrackingChange={!stacked && change ? (tracking) => change({ tracking }) : undefined}
+      virtuosoValor={state.tracking?.virtuoso === 'valor' && sheet.features.some(({ id }) => id === 'virtuoso')}
+      onHiddenAttacksChange={!stacked && change ? (hiddenAttacks) => change({ tracking: { ...state.tracking, hiddenAttacks } }) : undefined} />,
+    traits: !stacked && change ? <div className="play-trait-stack">
+      {!hasSpellStack && focus}
+      <PlayRage {...props} change={change} /><PlayVirtuoso {...props} change={change} />{traits}
+    </div> : traits,
     skills: <PlaySkills sheet={sheet} desktop={desktop} />,
-    spells: hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax} openCalculator={openCalculator} />,
+    spells: !stacked && change && hasSpellStack ? <div className="play-spell-stack">
+      <PlayHex {...props} change={change} /><PlayWildShape {...props} shape={shape} change={change} />{magic}{focus}
+    </div> : magic,
     attributes: <PlayAttributes sheet={sheet} />,
     inventory: <ManualInventory {...props} desktop={desktop} />,
-    formulas: <PlayAlchemy sheet={sheet} />,
+    formulas: <PlayAlchemy state={state} sheet={sheet} change={enableTransfiguration ? change : undefined} />,
   }
   return <div className="play-board" data-magic={hasMagic} data-layout={layout}>
     {layout === 'solo' && <div className="solo-sheet-resources">{resources}</div>}
@@ -917,12 +951,24 @@ export default function App() {
           </div>
           {!narrowSheet && editorSummary}
         </div> : editing && <>
-          <PlayBoard {...props} hasMagic={hasMagic} openCalculator={openCalculator} />
+          <PlayBoard {...props} hasMagic={hasMagic} openCalculator={openCalculator} enableTransfiguration />
           {hasMagic && <PlayDialog title={t('Calculadora de magia', 'Spell calculator')}
             open={calculatorOpen} onClose={() => setCalculatorOpen(false)} wide keepMounted>
             <SpellDeliveryCalculator sheet={sheet} currentMana={current.mana} maximumMana={current.maxMana}
               currentHp={current.hp} castMaxModifier={modifierTotal(state.tracking, 'cast-max')}
               conditionIds={state.tracking?.conditions?.map(({ id }) => id)}
+              account={cloudAccount} heroId={cloudHero?.owner === cloudAccount ? cloudHero?.record.id : undefined}
+              concentration={state.tracking?.concentration} hex={state.tracking?.hex}
+              onRecordCast={calculatorOpen ? ({ cost, focus, hex }) => {
+                if (cost || focus || hex) props.change({ tracking: { ...(focus ? trackConcentration(state.tracking, focus.active, focus) : state.tracking),
+                  ...(hex && { hex }),
+                  ...(cost?.mana && current.mana != null && { mana: current.mana - cost.mana }),
+                  ...(cost?.hp && current.hp != null && {
+                    hp: current.hp - cost.hp, castingHpSpent: (state.tracking?.castingHpSpent ?? 0) + cost.hp,
+                  }),
+                } })
+                setCalculatorOpen(false)
+              } : undefined}
               onManaChange={calculatorOpen ? (mana) => props.change({ tracking: { ...state.tracking, mana } }) : undefined} />
           </PlayDialog>}
         </>}

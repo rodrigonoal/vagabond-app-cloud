@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
+import { useId, useState } from 'react'
 import Button from '@mui/material/Button'
-import { HelperText } from './HelperText'
+import { ChevronDown, Eye, EyeOff } from 'lucide-react'
+import { spellById } from '@vagabond/domain/abilities'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { equipmentRules, gearRulings, metals, startingPacks, commonPackItems, weaponProperties, startingPackName } from '@vagabond/rulebook/gear'
 import { equipmentRulesEn, gearCategoriesEn, gearRulingsEn, metalsEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
@@ -9,6 +9,7 @@ import { alchemyItems, alchemyUseRules } from '@vagabond/rulebook/magic'
 import { englishAlchemyUseRules } from '@vagabond/rulebook/magic-en'
 import { itemById, itemCatalog, itemKey, metalById, needsSlotRuling, noWornClothing, outsideInventory, preferredAttackSkill, purchasePrice } from '@vagabond/domain/gear'
 import type { GearAttack } from '@vagabond/domain/gear'
+import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { money } from '@vagabond/domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
 import { FilterableSelectField, QuantityField, Section, SelectField } from './controls'
@@ -20,6 +21,9 @@ import { usePackMarkers } from './PackIndicators'
 import { RuleMarkers } from './RuleMarker'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import { formatDistance } from '@vagabond/domain/distance'
+import { PlayDragonBreath, PlayHunterMark, PlayImbuedWeapon } from './PlayAttackAbilities'
+import { PlayBeastRules } from './PlayWildShape'
+import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 
 const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
 function Shop({ state, sheet, change }: SheetProps) {
@@ -275,10 +279,38 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   </p>
 }
 
-export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { play?: boolean }) {
+export function Combat({ sheet, play = false, hiddenAttacks, onHiddenAttacksChange, virtuosoValor, tracking, onTrackingChange, shape }: Pick<SheetProps, 'sheet'> & {
+  play?: boolean; hiddenAttacks?: readonly string[]; onHiddenAttacksChange?: (ids: string[]) => void
+  virtuosoValor?: boolean
+  tracking?: SheetTracking
+  onTrackingChange?: (tracking: SheetTracking) => void
+  shape?: CreatureProfile
+}) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
+  const [revealAttacks, setRevealAttacks] = useState(false)
+  const hidden = new Set(onHiddenAttacksChange ? hiddenAttacks : [])
+  const visible = (id: string) => revealAttacks || !hidden.has(id)
+  const detailsPrefix = useId()
+  const [expanded, setExpanded] = useState<string[]>([])
+  const detailsId = (id: string) => `${detailsPrefix}-${id}`
+  const attackHeading = (id: string, name: string, hasDetails = false) => <div className="play-attack-title">
+    <h3>{name}</h3>
+    {hasDetails && <button className="icon-action play-attack-expand" type="button"
+      aria-label={t(`Detalhes de ${name}`, `${name} details`)} aria-expanded={expanded.includes(id)} aria-controls={detailsId(id)}
+      onClick={() => setExpanded((current) => current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id])}>
+      <ChevronDown size={16} aria-hidden="true" />
+    </button>}
+    {onHiddenAttacksChange && <button className="icon-action" type="button" aria-label={hidden.has(id)
+      ? t(`Mostrar ${name}`, `Show ${name}`) : t(`Ocultar ${name}`, `Hide ${name}`)} onClick={() => {
+      if (hidden.has(id)) {
+        hidden.delete(id)
+        if (!hidden.size) setRevealAttacks(false)
+      } else hidden.add(id)
+      onHiddenAttacksChange([...hidden])
+    }}>{hidden.has(id) ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}</button>}
+  </div>
   const breathRange = t(`Cone de ${formatDistance(15, false)}`, '15 ft cone')
   const breathCheck = sheet.saves.filter(({ id }) => id === 'endure' || id === 'will').map(({ id, name, difficulty }) =>
     <div key={id}>{t(name, id === 'endure' ? 'Endure' : 'Will')} <strong>{difficulty ?? '—'}</strong></div>)
@@ -294,6 +326,13 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
     return `${displayName(language, line.item)}${line.quantity > 1 ? ` (${copy})` : ''}`
   }
   const properties = language === 'en' ? weaponPropertiesEn : weaponProperties
+  const imbueChange = onTrackingChange && sheet.features.some(({ id }) => id === 'enspell') ? onTrackingChange : undefined
+  const weapons = attacks.filter(({ id }) => id !== 'unarmed').map((attack) => ({ id: attack.id, name: attackName(attack) }))
+  const imbuedWeapon = tracking?.details?.['imbued-weapon']
+  const imbuedSpell = spellById.get(tracking?.details?.['imbued-spell'] ?? '')
+  const imbueFallback = imbuedSpell
+    ? !weapons.some(({ id }) => id === imbuedWeapon && visible(id))
+    : !weapons.some(({ id }) => visible(id))
   const classCastingSkill = sheet.heroClass?.casting?.skill
   const casting = sheet.skillList.find(({ id }) => id === classCastingSkill)
   const castTitle = t('Conjurar', 'Cast')
@@ -308,58 +347,93 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
       }] : []
     }),
   ]
-  return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')} lead={`${gear.hands}/2 ${t('mãos', 'hands')} · ${gear.weaponSlots}/3 ${t('espaços', 'slots')}`}>
+  const load = `${gear.hands}/2 ${t('mãos', 'hands')} · ${gear.weaponSlots}/3 ${t('espaços', 'slots')}`
+  const hasHidden = attacks.some(({ id }) => hidden.has(id)) || !!sheet.natural && hidden.has('natural-breath')
+    || castProfiles.some(({ id }) => hidden.has(`cast-${id}`))
+  const naturalName = sheet.natural && displayName(language, sheet.natural)
+  const ownLead = play && hasHidden
+    ? <span className="play-heading-actions"><span className="play-attack-load">{load}</span>
+      <button type="button" className="icon-action" aria-pressed={revealAttacks} aria-label={t('Mostrar ataques ocultos', 'Show hidden attacks')}
+        onClick={() => setRevealAttacks(!revealAttacks)}>{revealAttacks ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}</button>
+    </span> : load
+  const ownAttacks = <>
     {gear.castingEquipment?.ready === false && <CastingEquipmentStatus sheet={sheet} />}
-    {sheet.heroClass?.id === 'jester' && sheet.sneakAttackDice && <p className="quiet play-attack-tags">
+    {virtuosoValor && <p className="quiet play-attack-tags">
+      {t('Valor · Vantagem nos testes de ataque e conjuração do grupo nesta rodada.',
+        'Valor · The party has Favor on Attack and Cast Checks this Round.')}
+    </p>}
+    {(play || sheet.heroClass?.id === 'jester') && sheet.sneakAttackDice && <p className="quiet play-attack-tags">
       {t('Ataque Furtivo', 'Sneak Attack')} · +{sheet.sneakAttackDice}d4{sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') && '!'}
       {' · '}{t(`ignora ${sheet.sneakAttackDice} de Armadura`, `ignores ${sheet.sneakAttackDice} Armor`)}
+      {play && ` · ${t('Primeiro acerto do turno com Vantagem usando arma de Acuidade, Afiada ou à distância.',
+        'First hit on each Turn with Favor using a Finesse, Keen, or ranged weapon.')}`}
+      {play && sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') && ` ${t('Todos os dados de dano desse ataque podem explodir.',
+        'All damage dice for that attack can explode.')}`}
     </p>}
+    {onTrackingChange && sheet.features.some(({ id }) => id === 'hunters-mark')
+      && <PlayHunterMark sheet={sheet} tracking={tracking} onChange={onTrackingChange} />}
+    {imbueChange && !play && <PlayImbuedWeapon sheet={sheet} tracking={tracking} onChange={imbueChange} weapons={weapons} />}
+    {imbueChange && play && imbueFallback && <details className="play-attack-fallback">
+      <summary>{t('Arma Imbuída', 'Enspell')}{imbuedSpell && ` · ${displayName(language, imbuedSpell)}`}</summary>
+      <PlayImbuedWeapon sheet={sheet} tracking={tracking} onChange={imbueChange} weapons={weapons} />
+    </details>}
     {play ? <ul className="play-attacks" aria-label={t('Ataques disponíveis', 'Available attacks')}>
-      {attacks.map((attack) => <li key={attack.id}>
+      {attacks.filter(({ id }) => visible(id)).map((attack) => {
+        const imbued = imbueChange && imbuedWeapon === attack.id ? imbuedSpell : undefined
+        const canImbue = attack.id !== 'unarmed' && (!imbuedSpell || imbued)
+        const silver = attack.notes.find(({ id }) => id === 'blessed-weapon' || id === 'silver')
+        const title = attack.notes.find(({ id }) => id === 'title-holder')
+        const hasDetails = Boolean(attack.properties.length || silver || title || (imbueChange && canImbue))
+        const rangedCritical = badMedicine > 0 && attack.skills.some(({ id }) => id === 'ranged')
+        return <li key={attack.id}>
+          <div className="play-attack-profile">
+            {attackHeading(attack.id, attackName(attack), hasDetails)}
+          </div>
+          <div className="play-attack-summary">
+            <span className="play-attack-damage"><strong>{attack.damage}</strong>
+              {attack.alternativeDamage && ` · ${attack.alternativeDamage}`}</span>
+            <AttackChecks attack={attack} compact />
+          </div>
+          <div className="play-attack-tags">
+            <span>{t('Crítico', 'Critical')} {attack.critic}+</span>
+            <span>{attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)}</span>
+            {attack.grip && <span>{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</span>}
+            {imbued && <strong role="status">{t('Imbuída', 'Imbued')}: {displayName(language, imbued)}</strong>}
+          </div>
+          {rangedCritical && <p className="play-attack-tags quiet">
+            {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
+            {sheet.level >= 6 && ` · ${t('dados explosivos', 'exploding dice')}`}</p>}
+          {attack.ammunition && <div className="play-ammunition"><p className="quiet">
+            {attack.ammunition.length ? attack.ammunition.map(({ name, quantity, unlimitedTracking }) => {
+              const item = gear.lines.find((line) => line.item.name === name)?.item
+              const label = item ? displayName(language, item) : name
+              return unlimitedTracking ? label : `${quantity} × ${label}`
+            }).join(' · ') : t('Sem munição na carga.', 'No carried ammunition.')}
+          </p></div>}
+          {hasDetails && <div className="play-attack-details" id={detailsId(attack.id)} hidden={!expanded.includes(attack.id)}>
+            {attack.properties.map(({ id, active }) => {
+              const note = id === 'thrown' ? attack.notes.find(({ id }) => id === 'knife-juggler') : undefined
+              return <p key={id}><strong>{properties[id].name}</strong> · {properties[id].description}
+                {!active && ` ${t('Inativa sem treino.', 'Inactive without training.')}`}
+                {note && ` ${t(note.pt, note.en)}`}</p>
+            })}
+            {silver && <p><strong>{t('Prateada', 'Silvered')}</strong> · {t(silver.pt, silver.en)}</p>}
+            {title && <p>{t(title.pt, title.en)}</p>}
+            {imbueChange && canImbue && <PlayImbuedWeapon sheet={sheet} tracking={tracking} onChange={imbueChange}
+              weapons={weapons} cardWeapon={attack.id} />}
+          </div>}
+        </li>
+      })}
+      {naturalName && visible('natural-breath') && <li>
         <div className="play-attack-profile">
-          <h3>{attackName(attack)}</h3>
-          <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>{attack.damage}</strong>
-            {attack.alternativeDamage && ` · ${attack.alternativeDamage}`}</p>
+          {attackHeading('natural-breath', naturalName, Boolean(onTrackingChange))}
         </div>
-        <div className="play-attack-checks"><AttackChecks attack={attack} compact /></div>
-        <div className="play-attack-tags">
-          <span>{t('Crítico', 'Critical')} {attack.critic}+</span>
-          <span>{attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)}</span>
-          {attack.grip && <span>{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</span>}
-          {attack.properties.map(({ id, active }) => {
-            const note = id === 'thrown' ? attack.notes.find(({ id }) => id === 'knife-juggler') : undefined
-            return <AttackProperty key={id} name={`${properties[id].name}${active ? '' : ` (${t('inativa', 'inactive')})`}`} hint={<>
-              {properties[id].description}
-              {note && <p>{t(note.pt, note.en)}</p>}
-              {!active && <p>{t('Inativa sem treino.', 'Inactive without training.')}</p>}
-            </>} />
-          })}
-          {attack.notes.filter(({ id }) => id === 'blessed-weapon' || id === 'silver').slice(0, 1).map(({ id, pt, en }) =>
-            <AttackProperty key={id} name={t('Prateada', 'Silvered')} hint={t(pt, en)} />)}
-        </div>
-        {attack.notes.filter(({ id }) => id === 'title-holder')
-          .map(({ id, pt, en }) => <p className="play-attack-tags quiet" key={id}>{t(pt, en)}</p>)}
-        {badMedicine > 0 && attack.skills.some(({ id }) => id === 'ranged') && <p className="play-attack-tags quiet">
-          {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
-          {sheet.level >= 6 && ` · ${t('dados explosivos', 'exploding dice')}`}</p>}
-        {attack.ammunition && <div className="play-ammunition"><p className="quiet">
-          {attack.ammunition.length ? attack.ammunition.map(({ name, quantity, unlimitedTracking }) => {
-            const item = gear.lines.find((line) => line.item.name === name)?.item
-            const label = item ? displayName(language, item) : name
-            return unlimitedTracking ? label : `${quantity} × ${label}`
-          }).join(' · ') : t('Sem munição na carga.', 'No carried ammunition.')}
-        </p></div>}
-      </li>)}
-      {sheet.natural && <li>
-        <div className="play-attack-profile">
-          <h3>{displayName(language, sheet.natural)}</h3>
-          <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>2d6!</strong></p>
-        </div>
-        <div className="play-attack-checks">{breathCheck}</div>
-        <p className="play-attack-tags"><span>{breathRange}</span></p>
+        <div className="play-attack-summary"><span className="play-attack-damage"><strong>2d6!</strong> · {breathRange}</span>{breathCheck}</div>
+        {onTrackingChange && <PlayDragonBreath tracking={tracking} onChange={onTrackingChange}
+          detailsId={detailsId('natural-breath')} expanded={expanded.includes('natural-breath')} />}
       </li>}
-      {castProfiles.map(({ id, name, checks }) => <li className="play-attack-magic" key={id}>
-        <div className="play-attack-profile"><h3>{name}</h3></div>
+      {castProfiles.filter(({ id }) => visible(`cast-${id}`)).map(({ id, name, checks }) => <li className="play-attack-magic" key={id}>
+        <div className="play-attack-profile">{attackHeading(`cast-${id}`, name)}</div>
         <div className="play-attack-checks play-magic-checks">{checks}</div>
       </li>)}
     </ul> : <div className="attack-table-scroll">
@@ -398,13 +472,18 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
         </tbody>
       </table>
     </div>}
+  </>
+  return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')}
+    lead={shape ? displayName(language, shape) : ownLead}>
+    {shape ? <>
+      <PlayBeastRules shape={shape} sheet={sheet} kind="actions" />
+      <details className="play-own-attacks" key={shape.id}>
+        <summary>{t('Ataques próprios (se a forma permitir)', 'Own attacks (if the form allows)')}</summary>
+        <div className="play-own-attack-controls">{ownLead}</div>
+        {ownAttacks}
+      </details>
+    </> : ownAttacks}
   </Section>
-}
-
-function AttackProperty({ name, hint }: { name: string; hint: ReactNode }) {
-  return <HelperText text={hint} toggle>
-    <button type="button" className="attack-property">{name}</button>
-  </HelperText>
 }
 
 function AttackChecks({ attack, compact = false }: { attack: Pick<GearAttack, 'skills' | 'properties'>; compact?: boolean }) {
@@ -416,7 +495,7 @@ function AttackChecks({ attack, compact = false }: { attack: Pick<GearAttack, 's
   const extra = attack.properties.flatMap(({ id, active }) => active && id in maneuvers ? [maneuvers[id as keyof typeof maneuvers]] : [])
   const checkLabel = <>{language === 'en' ? englishSkills[best.id] : best.name} <strong>{best.difficulty ?? '—'}</strong></>
   return <>
-    <div>{checkLabel}{compact && best.trained && <small className="attack-training">{t('Treinada', 'Trained')}</small>}</div>
+    <div>{checkLabel}{compact && best.trained && <small className="attack-training"> · {t('Treinada', 'Trained')}</small>}</div>
     {!compact && extra.map((name) => <div className="attack-maneuver" key={name}><small>{name}</small>{checkLabel}</div>)}
   </>
 }

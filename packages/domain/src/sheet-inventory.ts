@@ -9,6 +9,38 @@ import type { CustomInventoryItem } from './sheet-tracking'
 export type InventoryChange = Omit<Purchase, 'quantity'> & { quantity: number; carried: number; remainingValue?: number }
 export type CustomInventoryChange = Omit<CustomInventoryItem, 'id'> & { id?: number }
 
+export const formulaMaterialCost = 5 * coin.silver
+
+export function planTransfiguration(state: Decisions, sheet: Character, formulaId: string) {
+  if (sheet.heroClass?.id !== 'alchemist' || !sheet.formulas.some(({ id }) => id === formulaId)) return { error: 'invalid' } as const
+
+  let cost = formulaMaterialCost
+  let materialsPatch: Partial<Decisions> = {}
+  for (const line of sheet.gear.lines) {
+    if (cost === 0) break
+    const spent = Math.min(cost, line.carriedMaterials ?? 0)
+    if (!spent || line.materialsRemaining === undefined) continue
+    const remainingValue = line.materialsRemaining - spent
+    const quantity = Math.ceil(remainingValue / (line.materialValue ?? coin.gold))
+    const result = planInventoryChange({ ...state, ...materialsPatch }, sheet, {
+      id: line.item.id, materialValue: line.materialValue, quantity, remainingValue,
+      carried: quantity - (line.quantity - line.carried),
+    })
+    if (result.error) return result
+    materialsPatch = { ...materialsPatch, ...result.patch }
+    cost -= spent
+  }
+  if (cost > 0) return { error: 'materials' } as const
+
+  const updated = { ...state, ...materialsPatch }
+  const afterMaterials = deriveCharacter(updated)
+  const stock = afterMaterials.gear.lines.find(({ key }) => key === formulaId)
+  const result = planInventoryChange(updated, afterMaterials, {
+    id: formulaId, quantity: (stock?.quantity ?? 0) + 1, carried: (stock?.carried ?? 0) + 1,
+  })
+  return result.error ? result : { patch: { ...materialsPatch, ...result.patch } } as const
+}
+
 export function planInventoryPurchase(state: Decisions, sheet: Character, purchase: Purchase) {
   const { quantity } = purchase
   if (!Number.isSafeInteger(quantity) || quantity < 1 || purchase.materialValue !== undefined) return { error: 'invalid' } as const

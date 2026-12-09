@@ -25,7 +25,7 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await page.goto('/#referencia-ancestralidades')
   const nav = page.getByRole('navigation', { name: 'Catálogos de regras' })
   await expect(nav).toBeVisible({ timeout: 15_000 })
-  await expect(nav.getByRole('link')).toHaveText(['Ancestralidades', 'Classes', 'Talentos', 'Alquimia', 'Feitiços', 'Bestiário'])
+  await expect(nav.getByRole('link')).toHaveText(['Ancestralidades', 'Classes', 'Habilidades Gerais', 'Alquimia', 'Feitiços', 'Bestiário'])
   const ancestries = page.getByRole('list', { name: 'Ancestralidades' })
   await expect(ancestries.getByRole('listitem')).toHaveCount(21)
   await expect(ancestries.getByRole('heading', { name: 'Dúplice', exact: true })).toBeVisible()
@@ -207,7 +207,7 @@ test('mantém a busca de cada catálogo sem oferecer busca global', async ({ pag
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/#referencia')
   const catalogs = page.getByRole('navigation', { name: 'Catálogos de regras' })
-  for (const name of ['Ancestralidades', 'Classes', 'Talentos', 'Alquimia', 'Bestiário', 'Feitiços']) {
+  for (const name of ['Ancestralidades', 'Classes', 'Habilidades Gerais', 'Alquimia', 'Bestiário', 'Feitiços']) {
     const link = catalogs.getByRole('link', { name, exact: true })
     await link.click()
     await expect(link).toHaveAttribute('aria-current', 'page')
@@ -302,7 +302,7 @@ test('mostra os traços de cada ancestralidade de prévia em jogo no desktop e n
     await page.goto('/?preview-ancestry=' + ancestry.id + '#ficha')
     await expect(page.locator('.character-heading-play')).toBeVisible()
     const entries = page.locator('#habilidades-jogo summary > strong')
-    const showHidden = page.getByRole('button', { name: 'Mostrar talentos ocultos' })
+    const showHidden = page.getByRole('button', { name: 'Mostrar habilidades ocultas' })
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 900 })
       await expect(page.locator('.character-heading').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
@@ -346,6 +346,7 @@ test('usa resumos curtos na criação e mostra o texto completo na referência',
   await page.goto('/#referencia-ancestralidades')
   await page.getByRole('button', { name: 'Ver ancestralidade Harpia' }).click()
   const harpy = page.getByRole('dialog', { name: 'Harpia' })
+  await expect(harpy.getByRole('heading', { name: 'Habilidades Ancestrais', exact: true })).toBeVisible()
   await expect(harpy.getByText(/Nascem em ninhos nas árvores mais altas/)).toBeVisible()
   await page.keyboard.press('Escape')
 

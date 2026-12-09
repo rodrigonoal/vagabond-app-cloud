@@ -222,7 +222,7 @@ export const classFeatureTitles = {
   'crowd-control': 'Controle de campo',
   stalwart: 'Baluarte',
   occultist: 'Magia oculta',
-  hex: 'Malefício',
+  hex: 'Maldição',
   spellcaster: 'Conjuração arcana',
   'page-master': 'Mestre dos grimórios',
 } as const

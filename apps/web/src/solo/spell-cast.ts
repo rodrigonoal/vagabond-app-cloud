@@ -15,6 +15,7 @@ import { skills } from '@vagabond/rulebook/character-rules'
 import type { Skill } from '@vagabond/rulebook/character-rules'
 import { spells } from '@vagabond/rulebook/magic'
 import type { DamageBase, Spell } from '@vagabond/rulebook/magic'
+import { spellSupportsConcentration } from '@vagabond/domain/concentration'
 import { gmAreaBounds, gmHasDirection } from '../sheet/gm-map-geometry'
 import type { GmArea } from '../sheet/gm-map-geometry'
 import { difficultFooting } from './combat-movement'
@@ -53,8 +54,7 @@ const isAimed = (delivery: ImmediateDelivery) => delivery === 'cone' || delivery
 const isByChoice = (delivery: ImmediateDelivery) => delivery === 'remote' || delivery === 'touch' || delivery === 'aura'
 const damageTypes = { Ácido: 'Acid', Choque: 'Shock', Contusão: 'Blunt', Fogo: 'Fire', Frio: 'Cold', Magia: 'Magic', Veneno: 'Poison' } satisfies Record<DamageBase, string>
 const castDie = (sides: 6 | 20) => rollQuickDice([{ sides, count: 1 }]).groups[0]!.dice[0]![0]!
-const neverFocus = (spell: Spell) => /^contínua\b|\bsem concentração\b/i.test(spell.duration)
-export const canFocusCast = (spell: Spell, mode: SpellMode) => mode !== 'damage' && !neverFocus(spell)
+export const canFocusCast = (spell: Spell, mode: SpellMode) => mode !== 'damage' && spellSupportsConcentration(spell)
 
 export function quotedCast(sheet: Character, draft: CastDraft, resources: CastingResources) {
   const estimate: SpellEstimate = {
@@ -299,7 +299,8 @@ export function applyCastToSheet(choices: Decisions, cast: TacticalCast, caster:
   return { ...choices, tracking: { ...tracking, hp: nextHp, conditions,
     ...(caster && plan.hpPayment > 0 && { castingHpSpent: (tracking?.castingHpSpent ?? 0) + plan.hpPayment }),
     ...(caster && { mana: mana === null ? undefined : mana - plan.price, luck: plan.luck - castLuckSpent(cast) + Number(cast.rolled?.benefit === 'luck') }),
-    ...(nextHp === 0 ? { concentration: [] } : focus ? { concentration: [plan.spellId] } : {}),
+    ...(nextHp === 0 ? { concentration: [], concentrationDeliveries: undefined }
+      : focus ? { concentration: [plan.spellId], concentrationDeliveries: { [plan.spellId]: plan.delivery } } : {}),
     soloCombatReceipts: [...tracking?.soloCombatReceipts ?? [], cast.key].slice(-4096),
   } }
 }

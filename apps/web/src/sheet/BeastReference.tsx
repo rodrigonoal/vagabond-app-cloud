@@ -48,7 +48,15 @@ export function beastStatText(value: string, english: boolean) {
   return english ? distances : distances.replace(statPattern, (term) => terms[term])
 }
 
-export function BeastReference({ beast, form = true, familiar = false }: { beast: Beast; form?: boolean; familiar?: boolean }) {
+export function beastRuleText(line: string) {
+  const separator = line.indexOf(':')
+  if (separator < 0) return { name: line, text: '' }
+  return { name: line.slice(0, separator), text: line.slice(separator + 1).trim() }
+}
+
+export function BeastReference({ beast, form = true, familiar = false }: {
+  beast: Beast; form?: boolean; familiar?: boolean
+}) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
@@ -74,11 +82,10 @@ export function BeastReference({ beast, form = true, familiar = false }: { beast
         <h3>{title}</h3>
         <dl className="reference-abilities">
           {entries.map((entry) => {
-            const text = entry[language]
-            const separator = text.indexOf(':')
-            return <div key={text}>
-              <dt><MechanicalText text={titleCase(text.slice(0, separator))} /></dt>
-              <dd><MechanicalText text={text.slice(separator + 1).trim()} /></dd>
+            const { name, text } = beastRuleText(entry[language])
+            return <div key={entry[language]}>
+              <dt><MechanicalText text={titleCase(name)} /></dt>
+              <dd><MechanicalText text={text} /></dd>
             </div>
           })}
         </dl>

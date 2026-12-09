@@ -7,6 +7,7 @@ import type { Decisions } from './choices'
 import { itemById, itemKey, metalById } from './gear'
 import { decodeDraftChoices, materializeAlpha4Perks, removeRetiredHomebrew } from './decisions-codec'
 import { matchesLegacyInventory, migrateBackupV1 } from './legacy-backup'
+import { concentrationEntry } from './concentration'
 
 export const schemaVersion = 2
 export const rulesetVersion = rulebookVersion.rulesetVersion
@@ -92,7 +93,9 @@ function hasUsableCatalogIds(state: Decisions, character: Character) {
     && Object.values(state.spells).every((id) => spellById.has(id))
     && Object.entries(state.stored).every(([key, value]) => Number.isSafeInteger(value) && value >= 0
       && lines.has(key) && value <= lines.get(key)!.quantity)
-    && [...tracking?.concentration ?? [], ...tracking?.temporarySpells ?? [],
+    && (tracking?.concentration ?? []).every((id) => concentrationEntry(id) !== undefined)
+    && (tracking?.hex?.effects ?? []).every(({ spellId }) => spellById.has(spellId))
+    && [...tracking?.temporarySpells ?? [],
       ...tracking?.preparations?.map(({ spell }) => spell) ?? []].every((id) => spellById.has(id))
     && character.ancestry && character.heroClass
 }

@@ -182,6 +182,9 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 	await cards.getByRole('button', { name: 'Ver classe Druida' }).click();
 	const detail = page.getByRole('dialog', { name: 'Druida' });
 	await expect(
+		detail.getByRole('heading', { name: 'Habilidades de Classe', exact: true }),
+	).toBeVisible();
+	await expect(
 		detail.getByRole('heading', { name: 'Progressão' }),
 	).toBeVisible();
 	await expect(
@@ -190,7 +193,7 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 			.filter({
 				has: page.getByRole('rowheader', { name: '3', exact: true }),
 			}),
-	).toContainText('Talento à escolha');
+	).toContainText('Habilidade à escolha');
 	const finalLevel = detail
 		.getByRole('row')
 		.filter({

@@ -18,7 +18,7 @@ export function AncestryReference({ entry }: { entry: Ancestry }) {
       <div><dt>{t('Tamanho', 'Size')}</dt><dd>{t(entry.size, englishTypes[entry.size])}</dd></div>
     </dl>
     <section>
-      <h3>{t('Traços Ancestrais', 'Ancestry Traits')}</h3>
+      <h3>{t('Habilidades Ancestrais', 'Ancestry Traits')}</h3>
       <dl className="reference-abilities">{entry.features.map((feature) => <div key={feature.id}>
         <dt><span className="marked-title"><span>{displayName(language, feature)}</span><PerkPurposeIcons entry={feature} /></span></dt>
         <dd><MechanicalText text={traitText(feature, '', english)} /></dd>

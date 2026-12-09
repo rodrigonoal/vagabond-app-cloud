@@ -45,7 +45,7 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
   const englishTopics = new Map(englishPlayerGuide.flatMap(({ topics }) => topics.map((topic) => [topic.id, topic])))
   return [
     ...spells.map((entry) => named(entry, label('Feitiço', 'Spell'), () => <SpellText entry={entry} />)),
-    ...perks.map((entry) => named(entry, label('Talento', 'Perk'), () => <>
+    ...perks.map((entry) => named(entry, label('Habilidade geral', 'Perk'), () => <>
       {entry.homebrew && <HomebrewPerkMarker />}
       <p><MechanicalText text={english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text} /></p>
       {!entry.homebrew && <BookPages pages={[entry.page]} />}

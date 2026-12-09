@@ -80,6 +80,7 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 }
 .quick-dice-footer { flex: none; display: block; padding: 0 .6rem .6rem; }
 .quick-dice-footer > button { inline-size: 100%; min-block-size: 2.5rem; padding-block: .3rem; }
+.quick-dice-embedded .quick-dice-footer > button { min-block-size: 2.75rem; }
 .quick-dice-result:empty { display: none; }
 .quick-dice-result {
   display: flex;

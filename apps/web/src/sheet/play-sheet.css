@@ -47,8 +47,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
     "resources saves"
-    "attacks traits"
-    "skills spells"
+    "attacks spells"
+    "skills traits"
     "attributes inventory";
   align-items: start;
   gap: clamp(.65rem, 1.4vw, 1rem);
@@ -61,6 +61,9 @@
 .play-saves > #resistencias-jogo .save-grid { margin-top: 0; }
 .play-column > #combate { grid-area: attacks; }
 .play-column > #habilidades-jogo { grid-area: traits; }
+.play-trait-stack, .play-spell-stack { display: contents; }
+.play-board[data-layout='mobile'] .play-trait-stack:not(:empty) { grid-area: traits; display: grid; gap: .65rem; }
+.play-board[data-layout='mobile'] .play-spell-stack:not(:empty) { grid-area: spells; display: grid; gap: .65rem; }
 .play-column > #pericias-jogo { grid-area: skills; }
 .play-column > #magia-jogo { grid-area: spells; }
 .play-column > #atributos-jogo { grid-area: attributes; }
@@ -102,6 +105,9 @@
 .play-board .text-blocks { gap: .4rem; margin-block-start: 0; }
 .play-board .text-blocks > details > summary > strong { min-width: 0; overflow-wrap: anywhere; }
 .play-board .text-blocks > details > summary > small { flex: 0 1 auto; }
+.play-ability-controls { display: grid; gap: .35rem; margin-block: .5rem; grid-column: 1 / -1; }
+.play-ability-controls p { margin: 0; overflow-wrap: anywhere; }
+.play-ability-controls .play-heading-actions { justify-content: flex-start; }
 
 .play-metrics {
   display: grid;
@@ -267,22 +273,43 @@
 .play-board .play-attacks { display: grid; gap: .42rem; }
 .play-board .play-attacks li {
   margin: 0;
+  grid-template-columns: minmax(0, 1fr);
   border: 1px solid var(--rule);
   border-inline-start: 2px solid var(--accent);
   border-radius: .28rem;
   background: var(--recess);
 }
 .play-attack-tags { align-items: baseline; }
-.attack-property {
-  padding: 0;
-  color: var(--accent);
-  border: 0;
-  background: transparent;
-  text-decoration: underline dotted;
-  text-underline-offset: .15em;
+.play-attack-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem 0;
 }
-.attack-property:hover { color: var(--ink); }
-.play-magic-checks strong { display: inline; }
+.play-attack-summary > * + *::before { content: '·'; margin-inline: .5ch; color: var(--muted); }
+.play-attack-summary .attack-training { color: var(--muted); }
+.play-attack-details {
+  border-top: 1px solid var(--rule);
+  padding-block-start: .4rem;
+  font-size: .9rem;
+}
+.play-attack-details p { margin: 0 0 .35rem; }
+.play-attack-summary > *, .play-attack-title h3 { min-width: 0; overflow-wrap: anywhere; }
+.play-board .play-attacks .play-attack-magic {
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  align-items: center;
+}
+.play-board .play-attack-magic h3 { font: 600 .95rem/1.2 var(--sans); }
+.play-magic-checks { overflow-wrap: anywhere; }
+.play-board .play-magic-checks strong { display: inline; font-size: 1em; }
+.play-board .play-breath-controls { margin: 0; }
+.play-attack-fallback { margin-block-end: .5rem; }
+.play-own-attacks, .play-beast-movement + .play-beast-movement { margin-block-start: .55rem; }
+.play-own-attack-controls { display: flex; justify-content: flex-end; color: var(--muted); font-size: .85rem; }
+.play-beast-rules dd { margin-inline-start: 0; }
+.play-beast-rules dl { margin-block: .35rem; }
+.play-beast-movement .speed-grid,
+.speed-grid[data-extra-modes] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
 .play-calculator-button {
   display: inline-flex;
   align-items: center;
@@ -297,6 +324,15 @@
 }
 .play-calculator-button svg { flex: none; }
 .play-calculator-button:hover { background: var(--panel); }
+.play-heading-actions,
+.play-attack-title { display: flex; align-items: center; gap: .35rem; }
+.play-heading-actions { flex-wrap: wrap; justify-content: flex-end; }
+.play-attack-title h3 { flex: 1; }
+.play-attack-title .icon-action { flex: none; }
+.play-attack-expand[aria-expanded='true'] svg { transform: rotate(180deg); }
+@media (max-width: 48rem), (hover: none) {
+  .play-board :is(.play-heading-actions, .play-attack-title) .icon-action { min-width: 44px; min-height: 44px; }
+}
 .play-cast-limit { margin: 0 0 .5rem; color: var(--muted); font-size: .88rem; }
 .play-cast-limit strong { color: var(--ink); }
 .play-board .known-spells > details > summary {
@@ -345,6 +381,7 @@
 }
 .play-dialog-heading h2 { margin: 0; font: 600 clamp(1.45rem, 5vw, 2rem)/1.05 var(--serif); }
 .play-dialog .MuiDialogContent-root { padding: clamp(.8rem, 3vw, 1.35rem); }
+.play-dialog .transfiguration-cost { margin-block-start: .75rem; }
 .play-resource-form { display: grid; gap: .75rem; }
 .play-resource-form .quantity-field { justify-self: center; }
 .play-resource-form .quantity-stepper { grid-template-columns: 2.85rem minmax(0, 1fr) 2.85rem; width: 100%; }
@@ -356,9 +393,8 @@
 @media (max-width: 46rem) {
   .play-board {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "resources" "saves" "attacks" "traits" "skills" "spells" "attributes" "inventory";
+    grid-template-areas: "resources" "saves" "attacks" "skills" "spells" "traits" "attributes" "inventory";
   }
-  .play-board .play-attacks .play-attack-magic { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); }
 }
 
 @media (max-width: 26rem) {
@@ -370,5 +406,6 @@
   .play-metric-edit { padding-inline-end: .23rem; }
   .play-metric-edit svg { width: .66rem; }
   .play-board .play-saves .tip-trigger { padding-inline: .3rem; }
-  .character-sheet .play-board #combate .section-heading > span { display: none; }
+  .character-sheet .play-board #combate .section-heading > span:not(:has(button)),
+  .play-attack-load { display: none; }
 }

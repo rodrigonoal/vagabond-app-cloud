@@ -18,7 +18,10 @@ export function openQuickDice(pool: readonly QuickDieConfig[]) {
   window.setTimeout(() => window.dispatchEvent(new CustomEvent(prefillEvent, { detail: pool })), 0)
 }
 
-export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?: string }) {
+export function QuickDiceRoller({ account, heroId, embedded }: {
+  account?: string; heroId?: string
+  embedded?: { initialPool: readonly QuickDieConfig[]; onRollState: (rolling: boolean) => void }
+}) {
   const t = useT()
   const id = useId()
   const launcher = useRef<HTMLButtonElement>(null)
@@ -26,7 +29,8 @@ export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?
   const returnFocus = useRef<HTMLElement>(undefined)
   const pending = useRef(false)
   const [open, setOpen] = useState(false)
-  const [selection, setSelection] = useState<Selection>({})
+  const [selection, setSelection] = useState<Selection>(() =>
+    Object.fromEntries((embedded?.initialPool ?? []).map(({ sides, ...config }) => [sides, config])))
   const [result, setResult] = useState<QuickDiceResult>()
   const [rolling, setRolling] = useState(false)
   const [localFallback, setLocalFallback] = useState(false)
@@ -40,6 +44,7 @@ export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?
   }, [open])
 
   useEffect(() => {
+    if (embedded) return
     const prefill = (event: Event) => {
       if (pending.current) return
       const pool = (event as CustomEvent<readonly QuickDieConfig[]>).detail
@@ -51,7 +56,7 @@ export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?
     }
     window.addEventListener(prefillEvent, prefill)
     return () => window.removeEventListener(prefillEvent, prefill)
-  }, [])
+  }, [embedded])
 
   const close = () => {
     setOpen(false)
@@ -65,8 +70,10 @@ export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?
   const roll = async () => {
     if (!pool.length || pending.current) return
     setLocalFallback(false)
+    embedded?.onRollState(true)
     if (!account) {
       setResult(rollQuickDice(pool))
+      embedded?.onRollState(false)
       return
     }
     pending.current = true
@@ -83,35 +90,14 @@ export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?
     } finally {
       pending.current = false
       setRolling(false)
+      embedded?.onRollState(false)
     }
   }
   const rollButton = <button type="button" className="button" disabled={!pool.length} aria-disabled={rolling || undefined} onClick={roll}>
     {rolling ? t('Rolando…', 'Rolling…') : t('Rolar', 'Roll')}
   </button>
 
-  return <ClickAwayListener onClickAway={() => setOpen(false)}>
-    <div className="quick-dice" onKeyDown={(event) => {
-      if (!open || event.key !== 'Escape') return
-      event.stopPropagation()
-      close()
-    }} onBlur={(event) => {
-      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-    }}>
-      <button ref={launcher} type="button" className="quick-dice-launcher" aria-label={t('Rolador de dados', 'Dice roller')}
-        aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
-        onClick={() => {
-          if (open) close()
-          else { returnFocus.current = undefined; setOpen(true) }
-        }}>
-        <Dice5 size={22} aria-hidden="true" />
-      </button>
-      {open && <section id={id} role="dialog" aria-labelledby={`${id}-title`} className="quick-dice-panel">
-        <header className="quick-dice-heading">
-          <h2 id={`${id}-title`}>{t('Rolar dados', 'Roll dice')}</h2>
-          <button ref={closeButton} type="button" className="icon-action" aria-label={t('Fechar rolador', 'Close dice roller')} onClick={close}>
-            <X size={18} aria-hidden="true" />
-          </button>
-        </header>
+  const controls = <>
         <div className="quick-dice-options">
           <div className="quick-dice-faces" role="group" aria-label={t('Tipos de dado', 'Die types')}>
             {quickDiceFaces.map((sides) => <button key={sides} type="button" aria-pressed={Boolean(selection[sides])}
@@ -165,6 +151,32 @@ export function QuickDiceRoller({ account, heroId }: { account?: string; heroId?
             {localFallback && <small className="quick-dice-local">{t('Rolagem local, sem registro na nuvem.', 'Local roll, not saved to the cloud.')}</small>}
           </div>
         </footer>
+  </>
+  if (embedded) return <div className="quick-dice-embedded">{controls}</div>
+  return <ClickAwayListener onClickAway={() => setOpen(false)}>
+    <div className="quick-dice" onKeyDown={(event) => {
+      if (!open || event.key !== 'Escape') return
+      event.stopPropagation()
+      close()
+    }} onBlur={(event) => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    }}>
+      <button ref={launcher} type="button" className="quick-dice-launcher" aria-label={t('Rolador de dados', 'Dice roller')}
+        aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
+        onClick={() => {
+          if (open) close()
+          else { returnFocus.current = undefined; setOpen(true) }
+        }}>
+        <Dice5 size={22} aria-hidden="true" />
+      </button>
+      {open && <section id={id} role="dialog" aria-labelledby={`${id}-title`} className="quick-dice-panel">
+        <header className="quick-dice-heading">
+          <h2 id={`${id}-title`}>{t('Rolar dados', 'Roll dice')}</h2>
+          <button ref={closeButton} type="button" className="icon-action" aria-label={t('Fechar rolador', 'Close dice roller')} onClick={close}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </header>
+        {controls}
       </section>}
     </div>
   </ClickAwayListener>

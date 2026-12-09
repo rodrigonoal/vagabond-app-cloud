@@ -217,7 +217,7 @@ Nomes originais (inglês) e traduções usadas pelo app. Os títulos PT-BR são 
 | Vanguard | Vanguarda | Crowd Control | Controle de campo | Protector → Protetor | 59 |
 |  |  | Stalwart | Baluarte |  | 59 |
 | Witch | Bruxa | Occultist | Magia oculta | — | 61 |
-|  |  | Hex | Malefício |  | 61 |
+|  |  | Hex | Maldição |  | 61 |
 | Wizard | Mago | Spellcaster | Conjuração arcana | Bookworm → Rato De Biblioteca | 63 |
 |  |  | Page Master | Mestre dos grimórios |  | 63 |
 

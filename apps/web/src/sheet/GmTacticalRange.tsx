@@ -136,8 +136,8 @@ export function GmHeroProfile({ hero, actions }: { hero: GmHero; actions: readon
       </div>
     </GmInspectorGroup>}
     {([
-      [t('Traços de ancestralidade', 'Ancestry traits'), combat?.traits],
-      [t('Habilidades de classe', 'Class features'), combat?.features],
+      [t('Habilidades Ancestrais', 'Ancestry traits'), combat?.traits],
+      [t('Habilidades de Classe', 'Class features'), combat?.features],
     ] as const).map(([title, rules]) => !!rules?.length && <GmInspectorGroup key={title} title={title}>
       <div className="gm-inspector-reference-list">
         {rules.map(({ names, text }, index) => <GmInspectorSection key={`${names[1]}-${index}`} title={names[lang]}>
@@ -145,7 +145,7 @@ export function GmHeroProfile({ hero, actions }: { hero: GmHero; actions: readon
         </GmInspectorSection>)}
       </div>
     </GmInspectorGroup>)}
-    {talents.length > 0 && <GmInspectorGroup title={t('Talentos', 'Perks')}>
+    {talents.length > 0 && <GmInspectorGroup title={t('Habilidades Gerais', 'Perks')}>
       <div className="gm-inspector-reference-list">
         {talents.map((perk, index) => <GmInspectorSection key={`${perk.id}-${index}`} title={english ? perk.original : perk.name}>
           <p><MechanicalText text={english ? perk.englishText ?? perk.text : perk.text} /></p>

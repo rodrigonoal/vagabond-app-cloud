@@ -66,9 +66,17 @@ export function gmFitFootprint(board: Pick<GmEncounter, 'columns' | 'rows'>, poi
     y: Math.max(0, Math.min(point.y, board.rows - oriented.height)) }
 }
 
-export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, point: GmPoint) {
-  const form = link.type === 'hero' ? gmHeroForm(encounter, link.id) : encounter.enemies.find(({ id }) => id === link.id)
-  const footprint = encounter.grid?.mode === 'hex' ? undefined : gmCreatureFootprint(form)
+export function gmParticipantFootprint(encounter: GmEncounter, link: GmLink, hero?: Pick<GmHero, 'id' | 'ancestry'>): GmSizedFootprint | undefined {
+  if (encounter.grid?.mode === 'hex') return
+  if (link.type === 'creature') return gmCreatureFootprint(encounter.enemies.find(({ id }) => id === link.id))
+  const form = gmHeroForm(encounter, link.id)
+  if (form) return gmCreatureFootprint(form)
+  if (hero?.id === link.id && /^(centaur[oa]?)$/i.test(hero.ancestry.trim())) return { width: 1, height: 2, facing: 'north' }
+}
+
+export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, point: GmPoint, hero?: Pick<GmHero, 'id' | 'ancestry'>) {
+  const form = link.type === 'hero' ? gmHeroForm(encounter, link.id) : undefined
+  const footprint = gmParticipantFootprint(encounter, link, hero)
   if (!footprint || footprint.width * footprint.height === 1) {
     const placed = placeParticipant(encounter, link, point.x, point.y)
     if (placed === encounter || link.type !== 'hero' || !form) return placed

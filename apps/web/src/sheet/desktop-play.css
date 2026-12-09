@@ -46,7 +46,7 @@
 
 .play-board:not([data-layout='mobile']) .play-attacks { gap: .32rem; }
 .play-board:not([data-layout='mobile']) .play-attacks li { padding: .42rem .52rem; gap: .26rem .55rem; }
-.play-board:not([data-layout='mobile']) .play-attack-profile h3 { font-size: 1.28rem; }
+.play-board:not([data-layout='mobile']) .play-attacks li:not(.play-attack-magic) .play-attack-profile h3 { font-size: 1.28rem; }
 .play-board:not([data-layout='mobile']) .play-attack-tags { gap: .06rem .5rem; font-size: .85rem; }
 .character-sheet .play-board:not([data-layout='mobile']) .play-attributes { padding: 0; }
 .play-board:not([data-layout='mobile']) .play-attributes > summary { padding: .53rem 1.9rem .53rem .75rem; }

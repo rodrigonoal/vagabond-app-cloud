@@ -153,7 +153,7 @@
           1
         ],
         "en": "You gain the Limit Break Perk (p. 66) and can use it at any point while you are Berserk. Further, Fatigue doesn't prevent you from taking the Rush Action or using Limit Break.",
-        "pt": "Você ganha o talento Superar limites e pode usá-lo a qualquer momento enquanto estiver Em Fúria. A Fadiga não impede que você use Correr ou Superar limites."
+        "pt": "Você ganha a habilidade Superar limites e pode usá-la a qualquer momento enquanto estiver Em Fúria. A Fadiga não impede que você use Correr ou Superar limites."
       },
       {
         "name": "Aggressor",
@@ -243,7 +243,7 @@
         "pt": "Quando obtiver um crítico, ganhe 2 pontos de Sorte em vez de 1. Se estiver sem Sorte durante uma Pausa, ganhe 1 ponto de Sorte.",
         "en": "When you Crit, gain 2 Luck instead of 1. If you have no Luck during a Breather, gain 1 Luck." },
       { "name": "Sickle & Lute Enhancement", "levels": [6], "title": "Aprimoramento de Foice e Alaúde",
-        "pt": "Ganhe o talento que faltava entre Virtuoso e Ataque Furtivo.",
+        "pt": "Ganhe a habilidade que faltava entre Virtuoso e Ataque Furtivo.",
         "en": "Gain the Feature you did not choose at Level 1, either Virtuoso or Sneak Attack." },
       { "name": "Perfect Goad", "levels": [8], "title": "Provocação Perfeita",
         "pt": "Escolha um ser que você tenha provocado com Provocador. Enquanto mantiver o Foco nesta habilidade, seus aliados obtêm um crítico nos testes de resistência contra os ataques desse alvo ao superar a dificuldade em 10 ou mais. Gaste 1 Sorte cada vez que iniciar o Foco nesta habilidade.",
@@ -1256,7 +1256,7 @@
           1
         ],
         "en": "You have the Dusted Knuckle Perk (p. 68), and your Brawl attacks have the Vicious property. Further, when a damage die of your Brawl attack resolves, you can either: • Increase your subsequent Brawl damage dice one size until the start of your Turn. • Grapple or Shove them, if viable.",
-        "pt": "Você ganha o talento Punhos de ferro. Seus ataques de Briga têm a propriedade Brutal. Ao resolver um dado de dano de um desses ataques, aumente em uma categoria os seus dados de dano de Briga seguintes até o início do seu turno, ou Agarre ou Empurre o alvo, se puder."
+        "pt": "Você ganha a habilidade Punhos de ferro. Seus ataques de Briga têm a propriedade Brutal. Ao resolver um dado de dano de um desses ataques, aumente em uma categoria os seus dados de dano de Briga seguintes até o início do seu turno, ou Agarre ou Empurre o alvo, se puder."
       },
       {
         "name": "Rope-a-Dope",
@@ -1853,7 +1853,7 @@
         ],
         "en": "Your damage from Spell effects and your effective Level for the purpose of Spell effects are both increased by 1 against your hexed Target, and increased 1 more every 4 Levels hereafter.",
         "title": "Contracorrente",
-        "pt": "Contra o alvo do seu Malefício, some +1 ao dano dos efeitos dos seus feitiços e considere seu nível 1 ponto maior para esses efeitos. Ambos os bônus aumentam em 1 nos níveis 6 e 10."
+        "pt": "Contra o alvo da sua Maldição, some +1 ao dano dos efeitos dos seus feitiços e considere seu nível 1 ponto maior para esses efeitos. Ambos os bônus aumentam em 1 nos níveis 6 e 10."
       },
       {
         "name": "Grudge Bearer",
@@ -1863,7 +1863,7 @@
         ],
         "en": "The number of Spells you can cause to be continual on the Target with your Hex Feature increases by 1 now and every 4 Levels hereafter. Further, if you hex a new Target while you have an Enemy hexed, the new Target is affected by the previous Spells.",
         "title": "Rancor",
-        "pt": "Aumente em 1 o número de feitiços contínuos que o Malefício permite manter no alvo, com mais 1 a cada 4 níveis. Ao amaldiçoar um novo alvo, transfira para ele os feitiços que estavam no anterior."
+        "pt": "Aumente em 1 o número de feitiços contínuos que a Maldição permite manter no alvo, com mais 1 a cada 4 níveis. Ao amaldiçoar um novo alvo, transfira para ele os feitiços que estavam no anterior."
       },
       {
         "name": "Soul Link",

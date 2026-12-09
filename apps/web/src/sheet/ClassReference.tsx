@@ -39,7 +39,7 @@ const positions: Record<string, string> = {
 
 const advancementNotes: Record<string, string> = {
   alchemy: 'O valor máximo de cada fórmula é seu nível × 50 pratas. Aprenda mais uma a cada 3 níveis.',
-  'fighting-style': 'Escolha outro talento de Estilo de combate no nível 4 e a cada 4 níveis daí em diante.',
+  'fighting-style': 'Escolha outra habilidade de Estilo de combate no nível 4 e a cada 4 níveis daí em diante.',
   'deep-pockets': 'Ganhe mais 2 espaços a cada 3 níveis.',
   'primal-mystic': 'Aprenda mais um feitiço a cada 3 níveis.',
   arcanum: 'Aprenda mais um feitiço a cada 3 níveis.',
@@ -95,7 +95,7 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
           <tbody>{data.progression.map(({ level }) => {
             const { casting, formulae, sneakAttackDice } = classGrowth(entry, level)
             const gains = features.filter(({ levels }) => levels.includes(level)).map(({ title }) => title)
-            if (level > 1 && level % 2 === 1) gains.push(t('Talento à escolha', 'Perk of your choice'))
+            if (level > 1 && level % 2 === 1) gains.push(t('Habilidade à escolha', 'Perk of your choice'))
             return <tr key={level}><th scope="row">{level}</th><td>{gains.join(' · ')}</td>
               {casting && <><td>{casting.spells}</td><td>{casting.mana}</td><td>{casting.castMax}</td></>}
               {formulae && <><td>{formulae.count}</td><td>{money(formulae.maxSilver * coin.silver, language === 'en')}</td></>}
@@ -105,12 +105,12 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
         </table>
       </div>
       <p className="progression-note quiet">{t(
-        'PV máximos são iguais a Força × nível. Nos níveis pares, aumente um atributo em 1, até 7. Nos ímpares após o 1, escolha um talento para o qual cumpra os pré-requisitos.',
+        'PV máximos são iguais a Força × nível. Nos níveis pares, aumente um atributo em 1, até 7. Nos ímpares após o 1, escolha uma habilidade para a qual cumpra os pré-requisitos.',
         'Max HP equals Might × level. At even levels, increase one stat by 1, up to 7. At odd levels after level 1, choose a perk whose prerequisites you meet.',
       )}</p>
     </section>
     <section>
-      <h3>{t('Talentos de Classe', 'Class Features')}</h3>
+      <h3>{t('Habilidades de Classe', 'Class Features')}</h3>
       <dl className="reference-abilities">
         {features.map(({ levels, title, description, ability }) => <div key={title}>
           <dt><span className="marked-title"><span>{title}</span>{ability && <PerkPurposeIcons entry={ability} />}</span>{' '}

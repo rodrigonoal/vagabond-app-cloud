@@ -14,7 +14,7 @@ export type ReferenceCatalog = keyof typeof referencePages
 export const referenceCatalogs = Object.keys(referencePages) as ReferenceCatalog[]
 
 export const referenceLabels: Record<ReferenceCatalog, readonly [string, string]> = {
-  spells: ['Feitiços', 'Spells'], perks: ['Talentos', 'Perks'], alchemy: ['Alquimia', 'Alchemy'],
+  spells: ['Feitiços', 'Spells'], perks: ['Habilidades Gerais', 'Perks'], alchemy: ['Alquimia', 'Alchemy'],
   classes: ['Classes', 'Classes'], ancestries: ['Ancestralidades', 'Ancestries'],
   bestiary: ['Bestiário', 'Bestiary'],
 }

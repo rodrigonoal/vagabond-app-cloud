@@ -204,7 +204,7 @@ test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhid
         entries.map((option) => option.getAttribute('data-option-id')))
     await page.keyboard.press('Escape')
     await setDice(page, 1, [1])
-    await perk.getByRole('button', { name: 'Sortear talento' }).click()
+    await perk.getByRole('button', { name: 'Sortear habilidade' }).click()
     expect(eligible).toContain(await perk.getAttribute('data-selected-id'))
     await chooseCatalog(page, 'spell-class-1', 'ward')
     const classSlot = page.locator('#spell-class-2')
@@ -232,14 +232,14 @@ test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhid
     await expect(secret).not.toHaveAttribute('data-selected-id', '')
 })
 
-test('separa os traços, talentos concedidos e treinamentos por origem no resumo de Identidade', async ({ page }) => {
+test('separa as habilidades e os treinamentos por origem no resumo de Identidade', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/#ficha')
     await chooseCatalog(page, 'ancestry', 'harpy')
     await chooseCatalog(page, 'heroClass', 'barbarian')
     await page.getByText('Feminino', { exact: true }).click()
     const identity = page.locator('#identidade .identity-extra')
-    await identity.locator(':scope > summary').click()
+    await identity.getByText('Habilidades e treinamentos', { exact: true }).click()
     const ancestry = identity.getByRole('region', { name: 'Ancestralidade' })
     const classGroup = identity.getByRole('region', { name: 'Classe' })
     await expect(identity.getByRole('heading')).toHaveCount(0)

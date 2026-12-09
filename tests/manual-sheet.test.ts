@@ -2,12 +2,56 @@ import { describe, expect, it } from 'vitest'
 import { confirmAdvance } from '@vagabond/domain/advance'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
-import { planCustomInventoryChange, planInventoryChange } from '@vagabond/domain/sheet-inventory'
-import { currentResources, migrateLegacyTracking, modifierTotal, readSheetTracking } from '@vagabond/domain/sheet-tracking'
+import { planHex } from '@vagabond/domain/hex'
+import { planCustomInventoryChange, planInventoryChange, planTransfiguration } from '@vagabond/domain/sheet-inventory'
+import { currentResources, migrateLegacyTracking, modifierTotal, planSheetRecovery, readSheetTracking } from '@vagabond/domain/sheet-tracking'
 import { advancedPlayClass } from './fixtures/class-play'
 import { buyer } from './fixtures/purchases'
 
 describe('Ficha manual · Alpha 4', () => {
+  it('respeita o limite da Maldição e só transfere efeitos anteriores a partir do nível 4', () => {
+    const hero = deriveCharacter({ ...advancedPlayClass('wizard', 1), heroClass: 'witch' })
+    const first = planHex(hero, undefined, ' Sentinela ', { spellId: 'sleep', delivery: 'remote' })
+    expect(first.hex).toEqual({ target: 'Sentinela', effects: [{ spellId: 'sleep', delivery: 'remote' }] })
+    expect(planHex(hero, first.hex, 'sentinela', { spellId: 'light' })).toEqual({ error: 'full' })
+    expect(planHex(hero, first.hex, 'Guarda', { spellId: 'light' }).hex?.effects).toEqual([{ spellId: 'light' }])
+    const levelFour = { ...hero, level: 4 }
+    const transferred = planHex(levelFour, first.hex, 'Guarda', { spellId: 'light' })
+    expect(transferred.hex).toEqual({ target: 'Guarda', effects: [{ spellId: 'sleep', delivery: 'remote' }, { spellId: 'light' }] })
+    expect(planHex(levelFour, transferred.hex, 'Guarda', { spellId: 'burn' })).toEqual({ error: 'full' })
+    expect(planHex({ ...levelFour, level: 8 }, transferred.hex, 'Guarda', { spellId: 'burn' }).hex?.effects).toHaveLength(3)
+  })
+
+  it('aplica Fúria às armas do bárbaro e só reduz dano com armadura leve ou nenhuma', () => {
+    const hero = advancedPlayClass('barbarian', 8)
+    const state: Decisions = {
+      ...hero, purchases: [{ id: 'dagger', quantity: 2 }, { id: 'medium-armor', quantity: 1 }, { id: 'light-armor', quantity: 1 }],
+      weapons: [{ item: 'dagger', copy: 1, grip: '1h' }],
+      tracking: { ...hero.tracking, conditions: [{ id: 'berserk', note: '' }] },
+    }
+    const raging = deriveCharacter(state).gear
+    expect(raging.attacks.find(({ id }) => id === 'dagger-1')).toMatchObject({
+      damage: 'd6! + 2', mechanics: { damage: { bonusPerDie: 2, exploding: true } },
+    })
+    expect(raging.throwableAttacks.find(({ id }) => id === 'dagger-2')?.damage).toBe('d6! + 2')
+    expect(raging.attacks.find(({ id }) => id === 'unarmed')?.damage).toBe(
+      deriveCharacter({ ...state, tracking: {} }).gear.attacks.find(({ id }) => id === 'unarmed')?.damage,
+    )
+    expect(raging.rageDamageReduction).toBe(1)
+    expect(deriveCharacter({ ...state, armor: 'light-armor' }).gear.rageDamageReduction).toBe(1)
+    expect(deriveCharacter({ ...state, armor: 'medium-armor' }).gear.rageDamageReduction).toBe(0)
+    expect(deriveCharacter({ ...state, heroClass: 'vanguard' }).gear.attacks.find(({ id }) => id === 'dagger-1')?.damage).toBe('d4')
+  })
+
+  it('em não conjuradores, o Descanso recupera PV ou reduz Fadiga se já estavam completos', () => {
+    const sheet = deriveCharacter(buyer)
+    const tracking = { hp: 2, luck: 1, fatigue: 2, currency: 45 }
+    const rested = planSheetRecovery(sheet, tracking, 'rest')
+    expect(rested).toMatchObject({ hp: 4, luck: 4, fatigue: 2, currency: 45 })
+    expect(rested?.mana).toBeUndefined()
+    expect(planSheetRecovery(sheet, rested, 'rest')).toMatchObject({ hp: 4, fatigue: 1 })
+  })
+
   it('mantém PV, Fadiga, Sorte e moedas independentes e aplica só os valores informados', () => {
     const sheet = deriveCharacter(buyer)
     expect(currentResources(sheet)).toMatchObject({ hp: 4, maxHp: 4, mana: null, luck: 4, fatigue: 0 })
@@ -95,11 +139,37 @@ describe('Ficha manual · Alpha 4', () => {
     const result = planInventoryChange(starting, deriveCharacter(starting), {
       id: 'materials', quantity: 1, carried: 1, remainingValue: 3_000,
     })
+
     expect(result.patch).toBeDefined()
     const updated = deriveCharacter({ ...starting, ...result.patch })
     expect(updated.gear.lines.find(({ key }) => key === 'materials')).toMatchObject({
       startingQuantity: 2, quantity: 1, carried: 1, materialsRemaining: 3_000, carriedMaterials: 3_000,
     })
+  })
+
+  it('transfigura uma fórmula conhecida com material de dois lotes carregados, sem mexer em moedas ou no depósito', () => {
+    const hero = advancedPlayClass('alchemist', 1)
+    const state: Decisions = {
+      ...hero, stored: { 'materials:300': 1 }, rulings: { 'slots-materials:300': '1', 'slots-materials:400': '1' },
+      tracking: { ...hero.tracking, currency: 700, inventory: [
+        { id: 'materials', materialValue: 300, quantity: 2 },
+        { id: 'materials', materialValue: 400, quantity: 1 },
+        { id: 'acid-basic', quantity: 1 },
+      ] },
+    }
+    const sheet = deriveCharacter(state)
+    expect(planTransfiguration(state, sheet, 'antitoxin')).toEqual({ error: 'invalid' })
+    const result = planTransfiguration(state, sheet, 'acid-basic')
+    if (result.error) throw new Error(result.error)
+    const crafted = { ...state, ...result.patch }
+    const updated = deriveCharacter(crafted)
+    expect(crafted.tracking?.currency).toBe(700)
+    expect(updated.gear.lines.filter(({ item }) => item.id === 'materials')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ materialValue: 300, quantity: 1, carriedMaterials: 0, materialsRemaining: 300 }),
+      expect.objectContaining({ materialValue: 400, quantity: 1, carriedMaterials: 200 }),
+    ]))
+    expect(updated.gear.lines.find(({ item }) => item.id === 'acid-basic')).toMatchObject({ quantity: 2, carried: 2 })
+    expect(planTransfiguration(crafted, updated, 'acid-basic')).toEqual({ error: 'materials' })
   })
 
   it.each([[6, 'd6!', '5 ou 6'], [10, 'd8!', '7 ou 8']] as const)(

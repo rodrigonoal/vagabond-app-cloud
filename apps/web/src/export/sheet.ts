@@ -10,6 +10,7 @@ import { englishCoreRules, englishSkillDescriptions, englishElements, englishSki
 import { statusRules } from '@vagabond/rulebook/status'
 import { coreRules, deriveCharacter } from '@vagabond/domain/character'
 import { spellById } from '@vagabond/domain/abilities'
+import { concentrationEntry } from '@vagabond/domain/concentration'
 import { attackCrit } from '@vagabond/domain/gear'
 import { beingTypes, money, skills, stats } from '@vagabond/domain/choices'
 import type { Decisions } from '@vagabond/domain/choices'
@@ -30,8 +31,8 @@ const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
 const namedSource = (source: string): string => englishPeopleNames.get(source)
   ?? ({ Razão: 'Reason', Gratuito: 'Free', 'Compra avulsa': 'Individual purchase', 'Recebido em jogo': 'Received in play', 'Fabricado em jogo': 'Crafted in play',
     'Lembrado com Sempre preparado': 'Recalled with Resourceful',
-    'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
-  ?? (source.startsWith('Talento de ') ? `Class perk (${namedSource(source.slice('Talento de '.length))})`
+    'Habilidade inicial': 'Starting perk', 'Habilidade de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
+  ?? (source.startsWith('Habilidade de ') ? `Class perk (${namedSource(source.slice('Habilidade de '.length))})`
     : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 
 function sheetPayload(state: Decisions, english: boolean, backup = false) {
@@ -49,9 +50,11 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
   const conditionNotes = (tracking?.conditions ?? []).filter(({ note }) => note.trim()).map(({ id, note }) =>
     ({ id, nome: statusRules[id][language].name, descricao: note }))
   const focus = (tracking?.concentration ?? []).flatMap((id) => {
-    const spell = spellById.get(id)
-    return spell ? [{ id, nome: nameInLanguage(spell, english) }] : []
+    const option = concentrationEntry(id)
+    return option ? [{ id, nome: nameInLanguage(option.entry, english), kind: option.kind }] : []
   })
+  const focusedSpells = focus.filter(({ kind }) => kind === 'spell').map(({ id, nome }) => ({ id, nome }))
+  const focusedAbilities = focus.filter(({ kind }) => kind !== 'spell').map(({ id, nome }) => ({ id, nome }))
   const { magic, alchemy } = exportMagic(sheet, english)
   const feature = ({ englishText, ...entry }: typeof sheet.traits[number]) => ({
     ...publicEntry(entry), name: nameInLanguage(entry, english),
@@ -119,7 +122,8 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
       mana: current.maxMana === null ? null : { atual: current.mana, maximo: current.maxMana }, limiteDeConjuracao: castMax,
       fadiga: current.fatigue, condicoes: conditions,
       ...(conditionNotes.length > 0 && { fontesDeCondicao: conditionNotes }),
-      ...(focus.length > 0 && { concentracao: focus[0], feiticosEmConcentracao: focus }),
+      ...(focusedSpells.length > 0 && { concentracao: focusedSpells[0], feiticosEmConcentracao: focusedSpells }),
+      ...(focusedAbilities.length > 0 && { habilidadesEmConcentracao: focusedAbilities }),
       ...(tracking?.counters && { contadores: tracking.counters }),
       ...(tracking?.details && { anotacoes: tracking.details }),
       ...(tracking?.modifiers?.length && { modificadoresTemporarios: tracking.modifiers }),

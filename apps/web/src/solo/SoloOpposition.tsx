@@ -258,7 +258,7 @@ function Defense({ attack, enemy, hero, saving, inspect, roll, resolve }: {
         {availableLuck > 0 && <label><input type="checkbox" checked={useLuck} onChange={event => setUseLuck(event.currentTarget.checked)} />
           <span>{t('Gastar 1 Sorte para obter Vantagem', 'Spend 1 Luck for Favor')} · {availableLuck} {t('disponível', 'available')}</span></label>}
         <details className="solo-guide-details">
-          <summary>{t('Outras condições ou talentos', 'Other circumstances or perks')}</summary>
+          <summary>{t('Outras condições ou habilidades', 'Other circumstances or perks')}</summary>
           <label className="field">{t('Condição adicional da resistência', 'Additional circumstance for the save')}
             <select value={modifier} onChange={event => setModifier(event.currentTarget.value as typeof modifier)}>
               <option value="normal">{t('Nenhuma', 'None')}</option>
@@ -266,7 +266,7 @@ function Defense({ attack, enemy, hero, saving, inspect, roll, resolve }: {
               <option value="hinder">{t('Desvantagem', 'Hinder')}</option>
             </select>
           </label>
-          <button type="button" className="text-button" onClick={inspect}>{t('Consultar ficha e talentos', 'Check sheet and perks')}</button>
+          <button type="button" className="text-button" onClick={inspect}>{t('Consultar ficha e habilidades', 'Check sheet and perks')}</button>
         </details>
       </div>}
       <button type="button" className="button solo-primary" disabled={saving || !autoFail && difficulty == null}

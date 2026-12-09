@@ -1,6 +1,11 @@
 import { statusRules } from '@vagabond/rulebook/status'
+import { creatureProfiles, isBeastType } from '@vagabond/rulebook/creature-profiles'
 import type { Character } from './character'
 import type { Purchase } from './choices'
+import { hexLimit, hexTargetMaxLength } from './hex'
+import type { ActiveHex, HexEffect } from './hex'
+import { deliveryIds } from './spell-calculator'
+import type { DeliveryId } from './spell-calculator'
 
 export type SheetConditionId = Exclude<keyof typeof statusRules, 'fatigued'>
 export type SheetCondition = { id: SheetConditionId; note: string }
@@ -11,6 +16,8 @@ export const modifierKinds = ['armor', 'speed', 'endure', 'reflex', 'will', 'cas
 export type ModifierKind = typeof modifierKinds[number]
 export type SheetModifier = { kind: ModifierKind; amount: number; note: string }
 export type SheetPreparation = { delivery: 'glyph' | 'imbue'; spell: string; note: string }
+export const virtuosoBenefits = ['inspiration', 'resolve', 'valor'] as const
+export type VirtuosoBenefit = typeof virtuosoBenefits[number]
 
 // Quantity is the change from the starting inventory. Changes in wealth are recorded separately.
 export type InventoryAdjustment = Purchase & { materialSpent?: number }
@@ -40,6 +47,11 @@ export type SheetTracking = {
   counters?: Record<string, number>
   details?: Record<string, string>
   concentration?: string[]
+  concentrationDeliveries?: Partial<Record<string, DeliveryId>>
+  wildShape?: string
+  hex?: ActiveHex
+  hiddenAttacks?: string[]
+  virtuoso?: VirtuosoBenefit
   temporarySpells?: string[]
   preparations?: SheetPreparation[]
   soloReceipts?: string[]
@@ -58,6 +70,23 @@ const saturate = (value: number) => Math.max(Number.MIN_SAFE_INTEGER, Math.min(N
 const notes = (value: unknown) => typeof value === 'string' && value.length <= 16_000
 const gearKey = /^[a-z][a-z0-9-]*(?:@[a-z][a-z0-9-]*)?(?::\d+)?$/
 const nonnegativeFields = ['hp', 'mana', 'luck', 'fatigue', 'currency'] as const
+
+function activeDeliveries(active: readonly string[], value: unknown): SheetTracking['concentrationDeliveries'] {
+  if (!isRecord(value)) return
+  const entries = Object.entries(value).flatMap(([id, raw]) => {
+    const delivery = deliveryIds.find((entry) => entry === raw)
+    return delivery && active.includes(id) && !id.startsWith('ability-') ? [[id, delivery] as const] : []
+  })
+  return entries.length ? Object.fromEntries(entries) : undefined
+}
+
+export function trackConcentration(tracking: SheetTracking | undefined, active: readonly string[], cast?: { spellId: string; delivery: DeliveryId }) {
+  const prior = activeDeliveries(tracking?.concentration ?? [], tracking?.concentrationDeliveries)
+  const deliveries = cast ? { ...prior, [cast.spellId]: cast.delivery } : prior
+  const { wildShape, ...rest } = tracking ?? {}
+  return { ...rest, concentration: [...active], concentrationDeliveries: activeDeliveries(active, deliveries),
+    ...(wildShape && active.includes('polymorph') && { wildShape }) }
+}
 
 function isInventoryAdjustment(value: unknown): value is InventoryAdjustment {
   return isRecord(value) && idString(value.id) && integer(value.quantity)
@@ -78,6 +107,8 @@ export function isCustomInventoryItem(value: unknown): value is CustomInventoryI
 export function readSheetTracking(value: unknown): SheetTracking | undefined {
   if (!isRecord(value)) return
   const parsed: SheetTracking = {}
+  const virtuoso = virtuosoBenefits.find((benefit) => benefit === value.virtuoso)
+  if (virtuoso) parsed.virtuoso = virtuoso
   for (const field of nonnegativeFields) {
     const amount = value[field]
     if (natural(amount) && (field !== 'fatigue' || amount <= 5)) parsed[field] = amount
@@ -121,6 +152,21 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
     const selections = value[field]
     if (Array.isArray(selections)) parsed[field] = [...new Set(selections.filter(idString))]
   }
+  const concentrationDeliveries = activeDeliveries(parsed.concentration ?? [], value.concentrationDeliveries)
+  if (concentrationDeliveries) parsed.concentrationDeliveries = concentrationDeliveries
+  if (typeof value.wildShape === 'string' && parsed.concentration?.includes('polymorph')
+    && creatureProfiles.some((profile) => profile.id === value.wildShape && isBeastType(profile))) parsed.wildShape = value.wildShape
+  if (Array.isArray(value.hiddenAttacks)) parsed.hiddenAttacks = [...new Set(value.hiddenAttacks.filter(
+    (id): id is string => typeof id === 'string' && gearKey.test(id),
+  ))]
+  const hex = value.hex
+  if (isRecord(hex) && typeof hex.target === 'string' && Array.isArray(hex.effects)) {
+    const target = hex.target.trim()
+    const effects = hex.effects.filter((effect): effect is HexEffect => isRecord(effect) && idString(effect.spellId)
+      && (effect.delivery === undefined || deliveryIds.some((id) => id === effect.delivery)))
+    if (target && target.length <= hexTargetMaxLength && effects.length > 0 && effects.length <= hexLimit(10)
+      && new Set(effects.map(({ spellId }) => spellId)).size === effects.length) parsed.hex = { target, effects }
+  }
   if (Array.isArray(value.soloReceipts)) {
     const receipts = value.soloReceipts.filter((entry): entry is string => typeof entry === 'string'
       && /^(xp|silver|hire):[a-z0-9-]+(?::[a-z0-9-]+)?$/i.test(entry) && entry.length <= 135)
@@ -148,8 +194,58 @@ export function currentResources(sheet: Pick<Character, 'hp' | 'mana' | 'luck' |
 
 export function luckAfterRest(sheet: Pick<Character, 'luck' | 'ancestry' | 'heroClass' | 'level'>) {
   if (sheet.luck === null) return null
-  const extra = sheet.heroClass?.id === 'rogue' ? Math.floor(sheet.level / 4) : 0
+  const extra = sheet.heroClass?.id === 'rogue' ? Math.floor(sheet.level / 4)
+    : sheet.heroClass?.id === 'merchant' ? Math.floor((sheet.level + 2) / 4) : 0
   return sheet.luck + extra + Number(sheet.ancestry?.id === 'halfling')
+}
+
+export function sheetHealing(sheet: Character, kind: 'lay-on-hands' | 'second-wind') {
+  if (kind === 'lay-on-hands') {
+    if (!sheet.features.some(({ id }) => id === 'revelator-lay-on-hands')) return
+    const dice = sheet.level >= 10 ? 'd8' : sheet.level >= 6 ? 'd6' : 'd4'
+    return { dice, bonus: sheet.level, manaCost: 1, cures: sheet.features.some(({ id }) => id === 'revelator-divine-resolve') } as const
+  }
+  const might = sheet.attributes.might
+  if (might !== undefined && sheet.countPerk('second-wind') > 0) return { dice: 'd6', bonus: might, manaCost: 0, cures: false } as const
+}
+
+export function planSheetHealing(sheet: Character, tracking: SheetTracking | undefined, kind: 'lay-on-hands' | 'second-wind', rolled: number, self: boolean) {
+  const ability = sheetHealing(sheet, kind)
+  const { hp, maxHp, mana } = currentResources(sheet, tracking)
+  if (!ability || !Number.isInteger(rolled) || rolled < 1 || rolled > Number(ability.dice.slice(1))
+    || ability.manaCost > (mana ?? 0)
+    || tracking?.conditions?.some(({ id }) => id === 'incapacitated' || id === 'unconscious' || id === 'paralyzed')
+    || self && (hp === null || maxHp === null)
+    || kind === 'second-wind' && (!self || !!tracking?.counters?.['second-wind'])) return
+  const healing = rolled + ability.bonus
+  return {
+    healing,
+    tracking: {
+      ...tracking,
+      ...(self && hp !== null && maxHp !== null && { hp: Math.min(maxHp, hp + healing) }),
+      ...(ability.manaCost && mana !== null && { mana: mana - ability.manaCost }),
+      ...(kind === 'second-wind' && { counters: { ...tracking?.counters, 'second-wind': 1 } }),
+      ...(self && ability.cures && tracking?.conditions && { conditions: tracking.conditions.filter(
+        ({ id }) => id !== 'blinded' && id !== 'paralyzed' && id !== 'sickened',
+      ) }),
+    } satisfies SheetTracking,
+  }
+}
+
+export function planSheetRecovery(sheet: Character, tracking: SheetTracking | undefined, action: 'breather' | 'rest') {
+  const { hp, maxHp, luck, fatigue } = currentResources(sheet, tracking)
+  if (action === 'rest') {
+    const restored = currentResources(sheet, { ...tracking, castingHpSpent: undefined })
+    return { ...tracking, castingHpSpent: undefined, virtuoso: undefined, hp: restored.maxHp ?? undefined, mana: restored.maxMana ?? undefined,
+      luck: luckAfterRest(sheet) ?? undefined, fatigue: hp !== null && hp === restored.maxHp ? Math.max(0, fatigue - 1) : fatigue }
+  }
+  const might = sheet.attributes.might
+  if (!hp || maxHp === null || might === undefined
+    || tracking?.conditions?.some(({ id }) => id === 'unconscious' || id === 'paralyzed')) return
+  const heroClass = sheet.heroClass?.id
+  const gainsLuck = heroClass === 'merchant' && sheet.level >= 2 || heroClass === 'rogue' && sheet.level >= 4
+    || heroClass === 'jester' && sheet.level >= 4 && luck === 0
+  return { ...tracking, hp: Math.min(maxHp, hp + might), ...(gainsLuck && luck !== null && { luck: luck + 1 }) }
 }
 
 export function modifierTotal(tracking: SheetTracking | undefined, kind: ModifierKind) {

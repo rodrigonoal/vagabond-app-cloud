@@ -89,7 +89,7 @@ export const gmRules: GmRule[] = [
   { id: 'npc-lacaios', title: ['NPCs, lacaios e companheiros', 'NPCs, hirelings and companions'], pages: [192, 193], paragraphs: [
     ['Um NPC recorrente pode ter uma ficha de herói. Para comandar um lacaio, o herói gasta a ação ou abre mão do movimento. O lacaio usa Liderança do herói para seus testes e resistências na rodada. Sem ordens, presume-se que falha neles.',
       'A recurring NPC can use a Hero Record. To command a hireling, the hero spends their action or skips their move. The hireling uses the hero’s Leadership for checks and saves that round. Without orders, it is assumed to fail them.'],
-    ['O limite de lacaios é metade do Carisma. Companheiros, familiares e invocações seguem seus talentos e feitiços. Em aventuras solo ou cooperativas, a fonte oferece orientações para lidar com informações que um mestre normalmente guardaria.',
+    ['O limite de lacaios é metade do Carisma. Companheiros, familiares e invocações seguem suas habilidades e feitiços. Em aventuras solo ou cooperativas, a fonte oferece orientações para lidar com informações que um mestre normalmente guardaria.',
       'The hireling limit is half Presence. Companions, familiars and summons follow their perks and spells. The source provides guidance for information usually kept by the GM in solo and co-op play.'],
   ] },
   { id: 'compatibilidade', title: ['Converter perfis de outros jogos', 'Convert profiles from other games'], pages: [110, 204, 205, 206], paragraphs: [

@@ -1,17 +1,23 @@
-import { useState } from 'react'
-import { Calculator, Eye, EyeOff } from 'lucide-react'
+import { useId, useState } from 'react'
+import Button from '@mui/material/Button'
+import { Calculator, Eye, EyeOff, FlaskConical } from 'lucide-react'
 import { englishSkillDescriptions } from '@vagabond/rulebook/locale'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { traitText } from '@vagabond/rulebook/draconic'
 import { glossary } from '@vagabond/rulebook/glossary'
+import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { spellById } from '@vagabond/domain/abilities'
 import type { Character } from '@vagabond/domain/character'
 import { beingTypes, money, skills, stats } from '@vagabond/domain/choices'
 import type { Skill } from '@vagabond/domain/choices'
-import { Section, TextBlocks } from './controls'
+import { formulaMaterialCost, planTransfiguration } from '@vagabond/domain/sheet-inventory'
+import { Section, SelectField, TextBlocks } from './controls'
 import { MechanicalText } from './MechanicalText'
 import { FormulaText, FormulaTitle } from './FormulaText'
 import { englishSource } from './PeopleSheet'
+import type { SheetProps } from './PeopleSheet'
+import { PlayDialog } from './PlayDialog'
+import { PlayBeastRules } from './PlayWildShape'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
@@ -74,16 +80,51 @@ export function PlayMagic({ sheet, castMax, openCalculator }: {
   </Section>
 }
 
-export function PlayAlchemy({ sheet }: { sheet: Character }) {
+export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'> & { change?: SheetProps['change'] }) {
   const t = useT()
-  return sheet.formulas.length > 0 && <Section id="alquimia-jogo" title={t('Fórmulas alquímicas', 'Alchemical formulas')}>
+  const language = useLanguage()
+  const field = useId()
+  const [selected, setSelected] = useState<string>()
+  const [created, setCreated] = useState<string>()
+  const title = t('Transfigurar', 'Transfigure')
+  const formula = sheet.formulas.find(({ id }) => id === selected)
+  const materials = sheet.gear.lines.reduce((total, { carriedMaterials }) => total + (carriedMaterials ?? 0), 0)
+  const plan = formula && planTransfiguration(state, sheet, formula.id)
+  const errors = {
+    invalid: t('Selecione uma fórmula conhecida.', 'Select a known formula.'),
+    materials: t('Materiais insuficientes na carga.', 'Not enough Materials in your carried gear.'),
+    capacity: t('Espaços insuficientes na carga.', 'Not enough carrying slots.'),
+    'unknown-load': t('Informe os espaços dos itens antes de acrescentá-los à carga.', 'Enter the items’ slot costs before adding them to your carried gear.'),
+  }
+  const canTransfigure = change && sheet.heroClass?.id === 'alchemist'
+  return sheet.formulas.length > 0 && <Section id="alquimia-jogo" title={t('Fórmulas alquímicas', 'Alchemical formulas')}
+    lead={canTransfigure && <button className="play-calculator-button" type="button" aria-haspopup="dialog" onClick={() => {
+      setCreated(undefined)
+      setSelected('')
+    }}><FlaskConical size={17} aria-hidden="true" />{title}</button>}>
+    {created && <p role="status">{t(`${created} adicionado ao inventário.`, `${created} added to inventory.`)}</p>}
     <div className="text-blocks">{sheet.formulas.map((entry) => <details key={entry.id}>
       <summary><FormulaTitle entry={entry} /></summary><FormulaText entry={entry} />
     </details>)}</div>
+    {canTransfigure && <PlayDialog title={title} open={selected !== undefined} onClose={() => setSelected(undefined)} footer={
+      <Button variant="contained" disabled={!plan?.patch} onClick={() => {
+        if (!plan?.patch || !formula) return
+        change(plan.patch)
+        setCreated(displayName(language, formula))
+        setSelected(undefined)
+      }}>{title}</Button>
+    }>
+      <SelectField id={field} label={t('Fórmula', 'Formula')} options={sheet.formulas.map((entry) => ({
+        id: entry.id, name: displayName(language, entry),
+      }))} value={selected ?? ''} onChange={setSelected} />
+      <p className="transfiguration-cost">{t('Custo em materiais', 'Material cost')} · <strong>{money(formulaMaterialCost, language === 'en')}</strong></p>
+      <p>{t('Materiais na carga', 'Carried Materials')} · <strong>{money(materials, language === 'en')}</strong></p>
+      {plan?.error && <p className="warning" role="status">{errors[plan.error]}</p>}
+    </PlayDialog>}
   </Section>
 }
 
-export function PlayTraits({ sheet }: { sheet: Character }) {
+export function PlayTraits({ sheet, shape }: { sheet: Character; shape?: CreatureProfile }) {
   const language = useLanguage()
   const t = useT()
   const [showHidden, setShowHidden] = useState(false)
@@ -126,7 +167,7 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
       indicator: <PerkPurposeIcons entry={entry} />,
       group: groupOrder.class, sortLevel: entry.level, visibility: playTalentVisibility(entry.id, sheet) })),
     ...[...perks].map(([id, perk]) => ({ id, name: perk.count > 1 ? `${perk.name} ×${perk.count}` : perk.name,
-      text: perk.text, source: perk.granted ? [t('Talento concedido', 'Granted perk'), perk.origin].filter(Boolean).join(' · ')
+      text: perk.text, source: perk.granted ? [t('Habilidade concedida', 'Granted perk'), perk.origin].filter(Boolean).join(' · ')
         : perkSourceText(language, perk.origin, perk.level),
       indicator: <PerkPurposeIcons entry={perk.entry} source />,
       group: groupOrder[perk.group],
@@ -137,12 +178,13 @@ export function PlayTraits({ sheet }: { sheet: Character }) {
   ].sort((a, b) => a.group - b.group || a.sortLevel - b.sortLevel || a.name.localeCompare(b.name, language))
   const hasHidden = entries.some(({ visibility }) => visibility !== 'Operational')
   const VisibilityIcon = showHidden ? Eye : EyeOff
-  return entries.length > 0 && <Section id="habilidades-jogo" title={t('Talentos', 'Perks')} lead={hasHidden &&
-    <button type="button" className="icon-action" aria-label={t('Mostrar talentos ocultos', 'Show hidden perks')}
+  return entries.length > 0 && <Section id="habilidades-jogo" title={t('Habilidades', 'Perks')} lead={hasHidden &&
+    <button type="button" className="icon-action" aria-label={t('Mostrar habilidades ocultas', 'Show hidden perks')}
       aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
       <VisibilityIcon size={18} aria-hidden="true" />
     </button>
   }>
+    {shape && <PlayBeastRules shape={shape} sheet={sheet} kind="abilities" />}
     <TextBlocks entries={entries.map((entry) => ({ ...entry, hidden: entry.visibility !== 'Operational' && !showHidden }))} />
   </Section>
 }

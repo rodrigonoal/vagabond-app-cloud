@@ -2,31 +2,40 @@ import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { BookOpen, Clover, Heart, PencilLine, Shield, Sparkles, Weight } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { currentResources, luckAfterRest } from '@vagabond/domain/sheet-tracking'
+import { currentResources, luckAfterRest, modifierTotal, planSheetRecovery } from '@vagabond/domain/sheet-tracking'
+import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { QuantityField, Section } from './controls'
 import { useT } from './language'
 import { PlayDialog } from './PlayDialog'
+import { PlayHealing } from './PlayHealing'
 import type { SheetProps } from './PeopleSheet'
 
 type ResourceId = 'hp' | 'mana' | 'fatigue' | 'luck' | 'study'
 type Amount = { value: number | null; limit?: number | null }
 type Metric = Amount & { id: ResourceId | 'armor'; label: string; title?: string; icon: LucideIcon }
 
-export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest }: Omit<SheetProps, 'change'> & {
-  change?: SheetProps['change']; confirmSteps?: boolean; showLuckRest?: boolean
+export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest, recoveryActions, shape }: Omit<SheetProps, 'change'> & {
+  change?: SheetProps['change']; confirmSteps?: boolean; showLuckRest?: boolean; recoveryActions?: boolean
+  shape?: CreatureProfile
 }) {
   const t = useT()
   const tracking = state.tracking
   const current = currentResources(sheet, tracking)
   const restingLuck = showLuckRest ? luckAfterRest(sheet) : null
   const { armor } = trackedStatistics(sheet, tracking)
+  const beastArmor = Number.parseInt(shape?.stats.Armor ?? '', 10)
   const [picked, setPicked] = useState<ResourceId>()
+  const [recovery, setRecovery] = useState<'breather' | 'rest'>()
+  const recoveryPlan = recovery && planSheetRecovery(sheet, tracking, recovery)
+  const recoveryTitle = recovery === 'rest' ? t('Descanso', 'Rest') : t('Pausa', 'Breather')
   const metrics: Metric[] = [
     { id: 'hp', label: t('PV', 'HP'), title: t('Pontos de Vida', 'Hit Points'), icon: Heart, value: current.hp, limit: current.maxHp },
     ...(current.mana === null ? [] : [{ id: 'mana' as const, label: 'Mana', icon: Sparkles, value: current.mana, limit: current.maxMana }]),
-    { id: 'armor', label: t('Armadura', 'Armor'), icon: Shield, value: armor },
+    { id: 'armor', label: t('Armadura', 'Armor'), icon: Shield, value: shape
+      ? Number.isFinite(beastArmor) ? Math.max(0, beastArmor + modifierTotal(tracking, 'armor')) : null
+      : armor },
     { id: 'luck', label: t('Sorte', 'Luck'), icon: Clover, value: current.luck, limit: showLuckRest ? undefined : sheet.luck },
     { id: 'fatigue', label: t('Fadiga', 'Fatigue'), icon: Weight, value: current.fatigue, limit: 5 },
     { id: 'study', label: t('Dados de Estudo', 'Studied Dice'), icon: BookOpen, value: tracking?.counters?.study ?? 0 },
@@ -40,7 +49,12 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
     change?.({ tracking: { ...tracking, ...updated } })
   }
 
-  return <Section id="recursos-jogo" title={t('Recursos', 'Resources')}>
+  return <Section id="recursos-jogo" title={t('Recursos', 'Resources')} lead={change && recoveryActions &&
+    <span className="play-heading-actions">
+      <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => setRecovery('breather')}>{t('Pausa', 'Breather')}</button>
+      <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => setRecovery('rest')}>{t('Descanso', 'Rest')}</button>
+    </span>
+  }>
     <dl className="play-metrics">
       {metrics.map(({ id, label, title, icon: Icon, value, limit }) => {
         const editable = !!change && id !== 'armor' && value !== null
@@ -57,6 +71,33 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
         </div>
       })}
     </dl>
+    {change && recoveryActions && <PlayHealing sheet={sheet} state={state} change={change} />}
+    {!!tracking?.castingHpSpent && <p className="quiet">{t(
+      `Drenagem Vital · −${tracking.castingHpSpent} PV máximos até o Descanso.`,
+      `Tap · −${tracking.castingHpSpent} max HP until you Rest.`,
+    )}</p>}
+    {recovery && <PlayDialog title={recoveryTitle} open onClose={() => setRecovery(undefined)} footer={
+      <Button variant="contained" disabled={!recoveryPlan} onClick={() => {
+        if (!recoveryPlan) return
+        change?.({ tracking: recoveryPlan })
+        setRecovery(undefined)
+      }}>{recovery === 'rest' ? t('Confirmar Descanso', 'Confirm Rest') : t('Confirmar Pausa', 'Confirm Breather')}</Button>
+    }>
+      <p>{recovery === 'rest'
+        ? t('Confirme que se alimentou e descansou por uma Jornada. Recupere PV e Mana e reponha a Sorte. Se os PV já estavam completos, remova 1 Fadiga.',
+          'Confirm you ate and rested for a Shift. Restore HP and Mana and reset Luck. If HP was already full, remove 1 Fatigue.')
+        : t('Confirme que comeu e bebeu água nesta Cena. Uma vez por Jornada, a Pausa recupera PV iguais à sua Força, até seu máximo atual.',
+          'Confirm you ate and drank water this Scene. Once per Shift, a Breather restores HP equal to your Might, up to your current maximum.')}</p>
+      {recovery === 'rest' && sheet.ancestry?.id === 'halfling' && recoveryPlan?.luck != null && <p className="quiet">{t(
+        `Astucioso: você ganha 1 ponto adicional de Sorte ao Descansar. Sorte após o Descanso: ${recoveryPlan.luck}.`,
+        `Tricksy: you gain 1 extra Luck when you Rest. Luck after Rest: ${recoveryPlan.luck}.`,
+      )}</p>}
+      {recovery === 'rest' && !!tracking?.castingHpSpent && <p className="quiet">{t(
+        'O Descanso também devolve os PV máximos gastos em Drenagem Vital.',
+        'Rest also restores the max HP spent with Tap.',
+      )}</p>}
+      {!recoveryPlan && <p className="warning" role="status">{t('O personagem não pode fazer uma Pausa agora.', 'This character cannot take a Breather now.')}</p>}
+    </PlayDialog>}
     {picked && selected && selected.value !== null && <ResourceEditor key={picked} title={selected.title ?? selected.label}
       initial={selected.value} limit={selected.limit ?? undefined} confirmSteps={confirmSteps}
       hint={picked === 'luck' && restingLuck !== null ? t('Após um Descanso', 'After a Rest') + ' · ' + restingLuck : undefined}

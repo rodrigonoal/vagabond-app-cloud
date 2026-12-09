@@ -266,7 +266,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     && Number.isSafeInteger(state.ritualDagger.copy) && state.ritualDagger.copy >= 1 && state.ritualDagger.copy <= dagger.carried
     ? { line: dagger, copy: state.ritualDagger.copy } : undefined
   if (state.heldFocus && !heldFocus) issue('equipamento', 'held-focus', 'Escolha um Foco válido que esteja na carga.', 'error')
-  if (state.ritualDagger && !ritualDagger) issue('equipamento', 'ritual-dagger', 'A adaga ritual precisa estar na carga e exige o talento Adaga ritual.', 'error')
+  if (state.ritualDagger && !ritualDagger) issue('equipamento', 'ritual-dagger', 'A adaga ritual precisa estar na carga e exige a habilidade Adaga ritual.', 'error')
   const hands = equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1), heldFocus?.hands ?? 0)
   const weaponSlots = equipped.reduce((sum, { line }) => sum + (line.equippedSlots ?? 0), 0)
   if (hands > 2 || weaponSlots > inventoryRules.equippedWeaponSlots) {
@@ -289,11 +289,14 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     && equipped.every(({ grip, line }) => grip === '1h' && line.item.weapon?.skills.includes('ranged'))
   const incapacitated = state.tracking?.conditions?.some(({ id }) =>
     id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
+  const raging = abilities.heroClass?.id === 'barbarian' && state.tracking?.conditions?.some(({ id }) => id === 'berserk')
+  const rageBonus = raging ? Math.floor(abilities.level / 4) : undefined
+  const rageDamageReduction = raging && (!armor || wornArmor?.item.id === 'light-armor') ? 1 : 0
   const indestructible = vanguard ? Math.floor(abilities.level / 4) : 0
   const attacks = [
     ...(hands < 2 ? [describeAttack('unarmed', 'Desarmado', unarmed, '1h', abilities, lines, Boolean(restrained))] : []),
     ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
-      Boolean(restrained), line.metal, akimbo, indestructible)),
+      Boolean(restrained), line.metal, akimbo, indestructible, rageBonus)),
   ]
 
   const throwableAttacks = incapacitated ? [] : [...lines.values()].flatMap(line => {
@@ -303,7 +306,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     while (used.has(line.key + '-' + unheld)) unheld++
     const grip = weaponGrips(line.item).find(grip => hands + (grip === '2h' ? 2 : 1) <= 2)
     return unheld > line.carried || !grip ? [] : [describeAttack(line.key + '-' + unheld, line.item.name, weapon, grip, abilities,
-      lines, Boolean(restrained), line.metal)]
+      lines, Boolean(restrained), line.metal, false, 0, rageBonus)]
   })
 
   const rulingNotes = [...lines.values()].flatMap(({ key, item }) => {
@@ -325,12 +328,12 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     pack, balance, lines: [...lines.values()].sort((a, b) => a.key.localeCompare(b.key)), customItems,
     capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    armorRating, armorPenalty, restrained, hands, weaponSlots, equipped, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
+    armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
   }
 }
 
 function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>,
-  restrained: boolean, metal?: Metal, akimbo = false, indestructible = 0) {
+  restrained: boolean, metal?: Metal, akimbo = false, indestructible = 0, rageBonus?: number) {
   const trained = profile.skills.some((id) => abilities.trainings.has(id))
   const brawl = profile.skills.includes('brawl')
   const properties = new Set<WeaponProperty>(profile.properties)
@@ -340,12 +343,14 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const wall = defenseWeapon && abilities.heroClass?.id === 'vanguard' ? Math.floor((abilities.level + 2) / 4) : 0
   const steps = Number(profile.grip === 'versatile' && grip === '2h')
     + Number(profile.skills.includes('ranged') && abilities.countPerk('marksmanship') > 0) + (metal?.dieSteps ?? 0) + wall
+    + Number(rageBonus !== undefined)
   const bonus = (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
   const titleHolder = brawl && abilities.heroClass?.id === 'pugilist' && abilities.level >= 6
   const base = titleHolder ? abilities.level >= 10 ? 8 : 6 : profile.damage
   const die = titleHolder || profile.die
   const holyDiver = abilities.heroClass?.id === 'revelator' && abilities.level >= 10
-  const normal: DamageRoll = { base, die, steps, bonus, exploding: titleHolder, countdown: metal?.countdown }
+  const normal: DamageRoll = { base, die, steps, bonus, exploding: titleHolder || !!rageBonus, countdown: metal?.countdown,
+    ...(rageBonus && { bonusPerDie: rageBonus }) }
   const alternative: DamageRoll | undefined = brawl && abilities.countPerk('dusted-knuckle')
     ? { ...normal, base: 4, die: true, bonus: metal?.damage, exploding: true } : undefined
   const ammo = profile.ammo ? [...lines.values()].filter(({ item, carried }) => carried > 0 && item.ammunition?.kind === profile.ammo) : undefined

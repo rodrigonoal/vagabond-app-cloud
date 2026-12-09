@@ -128,7 +128,7 @@ function applyCombatEffect(choices: Decisions, effect: CombatEffect): Decisions 
   const newWound = effect.wound && !tracking?.modifiers?.some(modifier => modifier.kind === 'note' && modifier.note === wound)
   if (nextHp === hp && effect.nextLuck === (luck ?? 0) && !focus && !sickened && !burning && !newConditions.length && !newWound) return choices
   return { ...choices, tracking: { ...tracking, hp: nextHp, luck: effect.nextLuck,
-    concentration: focus ? [] : tracking?.concentration,
+    ...(focus && { concentration: [], concentrationDeliveries: undefined }),
     ...(newWound && { modifiers: [...tracking?.modifiers ?? [], { kind: 'note', amount: 0, note: wound }] }),
     ...(sickened || burning || newConditions.length ? { conditions: [...tracking?.conditions ?? [], ...newConditions,
       ...(sickened ? [{ id: 'sickened' as const, note: '' }] : []),
@@ -986,7 +986,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
           : p.faces ? addWood(choices, p.faces, quantity, p.wood.dust ?? 0) : undefined
         if (!inventory) return
         const updated = { ...inventory, tracking: { ...inventory.tracking,
-          ...(lost && { hp: Math.max(0, hp - lost), concentration: [] }),
+          ...(lost && { hp: Math.max(0, hp - lost), concentration: [], concentrationDeliveries: undefined }),
           ...(fatigueAdded && { fatigue: Math.min(5, fatigue + fatigueAdded), soloFatigue: true as const }),
           ...(critical && luck !== null && { luck: luck + 1 }),
           soloCombatReceipts: [...inventory.tracking?.soloCombatReceipts ?? [], key].slice(-4096) } }
