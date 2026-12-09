@@ -25,6 +25,7 @@
     "columnPitchPt": 17.44985,
     "rowPitchPt": 20.36546,
     "evenColumnRowOffset": -0.5,
+    "printedRowsPt": { "top": 34.92, "bottom": 1674.12 },
     "columns": 64,
     "oddColumnRows": 80,
     "evenColumnRows": 81

@@ -22,6 +22,7 @@ import { advance, initialState, isEncounterEnding, isGuardhouseVersion, outcomes
 import type { Command, Outcome, SessionCriterion, SoloState } from './engine'
 import { isPace } from './travel'
 import { icemarkLocationHex } from './icemark-world'
+import { icemarkHexes } from './icemark-geometry'
 import { isCheckRoll } from './checks'
 import { roadMarketSaleSides } from './icemark-commerce'
 import { isConflictApproach } from './icemark-wilderness-conflicts'
@@ -415,6 +416,15 @@ export function decodeCommand(value: unknown): Command | undefined {
       if (id(value.site) && icemarkLocationHex(value.site) && (value.urbanSettlements === undefined || value.urbanSettlements === true))
         return { type: 'startIcemark', site: value.site, ...(value.urbanSettlements && { urbanSettlements: true }) }
       return
+    case 'placeIcemark': {
+      if (!Array.isArray(value.placements) || !value.placements.length || value.placements.length > icemarkHexes.length) return
+      const placements = []
+      for (const entry of value.placements) {
+        if (!object(entry) || !id(entry.location) || !id(entry.hex) || !icemarkLocationHex(entry.hex)) return
+        placements.push({ location: entry.location, hex: entry.hex })
+      }
+      return { type: 'placeIcemark', placements }
+    }
     case 'begin':
       if (typeof value.id !== 'string' || !Object.hasOwn(procedures, value.id)
         || value.pace !== undefined && (value.id !== 'travel' || !isPace(value.pace))

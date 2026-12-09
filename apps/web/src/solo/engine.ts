@@ -1,6 +1,8 @@
 import { changeEnemyHp, firstOpenSquare, gmLimits, linkedToken, moveGmToken, placeParticipant, removeGmEnemy, toggleGmActed } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
+import { placeCampaign } from './icemark-placement'
+import type { IcemarkPlacement } from './icemark-placement'
 import { canSkipCombatMove, combatStep, combatTerrain, movementSpentAction, recordCombatExpenditure } from './combat-movement'
 import type { CombatDestination, CombatDisplacement, CombatMovement, CombatStep, Terrain } from './combat-movement'
 import type { GearSwap } from './combat-gear'
@@ -219,7 +221,7 @@ export function xryMatch(faces?: readonly number[]) {
 
 type Start = { type: 'begin'; id: ProcedureId; target?: string; speed?: number; navigator?: string; pace?: Pace; difficult?: true; guided?: true; trackWeather?: true; trackMist?: true; sourceWorld?: true; route?: string[]; managedJourney?: true; habitat?: HuntTerrain; geographicRetreat?: true; dungeonBacktrack?: true; patrolMarch?: true; companySize?: number; contractHunt?: true; escortContract?: true; guardhouseVersion?: GuardhouseVersion; wanderFace?: number; settlementEvents?: true }
 type WildernessChoice = { type: 'wildernessChoice'; descend?: true; camp?: true; investigate?: true; fey?: true; gather?: true; name?: string; note?: string; payer?: string; key?: string }
-export type Command = Start | SettlementChoice | MerchantDeal | { type: 'settlementBail'; prisoner: string; payer: string; key?: string } | { type: 'startIcemark'; site: string; urbanSettlements?: true } | { type: 'roll'; face: number } | { type: 'rollPool'; faces: number[] } | { type: 'review'; resolution: Resolution }
+export type Command = Start | SettlementChoice | MerchantDeal | { type: 'settlementBail'; prisoner: string; payer: string; key?: string } | { type: 'startIcemark'; site: string; urbanSettlements?: true } | { type: 'placeIcemark'; placements: IcemarkPlacement[] } | { type: 'roll'; face: number } | { type: 'rollPool'; faces: number[] } | { type: 'review'; resolution: Resolution }
   | { type: 'siteArrival'; face: number; key: string }
   | { type: 'npcResolve'; action: NonNullable<NpcDraw['decision']>; hero?: string; key?: string; note?: string }
   | { type: 'npcTrade'; lot: string; hero: string; key: string }
@@ -379,6 +381,7 @@ type Pending = Omit<Start, 'type'> & HeldEncounter & { banditEntryEdges?: Record
 type Room = HeldEncounter & { robbery?: string; altar?: true; depositedRelics?: string[]; face: number; outcome: Outcome; cleared: boolean; path?: SpecialRoomPath; survey?: SpecialSurvey; search?: RoomSearch; heldRoster?: EnemyGroup[] }
 type Dungeon = { style: number; rooms: Room[]; special?: SpecialDungeon; entranceRoom?: Room }
 export type Location = {
+  placed?: true
   id: string; name: Text; approach?: Text; description: Text; kind: 'settlement' | 'outdoors' | 'site'
   visited: boolean; discoveredRuin?: true; discoveredCavern?: true; oneWayCave?: 'sealed' | 'exit'; destroyedMonolith?: true; hazardous?: boolean; terrain?: HuntTerrain; dungeon?: Dungeon; realm?: Realm; settlementType?: 'city' | 'fortress'; settlement?: Settlement
 }
@@ -387,7 +390,7 @@ type FieldWarbandContract = { issuer: string; destination: string; guardCount?: 
 type MissionRecord = { id: string; patron?: string; objectiveFound?: boolean; objectiveDone: boolean; status: 'active' | 'succeeded' | 'failed' | 'abandoned'; reputation?: number; paidSilver?: number;
   rewardId?: string; rewardParty?: string[]; rewardXp?: number; rewardPlace?: Text }
 export type Mission = MissionRecord & (
-  { kind?: undefined; assignment: number; fieldRoom?: number; reward?: MissionReward }
+  { kind?: undefined; assignment: number; destination?: string; fieldRoom?: number; reward?: MissionReward }
   | { kind: 'provisions'; issuer: string; reward: MissionReward }
   | { kind: 'investigation'; issuer: string; destination: string; discovery?: { site: string; at: number }; foes?: { site: string; face: number; held?: HeldEncounter }[]; reward: MissionReward }
   | { kind: 'recovery'; issuer: string; destination: string; foe: number; guardCount?: number; hideout?: HeldEncounter; reward: MissionReward }
@@ -444,7 +447,7 @@ type Weather = { code: WeatherCode; origin: string; affected: string[]; sides: 4
 export const sessionCriteria = ['quest', 'failure', 'boss', 'hindered', 'discovery', 'treasure'] as const
 export type SessionCriterion = typeof sessionCriteria[number]
 type SessionAward = { key: string; session: number; answers: SessionCriterion[]; party: string[]; place?: Text }
-export type JournalEntry = { npc?: NpcDraw; packLoss?: PackLoss; merchantDust?: number; animalNameRoll?: [number, number]; mireDraw?: Pick<HungryMire, 'victim' | 'face' | 'sides'>; merchantChest?: { opening: number; silver?: number; potion?: number }; wildernessChecks?: CheckRoll[]; wildernessSearch?: number; wildernessT2?: { face?: number; npcRerolls?: number; night?: true }; silentHut?: number; wildernessRisk?: number; wildernessRewards?: number[]; mining?: Omit<Mining, 'review'>; supplyChecks?: CheckRoll[]; supplyFaces?: number[]; supplyEquipmentMisses?: number; supplyAssistants?: string[]; supplyBerries?: number; supplyWater?: { face: number; members: string[] }; previousHerbRolls?: number[][]; at: number; session: number; rewardSilver?: { amount: number; party: string[] }; returnedSilver?: { key: string; shares: StolenSilver[] }; elapsed?: number; countdown?: 4 | 6; place?: Text; faces?: number[]; settlementDice?: 6 | 10; rewardDie?: 10; lootDie?: 6 | 10; chamberRolls?: number[]; mawRolls?: number[]; survey?: SpecialSurvey; percentile?: number; settlementEventFaces?: number[]; code?: number; wilderness?: { number: number; page: number }; mistSpoils?: number[]; night?: true; territory?: true; wanderFace?: number; title: Text; detail?: Text; reminder?: Text; id?: ProcedureId; face?: number; result?: number; outcome?: Outcome; ending?: EncounterEnding; check?: CheckRoll; encounterRolls?: EncounterRolls
+export type JournalEntry = { site?: string; npc?: NpcDraw; packLoss?: PackLoss; merchantDust?: number; animalNameRoll?: [number, number]; mireDraw?: Pick<HungryMire, 'victim' | 'face' | 'sides'>; merchantChest?: { opening: number; silver?: number; potion?: number }; wildernessChecks?: CheckRoll[]; wildernessSearch?: number; wildernessT2?: { face?: number; npcRerolls?: number; night?: true }; silentHut?: number; wildernessRisk?: number; wildernessRewards?: number[]; mining?: Omit<Mining, 'review'>; supplyChecks?: CheckRoll[]; supplyFaces?: number[]; supplyEquipmentMisses?: number; supplyAssistants?: string[]; supplyBerries?: number; supplyWater?: { face: number; members: string[] }; previousHerbRolls?: number[][]; at: number; session: number; rewardSilver?: { amount: number; party: string[] }; returnedSilver?: { key: string; shares: StolenSilver[] }; elapsed?: number; countdown?: 4 | 6; place?: Text; faces?: number[]; settlementDice?: 6 | 10; rewardDie?: 10; lootDie?: 6 | 10; chamberRolls?: number[]; mawRolls?: number[]; survey?: SpecialSurvey; percentile?: number; settlementEventFaces?: number[]; code?: number; wilderness?: { number: number; page: number }; mistSpoils?: number[]; night?: true; territory?: true; wanderFace?: number; title: Text; detail?: Text; reminder?: Text; id?: ProcedureId; face?: number; result?: number; outcome?: Outcome; ending?: EncounterEnding; check?: CheckRoll; encounterRolls?: EncounterRolls
   redSearch?: TrailDraw[]; forageAssistants?: string[]; wood?: { yield?: number; damage?: number; saves?: CheckRoll[]; assistants: string[] }; roomSearch?: RoomSearch; expeditionRolls?: number[]; warband?: WarbandDraw; breather?: BreatherReview['effects']; tensionEffects?: TensionEffect[]; luckReroll?: { sides: 6 | 20; before: number; after: number }; questAward?: 'legacy' | 'session'; hazard?: { name: string; directHit?: true; sides: number; faces?: number[]; members: ReturnType<typeof hazardJournal> }; patron?: string; actor?: string; effectKey?: string; recruit?: RecruitOffer; dragonSpoils?: DragonSpoil[]; journeyEffects?: JourneyEffect[]; tactical?: { rounds: number; enemies: { name: string; hp: number; maxHp: number }[]; health?: CombatHealthEntry[]; attacks?: AttackLog[]; opposition?: OppositionTurn['log'] }; note?: string; editable?: true }
 type Travel = { target: string; distance: number; route?: string[]; warnedShift?: WarnedShift }
 export type SoloState = {
@@ -517,7 +520,7 @@ export function huntingTerrain(state: SoloState, id = state.current): HuntTerrai
   const known = terrainAt(state, id)
   if (isHuntTerrain(known)) return known
   if (state.geographicHome) return icemarkHuntingTerrain(id) || undefined
-  const mission = state.missions.find(entry => entry.kind === undefined && entry.id === id)
+  const mission = state.missions.find(entry => entry.kind === undefined && (entry.destination ?? entry.id) === id)
   const habitat: readonly HuntTerrain[] = ['plains', 'forest', 'hill', 'plains', 'forest', 'hill']
   return mission?.kind === undefined && mission ? habitat[mission.assignment] ?? 'plains' : 'plains'
 }
@@ -598,7 +601,7 @@ const isMainMission = (mission?: Mission): mission is MainMission =>
 export const warQuota = (mission: TheaterMission) => mission.kind === 'reprisal' ? 5 : 1
 export const missionIssuer = (state: SoloState, mission?: Mission) => mission?.kind ? mission.issuer : missionHub(state)
 export function fieldObjectiveAt(state: SoloState, mission = activeMission(state)) {
-  if (!state.inside || !mission || mission.kind || mission.objectiveDone || mission.id !== state.current) return
+  if (!state.inside || !mission || mission.kind || mission.objectiveDone || (mission.destination ?? mission.id) !== state.current) return
   const dungeon = currentLocation(state)?.dungeon
   const room = state.room === undefined ? undefined : dungeon?.rooms[state.room]
   if (dungeon?.special && room?.cleared && (mission.fieldRoom === undefined || mission.fieldRoom === state.room)) return mission
@@ -712,7 +715,7 @@ export function missionTargets(state: SoloState, mission?: Mission) {
   if (mission.kind === 'wood') return mission.cut >= woodQuota ? [mission.issuer] : [mission.destination]
   if (mission.kind === 'herbs' || mission.kind === 'tunnels') return mission.objectiveDone ? [mission.issuer] : [mission.destination]
   if (mission.objectiveDone) return [missionIssuer(state, mission)]
-  if (!mission.kind) return [mission.id]
+  if (!mission.kind) return [mission.destination ?? mission.id]
   if (mission.kind === 'provisions') return [mission.issuer]
   if (mission.kind === 'investigation') return mission.foes?.length ? mission.foes.map(foe => foe.site) : [mission.destination]
   if (mission.kind === 'border' || mission.kind === 'dispatch' || mission.kind === 'dragon' || mission.kind === 'expedition' || mission.kind === 'recovery' || mission.kind === 'purge' || mission.kind === 'infestation' || mission.kind === 'caravan') return [mission.destination]
@@ -1833,6 +1836,13 @@ export function routeDestinations(state: SoloState, from = state.current): Locat
     ? location.id !== crossing : from !== undefined && location.id === crossing)
 }
 
+export function legacyTravelDestination(state: SoloState, destination?: string) {
+  if (!state.current || !destination || state.current === destination) return
+  const neighbors = routeDestinations(state)
+  return neighbors.find(place => place.id === destination)?.id
+    ?? neighbors.find(place => routeDestinations(state, place.id).some(next => next.id === destination))?.id
+}
+
 export function rimehornTrailChoices(state: SoloState, mission = activeMission(state)) {
   return mission?.kind === 'rimehornHunt' ? nearbyRimehornGround(mission.destination, mission.hunted) : []
 }
@@ -1982,7 +1992,7 @@ export function warBattleTitle(state: SoloState) {
 }
 
 const geographicMissionSite = (state: SoloState) => icemarkSites
-  .filter(id => !state.missions.some(mission => mission.id === id) && !locationFor(state, id)?.dungeon)
+  .filter(id => !state.missions.some(mission => mission.id === id || !mission.kind && mission.destination === id) && !locationFor(state, id)?.dungeon)
   .sort((a, b) => icemarkRoute(state.current, a).length - icemarkRoute(state.current, b).length)[0]
 
 const dueDispatchAmbush = (state: SoloState, mission?: Mission) =>
@@ -3943,7 +3953,7 @@ export function prompt(state: SoloState): {
     if (face) {
       const room = sites[current.dungeon.style]!.rooms[index]!
       const mission = activeMission(state)
-      const objective = index === 2 && mission && !mission.kind && mission.id === current.id ? assignments[mission.assignment]?.discovery : undefined
+      const objective = index === 2 && mission && !mission.kind && (mission.destination ?? mission.id) === current.id ? assignments[mission.assignment]?.discovery : undefined
       const situation = pick(roomSituations, face)
       const foes = index === 1 || index === 0 && situation === roomSituations[1]
       return {
@@ -6343,7 +6353,7 @@ export function preview(state: SoloState, sessionXp?: true): Plan | undefined {
     case 'explore': {
       const dungeon = current!.dungeon!
       const index = roomIndex(dungeon)
-      const objective = index === 2 && mission && !mission.kind && mission.id === current!.id
+      const objective = index === 2 && mission && !mission.kind && (mission.destination ?? mission.id) === current!.id
       const rooms = [...dungeon.rooms]
       const cleared = outcome === 'success' || outcome === 'bypass' && !objective
       rooms[index] = { face: rooms[index]?.face ?? p.face!, outcome: outcome!, cleared, tactical: p.tactical,
@@ -6878,7 +6888,21 @@ export function advance(state: SoloState, command: Command): SoloState | undefin
     && !next.travelCheck && !next.eventDue) {
     next = { ...next, missions: next.missions.map(entry => entry.id === mission.id ? { ...mission, patrolSite: undefined } : entry) }
   }
-  return next
+  return next.geographicHome && next.journal !== state.journal && command.type !== 'placeIcemark'
+    ? recordJournalHexes(state, next) : next
+}
+
+function recordJournalHexes(previous: SoloState, next: SoloState) {
+  const priorEntries = new Set(previous.journal)
+  const locations = next.current === previous.current ? next.locations : [
+    ...next.locations, ...(currentLocation(previous) && !next.locations.some(place => place.id === previous.current) ? [currentLocation(previous)!] : []),
+  ]
+  return { ...next, journal: next.journal.map(entry => {
+    if (priorEntries.has(entry) || entry.site || !entry.place) return entry
+    const [pt, en] = entry.place
+    const matches = locations.filter(place => place.name[0] === pt && place.name[1] === en)
+    return matches.length === 1 ? { ...entry, site: matches[0]!.id } : entry
+  }) }
 }
 
 function observeInvestigation(previous: SoloState, next: SoloState, mission: Extract<Mission, { kind: 'investigation' }>, command: Command): SoloState {
@@ -6958,6 +6982,13 @@ function finishMesmerAttack(state: SoloState, pending: Pending, board: GmEncount
 function applyCommand(state: SoloState, command: Command): SoloState | undefined {
   const pending = state.pending
   switch (command.type) {
+    case 'placeIcemark': {
+      const placed = placeCampaign(state, command.placements, hub)
+      if (!placed) return
+      return { ...placed, journal: [...placed.journal, { at: state.minute, session: state.session,
+        site: placed.current, place: currentLocation(placed)?.name,
+        title: text('Locais posicionados em Icemark', 'Locations placed in Icemark') }] }
+    }
     case 'startIcemark': {
       if (state.current || pending || !icemarkOrigins.some(origin => origin.id === command.site)) return
       const origin = icemarkPlace(command.site)!
