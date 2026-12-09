@@ -42,7 +42,7 @@ const topic = (
 
 const rule = guideRule;
 
-// Player-facing summaries of the v3 Alpha 4 PDF, with printed page numbers.
+// Player-facing summaries of the v3 Alpha 5 PDF, with printed page numbers.
 export const playerGuide: Category[] = [
 	{
 		id: 'testes',
@@ -293,7 +293,7 @@ export const playerGuide: Category[] = [
 				[
 					rule('Avançar na exploração', 'Cada Movimento para investigar uma área leva uma Cena. Você alcança uma área acessível a até três vezes sua Velocidade base. Mudar de Cena, fazer muito barulho ou falhar num teste de perícia fora de combate pode avançar o relógio da situação.'),
 					rule('Procurar', 'Passe uma Cena procurando numa área, geralmente um quadrado de 10 pés de lado. Se houver algo oculto ali, você encontra.'),
-					rule('Abrir uma fechadura', 'Faça um teste de Finesse com uma gazua ou ferramenta semelhante na mão. Se falhar, a gazua quebra e você faz barulho.'),
+					rule('Abrir uma fechadura', 'Faça um teste de Acuidade com uma gazua ou ferramenta semelhante na mão. Se falhar, a gazua quebra e você faz barulho.'),
 					rule('Arrombar e danificar objetos', 'Arrombar segue as regras de dano a objetos. Sem precauções, até um sucesso faz barulho. Ataques contra objetos que não estão equipados acertam automaticamente.', [
 						'Armadura pelo material. Frágil 0, leve 1, médio 2, metal comum 3, metal +1 denso 4, metal +2 titânico 5 e metal +3 quase indestrutível 6.',
 						'PV pelo tamanho. Pequeno 1, Médio 4, Grande 16, Enorme 50, Gigante 200 e Colossal 1.000.',
@@ -531,7 +531,7 @@ export const playerGuide: Category[] = [
 		topics: [
 			topic('forma-druidica', 'Metamorfose e formas do Druida', [37, 97], [
 				'Metamorfose transforma o alvo numa Fera com Dados de Vida de até o nível de quem conjura. O alvo conserva seus PV e usa a Velocidade, a Armadura, os sentidos, as defesas e as ações da Fera. O Druida aumenta o limite de Dados de Vida com Selvageria nos níveis 2, 6 e 10.',
-				`Com ${classFeatureTitles['feral-shift']}, o Druida pode usar uma ação da Fera ao conjurar Metamorfose sobre si. Por Modo fera, a partir do nível 6, pode dar duração contínua à conjuração quando for seu único alvo.`,
+				`Com ${classFeatureTitles['feral-shift']}, o Druida pode usar uma ação da Fera ao conjurar Metamorfose sobre si. Por Soltar a Fera, a partir do nível 6, pode dar duração contínua à conjuração quando for seu único alvo.`,
 			], 'Polymorph Savagery Feral Shift Beast Mode'),
 			topic('servos', 'Invocações, familiares e companheiros', [64, 68, 97], [
 				'O talento Invocador usa um ritual de uma Cena para determinar um ser com Dados de Vida de até o seu nível. Conjurar esse ser custa 1 Mana por Dado de Vida, e mantê-lo por Concentração custa 1 Mana no seu turno. Despedir e reconjurar a mesma ficha não recupera seus usos limitados.',

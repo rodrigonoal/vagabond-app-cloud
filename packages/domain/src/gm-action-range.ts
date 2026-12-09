@@ -55,7 +55,7 @@ export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, fo
 }
 
 function gmDruidActions(hero: GmHero, profileId: string): GmTacticalAction[] {
-  const { savagery, beastMode } = gmDruidFeatures(hero)
+  const { savagery } = gmDruidFeatures(hero)
   const check = hero.combat?.castCheck
   return gmProfileActions(profileId).map((action) => {
     const attack = action.kind === 'melee' || action.kind === 'ranged' || action.kind === 'combo' || /\bAttack\b/i.test(action.header ?? '')
@@ -63,11 +63,8 @@ function gmDruidActions(hero: GmHero, profileId: string): GmTacticalAction[] {
       ? [`Teste da forma: ${check.names[0]} · ${check.difficulty}.`, `Form check: ${check.names[1]} · ${check.difficulty}.`]
       : ['Use a perícia de conjuração do druida nos testes da forma.', 'Use the Druid’s casting Skill for the form’s Checks.']]
     if (attack && savagery) notes.push([
-      `Selvageria: +${savagery} de dano por ataque da fera.`, `Savagery: +${savagery} damage per Beast attack.`,
-    ])
-    if (attack && beastMode) notes.push([
-      'Modo fera: o ataque ignora imunidade a dano de fontes que não sejam relíquias.',
-      'Beast Mode: this attack ignores immunity to non-Relic damage.',
+      `Selvageria: +${savagery} de dano por ataque da fera. O ataque conta como de Relíquia.`,
+      `Savagery: +${savagery} damage per Beast attack. The attack counts as a Relic attack.`,
     ])
     return { ...action, id: `beast-${profileId}-${action.id}`, notes, attackBonus: attack ? savagery : undefined }
   })

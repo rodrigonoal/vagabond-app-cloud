@@ -25,6 +25,17 @@ const normal: AttackSelection = { actor: 1, target: 1, weapon: 'shortbow-1', alt
   circumstance: 'normal', spendLuck: false, close: true, relation: 'ordinary', flanked: false, steadyAim: false }
 
 describe('guided attacks reuse the weapon and sheet', () => {
+
+  it('aplica Fibra e Na Cabeça somente ao crítico à distância', () => {
+    const base = prepareAttack(combat, normal, hazel())!
+    const plan = { ...base, crit: 20, sides: 6, bonus: 0, perDie: 0, armor: 9, sneak: 0, explosionFrom: undefined,
+      gunslingerCrit: { grit: 2, ignoresArmor: true } }
+    const critical: AttackCheck = { key: 'attack-headshot', plan, d20: [20], damage: { benefit: 'luck', dice: [[6, 3]], sneak: [] } }
+    expect(validAttackDamage(critical, critical.damage!)).toBe(true)
+    expect(attackDamage(critical)).toBe(11)
+    const ordinary: AttackCheck = { ...critical, d20: [19], damage: { dice: [[6]], sneak: [] } }
+    expect(attackDamage(ordinary)).toBe(0)
+  })
   it('uses the Vulnerable modifier of difficult footing without changing either sheet', () => {
     const heroes = placeParticipant(combat, { type: 'hero', id: 1 }, 0, 0)
     const board = placeParticipant(heroes, { type: 'creature', id: 1 }, 1, 0)

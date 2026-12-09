@@ -29,7 +29,7 @@ export function PickpocketSetup({ state, heroes, send, close }: { state: SoloSta
     <label className="field">{t('Quem vai furtar?', 'Who will pick pockets?')}
       <select value={actor?.id ?? ''} required onChange={event => setPicked(event.currentTarget.value)}>
         <option value="" disabled>{t('Escolha um integrante', 'Choose a member')}</option>
-        {actors.map(hero => <option key={hero.id} value={hero.id}>{hero.name} · Finesse {hero.finesse}</option>)}
+        {actors.map(hero => <option key={hero.id} value={hero.id}>{hero.name} · {t('Acuidade', 'Finesse')} {hero.finesse}</option>)}
       </select>
     </label>
     <div className="solo-actions">
@@ -94,14 +94,14 @@ export function PickpocketProcedure({ state, heroes, headingId, send, confirm, r
   </div>
   return <div className="solo-procedure">
     <h2 id={headingId} tabIndex={-1}>{t('Furtar na Praça Pública', 'Pick pockets in the Public Plaza')}</h2>
-    <p>{t('Uma Jornada, até três tentativas de Finesse.', 'One Shift, up to three Finesse checks.')}</p>
+    <p>{t('Uma Jornada, até três tentativas de Acuidade.', 'One Shift, up to three Finesse checks.')}</p>
     {!!attempts.length && <ol className="solo-records" aria-label={t('Tentativas registradas', 'Recorded attempts')}>
       {attempts.map((entry, index) => <li key={index}>{t(...pickpocketLabel(entry.check, entry.face))}
         {' · d6 ' + entry.face}{entry.quantity !== undefined && ' · d' + pickpocketQuantityDie(entry.check, entry.face) + ' ' + entry.quantity}</li>)}
     </ol>}
     {!closed && hero?.finesse != null && <CheckDice key={attempts.length} kind="pickpocket"
       actors={[{ id: hero.id, name: hero.name, difficulty: hero.finesse }]} roll={pending.check}
-      label={t('Rolar Finesse', 'Roll Finesse')} onRoll={roll => send({ type: 'checkRoll', roll })} />}
+      label={t('Rolar Acuidade', 'Roll Finesse')} onRoll={roll => send({ type: 'checkRoll', roll })} />}
     {pending.check && !attempt && <div className="solo-pickpocket-decision">
       <LuckReroll state={state} heroes={heroes} reroll={rerollLuck} />
       <button type="button" className={checkPassed(pending.check) ? 'button solo-primary' : 'button'} disabled={busy}

@@ -142,7 +142,10 @@
       "grants": [
         "infravision"
       ],
-      "grantChoices": ["bully", "pack-mule"]
+      "grantChoices": [
+        "bully",
+        "pack-mule"
+      ]
     }
   ],
   "classes": [
@@ -196,7 +199,7 @@
         "warrior"
       ],
       "grants": [
-        "interceptor"
+        "limit-break"
       ]
     },
     {
@@ -791,13 +794,14 @@
       "requires": [
         {
           "kind": "stat",
-          "stat": "might",
+          "stat": "dexterity",
           "min": 4
         },
         {
           "kind": "training",
           "any": [
-            "brawl"
+            "brawl",
+            "melee"
           ]
         }
       ]
@@ -905,41 +909,11 @@
           "any": [
             "light"
           ]
-        }
-      ]
-    },
-    {
-      "page": 68,
-      "original": "Check Hook",
-      "id": "check-hook",
-      "requires": [
-        {
-          "kind": "stat",
-          "stat": "dexterity",
-          "min": 4
         },
         {
-          "kind": "training",
+          "kind": "spell",
           "any": [
-            "brawl"
-          ]
-        }
-      ]
-    },
-    {
-      "page": 68,
-      "original": "Chicanery",
-      "id": "chicanery",
-      "requires": [
-        {
-          "kind": "stat",
-          "stat": "dexterity",
-          "min": 4
-        },
-        {
-          "kind": "training",
-          "any": [
-            "sneak"
+            "moon"
           ]
         }
       ]
@@ -1162,6 +1136,10 @@
       "id": "familiar",
       "requires": [
         {
+          "kind": "spell",
+          "any": []
+        },
+        {
           "kind": "training",
           "any": [
             "arcana",
@@ -1221,25 +1199,6 @@
           "kind": "spell",
           "any": [
             "raise"
-          ]
-        }
-      ]
-    },
-    {
-      "page": 69,
-      "original": "Guardian Angel",
-      "id": "guardian-angel",
-      "requires": [
-        {
-          "kind": "stat",
-          "stat": "awareness",
-          "min": 4
-        },
-        {
-          "kind": "training",
-          "any": [
-            "melee",
-            "ranged"
           ]
         }
       ]
@@ -1348,19 +1307,6 @@
     },
     {
       "page": 69,
-      "original": "Infesting Burst",
-      "id": "infesting-burst",
-      "requires": [
-        {
-          "kind": "spell",
-          "any": [
-            "raise"
-          ]
-        }
-      ]
-    },
-    {
-      "page": 69,
       "original": "Infravision",
       "id": "infravision",
       "requires": [
@@ -1407,24 +1353,6 @@
     },
     {
       "page": 69,
-      "original": "Interceptor",
-      "id": "interceptor",
-      "requires": [
-        {
-          "kind": "stat",
-          "stat": "awareness",
-          "min": 4
-        },
-        {
-          "kind": "training",
-          "any": [
-            "melee"
-          ]
-        }
-      ]
-    },
-    {
-      "page": 70,
       "original": "Knife Juggler",
       "id": "knife-juggler",
       "requires": [
@@ -1442,7 +1370,7 @@
       ]
     },
     {
-      "page": 70,
+      "page": 69,
       "original": "Limit Break",
       "id": "limit-break",
       "requires": [
@@ -1454,21 +1382,7 @@
       ]
     },
     {
-      "page": 70,
-      "original": "Mage Slayer",
-      "id": "mage-slayer",
-      "requires": [
-        {
-          "kind": "training",
-          "any": [
-            "arcana",
-            "mysticism"
-          ]
-        }
-      ]
-    },
-    {
-      "page": 70,
+      "page": 69,
       "original": "Magical Secret",
       "id": "magical-secret",
       "requires": [
@@ -1660,7 +1574,7 @@
       "choice": "training"
     },
     {
-      "page": 71,
+      "page": 70,
       "original": "Pack Mule",
       "id": "pack-mule",
       "requires": [
@@ -1679,7 +1593,7 @@
       "repeat": "unlimited"
     },
     {
-      "page": 71,
+      "page": 70,
       "original": "Panache",
       "id": "panache",
       "requires": [
@@ -1699,7 +1613,7 @@
       ]
     },
     {
-      "page": 71,
+      "page": 70,
       "original": "Patience",
       "id": "patience",
       "requires": [
@@ -1717,7 +1631,7 @@
       ]
     },
     {
-      "page": 71,
+      "page": 70,
       "original": "Peerless Athlete",
       "id": "peerless-athlete",
       "requires": [
@@ -1910,7 +1824,7 @@
       ]
     },
     {
-      "page": 72,
+      "page": 71,
       "original": "Ritualist",
       "id": "ritualist",
       "requires": [
@@ -1924,7 +1838,7 @@
       ]
     },
     {
-      "page": 72,
+      "page": 71,
       "original": "Sage",
       "id": "sage",
       "requires": [
@@ -1942,7 +1856,7 @@
       ]
     },
     {
-      "page": 72,
+      "page": 71,
       "original": "Salbenist",
       "id": "salbenist",
       "requires": [
@@ -2185,7 +2099,7 @@
       ]
     },
     {
-      "page": 73,
+      "page": 72,
       "original": "Storm Raiser",
       "id": "storm-raiser",
       "requires": [
@@ -2203,7 +2117,7 @@
       ]
     },
     {
-      "page": 73,
+      "page": 72,
       "original": "Strategist",
       "id": "strategist",
       "requires": [
@@ -2409,6 +2323,62 @@
           "any": [
             "arcana",
             "mysticism"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Corpse Exploder",
+      "id": "corpse-exploder",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "gas"
+          ]
+        },
+        {
+          "kind": "spell",
+          "any": [
+            "raise"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Covering Fire",
+      "id": "covering-fire",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "awareness",
+          "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "melee",
+            "ranged"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 72,
+      "original": "Shieldmaster",
+      "id": "shieldmaster",
+      "requires": [
+        {
+          "kind": "stat",
+          "stat": "might",
+          "min": 7
+        },
+        {
+          "kind": "training",
+          "any": [
+            "melee"
           ]
         }
       ]

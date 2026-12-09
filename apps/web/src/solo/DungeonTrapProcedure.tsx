@@ -49,11 +49,11 @@ export function DungeonTrapProcedure({ state, heroes, headingId, send, rerollLuc
 
   return <div className="solo-procedure">
     <h2 id={headingId} tabIndex={-1}>{trap ? t(...trap.name) : t('Desarmar a armadilha', 'Disarm the trap')}</h2>
-    {!trap && <p>{t('Um clique revelou uma armadilha. Escolha quem tenta desarmá-la com Finesse. Uma falha aciona a T48 e avança a Tensão.',
+    {!trap && <p>{t('Um clique revelou uma armadilha. Escolha quem tenta desarmá-la com Acuidade. Uma falha aciona a T48 e avança a Tensão.',
       'A click revealed a trap. Choose someone to disarm it with Finesse. Failure triggers T48 and increases Tension.')}</p>}
     {(disarmers.length > 0 || check) && <CheckDice kind="disarm" actors={disarmers} roll={check}
-      label={t('Rolar Finesse', 'Roll Finesse')} physical onRoll={roll => send({ type: 'checkRoll', roll })} />}
-    {!disarmers.length && !check && <p>{t('Vincule uma ficha apta a testar Finesse.', 'Link a character who can make a Finesse Check.')}</p>}
+      label={t('Rolar Acuidade', 'Roll Finesse')} physical onRoll={roll => send({ type: 'checkRoll', roll })} />}
+    {!disarmers.length && !check && <p>{t('Vincule uma ficha apta a testar Acuidade.', 'Link a character who can make a Finesse Check.')}</p>}
     <LuckReroll state={state} heroes={heroes} reroll={rerollLuck} />
     {canIdentify && (exposed?.some(actor => actor.hero === check?.actor)
       ? <div className="solo-review">

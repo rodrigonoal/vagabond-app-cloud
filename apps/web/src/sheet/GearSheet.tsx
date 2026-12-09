@@ -315,7 +315,7 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
           {attack.notes.filter(({ id }) => id === 'blessed-weapon' || id === 'silver').slice(0, 1).map(({ id, pt, en }) =>
             <AttackProperty key={id} name={t('Prateada', 'Silvered')} hint={t(pt, en)} />)}
         </div>
-        {attack.notes.filter(({ id }) => id === 'exalted-damage' || id === 'title-holder')
+        {attack.notes.filter(({ id }) => id === 'title-holder')
           .map(({ id, pt, en }) => <p className="play-attack-tags quiet" key={id}>{t(pt, en)}</p>)}
         {badMedicine > 0 && attack.skills.some(({ id }) => id === 'ranged') && <p className="play-attack-tags quiet">
           {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
@@ -333,8 +333,6 @@ export function Combat({ sheet, play = false }: Pick<SheetProps, 'sheet'> & { pl
           <h3>{displayName(language, sheet.natural)}</h3>
           <p className="play-attack-damage">{t('Dano', 'Damage')} <strong>2d6!</strong></p>
         </div>
-        {sheet.heroClass?.id === 'revelator' && sheet.level >= 10 && <p className="play-attack-tags quiet">
-          {t('Exaltar · +1 por dado, ou +2 contra Infernais e Mortos-Vivos.', 'Exalt · +1 per die, or +2 against Hellspawn and Undead.')}</p>}
         <div className="play-attack-checks">{breathCheck}</div>
         <p className="play-attack-tags"><span>{breathRange}</span></p>
       </li>}

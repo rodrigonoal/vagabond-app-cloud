@@ -18,12 +18,11 @@ export const packById = new Map(startingPacks.map((pack) => [pack.id, pack]))
 export const rangeNames = glossary.ranges
 export const rangeLimits = { close: 5, near: 30 } as const
 export const gripNames = { '1h': 'Uma mão', '2h': 'Duas mãos', versatile: 'Versátil' }
-const shieldIds = new Set(['shield', 'greatshield', 'spiked-shield'])
 
-export function weaponGrips(item: GearItem, armoredTitan: boolean): Grip[] {
+export function weaponGrips(item: GearItem): Grip[] {
   const grip = item.weapon?.grip
   if (!grip) return []
-  return grip === 'versatile' || grip === '2h' && armoredTitan && shieldIds.has(item.id) ? ['1h', '2h'] : [grip]
+  return grip === 'versatile' ? ['1h', '2h'] : [grip]
 }
 
 export function lowestDifficulty<T extends { difficulty: number | null }>(options: readonly T[], priority = (_option: T) => 0) {
@@ -104,7 +103,6 @@ function carryingSlots(item: GearItem, ruling: string | undefined, knifeJuggler:
 
 export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueReporter) {
   const vanguard = abilities.heroClass?.id === 'vanguard'
-  const armoredTitan = vanguard && abilities.level >= 6
   const pack = packById.get(state.pack)
   if (state.pack && !pack) issue('equipamento', 'pack', 'O pacote escolhido não existe no catálogo.', 'error')
   const lines = new Map<string, Line>()
@@ -205,6 +203,20 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const wornBackpack = getWorn(state.backpack, 'backpack')
   const wornClothing = getWorn(state.clothing, 'clothing')
 
+  const equipped: { line: Line; grip: '1h' | '2h'; copy: number }[] = []
+  const used = new Set<string>()
+  for (const weapon of state.weapons) {
+    const line = lines.get(weapon.item)
+    const profile = line?.item.weapon
+    const instance = `${weapon.item}-${weapon.copy}`
+    if (!line || !profile || !Number.isSafeInteger(weapon.copy) || weapon.copy < 1 || weapon.copy > line.carried || used.has(instance)
+      || !weaponGrips(line.item).includes(weapon.grip)) {
+      issue('equipamento', 'wielding', 'Revise a arma equipada, a quantidade e a empunhadura.', 'error')
+      continue
+    }
+    equipped.push({ line, grip: weapon.grip, copy: weapon.copy })
+    used.add(instance)
+  }
   const knifeJuggler = abilities.countPerk('knife-juggler') > 0
   const customItems = (state.tracking?.customInventory ?? []).map((item) => ({
     ...item, occupancy: stackSlots(item.slots, item.carried),
@@ -224,7 +236,10 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       continue
     }
     const worn = Number(line === wornClothing || line === wornBackpack)
-    line.occupancy = stackSlots(slots, line.carried - worn)
+    const held = knifeJuggler && item.weapon?.grip === '1h' && item.weapon.properties.includes('thrown')
+      ? equipped.filter((weapon) => weapon.line === line).length : 0
+    line.occupancy = stackSlots(slots, line.carried - worn - held)
+    if (held) line.occupancy += stackSlots(line.equippedSlots ?? 0, held)
     if (line === wornArmor && line.equippedSlots !== null) line.occupancy += line.equippedSlots - slots
     total += line.occupancy
   }
@@ -235,20 +250,6 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const capacity = capacityBase === null ? null : capacityBase + slotBonus + (wornBackpack ? inventoryRules.backpackPrintedCapacity : 0)
   if (capacity !== null && total > capacity) issue('equipamento', 'capacity', 'Alivie o inventário para respeitar o limite de espaços.', 'error')
 
-  const equipped: { line: Line; grip: '1h' | '2h'; copy: number }[] = []
-  const used = new Set<string>()
-  for (const weapon of state.weapons) {
-    const line = lines.get(weapon.item)
-    const profile = line?.item.weapon
-    const instance = `${weapon.item}-${weapon.copy}`
-    if (!line || !profile || !Number.isSafeInteger(weapon.copy) || weapon.copy < 1 || weapon.copy > line.carried || used.has(instance)
-      || !weaponGrips(line.item, armoredTitan).includes(weapon.grip)) {
-      issue('equipamento', 'wielding', 'Revise a arma equipada, a quantidade e a empunhadura.', 'error')
-      continue
-    }
-    equipped.push({ line, grip: weapon.grip, copy: weapon.copy })
-    used.add(instance)
-  }
   const canLearnSpells = abilities.spellSlots.length > 0 || abilities.spells.length > 0
   const focusOptions = canLearnSpells ? [...lines.values()].flatMap((line) => {
     const { item } = line
@@ -284,11 +285,11 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     && equipped.every(({ grip, line }) => grip === '1h' && line.item.weapon?.skills.includes('ranged'))
   const incapacitated = state.tracking?.conditions?.some(({ id }) =>
     id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
-  const indestructible = vanguard && wornArmor && !incapacitated ? Math.floor(abilities.level / 4) : 0
+  const indestructible = vanguard ? Math.floor(abilities.level / 4) : 0
   const attacks = [
     ...(hands < 2 ? [describeAttack('unarmed', 'Desarmado', unarmed, '1h', abilities, lines, Boolean(restrained))] : []),
     ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
-      Boolean(restrained), line.metal, akimbo, { indestructible, largeShieldDie: armoredTitan && shieldIds.has(line.item.id) })),
+      Boolean(restrained), line.metal, akimbo, indestructible)),
   ]
 
   const throwableAttacks = incapacitated ? [] : [...lines.values()].flatMap(line => {
@@ -296,7 +297,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     if (!weapon?.properties.includes('thrown')) return []
     let unheld = 1
     while (used.has(line.key + '-' + unheld)) unheld++
-    const grip = weaponGrips(line.item, armoredTitan).find(grip => hands + (grip === '2h' ? 2 : 1) <= 2)
+    const grip = weaponGrips(line.item).find(grip => hands + (grip === '2h' ? 2 : 1) <= 2)
     return unheld > line.carried || !grip ? [] : [describeAttack(line.key + '-' + unheld, line.item.name, weapon, grip, abilities,
       lines, Boolean(restrained), line.metal)]
   })
@@ -321,12 +322,11 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
     armorRating, armorPenalty, restrained, hands, weaponSlots, equipped, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
-    armoredTitan,
   }
 }
 
 function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>,
-  restrained: boolean, metal?: Metal, akimbo = false, { indestructible = 0, largeShieldDie = false } = {}) {
+  restrained: boolean, metal?: Metal, akimbo = false, indestructible = 0) {
   const trained = profile.skills.some((id) => abilities.trainings.has(id))
   const brawl = profile.skills.includes('brawl')
   const properties = new Set<WeaponProperty>(profile.properties)
@@ -334,17 +334,16 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const active = [...properties].filter((id) => trained || id === 'thrown')
   const defenseWeapon = properties.has('defense')
   const wall = defenseWeapon && abilities.heroClass?.id === 'vanguard' ? Math.floor((abilities.level + 2) / 4) : 0
-  const steps = Number(profile.grip === 'versatile' && (grip === '2h' || largeShieldDie))
+  const steps = Number(profile.grip === 'versatile' && grip === '2h')
     + Number(profile.skills.includes('ranged') && abilities.countPerk('marksmanship') > 0) + (metal?.dieSteps ?? 0) + wall
   const bonus = (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
   const titleHolder = brawl && abilities.heroClass?.id === 'pugilist' && abilities.level >= 6
   const base = titleHolder ? abilities.level >= 10 ? 8 : 6 : profile.damage
   const die = titleHolder || profile.die
   const holyDiver = abilities.heroClass?.id === 'revelator' && abilities.level >= 10
-  const exalt = holyDiver && (die || steps > 0)
-  const normal: DamageRoll = { base, die, steps, bonus, bonusPerDie: Number(exalt), exploding: titleHolder, countdown: metal?.countdown }
+  const normal: DamageRoll = { base, die, steps, bonus, exploding: titleHolder, countdown: metal?.countdown }
   const alternative: DamageRoll | undefined = brawl && abilities.countPerk('dusted-knuckle')
-    ? { ...normal, base: 4, die: true, bonus: metal?.damage, bonusPerDie: Number(holyDiver), exploding: true } : undefined
+    ? { ...normal, base: 4, die: true, bonus: metal?.damage, exploding: true } : undefined
   const ammo = profile.ammo ? [...lines.values()].filter(({ item, carried }) => carried > 0 && item.ammunition?.kind === profile.ammo) : undefined
   const notes: { id: string; pt: string; en: string }[] = []
   if (titleHolder) {
@@ -361,9 +360,6 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   if (metal?.description) notes.push({ id: metal.id, pt: metal.description, en: metalsEn[metal.id] })
   if (holyDiver && id !== 'unarmed' && metal?.id !== 'silver') notes.push({ id: 'blessed-weapon', pt: 'Bênção · a arma conta como prateada.',
     en: 'Bless · the weapon counts as Silvered.' })
-  if (exalt || holyDiver && alternative) notes.push({ id: 'exalted-damage',
-    pt: 'Exaltar · o dado já inclui +1. Some mais 1 por dado contra Infernais e Mortos-Vivos.',
-    en: 'Exalt · the die includes +1. Add 1 more per die against Hellspawn and Undead.' })
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : rangeLimits[profile.range] * (active.includes('long') ? 2 : 1)
   return {

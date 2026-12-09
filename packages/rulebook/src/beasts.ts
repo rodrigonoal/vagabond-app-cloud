@@ -6,13 +6,13 @@ export type Beast = Omit<typeof beasts[number], 'stats'> & {
     & Partial<Record<'Zone' | 'Morale' | '# Appearing' | 'Senses' | 'Immune' | 'Weak' | 'Status Immunities', string>>
 }
 
-// Alpha 4 pp. 37 and 97: Savagery raises the effective level for Polymorph at 2, 6, 10, and every four levels thereafter.
+// Alpha 5 pp. 37 and 97: Savagery increases the effective level at levels 4 and 8.
 export function maxBeastHitDice(druidLevel: number) {
-  return druidLevel + Math.floor((druidLevel + 2) / 4)
+  return druidLevel + Math.floor(druidLevel / 4)
 }
 
 export function druidLevelForBeast(hitDice: number) {
-  return Math.max(1, Math.ceil((4 * hitDice - 2) / 5))
+  return Math.max(1, Math.ceil(4 * hitDice / 5))
 }
 
 export const highestBeastLevel = 10

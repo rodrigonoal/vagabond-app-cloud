@@ -17,7 +17,7 @@ export function useClassMarkers() {
   return ({ casting, trainings, homebrew }: HeroClass) => {
     const markers: RuleMarker[] = []
     if (trainings.includes('melee')) markers.push({ icon: Sword, tone: 'melee', label: t('Treino em Armas Brancas', 'Melee training') })
-    if (trainings.includes('finesse')) markers.push({ icon: Dagger, tone: 'finesse', label: t('Treino em Finesse', 'Finesse training') })
+    if (trainings.includes('finesse')) markers.push({ icon: Dagger, tone: 'finesse', label: t('Treino em Acuidade', 'Finesse training') })
     if (trainings.includes('ranged')) markers.push({ icon: BowArrow, tone: 'ranged', label: t('Treino em Pontaria', 'Ranged training') })
     if (trainings.includes('brawl')) markers.push({ icon: HandFist, tone: 'brawl', label: t('Treino em Briga', 'Brawl training') })
     if (casting) markers.push({ icon: Sparkles, tone: 'magic', label: t('Conjurador', 'Spellcaster') })

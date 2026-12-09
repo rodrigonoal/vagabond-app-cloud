@@ -1,6 +1,7 @@
 import { maxBeastHitDice } from '@vagabond/rulebook/beasts'
 import { creatureVariants, gmCreatureById, gmCreatures } from '@vagabond/rulebook/gm-creatures'
 import { statusRules } from '@vagabond/rulebook/status'
+import { isBeastType } from '@vagabond/rulebook/creature-profiles'
 import { eligibleBestiaryCreature } from './player-creatures'
 import { gmCreatureSpeeds } from './gm-speed'
 import type { GmCondition, GmDruidForm, GmEncounterState, GmHero, GmSession } from './gm-table'
@@ -19,7 +20,7 @@ export function gmDruidDamageDefense(hero: GmHero, form: GmDruidForm | undefined
   })
   return {
     immune: matches(shape?.profile.stats.Immune), weak: matches(shape?.profile.stats.Weak),
-    perDie: type === 'cold' || type === 'fire' || type === 'shock' ? gmDruidFeatures(hero).tempest : 0,
+    reduction: type === 'cold' || type === 'fire' || type === 'shock' ? gmDruidFeatures(hero).tempest : 0,
   }
 }
 
@@ -28,9 +29,10 @@ export function gmDruidLevel(hero: GmHero) {
   return druid ? hero.level ?? 1 : 0
 }
 
-export function gmDruidForms(hero: GmHero) {
+export function gmDruidForms(hero: GmHero, upcast = 0) {
   const level = gmDruidLevel(hero)
-  return level > 0 ? gmDruidBeasts.filter(({ hd }) => hd <= maxBeastHitDice(level)) : []
+  return level > 0 && Number.isSafeInteger(upcast) && upcast >= 0
+    ? gmCreatures.filter((profile) => isBeastType(profile) && profile.hd <= maxBeastHitDice(level) + upcast) : []
 }
 
 const conditionNames = new Map(Object.entries(statusRules).map(([id, translations]) =>
@@ -40,7 +42,7 @@ export function gmDruidProfile(form?: Pick<GmDruidForm, 'profileId' | 'variant'>
   if (!form) return
   const profile = gmCreatureById.get(form.profileId)
   const variant = profile && creatureVariants(profile)[form.variant]
-  if (!profile || !variant || !eligibleBestiaryCreature(profile, 'druid')) return
+  if (!profile || !variant || !isBeastType(profile)) return
   const immunities = (profile.stats['Status Immunities'] ?? '').split(/[,;]\s*/).flatMap((name) => {
     const condition = conditionNames.get(name.trim().toLowerCase())
     return condition ? [condition] : []
@@ -59,8 +61,8 @@ export function gmFormConditions(conditions: GmCondition[], form?: GmDruidForm) 
 export function gmDruidFeatures(hero: GmHero) {
   const level = gmDruidLevel(hero)
   return {
-    savagery: Math.floor((level + 2) / 4),
-    tempest: Math.floor(level / 4),
+    savagery: Math.floor(level / 4),
+    tempest: Math.floor((level + 2) / 4),
     beastMode: level >= 6,
     forceOfNature: level >= 10,
   }

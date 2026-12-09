@@ -73,7 +73,7 @@ export function SpellDeliveryCalculator({ sheet, onManaChange, ...resources }: P
   </div>
 }
 
-type NumberField = 'delivery' | 'width' | 'height' | 'targets' | 'damage' | 'effect' | 'push' | 'relic1' | 'relic2' | 'relic3'
+type NumberField = 'delivery' | 'width' | 'height' | 'damage' | 'effect' | 'push'
   | 'hp' | 'prepHp' | 'ward'
 
 function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
@@ -94,17 +94,14 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
 
   const number = (id: NumberField, fallback = 0) => numbers[id] === undefined ? fallback : numbers[id] === '' ? NaN : Number(numbers[id])
   const distance = (feet: number) => formatDistance(feet, english)
-  const targets = delivery === 'imbue' ? number('targets', 1) : 1
   const quote = estimateSpell(sheet, {
     spellId, delivery, mode, deliverySteps: choices.deliveryUpcast && number('delivery'),
     lineWidthSteps: choices.deliveryUpcast && delivery === 'line' ? number('width') : undefined,
     lineHeightSteps: choices.deliveryUpcast && delivery === 'line' ? number('height') : undefined,
-    imbueTargets: targets,
     damageSteps: choices.damage && !spell.archwizard ? number('damage') : undefined,
-    effectSteps: effect === 'linear' || effect === 'push' ? number('effect') : undefined,
+    effectSteps: effect === 'linear' || effect === 'push' || effect === 'enchant' ? number('effect') : undefined,
     pushDistanceSteps: effect === 'push' ? number('push') : undefined,
-    enchantedItems: effect === 'enchant' ? [number('relic1'), number('relic2'), number('relic3')] : undefined,
-    elvenDiscount, snareroot, arcaneSurge: targets === 1 && arcaneSurge, quickening,
+    elvenDiscount, snareroot, arcaneSurge, quickening,
     hpPayment: choices.isSorcerer ? number('hp') : undefined,
     prepHpPayment: choices.isSorcerer && delivery === 'glyph' ? number('prepHp') : undefined,
     wardReaction: effect === 'ward' ? number('ward') : undefined,
@@ -164,18 +161,13 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
         {quantity('width', t(`Largura · +${distance(5)}`, 'Width · +5 ft'))}
         {quantity('height', t(`Altura · +${distance(5)}`, 'Height · +5 ft'))}
       </>}
-      {delivery === 'imbue' && quantity('targets', t('Alvos do ataque', 'Attack targets'), 1)}
       {choices.damage && !spell.archwizard && quantity('damage', t('Dados adicionais de dano', 'Additional damage dice'))}
       {effect === 'linear' && quantity('effect', t('Mana para amplificar o efeito', 'Mana to upcast the effect'))}
       {effect === 'push' && <>
-        {quantity('effect', t('Mana para ampliar o limite de Espaços, nível ou DV', 'Mana to raise the Slots, Level or HD limit'))}
+        {quantity('effect', t('Mana para aumentar o tamanho de alvo elegível', 'Mana to increase eligible target size'))}
         {quantity('push', t('Mana para aumentar a distância do empurrão', 'Mana to push farther'))}
       </>}
-      {effect === 'enchant' && <>
-        {quantity('relic1', t('Itens com Bônus +1 · 3 Mana por item', 'Items with +1 Bonus · 3 Mana per item'))}
-        {quantity('relic2', t('Itens com Bônus +2 · 6 Mana por item', 'Items with +2 Bonus · 6 Mana per item'))}
-        {quantity('relic3', t('Itens com Bônus +3 · 12 Mana por item', 'Items with +3 Bonus · 12 Mana per item'))}
-      </>}
+      {effect === 'enchant' && quantity('effect', t('Mana para conceder Poderes · 100 ouros por Mana', 'Mana to grant Powers · 100 gold per Mana'))}
       {choices.isSorcerer && <>
         {delivery === 'glyph' && quantity('prepHp', t('PV no lugar de Mana para o preparo', 'HP in place of Mana for preparation'))}
         {quantity('hp', delayed ? t('PV no lugar de Mana no acionamento', 'HP in place of Mana on triggering')
@@ -192,7 +184,7 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources }: {
       {t(`Usar ${perkTitles['snareroot-trapper']} · Glifo sem custo de Entrega`, 'Use Snareroot trapper · no Glyph Delivery cost')}
     </label>}
     {choices.surge > 0 && <label className="check-field">
-      <input type="checkbox" checked={targets === 1 && arcaneSurge} disabled={targets !== 1}
+      <input type="checkbox" checked={arcaneSurge}
         onChange={(event) => setArcaneSurge(event.target.checked)} />
       {t(`Surto arcano disponível · −${choices.surge} Mana contra um alvo`, `Arcane Surge available · −${choices.surge} Mana against one target`)}
     </label>}

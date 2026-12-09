@@ -96,7 +96,7 @@ export function gmSetDruidForm(encounter: GmEncounter, hero: GmHero, choice?: Gm
   const token = encounter.tokens.find(({ heroId }) => heroId === hero.id)
   if (!encounter.heroIds.includes(hero.id) || !choice && !prior) return encounter
   const profile = gmDruidProfile(choice)
-  if (choice && (!profile || !gmDruidForms(hero).includes(profile.profile))) return encounter
+  if (choice && (!profile || !gmDruidForms(hero, choice.upcast).includes(profile.profile))) return encounter
   const originalMarker = prior ? prior.originalMarker : token && markerShape(token)
   const forms = (encounter.druidForms ?? []).filter(({ heroId }) => heroId !== hero.id)
   const footprint = gmCreatureFootprint(choice)
@@ -131,7 +131,7 @@ export function gmApplyDruidForm(table: GmTable, sessionId: number, encounterId:
   const encounter = session?.encounters.find(({ id }) => id === encounterId)
   if (!session || !hero || !encounter) return table
   const shape = gmDruidProfile(choice)
-  if (force && (!shape || !gmCanUseForceOfNature(hero, session))) return table
+  if (force && (!shape || choice?.upcast || !gmCanUseForceOfNature(hero, session))) return table
   if (!force && choice && hero.hp === 0) return table
   const next = gmSetDruidForm(encounter, hero, choice)
   if (next === encounter) return table

@@ -669,7 +669,7 @@ test('registra prisão na Praça Pública e retoma a soltura na data certa', asy
     await action.click()
   }
   await page.getByLabel('Condição do teste').selectOption('favor')
-  await roll('Rolar Finesse', 0)
+  await roll('Rolar Acuidade', 0)
   const result = page.getByLabel('Resultado do teste', { exact: true })
   await expect(result).toHaveText('1 + 1 = 2 · Fracasso')
   await page.getByLabel('Dado para rerrolar').selectOption('1')
@@ -687,7 +687,7 @@ test('registra prisão na Praça Pública e retoma a soltura na data certa', asy
   await expect(page.getByText('+10 pratas', { exact: true })).toBeVisible()
   await expect(button(page, 'Rolar valor · d10')).toHaveCount(0)
   await button(page, 'Registrar consequência').click()
-  await roll('Rolar Finesse', 0)
+  await roll('Rolar Acuidade', 0)
   await roll('Rolar consequência · d6', .99)
   await expect(page.getByText('Prisão · d6 6')).toBeVisible()
   await page.reload()
@@ -4216,7 +4216,7 @@ test('usa gazua em Anvulane, registra a falha e abre a passagem depois de gastar
   expect(await picks()).toMatchObject({ quantity: 2, carried: 1 })
 
   await chooseLock()
-  const roll = button(page, 'Rolar Finesse')
+  const roll = button(page, 'Rolar Acuidade')
   await roll.evaluate(element => element.addEventListener('click', () => {
     const previous = Math.random
     Math.random = () => 0

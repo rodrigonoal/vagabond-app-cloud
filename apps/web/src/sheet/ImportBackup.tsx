@@ -24,7 +24,7 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
     size: t('O arquivo ultrapassa 1 MB. Escolha um JSON exportado pela ficha.', 'The file exceeds 1 MB. Choose a JSON file exported by the sheet.'),
     json: t('O JSON está incompleto ou ilegível. Baixe outra cópia da ficha.', 'The JSON is incomplete or unreadable. Download another copy of the sheet.'),
     format: t('Escolha um arquivo JSON exportado pela ficha de Vagabond.', 'Choose a JSON file exported by the Vagabond sheet.'),
-    version: t('Esta versão da ficha ou das regras não é compatível. Use uma cópia do Alpha 4.', 'This character or rules version is unsupported. Use an Alpha 4 backup.'),
+    version: t('Esta versão da ficha ou das regras não é compatível. Use uma cópia do Alpha 4 ou do Alpha 5.', 'This character or rules version is unsupported. Use an Alpha 4 or Alpha 5 backup.'),
     data: t('O arquivo tem dados incompletos ou inválidos. Exporte uma nova cópia da ficha de origem.', 'The file has incomplete or invalid data. Export a fresh copy from the original sheet.'),
     choices: t('A ficha do arquivo tem escolhas inválidas. Revise as pendências na ficha de origem e exporte novamente.', 'The backup has invalid choices. Review the original character’s outstanding choices and export it again.'),
     read: t('O navegador não conseguiu ler o arquivo. Escolha-o novamente.', 'The browser could not read the file. Select it again.'),
@@ -93,6 +93,9 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
         </div>
         {loading && <p role="status">{t('Lendo a ficha…', 'Reading the sheet…')}</p>}
         {error && <Alert severity="error">{errors[error]}</Alert>}
+        {selected && !selected.character.ready && <Alert severity="warning">
+          {t('Revise na criação as escolhas afetadas pela atualização das regras.', 'Review choices affected by the rules update in character creation.')}
+        </Alert>}
         {selected && ancestry && heroClass && <>
           <dl className="reference-facts backup-preview">
             <div><dt>{t('Nome', 'Name')}</dt><dd>{selected.state.name.trim() || t('Sem nome', 'Unnamed')}</dd></div>

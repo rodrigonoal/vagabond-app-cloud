@@ -1,6 +1,6 @@
 # Vagabond · Ficha de personagem
 
-Ficha digital e referência independente para o **Vagabond Core Rulebook v3 Alpha 4**. A aplicação roda no navegador e guarda os dados do personagem localmente. **PT / EN** troca o idioma da interface, do Guia, das referências e da exportação.
+Ficha digital e referência independente para o **Vagabond Core Rulebook v3 Alpha 5**. A aplicação roda no navegador e guarda os dados do personagem localmente. **PT / EN** troca o idioma da interface, do Guia, das referências e da exportação.
 
 Use **Criar** para escolher ancestralidade, classe, atributos, treinos, talentos, magia e equipamento. Abra **Jogar** para consultar recursos, resistências, ataques, feitiços e perícias. Nos ajustes de recursos e XP, **−** e **+** salvam o novo valor na hora e mantêm o editor aberto para outros ajustes. Você também pode digitar o valor e selecionar **Salvar**. Ao lado do inventário, a **Loja** permite buscar itens, comprar com o saldo atual e consultar animais e transporte.
 

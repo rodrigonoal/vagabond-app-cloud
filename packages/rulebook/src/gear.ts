@@ -1783,7 +1783,7 @@ const supplies: GearItem[] = [
 			0,
 			{
 				description:
-					'Tenha uma gazua ou ferramenta semelhante em mãos para abrir uma fechadura com um teste de Finesse. Se falhar, a gazua quebra e você faz barulho.',
+					'Tenha uma gazua ou ferramenta semelhante em mãos para abrir uma fechadura com um teste de Acuidade. Se falhar, a gazua quebra e você faz barulho.',
 			},
 		],
 		['small-magnet', 'Ímã pequeno', 'Magnet, small', '10s', 0],

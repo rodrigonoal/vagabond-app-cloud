@@ -2,7 +2,7 @@
 
 ## Fonte e estado
 
-Esta auditoria usa o PDF interativo do *Core Rulebook v3 Alpha 5* fornecido pelo usuário. O documento tem 222 páginas físicas e os metadados registram a exportação em 6 de dezembro de 2026. As citações abaixo usam a numeração impressa, que começa quatro páginas depois do início do PDF. A produção continua no Alpha 4 enquanto as decisões abaixo estiverem pendentes.
+Esta auditoria usa o PDF interativo do *Core Rulebook v3 Alpha 5* fornecido pelo usuário. O documento tem 222 páginas físicas e os metadados registram a exportação em 6 de dezembro de 2026. As citações abaixo usam a numeração impressa, que começa quatro páginas depois do início do PDF. O catálogo, a ficha e as integrações descritas abaixo adotam o Alpha 5. Os IDs existentes são preservados.
 
 ## Evidências da auditoria
 
@@ -18,6 +18,14 @@ Esta auditoria usa o PDF interativo do *Core Rulebook v3 Alpha 5* fornecido pelo
 | Distâncias | A equivalência de 5 pés a 2 metros por quadrado se mantém. P. 13. | Conversão métrica, grade e diagramas |
 
 O apêndice de exemplos ainda menciona talentos como Interceptor e Mage Slayer, que perderam suas entradas no catálogo. O app não reproduz esses exemplos. O apêndice, por si só, não fornece uma regra jogável para esses talentos.
+
+## Catálogo, Mesa e compatibilidade
+
+- O catálogo oficial cobre 18 classes, 106 talentos e 60 feitiços. Dominação, Exaltar, Gancho de Contra-ataque, Discreto, Anjo da Guarda, Cadáver Explosivo, Interceptador e Martelo dos Feiticeiros seguem disponíveis como homebrew. Disfarce conserva seu ID e usa o nome inglês Disguise.
+- A Mesa aplica a progressão de Selvageria, reconhece Mana já gasta para ampliar o limite de DV, reduz Frio, Fogo e Choque pelo valor total de Tempestade Interior e soma Mestre do Escudo ao resultado de Defesa. Imbuir usa um alvo acertado. A calculadora usa os custos de Amplificação atualizados.
+- Doador de Vida e Reviver preservam a inconsistência sobre 5 de Fadiga. Hidrocinese sinaliza a inconsistência sobre a duração da água. Graça Divina mantém a menção a Exaltar e aplica automaticamente apenas a Bênção. O mestre pode usar a versão homebrew de Exaltar para resolver a menção do livro.
+- O fluxo guiado de Projéteis Arcanos trata um alvo. Ações livres permitem ao mestre distribuir os projéteis entre vários alvos. O catálogo descreve efeitos narrativos e habilidades sem uma automação correspondente na Mesa.
+- Fichas Alpha 4 continuam legíveis e são calculadas pelas regras novas. Fichas com escolhas que ficaram inelegíveis podem ser abertas para revisão na criação. As edições de registros antigos conservam a chave de versão gravada para respeitar a validação de concorrência da biblioteca. Novas fichas e exportações da ficha usam Alpha 5.
 
 ## Interface local
 

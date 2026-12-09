@@ -54,6 +54,8 @@ export function CastSetup({ board, heroes, draft, change, choosePoint, choosingP
     : castNeedsPoint(draft.delivery) && (!draft.point || ((draft.delivery === 'line' || draft.delivery === 'cone') && draft.point.x === marker.x && draft.point.y === marker.y))
       ? t('Escolha o ponto ou a direção no mapa.', 'Choose the position or direction on the map.')
     : castUsesChoice(draft.delivery) && !selected.length ? t('Escolha um alvo destacado no mapa ou na lista.', 'Choose a highlighted target on the map or in the list.')
+    : draft.spellId === 'missile' && draft.mode !== 'damage' && selected.length > 1
+      ? t('Para distribuir projéteis entre vários alvos, resolva a conjuração como ação livre.', 'To split bolts among multiple targets, resolve the casting as a free action.')
     : test && !skill ? t('A ficha precisa ter uma perícia de conjuração para este teste.', 'The sheet needs a casting skill for this check.')
     : quote?.cast.exceedsLimit ? t('A conjuração excede seu limite.', 'The cast exceeds your casting limit.')
     : quote?.cast.missingMana || quote?.cast.exceedsPool ? t('Mana insuficiente para a configuração.', 'Insufficient Mana for this configuration.')
@@ -132,7 +134,7 @@ export function CastSetup({ board, heroes, draft, change, choosePoint, choosingP
           {draft.delivery === 'line' && options.deliveryUpcast && number('width', t('Ampliações de largura', 'Width increments'))}
           {draft.delivery === 'line' && options.deliveryUpcast && number('height', t('Ampliações de altura', 'Height increments'))}
           {options.damage && !options.spell?.archwizard && number('damage', t('Dados de dano adicionais', 'Additional damage dice'))}
-          {(options.effect === 'linear' || options.effect === 'push') && number('effect', t('Mana para amplificar o efeito', 'Mana to upcast the effect'))}
+          {(options.effect === 'linear' || options.effect === 'push' || options.effect === 'enchant') && number('effect', t('Mana para amplificar o efeito', 'Mana to upcast the effect'))}
           {options.effect === 'push' && number('push', t('Ampliações de distância', 'Distance increments'))}
           {options.isSorcerer && number('hpPayment', t('PV usados como Mana', 'HP used as Mana'))}
           {test && <label className="field">{t('Circunstância', 'Circumstance')}

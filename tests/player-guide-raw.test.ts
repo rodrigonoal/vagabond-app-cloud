@@ -5,7 +5,7 @@ import { englishPlayerGuide } from '@vagabond/rulebook/player-guide-en'
 const topics = playerGuide.flatMap(({ topics }) => topics)
 const guideText = (id: string) => topics.find((topic) => topic.id === id)?.text.join(' ') ?? ''
 
-describe('Referência do jogador no Alpha 4', () => {
+describe('Referência do jogador no Alpha 5', () => {
   it('oferece as mesmas categorias, tópicos e parágrafos de regras em inglês', () => {
     expect(englishPlayerGuide.map(({ id, topics }) => [id, topics.map(({ id, text }) => [id, text?.length])])).toEqual(
       playerGuide.map(({ id, topics }) => [id, topics.map(({ id, text }) => [id, text.length])]),
@@ -66,14 +66,14 @@ describe('Referência do jogador no Alpha 4', () => {
 
   it('p. 91 preserva acionamento, alvos, teste e dano das duas entregas adiadas', () => {
     const text = guideText('entrega')
-    expect(text).toMatch(/Imbuir \(0 Mana\).*1 Mana por Alvo.*ataque como teste de conjuração.*Armadura ao dano combinado uma única vez/i)
+    expect(text).toMatch(/Imbuir \(0 Mana\).*1 Mana para conjurar contra um alvo atingido.*ataque como teste de conjuração.*Armadura ao dano combinado uma única vez/i)
     expect(text).toMatch(/Glifo \(2 Mana\).*5 pés.*sem outro glifo.*Imediata.*quando você decidir.*Cubo de 5 pés.*o glifo desaparece/i)
     expect(text).toMatch(/Glifo e Imbuir adiam a escolha de dano, efeito ou ambos, o gasto correspondente e o teste/i)
   })
 
   it('pp. 10 e 91 registram as perdas de Concentração e os pagamentos recorrentes', () => {
     const text = guideText('foco')
-    expect(text).toMatch(/Concentração termina.*abandonar.*5 de dano de uma única vez.*Concentração em outro efeito/i)
+    expect(text).toMatch(/Concentração termina.*abandonar.*teste de resistência que falhou por 5 ou mais.*Concentração em outro efeito/i)
     expect(text).toMatch(/Ser involuntário.*pague 1 Mana.*teste de conjuração a cada Rodada/i)
     expect(text).toMatch(/primeira vez em cada Rodada que um Ser involuntário se tornar Alvo/i)
     expect(text).toMatch(/Efeitos instantâneos mantidos com Concentração.*início do seu Turno/i)

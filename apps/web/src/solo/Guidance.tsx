@@ -206,7 +206,7 @@ const guidance: Record<ProcedureId, { why: Text; steps: Text[]; next: Text }> = 
       ['Leia o local revelado e confirme para marcá-lo no mapa. Nenhum tempo passa.', 'Read the revealed location and confirm to mark it on the map. No time passes.']],
     next: ['Vincule uma ficha na Companhia ou procure uma missão no assentamento.', 'Link a sheet in Company or ask about a mission at the settlement.'] },
   pickpocket: { why: ['Uma praça movimentada oferece oportunidade de furto.', 'The busy public plaza offers a chance to pick pockets.'],
-    steps: [['Escolha um integrante para até três testes de Finesse na mesma Jornada.', 'Choose one member for up to three Finesse checks in one Shift.'],
+    steps: [['Escolha um integrante para até três testes de Acuidade na mesma Jornada.', 'Choose one member for up to three Finesse checks in one Shift.'],
       ['Role o resultado de cada tentativa. Confira os efeitos antes de registrar.', 'Roll each attempt’s outcome. Review its effects before applying it.']],
     next: ['Confira os resultados ou encerre a Jornada quando estiver pronto.', 'Review the outcomes or end the Shift when ready.'] },
   treatBleeding: { why: ['Uma ferida aberta causa perda de PV pela manhã.', 'An open wound costs HP each morning.'],
@@ -379,9 +379,9 @@ const guidance: Record<ProcedureId, { why: Text; steps: Text[]; next: Text }> = 
       ['Confira as rações. Em caso de falha, a Jornada é de vigília, sem recuperação, e a Tensão avança.', 'Review rations. On failure, spend the Shift on watch without recovery and increase Tension.']],
     next: ['Escolha quem vai testar Sobrevivência.', 'Choose who will make the Survival Check.'] },
   lockpick: { why: ['Uma gazua na carga permite tentar abrir a porta trancada.', 'A carried lockpick lets the company attempt to open the locked door.'],
-    steps: [['Escolha quem usa a gazua e teste Finesse. A tentativa custa um minuto.', 'Choose who holds the lockpick and make a Finesse Check. The attempt takes one minute.'],
+    steps: [['Escolha quem usa a gazua e teste Acuidade. A tentativa custa um minuto.', 'Choose who holds the lockpick and make a Finesse Check. The attempt takes one minute.'],
       ['Em êxito, a porta abre na planta. A falha faz barulho e quebra a gazua, salvo com Mestre arrombador.', 'On success, the floor plan shows the open door. Failure makes noise and breaks the pick, unless Master Breaker protects it.']],
-    next: ['Escolha quem vai testar Finesse.', 'Choose who will make the Finesse Check.'] },
+    next: ['Escolha quem vai testar Acuidade.', 'Choose who will make the Finesse Check.'] },
   roomSearch: { why: ['Uma sala segura pode guardar suprimentos, armadilhas ou passagens ocultas.', 'A secure room may hold supplies, traps or hidden passages.'],
     steps: [['Escolha um integrante para testar Detecção. Uma falha avança a Tensão.', 'Choose a member to make a Detect Check. A failure advances Tension.'],
       ['Em êxito, some 2d10 na T49. A busca consome uma Cena e fica registrada na sala.',
@@ -578,7 +578,7 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
     }
     if (isSecretTrap(p.survey?.secretEvent) && !p.hazard) {
       if (p.luckReroll) return t('Conclua o registro da Sorte.', 'Finish recording Luck.')
-      if (!p.check) return t('Escolha quem vai testar Finesse para desarmar a armadilha.', 'Choose who makes a Finesse Check to disarm the trap.')
+      if (!p.check) return t('Escolha quem vai testar Acuidade para desarmar a armadilha.', 'Choose who makes a Finesse Check to disarm the trap.')
       if (!p.survey?.trap && !checkPassed(p.check)) return t('Revele a armadilha com d10 na T48.', 'Reveal the trap with a d10 on T48.')
       return t('Confira a consequência e confirme a entrada.', 'Review the consequence and confirm entry.')
     }
@@ -636,7 +636,7 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
       const latest = attempts.at(-1)
       return attempts.length === 3 || latest && pickpocketEnds(latest)
         ? t('Encerre a Jornada.', 'End the Shift.')
-        : t('Role Finesse para a próxima tentativa ou encerre a Jornada após registrar o resultado.',
+        : t('Role Acuidade para a próxima tentativa ou encerre a Jornada após registrar o resultado.',
           'Roll Finesse for the next attempt or end the Shift after recording the result.')
     }
     if (p.id === 'recoverChild' || p.id === 'recoverPriest') return p.luckReroll ? t('Conclua o registro da Sorte.', 'Finish recording Luck.')

@@ -39,6 +39,7 @@ export type AttackPlan = AttackSelection & {
   difficulty: number; attribute: number; crit: number; vicious: boolean; knack: boolean; luck: number
   sneak: number; sneakExplodes: boolean; frightened: boolean; forcedCrit: boolean; fixed: boolean
   modifier: -1 | 0 | 1; armor: number; sides: number; bonus: number; perDie: number; explosionFrom?: number
+  gunslingerCrit?: { grit: number; ignoresArmor: boolean }
   consumesAmmo: boolean; dualWield?: true; markedCrit?: true; precision?: number; consecrated?: true
 }
 export type AttackCheck = {
@@ -155,6 +156,8 @@ export function prepareAttack(board: GmEncounter, selection: AttackSelection, ch
   const sneak = modifier === 1 && skill.sneakEligible && !history.some(entry => entry.round === board.time.round && entry.sneakActor === selection.actor)
     ? sheet.sneakAttackDice ?? 0 : 0
   const sneakExplodes = sneak > 0 && sheet.heroClass?.id === 'rogue' && sheet.level >= 10
+  const gunslingerCrit = sheet.heroClass?.id === 'gunslinger' && option.rangedWeapon && sheet.level >= 4
+    ? { grit: Math.floor(sheet.level / 4), ignoresArmor: sheet.level >= 6 } : undefined
   const marked = sheet.heroClass?.id === 'hunter' && (selection.mark || history.findLast(entry => entry.mark?.actor === selection.actor)?.mark?.target === target.id)
   const markedCrit = marked && (skill.keen || skill.vicious)
   const consecrated = consecrations.includes(option.id) && undeadTarget(board, target.id)
@@ -163,7 +166,7 @@ export function prepareAttack(board: GmEncounter, selection: AttackSelection, ch
     vicious: skill.vicious || markedCrit, markedCrit: markedCrit ? true : undefined,
     relation: marked && sheet.level >= 10 ? 'weak' : selection.relation, precision: marked ? Math.floor(sheet.level / 4) : undefined,
     knack: sheet.heroClass?.id === 'rogue' && sheet.level >= 4, luck, modifier, armor: target.armor, sides: resolved.sides,
-    sneak, sneakExplodes, frightened: !!choices.tracking?.conditions?.some(condition => condition.id === 'frightened'),
+    sneak, sneakExplodes, gunslingerCrit, frightened: !!choices.tracking?.conditions?.some(condition => condition.id === 'frightened'),
     forcedCrit: selection.close && target.conditions.includes('unconscious'), fixed: !die && !steps,
     bonus: bonus + (die || steps ? 0 : base - 1) + Number(consecrated), ...(consecrated && { consecrated: true }), perDie: bonusPerDie + resolved.overflow,
     explosionFrom: (exploding || sneakExplodes) && resolved.sides > 1 ? option.explosionFrom ?? resolved.sides : undefined,
@@ -196,9 +199,14 @@ export function rollDamageDice(count: number, sides: number, explosionFrom?: num
   }]).groups[0]!.dice
 }
 
+function attackExplosion(attempt: AttackCheck) {
+  const { explosionFrom, gunslingerCrit, sides } = attempt.plan
+  return explosionFrom ?? (gunslingerCrit && attackCritical(attempt) && sides > 1 ? sides : undefined)
+}
+
 export function rollAttackDamage(attempt: AttackCheck, benefit?: CriticalBenefit): NonNullable<AttackCheck['damage']> {
-  const { sides, explosionFrom, sneak, sneakExplodes, relation } = attempt.plan
-  return { benefit, dice: rollDamageDice(damageCount(attempt), sides, explosionFrom),
+  const { sides, sneak, sneakExplodes, relation } = attempt.plan
+  return { benefit, dice: rollDamageDice(damageCount(attempt), sides, attackExplosion(attempt)),
     sneak: rollDamageDice(relation === 'immune' ? 0 : sneak, 4, sneakExplodes ? 4 : undefined) }
 }
 
@@ -207,8 +215,9 @@ export function attackDamage(attempt: AttackCheck) {
   if (!damage || plan.relation === 'immune') return 0
   const dice = [...damage.dice, ...damage.sneak].flat().reduce((sum, face) => sum + face, 0)
   const penalty = plan.frightened ? 2 * (Number(!plan.fixed) * damage.dice.length + damage.sneak.length) : 0
-  const armor = plan.relation === 'weak' ? 0 : Math.max(0, plan.armor - damage.sneak.length)
-  const harm = Math.max(0, dice + plan.bonus + damage.dice.length * plan.perDie + Number(plan.flanked) * 2 + Number(plan.steadyAim) * 2 - penalty
+  const gunslingerCrit = attackCritical(attempt) ? plan.gunslingerCrit : undefined
+  const armor = plan.relation === 'weak' || gunslingerCrit?.ignoresArmor ? 0 : Math.max(0, plan.armor - damage.sneak.length)
+  const harm = Math.max(0, dice + plan.bonus + (gunslingerCrit?.grit ?? 0) + damage.dice.length * plan.perDie + Number(plan.flanked) * 2 + Number(plan.steadyAim) * 2 - penalty
     + (damage.benefit === 'damage' ? plan.attribute : 0) - armor)
   return harm > 0 ? harm + (plan.precision ?? 0) : 0
 }
@@ -323,6 +332,8 @@ export function isAttackCheck(value: unknown): value is AttackCheck {
     && integer(plan.armor, 0, gmLimits.number) && damageSides.includes(plan.sides as number)
     && integer(plan.bonus, -100, 1000) && integer(plan.perDie, -100, 1000)
     && (plan.explosionFrom === undefined || integer(plan.explosionFrom, 2, plan.sides as number))
+    && (plan.gunslingerCrit === undefined || record(plan.gunslingerCrit)
+      && integer(plan.gunslingerCrit.grit, 1, 100) && typeof plan.gunslingerCrit.ignoresArmor === 'boolean')
     && (plan.mark === undefined || plan.mark === true) && (plan.markedCrit === undefined || plan.markedCrit === true)
     && (plan.precision === undefined || integer(plan.precision, 0, 100))
     && (plan.consecrated === undefined || plan.consecrated === true && isConsecratableWeapon(plan.weapon))
@@ -334,8 +345,8 @@ export function isAttackCheck(value: unknown): value is AttackCheck {
 export function validAttackDamage(attempt: AttackCheck, { dice, sneak, benefit }: NonNullable<AttackCheck['damage']>) {
   if (!attackHits(attempt) || !!benefit !== attackCritical(attempt) || dice.length !== damageCount(attempt)
     || sneak.length !== (attempt.plan.relation === 'immune' ? 0 : attempt.plan.sneak)) return false
-  const { sides, explosionFrom, sneakExplodes } = attempt.plan
-  return validDamageDice(dice, sides, explosionFrom) && validDamageDice(sneak, 4, sneakExplodes ? 4 : undefined)
+  const { sides, sneakExplodes } = attempt.plan
+  return validDamageDice(dice, sides, attackExplosion(attempt)) && validDamageDice(sneak, 4, sneakExplodes ? 4 : undefined)
 }
 
 function validDamageDice(dice: number[][], sides: number, explosionFrom?: number) {

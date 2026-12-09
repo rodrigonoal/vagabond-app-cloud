@@ -88,7 +88,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 		.getByRole('list', { name: 'Ataques disponíveis' })
 		.getByRole('listitem')
 		.filter({ hasText: 'Adaga' });
-	await expect(dagger).toContainText('Finesse 8');
+	await expect(dagger).toContainText('Acuidade 8');
 	const thrown = dagger.getByRole('button', { name: 'Arremessável', exact: true });
 	await thrown.hover();
 	await expect(page.getByRole('tooltip')).toContainText(/arremessar a arma/);
@@ -109,7 +109,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await expect(skills).toBeVisible();
 	await expect(skills.getByRole('listitem')).toHaveCount(14);
 	const starredNames = skills.locator('li:has(.sheet-skill-star svg) summary strong');
-	const trained = ['Finesse', 'Furtividade', 'Detecção', 'Sobrevivência', 'Pontaria'];
+	const trained = ['Acuidade', 'Furtividade', 'Detecção', 'Sobrevivência', 'Pontaria'];
 	await expect(starredNames).toHaveText(trained);
 	await expect(skills.getByRole('button', { name: /^(Fixar|Desafixar) / })).toHaveCount(0);
 	await expect(page.locator('.play-board')).toHaveAttribute('data-layout', 'compact');
@@ -158,12 +158,12 @@ test('atualiza as estrelas de treino ao alterar a classe', async ({ page }) => {
 	const create = page.getByRole('button', { name: 'Editar', exact: true });
     await play.click();
     const starredNames = page.locator('.play-skill-list li:has(.sheet-skill-star svg) summary strong');
-    await expect(starredNames).toHaveText(['Briga', 'Finesse', 'Furtividade', 'Detecção', 'Pontaria']);
+    await expect(starredNames).toHaveText(['Briga', 'Acuidade', 'Furtividade', 'Detecção', 'Pontaria']);
     await create.click();
     await chooseCatalog(page, 'heroClass', 'merchant');
     await play.click();
     await page.getByRole('dialog', { name: 'Salvar Alterações?' }).getByRole('button', { name: 'Salvar e jogar' }).click();
-    await expect(starredNames).toHaveText(['Briga', 'Finesse', 'Detecção', 'Ofício', 'Influência']);
+    await expect(starredNames).toHaveText(['Briga', 'Acuidade', 'Detecção', 'Ofício', 'Influência']);
 });
 
 test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
@@ -283,7 +283,7 @@ test.describe('conjurador no celular', () => {
 			.first()
 			.evaluate((element) => element.getBoundingClientRect().top);
 		expect(top).toBeLessThan(980);
-		await expect(page.locator('#ancestryTraining option[value="finesse"]')).toHaveText('[DEX] Finesse');
+		await expect(page.locator('#ancestryTraining option[value="finesse"]')).toHaveText('[DEX] Acuidade');
 		await expect(page.locator('#train-0 option[value="survival"]')).toHaveText('[PER] Sobrevivência');
 		await page.locator('#ancestryTraining').selectOption('medicine');
 		await page.locator('#train-0').selectOption('survival');

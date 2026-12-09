@@ -53,7 +53,7 @@ describe('Alpha 4 · creature references for player abilities', () => {
     expect(owlBear.type).toBe('Cryptid (Beast)')
     expect(eligibleCreature(owlBear, 'polymorph', 4)).toBe(false)
     expect(eligibleCreature(owlBear, 'druid', maxBeastHitDice(4))).toBe(true)
-    expect(eligibleCreature(profile('mastodon'), 'druid', maxBeastHitDice(10))).toBe(true)
+    expect(eligibleCreature(profile('mastodon'), 'druid', maxBeastHitDice(10))).toBe(false)
     expect(eligibleCreature(profile('mastodon'), 'companion', 10)).toBe(false)
     expect(eligibleCreature(profile('thunderfoot'), 'druid', maxBeastHitDice(10))).toBe(false)
     expect(creatureProfiles.filter((entry) => !entry.beast && isBeastType(entry)).every(({ id }) => Object.hasOwn(creatureActions, id))).toBe(true)

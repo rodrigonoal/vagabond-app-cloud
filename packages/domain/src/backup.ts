@@ -10,6 +10,7 @@ import { matchesLegacyInventory, migrateBackupV1 } from './legacy-backup'
 
 export const schemaVersion = 2
 export const rulesetVersion = rulebookVersion.rulesetVersion
+export const legacyRulesetVersion = 'Vagabond Core Rulebook v3 Alpha 4'
 export const maxBackupBytes = 1024 * 1024
 export class BackupSizeError extends Error {}
 
@@ -100,7 +101,7 @@ export function readCharacterBackup(text: string): BackupResult {
   let raw: unknown
   try { raw = JSON.parse(text.replace(/^\uFEFF/, '')) } catch { return { error: 'json' } }
   if (!backupObject(raw) || typeof raw.rulesetVersion !== 'string') return { error: 'format' }
-  if (raw.rulesetVersion !== rulesetVersion || (raw.schemaVersion !== 1 && raw.schemaVersion !== schemaVersion)) {
+  if ((raw.rulesetVersion !== rulesetVersion && raw.rulesetVersion !== legacyRulesetVersion) || (raw.schemaVersion !== 1 && raw.schemaVersion !== schemaVersion)) {
     return { error: 'version' }
   }
   if (!isBoundedJson(raw)) return { error: 'data' }
@@ -108,9 +109,10 @@ export function readCharacterBackup(text: string): BackupResult {
     const legacy = raw.schemaVersion === 1
     const stored = legacy ? migrateBackupV1(raw) : validateBackupChoices(raw.estado)
     if (!stored) return { error: 'data' }
-    const state = raw.rulesetVersion === 'Vagabond Core Rulebook v3 Alpha 4' ? materializeAlpha4Perks(stored) : stored
+    const oldRules = raw.rulesetVersion === legacyRulesetVersion
+    const state = oldRules ? materializeAlpha4Perks(stored) : stored
     const character = deriveCharacter(state)
-    if (!hasUsableCatalogIds(state, character) || !canBackUpCharacter(character, state)) return { error: 'choices' }
+    if (!hasUsableCatalogIds(state, character) || (!oldRules && !canBackUpCharacter(character, state))) return { error: 'choices' }
     if (legacy && (!backupObject(raw.identidade) || raw.identidade.nivel !== character.level
       || !matchesLegacyInventory(raw.inventario, character))) return { error: 'choices' }
     return { backup: { state, character, legacy } }

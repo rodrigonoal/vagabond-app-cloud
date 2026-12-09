@@ -22,7 +22,7 @@ function caster(heroClass: 'wizard' | 'sorcerer' | 'magus' | 'revelator', level 
     progress: { method: 'quick', milestones: 0, xp: 0, advances }, ...patch })
 }
 
-describe('estimativa de magia · Core Rulebook v3 Alpha 4', () => {
+describe('estimativa de magia · Core Rulebook v3 Alpha 5', () => {
   const wizard = caster('wizard')
   const burn = { spellId: 'burn', mode: 'effect' } as const
 
@@ -72,19 +72,20 @@ describe('estimativa de magia · Core Rulebook v3 Alpha 4', () => {
     }
   })
 
-  it('p. 91 · amplificação nos acionamentos de Glifo e Imbuir, com 1 Mana por alvo do ataque', () => {
+  it('p. 91 · amplificação nos acionamentos de Glifo e Imbuir, com 1 Mana para um alvo acertado', () => {
     const config = { ...burn, mode: 'both', damageSteps: 1 } as const
     expect(estimateSpell(wizard, { ...config, delivery: 'glyph' })).toMatchObject({
       prep: { total: 2, both: 0, damage: 0 }, cast: { total: 2, both: 1, damage: 1 },
     })
-    expect(estimateSpell(wizard, { ...config, delivery: 'imbue', imbueTargets: 3 }, { currentMana: 3 })).toMatchObject({
-      prep: { total: 0, both: 0, damage: 0 }, cast: { base: 3, total: 5, exceedsLimit: true, missingMana: 2 },
+    expect(estimateSpell(wizard, { ...config, delivery: 'imbue' }, { currentMana: 3 })).toMatchObject({
+      prep: { total: 0, both: 0, damage: 0 }, cast: { base: 1, total: 3, exceedsLimit: false, missingMana: 0 },
     })
   })
 
   it('pp. 93, 94, 95, 98 · preserva custos específicos de empurrão, Encantar e reação de Escudo Arcano', () => {
-    expect(estimateSpell(wizard, { spellId: 'gust', delivery: 'touch', mode: 'effect', effectSteps: 1, pushDistanceSteps: 2 })?.cast.total).toBe(3)
-    expect(estimateSpell(wizard, { spellId: 'enchant', delivery: 'remote', mode: 'effect', enchantedItems: [2, 1, 1] })?.cast.total).toBe(24)
+    expect(estimateSpell(wizard, { spellId: 'gust', delivery: 'touch', mode: 'effect', effectSteps: 1 })?.cast.total).toBe(1)
+    expect(estimateSpell(wizard, { spellId: 'gust', delivery: 'touch', mode: 'effect', pushDistanceSteps: 2 })).toBeUndefined()
+    expect(estimateSpell(wizard, { spellId: 'enchant', delivery: 'remote', mode: 'effect', effectSteps: 2 })?.cast.total).toBe(2)
     expect(estimateSpell(wizard, { spellId: 'ward', delivery: 'touch', mode: 'effect', wardReaction: 3 }, { currentMana: 1 })).toMatchObject({
       cast: { total: 0 }, wardReaction: { mana: 3, missingMana: 2 },
     })

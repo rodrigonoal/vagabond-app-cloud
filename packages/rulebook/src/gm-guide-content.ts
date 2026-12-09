@@ -54,7 +54,7 @@ export const gmGuideSections: { id: string; title: Translation; topics: GmGuideT
     { id: 'portas-e-pistas', title: ['Portas, buscas e pistas', 'Doors, Searches and Clues'], pages: [10, 16, 17], paragraphs: [
       ['Quando a distância importa, um deslocamento por Cena usa até três vezes a Velocidade base. Uma Cena procurando em uma área, normalmente um quadrado de 4 m de lado na escala da ficha, revela o que estiver escondido ali.',
         'When exact distance matters, one Scene of movement covers up to three times base Speed. A Scene spent searching an area, typically a 10-foot square, reveals what is hidden there.'],
-      ['Para arrombar, use dano a objetos e considere o barulho em toda tentativa. Para abrir a fechadura com uma gazua, teste Finesse. Ao falhar, a gazua quebra e a tentativa faz barulho.',
+      ['Para arrombar, use dano a objetos e considere o barulho em toda tentativa. Para abrir a fechadura com uma gazua, teste Acuidade. Ao falhar, a gazua quebra e a tentativa faz barulho.',
         'Use damage to objects to break a door and account for noise on each attempt. Picking a lock requires Finesse and a lockpick. On failure, the pick breaks and the attempt makes noise.'],
       ['Em armadilhas, quem tiver tempo de reagir pode propor uma defesa. Avalie se ela ajuda antes de conceder Vantagem. Se vários heróis forem possíveis alvos e o alvo não estiver claro, considere aqueles com menos Sorte disponível.',
         'When a trap triggers, Heroes with time to react may propose a defense. Decide whether it helps before granting Favor. If the target is unclear, consider those with the lowest remaining Luck.'],

@@ -217,10 +217,10 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 		.filter({
 			has: page.getByRole('rowheader', { name: 'Adaga', exact: true }),
 		});
-	await expect(dagger).toContainText('Finesse 8');
+	await expect(dagger).toContainText('Acuidade 8');
 	await expect(dagger).not.toContainText('Armas Brancas');
 	await expect(dagger.locator('.attack-maneuver')).toContainText('Arremesso');
-	await expect(dagger.locator('.attack-maneuver')).toContainText('Finesse 8');
+	await expect(dagger.locator('.attack-maneuver')).toContainText('Acuidade 8');
 	const unarmed = attackTable
 		.getByRole('row')
 		.filter({ hasText: 'Desarmado' });
@@ -513,10 +513,10 @@ test('mostra o ataque mais fácil da adaga e prefere Armas Brancas no empate', a
 			has: page.getByRole('rowheader', { name: 'Adaga', exact: true }),
 		});
 	await expect(dagger).toContainText('Armas Brancas 12');
-	await expect(dagger).not.toContainText('Finesse');
+	await expect(dagger).not.toContainText('Acuidade');
 
 	await training(page, 'finesse');
-	await expect(dagger).toContainText('Finesse 8');
+	await expect(dagger).toContainText('Acuidade 8');
 	await expect(dagger).not.toContainText('Treinada');
 	await expect(dagger).not.toContainText('Armas Brancas');
 
@@ -524,7 +524,7 @@ test('mostra o ataque mais fácil da adaga e prefere Armas Brancas no empate', a
 	await page.locator('#dexterity').selectOption('4');
 	await page.locator('#luck').selectOption('6');
 	await expect(dagger).toContainText('Armas Brancas 12');
-	await expect(dagger).not.toContainText('Finesse');
+	await expect(dagger).not.toContainText('Acuidade');
 	await expect(dagger.locator('.attack-maneuver')).toContainText('Arremesso');
 	await expect(dagger.locator('.attack-maneuver')).toContainText(
 		'Armas Brancas 12',

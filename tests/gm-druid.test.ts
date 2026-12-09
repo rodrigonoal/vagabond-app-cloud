@@ -41,7 +41,7 @@ const forms = gmDruidBeasts.flatMap((profile) => creatureVariants(profile).map((
 
 describe('Metamorfose do druida no encontro', () => {
   it('cobre cada forma elegível do catálogo e aplica Selvageria nos níveis corretos', () => {
-    const limits = [1, 3, 4, 5, 6, 8, 9, 10, 11, 13]
+    const limits = [1, 2, 3, 5, 6, 7, 8, 10, 11, 12]
     limits.forEach((limit, index) => {
       const current = { ...hero, level: index + 1 }
       const profiles = creatureProfiles.filter((item) => eligibleCreature(item, 'druid', limit))
@@ -49,7 +49,14 @@ describe('Metamorfose do druida no encontro', () => {
       expect(gmDruidFeatures(current).savagery).toBe(limit - index - 1)
     })
     expect(gmDruidForms({ ...hero, heroClass: 'Guerreira', combat: undefined })).toEqual([])
-    expect(forms).toHaveLength(77)
+    expect(forms).toHaveLength(76)
+    expect(gmDruidForms(hero).some(({ id }) => id === 'mastodon')).toBe(false)
+    expect(gmDruidForms(hero, 1).some(({ id }) => id === 'mastodon')).toBe(true)
+    const { table } = fixture(false)
+    const choice = { profileId: 'mastodon', variant: 0 }
+    expect(gmApplyDruidForm(table, 1, 1, 1, choice)).toBe(table)
+    const amplified = gmApplyDruidForm(table, 1, 1, 1, { ...choice, upcast: 1 })
+    expect(gmHeroForm(amplified.sessions[0].encounters[0], 1)?.profileId).toBe('mastodon')
   })
 
   it.each(forms)('$label usa a ficha da fera, preserva o druida e restaura seu marcador', ({ profile, variant, form }) => {
@@ -81,7 +88,7 @@ describe('Metamorfose do druida no encontro', () => {
     expect(new Set(actions.map(({ id }) => id)).size).toBe(actions.length)
     for (const entry of actions) {
       expect(entry.notes?.[0][0]).toContain('Sobrevivência · 12')
-      if (entry.attackBonus !== undefined) expect(entry.attackBonus).toBe(3)
+      if (entry.attackBonus !== undefined) expect(entry.attackBonus).toBe(2)
       const literal = /^([0-9]+)\s+\([0-9]*d[0-9]+!?\)/i.exec(entry.procedure ?? '')
       const rules = gmActionConsequences(entry)
       if (literal && rules.dealsHp) expect(rules.average).toBe(Number(literal[1]) + (entry.attackBonus ?? 0))
@@ -145,12 +152,12 @@ describe('Metamorfose do druida no encontro', () => {
       encounter.enemies = [attacker]
       return { result: gmResolutionPreview(draft, action, attacker, recipient), confirmed: gmApplyResolution(changed, 1, 1, enemy.id, draft, action) }
     }
-    expect(review('bat').result.damage).toBe(8)
+    expect(review('bat').result.damage).toBe(9)
     expect(review('flail-snail').result.damage).toBe(0)
     expect(review('wolf-winter').result.damage).toBeUndefined()
     const wolf = review('wolf-winter', { weakRoll: 4 })
-    expect(wolf.result.damage).toBe(10)
-    expect(wolf.confirmed.heroes[0]).toMatchObject({ hp: 19, armor: 9, combat: hero.combat })
+    expect(wolf.result.damage).toBe(13)
+    expect(wolf.confirmed.heroes[0]).toMatchObject({ hp: 16, armor: 9, combat: hero.combat })
     const form: GmDruidForm = { heroId: 1, profileId: 'slug-giant', variant: 0 }
     expect(gmDruidDamageDefense(hero, form, 'blunt', false).immune).toBe(true)
     expect(gmDruidDamageDefense(hero, form, 'blunt', true).immune).toBe(false)

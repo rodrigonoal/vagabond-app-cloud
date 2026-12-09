@@ -5,6 +5,7 @@ import { englishSpellReferences, englishSpells } from '@vagabond/rulebook/magic-
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { BookPages } from './BookPages'
+import { HomebrewPerkMarker } from './PerkIndicators'
 import { creatureReferencePages } from './reference-routes'
 
 export function SpellText({ entry, showDamage = true }: { entry: Spell; showDamage?: boolean }) {
@@ -23,11 +24,12 @@ export function SpellText({ entry, showDamage = true }: { entry: Spell; showDama
     {facts.length > 0 && <dl className="spell-facts">{facts.map(({ label, text }) => text && <div key={label}>
       <dt>{label}</dt><dd><MechanicalText text={text} /></dd>
     </div>)}</dl>}
+    {['animate', 'beast', 'hand', 'raise'].includes(entry.id) && <p className="hint"><MechanicalText text={references.controlledBeings} /></p>}
     {entry.id === 'animate' && <p className="hint"><MechanicalText text={references.objectArmor} /></p>}
     {['adhere', 'erupt', 'goop', 'sprout', 'terraform'].includes(entry.id) && <p className="hint"><MechanicalText text={references.difficultTerrain} /></p>}
-    {['bless', 'raise'].includes(entry.id) && <p className="hint"><MechanicalText text={references.silvered} /></p>}
+    {entry.id === 'bless' && <p className="hint"><MechanicalText text={references.silvered} /></p>}
     {entry.id === 'polymorph' && <p><a href={`#${creatureReferencePages.druid}`}>
       {t('Ver formas de Metamorfose', 'See Polymorph forms')}</a></p>}
-    <BookPages pages={[entry.page]} />
+    {entry.homebrew ? <HomebrewPerkMarker /> : <BookPages pages={[entry.page]} />}
   </div>
 }

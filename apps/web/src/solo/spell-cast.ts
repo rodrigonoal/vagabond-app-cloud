@@ -42,7 +42,7 @@ export function newCastDraft(actor: number, spellId = 'light'): CastDraft {
 type CastTarget = { token: number; relation: AttackRelation | 'guided' }
 export type CastPlan = Omit<CastDraft, 'targets' | 'overrides'> & {
   targets: CastTarget[]; caster: string; mana: number; price: number; hp: number; luck: number; frightened: boolean
-  difficulty?: number; attribute?: number; modifier: -1 | 0 | 1; dice?: { count: number; sides: 6 | 8; explodesOnOne: boolean }
+  difficulty?: number; attribute?: number; modifier: -1 | 0 | 1; dice?: { count: number; sides: 4 | 6 | 8; explodesOnOne: boolean }
 }
 export type CastBenefit = 'damage' | 'spell' | 'luck'
 export type CastDamage = { benefit?: CastBenefit; dice: number[][]; weak?: number[] }
@@ -51,7 +51,7 @@ export type TacticalCast = { key: string; plan: CastPlan; d20: number[]; bonus?:
 const isArea = (delivery: ImmediateDelivery): delivery is GmArea['tool'] & ImmediateDelivery => delivery !== 'touch' && delivery !== 'remote'
 const isAimed = (delivery: ImmediateDelivery) => delivery === 'cone' || delivery === 'line'
 const isByChoice = (delivery: ImmediateDelivery) => delivery === 'remote' || delivery === 'touch' || delivery === 'aura'
-const damageTypes = { Ácido: 'Acid', Choque: 'Shock', Contusão: 'Blunt', Fogo: 'Fire', Frio: 'Cold', Veneno: 'Poison' } satisfies Record<DamageBase, string>
+const damageTypes = { Ácido: 'Acid', Choque: 'Shock', Contusão: 'Blunt', Fogo: 'Fire', Frio: 'Cold', Magia: 'Magic', Veneno: 'Poison' } satisfies Record<DamageBase, string>
 const castDie = (sides: 6 | 20) => rollQuickDice([{ sides, count: 1 }]).groups[0]!.dice[0]![0]!
 const neverFocus = (spell: Spell) => /^contínua\b|\bsem concentração\b/i.test(spell.duration)
 export const canFocusCast = (spell: Spell, mode: SpellMode) => mode !== 'damage' && !neverFocus(spell)
@@ -134,11 +134,11 @@ export function castEligible(board: GmEncounter, draft: CastDraft) {
 export const selectedCastTargets = (board: GmEncounter, draft: CastDraft) =>
   castEligible(board, draft).filter(token => !isByChoice(draft.delivery) || draft.targets.includes(token.id))
 export const castNeedsCheck = (board: GmEncounter, draft: CastDraft, targets = selectedCastTargets(board, draft)) =>
-  draft.complex || targets.some(token => board.enemies.some(enemy => enemy.id === token.enemyId && enemy.kind !== 'npc'))
+  draft.spellId !== 'missile' && (draft.complex || targets.some(token => board.enemies.some(enemy => enemy.id === token.enemyId && enemy.kind !== 'npc')))
 
 export const castUsesChoice = isByChoice
 export const castNeedsPoint = (delivery: ImmediateDelivery) => isArea(delivery) && delivery !== 'aura'
-export const castTargetLimit = (draft: CastDraft) => draft.delivery === 'remote' ? 1 + draft.steps : draft.delivery === 'touch' ? 1 : gmLimits.tokens
+export const castTargetLimit = (draft: CastDraft) => draft.spellId === 'missile' && draft.mode !== 'damage' ? 1 : draft.delivery === 'remote' ? 1 + draft.steps : draft.delivery === 'touch' ? 1 : gmLimits.tokens
 
 export function castTargetName(board: GmEncounter, token: GmToken, heroNames: readonly string[]) {
   return (token.heroId !== undefined ? heroNames[token.heroId - 1] : board.enemies.find(enemy => enemy.id === token.enemyId)?.name) || token.name
@@ -189,7 +189,7 @@ export function prepareCast(board: GmEncounter, draft: CastDraft, choices: Decis
     ...selection, caster: choices.name, hp, mana: mana ?? 0, luck, price: quote.cast.mana, skill: skill?.id,
     frightened: resources.conditionIds?.includes('frightened') ?? false,
     difficulty: skill?.difficulty, attribute: skill?.attribute, modifier: needsCheck ? modifier : 0, dice: quote.damageDice && {
-      ...quote.damageDice, sides: quote.damageDice.sides === 8 ? 8 : 6,
+      ...quote.damageDice, sides: quote.damageDice.sides === 4 ? 4 : quote.damageDice.sides === 8 ? 8 : 6,
     },
     targets: targets.map(token => ({
       token: token.id, relation: overrides.find(override => override.token === token.id)?.relation ?? castTargetRelation(board, token, entry.damageBase),
@@ -219,7 +219,7 @@ export function rollCast(key: string, plan: CastPlan): TacticalCast {
 }
 
 export const rollCastReroll = () => castDie(20)
-function damagePool(sides: 6 | 8, count: number, explodesOnOne: boolean) {
+function damagePool(sides: 4 | 6 | 8, count: number, explodesOnOne: boolean) {
   return rollQuickDice([{ sides, count, explosion: explodesOnOne ? { from: 1, to: 1 } : undefined }]).groups[0]!.dice
 }
 export function rollCastDamage(cast: TacticalCast, benefit?: CastBenefit): CastDamage {
@@ -299,7 +299,7 @@ export function applyCastToSheet(choices: Decisions, cast: TacticalCast, caster:
   return { ...choices, tracking: { ...tracking, hp: nextHp, conditions,
     ...(caster && plan.hpPayment > 0 && { castingHpSpent: (tracking?.castingHpSpent ?? 0) + plan.hpPayment }),
     ...(caster && { mana: mana === null ? undefined : mana - plan.price, luck: plan.luck - castLuckSpent(cast) + Number(cast.rolled?.benefit === 'luck') }),
-    ...(nextHp === 0 || harm >= 5 ? { concentration: [] } : focus ? { concentration: [plan.spellId] } : {}),
+    ...(nextHp === 0 ? { concentration: [] } : focus ? { concentration: [plan.spellId] } : {}),
     soloCombatReceipts: [...tracking?.soloCombatReceipts ?? [], cast.key].slice(-4096),
   } }
 }
@@ -355,8 +355,8 @@ export function isTacticalCast(value: unknown): value is TacticalCast {
   if (p.difficulty === undefined ? value.d20.length || p.skill !== undefined || p.attribute !== undefined || p.modifier !== 0 || p.spendLuck
     : !value.d20.length || !isSkill(p.skill) || !integer(p.difficulty, -gmLimits.number, gmLimits.number) || !integer(p.attribute, 0, gmLimits.number)) return false
   if (p.modifier === 0 ? value.bonus !== undefined : !integer(value.bonus, 1, 6)) return false
-  if (p.mode === 'effect') return p.dice === undefined
+  if (p.mode === 'effect' && p.spellId !== 'missile') return p.dice === undefined
   return record(p.dice) && p.dice.count === Number(p.damage) + 1
-    && (p.dice.sides === 6 || p.dice.sides === 8) && typeof p.dice.explodesOnOne === 'boolean'
+    && (p.dice.sides === 6 || p.dice.sides === 8 || p.spellId === 'missile' && p.dice.sides === 4) && typeof p.dice.explodesOnOne === 'boolean'
     && !!tacticalSpells.get(p.spellId)?.damageBase
 }

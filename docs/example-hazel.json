@@ -182,9 +182,9 @@
 		},
 		{
 			"id": "finesse",
-			"name": "Finesse",
+			"name": "Acuidade",
 			"stat": "dexterity",
-			"text": "Atacar com armas de Finesse, furtar itens de até 1 espaço e abrir fechaduras.",
+			"text": "Atacar com armas de Acuidade, furtar itens de até 1 espaço e abrir fechaduras.",
 			"trained": true,
 			"base": 14,
 			"difficulty": 8,
@@ -372,7 +372,7 @@
 					},
 					{
 						"id": "finesse",
-						"name": "Finesse",
+						"name": "Acuidade",
 						"trained": true,
 						"difficulty": 8
 					}
@@ -404,7 +404,7 @@
 				"skills": [
 					{
 						"id": "finesse",
-						"name": "Finesse",
+						"name": "Acuidade",
 						"trained": true,
 						"difficulty": 8
 					},
@@ -452,7 +452,7 @@
 			{
 				"id": "sneak-attack",
 				"name": "Ataque furtivo",
-				"text": "A primeira vez em cada turno que acertar um ataque com Vantagem usando uma arma de Finesse, Afiada ou à distância, cause 1d4 de dano extra e ignore 1 de Armadura. A quantidade de d4 e de Armadura ignorada é seu nível dividido por 3, arredondado para cima."
+				"text": "A primeira vez em cada turno que acertar um ataque com Vantagem usando uma arma de Acuidade, Afiada ou à distância, cause 1d4 de dano extra e ignore 1 de Armadura. A quantidade de d4 e de Armadura ignorada é seu nível dividido por 3, arredondado para cima."
 			},
 			{
 				"id": "infiltrator",

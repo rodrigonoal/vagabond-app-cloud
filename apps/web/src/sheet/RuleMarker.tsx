@@ -1,4 +1,4 @@
-import { Droplet, Flame, Hammer, Skull, Snowflake, Zap } from 'lucide-react'
+import { Droplet, Flame, Hammer, Skull, Snowflake, Sparkles, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { DamageBase } from '@vagabond/rulebook/magic'
 import { HelperText } from './HelperText'
@@ -9,6 +9,7 @@ export const damageTypes = {
   Contusão: { name: 'Blunt', icon: Hammer, tone: 'blunt' },
   Fogo: { name: 'Fire', icon: Flame, tone: 'fire' },
   Frio: { name: 'Cold', icon: Snowflake, tone: 'cold' },
+  Magia: { name: 'Magic', icon: Sparkles, tone: 'magic' },
   Veneno: { name: 'Poison', icon: Skull, tone: 'poison' },
 } satisfies Record<DamageBase, { name: string; icon: LucideIcon; tone: string }>
 

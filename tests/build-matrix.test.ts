@@ -531,7 +531,7 @@ it('preserva as decisões, cálculos e termos consultáveis ao exportar Hazel em
 	]);
 	for (const [id, namePt, nameEn] of [
 		['melee', 'Armas Brancas', 'Melee'],
-		['finesse', 'Finesse', 'Finesse'],
+		['finesse', 'Acuidade', 'Finesse'],
 		['ranged', 'Pontaria', 'Ranged'],
 	]) {
 		expect(portuguese.pericias).toContainEqual(

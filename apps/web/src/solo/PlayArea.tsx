@@ -143,7 +143,7 @@ const actionHints: Partial<Record<ProcedureId, Text>> = {
   redDragonBattle: ['Enfrentar o bando no hexágono indicado pela trilha.', 'Face the group in the hex indicated by the trail.'],
   woodcut: ['Teste Sobrevivência com um machado de lenhador na carga.', 'Make a Survival Check with a carried Lumber Axe.'],
   settle: ['Descobrir onde começa a jornada.', 'Discover where the journey begins.'],
-  pickpocket: ['Uma Jornada e até três testes de Finesse.', 'One Shift and up to three Finesse checks.'],
+  pickpocket: ['Uma Jornada e até três testes de Acuidade.', 'One Shift and up to three Finesse checks.'],
   treatBleeding: ['Usar Medicina e bandagem ou Folha de Chama Doce.', 'Use Medicine and a bandage or a Sweetflame Leaf.'],
   waitDetention: ['Passar o tempo até a soltura de um integrante.', 'Wait until a member is released.'],
   surveySettlement: ['Descobrir os estabelecimentos e quais serviços estão disponíveis.', 'Discover the establishments and available services.'],

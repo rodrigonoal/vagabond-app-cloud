@@ -56,7 +56,7 @@ export function handChoices(gear: Gear, loadout: Loadout, hand: Hand) {
   const allowedHands = other ? 1 : 2
   const otherSlots = other?.kind === 'weapon' ? other.line.equippedSlots ?? 0 : 0
   const weapons = gear.lines.flatMap((line) => {
-    const grips = weaponGrips(line.item, gear.armoredTitan)
+    const grips = weaponGrips(line.item)
     if (!grips.length || (line.equippedSlots ?? 0) + otherSlots > inventoryRules.equippedWeaponSlots) return []
     const copies = new Set([
       ...Array.from({ length: Math.min(line.carried, 2) }, (_, index) => index + 1),

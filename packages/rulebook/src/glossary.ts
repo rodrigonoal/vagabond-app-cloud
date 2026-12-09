@@ -16,7 +16,7 @@ export const glossary = {
 		luck: 'Sorte',
 	},
 	saves: { endure: 'Fortitude', reflex: 'Reflexos', will: 'Vontade' },
-	skills: { melee: 'Armas Brancas', finesse: 'Finesse', ranged: 'Pontaria' },
+	skills: { melee: 'Armas Brancas', finesse: 'Acuidade', ranged: 'Pontaria' },
 	rolls: {
 		favor: 'Vantagem',
 		hinder: 'Desvantagem',

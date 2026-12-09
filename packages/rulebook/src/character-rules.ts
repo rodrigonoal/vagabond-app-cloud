@@ -10,7 +10,7 @@ export const statIds = Object.keys(stats) as Stat[]
 export const skills = {
   melee: { name: glossary.skills.melee, stat: 'might', text: 'Atacar com armas brancas.' },
   brawl: { name: 'Briga', stat: 'might', text: 'Atacar com armas de briga, agarrar ou empurrar. Você pode tentar empurrar um alvo até uma categoria de tamanho maior que você. Se passar, empurre-o 5 pés ou derrube-o.' },
-  finesse: { name: glossary.skills.finesse, stat: 'dexterity', text: 'Atacar com armas de Finesse, furtar itens de até 1 espaço e abrir fechaduras.' },
+  finesse: { name: glossary.skills.finesse, stat: 'dexterity', text: 'Atacar com armas de Acuidade, furtar itens de até 1 espaço e abrir fechaduras.' },
   sneak: { name: 'Furtividade', stat: 'dexterity', text: 'Aproxime-se sem ser percebido por um ser que você detectou. Estar iluminado impõe Desvantagem contra inimigos que enxergam.' },
   detect: { name: 'Detecção', stat: 'awareness', text: 'Perceber perigos e evitar ser surpreendido.' },
   mysticism: { name: 'Misticismo', stat: 'awareness', text: `Compreender o sobrenatural. Perícia de conjuração do ${glossary.people.luminary} e da Bruxa.` },

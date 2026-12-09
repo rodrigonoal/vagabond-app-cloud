@@ -115,7 +115,9 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const half = !guard && rules.half && (outcome === 'pass' || outcome === 'critical' && !rules.avoidOnCrit)
   const due = !!outcome && (guard || outcome === 'fail' || half)
   const damageDefense = hero && gmDruidDamageDefense(hero, target.form, draft.damageType ?? rules.damageType, !!draft.relicDamage)
-  const reduction = guard && outcome === 'fail' ? 0 : draft.reduction
+  const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
+    ? Math.ceil((hero.level ?? 1) / 4) : 0
+  const reduction = guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster
   const mitigated = due && damageDefense?.immune && !damageDefense.weak ? 0
     : due && damageDefense?.weak && draft.weakRoll === undefined ? undefined
     : due && draft.rawDamage !== undefined
@@ -136,7 +138,7 @@ function gmMitigateDamage(draft: GmResolutionDraft, rules: Consequences, actor: 
   const raw = Math.max(0, draft.rawDamage! + extra - frightened)
   const applied = half ? Math.floor(raw / 2) : raw
   const armor = defense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0
-  const tempest = (defense?.perDie ?? 0) * (rules.damageDice + Number(!!defense?.weak))
+  const tempest = defense?.reduction ?? 0
   return Math.max(0, applied + flank - armor - reduction - tempest)
 }
 

@@ -37,14 +37,14 @@ type Bilingual = {
   numbers: Partial<Record<Range, number[]>>
 }
 type Indexed = Bilingual & { catalog: RuleCatalog; keyword: string }
-type Named = { id: string; name: string; original?: string; page?: number | null; pages?: readonly number[] }
+type Named = { id: string; name: string; original?: string; page?: number | null; pages?: readonly number[]; homebrew?: true }
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const words = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 const bilingual = (id: string, name: Bilingual['name'], pages: Bilingual['pages'], data: Bilingual['data'],
   filters: Bilingual['filters'] = {}, numbers: Bilingual['numbers'] = {}): Bilingual => ({ id, name, pages, data, filters, numbers })
 const fromNamed = <T extends Named>(entry: T, english: unknown = entry, filters?: Bilingual['filters'], numbers?: Bilingual['numbers']) =>
-  bilingual(entry.id, [entry.name, entry.original ?? entry.name], entry.pages ?? (entry.page ? [entry.page] : []),
+  bilingual(entry.id, [entry.name, entry.original ?? entry.name], entry.homebrew ? [] : entry.pages ?? (entry.page ? [entry.page] : []),
     [entry, english], filters, numbers)
 const translateFeature = <T extends Feature>(entry: T) => ({
   ...entry, name: entry.original, text: entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text,

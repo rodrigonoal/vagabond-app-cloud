@@ -13,6 +13,7 @@ export type DamageBase =
 	| 'Contusão'
 	| 'Fogo'
 	| 'Frio'
+	| 'Magia'
 	| 'Veneno';
 
 export interface Spell {
@@ -27,10 +28,11 @@ export interface Spell {
 	upcast?: string;
 	duration: string;
 	createsObject?: boolean;
+	homebrew?: true;
 }
 
 type SpellDetails = Partial<
-	Pick<Spell, 'critical' | 'upcast' | 'duration' | 'createsObject'>
+	Pick<Spell, 'id' | 'critical' | 'upcast' | 'duration' | 'createsObject' | 'homebrew'>
 >;
 
 const ordinaryDuration =
@@ -44,7 +46,7 @@ function spell(
 	description: string,
 	details: SpellDetails = {},
 ): Spell {
-	const id = original.toLowerCase();
+	const id = details.id ?? original.toLowerCase();
 	const title = editorialTitle(spellTitles, id, name);
 	const former = formerSpellTitles[id];
 	if (former) title.aliases = [...new Set([...(title.aliases ?? []), ...former])];
@@ -63,21 +65,18 @@ function spell(
 const continualCrit = 'A duração passa a ser contínua.';
 const minuteCrit =
 	'A duração passa a ser de 1 minuto, sem exigir Concentração.';
-const levelUpcast =
-	'Aumente seu nível efetivo em 1 por ponto de Mana gasto para isso nesta conjuração.';
-const pushUpcast =
-	'Aumente em 1 o limite de Espaços, nível ou DV por ponto de Mana gasto para esse fim. Aumente o empurrão em 5 pés por ponto de Mana gasto para aumentar a distância.';
-const push =
-	'Empurre 5 pés um Item de até 1 Espaço ou um Ser de até 1 nível ou DV.';
 
 export const spells: Spell[] = [
 	spell(
-		'Adhere',
-		'Aderir',
+		"Adhere",
+		"Aderir",
 		92,
-		'Ácido',
-		'Um limo pegajoso cobre o Alvo e os espaços Imediatos ao redor, que se tornam Terreno Difícil. Quem for afetado por esse terreno é considerado Vulnerável para fins de encerrar a condição Contido. O limo fixa Objetos àquilo que estiver em contato com eles ou à primeira coisa que tocarem durante a duração. Um Ser com Força ou DV igual ou inferior ao seu nível é incapaz de movê-los.',
-		{ upcast: levelUpcast },
+		"Ácido",
+		"Um limo pegajoso cobre os espaços da Forma de Entrega ou os que os alvos ocupam. Ele cria Terreno Difícil e quem estiver em contato com o limo precisa gastar uma ação para usar o Movimento. Seres com mais DV que seu nível ignoram esse terreno. O limo fixa Objetos àquilo que tocavam na conjuração. Seres com Força ou DV iguais ou inferiores ao seu nível não conseguem movê-los.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
+			critical: "Dobre seu nível efetivo para esta conjuração.",
+		},
 	),
 	spell(
 		'Amplify',
@@ -88,13 +87,13 @@ export const spells: Spell[] = [
 		{ critical: continualCrit },
 	),
 	spell(
-		'Animate',
-		'Animar',
+		"Animate",
+		"Animar",
 		93,
 		null,
-		'Anime até 1 Espaço de Itens na área da Forma de Entrega ou carregados pelo Alvo. Durante a duração, cada Item tem Velocidade de Voo de 30 pés, usa a Armadura e os PV de Objetos pelo material e tamanho e usa sua perícia de conjuração para os testes. Os Itens seguem ordens que você pode dar ao manter Concentração neste feitiço. Custa 1 Mana por Item que você mandar realizar uma Ação.',
+		"Anime um Item de 1 Espaço na Forma de Entrega ou carregado pelo alvo. Ele se torna um Artificial com Voo de 30 pés e usa a Armadura e os PV de Objetos. Você o controla conforme a regra de criaturas conjuradas (p. 93).",
 		{
-			upcast: 'Anime 1 Espaço adicional de Itens por ponto de Mana gasto para isso.',
+			upcast: "Aumente em 1 o limite de Espaços e o número de Itens por ponto de Mana gasto.",
 		},
 	),
 	spell(
@@ -106,40 +105,41 @@ export const spells: Spell[] = [
 		{ critical: continualCrit },
 	),
 	spell(
-		'Aqua',
-		'Água',
+		"Aqua",
+		"Água",
 		93,
 		null,
-		'Crie ou destrua água doce. Área: encha o espaço de água ou esvazie-o. Faça um teste de conjuração se um Ser ocupar a área. Decida se a água criada permanece ou seca quando a duração acabar. Alvo: ' +
-			push,
-		{ upcast: pushUpcast },
-	),
-	spell(
-		'Babble',
-		'Tagarelar',
-		93,
-		null,
-		'Ao passar no teste, e a cada manutenção da Concentração durante a duração, você pode fazer o Alvo repetir em voz alta e de modo coerente tudo o que ordenar mentalmente. Fora disso, ele fica mudo.',
-		{ critical: continualCrit },
-	),
-	spell(
-		'Beast',
-		'Fera',
-		93,
-		null,
-		'Invoque Feras que caibam na área ou no espaço aberto mais perto do Alvo. A soma de DV das Feras pode ser, no máximo, metade do seu nível, com mínimo de 1. Gaste 1 Mana a cada Turno em que mantiver a Concentração depois de conjurar. Deixe as Feras agirem por conta própria ou dê ordens ao manter a Concentração. Elas usam sua perícia de conjuração para todos os testes.',
+		"Crie ou destrua água. Encha de água ou esvazie o espaço da Entrega. Se um Ser ocupar a área, faça um teste de conjuração. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços. O livro diz que você escolhe se a água permanece ou seca ao fim do efeito, mas também afirma que toda água criada permanece. Combine com a mesa qual cláusula usar.",
 		{
-			duration:
-				ordinaryDuration +
-				' Após conjurar, manter a Concentração custa 1 Mana a cada Turno.',
+			upcast: "Por ponto de Mana gasto, aumente em uma categoria o tamanho de alvo elegível ou em 5 pés a distância do empurrão.",
 		},
 	),
 	spell(
-		'Bless',
-		'Abençoar',
+		"Babble",
+		"Tagarelar",
 		93,
 		null,
-		'Durante a duração, Objetos afetados contam como Prateados e Seres afetados à sua escolha recebem +d4 em testes de resistência. Se o Alvo for água livre, ela se torna água benta permanentemente. Armas Prateadas ativam a fraqueza de Seres Infernais, Licantropos e Mortos-Vivos. Água benta causa d6 de dano e a condição Em Chamas (Cd4) a Mortos-Vivos e Seres Infernais atingidos.',
+		"Controle o que o alvo diz ou o que os outros entendem ao ler algo escrito por ele. Você pode forçá-lo a falar.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
+	),
+	spell(
+		"Beast",
+		"Fera",
+		93,
+		null,
+		"Invoque Feras que caibam na Forma de Entrega ou no espaço livre mais próximo do alvo. A soma de DV das Feras pode chegar ao seu nível. Use a regra de criaturas conjuradas (p. 93) para comandá-las. O efeito termina cedo se você ou seus aliados as ferirem de propósito ou se elas deixarem de vê-lo como aliado.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
+		},
+	),
+	spell(
+		"Bless",
+		"Abençoar",
+		93,
+		null,
+		"Objetos visados contam como Prateados e Seres visados recebem +d4 em testes de resistência. Água acumulada que for alvo se torna água benta permanentemente.",
 	),
 	spell(
 		'Blink',
@@ -149,23 +149,25 @@ export const spells: Spell[] = [
 		'O Alvo pode abrir mão do Movimento para se teleportar a um espaço vazio e visível a distância Próxima. Ele pode passar por espaços ocupados por outros Seres. Os demais espaços no trajeto precisam ser atravessáveis por ele com Movimento normal. Para abrir mão do Movimento, o Alvo precisa poder se mover e ainda não ter usado seu Movimento no Turno. Abrir mão do Movimento não gasta Velocidade.',
 	),
 	spell(
-		'Burn',
-		'Queimar',
+		"Burn",
+		"Queimar",
 		93,
-		'Fogo',
-		'Se o Alvo não for Imune a fogo, fica Em Chamas (Cd4 ou até que o fogo seja apagado). Manter essa condição dispensa Concentração.',
+		"Fogo",
+		"O alvo fica Em Chamas (Cd4 ou até apagar). A condição dispensa Concentração.",
 		{
-			duration: 'Cd4 ou até apagar as chamas. Sem Concentração.',
-			critical: 'As chamas começam com Cd6 em lugar de Cd4.',
+			critical: "Use Cd6 no lugar de Cd4.",
+			duration: "Cd4 ou até apagar as chamas. Sem Concentração.",
 		},
 	),
 	spell(
-		'Charm',
-		'Enfeitiçar',
+		"Charm",
+		"Enfeitiçar",
 		93,
 		null,
-		'O Alvo fica Enfeitiçado durante a duração. O efeito acaba antes se ele sofrer dano ou se você conjurar este feitiço novamente.',
-		{ critical: continualCrit },
+		"O alvo fica Enfeitiçado enquanto o feitiço durar. Se sofrer dano, o efeito termina antes.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
 	),
 	spell(
 		'Color',
@@ -176,12 +178,14 @@ export const spells: Spell[] = [
 		{ critical: continualCrit },
 	),
 	spell(
-		'Confuse',
-		'Confundir',
+		"Confuse",
+		"Confundir",
 		94,
 		null,
-		'O Alvo fica Confuso durante a duração.',
-		{ critical: continualCrit },
+		"Os alvos ficam Confusos. Um Objeto não mágico com partes móveis passa a funcionar mal e concede Vantagem nos testes de resistência que provocar.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
 	),
 	spell(
 		'Control',
@@ -189,63 +193,66 @@ export const spells: Spell[] = [
 		94,
 		null,
 		'Manipule Objetos afetados de maneira simples, como acionar uma alavanca ou tombar um copo. O efeito não é capaz de erguer Objetos. Seres afetados ficam Enfeitiçados e obedecem às suas ordens durante a duração. Contra um Ser com nível ou DV igual ou superior ao seu nível, o efeito falha automaticamente. O efeito acaba automaticamente se você ordenar que o Alvo cause dano a si mesmo.',
-		{ upcast: levelUpcast },
+		{ upcast: 'Aumente seu nível efetivo em 1 por ponto de Mana gasto para isso nesta conjuração.', homebrew: true },
 	),
 	spell(
-		'Cure',
-		'Curar',
+		"Cure",
+		"Curar",
 		94,
 		null,
-		'Se o Alvo estiver Cego ou Enjoado, encerre essas condições. Nesse caso ele fica imune a ambas durante a duração.',
-	),
-	spell(
-		'Disintegrate',
-		'Desintegrar',
-		94,
-		'Choque',
-		'Destrua um Alvo de até 1 Espaço que seja mundano e feito de material diferente de metal. Qualquer Alvo destruído ou reduzido a 0 PV por este feitiço vira cinzas.',
+		"Encerre as condições Cego e Enjoado dos alvos. Eles ficam imunes a ambas enquanto o feitiço durar.",
 		{
-			upcast: 'Aumente o máximo de Espaços do Alvo em 1 por ponto de Mana gasto para isso.',
+			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
 		},
 	),
 	spell(
-		'Dispel',
-		'Dissipar',
+		"Disintegrate",
+		"Desintegrar",
 		94,
-		null,
-		'Suspenda um efeito mágico durante a duração. Trate-o como um Alvo involuntário para a conjuração.',
+		"Choque",
+		"Destrua Itens não metálicos de até 1 Espaço que não sejam Relíquias. Todo alvo reduzido a 0 PV ou destruído por este feitiço vira cinzas.",
 		{
-			critical:
-				'Dissipe o efeito por completo se ele não for um Poder de Relíquia.',
+			upcast: "Aumente em 1 o limite de Espaços por ponto de Mana gasto.",
 		},
 	),
 	spell(
-		'Enchant',
-		'Encantar',
+		"Dispel",
+		"Dissipar",
 		94,
 		null,
-		'Durante a duração, um Item afetado ou equipado pelo Alvo conta como Relíquia.',
+		"Suspenda os efeitos mágicos na Forma de Entrega. Trate-os como alvos involuntários para os testes de conjuração.",
 		{
-			upcast: 'Conceda o Poder de Relíquia Bônus pela duração. Custo por Item que recebe o Poder na conjuração: +1 custa 3 Mana, +2 custa 6 e +3 custa 12. O bônus de Relíquia se aplica ao atributo indicado pelo Poder: Armadura, testes de resistência, dano de feitiço ou dano de ataque.',
+			critical: "A duração se torna permanente para efeitos que não sejam Poderes de Relíquia.",
 		},
 	),
 	spell(
-		'Enflesh',
-		'Encarnar',
+		"Enchant",
+		"Encantar",
 		94,
-		'Ácido',
-		'Tecido, pedra, metal ou madeira que não sejam Relíquia viram pelos, tecidos orgânicos e ossos durante a duração. Como alternativa, se o Alvo tiver virado pedra por maldição ou magia, encerre esse efeito.',
-		{ critical: continualCrit },
+		null,
+		"Um Item visado na Forma de Entrega ou equipado pelo alvo conta como Relíquia enquanto o feitiço durar.",
+		{
+			upcast: "Uma Relíquia visada recebe Poderes de Relíquia de valor total de até 100 ouros por ponto de Mana gasto.",
+		},
 	),
 	spell(
-		'Erupt',
-		'Erupção',
+		"Enflesh",
+		"Encarnar",
 		94,
-		'Fogo',
-		'Magma cobre a superfície mais próxima do Alvo (mínimo de um quadrado de 5 pés de lado) durante a duração. A superfície é Terreno Difícil e causa d6 de dano na primeira vez que um Ser entrar na área em um Turno e quando ele terminar seu Turno na área.',
+		"Ácido",
+		"Tecido, pedra, metal ou madeira que não sejam Relíquias e sejam alvo viram pelos, tecidos orgânicos e ossos enquanto o feitiço durar. O feitiço também encerra efeitos de petrificação no alvo.",
 		{
-			critical:
-				'Os Alvos ficam Em Chamas (Cd4 enquanto permanecerem na área).',
+			critical: "A duração passa a ser contínua.",
+		},
+	),
+	spell(
+		"Erupt",
+		"Erupção",
+		94,
+		"Fogo",
+		"O magma cobre os espaços da Forma de Entrega ou dos alvos e cria Terreno Difícil. Quem estiver sobre o magma fica Em Chamas (d6) enquanto permanecer nele.",
+		{
+			critical: "As chamas causam d8 no lugar de d6.",
 		},
 	),
 	spell(
@@ -254,74 +261,82 @@ export const spells: Spell[] = [
 		94,
 		null,
 		'Os Alvos ganham +1 em cada dado de dano que causarem e nos testes de resistência de Vontade contra Amedrontado. Esse bônus é dobrado se a criatura atacada ou que exigir o teste de resistência for um Ser Infernal ou Morto-Vivo.',
+		{ homebrew: true },
 	),
 	spell(
-		'Fade',
-		'Desvanecer',
-		94,
+		"Fade",
+		"Desvanecer",
+		95,
 		null,
-		'O Alvo fica Invisível durante a duração. Se ele usar uma Ação, o efeito acaba antes.',
+		"Os alvos ficam Invisíveis. O efeito termina antes em Cd4 rodadas e também acaba para um alvo que atacar ou conjurar. Você pode gastar 1 Mana por alvo para rerrolar o dado regressivo.",
 	),
 	spell(
-		'Fear',
-		'Aterrorizar',
-		94,
+		"Fear",
+		"Aterrorizar",
+		95,
 		null,
-		'O Alvo fica Amedrontado de outro Alvo visível à sua escolha durante a duração. O efeito acaba antes se você conjurar este feitiço novamente.',
-		{ critical: continualCrit },
+		"Os alvos ficam Amedrontados de um alvo à sua escolha. Se um dos afetados não puder percebê-lo ao fim do próprio turno, o efeito termina para ele.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
 	),
 	spell(
 		'Fog',
 		'Neblina',
-		94,
+		95,
 		'Frio',
 		'Crie uma nuvem que obscurece uma área do tamanho da Forma de Entrega (mínimo de um cubo de 5 pés de lado). Ela impõe Desvantagem aos testes que dependem de enxergar um Alvo dentro da nuvem e aos testes que dependem da visão feitos por Seres dentro dela.',
 	),
 	spell(
-		'Forge',
-		'Forjar',
+		"Forge",
+		"Forjar",
 		95,
 		null,
-		'Materialize um Item sólido de até 1 Espaço e até 1 ouro, feito de cobre, ferro, vidro, pedra ou madeira. Ele aparece em um espaço desocupado perto do Alvo, vestido pelo Alvo ou na proporção de um Item por cubo de 5 pés dentro da área. A magia pode produzir um recipiente de ferro vazio, sem a bebida em seu interior. Ao conjurar em si, você pode equipar o Item ao criá-lo sem gastar Ação, contanto que isso não desequipe outro Item. O Item pode ser usado durante a duração e desaparece ao fim dela.',
-		{ createsObject: true },
-	),
-	spell(
-		'Freeze',
-		'Congelar',
-		95,
-		'Frio',
-		'Congele toda a água livre na área. Se o Alvo for um Ser, reduza seu Velocidade em 10 pés. Como alternativa, crie um Objeto de gelo de formato à sua escolha que caiba na área, como uma adaga de gelo ou um bloco. Se necessário, o Objeto tem 1 DV (4 PV) e Fraqueza a fogo. Qualquer desses efeitos dura pelo tempo do feitiço.',
-		{ critical: continualCrit, createsObject: true },
-	),
-	spell(
-		'Frostburn',
-		'Queimadura Fria',
-		95,
-		'Frio',
-		'Se o Alvo não for Imune a frio, ele fica Em Chamas (d4, Velocidade reduzido em 10 pés) durante a duração. Calor extremo encerra o efeito antes.',
+		"Materialize um Item sólido de até 2 Espaços e 2 ouros. Ele aparece em um espaço livre ou já segurado ou vestido pelo alvo. O Item desaparece ao fim do feitiço.",
 		{
-			critical:
-				'O Alvo fica Em Chamas (d6) em vez da versão normal de Em Chamas.',
+			upcast: "O valor máximo passa a 5 ouros com 1 Mana. Cada ponto adicional aumenta esse máximo em 5 ouros.",
+			createsObject: true,
 		},
 	),
 	spell(
-		'Gas',
-		'Gás',
+		"Freeze",
+		"Congelar",
 		95,
-		'Veneno',
-		'Crie uma nuvem de gás do tamanho da Forma de Entrega (mínimo de um cubo de 5 pés de lado). Quem estiver na área fica Enjoado (Vulnerável) enquanto permanecer nela. Ventos fortes dispersam o gás.',
+		"Frio",
+		"Escolha um efeito. Você pode congelar água acumulada na Forma de Entrega, criando Objetos de gelo com 4 PV, 1 Armadura e Fraqueza a Fogo. Também pode reduzir em 10 pés a Velocidade de alvos sem imunidade a Frio.",
 		{
-			critical:
-				'O efeito dura 1 hora, salvo se o gás for disperso antes.',
+			createsObject: true,
 		},
 	),
 	spell(
-		'Goop',
-		'Gosma',
+		"Frostburn",
+		"Queimadura Fria",
 		95,
-		'Ácido',
-		'Uma massa de lodo ácido cobre a superfície mais próxima do Alvo (mínimo de um quadrado de 5 pés de lado) durante a duração, tornando-a Terreno Difícil. Se você conjurar também para causar dano, Seres na área ficam Em Chamas (d6).',
-		{ critical: 'Alvos na área também ficam Contidos.' },
+		"Frio",
+		"Alvos sem imunidade a Frio ficam Em Chamas (d4) e perdem 10 pés de Velocidade enquanto o efeito durar. Calor extremo encerra o efeito antes.",
+		{
+			critical: "Substitua o efeito normal por Em Chamas (d6).",
+		},
+	),
+	spell(
+		"Gas",
+		"Gás",
+		95,
+		"Veneno",
+		"Uma nuvem de gás preenche a Forma de Entrega, com o mínimo de um cubo de 5 pés de lado. Quem respirar dentro da nuvem fica Enjoado enquanto permanecer nela. Como efeito adicional dessa condição, também fica Vulnerável. Ventos fortes dispersam o gás.",
+		{
+			critical: "A nuvem dura 1 hora, salvo se for dispersa antes.",
+		},
+	),
+	spell(
+		"Goop",
+		"Gosma",
+		95,
+		"Ácido",
+		"Lodo ácido cobre a superfície mais próxima do alvo, com o mínimo de um quadrado de 5 pés de lado. O lodo cria Terreno Difícil. Quem estiver nele fica Em Chamas (d6) enquanto permanecer ali.",
+		{
+			critical: "Os alvos no lodo também ficam Contidos.",
+		},
 	),
 	spell(
 		'Guide',
@@ -332,111 +347,118 @@ export const spells: Spell[] = [
 		{ critical: minuteCrit },
 	),
 	spell(
-		'Gust',
-		'Rajada',
+		"Gust",
+		"Rajada",
 		95,
 		null,
-		'Uma rajada de vento atinge o Alvo. Pluma: se o Alvo estiver caindo e for de tamanho Médio ou menor, reduza a queda a um Velocidade seguro durante a duração. Alvo: ' +
-			push,
-		{ upcast: pushUpcast },
-	),
-	spell(
-		'Hold',
-		'Imobilizar',
-		95,
-		null,
-		'Um Ser fica Paralisado durante a duração se seu DV ou nível for igual ou inferior ao seu nível. Um Objeto fica fixado e, se for uma porta, baú ou outro meio de impedir a entrada, fica efetivamente trancado. Para manter a Concentração, passe num teste de conjuração a cada tentativa de manipular o Objeto fixado.',
-		{ upcast: levelUpcast, critical: minuteCrit },
-	),
-	spell(
-		'Hymn',
-		'Hino',
-		96,
-		null,
-		'Se o Alvo estiver Em Fúria, Enfeitiçado, Confuso ou Amedrontado, encerre essas condições. Nesse caso ele fica imune a todas elas durante a duração.',
-	),
-	spell(
-		'Junk',
-		'Bugiganga',
-		96,
-		null,
-		'Crie um Item de até 5 pratas e até 1 Espaço que caiba na área da Forma de Entrega, na mão de um Alvo voluntário ou no espaço aberto mais perto do Alvo. O Item carece de detalhes finos e especificidade. Por exemplo, é possível criar uma chave comum, porém o feitiço é incapaz de produzir a chave exata da sua cela. Você pode dispensar o Item sem gastar Ação.',
+		"Uma rajada amortece a queda de alvos Pequenos a uma velocidade segura. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços.",
 		{
-			duration:
-				'Sem Concentração. O Item desaparece quando você o dispensa ou conjura este feitiço novamente.',
-			upcast: 'Crie 1 Item adicional por ponto de Mana gasto para isso durante a conjuração.',
+			upcast: "Por ponto de Mana gasto, aumente em uma categoria o tamanho de alvo elegível, em 1 o limite de Espaços e em 5 pés a distância do empurrão.",
+		},
+	),
+	spell(
+		"Hold",
+		"Imobilizar",
+		96,
+		null,
+		"Seres com DV iguais ou inferiores ao seu nível ficam Paralisados. Objetos que caibam na Forma de Entrega ficam fixos. Na primeira tentativa de manipular um Objeto fixado a cada rodada, passe em um teste de conjuração ou o feitiço termina.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
+		},
+	),
+	spell(
+		"Hymn",
+		"Hino",
+		96,
+		null,
+		"Encerre Em Fúria e Amedrontado nos alvos. Eles ficam imunes a ambas as condições enquanto o feitiço durar.",
+		{
+			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Junk",
+		"Bugiganga",
+		96,
+		null,
+		"Desmonte um Item de até 1 Espaço que não seja Relíquia, na Forma de Entrega ou como alvo direto. O Item vira 1 prata em materiais.",
+		{
+			upcast: "Por ponto de Mana gasto, aumente em 1 o número de Itens e o limite de Espaços e em 5 pratas os materiais produzidos.",
+		},
+	),
+	spell(
+		"Kinesis",
+		"Cinese",
+		96,
+		"Contusão",
+		"Arremesse um alvo Pequeno e solto para um ponto a alcance Próximo dele. Seus DV ou Espaços podem chegar ao seu nível. Se o alvo atingir um Ser ou Objeto, a conjuração causa seu dano aos dois.",
+		{
+			upcast: "Aumente em 1 o tamanho de alvo elegível e seu nível efetivo por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Knock",
+		"Abrir",
+		96,
+		null,
+		"Manipule os Objetos visados como se usasse a ação Usar. Se fizer isso para abrir uma fechadura, ouve-se uma batida forte a até 300 pés.",
+	),
+	spell(
+		"Leech",
+		"Sanguessuga",
+		96,
+		"Veneno",
+		"Enquanto o feitiço durar, cada vez que ferir o alvo com Drenar vida, recupere metade dos PV que ele perdeu. O alvo também envelhece um número de anos igual a 1d6 mais o dano causado por este feitiço. A idade volta ao normal após uma Jornada.",
+	),
+	spell(
+		"Levitate",
+		"Levitar",
+		96,
+		null,
+		"O alvo flutua até 1 pé acima de solo sólido e pode se mover como se andasse. Objetos Grandes ou maiores são inelegíveis.",
+		{
+			upcast: "Com 1 Mana, o alvo flutua a até 5 pés de altura. Cada ponto adicional acrescenta 5 pés.",
+		},
+	),
+	spell(
+		"Life",
+		"Vida",
+		96,
+		null,
+		"O alvo revive com 1 PV e ganha 1 ponto de Fadiga. A conjuração falha se ele morreu antes do fim do seu turno anterior ou tem 5 de Fadiga. O feitiço não cria um novo corpo. Se você mantiver Concentração, a reanimação ocorre no início do seu turno.",
+		{
+			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Light",
+		"Luz",
+		96,
+		"Fogo",
+		"Os alvos emitem Luz até a distância Próxima. Você pode criar um ponto luminoso flutuante que segue um alvo para produzir a iluminação.",
+		{
+			critical: "Os alvos ficam Cegos (Cd4).",
+		},
+	),
+	spell(
+		"Mend",
+		"Reparar",
+		96,
+		null,
+		"Repare um Objeto de até 1 Espaço que não seja Relíquia, na Forma de Entrega ou como alvo direto. O feitiço pode remontá-lo se as partes forem mantidas juntas durante a conjuração.",
+		{
+			upcast: "Aumente em 1 o máximo de Espaços por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Mirage",
+		"Miragem",
+		97,
+		null,
+		"Crie uma imagem ou efeito ilusório, intangível e estacionário, dentro da Forma de Entrega. Você controla a aparência e o som da ilusão e pode mudá-los ao manter Concentração. Faça testes de conjuração para resolver interações com a ilusão.",
+		{
 			createsObject: true,
 		},
-	),
-	spell(
-		'Kinesis',
-		'Cinese',
-		96,
-		'Contusão',
-		'Arremesse um Alvo solto de até 1 DV ou Espaço até um ponto a distância Próxima. Um Objeto está solto se não estiver equipado nem preso a uma Estrutura. Se o ponto for ocupado por um Ser ou Objeto, a conjuração causa o dano do feitiço aos dois.',
-		{
-			upcast: 'Aumente em 1 o limite de DV ou Espaços do Alvo por ponto de Mana gasto para isso nesta conjuração.',
-		},
-	),
-	spell(
-		'Knock',
-		'Abrir',
-		96,
-		null,
-		'Abra baús, portas e portões trancados, emperrados ou barrados que você consiga perceber. Isso produz uma batida audível até 300 pés. O efeito alcança fechaduras e portas secretas e mágicas se você souber de sua presença.',
-	),
-	spell(
-		'Leech',
-		'Sanguessuga',
-		96,
-		'Veneno',
-		'O Alvo fica Enjoado durante a duração. Enquanto estiver Enjoado desse modo, toda cura que o afetaria cura você em seu lugar. Conjurações posteriores deste feitiço que causem dano a esse Alvo também curam você em quantidade igual ao dano causado.',
-	),
-	spell(
-		'Levitate',
-		'Levitar',
-		96,
-		null,
-		'Durante a duração, o Alvo flutua até 1 pé no ar se houver solo sólido abaixo dele. Ele ainda pode se mover no ar como se caminhasse. O efeito não se aplica a Objetos fixados nem a Itens de mais de 2 Espaços.',
-	),
-	spell(
-		'Life',
-		'Vida',
-		96,
-		null,
-		'Reanime um Alvo morto por dano após o fim do seu último Turno. Ele volta com 1 PV e +1 Fadiga. O feitiço não regenera partes perdidas. Se você mantiver Concentração no feitiço, a reanimação ocorre no início do seu Turno.',
-		{
-			upcast: 'Cure o Alvo ou os Alvos em d6 PV por ponto de Mana gasto para isso.',
-		},
-	),
-	spell(
-		'Light',
-		'Luz',
-		96,
-		'Fogo',
-		'O Alvo emite Luz até a distância Próxima durante a duração. Você pode fazer isso criando um ponto luminoso flutuante que segue o Alvo.',
-		{
-			critical:
-				'Seres à sua escolha dentro da Luz no momento da conjuração ficam Cegos (Cd4).',
-		},
-	),
-	spell(
-		'Mend',
-		'Reparar',
-		96,
-		null,
-		`Objetos afetados na área que não sejam Relíquias são reparados nos seus Turnos durante a duração, se você fornecer materiais no valor de 5 pratas por d8 PV ou 1 Espaço de Itens reparados. O feitiço pode remontar um Item quebrado se suas partes forem mantidas juntas durante a conjuração. Também funciona como o feitiço ${spellTitles.life} somente para Seres Artificiais: reviva com 1 PV e +1 Fadiga os que morreram por dano após o fim do seu último Turno. Com Concentração, a reanimação ocorre no início do seu Turno. Isso não regenera partes perdidas.`,
-		{
-			upcast: `Ao usar o efeito de ${spellTitles.life} sobre Seres Artificiais, cure d6 PV por ponto de Mana gasto para isso.`,
-		},
-	),
-	spell(
-		'Mirage',
-		'Miragem',
-		96,
-		null,
-		'Crie um Objeto ou efeito ilusório que caiba na área ou sobre o Alvo durante a duração. A ilusão é intangível e incapaz de causar dano. Você determina sua aparência, movimento e som. Se alguém tomar uma ação para investigá-la, faça um teste de conjuração para determinar o resultado. Você pode mudar qualquer desses aspectos ao manter a Concentração.',
-		{ createsObject: true },
 	),
 	spell(
 		'Moon',
@@ -446,52 +468,60 @@ export const spells: Spell[] = [
 		'O Alvo emite Luz Lunar até a distância Próxima durante a duração. Metamorfos ficam Em Chamas (d6) enquanto estiverem iluminados por essa Luz Lunar.',
 	),
 	spell(
-		'Morph',
-		'Alterar Aparência',
-		97,
+		"Disguise",
+		"Alterar Aparência",
+		94,
 		null,
-		'Durante a duração, altere ilusoriamente o corpo do Alvo para parecer um Ser do mesmo Tamanho e Tipo, com a mesma configuração de membros e apêndices. Por exemplo, um Humano pode se parecer com um Anão, mas não com um cavalo.',
-	),
-	spell(
-		'Mute',
-		'Silenciar',
-		97,
-		null,
-		'Nenhum som emitido pelo Alvo pode ser ouvido durante a duração. O efeito acaba antes se você conjurar este feitiço novamente.',
-		{ critical: continualCrit },
-	),
-	spell(
-		'Polymorph',
-		'Metamorfose',
-		97,
-		null,
-		'Transforme o Alvo em uma Fera à sua escolha de DV igual ou inferior ao seu nível. Contra Alvos involuntários com DV acima do seu nível, o feitiço falha. O Alvo usa Velocidade, passivos, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades da Fera. Ele mantém os próprios PV e, quando possível, suas próprias Ações e habilidades.',
+		"Alvos que caibam inteiramente na Forma de Entrega assumem a aparência ilusória de algo do mesmo tamanho.",
 		{
-			duration:
-				ordinaryDuration +
-				' A Concentração custa 1 Mana nos seus Turnos mesmo para Alvos voluntários.',
+			id: "morph",
+			critical: "A duração passa a ser contínua.",
 		},
 	),
 	spell(
-		'Portal',
-		'Portal',
+		"Mute",
+		"Silenciar",
 		97,
 		null,
-		'Abra um portal em uma superfície que caiba na área (mínimo de um quadrado de 5 pés de lado) e um segundo portal de mesmo tamanho em outra superfície a distância Próxima do primeiro. Durante a duração, eles teleportam o que for menor que o portal para um espaço aberto Imediato ao outro portal. Objetos soltos, sem estarem equipados nem presos a uma Estrutura, atravessam sem gasto de Mana. Teleportar um Ser custa 1 Mana e exige sucesso em um teste de conjuração se ele for involuntário.',
+		"Os alvos ficam impedidos de produzir som. Também se impede a produção de som dentro da Forma de Entrega.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
 	),
 	spell(
-		'Raise',
-		'Erguer Mortos',
+		"Polymorph",
+		"Metamorfose",
 		97,
 		null,
-		'Erga, como Mortos-Vivos sob seu controle, cadáveres na área de Seres que não sejam Artificiais nem Mortos-Vivos e cuja soma de DV seja igual ou inferior ao seu nível. Depois da duração, eles morrem e não podem voltar a ser erguidos por este feitiço. Dê ordens quando mantiver a Concentração. Os Mortos-Vivos usam sua perícia de conjuração para os testes e sua ficha original com estas mudanças: tipo Morto-Vivo, visão no escuro, imunidade a veneno e à condição Enjoado e fraqueza a armas Prateadas.',
+		"Transforme os alvos que caibam na Forma de Entrega e tenham DV iguais ou inferiores ao seu nível em uma Fera com DV iguais ou inferiores ao seu nível. Os alvos usam a Velocidade, os sentidos, a Armadura, as imunidades, as fraquezas, as ações e as habilidades da Fera. Conservam seus próprios PV e, quando a forma permitir, também podem usar suas próprias ações e habilidades.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
+			duration: "A Concentração custa 1 Mana nos seus turnos mesmo para alvos voluntários.",
+		},
 	),
 	spell(
-		'Rust',
-		'Enferrujar',
+		"Portal",
+		"Portal",
 		97,
-		'Ácido',
-		'Objetos de metal na área que não sejam Relíquias enferrujam durante a duração. A cada Turno em que mantiver Concentração, role d6 para cada Item. Com 1, ele quebra. Se o Item quebrado for maior que Médio, abre-se nele um buraco quadrado de 1 pé de lado e 1 pé de profundidade.',
+		null,
+		"Abra dois portais ligados em superfícies, cada um com o mínimo de um quadrado de 5 pés de lado. Crie o primeiro na Forma de Entrega e o segundo a alcance Próximo dele. Tudo o que couber pode passar a um espaço livre a alcance Imediato do outro portal. Objetos atravessam sem Mana. Cada Ser custa 1 Mana e exige um teste de conjuração bem-sucedido se for involuntário.",
+	),
+	spell(
+		"Raise",
+		"Erguer Mortos",
+		97,
+		null,
+		"Escolha cadáveres que estejam na Forma de Entrega, de Seres que não sejam Artificiais nem Mortos-Vivos. A soma dos DV pode chegar ao seu nível. Eles conservam o perfil original e tornam-se Mortos-Vivos com visão no escuro e imunidade a veneno e Enjoado. Use a regra de criaturas conjuradas (p. 93) para comandá-los.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Rust",
+		"Enferrujar",
+		97,
+		"Ácido",
+		"Objetos de metal que não sejam Relíquias enferrujam dentro da Forma de Entrega. A cada turno em que mantiver Concentração, role d6 para cada um. Com 1, ele quebra. Se for maior que Médio, abre-se um buraco cúbico de 1 pé de lado no lugar de quebrar o Objeto por inteiro.",
 	),
 	spell(
 		'Shade',
@@ -501,20 +531,26 @@ export const spells: Spell[] = [
 		'A escuridão mágica envolve o Alvo até a distância Imediata durante a duração e apaga luzes comuns.',
 	),
 	spell(
-		'Shrink',
-		'Encolher',
+		"Shrink",
+		"Encolher",
 		97,
 		null,
-		'O Tamanho do Alvo e seus dados de dano diminuem uma categoria durante a duração.',
-		{ critical: minuteCrit },
+		"Os alvos diminuem uma categoria de tamanho. Seus dados de dano de ataque também diminuem uma categoria. O feitiço falha se um alvo não couber inteiramente na Forma de Entrega antes da conjuração.",
+		{
+			critical: "Dura Cd6 rodadas sem Concentração.",
+		},
 	),
 	spell(
-		'Sleep',
-		'Sono',
-		97,
+		"Sleep",
+		"Sono",
+		98,
 		null,
-		'Se os DV dos Alvos somarem no máximo 1 + seu nível, eles ficam Inconscientes durante a duração. O efeito termina antes para um Alvo se ele sofrer dano ou for sacudido até acordar.',
-		{ upcast: levelUpcast },
+		"Deixe Inconscientes alvos conscientes cuja soma de DV seja de até 1 + seu nível. Mortos-Vivos e Seres imunes a Enfeitiçado são inelegíveis. Dura 1 minuto sem Concentração. O efeito termina antes para um alvo se ele sofrer dano ou for sacudido até acordar.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
+			critical: "Dobre seu nível efetivo para esta conjuração.",
+			duration: "1 minuto sem Concentração. Termina antes para quem sofrer dano ou for sacudido até acordar.",
+		},
 	),
 	spell(
 		'Speak',
@@ -524,48 +560,47 @@ export const spells: Spell[] = [
 		'O Alvo pode falar, compreender você e ser compreendido por você. Um Alvo que só ganhou a capacidade de falar com este feitiço perde a fala quando a conjuração acaba e nunca mais pode falar por meio deste feitiço.',
 	),
 	spell(
-		'Sprout',
-		'Brotar',
+		"Sprout",
+		"Brotar",
 		98,
-		'Contusão',
-		'Crie plantas que crescem no Alvo, gerando Terreno Difícil até a distância Imediata dele. Como alternativa, faça uma porção de plantas ou fungos de até um quadrado de 5 pés de lado crescer até o ponto ideal de colheita ou coleta.',
-		{ critical: 'O Alvo fica Contido.' },
+		"Contusão",
+		"Plantas Agarram qualquer alvo que tenha ao menos metade do corpo dentro da Forma de Entrega. Use testes de conjuração para manter o agarrão com Concentração. O espaço livre dentro da Entrega vira Terreno Difícil. Plantas e fungos na Entrega amadurecem para colheita.",
 	),
 	spell(
-		'Tempo',
-		'Ritmo',
+		"Tempo",
+		"Ritmo",
 		98,
 		null,
-		'Aumente ou reduza o Velocidade do Alvo em 5 pés durante a duração.',
+		"Aumente ou reduza a Velocidade dos alvos em 5 pés enquanto o feitiço durar.",
 		{
-			upcast: 'Ajuste o Velocidade em mais 5 pés por ponto de Mana adicional gasto durante a conjuração.',
-			critical: minuteCrit,
+			upcast: "Cada ponto de Mana gasto acrescenta mais 5 pés ao ajuste escolhido.",
+			critical: "Dura 1 minuto sem Concentração.",
 		},
 	),
 	spell(
-		'Terraform',
-		'Moldar Terreno',
+		"Terraform",
+		"Moldar Terreno",
 		98,
-		'Contusão',
-		'Manipule a terra ou pedra solta ao redor do Alvo. Área: transforme o terreno em Terreno Difícil ou em uma Estrutura que caiba na área durante a duração. O feitiço é incapaz de mover terreno que sustente um Objeto. Ser ou Objeto: terra ou pedra Imediata vira Terreno Difícil durante a duração.',
+		"Contusão",
+		"Molde terra e pedra soltas na Forma de Entrega ou no espaço que o alvo estiver tocando. Crie ou remova Terreno Difícil a alcance Imediato ou escave e mova cubos de 5 pés para espaços livres a alcance Próximo. Você pode repetir o efeito sempre que mantiver Concentração.",
 	),
 	spell(
-		'Truth',
-		'Verdade',
+		"Truth",
+		"Verdade",
 		98,
 		null,
-		'O Alvo fica incapaz de mentir durante a duração.',
+		"Os alvos ficam incapazes de mentir de propósito. Gaste 1 Mana para obrigar um alvo a responder a uma pergunta. Palavras falsas por escrito ficam destacadas dentro da Forma de Entrega.",
+	),
+	spell(
+		"Ward",
+		"Proteção",
+		98,
+		null,
+		"Os alvos recebem +1 de Armadura. Quando um alvo sofrer dano de um ataque ou conjuração, você pode gastar Mana e fazer um teste de conjuração. Se passar, reduza o dano sofrido em 1d6 por Mana gasto.",
 		{
-			critical:
-				'O Alvo é obrigado a responder a qualquer pergunta que lhe fizerem.',
+			duration: "Manter a Concentração custa 1 Mana por alvo, inclusive voluntários.",
 		},
 	),
-	spell('Ward', 'Proteção', 98, null, 'O Alvo recebe +1 de Armadura.', {
-		duration:
-			ordinaryDuration +
-			' Manter a Concentração custa 1 Mana por Alvo, inclusive Alvos voluntários.',
-		upcast: 'Quando o Alvo sofrer dano de um ataque ou conjuração, você pode amplificar este feitiço e tentar um teste de conjuração. Em caso de sucesso, reduza o dano sofrido em 1d6 por ponto de Mana gasto nessa amplificação.',
-	}),
 	spell(
 		'Zap',
 		'Eletrocutar',
@@ -576,6 +611,32 @@ export const spells: Spell[] = [
 			critical:
 				'O Alvo fica Paralisado durante a duração em lugar de Atordoado.',
 		},
+	),	spell(
+		"Doom",
+		"Flagelo",
+		94,
+		null,
+		"Os alvos ficam impedidos de recuperar PV.",
+		{
+			critical: "Os alvos também ficam Vulneráveis.",
+		},
+	),
+	spell(
+		"Hand",
+		"Mão Etérea",
+		95,
+		"Contusão",
+		"Conjure apêndices etéreos flutuantes que caibam na Forma de Entrega ou tenham o tamanho de uma mão humana. Use a regra de criaturas conjuradas (p. 93) para controlá-los. A mão tem Velocidade terrestre 0 e Voo de 30 pés. Pode servir de montaria se tiver tamanho adequado.",
+		{
+			upcast: "Conjure mais um apêndice por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Missile",
+		"Projéteis Arcanos",
+		97,
+		"Magia",
+		"Dispare um projétil mágico por dado de dano. Use dados uma categoria menores e escolha um alvo para cada projétil. Este feitiço dispensa teste de conjuração.",
 	),
 ];
 
@@ -583,7 +644,7 @@ export const castingRules = [
 	'Conjurar é uma Ação. Mantenha as duas mãos abertas ou segure um Foco. Escolha primeiro a Forma de Entrega, que determina os Alvos e o custo. Você pode atingir um Ser se qualquer parte dele estiver dentro da área.',
 	'Escolha causar dano ou aplicar o efeito sem custo adicional de Mana, ou ambos por 1 Mana. Para escolher causar dano diretamente, o feitiço precisa ter uma base de dano. O dano descrito no efeito segue as instruções do próprio efeito. Gaste Mana pela Forma de Entrega e amplificações escolhidas. Faça um teste da perícia de conjuração da fonte contra Seres involuntários ou Objetos complexos, como armadilhas.',
 	'O dano inicial de um feitiço com base de dano é d6. Ao conjurar, ou ao testar para manter a Concentração no início do seu Turno, você pode amplificar o dano em +1d6 por ponto de Mana gasto para isso. Role o dano uma vez para todos os Alvos. Um crítico de conjuração pode acrescentar ao dano o valor do atributo do teste ou aplicar o benefício de crítico do feitiço. Como em outros testes, ganhar 1 Sorte é uma alternativa. Escolha um único benefício de crítico.',
-	'A conjuração é instantânea, e por padrão o efeito só dura a Rodada, salvo se você mantiver Concentração nele. Escolha se vai manter Concentração quando conjurar. A Concentração termina se você a abandonar, se sofrer pelo menos 5 de dano de uma única vez ou se mantiver Concentração em outro efeito.',
+	'A conjuração é instantânea, e por padrão o efeito só dura a Rodada, salvo se você mantiver Concentração nele. Escolha se vai manter Concentração quando conjurar. A Concentração termina se você a abandonar, se sofrer dano em um teste de resistência que falhou por 5 ou mais ou se mantiver Concentração em outro efeito.',
 	`Quando um Ser involuntário estiver afetado por um feitiço mantido com Concentração, pague 1 Mana e passe em um teste de conjuração a cada Rodada para manter a Concentração. Faça o mesmo na primeira vez em cada Rodada que um Ser involuntário se tornar Alvo. Efeitos instantâneos mantidos com Concentração, como a reanimação de ${spellTitles.life}, acontecem no início do seu Turno.`,
 	'Uma duração contínua dispensa Concentração e pode ser encerrada sem Ação. Pela regra geral, ela também acaba se o Ser que causou o efeito morrer.',
 	'Nas Formas de Entrega Glifo e Imbuir, escolha dano, efeito ou ambos, pague o custo correspondente e resolva o teste de conjuração ao acionar o feitiço, depois da aplicação inicial.',
@@ -618,7 +679,7 @@ export const deliveries = [
 		name: 'Imbuir',
 		cost: 0,
 		description:
-			'Escolha uma Arma até distância Distante. Conjure contra os Alvos do ataque dela por 1 Mana por Alvo. Use o teste de ataque como teste de conjuração. Aplique a Armadura ao dano combinado uma única vez.',
+			'Imbua uma Arma a alcance Distante. Quando ela acertar, você pode gastar 1 Mana para conjurar contra um alvo atingido. Use o teste de ataque como teste de conjuração. Aplique a Armadura ao dano combinado uma única vez.',
 	},
 	{
 		id: 'glyph',
@@ -767,6 +828,8 @@ export const trinketSuggestions = [
 ];
 
 export const spellReferences = {
+	controlledBeings:
+		'Para comandar Seres animados ou conjurados, use sua ação ou abra mão do Movimento. A cada rodada, todos podem se mover e um pode agir. Cada ação adicional custa 1 Mana. Os Seres usam sua perícia de conjuração nos testes de perícia e de resistência.',
 	objectArmor:
 		'Armadura de Objetos: 0 para frágeis (tecido, papel, cristal, vidro), 1 para leves (pele, couro, madeira), 2 para médios (osso, cota de malha, pedra, madeira), 3 para metal pesado, 4 para metal denso (+1), 5 para metal titânico (+2) e 6 para metal quase indestrutível (+3). PV por tamanho: Pequeno 1, Médio 4, Grande 16, Enorme 50, Gigante 200, Colossal 1000. Ataques contra Objetos sem estarem equipados acertam automaticamente. Materiais inflamáveis podem ter Fraqueza a fogo e pedra a contusão, por exemplo.',
 	difficultTerrain:
@@ -777,16 +840,16 @@ export const spellReferences = {
 
 export const objectSpellRulings = {
 	aqua: {
-		pt: 'Água cria água doce. O glossário define Objeto pela ausência de senciência. A mesa decide se a água solta conta como um Objeto criado.',
-		en: 'Aqua creates fresh water. The glossary defines an Object by lack of sentience. The GM decides whether the water counts as a created Object.',
+		pt: 'Hidrocinese pode criar água. O glossário define Objeto pela ausência de senciência. A mesa decide se a água solta conta como um Objeto criado.',
+		en: 'Aqua can create water. The glossary defines an Object by lack of sentience. The GM decides whether the water counts as a created Object.',
 	},
 	sprout: {
 		pt: 'Brotar cria plantas que crescem, sem classificá-las como Objetos. A mesa decide se esse crescimento conta como criar um Objeto para Arma instantânea.',
 		en: 'Sprout creates growing plants without classing them as Objects. The GM decides whether they count as created Objects for Instant Weapon.',
 	},
 	terraform: {
-		pt: 'Moldar terreno pode formar uma Estrutura ao remodelar terra ou pedra solta. A mesa decide se isso conta como criar um Objeto para Arma instantânea.',
-		en: 'Terraform can shape loose earth or stone into a Structure. The GM decides whether this counts as creating an Object for Instant Weapon.',
+		pt: 'Geocinese pode escavar e mover cubos de terra e pedra soltas. A mesa decide se isso conta como criar um Objeto para Arma instantânea.',
+		en: 'Terraform can excavate and move cubes of loose earth and stone. The GM decides whether this counts as creating an Object for Instant Weapon.',
 	},
 } as const;
 

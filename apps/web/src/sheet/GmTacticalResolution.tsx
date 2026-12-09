@@ -163,7 +163,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
               </>}
               {review?.damageDefense?.immune && !review.damageDefense.weak &&
                 <small>{t('A forma é imune a este dano.', 'The form is immune to this damage.')}</small>}
-              {!!review?.damageDefense?.perDie && <small>{t('Tempestade interior', 'Tempest Within')} · −{review.damageDefense.perDie} {t('por dado de dano', 'per damage die')}</small>}
+              {!!review?.damageDefense?.reduction && <small>{t('Tempestade interior', 'Tempest Within')} · −{review.damageDefense.reduction} {t('por aplicação de dano', 'per instance of damage')}</small>}
             </>}
             {rules.pool && <button type="button" className="gm-button" onClick={() => openQuickDice(rules.pool!)}>
               {t('Abrir dados de dano', 'Open damage dice')}</button>}

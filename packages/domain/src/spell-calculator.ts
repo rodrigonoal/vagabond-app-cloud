@@ -9,7 +9,6 @@ type EffectUpcast = 'linear' | 'push' | 'enchant' | 'ward'
 
 const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 const deliveryById = new Map(deliveries.map((delivery) => [delivery.id, delivery]))
-const enchantCosts = [3, 6, 12] as const
 
 // Each increment is a geometric or target-count change, not a Mana amount.
 export const deliveryIncrement = {
@@ -94,16 +93,16 @@ export function castingOptions(sheet: Character, spellId: string, delivery: Deli
   const isMagus = heroClass?.id === 'magus'
   const isSorcerer = heroClass?.id === 'sorcerer'
   const canUpcast = Boolean(spell && !spell.archwizard)
-  const effect: EffectUpcast | undefined = canUpcast && spell?.entry.upcast && mode !== 'damage'
-    ? spellId === 'ward' ? 'ward'
-      : spellId === 'aqua' || spellId === 'gust' ? 'push'
-        : spellId === 'enchant' ? 'enchant' : 'linear'
-    : undefined
+  const effect: EffectUpcast | undefined = mode === 'damage' ? undefined
+    : spellId === 'ward' && spell ? 'ward'
+    : canUpcast && spell?.entry.upcast
+      ? spellId === 'aqua' ? 'push' : spellId === 'enchant' ? 'enchant' : 'linear'
+      : undefined
   const instrument = sheet.gear.heldFocus?.line.item
   return {
     spell,
     delayed,
-    damage: Boolean(spell?.entry.damageBase && mode !== 'effect'),
+    damage: Boolean(spell?.entry.damageBase && (mode !== 'effect' || spellId === 'missile')),
     deliveryUpcast: canUpcast ? deliveryIncrement[delivery] : undefined,
     effect,
     isSorcerer,
@@ -145,14 +144,14 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
   if (!spell || !deliveryRule || !['effect', 'damage', 'both'].includes(mode)
     || ![deliverySteps, lineWidthSteps, lineHeightSteps, imbueTargets, damageSteps, effectSteps, pushDistanceSteps,
       ...enchantedItems, hpPayment, prepHpPayment, wardReaction].every(nonnegativeInteger)
-    || enchantedItems.length !== enchantCosts.length || imbueTargets < 1 || (delivery !== 'imbue' && imbueTargets !== 1)
+    || enchantedItems.length !== 3 || imbueTargets !== 1
     || mode !== 'effect' && !damage
     || deliverySteps > 0 && !choices.deliveryUpcast
     || (lineWidthSteps > 0 || lineHeightSteps > 0) && (delivery !== 'line' || !choices.deliveryUpcast)
     || damageSteps > 0 && (!damage || spell.archwizard)
-    || effectSteps > 0 && effect !== 'linear' && effect !== 'push'
+    || effectSteps > 0 && effect !== 'linear' && effect !== 'push' && effect !== 'enchant'
     || pushDistanceSteps > 0 && effect !== 'push'
-    || enchantedItems.some((count) => count > 0) && effect !== 'enchant'
+    || enchantedItems.some((count) => count > 0)
     || wardReaction > 0 && effect !== 'ward'
     || (hpPayment > 0 || prepHpPayment > 0) && !isSorcerer
     || prepHpPayment > 0 && !delayed
@@ -182,8 +181,8 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
     discount: Math.min(deliveryRule.cost, draft.snareroot ? deliveryRule.cost : minusElven),
     hp: prepHpPayment, limit: limits.firstCast,
   }) : undefined
-  const effectCost = effectSteps + pushDistanceSteps + enchantedItems.reduce((sum, count, index) => sum + count * enchantCosts[index], 0)
-  const castBase = delivery === 'imbue' ? imbueTargets : delayed ? 0 : deliveryRule.cost
+  const effectCost = effectSteps + pushDistanceSteps
+  const castBase = delivery === 'imbue' ? 1 : delayed ? 0 : deliveryRule.cost
   const both = Number(mode === 'both')
   const cast = price({
     ...payment, base: castBase, deliveryUpcast: delayed ? 0 : expandedDelivery,
@@ -199,13 +198,15 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
     || damage && !nonnegativeInteger(1 + damageSteps)) return
   const prohibitingConditions = (['berserk', 'incapacitated', 'paralyzed', 'unconscious'] as const)
     .filter((id) => resources.conditionIds?.includes(id))
+  const baseDamageSides = isSorcerer && sheet.level >= 4 ? 8 : 6
+  const damageSides = spellId === 'missile' && mode !== 'damage' ? baseDamageSides - 2 : baseDamageSides
   return {
     prep, cast, maximumMana, currentMana, size, width, height,
     handsReady: sheet.gear.castingEquipment?.ready !== false,
     prohibitingConditions,
     damageDice: damage ? {
       count: 1 + damageSteps,
-      sides: isSorcerer && sheet.level >= 4 ? 8 : 6,
+      sides: damageSides,
       explodesOnOne: sheet.countPerk('vehement-magic') > 0,
     } : undefined,
     wardReaction: wardReaction ? { mana: wardReaction, missingMana: Math.max(0, wardReaction - currentMana) } : undefined,

@@ -114,7 +114,7 @@ test('coloca equipamento antes de combate e identifica o estilo das classes ao e
 	).toHaveCount(0);
 	await expect(difficulty).not.toHaveAttribute('title');
 	const rogue = page.locator('[data-option-id="rogue"]').getByRole('img');
-	await expect(rogue.nth(0)).toHaveAccessibleName('Treino em Finesse');
+	await expect(rogue.nth(0)).toHaveAccessibleName('Treino em Acuidade');
 	await expect(rogue.nth(1)).toHaveAccessibleName('Treino em Pontaria');
 	await expect(
 		page
@@ -141,7 +141,7 @@ test('coloca equipamento antes de combate e identifica o estilo das classes ao e
 test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 	await page.goto('/#referencia-classes');
 	const cards = page.getByRole('list', { name: 'Classes', exact: true });
-	await expect(cards.getByRole('listitem')).toHaveCount(18);
+	await expect(cards.getByRole('listitem')).toHaveCount(19);
 	const vanguard = cards
 		.getByRole('listitem')
 		.filter({
@@ -195,14 +195,15 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 			has: page.getByRole('rowheader', { name: '10', exact: true }),
 		});
 	await expect(finalLevel.getByRole('cell')).toHaveText([
-		'Selvageria · Força da Natureza',
+		'Tempestade Interior · Força da Natureza',
 		'5',
 		'20',
 		'6',
 	]);
 	await expect(
 		detail.getByText('Selvageria', { exact: false }).last(),
-	).toContainText('Níveis 2, 6, 10');
+	).toContainText('Níveis 4, 8');
+	await expect(detail.getByText('Soltar a Fera', { exact: false }).last()).toBeVisible();
 	await page.keyboard.press('Escape');
 	await cards
 		.getByRole('button', { name: 'Ver classe Guerreiro', exact: true })

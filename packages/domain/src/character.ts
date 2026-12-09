@@ -131,7 +131,9 @@ function jesterBorrowedFeatures(state: Decisions, level: number, preview?: Level
 		const donor = fromClass.find(({ id }) => id === (finale === 'climax' ? 'bard' : 'rogue'));
 		const inherited = classFeaturesAt(donor, 10).find(({ original }) =>
 			original === (finale === 'climax' ? 'Climax' : finale === 'lethal-weapon' ? 'Lethal Weapon' : undefined));
-		if (inherited) acquired.push({ ...inherited, level: 10 });
+		if (inherited) acquired.push(finale === 'lethal-weapon'
+      ? { ...inherited, level: 10, text: 'Os dados do Ataque furtivo podem explodir.', englishText: 'Your Sneak Attack dice can explode.' }
+      : { ...inherited, level: 10 });
 	}
 	return acquired;
 }
@@ -342,7 +344,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 				glossary.saves.will,
 				['reason', 'presence'],
 				'Resista a encantamentos, medo, controle psíquico e outros efeitos mentais.',
-				[...will, ...blessing, ...(holyDiver ? [holyDiverSaves.exalt.pt] : [])],
+				[...will, ...blessing],
 			),
 		},
 	];

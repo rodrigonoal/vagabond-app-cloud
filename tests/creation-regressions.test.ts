@@ -246,7 +246,7 @@ describe('escolhas válidas e limites de equipamento', () => {
 		).toBe(3);
 	});
 
-	it('uma concessão de Malabarista altera o transporte das adagas, em ambos os sentidos', () => {
+	it('Atirador de facas zera o espaço apenas de adagas desequipadas', () => {
 		const state: Decisions = {
 			...dwarf,
 			purchases: [{ id: 'dagger', quantity: 10 }],
@@ -258,10 +258,11 @@ describe('escolhas válidas e limites de equipamento', () => {
 		};
 		const withPerk = deriveCharacter(state);
 		expect(withPerk.gear).toMatchObject({
-			occupied: 2,
+			occupied: 4,
 			weaponSlots: 2,
 			hands: 2,
 		});
+		expect(deriveCharacter({ ...state, weapons: [] }).gear.occupied).toBe(2);
 		expect(
 			deriveCharacter({ ...state, perks: dwarf.perks }).gear.occupied,
 		).toBe(11);

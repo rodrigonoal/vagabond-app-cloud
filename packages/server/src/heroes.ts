@@ -4,7 +4,7 @@ import { heroPortraitMaxBytes } from '@vagabond/contracts/heroes'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advanceLevel, confirmAdvance } from '@vagabond/domain/advance'
 import { isLevelChoices, supportedLevel } from '@vagabond/domain/progress'
-import { maxBackupBytes, readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
+import { canBackUpCharacter, legacyRulesetVersion, maxBackupBytes, readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
 import { materializeAlpha4Perks } from '@vagabond/domain/decisions-codec'
 import { ApiError, exactObject, integer, json, methodNotAllowed, queryInt, readJson, uuid } from './http'
 import { heroPortrait, parsePortrait, portraitPayload } from './hero-portrait'
@@ -32,11 +32,11 @@ function summary(row: HeroRow): HeroSummary {
 }
 
 function record(row: FullHeroRow): HeroRecord {
-  if (row.ruleset_version !== rulesetVersion || row.schema_version !== schemaVersion) {
+  if ((row.ruleset_version !== rulesetVersion && row.ruleset_version !== legacyRulesetVersion) || row.schema_version !== schemaVersion) {
     throw new ApiError('CONFLICT', 'This hero belongs to a different ruleset or schema version.')
   }
-  const estado = row.ruleset_version === 'Vagabond Core Rulebook v3 Alpha 4' ? materializeAlpha4Perks(row.state) : row.state
-  return { ...summary(row), estado, rulesetVersion, schemaVersion }
+  const estado = row.ruleset_version === legacyRulesetVersion ? materializeAlpha4Perks(row.state) : row.state
+  return { ...summary(row), estado, rulesetVersion: row.ruleset_version, schemaVersion }
 }
 
 function backup(row: HeroRecord): HeroBackup {
@@ -49,6 +49,9 @@ export function validatedHero(raw: unknown) {
     throw new ApiError('INVALID_DATA', 'The submitted hero is invalid for this ruleset.', { reason: validated.error })
   }
   const { state, character } = validated.backup
+  if (!canBackUpCharacter(character, state)) {
+    throw new ApiError('INVALID_DATA', 'Review the character’s choices under Alpha 5 before saving.', { reason: 'choices' })
+  }
   if (state.name.length > 200) throw new ApiError('INVALID_DATA', 'Character names must be at most 200 characters.')
   const name = state.name.trim()
   if (!name) throw new ApiError('INVALID_DATA', 'Enter a character name.')
@@ -109,7 +112,7 @@ type Mutation = {
   verb: 'create' | 'replace' | 'archive' | 'restore'
   id?: string
   revision?: number
-  payload?: ReturnType<typeof validateState>
+  payload?: Omit<ReturnType<typeof validateState>, 'rulesetVersion'> & Pick<HeroRecord, 'rulesetVersion'>
   portrait?: Buffer
 }
 type MutationResult = { outcome: 'saved' | 'replayed'; record: FullHeroRow; applied_revision: number }
@@ -243,9 +246,11 @@ export async function heroes(request: Request, parts: readonly string[], query: 
   if (!action && request.method === 'PATCH') {
     const submitted = exactObject(await readJson(request, maxBackupBytes), ['revision', 'estado'])
     const revision = integer(submitted.revision, 1, 2147483647, 'revision')
-    return mutate(request, principal, environment, id, 'replace', submitted, () => ({
-      verb: 'replace', id, revision, payload: validateState(submitted.estado),
-    }))
+    return mutate(request, principal, environment, id, 'replace', submitted, async () => {
+      const current = await getHero(principal, id)
+      if (current.revision !== revision) throw stale(current.revision)
+      return { verb: 'replace', id, revision, payload: { ...validateState(submitted.estado), rulesetVersion: current.rulesetVersion } }
+    })
   }
   if (action === 'restore' && request.method === 'POST') {
     const submitted = exactObject(await readJson(request, 1024), ['revision'])
@@ -277,7 +282,7 @@ export async function heroes(request: Request, parts: readonly string[], query: 
       const advance = method === 'manual' ? advanceLevel : confirmAdvance
       const updated = advance(current.estado, level, choices)
       if (updated === current.estado) throw new ApiError('INVALID_DATA', 'The current hero is not eligible for that advancement.')
-      return { verb: 'replace', id, revision, payload: validateState(updated) }
+      return { verb: 'replace', id, revision, payload: { ...validateState(updated), rulesetVersion: current.rulesetVersion } }
     })
   }
   if (!action) return methodNotAllowed(['GET', 'PATCH', 'DELETE'])

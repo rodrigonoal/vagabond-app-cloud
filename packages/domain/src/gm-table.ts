@@ -146,7 +146,7 @@ export type GmDruidForm = {
   originalMarker?: GmDruidMarker
   centerOffset?: { x: number; y: number }
 }
-export type GmDruidChoice = Omit<GmDruidForm, 'heroId' | 'originalMarker' | 'centerOffset'>
+export type GmDruidChoice = Omit<GmDruidForm, 'heroId' | 'originalMarker' | 'centerOffset'> & { upcast?: number }
 export type GmEncounterState = {
   columns: number
   rows: number
