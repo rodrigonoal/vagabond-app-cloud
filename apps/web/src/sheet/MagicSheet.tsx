@@ -1,7 +1,7 @@
 import { perkTitles, titleCase, traitTitles } from '@vagabond/rulebook/editorial-names'
 import { alchemyRules, castingLimitReference, castingRules, deliveries, trinketRules, trinketSuggestions } from '@vagabond/rulebook/magic'
 import { englishAlchemyRules, englishCastingRules, englishDeliveries, englishTrinketRules, englishTrinketSuggestions } from '@vagabond/rulebook/magic-en'
-import { castingSkills, spellById } from '@vagabond/domain/abilities'
+import { spellById } from '@vagabond/domain/abilities'
 import { money } from '@vagabond/domain/choices'
 import type { Skill } from '@vagabond/domain/choices'
 import { RandomSelectField, RollButton, Section, SelectField } from './controls'
@@ -37,7 +37,7 @@ export function Magic({ state, sheet, change }: SheetProps) {
     const replacesDamage = Boolean(spellById.get(state.spells[id])?.damageBase)
     return !otherDamage && (replacesDamage || otherChoices.every(Boolean))
   }
-  const slotsLeft = sheet.issues.filter(({ field }) => field === 'ancestryCastSkill' || field.startsWith('spell-') && field !== 'spell-overlap').length
+  const slotsLeft = sheet.issues.filter(({ field }) => field === 'ancestryCastSkill' || field === 'elfSkill' || field.startsWith('spell-') && field !== 'spell-overlap').length
   const damagePending = sheet.issues.some(({ field }) => field === 'damage-base')
   const replacements = sheet.overlapSource === 'elf'
     ? [...overlapOptions, ...(sheet.multipleOverlap ? [multipleOverlapOption] : [])] : [secretOverlapOption]
@@ -50,9 +50,9 @@ export function Magic({ state, sheet, change }: SheetProps) {
   }
   return <Section id="magia" title={t('Feitiços', 'Spells')} lead={`${slotsLeft} ${t('escolhas restantes', 'choices remaining')}`}>
     {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
-    {state.ancestry === 'elf' && !sheet.heroClass?.casting && <SelectField id="elfSkill" label={t('Perícia de conjuração élfica', 'Elven casting skill')}
-      value={state.elfSkill} options={skillOptions(english).filter(({ id }) => castingSkills.has(id as Skill))
-        .sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))}
+    {state.ancestry === 'elf' && <SelectField id="elfSkill" label={t('Perícia de conjuração élfica', 'Elven casting skill')}
+      value={state.elfSkill} options={skillOptions(english)}
+      blank={sheet.heroClass?.casting ? t('Usar perícia da classe', 'Use class skill') : undefined}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
     {sheet.ancestry?.innateCasting?.chooseSkill && <SelectField id="ancestryCastSkill"
       label={t('Perícia de conjuração ancestral', 'Ancestry casting skill')} value={state.ancestryCastSkill ?? ''}

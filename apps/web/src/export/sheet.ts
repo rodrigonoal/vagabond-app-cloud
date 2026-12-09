@@ -81,7 +81,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     ...(state.jesterPath && { foiceEAlaude: state.jesterPath }),
     ...(state.ancestryCastSkill && { periciaDeConjuracaoAncestral: state.ancestryCastSkill }),
     periciaElfica: sheet.elfSkill ?? null, formulas: sheet.formulas.map(({ id }) => id), pacote: state.pack || null, compras: state.purchases,
-    armaduraVestida: state.armor || null, roupaVestida: state.clothing || null, mochilaVestida: state.backpack || null,
+    armaduraVestida: state.armor || null, roupaVestida: gear.wornClothing?.key ?? null, mochilaVestida: state.backpack || null,
     ...(gear.heldFocus && { focoEmpunhado: gear.heldFocus.line.key }),
     ...(gear.heldFocus && state.focusHand && { maoDoFoco: state.focusHand }),
     ...(state.ritualDagger && { adagaRitual: state.ritualDagger }),

@@ -1,9 +1,10 @@
 import { spells } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
-import { englishSpells } from '@vagabond/rulebook/magic-en'
 import type { Character } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { RandomSelectField } from './controls'
+import { RuleMarkers } from './RuleMarker'
+import { useSpellMarkers } from './SpellIndicators'
 import { displayName, useLanguage, useT } from './language'
 
 export function assignedSpellIds(state: Decisions, sheet: Character) {
@@ -21,15 +22,16 @@ export function SpellPicker({ id, label, value, available, canRoll, onChange, de
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
+  const markersFor = useSpellMarkers()
   const choices = spells.filter((spell) => spell.id === value || available(spell))
     .sort((a, b) => displayName(language, a).localeCompare(displayName(language, b), english ? 'en' : 'pt-BR'))
   const options = choices.map((spell) => ({
     id: spell.id,
     name: displayName(language, spell),
-    hint: spell.damageBase ? `${t('Dano', 'Damage')}: ${english ? englishSpells[spell.id]?.damageBase ?? spell.damageBase : spell.damageBase}` : undefined,
+    indicators: <RuleMarkers markers={markersFor(spell)} tooltips={false} />,
   }))
   return <div id={id} className="spell-picker" data-selected-id={value}>
-    <RandomSelectField id={`${id}-input`} label={label} value={value} options={options} onChange={onChange}
+    <RandomSelectField id={`${id}-input`} label={label} value={value} options={options} onChange={onChange} showSelectedIndicators
       blank={options.length ? undefined : t('Nenhum feitiço elegível', 'No eligible spells')}
       descriptionId={descriptionId} randomLabel={t('Sortear feitiço', 'Randomize spell')}
       randomChoices={choices.filter(canRoll).map(({ id }) => id)} />

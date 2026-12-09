@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { apiPrefix } from '@vagabond/contracts/api'
 import type { HeroSummary } from '@vagabond/contracts/heroes'
+import './cloud.css'
 
 export function heroPortraitPath(id: string) {
   return '/heroes/' + encodeURIComponent(id) + '/portrait'

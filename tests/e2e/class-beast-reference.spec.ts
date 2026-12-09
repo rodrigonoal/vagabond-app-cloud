@@ -37,7 +37,7 @@ test.describe('seletores por toque', () => {
 		await expect(heroClass).toHaveText('Druida');
 		await expect(
 			page.getByRole('combobox', { name: 'Pacote inicial', exact: true }),
-		).toHaveJSProperty('tagName', 'SELECT');
+		).toHaveClass(/MuiSelect-select/);
 
 		const difficulty = page
 			.locator('#class-help')
@@ -268,7 +268,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	const thunderfoot = page.getByRole('button', {
 		name: 'Ver ficha de Pé-De-Trovão',
 	});
-	await expect(mastodon).toBeVisible();
+	await expect(mastodon).toHaveCount(0);
 	await expect(thunderfoot).toHaveCount(0);
 	await expect(
 		page.getByRole('button', { name: 'Ver ficha de Acólito' }),
@@ -342,21 +342,18 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 		),
 	).toBe(true);
 
-	await hitDice.selectOption('13');
-	await expect(mastodon).toBeVisible();
+	await expect(hitDice.locator('option[value="13"]')).toHaveCount(0);
+	await hitDice.selectOption('12');
+	await expect(mastodon).toHaveCount(0);
 	await expect(thunderfoot).toHaveCount(0);
-	await beastSearch.fill('mastodon');
-	await mastodon.click();
-	const detail = page.getByRole('dialog', { name: 'Mastodonte' });
+	await beastSearch.fill('lesma gigante');
+	await page.getByRole('button', { name: 'Ver ficha de Lesma Gigante' }).click();
+	const detail = page.getByRole('dialog', { name: 'Lesma Gigante' });
 	await expect(
 		detail.getByText(/Metamorfose a partir do nível/),
 	).toContainText('10');
-	await expect(detail.getByText('16 m', { exact: true })).toBeVisible();
-	await expect(
-		detail.getByText('Pisotear [Ataque Corpo a Corpo]', { exact: true }),
-	).toBeVisible();
-	await expect(detail.getByText('18 (4d8)', { exact: true })).toBeVisible();
-	await expect(detail.getByText('13', { exact: true })).toBeVisible();
+	await expect(detail.getByText(/Cuspir Ácido/i)).toBeVisible();
+	await expect(detail.getByText('12', { exact: true })).toBeVisible();
 	expect(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= window.innerWidth,

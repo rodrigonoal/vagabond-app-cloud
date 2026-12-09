@@ -979,6 +979,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 	const druid = reference.classes.find(({ id }) => id === 'druid')!;
 	const state = complete(elf, druid, 4, false);
 	state.spells.elf = 'polymorph';
+	state.elfSkill = 'finesse';
 	expect(deriveCharacter(state).issues).toContainEqual(
 		expect.objectContaining({ field: 'spell-overlap' }),
 	);
@@ -1000,8 +1001,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 	).toEqual([
 		expect.objectContaining({ id: 'survival', difficulty: 12 }),
 		expect.objectContaining({
-			id: 'survival',
-			difficulty: 12,
+			id: 'finesse',
 			discount: 1,
 		}),
 	]);
@@ -1011,7 +1011,10 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 		rulings: { 'spell-overlap': 'elf-replacement' },
 		spells: { ...state.spells, 'elf-replacement': 'ward' },
 	};
-	const elfSheet = JSON.parse(serializeSheet(elfReplacement));
+	const backup = serializeSheet(elfReplacement);
+	const reimported = readCharacterBackup(backup);
+	expect(reimported).toMatchObject({ backup: { state: { elfSkill: 'finesse' } } });
+	const elfSheet = JSON.parse(backup);
 	expect(
 		elfSheet.magia.feiticos.map(({ id }: { id: string }) => id).sort(),
 	).toEqual(['burn', 'polymorph', 'ward']);
@@ -1020,8 +1023,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 			.conjuracoes,
 	).toContainEqual(
 		expect.objectContaining({
-			id: 'survival',
-			difficulty: 12,
+			id: 'finesse',
 			discount: 1,
 		}),
 	);

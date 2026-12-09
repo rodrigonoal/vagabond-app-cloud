@@ -39,7 +39,6 @@ export function ancestryTrainingSkills(ancestry?: Ancestry): readonly Skill[] {
 }
 
 const skillName = (id: string) => validSkill(id) ? skills[id].name : id
-export const castingSkills = new Set(classes.flatMap(({ casting }) => casting && validSkill(casting.skill) ? [casting.skill] : []))
 
 export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignoreStats = false, guaranteedStartingSpell = false) {
   const { mode } = slot
@@ -158,7 +157,8 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   const spellSlots: SpellSlot[] = []
   const casting = heroClass?.casting
   const classSkill = casting && validSkill(casting.skill) ? casting.skill : undefined
-  const elfSkill = ancestry?.id === 'elf' ? classSkill ?? (state.elfSkill && castingSkills.has(state.elfSkill) ? state.elfSkill : undefined) : undefined
+  const chosenElfSkill = state.elfSkill || classSkill
+  const elfSkill = ancestry?.id === 'elf' && chosenElfSkill && validSkill(chosenElfSkill) ? chosenElfSkill : undefined
   const innate = ancestry?.innateCasting
   const ancestryCastSkill = innate?.chooseSkill
     ? state.ancestryCastSkill && validSkill(state.ancestryCastSkill) ? state.ancestryCastSkill : undefined
@@ -222,8 +222,9 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
       issue('magia', `spell-${slot.id}`, id ? 'O feitiço é inválido ou já foi aprendido por outra escolha.' : `Escolha ${slot.label.toLocaleLowerCase('pt-BR')}.`, id ? 'error' : 'pending')
       continue
     }
-    facts.known.set(id, { entry, source: slot.source, skill: slot.skill, ...(slot.id.startsWith('elf') ? { discount: 1 } : {}) })
-    if (!slot.id.startsWith('elf')) classKnown.push(entry)
+    const elven = slot.id === 'elf' || slot.id === 'elf-replacement'
+    facts.known.set(id, { entry, source: slot.source, skill: slot.skill, ...(elven && { discount: 1, innate: true }) })
+    if (!elven) classKnown.push(entry)
   }
   if (casting?.damageBase && !classKnown.some((entry) => entry.damageBase)) {
     issue('magia', 'damage-base', 'Ao menos um dos feitiços da classe precisa ter base de dano.')

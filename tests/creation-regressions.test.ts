@@ -4,7 +4,9 @@ import { ancestryDie, classDie, rollAncestry, rollClass, rolledAncestry, rolledC
 import { diceDomain } from '@vagabond/rulebook/roll-dice';
 import { ancestries, classes } from '@vagabond/rulebook/people';
 import { deriveCharacter } from '@vagabond/domain/character';
-import { arrays, initialDecisions } from '@vagabond/domain/choices';
+import { noWornClothing } from '@vagabond/domain/gear';
+import { readCharacterBackup } from '@vagabond/domain/backup';
+import { arrays, initialDecisions, skillIds } from '@vagabond/domain/choices';
 import type { Decisions } from '@vagabond/domain/choices';
 import { assignClassAttributes, attributePriorities, suggestTrainings } from '@vagabond/domain/creation-suggestions';
 import { serializeSheet } from '../apps/web/src/export/sheet';
@@ -90,7 +92,7 @@ it('concede Visão Noturna ao anão sem Detecção e sem atingir o requisito de 
     expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'ancestryGrant' }));
 });
 
-it('restringe a escolha élfica às perícias de conjuração e prioriza a perícia da classe', () => {
+it('permite conjurar o feitiço élfico com qualquer perícia, inclusive para classes conjuradoras', () => {
     const elf: Decisions = {
         ...dwarf, ancestry: 'elf', ancestryTraining: 'arcana',
         trainings: { 0: 'survival', 1: 'medicine' },
@@ -98,16 +100,27 @@ it('restringe a escolha élfica às perícias de conjuração e prioriza a perí
     };
     expect(deriveCharacter({ ...elf, elfSkill: '' }).issues)
         .toContainEqual(expect.objectContaining({ field: 'elfSkill', severity: 'pending' }));
-    expect(deriveCharacter({ ...elf, elfSkill: 'finesse' }).issues)
-        .toContainEqual(expect.objectContaining({ field: 'elfSkill', severity: 'error' }));
-    expect(deriveCharacter(elf).spells[0].casts).toEqual([
-        expect.objectContaining({ id: 'survival', discount: 1 }),
+    for (const elfSkill of skillIds) {
+        expect(deriveCharacter({ ...elf, elfSkill }).spells[0].casts).toEqual([
+            expect.objectContaining({ id: elfSkill, discount: 1 }),
+        ]);
+    }
+    const wizard: Decisions = {
+        ...elf, heroClass: 'wizard', ancestryTraining: 'leadership',
+        elfSkill: 'finesse', spells: { ...elf.spells, 'class-1': 'burn' },
+    };
+    const caster = deriveCharacter(wizard);
+    expect(caster.spells.find(({ entry }) => entry.id === 'ward')!.casts).toEqual([
+        expect.objectContaining({ id: 'finesse', discount: 1 }),
     ]);
-    const caster = deriveCharacter({ ...elf, heroClass: 'wizard', ancestryTraining: 'leadership' });
-    expect(caster.spells[0].casts).toEqual([
+    expect(caster.spells.find(({ entry }) => entry.id === 'burn')!.casts).toEqual([
+        expect.objectContaining({ id: 'arcana', discount: undefined }),
+    ]);
+    const legacy = deriveCharacter({ ...wizard, elfSkill: '' });
+    expect(legacy.spells.find(({ entry }) => entry.id === 'ward')!.casts).toEqual([
         expect.objectContaining({ id: 'arcana', discount: 1 }),
     ]);
-    expect(caster.issues.some(({ field }) => field === 'elfSkill')).toBe(false);
+    expect(legacy.issues.some(({ field }) => field === 'elfSkill')).toBe(false);
 });
 
 it.each([
@@ -244,9 +257,25 @@ describe('escolhas válidas e limites de equipamento', () => {
 			purchases: [{ id: 'pouch', quantity: 10 }],
 		};
 		expect(deriveCharacter(oneMore).gear.occupied).toBe(2);
-		expect(
-			deriveCharacter({ ...oneMore, clothing: '' }).gear.occupied,
-		).toBe(3);
+		expect(deriveCharacter({ ...oneMore, clothing: '' }).gear.occupied).toBe(2);
+		expect(deriveCharacter({ ...oneMore, clothing: noWornClothing }).gear.occupied).toBe(3);
+	});
+
+	it('veste Roupas Comuns na carga e preserva as escolhas manuais no backup', () => {
+		const automatic = { ...dwarf, clothing: '' };
+		expect(deriveCharacter(automatic).gear.wornClothing?.key).toBe('casual-clothes');
+		const backup = serializeSheet(automatic);
+		expect(JSON.parse(backup).escolhas.roupaVestida).toBe('casual-clothes');
+		expect(readCharacterBackup(backup)).toMatchObject({ backup: { character: { gear: { wornClothing: { key: 'casual-clothes' } } } } });
+		expect(deriveCharacter({ ...automatic, stored: { 'casual-clothes': 1 } }).gear.wornClothing).toBeUndefined();
+		expect(deriveCharacter({ ...automatic, tracking: { inventory: [{ id: 'casual-clothes', quantity: -1 }] } }).gear.wornClothing).toBeUndefined();
+
+		const undressed = serializeSheet({ ...automatic, clothing: noWornClothing });
+		expect(JSON.parse(undressed).escolhas.roupaVestida).toBeNull();
+		expect(readCharacterBackup(undressed)).toMatchObject({ backup: { state: { clothing: noWornClothing } } });
+
+		const dressed = { ...automatic, clothing: 'formal-clothes', purchases: [{ id: 'formal-clothes', quantity: 1 }] };
+		expect(deriveCharacter(dressed).gear.wornClothing?.key).toBe('formal-clothes');
 	});
 
 	it('Atirador de facas zera o espaço apenas de adagas desequipadas', () => {

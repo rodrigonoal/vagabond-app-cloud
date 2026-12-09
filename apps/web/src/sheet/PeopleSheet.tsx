@@ -23,7 +23,7 @@ import { displayName, englishSkills, englishStats, englishTypes, useLanguage, us
 import type { Language } from './language'
 import { ancestryMarker, RuleMarkers } from './RuleMarker'
 import { ClassIndicators } from './ClassIndicators'
-import { HomebrewPerkMarker } from './PerkIndicators'
+import { HomebrewPerkMarker, perkSelectOptions, usePerkMarkers } from './PerkIndicators'
 import { AttributeHint, attributeEffects, SkillLabel, skillAttributeTag } from './SheetLabels'
 
 export type SheetProps = { state: Decisions; sheet: Character; change: (patch: Partial<Decisions>) => void }
@@ -32,6 +32,19 @@ function ancestryTraitEntries(sheet: Character, language: Language) {
   return sheet.traits.map((entry) => ({
     id: entry.id, name: displayName(language, entry),
     text: traitText(entry, sheet.draconicElement, language === 'en'),
+  }))
+}
+
+function abilityEntry(entry: Character['features'][number] | Character['perks'][number]['entry'], language: Language) {
+  return {
+    id: entry.id, name: displayName(language, entry),
+    text: language === 'en' ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
+  }
+}
+
+function classFeatureEntries(sheet: Character, language: Language, origin?: string) {
+  return sheet.features.map((entry) => ({
+    ...abilityEntry(entry, language), source: perkSourceText(language, origin, entry.level),
   }))
 }
 
@@ -75,9 +88,20 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
   const language = useLanguage()
   const t = useT()
   const ancestry = sheet.ancestry
+  const selectedAncestryMarker = ancestry && ancestryMarker(ancestry, language)
   const heroClass = classes.find(({ id }) => id === state.heroClass)
   const gender = state.gender ?? 'masculine'
   const english = language === 'en'
+  const trainings = (origin: string) => [...sheet.trainings].filter(([, sources]) => sources.includes(origin))
+    .map(([id]) => english ? englishSkills[id] : skills[id].name).join(', ')
+  const granted = sheet.perks.flatMap(({ entry, slot }) => {
+    const { group, level } = perkAcquisition(slot)
+    if (group === 'general') return []
+    return [{ ...abilityEntry(entry, language), id: slot, group,
+      source: perkSourceText(language, undefined, level), indicator: entry.homebrew && <HomebrewPerkMarker /> }]
+  })
+  const ancestryTraining = ancestry && trainings(ancestry.name)
+  const classTraining = sheet.heroClass && trainings(sheet.heroClass.name)
   const genderChoice = <span className="gender-choice" role="radiogroup" aria-label={t('Gênero do personagem', 'Character gender')}>
     {(['masculine', 'feminine'] as const).map((value) => <label key={value}>
       <input type="radio" name="character-gender" value={value} className="sr-only" checked={gender === value}
@@ -103,6 +127,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
           roll={{ dice: ancestryDie, option: rolledAncestry, draw: rollAncestry }} />
         {ancestry && <div className="choice-description" id="ancestry-help">
           <p>{summarizeAncestry(ancestry.id, gender, english)}</p>
+          {selectedAncestryMarker && <RuleMarkers markers={[{ ...selectedAncestryMarker, iconOnly: true }]} />}
         </div>}
         {ancestry?.id === 'draken' && <div className="draconic-element">
           <SelectField id="resistance" label={t('Elemento dracônico', 'Draconic element')} value={sheet.draconicElement}
@@ -123,14 +148,23 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
       </div>
     </div>
     {(ancestry || sheet.heroClass) && <details className="identity-extra">
-      <summary>{t('Traços e treinamentos', 'Traits and training')}</summary>
-      {ancestry && <dl className="identity-facts">
-        <div><dt>{t('Tipo', 'Being type')}</dt><dd>{t(ancestry.type, englishTypes[ancestry.type] ?? ancestry.type)}</dd></div>
-        <div><dt>{t('Tamanho', 'Size')}</dt><dd>{t(ancestry.size, 'Medium')}</dd></div>
-        <div><dt>XP</dt><dd>0</dd></div>
-      </dl>}
-      {sheet.heroClass && <p className="class-training quiet">{t('Treinamentos da classe', 'Class training')} · {sheet.heroClass.trainings.map((id) => (language === 'en' ? englishSkills[id as Skill] : skills[id as Skill]?.name)).join(', ')}</p>}
-      {ancestry && <TextBlocks entries={ancestryTraitEntries(sheet, language)} />}
+      <summary>{t('Traços, talentos e treinamentos', 'Traits, perks and training')}</summary>
+      <div className="identity-origins">
+        {ancestry && <section className="identity-origin" aria-label={t('Ancestralidade', 'Ancestry')}>
+          <dl className="identity-facts">
+            <div><dt>{t('Tipo', 'Being type')}</dt><dd>{t(ancestry.type, englishTypes[ancestry.type] ?? ancestry.type)}</dd></div>
+            <div><dt>{t('Tamanho', 'Size')}</dt><dd>{t(ancestry.size, 'Medium')}</dd></div>
+            {ancestryTraining && <div className="identity-training"><dt>{t('Treinamentos', 'Training')}</dt><dd>{ancestryTraining}</dd></div>}
+          </dl>
+          <TextBlocks entries={[...ancestryTraitEntries(sheet, language), ...granted.filter(({ group }) => group === 'ancestry')]} />
+        </section>}
+        {sheet.heroClass && <section className="identity-origin" aria-label={t('Classe', 'Class')}>
+          {classTraining && <dl className="identity-facts">
+            <div className="identity-training"><dt>{t('Treinamentos', 'Training')}</dt><dd>{classTraining}</dd></div>
+          </dl>}
+          <TextBlocks entries={[...classFeatureEntries(sheet, language), ...granted.filter(({ group }) => group === 'class')]} />
+        </section>}
+      </div>
     </details>}
   </Section>
 }
@@ -266,6 +300,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
+  const markersFor = usePerkMarkers()
   const heroClass = sheet.heroClass && displayName(language, sheet.heroClass)
   const ancestry = sheet.ancestry && displayName(language, sheet.ancestry)
   const slotSource = (slot: string) => {
@@ -287,9 +322,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
         { id: 'virtuoso', name: 'Virtuoso' },
         { id: 'sneak-attack', name: t('Ataque Furtivo', 'Sneak Attack') },
       ]} onChange={(id) => change({ jesterPath: jesterPaths.find((path) => path === id) })} />}
-    <TextBlocks entries={sheet.features.map((entry) => ({ ...entry, name: displayName(language, entry),
-      text: t(entry.text, entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text),
-      source: perkSourceText(language, heroClass, entry.level) }))} />
+    <TextBlocks entries={classFeatureEntries(sheet, language, heroClass)} />
     <TextBlocks entries={[
       ...sheet.perks.filter(({ decision }) => !decision).map(({ entry, slot }) => ({ ...entry,
         name: displayName(language, entry), text: t(entry.text, englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text),
@@ -328,8 +361,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
         delete otherPerks[slot.id]
         const preview = decision ? deriveCharacter({ ...state, perks: otherPerks }) : sheet
         const eligible = perks.filter((item) => item.id !== entry?.id && preview.perkReasons(item, slot).length === 0)
-        const options = (entry ? [...eligible, entry] : eligible).map((item) => ({ id: item.id, name: displayName(language, item) }))
-          .sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))
+        const options = perkSelectOptions(entry ? [...eligible, entry] : eligible, language, markersFor)
         const requirements = !slot.grantedChoices && entry ? entry.requires.map((rule) => perkRequirementText(rule, language)) : undefined
         const variantOptions = entry?.choice === 'attribute' ? statOptions(english)
           : entry?.choice === 'training' ? optionsTraining()
@@ -344,19 +376,19 @@ export function Abilities({ state, sheet, change }: SheetProps) {
               <strong>{t('Treinamento', 'Training')}: {training.map(skillName).join(t(' ou ', ' or '))}</strong>
               {' '}<span>{otherRequirements}</span>
             </p>}
-            <RandomSelectField id={`${fieldId}-input`} label={label} value={decision?.id ?? ''} options={options}
+            <RandomSelectField id={`${fieldId}-input`} label={label} value={decision?.id ?? ''} options={options} showSelectedIndicators
               blank={options.length ? undefined : t('Nenhum talento elegível', 'No eligible perks')}
               randomLabel={t('Sortear talento', 'Randomize perk')}
               descriptionId={training ? `${fieldId}-training` : undefined}
               onChange={(id) => setPerk(slot.id, id ? { id } : undefined)} />
             {entry && <details key={entry.id} className="reference catalog-detail">
               <summary><span className="marked-title">
-                <span>{slot.grantedChoices ? t('Descrição', 'Description') : t('Descrição e pré-requisitos', 'Description and prerequisites')}</span>
-                {entry.homebrew && <HomebrewPerkMarker />}
+                <span>{displayName(language, entry)}</span>
+                <RuleMarkers markers={markersFor(entry)} />
               </span>{source && <small>{source}</small>}</summary>
               <div className="catalog-description">
                 <p className="mechanics"><MechanicalText text={t(entry.text, entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text)} /></p>
-                {requirements?.length ? <p className="quiet">{requirements.join(' · ')}</p> : null}
+                {!!requirements?.length && <p className="quiet"><strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}</p>}
               </div>
             </details>}
           </div>

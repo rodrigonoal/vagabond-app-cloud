@@ -17,7 +17,8 @@ import { displayName, useLanguage, useT } from './language'
 import { skillOptions, statOptions } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
 import { SpellPicker } from './SpellPicker'
-import { HomebrewPerkMarker } from './PerkIndicators'
+import { perkSelectOptions, usePerkMarkers } from './PerkIndicators'
+import { RuleMarkers } from './RuleMarker'
 import { perkSourceText } from './perk-text'
 
 export function CreateProgress({ state, sheet, change }: {
@@ -234,10 +235,10 @@ function LevelPerk({ prefix, field, label, perks, value, preview, change }: {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
+  const markersFor = usePerkMarkers()
   const entry = value && perkById.get(value.id)
   const slot = `level-${preview.level}${field === 'fightingStyle' ? '-fighter' : ''}`
-  const options = perks.map((item) => ({ id: item.id, name: displayName(language, item) }))
-    .sort((a, b) => a.name.localeCompare(b.name, language))
+  const options = perkSelectOptions(perks, language, markersFor)
   const variants = entry?.choice === 'attribute' ? statOptions(english).filter(({ id }) => id === value?.variant || (preview.attributes[id] ?? 7) < 7)
     : entry?.choice === 'training' ? skillOptions(english).filter(({ id }) => id === value?.variant || !preview.trainings.has(id))
       : entry?.choice === 'being-type' ? Object.entries(beingTypes).filter(([id]) => !preview.perks.some((perk) =>
@@ -245,7 +246,7 @@ function LevelPerk({ prefix, field, label, perks, value, preview, change }: {
         .map(([id, name]) => ({ id, name: t(name, `${id[0].toUpperCase()}${id.slice(1)}`) })) : []
   const selectVariant = (variant: string) => { if (value) change({ ...value, variant: variant || undefined }) }
   return <div className="advance-perk">
-    <SelectField id={`${prefix}-${field}`} label={label} value={value?.id ?? ''} options={options}
+    <SelectField id={`${prefix}-${field}`} label={label} value={value?.id ?? ''} options={options} showSelectedIndicators
       onChange={(id) => change(id ? { id } : undefined)} />
     {entry?.choice === 'spell' ? <SpellPicker id={`${prefix}-${field}-variant`} label={t('Feitiço do talento', 'Perk spell')}
       value={value?.variant ?? ''} available={({ id }) => !preview.spells.some(({ entry }) => entry.id === id)}
@@ -253,8 +254,8 @@ function LevelPerk({ prefix, field, label, perks, value, preview, change }: {
       : entry?.choice && <SelectField id={`${prefix}-${field}-variant`} label={t('Escolha do talento', 'Perk choice')}
         value={value?.variant ?? ''} options={variants} onChange={selectVariant} />}
     {entry && <TextBlocks entries={[{
-      id: entry.id, name: t('Efeito do talento', 'Perk effect'),
-      indicator: entry.homebrew && <HomebrewPerkMarker />,
+      id: entry.id, name: displayName(language, entry),
+      indicator: <RuleMarkers markers={markersFor(entry)} />,
       text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
     }]} />}
   </div>

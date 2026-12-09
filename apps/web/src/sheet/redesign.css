@@ -79,7 +79,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: .6rem clamp(.8rem, 2vw, 1.25rem);
-  width: min(76rem, 100%);
+  width: 100%;
   margin: 0 auto .45rem;
   padding: var(--page-header-padding);
   border-top: 1px solid var(--accent);
@@ -345,7 +345,17 @@
 .character-sheet .identity-extra[open] > summary { margin-bottom: .5rem; }
 .ancestry-ruling { margin-block: .8rem; }
 .ancestry-ruling .check-field { font-size: .96rem; padding: 0 .76rem .65rem; }
-.identity-facts { background: transparent; padding-left: 0; }
+.identity-origins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.identity-origin { min-width: 0; padding: .6rem .7rem; border: 1px solid var(--rule); border-radius: .3rem; }
+.identity-origin:only-child { grid-column: 1 / -1; }
+.identity-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem .6rem; }
+.identity-facts dt { font-size: .8125rem; color: var(--muted); }
+.identity-facts dd { font-weight: 650; }
+.identity-training { grid-column: 1 / -1; }
+.identity-origin .text-blocks { margin-top: .55rem; }
+@media (max-width: 42rem) {
+  .identity-origins { grid-template-columns: minmax(0, 1fr); }
+}
 #identidade .section-heading > span { max-width: none; }
 .gender-choice { display: inline-flex; gap: .12rem; padding: .15rem; background: var(--paper); border: 1px solid var(--border); border-radius: .3rem; }
 .gender-choice label { position: relative; }
@@ -593,11 +603,14 @@
 .marked-title { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
 .formula-title, .spell-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; min-width: 0; }
 .reference-marker { display: inline-flex; align-items: center; gap: .25rem; color: var(--accent); font-size: .79rem; font-weight: 700; }
-.reference-marker-magic, .reference-marker-mana { color: var(--markerMagic); }
+.reference-marker-magic, .reference-marker-mana, .reference-marker-makeup-kit { color: var(--markerMagic); }
 .reference-marker-exploration { color: var(--olive); }
 .reference-marker-homebrew { color: var(--accent); }
-.reference-marker-social { color: var(--markerSocial); }
+.reference-marker-social, .reference-marker-tarot-cards { color: var(--markerSocial); }
 .reference-marker-requirement { color: var(--muted); }
+.reference-marker-shield, .reference-marker-heavy-armor { color: var(--markerFinesse); }
+.reference-marker-light-armor { color: var(--accent); }
+.reference-marker-medium-armor { color: var(--markerMediumArmor); }
 .reference-marker-requirement svg { width: .8rem; height: .8rem; }
 .reference-marker-buff, .reference-marker-healing { color: var(--markerHealing); }
 .reference-marker-debuff, .reference-marker-fire { color: var(--markerFire); }

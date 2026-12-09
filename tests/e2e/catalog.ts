@@ -1,9 +1,10 @@
 import { expect, type Page } from '@playwright/test'
 
 export async function openCatalog(page: Page, id: string) {
-  const field = page.locator(`#${id}`)
+  const field = page.locator(`#${id}[role="combobox"], #${id}-input[role="combobox"]`)
   await field.click()
   await expect(field).toHaveAttribute('aria-expanded', 'true')
+  return page.getByRole('listbox')
 }
 
 export async function filterCatalog(page: Page, id: string, query: string) {

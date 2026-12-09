@@ -52,19 +52,27 @@ export function RollButton({ label, dice, onRoll, describe, disabled, draw }: {
   </div>
 }
 
-export function SelectField({ id, label, labelContent, value, options, onChange, blank, disabled = false, descriptionId, roll }: {
-  id: string; label: string; labelContent?: ReactNode; value: string; options: Option[]; onChange: (value: string) => void; blank?: string; disabled?: boolean; descriptionId?: string; roll?: OptionRoll
+export function SelectField({ id, label, labelContent, value, options, onChange, blank, disabled = false, descriptionId, roll,
+  showSelectedIndicators = false, hideUnavailableOption = false }: {
+  id: string; label: string; labelContent?: ReactNode; value: string; options: Option[]; onChange: (value: string) => void; blank?: string;
+  disabled?: boolean; descriptionId?: string; roll?: OptionRoll; showSelectedIndicators?: boolean; hideUnavailableOption?: boolean
 }) {
   const invalidValue = value && !options.some((option) => option.id === value)
   const t = useT()
   const flash = useValueFlash(value)
   const choices = [{ id: '', name: blank ?? t('Selecione', 'Select') }, ...options]
   if (invalidValue) choices.splice(1, 0, { id: value, name: t('Escolha anterior indisponível', 'Previous choice unavailable') })
-  const field = options.some((option) => option.indicators) ? <div className="field" ref={flash}>
+  const field = showSelectedIndicators || options.some((option) => option.indicators) ? <div className="field" ref={flash}>
     <span id={`${id}-label`}>{labelContent ?? label}</span>
     <Select id={id} labelId={`${id}-label`} className="select-with-indicators" size="small" displayEmpty
       value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}
-      renderValue={(selected) => choices.find((option) => option.id === selected)?.name}>
+      SelectDisplayProps={showSelectedIndicators ? { 'aria-labelledby': `${id}-label` } : undefined}
+      renderValue={(selected) => {
+        const option = choices.find(({ id }) => id === selected)
+        return showSelectedIndicators && option?.indicators
+          ? <span className="catalog-selection"><span>{option.name}</span>{option.indicators}</span>
+          : option?.name
+      }}>
       {choices.map((option) => <MenuItem key={option.id} value={option.id} data-option-id={option.id}>
         <span className="catalog-option"><strong>{option.name}</strong>{option.indicators}{option.hint && <small>{option.hint}</small>}</span>
       </MenuItem>)}
@@ -72,7 +80,9 @@ export function SelectField({ id, label, labelContent, value, options, onChange,
   </div> : <label className="field" htmlFor={id} ref={flash}>
     <span>{labelContent ?? label}</span>
     <select id={id} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}>
-      {choices.map((option) => <option key={option.id} value={option.id}>{option.name}{option.hint ? ` · ${option.hint}` : ''}</option>)}
+      {choices.map((option) => <option key={option.id} value={option.id} hidden={hideUnavailableOption && Boolean(invalidValue) && option.id === value}>
+        {option.name}{option.hint ? ` · ${option.hint}` : ''}
+      </option>)}
     </select>
   </label>
   return roll ? <div className="rollable-field">
@@ -199,7 +209,7 @@ export function focusIssue({ field, area }: Pick<Issue, 'field' | 'area'>) {
     ?? (area === 'equipamento' ? document.getElementById('compras') : null)
     ?? document.getElementById(`${area}-heading`)
   if (!destination) return false
-  const target = destination.matches('.perk-picker, .spell-picker, .formula-picker') ? destination.querySelector<HTMLElement>('select') ?? destination
+  const target = destination.matches('.perk-picker, .spell-picker, .formula-picker, .starting-pack') ? destination.querySelector<HTMLElement>('select, [role="combobox"]') ?? destination
     : destination.matches('details') ? destination.querySelector<HTMLElement>(':scope > summary') ?? destination
     : destination.matches('label, #wielding') ? destination.querySelector<HTMLElement>('input, select, button') ?? destination
       : destination

@@ -27,7 +27,6 @@ import type { CampaignConnection } from './campaign-desk'
 import { CloudError, cloud, cloudSessionCheck } from './api'
 import { clearCloudHeroDrafts, cloudHeroDraft, removeCloudHeroDraft } from './hero-draft'
 import type { CloudHero } from './hero-draft'
-import './cloud.css'
 
 type Config = { enabled: boolean }
 type CloudSave = { key: string; state: Decisions; id?: string; revision?: number; path: string; method: string; data: unknown; portrait?: PortraitDraft }

@@ -24,7 +24,7 @@ import type { CharacterGender } from '@vagabond/domain/choices'
 import { spellById } from '@vagabond/domain/abilities'
 import { bestiaryLimits, eligibleBestiaryCreature } from '@vagabond/domain/player-creatures'
 import { supportedLevel } from '@vagabond/domain/progress'
-import { contains, SelectField } from './controls'
+import { contains } from './controls'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { perkRequirementText } from './perk-text'
@@ -44,7 +44,8 @@ import { AncestryReference } from './AdditionalReferences'
 import { CreatureReference, creatureType, creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
 import { BookPages } from './BookPages'
-import { HomebrewFilter, matchesHomebrew } from './HomebrewFilter'
+import { matchesHomebrew, useHomebrewOptions } from './HomebrewFilter'
+import { availableFilters, ReferenceFilter } from './reference-filters'
 import { bestiaryUseForPage, referenceCatalogs, referenceLabels, referencePages } from './reference-routes'
 import type { ReferenceCatalog } from './reference-routes'
 
@@ -79,6 +80,22 @@ function matchesPerkFilters({ requires }: Perk, filters: typeof defaultPerkFilte
     return spell === 'any-known' ? rule.any.length === 0 : rule.any.includes(spell)
   })
   return matchingTraining && matchingStat && matchingSpell
+}
+
+function matchesSpellFilters(entry: (typeof spells)[number], filters: typeof defaultSpellFilters & { homebrew: string }) {
+  const { damage, effect, homebrew } = filters
+  return matchesHomebrew(entry, homebrew)
+    && (!damage || (damage === 'none' ? entry.damageBase === null : entry.damageBase === damage))
+    && (!effect || effectsOfSpell(entry.id).some((id) => effect === id))
+}
+
+function matchesAlchemyFilters(entry: (typeof alchemyItems)[number], filters: typeof defaultAlchemyFilters & { homebrew: string }) {
+  const { kind, maxPrice, homebrew } = filters
+  return matchesHomebrew(entry, homebrew) && (!kind || entry.kind === kind) && (!maxPrice || entry.price <= Number(maxPrice))
+}
+
+function matchesCreatureFilters(entry: (typeof creatureProfiles)[number], { homebrew, hitDice }: { homebrew: string; hitDice: string }) {
+  return matchesHomebrew(entry, homebrew) && (!hitDice || entry.hd === Number(hitDice))
 }
 
 export function ReferenceCard({ title, preview, kind, markers = [], metadata, open, actionLabel }: {
@@ -159,6 +176,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const beastMarkersFor = useBeastMarkers()
   const markersFor = useFormulaMarkers()
   const classMarkersFor = useClassMarkers()
+  const homebrewOptions = useHomebrewOptions()
   const matches = (searchable: (string | null | undefined)[]) => {
     if (!words.length) return true
     const text = distanceText(searchable.join(' '), english)
@@ -166,17 +184,16 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   }
   const compare = (a: string, b: string) => a.localeCompare(b, english ? 'en' : 'pt-BR')
   const sortOptions = (options: { id: string; name: string }[]) => options.sort((a, b) => compare(a.name, b.name))
-  const spellResults = catalog === 'spells' ? spells.filter((entry) => {
-    if (!matchesHomebrew(entry, homebrew)) return false
-    const { damage, effect } = spellFilters
-    if (damage && (damage === 'none' ? entry.damageBase !== null : entry.damageBase !== damage)) return false
-    const effects = effectsOfSpell(entry.id)
-    if (effect && !effects.some((id) => effect === id)) return false
+  const spellCandidates = catalog === 'spells' ? spells.filter((entry) => {
     const spell = english ? englishSpells[entry.id] ?? entry : entry
     return matches([entry.name, entry.original, ...(entry.aliases ?? []), spell.damageBase,
-      spell.description, spell.duration, spell.critical, spell.upcast, ...effects.map((id) => effectLabels[id])])
-  }).sort((a, b) => compare(displayName(language, a), displayName(language, b))) : []
-  const perkResults = catalog === 'perks' ? perks.filter((entry) => matchesHomebrew(entry, homebrew) && matchesPerkFilters(entry, perkFilters)).map((entry) => {
+      spell.description, spell.duration, spell.critical, spell.upcast, ...effectsOfSpell(entry.id).map((id) => effectLabels[id])])
+  }) : []
+  const spellSelection = { ...spellFilters, homebrew }
+  const spellOptions = availableFilters(spellCandidates, spellSelection, matchesSpellFilters)
+  const spellResults = spellCandidates.filter((entry) => matchesSpellFilters(entry, spellSelection))
+    .sort((a, b) => compare(displayName(language, a), displayName(language, b)))
+  const perkCandidates = catalog === 'perks' ? perks.map((entry) => {
     const description = english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text
     const requirements = entry.requires.map((rule) => perkRequirementText(rule, language))
     const requiredSpellNames = entry.requires.flatMap((rule) => rule.kind === 'spell' ? rule.any : []).flatMap((id) => {
@@ -185,18 +202,23 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     })
     return { entry, name: displayName(language, entry), description, requirements, requiredSpellNames }
   }).filter(({ entry, description, requirements, requiredSpellNames }) =>
-    matches([entry.name, entry.original, ...(entry.aliases ?? []), description, ...requirements, ...requiredSpellNames]))
-    .sort((a, b) => compare(a.name, b.name)) : []
-  const alchemyResults = catalog === 'alchemy' ? alchemyItems.filter((entry) => {
-    const { kind, maxPrice } = alchemyFilters
-    return matchesHomebrew(entry, homebrew) && (!kind || entry.kind === kind) && (!maxPrice || entry.price <= Number(maxPrice))
-  }).map((entry) => {
+    matches([entry.name, entry.original, ...(entry.aliases ?? []), description, ...requirements, ...requiredSpellNames])) : []
+  const perkSelection = { ...perkFilters, homebrew }
+  const matchesPerkSelection = ({ entry }: (typeof perkCandidates)[number], filters: typeof perkSelection) =>
+    matchesHomebrew(entry, filters.homebrew) && matchesPerkFilters(entry, filters)
+  const perkOptions = availableFilters(perkCandidates, perkSelection, matchesPerkSelection)
+  const perkResults = perkCandidates.filter((candidate) => matchesPerkSelection(candidate, perkSelection))
+    .sort((a, b) => compare(a.name, b.name))
+  const alchemyCandidates = catalog === 'alchemy' ? alchemyItems.map((entry) => {
     const name = displayName(language, entry)
     const description = alchemyDescription(entry, english)
     const metadata = [entry.kind && alchemyKindName(entry.kind, english), money(entry.price, english)].filter(Boolean).join(' · ')
     return { entry, name, description, metadata }
-  }).filter(({ entry, description, metadata }) => matches([entry.name, entry.original, description, metadata]))
-    .sort((a, b) => compare(a.name, b.name)) : []
+  }).filter(({ entry, description, metadata }) => matches([entry.name, entry.original, description, metadata])) : []
+  const alchemySelection = { ...alchemyFilters, homebrew }
+  const alchemyOptions = availableFilters(alchemyCandidates, alchemySelection, ({ entry }, filters) => matchesAlchemyFilters(entry, filters))
+  const alchemyResults = alchemyCandidates.filter(({ entry }) => matchesAlchemyFilters(entry, alchemySelection))
+    .sort((a, b) => compare(a.name, b.name))
   const classResults = catalog === 'classes' ? classes.map((entry) => ({
     entry, title: titleCase(characterName(entry, gender, english)), preview: describeClass(entry, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
@@ -214,8 +236,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     familiar: t('Seres Pequenos com 1 DV.', 'Small Beings with 1 HD.'),
   }[creatureUse]
   const hitDiceOptions = [...new Set(bestiaryProfiles.map(({ hd }) => hd))].sort((a, b) => a - b)
-  const creatureResults = bestiaryProfiles
-    .filter((entry) => matchesHomebrew(entry, homebrew) && (!hitDice || entry.hd === Number(hitDice)))
+  const creatureCandidates = bestiaryProfiles
     .map((entry) => ({ entry, markers: beastMarkersFor(entry.beast ?? entry) }))
     .filter(({ entry, markers }) => {
       if (!words.length) return true
@@ -224,6 +245,9 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         entry.beast?.description[language],
         ...facts, ...creatureRuleSearch.get(entry.id) ?? [], ...markers.map(({ label }) => label)])
     })
+  const creatureSelection = { homebrew, hitDice }
+  const creatureOptions = availableFilters(creatureCandidates, creatureSelection, ({ entry }, filters) => matchesCreatureFilters(entry, filters))
+  const creatureResults = creatureCandidates.filter(({ entry }) => matchesCreatureFilters(entry, creatureSelection))
     .sort((a, b) => compare(displayName(language, a.entry), displayName(language, b.entry)))
   const hasResults = {
     spells: spellResults.length, perks: perkResults.length, alchemy: alchemyResults.length,
@@ -234,7 +258,12 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     bestiary: [hitDice], classes: undefined, ancestries: undefined,
   }[catalog]
   const hasActiveFilters = Boolean(homebrew) || filterValues?.some(Boolean)
-  const collapsibleFilters = fullScreen && Boolean(filterValues) && catalog !== 'bestiary'
+  const sourceOptions = ({
+    spells: spellOptions, perks: perkOptions, alchemy: alchemyOptions, bestiary: creatureOptions,
+    classes: undefined, ancestries: undefined,
+  })[catalog]?.('homebrew', homebrewOptions) ?? []
+  const showFilterGroup = catalog === 'bestiary' || Boolean(hasActiveFilters || spellCandidates.length || perkCandidates.length || alchemyCandidates.length)
+  const collapsibleFilters = fullScreen && showFilterGroup && catalog !== 'bestiary'
   const HeaderIcon = referenceIcons[catalog]
   const catalogLabel = t(...referenceLabels[catalog])
   return <main className="library-page reference-page" id={referencePages[catalog]} tabIndex={-1}>
@@ -250,7 +279,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         })}
       </nav>
     </LibraryHeader>
-    {(searchLabel || filterValues) && <div className="reference-toolbar" data-collapsible={collapsibleFilters}>
+    {(searchLabel || showFilterGroup) && <div className="reference-toolbar" data-collapsible={collapsibleFilters}>
       {searchLabel && <div role="search" className="reference-search" aria-label={searchLabel}>
         <label className="field" htmlFor="reference-query">
           <span>{searchLabel}</span>
@@ -262,41 +291,41 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         aria-controls={filtersId} startIcon={<SlidersHorizontal size={16} aria-hidden="true" />} onClick={() => setShowFilters(!showFilters)}>
         {t('Filtros', 'Filters')}
       </Button>}
-      {filterValues && <div id={filtersId} className="reference-filters" role="group"
+      {showFilterGroup && <div id={filtersId} className="reference-filters" role="group"
         hidden={collapsibleFilters && !showFilters} aria-label={t('Filtros da referência', 'Reference filters')}>
         {catalog === 'spells' ? <>
-          <SelectField id="reference-damage" label={t('Tipo de dano', 'Damage type')} value={spellFilters.damage}
-            blank={t('Todos os tipos', 'All damage types')} options={[
+          <ReferenceFilter id="reference-damage" label={t('Tipo de dano', 'Damage type')} value={spellFilters.damage}
+            blank={t('Todos os tipos', 'All damage types')} options={spellOptions('damage', [
               ...sortOptions(Object.entries(damageTypes).map(([id, { name }]) => ({ id, name: t(id, name) }))),
               { id: 'none', name: t('Sem dano direto', 'No direct damage') },
-            ]} onChange={(damage) => setSpellFilters({ ...spellFilters, damage })} />
-          <SelectField id="reference-effect" label={t('Efeito do feitiço', 'Spell effect')} value={spellFilters.effect}
-            blank={t('Todos os efeitos', 'All effects')} options={spellEffects.map((id) => ({ id, name: effectLabels[id] }))}
+            ])} onChange={(damage) => setSpellFilters({ ...spellFilters, damage })} />
+          <ReferenceFilter id="reference-effect" label={t('Efeito do feitiço', 'Spell effect')} value={spellFilters.effect}
+            blank={t('Todos os efeitos', 'All effects')} options={spellOptions('effect', spellEffects.map((id) => ({ id, name: effectLabels[id] })))}
             onChange={(effect) => setSpellFilters({ ...spellFilters, effect })} />
         </> : catalog === 'perks' ? <>
-          <SelectField id="reference-training" label={t('Treinamento exigido', 'Required training')} value={perkFilters.training}
-            blank={t('Todos os talentos', 'All perks')} options={[
+          <ReferenceFilter id="reference-training" label={t('Treinamento exigido', 'Required training')} value={perkFilters.training}
+            blank={t('Todos os talentos', 'All perks')} options={perkOptions('training', [
               { id: 'required', name: t('Exige algum treino', 'Requires training') },
               ...sortOptions(skillIds.map((id) => ({ id, name: t(skills[id].name, englishSkills[id]) }))),
-            ]} onChange={(training) => setPerkFilters({ ...perkFilters, training })} />
-          <SelectField id="reference-stat" label={t('Atributo exigido', 'Required stat')} value={perkFilters.stat}
-            blank={t('Todos os talentos', 'All perks')} options={[
+            ])} onChange={(training) => setPerkFilters({ ...perkFilters, training })} />
+          <ReferenceFilter id="reference-stat" label={t('Atributo exigido', 'Required stat')} value={perkFilters.stat}
+            blank={t('Todos os talentos', 'All perks')} options={perkOptions('stat', [
               { id: 'required', name: t('Exige algum atributo', 'Requires a stat') },
               ...sortOptions(statIds.map((id) => ({ id, name: t(stats[id], englishStats[id]) }))),
-            ]} onChange={(stat) => setPerkFilters({ ...perkFilters, stat })} />
-          <SelectField id="reference-spell" label={t('Feitiço exigido', 'Required spell')} value={perkFilters.spell}
-            blank={t('Todos os talentos', 'All perks')} options={[
+            ])} onChange={(stat) => setPerkFilters({ ...perkFilters, stat })} />
+          <ReferenceFilter id="reference-spell" label={t('Feitiço exigido', 'Required spell')} value={perkFilters.spell}
+            blank={t('Todos os talentos', 'All perks')} options={perkOptions('spell', [
               { id: 'required', name: t('Tem pré-requisito de feitiço', 'Has a spell prerequisite') },
               { id: 'any-known', name: t('Aceita qualquer feitiço conhecido', 'Accepts any known spell') },
               { id: 'creates-object', name: t('Exige um feitiço que crie objetos', 'Requires a spell that creates objects') },
               ...sortOptions(spells.filter(({ id }) => requiredSpellIds.has(id)).map((entry) => ({ id: entry.id, name: displayName(language, entry) }))),
-            ]} onChange={(spell) => setPerkFilters({ ...perkFilters, spell })} />
+            ])} onChange={(spell) => setPerkFilters({ ...perkFilters, spell })} />
         </> : catalog === 'alchemy' ? <>
-          <SelectField id="reference-alchemy-kind" label={t('Tipo de item', 'Item type')} value={alchemyFilters.kind}
-            blank={t('Todos os tipos', 'All item types')} options={sortOptions(alchemyKinds.map((id) => ({ id, name: alchemyKindName(id, english) })))}
+          <ReferenceFilter id="reference-alchemy-kind" label={t('Tipo de item', 'Item type')} value={alchemyFilters.kind}
+            blank={t('Todos os tipos', 'All item types')} options={alchemyOptions('kind', sortOptions(alchemyKinds.map((id) => ({ id, name: alchemyKindName(id, english) }))))}
             onChange={(kind) => setAlchemyFilters({ ...alchemyFilters, kind })} />
-          <SelectField id="reference-alchemy-price" label={t('Valor máximo', 'Maximum price')} value={alchemyFilters.maxPrice}
-            blank={t('Qualquer valor', 'Any price')} options={alchemyPriceLimits.map((price) => ({ id: String(price), name: money(price, english) }))}
+          <ReferenceFilter id="reference-alchemy-price" label={t('Valor máximo', 'Maximum price')} value={alchemyFilters.maxPrice}
+            blank={t('Qualquer valor', 'Any price')} options={alchemyOptions('maxPrice', alchemyPriceLimits.map((price) => ({ id: String(price), name: money(price, english) })))}
             onChange={(maxPrice) => setAlchemyFilters({ ...alchemyFilters, maxPrice })} />
         </> : catalog === 'bestiary' && <>
           <label className="field" htmlFor="reference-creature-use">
@@ -306,14 +335,18 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
               setHitDice('')
               setQueries({ ...queries, bestiary: '' })
             }}>
-              {Object.entries(creatureUses).map(([use, [pt, en]]) => <option key={use} value={use}>{t(pt, en)}</option>)}
+              {Object.entries(creatureUses)
+                .filter(([use]) => use === creatureUse || creatureProfiles.some((entry) =>
+                  matchesHomebrew(entry, homebrew) && eligibleBestiaryCreature(entry, use as BestiaryUse)))
+                .map(([use, [pt, en]]) => <option key={use} value={use}>{t(pt, en)}</option>)}
             </select>
           </label>
-          {creatureUse !== 'familiar' && <SelectField id="reference-hit-dice" label={t('Dados de Vida', 'Hit Dice')}
+          {creatureUse !== 'familiar' && <ReferenceFilter id="reference-hit-dice" label={t('Dados de Vida', 'Hit Dice')}
             value={hitDice} blank={t('Qualquer DV', 'Any HD')} onChange={setHitDice}
-            options={hitDiceOptions.map((hd) => ({ id: String(hd), name: String(hd) }))} />}
+            options={creatureOptions('hitDice', hitDiceOptions.map((hd) => ({ id: String(hd), name: String(hd) })))} />}
         </>}
-        {filterValues && <HomebrewFilter id="reference-homebrew" value={homebrew} onChange={setHomebrew} />}
+        <ReferenceFilter id="reference-homebrew" label={t('Origem', 'Source')} value={homebrew} onChange={setHomebrew}
+          blank={t('Todo o conteúdo', 'All content')} options={sourceOptions} />
         {hasActiveFilters && <Button type="button" className="reference-clear-filters" onClick={() => {
           if (catalog === 'spells') setSpellFilters(defaultSpellFilters)
           else if (catalog === 'perks') setPerkFilters(defaultPerkFilters)

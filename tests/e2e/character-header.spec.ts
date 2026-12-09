@@ -24,7 +24,7 @@ const profiles: { id: string; identity: string; markers: string[]; portrait: boo
 for (const profile of profiles) {
   for (const width of [1440, 320]) {
     for (const theme of ['light', 'dark'] as const) {
-      test(`cabeçalho contínuo para ${profile.id} · ${width} px · ${theme}`, async ({ page }, info) => {
+      test(`cabeçalho alinhado para ${profile.id} · ${width} px · ${theme}`, async ({ page }, info) => {
         await page.setViewportSize({ width, height: 900 })
         await page.addInitScript(({ state, portrait }) => {
           localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: state }))
@@ -84,8 +84,16 @@ for (const profile of profiles) {
           color: getComputedStyle(item).color,
           svg: item.querySelector('svg')?.innerHTML,
         })))
+        const expectHeaderAligned = async (selector: string) => {
+          const headerBox = (await header.boundingBox())!
+          const bodyBox = (await page.locator(selector).boundingBox())!
+          expect(headerBox.x).toBeCloseTo(bodyBox.x)
+          expect(headerBox.width).toBeCloseTo(bodyBox.width)
+        }
+        await expectHeaderAligned('.play-board')
         const playing = await layout()
-        const playingBody = (await page.locator('#ficha').boundingBox())!
+        const playingWidth = playing[0][2]
+        let editLayout: typeof playing | undefined
         const playingMarkers = await marks()
         expect(playingMarkers.map(({ tone }) => tone)).toEqual(profile.markers)
         await header.screenshot({ path: info.outputPath('jogar.png'), animations: 'disabled' })
@@ -94,10 +102,24 @@ for (const profile of profiles) {
           await expect(edit).toHaveAttribute('aria-pressed', 'true')
           await expect(play).toHaveAttribute('aria-pressed', 'false')
           await page.mouse.move(0, 0)
-          expect(await layout()).toEqual(playing)
+          await expectHeaderAligned('.editor-grid')
+          const editing = await layout()
           if (width === 1440) {
-            expect((await page.locator('#ficha').boundingBox())!.width).toBeLessThan(playingBody.width)
+            expect(editing[0][2]).toBe(1216)
+            expect(editing[0][2]).toBeLessThan(playingWidth)
+          } else {
+            expect(editing).toEqual(playing)
           }
+          if (editLayout) expect(editing).toEqual(editLayout)
+          editLayout = editing
+          const help = page.locator('#ancestry-help')
+          const ancestryIcon = help.locator('.reference-marker-ancestry')
+          await expect(ancestryIcon).toBeVisible()
+          const summary = (await help.getByRole('paragraph').boundingBox())!
+          expect((await ancestryIcon.boundingBox())!.y).toBeGreaterThanOrEqual(summary.y + summary.height)
+          expect(await ancestryIcon.locator('svg').innerHTML()).toBe(playingMarkers[0].svg)
+          await expect(ancestryIcon).toHaveCSS('color', playingMarkers[0].color)
+          await expect(help.locator('svg.lucide-book-open')).toHaveCount(0)
           expect(await marks()).toEqual(playingMarkers)
           if (attempt === 0) await header.screenshot({ path: info.outputPath('editar.png'), animations: 'disabled' })
           await play.click()

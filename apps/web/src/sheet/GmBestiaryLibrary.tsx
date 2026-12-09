@@ -10,10 +10,11 @@ import { BookPages } from './BookPages'
 import { fold } from './controls'
 import { creatureType } from './CreatureReference'
 import { GmLibraryPanel } from './GmLibraryPanel'
-import { HomebrewFilter, matchesHomebrew } from './HomebrewFilter'
+import { matchesHomebrew, useHomebrewOptions } from './HomebrewFilter'
 import { displayName, LanguageContext, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { ReferenceCard } from './RulesReference'
+import { availableFilters, ReferenceFilter } from './reference-filters'
 import type { RuleMarker } from './RuleMarker'
 import { followGmLibraryEntry, gmLibraryHref, openGmLibraryEntry } from './reference-routes'
 
@@ -40,6 +41,24 @@ const traits = {
 type Trait = keyof typeof traits
 const hasTrait = (entry: GmReferenceProfile, trait: Trait) => trait === 'boss' ? entry.boss
   : entry.actions.some((action) => (trait === 'cast' ? /\[Cast\b/i : trait === 'ranged' ? /\[Ranged(?: Attack)?\b/i : /\bMagic (?:Ward|Resistance)\b/i).test(action))
+
+function matchesProfileFilters(profile: GmReferenceProfile, filters: ProfileFilters) {
+  return matchesHomebrew(profile, filters.homebrew)
+    && (!filters.type || profile.types.includes(filters.type))
+    && (!filters.size || profile.size.split(/[\[\]/]/).includes(filters.size))
+    && (!filters.movement || profile.moves.some((type) => type === filters.movement))
+    && (!filters.damage || profile.damage.some((type) => type === filters.damage))
+    && (!filters.immune || hasWord(profile.stats.Immune, filters.immune))
+    && (!filters.status || hasWord(profile.stats['Status Immunities'], filters.status === 'Charmed' ? 'Charm(?:ed)?'
+      : filters.status === 'Fatigued' ? 'Fatigue(?:d)?' : filters.status))
+    && (!filters.weak || hasWord(profile.stats.Weak, filters.weak))
+    && (!filters.trait || hasTrait(profile, filters.trait as Trait))
+    && numberKeys.every((key) => {
+      const range = filters.ranges[key]
+      return !range || !range.min && !range.max || profile.numbers[key].some((value) =>
+        (!range.min || value >= Number(range.min)) && (!range.max || value <= Number(range.max)))
+    })
+}
 
 function originalActions(lines: string[]) {
   const sections: { title: string; entries: string[] }[] = [{ title: 'Actions and Abilities', entries: [] }]
@@ -110,6 +129,7 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
   const [sort, setSort] = useState<GmProfileNumber | 'name'>('name')
   const [descending, setDescending] = useState(false)
   const [advanced, setAdvanced] = useState(false)
+  const homebrewOptions = useHomebrewOptions()
   const names: Record<GmProfileNumber, string> = { hd: t('Dados de Vida', 'Hit Dice'), hp: t('Pontos de Vida', 'Hit Points'),
     threat: t('Nível de Ameaça', 'Threat Level'), armor: t('Armadura', 'Armor'), morale: t('Moral', 'Morale') }
   const chosen = active && entry ? gmReferenceProfileById.get(entry) : undefined
@@ -117,23 +137,11 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
     + Object.values(filters.ranges).filter((range) => range.min || range.max).length
   const patch = <K extends keyof ProfileFilters>(key: K, value: ProfileFilters[K]) => setFilters((state) => ({ ...state, [key]: value }))
 
-  const results = useMemo(() => {
+  const candidates = useMemo(() => {
     const words = query.trim().split(/\s+/).filter(Boolean).map(fold)
-    return gmReferenceProfiles.filter((profile) => matchesHomebrew(profile, filters.homebrew)
-      && (!filters.type || profile.types.includes(filters.type))
-      && (!filters.size || profile.size.split(/[\[\]/]/).includes(filters.size))
-      && (!filters.movement || profile.moves.some((type) => type === filters.movement))
-      && (!filters.damage || profile.damage.some((type) => type === filters.damage))
-      && (!filters.immune || hasWord(profile.stats.Immune, filters.immune))
-      && (!filters.status || hasWord(profile.stats['Status Immunities'], filters.status === 'Charmed' ? 'Charm(?:ed)?'
-        : filters.status === 'Fatigued' ? 'Fatigue(?:d)?' : filters.status))
-      && (!filters.weak || hasWord(profile.stats.Weak, filters.weak))
-      && (!filters.trait || hasTrait(profile, filters.trait as Trait))
-      && numberKeys.every((key) => {
-        const range = filters.ranges[key]
-        return !range || !range.min && !range.max || profile.numbers[key].some((value) =>
-          (!range.min || value >= Number(range.min)) && (!range.max || value <= Number(range.max)))
-      }) && words.every((word) => (keywords.get(profile.id) ?? '').includes(word)))
+    return gmReferenceProfiles.filter(({ id }) => words.every((word) => (keywords.get(id) ?? '').includes(word)))
+  }, [query])
+  const results = useMemo(() => candidates.filter((profile) => matchesProfileFilters(profile, filters))
       .sort((left, right) => {
         const alphabetical = displayName(language, left).localeCompare(displayName(language, right), language)
         const order = descending ? -1 : 1
@@ -142,23 +150,39 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
         const b = right.numbers[sort][0]
         if (a === undefined || b === undefined) return Number(a === undefined) - Number(b === undefined) || alphabetical
         return (a - b) * order || alphabetical
-      })
-  }, [query, filters, language, sort, descending])
+      }), [candidates, filters, language, sort, descending])
 
-  const damageOptions = creatureDamage.map(([id, pt]) => <option value={id} key={id}>{english ? id : pt}</option>)
+  const optionsFor = availableFilters(candidates, filters, matchesProfileFilters)
+  const damageOptions = creatureDamage.map(([id, pt]) => ({ id, name: english ? id : pt }))
+  const advancedOptions = [
+    { key: 'movement', label: t('Modo de movimento', 'Movement mode'), blank: t('Qualquer modo', 'Any mode'),
+      options: optionsFor('movement', creatureMovement.map(([id, pt]) => ({ id, name: english ? id : pt }))) },
+    { key: 'damage', label: t('Dano indicado nas ações', 'Damage named in actions'), blank: t('Qualquer dano', 'Any damage'),
+      options: optionsFor('damage', damageOptions) },
+    { key: 'immune', label: t('Imunidade', 'Immunity'), blank: t('Qualquer', 'Any'), options: optionsFor('immune', damageOptions) },
+    { key: 'status', label: t('Imunidade a estado', 'Status immunity'), blank: t('Qualquer estado', 'Any status'),
+      options: optionsFor('status', Object.values(statusRules).map((status) => ({ id: status.en.name, name: status[language].name }))) },
+    { key: 'weak', label: t('Fraqueza', 'Weakness'), blank: t('Qualquer', 'Any'), options: optionsFor('weak', damageOptions) },
+    { key: 'trait', label: t('Capacidade ou papel', 'Capability or role'), blank: t('Qualquer', 'Any'),
+      options: optionsFor('trait', Object.entries(traits).map(([id, label]) => ({ id, name: label[english ? 1 : 0] }))) },
+  ] as const
+  const availableRanges = numberKeys.filter((key) => {
+    const range = filters.ranges[key]
+    if (range?.min || range?.max) return true
+    return results.some((profile) => profile.numbers[key].length > 0)
+  })
   return <section hidden={!active} aria-label={t('Catálogo de criaturas do mestre', 'GM creature catalog')}>
     <div className="reference-tools gm-library-tools">
       <label className="field"><span>{t('Buscar criaturas', 'Search creatures')}</span>
         <span className="library-search-field"><Search size={16} aria-hidden="true" />
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Ex.: golem, fogo, voar', 'E.g. golem, fire, fly')} />
         </span></label>
-      <label className="field">{t('Tipo de criatura', 'Creature type')}<select value={filters.type} onChange={(event) => patch('type', event.target.value)}>
-        <option value="">{t('Qualquer tipo', 'Any type')}</option>{types.map((value) => <option value={value} key={value}>{creatureType(value, english)}</option>)}
-      </select></label>
-      <label className="field">{t('Tamanho', 'Size')}<select value={filters.size} onChange={(event) => patch('size', event.target.value)}>
-        <option value="">{t('Qualquer tamanho', 'Any size')}</option>{sizes.map((value) => <option value={value} key={value}>{beastSize(value, english)}</option>)}
-      </select></label>
-      <HomebrewFilter id="gm-bestiary-homebrew" value={filters.homebrew} onChange={(value) => patch('homebrew', value)} />
+      <ReferenceFilter id="gm-bestiary-type" label={t('Tipo de criatura', 'Creature type')} value={filters.type} onChange={(value) => patch('type', value)}
+        blank={t('Qualquer tipo', 'Any type')} options={optionsFor('type', types.map((id) => ({ id, name: creatureType(id, english) })))} />
+      <ReferenceFilter id="gm-bestiary-size" label={t('Tamanho', 'Size')} value={filters.size} onChange={(value) => patch('size', value)}
+        blank={t('Qualquer tamanho', 'Any size')} options={optionsFor('size', sizes.map((id) => ({ id, name: beastSize(id, english) })))} />
+      <ReferenceFilter id="gm-bestiary-homebrew" label={t('Origem', 'Source')} value={filters.homebrew} onChange={(value) => patch('homebrew', value)}
+        blank={t('Todo o conteúdo', 'All content')} options={optionsFor('homebrew', homebrewOptions)} />
       <label className="field">{t('Ordenar por', 'Sort by')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}>
         <option value="name">{t('Nome', 'Name')}</option>{numberKeys.map((key) => <option value={key} key={key}>{names[key]}</option>)}
       </select></label>
@@ -166,10 +190,11 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
         <option value="asc">{t('Crescente', 'Ascending')}</option><option value="desc">{t('Decrescente', 'Descending')}</option>
       </select></label>
     </div>
+    {(availableRanges.length > 0 || advancedOptions.some(({ options }) => options.length > 0)) &&
     <details className="reference gm-library-filters" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
       <summary>{t('Filtros avançados', 'Advanced filters')}</summary>
-      <div className="gm-library-ranges">
-        {numberKeys.map((key) => <fieldset key={key}><legend>{names[key]}</legend>
+      {availableRanges.length > 0 && <div className="gm-library-ranges">
+        {availableRanges.map((key) => <fieldset key={key}><legend>{names[key]}</legend>
           {(['min', 'max'] as const).map((edge) => <label key={edge} className="field">{edge === 'min' ? t('Mínimo', 'Minimum') : t('Máximo', 'Maximum')}
             <input aria-label={`${names[key]} · ${edge === 'min' ? t('mínimo', 'minimum') : t('máximo', 'maximum')}`} type="number" min="0" step={key === 'threat' ? '.1' : '1'}
               value={filters.ranges[key]?.[edge] ?? ''} onChange={(event) => patch('ranges', {
@@ -177,29 +202,12 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
               })} />
           </label>)}
         </fieldset>)}
-      </div>
-      <div className="reference-filters gm-library-advanced">
-        <label className="field">{t('Modo de movimento', 'Movement mode')}<select value={filters.movement} onChange={(event) => patch('movement', event.target.value)}>
-          <option value="">{t('Qualquer modo', 'Any mode')}</option>{creatureMovement.map(([value, pt]) => <option value={value} key={value}>{english ? value : pt}</option>)}
-        </select></label>
-        <label className="field">{t('Dano indicado nas ações', 'Damage named in actions')}<select value={filters.damage} onChange={(event) => patch('damage', event.target.value)}>
-          <option value="">{t('Qualquer dano', 'Any damage')}</option>{damageOptions}
-        </select></label>
-        <label className="field">{t('Imunidade', 'Immunity')}<select value={filters.immune} onChange={(event) => patch('immune', event.target.value)}>
-          <option value="">{t('Qualquer', 'Any')}</option>{damageOptions}
-        </select></label>
-        <label className="field">{t('Imunidade a estado', 'Status immunity')}<select value={filters.status} onChange={(event) => patch('status', event.target.value)}>
-          <option value="">{t('Qualquer estado', 'Any status')}</option>{Object.values(statusRules).map((status) =>
-            <option value={status.en.name} key={status.en.name}>{status[language].name}</option>)}
-        </select></label>
-        <label className="field">{t('Fraqueza', 'Weakness')}<select value={filters.weak} onChange={(event) => patch('weak', event.target.value)}>
-          <option value="">{t('Qualquer', 'Any')}</option>{damageOptions}
-        </select></label>
-        <label className="field">{t('Capacidade ou papel', 'Capability or role')}<select value={filters.trait} onChange={(event) => patch('trait', event.target.value)}>
-          <option value="">{t('Qualquer', 'Any')}</option>{Object.entries(traits).map(([id, label]) => <option value={id} key={id}>{label[english ? 1 : 0]}</option>)}
-        </select></label>
-      </div>
-    </details>
+      </div>}
+      {advancedOptions.some(({ options }) => options.length > 0) && <div className="reference-filters gm-library-advanced">
+        {advancedOptions.map(({ key, ...field }) => <ReferenceFilter key={key} id={`gm-bestiary-${key}`}
+          value={filters[key]} onChange={(value) => patch(key, value)} {...field} />)}
+      </div>}
+    </details>}
     <div className="gm-library-count">
       <p className="quiet" role="status">{t(`${results.length} de ${gmReferenceProfiles.length} criaturas`, `${results.length} of ${gmReferenceProfiles.length} creatures`)}
         {filterCount > 0 && ` · ${t(`${filterCount} filtros ativos`, `${filterCount} active filters`)}`}</p>

@@ -15,6 +15,7 @@ export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems
 export const itemCatalog = [...itemById.values()]
 export const metalById = new Map(metals.map((metal) => [metal.id, metal]))
 export const packById = new Map(startingPacks.map((pack) => [pack.id, pack]))
+export const noWornClothing = 'none'
 export const rangeNames = glossary.ranges
 export const rangeLimits = { close: 5, near: 30 } as const
 export const gripNames = { '1h': 'Uma mão', '2h': 'Duas mãos', versatile: 'Versátil' }
@@ -201,7 +202,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   const wornArmor = getWorn(state.armor, 'armor')
   const wornBackpack = getWorn(state.backpack, 'backpack')
-  const wornClothing = getWorn(state.clothing, 'clothing')
+  const defaultClothing = lines.get('casual-clothes')?.carried ? 'casual-clothes' : ''
+  const wornClothing = state.clothing === noWornClothing ? undefined : getWorn(state.clothing || defaultClothing, 'clothing')
 
   const equipped: { line: Line; grip: '1h' | '2h'; copy: number }[] = []
   const used = new Set<string>()

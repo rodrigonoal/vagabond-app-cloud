@@ -10,6 +10,7 @@ import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, Check, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, UsersRound, X } from 'lucide-react'
 import { deriveCharacter } from '@vagabond/domain/character'
+import { noWornClothing } from '@vagabond/domain/gear'
 import { advanceLevel } from '@vagabond/domain/advance'
 import { rewindClassChoices } from '@vagabond/domain/class-choices'
 import { initialProgress, recordProgress, resizeCreationProgress } from '@vagabond/domain/progress'
@@ -283,6 +284,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
         }
       }
       for (const id of ['armor', 'clothing', 'backpack'] as const) {
+        if (id === 'clothing' && state.clothing === noWornClothing) continue
         if (state[id] && !keys.get(state[id])) {
           state[id] = ''
           mention('vestimenta indisponível', 'unavailable worn gear')
@@ -892,7 +894,7 @@ export default function App() {
         {mode === 'create' ? <div className="editor-grid">
           {narrowSheet && editorSummary}
           <div className={narrowSheet ? undefined : 'editor-column'}>
-            <Identity {...props} selectClass={selectClass} />
+            <Identity {...props} sheet={sheet} selectClass={selectClass} />
             <CreateProgress state={state} sheet={sheet}
               change={(progress) => props.change({ progress })} />
             <Attributes {...props} />

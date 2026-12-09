@@ -11,7 +11,7 @@ const light = {
   success: '#396239', info: '#365575',
   markerMagic: '#814e89', markerSocial: '#805908', markerFinesse: '#256e98',
   markerAcid: '#42672f', markerShock: '#805908', markerFire: '#95451e',
-  markerPoison: '#7c4c84', markerHealing: '#396b49',
+  markerPoison: '#7c4c84', markerHealing: '#396b49', markerMediumArmor: '#626262',
   metricHp: '#893b35', metricMana: '#385887', metricStudy: '#695178',
 }
 
@@ -27,7 +27,7 @@ const dark: typeof light = {
   success: '#b8cba0', info: '#a6cad7',
   markerMagic: '#d7b4e7', markerSocial: '#e4bf87', markerFinesse: '#9dcde6',
   markerAcid: '#c4d994', markerShock: '#f1cb79', markerFire: '#ffad8b',
-  markerPoison: '#c7b3db', markerHealing: '#a4cfb5',
+  markerPoison: '#c7b3db', markerHealing: '#a4cfb5', markerMediumArmor: '#b8b8b8',
   metricHp: '#f2aaa1', metricMana: '#a6c5ed', metricStudy: '#d3b6ea',
 }
 

@@ -1,0 +1,56 @@
+import { createLucideIcon, Drama, Shield, Shirt } from 'lucide-react'
+import type { StartingPack } from '@vagabond/rulebook/gear'
+import type { Character } from '@vagabond/domain/character'
+import { itemById, lowestDifficulty } from '@vagabond/domain/gear'
+import { archetypeIcons } from './ClassIndicators'
+import { useT } from './language'
+import type { RuleMarker } from './RuleMarker'
+
+const TarotCards = createLucideIcon('TarotCards', [
+  ['path', { d: 'M5 18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10', key: 'back' }],
+  ['rect', { x: 8, y: 5, width: 12, height: 16, rx: 2, key: 'front' }],
+  ['path', { d: 'm14 9 2.5 4-2.5 4-2.5-4Z', key: 'diamond' }],
+])
+
+const shields = new Set(['shield', 'greatshield', 'spiked-shield'])
+const craftSupplies = new Set(['materials', 'ingredients', 'quill', 'writing-ink', 'parchment'])
+const weaponSkillPriority = { brawl: 3, finesse: 2, melee: 1, ranged: 0 }
+
+export function usePackMarkers(skillList: Character['skillList']) {
+  const t = useT()
+  const difficulties = new Map(skillList.map(({ id, difficulty }) => [id, difficulty]))
+  const markers: RuleMarker[] = [
+    { icon: archetypeIcons.melee, tone: 'melee', label: t('Armas Brancas', 'Melee weapons') },
+    { icon: archetypeIcons.finesse, tone: 'finesse', label: t('Armas de Acuidade', 'Finesse weapons') },
+    { icon: archetypeIcons.ranged, tone: 'ranged', label: t('Armas de Pontaria', 'Ranged weapons') },
+    { icon: archetypeIcons.brawl, tone: 'brawl', label: t('Armas de Briga', 'Brawl weapons') },
+    { icon: Shield, tone: 'shield', label: t('Escudo', 'Shield') },
+    { icon: archetypeIcons.magic, tone: 'magic', label: t('Foco de conjuração', 'Casting trinket') },
+    { icon: Shirt, tone: 'light-armor', label: t('Armadura leve', 'Light armor') },
+    { icon: Shirt, tone: 'medium-armor', label: t('Armadura média', 'Medium armor') },
+    { icon: Shirt, tone: 'heavy-armor', label: t('Armadura pesada', 'Heavy armor') },
+    { icon: archetypeIcons.craft, tone: 'craft', label: t('Ferramentas ou materiais de Ofício', 'Craft tools or materials') },
+    { icon: Drama, tone: 'makeup-kit', label: t('Kit de maquiagem', 'Makeup kit') },
+    { icon: TarotCards, tone: 'tarot-cards', label: t('Baralho de tarô', 'Tarot deck') },
+  ]
+  return (pack: StartingPack) => {
+    const categories = new Set<string>()
+    for (const { id } of pack.items) {
+      const item = itemById.get(id)
+      if (shields.has(id)) categories.add('shield')
+      else if (item?.weapon) {
+        const { skills } = item.weapon
+        const skill = skills.includes('ranged') ? 'ranged' : lowestDifficulty(
+          skills.map((id) => ({ id, difficulty: difficulties.get(id) ?? null })),
+          ({ id }) => weaponSkillPriority[id],
+        )?.id
+        if (skill) categories.add(skill)
+      }
+      if (item?.armor) categories.add(item.id)
+      if (id === 'trinket' || id === 'spellbook') categories.add('magic')
+      if (id.endsWith('-tools') || craftSupplies.has(id)) categories.add('craft')
+      if (id === 'makeup-kit' || id === 'tarot-cards') categories.add(id)
+    }
+    return markers.filter(({ tone }) => categories.has(tone))
+  }
+}

@@ -2,7 +2,8 @@ import { BookMarked, Clover, FlaskConical, Footprints, MessageCircle, Shield, Sw
 import type { Perk } from '@vagabond/rulebook/people'
 import { purposeOfPerk } from '@vagabond/rulebook/perk-purposes'
 import type { PerkPurpose } from '@vagabond/rulebook/perk-purposes'
-import { useT } from './language'
+import { displayName, useT } from './language'
+import type { Language } from './language'
 import type { RuleMarker } from './RuleMarker'
 import { RuleMarkers } from './RuleMarker'
 
@@ -34,4 +35,11 @@ export function usePerkMarkers() {
     if (entry.homebrew) markers.push(homebrewMarker)
     return markers
   }
+}
+
+export function perkSelectOptions(entries: Perk[], language: Language, markersFor: (entry: Perk) => RuleMarker[]) {
+  return entries.map((entry) => ({
+    id: entry.id, name: displayName(language, entry),
+    indicators: <RuleMarkers markers={markersFor(entry)} tooltips={false} />,
+  })).sort((a, b) => a.name.localeCompare(b.name, language))
 }

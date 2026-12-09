@@ -7,7 +7,7 @@ import { equipmentRules, gearRulings, metals, startingPacks, commonPackItems, we
 import { equipmentRulesEn, gearCategoriesEn, gearRulingsEn, metalsEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems, alchemyUseRules } from '@vagabond/rulebook/magic'
 import { englishAlchemyUseRules } from '@vagabond/rulebook/magic-en'
-import { itemById, itemCatalog, itemKey, metalById, needsSlotRuling, outsideInventory, preferredAttackSkill, purchasePrice } from '@vagabond/domain/gear'
+import { itemById, itemCatalog, itemKey, metalById, needsSlotRuling, noWornClothing, outsideInventory, preferredAttackSkill, purchasePrice } from '@vagabond/domain/gear'
 import type { GearAttack } from '@vagabond/domain/gear'
 import { money } from '@vagabond/domain/choices'
 import { equipInHand, handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
@@ -16,6 +16,8 @@ import { englishSource } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
 import { EquipmentReference as ItemText } from './EquipmentReference'
 import { MechanicalText } from './MechanicalText'
+import { usePackMarkers } from './PackIndicators'
+import { RuleMarkers } from './RuleMarker'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import { formatDistance } from '@vagabond/domain/distance'
 
@@ -85,13 +87,17 @@ export function Gear({ state, sheet, change }: SheetProps) {
   const t = useT()
   const { gear } = sheet
   const { pack } = gear
+  const markersFor = usePackMarkers(sheet.skillList)
   const overloaded = gear.occupied !== null && gear.capacity !== null && gear.occupied > gear.capacity
   const carriedBackpacks = gear.lines.filter(({ item, carried }) => item.backpack && carried > 0)
   const readyBackpack = gear.rushBlockedByLoad && !gear.wornBackpack && carriedBackpacks.length === 1 ? carriedBackpacks[0] : undefined
   const pendingPurchases = state.purchases.filter((purchase) => gear.lines.find(({ key }) => key === itemKey(purchase))?.buyEach === undefined)
   const pendingKeys = new Set(pendingPurchases.map(itemKey))
   const packHint = (id: string) => sheet.heroClass?.recommended.includes(id) ? t('Sugerido pela classe', 'Suggested for class') : undefined
-  const packOptions = startingPacks.map((entry) => ({ id: entry.id, name: startingPackName(entry, state.gender, english), hint: packHint(entry.id) }))
+  const packOptions = startingPacks.map((entry) => ({
+    id: entry.id, name: startingPackName(entry, state.gender, english), hint: packHint(entry.id),
+    indicators: <RuleMarkers markers={markersFor(entry)} tooltips={false} />,
+  }))
   return <Section id="equipamento" title={t('Equipamento', 'Equipment')} lead={<strong id="balance">{money(gear.balance, english)}</strong>}>
     <div className="inventory-status" id="capacity">
       <span>{t('Ocupação', 'Carried slots')} <strong>{gear.occupied ?? '—'} / {gear.capacity ?? '—'}</strong></span>
@@ -105,10 +111,13 @@ export function Gear({ state, sheet, change }: SheetProps) {
     </Button>}
     <div id="pack" className="starting-pack" data-selected-id={state.pack}>
       <SelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')}
-        value={state.pack} options={packOptions} onChange={(id) => change({ pack: id })}
+        value={state.pack} options={packOptions} onChange={(id) => change({ pack: id })} showSelectedIndicators
         roll={{ dice: 'd66', option: (result) => startingPacks.find(({ roll }) => Number(roll) === result)?.id }} />
       {pack && <details className="reference catalog-detail" key={pack.id}>
-        <summary>{t('Descrição e requisitos', 'Description and requirements')}</summary>
+        <summary><span className="marked-title">
+          <span>{startingPackName(pack, state.gender, english)}</span>
+          <RuleMarkers markers={markersFor(pack)} />
+        </span></summary>
         <article className="catalog-description">
           {packHint(pack.id) && <p className="quiet">{packHint(pack.id)}</p>}
           <p>{t('Saldo antes de compras avulsas', 'Wealth before individual purchases')} · {money(pack.balance, english)}</p>
@@ -190,10 +199,11 @@ export function EquippedGear({ state, sheet, change, play = false }: SheetProps 
   const { gear } = sheet
   const loadout = handLoadout(state, gear)
   const handLabels = { left: t('Mão esquerda', 'Left hand'), right: t('Mão direita', 'Right hand') }
+  const clothing = state.clothing === noWornClothing ? '' : gear.wornClothing?.key ?? state.clothing
   const wornFields = [
-    { key: 'armor', label: t('Armadura vestida', 'Worn armor') },
-    { key: 'backpack', label: t('Mochila vestida', 'Worn backpack') },
-    { key: 'clothing', label: t('Roupas vestidas', 'Worn clothing') },
+    { key: 'armor', label: t('Armadura vestida', 'Worn armor'), selected: state.armor },
+    { key: 'backpack', label: t('Mochila vestida', 'Worn backpack'), selected: state.backpack },
+    { key: 'clothing', label: t('Roupas vestidas', 'Worn clothing'), selected: clothing },
   ] as const
   const itemName = ({ item, metal }: Pick<SheetProps['sheet']['gear']['lines'][number], 'item' | 'metal'>) =>
     `${displayName(language, item)}${metal ? ` · ${displayName(language, metal)}` : ''}`
@@ -219,9 +229,9 @@ export function EquippedGear({ state, sheet, change, play = false }: SheetProps 
           options={options} blank={t('Livre', 'Free')} onChange={(id) => change(equipInHand(loadout, hand, choices.find((choice) => choice.id === id)))} />
       })}
     </div>
-    <div className="field-grid wearing">{wornFields.map(({ key, label }) => <SelectField key={key} id={key} label={label} value={state[key]} blank={t('Nenhuma', 'None')}
+    <div className="field-grid wearing">{wornFields.map(({ key, label, selected }) => <SelectField key={key} id={key} label={label} value={selected} blank={t('Nenhuma', 'None')}
       options={gear.lines.filter(({ item, carried }) => item[key] && carried).map((line) => ({ id: line.key, name: itemName(line) }))}
-      onChange={(value) => change({ [key]: value })} />)}</div>
+      onChange={(value) => change({ [key]: key === 'clothing' && !value ? noWornClothing : value })} />)}</div>
     {gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} />}
   </section>
 }

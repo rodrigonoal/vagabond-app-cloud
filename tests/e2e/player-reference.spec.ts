@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { ancestries as ancestryCatalog } from '@vagabond/rulebook/people';
+import { skillIds } from '@vagabond/rulebook/character-rules';
 import {
 	chooseCatalog,
 	chooseCatalogName,
@@ -24,12 +25,12 @@ test('apresenta a Fúria revisada e as duas concessões do Orc sem pré-requisit
 	await page.goto('/');
 	await chooseCatalog(page, 'ancestry', 'orc');
 	await chooseCatalog(page, 'heroClass', 'barbarian');
-	const grant = page.locator('#perk-ancestry-beefy-input');
-	const options = await grant.locator('option:not([value=""])').evaluateAll((entries) => entries.map((entry) => (entry as HTMLOptionElement).value));
+	const grants = await openCatalog(page, 'perk-ancestry-beefy');
+	const options = await grants.locator('[data-option-id]:not([data-option-id=""])').evaluateAll((entries) => entries.map((entry) => entry.getAttribute('data-option-id')));
 	expect(options.sort()).toEqual(['bully', 'pack-mule']);
-	await grant.selectOption('pack-mule');
+	await grants.locator('[data-option-id="pack-mule"]').click();
 	await page.reload();
-	await expect(grant).toHaveValue('pack-mule');
+	await expect(page.locator('#perk-ancestry-beefy')).toHaveAttribute('data-selected-id', 'pack-mule');
 	const rage = page.locator('#habilidades details').filter({ has: page.locator('summary').getByText('Fúria', { exact: true }) });
 	await rage.locator('summary').click();
 	await expect(rage).toContainText('aumente em uma categoria os dados de dano das suas armas');
@@ -143,7 +144,7 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     await setDice(page, 6, [2, 2])
     await page.getByRole('button', { name: 'Rolar d66 · Pacote inicial' }).click()
     await expect(page.locator('#pack')).toHaveAttribute('data-selected-id', 'conman')
-    await expect(page.locator('#pack option:checked')).toHaveText('Vigarista')
+    await expect(page.locator('#pack-input')).toHaveText('Vigarista')
     await expect(page.locator('#backpack')).toHaveValue('backpack')
     await expect(page.locator('#armor')).toHaveValue('light-armor')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -161,13 +162,16 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     const affinity = perks.locator('summary').filter({ hasText: 'Afinidade Mágica' })
     await expect(affinity.locator('small')).toHaveText('Elfo')
     await affinity.click()
-    await expect(perks.getByText(/1 Mana a menos/)).toBeVisible()
+    await expect(perks.getByText(/desconto de 1 Mana/)).toBeVisible()
     await expect(perks.getByText('Aptidão Élfica', { exact: true })).toHaveCount(0)
     const identity = page.locator('#identidade .identity-extra')
     await identity.locator(':scope > summary').click()
-    await expect(identity.locator('.text-blocks > details > summary')).toHaveText([
+    const ancestrySummary = identity.getByRole('region', { name: 'Ancestralidade' })
+    await expect(ancestrySummary.locator('.text-blocks > details > summary')).toHaveText([
         'Aptidão Élfica', 'Visão Aguçada', 'Afinidade Mágica',
     ])
+    await expect(ancestrySummary).toContainText('Detecção, Medicina')
+    await expect(identity.getByRole('region', { name: 'Classe' })).toBeVisible()
     await identity.getByText('Aptidão Élfica', { exact: true }).click()
     await expect(identity.getByText(/treinado em Detecção e em mais uma perícia/)).toBeVisible()
 })
@@ -179,8 +183,10 @@ test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhid
     await page.locator('#array').selectOption('2')
     await page.getByRole('button', { name: 'Distribuir atributos' }).click()
     const perk = page.locator('#perk-initial')
-    const eligible = await perk.locator('option:not([value=""])').evaluateAll((options) =>
-        options.map((option) => (option as HTMLOptionElement).value))
+    const options = await openCatalog(page, 'perk-initial')
+    const eligible = await options.locator('[data-option-id]:not([data-option-id=""])').evaluateAll((entries) =>
+        entries.map((option) => option.getAttribute('data-option-id')))
+    await page.keyboard.press('Escape')
     await setDice(page, 1, [1])
     await perk.getByRole('button', { name: 'Sortear talento' }).click()
     expect(eligible).toContain(await perk.getAttribute('data-selected-id'))
@@ -189,12 +195,12 @@ test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhid
     const rollClassSpell = classSlot.getByRole('button', { name: 'Sortear feitiço' })
     await setDice(page, 1, [1])
     await rollClassSpell.click()
-    await expect(classSlot.locator('option:checked')).toContainText('Dano:')
+    await expect(classSlot.getByRole('img', { name: /^Dano:/ })).toBeVisible()
     const first = await classSlot.getAttribute('data-selected-id')
     await setDice(page, 1, [1])
     await rollClassSpell.click()
     await expect(classSlot).not.toHaveAttribute('data-selected-id', first!)
-    await expect(classSlot.locator('option:checked')).toContainText('Dano:')
+    await expect(classSlot.getByRole('img', { name: /^Dano:/ })).toBeVisible()
     const chosenClassSpell = await classSlot.getAttribute('data-selected-id')
     await chooseCatalog(page, 'perk-initial', 'magical-secret')
     const elf = page.locator('#spell-elf')
@@ -204,11 +210,50 @@ test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhid
     await setDice(page, 1, [1])
     await secret.getByRole('button', { name: 'Sortear feitiço' }).click()
     expect(new Set(['ward', chosenClassSpell, await elf.getAttribute('data-selected-id'), await secret.getAttribute('data-selected-id')]).size).toBe(4)
-    await expect(elf.getByRole('combobox')).not.toHaveValue('')
-    await expect(secret.getByRole('combobox')).not.toHaveValue('')
+    await expect(elf).not.toHaveAttribute('data-selected-id', '')
+    await expect(secret).not.toHaveAttribute('data-selected-id', '')
 })
 
-test('elfo marcial escolhe entre cinco perícias de conjuração e elfo conjurador usa a da classe', async ({ page }) => {
+test('separa os traços, talentos concedidos e treinamentos por origem no resumo de Identidade', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/#ficha')
+    await chooseCatalog(page, 'ancestry', 'harpy')
+    await chooseCatalog(page, 'heroClass', 'barbarian')
+    await page.getByText('Feminino', { exact: true }).click()
+    const identity = page.locator('#identidade .identity-extra')
+    await identity.locator(':scope > summary').click()
+    const ancestry = identity.getByRole('region', { name: 'Ancestralidade' })
+    const classGroup = identity.getByRole('region', { name: 'Classe' })
+    await expect(identity.getByRole('heading')).toHaveCount(0)
+    const entries = '.text-blocks > details > summary'
+    await expect(ancestry.locator(entries)).toHaveText(['Voo de Harpia', 'Canto Enfeitiçante'])
+    await expect(classGroup.locator(entries)).toHaveText(['FúriaNível 1', 'IraNível 1', 'Superar LimitesNível 1'])
+    await expect(classGroup).toContainText('Armas Brancas, Sobrevivência')
+    expect((await ancestry.boundingBox())!.y).toBeCloseTo((await classGroup.boundingBox())!.y)
+    await expect(classGroup.locator(entries).filter({ hasText: 'Dilacerar' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Editar nível', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Editar nível' }).getByLabel('Nível do personagem').selectOption('4')
+    await expect(classGroup.locator(entries).filter({ hasText: 'Dilacerar' })).toContainText('Nível 4')
+
+    await chooseCatalog(page, 'ancestry', 'dwarf')
+    await chooseCatalog(page, 'heroClass', 'merchant')
+    const dwarf = identity.getByRole('region', { name: 'Ancestralidade' })
+    const merchant = identity.getByRole('region', { name: 'Classe' })
+    await expect(dwarf.locator(entries).filter({ hasText: 'Visão Noturna' })).toBeVisible()
+    await expect(merchant.locator(entries).filter({ hasText: 'Mãos Rápidas' })).toBeVisible()
+    await expect(dwarf.locator(entries).filter({ hasText: 'Mãos Rápidas' })).toHaveCount(0)
+    await expect(merchant.locator(entries).filter({ hasText: 'Visão Noturna' })).toHaveCount(0)
+
+    await page.setViewportSize({ width: 360, height: 800 })
+    expect((await merchant.boundingBox())!.y).toBeGreaterThan((await dwarf.boundingBox())!.y)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+    await openNavigation(page)
+    await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+    await expect(identity.getByRole('region', { name: 'Ancestry' })).toBeVisible()
+    await expect(identity.getByRole('region', { name: 'Class' }).locator(entries).filter({ hasText: 'Deft Hands' })).toBeVisible()
+})
+
+test('o elfo pode escolher qualquer perícia para a conjuração ancestral, mesmo quando muda de classe', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/')
     await chooseCatalog(page, 'ancestry', 'elf')
@@ -219,10 +264,10 @@ test('elfo marcial escolhe entre cinco perícias de conjuração e elfo conjurad
     const elfSkill = page.getByLabel(/Perícia de conjuração élfica/)
     await expect(elfSkill).toHaveValue('')
     expect(await elfSkill.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value).sort())).toEqual(
-        ['', 'arcana', 'influence', 'leadership', 'mysticism', 'survival'],
+        ['', ...skillIds].sort(),
     )
-    await elfSkill.selectOption('survival')
-    await page.locator('#ancestryTraining').selectOption('survival')
+    await elfSkill.selectOption('finesse')
+    await page.locator('#ancestryTraining').selectOption('finesse')
     await chooseCatalog(page, 'spell-elf', 'guide')
     const summaryToggle = page.locator('.editor-summary > details > summary')
     if (await summaryToggle.isVisible()) await summaryToggle.click()
@@ -230,9 +275,13 @@ test('elfo marcial escolhe entre cinco perícias de conjuração e elfo conjurad
         has: page.getByRole('rowheader', { name: 'Conjurar', exact: true }),
     })
     await expect(castRow).toHaveCount(1)
-    await expect(castRow).toContainText('Sobrevivência 8')
+    await expect(castRow).toContainText('Acuidade')
     await chooseCatalog(page, 'heroClass', 'wizard')
-    await expect(elfSkill).toHaveCount(0)
+    await expect(elfSkill).toHaveValue('finesse')
+    await elfSkill.selectOption('craft')
+    await page.reload()
+    await expect(elfSkill).toHaveValue('craft')
+    if (await summaryToggle.isVisible()) await summaryToggle.click()
     await expect(castRow).toContainText('Arcanismo 12')
     await page.locator('#magia .known-spells summary').getByText('Marca Mística', { exact: true }).click()
     await expect(page.locator('#magia .known-spells')).not.toContainText('Dificuldade')
@@ -302,9 +351,7 @@ test('expõe as descrições das ancestralidades e os 18 valores de complexidade
 		.click();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	await expect(
-		page
-			.getByRole('combobox', { name: 'Ancestry', exact: true })
-			.locator('option:checked'),
+		page.getByRole('combobox', { name: 'Ancestry', exact: true }),
 	).toHaveText('Halfling');
 	await expect(
 		page.getByRole('combobox', { name: 'Class', exact: true }),

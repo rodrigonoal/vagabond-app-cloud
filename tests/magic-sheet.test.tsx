@@ -36,17 +36,17 @@ function openPicker(container: HTMLElement, id: string) {
 describe('escolhas de magia e fórmulas na ficha', () => {
   it('permite consultar feitiço conhecido, mas impede duplicar uma escolha comum', () => {
     const view = showSheet({ heroClass: 'wizard', spells: { 'class-1': 'animate' } })
-    const { picker, input } = openPicker(view.container, 'spell-class-2')
-    expect(input).toBeInstanceOf(HTMLSelectElement)
-    expect(input.hasAttribute('multiple')).toBe(false)
-    expect(picker.queryByRole('option', { name: /^Animar/ })).toBeNull()
+    const { input } = openPicker(view.container, 'spell-class-2')
     const knownSpell = view.getByText('Animar Objetos', { selector: 'summary strong' }).closest<HTMLDetailsElement>('details')
     expect(knownSpell).not.toBeNull()
     knownSpell!.open = true
     expect(knownSpell!.textContent).toContain('Armadura de Objetos: 0 para frágeis')
     expect(view.container.querySelector('#spell-class-2')?.getAttribute('data-selected-id')).toBe('')
 
-    fireEvent.change(input, { target: { value: 'life' } })
+    fireEvent.mouseDown(input, { button: 0 })
+    const menu = within(view.getByRole('listbox'))
+    expect(menu.queryByRole('option', { name: /^Animar/ })).toBeNull()
+    fireEvent.click(menu.getByRole('option', { name: /^Reviver/ }))
     const { magia } = JSON.parse(view.getByTestId('export-preview').textContent ?? '{}')
     expect(magia.feiticos).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'animate', name: 'Animar Objetos' }),
@@ -57,7 +57,8 @@ describe('escolhas de magia e fórmulas na ficha', () => {
   it('apresenta a escolha redundante de um feitiço élfico obrigatório para decisão da mesa', () => {
     const view = showSheet({ ancestry: 'elf', heroClass: 'druid' })
     const { input } = openPicker(view.container, 'spell-elf')
-    fireEvent.change(input, { target: { value: 'polymorph' } })
+    fireEvent.mouseDown(input, { button: 0 })
+    fireEvent.click(within(view.getByRole('listbox')).getByRole('option', { name: /^Metamorfose/ }))
     expect(view.getByLabelText('Substituição de feitiço · decisão da mesa')).toBeTruthy()
   })
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { chooseCatalog } from './catalog'
+import { chooseCatalog, openCatalog } from './catalog'
 import { downloadCharacter } from './export'
 
 const scores = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 }
@@ -141,9 +141,73 @@ test('troca o pacote inicial diretamente pelo seletor', async ({ page }) => {
   const pack = page.locator('#pack')
   await expect(pack.getByRole('searchbox', { includeHidden: true })).toHaveCount(0)
   await expect(pack).toHaveAttribute('data-selected-id', 'noble')
-  await pack.getByRole('combobox').selectOption('astronomer')
+  const menu = await openCatalog(page, 'pack')
+  const labelsFor = (id: string) => menu.locator(`[data-option-id="${id}"]`).getByRole('img')
+    .evaluateAll((icons) => icons.map((icon) => icon.getAttribute('aria-label')))
+  expect(await labelsFor('knight')).toEqual(['Armas Brancas', 'Escudo', 'Armadura pesada'])
+  expect(await labelsFor('sentinel')).toEqual(['Escudo', 'Armadura pesada'])
+  expect(await labelsFor('monk')).toEqual(['Armas de Acuidade', 'Armas de Briga', 'Armadura leve'])
+  expect(await labelsFor('watchman')).toEqual(['Armas Brancas', 'Armas de Pontaria', 'Armadura média'])
+  expect(await labelsFor('fortune-teller')).toEqual(['Armas de Acuidade', 'Foco de conjuração', 'Armadura leve', 'Baralho de tarô'])
+  expect(await labelsFor('mage')).toEqual(['Foco de conjuração', 'Ferramentas ou materiais de Ofício'])
+  expect(await labelsFor('cook')).toEqual(['Ferramentas ou materiais de Ofício'])
+  const iconFor = (id: string, label: string) => menu.locator(`[data-option-id="${id}"]`).getByRole('img', { name: label })
+  await expect(iconFor('courtesan', 'Kit de maquiagem').locator('svg.lucide-drama')).toBeVisible()
+  await expect(iconFor('spy', 'Kit de maquiagem').locator('svg.lucide-drama')).toBeVisible()
+  await expect(iconFor('hermit', 'Baralho de tarô').locator('svg.lucide-tarot-cards')).toBeVisible()
+  await expect(iconFor('charlatan', 'Baralho de tarô')).toHaveCount(0)
+  const colorOf = (id: string, label: string) => iconFor(id, label).evaluate((icon) => getComputedStyle(icon).color)
+  expect(await colorOf('courtesan', 'Kit de maquiagem')).toBe(await colorOf('fortune-teller', 'Foco de conjuração'))
+  await expect(menu.locator('svg.lucide-shirt')).toHaveCount(await menu.getByRole('img', { name: /Armadura / }).count())
+  expect(await colorOf('sentinel', 'Armadura pesada')).toBe(await colorOf('sentinel', 'Escudo'))
+  expect(await colorOf('watchman', 'Armadura média')).toBe('rgb(98, 98, 98)')
+  expect(await colorOf('fortune-teller', 'Armadura leve')).toBe('rgb(131, 70, 32)')
+  await menu.locator('[data-option-id="astronomer"]').click()
   await expect(pack).toHaveAttribute('data-selected-id', 'astronomer')
-  await expect(pack.locator('option:checked')).toHaveText('Astrônomo')
+  await expect(pack.getByRole('combobox')).toHaveText('Astrônomo')
+  await expect(pack.getByRole('combobox').getByRole('img', { name: 'Foco de conjuração' })).toBeVisible()
+  await expect(pack.locator('summary').getByRole('img', { name: 'Foco de conjuração' })).toBeVisible()
+  await pick(page, 'pack', 'courtesan')
+  await expect(pack.getByRole('combobox').getByRole('img', { name: 'Kit de maquiagem' })).toBeVisible()
+  await expect(pack.locator('summary').getByRole('img', { name: 'Kit de maquiagem' })).toBeVisible()
+  await pick(page, 'pack', 'hermit')
+  await expect(pack.getByRole('combobox').getByRole('img', { name: 'Baralho de tarô' })).toBeVisible()
+  await expect(pack.locator('summary').getByRole('img', { name: 'Baralho de tarô' })).toBeVisible()
+})
+
+test('adapta os ícones de armas do pacote aos atributos e treinamentos da ficha', async ({ page }) => {
+  await base(page, 'dwarf', 'wizard')
+  await pick(page, 'pack', 'conman')
+  const pack = page.locator('#pack')
+  const combobox = pack.getByRole('combobox')
+  const summary = pack.locator('summary').first()
+  const melee = 'Armas Brancas'
+  const finesse = 'Armas de Acuidade'
+  const brawl = 'Armas de Briga'
+  await expect(combobox.getByRole('img', { name: finesse })).toBeVisible()
+  await expect(combobox.getByRole('img', { name: melee })).toHaveCount(0)
+
+  await page.locator('#train-0').selectOption('melee')
+  await expect(combobox.getByRole('img', { name: melee })).toBeVisible()
+  await expect(summary.getByRole('img', { name: melee })).toBeVisible()
+  await expect(summary.getByRole('img', { name: finesse })).toHaveCount(0)
+
+  await page.locator('#train-1').selectOption('brawl')
+  await pick(page, 'pack', 'monk')
+  await expect(combobox.getByRole('img', { name: melee })).toBeVisible()
+  await expect(combobox.getByRole('img', { name: brawl })).toBeVisible()
+  await expect(combobox.getByRole('img', { name: finesse })).toHaveCount(0)
+
+  await page.locator('#reason').selectOption('')
+  await page.locator('#might').selectOption('3')
+  await page.locator('#reason').selectOption('4')
+  const menu = await openCatalog(page, 'pack')
+  const option = (id: string) => menu.locator(`[data-option-id="${id}"]`)
+  await expect(option('conman').getByRole('img', { name: finesse })).toBeVisible()
+  await expect(option('conman').getByRole('img', { name: melee })).toHaveCount(0)
+  await expect(option('monk').getByRole('img', { name: brawl })).toBeVisible()
+  await expect(option('monk').getByRole('img', { name: finesse })).toBeVisible()
+  await expect(option('monk').getByRole('img', { name: melee })).toHaveCount(0)
 })
 
 test('recalcula o saldo e mantém a arma comprada ao trocar de pacote', async ({ page }) => {

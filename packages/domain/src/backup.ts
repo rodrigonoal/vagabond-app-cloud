@@ -1,7 +1,7 @@
 import { rulebookVersion } from '@vagabond/rulebook/version'
 import { deriveCharacter } from './character'
 import type { Character } from './character'
-import { ancestryTrainingSkills, castingSkills, perkById, spellById } from './abilities'
+import { ancestryTrainingSkills, perkById, spellById } from './abilities'
 import { coin, elements, initialDecisions, skillIds, statIds } from './choices'
 import type { Decisions } from './choices'
 import { itemById, itemKey, metalById } from './gear'
@@ -84,7 +84,7 @@ function hasUsableCatalogIds(state: Decisions, character: Character) {
     && (!resistance || ancestry === 'draken' && Object.hasOwn(elements, resistance))
     && (!ancestryTraining || ancestryTrainingSkills(character.ancestry).includes(ancestryTraining))
     && (!ancestryCastSkill || character.ancestry?.innateCasting?.chooseSkill && skillIds.includes(ancestryCastSkill))
-    && (!elfSkill || ancestry === 'elf' && castingSkills.has(elfSkill))
+    && (!elfSkill || ancestry === 'elf' && skillIds.includes(elfSkill))
     && Object.keys(state.base).every((id) => statIds.some((stat) => stat === id))
     && Object.values(state.trainings).every((skill) => skill && skillIds.includes(skill))
     && Object.values(state.perks).every((perk) => perkById.has(perk.id) && (!perk.skill || skillIds.includes(perk.skill))

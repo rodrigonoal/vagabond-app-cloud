@@ -30,14 +30,14 @@ export function ancestryMarker(entry: Ancestry, language: Language): RuleMarker 
     label: displayName(language, trait ?? entry) }
 }
 
-export function RuleMarkers({ markers, id }: { markers: RuleMarker[]; id?: string }) {
+export function RuleMarkers({ markers, id, tooltips = true }: { markers: RuleMarker[]; id?: string; tooltips?: boolean }) {
   if (!markers.length) return null
   return <span className="rule-markers" id={id}>
     {markers.map(({ icon: Icon, tone, label, amount, iconOnly, color }) => {
       const icon = <span key={label} className={`reference-marker reference-marker-${tone}`} role="img" aria-label={label} style={color ? { color } : undefined}>
         <Icon size={16} aria-hidden="true" />{amount && <span aria-hidden="true">{amount}</span>}
       </span>
-      return iconOnly ? icon : <HelperText key={label} text={label}>{icon}</HelperText>
+      return iconOnly || !tooltips ? icon : <HelperText key={label} text={label}>{icon}</HelperText>
     })}
   </span>
 }
