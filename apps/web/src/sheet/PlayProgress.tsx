@@ -20,25 +20,6 @@ import { SpellPicker } from './SpellPicker'
 import { HomebrewPerkMarker } from './PerkIndicators'
 import { perkSourceText } from './perk-text'
 
-export function CreateLevelPicker({ level, setLevel }: { level: number; setLevel: (level: number) => void }) {
-  const t = useT()
-  const [open, setOpen] = useState(false)
-  const label = t('Editar nível', 'Edit level')
-  return <div className="character-creation-level">
-    <span className="character-edition">{t(`Nível ${level}`, `Level ${level}`)}</span>
-    <button className="character-level-edit" type="button" aria-label={label} title={label} aria-haspopup="dialog"
-      onClick={() => setOpen(true)}><PencilLine size={15} aria-hidden="true" /></button>
-    {open && <PlayDialog title={label} open onClose={() => setOpen(false)}>
-      <label className="field">{t('Nível do personagem', 'Character level')}
-        <select value={level} onChange={(event) => {
-          setLevel(Number(event.currentTarget.value))
-          setOpen(false)
-        }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
-      </label>
-    </PlayDialog>}
-  </div>
-}
-
 export function CreateProgress({ state, sheet, change }: {
   state: Decisions; sheet: Character; change: (progress: ProgressState) => void
 }) {
@@ -82,9 +63,10 @@ type ProgressProps = {
   state: Decisions; sheet: Character; onXp: (xp: number) => void
   onAdvance: (level: number, choices: LevelChoices) => void
   advanceGate?: { allowed: boolean; explanation: string }
+  onSetCreationLevel?: (level: number) => void
 }
 
-export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate }: ProgressProps) {
+export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate, onSetCreationLevel }: ProgressProps) {
   const t = useT()
   const xpButton = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<'xp' | 'level'>()
@@ -92,20 +74,30 @@ export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate }: Pro
   const level = t(`Nível ${sheet.level}`, `Level ${sheet.level}`)
   const close = () => setDialog(undefined)
   return <div className="character-progress">
-    {sheet.level < supportedLevel ? <button className="character-edition" type="button" aria-haspopup="dialog"
+    {onSetCreationLevel || sheet.level < supportedLevel ? <button className="character-edition" type="button" aria-haspopup="dialog"
+      aria-label={onSetCreationLevel ? t('Editar nível', 'Edit level') : undefined}
       onClick={() => setDialog('level')}>{level}<ChevronUp size={15} aria-hidden="true" /></button>
       : <span className="character-edition">{level}</span>}
-    <button ref={xpButton} className="character-xp" type="button" aria-haspopup="dialog"
-      aria-label={t(`Editar XP · ${xp} XP`, `Edit XP · ${xp} XP`)} onClick={() => setDialog('xp')}>
+    <button ref={xpButton} className="character-xp" type="button" aria-haspopup={onSetCreationLevel ? undefined : 'dialog'}
+      aria-label={onSetCreationLevel ? undefined : t(`Editar XP · ${xp} XP`, `Edit XP · ${xp} XP`)}
+      disabled={!!onSetCreationLevel} onClick={() => setDialog('xp')}>
       {xp} XP<PencilLine size={13} aria-hidden="true" />
     </button>
     {dialog === 'xp' && <XpEditor xp={xp} close={close} save={onXp} />}
-    {dialog === 'level' && <AdvanceEditor state={state} sheet={sheet} close={close} gate={advanceGate} save={(choices) => {
+    {dialog === 'level' && (onSetCreationLevel ?
+      <PlayDialog title={t('Editar nível', 'Edit level')} open onClose={close}>
+        <label className="field">{t('Nível do personagem', 'Character level')}
+          <select value={sheet.level} onChange={(event) => {
+            onSetCreationLevel(Number(event.currentTarget.value))
+            close()
+          }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
+        </label>
+      </PlayDialog> : <AdvanceEditor state={state} sheet={sheet} close={close} gate={advanceGate} save={(choices) => {
       const next = sheet.level + 1
       onAdvance(next, choices)
       close()
       if (next === supportedLevel) requestAnimationFrame(() => xpButton.current?.focus())
-    }} />}
+    }} />)}
   </div>
 }
 

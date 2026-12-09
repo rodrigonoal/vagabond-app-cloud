@@ -42,7 +42,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 		localStorage.setItem('vagabond-pinned-skills', '["medicine"]');
 	});
 	await build(page, 'Hazel', 'dwarf', 'rogue');
-	await expect(page.getByRole('button', { name: 'Criar', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await page.evaluate(() => window.scrollTo(0, 0));
 	const attributes = page.locator('.stat-cell');
 	await expect(attributes).toHaveCount(6);
@@ -77,7 +77,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await expect(
 		page.getByRole('button', { name: 'Reflexos 8' }),
 	).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Criar', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Noturno' })).toHaveCount(0);
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Visão Noturna' })).toContainText('Talento concedido · Anão');
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Duro Como Rocha' })).toHaveCount(0);
@@ -247,7 +247,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await dialog.getByRole('button', { name: 'Apagar ficha' }).click();
 	await expect(page.locator('#ancestry')).toBeFocused();
 	await expect(
-		page.getByRole('button', { name: 'Criar', exact: true }),
+		page.getByRole('button', { name: 'Editar', exact: true }),
 	).toHaveAttribute('aria-pressed', 'true');
 	await expect(reset).toHaveCount(0);
 	await expect(name).toHaveValue('');

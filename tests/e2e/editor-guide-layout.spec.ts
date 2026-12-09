@@ -95,11 +95,11 @@ test('edita o nível no cabeçalho por toque e devolve o foco ao fechar', async 
   try {
     await page.goto('/#ficha')
     const level = page.getByRole('button', { name: 'Editar nível', exact: true })
-    const levelLabel = page.locator('.character-creation-level .character-edition')
+    const levelLabel = page.locator('.character-heading .character-edition')
     const name = page.getByRole('textbox', { name: 'Nome do personagem' })
     await expect(level).toBeVisible()
     await expect(page.locator('#progressao')).toHaveCount(0)
-    expect((await level.boundingBox())!.y).toBeLessThan((await name.boundingBox())!.y)
+    expect((await level.boundingBox())!.y).toBeGreaterThan((await name.boundingBox())!.y)
 
     const dialog = page.getByRole('dialog', { name: 'Editar nível' })
     const select = dialog.getByLabel('Nível do personagem')

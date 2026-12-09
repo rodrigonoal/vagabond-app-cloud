@@ -1,46 +1,3 @@
-.character-sheet .character-heading-play {
-  grid-template-columns: minmax(0, 1fr) auto;
-  margin-bottom: .45rem;
-}
-.character-heading-play .character-name-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .3rem .6rem;
-}
-.character-heading-play h1 { min-width: 0; overflow-wrap: anywhere; }
-.character-identity-icons {
-  display: inline-flex;
-  align-items: center;
-  padding: .25rem .4rem;
-  border: 1px solid var(--rule);
-  border-radius: .3rem;
-  background: var(--paper);
-}
-.character-identity-icons .rule-markers { gap: .35rem; }
-.character-heading-play .character-progress { margin: .55rem 0 0; }
-.character-heading-play .character-progress :is(button, span.character-edition) {
-  min-height: 2rem;
-  padding: .16rem .45rem;
-  font-size: .82rem;
-}
-.character-play-actions {
-  display: grid;
-  gap: .3rem;
-  justify-items: end;
-  max-width: 22rem;
-}
-.character-play-actions .character-heading-actions { justify-content: flex-end; gap: .25rem .4rem; }
-.sheet-edit-button {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  min-height: 2.4rem;
-}
-@media (max-width: 52rem) {
-  .character-heading-play .character-play-actions { grid-column: 1 / -1; justify-self: start; justify-items: start; }
-  .character-play-actions .character-heading-actions { justify-content: flex-start; }
-}
 .character-progress { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-block-end: .2rem; }
 .character-progress button, .character-progress > span {
   display: inline-flex;
@@ -55,16 +12,6 @@
 .character-progress button:hover { border-color: var(--accent); background: var(--panel); }
 .character-progress .character-xp { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 .character-progress .character-xp svg { color: var(--accent); }
-.character-creation-level { display: flex; align-items: center; gap: .28rem; }
-.character-level-edit {
-  display: inline-grid; place-items: center; min-width: 1.65rem; min-height: 1.65rem;
-  padding: .2rem; color: var(--accent); background: transparent; border: 0; border-radius: .25rem;
-}
-.character-level-edit:hover { background: var(--hover); }
-@media (pointer: coarse) {
-  .character-level-edit { min-width: 2.75rem; min-height: 2.75rem; }
-}
-
 .advance-form { display: grid; gap: .65rem; }
 .advance-gains { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .4rem; }
 .advance-gains > div { background: var(--recess); border: 1px solid var(--rule); border-radius: .3rem; padding: .35rem .55rem; }
@@ -393,7 +340,6 @@
 .play-resource-form > .MuiButton-root { min-height: 2.75rem; justify-self: stretch; }
 
 @media (max-width: 46rem) {
-  .character-sheet .character-heading-play { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
   .play-board {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "resources" "saves" "attacks" "traits" "skills" "spells" "attributes" "inventory";

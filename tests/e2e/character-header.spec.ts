@@ -1,0 +1,111 @@
+import { expect, test } from '@playwright/test'
+import type { Decisions } from '@vagabond/domain/choices'
+import { paletteByMode } from '../../apps/web/src/sheet/theme-colors'
+import { advancedPlayClass } from '../fixtures/class-play'
+
+const paladin = advancedPlayClass('revelator', 1)
+const profiles: { id: string; identity: string; markers: string[]; portrait: boolean; state: Decisions }[] = [
+  {
+    id: 'pugilista', identity: 'Draconato (Ácido) · Pugilista', markers: ['ancestry', 'brawl'],
+    portrait: false, state: { ...advancedPlayClass('pugilist', 1), name: 'Ivo' },
+  },
+  {
+    id: 'paladina', identity: 'Infernal · Paladina', markers: ['ancestry', 'melee', 'magic'],
+    portrait: true, state: { ...paladin, ancestry: 'fiend', gender: 'feminine',
+      ancestryCastSkill: 'medicine', spells: { ...paladin.spells, ancestry: 'gas' }, name: 'Aurélia das Sete Pontes do Vale da Centelha' },
+  },
+  {
+    id: 'mercadora', identity: 'Ondina · Mercadora', markers: ['ancestry', 'finesse', 'craft'],
+    portrait: false, state: { ...advancedPlayClass('vanguard', 1), ancestry: 'water-kindled', heroClass: 'merchant',
+      gender: 'feminine', name: 'Nina da Maré' },
+  },
+]
+
+for (const profile of profiles) {
+  for (const width of [1440, 320]) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`cabeçalho contínuo para ${profile.id} · ${width} px · ${theme}`, async ({ page }, info) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.addInitScript(({ state, portrait }) => {
+          localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: state }))
+          if (portrait) {
+            const canvas = document.createElement('canvas')
+            canvas.width = canvas.height = 64
+            const context = canvas.getContext('2d')!
+            context.fillStyle = '#7a3148'
+            context.fillRect(0, 0, 64, 64)
+            context.fillStyle = '#f1bb82'
+            context.beginPath()
+            context.arc(32, 30, 21, 0, Math.PI * 2)
+            context.fill()
+            const url = canvas.toDataURL('image/jpeg')
+            localStorage.setItem('vagabond-local-portrait', JSON.stringify({
+              source: { url, width: 64, height: 64 }, frame: { zoom: 1, x: 0, y: 0 }, preview: url,
+            }))
+          }
+        }, { state: profile.state, portrait: profile.portrait })
+        await page.goto('/#ficha')
+        if (theme === 'dark') {
+          // The player route defaults to light. Apply the app's dark palette to validate the shared component.
+          const colors = Object.entries(paletteByMode.dark).map(([name, value]) => `--${name}: ${value} !important`)
+          await page.addStyleTag({ content: `:root { color-scheme: dark !important; color: var(--ink); background: var(--background) !important; ${colors.join(';')} } body { background: var(--background) !important; color: var(--ink) !important; }` })
+        }
+        await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
+        await expect(page.locator('body')).toHaveCSS('background-color', await page.evaluate((color) => {
+          const sample = document.createElement('span')
+          sample.style.color = color
+          document.body.append(sample)
+          const rendered = getComputedStyle(sample).color
+          sample.remove()
+          return rendered
+        }, paletteByMode[theme].background))
+        const header = page.locator('.character-heading')
+        const edit = header.getByRole('button', { name: 'Editar', exact: true })
+        const play = header.getByRole('button', { name: 'Jogar', exact: true })
+        await expect(play).toHaveAttribute('aria-pressed', 'true')
+        await expect(header.getByRole('heading', { name: profile.state.name, exact: true })).toBeVisible()
+        await expect(header.locator('.character-identity-line')).toHaveText(profile.identity)
+        await expect(header.locator('.character-identity-icons .reference-marker')).toHaveCount(profile.markers.length)
+        await expect(header.locator('.character-identity-icons .class-difficulty, .character-identity-icons svg.lucide-book-open')).toHaveCount(0)
+        await expect(header.locator('.hero-portrait img')).toHaveCount(profile.portrait ? 1 : 0)
+        await page.evaluate(() => document.fonts.ready.then(() => undefined))
+
+        const permanent = ['.hero-portrait', '#hero-title', '.character-identity-icons', '.character-identity-line',
+          '.character-edition', '.character-xp', '.sheet-mode', '.draft-reset']
+        const layout = () => header.evaluate((element, selectors) => {
+          const rect = (node: Element) => {
+            const { x, y, width, height } = node.getBoundingClientRect()
+            return [x, y + window.scrollY, width, height].map((value) => Math.round(value * 2) / 2)
+          }
+          return [rect(element), ...selectors.map((selector) => rect(element.querySelector(selector)!))]
+        }, permanent)
+        const marks = () => header.locator('.character-identity-icons .reference-marker').evaluateAll((items) => items.map((item) => ({
+          tone: [...item.classList].find((name) => name.startsWith('reference-marker-'))?.slice('reference-marker-'.length),
+          color: getComputedStyle(item).color,
+          svg: item.querySelector('svg')?.innerHTML,
+        })))
+        const playing = await layout()
+        const playingBody = (await page.locator('#ficha').boundingBox())!
+        const playingMarkers = await marks()
+        expect(playingMarkers.map(({ tone }) => tone)).toEqual(profile.markers)
+        await header.screenshot({ path: info.outputPath('jogar.png'), animations: 'disabled' })
+        for (let attempt = 0; attempt < 2; attempt++) {
+          await edit.click()
+          await expect(edit).toHaveAttribute('aria-pressed', 'true')
+          await expect(play).toHaveAttribute('aria-pressed', 'false')
+          await page.mouse.move(0, 0)
+          expect(await layout()).toEqual(playing)
+          if (width === 1440) {
+            expect((await page.locator('#ficha').boundingBox())!.width).toBeLessThan(playingBody.width)
+          }
+          expect(await marks()).toEqual(playingMarkers)
+          if (attempt === 0) await header.screenshot({ path: info.outputPath('editar.png'), animations: 'disabled' })
+          await play.click()
+          await expect(play).toHaveAttribute('aria-pressed', 'true')
+          expect(await layout()).toEqual(playing)
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      })
+    }
+  }
+}

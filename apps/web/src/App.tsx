@@ -49,7 +49,7 @@ import { PlayResources } from './sheet/PlayResources'
 import { PlaySaveModifiers, saveModifierInEnglish } from './sheet/PlaySaveModifiers'
 import { QuickDiceRoller } from './sheet/QuickDiceRoller'
 import { PlayConditions } from './sheet/PlayConditions'
-import { CreateLevelPicker, CreateProgress, PlayProgress } from './sheet/PlayProgress'
+import { CreateProgress, PlayProgress } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
@@ -801,14 +801,14 @@ export default function App() {
     </header>
     <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
-      onSessionChange={setAccess} sheetSaveSlot={sheetSaveSlot} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
-      editingSheetPortrait={mode === 'create' && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
+      onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
+      editingSheetPortrait={editing && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
       campaign={activeCampaign} onOpenCampaign={openCampaign} onLeaveCampaign={leaveCampaign}
       active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} canCopyDraft={!createBaseline}
       onOpenHero={showCloudHero} onLeaveHero={leaveCloudHero} onSaveHero={saveCloudHero} /></Suspense>
-    {editing && mode === 'create' && !cloudHero && portraitEditorId === portraitHero.id && <Suspense fallback={null}>
+    {editing && !cloudHero && portraitEditorId === portraitHero.id && <Suspense fallback={null}>
       <HeroPortraitEditor hero={portraitHero} close={() => setPortraitEditorId(undefined)}
         target={{ kind: 'local', portrait: localPortrait, onSave: saveLocalPortrait }} />
     </Suspense>}
@@ -840,19 +840,19 @@ export default function App() {
       <GmLibrary route={gmLibrary} />
     </Suspense>}
     {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} saveSlot={setSheetSaveSlot} syncSlot={setSheetSyncSlot}
-          portrait={mode === 'create' ? <HelperText text={portraitLabel}>
-            <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
-              onClick={() => setPortraitEditorId(portraitHero.id)}>
-              <HeroPortrait hero={portraitHero} source={localSource} />
-              <span className="character-portrait-edit"><ImagePlus size={14} aria-hidden="true" /></span>
-            </button>
-          </HelperText> : hasPortrait ? <span className="character-portrait-display">
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot} syncSlot={setSheetSyncSlot}
+          portrait={<div className="character-portrait-display">
             <HeroPortrait hero={portraitHero} source={localSource} />
-          </span> : undefined}
-          progressActions={editing && (mode === 'play' ? <PlayProgress state={state} sheet={sheet}
-            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />
-            : <CreateLevelPicker level={sheet.level} setLevel={(creationLevel) => dispatch({ creationLevel })} />)}
+            <HelperText text={portraitLabel}>
+              <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
+                onClick={() => setPortraitEditorId(portraitHero.id)}>
+                <span className="character-portrait-edit"><ImagePlus size={14} aria-hidden="true" /></span>
+              </button>
+            </HelperText>
+          </div>}
+          progressActions={editing && <PlayProgress state={state} sheet={sheet}
+            onSetCreationLevel={mode === 'create' ? (creationLevel) => dispatch({ creationLevel }) : undefined}
+            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
           onReset={state === initialDecisions && !preserveDraft ? undefined : () => {
           setResetError(false)
           setResetOpen(true)

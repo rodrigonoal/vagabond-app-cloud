@@ -13,8 +13,8 @@ async function openPlaySheet(page: Page, choices = buyer) {
   }, choices)
   await page.goto('/')
   const play = page.getByRole('button', { name: 'Jogar', exact: true })
-  await expect(play.or(page.locator('.character-heading-play'))).toBeVisible()
-  if (await play.isVisible()) {
+  await expect(play).toBeVisible()
+  if (await play.getAttribute('aria-pressed') !== 'true') {
     await expect(play).toBeEnabled()
     await play.click()
   }
