@@ -10,7 +10,7 @@ import { useLanguage, useT } from './language'
 import { PlayDialog } from './PlayDialog'
 import { HelperText } from './HelperText'
 
-export function ImportBackup({ replace, onImport }: { replace: boolean; onImport: (backup: ImportedCharacter) => boolean }) {
+export function ImportBackup({ labeled, replace, onImport }: { labeled?: boolean; replace: boolean; onImport: (backup: ImportedCharacter) => boolean }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const [open, setOpen] = useState(false)
@@ -73,6 +73,7 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
   return <>
     <HelperText text={title}><button type="button" className="draft-import" aria-label={title} aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <Upload size={17} aria-hidden="true" />
+      {labeled && title}
     </button></HelperText>
     <PlayDialog title={title} open={open} onClose={close} footer={<>
       <Button onClick={close}>{t('Cancelar', 'Cancel')}</Button>

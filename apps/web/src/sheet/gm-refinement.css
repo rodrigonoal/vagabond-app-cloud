@@ -352,6 +352,11 @@
 .gm-bestiary-profile > h3 { font-family: var(--serif); font-size: 1.35rem; line-height: 1.15; }
 .gm-bestiary-dialog .gm-bestiary-results { max-block-size: min(35dvh, 20rem); }
 .gm-bestiary-picker > button { justify-self: start; }
+.gm-bestiary-form [hidden] { display: none; }
+.gm-bestiary-form[data-profile-step] .gm-bestiary-browser { grid-template-columns: minmax(0, 1fr); }
+.gm-bestiary-back { justify-self: start; min-height: 44px; }
+.gm-bestiary-dialog .MuiDialog-paperFullScreen :is(.gm-pick, .gm-bestiary-picker > button) { min-height: 44px; }
+.gm-bestiary-dialog .MuiDialog-paperFullScreen .gm-bestiary-results { max-block-size: none; }
 .gm-empty-state { display: grid; gap: .4rem; background: var(--recess); border-radius: .3rem; padding: .65rem; }
 .gm-empty-state > button { justify-self: start; }
 

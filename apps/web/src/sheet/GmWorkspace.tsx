@@ -34,7 +34,10 @@ import type { GmMapHandle } from './GmMap'
 import type { SaveUnderlay } from './GmMapUnderlay'
 import { GmHeroes } from './GmParticipants'
 import { GmDeskBoard } from './GmDeskLayout'
-import { GmInspectorGroup, GmParticipantInspector, GmTabs } from './GmParticipantInspector'
+import { gmCompactQuery } from './gm-compact'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import './gm-compact.css'
+import { GmInspectorGroup, GmParticipantInspector, gmParticipantInspectorId, GmTabs } from './GmParticipantInspector'
 import type { GmInspectorView } from './GmParticipantInspector'
 import { GmTacticalMovement } from './GmTacticalMovement'
 import { GmHeroProfile, GmTacticalRange } from './GmTacticalRange'
@@ -99,9 +102,22 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   renderHeroSheet?: (hero: HeroRecord) => ReactNode
   onReopenCloud?: (connection: CampaignConnection) => void; ref?: Ref<GmWorkspaceHandle> }) {
   const t = useT()
+  const compact = useMediaQuery(gmCompactQuery)
+  const workspace = useRef<HTMLElement>(null)
+  const [tableToolsOpen, setTableToolsOpen] = useState(false)
   const language = useLanguage()
   const [state, dispatch] = useReducer(reducer, cloud, (connection) => connection
     ? { table: connection.draft?.table ?? connection.initialTable, history: [], future: [], preserveInvalid: false } : readTable())
+  useEffect(() => {
+    if (!compact || view !== 'gm' || state.reading) return
+    const masthead = document.querySelector('.masthead')
+    if (!masthead) return
+    const measure = () => workspace.current?.style.setProperty('--gm-masthead-height', `${masthead.getBoundingClientRect().height}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(masthead)
+    return () => observer.disconnect()
+  }, [compact, view, state.reading])
   const [saved, setSaved] = useState(true)
   const [lookup, setLookup] = useState(false)
   const [lookupQuery, setLookupQuery] = useState('')
@@ -464,21 +480,40 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         ...removeLink(encounter), prepared: encounter.prepared && removeLink(encounter.prepared),
       })) })) }) })
   }
+  const adjustTime = (unit: typeof gmRounds[number], delta: number) => editSession((item) => {
+    const value = Math.max(0, Math.min(gmLimits.number, item.time[unit] + delta))
+    return value === item.time[unit] ? item : { ...item, time: { ...item.time, [unit]: value } }
+  }, true, t('Contador de tempo', 'Time counter'))
   if (state.reading && view) return <main className="gm-workspace" aria-busy="true"><h1>{t('Mesa do Mestre', 'GM Table')}</h1>
     <p role="status">{t('Carregando os mapas da mesa…', 'Loading table maps…')}</p></main>
   return <>{view === 'gm-guia' && <GmGuide addCreature={addCreature} notice={notice} />}
-  <main className="gm-workspace" id="gm" tabIndex={-1} hidden={view !== 'gm'} onKeyDown={(event) => {
+  <main className="gm-workspace" id="gm" tabIndex={-1} ref={workspace} data-compact={compact || undefined}
+    hidden={view !== 'gm'} onKeyDown={(event) => {
     if (event.defaultPrevented || event.altKey || !(event.target instanceof HTMLElement) ||
       event.target.closest('input,textarea,select,[contenteditable="true"],[role="dialog"]')) return
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+    if (compact && tableToolsOpen && event.key === 'Escape') {
+      event.preventDefault()
+      setTableToolsOpen(false)
+      workspace.current?.querySelector<HTMLButtonElement>('.gm-compact-toggle')?.focus()
+    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       const item = event.shiftKey ? redo : undo
       if (item) { event.preventDefault(); dispatch(event.shiftKey ? { redo: item } : { undo: item }) }
     } else if (!event.ctrlKey && !event.metaKey && event.key === '/') {
       event.preventDefault(); openLookup()
     }
   }}>
+    {compact && <div className="gm-compact-bar">
+      <h1 className="sr-only">{t('Mesa do Mestre', 'GM Table')}</h1>
+      <GmTime time={session.time} units={['round']} adjust={adjustTime} />
+      <button type="button" className="gm-button gm-compact-toggle" aria-controls="gm-table-tools"
+        aria-label={t('Ferramentas da mesa', 'Table tools')}
+        aria-expanded={tableToolsOpen} onClick={() => setTableToolsOpen(!tableToolsOpen)}>
+        <Settings2 size={16} aria-hidden="true" />{t('Mesa', 'Table tools')}
+      </button>
+    </div>}
+    <div className="gm-table-tools" id="gm-table-tools" hidden={compact && !tableToolsOpen}>
     <header className="gm-header">
-      <h1>{t('Mesa do Mestre', 'GM Table')}</h1>
+      {!compact && <h1>{t('Mesa do Mestre', 'GM Table')}</h1>}
       <div className="gm-actions-row">
         <button type="button" className="gm-button" onClick={() => openLookup()}><Search size={16} aria-hidden="true" />{t('Buscar', 'Search')}</button>
         <HelperText text={undo?.label ?? t('Desfazer', 'Undo')}><button type="button" className="gm-button gm-header-icon"
@@ -557,10 +592,8 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           }}>{t('Excluir encontro', 'Delete encounter')}</button>
         </div></details>
       </div>
-      <GmTime time={session.time} adjust={(unit, delta) => editSession((item) => {
-        const value = Math.max(0, Math.min(gmLimits.number, item.time[unit] + delta))
-        return value === item.time[unit] ? item : { ...item, time: { ...item.time, [unit]: value } }
-      }, true, t('Contador de tempo', 'Time counter'))} />
+      <GmTime time={session.time} units={compact ? ['scene', 'shift'] : undefined} adjust={adjustTime} />
+    </div>
     </div>
     <p className="gm-notice" role="status">{notice}</p>
     {cloud && <div className="gm-notice" role="status">
@@ -733,11 +766,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   </main></>
 }
 
-function GmTime({ time, adjust }: { time: ReturnType<typeof currentGmEncounter>['time']; adjust: (unit: typeof gmRounds[number], delta: number) => void }) {
+function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof currentGmEncounter>['time'];
+  units?: readonly (typeof gmRounds[number])[]; adjust: (unit: typeof gmRounds[number], delta: number) => void }) {
   const t = useT()
   const labels = { round: t('Rodada', 'Round'), scene: t('Cena', 'Scene'), shift: t('Jornada', 'Shift') }
   return <div className="gm-time" aria-label={t('Contadores manuais', 'Manual counters')}>
-    {gmRounds.map((unit) => {
+    {units.map((unit) => {
       return <div key={unit} role="group" aria-label={labels[unit]}>
         <strong>{labels[unit]}</strong>
         <div><button className="gm-button" type="button" disabled={time[unit] === 0} onClick={() => adjust(unit, -1)}
@@ -827,6 +861,8 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
   const rangeKey = action && `${participant}-${action.id}-${delivery}`
   const areaTarget = areaAim?.id === rangeKey ? areaAim : undefined
   const aimPoint = areaTarget?.point
+  const mapPicking = !!areaTarget?.aiming || (measuring && !measurement.point)
+  const focusMap = () => mapSection.current?.querySelector<HTMLElement>('.gm-map-scroll')?.focus({ preventScroll: true })
   const actionField = useMemo(() => range && selectedToken && tacticalMap && (inspectorOpen || targeting)
     ? gmActionField(encounter, selectedToken, range, aimPoint) : undefined,
   [encounter, selectedToken, range, aimPoint, tacticalMap, inspectorOpen, targeting])
@@ -879,12 +915,6 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       setSelected({ type: 'marker', id: token.id })
       setShowInspector(token.kind !== 'object' || token.speeds !== undefined)
     }
-    if (window.matchMedia('(max-width: 44rem)').matches) {
-      const tools = mapSection.current?.querySelector('.gm-map-navigation')
-      if (tools && tools.getBoundingClientRect().bottom > window.innerHeight * .54) {
-        mapSection.current?.scrollIntoView({ block: 'start' })
-      }
-    }
   }
   const selectCreature = useCallback((id?: number, fromRoster = false) => {
     if (id !== undefined) rememberInspectorTrigger()
@@ -897,9 +927,8 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
     setSelected(link)
     setPlacement(linkedToken(encounter, link) ? undefined : link)
     requestAnimationFrame(() => {
-      if (window.matchMedia('(max-width: 44rem)').matches) {
+      if (window.matchMedia(gmCompactQuery).matches) {
         setShowInspector(false)
-        mapSection.current?.scrollIntoView({ block: 'start' })
       }
     })
   }
@@ -928,7 +957,10 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         reduction: 0, usedLuck: undefined, flankingBonus: undefined } }
     }))
     setTargeting(false)
-    if (targeting) setShowInspector(true)
+    if (targeting) {
+      setShowInspector(true)
+      if (window.matchMedia(gmCompactQuery).matches) requestAnimationFrame(() => resolutionTarget.current?.focus({ preventScroll: true }))
+    }
   }
   const recommendation = selectedCreature && selectedCreature.kind !== 'npc' && !action && <div className="gm-action-recommendation">
     <h4>{t('Ação recomendada', 'Recommended action')}</h4>
@@ -968,14 +1000,22 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
   const tacticalOverview = <>
       {tacticalMap && (selectedToken || movement.effective !== undefined) && <GmTacticalMovement key={`movement-${participant}`}
         movement={movement} token={selectedToken} edit={edit} visible={showMovement} show={setShowMovement} measurement={measuring ? measurement : undefined}
-        measure={() => { setTargeting(false); setAreaAim(undefined); setMeasurement(!measuring && selectedToken ? { token: selectedToken.id } : undefined) }} />}
+        measure={() => {
+          setTargeting(false); setAreaAim(undefined); setMeasurement(!measuring && selectedToken ? { token: selectedToken.id } : undefined)
+          if (!measuring && window.matchMedia(gmCompactQuery).matches) focusMap()
+        }} />}
       {flankers.length >= 2 && <small>{selectedHero?.combat?.perks.includes('situational-awareness')
           ? t('Possível flanqueamento. O talento impede Vulnerável pelo flanqueamento. Dano de ataque +2 se confirmado.',
             'Possible flank. The perk prevents Vulnerable from flanking. Attack damage +2 if confirmed.')
           : t('Possível flanqueamento. Vulnerável e dano de ataque +2 se confirmado.', 'Possible flank. Vulnerable and attack damage +2 if confirmed.')}{' '}
           {flankers.map(nameOf).join(', ')}</small>}
   </>
-  const map = <div className="gm-map-region" ref={mapSection}>
+  const map = <div className="gm-map-region" ref={mapSection} data-picking={mapPicking || undefined}>
+      {mapPicking && <button className="gm-button gm-map-pick-cancel" type="button" onClick={() => {
+        setAreaAim(areaTarget ? { ...areaTarget, aiming: false } : undefined)
+        setMeasurement(undefined)
+        requestAnimationFrame(() => document.getElementById(gmParticipantInspectorId)?.focus({ preventScroll: true }))
+      }}>{t('Cancelar seleção no mapa', 'Cancel map selection')}</button>}
       <GmMap encounter={encounter} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} placement={pending?.name}
         ref={mapControls} targeting={targeting} targetMarker={targetMarker}
         sizedParticipants placementFootprint={pendingFootprint}
@@ -1000,7 +1040,10 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         }} onHeroAppearance={onHeroTokenChange}
         onSelect={(id) => {
           if (targeting) {
-            if (id === undefined) { setTargeting(false); setShowInspector(true) }
+            if (id === undefined) {
+              setTargeting(false); setShowInspector(true)
+              if (window.matchMedia(gmCompactQuery).matches) requestAnimationFrame(() => resolutionTarget.current?.focus({ preventScroll: true }))
+            }
             else {
               const target = recipients.find(({ token }) => token?.id === id)
               if (target) chooseTarget(target)
@@ -1026,6 +1069,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         aiming={!!areaTarget?.aiming} aim={() => {
           setMeasurement(undefined)
           if (rangeKey) setAreaAim({ id: rangeKey, point: aimPoint, aiming: !areaTarget?.aiming, shared: areaTarget?.shared })
+          if (!areaTarget?.aiming && window.matchMedia(gmCompactQuery).matches) focusMap()
         }} />
   const events = <>
       {selectedHero && <GmTacticalEvents key={`events-hero-${selectedHero.id}`} encounter={encounter} edit={edit}
@@ -1040,10 +1084,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
       outsideRange={!!(actionField && resolvedTargetToken && !rangeTargets.some(({ id }) => id === resolvedTargetToken.id))}
       pickTarget={() => {
         setAreaAim(undefined); setMeasurement(undefined); setTargeting(!targeting)
-        if (!targeting && window.matchMedia('(max-width: 44rem)').matches) {
-          setShowInspector(false)
-          mapSection.current?.scrollIntoView({ block: 'start' })
-        }
+        if (!targeting && window.matchMedia(gmCompactQuery).matches) focusMap()
       }}
       flanked={(token) => gmFlankers(encounter, token, heroes).length >= 2}
       update={(apply) => {
@@ -1064,7 +1105,9 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
     </section>}
     {tacticalOverview}
   </div>
-  return <GmDeskBoard inspectOpen={inspectorOpen} sessionTools={sessionTools} map={map} participants={<div className="gm-roster-panels" ref={roster}>
+  return <GmDeskBoard inspectOpen={inspectorOpen} hasSelection={!!(selectedHero || selectedCreature || selectedToken)}
+    toggleInspector={() => { if (inspectorOpen) closeInspector(); else setShowInspector(true) }}
+    placing={!!placement} sessionTools={sessionTools} map={map} participants={<div className="gm-roster-panels" ref={roster}>
       <div className="gm-roster-controls">
         <label className="gm-map-check"><input type="checkbox" checked={assistance} onChange={(event) => {
           const enabled = event.currentTarget.checked

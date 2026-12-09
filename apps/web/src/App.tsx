@@ -8,7 +8,8 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, Check, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, UsersRound, X } from 'lucide-react'
+import { Bookmark, Check, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, RotateCcw, UsersRound, X } from 'lucide-react'
+import { gmCompactQuery } from './sheet/gm-compact'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { noWornClothing } from '@vagabond/domain/gear'
 import { advanceLevel } from '@vagabond/domain/advance'
@@ -515,7 +516,8 @@ export default function App() {
   const [importNotice, setImportNotice] = useState(false)
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
-  const compactMasthead = useMediaQuery('(max-width: 42rem)')
+  const compactMasthead = useMediaQuery(gmCompactQuery)
+  const compactSheetHeader = useMediaQuery('(max-width: 44rem), (max-width: 70rem) and (pointer: coarse)')
   const sheet = useMemo(() => deriveCharacter(rulesInput), [rulesInput])
   const backupReady = canBackUpCharacter(sheet, state)
   const creation = useMemo(() => mode === 'create' && sheet.level > 1
@@ -570,6 +572,7 @@ export default function App() {
   }, [page])
   const props = { state, sheet: mode === 'create' ? creation : sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
   const canPlay = sheet.ready || state.tracking !== undefined
+  const creationChanged = () => createBaseline !== undefined && JSON.stringify(createBaseline) !== JSON.stringify(state)
   const current = currentResources(sheet, state.tracking)
   const enterPlay = (sync = false) => {
     if (sync && cloudAccount) setPlaySaveRequest((request) => request + 1)
@@ -588,7 +591,7 @@ export default function App() {
     }
     if (!canPlay) return
     if (createBaseline) {
-      if (JSON.stringify(createBaseline) !== JSON.stringify(state)) {
+      if (creationChanged()) {
         setCreationSaveError(false)
         setConfirmCreation(true)
       } else enterPlay(true)
@@ -689,6 +692,7 @@ export default function App() {
   const resetCharacter = () => {
     if (cloudHero) {
       leaveCloudHero()
+      setMenuOpen(false)
       setResetOpen(false)
       return
     }
@@ -705,6 +709,7 @@ export default function App() {
     setMode('create')
     setDownloadError(undefined)
     setImportNotice(false)
+    setMenuOpen(false)
     setResetOpen(false)
   }
   const selectClass = (id: string) => {
@@ -737,6 +742,10 @@ export default function App() {
     return english ? englishIssue(issue) : issue.text
   }
   const issueLinks = [...errors, ...pending].map((issue) => ({ ...issue, text: pendingLink(issue) }))
+  const openReset = state === initialDecisions && !preserveDraft ? undefined : () => {
+    setResetError(false)
+    setResetOpen(true)
+  }
   const accountLabel = cloudAccount ? t('Sair da conta', 'Sign out') : t('Entrar na conta', 'Sign in')
   const AccountIcon = cloudAccount ? LogOut : LogIn
   const campaignLabel = t('Campanhas na nuvem', 'Cloud campaigns')
@@ -793,11 +802,15 @@ export default function App() {
             aria-label={accountLabel} aria-haspopup="dialog" onClick={() => setAccountDialog(true)}>
             <AccountIcon size={17} aria-hidden="true" />
           </button></HelperText>
-          {editing && <ImportBackup replace={state !== initialDecisions || preserveDraft} onImport={importCharacter} />}
-          {editing && <ExportActions ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
+          {editing && compactMasthead && <strong className="mobile-file-heading">{t('Arquivos da ficha', 'Sheet files')}</strong>}
+          {editing && <ImportBackup labeled={compactMasthead} replace={state !== initialDecisions || preserveDraft} onImport={importCharacter} />}
+          {editing && <ExportActions labeled={compactMasthead} ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
             setDownloadError(undefined)
             try { await downloadSheet(state, english, format) } catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
           }} />}
+          {editing && compactMasthead && openReset && <button className="draft-reset" type="button" onClick={openReset}>
+            <RotateCcw size={17} aria-hidden="true" />{t('Resetar ficha', 'Reset sheet')}
+          </button>}
         </div>
       </div>
     </header>
@@ -843,6 +856,7 @@ export default function App() {
     </Suspense>}
     {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
         <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot} syncSlot={setSheetSyncSlot}
+          compactSaveAndPlay={compactSheetHeader && mode === 'create' && backupReady && creationChanged()}
           portrait={<div className="character-portrait-display">
             <HeroPortrait hero={portraitHero} source={localSource} />
             <HelperText text={portraitLabel}>
@@ -855,10 +869,7 @@ export default function App() {
           progressActions={editing && <PlayProgress state={state} sheet={sheet}
             onSetCreationLevel={mode === 'create' ? (creationLevel) => dispatch({ creationLevel }) : undefined}
             onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
-          onReset={state === initialDecisions && !preserveDraft ? undefined : () => {
-          setResetError(false)
-          setResetOpen(true)
-        }} />
+          onReset={compactMasthead ? undefined : openReset} />
         {mode === 'create' && <div className="creation-progress">
           <p id="creation-status" className={`status ${sheet.ready ? 'ready' : errorCount ? 'has-errors' : ''}`} role="status">
             {sheet.ready && <Check size={16} aria-hidden="true" />}{progress}

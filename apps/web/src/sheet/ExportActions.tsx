@@ -7,7 +7,7 @@ import type { SheetFormat } from '../export/sheet'
 import { HelperText } from './HelperText'
 import { useT } from './language'
 
-export function ExportActions({ ready, backupReady, onExport }: { ready: boolean; backupReady: boolean; onExport: (format: SheetFormat) => Promise<void> }) {
+export function ExportActions({ labeled, ready, backupReady, onExport }: { labeled?: boolean; ready: boolean; backupReady: boolean; onExport: (format: SheetFormat) => Promise<void> }) {
   const t = useT()
   const menuId = useId()
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
@@ -26,6 +26,7 @@ export function ExportActions({ ready, backupReady, onExport }: { ready: boolean
         aria-describedby={!backupReady ? `${menuId}-requirement` : undefined}
         aria-controls={anchor ? menuId : undefined} onClick={(event) => { if (!exporting) setAnchor(event.currentTarget) }}>
         {exporting ? <Clock3 size={17} aria-hidden="true" /> : <Download size={17} aria-hidden="true" />}
+        {labeled && t('Exportar ficha', 'Export sheet')}
       </Button>
     </span></HelperText>
     {!backupReady && <span id={`${menuId}-requirement`} className="sr-only">{requirement}</span>}

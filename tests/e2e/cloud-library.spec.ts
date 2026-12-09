@@ -38,15 +38,18 @@ test('mantém os controles do cabeçalho juntos após resetar uma ficha com a co
   await chooseCatalog(page, 'ancestry', 'fiend')
   const modes = page.getByRole('group', { name: 'Modo da ficha' })
   await expect(modes.getByRole('button', { name: 'Jogar' })).toBeDisabled()
-  for (const width of [1440, 320]) {
-    await page.setViewportSize({ width, height: 900 })
-    await expect(reset).toBeVisible()
-    const modeBox = (await modes.boundingBox())!
-    const resetBox = (await reset.boundingBox())!
-    expect(resetBox.x - (modeBox.x + modeBox.width)).toBeLessThan(12)
-    expect(Math.abs(resetBox.y + resetBox.height / 2 - (modeBox.y + modeBox.height / 2))).toBeLessThan(2)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(reset).toBeVisible()
+  const modeBox = (await modes.boundingBox())!
+  const resetBox = (await reset.boundingBox())!
+  expect(resetBox.x - (modeBox.x + modeBox.width)).toBeLessThan(12)
+  expect(Math.abs(resetBox.y + resetBox.height / 2 - (modeBox.y + modeBox.height / 2))).toBeLessThan(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440)
+  await page.setViewportSize({ width: 320, height: 900 })
+  await expect(reset).toBeHidden()
+  await openNavigation(page)
+  await expect(page.locator('#site-actions').getByRole('button', { name: 'Resetar ficha', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
 test('opens the authorized campaign table and reviews scoping without directory administration', async ({ context, page }) => {
@@ -1022,13 +1025,16 @@ test('saves on entering play and enables an explicit save after play changes', a
   expect(hero?.estado.tracking?.hp).toBeGreaterThan(1)
 
   await page.setViewportSize({ width: 360, height: 800 })
-  await expect(save).toBeVisible()
+  await expect(save).toBeHidden()
+  await expect(header.getByRole('button', { name: 'Editar', exact: true })).toBeVisible()
+  await expect(header.getByRole('button', { name: 'Jogar', exact: true })).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   await page.getByRole('button', { name: 'Ajustar Pontos de Vida' }).click()
   const hp = page.getByRole('dialog', { name: 'Pontos de Vida' })
   await hp.getByLabel('Valor', { exact: true }).fill('1')
   await hp.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(save).toBeEnabled()
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   expect(requests).toEqual(['POST'])
   await save.click()
   const syncError = header.locator('.sheet-sync-status').getByRole('status')
@@ -1036,7 +1042,7 @@ test('saves on entering play and enables an explicit save after play changes', a
   await expect(actions.getByRole('status')).toHaveCount(0)
   expect((await syncError.boundingBox())!.y).toBeGreaterThan((await actions.boundingBox())!.y)
   await save.click()
-  await expect(save).toBeDisabled()
+  await expect(save).toBeHidden()
   await expect(syncError).toHaveText('Ficha salva na nuvem.')
   expect(requests).toEqual(['POST', 'PATCH', 'PATCH'])
   expect(hero?.estado.tracking?.hp).toBe(1)
@@ -1044,9 +1050,9 @@ test('saves on entering play and enables an explicit save after play changes', a
   await header.getByRole('button', { name: 'Editar', exact: true }).click()
   await expect(save).toHaveCount(0)
   await header.getByRole('textbox', { name: 'Nome do personagem' }).fill('Sílvia do Bosque')
-  await header.getByRole('button', { name: 'Jogar', exact: true }).click()
-  await page.getByRole('button', { name: 'Salvar e jogar' }).click()
+  await header.getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
   await expect.poll(() => hero?.name).toBe('Sílvia do Bosque')
-  await expect(save).toBeDisabled()
+  await expect(save).toBeHidden()
   expect(requests).toEqual(['POST', 'PATCH', 'PATCH', 'PATCH'])
 })

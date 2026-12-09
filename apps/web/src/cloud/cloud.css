@@ -253,7 +253,7 @@
   border-radius: .3rem;
   background: transparent;
 }
-.character-heading .hero-portrait { width: 4.5rem; border-color: var(--border); }
+.character-heading .hero-portrait { width: 5.75rem; border-color: var(--border); }
 .character-portrait-display:focus-within .hero-portrait { border-color: var(--accent); }
 .character-portrait-edit {
   position: absolute;
@@ -275,8 +275,8 @@
   .heroes-scope button { flex: 1; }
   .heroes-sign-in { margin-top: 1rem; }
 }
-@media (max-width: 42rem) {
-  .character-heading .hero-portrait { width: 3.4rem; }
+@media (max-width: 44rem), (max-width: 70rem) and (pointer: coarse) {
+  .character-heading .hero-portrait { width: clamp(4.75rem, 22.5vw, 5.5rem); }
 }
 @media (max-width: 32rem) {
   .hero-portrait-editor { gap: .65rem; }

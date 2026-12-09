@@ -10,10 +10,11 @@ import { ancestryMarker, RuleMarkers } from './RuleMarker'
 export type SheetMode = 'create' | 'play'
 
 export function CharacterHeader({
-  state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, onReset, hasAccount, saveSlot, syncSlot,
+  state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, onReset, hasAccount, saveSlot, syncSlot, compactSaveAndPlay,
 }: SheetProps & {
   mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; progressActions: ReactNode;
   portrait: ReactNode; onReset?: () => void; hasAccount: boolean; saveSlot?: Ref<HTMLSpanElement>; syncSlot?: Ref<HTMLDivElement>
+  compactSaveAndPlay?: boolean
 }) {
   const t = useT()
   const language = useLanguage()
@@ -31,21 +32,23 @@ export function CharacterHeader({
   return <header className={`character-heading character-heading-${mode}`}>
     {portrait}
     <div className="character-heading-details">
-      <div className="character-name-line">
-        <div className="character-name">
-          <h1 id="hero-title">{title}</h1>
-          {!play && <>
-            <label className="sr-only" htmlFor={nameId}>{t('Nome do personagem', 'Character name')}</label>
-            <input id={nameId} value={state.name} maxLength={120} placeholder={t('Novo personagem', 'New character')}
-              onChange={(event) => change({ name: event.target.value })} />
-            <PencilLine size={17} aria-hidden="true" />
-          </>}
+      <div className="character-heading-identity">
+        <div className="character-name-line">
+          <div className="character-name">
+            <h1 id="hero-title">{title}</h1>
+            {!play && <>
+              <label className="sr-only" htmlFor={nameId}>{t('Nome do personagem', 'Character name')}</label>
+              <input id={nameId} value={state.name} maxLength={120} placeholder={t('Novo personagem', 'New character')}
+                onChange={(event) => change({ name: event.target.value })} />
+              <PencilLine size={17} aria-hidden="true" />
+            </>}
+          </div>
+          {!!identityMarkers.length && <span className="character-identity-icons" aria-hidden="true">
+            <RuleMarkers markers={identityMarkers} />
+          </span>}
         </div>
-        {!!identityMarkers.length && <span className="character-identity-icons" aria-hidden="true">
-          <RuleMarkers markers={identityMarkers} />
-        </span>}
+        {(ancestry || characterClass) && <p className="character-identity-line">{[ancestry, characterClass].filter(Boolean).join(' · ')}</p>}
       </div>
-      {(ancestry || characterClass) && <p className="character-identity-line">{[ancestry, characterClass].filter(Boolean).join(' · ')}</p>}
       {progressActions}
     </div>
     <div className="character-heading-controls">
@@ -55,7 +58,7 @@ export function CharacterHeader({
         </button>
         <button type="button" aria-pressed={play} disabled={!canPlay}
           aria-describedby={canPlay ? undefined : 'creation-status'} onClick={() => switchMode('play')}>
-          <Swords size={17} aria-hidden="true" />{t('Jogar', 'Play')}
+          <Swords size={17} aria-hidden="true" />{compactSaveAndPlay ? t('Salvar e jogar', 'Save and play') : t('Jogar', 'Play')}
         </button>
       </div>
       <div className="character-heading-actions" role="group" aria-label={t('Ações da ficha', 'Sheet actions')}>

@@ -168,12 +168,14 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 740 });
 	await page.goto('/');
 	const progress = page.locator('.creation-progress');
+	await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
 	const lockedExport = page.getByRole('button', { name: 'Exportar ficha' });
 	await expect(lockedExport).toBeVisible();
 	await expect(lockedExport).toBeDisabled();
 	await expect(lockedExport).toHaveAccessibleDescription(
 		'Conclua as pendências da ficha para exportar.',
 	);
+	await page.getByRole('button', { name: 'Fechar menu', exact: true }).click();
 	await expect(progress.getByRole('status')).toHaveText(
 		'3 seções a concluir',
 	);
@@ -185,9 +187,7 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 		page.getByRole('combobox', { name: 'Ir para seção' }),
 	).toHaveCount(0);
 	await expect(page.locator('.stat-grid')).toBeHidden();
-	await expect(
-		page.getByRole('button', { name: 'Jogar', exact: true }),
-	).toBeDisabled();
+	await expect(page.locator('.sheet-mode').getByRole('button')).toHaveCount(0);
 	await progress.getByText('Outras pendências', { exact: true }).click();
 	await progress
 		.getByRole('link', { name: 'Escolha um conjunto de atributos.' })
@@ -226,6 +226,8 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await expect(name).toHaveValue('Hazel');
 	await expect(page.locator('#ancestry')).toHaveText('Humano');
 	await expect(page.locator('#heroClass')).toHaveText('Druida');
+	await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
+	await reset.scrollIntoViewIfNeeded();
 	await expect(reset).toBeInViewport();
 	const dialog = page.getByRole('dialog', { name: 'Apagar a Ficha?' });
 	await reset.click();
@@ -233,6 +235,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await expect(reset).toBeFocused();
 	await expect(name).toHaveValue('Hazel');
 
+	await page.getByRole('button', { name: 'Fechar menu', exact: true }).click();
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
 	await expect(
 		page.getByRole('heading', { name: 'Hazel', exact: true }),
@@ -241,14 +244,14 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
     const medicine = page.locator('.play-skill-list li').filter({ has: page.getByText('Medicina', { exact: true }) });
     await expect(medicine.locator('.sheet-skill-star svg')).toBeVisible();
     await expect(medicine.locator('summary')).toHaveAccessibleName(/Treinada/);
+	await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
 	await reset.scrollIntoViewIfNeeded();
 	await expect(reset).toBeInViewport();
 	await reset.click();
 	await dialog.getByRole('button', { name: 'Apagar ficha' }).click();
 	await expect(page.locator('#ancestry')).toBeFocused();
-	await expect(
-		page.getByRole('button', { name: 'Editar', exact: true }),
-	).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.character-heading-create')).toBeVisible();
+	await expect(page.locator('.sheet-mode').getByRole('button')).toHaveCount(0);
 	await expect(reset).toHaveCount(0);
 	await expect(name).toHaveValue('');
 	await page.reload();
@@ -271,16 +274,20 @@ test.describe('conjurador no celular', () => {
 	test('conclui Cavaleiro Arcano elfo, joga e consulta feitiço em painel de largura total', async ({
 		page,
 	}) => {
-		await build(page, 'Érica da Conceição', 'elf', 'magus');
+		const characterName = 'Érica da Conceição de Albuquerque das Sete Estrelas';
+		const exportName = 'erica-da-conceicao-de-albuquerque-das-sete-estrelas-vagabond';
+		await build(page, characterName, 'elf', 'magus');
 		await page.evaluate(async () => {
 			await document.fonts.ready;
 		});
 		await page.evaluate(() => window.scrollTo(0, 0));
-		const top = await page
-			.locator('.stat-cell')
-			.first()
-			.evaluate((element) => element.getBoundingClientRect().top);
-		expect(top).toBeLessThan(980);
+		const next = page.locator('.creation-progress > .field-issues a');
+		await expect(next).toBeInViewport({ ratio: 1 });
+		expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+		const choice = page.locator((await next.getAttribute('href'))!);
+		await next.tap();
+		await expect(choice).toBeInViewport();
+		expect(await choice.evaluate((element) => element.contains(document.activeElement))).toBe(true);
 		await expect(page.locator('#ancestryTraining option[value="finesse"]')).toHaveText('[DEX] Acuidade');
 		await expect(page.locator('#train-0 option[value="survival"]')).toHaveText('[PER] Sobrevivência');
 		await page.locator('#ancestryTraining').selectOption('medicine');
@@ -296,17 +303,26 @@ test.describe('conjurador no celular', () => {
 		await expect(
 			creationSpell.getByRole('img', { name: 'Dano: Fogo' }),
 		).toBeVisible();
+		await page.getByRole('button', { name: 'Abrir menu', exact: true }).tap();
 		await expect(
 			page.getByRole('button', { name: /^Exportar ficha/ }),
 		).toBeEnabled();
+		await page.getByRole('button', { name: 'Fechar menu', exact: true }).tap();
 		await page.getByRole('button', { name: 'Jogar', exact: true }).tap();
 		await expect(page.locator('.character-identity-line')).toHaveText(
 			'Elfo · Cavaleiro Arcano',
 		);
+		const edit = page.locator('.sheet-mode').getByRole('button', { name: 'Editar', exact: true });
+		await expect(page.locator('.sheet-mode').getByRole('button')).toHaveCount(1);
+		await expect(edit).toBeVisible();
+		expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 		await expect(page.locator('.metric-mana')).toContainText(
 			'Mana',
 		);
 		await expect(page.locator('.metric-mana dd')).toHaveText('2 / 2');
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await expect(page.locator('.metric-mana')).toBeInViewport({ ratio: 1 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 		const resourceRows = await page
 			.locator('.play-metrics .play-metric')
 			.evaluateAll((metrics) =>
@@ -360,20 +376,19 @@ test.describe('conjurador no celular', () => {
 		const exportButton = page.getByRole('button', {
 			name: 'Exportar ficha',
 		});
+		await page.getByRole('button', { name: 'Abrir menu', exact: true }).tap();
 		await exportButton.tap();
 		const markdownDownload = page.waitForEvent('download');
 		await page.getByRole('menuitem', { name: 'Markdown (.md)' }).tap();
 		const markdown = await markdownDownload;
-		expect(markdown.suggestedFilename()).toBe(
-			'erica-da-conceicao-vagabond.md',
-		);
+		expect(markdown.suggestedFilename()).toBe(`${exportName}.md`);
 		const markdownText = await readFile(await markdown.path(), 'utf8');
-		expect(markdownText).toContain('# Érica da Conceição');
+		expect(markdownText).toContain(`# ${characterName}`);
 		expect(markdownText).toContain('## Feitiços');
 		expect(markdownText).toContain('### Combustão');
 		await expect(exportButton).toBeFocused();
 		const pdf = await downloadCharacter(page, 'PDF (.pdf)');
-		expect(pdf.suggestedFilename()).toBe('erica-da-conceicao-vagabond.pdf');
+		expect(pdf.suggestedFilename()).toBe(`${exportName}.pdf`);
 		const pdfData = await readFile(await pdf.path());
 		expect(pdfData.subarray(0, 7).toString()).toBe('%PDF-1.');
 		expect(pdfData.byteLength).toBeGreaterThan(10_000);
@@ -407,6 +422,7 @@ test.describe('conjurador no celular', () => {
 		await expect(
 			page.getByRole('searchbox', { name: 'Buscar feitiços' }),
 		).toHaveValue('queimar');
+		await page.getByRole('button', { name: 'Abrir menu', exact: true }).tap();
 		await page.getByRole('link', { name: 'Ficha', exact: true }).tap();
 		await expect(page.locator('.character-heading-play')).toBeVisible();
 		await expect(page.locator('#magia-jogo')).toContainText('Combustão');

@@ -7,6 +7,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
+import { gmCompactQuery } from './gm-compact'
 import { alchemyItems, alchemyItemUse, spells } from '@vagabond/rulebook/magic'
 import type { AlchemyKind } from '@vagabond/rulebook/magic'
 import { englishSpells } from '@vagabond/rulebook/magic-en'
@@ -151,7 +152,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const detailTitle = useId()
   const filtersId = useId()
   const creatureUseHelp = useId()
-  const fullScreen = useMediaQuery('(max-width: 42rem)')
+  const fullScreen = useMediaQuery(gmCompactQuery)
   useEffect(() => { setDetail(undefined) }, [catalog, language])
   useEffect(() => { setShowFilters(false) }, [catalog])
   useEffect(() => {

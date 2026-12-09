@@ -80,8 +80,17 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
 })
 
 test('mantém o seletor de retrato compacto no celular', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#ficha')
+  const image = page.locator('.character-heading .hero-portrait')
+  await expect(image).toBeVisible()
+  for (const [width, height, minimum] of [[1440, 900, 92], [320, 740, 76], [390, 844, 87]]) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(async () => (await image.boundingBox())?.width).toBeGreaterThanOrEqual(minimum)
+    const bounds = (await image.boundingBox())!
+    expect(bounds.height).toBeCloseTo(bounds.width, 0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
   await page.getByRole('button', { name: 'Adicionar retrato' }).click()
   const portrait = page.getByRole('dialog', { name: 'Retrato do Personagem' })
   await expect(portrait.getByRole('button', { name: 'Escolher imagem', exact: true })).toBeVisible()

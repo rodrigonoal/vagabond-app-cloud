@@ -215,8 +215,54 @@ test('agrupa, reordena e filtra criaturas sem alterar a reserva nem a posição'
 test.describe('Mesa por toque', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
+  for (const [width, height] of [[320, 568], [360, 800], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768]]) {
+    test(`abre o mapa sem rolagem da página em ${width} × ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/#gm')
+      const map = page.locator('.gm-map-scroll')
+      await expect(map).toBeInViewport({ ratio: 1 })
+      expect((await map.boundingBox())!.height).toBeGreaterThanOrEqual(height * .45)
+      expect(await page.evaluate(() => ({
+        width: document.documentElement.scrollWidth,
+        height: document.documentElement.scrollHeight,
+      }))).toEqual({ width, height })
+      const tools = button(page, 'Ferramentas da mesa')
+      expect((await tools.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      const dice = (await page.locator('.quick-dice-launcher').boundingBox())!
+      const session = (await button(page, 'Ferramentas da sessão').boundingBox())!
+      expect(dice.x >= session.x + session.width || dice.y >= session.y + session.height).toBe(true)
+      await tools.tap()
+      await expect(tools).toHaveAttribute('aria-expanded', 'true')
+      await tools.tap()
+      await expect(tools).toHaveAttribute('aria-expanded', 'false')
+    })
+  }
+
+  test('mantém busca, volta e adição acessíveis no bestiário compacto', async ({ page }) => {
+    await page.goto('/#gm')
+    await expect(grid(page)).toBeVisible()
+    await button(page, 'Abrir menu').tap()
+    await button(page, 'EN — English').tap()
+    await button(page, 'Close menu').tap()
+    await button(page, 'Participants').tap()
+    await button(page.getByRole('region', { name: 'Enemies', exact: true }), 'Bestiary').tap()
+    const dialog = page.getByRole('dialog', { name: 'GM Bestiary' })
+    const search = dialog.getByLabel('Search creatures')
+    await search.fill('Goblin')
+    await page.setViewportSize({ width: 390, height: 420 })
+    await expect.poll(async () => Math.round((await dialog.boundingBox())!.height)).toBe(420)
+    await expect(button(dialog, 'Close')).toBeInViewport({ ratio: 1 })
+    await dialog.getByRole('button', { name: /^Goblin\s/ }).tap()
+    await expect(search).toBeHidden()
+    await expect(button(dialog, 'Add to encounter')).toBeInViewport({ ratio: 1 })
+    await button(dialog, 'Back to search').tap()
+    await expect(search).toBeFocused()
+    await expect(search).toHaveValue('Goblin')
+  })
+
   test('apresenta o inspetor no enquadramento do mapa, com controles de PV tocáveis', async ({ page }) => {
     await page.goto('/#gm')
+    await button(page, 'Participantes').tap()
     await addGoblin(page)
     const marker = await place(page, true)
     await marker.tap()
@@ -229,7 +275,25 @@ test.describe('Mesa por toque', () => {
     await reduce.tap()
     await expect(inspector(page).getByLabel('Pontos de vida')).toHaveText('3/4')
     await button(inspector(page), 'Fechar inspetor').tap()
+    const zoom = button(page, 'Aumentar zoom')
+    for (let step = 0; step < 4; step++) await zoom.tap()
+    const map = page.locator('.gm-map-scroll')
+    const camera = () => map.evaluate((element) => [element.scrollLeft, element.scrollTop, element.clientWidth, element.clientHeight,
+      element.querySelector('.gm-grid')!.getBoundingClientRect().width])
+    await map.evaluate((element) => element.scrollTo(32, 24))
+    const before = await camera()
+    expect(before[0]).toBeGreaterThan(0)
+    await button(page, 'Inspetor').tap()
+    await button(inspector(page), 'Ampliar inspetor').tap()
+    await button(inspector(page), 'Recolher inspetor').tap()
+    await button(inspector(page), 'Fechar inspetor').tap()
+    expect(await camera()).toEqual(before)
     await expect(marker).toHaveAttribute('aria-pressed', 'true')
+    await button(page, 'Inspetor').tap()
+    await button(page, 'Participantes').tap()
+    await creature(page, 'Goblin 2').locator('.gm-enemy-title').tap()
+    await expect(button(page, 'Participantes')).toHaveAttribute('aria-expanded', 'false')
+    await expect(inspector(page).getByRole('heading', { name: 'Goblin 2', exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
 })

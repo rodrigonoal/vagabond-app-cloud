@@ -321,6 +321,20 @@
   max-height: calc(100dvh - 1.5rem);
   margin: .75rem;
 }
+@media (max-width: 44rem), (max-width: 70rem) and (pointer: coarse), (max-width: 64rem) and (max-height: 32rem) {
+  .play-dialog .MuiDialog-container:has(.MuiDialog-paperFullScreen) { align-items: flex-start; }
+  .play-dialog .MuiDialog-paper.MuiDialog-paperFullScreen {
+    width: 100%;
+    max-inline-size: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .play-dialog :is(.play-dialog-heading .icon-action, .MuiDialogActions-root button) { min-width: 44px; min-height: 44px; }
+  .play-dialog .MuiDialogActions-root { flex-wrap: wrap; gap: .25rem; }
+  .play-dialog .MuiDialogContent-root { overscroll-behavior: contain; }
+}
 .play-dialog .play-dialog-heading {
   display: flex;
   align-items: center;

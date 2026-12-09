@@ -1,9 +1,11 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { gmCompactQuery } from './gm-compact'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { X } from 'lucide-react'
 import { useLanguage, useT } from './language'
@@ -14,8 +16,28 @@ export function PlayDialog({ title, open, onClose, wide, keepMounted, footer, ch
   const t = useT()
   const english = useLanguage() === 'en'
   const titleId = useId()
+  const compact = useMediaQuery(gmCompactQuery)
+  const fullScreen = compact && !!wide
+  const [visibleViewport, setVisibleViewport] = useState<{ height: number; top: number }>()
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!fullScreen || !open || !viewport) return
+    const measure = () => setVisibleViewport(viewport.scale === 1 && viewport.height < window.innerHeight - 1
+      ? { height: viewport.height, top: viewport.offsetTop } : undefined)
+    measure()
+    viewport.addEventListener('resize', measure)
+    viewport.addEventListener('scroll', measure)
+    return () => {
+      viewport.removeEventListener('resize', measure)
+      viewport.removeEventListener('scroll', measure)
+    }
+  }, [fullScreen, open])
   return <Dialog open={open} onClose={onClose} aria-labelledby={titleId}
-    fullWidth maxWidth={wide ? 'sm' : 'xs'} keepMounted={keepMounted} className={className ? `play-dialog ${className}` : 'play-dialog'}>
+    fullScreen={fullScreen} fullWidth maxWidth={wide ? 'sm' : 'xs'} keepMounted={keepMounted}
+    slotProps={fullScreen && visibleViewport ? { paper: { style: {
+      height: visibleViewport.height, maxHeight: visibleViewport.height, marginTop: visibleViewport.top,
+    } } } : undefined}
+    className={className ? `play-dialog ${className}` : 'play-dialog'}>
     <DialogTitle id={`${titleId}-header`} component="div" className="play-dialog-heading">
       <h2 id={titleId}>{titleCase(title, english)}</h2>
       <button type="button" className="icon-action" aria-label={t('Fechar', 'Close')} onClick={onClose} autoFocus>

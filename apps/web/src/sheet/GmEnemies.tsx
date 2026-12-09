@@ -1,6 +1,7 @@
-import { memo, useId, useMemo, useState } from 'react'
+import { memo, useId, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, Copy, Flag, PencilLine, Plus, Trash2, Users } from 'lucide-react'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Copy, Flag, PencilLine, Plus, Trash2, Users } from 'lucide-react'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
 import { itemById } from '@vagabond/domain/gear'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
@@ -22,6 +23,7 @@ import { eligibleBestiaryCreature } from '@vagabond/domain/player-creatures'
 import { creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
 import { PlayDialog } from './PlayDialog'
+import { gmCompactQuery } from './gm-compact'
 import { displayName, useLanguage, useT } from './language'
 
 export function addProfileEnemies(encounter: GmEncounter, profileId: string, name: string, copies: number, variant = 0,
@@ -190,6 +192,9 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
   const [variant, setVariant] = useState(0)
   const [profileError, setProfileError] = useState(false)
   const [shown, setShown] = useState(20)
+  const compact = useMediaQuery(gmCompactQuery)
+  const search = useRef<HTMLInputElement>(null)
+  const profileHeading = useRef<HTMLHeadingElement>(null)
   const integrated = inspectorHost !== undefined
   const matches = useMemo(() => {
     if (dialog !== 'bestiary') return []
@@ -383,11 +388,11 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     {dialog === 'bestiary' && <PlayDialog title={t('Bestiário do mestre', 'GM bestiary')} open wide onClose={close}
       className="gm-refined-dialog gm-bestiary-dialog"
       footer={<button className="button" type="submit" form={formId} disabled={!profile || full}>{t('Adicionar ao encontro', 'Add to encounter')}</button>}>
-      <form id={formId} className="gm-form gm-bestiary-form" onSubmit={addProfile}>
-        <label className="field">{t('Buscar criatura', 'Search creatures')}<input type="search" value={query} onChange={(event) => {
+      <form id={formId} className="gm-form gm-bestiary-form" data-profile-step={compact && !!profile || undefined} onSubmit={addProfile}>
+        <label className="field" hidden={compact && !!profile}>{t('Buscar criatura', 'Search creatures')}<input ref={search} type="search" value={query} onChange={(event) => {
           setQuery(event.currentTarget.value); setProfileId(''); setShown(20)
         }} /></label>
-        <div className="gm-fields">
+        <div className="gm-fields" hidden={compact && !!profile}>
           <label className="field">{t('Consultar', 'Use')}<select value={profileUse} onChange={(event) => { setProfileUse(event.currentTarget.value as BestiaryUse | ''); setProfileId(''); setShown(20) }}>
             <option value="">{t('Todas as criaturas', 'All creatures')}</option>
             {Object.entries(creatureUses).map(([value, name]) => <option value={value} key={value}>{name[language === 'en' ? 1 : 0]}</option>)}
@@ -403,7 +408,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
           </select></label>
         </div>
         <div className="gm-bestiary-browser">
-          <section className="gm-bestiary-picker" aria-label={t('Resultados da busca', 'Search results')}>
+          <section className="gm-bestiary-picker" hidden={compact && !!profile} aria-label={t('Resultados da busca', 'Search results')}>
             <p className="quiet" role="status">{matches.length === 1 ? t('1 perfil', '1 profile')
               : t(`${matches.length} perfis`, `${matches.length} profiles`)}</p>
             {matches.length === 0 && <div className="gm-empty-state">
@@ -414,7 +419,10 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
             </div>}
             <div className="gm-bestiary-results" role="group" aria-label={t('Perfis do Bestiário', 'Bestiary profiles')}>
               {matches.slice(0, shown).map((entry) => <button key={entry.id} className="gm-pick" type="button"
-                aria-pressed={profileId === entry.id} onClick={() => { setProfileId(entry.id); setVariant(0); setProfileError(false) }}>
+                aria-pressed={profileId === entry.id} onClick={() => {
+                  setProfileId(entry.id); setVariant(0); setProfileError(false)
+                  if (compact) requestAnimationFrame(() => profileHeading.current?.focus())
+                }}>
                 <strong>{displayName(language, entry)}</strong><small>{entry.hp === null ? t('PV variáveis', 'Variable HP')
                   : `${entry.hd} ${t('DV', 'HD')} · ${entry.hp} ${t('PV', 'HP')}`}{entry.source === 'icemark' && ' · Icemark'}</small>
               </button>)}
@@ -423,7 +431,11 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
               {t('Mostrar mais', 'Show more')}</button>}
           </section>
           {profile && <section className="gm-bestiary-profile" aria-label={t('Perfil selecionado', 'Selected profile')}>
-            <h3>{displayName(language, profile)}</h3>
+            {compact && <button className="gm-button gm-bestiary-back" type="button" onClick={() => {
+              setProfileId('')
+              requestAnimationFrame(() => search.current?.focus())
+            }}><ArrowLeft size={17} aria-hidden="true" />{t('Voltar à busca', 'Back to search')}</button>}
+            <h3 ref={profileHeading} tabIndex={compact ? -1 : undefined}>{displayName(language, profile)}</h3>
             <p>{t('Armadura', 'Armor')} {profile.armor ?? '—'} · {t('Moral', 'Morale')} {creatureVariants(profile)[variant].morale ?? '—'}</p>
             <GmVariantSelect profile={profile} value={variant} onChange={setVariant} />
             <GmCreatureActions profileId={profile.id} />

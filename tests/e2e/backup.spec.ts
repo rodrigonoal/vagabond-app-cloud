@@ -61,11 +61,11 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
     await restored.goto(new URL('/', page.url()).href)
     const importButton = restored.getByRole('button', { name: 'Importar ficha', exact: true })
     const exportButton = restored.getByRole('button', { name: 'Exportar ficha', exact: true })
-    await expect(importButton.getByText('Importar', { exact: true })).toBeHidden()
-    await expect(exportButton.getByText('Exportar', { exact: true })).toBeHidden()
-    await expect(importButton.locator('svg:visible')).toHaveCount(1)
-    await expect(exportButton.locator('svg:visible')).toHaveCount(1)
-    await restored.getByRole('button', { name: 'Importar ficha', exact: true }).tap()
+    await expect(importButton).toBeHidden()
+    await restored.getByRole('button', { name: 'Abrir menu', exact: true }).tap()
+    await expect(importButton).toHaveText('Importar ficha')
+    await expect(exportButton).toHaveText('Exportar ficha')
+    await importButton.tap()
     const dialog = restored.getByRole('dialog', { name: 'Importar Ficha' })
     await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: exported })
     await expect(dialog.locator('.backup-preview')).toContainText('Érica')
@@ -83,6 +83,7 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
     await expect(restored.getByRole('status').filter({ hasText: 'Ficha importada' })).toBeVisible()
     await restored.reload()
     await expect(restored.locator('#play-mana-value')).toHaveText('2 / 40')
+    await restored.getByRole('button', { name: 'Abrir menu', exact: true }).tap()
     const again = await downloadCharacter(restored)
     expect(JSON.parse(await readFile(await again.path(), 'utf8'))).toEqual(JSON.parse(exported.toString('utf8')))
     expect(await restored.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -137,13 +138,17 @@ test('valida o arquivo e preserva o rascunho ao cancelar ou quando não consegue
   expect(await stored(page)).toContain('Hazel')
 })
 
-test('mantém importação e exportação visíveis no celular em paisagem', async ({ page }) => {
+test('reúne importação e exportação no menu do celular em paisagem', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await page.addInitScript(({ key, choices }) => localStorage.setItem(key, JSON.stringify({ version: 2, choices })),
     { key: draftKey, choices: advancedPlayClass('wizard', 4) })
   await page.goto('/')
-  for (const name of ['Importar ficha', 'Exportar ficha']) {
-    await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()
+  await expect(page.getByText('Arquivos da ficha', { exact: true })).toBeVisible()
+  for (const name of ['Importar ficha', 'Exportar ficha', 'Resetar ficha']) {
+    const action = page.getByRole('button', { name, exact: true })
+    await action.scrollIntoViewIfNeeded()
+    await expect(action).toBeInViewport({ ratio: 1 })
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844)
 })
