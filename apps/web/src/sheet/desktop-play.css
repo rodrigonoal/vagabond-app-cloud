@@ -12,20 +12,6 @@
   gap: .75rem;
   min-width: 0;
 }
-@media (min-width: 64rem) {
-  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-heading-play .character-heading-details {
-    display: grid;
-    grid-template-columns: minmax(0, max-content) auto;
-    grid-template-areas: 'name progress' 'identity progress';
-    column-gap: .85rem;
-    align-items: center;
-    justify-content: start;
-  }
-  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-name-line { grid-area: name; }
-  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-identity-line { grid-area: identity; }
-  .character-sheet:has(.play-board:not([data-layout='mobile'])) .character-progress { grid-area: progress; margin: 0; }
-}
-
 .character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .sheet-section { padding: .75rem; }
 .character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .section-heading {
   margin-bottom: .48rem;

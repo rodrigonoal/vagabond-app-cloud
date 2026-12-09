@@ -33,7 +33,7 @@ test('administra inventário no celular e conserva os recursos já registrados',
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
   }, wizard)
   await page.goto('/')
-  await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.character-heading-play')).toBeVisible()
   await expect(page.locator('.metric-hp dd')).toHaveText('2 / 3')
   await expect(page.locator('.metric-mana dd')).toHaveText('1 / 4')
   await expect(page.locator('.metric-luck dd')).toHaveText('8 / 4')

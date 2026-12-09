@@ -171,8 +171,8 @@ export const ancestries: Ancestry[] = [
 			'Aumente um atributo de sua escolha em 1, até o máximo de 7.',
 		],
 	], { trainingsChoice: true, description: {
-		pt: 'Os humanos são seres sociáveis e costumam ter papel central na formação de grandes civilizações onde muitas culturas se encontram. Seus vastos impérios e a diversidade de seus povos fazem deles aventureiros que se adaptam com facilidade.',
-		en: 'Social by nature, humans often help shape large civilizations where many cultures come together. Their far-reaching empires and varied cultures make them adaptable adventurers.',
+		pt: "Os humanos são seres sociáveis e costumam ter papel central na formação de grandes civilizações onde muitas culturas se misturam. A tendência a construir impérios vastos e a desenvolver uma enorme diversidade de culturas faz deles aventureiros que se adaptam com muita facilidade.",
+		en: "Humans are social beings that tend to be central in the development of major, diverse melting pot civilizations. Their tendency to develop wide, sprawling empires and a huge pool of cultures makes them extremely adaptable adventurers.",
 	} }),
 	ancestry(
 		24,
@@ -201,8 +201,8 @@ export const ancestries: Ancestry[] = [
 			],
 		],
 		{ perks: ['infravision', 'tough'], description: {
-			pt: 'Há mitos em que os anões foram forjados pelos deuses logo após a formação das montanhas e receberam vontade de ferro, língua de prata e coração de ouro. São um povo industrioso que vive em ambientes extremos. Quando descobrem um minério raro, fundam o povoado sobre o maior veio que encontrarem e resolvem depois como conseguir água e cultivar a terra.',
-			en: 'Some myths say the gods forged the dwarves shortly after the mountains formed, giving them wills of iron, silver tongues, and hearts of gold. An industrious people from harsh places, dwarves will found a town on the richest vein of rare ore they can find and work out where to get water and grow food afterward.',
+			pt: "Os anões são feitos de matéria mais resistente. Alguns mitos dizem que eles são forjados. Nessas histórias, os deuses esculpiram os anões pouco depois da formação das montanhas e lhes deram vontades de ferro, línguas de prata e corações de ouro.\n\nSão um povo industrioso que vem de alguns dos ambientes mais extremos. Quando acham um minério raro, fundam o povoado sobre o maior veio que encontrarem. Procurar um rio por perto e terras propícias ao cultivo fica para depois.",
+			en: "Dwarves are built from sterner stuff, with some myths saying dwarves aren’t born, they’re forged. These myths speak of gods sculpting the dwarves shortly after the formation of mountains, granting them iron wills, silver tongues, and golden hearts.\n\nThey are an industrious people who hail from some of the most extreme environments. If dwarves discover rare ore, they don’t look for a nearby river and suitable land for farming; they’ll found the town right on the biggest vein they can find and figure the rest out later.",
 		} },
 	),
 	ancestry(
@@ -232,8 +232,8 @@ export const ancestries: Ancestry[] = [
 			],
 		],
 		{ trainings: ['detect'], trainingsChoice: true, description: {
-			pt: 'Os elfos são conhecidos pela estatura alta, pela beleza etérea e pela curiosidade diante do que causa admiração. Esse encanto transparece nas roupas, na língua, nas artes e na culinária de um povo que procura saborear cada momento. Poucos povos convivem em tanta harmonia com os feéricos, a fauna e a flora.',
-			en: 'Elves are known for their height, ethereal beauty, and eagerness to experience wonder. Their clothing, language, art, and food show how much they value each moment. Few peoples live as harmoniously alongside the fae, animals, and plants.',
+			pt: "Os elfos são conhecidos pela estatura alta, pela beleza etérea e pela curiosidade apaixonada por tudo que desperta admiração. Essa paixão se manifesta nas roupas, na língua, nas artes e na culinária. Os elfos procuram fazer de cada momento algo que valha a pena saborear. Entre todos os povos do mundo, é provável que nenhum conviva com tanta paz e tolerância com os feéricos, a fauna e a flora quanto eles.",
+			en: "Elves are known for their tall height, ethereal beauty, and inquisitive passion to witness awe. This passion embodies itself in their clothing, language, arts, and cuisine, as elves seek to make every moment one worth savoring. Of all the peoples that inhabit the world, it is likely no other lives as peacefully and permissively with the fae, fauna, and flora as elves.",
 		} },
 	),
 	ancestry(
@@ -263,8 +263,8 @@ export const ancestries: Ancestry[] = [
 			],
 		],
 		{ perks: ['skirmisher'], description: {
-			pt: 'Os hobbits são um povo destemido das colinas. Vivem intensamente, encaram desafios com prontidão e sabem rir das próprias derrotas. Nas encostas onduladas, põem os alimentos nos pontos mais altos, seguidos pelas moradias e pelos mercados. O descarte de resíduos fica na parte mais baixa. Essa disposição reduz os danos de enchentes e ajuda a manter a temperatura agradável o ano inteiro.',
-			en: 'A spirited people of the shire, halflings take on challenges readily, enjoy life, and can even take pleasure in their failures. They settle on rolling hills, placing food at the top, then homes and markets, and waste at the bottom. This layout limits flood damage and keeps temperatures comfortable year-round.',
+			pt: "Os hobbits são um povo valente que vive nas colinas do condado. São conhecidos por viver intensamente, se mostrar à altura de qualquer desafio e encontrar prazer até nos próprios fracassos. Destemidos e rápidos para reagir, sempre dão um jeito de virar a situação a seu favor.\n\nOs hobbits se instalam em colinas onduladas. Guardam os alimentos no ponto mais alto, seguidos pelas moradias e pelos mercados. O descarte de resíduos fica no ponto mais baixo. Essa disposição reduz os danos de enchentes e ajuda a manter a temperatura agradável o ano inteiro.",
+			en: "Halflings are plucky, hill-dwelling folk of the shire. They are known to live life to the fullest, rise to any challenge, and bask even in their failures. They are fearless, quick to respond, and always capable of turning things in their favor.\n\nHalflings settle on rolling hills, with food at the highest elevation, then homes, markets, and finally waste management at the lowest. It helps reduce the damage of floods, and keeps temperatures comfortable all year.",
 		} },
 	),
 	ancestry(25, 'draken', glossary.people.draken, 'Draken', 'Criptídeo', [
@@ -282,8 +282,8 @@ export const ancestries: Ancestry[] = [
 			'Você sofre metade do dano, arredondada para baixo, de um tipo à sua escolha entre ácido, frio, fogo e choque.',
 		],
 	], { armorBonus: 1, description: {
-		pt: 'Os draconatos parecem dragões humanoides e são parentes dos dragões temíveis das lendas. Têm escamas de cores vivas, presas que fecham como uma tenaz serrilhada e dedos que lembram garras de dragão.',
-		en: 'Draken resemble humanoid dragons and are kin to the fearsome dragons of legend. Their bright scales come in many colors, their fangs often close like a serrated clamp, and their fingers resemble dragon talons.',
+		pt: "Parecidos com dragões humanoides, os draconatos são parentes dos dragões temíveis das lendas. Suas escamas têm muitas cores vivas, suas bocas abrigam presas que muitas vezes fecham como uma tenaz serrilhada e seus dedos lembram as garras dos dragões.",
+		en: "Resembling humanoid dragons, Draken are relatives of the terrifying dragons of legend. Their scales come in a variety of brilliant colors, their maws house fanged teeth that often serve as a serrated clamp, and their fingers resemble the talonlike claws of dragons.",
 	} }),
 	ancestry(
 		26,
@@ -312,8 +312,8 @@ export const ancestries: Ancestry[] = [
 			],
 		],
 		{ perks: ['infravision', 'skirmisher'], description: {
-			pt: 'Os goblins são humanoides de baixa estatura, geralmente de pele verde, amarela, cinza ou azulada. Gostam de provocar o caos, o que costuma colocá-los em conflito com os costumes e as leis de outros povos. Quando a situação aperta, a criatividade goblin pode ser indispensável.',
-			en: 'Goblins are small humanoids whose skin is usually green, yellow, gray, or bluish. They delight in chaos, often clashing with the customs and laws of other societies. Their ingenuity can make them indispensable.',
+			pt: "Arruaceiros que se deleitam com o caos, os goblins são humanoides de baixa estatura, geralmente de pele verde, amarela, cinza ou azulada. Esse gosto instintivo pela desordem costuma colocá-los em conflito com os costumes e as leis de outras sociedades, mas o engenho dos goblins pode ser indispensável.",
+			en: "Havoc-wagers known to delight in chaos, goblins are smaller humanoids of a typically green, yellow, grey, or bluish skin color. This instinctual delight for chaos often puts them at-odds with the codes and laws of other societies, but goblin ingenuity can be an indispensable asset.",
 		} },
 	),
 	ancestry(
@@ -343,29 +343,29 @@ export const ancestries: Ancestry[] = [
 			],
 		],
 		{ perks: ['infravision'], perkGrantChoices: ['bully', 'pack-mule'], description: {
-			pt: 'Os orcs são seres noturnos mutantes de aparência variada. Alguns têm focinho e presas, outros têm pelos e chifres ou pele calejada e verde-azulada. Costumam viver em grupos unidos onde prevalece a lei do mais forte. Há orcs conhecidos por comandar bandos guerreiros de goblins.',
-			en: 'Orcs are nocturnal mutants with varied appearances. Some have snouts and tusks, others fur and horns or calloused, blue-green skin. They usually live in tight-knit groups where strength confers authority, and some are known to command goblin warbands.',
+			pt: "Os orcs são seres noturnos mutantes de aparência variada. Alguns têm focinho e presas, outros têm pelos e chifres ou pele calejada e verde-azulada. Costumam se estabelecer em tribos unidas onde prevalece a lei do mais forte. Há relatos de orcs que se tornaram comandantes de bandos guerreiros de goblins.",
+			en: "Orcs are mutant nightkin that take on a variety of appearances; some with snouts and tusks, or fur and horns, or those with calloused and verdigris skin. They typically settle in close-knit tribes where “might is right”, and have been known to establish themselves as commanders over goblin warbands.",
 		} },
 	),
-	kindled('water-kindled', 'Primordial da Água', 'Water Kindled', 'com a água', 'Water', 'aqua', 'Aqua', [
+	kindled('water-kindled', glossary.people['water-kindled'], 'Water Kindled', 'com a água', 'Water', 'aqua', 'Aqua', [
 		['aquatic', 'Aquático', 'Aquatic', 'Você tem Natação e pode respirar no ar e na água.',
 			'You have Swim and can breathe air and water.'],
 	], { movement: ['swim'] }),
-	kindled('flame-kindled', 'Primordial do Fogo', 'Flame Kindled', 'com o fogo', 'Fire', 'burn', 'Burn', [
+	kindled('flame-kindled', glossary.people['flame-kindled'], 'Flame Kindled', 'com o fogo', 'Fire', 'burn', 'Burn', [
 		elementalForm('flame-form', 'Forma flamejante', 'Flame Form', 'fogo', 'Fire'),
 	], { damageReduction: 'Fogo' }),
-	kindled('frost-kindled', 'Primordial do Gelo', 'Frost Kindled', 'com o gelo', 'Ice', 'freeze', 'Freeze', [
+	kindled('frost-kindled', glossary.people['frost-kindled'], 'Frost Kindled', 'com o gelo', 'Ice', 'freeze', 'Freeze', [
 		elementalForm('frost-form', 'Forma glacial', 'Frost Form', 'frio', 'Cold'),
 	], { damageReduction: 'Frio' }),
-	kindled('spark-kindled', 'Primordial do Relâmpago', 'Spark Kindled', 'com a eletricidade', 'Shock', 'zap', 'Zap', [
+	kindled('spark-kindled', glossary.people['spark-kindled'], 'Spark Kindled', 'com a eletricidade', 'Shock', 'zap', 'Zap', [
 		elementalForm('lightning-form', 'Forma elétrica', 'Lightning Form', 'choque', 'Shock'),
 	], { damageReduction: 'Choque' }),
-	kindled('acid-kindled', 'Primordial do Ácido', 'Acid Kindled', 'com o ácido', 'Acid', 'goop', 'Goop', [
+	kindled('acid-kindled', glossary.people['acid-kindled'], 'Acid Kindled', 'com o ácido', 'Acid', 'goop', 'Goop', [
 		['amorphous', 'Amorfo', 'Amorphous', 'Você pode se mover pelo espaço de outros Seres e se espremer por espaços apertados sem prejudicar seu Movimento.',
 			'You can Move through the space of other Beings and squeezing doesn’t impede your Move.'],
 		elementalForm('corrosive-form', 'Forma corrosiva', 'Corrosive Form', 'ácido', 'Acid'),
 	], { damageReduction: 'Ácido' }),
-	kindled('air-kindled', 'Primordial do Ar', 'Air Kindled', 'com o ar', 'Air', 'gust', 'Gust', [
+	kindled('air-kindled', glossary.people['air-kindled'], 'Air Kindled', 'com o ar', 'Air', 'gust', 'Gust', [
 		['jetstream', 'Corrente de ar', 'Jetstream', `Enquanto não estiver Incapacitado, você fica sob o efeito do feitiço ${spellTitles.levitate}.`,
 			'While you aren’t Incapacitated, you are under the effects of the Levitate Spell.'],
 	]),
@@ -383,7 +383,7 @@ export const ancestries: Ancestry[] = [
 		previewDarksight,
 		['pack-instincts', 'Instinto de matilha', 'Pack Instincts', 'Alvos Próximos aos seus Aliados ficam Vulneráveis aos seus Ataques.',
 			'Targets Close to your Allies are Vulnerable to your Attacks.'],
-		['trap-craft', 'Ofício de armadilheiro', 'Trap Craft',
+		['trap-craft', 'Armadilheiro', 'Trap Craft',
 			'Você tem treino em Ofício. Pode dedicar uma Cena para fabricar qualquer item que custe até 1 ouro usando só 5 pratas em materiais. O item quebra no primeiro uso.',
 			'You are Trained in Craft and can spend a Scene to Craft any Item worth 1g or less with only 5s of materials. Items created this way break after their first use.'],
 	], { darksight: true, trainings: ['craft'], description: {
@@ -422,7 +422,7 @@ export const ancestries: Ancestry[] = [
 		pt: 'Golems são seres corpulentos de madeira, metal ou pedra que ganharam consciência por magia ou fenômenos incomuns. Arcanistas costumam criá-los para proteger, servir ou fazer companhia.',
 		en: 'Crafted beings granted sentience through anomalous or magical means, golems are hulking creatures of wood, metal and stone. Arcanists often create them for protection, servitude and companionship.',
 	} }),
-	previewAncestry('fiend', 'Descendente Infernal', 'Fiend', 'Extraplanar (Infernal)', [
+	previewAncestry('fiend', glossary.people.fiend, 'Fiend', 'Extraplanar (Infernal)', [
 		previewDarksight,
 		['abyssal-magics', 'Magia abissal', 'Abyssal Magics',
 			`Escolha um feitiço entre ${spellTitles.burn}, ${spellTitles.frostburn} e ${spellTitles.gas}. Você o conhece e pode conjurá-lo com uma perícia de sua escolha e desconto de 1 Mana na forma de entrega.`,
@@ -456,7 +456,7 @@ export const ancestries: Ancestry[] = [
 		pt: 'Centauros são humanoides da cintura para cima e têm corpo de cavalo abaixo dela. Vivem principalmente nas florestas e alguns viajam para ensinar nas cidades.',
 		en: 'Centaurs are humanoid from the waist up and have the four legs of a horse below. They typically dwell in forests, but some venture out to teach in civilization.',
 	} }),
-];
+].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 
 const heroClass = (
 	page: number,

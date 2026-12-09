@@ -274,7 +274,6 @@
 }
 @media (max-width: 42rem) {
   .character-sheet .character-heading-play[data-portrait] { grid-template-columns: auto minmax(0, 1fr); gap: .65rem; }
-  .character-heading-play[data-portrait] .character-heading-actions { grid-column: 1 / -1; }
   .character-heading .hero-portrait { width: 3.4rem; }
 }
 @media (max-width: 32rem) {
@@ -282,7 +281,9 @@
   .hero-portrait-editor :is(.hero-portrait, .hero-portrait-crop) { width: min(100%, 12rem); }
 }
 
-.sheet-save-slot:not(:empty) { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.sheet-save-slot:not(:empty) { display: inline-flex; }
 .sheet-save-button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; }
 .sheet-save-button:disabled { opacity: .6; }
-.sheet-save-error { color: var(--accent); font-size: .8rem; }
+.sheet-sync-status:empty { display: none; }
+.sheet-sync-message { display: block; color: var(--muted); font-size: .8rem; }
+.sheet-sync-message[data-error] { color: var(--error); }

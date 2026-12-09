@@ -492,6 +492,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuToggle = useRef<HTMLButtonElement>(null)
   const [sheetSaveSlot, setSheetSaveSlot] = useState<HTMLSpanElement | null>(null)
+  const [sheetSyncSlot, setSheetSyncSlot] = useState<HTMLDivElement | null>(null)
   const [playSaveRequest, setPlaySaveRequest] = useState(0)
   const gmWorkspace = useRef<GmWorkspaceHandle>(null)
   const openCampaign = useCallback((campaign: CampaignConnection) => {
@@ -800,7 +801,7 @@ export default function App() {
     </header>
     <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
-      onSessionChange={setAccess} sheetSaveSlot={sheetSaveSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
+      onSessionChange={setAccess} sheetSaveSlot={sheetSaveSlot} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
       editingSheetPortrait={mode === 'create' && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
@@ -839,7 +840,7 @@ export default function App() {
       <GmLibrary route={gmLibrary} />
     </Suspense>}
     {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} saveSlot={setSheetSaveSlot}
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} saveSlot={setSheetSaveSlot} syncSlot={setSheetSyncSlot}
           portrait={mode === 'create' ? <HelperText text={portraitLabel}>
             <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
               onClick={() => setPortraitEditorId(portraitHero.id)}>

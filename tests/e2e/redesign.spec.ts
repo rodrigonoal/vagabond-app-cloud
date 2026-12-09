@@ -73,9 +73,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await page
 		.getByRole('button', { name: 'Jogar', exact: true })
 		.press('Enter');
-	await expect(
-		page.getByRole('button', { name: 'Jogar', exact: true }),
-	).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.character-heading-play')).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: 'Reflexos 8' }),
 	).toBeVisible();
@@ -226,7 +224,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 		exact: true,
 	});
 	await expect(name).toHaveValue('Hazel');
-	await expect(page.locator('#ancestry option:checked')).toHaveText('Humano');
+	await expect(page.locator('#ancestry')).toHaveText('Humano');
 	await expect(page.locator('#heroClass')).toHaveText('Druida');
 	await expect(reset).toBeInViewport();
 	const dialog = page.getByRole('dialog', { name: 'Apagar a Ficha?' });
@@ -255,7 +253,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await expect(name).toHaveValue('');
 	await page.reload();
 	await expect(name).toHaveValue('');
-	await expect(page.locator('#ancestry')).toHaveValue('');
+	await expect(page.locator('#ancestry')).toHaveText('Selecione');
 	await expect(page.locator('#heroClass')).toHaveText('Selecione');
 	await expect(page.locator('#array')).toHaveValue('');
 	const saved = await page.evaluate(() => localStorage.getItem('vagabond-character-draft'));
@@ -410,9 +408,7 @@ test.describe('conjurador no celular', () => {
 			page.getByRole('searchbox', { name: 'Buscar feitiços' }),
 		).toHaveValue('queimar');
 		await page.getByRole('link', { name: 'Ficha', exact: true }).tap();
-		await expect(
-			page.getByRole('button', { name: 'Jogar', exact: true }),
-		).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('.character-heading-play')).toBeVisible();
 		await expect(page.locator('#magia-jogo')).toContainText('Combustão');
 	});
 });

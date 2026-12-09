@@ -1,8 +1,13 @@
 import { BookOpen, Droplet, Flame, Hammer, Skull, Snowflake, Sparkles, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { ancestryAppearances } from '@vagabond/domain/ancestry-appearance'
+import type { Ancestry } from '@vagabond/rulebook/people'
 import { englishDamageBases } from '@vagabond/rulebook/locale'
 import type { DamageBase } from '@vagabond/rulebook/magic'
 import { HelperText } from './HelperText'
+import { markerIcons } from './gm-marker-icons'
+import { displayName } from './language'
+import type { Language } from './language'
 
 export const damageTypes = {
   Ácido: { name: englishDamageBases.Ácido, icon: Droplet, tone: 'acid' },
@@ -16,6 +21,14 @@ export const damageTypes = {
 
 export type RuleMarker = { icon: LucideIcon; tone: string; label: string; amount?: string; iconOnly?: true; color?: string }
 export const spellbookPreviewMarker: RuleMarker = { icon: BookOpen, tone: 'magic', label: 'Spellbook Preview', iconOnly: true }
+
+export function ancestryMarker(entry: Ancestry, language: Language): RuleMarker | undefined {
+  const appearance = ancestryAppearances.get(entry.id)
+  if (!appearance) return
+  const trait = entry.features.find(({ id }) => id === appearance.feature)
+  return { icon: markerIcons[appearance.symbol], tone: 'ancestry', color: appearance.color,
+    label: displayName(language, trait ?? entry) }
+}
 
 export function RuleMarkers({ markers, id }: { markers: RuleMarker[]; id?: string }) {
   if (!markers.length) return null

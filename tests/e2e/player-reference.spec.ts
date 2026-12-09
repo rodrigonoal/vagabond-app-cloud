@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { ancestries as ancestryCatalog } from '@vagabond/rulebook/people';
 import {
 	chooseCatalog,
 	chooseCatalogName,
@@ -102,9 +103,10 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
 
 test('rola Draconato na tabela d24 e sorteia a resistência separadamente', async ({ page }) => {
     await page.goto('/')
-    await setDice(page, [6, 8], [1, 5])
+    const index = ancestryCatalog.findIndex(({ id }) => id === 'draken')
+    await setDice(page, [6, 8], [Math.floor(index / 8) * 2 + 1, index % 8 + 1])
     await page.getByRole('button', { name: 'Rolar d24 · Ancestralidade' }).click()
-    await expect(page.locator('#ancestry')).toHaveValue('draken')
+    await expect(page.locator('#ancestry')).toHaveText('Draconato')
     const element = page.getByRole('combobox', { name: 'Elemento dracônico' })
     await expect(element).toHaveValue('')
     await setDice(page, 4, [4])
@@ -638,8 +640,6 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await page
 		.getByRole('button', { name: 'PT — Português', exact: true })
 		.click();
-	await expect(
-		page.getByRole('button', { name: 'Jogar', exact: true }),
-	).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.character-heading-play')).toBeVisible();
 	expect(await exportFile()).toBe(before);
 });

@@ -19,8 +19,10 @@ test.describe('seletores por toque', () => {
 			name: 'Ancestralidade',
 			exact: true,
 		});
-		await expect(ancestry).toHaveJSProperty('tagName', 'SELECT');
-		await ancestry.selectOption('draken');
+		await ancestry.tap();
+		await expect(editableFocus).toHaveCount(0);
+		await page.getByRole('option', { name: /^Draconato/ }).tap();
+		await expect(ancestry).toHaveText('Draconato');
 		await expect(
 			page.getByRole('combobox', { name: 'Elemento dracônico' }),
 		).toBeVisible();

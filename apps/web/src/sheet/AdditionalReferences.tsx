@@ -11,7 +11,7 @@ export function AncestryReference({ entry }: { entry: Ancestry }) {
   const english = language === 'en'
   const t = useT()
   return <article className="reference-entry">
-    <p>{describeAncestry(entry, english)}</p>
+    {describeAncestry(entry, english).split('\n\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
     <dl className="reference-facts">
       <div><dt>{t('Tipo', 'Type')}</dt><dd>{t(entry.type, englishTypes[entry.type])}</dd></div>
       <div><dt>{t('Tamanho', 'Size')}</dt><dd>{t(entry.size, englishTypes[entry.size])}</dd></div>

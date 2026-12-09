@@ -66,7 +66,7 @@ test('limits the GM views to admins and keeps mobile navigation behind the hambu
       signedIn = false
       return route.fulfill({ json: { ok: true } })
     }
-    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: admin } })
+    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: admin, canUseGmTools: admin } })
     return route.fulfill({ json: { items: [], total: 0, limit: 20, offset: 0 } })
   })
 
@@ -940,6 +940,7 @@ test('saves on entering play and enables an explicit save after play changes', a
   }, initial)
   let hero: HeroRecord | undefined
   const requests: string[] = []
+  let failNextSave = true
   await context.route('**/api/v1/**', async (route) => {
     const request = route.request()
     const { pathname } = new URL(request.url())
@@ -949,6 +950,10 @@ test('saves on entering play and enables an explicit save after play changes', a
     if (pathname === '/api/v1/heroes' && request.method() === 'POST'
       || pathname === '/api/v1/heroes/' + id && request.method() === 'PATCH') {
       requests.push(request.method())
+      if (request.method() === 'PATCH' && failNextSave) {
+        failNextSave = false
+        return route.fulfill({ status: 500, json: {} })
+      }
       const { estado, revision } = request.postDataJSON() as { estado: HeroRecord['estado']; revision?: number }
       expect(revision).toBe(hero?.revision)
       hero = { id, name: estado.name, revision: (revision ?? 0) + 1, level: 1, ancestry: estado.ancestry, heroClass: estado.heroClass,
@@ -963,7 +968,20 @@ test('saves on entering play and enables an explicit save after play changes', a
   await expect(header.getByRole('button', { name: /Salvar|Guardar ficha/ })).toHaveCount(0)
   expect(requests).toEqual([])
   await header.getByRole('button', { name: 'Jogar', exact: true }).click()
-  const save = header.getByRole('button', { name: 'Salvar alterações na nuvem' })
+  const actions = header.getByRole('group', { name: 'Ações da ficha' })
+  const save = actions.getByRole('button', { name: 'Salvar alterações na nuvem' })
+  const name = header.getByRole('heading', { name: 'Sílvia', exact: true })
+  const identity = header.locator('.character-identity-line')
+  const progress = header.locator('.character-progress')
+  await expect(name).toBeVisible()
+  await expect(identity).toBeVisible()
+  await expect(progress).toContainText('Nível 1')
+  await expect(progress).toContainText('0 XP')
+  await expect(header.locator('.character-identity-icons svg')).toHaveCount(2)
+  await expect(header.getByRole('button', { name: 'Jogar', exact: true })).toHaveCount(0)
+  await expect(actions.getByRole('button', { name: 'Resetar ficha' })).toBeVisible()
+  expect((await name.boundingBox())!.y).toBeLessThan((await identity.boundingBox())!.y)
+  expect((await identity.boundingBox())!.y).toBeLessThan((await progress.boundingBox())!.y)
   await expect(save).toBeDisabled()
   expect(requests).toEqual(['POST'])
   expect(hero?.estado.tracking?.hp).toBeGreaterThan(1)
@@ -978,8 +996,14 @@ test('saves on entering play and enables an explicit save after play changes', a
   await expect(save).toBeEnabled()
   expect(requests).toEqual(['POST'])
   await save.click()
+  const syncError = header.locator('.sheet-sync-status').getByRole('status')
+  await expect(syncError).toBeVisible()
+  await expect(actions.getByRole('status')).toHaveCount(0)
+  expect((await syncError.boundingBox())!.y).toBeGreaterThan((await actions.boundingBox())!.y)
+  await save.click()
   await expect(save).toBeDisabled()
-  expect(requests).toEqual(['POST', 'PATCH'])
+  await expect(syncError).toHaveText('Ficha salva na nuvem.')
+  expect(requests).toEqual(['POST', 'PATCH', 'PATCH'])
   expect(hero?.estado.tracking?.hp).toBe(1)
 
   await header.getByRole('button', { name: 'Editar', exact: true }).click()
@@ -989,5 +1013,5 @@ test('saves on entering play and enables an explicit save after play changes', a
   await page.getByRole('button', { name: 'Salvar e jogar' }).click()
   await expect.poll(() => hero?.name).toBe('Sílvia do Bosque')
   await expect(save).toBeDisabled()
-  expect(requests).toEqual(['POST', 'PATCH', 'PATCH'])
+  expect(requests).toEqual(['POST', 'PATCH', 'PATCH', 'PATCH'])
 })

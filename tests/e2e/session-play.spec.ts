@@ -93,7 +93,7 @@ for (const { width, height, touch } of layouts) {
         if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
       }, fixture)
       await page.goto('/')
-      await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('.character-heading-play')).toBeVisible()
       const sheet = page.locator('#ficha')
       await expect(sheet.locator('summary, h2, h3').filter({ hasText: removedPortuguese })).toHaveCount(0)
       await expect(sheet.getByRole('region', { name: /Trocas? de escolhas/i })).toHaveCount(0)

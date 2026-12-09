@@ -119,7 +119,7 @@ for (const { width, height, touch } of layouts) {
 
     test('jogo, recursos, descrições, progressão, calculadora e loja', async ({ page }, info) => {
       await openThemedSheet(page, wizard)
-      await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('.character-heading-play')).toBeVisible()
       await expectContrast(page.locator('.metric-mana dd'))
       await expectContrast(page.locator('.speed-grid dt').first())
       await capture(page, info, 'jogo-recursos-e-resistencias')

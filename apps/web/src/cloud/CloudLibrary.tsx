@@ -45,6 +45,7 @@ type Props = {
   closeAccountDialog: () => void
   onSessionChange: (access: AccountAccess) => void
   sheetSaveSlot: HTMLSpanElement | null
+  sheetSyncSlot: HTMLDivElement | null
   playSaveRequest: number
   renderHero: (hero: HeroRecord) => ReactNode
   editingSheetPortrait: boolean
@@ -61,7 +62,7 @@ type Props = {
 }
 
 export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisible, campaign, onOpenCampaign, onLeaveCampaign,
-  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetSaveSlot, playSaveRequest, renderHero, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
+  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetSaveSlot, sheetSyncSlot, playSaveRequest, renderHero, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
   localPortrait, active, state, saveReady, canCopyDraft, onOpenHero, onLeaveHero, onSaveHero }: Props) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -463,14 +464,14 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
         {logoutError && <p role="alert">{t('Não foi possível sair. Tente novamente.', 'Could not sign out. Try again.')}</p>}
       </> : <>{notice && <p role="status">{notice}</p>}{connection}</>}
     </PlayDialog>
-    {sheetVisible && sheetSaveSlot && owner && createPortal(<>
+    {sheetVisible && sheetSaveSlot && owner && createPortal(
       <button className="button sheet-save-button" type="button" aria-label={saveLabel} disabled={!canSaveInPlay}
         aria-busy={status === 'saving'} onClick={() => void save(!active)}>
         <SaveIcon size={17} aria-hidden="true" />{t('Salvar', 'Save')}
-      </button>
-      {statusText && <span className={status === 'error' || status === 'conflict' ? 'sheet-save-error' : 'sr-only'}
-        role="status">{statusText}</span>}
-    </>, sheetSaveSlot)}
+      </button>, sheetSaveSlot)}
+    {sheetVisible && sheetSyncSlot && owner && createPortal(
+      <span className="sheet-sync-message" data-error={status === 'error' || status === 'conflict' || undefined}
+        role="status">{statusText}</span>, sheetSyncSlot)}
     <PlayDialog title={t('Campanhas', 'Campaigns')} open={campaignsOpen} onClose={onClose} wide>
       {notice && <p className="quiet" role="status">{notice}</p>}
       {!session && connection}

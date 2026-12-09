@@ -6,7 +6,7 @@ import type { Page } from '@vagabond/contracts/api'
 import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
-import { characterName } from '@vagabond/rulebook/character-names'
+import { characterName, currentAncestryName } from '@vagabond/rulebook/character-names'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmHeroAppearance, linkedToken, gmLimits, tokenColors, tokenSymbols } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmHero, GmLink } from '@vagabond/domain/gm-table'
@@ -316,7 +316,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     const hp = maxHp === null ? null : Math.min(maxHp, optionalNumber(form, 'hp') ?? maxHp)
     const maxMana = optionalNumber(form, 'maxMana')
     const mana = maxMana === null ? null : Math.min(maxMana, optionalNumber(form, 'mana') ?? maxMana)
-    const ancestry = String(form.get('ancestry')).trim()
+    const ancestry = currentAncestryName(String(form.get('ancestry')).trim())
     const heroClass = String(form.get('heroClass')).trim()
     const defaults = gmHeroAppearance(catalogId(classes, heroClass), catalogId(ancestries, ancestry))
     save({ ...dialog.draft, name, hp, maxHp, mana, maxMana, armor: optionalNumber(form, 'armor'),
@@ -356,7 +356,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     const shape = gmDruidProfile(form)
     const activeConditions = gmFormConditions(hero.conditions, form)
     const journeySpeed = hero.travelSpeed == null ? null : distance(hero.travelSpeed, 'km')
-    const identity = [hero.ancestry, hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
+    const identity = [currentAncestryName(hero.ancestry), hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
       .filter(Boolean).join(' · ')
     const members = visibleHeroes.filter((item) => (item.group ?? '') === (hero.group ?? ''))
     const index = members.findIndex(({ id }) => id === hero.id)
@@ -530,7 +530,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
           <summary>{t('Ficha resumida e notas', 'Stats and notes')}</summary>
           <div className="gm-hero-sheet-content">
           <div className="gm-hero-fields gm-hero-fields-identity">
-            <label className="field">{t('Ancestralidade', 'Ancestry')}<input name="ancestry" maxLength={gmLimits.name} defaultValue={draft.ancestry} /></label>
+            <label className="field">{t('Ancestralidade', 'Ancestry')}<input name="ancestry" maxLength={gmLimits.name} defaultValue={currentAncestryName(draft.ancestry)} /></label>
             <label className="field">{t('Classe', 'Class')}<input name="heroClass" maxLength={gmLimits.name} defaultValue={draft.heroClass} /></label>
             <HeroNumberField name="level" label={t('Nível', 'Level')} value={draft.level} min={1} />
             <label className="field">{t('Grupo', 'Group')}<input name="group" maxLength={gmLimits.name} defaultValue={draft.group} /></label>

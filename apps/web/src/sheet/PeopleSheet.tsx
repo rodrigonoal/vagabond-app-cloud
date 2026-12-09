@@ -21,6 +21,7 @@ import { MechanicalText } from './MechanicalText'
 import { perkAcquisition, perkRequirementText, perkSourceText } from './perk-text'
 import { displayName, englishSkills, englishStats, englishTypes, useLanguage, useT } from './language'
 import type { Language } from './language'
+import { ancestryMarker, RuleMarkers } from './RuleMarker'
 import { ClassIndicators } from './ClassIndicators'
 import { HomebrewPerkMarker } from './PerkIndicators'
 import { AttributeHint, attributeEffects, SkillLabel, skillAttributeTag } from './SheetLabels'
@@ -88,7 +89,16 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
     <div className="field-grid identity-choices">
       <div>
         <SelectField id="ancestry" label={t('Ancestralidade', 'Ancestry')} value={state.ancestry}
-          options={ancestries.map((entry) => ({ id: entry.id, name: titleCase(characterName(entry, gender, english)) }))}
+          options={ancestries.map((entry) => {
+            const marker = ancestryMarker(entry, language)
+            return {
+              id: entry.id, name: titleCase(characterName(entry, gender, english)),
+              indicators: <span className="ancestry-option-details">
+                {marker && <RuleMarkers markers={[{ ...marker, iconOnly: true }]} />}
+                <small>{english ? englishTypes[entry.type] ?? entry.type : entry.type}</small>
+              </span>,
+            }
+          })}
           onChange={(id) => change({ ancestry: id })} descriptionId={ancestry ? 'ancestry-help' : undefined}
           roll={{ dice: ancestryDie, option: rolledAncestry, draw: rollAncestry }} />
         {ancestry && <div className="choice-description" id="ancestry-help">

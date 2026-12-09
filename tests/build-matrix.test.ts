@@ -179,8 +179,8 @@ const previewPairs = previewCases.flatMap((ancestry) => classes.map((heroClass) 
 	({ label: ancestry.id + ' × ' + heroClass.id, ancestry, heroClass })));
 
 it('marca todos os povos e o Arlequim como Spellbook Preview e mantém apenas os dois talentos homebrew', () => {
-	expect(ancestries.filter(({ spellbookPreview }) => spellbookPreview).map(({ id }) => id))
-		.toEqual(previewCases.map(({ id }) => id));
+	expect(ancestries.filter(({ spellbookPreview }) => spellbookPreview).map(({ id }) => id).sort())
+		.toEqual(previewCases.map(({ id }) => id).sort());
 	expect(classes.filter(({ spellbookPreview }) => spellbookPreview).map(({ id }) => id)).toEqual(['jester']);
 	expect(perks.filter(({ homebrew }) => homebrew).map(({ id }) => id).sort()).toEqual(['infesting-burst', 'natural-instinct']);
 	for (const catalog of [spells, alchemyItems, creatureProfiles]) expect(catalog.some(({ homebrew }) => homebrew)).toBe(false);

@@ -12,7 +12,7 @@ import type { AlchemyKind } from '@vagabond/rulebook/magic'
 import { englishSpells } from '@vagabond/rulebook/magic-en'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'
 import type { Perk } from '@vagabond/rulebook/people'
-import { classHelp, describeClass, summarizeAncestry } from '@vagabond/rulebook/people-help'
+import { classHelp, describeAncestry, describeClass } from '@vagabond/rulebook/people-help'
 import { characterName } from '@vagabond/rulebook/character-names'
 import { creatureProfiles } from '@vagabond/rulebook/creature-profiles'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
@@ -21,7 +21,6 @@ import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { effectsOfSpell, spellEffects } from '@vagabond/rulebook/spell-effects'
 import { money, skillIds, skills, statIds, stats } from '@vagabond/domain/choices'
 import type { CharacterGender } from '@vagabond/domain/choices'
-import { ancestryAppearances } from '@vagabond/domain/ancestry-appearance'
 import { spellById } from '@vagabond/domain/abilities'
 import { bestiaryLimits, eligibleBestiaryCreature } from '@vagabond/domain/player-creatures'
 import { supportedLevel } from '@vagabond/domain/progress'
@@ -34,7 +33,7 @@ import { useSpellEffectLabels, useSpellMarkers } from './SpellIndicators'
 import { LibraryHeader } from './LibraryHeader'
 import { distanceText } from '@vagabond/domain/distance'
 import { alchemyDescription, alchemyKindName, FormulaText, useFormulaMarkers } from './FormulaText'
-import { damageTypes, RuleMarkers, spellbookPreviewMarker } from './RuleMarker'
+import { ancestryMarker, damageTypes, RuleMarkers, spellbookPreviewMarker } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { ClassReference } from './ClassReference'
 import { Complexity, useClassMarkers } from './ClassIndicators'
@@ -45,7 +44,6 @@ import { AncestryReference } from './AdditionalReferences'
 import { CreatureReference, creatureType, creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
 import { BookPages } from './BookPages'
-import { markerIcons } from './gm-marker-icons'
 import { HomebrewFilter, matchesHomebrew } from './HomebrewFilter'
 import { bestiaryUseForPage, referenceCatalogs, referenceLabels, referencePages } from './reference-routes'
 import type { ReferenceCatalog } from './reference-routes'
@@ -203,7 +201,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     entry, title: titleCase(characterName(entry, gender, english)), preview: describeClass(entry, gender, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
   const ancestryResults = catalog === 'ancestries' ? ancestries.map((entry) => ({
-    entry, title: titleCase(characterName(entry, gender, english)), preview: summarizeAncestry(entry.id, gender, english),
+    entry, title: titleCase(characterName(entry, gender, english)), preview: describeAncestry(entry, english),
   })).sort((a, b) => compare(a.title, b.title)) : []
   const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) => eligibleBestiaryCreature(entry, creatureUse)) : []
   const bestiaryHelp = {
@@ -361,15 +359,11 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           open={(markers) => setDetail({ title, markers, content: <CreatureReference profile={entry} use={creatureUse} /> })} />
       })}
       {ancestryResults.map(({ entry, title, preview }) => {
-        const appearance = ancestryAppearances.get(entry.id)
-        const trait = entry.features.find(({ id }) => id === appearance?.feature)
-        const markers: RuleMarker[] = appearance
-          ? [{ icon: markerIcons[appearance.symbol], tone: 'ancestry', color: appearance.color,
-            label: trait ? displayName(language, trait) : title }]
-          : []
+        const marker = ancestryMarker(entry, language)
+        const markers = marker ? [marker] : []
+        if (entry.spellbookPreview) markers.push(spellbookPreviewMarker)
         return <ReferenceCard key={entry.id} title={title} kind="ancestries" preview={preview} markers={markers}
-          open={(markers) => setDetail({ title, markers: entry.spellbookPreview ? [...markers, spellbookPreviewMarker] : markers,
-            content: <AncestryReference entry={entry} /> })} />
+          open={(markers) => setDetail({ title, markers, content: <AncestryReference entry={entry} /> })} />
       })}
     </ul>}
     <Dialog open={Boolean(detail)} fullScreen={fullScreen} aria-labelledby={detailTitle}

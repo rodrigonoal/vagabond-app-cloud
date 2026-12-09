@@ -2,6 +2,45 @@
   grid-template-columns: minmax(0, 1fr) auto;
   margin-bottom: .45rem;
 }
+.character-heading-play .character-name-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem .6rem;
+}
+.character-heading-play h1 { min-width: 0; overflow-wrap: anywhere; }
+.character-identity-icons {
+  display: inline-flex;
+  align-items: center;
+  padding: .25rem .4rem;
+  border: 1px solid var(--rule);
+  border-radius: .3rem;
+  background: var(--paper);
+}
+.character-identity-icons .rule-markers { gap: .35rem; }
+.character-heading-play .character-progress { margin: .55rem 0 0; }
+.character-heading-play .character-progress :is(button, span.character-edition) {
+  min-height: 2rem;
+  padding: .16rem .45rem;
+  font-size: .82rem;
+}
+.character-play-actions {
+  display: grid;
+  gap: .3rem;
+  justify-items: end;
+  max-width: 22rem;
+}
+.character-play-actions .character-heading-actions { justify-content: flex-end; gap: .25rem .4rem; }
+.sheet-edit-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.4rem;
+}
+@media (max-width: 52rem) {
+  .character-heading-play .character-play-actions { grid-column: 1 / -1; justify-self: start; justify-items: start; }
+  .character-play-actions .character-heading-actions { justify-content: flex-start; }
+}
 .character-progress { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-block-end: .2rem; }
 .character-progress button, .character-progress > span {
   display: inline-flex;
