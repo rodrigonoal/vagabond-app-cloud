@@ -62,7 +62,7 @@ describe('movement in the protagonists’ turn', () => {
     expect(combatStep(board, undefined, { ...base, to: { x: 6, y: 6 }, geometry: 'legacy' })?.movement.spent[1].used).toBe(25)
   })
 
-  it('charges difficult terrain, respects walls, and lets the actor move before and after an action', () => {
+  it('charges difficult terrain, respects walls, and lets the actor move before and after an Action', () => {
     const board = start()
     let motion = combatTerrain(board, undefined, { x: 1, y: 1 }, 'difficult')
     for (let y = 0; y < board.rows; y++) motion = combatTerrain(board, motion, { x: 2, y }, 'wall')
@@ -111,7 +111,7 @@ describe('movement in the protagonists’ turn', () => {
     expect(reachableCombatCells(board, motion, 1, { ...rules, size: 4 }, 'walk')).toEqual([{ x: 4, y: 1, cost: 20 }])
   })
 
-  it('uses the action for Rush, Jump, or moving while Dazed and charges the prone crawl rate', () => {
+  it('uses the Action for Rush, Jump, or moving while Dazed and charges the prone crawl rate', () => {
     const board = start()
     const prone = { ...rules, footing: 'prone' } as const
     expect(reachableCombatCells(board, undefined, 1, prone, 'walk')).toContainEqual({ x: 1, y: 1, cost: 10 })

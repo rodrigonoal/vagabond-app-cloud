@@ -5,6 +5,7 @@ import {
 	formerSpellTitles,
 	perkTitles,
 	spellTitles,
+	titleCase,
 } from './editorial-names';
 
 export type DamageBase =
@@ -72,10 +73,10 @@ export const spells: Spell[] = [
 		"Aderir",
 		92,
 		"Ácido",
-		"Um limo pegajoso cobre os espaços da Forma de Entrega ou os que os alvos ocupam. Ele cria Terreno Difícil e quem estiver em contato com o limo precisa gastar uma ação para usar o Movimento. Seres com mais DV que seu nível ignoram esse terreno. O limo fixa Objetos àquilo que tocavam na conjuração. Seres com Força ou DV iguais ou inferiores ao seu nível não conseguem movê-los.",
+		"Um limo pegajoso cobre os espaços da Forma de Entrega ou os que os alvos ocupam. Ele cria Terreno Difícil e quem estiver em contato com o limo precisa gastar uma Ação para usar o Movimento. Seres com mais DV que seu nível ignoram esse terreno. O limo fixa Objetos àquilo que tocavam na Conjuração. Seres com Força ou DV iguais ou inferiores ao seu nível não conseguem movê-los.",
 		{
 			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
-			critical: "Dobre seu nível efetivo para esta conjuração.",
+			critical: "Dobre seu nível efetivo para esta Conjuração.",
 		},
 	),
 	spell(
@@ -91,7 +92,7 @@ export const spells: Spell[] = [
 		"Animar",
 		93,
 		null,
-		"Anime um Item de 1 Espaço na Forma de Entrega ou carregado pelo alvo. Ele se torna um Artificial com Voo de 30 pés e usa a Armadura e os PV de Objetos. Você o controla conforme a regra de criaturas conjuradas (p. 93).",
+		"Anime um Item de 1 Espaço na Forma de Entrega ou carregado pelo alvo. Ele se torna um Artificial com Voo de 30 pés e usa a Armadura e os PV de Objetos. Você o controla conforme a regra de criaturas Conjuradas (p. 93).",
 		{
 			upcast: "Aumente em 1 o limite de Espaços e o número de Itens por ponto de Mana gasto.",
 		},
@@ -109,7 +110,7 @@ export const spells: Spell[] = [
 		"Água",
 		93,
 		null,
-		"Crie ou destrua água. Encha de água ou esvazie o espaço da Entrega. Se um Ser ocupar a área, faça um teste de conjuração. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços. O livro diz que você escolhe se a água permanece ou seca ao fim do efeito, mas também afirma que toda água criada permanece. Combine com a mesa qual cláusula usar.",
+		"Crie ou destrua água. Encha de água ou esvazie o espaço da Entrega. Se um Ser ocupar a área, faça um Teste de Conjuração. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços. O livro diz que você escolhe se a água permanece ou seca ao fim do efeito, mas também afirma que toda água criada permanece. Combine com a mesa qual cláusula usar.",
 		{
 			upcast: "Por ponto de Mana gasto, aumente em uma categoria o tamanho de alvo elegível ou em 5 pés a distância do empurrão.",
 		},
@@ -129,7 +130,7 @@ export const spells: Spell[] = [
 		"Fera",
 		93,
 		null,
-		"Invoque Feras que caibam na Forma de Entrega ou no espaço livre mais próximo do alvo. A soma de DV das Feras pode chegar ao seu nível. Use a regra de criaturas conjuradas (p. 93) para comandá-las. O efeito termina cedo se você ou seus aliados as ferirem de propósito ou se elas deixarem de vê-lo como aliado.",
+		"Invoque Feras que caibam na Forma de Entrega ou no espaço livre mais próximo do alvo. A soma de DV das Feras pode chegar ao seu nível. Use a regra de criaturas Conjuradas (p. 93) para comandá-las. O efeito termina cedo se você ou seus aliados as ferirem de propósito ou se elas deixarem de vê-lo como aliado.",
 		{
 			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
 		},
@@ -139,7 +140,7 @@ export const spells: Spell[] = [
 		"Abençoar",
 		93,
 		null,
-		"Objetos visados contam como Prateados e Seres visados recebem +d4 em testes de resistência. Água acumulada que for alvo se torna água benta permanentemente.",
+		"Objetos visados contam como Prateados e Seres visados recebem +d4 em Testes de Resistência. Água acumulada que for alvo se torna água benta permanentemente.",
 	),
 	spell(
 		'Blink',
@@ -182,7 +183,7 @@ export const spells: Spell[] = [
 		"Confundir",
 		94,
 		null,
-		"Os alvos ficam Confusos. Um Objeto não mágico com partes móveis passa a funcionar mal e concede Vantagem nos testes de resistência que provocar.",
+		"Os alvos ficam Confusos. Um Objeto não mágico com partes móveis passa a funcionar mal e concede Vantagem nos Testes de Resistência que provocar.",
 		{
 			critical: "A duração passa a ser contínua.",
 		},
@@ -212,7 +213,7 @@ export const spells: Spell[] = [
 		"Dissipar",
 		94,
 		null,
-		"Suspenda os efeitos mágicos na Forma de Entrega. Trate-os como alvos involuntários para os testes de conjuração.",
+		"Suspenda os efeitos mágicos na Forma de Entrega. Trate-os como alvos involuntários para os Testes de Conjuração.",
 		{
 			critical: "A duração se torna permanente para efeitos que não sejam Poderes de Relíquia.",
 		},
@@ -252,7 +253,7 @@ export const spells: Spell[] = [
 		"Desvanecer",
 		95,
 		null,
-		"Os alvos ficam Invisíveis. O efeito termina antes em Cd4 rodadas e também acaba para um alvo que atacar ou conjurar. Você pode gastar 1 Mana por alvo para rerrolar o dado regressivo.",
+		"Os alvos ficam Invisíveis. O efeito termina antes em Cd4 rodadas e também acaba para um alvo que atacar ou Conjurar. Você pode gastar 1 Mana por alvo para rerrolar o Dado Regressivo.",
 	),
 	spell(
 		"Fear",
@@ -345,7 +346,7 @@ export const spells: Spell[] = [
 		"Imobilizar",
 		96,
 		null,
-		"Seres com DV iguais ou inferiores ao seu nível ficam Paralisados. Objetos que caibam na Forma de Entrega ficam fixos. Na primeira tentativa de manipular um Objeto fixado a cada rodada, passe em um teste de conjuração ou o feitiço termina.",
+		"Seres com DV iguais ou inferiores ao seu nível ficam Paralisados. Objetos que caibam na Forma de Entrega ficam fixos. Na primeira tentativa de manipular um Objeto fixado a cada rodada, passe em um Teste de Conjuração ou o feitiço termina.",
 		{
 			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
 		},
@@ -375,7 +376,7 @@ export const spells: Spell[] = [
 		"Cinese",
 		96,
 		"Contusão",
-		"Arremesse um alvo Pequeno e solto para um ponto a alcance Próximo dele. Seus DV ou Espaços podem chegar ao seu nível. Se o alvo atingir um Ser ou Objeto, a conjuração causa seu dano aos dois.",
+		"Arremesse um alvo Pequeno e solto para um ponto a alcance Próximo dele. Seus DV ou Espaços podem chegar ao seu nível. Se o alvo atingir um Ser ou Objeto, a Conjuração causa seu dano aos dois.",
 		{
 			upcast: "Aumente em 1 o tamanho de alvo elegível e seu nível efetivo por ponto de Mana gasto.",
 		},
@@ -385,7 +386,7 @@ export const spells: Spell[] = [
 		"Abrir",
 		96,
 		null,
-		"Manipule os Objetos visados como se usasse a ação Usar. Se fizer isso para abrir uma fechadura, ouve-se uma batida forte a até 300 pés.",
+		"Manipule os Objetos visados como se usasse a Ação Usar. Se fizer isso para abrir uma fechadura, ouve-se uma batida forte a até 300 pés.",
 	),
 	spell(
 		"Leech",
@@ -409,7 +410,7 @@ export const spells: Spell[] = [
 		"Vida",
 		96,
 		null,
-		"O alvo revive com 1 PV e ganha 1 ponto de Fadiga. A conjuração falha se ele morreu antes do fim do seu turno anterior ou tem 5 de Fadiga. O feitiço não cria um novo corpo. Se você mantiver Concentração, a reanimação ocorre no início do seu turno.",
+		"O alvo revive com 1 PV e ganha 1 ponto de Fadiga. A Conjuração falha se ele morreu antes do fim do seu turno anterior ou tem 5 de Fadiga. O feitiço não cria um novo corpo. Se você mantiver Concentração, a reanimação ocorre no início do seu turno.",
 		{
 			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
 		},
@@ -429,7 +430,7 @@ export const spells: Spell[] = [
 		"Reparar",
 		96,
 		null,
-		"Repare um Objeto de até 1 Espaço que não seja Relíquia, na Forma de Entrega ou como alvo direto. O feitiço pode remontá-lo se as partes forem mantidas juntas durante a conjuração.",
+		"Repare um Objeto de até 1 Espaço que não seja Relíquia, na Forma de Entrega ou como alvo direto. O feitiço pode remontá-lo se as partes forem mantidas juntas durante a Conjuração.",
 		{
 			upcast: "Aumente em 1 o máximo de Espaços por ponto de Mana gasto.",
 		},
@@ -439,7 +440,7 @@ export const spells: Spell[] = [
 		"Miragem",
 		97,
 		null,
-		"Crie uma imagem ou efeito ilusório, intangível e estacionário, dentro da Forma de Entrega. Você controla a aparência e o som da ilusão e pode mudá-los ao manter Concentração. Faça testes de conjuração para resolver interações com a ilusão.",
+		"Crie uma imagem ou efeito ilusório, intangível e estacionário, dentro da Forma de Entrega. Você controla a aparência e o som da ilusão e pode mudá-los ao manter Concentração. Faça Testes de Conjuração para resolver interações com a ilusão.",
 		{
 			createsObject: true,
 		},
@@ -477,7 +478,7 @@ export const spells: Spell[] = [
 		"Metamorfose",
 		97,
 		null,
-		"Transforme os alvos que caibam na Forma de Entrega e tenham DV iguais ou inferiores ao seu nível em uma Fera com DV iguais ou inferiores ao seu nível. Os alvos usam a Velocidade, os sentidos, a Armadura, as imunidades, as fraquezas, as ações e as habilidades da Fera. Conservam seus próprios PV e, quando a forma permitir, também podem usar suas próprias ações e habilidades.",
+		"Transforme os alvos que caibam na Forma de Entrega e tenham DV iguais ou inferiores ao seu nível em uma Fera com DV iguais ou inferiores ao seu nível. Os alvos usam a Velocidade, os sentidos, a Armadura, as imunidades, as fraquezas, as Ações e as habilidades da Fera. Conservam seus próprios PV e, quando a forma permitir, também podem usar suas próprias Ações e habilidades.",
 		{
 			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
 			duration: "A Concentração custa 1 Mana nos seus turnos mesmo para alvos voluntários.",
@@ -488,14 +489,14 @@ export const spells: Spell[] = [
 		"Portal",
 		97,
 		null,
-		"Abra dois portais ligados em superfícies, cada um com o mínimo de um quadrado de 5 pés de lado. Crie o primeiro na Forma de Entrega e o segundo a alcance Próximo dele. Tudo o que couber pode passar a um espaço livre a alcance Imediato do outro portal. Objetos atravessam sem Mana. Cada Ser custa 1 Mana e exige um teste de conjuração bem-sucedido se for involuntário.",
+		"Abra dois portais ligados em superfícies, cada um com o mínimo de um quadrado de 5 pés de lado. Crie o primeiro na Forma de Entrega e o segundo a alcance Próximo dele. Tudo o que couber pode passar a um espaço livre a alcance Imediato do outro portal. Objetos atravessam sem Mana. Cada Ser custa 1 Mana e exige um Teste de Conjuração bem-sucedido se for involuntário.",
 	),
 	spell(
 		"Raise",
 		"Erguer Mortos",
 		97,
 		null,
-		"Escolha cadáveres que estejam na Forma de Entrega, de Seres que não sejam Artificiais nem Mortos-Vivos. A soma dos DV pode chegar ao seu nível. Eles conservam o perfil original e tornam-se Mortos-Vivos com visão no escuro e imunidade a veneno e Enjoado. Use a regra de criaturas conjuradas (p. 93) para comandá-los.",
+		"Escolha cadáveres que estejam na Forma de Entrega, de Seres que não sejam Artificiais nem Mortos-Vivos. A soma dos DV pode chegar ao seu nível. Eles conservam o perfil original e tornam-se Mortos-Vivos com visão no escuro e imunidade a veneno e Enjoado. Use a regra de criaturas Conjuradas (p. 93) para comandá-los.",
 		{
 			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
 		},
@@ -519,7 +520,7 @@ export const spells: Spell[] = [
 		"Encolher",
 		97,
 		null,
-		"Os alvos diminuem uma categoria de tamanho. Seus dados de dano de ataque também diminuem uma categoria. O feitiço falha se um alvo não couber inteiramente na Forma de Entrega antes da conjuração.",
+		"Os alvos diminuem uma categoria de tamanho. Seus dados de dano de ataque também diminuem uma categoria. O feitiço falha se um alvo não couber inteiramente na Forma de Entrega antes da Conjuração.",
 		{
 			critical: "Dura Cd6 rodadas sem Concentração.",
 		},
@@ -532,7 +533,7 @@ export const spells: Spell[] = [
 		"Deixe Inconscientes alvos conscientes cuja soma de DV seja de até 1 + seu nível. Mortos-Vivos e Seres imunes a Enfeitiçado são inelegíveis. Dura 1 minuto sem Concentração. O efeito termina antes para um alvo se ele sofrer dano ou for sacudido até acordar.",
 		{
 			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
-			critical: "Dobre seu nível efetivo para esta conjuração.",
+			critical: "Dobre seu nível efetivo para esta Conjuração.",
 			duration: "1 minuto sem Concentração. Termina antes para quem sofrer dano ou for sacudido até acordar.",
 		},
 	),
@@ -541,14 +542,14 @@ export const spells: Spell[] = [
 		'Falar',
 		98,
 		null,
-		'O Alvo pode falar, compreender você e ser compreendido por você. Um Alvo que só ganhou a capacidade de falar com este feitiço perde a fala quando a conjuração acaba e nunca mais pode falar por meio deste feitiço.',
+		'O Alvo pode falar, compreender você e ser compreendido por você. Um Alvo que só ganhou a capacidade de falar com este feitiço perde a fala quando a Conjuração acaba e nunca mais pode falar por meio deste feitiço.',
 	),
 	spell(
 		"Sprout",
 		"Brotar",
 		98,
 		"Contusão",
-		"Plantas Agarram qualquer alvo que tenha ao menos metade do corpo dentro da Forma de Entrega. Use testes de conjuração para manter o agarrão com Concentração. O espaço livre dentro da Entrega vira Terreno Difícil. Plantas e fungos na Entrega amadurecem para colheita.",
+		"Plantas Agarram qualquer alvo que tenha ao menos metade do corpo dentro da Forma de Entrega. Use Testes de Conjuração para manter o agarrão com Concentração. O espaço livre dentro da Entrega vira Terreno Difícil. Plantas e fungos na Entrega amadurecem para colheita.",
 	),
 	spell(
 		"Tempo",
@@ -580,7 +581,7 @@ export const spells: Spell[] = [
 		"Proteção",
 		98,
 		null,
-		"Os alvos recebem +1 de Armadura. Quando um alvo sofrer dano de um ataque ou conjuração, você pode gastar Mana e fazer um teste de conjuração. Se passar, reduza o dano sofrido em 1d6 por Mana gasto.",
+		"Os alvos recebem +1 de Armadura. Quando um alvo sofrer dano de um ataque ou Conjuração, você pode gastar Mana e fazer um Teste de Conjuração. Se passar, reduza o dano sofrido em 1d6 por Mana gasto.",
 		{
 			duration: "Manter a Concentração custa 1 Mana por alvo, inclusive voluntários.",
 		},
@@ -610,7 +611,7 @@ export const spells: Spell[] = [
 		spellTitles.hand,
 		95,
 		"Contusão",
-		"Conjure apêndices etéreos flutuantes que caibam na Forma de Entrega ou tenham o tamanho de uma mão humana. Use a regra de criaturas conjuradas (p. 93) para controlá-los. A mão tem Velocidade terrestre 0 e Voo de 30 pés. Pode servir de montaria se tiver tamanho adequado.",
+		"Conjure apêndices etéreos flutuantes que caibam na Forma de Entrega ou tenham o tamanho de uma mão humana. Use a regra de criaturas Conjuradas (p. 93) para controlá-los. A mão tem Velocidade terrestre 0 e Voo de 30 pés. Pode servir de montaria se tiver tamanho adequado.",
 		{
 			upcast: "Conjure mais um apêndice por ponto de Mana gasto.",
 		},
@@ -620,19 +621,19 @@ export const spells: Spell[] = [
 		spellTitles.missile,
 		97,
 		"Magia",
-		"Dispare um projétil mágico por dado de dano. Use dados uma categoria menores e escolha um alvo para cada projétil. Este feitiço dispensa teste de conjuração.",
+		"Dispare um projétil mágico por dado de dano. Use dados uma categoria menores e escolha um alvo para cada projétil. Este feitiço dispensa Teste de Conjuração.",
 	),
 ];
 
 export const castingRules = [
 	'Conjurar é uma Ação. Mantenha as duas mãos abertas ou segure um Foco. Escolha primeiro a Forma de Entrega, que determina os Alvos e o custo. Você pode atingir um Ser se qualquer parte dele estiver dentro da área.',
-	'Escolha causar dano ou aplicar o efeito sem custo adicional de Mana, ou ambos por 1 Mana. Para escolher causar dano diretamente, o feitiço precisa ter uma base de dano. O dano descrito no efeito segue as instruções do próprio efeito. Gaste Mana pela Forma de Entrega e amplificações escolhidas. Faça um teste da perícia de conjuração da fonte contra Seres involuntários ou Objetos complexos, como armadilhas.',
-	'O dano inicial de um feitiço com base de dano é d6. Ao conjurar, ou ao testar para manter a Concentração no início do seu Turno, você pode amplificar o dano em +1d6 por ponto de Mana gasto para isso. Role o dano uma vez para todos os Alvos. Um crítico de conjuração pode acrescentar ao dano o valor do atributo do teste ou aplicar o benefício de crítico do feitiço. Como em outros testes, ganhar 1 Sorte é uma alternativa. Escolha um único benefício de crítico.',
-	'A conjuração é instantânea, e por padrão o efeito só dura a Rodada, salvo se você mantiver Concentração nele. Escolha se vai manter Concentração quando conjurar. A Concentração termina se você a abandonar, se sofrer dano em um teste de resistência que falhou por 5 ou mais ou se mantiver Concentração em outro efeito.',
-	`Quando um Ser involuntário estiver afetado por um feitiço mantido com Concentração, pague 1 Mana e passe em um teste de conjuração a cada Rodada para manter a Concentração. Faça o mesmo na primeira vez em cada Rodada que um Ser involuntário se tornar Alvo. Efeitos instantâneos mantidos com Concentração, como a reanimação de ${spellTitles.life}, acontecem no início do seu Turno.`,
+	'Escolha causar dano ou aplicar o efeito sem custo adicional de Mana, ou ambos por 1 Mana. Para escolher causar dano diretamente, o feitiço precisa ter uma base de dano. O dano descrito no efeito segue as instruções do próprio efeito. Gaste Mana pela Forma de Entrega e amplificações escolhidas. Faça um teste da perícia de Conjuração da fonte contra Seres involuntários ou Objetos complexos, como armadilhas.',
+	'O dano inicial de um feitiço com base de dano é d6. Ao Conjurar, ou ao testar para manter a Concentração no início do seu Turno, você pode amplificar o dano em +1d6 por ponto de Mana gasto para isso. Role o dano uma vez para todos os Alvos. Um crítico de Conjuração pode acrescentar ao dano o valor do atributo do teste ou aplicar o benefício de crítico do feitiço. Como em outros testes, ganhar 1 Sorte é uma alternativa. Escolha um único benefício de crítico.',
+	'A Conjuração é instantânea, e por padrão o efeito só dura a Rodada, salvo se você mantiver Concentração nele. Escolha se vai manter Concentração quando Conjurar. A Concentração termina se você a abandonar, se sofrer dano em um Teste de Resistência que falhou por 5 ou mais ou se mantiver Concentração em outro efeito.',
+	`Quando um Ser involuntário estiver afetado por um feitiço mantido com Concentração, pague 1 Mana e passe em um Teste de Conjuração a cada Rodada para manter a Concentração. Faça o mesmo na primeira vez em cada Rodada que um Ser involuntário se tornar Alvo. Efeitos instantâneos mantidos com Concentração, como a reanimação de ${titleCase(spellTitles.life)}, acontecem no início do seu Turno.`,
 	'Uma duração contínua dispensa Concentração e pode ser encerrada sem Ação. Pela regra geral, ela também acaba se o Ser que causou o efeito morrer.',
-	'Nas Formas de Entrega Glifo e Imbuir, escolha dano, efeito ou ambos, pague o custo correspondente e resolva o teste de conjuração ao acionar o feitiço, depois da aplicação inicial.',
-	'Um dado regressivo (Cd) é rolado a cada Rodada. Se cair 1, use o dado da categoria imediatamente menor. O resultado 1 em um Cd4 encerra a contagem. Distâncias: Imediata até 5 pés, Próxima de 5 a 30 pés, Distante acima de 30 pés e à vista na Cena.',
+	'Nas Formas de Entrega Glifo e Imbuir, escolha dano, efeito ou ambos, pague o custo correspondente e resolva o Teste de Conjuração ao acionar o feitiço, depois da aplicação inicial.',
+	'Um Dado Regressivo (Cd) é rolado a cada Rodada. Se cair 1, use o dado da categoria imediatamente menor. O resultado 1 em um Cd4 encerra a contagem. Distâncias: Imediata até 5 pés, Próxima de 5 a 30 pés, Distante acima de 30 pés e à vista na Cena.',
 ];
 
 export const deliveries = [
@@ -663,14 +664,14 @@ export const deliveries = [
 		name: 'Imbuir',
 		cost: 0,
 		description:
-			'Imbua uma Arma a alcance Distante. Quando ela acertar, você pode gastar 1 Mana para conjurar contra um alvo atingido. Use o teste de ataque como teste de conjuração. Aplique a Armadura ao dano combinado uma única vez.',
+			'Imbua uma Arma a alcance Distante. Quando ela acertar, você pode gastar 1 Mana para Conjurar contra um alvo atingido. Use o Teste de ataque como Teste de Conjuração. Aplique a Armadura ao dano combinado uma única vez.',
 	},
 	{
 		id: 'glyph',
 		name: 'Glifo',
 		cost: 2,
 		description:
-			'Crie um glifo de 5 pés em local sem outro glifo a distância Imediata. Quando você decidir, o feitiço é conjurado como um Cubo de 5 pés de lado a partir dele. Em seguida o glifo desaparece.',
+			'Crie um glifo de 5 pés em local sem outro glifo a distância Imediata. Quando você decidir, o feitiço é Conjurado como um Cubo de 5 pés de lado a partir dele. Em seguida o glifo desaparece.',
 	},
 	{
 		id: 'line',
@@ -705,7 +706,7 @@ export const deliveries = [
 
 export const trinketRules = [
 	'Conjure com as duas mãos livres ou com um Foco em mãos. O Foco da lista de equipamento ocupa uma mão. Os exemplos de Focos arcanos, divinos, ocultos e primais são escolhas de aparência.',
-	`${perkTitles.gish} permite usar armas empunhadas como Focos. ${perkTitles.athame} permite usar a adaga designada no ritual. ${perkTitles.cardistry} permite usar um baralho, e ${perkTitles['harmonic-resonance']} permite usar um instrumento musical.`,
+	`${titleCase(perkTitles.gish)} permite usar armas empunhadas como Focos. ${titleCase(perkTitles.athame)} permite usar a adaga designada no ritual. ${titleCase(perkTitles.cardistry)} permite usar um baralho, e ${titleCase(perkTitles['harmonic-resonance'])} permite usar um instrumento musical.`,
 ];
 
 export const trinketSuggestions = [
@@ -813,7 +814,7 @@ export const trinketSuggestions = [
 
 export const spellReferences = {
 	controlledBeings:
-		'Para comandar Seres animados ou conjurados, use sua ação ou abra mão do Movimento. A cada rodada, todos podem se mover e um pode agir. Cada ação adicional custa 1 Mana. Os Seres usam sua perícia de conjuração nos testes de perícia e de resistência.',
+		'Para comandar Seres animados ou Conjurados, use sua Ação ou abra mão do Movimento. A cada rodada, todos podem se mover e um pode agir. Cada Ação adicional custa 1 Mana. Os Seres usam sua perícia de Conjuração nos Testes de perícia e de Resistência.',
 	objectArmor:
 		'Armadura de Objetos: 0 para frágeis (tecido, papel, cristal, vidro), 1 para leves (pele, couro, madeira), 2 para médios (osso, cota de malha, pedra, madeira), 3 para metal pesado, 4 para metal denso (+1), 5 para metal titânico (+2) e 6 para metal quase indestrutível (+3). PV por tamanho: Pequeno 1, Médio 4, Grande 16, Enorme 50, Gigante 200, Colossal 1000. Ataques contra Objetos sem estarem equipados acertam automaticamente. Materiais inflamáveis podem ter Fraqueza a fogo e pedra a contusão, por exemplo.',
 	difficultTerrain:
@@ -838,8 +839,8 @@ export const objectSpellRulings = {
 } as const;
 
 export const castingLimitReference = {
-	pt: `${glossary.casting.castMax} indica quanto de Mana se pode gastar numa única conjuração. A mesa pode precisar definir como o limite interage com descontos e pagamentos posteriores, como os de Glifo e Imbuir.`,
-	en: 'Max Mana per Spell is the most Mana you can spend on one casting. The GM may need to decide how it interacts with discounts and later payments, such as those for Glyph and Imbue.',
+	pt: `${glossary.casting.castMax} indica quanto de Mana se pode gastar numa única Conjuração. A mesa pode precisar definir como o limite interage com descontos e pagamentos posteriores, como os de Glifo e Imbuir.`,
+	en: 'Max Mana per Spell is the most Mana you can spend on one Casting. The GM may need to decide how it interacts with discounts and later payments, such as those for Glyph and Imbue.',
 };
 
 export type AlchemyKind =
@@ -898,7 +899,7 @@ const torch = 'Emite Luz a distância Próxima por 1 hora.';
 const poison =
 	'Afeta quem o ingerir ou for ferido por uma Arma coberta com ele. O Alvo fica Enjoado (dano de Cd4).';
 const controlPotion =
-	'Durante 1 hora, você pode usar uma ação ou abrir mão do movimento para tentar controlar um alvo do tipo indicado, mantendo Concentração. Ao iniciar a Concentração, faça uma resistência de Vontade. Em caso de sucesso o alvo fica Enfeitiçado e sob seu controle enquanto durar o efeito. Ele se recusa a seguir ordens que causem dano a si mesmo. ';
+	'Durante 1 hora, você pode usar uma Ação ou abrir mão do Movimento para tentar controlar um alvo do tipo indicado, mantendo Concentração. Ao iniciar a Concentração, faça uma Resistência de Vontade. Em caso de sucesso o alvo fica Enfeitiçado e sob seu controle enquanto durar o efeito. Ele se recusa a seguir ordens que causem dano a si mesmo. ';
 const polymorphForms =
 	'Role dois d6 para formar o d66: o primeiro indica a dezena. 11 sapo, 12 ovelha, 13 galinha, 14 raposa, 15 javali, 16 falcão, 21 cabra, 22 rato, 23 texugo, 24 polvo, 25 coelho, 26 coruja, 31 camelo, 32 cavalo, 33 lhama, 34 gato, 35 crocodilo, 36 vaca, 41 alce, 42 uapiti, 43 aranha gigante, 44 víbora, 45 lobo, 46 símio, 51 golfinho, 52 pombo, 53 tigre, 54 leão, 55 touro, 56 tubarão, 61 águia, 62 urso, 63 elefante, 64 caranguejo, 65 enguia elétrica, 66 tiranossauro.';
 
@@ -922,7 +923,7 @@ export const alchemyUseRules = [
 export const alchemyRules = [
 	...alchemyUseRules,
 	'Normalmente, fabricar custa materiais no valor de pelo menos metade do valor do Item e exige ferramentas ou ambiente adequado. Valor que você pode fabricar por Jornada, pela dificuldade de Ofício: 18–17: 1 prata, 16–15: 20 pratas, 14–13: 50 pratas, 12–11: 2 ouros e 50 pratas, 10–9: 5 ouros, 8–7: 7 ouros e 50 pratas, 6: 10 ouros. Você pode repartir o trabalho em Jornadas que não precisam ser consecutivas ou fazer vários Itens na mesma Jornada até o limite total de valor.',
-	`Alquimia de nível 1 ensina 4 fórmulas diferentes com valor de até 50 pratas cada. Para fabricar uma fórmula conhecida, bastam 5 pratas de materiais e ferramentas de alquimia equipadas. ${classFeatureTitles.catalyze} permite fabricar Itens alquímicos com a Ação Usar. Fabricar com uma Ação não conta como gastar uma Jornada na atividade.`,
+	`Alquimia de nível 1 ensina 4 fórmulas diferentes com valor de até 50 pratas cada. Para fabricar uma fórmula conhecida, bastam 5 pratas de materiais e ferramentas de alquimia equipadas. ${titleCase(classFeatureTitles.catalyze)} permite fabricar Itens alquímicos com a Ação Usar. Fabricar com uma Ação não conta como gastar uma Jornada na atividade.`,
 ];
 
 export const alchemyItems: AlchemyItem[] = [
@@ -978,7 +979,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Explosivo',
 		silver(50),
-		"O alvo sofre d6 de dano e fica Em Chamas (d6) até que alguém gaste uma ação para apagar o fogo.",
+		"O alvo sofre d6 de dano e fica Em Chamas (d6) até que alguém gaste uma Ação para apagar o fogo.",
 	),
 	alchemical(
 		'alkahest',
@@ -1015,7 +1016,7 @@ export const alchemyItems: AlchemyItem[] = [
 		'Tocha',
 		gold(2) + silver(50),
 		candle +
-			' Um aroma fresco preenche a área iluminada. Seres na Luz têm Vantagem em testes de resistência contra Em Fúria ou Amedrontado.',
+			' Um aroma fresco preenche a área iluminada. Seres na Luz têm Vantagem em Testes de Resistência contra Em Fúria ou Amedrontado.',
 	),
 	alchemical(
 		'candle-insectbane',
@@ -1034,7 +1035,7 @@ export const alchemyItems: AlchemyItem[] = [
 		84,
 		'Tocha',
 		gold(2) + silver(50),
-		"Emite luz a distância Imediata por 1 hora. Quem fizer uma Pausa sob essa luz tem Vantagem na próxima resistência de Vontade da Jornada.",
+		"Emite luz a distância Imediata por 1 hora. Quem fizer uma Pausa sob essa luz tem Vantagem na próxima Resistência de Vontade da Jornada.",
 	),
 	alchemical(
 		'clearbreath',
@@ -1043,7 +1044,7 @@ export const alchemyItems: AlchemyItem[] = [
 		84,
 		'Consumível',
 		silver(50),
-		"Quem beber ganha Vantagem nas resistências contra odores nocivos e gases por 1 hora.",
+		"Quem beber ganha Vantagem nas Resistências contra odores nocivos e gases por 1 hora.",
 	),
 	alchemical(
 		'darksight-powder',
@@ -1196,7 +1197,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		"O dano de ataques da arma coberta pode explodir ao ferir um ser capaz de conjurar. Se explodir, a Concentração do alvo termina.",
+		"O dano de ataques da arma coberta pode explodir ao ferir um ser capaz de Conjurar. Se explodir, a Concentração do alvo termina.",
 	),
 	alchemical(
 		'oil-ghostflame',
@@ -1259,7 +1260,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Poção',
 		gold(2) + silver(50),
-		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do dado regressivo (Cd4).',
+		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do Dado Regressivo (Cd4).',
 	),
 	alchemical(
 		'potion-anger-ii',
@@ -1268,7 +1269,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Poção',
 		gold(25),
-		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do dado regressivo (Cd6).',
+		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do Dado Regressivo (Cd6).',
 	),
 	alchemical(
 		'potion-anger-iii',
@@ -1277,7 +1278,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Poção',
 		gold(250),
-		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do dado regressivo (Cd8).',
+		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do Dado Regressivo (Cd8).',
 	),
 	alchemical(
 		'potion-clairaudience',
@@ -1367,7 +1368,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(250),
-		"Por 1 hora, o consumidor se torna uma nuvem de gás. Solta imediatamente tudo que tem equipado e não pode equipar nada, atacar nem conjurar. Pode passar por frestas e é Imune ao dano de ataques feitos sem Relíquias.",
+		"Por 1 hora, o consumidor se torna uma nuvem de gás. Solta imediatamente tudo que tem equipado e não pode equipar nada, atacar nem Conjurar. Pode passar por frestas e é Imune ao dano de ataques feitos sem Relíquias.",
 	),
 	alchemical(
 		'potion-giant-strength',
@@ -1421,7 +1422,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(50),
-		"Você e tudo que veste ou carrega ficam Invisíveis por até 1 hora. O efeito termina quando você ataca ou conjura.",
+		"Você e tudo que veste ou carrega ficam Invisíveis por até 1 hora. O efeito termina quando você ataca ou Conjura.",
 	),
 	alchemical(
 		'potion-invulnerability-i',
@@ -1430,7 +1431,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(20),
-		'Por 1 minuto, ganhe +1 de Armadura e em testes de resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
+		'Por 1 minuto, ganhe +1 de Armadura e em Testes de Resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
 	),
 	alchemical(
 		'potion-invulnerability-ii',
@@ -1439,7 +1440,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(500),
-		'Por 1 minuto, ganhe +2 de Armadura e em testes de resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
+		'Por 1 minuto, ganhe +2 de Armadura e em Testes de Resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
 	),
 	alchemical(
 		'potion-invulnerability-iii',
@@ -1448,7 +1449,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(12_500),
-		'Por 1 minuto, ganhe +3 de Armadura e em testes de resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
+		'Por 1 minuto, ganhe +3 de Armadura e em Testes de Resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
 	),
 	alchemical(
 		'potion-levitation',
@@ -1493,7 +1494,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(70),
-		'Por 1 hora, transforme-se conforme Metamorfose. Use Velocidade, sentidos, Armadura, imunidades, fraquezas, ações e habilidades da Fera. Mantenha seus PV e, quando possível, suas Ações e habilidades. Se você não souber que está bebendo a poção ou se não escolher uma forma, determine-a aleatoriamente. ' +
+		'Por 1 hora, transforme-se conforme Metamorfose. Use Velocidade, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades da Fera. Mantenha seus PV e, quando possível, suas Ações e habilidades. Se você não souber que está bebendo a poção ou se não escolher uma forma, determine-a aleatoriamente. ' +
 			polymorphForms,
 	),
 	alchemical(
@@ -1503,7 +1504,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(5),
-		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um dado regressivo Cd4.',
+		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um Dado Regressivo Cd4.',
 	),
 	alchemical(
 		'potion-regeneration-ii',
@@ -1512,7 +1513,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(10),
-		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um dado regressivo Cd6.',
+		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um Dado Regressivo Cd6.',
 	),
 	alchemical(
 		'potion-regeneration-iii',
@@ -1521,7 +1522,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(100),
-		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um dado regressivo Cd8.',
+		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um Dado Regressivo Cd8.',
 	),
 	alchemical(
 		'potion-cold-resistance',
@@ -1530,7 +1531,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(25),
-		'Por 1 hora, você fica protegido contra o Frio Extremo, seus testes de resistência contra ataques e magia de frio recebem +2 e você reduz dano de frio recebido em 1 por dado de dano.',
+		'Por 1 hora, você fica protegido contra o Frio Extremo, seus Testes de Resistência contra ataques e magia de frio recebem +2 e você reduz dano de frio recebido em 1 por dado de dano.',
 	),
 	alchemical(
 		'potion-fire-resistance',
@@ -1539,7 +1540,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(25),
-		'Por 1 hora, você fica protegido contra o Calor Sufocante, seus testes de resistência contra ataques e magia de fogo recebem +2 e você reduz dano de fogo recebido em 1 por dado de dano.',
+		'Por 1 hora, você fica protegido contra o Calor Sufocante, seus Testes de Resistência contra ataques e magia de fogo recebem +2 e você reduz dano de fogo recebido em 1 por dado de dano.',
 	),
 	alchemical(
 		'potion-shock-resistance',
@@ -1548,7 +1549,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(25),
-		'Por 1 hora, seus testes de resistência contra Atordoado, Paralisado, ataques e magia de choque recebem +2. Reduza dano de choque recebido em 1 por dado de dano.',
+		'Por 1 hora, seus Testes de Resistência contra Atordoado, Paralisado, ataques e magia de choque recebem +2. Reduza dano de choque recebido em 1 por dado de dano.',
 	),
 	alchemical(
 		'potion-speed-i',
@@ -1620,7 +1621,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Explosivo',
 		gold(2) + silver(50),
-		"Combine com outro item alquímico. Num ataque com a mistura, use o mesmo teste de ataque contra tudo a distância Imediata do alvo.",
+		"Combine com outro item alquímico. Num ataque com a mistura, use o mesmo Teste de ataque contra tudo a distância Imediata do alvo.",
 	),
 	alchemical(
 		'sunrod',

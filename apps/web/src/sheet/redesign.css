@@ -73,6 +73,19 @@
 
 .character-sheet { width: var(--page-width); margin: 1rem auto 3rem; }
 .character-sheet:focus, .library-page:focus { outline: none; }
+:is(.character-heading, .library-header) {
+  --header-title-size: var(--page-title-size);
+  padding: var(--page-header-padding);
+  border-block-start: 1px solid var(--accent);
+  border-block-end: 1px solid var(--rule);
+  margin: 0 auto .75rem;
+}
+:is(.character-heading, .library-header) h1, .character-heading .character-name input {
+  margin: 0;
+  color: var(--ink);
+  font: 600 var(--header-title-size)/1 var(--serif);
+  overflow-wrap: anywhere;
+}
 .character-heading {
   position: relative;
   display: grid;
@@ -80,20 +93,6 @@
   align-items: start;
   gap: .6rem clamp(.8rem, 2vw, 1.25rem);
   width: 100%;
-  margin: 0 auto .45rem;
-  padding: var(--page-header-padding);
-  border-top: 1px solid var(--accent);
-  border-bottom: 1px solid var(--rule);
-}
-.character-heading::before {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  background: var(--accent);
-  transform: rotate(45deg);
 }
 .icon-action {
   display: inline-grid;
@@ -134,12 +133,6 @@
   max-width: 100%;
   padding-inline-end: 1.2rem;
 }
-.character-heading h1, .character-name input {
-  font: 600 var(--page-title-size)/1 var(--serif);
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.character-heading h1 { margin: 0; }
 .character-name input {
   position: absolute;
   inset: 0;
@@ -387,23 +380,6 @@
 .play-saves .save-grid .tip-trigger[data-active='true'] { background: var(--selection); }
 .play-saves .save-grid strong { font-size: 1.25rem; font-weight: 700; }
 .play-attacks, .play-skill-list, .play-inventory { list-style: none; margin: 0; padding: 0; }
-.play-attacks li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: .4rem .75rem;
-  padding: .7rem .85rem;
-  margin-bottom: .4rem;
-  background: var(--paper);
-  border-inline-start: 2px solid var(--accent);
-}
-.play-attack-profile h3 { font: 600 1.45rem/1.05 var(--serif); }
-.play-attack-profile p { margin-top: .18rem; }
-.play-attack-checks { min-width: 0; text-align: end; }
-.play-attack-checks strong { color: var(--accent); font-size: 1.2rem; }
-.play-attack-checks small { display: block; color: var(--muted); }
-.play-attack-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .2rem .75rem; color: var(--muted); font-size: .9rem; }
-.play-attack-tags span { white-space: nowrap; }
 .play-skill-list > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 2rem;
@@ -441,14 +417,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: .7rem 1.15rem;
-  border-top: 1px solid var(--accent);
-  border-bottom: 1px solid var(--rule);
-  padding: var(--page-header-padding);
-  margin-bottom: 1rem;
 }
-.library-heading { display: flex; align-items: center; min-width: 0; gap: .75rem; }
+.library-heading { display: flex; align-items: center; min-width: 0; min-height: 3.05rem; gap: .75rem; }
 .library-mark { display: grid; flex: none; place-items: center; width: 2.85rem; height: 2.85rem; color: var(--accent); background: var(--panel); border: 1px solid var(--rule); border-radius: 3px; }
-.library-header h1 { color: var(--ink); font: 600 var(--page-title-size)/1 var(--serif); }
 .reference-nav { display: inline-flex; flex-wrap: wrap; gap: .18rem; padding: .22rem; border: 1px solid var(--border); border-radius: 5px; background: var(--paper); }
 .reference-source { display: block; margin-top: .5rem; }
 .reference-nav .MuiButton-root { color: var(--ink); transition: none; }
@@ -614,7 +585,7 @@
 .reference-marker-magic, .reference-marker-mana, .reference-marker-makeup-kit { color: var(--markerMagic); }
 .reference-marker-exploration { color: var(--olive); }
 .reference-marker-homebrew { color: var(--accent); }
-.reference-marker-social, .reference-marker-tarot-cards { color: var(--markerSocial); }
+.reference-marker-social, .reference-marker-card-deck { color: var(--markerSocial); }
 .reference-marker-perk-defense { color: var(--markerFinesse); }
 .reference-marker-perk-offense { color: var(--error); }
 .reference-marker-perk-support { color: var(--markerHealing); }
@@ -764,7 +735,7 @@
   .header-actions { gap: .27rem; }
   .language-switch button { min-height: 2.5rem; }
   .character-sheet { margin-top: .75rem; }
-  .character-heading { gap: .75rem .8rem; padding: .7rem 0 .55rem; }
+  .character-heading { gap: .75rem .8rem; }
   .character-edition { font-size: .8rem; }
   .character-name svg { top: .36rem; }
   .character-identity-line { font-size: .96rem; }
@@ -781,16 +752,7 @@
   .attribute-toolbar[data-has-array='false'] > .dice-button, .stat-grid[data-has-array='false'] { display: none; }
   .character-sheet .stat-cell .field { font-size: .95rem; }
   .character-sheet .stat-cell select { min-height: 2.75rem; font-size: 1rem; }
-  .play-attacks .attack-training { display: none; }
   .play-inventory-weapons { display: block; margin: .15rem .72rem .25rem; font-size: .9rem; }
-  .play-attacks { display: grid; gap: .42rem; }
-  .play-attacks li { grid-template-columns: minmax(0, 1fr) minmax(0, 32%); gap: .4rem .55rem; padding: .55rem .64rem; margin: 0; border: 1px solid var(--rule); border-inline-start: 2px solid var(--accent); border-radius: .3rem; }
-  .play-attack-profile h3 { font-size: 1.38rem; overflow-wrap: anywhere; }
-  .play-attack-damage { line-height: 1.2; }
-  .play-attack-damage strong { font-size: 1.2rem; }
-  .play-attack-checks { font-size: .9rem; line-height: 1.15; }
-  .play-attack-checks strong { display: block; font-size: 1.45rem; }
-  .play-attack-tags { padding-top: .32rem; border-top: 1px solid var(--rule); gap: .1rem .65rem; }
   .library-page { margin-top: .75rem; }
   .library-mark { width: 2.35rem; height: 2.35rem; }
   .library-mark svg { width: 19px; }
@@ -815,7 +777,6 @@
   .reference-dialog .reference-dialog-title h2 { font-size: 1.9rem; }
 }
 
-.inventory-heading-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: .65rem; flex-wrap: wrap; }
 
 @media (max-width: 42rem), (max-width: 64rem) and (pointer: coarse) {
   .masthead :is(.draft-import, .export-button) { width: 2.75rem; min-width: 0; min-height: 2.75rem; padding: 0; }
@@ -894,15 +855,18 @@
 }
 
 @media (max-width: 44rem), (max-width: 70rem) and (pointer: coarse) {
+  :is(.character-heading, .library-header) {
+    --header-title-size: clamp(1.45rem, 6vw, 1.85rem);
+    padding-block: .55rem;
+  }
+  .library-heading { min-height: 2.35rem; }
   .character-sheet .character-heading {
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     gap: .1rem .35rem;
-    padding-block: .4rem .3rem;
   }
   .character-heading .character-portrait-display { grid-column: 1; grid-row: 1 / 3; align-self: start; }
   .character-heading-details, .character-heading-controls { display: contents; }
   .character-heading-identity { display: block; grid-column: 2 / -1; grid-row: 1; min-inline-size: 0; }
-  .character-heading h1, .character-heading .character-name input { font-size: clamp(1.45rem, 6vw, 1.85rem); }
   .character-heading .character-progress {
     grid-column: 2 / -1;
     grid-row: 2;

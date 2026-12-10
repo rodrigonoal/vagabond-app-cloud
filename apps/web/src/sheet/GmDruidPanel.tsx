@@ -92,11 +92,11 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
           </select>
         </label>}
         {!original && <label><input type="checkbox" name="own-actions" defaultChecked={form?.ownActions} />
-          {t('Manter as ações e os feitiços compatíveis com a forma', 'Keep actions and spells compatible with the form')}</label>}
+          {t('Manter as Ações e os feitiços compatíveis com a forma', 'Keep Actions and spells compatible with the form')}</label>}
         {!original && features.beastMode && !force && <label><input type="checkbox" name="continual" defaultChecked={form?.continual} />
-          {t('Duração contínua ao conjurar só sobre si', 'Continual duration when casting on yourself alone')}</label>}
+          {t('Duração contínua ao Conjurar só sobre si', 'Continual duration when casting on yourself alone')}</label>}
         {!original && (force ? <p>{t('Força da natureza recupera os PV da fera até o seu máximo, uma vez por jornada.', 'Force of Nature restores the Beast’s HP up to your maximum, once per Shift.')}</p>
-          : <p>{t('Conserva seus PV. Ao conjurar sobre si, o druida pode realizar uma ação da fera.', 'Keep your HP. When casting on yourself, you may take one Action of the Beast.')}</p>)}
+          : <p>{t('Conserva seus PV. Ao Conjurar sobre si, o druida pode realizar uma Ação da fera.', 'Keep your HP. When casting on yourself, you may take one Action of the Beast.')}</p>)}
         {error && <p className="warning" role="alert">{t('Não foi possível aplicar a forma. Confira o espaço no mapa e os PV.', 'Could not apply the form. Check map space and HP.')}</p>}
       </form>
     </PlayDialog>}

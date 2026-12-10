@@ -337,7 +337,7 @@ export function Journal({ state, send, heroes }: { state: SoloState; send: Send;
       </>}
       {view !== 'story' && entry.hazard && <details className="solo-guide-details">
         <summary>{entry.survey?.trap ? t(...dungeonTrap(entry.survey.trap)!.name) : entry.hazard.name} · {entry.survey?.trap && !dungeonTrap(entry.survey.trap)?.save
-          ? t('Exposição direta', 'Direct exposure') : t('Testes de Reflexos', 'Reflex Saves')}</summary>
+          ? t('Exposição direta', 'Direct exposure') : t('Testes de Reflexo', 'Reflex Saves')}</summary>
         {entry.hazard.faces && <p>d{entry.hazard.sides} · {entry.hazard.faces.join(' + ')}</p>}
         <ul>{entry.hazard.members.map(member => <li key={member.hero}>{heroes.find(hero => hero.id === member.hero)?.name ?? member.hero}
           {member.rolled === undefined ? ' · ' + (entry.survey?.trap && !dungeonTrap(entry.survey.trap)?.save

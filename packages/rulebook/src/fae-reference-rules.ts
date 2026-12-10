@@ -90,7 +90,7 @@ export const faeRules: Readonly<Record<string, CreatureRules>> = {
     actions: [
       rule('Sono', 'Conjuração uma vez por dia em quem ouvir. Deixa Inconsciente (Cd6 ou até acordar).',
         'Sleep', 'Cast on listeners once daily. Applies Unconscious (Cd6 or until awakened).'),
-      rule('Encantar', 'Conjuração contra Vontade de quem ouvir, uma vez por dia. Deixa Enfeitiçado durante a Concentração. O alvo deve se aproximar do sátiro e gastar sua ação obedecendo.',
+      rule('Encantar', 'Conjuração contra Vontade de quem ouvir, uma vez por dia. Deixa Enfeitiçado durante a Concentração. O alvo deve se aproximar do sátiro e gastar sua Ação obedecendo.',
         'Charm', 'Cast against Will of listeners once daily. Charms while Focused. The Target must move toward the satyr and use its Action to obey.'),
       melee('Chifres', 'Horns', '5 (2d4)'),
       rule('Medo', 'Conjuração contra Vontade de quem ouvir, uma vez por dia. Deixa Amedrontado (Cd4).',
@@ -121,7 +121,7 @@ export const faeRules: Readonly<Record<string, CreatureRules>> = {
         'Dissipate', 'A Focused self Cast makes it Invisible for the duration.'),
     ],
     abilities: [
-      rule('Defesa sobrenatural', 'Testes de conjuração contra ele e ataques com armas melhoradas por magia sofrem Desvantagem.',
+      rule('Defesa sobrenatural', 'Testes de Conjuração contra ele e ataques com armas melhoradas por magia sofrem Desvantagem.',
         'Wyrd Ward', 'Cast Checks targeting it and attacks with magically enhanced Weapons have Hinder.'),
       rule('Luminoso', 'Ilumina até 30 pés.', 'Illuminating', 'Sheds light out to 30 feet.'),
     ],

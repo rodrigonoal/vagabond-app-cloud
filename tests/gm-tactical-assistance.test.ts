@@ -63,7 +63,7 @@ describe('assistência tática Vagabond', () => {
       }
     })
 
-  it('mantém conjuração de classe, magia temporária e cópias antigas sem inventar testes', () => {
+  it('mantém Conjuração de classe, magia temporária e cópias antigas sem inventar testes', () => {
     const sheet = deriveCharacter({ ...initialDecisions, ancestry: 'fiend', heroClass: 'wizard', spells: { ancestry: 'gas' },
       tracking: { temporarySpells: ['freeze'] } })
     const { table } = encounterFixture()
@@ -77,7 +77,7 @@ describe('assistência tática Vagabond', () => {
     expect(gmHeroActions(legacy, 'touch').find(({ id }) => id === 'spell-gas')?.notes).toHaveLength(1)
   })
 
-  it('mantém duas opções de conjuração no mesmo feitiço e o desconto de apenas uma delas', () => {
+  it('mantém duas opções de Conjuração no mesmo feitiço e o desconto de apenas uma delas', () => {
     const base = advancedPlayClass('druid', 1)
     const sheet = deriveCharacter({ ...base, ancestry: 'elf', elfSkill: 'craft',
       rulings: { 'spell-overlap': 'class-replacement' },
@@ -238,9 +238,19 @@ describe('assistência tática Vagabond', () => {
     const result = gmResolutionPreview({ ...draft, outcome: 'fail', rawDamage: 4, secondary: 'fail' },
       bite, { ...actor, conditions: ['frightened'] }, target)
     expect(result).toMatchObject({ damage: 1, immunity: true, condition: undefined })
+    const paralyzed = { ...target, participant: { ...table.heroes[0], conditions: ['paralyzed' as const] } }
+    expect(gmResistanceHints(actor, paralyzed, bite, 'fortitude')).toMatchObject({ exposed: true, unable: false })
+    expect(gmResistanceHints(actor, paralyzed, bite, 'reflex')).toMatchObject({ exposed: true, unable: true })
   })
 
-  it('calcula o ataque inevitável do Ceifador sem uma resistência', () => {
+  it('Ira do Bárbaro ignora o bloqueio de Correr por Fadiga, mas não por carga ou imobilidade', () => {
+    const combat = { ...hero.combat!, classId: 'barbarian', fatigue: 3 }
+    expect(gmParticipantMovement(undefined, { ...hero, combat }).rushBlocked).toBe(false)
+    expect(gmParticipantMovement(undefined, { ...hero, combat: { ...combat, rushBlockedByLoad: true } }).rushBlocked).toBe(true)
+    expect(gmParticipantMovement(undefined, { ...hero, combat, conditions: ['prone'] }).rushBlocked).toBe(true)
+  })
+
+  it('calcula o ataque inevitável do Ceifador sem uma Resistência', () => {
     const { table, encounter, actor } = encounterFixture('grim-reaper')
     const scythe = gmCreatureActions(actor)[0]
     const target = gmResolutionRecipients(encounter, table.heroes, actor.id).find(({ type }) => type === 'hero')!

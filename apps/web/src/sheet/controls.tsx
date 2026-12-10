@@ -9,10 +9,10 @@ import type { Issue } from '@vagabond/domain/choices'
 import { rollDice } from '@vagabond/rulebook/roll-dice'
 import type { DiceExpression } from '@vagabond/rulebook/roll-dice'
 import { useT } from './language'
-import { MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs } from './MechanicalText'
 import { HelperText } from './HelperText'
 
-export type Option = { id: string; name: string; hint?: string; indicators?: ReactNode; titleIndicators?: ReactNode }
+export type Option = { id: string; name: string; hint?: string; indicators?: ReactNode; titleIndicators?: ReactNode; disabled?: boolean }
 export const integerOptions = (min: number, max: number): Option[] => Array.from({ length: max - min + 1 }, (_, index) => {
   const value = String(min + index)
   return { id: value, name: value }
@@ -70,14 +70,16 @@ export function SelectField({ id, label, labelContent, value, options, onChange,
       value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}
       SelectDisplayProps={catalog ? { 'aria-labelledby': `${id}-label` } : undefined}
       renderValue={(selected) => choices.find(({ id }) => id === selected)?.name}>
-      {choices.map((option) => <MenuItem key={option.id} value={option.id} data-option-id={option.id}>
+      {choices.map((option) => <MenuItem key={option.id} value={option.id} data-option-id={option.id}
+        disabled={option.disabled} data-unavailable={option.disabled || undefined}>
         <span className="catalog-option"><strong>{optionTitle(option)}</strong>{option.indicators}{option.hint && <small>{option.hint}</small>}</span>
       </MenuItem>)}
     </Select>
   </div> : <label className="field" htmlFor={id} ref={flash}>
     <span>{labelContent ?? label}</span>
     <select id={id} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}>
-      {choices.map((option) => <option key={option.id} value={option.id} hidden={hideUnavailableOption && Boolean(invalidValue) && option.id === value}>
+      {choices.map((option) => <option key={option.id} value={option.id} disabled={option.disabled}
+        hidden={hideUnavailableOption && Boolean(invalidValue) && option.id === value}>
         {option.name}{option.hint ? ` · ${option.hint}` : ''}
       </option>)}
     </select>
@@ -86,7 +88,7 @@ export function SelectField({ id, label, labelContent, value, options, onChange,
     {field}
     <RollButton label={label} dice={roll.dice} draw={roll.draw} disabled={disabled} onRoll={(result) => {
       const option = roll.option(result)
-      if (option !== undefined) onChange(option)
+      if (option !== undefined && !options.some(({ id, disabled }) => id === option && disabled)) onChange(option)
     }} />
   </div> : field
 }
@@ -95,7 +97,8 @@ export function RandomSelectField({ randomLabel, randomChoices, allowRepeat = fa
   randomLabel: string; randomChoices?: readonly string[]; allowRepeat?: boolean
 }) {
   const t = useT()
-  const choices = (randomChoices ?? field.options.map(({ id }) => id)).filter((id) => allowRepeat || id !== field.value)
+  const disabledIds = new Set(field.options.filter(({ disabled }) => disabled).map(({ id }) => id))
+  const choices = (randomChoices ?? field.options.map(({ id }) => id)).filter((id) => !disabledIds.has(id) && (allowRepeat || id !== field.value))
   return <div className="rollable-field">
     <SelectField {...field} />
     <HelperText text={!choices.length ? t('Nenhuma outra opção disponível.', 'No other options available.') : undefined}><span>
@@ -222,14 +225,13 @@ export function focusIssue({ field, area }: Pick<Issue, 'field' | 'area'>) {
 export function TextBlocks({ entries, defaultOpen = false }: { entries: {
   id?: string; name: string; text: string; source?: string; related?: ReactNode; indicator?: ReactNode; hidden?: boolean
 }[]; defaultOpen?: boolean }) {
-  const id = useId()
   if (entries.every((entry) => entry.hidden)) return null
   return <div className="text-blocks">{entries.map((entry, index) => entry.hidden ? null :
     <details key={`${entry.id ?? entry.name}-${index}`} open={defaultOpen || undefined}>
       <summary><strong className={entry.indicator ? 'marked-title' : undefined}>
         {entry.indicator ? <><span>{titleCase(entry.name)}</span>{entry.indicator}</> : titleCase(entry.name)}
       </strong>{entry.source && <small>{entry.source}</small>}</summary>
-      <p className="mechanics" id={`${id}-${index}`}><MechanicalText text={entry.text} /></p>
+      <div className="ability-copy"><MechanicalParagraphs text={entry.text} /></div>
       {entry.related}
     </details>)}</div>
 }

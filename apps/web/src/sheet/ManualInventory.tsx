@@ -2,16 +2,19 @@ import { useState } from 'react'
 import { PencilLine } from 'lucide-react'
 import { alchemyItems } from '@vagabond/rulebook/magic'
 import { coin, money } from '@vagabond/domain/choices'
-import { needsSlotRuling, outsideInventory } from '@vagabond/domain/gear'
+import { defaultPurchaseMaterialValue, outsideInventory } from '@vagabond/domain/gear'
 import { planCustomInventoryChange, planInventoryChange } from '@vagabond/domain/sheet-inventory'
+import { isCustomGearId } from '@vagabond/domain/custom-gear'
 import type { InventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { QuantityField, Section } from './controls'
 import { EquipmentReference } from './EquipmentReference'
-import { EquippedGear } from './GearSheet'
+import { CastingEquipment } from './GearSheet'
+import { InventoryEquipRepairs, InventoryItemGroups, InventoryItemRow } from './InventoryEquipControls'
 import { InventoryShop } from './InventoryShop'
-import { InventoryBalanceEditor, InventoryLootEditor } from './InventoryRecords'
+import { InventoryBalanceEditor } from './InventoryRecords'
 import { displayName, useLanguage, useT } from './language'
+import { MechanicalText } from './MechanicalText'
 import type { SheetProps } from './PeopleSheet'
 import './manual-sheet.css'
 
@@ -37,20 +40,30 @@ function InventoryNumber({ label, value, max = Number.MAX_SAFE_INTEGER, change }
   </div>
 }
 
+function InventoryItemNote({ value, onChange }: { value: string; onChange?: (text: string) => void }) {
+  const t = useT()
+  const label = t('Anotação do item', 'Item note')
+  if (!onChange && !value) return null
+  return <details className="reference inventory-item-note">
+    <summary>{label}</summary>
+    {onChange ? <label className="field">
+      <span className="sr-only">{label}</span>
+      <textarea rows={2} maxLength={1_000} value={value} onChange={(event) => onChange(event.target.value)} />
+    </label> : <p className="inventory-legacy-note">{value}</p>}
+  </details>
+}
+
 export function ManualInventory({ state, sheet, change, desktop }: Omit<SheetProps, 'change'> & { change?: SheetProps['change']; desktop: boolean }) {
   const t = useT()
   const language = useLanguage()
   const { gear } = sheet
   const { currency } = currentResources(sheet, state.tracking)
-  const load = `${gear.occupied ?? '—'}/${gear.capacity ?? '—'} ${t('espaços', 'slots')}`
-  const equipped = [...new Set([gear.wornArmor, gear.wornClothing, gear.wornBackpack,
-    ...gear.equipped.map(({ line }) => line), gear.heldFocus?.line].flatMap((line) => line ? [line] : []))]
+  const load = `${gear.occupied?.toLocaleString(language, { maximumFractionDigits: 4 }) ?? '—'}/${gear.capacity ?? '—'} ${t('espaços', 'slots')}`
   const [feedback, setFeedback] = useState('')
-  const [editing, setEditing] = useState<'balance' | 'loot'>()
-  const closeEditor = () => setEditing(undefined)
+  const [editingBalance, setEditingBalance] = useState(false)
   const errorText = {
     invalid: t('Confira o item e as quantidades.', 'Check the item and quantities.'),
-    'unknown-load': t('Informe os espaços dos itens antes de acrescentá-los à carga.', 'Enter the items’ slot costs before adding them to your carried gear.'),
+    'unknown-load': t('Não foi possível calcular a carga após esta alteração.', 'Could not calculate the load after this change.'),
     capacity: t('Espaços insuficientes na carga.', 'Not enough carrying slots.'),
   }
   const apply = (result: ReturnType<typeof planInventoryChange> | ReturnType<typeof planCustomInventoryChange>) => {
@@ -67,100 +80,88 @@ export function ManualInventory({ state, sheet, change, desktop }: Omit<SheetPro
     <span className="inventory-balance-row">
       <span className="inventory-balance">{t('Saldo', 'Balance')} <strong>{money(currency, language === 'en')}</strong></span>
       {change && <button type="button" className="icon-action" aria-label={t('Ajustar saldo', 'Adjust balance')} aria-haspopup="dialog"
-        onClick={() => setEditing('balance')}><PencilLine size={14} aria-hidden="true" /></button>}
+        onClick={() => setEditingBalance(true)}><PencilLine size={14} aria-hidden="true" /></button>}
     </span>
-    {change && <InventoryShop state={state} sheet={sheet} change={change} />}
+    {change && <span className="inventory-shop-actions">
+      <InventoryShop state={state} sheet={sheet} change={change} />
+      <InventoryShop state={state} sheet={sheet} change={change} receive />
+    </span>}
   </span>}>
-    <div className="inventory-overview">
-      {desktop && <>
-        <div className="inventory-overview-load">
-          <strong>{load}</strong>
-          {gear.occupied !== null && gear.capacity !== null && gear.capacity > 0 && <meter aria-hidden="true"
-            value={gear.occupied} max={gear.capacity} data-overloaded={gear.occupied > gear.capacity || undefined} />}
-        </div>
-        <dl className="inventory-overview-kit">
-          <dt>{t('Equipado', 'Equipped')}</dt>
-          <dd>{equipped.length ? equipped.map(({ item, metal }) => [displayName(language, item),
-            metal && displayName(language, metal)].filter(Boolean).join(' · ')).join(', ') : '—'}</dd>
-        </dl>
-      </>}
-    </div>
+    {desktop && <div className="inventory-overview">
+      <div className="inventory-overview-load">
+        <strong>{load}</strong>
+        {gear.occupied !== null && gear.capacity !== null && gear.capacity > 0 && <meter aria-hidden="true"
+          value={gear.occupied} max={gear.capacity} data-overloaded={gear.occupied > gear.capacity || undefined} />}
+      </div>
+    </div>}
     <details className="reference manual-panel" id="equipamento-jogo">
       <summary><span>{t('Equipamento', 'Equipment')}</span>{!desktop && <small>{load}</small>}</summary>
       <div className="manual-body">
-        {change && <EquippedGear state={state} sheet={sheet} change={change} play />}
         {gear.occupied !== null && gear.capacity !== null && gear.occupied > gear.capacity && <p className="warning" role="status">
           {t('Carga acima do limite.', 'Carried gear exceeds capacity.')}
         </p>}
-        {gear.rushBlockedByLoad && <p className="quiet">{t('O inventário cheio impede a ação Correr.', 'A full inventory prevents the Rush Action.')}</p>}
+        {gear.rushBlockedByLoad && <p className="quiet">{t('O inventário cheio impede a Ação Correr.', 'A full inventory prevents the Rush Action.')}</p>}
         {feedback && <p className="warning" role="alert">{errorText[feedback as keyof typeof errorText]}</p>}
-        {change && <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setEditing('loot')}>
-          {t('Registrar item recebido', 'Record received item')}
-        </button>}
-        {gear.lines.filter(({ quantity }) => quantity > 0).map((line) => {
+        {change && <InventoryEquipRepairs state={state} sheet={sheet} change={change} />}
+        <InventoryItemGroups gear={gear} hideEmpty>{(line) => {
           const { item, metal, materialValue, quantity, carried } = line
+          const handfuls = item.id === 'ingredients' && materialValue === defaultPurchaseMaterialValue(item.id)
           const isExternal = outsideInventory(item)
-          const consumable = consumables.has(item.id) || item.ammunition && !item.ammunition.container
+          const consumable = item.consumable || consumables.has(item.id) || item.ammunition && !item.ammunition.container
           const edit = (nextQuantity: number, nextCarried: number) => applyCatalog({ id: item.id, metal: metal?.id, materialValue,
             quantity: nextQuantity, carried: nextCarried })
-          const slotsKey = `slots-${line.key}`
-          return <details className="reference manual-entry-details" key={line.key}>
+          return <InventoryItemRow key={line.key} state={state} sheet={sheet} change={change} line={line}>
+          <details className="reference manual-entry-details">
             <summary><span>{quantity} × {displayName(language, item)}{metal && ` · ${displayName(language, metal)}`}</span>
               <small>{item.transport !== undefined ? t(`${item.transport} espaços de transporte`, `${item.transport} transport slots`)
                 : isExternal ? t('Fora do inventário pessoal', 'Outside personal inventory')
                 : carried !== quantity ? t(`${carried} na carga`, `${carried} carried`)
-                : `${line.occupancy ?? '—'} ${t('esp.', 'slots')}`}</small></summary>
+                : `${line.occupancy?.toLocaleString(language, { maximumFractionDigits: 4 }) ?? '—'} ${t('esp.', 'slots')}`}</small></summary>
             <EquipmentReference item={item} metal={metal} />
-            {change ? <label className="field">{t('Anotação do item', 'Item note')}
-              <textarea rows={2} maxLength={1_000} value={state.tracking?.gearNotes?.[line.key] ?? ''} onChange={(event) => {
-                const gearNotes = { ...state.tracking?.gearNotes }
-                if (event.target.value === '') delete gearNotes[line.key]
-                else gearNotes[line.key] = event.target.value
-                change({ tracking: { ...state.tracking, gearNotes } })
-              }} />
-            </label> : state.tracking?.gearNotes?.[line.key] && <p className="inventory-legacy-note">{state.tracking.gearNotes[line.key]}</p>}
-            {line.materialsRemaining !== undefined && <p className="quiet">{t('Valor dos materiais', 'Material value')} · {money(line.materialsRemaining, language === 'en')}</p>}
+            <InventoryItemNote value={state.tracking?.gearNotes?.[line.key] ?? ''} onChange={change && ((value) => {
+              const gearNotes = { ...state.tracking?.gearNotes }
+              if (value === '') delete gearNotes[line.key]
+              else gearNotes[line.key] = value
+              change({ tracking: { ...state.tracking, gearNotes } })
+            })} />
+            {line.materialsRemaining !== undefined && <p className="quiet">{t('Valor restante', 'Remaining value')} · {money(line.materialsRemaining, language === 'en')}</p>}
             {change && <div className="manual-grid">
-              <InventoryNumber label={t('Quantidade total', 'Total quantity')} value={quantity} max={quantity}
+              <InventoryNumber label={handfuls ? t('Punhados', 'Handfuls') : t('Quantidade total', 'Total quantity')} value={quantity} max={quantity}
                 change={(amount) => edit(amount, Math.min(amount, carried))} />
+              {isCustomGearId(item.id) && !isExternal && <InventoryNumber label={t('Quantidade na carga', 'Carried quantity')} value={carried} max={quantity}
+                change={(amount) => edit(quantity, amount)} />}
               {line.materialsRemaining !== undefined && <InventoryNumber
-                label={t('Valor restante de materiais (cobres)', 'Remaining material value (copper)')}
+                label={handfuls ? t('Valor restante dos punhados (cobres)', 'Remaining handful value (copper)') : t('Valor restante do lote (cobres)', 'Remaining lot value (copper)')}
                 value={line.materialsRemaining} max={line.materialsRemaining} change={(remainingValue) => {
                   const bundles = Math.ceil(remainingValue / (materialValue ?? coin.gold))
                   applyCatalog({ id: item.id, materialValue, quantity: bundles, carried: Math.min(carried, bundles), remainingValue })
                 }} />}
             </div>}
-            {change && !isExternal && needsSlotRuling(item, materialValue) &&
-              <QuantityField label={t('Espaços por unidade · decisão da mesa', 'Slots per unit · GM ruling')}
-                min={0} max={item.ruling === 'sack' ? 1 : undefined} value={state.rulings[slotsKey] ?? ''} onChange={(value) => {
-                  if (value !== '' && !/^\d+$/.test(value) || item.ruling === 'sack' && value !== '' && !['0', '1'].includes(value)) return
-                  const rulings = { ...state.rulings }
-                  if (value === '') delete rulings[slotsKey]
-                  else rulings[slotsKey] = value
-                  change({ rulings })
-                  setFeedback('')
-                }} />}
             {change && consumable && carried > 0 && <button className="text-button" type="button" onClick={() => edit(quantity - 1, carried - 1)}>
               {t('Retirar 1 consumível da carga', 'Remove 1 consumable from carried gear')}</button>}
           </details>
-        })}
+          </InventoryItemRow>
+        }}</InventoryItemGroups>
         {gear.customItems.map(({ occupancy, ...item }) => <details className="reference manual-entry-details" key={`custom-${item.id}`}>
           <summary><span>{item.quantity} × {item.name}</span><small>
             {t(`${item.carried} na carga · ${occupancy} esp.`, `${item.carried} carried · ${occupancy} ${occupancy === 1 ? 'slot' : 'slots'}`)}
           </small></summary>
-          {item.note && <p className="inventory-legacy-note">{item.note}</p>}
+          <InventoryItemNote value={item.note} />
           {change && <button className="text-button" type="button"
             onClick={() => apply(planCustomInventoryChange(state, sheet, { ...item, quantity: 0, carried: 0 }))}>
             {t('Retirar item', 'Remove item')}</button>}
         </details>)}
+        {change && gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} />}
+        {change && <details className="reference manual-entry-details">
+          <summary>{t('Regras para equipar', 'Equipment rules')}</summary>
+          <p className="mechanics"><MechanicalText text={t(
+            'Trocar armas equipadas exige uma Ação ou abrir mão do Movimento. Vestir ou tirar armadura leva 1 Cena (10 minutos).',
+            'Changing equipped weapons takes an Action or skipping your Move. Donning or removing armor takes 1 Scene (10 minutes).',
+          )} /></p>
+        </details>}
       </div>
     </details>
-    {change && editing === 'balance' && <InventoryBalanceEditor balance={currency} close={closeEditor}
+    {change && editingBalance && <InventoryBalanceEditor balance={currency} close={() => setEditingBalance(false)}
       save={(value) => change({ tracking: { ...state.tracking, currency: value } })} />}
-    {change && editing === 'loot' && <InventoryLootEditor close={closeEditor} save={(item) => {
-      const result = planCustomInventoryChange(state, sheet, item)
-      if (result.error) return errorText[result.error]
-      change(result.patch)
-    }} />}
   </Section>
 }

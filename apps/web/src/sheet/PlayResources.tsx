@@ -1,12 +1,14 @@
 import { useState } from 'react'
+import { statusRules } from '@vagabond/rulebook/status'
 import Button from '@mui/material/Button'
-import { BookOpen, Clover, Heart, PencilLine, Shield, Sparkles, Weight } from 'lucide-react'
+import { BookOpen, Clover, Heart, Minus, PencilLine, Plus, Shield, Sparkles, Weight } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { currentResources, luckAfterRest, modifierTotal, planSheetRecovery } from '@vagabond/domain/sheet-tracking'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { QuantityField, Section } from './controls'
+import { HelperText } from './HelperText'
 import { useT } from './language'
 import { PlayDialog } from './PlayDialog'
 import { PlayHealing } from './PlayHealing'
@@ -21,6 +23,7 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
   shape?: CreatureProfile
 }) {
   const t = useT()
+  const fatigueHelp = t(statusRules.fatigued.pt.text, statusRules.fatigued.en.text)
   const tracking = state.tracking
   const current = currentResources(sheet, tracking)
   const restingLuck = showLuckRest ? luckAfterRest(sheet) : null
@@ -45,7 +48,8 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
   const save = (id: ResourceId, value: number) => {
     const updated: SheetTracking = id === 'study'
       ? { counters: { ...tracking?.counters, study: value } }
-      : { [id]: value }
+      : id === 'fatigue' && (value >= 5 || current.fatigue >= 5) ? { fatigue: value, hp: 0 }
+        : { [id]: value }
     change?.({ tracking: { ...tracking, ...updated } })
   }
 
@@ -59,18 +63,32 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
       {metrics.map(({ id, label, title, icon: Icon, value, limit }) => {
         const editable = !!change && id !== 'armor' && value !== null
         const valueId = `play-${id}-value`
-        return <div key={id} className={`play-metric metric-${id}`} data-editable={editable || undefined}>
-          <dt><Icon size={16} aria-hidden="true" />{label}</dt>
+        const accessibleName = title ?? label
+        return <div key={id} className={`play-metric metric-${id}`} data-editable={editable && confirmSteps || undefined}>
+          <dt><Icon size={16} aria-hidden="true" />{id === 'fatigue' && !confirmSteps
+            ? <HelperText text={fatigueHelp} toggle><button type="button" className="play-metric-help">{label}</button></HelperText>
+            : label}</dt>
           <dd>
-            <span id={valueId}>{value ?? '—'}{limit != null && <> <span className="resource-cap">/ {limit}</span></>}</span>
-            {editable && <button type="button" className="play-metric-edit" aria-haspopup="dialog" aria-describedby={valueId}
-              aria-label={t(`Ajustar ${title ?? label}`, `Adjust ${title ?? label}`)} onClick={() => setPicked(id)}>
+            <span id={valueId} aria-live={editable && !confirmSteps ? 'polite' : undefined}>{value ?? '—'}{limit != null && <> <span className="resource-cap">/ {limit}</span></>}</span>
+            {editable && confirmSteps && <button type="button" className="play-metric-edit" aria-haspopup="dialog" aria-describedby={valueId}
+              aria-label={t(`Ajustar ${accessibleName}`, `Adjust ${accessibleName}`)} onClick={() => setPicked(id)}>
               <PencilLine size={14} aria-hidden="true" />
             </button>}
+            {editable && !confirmSteps && <div className="play-metric-steps">
+              <button type="button" aria-label={t(`Diminuir · ${accessibleName}`, `Decrease · ${accessibleName}`)}
+                aria-describedby={valueId} disabled={value <= 0} onClick={() => save(id, value - 1)}>
+                <Minus size={15} aria-hidden="true" />
+              </button>
+              <button type="button" aria-label={t(`Aumentar · ${accessibleName}`, `Increase · ${accessibleName}`)}
+                aria-describedby={valueId} disabled={value >= (limit ?? Number.MAX_SAFE_INTEGER)} onClick={() => save(id, value + 1)}>
+                <Plus size={15} aria-hidden="true" />
+              </button>
+            </div>}
           </dd>
         </div>
       })}
     </dl>
+    {current.fatigue >= 5 && <p className="warning">{t('Fadiga 5: os PV atuais e máximos ficam em 0.', 'Fatigue 5: current and maximum HP are 0.')}</p>}
     {change && recoveryActions && <PlayHealing sheet={sheet} state={state} change={change} />}
     {!!tracking?.castingHpSpent && <p className="quiet">{t(
       `Drenagem Vital · −${tracking.castingHpSpent} PV máximos até o Descanso.`,
@@ -96,11 +114,14 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
         'O Descanso também devolve os PV máximos gastos em Drenagem Vital.',
         'Rest also restores the max HP spent with Tap.',
       )}</p>}
-      {!recoveryPlan && <p className="warning" role="status">{t('O personagem não pode fazer uma Pausa agora.', 'This character cannot take a Breather now.')}</p>}
+      {!recoveryPlan && <p className="warning" role="status">{current.fatigue >= 5
+        ? t('Não é possível recuperar PV com 5 de Fadiga.', 'You cannot recover HP at 5 Fatigue.')
+        : t('O personagem não pode fazer uma Pausa agora.', 'This character cannot take a Breather now.')}</p>}
     </PlayDialog>}
     {picked && selected && selected.value !== null && <ResourceEditor key={picked} title={selected.title ?? selected.label}
       initial={selected.value} limit={selected.limit ?? undefined} confirmSteps={confirmSteps}
-      hint={picked === 'luck' && restingLuck !== null ? t('Após um Descanso', 'After a Rest') + ' · ' + restingLuck : undefined}
+      hint={picked === 'fatigue' ? fatigueHelp
+        : picked === 'luck' && restingLuck !== null ? t('Após um Descanso', 'After a Rest') + ' · ' + restingLuck : undefined}
       onClose={close} onSave={(value) => save(picked, value)} />}
   </Section>
 }

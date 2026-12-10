@@ -294,7 +294,7 @@ test('distingue inimigos vermelhos de protagonistas da mesma cor', async ({ page
   await expect(customEnemy).toHaveCSS('background-color', 'rgb(105, 81, 120)')
 })
 
-test('desfaz a aparência e a nota do protagonista em uma ação', async ({ page }) => {
+test('desfaz a aparência e a nota do protagonista em uma Ação', async ({ page }) => {
   await page.evaluate(({ key, stored }) => localStorage.setItem(key, stored),
     { key: gmStorageKey, stored: gmBackup(presentationFixture().table, false) })
   await page.reload()

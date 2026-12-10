@@ -61,7 +61,7 @@ export function CharacterHeader({
           <Swords size={17} aria-hidden="true" />{compactSaveAndPlay ? t('Salvar e jogar', 'Save and play') : t('Jogar', 'Play')}
         </button>
       </div>
-      <div className="character-heading-actions" role="group" aria-label={t('Ações da ficha', 'Sheet actions')}>
+      <div className="character-heading-actions" role="group" aria-label={t('Ações da ficha', 'Sheet Actions')}>
         <span className="sheet-save-slot" data-account={hasAccount || undefined} ref={saveSlot} />
         {onReset && <button className="draft-reset" type="button" onClick={onReset}>
           <RotateCcw size={16} aria-hidden="true" />{t('Resetar ficha', 'Reset sheet')}

@@ -41,10 +41,10 @@ export function hasActiveHarpyFlight(sheet: Character, active?: readonly string[
     && !concentrationBlocker(sheet, harpyFlight))
 }
 
-export function concentrationOptions(sheet: Character) {
+export function concentrationOptions(sheet: Character, includePreparation = false) {
   const spells = sheet.heroClass?.id === 'wizard' && sheet.level >= 10 ? [...spellById.values()] : sheet.spells.map(({ entry }) => entry)
   const ids = [
-    ...spells.filter(spellSupportsConcentration).map(({ id }) => id),
+    ...spells.filter((spell) => includePreparation || spellSupportsConcentration(spell)).map(({ id }) => id),
     ...sheet.perks.filter(({ entry }) => focusPerks.includes(entry.id)).map(({ entry }) => abilityPrefix + entry.id),
     ...sheet.traits.filter(({ id }) => focusTraits.includes(id)).map(({ id }) => abilityPrefix + id),
     ...sheet.features.filter(({ id }) => id === perfectGoad).map(({ id }) => abilityPrefix + id),

@@ -18,6 +18,10 @@ export const creatureDamage = [
 export const creatureMovement = [
   ['Climb', 'Escalar'], ['Cling', 'Aderir'], ['Fly', 'Voar'], ['Glide', 'Planar'], ['Phase', 'Movimento em Fase'], ['Swim', 'Nadar'],
 ] as const
+const movementPatterns = creatureMovement.map(([id]) => ({ id, pattern: new RegExp(`\\b${id}\\b`, 'i') }))
+const damagePatterns = creatureDamage.map(([id]) => ({
+  id, pattern: new RegExp(`\\b${id} (?:damage|dmg)\\b|\\b(?:damage|dmg) (?:is|of type) ${id}\\b`, 'i'),
+}))
 export const creatureZones: Record<string, string> = { Frontline: 'Vanguarda', Midline: 'Linha Intermediária', Backline: 'Retaguarda' }
 export const creatureStatNames: Record<string, string> = {
   HD: 'Dados de Vida', HP: 'Pontos de Vida', Speed: 'Velocidade', Zone: 'Zona', Morale: 'Moral', '# Appearing': 'Quantidade encontrada', Senses: 'Sentidos',
@@ -37,11 +41,10 @@ const profiles: ProfileBase[] = [...creatureProfiles, ...Object.entries(extensio
 const allGmReferenceProfiles = profiles.map((profile) => {
   const source = facts[profile.id]
   const { stats, threat, actions, description } = source
-  const moves = creatureMovement.filter(([original]) => new RegExp(`\\b${original}\\b`, 'i').test(stats.Speed ?? '')).map(([id]) => id)
+  const moves = movementPatterns.filter(({ pattern }) => pattern.test(stats.Speed ?? '')).map(({ id }) => id)
   const endOfActions = actions.indexOf('ABILITIES')
   const attacks = endOfActions === -1 ? actions : actions.slice(0, endOfActions)
-  const hasTypedDamage = (name: string) => attacks.some((line) => new RegExp(`\\b${name} (?:damage|dmg)\\b|\\b(?:damage|dmg) (?:is|of type) ${name}\\b`, 'i').test(line))
-  const damage = creatureDamage.filter(([id]) => hasTypedDamage(id)).map(([id]) => id)
+  const damage = damagePatterns.filter(({ pattern }) => attacks.some((line) => pattern.test(line))).map(({ id }) => id)
   const existing = creatureActions[profile.id]
   const translation = gmProfilesPt[profile.id] ?? (profile.beast ? [...profile.beast.actions, ...profile.beast.abilities].map(({ pt }) => pt)
     : [...existing?.actions ?? [], ...existing?.abilities ?? []].map(({ pt }) => `${pt.name}: ${pt.text}`))

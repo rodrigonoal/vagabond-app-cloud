@@ -144,7 +144,7 @@ export function GmCreatureActions({ profileId, manual }: { profileId?: string; m
       ]} />
       <BookPages pages={[profile.page]} />
     </GmInspectorSection>}
-    {manual && <GmInspectorGroup title={t('Ações registradas', 'Recorded actions')}><p className="gm-preline">{manual}</p></GmInspectorGroup>}
+    {manual && <GmInspectorGroup title={t('Ações registradas', 'Recorded Actions')}><p className="gm-preline">{manual}</p></GmInspectorGroup>}
     {!profile && !manual && <p className="quiet">{t('Nenhum ataque registrado.', 'No attacks recorded.')}</p>}
   </div>
 }

@@ -20,8 +20,8 @@
 		"Checks and Saves have Hinder|Saves against your Actions have Favor"
 	],
 	"11:dazed": [
-		"não pode manter Concentração nem se mover sem gastar uma ação",
-		"cannot Focus or Move unless you use an Action"
+		"não pode manter Concentração|para se mover, gaste uma Ação",
+		"cannot maintain Focus|moving requires an Action"
 	],
 	"11:fatigued": [
 		"vai de 0 a 5|cada ponto ocupa um espaço de inventário|com 3 ou mais, você não pode usar a ação Correr|com 5, seus PV atuais e máximos ficam em 0",
@@ -32,7 +32,7 @@
 		"−2 penalty to each damage die you deal"
 	],
 	"11:incapacitated": [
-		"não pode manter Concentração, agir nem se mover|todos os testes de Força e Destreza|todos os testes de resistência de Reflexos|fica Vulnerável",
+		"não pode manter Concentração, agir nem se mover|todos os testes de Força e Destreza|todos os testes de resistência de Reflexo|fica Vulnerável",
 		"cannot Focus, use Actions or Move|fail all Might and Dexterity Checks and Reflex Saves|are Vulnerable"
 	],
 	"11:invisible": [
@@ -44,7 +44,7 @@
 		"are Incapacitated and your Speed is 0"
 	],
 	"11:prone": [
-		"10 pés de velocidade para se jogar no chão ou se levantar|só se move rastejando na proporção de 2 pés de velocidade por pé percorrido|não pode Correr|fica Vulnerável para ataques de Armas Brancas e testes de resistência de Reflexos",
+		"deitar-se ou levantar-se custa 10 pés de Velocidade|só pode rastejar, gastando o dobro da Velocidade|não pode Correr|Vulnerável apenas contra ataques corpo a corpo e em Resistências de Reflexo",
 		"10 feet of Speed to drop Prone or stand up|only crawl at a cost of 2 feet of Speed per foot moved|cannot Rush|Vulnerable for Melee attacks and Reflex Saves"
 	],
 	"11:restrained": [
@@ -104,7 +104,7 @@
 		"reroll a failed Will Save|against being Frightened|once per Save"
 	],
 	"25:nimble": [
-		"ganha a habilidade Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
+		"ganha a habilidade Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexo",
 		"gain the Skirmisher Perk|ignore Hinder on Reflex Saves"
 	],
 	"25:tricksy": [
@@ -128,7 +128,7 @@
 		"gain the Infravision Perk"
 	],
 	"26:nimble": [
-		"ganha a habilidade Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
+		"ganha a habilidade Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexo",
 		"gain the Skirmisher Perk|ignore Hinder on Reflex Saves"
 	],
 	"26:scavenger": [
@@ -172,7 +172,7 @@
 		"once per Round when you Move|Finesse Check|On a pass|one Being of your choice other than yourself that sees you|immediately take an extra Action"
 	],
 	"35:footloose": [
-		"ganha a habilidade Passar a rasteira|teste de resistência de Reflexos|role dois d20 e use o resultado maior",
+		"ganha a habilidade Passar a rasteira|teste de resistência de Reflexo|role dois d20 e use o resultado maior",
 		"gain the Fallaway Reverse Perk|Reflex Save|roll two d20s and use the higher result"
 	],
 	"37:primal-mystic": [
@@ -364,7 +364,7 @@
 		"conduct a Ritual|spending Mana equal to its HD|Action or by skipping your Move|Checks and Saves|1 Mana|banished|limited uses are not refreshed"
 	],
 	"68:cross-counter": [
-		"uma vez por rodada|escolher falhar no teste de resistência de Reflexos|ataque de um ser Imediato|fazer um ataque contra ele",
+		"uma vez por rodada|escolher falhar no teste de resistência de Reflexo|ataque de um ser Imediato|fazer um ataque contra ele",
 		"Once per Round|choose to fail a Reflex Save|attack from a Close Being|make an attack against them"
 	],
 	"68:cryptozoologist": [
@@ -544,7 +544,7 @@
 		"coat your Equipped Weapon with a poison when you attack with it"
 	],
 	"71:protector": [
-		"aliado Imediato falhar em Reflexos e sofrer dano|arma com Defesa equipada|fora dos alvos daquele teste",
+		"aliado Imediato falhar em Reflexo e sofrer dano|arma com Defesa equipada|fora dos alvos daquele teste",
 		"Defense Weapon Equipped|Close Ally fails a Reflex Save that didn't include you|they take damage"
 	],
 	"71:provoker": [
@@ -628,7 +628,7 @@
 		"ignore the Blinded Status for sight-based Checks and Saves"
 	],
 	"72:skirmisher": [
-		"penalidade de armadura nos testes de resistência de Reflexos diminui em 1|velocidade aumenta em 5 pés|atravessar espaços ocupados por seres|até três vezes",
+		"penalidade de armadura nos testes de resistência de Reflexo diminui em 1|velocidade aumenta em 5 pés|atravessar espaços ocupados por seres|até três vezes",
 		"penalty to Reflex Saves from Armor is reduced by 1|5' bonus to Speed|Move through spaces occupied by Beings|up to 3 times"
 	],
 	"72:snareroot-trapper": [

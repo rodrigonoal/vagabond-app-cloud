@@ -1,12 +1,12 @@
 import { createLucideIcon, Drama, Shield, Shirt } from 'lucide-react'
 import type { StartingPack } from '@vagabond/rulebook/gear'
 import type { Character } from '@vagabond/domain/character'
-import { itemById, lowestDifficulty } from '@vagabond/domain/gear'
+import { isCardDeck, itemById, lowestDifficulty } from '@vagabond/domain/gear'
 import { archetypeIcons } from './ClassIndicators'
 import { useT } from './language'
 import type { RuleMarker } from './RuleMarker'
 
-const TarotCards = createLucideIcon('TarotCards', [
+const CardDeck = createLucideIcon('CardDeck', [
   ['path', { d: 'M5 18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10', key: 'back' }],
   ['rect', { x: 8, y: 5, width: 12, height: 16, rx: 2, key: 'front' }],
   ['path', { d: 'm14 9 2.5 4-2.5 4-2.5-4Z', key: 'diamond' }],
@@ -25,13 +25,13 @@ export function usePackMarkers(skillList: Character['skillList']) {
     { icon: archetypeIcons.ranged, tone: 'ranged', label: t('Armas de Pontaria', 'Ranged weapons') },
     { icon: archetypeIcons.brawl, tone: 'brawl', label: t('Armas de Briga', 'Brawl weapons') },
     { icon: Shield, tone: 'shield', label: t('Escudo', 'Shield') },
-    { icon: archetypeIcons.magic, tone: 'magic', label: t('Foco de conjuração', 'Casting trinket') },
+    { icon: archetypeIcons.magic, tone: 'magic', label: t('Foco de Conjuração', 'Casting trinket') },
     { icon: Shirt, tone: 'light-armor', label: t('Armadura leve', 'Light armor') },
     { icon: Shirt, tone: 'medium-armor', label: t('Armadura média', 'Medium armor') },
     { icon: Shirt, tone: 'heavy-armor', label: t('Armadura pesada', 'Heavy armor') },
     { icon: archetypeIcons.craft, tone: 'craft', label: t('Ferramentas ou materiais de Ofício', 'Craft tools or materials') },
     { icon: Drama, tone: 'makeup-kit', label: t('Kit de maquiagem', 'Makeup kit') },
-    { icon: TarotCards, tone: 'tarot-cards', label: t('Baralho de tarô', 'Tarot deck') },
+    { icon: CardDeck, tone: 'card-deck', label: t('Baralho', 'Card deck') },
   ]
   return (pack: StartingPack) => {
     const categories = new Set<string>()
@@ -49,7 +49,8 @@ export function usePackMarkers(skillList: Character['skillList']) {
       if (item?.armor) categories.add(item.id)
       if (id === 'trinket' || id === 'spellbook') categories.add('magic')
       if (id.endsWith('-tools') || craftSupplies.has(id)) categories.add('craft')
-      if (id === 'makeup-kit' || id === 'tarot-cards') categories.add(id)
+      if (id === 'makeup-kit') categories.add(id)
+      if (isCardDeck(id)) categories.add('card-deck')
     }
     return markers.filter(({ tone }) => categories.has(tone))
   }

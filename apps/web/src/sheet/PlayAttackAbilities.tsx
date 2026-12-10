@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import Button from '@mui/material/Button'
+import { Wind } from 'lucide-react'
 import { spellById } from '@vagabond/domain/abilities'
 import type { Character } from '@vagabond/domain/character'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
@@ -45,16 +46,17 @@ export function PlayHunterMark({ sheet, tracking, onChange }: AttackTracking & {
         setDraft(undefined)
       }}>{t('Confirmar alvo', 'Confirm target')}</Button>
     }>
-      <p>{t('Declare a Marca ao atacar o alvo ou abrir mão do movimento.', 'Declare the Mark when attacking the target or skipping your Move.')}</p>
+      <p>{t('Declare a Marca ao atacar o alvo ou abrir mão do Movimento.', 'Declare the Mark when attacking the target or skipping your Move.')}</p>
       <label className="field">{t('Alvo', 'Target')}<input value={draft} maxLength={120} onChange={(event) => setDraft(event.target.value)} /></label>
     </PlayDialog>}
   </div>
 }
 
-export function PlayImbuedWeapon({ sheet, tracking, onChange, weapons, cardWeapon }: AttackTracking & {
+export function PlayImbuedWeapon({ sheet, tracking, onChange, weapons, cardWeapon, blockedReason }: AttackTracking & {
   sheet: Character
   weapons: { id: string; name: string }[]
   cardWeapon?: string
+  blockedReason?: string
 }) {
   const t = useT()
   const language = useLanguage()
@@ -69,7 +71,7 @@ export function PlayImbuedWeapon({ sheet, tracking, onChange, weapons, cardWeapo
   const copy = carried && weapon ? Number(weapon.slice(carried.key.length + 1)) : 0
   const weaponName = equipped?.name || (carried && `${displayName(language, carried.item)}${carried.quantity > 1 ? ` (${copy})` : ''}`)
   const spellOptions = sheet.spells.map(({ entry }) => ({ id: entry.id, name: displayName(language, entry) }))
-  const valid = draft && weapons.some(({ id }) => id === draft.weapon) && spellOptions.some(({ id }) => id === draft.spell)
+  const valid = !blockedReason && draft && weapons.some(({ id }) => id === draft.weapon) && spellOptions.some(({ id }) => id === draft.spell)
   const record = (next?: typeof draft) => {
     const details = { ...tracking?.details }
     if (next) {
@@ -91,12 +93,13 @@ export function PlayImbuedWeapon({ sheet, tracking, onChange, weapons, cardWeapo
       'The recorded weapon is not wielded. This does not imbue another weapon.',
     )}</p>}
     <div className="play-heading-actions">
-      <button type="button" className="play-calculator-button" aria-haspopup="dialog" disabled={!weapons.length || !spellOptions.length}
+      <button type="button" className="play-calculator-button" aria-haspopup="dialog" disabled={!!blockedReason || !weapons.length || !spellOptions.length}
         onClick={() => setDraft({ weapon: cardWeapon ?? equipped?.id ?? (weapons.length === 1 ? weapons[0].id : ''), spell: spellId ?? '' })}>
-        {spell ? t('Trocar feitiço imbuído', 'Change imbued spell') : t('Registrar arma imbuída', 'Record imbued weapon')}
+        {spell ? t('Trocar Imbuir contínuo', 'Change continual Imbue') : t('Imbuir contínuo', 'Continual Imbue')}
       </button>
       {spell && <button type="button" className="text-button" onClick={() => record()}>{t('Encerrar imbuimento', 'End imbue')}</button>}
     </div>
+    {blockedReason && <p className="quiet">{blockedReason}</p>}
     {(!weapons.length || !spellOptions.length) && <p className="quiet">{t('Empunhe uma arma e tenha um feitiço conhecido para registrar.',
       'Wield a weapon and have a known spell to record.')}</p>}
     {draft && <PlayDialog title={t('Arma Imbuída', 'Enspell')} open onClose={() => setDraft(undefined)} footer={
@@ -106,7 +109,8 @@ export function PlayImbuedWeapon({ sheet, tracking, onChange, weapons, cardWeapo
         setDraft(undefined)
       }}>{t('Confirmar imbuimento', 'Confirm imbue')}</Button>
     }>
-      <p>{t('Registre uma conjuração contínua de Imbuir na sua arma. Para trocar o feitiço, abra mão do movimento. O registro não cobra Mana.',
+      {blockedReason && <p className="quiet" role="status">{blockedReason}</p>}
+      <p>{t('Registre uma Conjuração contínua de Imbuir na sua arma. Para trocar o feitiço, abra mão do Movimento. O registro não cobra Mana.',
         'Record one continual Imbue casting on your weapon. Skip your Move to change the spell. Recording does not spend Mana.')}</p>
       <SelectField id={`${field}-weapon`} label={t('Arma', 'Weapon')} value={draft.weapon} options={weapons} onChange={(weapon) => setDraft({ ...draft, weapon })} />
       <SelectField id={`${field}-spell`} label={t('Feitiço', 'Spell')} value={draft.spell} options={spellOptions} onChange={(spell) => setDraft({ ...draft, spell })} />
@@ -114,12 +118,10 @@ export function PlayImbuedWeapon({ sheet, tracking, onChange, weapons, cardWeapo
   </div>
 }
 
-export function PlayDragonBreath({ tracking, onChange, detailsId, expanded }: AttackTracking & {
-  detailsId: string
-  expanded: boolean
+export function PlayDragonBreathButton({ tracking, onChange, clear = false, disabled }: AttackTracking & {
+  clear?: boolean; disabled?: boolean
 }) {
   const t = useT()
-  const [exhaled, setExhaled] = useState(false)
   const prepared = Boolean(tracking?.counters?.['dragon-breath'])
   const record = (next: boolean) => {
     const counters = { ...tracking?.counters }
@@ -128,22 +130,12 @@ export function PlayDragonBreath({ tracking, onChange, detailsId, expanded }: At
     onChange({ ...tracking, counters })
   }
 
-  return <div className="play-ability-controls play-breath-controls">
-    {prepared || exhaled ? <p className="quiet" role="status">{prepared
-      ? t('Preparado · Exale num turno posterior da mesma Cena.', 'Prepared · Exhale on a later Turn in the same Scene.')
-      : t('Sopro exalado.', 'Breath exhaled.')}</p> : null}
-    <div className="play-heading-actions">
-      <button type="button" className="play-calculator-button" onClick={() => {
-        setExhaled(prepared)
-        record(!prepared)
-      }}>{prepared ? t('Exalar sopro', 'Exhale breath') : t('Preparar sopro', 'Prepare breath')}</button>
-    </div>
-    <div className="play-attack-details" id={detailsId} hidden={!expanded}>
-      <p>{t('Use uma ação para preparar. Para exalar num turno posterior da mesma Cena, use sua ação ou abra mão do movimento.',
-        'Use an Action to prepare. To exhale on a later Turn in the same Scene, use your Action or skip your Move.')}</p>
-      {prepared && <button type="button" className="text-button" onClick={() => { setExhaled(false); record(false) }}>
-        {t('Limpar preparo', 'Clear preparation')}
-      </button>}
-    </div>
-  </div>
+  if (clear) return prepared && <button type="button" className="text-button" onClick={() => record(false)}>
+    {t('Limpar preparo', 'Clear preparation')}
+  </button>
+  return <button type="button" className="play-calculator-button play-breath-button" data-active={prepared}
+    aria-description={prepared ? t('Sopro preparado', 'Breath prepared') : undefined} disabled={disabled} onClick={() => record(!prepared)}>
+    <Wind size={17} aria-hidden="true" />
+    {prepared ? t('Exalar sopro', 'Exhale breath') : t('Preparar sopro', 'Prepare breath')}
+  </button>
 }

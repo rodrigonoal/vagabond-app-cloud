@@ -6,8 +6,9 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
-import { sheetConditionIds, trackConcentration } from '@vagabond/domain/sheet-tracking'
+import { addSheetConditions, sheetConditionEffects, sheetConditionIds } from '@vagabond/domain/sheet-tracking'
 import type { SheetConditionId } from '@vagabond/domain/sheet-tracking'
+import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { Section } from './controls'
 import { HelperText } from './HelperText'
 import { useLanguage, useT } from './language'
@@ -23,35 +24,39 @@ const visuals = {
   vulnerable: [ShieldOff, 'red'],
 } satisfies Record<SheetConditionId, [LucideIcon, string]>
 
-export function PlayConditions({ sheet, state, change, inBeastForm }: Omit<SheetProps, 'change'> & {
-  change?: SheetProps['change']; inBeastForm?: boolean
+export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps, 'change'> & {
+  change?: SheetProps['change']; shape?: CreatureProfile
 }) {
   const language = useLanguage()
   const t = useT()
   const addButton = useRef<HTMLButtonElement>(null)
   const [selection, setSelection] = useState<SheetConditionId[]>()
+  const [pendingNotes, setPendingNotes] = useState<Partial<Record<SheetConditionId, string>>>({})
   const recorded = state.tracking?.conditions ?? []
-  const active = new Map<SheetConditionId, Set<string>>()
+  const effects = sheetConditionEffects(sheet, state.tracking, shape)
+  const active = new Map([...effects.active].map((id) => [id, new Set<string>()]))
   for (const { id, note } of recorded) {
-    const notes = active.get(id) ?? new Set<string>()
-    if (note.trim()) notes.add(note.trim())
-    active.set(id, notes)
+    if (note.trim()) active.get(id)?.add(note.trim())
   }
-  if (!inBeastForm && sheet.gear.restrained) {
-    const notes = active.get('restrained') ?? new Set<string>()
-    notes.add(t('A armadura exige mais Força.', 'The armor requires more Might.'))
-    active.set('restrained', notes)
-  }
+  if (!shape && sheet.gear.restrained) active.get('restrained')?.add(t('A armadura exige mais Força.', 'The armor requires more Might.'))
   const name = (id: SheetConditionId) => statusRules[id][language].name
-  const available = sheetConditionIds.filter((id) => !active.has(id))
+  const noteFields = {
+    burning: t('Fonte e dano por turno', 'Source and damage per turn'),
+    sickened: t('Fonte e efeitos adicionais', 'Source and additional effects'),
+    charmed: t('Quem causou o efeito', 'Who caused the effect'),
+  }
+  const noteIds = ['burning', 'sickened', 'charmed'] as const
+  const manual = {
+    burning: t('Aplique o dano manualmente em PV no início do turno. Registre as fontes e os danos na anotação.', 'Apply the damage to HP manually at the start of the turn. Record its sources and damage in the note.'),
+    suffocating: t('Resolva a rolagem por rodada na mesa e ajuste a Fadiga manualmente.', 'Resolve the roll each round at the table and adjust Fatigue manually.'),
+  }
+  const available = sheetConditionIds.filter((id) => !active.has(id) && !effects.immune.has(id))
     .sort((left, right) => name(left).localeCompare(name(right), language))
-  const close = () => setSelection(undefined)
+  const close = () => { setSelection(undefined); setPendingNotes({}) }
   const add = () => {
-    const newConditions = (selection ?? []).filter((id) => !active.has(id)).map((id) => ({ id, note: '' }))
+    const newConditions = (selection ?? []).filter((id) => available.includes(id)).map((id) => ({ id, note: pendingNotes[id]?.trim() ?? '' }))
     if (newConditions.length) {
-      const tracking = newConditions.some(({ id }) => id === 'berserk')
-        ? trackConcentration(state.tracking, []) : state.tracking
-      change?.({ tracking: { ...tracking, conditions: [...recorded, ...newConditions] } })
+      change?.({ tracking: addSheetConditions(sheet, state.tracking, newConditions) })
     }
     close()
   }
@@ -73,6 +78,9 @@ export function PlayConditions({ sheet, state, change, inBeastForm }: Omit<Sheet
           <HelperText text={<>
             <p>{statusRules[id][language].text}</p>
             {notes.size > 0 && <p>{[...notes].join(' · ')}</p>}
+            {!recorded.some((entry) => entry.id === id) && !notes.size &&
+              <p>{t('Efeito de outro estado. Remova o estado de origem para encerrar este efeito.', 'Caused by another condition. Remove the source condition to end this effect.')}</p>}
+            {(id === 'burning' || id === 'suffocating') && <p>{manual[id]}</p>}
           </>} toggle>
             <span className="play-condition-label" tabIndex={0}><Icon size={16} aria-hidden="true" />{name(id)}</span>
           </HelperText>
@@ -81,6 +89,8 @@ export function PlayConditions({ sheet, state, change, inBeastForm }: Omit<Sheet
         </li>
       })}
     </ul> : <p className="quiet play-condition-empty">{t('Nenhum estado ativo.', 'No active conditions.')}</p>}
+    {active.has('burning') && <p className="quiet">{manual.burning}</p>}
+    {active.has('suffocating') && <p className="quiet">{manual.suffocating}</p>}
     <PlayDialog title={t('Adicionar estados', 'Add conditions')} open={selection !== undefined} onClose={close} footer={
       <Button variant="contained" onClick={add} disabled={!selection?.length}>{t('Adicionar', 'Add')}</Button>
     }>
@@ -98,7 +108,14 @@ export function PlayConditions({ sheet, state, change, inBeastForm }: Omit<Sheet
             </HelperText>
           </label>
         })}
-      </div> : <p>{t('Todos os estados já estão ativos.', 'All conditions are already active.')}</p>}
+      </div> : <p>{t('Nenhum outro estado disponível.', 'No other conditions available.')}</p>}
+      {noteIds.filter((id) => selection?.includes(id)).map((id) => <label key={id} className="field">
+        {name(id)} · {noteFields[id]} ({t('opcional', 'optional')})
+        <input maxLength={1000} value={pendingNotes[id] ?? ''} onChange={(event) => {
+          const value = event.currentTarget.value
+          setPendingNotes((prior) => ({ ...prior, [id]: value }))
+        }} />
+      </label>)}
     </PlayDialog>
   </Section>
 }

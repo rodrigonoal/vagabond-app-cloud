@@ -530,7 +530,7 @@ export function finishDefense(board: GmEncounter, state: Opposition, hero: HeroL
   const markActed = (!following || coordination) && !emergence && !incoming.free && !board.acted?.enemyIds.includes(incoming.enemy)
   return { board: markActed ? toggleGmActed(board, 'enemyIds', incoming.enemy) : board,
     opposition: log({ ...state, turn: { ...turn, breath, incoming: following, reaction: choice === 'action' && critical ? incoming.hero : undefined, damage: turn.damage + damage } }, turn.round,
-      enemy.name + ' → ' + hero.name + (before.autoFail ? ' · Falha automática em Reflexos' : before.guard ? ' · Defesa' : '') + result + ' · ' + pt + woundPt + (choice === 'action' && critical ? ' · ação de crítico' : ''),
+      enemy.name + ' → ' + hero.name + (before.autoFail ? ' · Falha automática em Reflexo' : before.guard ? ' · Defesa' : '') + result + ' · ' + pt + woundPt + (choice === 'action' && critical ? ' · ação de crítico' : ''),
       enemy.name + ' → ' + hero.name + (before.autoFail ? ' · Automatic Reflex failure' : before.guard ? ' · Defense' : '') + result + ' · ' + en + woundEn + (choice === 'action' && critical ? ' · critical action' : '')),
     effect }
 }

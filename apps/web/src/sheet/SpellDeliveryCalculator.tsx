@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { deliveries, spells } from '@vagabond/rulebook/magic'
 import { englishDeliveries } from '@vagabond/rulebook/magic-en'
-import { perkTitles, spellTitles, traitTitles } from '@vagabond/rulebook/editorial-names'
+import { spellTitles, traitTitles } from '@vagabond/rulebook/editorial-names'
 import type { Character } from '@vagabond/domain/character'
 import type { ActiveHex } from '@vagabond/domain/hex'
 import { castingOptions, deliveryIds, estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
@@ -19,12 +19,14 @@ import './spell-calculator.css'
 type CastActions = { account?: string; heroId?: string; concentration?: readonly string[]; hex?: ActiveHex; onRecordCast?: (record: CastRecord) => void }
 type Props = CastingResources & CastActions & { sheet: Character; onManaChange?: (mana: number) => void }
 type Cost = NonNullable<ReturnType<typeof estimateSpell>>['cast']
+type ImmediateDelivery = Exclude<DeliveryId, 'imbue' | 'glyph'>
+const immediateDeliveries = deliveryIds.filter((id) => id !== 'imbue' && id !== 'glyph')
 
 export function SpellDeliveryCalculator({ sheet, onManaChange, account, heroId, concentration, hex, onRecordCast, ...resources }: Props) {
   const t = useT()
   const language = useLanguage()
   const [spellId, setSpell] = useState('')
-  const [delivery, setDelivery] = useState<DeliveryId>()
+  const [delivery, setDelivery] = useState<ImmediateDelivery>()
   const [showUnknown, setShowUnknown] = useState(false)
   const [editingMana, setEditingMana] = useState(false)
   const canEditMana = onManaChange !== undefined && resources.currentMana != null
@@ -60,8 +62,9 @@ export function SpellDeliveryCalculator({ sheet, onManaChange, account, heroId, 
         <SelectField id="calculator-spell" label={t('Feitiço', 'Spell')} value={spellId} options={options}
           onChange={(id) => { setSpell(id); setDelivery(undefined) }} />
         <SelectField id="calculator-delivery" label={t('Forma de Entrega', 'Delivery')} value={delivery ?? ''}
-          disabled={!selected} options={deliveryRules.map(({ id, name, cost }) => ({ id, name, hint: `${cost} Mana` }))}
-          onChange={(id) => setDelivery(deliveryIds.find((entry) => entry === id))} />
+          disabled={!selected} options={deliveryRules.filter(({ id }) => id !== 'imbue' && id !== 'glyph')
+            .map(({ id, name, cost }) => ({ id, name, hint: `${cost} Mana` }))}
+          onChange={(id) => setDelivery(immediateDeliveries.find((entry) => entry === id))} />
       </div>
       {selected && delivery && <DeliveryEstimate key={`${spellId}/${delivery}`} sheet={sheet} spellId={spellId} delivery={delivery} resources={resources}
         account={account} heroId={heroId} concentration={concentration} hex={hex} onRecordCast={onRecordCast} />}
@@ -79,10 +82,10 @@ export function SpellDeliveryCalculator({ sheet, onManaChange, account, heroId, 
 }
 
 type NumberField = 'delivery' | 'width' | 'height' | 'damage' | 'effect' | 'push'
-  | 'hp' | 'prepHp' | 'ward'
+  | 'hp' | 'ward'
 
 function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId, concentration, hex, onRecordCast }: CastActions & {
-  sheet: Character; spellId: string; delivery: DeliveryId; resources: CastingResources
+  sheet: Character; spellId: string; delivery: ImmediateDelivery; resources: CastingResources
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -90,13 +93,12 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId
   const [mode, setMode] = useState<SpellMode>('effect')
   const [numbers, setNumbers] = useState<Partial<Record<NumberField, string>>>({})
   const [elvenDiscount, setElvenDiscount] = useState(false)
-  const [snareroot, setSnareroot] = useState(false)
   const [arcaneSurge, setArcaneSurge] = useState(false)
   const [quickening, setQuickening] = useState(false)
   const [review, setReview] = useState(false)
   useEffect(() => { if (!onRecordCast) setReview(false) }, [onRecordCast])
   const choices = castingOptions(sheet, spellId, delivery, mode)
-  const { spell, effect, delayed } = choices
+  const { spell, effect } = choices
   if (!spell) return null
 
   const number = (id: NumberField, fallback = 0) => numbers[id] === undefined ? fallback : numbers[id] === '' ? NaN : Number(numbers[id])
@@ -108,9 +110,8 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId
     damageSteps: choices.damage && !spell.archwizard ? number('damage') : undefined,
     effectSteps: effect === 'linear' || effect === 'push' || effect === 'enchant' ? number('effect') : undefined,
     pushDistanceSteps: effect === 'push' ? number('push') : undefined,
-    elvenDiscount, snareroot, arcaneSurge, quickening,
+    elvenDiscount, arcaneSurge, quickening,
     hpPayment: choices.isSorcerer ? number('hp') : undefined,
-    prepHpPayment: choices.isSorcerer && delivery === 'glyph' ? number('prepHp') : undefined,
     wardReaction: effect === 'ward' ? number('ward') : undefined,
   }, resources)
 
@@ -124,32 +125,30 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId
     line: t(`Comprimento · +${distance(step)}`, `Length · +${distance(step)}`),
     remote: t('Alvos adicionais', 'Additional targets'),
     sphere: t(`Raio · +${distance(step)}`, `Radius · +${distance(step)}`),
-    touch: '', glyph: '', imbue: '',
+    touch: '',
   }
-  const sizeText = quote?.size === undefined && (delivery !== 'glyph' || !quote) ? undefined : {
+  const sizeText = quote?.size === undefined ? undefined : {
     aura: t('Raio', 'Radius'),
     sphere: t('Raio', 'Radius'),
     cone: t('Comprimento', 'Length'),
     cube: t('Cubos', 'Cubes'),
     line: t('Comprimento × largura × altura', 'Length × width × height'),
     remote: t('Alvos', 'Targets'),
-    touch: '', glyph: t('Lado', 'Side'), imbue: '',
+    touch: '',
   }[delivery]
   let sizeValue: string | number | undefined
-  if (quote && delivery === 'glyph') sizeValue = formatGridDistance(feetPerSquare, english)
-  else if (quote?.size !== undefined) {
+  if (quote?.size !== undefined) {
     if (delivery === 'cube') sizeValue = t(`${quote.size} · ${distance(feetPerSquare)} de lado`, `${quote.size} · ${distance(feetPerSquare)} per side`)
     else if (delivery === 'remote') sizeValue = quote.size
     else if (delivery === 'line' && quote.width !== undefined && quote.height !== undefined) {
       sizeValue = [quote.size, quote.width, quote.height].map((feet) => formatDistance(feet, english, true)).join(' × ')
     } else sizeValue = formatGridDistance(quote.size, english)
   }
-  const stages = [quote?.prep, quote?.cast]
-  const warning = stages.some((cost) => cost?.exceedsLimit)
-    ? t('Excede o limite por conjuração.', 'Exceeds the casting limit.')
-    : stages.some((cost) => cost && (cost.exceedsPool || cost.missingMana > 0)) || (quote?.wardReaction?.missingMana ?? 0) > 0
+  const warning = quote?.cast.exceedsLimit
+    ? t('Excede o limite por Conjuração.', 'Exceeds the casting limit.')
+    : quote?.cast.exceedsPool || (quote?.cast.missingMana ?? 0) > 0 || (quote?.wardReaction?.missingMana ?? 0) > 0
       ? t('Excede a Mana disponível.', 'Exceeds available Mana.')
-      : stages.some((cost) => cost && cost.missingHp > 0)
+      : (quote?.cast.missingHp ?? 0) > 0
         ? t('Excede os PV disponíveis.', 'Exceeds available HP.')
         : undefined
 
@@ -175,11 +174,7 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId
         {quantity('push', t('Mana para aumentar a distância do empurrão', 'Mana to push farther'))}
       </>}
       {effect === 'enchant' && quantity('effect', t('Mana para conceder Poderes · 100 ouros por Mana', 'Mana to grant Powers · 100 gold per Mana'))}
-      {choices.isSorcerer && <>
-        {delivery === 'glyph' && quantity('prepHp', t('PV no lugar de Mana para o preparo', 'HP in place of Mana for preparation'))}
-        {quantity('hp', delayed ? t('Drenagem Vital · PV no lugar de Mana no acionamento', 'Tap · HP in place of Mana on triggering')
-          : t('Drenagem Vital · PV no lugar de Mana', 'Tap · HP in place of Mana'))}
-      </>}
+      {choices.isSorcerer && quantity('hp', t('Drenagem Vital · PV no lugar de Mana', 'Tap · HP in place of Mana'))}
       {effect === 'ward' && quantity('ward', t(`Mana na reação de ${spellTitles.ward}`, 'Mana for the Ward reaction'))}
     </div>
     {choices.isSorcerer && <p className="quiet">{t('Cada PV gasto também reduz seus PV máximos em 1 até o Descanso.',
@@ -191,10 +186,6 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId
       <input type="checkbox" checked={elvenDiscount} onChange={(event) => setElvenDiscount(event.target.checked)} />
       {t(`${traitTitles['naturally-attuned']} disponível · −1 Mana na Entrega`, 'Naturally Attuned available · −1 Delivery Mana')}
     </label>}
-    {choices.snareroot && <label className="check-field">
-      <input type="checkbox" checked={snareroot} onChange={(event) => setSnareroot(event.target.checked)} />
-      {t(`Usar ${perkTitles['snareroot-trapper']} · Glifo sem custo de Entrega`, 'Use Snareroot trapper · no Glyph Delivery cost')}
-    </label>}
     {choices.surge > 0 && <label className="check-field">
       <input type="checkbox" checked={arcaneSurge}
         onChange={(event) => setArcaneSurge(event.target.checked)} />
@@ -202,27 +193,27 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId
     </label>}
     {choices.quickening !== undefined && <label className="check-field">
       <input type="checkbox" checked={quickening} onChange={(event) => setQuickening(event.target.checked)} />
-      {delayed ? t('Conjuração rápida no preparo', 'Quickening on preparation') : t('Conjuração rápida', 'Quickening')}
+      {t('Conjuração rápida', 'Quickening')}
     </label>}
     <div className="spell-calculator-cost">
       {sizeText && <p className="quiet">{sizeText} · <strong>{sizeValue}</strong></p>}
       {quote?.damageDice && <p className="quiet">{t('Dano', 'Damage')} · <strong>{quote.damageDice.count}d{quote.damageDice.sides}</strong>
         {quote.damageDice.explodesOnOne && t(' · explode no 1', ' · explodes on a 1')}</p>}
       <dl>
-        {delayed && <CostEstimate title={t('Preparo', 'Preparation')} quote={quote?.prep} />}
-        <CostEstimate title={delayed ? t('Acionamento', 'Triggering') : t('Custo', 'Cost')} quote={quote?.cast} />
+        <CostEstimate title={t('Custo', 'Cost')} quote={quote?.cast} />
         {quote?.wardReaction && <CostEstimate title={t('Reação', 'Reaction')} quote={{ mana: quote.wardReaction.mana, hp: 0 }} />}
       </dl>
       {warning && <p role="alert" className="warning">{warning}</p>}
     </div>
     {onRecordCast && <>
       {!!quote?.prohibitingConditions.length && <p role="status" className="warning">
-        {t('Um estado ativo impede a conjuração.', 'An active condition prevents casting.')}
+        {t('Um estado ativo impede a Conjuração.', 'An active condition prevents casting.')}
       </p>}
       <button className="button spell-mana-edit" type="button" aria-haspopup="dialog"
         disabled={!quote || quote.cast.exceedsLimit || quote.cast.exceedsPool || quote.prohibitingConditions.length > 0}
-        onClick={() => setReview(true)}>{delayed ? t('Acionar feitiço', 'Trigger spell') : t('Conjurar', 'Cast')}</button>
-      {review && quote && <SpellCastReview sheet={sheet} spell={spell.entry} mode={mode} cost={quote.cast} delivery={delivery} delayed={delayed}
+        onClick={() => setReview(true)}>{t('Conjurar', 'Cast')}</button>
+      {review && quote && !quote.prohibitingConditions.length && <SpellCastReview sheet={sheet} spell={spell.entry} mode={mode} cost={quote.cast} delivery={delivery}
+        focusBlocked={resources.conditionIds?.includes('dazed')}
         active={concentration ?? []} hex={hex} account={account} heroId={heroId} onClose={() => setReview(false)}
         onRecord={(record) => { setReview(false); onRecordCast(record) }} />}
     </>}

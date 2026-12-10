@@ -58,12 +58,12 @@ export function Magic({ state, sheet, change }: SheetProps) {
   }
   return <Section id="magia" title={t('Feitiços', 'Spells')} lead={`${slotsLeft} ${t('escolhas restantes', 'choices remaining')}`}>
     {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
-    {state.ancestry === 'elf' && <RandomSelectField id="elfSkill" label={t('Perícia de conjuração élfica', 'Elven casting skill')}
+    {state.ancestry === 'elf' && <RandomSelectField id="elfSkill" label={t('Perícia de Conjuração élfica', 'Elven casting skill')}
       value={sheet.elfSkill ?? ''} options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
       blank={useClassSkill}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
     {sheet.ancestry?.innateCasting?.chooseSkill && <RandomSelectField id="ancestryCastSkill"
-      label={t('Perícia de conjuração ancestral', 'Ancestry casting skill')} value={sheet.ancestryCastSkill ?? ''}
+      label={t('Perícia de Conjuração ancestral', 'Ancestry casting skill')} value={sheet.ancestryCastSkill ?? ''}
       options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
       blank={useClassSkill}
       onChange={(id) => change({ ancestryCastSkill: id ? id as Skill : undefined })} />}

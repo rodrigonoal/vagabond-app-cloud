@@ -1,5 +1,5 @@
 const immutable = 'Imutável: não pode ser transformado.'
-const ward = (rank: number) => `Proteção Contra Magia ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][rank - 1]}: uma conjuração involuntária só o afeta se superar a dificuldade em pelo menos ${rank}.`
+const ward = (rank: number) => `Proteção Contra Magia ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][rank - 1]}: uma Conjuração involuntária só o afeta se superar a dificuldade em pelo menos ${rank}.`
 const amphibious = 'Anfíbio: respira ar e água.'
 const dreadnought = 'Couraçado: causa o dobro do dano a veículos.'
 const seep = 'Infiltrar: entra no espaço de outros seres e passa por aberturas de até 1 polegada sem se espremer.'
@@ -33,7 +33,7 @@ const dragon = (ancient: boolean) => [
 
 const fortified = 'Fortificado: um acerto reduz Fortificado em 1. Para causar dano, tire um crítico ou supere a dificuldade pelo valor atual de Fortificado.'
 const mawAbilities = [
-  'Submergir: troque o movimento por uma emergência num espaço livre e transitável. Adversários adjacentes testam Reflexos ou ficam Caídos.',
+  'Submergir: troque o movimento por uma emergência num espaço livre e transitável. Adversários adjacentes testam Reflexo ou ficam Caídos.',
   fortified,
 ]
 
@@ -46,7 +46,7 @@ export const gmProfilesPt: Record<string, string[]> = {
     'Covarde: o último sobrevivente da matilha tenta fugir.'],
   'frost-hound': ['Mordida: ataque corpo a corpo, d4 de dano. Uma falha por 4 ou mais inflige Sangramento.',
     'Veloz: age antes da companhia.'],
-  'frost-hound-leader': ['Mordida: ataque corpo a corpo, d4 + 1 de dano. Uma falha por 5 ou mais permite que um Cão da Geada adjacente morda como ação livre.',
+  'frost-hound-leader': ['Mordida: ataque corpo a corpo, d4 + 1 de dano. Uma falha por 5 ou mais permite que um Cão da Geada adjacente morda como Ação livre.',
     'Veloz: age antes da companhia.'],
   'rimehorn': ['Chifrada: ataque corpo a corpo, d6 + 2 de dano.',
     'Investida glacial: mover-se pelo menos dois quadrados antes de atacar acrescenta 2 de dano.',
@@ -65,11 +65,11 @@ export const gmProfilesPt: Record<string, string[]> = {
     'Sitiador: causa o dobro do dano a estruturas.', 'Autodestruição: a metade dos PV ou menos ativa seu núcleo. Após 1 minuto, causa 200 de dano a tudo num raio de 1 milha.', immutable, ward(4)],
   'dragon-ancient': dragon(true), 'dragon-elder': dragon(false),
   'dragon-turtle': ['Combo: duas Garras de 7 (2d6) e Sopro de Vapor, ou uma Mordida de 18 (4d8).',
-    'Sopro de Vapor: Cone Distante contra Fortitude ou Reflexos. Causa 28 (8d6) e Em Chamas (Cd6) na falha. Recarga Cd6.'],
+    'Sopro de Vapor: Cone Distante contra Fortitude ou Reflexo. Causa 28 (8d6) e Em Chamas (Cd6) na falha. Recarga Cd6.'],
   froghemoth: ['Mordida: 16 (3d10). Combo de dois Tentáculos de 13 (3d8) até Próximo. Cada tentáculo deixa um alvo menor Contido e só segura um alvo por vez.',
     'Língua até Próximo: um alvo menor fica Contido, é puxado a alcance Imediato e pode sofrer uma Mordida.',
-    'Tem quatro tentáculos. Mirar um deles impõe −4 ao teste de ataque e pelo menos 15 de dano o arranca.'],
-  kraken: ['Relâmpago: 2 (d4) Linhas de 120 pés contra Reflexos, 21 (6d6), com recarga Cd4.',
+    'Tem quatro tentáculos. Mirar um deles impõe −4 ao Teste de ataque e pelo menos 15 de dano o arranca.'],
+  kraken: ['Relâmpago: 2 (d4) Linhas de 120 pés contra Reflexo, 21 (6d6), com recarga Cd4.',
     'Combo: um Agarrão de 13 (3d8) por tentáculo restante. Deixa um alvo menor Contido.',
     'Começa com oito tentáculos. Mirar um deles impõe −4 ao teste e pelo menos 16 de dano o corta.'],
   'purple-worm': ['Combo: uma Mordida e um Ferrão. Mordida causa 9 (2d8) ou metade a todos os alvos a alcance Imediato da boca.',
@@ -88,26 +88,26 @@ export const gmProfilesPt: Record<string, string[]> = {
     'Terror III: inimigos testam Vontade ao vê-lo pela primeira vez e no início de seus Turnos. Em falha, ficam Amedrontados até passar no teste em outro Turno ou por Cd8 Rodadas depois.', amphibious, dreadnought],
   carcolh: ['Combo: um Agarrão até Próximo por tentáculo, que deixa Contido e puxa a alcance Imediato, e Mordida de 16 (3d10) e Em Chamas (Cd6).',
     'Começa com seis tentáculos. Mirar um impõe −4 ao ataque e pelo menos 16 de dano o corta.', ward(2)],
-  angel: ['Dominador: determine duas ações com a tabela de d6.', 'Graça: PV nunca descem de 1. Se seu corpo for destruído, reaparece imediatamente no plano de origem com os PV máximos.',
+  angel: ['Dominador: determine duas Ações com a tabela de d6.', 'Graça: PV nunca descem de 1. Se seu corpo for destruído, reaparece imediatamente no plano de origem com os PV máximos.',
     'Queda da Graça: contrariar a ordem divina remove Graça, voo, Visão Total e imunidades. Iluminador: emite luz solar até Próximo.',
     'Espada Flamejante: Espada Grande prateada +3, uma Relíquia com o poder Lealdade.', ward(3)],
   byakhee: ['Combo: duas Garras de 13 (3d8) a 10 pés e Mordida de 10 (3d6). Fortitude contra Enjoado, com dano Cd6 por Rodada e Atordoado por Cd4 depois.',
-    'Transmissão Instantânea: no espaço, gaste uma ação para levar a si e seus contatos físicos a qualquer lugar no sistema estelar próximo. Recarga Cd10 dias. Move-se no vácuo.'],
+    'Transmissão Instantânea: no espaço, gaste uma Ação para levar a si e seus contatos físicos a qualquer lugar no sistema estelar próximo. Recarga Cd10 dias. Move-se no vácuo.'],
   ogler: ['Combo: 3 (d6) Raios Oculares Remotos e uma Mordida de 5 (2d4). Role um d8 para cada raio.',
-    'Cone Antimagia II: testes de Conjuração falham no Cone Distante do olho central, que também suspende efeitos mágicos na área. Pode conjurar em Fúria.'],
+    'Cone Antimagia II: Testes de Conjuração falham no Cone Distante do olho central, que também suspende efeitos mágicos na área. Pode Conjurar em Fúria.'],
   phoenix: ['Ressuscitar (1/dia, toque): um aliado morto volta com PV máximos e Fadiga zero. Combo: duas Garras de 7 (2d6) e um Bico de 14 (4d6).',
-    'Renascimento Ígneo (1/dia): ao morrer, explode em Aura Próxima. Falha em Reflexos causa 55 (d10×10) e Em Chamas (Cd6). O fogo divino ignora imunidade a Fogo. A Fênix volta em 1 Rodada com PV máximos e procura fugir durante 1 dia.',
+    'Renascimento Ígneo (1/dia): ao morrer, explode em Aura Próxima. Falha em Reflexo causa 55 (d10×10) e Em Chamas (Cd6). O fogo divino ignora imunidade a Fogo. A Fênix volta em 1 Rodada com PV máximos e procura fugir durante 1 dia.',
     'Emite luz solar até Próximo. Seres Imediatos ficam Em Chamas (2d6). A penugem vale 2.500 ouros. Revive com PV máximos um ser que tenha morrido no último minuto, exceto Artificiais e Mortos-Vivos.', ward(2)],
-  'pit-fiend': ['Símbolo da Dor (1/dia): Aura Distante contra Vontade. Amaldiçoado (Cd6 Rodadas), com −4 em ataques e −2 em Reflexos.',
-    'Bola de Fogo: Esfera de 20 pés contra Reflexos, 21 (6d6) e Em Chamas (Cd4), recarga Cd4. Muralha de Fogo (3/dia, Concentração): Linha contra Reflexos, Em Chamas (2d6). Imobilizar Remoto contra Fortitude causa Paralisado (Cd4), recarga Cd4.',
+  'pit-fiend': ['Símbolo da Dor (1/dia): Aura Distante contra Vontade. Amaldiçoado (Cd6 Rodadas), com −4 em ataques e −2 em Reflexo.',
+    'Bola de Fogo: Esfera de 20 pés contra Reflexo, 21 (6d6) e Em Chamas (Cd4), recarga Cd4. Muralha de Fogo (3/dia, Concentração): Linha contra Reflexo, Em Chamas (2d6). Imobilizar Remoto contra Fortitude causa Paralisado (Cd4), recarga Cd4.',
     'Combo: Maça +2 de 5 (d6+2) e Em Chamas (Cd6), Mordida de 10 (3d6) com Fortitude −1 contra Enjoado (dano Cd6), e Cauda de 5 (2d4) que deixa Contido e repete o dano no início de cada Turno do demônio.',
     'Regenera 13 (3d8) PV nos seus Turnos. Terror II: inimigos que o veem testam Vontade na primeira vez e no início de seus Turnos ou ficam Amedrontados (Cd6 Rodadas).', ward(3)],
   sphinx: ['Combo: duas Garras de 7 (2d6) e um Rugido ou uma Conjuração. Rugido (2/dia) causa Amedrontado (Cd4) contra Vontade e também Atordoado se o alvo estiver Próximo.',
     'Dissipar (2/dia): Remoto contra Vontade. Encerra um efeito mágico escolhido ou suspende uma maldição ou poder de Relíquia por 2d6 horas.',
-    'Visão do Futuro: resistências contra seus ataques têm Desvantagem.', ward(2)],
-  'sphinx-archon': ['Combo: duas Garras de 14 (4d6) e uma Conjuração. Asa Arcana: dois alvos Remotos, Reflexos, 27 (5d10). Distorção da Realidade: Cone Próximo contra Fortitude, com a tabela de d4.',
+    'Visão do Futuro: Resistências contra seus ataques têm Desvantagem.', ward(2)],
+  'sphinx-archon': ['Combo: duas Garras de 14 (4d6) e uma Conjuração. Asa Arcana: dois alvos Remotos, Reflexo, 27 (5d10). Distorção da Realidade: Cone Próximo contra Fortitude, com a tabela de d4.',
     'Banir: Remoto contra Vontade, Incapacitado (Cd4) numa dimensão de bolso, com Concentração. Dissipar (3/dia) encerra magia escolhida ou suspende maldição ou poder de Relíquia por 2d6 horas.',
-    'Visão do Futuro dá Desvantagem às resistências contra seus ataques. Metalepsia (1/dia) responde aproximadamente a uma pergunta sua. Teleporte gasta o Movimento para chegar a um espaço livre visível (recarga Cd4).', ward(3)],
+    'Visão do Futuro dá Desvantagem às Resistências contra seus ataques. Metalepsia (1/dia) responde aproximadamente a uma pergunta sua. Teleporte gasta o Movimento para chegar a um espaço livre visível (recarga Cd4).', ward(3)],
   'stolas-demon': ['Olhar do Além: Cone de 30 pés, Vontade, 21 (6d6) e Atordoado (Cd6 Rodadas). Recarga Cd4.',
     'Combo: duas Garras de 13 (3d8), que Contêm em falha por 5 ou mais, e Bico de 14 (4d6). Regenera 13 (3d8) PV por Turno.', ward(4)],
   'zotz-demon': ['Grito: Aura Distante contra Vontade, Amedrontado (Cd6, sem audição). Recarga Cd4.',
@@ -118,9 +118,9 @@ export const gmProfilesPt: Record<string, string[]> = {
   'elemental-fire': fire('9 (2d8)', 'Cd6', 'd8'), 'elemental-greater-fire': fire('13 (3d8)', 'Cd8', 'd10'),
   'elemental-water': water('9 (2d8)'), 'elemental-greater-water': water('13 (3d8)'),
   'death-knight': ['Grito Atordoante (1/dia): Vontade para quem ouvir, Paralisado (Cd6 Rodadas). Combo de três Espadas Longas +2 de 6 (d8+2).',
-    'Fogo Infernal (1/dia): Esfera de 20 pés, Reflexos, 35 (10d6) e Em Chamas (Cd6). Aura de Medo Próxima contra Vontade, Amedrontado até passar num Turno posterior ou por Cd6 depois.',
+    'Fogo Infernal (1/dia): Esfera de 20 pés, Reflexo, 35 (10d6) e Em Chamas (Cd6). Aura de Medo Próxima contra Vontade, Amedrontado até passar num Turno posterior ou por Cd6 depois.',
     'Dissipar: encerra um Feitiço que o afeta no início de seus Turnos.', zombie],
-  lich: ['Dominador: determine duas ações com a tabela de d6. Aura de Medo Próxima contra Vontade, Amedrontado até passar no teste num Turno posterior ou por Cd6 depois.',
+  lich: ['Dominador: determine duas Ações com a tabela de d6. Aura de Medo Próxima contra Vontade, Amedrontado até passar no teste num Turno posterior ou por Cd6 depois.',
     'Indomável: não pode ser transformado. Ânfora da Alma: não pode morrer enquanto sua ânfora estiver intacta.', harvester, ward(5)],
   'mummy-lord': ['Olhar: Conjuração contra Vontade em alvo visível, Amedrontado (Cd4, Paralisado), recarga Cd4.',
     'Toque Amaldiçoado: corpo a corpo, 10 (3d6), Fortitude ou maldição que impede recuperar PV e tira 10 (3d6) PV por dia. Inimigos Próximos não recebem Vantagem.', zombie, ward(2)],

@@ -84,12 +84,12 @@ export const cryptidDescriptions = {
     en: 'Flail-like limbs extend from the enormous snail shell. The shell itself can turn spells aside.',
   },
   giant: {
-    pt: 'Ciclopes, gigantes de pedra e gigantes das colinas têm força para usar clavas enormes e arremessar rochas.',
+    pt: 'Ciclopes, gigantes de pedra e gigantes das colinas conseguem empunhar clavas enormes e arremessar rochas.',
     en: 'Cyclopes, stone giants, and hill giants all have the strength to swing tremendous clubs and hurl boulders.',
   },
   goblin: {
-    pt: 'Entre os goblins, há guerreiros de adaga, arqueiros de arco curto e magos que conjuram clarões.',
-    en: 'Some goblins fight with daggers or shortbows. Goblin mages can conjure bursts of light.',
+    pt: 'Entre os goblins, há guerreiros de adaga, arqueiros de arco curto e magos que Conjuram clarões.',
+    en: 'Some goblins fight with daggers or shortbows. Goblin mages can Conjure bursts of light.',
   },
   gremlin: {
     pt: 'Um gremlin é pequeno, mas sua magia pode reduzir um objeto a um monte de peças. Também sabe morder.',
@@ -156,11 +156,11 @@ export const cryptidDescriptions = {
     en: 'A nymit wields a pick. When it takes a hit, those around it can suddenly find themselves disoriented.',
   },
   ogre: {
-    pt: 'O ogro tem força de sobra para brandir uma clava grande ou tirar alguém do caminho com um empurrão.',
+    pt: 'O ogro brande uma clava grande com facilidade ou tira alguém do caminho com um empurrão.',
     en: 'An ogre has enough strength to swing a hefty club or simply shove someone out of its way.',
   },
   orc: {
-    pt: 'O orc luta armado e tem força para agarrar ou empurrar até adversários maiores.',
+    pt: 'O orc luta armado e consegue agarrar ou empurrar até adversários maiores.',
     en: 'An orc fights with a weapon and can wrestle or shove opponents bigger than itself.',
   },
   'owl-bear': {
@@ -260,7 +260,7 @@ export const cryptidDescriptions = {
     en: 'A dragon turtle has a huge shell, strong claws, and formidable jaws. It exhales a blast of scalding steam.',
   },
   kraken: {
-    pt: 'Os tentáculos do kraken se estendem em várias direções para agarrar. Além da força desses braços, a criatura pode lançar relâmpagos.',
+    pt: 'Os tentáculos do kraken se estendem em várias direções para agarrar. Além de apertar suas presas com os tentáculos, a criatura pode lançar relâmpagos.',
     en: 'A kraken reaches in many directions at once with its grasping tentacles. It can also loose bolts of lightning.',
   },
   'purple-worm': {
@@ -276,7 +276,7 @@ export const cryptidDescriptions = {
     en: 'A roper passes for a spike of cave rock until its tendrils reach out and drag prey toward its mouth.',
   },
   'sea-serpent': {
-    pt: 'A serpente marinha respira tanto ar quanto água. Tem força para apertar o casco de uma embarcação com as voltas do corpo.',
+    pt: 'A serpente marinha respira tanto ar quanto água. Consegue apertar o casco de uma embarcação com as voltas do corpo.',
     en: 'A sea serpent can breathe in air or water. Its long coils can squeeze the hull of a vessel.',
   },
   tarrasque: {

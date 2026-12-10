@@ -28,7 +28,7 @@ const recordLabels: Record<string, readonly [string, string]> = {
 
 const modifierLabels = {
   armor: ['Armadura', 'Armor'], speed: ['Velocidade', 'Speed'],
-  endure: ['Fortitude', 'Endure'], reflex: ['Reflexos', 'Reflex'], will: ['Vontade', 'Will'],
+  endure: ['Fortitude', 'Endure'], reflex: ['Reflexo', 'Reflex'], will: ['Vontade', 'Will'],
   'cast-max': ['Mana Máx. por Feitiço', 'Max Mana per Spell'], note: ['Outro modificador', 'Other modifier'],
 }
 

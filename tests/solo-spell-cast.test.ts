@@ -25,7 +25,7 @@ const burn: CastDraft = { ...newCastDraft(1, 'burn'), skill: 'arcana', delivery:
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('conjuração direta no tabuleiro da Mesa Solo', () => {
+describe('Conjuração direta no tabuleiro da Mesa Solo', () => {
   it('limita o cone aos marcadores dentro da área, salva a rolagem e aplica dano uma vez por alvo', () => {
     const plan = prepareCast(board, burn, wizard)!
     expect(plan).toMatchObject({ price: 3, skill: 'arcana', dice: { count: 1, sides: 6 },
@@ -91,7 +91,7 @@ describe('conjuração direta no tabuleiro da Mesa Solo', () => {
     expect(applyCastToBoard(board, failed).enemies).toEqual(board.enemies)
   })
 
-  it('encerra Cego e Enjoado com Curar, preservando outros estados e a ação normal durante um crítico', () => {
+  it('encerra Cego e Enjoado com Curar, preservando outros estados e a Ação normal durante um crítico', () => {
     const target = token(1, 'hero')
     const plan = prepareCast(board, { ...newCastDraft(1, 'cure'), delivery: 'touch', targets: [target] }, wizard)!
     const cast = rollCast('cast-cure', plan)

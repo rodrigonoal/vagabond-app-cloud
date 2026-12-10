@@ -6,7 +6,7 @@ import { gmRandomTableById, gmRandomTables } from '@vagabond/rulebook/gm-random-
 import { gmIcemarkProfiles, gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { initialGmRollOptions, possibleGmResults, resolveGmResult, rollGmTable } from '@vagabond/domain/gm-table-rolls'
-import { rollDice } from '@vagabond/rulebook/roll-dice'
+import { diceDomain, rollDice } from '@vagabond/rulebook/roll-dice'
 
 const table = (id: string) => gmRandomTableById.get(id)!
 const faces = [1, 2, 3, 4, 5, 6]
@@ -43,6 +43,14 @@ describe('Sorteios da Referência do Mestre', () => {
     const settings = { ...initialGmRollOptions, highest: true }
     const highest = twoFaces.map(([first, second]) => rollGmTable(table('dungeonheart-invocacao'), settings, fromFaces(first, second))!.value)
     expect(histogram(highest, 1, 6)).toEqual([1, 3, 5, 7, 9, 11])
+  })
+
+  it('mantém o domínio em acordo com a rolagem quando nenhum ou todos os dados são mantidos', () => {
+    for (const keepHighest of [0, 3]) {
+      const options = { keepHighest, modifier: 2 }
+      const outcomes = new Set(twoFaces.map(([first, second]) => rollDice('2d6', options, fromFaces(first, second)).value))
+      expect(diceDomain('2d6', options)).toEqual([...outcomes].sort((a, b) => a - b))
+    }
   })
 
   it('usa o mesmo resultado para dados físicos e digitais, incluindo modificadores e dados variáveis', () => {

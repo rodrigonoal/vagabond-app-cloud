@@ -20,7 +20,7 @@ export const primordialUndeadDescriptions = {
     en: 'The air churns around it, throwing missiles off course. It slips through gaps and sends out stronger gusts when it takes flight.',
   },
   'elemental-lesser-earth': {
-    pt: 'O elemental menor da terra escava tanto areia quanto rocha. Seus golpes ganham força quando ele está sobre o solo.',
+    pt: 'O elemental menor da terra escava tanto areia quanto rocha. Seus golpes são mais potentes quando ele está sobre o solo.',
     en: 'The lesser earth elemental burrows through rock as readily as through sand. Its blows land harder when it is on solid ground.',
   },
   'elemental-lesser-fire': {
@@ -28,12 +28,12 @@ export const primordialUndeadDescriptions = {
     en: 'A living flame that lights its way and slips through cracks. It can set things alight from a distance with a flick of fire.',
   },
   'elemental-lesser-water': {
-    pt: 'O elemental menor da água não se afasta muito da água. Ataca de perto e bate com mais força quando está dentro dela.',
+    pt: 'O elemental menor da água não se afasta muito da água. Ataca de perto e desfere golpes mais potentes quando está dentro dela.',
     en: 'The lesser water elemental stays close to the water. It strikes at close quarters, hitting harder from within the water itself.',
   },
   firebat: {
     pt: 'Um morcego em chamas que ilumina o que está por perto. Abocanha a presa e não a solta, expondo-a ao fogo.',
-    en: 'A bat ablaze, casting light as it goes. It bites down and holds fast, keeping its prey close to the flames.',
+    en: 'A bat ablaze, Casting light as it goes. It bites down and holds fast, keeping its prey close to the flames.',
   },
   'gelatinous-cube': {
     pt: 'Apesar do formato cúbico, a gelatina se escoa por pequenas aberturas. Quem encosta nela pode ficar preso e acabar engolido pela massa.',
@@ -56,7 +56,7 @@ export const primordialUndeadDescriptions = {
     en: 'Three biting heads grow from a single plant body. Lop one off and two may sprout in its place.',
   },
   'invisible-stalker': {
-    pt: 'Não se vê nem mesmo no instante em que ataca. Sua presença se revela pela força da pancada.',
+    pt: 'Não se vê nem mesmo no instante em que ataca. Sua presença se revela pelo impacto da pancada.',
     en: 'It stays unseen even as it attacks. The force of the blow gives it away.',
   },
   kelpie: {
@@ -100,7 +100,7 @@ export const primordialUndeadDescriptions = {
     en: 'The violet fungus lashes out with its tendrils. Their touch can bring on nausea and a steadily deepening weariness.',
   },
   vortex: {
-    pt: 'O ar gira com força suficiente para desviar disparos. O redemoinho pode apanhar alguém e jogá-lo para o alto.',
+    pt: 'O ar gira tão intensamente que desvia disparos. O redemoinho pode apanhar alguém e jogá-lo para o alto.',
     en: 'Air whips around the vortex hard enough to send shots astray. The whirlwind can snatch someone up and fling them into the air.',
   },
   'yellow-mould': {
@@ -180,11 +180,11 @@ export const primordialUndeadDescriptions = {
     en: 'A gale follows the air elemental, spoiling shots nearby. It can slip through cracks and unleash stronger gusts while in flight.',
   },
   'elemental-greater-air': {
-    pt: 'Ventos violentos cercam este grande elemental. Ele ganha força ao atacar do alto e, apesar do tamanho, consegue atravessar uma fresta.',
+    pt: 'Ventos violentos cercam este grande elemental. Seus golpes são mais potentes quando ataca do alto e, apesar do tamanho, ele consegue atravessar uma fresta.',
     en: 'Violent winds surround this vast elemental. Its blasts hit harder from the air, yet for all its size it can pass through a crack.',
   },
   'elemental-earth': {
-    pt: 'O elemental da terra abre caminho escavando areia, solo e pedra. Golpeia com mais força quando está sobre o chão.',
+    pt: 'O elemental da terra abre caminho escavando areia, solo e pedra. Seus golpes são mais potentes quando está sobre o chão.',
     en: 'The earth elemental digs its way through sand, soil, and stone. On the ground, its blows carry more force.',
   },
   'elemental-greater-earth': {
@@ -200,7 +200,7 @@ export const primordialUndeadDescriptions = {
     en: 'A vast living fire that can set people ablaze with its heat or with a thrown flame. Even a blaze this large can slip through cracks.',
   },
   'elemental-water': {
-    pt: 'O elemental da água pode atacar de perto na margem, mas bate com mais força quando está na água.',
+    pt: 'O elemental da água pode atacar de perto na margem, mas seus golpes são mais potentes quando está na água.',
     en: 'A water elemental can strike at close quarters on the bank, but it lands heavier blows in the water.',
   },
   'elemental-greater-water': {

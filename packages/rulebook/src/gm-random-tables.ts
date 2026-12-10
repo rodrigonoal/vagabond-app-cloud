@@ -1,5 +1,5 @@
 import { ancestryDie, classDie } from './creation-rolls'
-import { spellTitles } from './editorial-names'
+import { spellTitles, titleCase } from './editorial-names'
 import { equipment, startingPacks } from './gear'
 import { gmRuleTables } from './gm-rule-tables'
 import type { GmRuleTable, Translation } from './gm-rule-tables'
@@ -95,7 +95,7 @@ const moneyText = (balance: number, silver: string, gold: string) =>
 const deck: Translation[] = [
   ['Equilíbrio (Justiça) · aumente em 1 o bônus de três Relíquias à escolha.', 'Balance (Justice) · increase the bonus of three chosen Relics by 1.'],
   ['Cometa (O Mundo) · derrote sozinho o próximo Inimigo para subir um nível.', 'Comet (The World) · defeat the next Enemy alone to gain a level.'],
-  ['Cárcere (A Imperatriz) · o inventário cai, a conjuração é esquecida e o ser vai para uma prisão. O baralho desaparece.', 'Donjon (The Empress) · drop all inventory, forget spellcasting and teleport to a prison. The deck vanishes.'],
+  ['Cárcere (A Imperatriz) · o inventário cai, a Conjuração é esquecida e o ser vai para uma prisão. O baralho desaparece.', 'Donjon (The Empress) · drop all inventory, forget spellcasting and teleport to a prison. The deck vanishes.'],
   ['Destino (Os Enamorados) · evite uma situação futura ou seu resultado.', 'Fates (The Lovers) · avoid a future situation or its outcome.'],
   ['Chamas (O Diabo) · um Infernal poderoso vira seu inimigo e procura arruiná-lo.', 'Flames (The Devil) · a powerful Hellspawn becomes an enemy intent on ruining you.'],
   ['Tolo (O Louco) · perca um nível e tire outra carta. O Tolo sai do baralho para sempre.', 'Fool (The Fool) · lose a level and draw again. The Fool is permanently removed.'],
@@ -104,7 +104,7 @@ const deck: Translation[] = [
   ['Bufão (O Hierofante) · ganhe um nível ou tire duas cartas. O Bufão sai para sempre.', 'Jester (The Hierophant) · gain a level or draw twice. The Jester is permanently removed.'],
   ['Chave (A Sacerdotisa) · uma Relíquia Lendária à escolha, exceto o baralho, aparece em sua mão.', 'Key (The High Priestess) · a chosen Fabled Relic other than the deck appears in your hand.'],
   ['Cavaleiro (Força) · um campeão aliado passa a servi-lo como companheiro.', 'Knight (Strength) · an allied champion serves as your companion.'],
-  ['Medusa (O Mago) · maldição com −2 em todas as resistências.', 'Medusa (The Magician) · a curse imposes −2 on every Save.'],
+  ['Medusa (O Mago) · maldição com −2 em todas as Resistências.', 'Medusa (The Magician) · a curse imposes −2 on every Save.'],
   ['Lua (A Lua) · três desejos, a fazer em até 10 minutos.', 'Moon (The Moon) · three wishes to make within 10 minutes.'],
   ['Ladino (O Enforcado) · um amigo passa a odiá-lo, o que se revela na pior ocasião.', 'Rogue (The Hanged Man) · a friend comes to hate you, revealed at the worst time.'],
   ['Ruína (A Torre) · perca terras, bens e riqueza.', 'Ruin (The Tower) · lose your land, possessions and wealth.'],
@@ -114,7 +114,7 @@ const deck: Translation[] = [
   ['Garras (Julgamento) · suas Relíquias desaparecem para sempre.', 'Talons (Judgement) · your Relics permanently vanish.'],
   ['Trono (O Imperador) · Carisma sobe para 7 e você ganha uma fortaleza.', 'Throne (The Emperor) · your Presence rises to 7 and you acquire a keep.'],
   ['Vizir (O Eremita) · faça uma pergunta agora ou no futuro e receba do mestre a resposta mais verdadeira e completa possível.', 'Vizier (The Hermit) · ask once, now or later, for the GM’s truest and most thorough answer.'],
-  ['Vazio (O Carro) · a alma fica presa em um local escolhido pelo mestre. Uma aventura pode resgatá-la. O baralho desaparece.', 'Void (The Chariot) · your soul is imprisoned in a place chosen by the GM. A quest can save it. The deck vanishes.'],
+  ['Vazio (O Carro) · a alma fica presa em um local escolhido pelo mestre. Uma aventura pode resgatá-la. O baralho desaparece.', 'Void (The Chariot) · your soul is imprisoned in a place chosen by the GM. A quest can Save it. The deck vanishes.'],
 ]
 const dungeonheartSpawn: [string, string, string][] = [
   ['spider-giant', 'Aranha Gigante', 'Giant Spider'], ['basilisk', 'Basilisco', 'Basilisk'],
@@ -183,10 +183,10 @@ export const gmRandomTables: GmRandomTable[] = [
       'Determine the potion form when the consumer is unaware of the potion or does not choose a form.'],
     rows: diceDomain('d66').map((result, index) => row(result, result, ...potionForms[index])) },
   { id: 'orbe-energias', title: ['Orbe das Muitas Energias', 'Orb of Many Energies'], page: 105, dice: 'd8', category: 'magic',
-    description: ['Determine a cor inicial do orbe ou a cor posterior à conjuração.', 'Determine the orb’s starting color or its color after casting.'], rows: numbered([
-      [`Vermelho · ${spellTitles.burn}`, 'Red · Burn'], [`Laranja · ${spellTitles.amplify}`, 'Orange · Amplify'], [`Amarelo · ${spellTitles.zap}`, 'Yellow · Zap'],
-      [`Verde · ${spellTitles.sprout}`, 'Green · Sprout'], [`Azul · ${spellTitles.freeze}`, 'Blue · Freeze'], [`Índigo · ${spellTitles.ward}`, 'Indigo · Ward'],
-      [`Violeta · ${spellTitles.color}`, 'Violet · Color'], ['Duas cores. Role duas vezes e repita qualquer 8. Gastar uma Ação para conjurar uma cor permite também conjurar a outra.',
+    description: ['Determine a cor inicial do orbe ou a cor posterior à Conjuração.', 'Determine the orb’s starting color or its color after Casting.'], rows: numbered([
+      [`Vermelho · ${titleCase(spellTitles.burn)}`, 'Red · Burn'], [`Laranja · ${titleCase(spellTitles.amplify)}`, 'Orange · Amplify'], [`Amarelo · ${titleCase(spellTitles.zap)}`, 'Yellow · Zap'],
+      [`Verde · ${titleCase(spellTitles.sprout)}`, 'Green · Sprout'], [`Azul · ${titleCase(spellTitles.freeze)}`, 'Blue · Freeze'], [`Índigo · ${titleCase(spellTitles.ward)}`, 'Indigo · Ward'],
+      [`Violeta · ${titleCase(spellTitles.color)}`, 'Violet · Color'], ['Duas cores. Role duas vezes e repita qualquer 8. Gastar uma Ação para Conjurar uma cor permite também Conjurar a outra.',
         'Two colors. Roll twice, rerolling 8s. Casting one color allows the other spell in the same Action.'],
     ]) },
   { id: 'baralho-muitas-coisas', title: ['Baralho das Muitas Coisas', 'Deck of Many Things'], page: 104, dice: 'd22', mode: 'cards', category: 'magic',
@@ -202,8 +202,8 @@ export const gmRandomTables: GmRandomTable[] = [
   sharedReflection('concha-refletora', ['Concha Refletora', 'Reflective Shell'], 141),
   sharedReflection('carapaca-refletora', ['Carapaça Refletora', 'Reflective Carapace'], 151),
   { id: 'anjo-dominador', title: ['Dominador do Anjo', 'Angel Dominator'], page: 158, dice: 'd6', category: 'encounters',
-    description: ['Consulte cada uma das duas ações do Gambito do Anjo.', 'Determine each of the Angel’s two Gambit actions.'],
-    instructions: ['Role separadamente para cada ação.', 'Roll separately for each action.'], rows: numbered([
+    description: ['Consulte cada uma das duas Ações do Gambito do Anjo.', 'Determine each of the Angel’s two Gambit Actions.'],
+    instructions: ['Role separadamente para cada Ação.', 'Roll separately for each Action.'], rows: numbered([
       ['Espada Flamejante +3 · ataque corpo a corpo, 17 (4d6+3) e Em Chamas (Cd6).', 'Flaming Sword +3 · melee, 17 (4d6+3) and Burning (Cd6).'],
       ['Corte Flamejante · Cone Próximo, 13 (3d6+3) com metade do dano em sucesso, e Em Chamas (Cd6).', 'Burning Slash · Near Cone, 13 (3d6+3) with half damage on a pass, and Burning (Cd6).'],
       ['Banir · Remoto contra Vontade. O alvo volta a seu plano ou termina uma possessão sobre ele.', 'Banish · Remote, Will. Return the target to its realm or end another Being’s possession of it.'],
@@ -224,15 +224,15 @@ export const gmRandomTables: GmRandomTable[] = [
       ['Paralisia · Fortitude ou Paralisado (Cd4).', 'Paralysis · Endure or Paralyzed (Cd4).'],
     ]) },
   { id: 'esfinge-distorcao', title: ['Distorção da Realidade', 'Reality Warp'], page: 164, dice: 'd4', category: 'encounters',
-    description: ['Consulte a ação da Esfinge Arconte ao usar Distorção da Realidade.', 'Look up the Archon Sphinx’s Reality Warp effect.'], rows: numbered([
+    description: ['Consulte a Ação da Esfinge Arconte ao usar Distorção da Realidade.', 'Look up the Archon Sphinx’s Reality Warp effect.'], rows: numbered([
       ['Portal · Fortitude ou o alvo é puxado para perto da Esfinge.', 'Gate · Endure or the target is pulled Close to the Sphinx.'],
       ['Enigma · Vontade ou Atordoado (Cd4).', 'Riddle · Will or Dazed (Cd4).'],
       ['Trava Temporal · Fortitude ou Paralisado (Cd4).', 'Time Lock · Endure or Paralyzed (Cd4).'],
-      ['Desfazer · Reflexos ou 13 (3d8) de dano.', 'Unmake · Reflex or 13 (3d8) damage.'],
+      ['Desfazer · Reflexo ou 13 (3d8) de dano.', 'Unmake · Reflex or 13 (3d8) damage.'],
     ]) },
   { id: 'lich-dominador', title: ['Dominador do Lich', 'Lich Dominator'], page: 178, dice: 'd6', category: 'encounters',
-    description: ['Consulte cada uma das duas ações do Gambito do Lich.', 'Determine each of the Lich’s two Gambit actions.'],
-    instructions: ['Role separadamente para cada ação. A recarga de Desintegrar é Cd4.', 'Roll separately for each action. Disintegrate has a Cd4 recharge.'], rows: numbered([
+    description: ['Consulte cada uma das duas Ações do Gambito do Lich.', 'Determine each of the Lich’s two Gambit Actions.'],
+    instructions: ['Role separadamente para cada Ação. A recarga de Desintegrar é Cd4.', 'Roll separately for each Action. Disintegrate has a Cd4 recharge.'], rows: numbered([
       ['Drenar Vida · Remoto contra Fortitude, 10 (3d6). O Lich recupera o dano causado.', 'Anti-Life Drain · Remote, Endure, 10 (3d6). The Lich heals the damage dealt.'],
       ['Desintegrar · Remoto contra Fortitude, 21 (6d6) e desintegra quem morrer.', 'Disintegrate · Remote, Endure, 21 (6d6) and disintegrates any target killed by it.'],
       ['Reanimar · um cadáver Distante vira Zumbi sob controle do Lich.', 'Raise · a Far corpse becomes a Zombie under the Lich’s control.'],

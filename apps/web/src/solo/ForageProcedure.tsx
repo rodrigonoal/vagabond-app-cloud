@@ -91,7 +91,7 @@ export function ForageSetup({ state, heroes, send, close }: { state: SoloState; 
       'An eligible forager needs to carry a sickle.')}</p>}
     <div className="solo-actions">
       <button className="button solo-primary" disabled={!hasTool}>{t('Começar coleta', 'Start foraging')}</button>
-      <button type="button" className="button" onClick={close}>{t('Voltar às ações', 'Back to actions')}</button>
+      <button type="button" className="button" onClick={close}>{t('Voltar às opções', 'Back to options')}</button>
     </div>
   </form>
 }

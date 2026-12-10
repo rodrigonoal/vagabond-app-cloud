@@ -44,10 +44,6 @@
 .play-board:not([data-layout='mobile']) .speed-grid small { font-size: .79rem; }
 .play-board:not([data-layout='mobile']) .speed-grid small + small::before { content: ' · '; }
 
-.play-board:not([data-layout='mobile']) .play-attacks { gap: .32rem; }
-.play-board:not([data-layout='mobile']) .play-attacks li { padding: .42rem .52rem; gap: .26rem .55rem; }
-.play-board:not([data-layout='mobile']) .play-attacks li:not(.play-attack-magic) .play-attack-profile h3 { font-size: 1.28rem; }
-.play-board:not([data-layout='mobile']) .play-attack-tags { gap: .06rem .5rem; font-size: .85rem; }
 .character-sheet .play-board:not([data-layout='mobile']) .play-attributes { padding: 0; }
 .play-board:not([data-layout='mobile']) .play-attributes > summary { padding: .53rem 1.9rem .53rem .75rem; }
 .play-board:not([data-layout='mobile']) .play-attributes > dl.play-stats { gap: .35rem; padding-top: .45rem; margin: 0 .75rem .65rem; }
@@ -97,6 +93,3 @@
 .inventory-overview-load meter::-moz-meter-bar { background: var(--olive); }
 .inventory-overview-load meter[data-overloaded]::-webkit-meter-optimum-value { background: var(--warning); }
 .inventory-overview-load meter[data-overloaded]::-moz-meter-bar { background: var(--warning); }
-.inventory-overview-kit { display: flex; align-items: baseline; gap: .4rem; font-size: .86rem; }
-.inventory-overview-kit dt { font-weight: 650; color: var(--muted); }
-.inventory-overview-kit dd { overflow-wrap: anywhere; }

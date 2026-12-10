@@ -92,6 +92,7 @@ function characterLink(id: string, choices: Decisions, sheet = deriveCharacter(c
     small: sheet.ancestry?.size === 'Pequeno', skirmisher: !!sheet.countPerk('skirmisher'),
     treadsLightly: !!sheet.countPerk('treads-lightly'), climb: sheet.modes.some(({ name }) => name === 'Escalada'),
     swim: sheet.modes.some(({ name }) => name === 'Natação'), rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
+    ignoresFatigueForRush: sheet.features.some(({ id }) => id === 'wrath'),
     steadyAim: !!sheet.countPerk('steady-aim'), naturalHazardFavor: !!sheet.countPerk('wander-the-wooded'), poisonSaveFavor: !!sheet.countPerk('mithridatism'),
     restrained: !!sheet.gear.restrained || !!choices.tracking?.conditions?.some(condition => condition.id === 'restrained'),
     detect: sheet.skillList.find(skill => skill.id === 'detect')?.difficulty,
@@ -1470,7 +1471,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       if (!plan) return
       const next = append(current, { type: 'spellCheck', cast: rollCast('cast-' + makeId(), plan) })
       return next && replace(data, next)
-    }, t('Confira a forma de entrega, os alvos e os recursos da ficha.', 'Check the delivery, targets, and sheet resources.'), true)
+    }, t('Confira a Forma de Entrega, os alvos e os recursos da ficha.', 'Check the delivery, targets, and sheet resources.'), true)
   }
   const finishCast: HeroAttackActions['finishCast'] = key => {
     if (!campaign) return Promise.resolve(false)
@@ -1519,7 +1520,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         if (!localSheet?.saveLinkedDraft(draft, nextDraft)) return
       }
       return updated
-    }, t('A conjuração ainda está pendente. Confira se as fichas vinculadas estão disponíveis e confirme a mesma rolagem.',
+    }, t('A Conjuração ainda está pendente. Confira se as fichas vinculadas estão disponíveis e confirme a mesma rolagem.',
       'The cast is still pending. Check the linked sheets and confirm the same roll.'), true)
   }
   const saveTactical: SaveTactical = (command, effect) => {

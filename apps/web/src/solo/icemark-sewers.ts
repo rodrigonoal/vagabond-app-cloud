@@ -77,7 +77,7 @@ export function sewerRoomEvent(percentile: number): Text | undefined {
     'A black-market merchant sells goods from T20 and offers loans. They buy nothing.']
   if (percentile <= 14) return ['Um mendigo oferece ajuda se receber 5 pratas ou 2 rações. Ele revela que pode curar 1d10 PV de um integrante.',
     'A beggar offers help for 5 silver or 2 rations, then reveals they can restore 1d10 HP to one member.']
-  if (percentile <= 16) return ['A ponte de madeira cede. Cada integrante testa Reflexos. Quem falhar sofre 1d6 de dano. Uma ou mais falhas avançam a Tensão uma vez.',
+  if (percentile <= 16) return ['A ponte de madeira cede. Cada integrante testa Reflexo. Quem falhar sofre 1d6 de dano. Uma ou mais falhas avançam a Tensão uma vez.',
     'The wooden bridge gives way. Each member makes a Reflex Save. On a failure, take 1d6 damage. One or more failures advance Tension once.']
   if (percentile <= 18) return ['Um laboratório clandestino está vazio. Sorteie uma poção na T26.',
     'An illicit laboratory stands empty. Roll a potion on T26.']

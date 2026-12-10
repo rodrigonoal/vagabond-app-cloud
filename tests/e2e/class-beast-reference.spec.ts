@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openCatalog } from './catalog';
+import { openCatalog, openCreationShop, shopItem } from './catalog';
 
 test.describe('seletores por toque', () => {
 	test.use({
@@ -48,12 +48,13 @@ test.describe('seletores por toque', () => {
 		);
 		await difficulty.tap();
 
-		const shop = page.locator('#compras');
-		await shop.locator('summary').first().tap();
-		await expect(shop.getByRole('searchbox')).toBeHidden();
-		await shop
-			.getByRole('combobox', { name: 'Equipamento', exact: true })
-			.selectOption('dagger');
+		const shop = await openCreationShop(page);
+		await expect(shop.getByRole('searchbox')).toBeVisible();
+		await expect(shop.getByRole('searchbox')).toBeInViewport();
+		await expect(shop.getByRole('button', { name: 'Concluir' })).toBeInViewport();
+		await shop.getByRole('button', { name: 'Armas', exact: true }).tap();
+		await shop.getByRole('searchbox').fill('adaga');
+		await shopItem(shop, 'dagger').getByRole('button', { expanded: false }).tap();
 		const decrease = shop.getByRole('button', {
 			name: 'Diminuir · Quantidade',
 			exact: true,

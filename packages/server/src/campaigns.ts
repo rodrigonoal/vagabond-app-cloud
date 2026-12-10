@@ -12,7 +12,7 @@ import { gmLimits, initialGmTable } from '@vagabond/domain/gm-table'
 import { assertReadyImages, campaignImages } from './assets'
 import { campaignDeskWriteBytes } from '@vagabond/contracts/campaign-transfer'
 import type { CampaignDeskSlice } from '@vagabond/contracts/campaign-transfer'
-import { ApiError, exactObject, integer, json, methodNotAllowed, object, parseJson, queryInt, readJson, uuid } from './http'
+import { ApiError, exactObject, integer, json, methodNotAllowed, object, parseJson, queryInt, readJson, serializedJson, uuid } from './http'
 import { authenticate, mutationClient } from './supabase'
 import type { Principal, SupabaseEnvironment } from './supabase'
 import { canReadHeroDirectory, canUseGmTools } from './heroes'
@@ -378,10 +378,11 @@ export async function campaigns(request: Request, parts: readonly string[], quer
     if (query.has('offset') || query.has('revision')) return deskSlice(principal, id, query)
     const data = await deskById(principal, id)
     if (data.campaign.deletedAt) throw missing()
-    if (Buffer.byteLength(JSON.stringify(data)) > campaignDeskWriteBytes) {
+    const body = JSON.stringify(data)
+    if (Buffer.byteLength(body) > campaignDeskWriteBytes) {
       throw new ApiError('TOO_LARGE', 'This campaign must be downloaded in parts.')
     }
-    return json(data)
+    return serializedJson(body)
   }
   if (!action && request.method === 'PATCH') {
     const input = exactObject(await readJson(request, campaignDeskWriteBytes), ['revision', 'name', 'description', 'desk'])

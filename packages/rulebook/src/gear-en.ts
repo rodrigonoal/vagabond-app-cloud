@@ -83,18 +83,10 @@ export const gearDescriptionsEn: Record<string, string> = {
   'lockpick': 'Hold a lockpick or similar tool to pick a lock with a Finesse Check. On a failure, the lockpick breaks and you make noise.',
   'hooded-lantern': 'A full flask of basic oil fuels a lit lantern for one Shift of six hours.',
   'ingredients': 'The Cook pack contains a lot of cooking ingredients worth 1 gold.',
-  'garrote': 'The Spy pack contains a garrote. Agree with the GM on its Slots and weapon profile before using it.',
+  'garrote': 'The Spy pack contains a garrote. Agree with the GM on its weapon profile before using it.',
 }
 
 export const gearRulingsEn: Record<keyof typeof gearRulings, { name: string; description: string }> = {
-  bucket: {
-    name: 'Bucket price',
-    description: 'The same 1-Slot bucket costs 5 silver in the alchemy and hardware lists and 5 copper in the containers list. Confirm which price your campaign uses.',
-  },
-  sack: {
-    name: 'Sack Slots',
-    description: 'The 1-copper sack has 0 Slots in the cooking list and 1 Slot in hardware. The GM decides which entry applies to the sack you buy.',
-  },
   candle: {
     name: 'Ordinary candle',
     description: 'The books and magic list prices a candle at 50 copper and 0 Slots. The alchemy table prices a basic candle at 1 copper, and the general alchemy rule says 1 Slot. Confirm whether these describe two variants or conflicting entries.',
@@ -105,19 +97,11 @@ export const gearRulingsEn: Record<keyof typeof gearRulings, { name: string; des
   },
   garrote: {
     name: 'Garrote profile',
-    description: 'The Spy pack contains a garrote. The weapons table gives no item profile. The garrote attack in a creature’s profile follows enemy rules. Agree on the item’s Slots and weapon profile with the GM before using it.',
-  },
-  canOpener: {
-    name: 'Can opener Slots',
-    description: 'The cooking table prints a dash instead of a Slot count. Ask the GM whether the can opener occupies Slots and whether the grouping rule applies.',
-  },
-  nobleBullets: {
-    name: 'Noble pack ammunition',
-    description: 'The Noble pack includes a handgun and bullets. It specifies neither a quantity nor a container. Ask the GM whether the bullets come in a box or as a stated quantity of loose ammunition.',
+    description: 'The Spy pack contains a garrote. The weapons table gives no item profile. The garrote attack in a creature’s profile follows enemy rules; agree on the weapon profile with the GM before using it.',
   },
   materials: {
     name: 'Fractional lots of materials',
-    description: 'The purchase list prices materials at 1 gold for 1 Slot. Some starting packs contain lots worth 50 silver and other rules grant materials by varying values. The book gives no general conversion between any value and Slots.',
+    description: 'Crafting materials are sold in lots of any value. Cooking ingredients are sold by the handful: 10 handfuls cost 1 gold. For carrying load, add the remaining value of each type separately and count 1 Slot per full gold, without rounding up. Both can be used for alchemy and Gold Sink.',
   },
   metal: {
     name: 'Metal construction',
@@ -153,7 +137,7 @@ export const equipmentRulesEn = [
 export const metalsEn: Record<string, string> = {
   adamant: 'Takes one more Slot to equip. Armor gains +1 Armor and weapons gain +1 damage.',
   'cold-iron': 'Fae are Weak to this metal’s damage. A Weakness ignores Armor and Immunity and deals one extra damage die.',
-  gold: 'A weapon’s damage die becomes a countdown die. Armor loses 1 Armor after taking damage, breaking at 0.',
+  gold: 'A weapon’s damage die becomes a Countdown Die. Armor loses 1 Armor after taking damage, breaking at 0.',
   silver: 'Damage from this metal ignores the Immunity of Hellspawn, Lycanthropes, and Undead.',
   mythral: 'Takes one fewer Slot to equip. Reduce a weapon’s damage die by one size.',
   orichalcum: 'Takes one more Slot to equip. Increase a weapon’s damage die by one size.',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { initialDecisions } from '@vagabond/domain/choices'
 import type { Decisions } from '@vagabond/domain/choices'
 import { deriveCharacter } from '@vagabond/domain/character'
-import { equipInHand, handChoices, handLoadout } from '@vagabond/domain/gear-actions'
+import { equipInHand, handChoices, handLoadout, toggleHandItem } from '@vagabond/domain/gear-actions'
 
 const ready: Decisions = {
   ...initialDecisions,
@@ -38,5 +38,22 @@ describe('equipamentos do pacote e seletores das mãos', () => {
     expect(bowLoadout.left?.id).toBe(bowLoadout.right?.id)
     expect(equipInHand(bowLoadout, 'left').weapons).toEqual([])
     expect(equipInHand(loadout, 'left').weapons).toEqual(state.weapons)
+  })
+
+  it('alterna uma arma versátil entre as empunhaduras com os controles das mãos', () => {
+    const state = { ...ready, purchases: [{ id: 'battleaxe', quantity: 1 }, { id: 'dagger', quantity: 1 }] }
+    const toggle = (choices: Decisions, hand: 'left' | 'right', item: string) => {
+      const { gear } = deriveCharacter(choices)
+      return { ...choices, ...toggleHandItem(gear, handLoadout(choices, gear), hand, item) }
+    }
+    const left = toggle(state, 'left', 'battleaxe')
+    const mixed = toggle(left, 'right', 'dagger')
+    expect(mixed.weapons).toEqual([
+      { item: 'battleaxe', copy: 1, grip: '1h', hand: 'left' },
+      { item: 'dagger', copy: 1, grip: '1h', hand: 'right' },
+    ])
+    const two = toggle(mixed, 'right', 'battleaxe')
+    expect(two.weapons).toEqual([{ item: 'battleaxe', copy: 1, grip: '2h', hand: 'right' }])
+    expect(toggle(two, 'left', 'battleaxe').weapons).toEqual([{ item: 'battleaxe', copy: 1, grip: '1h', hand: 'right' }])
   })
 })

@@ -56,7 +56,7 @@ export function PlayHealing({ sheet, state, change }: SheetProps) {
         close()
       }}>{t('Confirmar cura', 'Confirm healing')}</Button>
     }>
-      <p>{t('Use sua ação ou abra mão do movimento.', 'Use your Action or skip your Move.')} {ability.manaCost > 0
+      <p>{t('Use sua Ação ou abra mão do Movimento.', 'Use your Action or skip your Move.')} {ability.manaCost > 0
         ? t('Custo: 1 Mana ao confirmar.', 'Cost: 1 Mana on confirmation.')
         : t('Uma vez por Jornada.', 'Once per Shift.')}</p>
       {kind === 'lay-on-hands' && <fieldset>
@@ -67,7 +67,8 @@ export function PlayHealing({ sheet, state, change }: SheetProps) {
       {ability.cures && <p className="quiet">{t(`Também remove os estados: ${states}.`, `Also removes these Statuses: ${states}.`)}</p>}
       <button className="play-calculator-button" type="button" disabled={rolled !== undefined || !plan}
         onClick={() => setRolled(rollDice(ability.dice).value)}>{t('Rolar cura', 'Roll healing')} · {ability.dice} + {ability.bonus}</button>
-      {rolled !== undefined && plan && <p role="status">{t('Cura rolada', 'Healing rolled')} · {rolled} + {ability.bonus} = {plan.healing} {t('PV', 'HP')}</p>}
+      {rolled !== undefined && plan && <p role="status">{t('Cura rolada', 'Healing rolled')} · {rolled} + {ability.bonus}
+        {plan.penalty > 0 && ` − ${plan.penalty} (${t('Enjoado', 'Sickened')})`} = {plan.healing} {t('PV', 'HP')}</p>}
       {!plan && <p className="warning" role="status">{ability.manaCost > (currentResources(sheet, tracking).mana ?? 0)
         ? t('Mana insuficiente.', 'Not enough Mana.')
         : t('O personagem não pode usar essa habilidade agora.', 'This character cannot use this ability right now.')}</p>}

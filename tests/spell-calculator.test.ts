@@ -30,7 +30,7 @@ describe('estimativa de magia · Core Rulebook v3 Alpha 5', () => {
     ['aura', 2, undefined], ['cone', 2, undefined], ['cube', 1, undefined],
     ['imbue', 1, 0], ['glyph', 0, 2], ['line', 2, undefined],
     ['remote', 0, undefined], ['sphere', 2, undefined], ['touch', 0, undefined],
-  ] as const)('p. 91 · Entrega %s, custos base de conjuração e preparo', (delivery, cast, prep) => {
+  ] as const)('p. 91 · Entrega %s, custos base de Conjuração e preparo', (delivery, cast, prep) => {
     const quote = estimateSpell(wizard, { ...burn, delivery })
     expect(quote?.cast.total).toBe(cast)
     expect(quote?.prep?.total).toBe(prep)

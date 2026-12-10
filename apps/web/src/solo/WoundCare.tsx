@@ -47,7 +47,7 @@ export function WoundCareSetup({ state, heroes, begin, close }: {
       'A member must carry the supply as a custom item on their sheet.')}</p>}
     <div className="solo-actions">
       <button className="button solo-primary" disabled={!healer || !patient}>{t('Preparar tratamento', 'Prepare treatment')}</button>
-      <button type="button" className="button" onClick={close}>{t('Voltar às ações', 'Back to actions')}</button>
+      <button type="button" className="button" onClick={close}>{t('Voltar às opções', 'Back to options')}</button>
     </div>
   </form>
 }

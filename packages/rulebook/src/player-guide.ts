@@ -1,4 +1,4 @@
-import { classFeatureTitles, spellTitles } from './editorial-names';
+import { classFeatureTitles, spellTitles, titleCase } from './editorial-names';
 import { metals, weaponProperties } from './gear';
 import { glossary as terms } from './glossary';
 import {
@@ -53,12 +53,12 @@ export const playerGuide: Category[] = [
 				'Testes, dificuldade e críticos',
 				[7, 8, 21, 22],
 				[
-					rule('Quando rolar', 'Se o resultado da ação for incerto, role 1d20. Iguale ou supere a dificuldade para passar no teste.'),
+					rule('Quando rolar', 'Se o resultado da Ação for incerto, role 1d20. Iguale ou supere a dificuldade para passar no teste.'),
 					rule('Dificuldade na ficha', 'Use 20 − atributo sem treino ou 20 − (2 × atributo) com treino. Por exemplo, com Destreza 5 e Furtividade treinada, um resultado de 10 ou mais passa.'),
 					rule('O que fazer num crítico', 'Um 20 natural é um crítico. Algumas regras mudam esse limiar. Escolha um benefício que se aplique ao teste.', [
 						'Em qualquer teste, ganhe 1 Sorte.',
-						'Em ataque ou conjuração, some o atributo ao dano ou aplique o crítico do feitiço.',
-						'Em um teste de resistência, ignore o efeito que provocou o teste e faça uma ação.',
+						'Em ataque ou Conjuração, some o atributo ao dano ou aplique o crítico do feitiço.',
+						'Em um Teste de Resistência, ignore o efeito que provocou o teste e faça uma Ação.',
 					]),
 					rule('Perícia aplicável', 'Se a habilidade pedir um teste sem indicar perícia, escolha uma adequada. Ataques costumam usar Armas Brancas ou Briga. Conjurações costumam usar Arcanismo.'),
 				],
@@ -92,14 +92,14 @@ export const playerGuide: Category[] = [
 					rule('Como ler a notação', 'Os dados são d4, d6, d8, d10, d12 e d20. Em 2d6, some dois dados de seis faces. Para d66, role dois d6. Use o primeiro para a dezena e o segundo para a unidade. DV significa Dados de Vida de criaturas e alguns objetos.'),
 					rule('Tamanho do dado', 'A sequência vai de d4 a d12. Abaixo de d4, o resultado é 1 e não explode. Acima de d12, aplique um bônus de +1.'),
 					rule('Dado explosivo', 'Em 1d6!, o dado explode se tirar o valor máximo. Some o resultado e role outro dado do mesmo tamanho. Repita a cada explosão. Uma habilidade pode mudar o valor que faz o dado explodir.'),
-					rule('Dado regressivo', 'Role o dado regressivo (Cd) a cada rodada, salvo indicação específica. Um 1 reduz o dado em um tamanho. Um 1 em Cd4 encerra a contagem. Salvo indicação contrária, arredonde divisões para baixo.'),
+					rule('Dado regressivo', 'Role o Dado Regressivo (Cd) a cada rodada, salvo indicação específica. Um 1 reduz o dado em um tamanho. Um 1 em Cd4 encerra a contagem. Salvo indicação contrária, arredonde divisões para baixo.'),
 				],
 			),
 		],
 	},
 	{
 		id: 'personagem',
-		title: 'Atributos, perícias e resistências',
+		title: 'Atributos, perícias e Resistências',
 		topics: [
 			topic(
 				'atributos',
@@ -125,7 +125,7 @@ export const playerGuide: Category[] = [
 				[14, 22, 76],
 				[
 					rule(terms.saves.endure, 'Dificuldade = 20 − (2 × Força). Use contra venenos, temperaturas extremas, contenções, petrificação e outros perigos físicos.'),
-					rule(terms.saves.reflex, 'Dificuldade = 20 − (Destreza + Percepção) + espaços da armadura vestida. Use contra explosões, armadilhas súbitas e ataques que pedem resistência. Em geral, você evita a ação inimiga se passar no teste de Reflexos, salvo regra específica.'),
+					rule(terms.saves.reflex, 'Dificuldade = 20 − (Destreza + Percepção) + espaços da armadura vestida. Use contra explosões, armadilhas súbitas e ataques que pedem Resistência. Em geral, você evita a Ação inimiga se passar no Teste de Reflexo, salvo regra específica.'),
 					rule(terms.saves.will, `Dificuldade = 20 − (Razão + ${terms.stats.presence}). Use contra encantamento, terror e controle mental.`),
 				],
 				'Endure Fortitude Reflex Will Save Saving Throw',
@@ -162,7 +162,7 @@ export const playerGuide: Category[] = [
 				'Frio e calor intensos',
 				[10],
 				[
-					'A cada Jornada de frio intenso ou calor sufocante, faça um teste de resistência de Fortitude. Se falhar, ganhe 1 Fadiga. Imunidade a frio ou fogo, respectivamente, garante sucesso. Em temperaturas mais extremas, a mesa pode exigir testes de resistência em intervalos menores.',
+					'A cada Jornada de frio intenso ou calor sufocante, faça um Teste de Resistência de Fortitude. Se falhar, ganhe 1 Fadiga. Imunidade a frio ou fogo, respectivamente, garante sucesso. Em temperaturas mais extremas, a mesa pode exigir Testes de Resistência em intervalos menores.',
 				],
 			),
 		],
@@ -173,16 +173,16 @@ export const playerGuide: Category[] = [
 		topics: [
 			topic(
 				'turnos',
-				'Rodada, turno e ação',
+				'Rodada, turno e Ação',
 				[10, 12, 190],
 				[
 					rule('Quem age primeiro', 'Cada grupo tem um turno por Rodada, que dura cerca de 10 segundos. Os heróis agem primeiro. Se forem surpreendidos, cada herói testa Detecção. Quem falhar perde seu primeiro turno.'),
-					rule('Ação e Movimento', 'Use uma ação quando quiser no seu turno e divida o Movimento ao longo dele. A Velocidade se renova no início do turno. Para abrir mão do Movimento, você precisa poder se mover e ainda não ter usado seu Movimento. Abrir mão dele não gasta Velocidade.'),
-					rule('Ações comuns', 'A situação pode permitir outras ações além destas.', [
-						`${terms.actions.attack}. Teste com uma arma equipada. Se passar, cause o dano da arma. Algumas ações permitem mais de um ataque.`,
+					rule('Ação e Movimento', 'Use uma Ação quando quiser no seu turno e divida o Movimento ao longo dele. A Velocidade se renova no início do turno. Para abrir mão do Movimento, você precisa poder se mover e ainda não ter usado seu Movimento. Abrir mão dele não gasta Velocidade.'),
+					rule('Ações comuns', 'A situação pode permitir outras Ações além destas.', [
+						`${terms.actions.attack}. Teste com uma arma equipada. Se passar, cause o dano da arma. Algumas Ações permitem mais de um ataque.`,
 						`${terms.actions.cast}. Lance um feitiço.`,
 						`${terms.actions.use}. Utilize um objeto.`,
-						`${terms.actions.hold}. Use uma ação ou Movimento em outro Turno da Rodada.`,
+						`${terms.actions.hold}. Use uma Ação ou Movimento em outro Turno da Rodada.`,
 						`${terms.actions.jump}. Gaste metade da Velocidade e salte até essa distância na horizontal.`,
 						`${terms.actions.rush}. Ganhe um Movimento extra igual à Velocidade no mesmo turno.`,
 					]),
@@ -208,7 +208,7 @@ export const playerGuide: Category[] = [
 					rule('Terreno difícil', 'Vegetação densa, escombros, escaladas e líquido acima de metade da sua altura custam o dobro da Velocidade. Cada quadrado percorrido consome 2 quadrados de movimento e você fica Vulnerável.'),
 					'Escalada ignora terreno difícil de subida. Aderência também permite andar no teto. Voo permite movimento aéreo à Velocidade total. Natação ignora terreno difícil por líquido. Movimento em fase atravessa espaços ocupados, mas terminar o turno em um deles empurra para o espaço livre mais próximo e causa 5 de dano.',
 					'Uma queda em superfície dura causa 1d6 a cada 10 pés, ignorando Armadura, até 20d6 a 200 pés. Se sofrer dano, você fica Caído.',
-					'Para montar, use uma ação ou abra mão do Movimento. Você pode embarcar num veículo ou montar um ser disposto pelo menos um tamanho maior. Montarias inteligentes agem por conta própria. Uma montaria controlada obedece a você e usa sua perícia aplicável nos testes.',
+					'Para montar, use uma Ação ou abra mão do Movimento. Você pode embarcar num veículo ou montar um ser disposto pelo menos um tamanho maior. Montarias inteligentes agem por conta própria. Uma montaria controlada obedece a você e usa sua perícia aplicável nos testes.',
 				],
 				'movimento Velocidade base Destreza quadrados Speed andar montaria voo escalada natação',
 			),
@@ -220,7 +220,7 @@ export const playerGuide: Category[] = [
 					'No mapa, um espaço é um quadrado ocupado por um ser. Na ficha, os espaços medem a carga do inventário. Um ser Pequeno ocupa um quadrado sem impedir movimento, e um Médio ocupa um quadrado. Grande ocupa de 1 a 4, Enorme de 5 a 9, Gigante de 10 a 16 e Colossal 17 ou mais.',
 					'Você só atravessa o espaço de um inimigo se ele permitir, se você for pelo menos dois tamanhos maior ou se uma habilidade permitir.',
 					'Se pelo menos dois aliados estiverem em alcance Imediato do mesmo inimigo e ele tiver no máximo um tamanho a mais do que eles, ele fica Vulnerável e sofre 2 de dano a mais por ataque.',
-					'Para o grupo recuar, seus integrantes gastam a ação e o Movimento. Se não houver perseguição, o combate termina depois da rodada. Uma rendição aceita também pode encerrar o combate. Ao tentar convencer um inimigo a encerrar as hostilidades, um sucesso em Influência permite somar seu Carisma à rolagem de reação (2d6).',
+					'Para o grupo recuar, seus integrantes gastam a Ação e o Movimento. Se não houver perseguição, o combate termina depois da rodada. Uma rendição aceita também pode encerrar o combate. Ao tentar convencer um inimigo a encerrar as hostilidades, um sucesso em Influência permite somar seu Carisma à rolagem de reação (2d6).',
 				],
 				'fuga retirar flanco flanqueado',
 			),
@@ -235,7 +235,7 @@ export const playerGuide: Category[] = [
 				'Ataques e empunhaduras',
 				[12, 76],
 				[
-					rule('Armas equipadas', 'Equipe até 3 espaços de armas. Use uma ação ou abra mão do Movimento para trocar as armas equipadas. O tipo da arma indica se ela exige uma ou duas mãos. Se empunhar uma arma Versátil com as duas mãos, aumente o dado de dano em um tamanho.'),
+					rule('Armas equipadas', 'Equipe até 3 espaços de armas. Use uma Ação ou abra mão do Movimento para trocar as armas equipadas. O tipo da arma indica se ela exige uma ou duas mãos. Se empunhar uma arma Versátil com as duas mãos, aumente o dado de dano em um tamanho.'),
 					rule('Ataques', 'Ao Atacar com duas armas equipadas, você pode atacar com a segunda antes do fim do turno. Use uma perícia permitida pela arma em cada ataque. Ataques de Pontaria sofrem Desvantagem em alcance Imediato.'),
 					rule('Propriedades', 'Para usar uma propriedade da arma, tenha treino em uma das perícias que ela permite. Arremessável dispensa esse treino.'),
 				],
@@ -291,7 +291,7 @@ export const playerGuide: Category[] = [
 				'Investigar, abrir portas e lidar com armadilhas',
 				[10, 16, 17],
 				[
-					rule('Avançar na exploração', 'Cada Movimento para investigar uma área leva uma Cena. Você alcança uma área acessível a até três vezes sua Velocidade base. Mudar de Cena, fazer muito barulho ou falhar num teste de perícia fora de combate pode avançar o relógio da situação.'),
+					rule('Avançar na exploração', 'Cada Movimento para investigar uma área leva uma Cena. Você alcança uma área acessível a até três vezes sua Velocidade base. Mudar de Cena, fazer muito barulho ou falhar num Teste de perícia fora de combate pode avançar o relógio da situação.'),
 					rule('Procurar', 'Passe uma Cena procurando numa área, geralmente um quadrado de 10 pés de lado. Se houver algo oculto ali, você encontra.'),
 					rule('Abrir uma fechadura', 'Faça um teste de Acuidade com uma gazua ou ferramenta semelhante na mão. Se falhar, a gazua quebra e você faz barulho.'),
 					rule('Arrombar e danificar objetos', 'Arrombar segue as regras de dano a objetos. Sem precauções, até um sucesso faz barulho. Ataques contra objetos que não estão equipados acertam automaticamente.', [
@@ -299,7 +299,7 @@ export const playerGuide: Category[] = [
 						'PV pelo tamanho. Pequeno 1, Médio 4, Grande 16, Enorme 50, Gigante 200 e Colossal 1.000.',
 						'Materiais inflamáveis são Fracos a fogo. Pedra é Fraca a impacto.',
 					]),
-					rule('Reagir a armadilhas', 'Se ativar a armadilha sem ser surpreendido, escolha como reagir. Uma reação útil pode dar Vantagem na resistência. Sem alvo claro, a armadilha atinge quem tiver menos Sorte no momento.'),
+					rule('Reagir a armadilhas', 'Se ativar a armadilha sem ser surpreendido, escolha como reagir. Uma reação útil pode dar Vantagem na Resistência. Sem alvo claro, a armadilha atinge quem tiver menos Sorte no momento.'),
 				],
 			),
 			topic(
@@ -330,13 +330,13 @@ export const playerGuide: Category[] = [
 			),
 			topic(
 				'estudo',
-				'Estudo e dados de Estudo',
+				'Estudo e Dados de Estudo',
 				[19],
 				[
-					'Passe uma Jornada estudando para ganhar um dado de Estudo (d6). Gaste o dado dentro do próximo dia de jogo (quatro Jornadas) para obter Vantagem numa rolagem sua de d20. Por exemplo, com 11 no d20 e 4 no d6 de Vantagem, o resultado é 15. Vantagem e Desvantagem se cancelam normalmente.',
+					'Passe uma Jornada estudando para ganhar um Dado de Estudo (d6). Gaste o dado dentro do próximo dia de jogo (quatro Jornadas) para obter Vantagem numa rolagem sua de d20. Por exemplo, com 11 no d20 e 4 no d6 de Vantagem, o resultado é 15. Vantagem e Desvantagem se cancelam normalmente.',
 					'Ao Estudar, você também pode trocar uma escolha de uma habilidade de classe, como um feitiço conhecido.',
 				],
-				'Study Studied die dados de estudo',
+				'Study Studied Die dados de estudo',
 			),
 			topic(
 				'atividades',
@@ -345,7 +345,7 @@ export const playerGuide: Category[] = [
 				[
 					'Colete por uma Jornada ou durante uma viagem em ritmo lento se o ambiente oferecer comida ou materiais. Passe em Sobrevivência e encontre d6 rações ou materiais no valor de d6 × 5 pratas. Um crítico dobra o achado.',
 					'Cace por uma Jornada e faça um teste de Sobrevivência. Se passar, role para saber que animal encontrou. Em um crítico, escolha a fera. Aproveitar a caça durante uma Cena rende rações iguais aos PV do animal (o triplo se for presa) ou materiais no valor de PV × 5 pratas.',
-					'Outras atividades, como buscar informações ou fazer contatos, podem tomar uma Jornada e exigir investimento e teste. Some +1 ao teste por 10 ouros investidos. Se uma habilidade permitir concluir uma atividade com uma ação, isso não conta como gastar uma Jornada nela.',
+					'Outras atividades, como buscar informações ou fazer contatos, podem tomar uma Jornada e exigir investimento e teste. Some +1 ao teste por 10 ouros investidos. Se uma habilidade permitir concluir uma atividade com uma Ação, isso não conta como gastar uma Jornada nela.',
 				],
 				'Forage Hunt downtime tempo livre',
 			),
@@ -373,7 +373,7 @@ export const playerGuide: Category[] = [
 				[11, 22, 76],
 				[
 					'Só uma armadura vestida concede seu valor de Armadura. A leve tem Armadura 1, ocupa 1 espaço e pede Força 2. A média tem Armadura 2, ocupa 2 espaços e pede Força 4. A pesada tem Armadura 3, ocupa 3 espaços e pede Força 6.',
-					'Vista ou retire uma armadura em uma Cena de 10 minutos. Some seus espaços à dificuldade de Reflexos. Vestir armadura sem a Força necessária deixa você Contido, com Velocidade 0 e a condição Vulnerável.',
+					'Vista ou retire uma armadura em uma Cena de 10 minutos. Some seus espaços à dificuldade de Reflexo. Vestir armadura sem a Força necessária deixa você Contido, com Velocidade 0 e a condição Vulnerável.',
 				],
 			),
 			topic(
@@ -417,14 +417,14 @@ export const playerGuide: Category[] = [
 			),
 			topic(
 				'entrega',
-				'Formas de entrega',
+				'Formas de Entrega',
 				[91, 190],
 				[
 					...deliveries.map(
 						({ name, cost, description, upcast }) =>
 							`${name} (${cost} Mana). ${description}${upcast ? ` ${upcast}` : ''}`,
 					),
-					'Glifo e Imbuir adiam a escolha de dano, efeito ou ambos, o gasto correspondente e o teste até a conjuração disparar.',
+					'Glifo e Imbuir adiam a escolha de dano, efeito ou ambos, o gasto correspondente e o teste até a Conjuração disparar.',
 				],
 				'Deliveries Delivery área alcance',
 			),
@@ -433,14 +433,14 @@ export const playerGuide: Category[] = [
 				'Mana, limite e amplificação',
 				[10, 57, 72, 91, 190],
 				[
-					'Mana é a reserva gasta para conjurar, ampliar dano, ampliar a forma de entrega e manter Concentração nos casos indicados. Sua classe e outras habilidades definem a reserva e o limite. Conhecer um feitiço por si só não concede uma reserva de Mana. Um Descanso restaura a Mana.',
-					'Alguns feitiços podem ser conjurados com custo zero. A habilidade Segredo de Mana aumenta a reserva em 2 e o limite em 1 a cada vez que for escolhida.',
+					'Mana é a reserva gasta para Conjurar, ampliar dano, ampliar a Forma de Entrega e manter Concentração nos casos indicados. Sua classe e outras habilidades definem a reserva e o limite. Conhecer um feitiço por si só não concede uma reserva de Mana. Um Descanso restaura a Mana.',
+					'Alguns feitiços podem ser Conjurados com custo zero. A habilidade Segredo de Mana aumenta a reserva em 2 e o limite em 1 a cada vez que for escolhida.',
 					castingLimitReference.pt,
 					rule('Amplificar dano', castingRules[2]),
 					rule('Amplificar efeito', 'Aplique a amplificação de efeito quando a descrição do feitiço oferecer essa opção.'),
 					rule('Exemplo de custo', 'Uma Esfera de raio 15 pés custa 4 Mana. Some 2 Mana para passar de 1d6 a 3d6 de dano e 1 Mana para aplicar também o efeito. O total é 7 Mana, antes de eventuais gastos de Concentração.'),
 				],
-				'Cast Max Limite de conjuração',
+				'Cast Max Limite de Conjuração',
 			),
 			topic(
 				'foco',
@@ -455,7 +455,7 @@ export const playerGuide: Category[] = [
 			),
 			topic(
 				'foco-de-conjuracao',
-				`${terms.casting.trinket} de conjuração`,
+				`${terms.casting.trinket} de Conjuração`,
 				[64, 67, 69, 91, 92],
 				trinketRules,
 				'Trinket amuleto varinha',
@@ -471,7 +471,7 @@ export const playerGuide: Category[] = [
 				'Usar, arremessar e aplicar itens alquímicos',
 				[12, 77, 83],
 				[
-					'Siga a descrição do item ao usar a ação Usar.',
+					'Siga a descrição do item ao usar a Ação Usar.',
 					...alchemyUseRules.map((text) => rule('Carga e arremesso', text)),
 					...Object.entries(alchemyItemUse).map(([name, text]) => rule(name, text)),
 				],
@@ -483,7 +483,7 @@ export const playerGuide: Category[] = [
 				[19, 29, 83],
 				[
 					'A fabricação comum segue Ofício e custa materiais no valor de pelo menos metade do item, com ferramentas ou ambiente adequados.',
-					`No nível 1, um alquimista escolhe 4 fórmulas diferentes de valor até 50 pratas cada. Para fabricar uma delas, gasta só 5 pratas em materiais e precisa de ferramentas de alquimia equipadas. ${classFeatureTitles.catalyze} permite fabricar itens alquímicos com a ação Usar, sem gastar uma Jornada na atividade.`,
+					`No nível 1, um alquimista escolhe 4 fórmulas diferentes de valor até 50 pratas cada. Para fabricar uma delas, gasta só 5 pratas em materiais e precisa de ferramentas de alquimia equipadas. ${titleCase(classFeatureTitles.catalyze)} permite fabricar itens alquímicos com a Ação Usar, sem gastar uma Jornada na atividade.`,
 				],
 			),
 		],
@@ -530,17 +530,17 @@ export const playerGuide: Category[] = [
 		title: 'Habilidades de classe e criaturas',
 		topics: [
 			topic('forma-druidica', 'Metamorfose e formas do Druida', [37, 97], [
-				'Metamorfose transforma o alvo numa Fera com Dados de Vida de até o nível de quem conjura. O alvo conserva seus PV e usa a Velocidade, a Armadura, os sentidos, as defesas e as ações da Fera. O Druida aumenta o limite de Dados de Vida com Selvageria nos níveis 2, 6 e 10.',
-				`Com ${classFeatureTitles['feral-shift']}, o Druida pode usar uma ação da Fera ao conjurar Metamorfose sobre si. Por Soltar a Fera, a partir do nível 6, pode dar duração contínua à conjuração quando for seu único alvo.`,
+				'Metamorfose transforma o alvo numa Fera com Dados de Vida de até o nível de quem Conjura. O alvo conserva seus PV e usa a Velocidade, a Armadura, os sentidos, as defesas e as Ações da Fera. O Druida aumenta o limite de Dados de Vida com Selvageria nos níveis 2, 6 e 10.',
+				`Com ${titleCase(classFeatureTitles['feral-shift'])}, o Druida pode usar uma Ação da Fera ao Conjurar Metamorfose sobre si. Por Soltar a Fera, a partir do nível 6, pode dar duração contínua à Conjuração quando for seu único alvo.`,
 			], 'Polymorph Savagery Feral Shift Beast Mode'),
 			topic('servos', 'Invocações, familiares e companheiros', [64, 68, 97], [
 				'A habilidade Invocador usa um ritual de uma Cena para determinar um ser com Dados de Vida de até o seu nível. Conjurar esse ser custa 1 Mana por Dado de Vida, e mantê-lo por Concentração custa 1 Mana no seu turno. Despedir e reconjurar a mesma ficha não recupera seus usos limitados.',
-				'A habilidade Familiar permite conjurar um ser Pequeno com 1 Dado de Vida. Ele usa sua perícia de conjuração nos testes, e você pode conjurar a partir dele. Companheiro animal exige uma Jornada para domar e treinar uma Fera não hostil com Dados de Vida de até seu nível. O companheiro usa sua Sobrevivência nos testes.',
-				`${spellTitles.raise} usa as fichas originais dos corpos aptos, com as mudanças indicadas no feitiço. A soma de Dados de Vida dos seres reanimados pode chegar ao seu nível.`,
+				'A habilidade Familiar permite Conjurar um ser Pequeno com 1 Dado de Vida. Ele usa sua perícia de Conjuração nos testes, e você pode Conjurar a partir dele. Companheiro animal exige uma Jornada para domar e treinar uma Fera não hostil com Dados de Vida de até seu nível. O companheiro usa sua Sobrevivência nos testes.',
+				`${titleCase(spellTitles.raise)} usa as fichas originais dos corpos aptos, com as mudanças indicadas no feitiço. A soma de Dados de Vida dos seres reanimados pode chegar ao seu nível.`,
 			], 'Conjurer Familiar Animal Companion Raise undead summon'),
 			topic('mecanicas-de-classe', 'Recursos e progressão de classe', [27, 29, 41, 47, 57, 63], [
 				'Cada classe tem uma tabela própria com suas habilidades e ganhos por nível. Consulte a classe para ver requisitos e limites antes de usar um recurso ou fazer uma escolha.',
-				`O Alquimista ganha fórmulas e aumenta seu valor máximo com o nível. O Pistoleiro pode gastar Fibra para os usos indicados nas suas habilidades. O Feiticeiro pode gastar PV como Mana por Sacrifício vital. O Mago pode aprender um feitiço temporário por uma Jornada com ${classFeatureTitles['page-master']}.`,
+				`O Alquimista ganha fórmulas e aumenta seu valor máximo com o nível. O Pistoleiro pode gastar Fibra para os usos indicados nas suas habilidades. O Feiticeiro pode gastar PV como Mana por Sacrifício vital. O Mago pode aprender um feitiço temporário por uma Jornada com ${titleCase(classFeatureTitles['page-master'])}.`,
 			]),
 		],
 	},

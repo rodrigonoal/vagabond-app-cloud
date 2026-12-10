@@ -173,7 +173,7 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
   const advancePerkLabels = { perk: t('Habilidade geral', 'Perk'), fightingStyle: t('Estilo de combate', 'Fighting Style') }
   const perkFields = (['perk', 'fightingStyle'] as const).flatMap((field) => {
     const choicesForField = options.perks.find((entry) => entry.field === field)
-    return choicesForField ?? (choices[field] ? [{ field, options: [] }] : [])
+    return choicesForField ?? (choices[field] ? [{ field, options: [], unavailable: [] }] : [])
   })
   const classFeatures = preview.features.filter((feature) => feature.level === level)
   return <>
@@ -193,8 +193,8 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
     {(!!preview.formulaOptions?.length || choices.formula) && <SelectField id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')}
       value={choices.formula ?? ''} options={(preview.formulaOptions ?? []).map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: money(entry.price, english) }))}
       onChange={(id) => update({ formula: id || undefined })} />}
-    {perkFields.map(({ field, options: perks }) => <LevelPerk key={field} prefix={prefix} field={field} label={advancePerkLabels[field]}
-      perks={perks} value={choices[field]} preview={preview} change={(value) => update({ [field]: value })} showSpellSummary={showSpellSummary} />)}
+    {perkFields.map(({ field, options: perks, unavailable }) => <LevelPerk key={field} prefix={prefix} field={field} label={advancePerkLabels[field]}
+      perks={perks} unavailable={unavailable} value={choices[field]} preview={preview} change={(value) => update({ [field]: value })} showSpellSummary={showSpellSummary} />)}
     {(options.trainingOptions.length > 0 || choices.training) && <SelectField id={`${prefix}-training`} label={t('Novo treino de Razão', 'New Reason training')}
       value={choices.training ?? ''} options={skillOptions(english).filter(({ id }) => options.trainingOptions.includes(id))}
       onChange={(id) => update({ training: (id || undefined) as LevelChoices['training'] })} />}
@@ -229,8 +229,8 @@ function AdvanceGains({ sheet, preview, state }: { sheet: Character; preview: Ch
   </div>)}</dl>
 }
 
-function LevelPerk({ prefix, field, label, perks, value, preview, change, showSpellSummary }: {
-  prefix: string; field: 'perk' | 'fightingStyle'; label: string; perks: Perk[]
+function LevelPerk({ prefix, field, label, perks, unavailable, value, preview, change, showSpellSummary }: {
+  prefix: string; field: 'perk' | 'fightingStyle'; label: string; perks: Perk[]; unavailable: Perk[]
   value?: PerkDecision; preview: Character; change: (value: PerkDecision | undefined) => void; showSpellSummary: boolean
 }) {
   const t = useT()
@@ -238,7 +238,7 @@ function LevelPerk({ prefix, field, label, perks, value, preview, change, showSp
   const english = language === 'en'
   const entry = value && perkById.get(value.id)
   const slot = `level-${preview.level}${field === 'fightingStyle' ? '-fighter' : ''}`
-  const options = perkSelectOptions(perks, language, field === 'fightingStyle' ? { mode: 'fighter' } : undefined)
+  const options = perkSelectOptions(perks, language, field === 'fightingStyle' ? { mode: 'fighter' } : undefined, unavailable)
   const variants = entry?.choice === 'attribute' ? statOptions(english).filter(({ id }) => id === value?.variant || (preview.attributes[id] ?? 7) < 7)
     : entry?.choice === 'training' ? skillOptions(english).filter(({ id }) => id === value?.variant || !preview.trainings.has(id))
       : entry?.choice === 'being-type' ? Object.entries(beingTypes).filter(([id]) => !preview.perks.some((perk) =>

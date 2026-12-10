@@ -41,7 +41,7 @@ const keywords = new Map(gmReferenceProfiles.map((entry) => [entry.id, fold([ent
 
 const traits = {
   cast: ['Conjuração', 'Spellcasting'], ranged: ['Ataque à distância', 'Ranged attack'],
-  magic: ['Proteção ou resistência à magia', 'Magic ward or resistance'], boss: ['Chefe em aventura publicada', 'Boss in a published quest'],
+  magic: ['Proteção ou Resistência à magia', 'Magic ward or resistance'], boss: ['Chefe em aventura publicada', 'Boss in a published quest'],
 } as const
 type Trait = keyof typeof traits
 const hasTrait = (entry: GmReferenceProfile, trait: Trait) => trait === 'boss' ? entry.boss
@@ -158,7 +158,7 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
   const advancedOptions = [
     { key: 'movement', label: t('Modo de movimento', 'Movement mode'), blank: t('Qualquer modo', 'Any mode'),
       options: optionsFor('movement', creatureMovement.map(([id, pt]) => ({ id, name: english ? id : pt }))) },
-    { key: 'damage', label: t('Dano indicado nas ações', 'Damage named in actions'), blank: t('Qualquer dano', 'Any damage'),
+    { key: 'damage', label: t('Dano indicado nas Ações', 'Damage named in Actions'), blank: t('Qualquer dano', 'Any damage'),
       options: optionsFor('damage', damageOptions) },
     { key: 'immune', label: t('Imunidade', 'Immunity'), blank: t('Qualquer', 'Any'), options: optionsFor('immune', damageOptions) },
     { key: 'status', label: t('Imunidade a estado', 'Status immunity'), blank: t('Qualquer estado', 'Any status'),

@@ -118,7 +118,7 @@ describe('Metamorfose do druida no encontro', () => {
     expect(gmDruidProfile({ profileId: 'dog', variant: 2 })).toBeUndefined()
   })
 
-  it('coloca a forma escolhida fora do mapa e mantém as ações originais quando autorizadas', () => {
+  it('coloca a forma escolhida fora do mapa e mantém as Ações originais quando autorizadas', () => {
     const { table } = fixture(false)
     const form = { profileId: 'whale-killer', variant: 0, ownActions: true, continual: true }
     const changed = gmApplyDruidForm(table, 1, 1, 1, form)

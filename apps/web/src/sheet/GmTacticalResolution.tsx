@@ -33,7 +33,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const flank = !!(target?.token && gmIsAttack(pendingAction) && flanked(target.token))
   const review = draft && target && gmResolutionPreview(draft, pendingAction, enemy, target)
   const receipt = enemy.lastResolution
-  const saveNames = { reflex: t('Reflexos', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
+  const saveNames = { reflex: t('Reflexo', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
   const outcomeNames = { pass: t('Êxito', 'Pass'), fail: t('Fracasso', 'Fail'), critical: t('Crítico', 'Critical') }
   const defenseNames = { save: t('Resistência', 'Save'), guard: t('Defesa com arma', 'Guard with a weapon'), manual: t('Procedimento manual', 'Manual procedure') }
   const rules = gmActionConsequences(pendingAction)
@@ -68,7 +68,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
         {receipt.confirmedCondition && ` · ${statusRules[receipt.confirmedCondition][locale].name}`}
         {receipt.usedLuck && ` · ${t('Sorte informada', 'Luck reported')}`}{receipt.special && ` · ${receipt.special}`}
       </small>}
-      {!draft && receipt && !acted && <button className="gm-button" type="button" onClick={markActed}>{t('Marcar ação realizada', 'Mark action taken')}</button>}
+      {!draft && receipt && !acted && <button className="gm-button" type="button" onClick={markActed}>{t('Marcar Ação realizada', 'Mark Action taken')}</button>}
       {draft && <>
         <div className="gm-resolution-target">
         <label className="field"><span className="sr-only">{t('Alvo', 'Target')}</span>
@@ -135,11 +135,11 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
             </select>
           </label>}
           {draft.defense === 'guard' && <small><MechanicalText text={lang === 1 ? weaponPropertiesEn.defense.description : weaponProperties.defense.description} /></small>}
-          {hints.unable && draft.defense === 'save' && <small className="warning">{t('Os estados atuais determinam falha em Reflexos.', 'Current conditions cause Reflex to fail.')}</small>}
+          {hints.unable && draft.defense === 'save' && <small className="warning">{t('Os estados atuais determinam falha em Reflexo.', 'Current conditions cause Reflex to fail.')}</small>}
           {draft.defense === 'save' && (hints.ward || hints.exposed || hints.enemyExposed) && <small>
             {hints.exposed || hints.ward ? t('Estados do alvo podem impor Desvantagem. ', 'The target’s conditions can impose Hinder. ') : ''}
             {hints.enemyExposed ? t('Estados do inimigo podem conceder Vantagem. ', 'The enemy’s conditions can grant Favor. ') : ''}
-            {hints.ignoresReflexHinder ? t('A ficha ignora Desvantagem em Reflexos.', 'The sheet ignores Hinder on Reflex.') : ''}
+            {hints.ignoresReflexHinder ? t('A ficha ignora Desvantagem em Reflexo.', 'The sheet ignores Hinder on Reflex.') : ''}
           </small>}
           {draft.defense === 'save' && hints.saveNotes.map((note) => <small key={note[1]}><MechanicalText text={note[lang]} /></small>)}
           <div className="gm-fields">
@@ -154,7 +154,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
               <label className="field">{t('Tipo de dano', 'Damage type')}
                 <select value={draft.damageType ?? rules.damageType ?? ''} onChange={(event) =>
                   patch({ damageType: gmDruidDamageTypes.find((type) => type === event.currentTarget.value), weakRoll: undefined })}>
-                  <option value="">{t('Use o tipo indicado na ação', 'Use the type shown in the action')}</option>
+                  <option value="">{t('Use o tipo indicado na Ação', 'Use the type shown in the Action')}</option>
                   {gmDruidDamageTypes.map((type) => <option key={type} value={type}>{beastStatText(type[0].toUpperCase() + type.slice(1), locale === 'en')}</option>)}
                 </select>
               </label>

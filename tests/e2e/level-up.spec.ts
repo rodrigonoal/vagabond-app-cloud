@@ -21,6 +21,22 @@ async function setCreationLevel(page: Page, level: number) {
   await page.getByRole('combobox', { name: 'Nível do personagem' }).selectOption(String(level))
 }
 
+test('mostra pré-requisitos e bloqueia habilidades indisponíveis no avanço livre', async ({ page }) => {
+  await openSheet(page, advancedPlayClass('vanguard', 2))
+  await levelButton(page, 2).click()
+  const dialog = page.getByRole('dialog', { name: 'Avançar para o Nível 3' })
+  const options = await openCatalog(page, 'advance-perk')
+  const unavailable = options.locator('[data-option-id="heavy-arms"]')
+  await expect(unavailable).toBeVisible()
+  await expect(unavailable).toBeDisabled()
+  await expect(unavailable).toContainText('FOR 7+')
+  await expect(unavailable).toContainText('Armas Brancas')
+  await options.locator('[data-option-id="pack-mule"]').click()
+  await dialog.getByRole('button', { name: 'Confirmar avanço' }).click()
+  await expect(levelButton(page, 3)).toBeVisible()
+  expect((await saved(page)).progress?.advances?.at(-1)?.choices.perk).toEqual({ id: 'pack-mule' })
+})
+
 test('cria um Arlequim, aplica Foice e Alaúde e escolhe Grande Final ao subir de nível', async ({ page }) => {
   const start = advancedPlayClass('vanguard', 9)
   await openSheet(page, { ...start, heroClass: 'jester', trainings: { 0: 'detect', 1: 'brawl' }, tracking: undefined })
@@ -56,9 +72,9 @@ test('cria um Arlequim, aplica Foice e Alaúde e escolhe Grande Final ao subir d
   await expect(talents.locator('summary').filter({ hasText: 'Virtuoso' }).locator('small')).toHaveText('Arlequim · Nv. 1')
   await expect(talents.locator('summary').filter({ hasText: 'Ataque Furtivo' }).locator('small')).toHaveText('Arlequim · Nv. 6')
   await expect(talents.locator('summary').filter({ hasText: 'Provocador' }).locator('small')).toHaveText('Arlequim · Nv. 1')
-  const critical = page.getByRole('list', { name: 'Modificadores de resistência' }).getByRole('listitem')
-    .filter({ hasText: 'Reflexos · Crítico com 17 ou mais.' })
-  await expect(critical.locator('strong')).toHaveText('Reflexos')
+  const critical = page.getByRole('list', { name: 'Modificadores de Resistência' }).getByRole('listitem')
+    .filter({ hasText: 'Reflexo · Crítico com 17 ou mais.' })
+  await expect(critical.locator('strong')).toHaveText('Reflexo')
   await levelButton(page, 9).click()
   const finalLevel = page.getByRole('dialog', { name: 'Avançar para o Nível 10' })
   await finalLevel.getByLabel('Atributo a aumentar').selectOption('presence')

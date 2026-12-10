@@ -8,6 +8,7 @@ import type { GmCondition } from '@vagabond/domain/gm-table'
 import { deliveryIds } from '@vagabond/domain/spell-calculator'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { perks } from '@vagabond/rulebook/people'
+import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { equipment, weaponProperties } from '@vagabond/rulebook/gear'
 import { weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { spells } from '@vagabond/rulebook/magic'
@@ -36,7 +37,7 @@ export function GmTacticalRange({ actions, action, actor, targets, nameOf, deliv
   const affecting = conditions.filter((id) => id !== 'fatigued' && id !== 'suffocating' && id !== 'burning')
   const { average, pool } = gmActionConsequences(action)
   const die = pool?.[0]
-  const save = { reflex: t('Reflexos', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
+  const save = { reflex: t('Reflexo', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
   const facts = action && (range || showTest && action.save || average !== undefined) && <div className="gm-action-facts">
     {range && <span>{t('Alcance', 'Range')} <strong>{range.feet === null ? t('Distante', 'Far') : formatGridDistance(range.feet, english)}</strong></span>}
     {showTest && action.save && <span>{t('Teste', 'Save')} <strong>{save[action.save]}</strong></span>}
@@ -47,7 +48,7 @@ export function GmTacticalRange({ actions, action, actor, targets, nameOf, deliv
       {locked && action ? <strong>{action.names[lang]}</strong> :
       <label className="field">{t('Ação para consultar', 'Action to inspect')}<select value={action?.id ?? ''}
         onChange={(event) => selectAction(event.currentTarget.value)}>
-        <option value="">{t('Escolha uma ação', 'Choose an action')}</option>
+        <option value="">{t('Escolha uma Ação', 'Choose an Action')}</option>
         {actions.map(({ id, names }) => <option key={id} value={id}>{names[lang]}</option>)}
       </select></label>}
       {action?.id.startsWith('spell-') && <label className="field">{t('Método de entrega', 'Delivery method')}
@@ -71,7 +72,7 @@ export function GmTacticalRange({ actions, action, actor, targets, nameOf, deliv
           </li>)}</ul> : <small className="quiet">{t('Nenhum marcador na área atual.', 'No markers in the current area.')}</small>}
         </>}
       </GmInspectorSection>}
-      {blocked && <small className="warning">{t('Os PV ou Estados atuais impedem esta ação.', 'Current HP or conditions prevent this action.')}</small>}
+      {blocked && <small className="warning">{t('Os PV ou Estados atuais impedem esta Ação.', 'Current HP or conditions prevent this Action.')}</small>}
       {actor && !blocked && range?.area && (range.centered === 'chosen' || range.area === 'cone' || range.area === 'line') &&
         <button type="button" className="gm-button" aria-pressed={aiming} onClick={aim}>
           {range.centered === 'chosen' ? t('Medir centro da área', 'Measure area center') : t('Medir direção da área', 'Measure area direction')}
@@ -96,7 +97,7 @@ export function GmHeroProfile({ hero, actions }: { hero: GmHero; actions: readon
   const properties = english ? weaponPropertiesEn : weaponProperties
   const modifierLabels: Record<string, string> = {
     armor: t('Armadura', 'Armor'), speed: t('Velocidade', 'Speed'), endure: t('Fortitude', 'Endure'),
-    reflex: t('Reflexos', 'Reflex'), will: t('Vontade', 'Will'), 'cast-max': t('Limite de conjuração', 'Casting limit'),
+    reflex: t('Reflexo', 'Reflex'), will: t('Vontade', 'Will'), 'cast-max': t('Limite de Conjuração', 'Casting limit'),
     note: t('Anotação', 'Note'),
   }
   return <>
@@ -148,7 +149,7 @@ export function GmHeroProfile({ hero, actions }: { hero: GmHero; actions: readon
     {talents.length > 0 && <GmInspectorGroup title={t('Habilidades Gerais', 'Perks')}>
       <div className="gm-inspector-reference-list">
         {talents.map((perk, index) => <GmInspectorSection key={`${perk.id}-${index}`} title={english ? perk.original : perk.name}>
-          <p><MechanicalText text={english ? perk.englishText ?? perk.text : perk.text} /></p>
+          <p><MechanicalText text={english ? perk.englishText ?? englishPeopleText[`${perk.page}:${perk.original}`] ?? perk.text : perk.text} /></p>
         </GmInspectorSection>)}
       </div>
     </GmInspectorGroup>}

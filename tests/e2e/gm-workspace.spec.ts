@@ -278,7 +278,7 @@ test('adiciona Ceifador e Icemark e consulta o perigo sem inventar ataques', asy
   await expect(inspector(page).getByText(/Amorfo|Amorphous/)).toBeVisible()
 })
 
-test('consulta a conjuração ancestral importada na ação e no perfil após recarregar', async ({ page }) => {
+test('consulta a Conjuração ancestral importada na Ação e no perfil após recarregar', async ({ page }) => {
   const caster = advancedPlayClass('druid', 1)
   await page.addInitScript((choices) => {
     localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))

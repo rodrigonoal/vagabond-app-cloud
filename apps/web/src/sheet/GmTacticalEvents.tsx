@@ -30,7 +30,7 @@ function CountdownRoll({ die, apply, end }: { die: GmCountdownFace; apply: (face
       </button>
     </div>
     <div className="gm-inspector-buttons">
-      <button className="gm-button" type="submit">{t('Confirmar dado regressivo', 'Confirm countdown die')}</button>
+      <button className="gm-button" type="submit">{t('Confirmar Dado Regressivo', 'Confirm Countdown Die')}</button>
       {end && <button className="gm-button" type="button" onClick={end}>{t('Encerrar efeito', 'End effect')}</button>}
     </div>
   </form>
@@ -114,7 +114,7 @@ function GmTacticalRetreat() {
     .find(({ first, last }) => Math.max(2, total) >= first && total <= last)
   return <GmInspectorSection title={t('Retirada e rendição', 'Retreat and surrender')}>
     <div className="gm-tactical-advice">
-      <small>{rule?.[lang] ?? t('Um grupo que recua gasta a ação e o Movimento. Sem perseguição, o combate termina ao fim da rodada. Uma rendição aceita pode encerrar o combate.',
+      <small>{rule?.[lang] ?? t('Um grupo que recua gasta a Ação e o Movimento. Sem perseguição, o combate termina ao fim da rodada. Uma rendição aceita pode encerrar o combate.',
         'A retreating group spends its Action and Move. Without pursuit, combat ends after the round. An accepted surrender can end the fight.')}</small>
       <form className="gm-tactical-roll" onSubmit={(event) => {
         event.preventDefault()
@@ -161,7 +161,7 @@ function GmTacticalRecharge({ enemy, actions, edit }: { enemy: GmEnemy; actions:
           <strong>{action.names[lang]} · {entry?.die ? 'Cd' + entry.die : action.recharge}</strong>
           {entry && <small>{t('Ação em recarga', 'Action recharging')}{entry.lastRoll ? ` · ${t('Última face', 'Last face')} ${entry.lastRoll}` : ''}</small>}
           {entry?.die && <CountdownRoll die={entry.die} apply={(face) => finish(entry, face)} />}
-          {entry ? <button className="gm-button" type="button" onClick={() => finish(entry)}>{t('Liberar ação', 'Make action available')}</button>
+          {entry ? <button className="gm-button" type="button" onClick={() => finish(entry)}>{t('Liberar Ação', 'Make Action available')}</button>
             : <button className="gm-button" type="button" onClick={() => update((current) => current.recharges?.some((item) => item.action === action.id)
               ? current : { ...current, recharges: [...current.recharges ?? [], { action: action.id, die }] })}>
               {t('Registrar uso e recarga', 'Record use and recharge')}</button>}
@@ -261,12 +261,12 @@ export function GmTacticalEvents<T extends GmHero | GmEnemy>({ participant, chan
           <label className="field">{t('Como termina', 'How it ends')}<select value={duration} onChange={(event) => setDuration(event.currentTarget.value)}>
             <option value="manual">{t('Encerramento manual', 'End manually')}</option>
             <option value="intervals">{t('Após um número de intervalos', 'After a set number of intervals')}</option>
-            <option value="die">{t('Dado regressivo', 'Countdown die')}</option>
+            <option value="die">{t('Dado regressivo', 'Countdown Die')}</option>
           </select></label>
         </div>
         {duration === 'intervals' && <label className="field">{t('Intervalos restantes', 'Intervals remaining')}
           <input name="remaining" type="number" min="1" max={gmLimits.number} defaultValue="1" required /></label>}
-        {duration === 'die' && <label className="field">{t('Dado regressivo', 'Countdown die')}<select name="die" defaultValue="6">
+        {duration === 'die' && <label className="field">{t('Dado regressivo', 'Countdown Die')}<select name="die" defaultValue="6">
           {gmCountdownFaces.map((die) => <option key={die} value={die}>Cd{die}</option>)}
         </select></label>}
         {participant.conditions.length > 0 && <>

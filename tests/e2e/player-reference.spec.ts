@@ -33,8 +33,49 @@ test('apresenta a Fúria revisada e as duas concessões do Orc sem pré-requisit
 	await expect(page.locator('#perk-ancestry-beefy')).toHaveAttribute('data-selected-id', 'pack-mule');
 	const rage = page.locator('#habilidades details').filter({ has: page.locator('summary').getByText('Fúria', { exact: true }) });
 	await rage.locator('summary').click();
+	await expect(rage.locator('.ability-copy > p')).toHaveCount(3);
 	await expect(rage).toContainText('aumente em uma categoria os dados de dano das suas armas');
 	await expect(rage).not.toContainText('1 minuto');
+});
+
+test.describe('leitura de habilidades com toque', () => {
+	test.use({ hasTouch: true });
+
+	test('distingue regras e dicas em português e em inglês', async ({ page }) => {
+		await page.goto('/');
+		await chooseCatalog(page, 'ancestry', 'goblin');
+		const abilities = page.locator('#habilidades');
+		await chooseCatalog(page, 'heroClass', 'alchemist');
+		const catalyze = abilities.locator('details').filter({ has: page.locator('summary').getByText('Catálise', { exact: true }) });
+		await catalyze.locator('summary').click();
+		await expect(catalyze.locator('.ability-copy')).toContainText('Você ganha a habilidade Mãos Rápidas.');
+		await expect(catalyze.locator('strong.mechanic-key').filter({ hasText: /^Ação$/ })).toHaveCount(2);
+
+		await chooseCatalog(page, 'heroClass', 'barbarian');
+		const rage = abilities.locator('details').filter({ has: page.locator('summary').getByText('Fúria', { exact: true }) });
+		await rage.locator('summary').click();
+		const tooltip = page.getByRole('tooltip');
+		const berserk = rage.getByRole('button', { name: 'Em Fúria', exact: true });
+		const turn = rage.getByText('Turno', { exact: true }).first();
+		await expect(berserk).toHaveCSS('text-decoration-style', 'dotted');
+		await expect(berserk).toHaveCSS('color', await turn.evaluate((node) => getComputedStyle(node).color));
+		await berserk.tap();
+		await expect(tooltip).toContainText('Suas únicas Ações permitidas');
+		await berserk.press('Escape');
+		await expect(tooltip).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'EN — English', exact: true }).click();
+		const englishRage = abilities.locator('details').filter({ has: page.locator('summary').getByText('Rage', { exact: true }) });
+		if ((await englishRage.getAttribute('open')) === null) await englishRage.locator('summary').click();
+		await expect(englishRage.locator('.ability-copy > p')).toHaveCount(3);
+		const englishBerserk = englishRage.getByRole('button', { name: 'Berserk', exact: true }).first();
+		await englishRage.locator('summary').focus();
+		await page.keyboard.press('Tab');
+		await expect(englishBerserk).toBeFocused();
+		await expect(tooltip).toContainText('You can only take the Attack');
+		await englishBerserk.press('Escape');
+		await expect(tooltip).toHaveCount(0);
+	});
 });
 
 // Number of filled Complexity symbols on the 18 Playing panels, Alpha 4 pp. 29–63.
@@ -102,7 +143,7 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
-test('rola Draconato na tabela d24 e sorteia a resistência separadamente', async ({ page }) => {
+test('rola Draconato na tabela d24 e sorteia a Resistência separadamente', async ({ page }) => {
     await page.goto('/')
     const index = ancestryCatalog.findIndex(({ id }) => id === 'draken')
     await setDice(page, [6, 8], [Math.floor(index / 8) * 2 + 1, index % 8 + 1])
@@ -135,7 +176,7 @@ test('oferece Básico antes de Alquimista, com apenas o equipamento comum', asyn
     await expect(page.locator('#pack .plain-list li')).toHaveText([
         /^1 × mochila$/i, /^1 × saco de dormir$/i, /^5 × rações de viagem$/i, /^2 × tocha básica$/i, /^1 × cantil$/i,
     ])
-    await expect(page.locator('#backpack')).toHaveValue('backpack')
+    await expect(page.getByRole('checkbox', { name: 'Equipar · Mochila', exact: true })).toBeChecked()
 })
 
 test('rola classe, valores e pacote na criação e preenche somente treinos livres', async ({ page }) => {
@@ -161,8 +202,8 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     await page.getByRole('button', { name: 'Rolar d66 · Pacote inicial' }).click()
     await expect(page.locator('#pack')).toHaveAttribute('data-selected-id', 'conman')
     await expect(page.locator('#pack-input')).toHaveText('Vigarista')
-    await expect(page.locator('#backpack')).toHaveValue('backpack')
-    await expect(page.locator('#armor')).toHaveValue('light-armor')
+    await expect(page.getByRole('checkbox', { name: 'Equipar · Mochila', exact: true })).toBeChecked()
+    await expect(page.getByRole('checkbox', { name: 'Equipar · Armadura Leve', exact: true })).toBeChecked()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
     await page.setViewportSize({ width: 1440, height: 900 })
     const ancestry = (await page.locator('#ancestryTraining').boundingBox())!
@@ -276,7 +317,7 @@ test('separa as habilidades e os treinamentos por origem no resumo de Identidade
     await expect(identity.getByRole('region', { name: 'Class' }).locator(entries).filter({ hasText: 'Deft Hands' })).toBeVisible()
 })
 
-test('o elfo pode escolher qualquer perícia para a conjuração ancestral, mesmo quando muda de classe', async ({ page }) => {
+test('o elfo pode escolher qualquer perícia para a Conjuração ancestral, mesmo quando muda de classe', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/')
     await chooseCatalog(page, 'ancestry', 'elf')
@@ -317,11 +358,11 @@ test('o elfo pode escolher qualquer perícia para a conjuração ancestral, mesm
     await expect(page.locator('#magia .known-spells')).not.toContainText('Dificuldade')
 })
 
-test('sorteia a conjuração ancestral pela menor dificuldade ou usa a perícia da classe conjuradora', async ({ page }) => {
+test('sorteia a Conjuração ancestral pela menor dificuldade ou usa a perícia da classe conjuradora', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/#ficha')
     await chooseCatalog(page, 'ancestry', 'water-kindled')
-    const skill = page.getByRole('combobox', { name: 'Perícia de conjuração ancestral' })
+    const skill = page.getByRole('combobox', { name: 'Perícia de Conjuração ancestral' })
     const roll = page.getByRole('button', { name: 'Sortear perícia', exact: true })
     await expect(skill).toHaveValue('')
     await expect(roll).toBeDisabled()
@@ -636,10 +677,8 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 		.locator('.guide-text p')
 		.filter({ hasText: 'subtraia 1d6' });
 	await expect(modifiers).toBeVisible();
-	await expect(modifiers.locator('strong')).toHaveText([
-		'Vantagem',
-		'Desvantagem',
-	]);
+	await expect(modifiers.getByRole('button', { name: 'Vantagem', exact: true })).toBeVisible();
+	await expect(modifiers.getByRole('button', { name: 'Desvantagem', exact: true })).toBeVisible();
 	await expect(guide.getByText(/Com duas Vantagens e uma Desvantagem/)).toBeVisible();
 	await search.fill('Trinket');
 	await expect(
@@ -661,7 +700,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 			exact: true,
 		}),
 	).toBeVisible();
-	await search.fill('Formas de entrega');
+	await search.fill('Formas de Entrega');
 	const figures = guide.locator('.guide-delivery figure');
 	await expect(figures).toHaveCount(9);
 	await expect(figures.first()).toBeVisible();

@@ -50,7 +50,7 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await expect(page.getByRole('button', { name: 'Ver ancestralidade Anão' })).toBeFocused()
 
   await page.getByRole('button', { name: 'Ver ancestralidade Elfo' }).click()
-  await expect(page.getByRole('dialog', { name: 'Elfo' })).toContainText('pode conjurá-lo com uma perícia de sua escolha')
+  await expect(page.getByRole('dialog', { name: 'Elfo' })).toContainText('pode Conjurá-lo com uma perícia de sua escolha')
   await page.keyboard.press('Escape')
 
   await nav.getByRole('link', { name: 'Bestiário', exact: true }).click()
@@ -270,10 +270,10 @@ test('sorteia povos e classe do Spellbook Preview e exibe seus traços na ficha'
 
   await page.setViewportSize({ width: 1280, height: 900 })
   await chooseCatalog(page, 'ancestry', 'fiend')
-  await page.getByRole('combobox', { name: 'Perícia de conjuração ancestral' }).selectOption('brawl')
+  await page.getByRole('combobox', { name: 'Perícia de Conjuração ancestral' }).selectOption('brawl')
   await chooseCatalog(page, 'spell-ancestry', 'gas')
   await page.reload()
-  await expect(page.getByRole('combobox', { name: 'Perícia de conjuração ancestral' })).toHaveValue('brawl')
+  await expect(page.getByRole('combobox', { name: 'Perícia de Conjuração ancestral' })).toHaveValue('brawl')
   await expect(page.locator('#spell-ancestry')).toHaveAttribute('data-selected-id', 'gas')
   await page.getByRole('button', { name: 'EN — English' }).click()
   await expect(page.getByRole('combobox', { name: 'Ancestry casting skill' })).toHaveValue('brawl')

@@ -64,12 +64,20 @@
   background: var(--panel);
 }
 .inventory-legacy-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.manual-entry-details .inventory-item-note { margin: 0; }
+.inventory-item-note > summary { font-size: .85rem; }
+.inventory-item-note > .field { padding-inline: .5rem; }
 .inventory-overview { display: grid; gap: .33rem; margin-bottom: .49rem; }
-.play-dialog .MuiDialogContent-root:has(> .inventory-shop-toolbar) {
+.inventory-shop-dialog .MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
+  block-size: min(81dvh, 42rem);
+}
+.inventory-shop-dialog .MuiDialogContent-root {
   display: flex;
   flex-direction: column;
+  min-block-size: 0;
   padding-block-end: 0;
 }
+.inventory-shop-dialog .inventory-shop-list { flex: 1; }
 .inventory-shop-toolbar {
   flex: none;
   display: grid;
@@ -81,9 +89,18 @@
 .inventory-shop-filters button[aria-pressed='true'] { background: var(--selection); color: var(--ink); border-color: var(--accent); }
 .inventory-balance, .inventory-shop-balance { margin: 0; color: var(--muted); font-size: .9rem; }
 :is(.inventory-balance, .inventory-shop-balance) strong { color: var(--ink); }
-.inventory-balance-row { display: flex; align-items: center; gap: .35rem; }
-.inventory-balance-row .icon-action { min-block-size: 2rem; min-inline-size: 2rem; }
+#inventario-jogo > .section-heading { flex-wrap: wrap; }
+#inventario-jogo > .section-heading > span { max-width: 100%; margin-inline-start: auto; }
+.inventory-heading-actions { display: flex; align-items: center; gap: .5rem; }
+.inventory-balance-row { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.inventory-balance { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inventory-shop-actions { display: inline-flex; align-items: center; gap: .35rem; flex: none; white-space: nowrap; }
+.inventory-balance-row .icon-action { flex: none; min-block-size: 2rem; min-inline-size: 2rem; }
 .inventory-record-form { display: grid; gap: .65rem; }
+.inventory-custom-form { margin-block: .75rem; }
+.inventory-custom-form .MuiButton-root { justify-self: start; }
+.inventory-custom-form fieldset { min-inline-size: 0; }
+.inventory-custom-checks { display: flex; flex-wrap: wrap; gap: .25rem .8rem; }
 .inventory-balance-fields, .inventory-record-quantity { display: grid; gap: .4rem; }
 .inventory-balance-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .inventory-record-quantity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -137,6 +154,6 @@
 }
 
 @media (max-height: 24rem) {
-  .play-dialog .MuiDialogContent-root:has(> .inventory-shop-toolbar) { display: block; }
-  .inventory-shop-list { overflow: visible; }
+  .inventory-shop-dialog .MuiDialogContent-root { display: block; }
+  .inventory-shop-dialog .inventory-shop-list { overflow: visible; }
 }

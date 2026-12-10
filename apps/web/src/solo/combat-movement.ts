@@ -1,4 +1,5 @@
 import { feetPerSquare } from '@vagabond/domain/distance'
+import { fatiguePreventsRush } from '@vagabond/domain/sheet-tracking'
 import { gmGridSteps } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmMovementDistance, gmMovementFits, gmMovementLeg, gmReachableMovement, gmTraceMovement } from '@vagabond/domain/gm-path'
@@ -66,7 +67,7 @@ export function movementRules(hero?: HeroLink): MovementRules {
   const stunned = conditions?.includes('dazed')
   return { speed: stopped ? 0 : Math.max(0, hero?.speed ?? 0), size: hero?.small ? 0 : 1,
     footing: prone ? stunned ? 'prone-dazed' : 'prone' : stunned ? 'dazed' : 'steady',
-    weary: (hero?.fatigue ?? 0) >= 3 || !!hero?.rushBlockedByLoad, passBeings: !!hero?.skirmisher,
+    weary: fatiguePreventsRush(hero?.fatigue, hero?.ignoresFatigueForRush) || !!hero?.rushBlockedByLoad, passBeings: !!hero?.skirmisher,
     treadsLightly: hero?.treadsLightly, climb: hero?.climb, swim: hero?.swim }
 }
 

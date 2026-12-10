@@ -8,6 +8,7 @@ const draftKey = 'vagabond-character-draft'
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), draftKey)
 
 test('registra a recompensa e um tesouro sem compra e preserva ambos no backup', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   const choices = { ...advancedPlayClass('wizard', 10), name: 'Érica', tracking: { currency: 8_100 } }
   await page.addInitScript(({ key, choices }) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
@@ -20,16 +21,27 @@ test('registra a recompensa e um tesouro sem compra e preserva ambos no backup',
   await balance.getByLabel('Ouros').fill('30')
   await balance.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(inventory.locator('.inventory-balance')).toHaveText('Saldo 30 o 81 p')
+  const centers = await inventory.locator('.inventory-balance, .inventory-shop-actions > button').evaluateAll(
+    (elements) => elements.map((element) => {
+      const { y, height } = element.getBoundingClientRect()
+      return y + height / 2
+    }),
+  )
+  expect(centers).toHaveLength(3)
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(2)
   await inventory.locator('summary').filter({ hasText: /^Equipamento/ }).first().click()
-  await inventory.getByRole('button', { name: 'Registrar item recebido' }).click()
-  const loot = page.getByRole('dialog', { name: 'Registrar Item Recebido' })
+  await inventory.getByRole('button', { name: '+ Item', exact: true }).click()
+  const loot = page.getByRole('dialog', { name: 'Adicionar Item' })
+  await loot.getByRole('button', { name: 'Personalizado' }).click()
   await loot.getByLabel('Nome', { exact: true }).fill('Manifesto')
   await loot.getByLabel('Espaços por unidade').fill('1000')
-  await loot.getByRole('button', { name: 'Salvar', exact: true }).click()
-  await expect(loot.getByRole('alert')).toHaveText('Espaços insuficientes na carga.')
+  await loot.getByRole('button', { name: 'Criar e adicionar' }).click()
+  await expect(loot.getByRole('status')).toHaveText('Espaços insuficientes na carga.')
   await loot.getByLabel('Espaços por unidade').fill('1')
   await loot.getByLabel('Guardar fora da carga').check()
-  await loot.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await loot.getByRole('button', { name: 'Criar e adicionar' }).click()
+  await expect(loot.getByRole('status')).toContainText('Item adicionado · 1 × Manifesto')
+  await loot.getByRole('button', { name: 'Concluir' }).click()
   await page.reload()
   await expect(inventory.locator('.inventory-balance')).toHaveText('Saldo 30 o 81 p')
   const file = await downloadCharacter(page)
@@ -49,10 +61,8 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
   await page.addInitScript(({ key, choices }) => localStorage.setItem(key, JSON.stringify({ version: 2, choices })),
     { key: draftKey, choices: character })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Ajustar Mana', exact: true }).click()
-  await page.getByRole('button', { name: 'Diminuir · Valor', exact: true }).click()
+  await page.getByRole('button', { name: 'Diminuir · Mana', exact: true }).click()
   await expect(page.locator('#play-mana-value')).toHaveText('2 / 40')
-  await page.keyboard.press('Escape')
   const file = await downloadCharacter(page)
   const exported = await readFile(await file.path())
   const context = await browser.newContext({ viewport: { width: 320, height: 800 }, isMobile: true, hasTouch: true })

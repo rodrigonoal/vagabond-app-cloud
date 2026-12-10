@@ -56,7 +56,7 @@ export function exportMagic(sheet: Character, english: boolean) {
     ...(sheet.mana === null ? {
       recursos: english
         ? 'This character can use zero-cost castings. The current sources grant no Mana pool or numerical spending limit.'
-        : 'Esta ficha permite conjurações sem gasto de Mana. Nenhuma fonte presente concede reserva de Mana ou limite numérico de gasto.',
+        : 'Esta ficha permite Conjurações sem gasto de Mana. Nenhuma fonte presente concede reserva de Mana ou limite numérico de gasto.',
     } : {}),
   } : null
   const alchemy = sheet.formulas.length ? {

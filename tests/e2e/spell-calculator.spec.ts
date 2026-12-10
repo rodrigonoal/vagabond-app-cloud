@@ -38,7 +38,7 @@ test('estima custos a 320 px nos dois idiomas sem registrar gasto de Mana', asyn
   await expect(calculator.getByText('Comprimento · 8 m · 4 quadrados')).toBeVisible()
   await expect(calculator.getByRole('status')).toContainText('4 Mana')
   await expect(calculator.getByRole('alert')).toHaveCount(1)
-  await expect(calculator.getByRole('alert')).toHaveText('Excede o limite por conjuração.')
+  await expect(calculator.getByRole('alert')).toHaveText('Excede o limite por Conjuração.')
   await expect(calculator.getByText('Regras do feitiço', { exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
@@ -80,6 +80,7 @@ test('paga com Drenagem Vital, faz Pausa e restaura o máximo no Descanso', asyn
   const review = page.getByRole('dialog', { name: /^Conjurar ·/i })
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).tap()
   await calculator.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('freeze')
+  await expect(calculator.locator('option[value="imbue"], option[value="glyph"]')).toHaveCount(0)
   await calculator.getByRole('combobox', { name: 'Forma de Entrega' }).selectOption('cone')
   await calculator.getByRole('button', { name: /Aumentar.*Drenagem Vital/i }).tap()
   await calculator.getByRole('button', { name: 'Conjurar', exact: true }).tap()
@@ -102,7 +103,7 @@ test('paga com Drenagem Vital, faz Pausa e restaura o máximo no Descanso', asyn
   expect(tracking).not.toHaveProperty('castingHpSpent')
 })
 
-test('registra Maldição na conjuração sem ocupar a concentração', async ({ page }) => {
+test('registra Maldição na Conjuração sem ocupar a concentração', async ({ page }) => {
   await page.addInitScript((choices) => {
     const key = 'vagabond-character-draft'
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
@@ -158,7 +159,7 @@ test('registra Maldição na conjuração sem ocupar a concentração', async ({
   await expect(concentration).toContainText('Escudo Arcano')
 })
 
-test('conjura com 1d20, registra Mana uma vez e leva o efeito à concentração', async ({ page }) => {
+test('Conjura com 1d20, registra Mana uma vez e leva o efeito à concentração', async ({ page }) => {
   await page.addInitScript((choices) => {
     const key = 'vagabond-character-draft'
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, choices }))
@@ -190,6 +191,7 @@ test('conjura com 1d20, registra Mana uma vez e leva o efeito à concentração'
   await expect(await tracking()).toMatchObject({ mana: 4 })
   await confirm.tap()
   await expect(concentration).toContainText('Congelar · Cone')
+  await expect(concentration.getByRole('listitem').filter({ hasText: 'Congelar · Cone' })).toHaveAttribute('data-tone', 'cold')
   await expect.poll(tracking).toMatchObject({ mana: 2, hp: 4, concentration: ['freeze'], concentrationDeliveries: { freeze: 'cone' } })
 
   await open.tap()

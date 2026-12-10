@@ -70,7 +70,7 @@ describe('Alpha 5 · creature references for player abilities', () => {
     }
   })
 
-  it('has a bilingual action or ability entry for every indexed non-Beast creature', () => {
+  it('has a bilingual Action or ability entry for every indexed non-Beast creature', () => {
     const indexedRules = creatureProfiles.filter(({ beast }) => !beast)
     expect(Object.keys(creatureActions).sort()).toEqual(indexedRules.map(({ id }) => id).sort())
     for (const { id } of indexedRules) {

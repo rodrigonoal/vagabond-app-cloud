@@ -69,7 +69,7 @@ Em Ataques (Jogar) e no resumo de Combate (Editar), uma perícia de conjuração
 - [ ] **Língua de Prata** · `silver-tongued` · **Operational**
 - [ ] **Luz Celestial** · `celestial-illuminator` · **Operational**
 - [ ] **Magia Explosiva** · `vehement-magic` · **Operational**
-- [ ] **Mago de Batalha** · `gish` · **Operational**
+- [x] **Mago de Batalha** · `gish` · **Incorporated** quando há Feitiços · A seção Feitiços indica que armas servem como Focos de Conjuração; o talento continua consultável pelo olho.
 - [ ] **Mãos Rápidas** · `deft-hands` · **Operational**
 - [ ] **Médium** · `medium` · **Operational**
 - [ ] **Mente Aguçada** · `heightened-intellect` · **Operational**
@@ -164,7 +164,7 @@ Concede Visão Noturna, Robusto.
 
 Concede Visão Noturna, Mobilidade Tática.
 
-- [x] **Ágil** · `nimble` · **Incorporated** · Reflexos já lembra a exceção de Desvantagem, e Mobilidade Tática continua na lista.
+- [x] **Ágil** · `nimble` · **Incorporated** · Reflexo já lembra a exceção de Desvantagem, e Mobilidade Tática continua na lista.
 - [x] **Catador** · `scavenger` · **Incorporated** · A Vantagem contra Enjoado já aparece em Resistências.
 - [x] **Noturno** · `darksight` · **Grant** · A regra continua no talento concedido Visão Noturna.
 
@@ -191,7 +191,7 @@ Concede Reflexos Felinos.
 
 Concede Mobilidade Tática.
 
-- [x] **Ágil** · `nimble` · **Incorporated** · Reflexos já lembra a exceção de Desvantagem, e Mobilidade Tática continua na lista.
+- [x] **Ágil** · `nimble` · **Incorporated** · Reflexo já lembra a exceção de Desvantagem, e Mobilidade Tática continua na lista.
 - [x] **Destemido** · `fearless` · **Incorporated** · A nota de Vontade informa quando repetir a falha e o limite de uma vez por teste.
 - [ ] **Sortudo** · `tricksy` · **Operational**
 
@@ -276,7 +276,7 @@ Concede Provocador.
 - [x] **Arquétipo Híbrido** · `jester-hybrid` · **Incorporated** · nível 1 · As habilidades herdadas já usam o nível de Arlequim.
 - [x] **Foice e Alaúde** · `jester-sickle-and-lute` · **Grant** · nível 1 · O talento escolhido tem entrada própria, e o outro aparece ao atingir o nível 6. Visível enquanto a escolha inicial estiver pendente.
 - [ ] **Zombaria** · `jester-mockery` · **Operational** · nível 1
-- [x] **Manobras Ardilosas** · `jester-tricky-maneuvers` · **Incorporated** · nível 2 · A nota de Reflexos já mostra o limiar de crítico calculado.
+- [x] **Manobras Ardilosas** · `jester-tricky-maneuvers` · **Incorporated** · nível 2 · A nota de Reflexo já mostra o limiar de crítico calculado.
 - [ ] **Maré de Sorte** · `jester-lucky-streak` · **Operational** · nível 4
 - [x] **Aprimoramento de Foice e Alaúde** · `jester-sickle-lute-enhancement` · **Grant** · nível 6 · A segunda habilidade herdada tem entrada própria. Visível enquanto a escolha inicial estiver pendente.
 - [ ] **Provocação Perfeita** · `jester-perfect-goad` · **Operational** · nível 8
@@ -360,7 +360,7 @@ Concede Cura Aprimorada.
 Concede Passar a Rasteira.
 
 - [ ] **Passo Inspirador** · `step-up` · **Operational** · nível 1
-- [x] **Pés Ligeiros** · `footloose` · **Incorporated** · nível 1 · Reflexos já indica os dois d20, e Passar a Rasteira aparece separadamente.
+- [x] **Pés Ligeiros** · `footloose` · **Incorporated** · nível 1 · Reflexo já indica os dois d20, e Passar a Rasteira aparece separadamente.
 - [ ] **Esquiva** · `dancer-evasive` · **Operational** · nível 2
 - [ ] **Cativar** · `dancer-captivator` · **Operational** · nível 4
 - [ ] **Ritmo Imparável** · `dancer-don-t-stop-me-now` · **Operational** · nível 6

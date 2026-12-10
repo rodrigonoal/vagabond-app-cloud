@@ -83,6 +83,7 @@ async function seed(actor, index) {
   const login = await identity.auth.api.signInUsername({ body: { username, password }, asResponse: true })
   assert.equal(login.status, 200)
   assert.equal((await login.json()).user.id, actor)
+  await postgres.query('insert into private.gm_accounts (account_id) values ($1)', [actor])
   const session = { actor, cookie: login.headers.getSetCookie()[0].split(';', 1)[0] }
   session.hero = await call(session, '/heroes/import', 'POST', example, 201)
   const campaign = await call(session, '/campaigns', 'POST', { name: 'Isolated benchmark' }, 201)

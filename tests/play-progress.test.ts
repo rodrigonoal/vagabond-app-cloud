@@ -57,7 +57,7 @@ it('registra diretamente XP e Destino e rejeita totais inválidos ou já usados'
   expect(recordProgress(next.progress!, { type: 'milestones', total: 1 }).milestones).toBe(1)
 })
 
-it('reproduz as tabelas de conjuração, fórmulas e Ataque furtivo para todas as classes do livro', () => {
+it('reproduz as tabelas de Conjuração, fórmulas e Ataque furtivo para todas as classes do livro', () => {
   type Row = { level: number; casting?: number[]; alchemy?: number[]; sneakAttack?: string }
   for (const entry of classes) {
     const table: Row[] = classReference[entry.id as keyof typeof classReference].progression

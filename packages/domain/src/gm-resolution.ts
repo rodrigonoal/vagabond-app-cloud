@@ -77,17 +77,20 @@ export function gmMatchingRecipient(recipients: readonly GmResolutionRecipient[]
   return target && recipients.find((candidate) => candidate.type === target.type && candidate.id === target.id && candidate.name === target.name)
 }
 
+function gmGenerallyVulnerable(conditions: readonly GmCondition[]) {
+  return gmImmobile(conditions) || conditions.some((id) => id === 'vulnerable' || id === 'blinded' || id === 'restrained')
+}
+
 export function gmResistanceHints(actor: GmEnemy, target: GmResolutionRecipient | undefined, action: GmTacticalAction | undefined, save = action?.save) {
   const conditions = target?.participant?.conditions ?? []
   const combat = target?.type === 'hero' ? (target.participant as GmHero).combat : undefined
   const attack = gmIsAttack(action)
   const check = {
     ward: conditions.includes('confused'),
-    exposed: attack && (conditions.includes('vulnerable') || conditions.includes('blinded') || conditions.includes('restrained') ||
-      action?.kind === 'melee' && conditions.includes('prone')) || save === 'reflex' && conditions.includes('prone'),
+    exposed: attack && (gmGenerallyVulnerable(conditions) || action?.kind === 'melee' && conditions.includes('prone'))
+      || save === 'reflex' && conditions.includes('prone'),
     unable: save === 'reflex' && gmImmobile(conditions),
-    enemyExposed: attack && actor.conditions.some((condition) => condition === 'vulnerable' || condition === 'blinded' || condition === 'restrained')
-      || actor.conditions.includes('confused'),
+    enemyExposed: attack && gmGenerallyVulnerable(actor.conditions) || actor.conditions.includes('confused'),
     confusedActor: actor.conditions.includes('confused'),
     saveNotes: combat?.saveNotes ?? [],
     ignoresReflexHinder: !!combat?.ignoresReflexHinder && save === 'reflex',

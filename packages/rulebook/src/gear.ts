@@ -38,8 +38,12 @@ export interface GearItem {
 	description?: string;
 	weapon?: WeaponProfile;
 	armor?: { rating: number; might: number };
+	armorWeight?: 'light' | 'medium' | 'heavy';
 	clothing?: boolean;
 	backpack?: boolean;
+	focus?: boolean;
+	deck?: boolean;
+	consumable?: true;
 	transport?: number;
 	transportBonus?: number;
 	travelSpeed?: number;
@@ -48,6 +52,7 @@ export interface GearItem {
 	unit?: string;
 	ammunition?: { kind: AmmoKind; container: boolean };
 	metal?: boolean | 'table';
+	materialName?: string;
 	ruling?: keyof typeof gearRulings;
 }
 
@@ -82,6 +87,8 @@ export interface StartingPack {
 }
 
 export const coinValues = { gold: 10_000, silver: 100, copper: 1 } as const;
+export const supplyPortionValue = coinValues.gold / 10;
+export const ingredientHandfulValue = supplyPortionValue;
 export const startingWealth = 3 * coinValues.gold;
 export const inventoryRules = {
 	baseSlots: 8,
@@ -107,18 +114,6 @@ function money(printed: string): number {
 }
 
 export const gearRulings = {
-	bucket: {
-		name: 'Preço do balde',
-		pages: [78, 79, 81],
-		description:
-			'O mesmo balde de 1 espaço custa 5 pratas nas listas de alquimia e ferragens e 5 cobres na lista de recipientes. Confirme qual preço vale na loja da campanha.',
-	},
-	sack: {
-		name: 'Espaços do saco',
-		pages: [80, 81],
-		description:
-			'O saco de 1 cobre tem 0 espaços na lista de culinária e 1 na de ferragens. O mestre determina qual linha representa o saco adquirido.',
-	},
 	candle: {
 		name: 'Vela comum',
 		pages: [79, 83, 84],
@@ -135,25 +130,13 @@ export const gearRulings = {
 		name: 'Perfil do garrote',
 		pages: [75, 77, 114],
 		description:
-			'O pacote de Espião contém um garrote. A tabela de armas não informa o perfil do item. O ataque de um inimigo com garrote tem regras de inimigo. Confirme os espaços do item com o mestre e combine seu perfil antes de usá-lo como arma.',
-	},
-	canOpener: {
-		name: 'Espaços do abridor de latas',
-		pages: [74, 80],
-		description:
-			'A tabela indica um traço em vez de um número de espaços para o abridor de latas. O mestre determina se ele ocupa espaço e se usa a regra de agrupamento.',
-	},
-	nobleBullets: {
-		name: 'Munição do pacote de Nobre',
-		pages: [75, 76],
-		description:
-			'O pacote contém uma pistola e balas, sem indicar quantidade ou recipiente. Confirme com o mestre se a munição vem numa caixa ou em uma quantidade definida de balas avulsas.',
+			'O pacote de Espião contém um garrote. A tabela de armas não informa seu perfil. O ataque de um inimigo com garrote tem regras de inimigo; combine o perfil do item com o mestre antes de usá-lo como arma.',
 	},
 	materials: {
 		name: 'Lotes de materiais fracionários',
 		pages: [19, 75, 78, 188],
 		description:
-			'A lista de compras registra materiais no valor de 1 ouro por 1 espaço. Há lotes iniciais de 50 pratas e regras para recolher materiais por outros valores. O livro não fornece uma regra geral de conversão de qualquer valor em espaços.',
+			'Materiais de fabricação são vendidos em lotes de valor à escolha. Ingredientes de cozinha são vendidos por punhado: 10 punhados custam 1 ouro. Para a carga, some o valor restante de cada tipo separadamente e conte 1 espaço por ouro completo, sem arredondar para cima. Ambos podem ser usados em alquimia e na Transmutação Mercantil.',
 	},
 	metal: {
 		name: 'Fabricação em metal',
@@ -181,17 +164,17 @@ export const weaponProperties: Record<
 	defense: {
 		name: 'Defesa',
 		description:
-			'Faça um teste de ataque em lugar de um teste de resistência de Reflexos. Se passar, role o dado de dano de cada arma equipada com Defesa e reduza o dano recebido pelo maior resultado. Com um crítico, pode somar o atributo à redução de dano.',
+			'Faça um Teste de ataque em lugar de um Teste de Resistência de Reflexo. Se passar, role o dado de dano de cada arma equipada com Defesa e reduza o dano recebido pelo maior resultado. Com um crítico, pode somar o atributo à redução de dano.',
 	},
 	grapple: {
 		name: 'Agarrar',
 		description:
-			'Você pode agarrar com o teste de ataque, sem causar dano. O alvo deve estar ao alcance e ter no máximo um tamanho acima do seu. Ele fica Contido até sair do alcance. Mover um alvo menor consigo não custa Velocidade extra. Para mover a si e um alvo do seu tamanho ou maior, gaste movimento em dobro. Inimigos agarram ao aplicar um efeito que causa Contido. Um herói agarrado pode usar uma Ação para fazer um teste de resistência de Fortitude ou Reflexos. Se passar, escapa e recupera metade da velocidade. Um inimigo agarrado pode usar uma Ação para obrigar o herói a fazer o teste. Se o herói falhar, o inimigo escapa e recupera metade da velocidade.',
+			'Você pode agarrar com o Teste de ataque, sem causar dano. O alvo deve estar ao alcance e ter no máximo um tamanho acima do seu. Ele fica Contido até sair do alcance. Mover um alvo menor consigo não custa Velocidade extra. Para mover a si e um alvo do seu tamanho ou maior, gaste movimento em dobro. Inimigos agarram ao aplicar um efeito que causa Contido. Um herói agarrado pode usar uma Ação para fazer um Teste de Resistência de Fortitude ou Reflexo. Se passar, escapa e recupera metade da velocidade. Um inimigo agarrado pode usar uma Ação para obrigar o herói a fazer o teste. Se o herói falhar, o inimigo escapa e recupera metade da velocidade.',
 	},
 	keen: {
 		name: 'Afiada',
 		description:
-			'O teste de ataque obtém crítico com um resultado um ponto menor no dado.',
+			'O Teste de ataque obtém crítico com um resultado um ponto menor no dado.',
 	},
 	long: { name: 'Longa', description: 'Dobre o alcance da arma.' },
 	thrown: {
@@ -209,7 +192,7 @@ export const equipmentRules = [
 	{
 		name: 'Inventário',
 		description:
-			'Você pode carregar até 8 + Força espaços. De 1 a 10 unidades do mesmo item de 0 espaços ocupam 1 espaço. Um objeto de 1 espaço cabe em uma mão. Um objeto de 2 ou 3 espaços exige as duas mãos para carregar, e o de 3 é pesado. Moedas não ocupam espaços. Um conjunto de roupas vestido ocupa 0 espaços. Armaduras ocupam seus espaços normalmente. Cada ponto de Fadiga ocupa 1 espaço. Se o inventário estiver cheio, você não pode usar a ação Correr. Com Fadiga 3 ou mais, você também não pode Correr. Com Fadiga 5, seus PV atuais e máximos ficam em 0.',
+			'Você pode carregar até 8 + Força espaços. De 1 a 10 unidades do mesmo item de 0 espaços ocupam 1 espaço. Um objeto de 1 espaço cabe em uma mão. Um objeto de 2 ou 3 espaços exige as duas mãos para carregar, e o de 3 é pesado. Moedas não ocupam espaços. Um conjunto de roupas vestido ocupa 0 espaços. Armaduras ocupam seus espaços normalmente. Cada ponto de Fadiga ocupa 1 espaço. Se o inventário estiver cheio, você não pode usar a Ação Correr. Com Fadiga 3 ou mais, você também não pode Correr. Com Fadiga 5, seus PV atuais e máximos ficam em 0.',
 	},
 	{
 		name: 'Itens fora do catálogo',
@@ -219,7 +202,7 @@ export const equipmentRules = [
 	{
 		name: 'Armaduras',
 		description:
-			'Só uma armadura vestida concede seu valor de Armadura. Seu valor de Armadura reduz o dano recebido, exceto dano de condições. Se sua Força estiver abaixo do requisito, você fica Contido. Sua velocidade fica em 0, seus ataques e testes de resistência contra ataques têm Desvantagem, e ataques contra você e testes de resistência contra seus ataques têm Vantagem. Vestir ou retirar uma armadura leva 1 Cena de 10 minutos. Some os espaços da armadura vestida à dificuldade de Reflexos.',
+			'Só uma armadura vestida concede seu valor de Armadura. Seu valor de Armadura reduz o dano recebido, exceto dano de condições. Se sua Força estiver abaixo do requisito, você fica Contido. Sua velocidade fica em 0, seus ataques e Testes de Resistência contra ataques têm Desvantagem, e ataques contra você e Testes de Resistência contra seus ataques têm Vantagem. Vestir ou retirar uma armadura leva 1 Cena de 10 minutos. Some os espaços da armadura vestida à dificuldade de Reflexo.',
 	},
 	{
 		name: 'Armas e empunhadura',
@@ -239,7 +222,7 @@ export const equipmentRules = [
 	{
 		name: 'Armas improvisadas',
 		description:
-			'Use o perfil de uma arma convencional comparável. Você pode usar Ofício para o teste de ataque. A arma improvisada quebra em uma rolagem de dano de 1.',
+			'Use o perfil de uma arma convencional comparável. Você pode usar Ofício para o Teste de ataque. A arma improvisada quebra em uma rolagem de dano de 1.',
 	},
 	{
 		name: 'Montarias',
@@ -285,7 +268,7 @@ export const metals: Metal[] = [
 		multiplier: 100,
 		countdown: true,
 		description:
-			'O dado de dano de uma arma é um dado de contagem regressiva. Uma armadura perde 1 ponto de Armadura depois de sofrer dano e quebra ao chegar a 0.',
+			'O dado de dano de uma arma é um Dado de Contagem Regressiva. Uma armadura perde 1 ponto de Armadura depois de sofrer dano e quebra ao chegar a 0.',
 	},
 	{ id: 'iron', name: 'Ferro', original: 'Iron', page: 74, multiplier: 1 },
 	{
@@ -1010,9 +993,9 @@ const supplies: GearItem[] = [
 			'bucket',
 			'Balde',
 			'Bucket',
-			'5s',
+			'5c',
 			1,
-			{ description: 'Comporta 1 galão.', ruling: 'bucket' },
+			{ description: 'Comporta 1 galão.' },
 		],
 		[
 			'cauldron',
@@ -1420,7 +1403,7 @@ const supplies: GearItem[] = [
 			{
 				ruling: 'spellbook',
 				description:
-					'Relíquia e Foco. Quem lê um feitiço inscrito pode conjurá-lo como se o conhecesse. Quem fabrica o livro deve conhecer os feitiços que inscreve e pode fabricá-lo com a atividade Estudar. Seu valor é 30 ouros, multiplicado por dez para cada feitiço adicional.',
+					'Relíquia e Foco. Quem lê um feitiço inscrito pode Conjurá-lo como se o conhecesse. Quem fabrica o livro deve conhecer os feitiços que inscreve e pode fabricá-lo com a atividade Estudar. Seu valor é 30 ouros, multiplicado por dez para cada feitiço adicional.',
 			},
 		],
 		[
@@ -1431,7 +1414,7 @@ const supplies: GearItem[] = [
 			1,
 			{
 				description:
-					'Você pode segurar o Foco em uma mão para conjurar. A aparência fica à sua escolha.',
+					'Você pode segurar o Foco em uma mão para Conjurar. A aparência fica à sua escolha.',
 			},
 		],
 		['wood-stake', 'Estaca de madeira', 'Wood stake', '2c', 1],
@@ -1534,8 +1517,7 @@ const supplies: GearItem[] = [
 			'Abridor de latas',
 			'Can opener',
 			'5s',
-			null,
-			{ ruling: 'canOpener' },
+			0,
 		],
 		['cooking-tools', 'Utensílios de cozinha', 'Cooking Tools', '50s', 2],
 		[
@@ -1636,7 +1618,7 @@ const supplies: GearItem[] = [
 					'Uma ração equivale à comida de um dia. Uma vez por Jornada, você pode fazer uma Pausa, consumir uma ração e beber água para recuperar PV iguais à sua Força.',
 			},
 		],
-		['sack', 'Saco', 'Sack', '1c', 0, { ruling: 'sack' }],
+		['sack', 'Saco', 'Sack', '1c', 0],
 		[
 			'common-spices',
 			'Tempero comum',
@@ -2086,8 +2068,8 @@ const supplies: GearItem[] = [
 			'ingredients',
 			'Ingredientes de cozinha',
 			'Ingredients',
-			null,
-			null,
+			'10s',
+			0,
 			{
 				description:
 					'O pacote de Cozinheiro contém um lote de ingredientes no valor de 1 ouro.',
@@ -2099,20 +2081,12 @@ const supplies: GearItem[] = [
 			'Garrote',
 			'Garrote',
 			null,
-			null,
+			0,
 			{
 				description:
-					'O pacote de Espião contém um garrote. Combine com o mestre os espaços e o perfil de arma antes de usá-lo.',
+					'O pacote de Espião contém um garrote. Combine com o mestre o perfil de arma antes de usá-lo.',
 				ruling: 'garrote',
 			},
-		],
-		[
-			'noble-bullets',
-			'Balas do pacote de Nobre',
-			'Bullets (Noble)',
-			null,
-			null,
-			{ ruling: 'nobleBullets' },
 		],
 	]),
 ];
@@ -2155,7 +2129,7 @@ const packRows: PackRow[] = [
 		'87s',
 		[
 			'alchemy-tools',
-			{ id: 'materials', quantity: 1, materialValue: 10000 },
+			{ id: 'materials', quantity: 10, materialValue: supplyPortionValue },
 			'light-armor',
 		],
 	],
@@ -2167,7 +2141,7 @@ const packRows: PackRow[] = [
 		'60s',
 		[
 			'alchemy-tools',
-			{ id: 'materials', quantity: 1, materialValue: 10000 },
+			{ id: 'materials', quantity: 10, materialValue: supplyPortionValue },
 			{ id: 'dagger', quantity: 2 },
 			'poison-basic',
 			'light-armor',
@@ -2191,7 +2165,7 @@ const packRows: PackRow[] = [
 			'warhammer',
 			'heavy-armor',
 			'blacksmithing-tools',
-			{ id: 'materials', quantity: 1, materialValue: 5000 },
+			{ id: 'materials', quantity: 5, materialValue: supplyPortionValue },
 		],
 	],
 	[
@@ -2247,7 +2221,7 @@ const packRows: PackRow[] = [
 		'76s',
 		[
 			'cooking-tools',
-			{ id: 'ingredients', quantity: 1, materialValue: 10000 },
+			{ id: 'ingredients', quantity: 10, materialValue: ingredientHandfulValue },
 			'flour',
 			'mess-kit',
 			'iron-pan',
@@ -2333,7 +2307,7 @@ const packRows: PackRow[] = [
 		[
 			'staff',
 			'herbalism-tools',
-			{ id: 'materials', quantity: 1, materialValue: 5000 },
+			{ id: 'materials', quantity: 5, materialValue: supplyPortionValue },
 			'hooded-lantern',
 			'tarot-cards',
 		],
@@ -2424,7 +2398,7 @@ const packRows: PackRow[] = [
 		[
 			'shortsword',
 			'handgun',
-			'noble-bullets',
+			'bullet-box',
 			'formal-clothes',
 			'mirror',
 			'signet-ring',
@@ -2448,7 +2422,7 @@ const packRows: PackRow[] = [
 			'trinket',
 			{ id: 'dagger', quantity: 2 },
 			'herbalism-tools',
-			{ id: 'materials', quantity: 1, materialValue: 10000 },
+			{ id: 'materials', quantity: 10, materialValue: supplyPortionValue },
 		],
 	],
 	[
@@ -2460,7 +2434,7 @@ const packRows: PackRow[] = [
 		[
 			'med-kit',
 			'herbalism-tools',
-			{ id: 'materials', quantity: 1, materialValue: 5000 },
+			{ id: 'materials', quantity: 5, materialValue: supplyPortionValue },
 			{ id: 'antitoxin', quantity: 2 },
 		],
 	],
@@ -2526,7 +2500,7 @@ const packRows: PackRow[] = [
 		'60s',
 		[
 			'tinker-tools',
-			{ id: 'materials', quantity: 1, materialValue: 10000 },
+			{ id: 'materials', quantity: 10, materialValue: supplyPortionValue },
 			'crossbow',
 			'bolt-case',
 		],

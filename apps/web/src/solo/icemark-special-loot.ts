@@ -6,7 +6,7 @@ const rows: readonly (readonly [last: number, silver: number, ...name: Text])[] 
   [4, 20, 'Luvas do furto rápido', 'Gloves of Quick Theft'],
   [6, 30, 'Cota revigorante', 'Invigorate Mail Armour'],
   [8, 30, 'Cutelo do açougueiro', 'Butcher’s Cleaver'],
-  [10, 15, 'Amuleto de resistência', 'Amulet of Endurance'],
+  [10, 15, 'Amuleto de Resistência', 'Amulet of Endurance'],
   [12, 30, 'Cota do carrasco', 'Executioner’s Mail'],
   [14, 15, 'Chicote do mestre dos lobos', 'Wolfmaster’s Whip'],
   [16, 15, 'Manto negro de subterfúgio', 'Black Subterfuge Cloak'],

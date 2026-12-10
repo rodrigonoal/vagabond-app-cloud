@@ -140,7 +140,7 @@ export const beastDescriptions = {
     en: 'The giant slug glides on a muscular foot and leaves a trail of mucus. Its eyes sit on the tips of its upper feelers, and it can spit acid.',
   },
   thunderfoot: {
-    pt: 'A cada passo, as patas do Pé-de-trovão batem com força no solo. A cauda pesada varre o chão quando ele vira de lado.',
+    pt: 'A cada passo, as patas do Pé-de-trovão batem pesadamente no solo. A cauda pesada varre o chão quando ele vira de lado.',
     en: 'Thunderfoot’s feet pound the ground with every step. Its heavy tail sweeps low as the creature turns.',
   },
   triceratops: {

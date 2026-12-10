@@ -210,7 +210,7 @@ const alchemyClauses = [
 		'alchemists-fire',
 		83,
 		'Explosivo',
-		"d6 de dano|Em Chamas (d6)|gaste uma ação",
+		"d6 de dano|Em Chamas (d6)|gaste uma Ação",
 		"d6 damage|Burning (d6)|uses an Action",
 	],
 	[
@@ -238,7 +238,7 @@ const alchemyClauses = [
 		'candle-calming',
 		83,
 		'Tocha',
-		'aroma fresco|Seres na Luz|Vantagem em testes de resistência|Em Fúria ou Amedrontado',
+		'aroma fresco|Seres na Luz|Vantagem em Testes de Resistência|Em Fúria ou Amedrontado',
 		'fresh, crisp odor|Those in its Light|Favor on Saves|Berserk or Frightened',
 	],
 	[
@@ -252,7 +252,7 @@ const alchemyClauses = [
 		'candle-restful',
 		84,
 		'Tocha',
-		"distância Imediata|Pausa sob essa luz|Vantagem|resistência de Vontade da Jornada",
+		"distância Imediata|Pausa sob essa luz|Vantagem|Resistência de Vontade da Jornada",
 		"out to Close|Breather in the light|Favor|next Will Save that Shift",
 	],
 	[
@@ -378,7 +378,7 @@ const alchemyClauses = [
 		'oil-crones-ire',
 		86,
 		'Óleo',
-		"explodir|capaz de conjurar|Concentração do alvo termina",
+		"explodir|capaz de Conjurar|Concentração do alvo termina",
 		"Explode|capable of Casting|target’s Focus",
 	],
 	[
@@ -505,7 +505,7 @@ const alchemyClauses = [
 		'potion-gaseous-form',
 		87,
 		'Poção',
-		"1 hora|nuvem de gás|solta imediatamente tudo|não pode equipar nada, atacar nem conjurar|frestas|Imune ao dano de ataques feitos sem Relíquias",
+		"1 hora|nuvem de gás|solta imediatamente tudo|não pode equipar nada, atacar nem Conjurar|frestas|Imune ao dano de ataques feitos sem Relíquias",
 		"1 Hour|cloud of gas|immediately drop everything equipped|cannot equip anything, attack, or Cast|seep through cracks|Immune to damage from attacks made without Relics",
 	],
 	[
@@ -547,28 +547,28 @@ const alchemyClauses = [
 		'potion-invisibility',
 		87,
 		'Poção',
-		"veste ou carrega|Invisíveis por até 1 hora|ataca ou conjura",
+		"veste ou carrega|Invisíveis por até 1 hora|ataca ou Conjura",
 		"everything you wear or carry|Invisible for up to 1 Hour|attack or Cast",
 	],
 	[
 		'potion-invulnerability-i',
 		87,
 		'Poção',
-		'1 minuto|+1 de Armadura e em testes de resistência|outra Poção de Invulnerabilidade por 1 dia',
+		'1 minuto|+1 de Armadura e em Testes de Resistência|outra Poção de Invulnerabilidade por 1 dia',
 		'1 Minute|+1 to Armor and Saves|another Invulnerability Potion for 1 Day',
 	],
 	[
 		'potion-invulnerability-ii',
 		87,
 		'Poção',
-		'1 minuto|+2 de Armadura e em testes de resistência|outra Poção de Invulnerabilidade por 1 dia',
+		'1 minuto|+2 de Armadura e em Testes de Resistência|outra Poção de Invulnerabilidade por 1 dia',
 		'1 Minute|+2 to Armor and Saves|another Invulnerability Potion for 1 Day',
 	],
 	[
 		'potion-invulnerability-iii',
 		87,
 		'Poção',
-		'1 minuto|+3 de Armadura e em testes de resistência|outra Poção de Invulnerabilidade por 1 dia',
+		'1 minuto|+3 de Armadura e em Testes de Resistência|outra Poção de Invulnerabilidade por 1 dia',
 		'1 Minute|+3 to Armor and Saves|another Invulnerability Potion for 1 Day',
 	],
 	[
@@ -603,7 +603,7 @@ const alchemyClauses = [
 		'potion-polymorph',
 		87,
 		'Poção',
-		"1 hora|Metamorfose|Velocidade, sentidos, Armadura, imunidades, fraquezas, ações e habilidades|não escolher uma forma",
+		"1 hora|Metamorfose|Velocidade, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades|não escolher uma forma",
 		"1 Hour|as with Polymorph|Speed, Senses, Armor, immunities, weaknesses, Actions, and Abilities|do not choose a form",
 	],
 	[
@@ -631,21 +631,21 @@ const alchemyClauses = [
 		'potion-cold-resistance',
 		88,
 		'Poção',
-		'1 hora|protegido contra o Frio Extremo|testes de resistência contra ataques e magia de frio recebem +2|reduz dano de frio recebido em 1 por dado',
+		'1 hora|protegido contra o Frio Extremo|Testes de Resistência contra ataques e magia de frio recebem +2|reduz dano de frio recebido em 1 por dado',
 		"1 Hour|aren't harmed by Blistering Cold|+2 bonus to Saves against Cold-based attacks and magic|reduce any Cold damage they take by 1 per die",
 	],
 	[
 		'potion-fire-resistance',
 		88,
 		'Poção',
-		'1 hora|protegido contra o Calor Sufocante|testes de resistência contra ataques e magia de fogo recebem +2|reduz dano de fogo recebido em 1 por dado',
+		'1 hora|protegido contra o Calor Sufocante|Testes de Resistência contra ataques e magia de fogo recebem +2|reduz dano de fogo recebido em 1 por dado',
 		"1 Hour|aren't harmed by Sweltering Heat|+2 bonus to Saves against Fire-based attacks and magic|reduce any Fire damage they take by 1 per die",
 	],
 	[
 		'potion-shock-resistance',
 		88,
 		'Poção',
-		'1 hora|testes de resistência contra Atordoado, Paralisado, ataques e magia de choque recebem +2|Reduza dano de choque recebido em 1 por dado',
+		'1 hora|Testes de Resistência contra Atordoado, Paralisado, ataques e magia de choque recebem +2|Reduza dano de choque recebido em 1 por dado',
 		'1 Hour|+2 bonus to Saves against being Dazed, Paralyzed, and Shock-based attacks and magic|reduce any Shock damage they take by 1 per die',
 	],
 	[
@@ -701,7 +701,7 @@ const alchemyClauses = [
 		'splash-catalyst',
 		88,
 		'Explosivo',
-		"outro item alquímico|mesmo teste de ataque|distância Imediata do alvo",
+		"outro item alquímico|mesmo Teste de ataque|distância Imediata do alvo",
 		"another Alchemical Item|same Attack Check|Close to the target",
 	],
 	[
@@ -849,7 +849,7 @@ describe('inventário independente de feitiços da Alpha 5', () => {
 	);
 
   it.each([
-    ['adhere', 'gastar uma ação para usar o Movimento', 'unless they take an Action'],
+    ['adhere', 'gastar uma Ação para usar o Movimento', 'unless they take an Action'],
     ['animate', 'se torna um Artificial', 'uses the Object Armor'],
     ['aqua', 'Item solto de até 2 Espaços', 'unsecured Item of 2 or fewer Slots'],
     ['babble', 'o que os outros entendem', 'what others comprehend'],
@@ -871,13 +871,13 @@ describe('inventário independente de feitiços da Alpha 5', () => {
     ['hymn', 'Em Fúria e Amedrontado', 'Berserk and Frightened'],
     ['junk', 'Desmonte um Item', 'Scraps a'],
     ['kinesis', 'a alcance Próximo dele', 'within Near of the Target'],
-    ['knock', 'ação Usar', 'Use Action'],
+    ['knock', 'Ação Usar', 'Use Action'],
     ['leech', 'metade dos PV que ele perdeu', 'half the HP the Target loses'],
     ['levitate', 'Objetos Grandes ou maiores', 'Large and larger Objects'],
     ['life', '5 de Fadiga', '5 Fatigue'],
     ['mend', 'que não seja Relíquia', 'non-Relic Objects'],
     ['mirage', 'estacionário', 'stationary'],
-    ['missile', 'dispensa teste de conjuração', 'does not require a Cast Check'],
+    ['missile', 'dispensa Teste de Conjuração', 'does not require a Cast Check'],
     ['mute', 'dentro da Forma de Entrega', 'within the delivery'],
     ['polymorph', 'tenham DV iguais ou inferiores ao seu nível', 'HD no higher than your Level'],
     ['portal', 'Objetos atravessam sem Mana', 'Objects teleport for free'],
@@ -899,7 +899,7 @@ describe('inventário independente de feitiços da Alpha 5', () => {
     expect(bySpell.get('morph')?.original).toBe('Disguise');
   });
 
-	it('preserva custos, formas de entrega e Concentração das pp. 10 e 91', () => {
+	it('preserva custos, Formas de Entrega e Concentração das pp. 10 e 91', () => {
 		expect(
 			Object.fromEntries(deliveries.map(({ id, cost }) => [id, cost])),
 		).toEqual({
@@ -914,7 +914,7 @@ describe('inventário independente de feitiços da Alpha 5', () => {
 			touch: 0,
 		});
 		expect(castingRules.join(' ')).toMatch(
-			/teste de resistência que falhou por 5 ou mais/,
+			/teste de resistência que falhou por 5 ou mais/i,
 		);
 		expect(castingRules.join(' ')).toMatch(
 			/primeira vez em cada Rodada que um Ser involuntário/,
@@ -922,7 +922,7 @@ describe('inventário independente de feitiços da Alpha 5', () => {
 		expect(castingRules.join(' ')).toMatch(/1d6 por ponto de Mana/);
 		expect(
 			deliveries.find(({ id }) => id === 'imbue')?.description,
-		).toContain('1 Mana para conjurar contra um alvo atingido');
+		).toContain('1 Mana para Conjurar contra um alvo atingido');
 		expect(deliveries.find(({ id }) => id === 'line')?.upcast).toContain(
 			'dobram o custo',
 		);
@@ -1206,7 +1206,7 @@ describe('itens alquímicos e fórmulas', () => {
 	])('%s compartilha o procedimento de controle', (id) => {
 		verifyAlchemyClauses(
 			id,
-			'Durante 1 hora|usar uma ação ou abrir mão do movimento|mantendo Concentração|resistência de Vontade|Em caso de sucesso|Enfeitiçado e sob seu controle enquanto durar o efeito|dano a si mesmo',
+			'Durante 1 hora|usar uma Ação ou abrir mão do Movimento|mantendo Concentração|Resistência de Vontade|Em caso de sucesso|Enfeitiçado e sob seu controle enquanto durar o efeito|dano a si mesmo',
 			'For 1 Hour|use an Action or skip their Move and Focus|Will Save when Focus begins|On a pass|Charmed and under their control for the duration|harm itself',
 		);
 	});

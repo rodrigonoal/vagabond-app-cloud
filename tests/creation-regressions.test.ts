@@ -92,7 +92,7 @@ it('concede Visão Noturna ao anão sem Detecção e sem atingir o requisito de 
     expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'ancestryGrant' }));
 });
 
-it('permite conjurar o feitiço élfico com qualquer perícia, inclusive para classes conjuradoras', () => {
+it('permite Conjurar o feitiço élfico com qualquer perícia, inclusive para classes conjuradoras', () => {
     const elf: Decisions = {
         ...dwarf, ancestry: 'elf', ancestryTraining: 'arcana',
         trainings: { 0: 'survival', 1: 'medicine' },
@@ -129,7 +129,7 @@ it.each([
 	['fire', 'Fogo', 'Fire'],
 	['shock', 'Choque', 'Shock'],
 ] as const)(
-	'p. 25 registra resistência a %s e o perfil próprio do Sopro',
+	'p. 25 registra Resistência a %s e o perfil próprio do Sopro',
 	(resistance, pt, en) => {
 		const state = { ...buyer, resistance };
 		const portuguese = JSON.parse(serializeSheet(state));
@@ -153,7 +153,7 @@ it.each([
 );
 
 describe('escolhas válidas e limites de equipamento', () => {
-	it('marca com ! o dado explosivo de Punhos de ferro', () => {
+	it('marca com ! o Dado Explosivo de Punhos de ferro', () => {
 		const state: Decisions = {
 			...dwarf,
 			heroClass: 'pugilist',
@@ -464,50 +464,28 @@ describe('escolhas válidas e limites de equipamento', () => {
 		).toBe(23300);
 	});
 
-	it('não resolve diferenças de balde, saco ou munição do Nobre silenciosamente', () => {
-		const bucket = { ...dwarf, purchases: [{ id: 'bucket', quantity: 1 }] };
-		expect(deriveCharacter(bucket).ready).toBe(false);
-		expect(
-			deriveCharacter({
-				...bucket,
-				rulings: { 'bucket-price': 'five-copper' },
-			}).gear.balance,
-		).toBe(29995);
-		expect(
-			deriveCharacter({
-				...bucket,
-				rulings: { 'bucket-price': 'five-silver' },
-			}).gear.balance,
-		).toBe(29500);
-		const sack = { ...dwarf, purchases: [{ id: 'sack', quantity: 2 }] };
-		expect(deriveCharacter(sack).gear.occupied).toBeNull();
-		expect(
-			deriveCharacter({ ...sack, rulings: { 'slots-sack': '0' } }).gear
-				.occupied,
-		).toBe(2);
-		expect(
-			deriveCharacter({ ...sack, rulings: { 'slots-sack': '1' } }).gear
-				.occupied,
-		).toBe(3);
+	it('aplica as regras de equipamento sem consultar decisões antigas', () => {
+		const stock = deriveCharacter({
+			...dwarf,
+			purchases: [
+				{ id: 'bucket', quantity: 1 }, { id: 'sack', quantity: 2 },
+				{ id: 'can-opener', quantity: 11 },
+			],
+			rulings: { 'bucket-price': 'five-silver', 'slots-sack': '1', 'slots-can-opener': '1' },
+		});
+		expect(stock.gear.lines).toEqual(expect.arrayContaining([
+			expect.objectContaining({ key: 'bucket', paid: 5, occupancy: 1 }),
+			expect.objectContaining({ key: 'sack', occupancy: 1 }),
+			expect.objectContaining({ key: 'can-opener', occupancy: 2 }),
+		]));
 		const noble: Decisions = {
 			...dwarf,
 			pack: 'noble',
 			weapons: [{ item: 'handgun', copy: 1, grip: '1h' }],
-		};
-		expect(
-			deriveCharacter(noble).issues.map(({ field }) => field),
-		).toContain('noble-ammo');
-		const loose = deriveCharacter({
-			...noble,
 			rulings: { 'noble-ammo': 'loose', 'noble-ammo-quantity': '7' },
-		});
-		expect(loose.gear.attacks[1].ammunition).toEqual([
-			{ name: 'Bala', quantity: 7, unlimitedTracking: false },
-		]);
-		const container = deriveCharacter({
-			...noble,
-			rulings: { 'noble-ammo': 'container' },
-		});
+		};
+		const container = deriveCharacter(noble);
+		expect(container.gear.lines.find(({ key }) => key === 'bullet-box')).toMatchObject({ occupancy: 1 });
 		expect(container.gear.attacks[1].ammunition).toEqual([
 			{ name: 'Caixa de balas', quantity: 1, unlimitedTracking: true },
 		]);

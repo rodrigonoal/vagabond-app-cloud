@@ -54,7 +54,7 @@ export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, fo
         `Cast: ${names[1]} · ${difficulty ?? 'difficulty unknown'}${discount ? ` · −${discount} Mana` : ''}`,
       ]) ?? []
       if (casting && !casting.checks.length) notes.push([
-        'Perícia de conjuração não definida na ficha.', 'Casting Skill not set on the sheet.',
+        'Perícia de Conjuração não definida na ficha.', 'Casting Skill not set on the sheet.',
       ])
       if (casting?.deliveryDiscount) notes.push([
         `Desconto ancestral na entrega: −${casting.deliveryDiscount} Mana.`,
@@ -74,7 +74,7 @@ function gmDruidActions(hero: GmHero, profileId: string): GmTacticalAction[] {
     const attack = action.kind === 'melee' || action.kind === 'ranged' || action.kind === 'combo' || /\bAttack\b/i.test(action.header ?? '')
     const notes: [string, string][] = [check
       ? [`Teste da forma: ${check.names[0]} · ${check.difficulty}.`, `Form check: ${check.names[1]} · ${check.difficulty}.`]
-      : ['Use a perícia de conjuração do druida nos testes da forma.', 'Use the Druid’s casting Skill for the form’s Checks.']]
+      : ['Use a perícia de Conjuração do druida nos testes da forma.', 'Use the Druid’s casting Skill for the form’s Checks.']]
     if (attack && savagery) notes.push([
       `Selvageria: +${savagery} de dano por ataque da fera. O ataque conta como de Relíquia.`,
       `Savagery: +${savagery} damage per Beast attack. The attack counts as a Relic attack.`,

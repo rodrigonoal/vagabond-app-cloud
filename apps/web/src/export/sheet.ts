@@ -17,6 +17,7 @@ import type { Decisions } from '@vagabond/domain/choices'
 import { holyDiverSaveInEnglish } from '@vagabond/domain/class-modifiers'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
+import { isCustomGearId } from '@vagabond/domain/custom-gear'
 import { BackupSizeError, canBackUpCharacter, maxBackupBytes, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
 import { exportMagic } from './magic'
 import { formatSheetMarkdown } from './markdown'
@@ -161,6 +162,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
       itens: gear.lines.map((line) => {
         const alchemical = alchemyById.get(line.item.id)
         const kind = alchemical?.kind
+        const custom = isCustomGearId(line.item.id)
         return {
         id: line.item.id, nome: shownName(line.item), categoria: english ? gearCategoriesEn[line.item.category] ?? line.item.category : line.item.category === 'alchemy' ? 'Alquimia' : line.item.category,
         chave: line.key, quantidade: line.quantity, quantidadeCarregada: line.carried, origens: line.sources.map(origin => {
@@ -173,9 +175,10 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
           materiaisNaCargaCobre: line.carriedMaterials }),
         valorUnitarioCobre: line.buyEach ?? line.materialValue ?? line.item.price, pagoCobre: line.paid, materialValorCobre: line.materialValue,
         material: line.metal && { ...publicEntry(line.metal), name: shownName(line.metal), description: english ? metalsEn[line.metal.id] : line.metal.description },
-        uso: english ? englishAlchemyItems[line.item.id] ?? gearDescriptionsEn[line.item.id] : line.item.description,
+        uso: english ? englishAlchemyItems[line.item.id] ?? gearDescriptionsEn[line.item.id] ?? (custom ? line.item.description : undefined) : line.item.description,
+        ...(custom && { materialPersonalizado: line.item.materialName, categoriaDaArmadura: line.item.armorWeight }),
         usoAlquimico: kind ? english ? englishAlchemyItemUse[kind].description : alchemyItemUse[kind] : undefined,
-        usoUnico: alchemical?.singleUse, arma: line.item.weapon, armadura: line.item.armor,
+        usoUnico: alchemical?.singleUse ?? line.item.consumable, arma: line.item.weapon, armadura: line.item.armor,
         municao: line.item.ammunition, capacidadeDeTransporte: line.item.transport, bonusDeTransporte: line.item.transportBonus,
         velocidadeDeViagem: line.item.travelSpeed,
         vestido: [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key].includes(line.key),
@@ -187,7 +190,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     },
     regras: english ? englishCoreRules : coreRules,
     condicoesDeJogo: Object.entries(statusRules).map(([id, rule]) => ({ id, ...(english ? rule.en : rule.pt) })),
-    decisoesDaMesa: [...(english ? sheet.rulings.map(localizeRuling) : sheet.rulings), ...gear.metalConfirmations.map(({ pt, en }) => english ? en : pt), ...objectRulings],
+    decisoesDaMesa: [...gear.metalConfirmations.map(({ pt, en }) => english ? en : pt), ...objectRulings],
   }
 }
 
@@ -268,10 +271,4 @@ function localizeAttack(attack: AttackSummary, gear: Sheet['gear']) {
     ammunition: attack.ammunition?.map((ammo) => ({ ...ammo, name: gear.lines.find(({ item }) => ammo.name === item.name)?.item.original ?? ammo.name })),
     notes: attack.notes.map(({ en }) => en),
   }
-}
-
-function localizeRuling(note: string) {
-  if (note.startsWith('Preço do balde')) return `Table price for a bucket: ${note.includes('cobres') ? '5 copper' : '5 silver'}.`
-  if (note.startsWith('Munição do Nobre')) return `Noble pack ammunition per the table: ${note.includes('caixa') ? 'one box of bullets' : `${note.match(/\d+/)?.[0]} loose bullets`}.`
-  return note.replace('espaço(s) por unidade, conforme a mesa', 'slot(s) per unit, per the table ruling')
 }

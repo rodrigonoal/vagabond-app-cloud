@@ -1087,14 +1087,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </button>
       <button className="icon-action" type="button" aria-label={t('Retirar marcador', 'Remove marker')} onClick={() => removeMarker(active.id)}>
         <Trash2 size={17} aria-hidden="true" /></button>
-      <button className="icon-action" type="button" aria-label={t('Ações do marcador', 'Marker actions')} aria-haspopup="menu"
+      <button className="icon-action" type="button" aria-label={t('Ações do marcador', 'Marker Actions')} aria-haspopup="menu"
         aria-expanded={Boolean(markerMenu)} aria-controls={markerMenu ? markerMenuId : undefined} onClick={(event) => openMarkerMenu(active.id, event.currentTarget)}>
         <Ellipsis size={18} aria-hidden="true" /></button>
       {active.notes && <details><summary>{t('Nota do marcador', 'Marker note')}</summary><p className="gm-spatial-note">{active.notes}</p></details>}
     </>}</div>}
     <Menu open={!!menuMarker} onClose={() => setMarkerMenu(undefined)} anchorEl={markerMenu?.trigger}
       anchorReference={markerMenu?.position ? 'anchorPosition' : 'anchorEl'} anchorPosition={markerMenu?.position}
-      slotProps={{ list: { id: markerMenuId, 'aria-label': t('Ações do marcador', 'Marker actions') } }}>
+      slotProps={{ list: { id: markerMenuId, 'aria-label': t('Ações do marcador', 'Marker Actions') } }}>
       {menuMarker && [
         ...(onInspect && (menuMarker.heroId !== undefined || menuMarker.enemyId !== undefined) ? [{
           label: t('Consultar participante', 'Inspect participant'), act: () => { choose(menuMarker.id); setExpanded(false); onInspect(menuMarker) },

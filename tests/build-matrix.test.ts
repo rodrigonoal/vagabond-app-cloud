@@ -285,7 +285,7 @@ it('valida as escolhas obrigatórias e restringe a afinidade infernal ao feitiç
 	expect(duplicateTraining.skillList.filter(({ id, trained }) => id === 'influence' && trained)).toHaveLength(1);
 });
 
-it('seleciona a perícia da classe para a conjuração ancestral, sem substituir uma escolha explícita', () => {
+it('seleciona a perícia da classe para a Conjuração ancestral, sem substituir uma escolha explícita', () => {
 	const fiend = { ...initialDecisions, ancestry: 'fiend', spells: { ancestry: 'frostburn' } };
 	for (const [heroClass, skill] of [['wizard', 'arcana'], ['sorcerer', 'influence']] as const) {
 		const sheet = deriveCharacter({ ...fiend, heroClass });
@@ -677,7 +677,7 @@ it('preserva as decisões, cálculos e termos consultáveis ao exportar Hazel em
 		),
 	).toEqual([
 		['Fortitude', 12],
-		['Reflexos', 9],
+		['Reflexo', 9],
 		['Vontade', 14],
 	]);
 	expect(
@@ -755,17 +755,6 @@ const printedPacks = [
 	['watchman', 33],
 ] as const;
 
-// Fixtures record a table ruling where the printed listing lacks a usable slot count.
-// This permits exercise of the real pack and export without treating the ruling as RAW.
-const unclearSlots: Partial<Record<string, Record<string, string>>> = {
-	blacksmith: { 'slots-materials:5000': '1' },
-	cook: { 'slots-ingredients:10000': '1' },
-	hermit: { 'slots-materials:5000': '1' },
-	noble: { 'noble-ammo': 'container' },
-	physician: { 'slots-materials:5000': '1' },
-	spy: { 'slots-garrote': '1' },
-};
-
 describe('36 opções de pacote completas, com riqueza impressa', () => {
 	it.each(printedPacks)('%s funciona no motor e no JSON', (pack, silver) => {
 		const state: Decisions = {
@@ -790,7 +779,6 @@ describe('36 opções de pacote completas, com riqueza impressa', () => {
 			},
 			pack,
 			backpack: 'backpack',
-			rulings: unclearSlots[pack] ?? {},
 		};
 		const result = deriveCharacter(state);
 		expect(result.issues).toEqual([]);

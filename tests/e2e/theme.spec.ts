@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { chooseCatalog } from './catalog'
+import { buyCreationItem, chooseCatalog } from './catalog'
 
 test('mantém o tema claro com o sistema escuro e uma preferência antiga', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -56,12 +56,8 @@ for (const [layout, width, height] of [['desktop', 1440, 940], ['mobile', 390, 8
     await page.locator('#train-0').selectOption('detect')
     await page.locator('#train-1').selectOption('survival')
     await chooseCatalog(page, 'perk-initial', 'ambusher')
-    await page.locator('#compras summary').first().click()
-    await chooseCatalog(page, 'gear-option', 'light-armor', 'armadura leve')
-    await page.locator('#compras').getByRole('button', { name: /^Comprar/ }).click()
-    await chooseCatalog(page, 'gear-option', 'dagger', 'adaga')
-    await page.locator('#compras').getByRole('button', { name: /^Comprar/ }).click()
-    await page.locator('#compras summary').first().click()
+    await buyCreationItem(page, 'light-armor', 'armadura leve')
+    await buyCreationItem(page, 'dagger', 'adaga')
     await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
     const metrics = page.locator('.editor-summary-metrics')
     if (layout === 'desktop') await expect(metrics).toBeVisible()

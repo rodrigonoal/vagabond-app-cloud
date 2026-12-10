@@ -14,7 +14,7 @@ const wizard: Decisions = {
   purchases: [{ id: 'dagger', quantity: 2 }, { id: 'trinket', quantity: 1 }, { id: 'playing-cards', quantity: 1 }],
 }
 
-describe('conjuração e equipamento em mãos', () => {
+describe('Conjuração e equipamento em mãos', () => {
   it('exige as duas mãos livres ou um Foco empunhado e contabiliza a mão ocupada', () => {
     expect(deriveCharacter(wizard).gear.castingEquipment).toMatchObject({ ready: true, focus: undefined })
     const armed = { ...wizard, weapons: [dagger] }
@@ -74,7 +74,7 @@ describe('conjuração e equipamento em mãos', () => {
     expect(sheet.gear.castingEquipment?.focusOptions.map(({ line }) => line.key)).toEqual(['lute'])
   })
 
-  it('verifica a magia élfica em classes sem conjuração própria', () => {
+  it('verifica a magia élfica em classes sem Conjuração própria', () => {
     const state: Decisions = { ...buyer, weapons: [dagger], purchases: [{ id: 'dagger', quantity: 1 }] }
     expect(deriveCharacter(state).gear.castingEquipment).toBeUndefined()
     expect(deriveCharacter({ ...state, ancestry: 'elf' }).gear.castingEquipment?.ready).toBe(false)

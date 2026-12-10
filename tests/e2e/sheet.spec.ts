@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { chooseCatalog, openCatalog } from './catalog';
+import { buyCreationItem as buy, chooseCatalog, openCatalog, openCreationShop, shopItem } from './catalog';
 import { downloadCharacter } from './export';
 
 const normal = {
@@ -44,14 +44,6 @@ async function pick(page: Page, picker: string, id: string) {
 	);
 }
 
-async function buy(page: Page, id: string, query?: string) {
-	const shop = page.locator('#compras');
-	if ((await shop.getAttribute('open')) === null)
-		await shop.locator('summary').first().click();
-	await chooseCatalog(page, 'gear-option', id, query);
-	await shop.getByRole('button', { name: /^Comprar/ }).click();
-}
-
 async function exportData(page: Page) {
 	const download = await downloadCharacter(page);
 	const path = await download.path();
@@ -74,7 +66,11 @@ test.beforeEach(async ({ page }) => {
 	await page.goto('/');
 });
 
-test('avisa quando a conjuração exige trocar o equipamento em mãos', async ({
+const equip = (page: Page, item: string, hand?: 'esquerda' | 'direita') => page.getByRole('checkbox', {
+	name: `Equipar · ${item}${hand ? ` · Mão ${hand}` : ''}`, exact: true,
+});
+
+test('avisa quando a Conjuração exige trocar o equipamento em mãos', async ({
 	page,
 }) => {
 	await base(page, 'draken', 'wizard', { element: 'fire' });
@@ -83,27 +79,25 @@ test('avisa quando a conjuração exige trocar o equipamento em mãos', async ({
 	for (const [index, spell] of ['burn', 'ward', 'sleep', 'light'].entries())
 		await pick(page, `spell-class-${index + 1}`, spell);
 	const casting = page.locator('#casting-equipment');
-	const { left, right } = {
-		left: page.locator('#hand-left'),
-		right: page.locator('#hand-right'),
-	};
+	const dagger = equip(page, 'Adaga', 'esquerda');
+	const focus = equip(page, 'Foco', 'direita');
 	const status = casting.getByRole('status');
 	const combat = page.locator('#combate');
 	await expect(status).toContainText('As duas mãos estão livres');
 	await buy(page, 'dagger', 'adaga');
-	await expect(left).toHaveValue('');
-	await left.selectOption('weapon:dagger|1|1h');
+	await expect(dagger).not.toBeChecked();
+	await dagger.check();
 	await expect(combat.getByRole('status')).toContainText(
 		'libere as duas mãos',
 	);
 	await buy(page, 'trinket', 'foco');
 	await expect(status).toContainText('segure um Foco válido');
-	await expect(right).toHaveValue('');
+	await expect(focus).not.toBeChecked();
 	await expect(
 		page.getByRole('button', { name: /^Exportar ficha/ }),
 	).toBeEnabled();
-	await right.selectOption('focus:trinket');
-	await expect(status).toHaveText('Foco de conjuração em uso · Foco');
+	await focus.check();
+	await expect(status).toHaveText('Foco de Conjuração em uso · Foco');
 	await expect(combat).toContainText('2/2 mãos · 1/3 espaços');
 	await expect(combat.getByRole('status')).toHaveCount(0);
 	const { data } = await exportData(page);
@@ -114,15 +108,15 @@ test('avisa quando a conjuração exige trocar o equipamento em mãos', async ({
 	await item.locator('summary').click();
 	await expect(item.getByRole('spinbutton', { name: 'Quantidade deixada fora da carga' })).toHaveCount(0);
 	await item.getByRole('button', { name: 'Remover uma unidade comprada' }).click();
-	await expect(right).toHaveValue('');
-	await expect(left).toHaveValue('weapon:dagger|1|1h');
+	await expect(focus).toHaveCount(0);
+	await expect(dagger).toBeChecked();
 	await expect(status).toContainText('segure um Foco válido');
 	await pick(page, 'perk-initial', 'athame');
 	await expect(status).toContainText('segure um Foco válido');
 	await casting
 		.getByRole('combobox', { name: 'Adaga designada no ritual' })
 		.selectOption('dagger|1');
-	await expect(status).toHaveText('Foco de conjuração em uso · Adaga');
+	await expect(status).toHaveText('Foco de Conjuração em uso · Adaga');
 	await expect(combat).toContainText('1/2 mãos · 1/3 espaços');
 });
 
@@ -132,11 +126,11 @@ test('variante metálica e uso alquímico de um personagem sem fórmulas', async
 	await base(page, 'draken', 'vanguard', { element: 'acid' });
 	await training(page, 'detect', 'survival');
 	await pick(page, 'perk-initial', 'pack-mule');
-	const shop = page.locator('#compras');
-	await shop.locator('summary').first().click();
-	await chooseCatalog(page, 'gear-option', 'club');
-	await shop.locator('#gear-metal').selectOption('adamant');
-	const submit = shop.getByRole('button', { name: /^Comprar/ });
+	const shop = await openCreationShop(page);
+	const club = shopItem(shop, 'club');
+	await club.getByRole('button', { expanded: false }).click();
+	await club.getByRole('combobox', { name: 'Metal', exact: true }).selectOption('adamant');
+	const submit = club.getByRole('button', { name: /^Comprar/ });
 	await expect(submit).toBeDisabled();
 	const approval = shop.getByRole('combobox', {
 		name: 'Variante metálica · decisão da mesa',
@@ -145,7 +139,8 @@ test('variante metálica e uso alquímico de um personagem sem fórmulas', async
 	await approval.press('ArrowDown');
 	await expect(submit).toBeEnabled();
 	await submit.click();
-	await page.locator('#hand-left').selectOption('weapon:club@adamant|1|1h');
+	await shop.getByRole('button', { name: 'Concluir' }).click();
+	await page.locator('.inventory-item-row').filter({ has: page.locator('#buy-club\\@adamant') }).getByRole('checkbox', { name: /Mão esquerda$/ }).check();
 	await buy(page, 'acid-basic');
 	const alchemyUse = page.getByText('Usar itens alquímicos', { exact: true });
 	await alchemyUse.click();
@@ -163,7 +158,7 @@ test('variante metálica e uso alquímico de um personagem sem fórmulas', async
 	);
 });
 
-test('Segredo arcano e concessão obrigatória preservam as duas formas de conjuração', async ({
+test('Segredo arcano e concessão obrigatória preservam as duas formas de Conjuração', async ({
 	page,
 }) => {
 	await base(page, 'draken', 'druid', { element: 'cold' });
@@ -204,11 +199,8 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	await buy(page, 'dagger', 'adaga');
 	await buy(page, 'shortbow');
 	await buy(page, 'quiver');
-	await page.locator('#compras summary').first().click();
-	await page.locator('#armor').selectOption('light-armor');
-	const left = page.locator('#hand-left');
-	const right = page.locator('#hand-right');
-	await left.selectOption('weapon:dagger|1|1h');
+	await equip(page, 'Armadura Leve').check();
+	await equip(page, 'Adaga', 'esquerda').check();
 	const attackTable = page.getByRole('table', {
 		name: 'Ataques disponíveis',
 	});
@@ -226,8 +218,9 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 		.filter({ hasText: 'Desarmado' });
 	await expect(unarmed).toContainText('Agarrar');
 	await expect(unarmed).not.toContainText('Briga');
-	await left.selectOption('weapon:shortbow|1|2h');
-	await expect(right).toHaveValue('weapon:shortbow|1|2h');
+	await equip(page, 'Arco Curto', 'esquerda').check();
+	await expect(equip(page, 'Arco Curto', 'direita')).toBeChecked();
+	await expect(equip(page, 'Adaga', 'esquerda')).not.toBeChecked();
 	const { data, filename } = await exportData(page);
 	expect(filename).toBe('hazel-vagabond.json');
 	expect(data.recursos.pv).toEqual({ atual: 5, maximo: 5 });
@@ -254,7 +247,7 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	await expect(
 		attackTable.getByRole('row').filter({ hasText: 'Arco curto' }),
 	).toContainText('19+');
-	const reflex = page.getByRole('button', { name: 'Reflexos 9' });
+	const reflex = page.getByRole('button', { name: 'Reflexo 9' });
 	await reflex.hover();
 	const tooltip = page.getByRole('tooltip', { name: /Evite ataques|Resista a venenos/ });
 	await expect(tooltip).toContainText('Penalidade da armadura +1');
@@ -376,12 +369,11 @@ test.describe('Ficha com toque', () => {
 		await page.getByRole('button', { name: 'PT — Português', exact: true }).click();
 		await page.getByRole('button', { name: 'Fechar menu' }).tap();
 		await buy(page, 'heavy-armor');
-		await page.locator('#compras summary').first().click();
-		await page.locator('#armor').selectOption('heavy-armor');
+		await equip(page, 'Armadura Pesada').check();
 		await expect(combatSpeed).toHaveText('0 m');
 		await expect(page.locator('.speed-condition')).toHaveText('Contido');
 		await expect(travel).toHaveText('0 km');
-		const reflex = page.getByRole('button', { name: 'Reflexos 10' });
+		const reflex = page.getByRole('button', { name: 'Reflexo 10' });
 		await reflex.tap();
 		const tooltip = page.getByRole('tooltip');
 		await expect(tooltip).toBeInViewport({ ratio: 1 });
@@ -427,7 +419,7 @@ test.describe('Ficha com toque', () => {
 	});
 });
 
-test('Draconato registra escamas, resistência escolhida e o sopro de energia', async ({ page }) => {
+test('Draconato registra escamas, Resistência escolhida e o sopro de energia', async ({ page }) => {
 	await base(page, 'draken', 'vanguard');
 	await training(page, 'detect', 'arcana');
 	const perk = page.locator('#perk-initial');
@@ -457,7 +449,7 @@ test('Draconato registra escamas, resistência escolhida e o sopro de energia', 
 	await expect(breathRow).toContainText('2d6!');
 	await expect(breathRow).not.toContainText('Choque');
 	await expect(breathRow).toContainText('Fortitude 12');
-	await expect(breathRow).toContainText('Vontade 14');
+	await expect(breathRow).not.toContainText('Vontade');
 	const { data } = await exportData(page);
 	expect(data.identidade.ancestralidade).toMatchObject({
 		id: 'draken',
@@ -476,20 +468,21 @@ test('Draconato registra escamas, resistência escolhida e o sopro de energia', 
 	await page.locator('#might').selectOption('3');
 	await page.locator('#presence').selectOption('4');
 	await expect(breathRow).toContainText('Vontade 13');
+	await expect(breathRow).not.toContainText('Fortitude');
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
 	const playBreath = page
 		.getByRole('listitem')
 		.filter({
 			has: page.getByRole('heading', { name: 'Sopro do dragão' }),
 		});
-	await expect(playBreath).toContainText('Vontade 13');
+	await expect(playBreath.locator('.play-attack-checks')).toHaveText('Vontade 13');
 	await page
 		.getByRole('button', { name: 'EN — English', exact: true })
 		.click();
 	const englishBreath = page
 		.getByRole('listitem')
 		.filter({ has: page.getByRole('heading', { name: 'Breath Attack' }) });
-	await expect(englishBreath).toContainText('Will 13');
+	await expect(englishBreath.locator('.play-attack-checks')).toHaveText('Will 13');
 	await page
 		.getByRole('button', { name: 'PT — Português', exact: true })
 		.click();
@@ -508,7 +501,7 @@ test('mostra o ataque mais fácil da adaga e prefere Armas Brancas no empate', a
 }) => {
 	await base(page, 'draken', 'vanguard', { element: 'fire' });
 	await buy(page, 'dagger', 'adaga');
-	await page.locator('#hand-left').selectOption('weapon:dagger|1|1h');
+	await equip(page, 'Adaga', 'esquerda').check();
 	const dagger = page
 		.getByRole('row')
 		.filter({
@@ -562,12 +555,17 @@ test('a decisão da mesa continua acessível antes de selecionar Arma instantân
 	await base(page, 'draken', 'wizard', { element: 'fire' });
 	await pick(page, 'spell-class-1', 'aqua');
 	const talents = await openCatalog(page, 'perk-initial');
-	await expect(talents.locator('[data-option-id="instant-weapon"]')).toHaveCount(0);
+	const instant = talents.locator('[data-option-id="instant-weapon"]');
+	await expect(instant).toBeVisible();
+	await expect(instant).toBeDisabled();
+	await expect(instant).toContainText('Ainda indisponível para este personagem');
 	await page.keyboard.press('Escape');
 	await page
 		.getByText('Arma Instantânea · Decisão da Mesa', { exact: true })
 		.click();
 	await page.locator('#object-spell-aqua').selectOption('confirmed');
+	await expect((await openCatalog(page, 'perk-initial')).locator('[data-option-id="instant-weapon"]')).toBeEnabled();
+	await page.keyboard.press('Escape');
 	await pick(page, 'perk-initial', 'instant-weapon');
 });
 
@@ -817,8 +815,8 @@ test('Guerreiro humano compra peças e resolve conflito de armas do kit no inven
 	expect(starting.inventario.espacos.maximo).toBe(16);
 	await buy(page, 'light-armor', 'ARMADURA LEVE');
 	await buy(page, 'dagger', 'ADAGA');
-	await page.locator('#armor').selectOption('light-armor');
-	await page.locator('#hand-right').selectOption('weapon:dagger|1|1h');
+	await equip(page, 'Armadura Leve').check();
+	await equip(page, 'Adaga', 'esquerda').check();
 	const fitted = (await exportData(page)).data;
 	expect(fitted.inventario.riqueza.cobre).toBe(24000);
 	expect(fitted.recursos.armadura).toBe(1);
@@ -827,26 +825,33 @@ test('Guerreiro humano compra peças e resolve conflito de armas do kit no inven
 			.difficulty,
 	).toBe(11);
 	await pick(page, 'pack', 'warrior');
-	await expect(page.locator('#hand-right')).toHaveValue('weapon:dagger|1|1h');
-	await expect(page.locator('#armor')).toHaveValue('light-armor');
-	await expect(page.locator('#backpack')).toHaveValue('backpack');
-	const clothing = page.locator('#clothing');
-	await expect(clothing).toHaveValue('casual-clothes');
+	const inventory = page.locator('#wielding .inventory-item-groups');
+	const groups = inventory.locator('.inventory-item-group');
+	const weaponRows = groups.first().locator('.inventory-item-row');
+	await expect(weaponRows.locator('summary')).toHaveText([/Adaga/, /Azagaia/, /Machado/i]);
+	await expect(groups.nth(1).getByRole('checkbox', { name: 'Equipar · Armadura Leve' })).toBeVisible();
+	expect(await weaponRows.first().locator('summary').evaluate((row) => row.getBoundingClientRect().height)).toBeLessThanOrEqual(36);
+	await expect(equip(page, 'Adaga', 'esquerda')).toBeChecked();
+	await expect(equip(page, 'Armadura Leve')).toBeChecked();
+	await expect(equip(page, 'Mochila')).toBeChecked();
+	const clothing = equip(page, 'Roupas Comuns');
+	await expect(clothing).toBeChecked();
 	const { data: dressed } = await exportData(page);
 	expect(dressed.escolhas).toMatchObject({ mochilaVestida: 'backpack', roupaVestida: 'casual-clothes' });
 	expect(dressed.inventario.espacos.maximo).toBe(18);
-	const axe = 'weapon:greataxe|1|2h';
-	await expect(page.locator(`#hand-left option[value="${axe}"]`)).toHaveCount(
-		0,
-	);
-	await page.locator('#hand-right').selectOption('');
-	await page.locator('#hand-left').selectOption(axe);
-	await expect(page.locator('#hand-right')).toHaveValue(axe);
-	await clothing.selectOption('');
+	const axe = page.locator('.inventory-item-row').filter({ has: page.locator('#buy-greataxe') });
+	const axeLeft = axe.getByRole('checkbox', { name: /Mão esquerda$/ });
+	const axeRight = axe.getByRole('checkbox', { name: /Mão direita$/ });
+	await axeRight.check();
+	await expect(axeLeft).toBeChecked();
+	await expect(equip(page, 'Adaga', 'esquerda')).not.toBeChecked();
+	await axeLeft.uncheck();
+	await expect(axeRight).not.toBeChecked();
+	await clothing.uncheck();
 	await page.reload();
-	await expect(clothing).toHaveValue('');
+	await expect(clothing).not.toBeChecked();
 	await pick(page, 'pack', 'blacksmith');
-	await expect(clothing).toHaveValue('');
+	await expect(clothing).not.toBeChecked();
 });
 
 test('Cavaleiro Arcano elfo combina os feitiços de classe e de Afinidade mágica', async ({

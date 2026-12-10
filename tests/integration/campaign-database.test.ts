@@ -178,8 +178,14 @@ it('streams a Unicode backup through the TypeScript API and PostgreSQL without e
     const patch = splitCloudDesk(table)
     expect(Buffer.byteLength(JSON.stringify(patch))).toBeGreaterThan(campaignDeskWriteBytes)
     await expect(sendCampaignDesk(path, owner, 1, patch, attempt)).rejects.toThrow('Connection failed')
-    expect((await loadCampaignDesk(path, owner)).campaign.revision).toBe(1)
-    expect(restoreCloudDesk((await loadCampaignDesk(path, owner)).desk)).toEqual(initialGmTable())
+    const inline = await api(path + '/desk', { headers: { 'X-Vagabond-Account': owner } })
+    expect(inline.status).toBe(200)
+    expect(inline.headers.get('Content-Type')).toBe('application/json')
+    expect(inline.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(inline.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    const saved = await inline.json()
+    expect(saved.campaign).toMatchObject({ name: 'Ruínas', revision: 1 })
+    expect(restoreCloudDesk(saved.desk)).toEqual(initialGmTable())
 
     const finalize = () => api(uploadPath, {
       method: 'POST', headers: { 'X-Vagabond-Account': owner, 'Content-Type': 'application/json', 'Idempotency-Key': attempt.id },
@@ -203,6 +209,9 @@ it('streams a Unicode backup through the TypeScript API and PostgreSQL without e
     expect(await upload).toMatchObject({ revision: 2 })
     expect((await finalize()).headers.get('Idempotency-Replayed')).toBe('true')
 
+    const tooLarge = await api(path + '/desk', { headers: { 'X-Vagabond-Account': owner } })
+    expect(tooLarge.status).toBe(413)
+    expect(await tooLarge.json()).toMatchObject({ error: { code: 'TOO_LARGE' } })
     const data = await loadCampaignDesk(path, owner)
     expect(data.campaign).toMatchObject({ revision: 2, role: 'owner', name: 'Ruínas' })
     expect(restoreCloudDesk(data.desk)).toEqual(table)

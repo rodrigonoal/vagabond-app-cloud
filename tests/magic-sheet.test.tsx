@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { initialDecisions } from '@vagabond/domain/choices'
 import type { Decisions } from '@vagabond/domain/choices'
+import { spellById } from '@vagabond/domain/abilities'
 import { exportMagic } from '../apps/web/src/export/magic'
 import { LanguageContext } from '../apps/web/src/sheet/language'
 import { Alchemy, Magic } from '../apps/web/src/sheet/MagicSheet'
+import { SpellText } from '../apps/web/src/sheet/SpellText'
 
 afterEach(cleanup)
 
@@ -34,6 +36,16 @@ function openPicker(container: HTMLElement, id: string) {
 }
 
 describe('escolhas de magia e fórmulas na ficha', () => {
+  it('apresenta as opções de Polymorph como lista e mantém a Concentração fora da lista', () => {
+    const entry = spellById.get('polymorph')!
+    const view = render(<LanguageContext.Provider value="en"><SpellText entry={entry} /></LanguageContext.Provider>)
+    const items = view.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0].textContent).toContain("The Beast's Speed")
+    expect(items[1].textContent).toContain("The Target's HP")
+    expect(view.getByText(/^You must spend/).tagName).toBe('P')
+  })
+
   it('permite consultar feitiço conhecido, mas impede duplicar uma escolha comum', () => {
     const view = showSheet({ heroClass: 'wizard', spells: { 'class-1': 'animate' } })
     const { input } = openPicker(view.container, 'spell-class-2')

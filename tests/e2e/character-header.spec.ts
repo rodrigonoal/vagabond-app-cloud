@@ -21,6 +21,33 @@ const profiles: { id: string; identity: string; markers: string[]; portrait: boo
   },
 ]
 
+test('padroniza a moldura e o título da Ficha, do Guia, da Referência e do Sobre', async ({ page }) => {
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    const styles = []
+    const heights = []
+    for (const [route, title] of [
+      ['ficha', 'Novo personagem'], ['guia', 'Guia do Jogador'], ['referencia', 'Feitiços'], ['sobre', 'Sobre Vagabond'],
+    ]) {
+      await page.goto('/#' + route)
+      const heading = page.getByRole('heading', { name: title, level: 1, exact: true })
+      await expect(heading).toBeVisible()
+      const header = heading.locator('xpath=ancestor::header[1]')
+      styles.push(await header.evaluate((element) => {
+        const frame = getComputedStyle(element)
+        const title = getComputedStyle(element.querySelector('h1')!)
+        return [frame.borderTop, frame.borderBottom, frame.paddingBlock, frame.marginBlockEnd,
+          title.fontFamily, title.fontSize, title.fontWeight, title.lineHeight, getComputedStyle(element, '::before').content]
+      }))
+      heights.push((await header.boundingBox())!.height)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+    for (const style of styles.slice(1)) expect(style).toEqual(styles[0])
+    expect(heights[1]).toBe(heights[3])
+    if (width === 1440) expect(Math.abs(heights[2] - heights[1])).toBeLessThan(1)
+  }
+})
+
 for (const profile of profiles) {
   for (const width of [1440, 320]) {
     for (const theme of ['light', 'dark'] as const) {
@@ -60,8 +87,13 @@ for (const profile of profiles) {
           return rendered
         }, paletteByMode[theme].background))
         const header = page.locator('.character-heading')
-        const edit = header.getByRole('button', { name: 'Editar', exact: true })
-        const play = header.getByRole('button', { name: 'Jogar', exact: true })
+        const edit = header.locator('.sheet-mode button').filter({ hasText: /^Editar$/ })
+        const play = header.locator('.sheet-mode button').filter({ hasText: /^(Jogar|Salvar e jogar)$/ })
+        if (width === 320) {
+          await expect(edit).toBeVisible()
+          await expect(play).toBeHidden()
+          await expect(header.locator('.draft-reset')).toHaveCount(0)
+        }
         await expect(play).toHaveAttribute('aria-pressed', 'true')
         await expect(header.getByRole('heading', { name: profile.state.name, exact: true })).toBeVisible()
         await expect(header.locator('.character-identity-line')).toHaveText(profile.identity)
@@ -71,7 +103,7 @@ for (const profile of profiles) {
         await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
         const permanent = ['.hero-portrait', '#hero-title', '.character-identity-icons', '.character-identity-line',
-          '.character-edition', '.character-xp', '.sheet-mode', '.draft-reset']
+          '.character-edition', '.character-xp', '.sheet-mode', ...(width === 1440 ? ['.draft-reset'] : [])]
         const layout = () => header.evaluate((element, selectors) => {
           const rect = (node: Element) => {
             const { x, y, width, height } = node.getBoundingClientRect()
@@ -108,7 +140,9 @@ for (const profile of profiles) {
             expect(editing[0][2]).toBe(1216)
             expect(editing[0][2]).toBeLessThan(playingWidth)
           } else {
-            expect(editing).toEqual(playing)
+            await expect(edit).toBeHidden()
+            await expect(play).toBeVisible()
+            expect(editing[0][2]).toBe(playingWidth)
           }
           if (editLayout) expect(editing).toEqual(editLayout)
           editLayout = editing

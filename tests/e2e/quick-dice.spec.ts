@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { buyer } from '../fixtures/purchases'
 import { enableGmAccount } from './account-navigation'
 
-test('consulta e filtra rolagens só por ação explícita e expira resultados sem consultar a rede', async ({ context, page }) => {
+test('consulta e filtra rolagens só por Ação explícita e expira resultados sem consultar a rede', async ({ context, page }) => {
   await enableGmAccount(context)
   const player = '00000000-0000-4000-8000-000000000022'
   const hero = '00000000-0000-4000-8000-000000000033'

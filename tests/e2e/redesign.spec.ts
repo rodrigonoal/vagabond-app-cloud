@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { chooseCatalog } from './catalog';
+import { buyCreationItem, chooseCatalog } from './catalog';
 import { downloadCharacter } from './export';
 
 const scores = {
@@ -57,13 +57,8 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await page.locator('#train-0').selectOption('detect');
 	await page.locator('#train-1').selectOption('survival');
 	await chooseCatalog(page, 'perk-initial', 'ambusher');
-	await page.locator('#compras summary').first().click();
-	await chooseCatalog(page, 'gear-option', 'dagger', 'adaga');
-	await page
-		.locator('#compras')
-		.getByRole('button', { name: /^Comprar/ })
-		.click();
-	await page.locator('#hand-left').selectOption('weapon:dagger|1|1h');
+	await buyCreationItem(page, 'dagger', 'adaga');
+	await page.getByRole('checkbox', { name: 'Equipar · Adaga · Mão esquerda', exact: true }).check();
 	await expect(
 		page
 			.getByRole('table', { name: 'Ataques disponíveis' })
@@ -75,13 +70,13 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 		.press('Enter');
 	await expect(page.locator('.character-heading-play')).toBeVisible();
 	await expect(
-		page.getByRole('button', { name: 'Reflexos 8' }),
+		page.getByRole('button', { name: 'Reflexo 8' }),
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Noturno' })).toHaveCount(0);
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Visão Noturna' })).toContainText('Habilidade concedida · Anão');
 	await expect(page.locator('#habilidades-jogo summary').filter({ hasText: 'Duro Como Rocha' })).toHaveCount(0);
-	await expect(page.getByRole('list', { name: 'Modificadores de resistência' })).toContainText('Vantagem em testes de resistência contra ficar Amedrontado, Enjoado ou ser Empurrado.');
+	await expect(page.getByRole('list', { name: 'Modificadores de Resistência' })).toContainText('Vantagem em Testes de Resistência contra ficar Amedrontado, Enjoado ou ser Empurrado.');
 	const dagger = page
 		.getByRole('list', { name: 'Ataques disponíveis' })
 		.getByRole('listitem')
@@ -112,7 +107,9 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await expect(skills.getByRole('button', { name: /^(Fixar|Desafixar) / })).toHaveCount(0);
 	await expect(page.locator('.play-board')).toHaveAttribute('data-layout', 'compact');
 	await expect(page.locator('#magia-jogo')).toHaveCount(0);
-	await expect(page.locator('#inventario-jogo .inventory-overview-kit')).toContainText('Adaga');
+	const inventory = page.locator('#inventario-jogo');
+	await inventory.locator('#equipamento-jogo > summary').click();
+	await expect(inventory.getByRole('checkbox', { name: 'Equipar · Adaga · Mão esquerda' })).toBeChecked();
 	const enteredPlay = JSON.parse(await exportSheet(page));
 	const created = JSON.parse(before);
 	expect(enteredPlay).toEqual({ ...created, estado: { ...created.estado, tracking: { hp: 5, luck: 4 } } });

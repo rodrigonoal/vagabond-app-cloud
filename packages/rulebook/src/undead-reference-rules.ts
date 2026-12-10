@@ -75,7 +75,7 @@ export const undeadRules: Readonly<Record<string, CreatureRules>> = {
   },
   'skeleton-blazing-bones': {
     actions: [
-      rule('Arremessar fogo', 'Disparo mágico contra Reflexos · 3 (d6) e Em Chamas (Cd4).',
+      rule('Arremessar fogo', 'Disparo mágico contra Reflexo · 3 (d6) e Em Chamas (Cd4).',
         'Hurl Fire', 'Cast bolt against Reflex · 3 (d6) and Burning (Cd4).'),
       rule('Agarrar', 'Ataque corpo a corpo que deixa o alvo Contido.', 'Grapple', 'Melee Attack that Restrains the Target.'),
     ],
@@ -99,7 +99,7 @@ export const undeadRules: Readonly<Record<string, CreatureRules>> = {
       claw('7 (3d4)'),
     ],
     abilities: [magicWard(2),
-      rule('Transformar', 'Uma ação permite assumir a forma de morcego, coruja, rato ou lobo.',
+      rule('Transformar', 'Uma Ação permite assumir a forma de morcego, coruja, rato ou lobo.',
         'Shapeshift', 'It can take an Action to become a bat, owl, rat or wolf.'),
       rule('Hipersensibilidade solar', 'Fica Em Chamas (d8) sob luz solar.', 'Sunlight Hypersensitivity', 'Sunlight causes Burning (d8).'),
       rule('Vampírico', 'Recupera 3 PV no início do turno fora da luz do sol. Reconstitui-se em seu repouso após um dia, salvo se tiver uma estaca de madeira no coração, morrer sob o sol ou encharcado em água benta, ou consumir alho.',
@@ -107,7 +107,7 @@ export const undeadRules: Readonly<Record<string, CreatureRules>> = {
   },
   wight: {
     actions: [
-      rule('Drenar energia', 'Conjuração por Toque contra Reflexos · 3 (d6) e 1 Fadiga. Cura a criatura pelo dano causado.',
+      rule('Drenar energia', 'Conjuração por Toque contra Reflexo · 3 (d6) e 1 Fadiga. Cura a criatura pelo dano causado.',
         'Energy Drain', 'Touch Cast against Reflex · 3 (d6) and 1 Fatigue. Heals the creature by the damage dealt.'),
       melee('Espada longa', 'Longsword', '4 (d8)'),
     ],
@@ -120,7 +120,7 @@ export const undeadRules: Readonly<Record<string, CreatureRules>> = {
   },
   zombie: { actions: [bite('3 (d6)')], abilities: [nightwalker, zombie] },
   'zombie-boomer': {
-    actions: [rule('Explodir', 'Ação em Aura Próxima contra Reflexos · 7 (2d6). Um teste adicional de Fortitude evita Enjoado (dano Cd4). O zumbi morre.',
+    actions: [rule('Explodir', 'Ação em Aura Próxima contra Reflexo · 7 (2d6). Um teste adicional de Fortitude evita Enjoado (dano Cd4). O zumbi morre.',
       'Boom', 'Action in a Near Aura against Reflex · 7 (2d6). An additional Endure Save avoids Sickened (Cd4 damage). The Zombie dies.')],
     abilities: [nightwalker, zombie],
   },

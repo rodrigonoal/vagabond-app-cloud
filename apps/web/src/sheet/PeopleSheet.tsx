@@ -17,7 +17,7 @@ import { ancestryTrainingSkills, perkById, perkRequirementsForSlot, perkSlotTrai
 import { jesterPaths } from '@vagabond/domain/progress'
 import { RandomSelectField, Section, SelectField, TextBlocks } from './controls'
 import { assignedSpellIds, SpellPicker } from './SpellPicker'
-import { MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs } from './MechanicalText'
 import { perkAcquisition, perkRequirementText, perkSourceText } from './perk-text'
 import { displayName, englishSkills, englishStats, englishTypes, useLanguage, useT } from './language'
 import type { Language } from './language'
@@ -82,7 +82,6 @@ export function englishIssue({ area, field, severity }: Issue) {
   if (field.startsWith('slots-')) return 'Enter the item’s slot cost as ruled by your GM.'
   if (field.startsWith('buy-')) return 'Review the item, metal and quantity for this purchase.'
   if (field.startsWith('metal-')) return 'Record the GM’s decision about this metal variant.'
-  if (field === 'noble-ammo') return 'Record the GM’s decision about the Noble pack’s ammunition.'
   return 'Review this equipment selection.'
 }
 
@@ -362,8 +361,14 @@ export function Abilities({ state, sheet, change }: SheetProps) {
         const otherPerks = { ...state.perks }
         delete otherPerks[slot.id]
         const preview = decision ? deriveCharacter({ ...state, perks: otherPerks }) : sheet
-        const eligible = perks.filter((item) => item.id !== entry?.id && preview.perkReasons(item, slot).length === 0)
-        const options = perkSelectOptions(entry ? [...eligible, entry] : eligible, language, slot)
+        const strict = slot.mode !== 'normal' || Boolean(slot.grantedChoices)
+        const eligible: typeof perks[number][] = []
+        const unavailable: typeof perks[number][] = []
+        for (const item of perks) {
+          if (preview.perkReasons(item, slot).length === 0) eligible.push(item)
+          else if (!strict) unavailable.push(item)
+        }
+        const options = perkSelectOptions(eligible, language, slot, unavailable)
         const requirements = entry && perkRequirementsForSlot(entry, slot).map((rule) => perkRequirementText(rule, language))
         const variantOptions = entry?.choice === 'attribute' ? statOptions(english)
           : entry?.choice === 'training' ? optionsTraining()
@@ -379,7 +384,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
               {' '}<span>{otherRequirements}</span>
             </p>}
             <RandomSelectField id={`${fieldId}-input`} label={label} value={decision?.id ?? ''} options={options} catalog
-              blank={options.length ? undefined : t('Nenhuma habilidade elegível', 'No eligible perks')}
+              blank={eligible.length ? undefined : t('Nenhuma habilidade elegível', 'No eligible perks')}
               randomLabel={t('Sortear habilidade', 'Randomize perk')}
               descriptionId={training ? `${fieldId}-training` : undefined}
               onChange={(id) => setPerk(slot.id, id ? { id } : undefined)} />
@@ -389,7 +394,7 @@ export function Abilities({ state, sheet, change }: SheetProps) {
                 <PerkPurposeIcons entry={entry} source />
               </span>{source && <small>{source}</small>}</summary>
               <div className="catalog-description">
-                <p className="mechanics"><MechanicalText text={t(entry.text, entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text)} /></p>
+                <MechanicalParagraphs text={t(entry.text, entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text)} />
                 {!!requirements?.length && <p className="quiet"><strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}</p>}
               </div>
             </details>}

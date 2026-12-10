@@ -28,7 +28,7 @@ import { bestiaryLimits, eligibleBestiaryCreature } from '@vagabond/domain/playe
 import { supportedLevel } from '@vagabond/domain/progress'
 import { contains } from './controls'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
-import { MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs } from './MechanicalText'
 import { perkRequirementText } from './perk-text'
 import { SpellText } from './SpellText'
 import { useSpellEffectLabels, useSpellMarkers } from './SpellIndicators'
@@ -379,7 +379,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         prerequisites={entry.requires.length > 0 ? <PerkRequirements entry={entry} /> : undefined}
         origin={entry.homebrew ? homebrewMarker : undefined}
         open={() => setDetail({ title: name, markers: entry.homebrew ? [homebrewMarker] : [], content: <>
-          <p className="mechanics"><MechanicalText text={description} /></p>
+          <MechanicalParagraphs text={description} />
           {requirements.length > 0 && <p className="reference-requirements">
             <strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}
           </p>}

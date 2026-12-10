@@ -57,6 +57,7 @@ export function playTalentVisibility(id: string, sheet: Character, variant?: str
       if (!sheet.countPerk('infravision')) return 'Operational'
       return sheet.ancestry?.perks?.includes('infravision') ? 'Grant' : 'Incorporated'
     case 'dwarf-tough': return sheet.countPerk('tough') ? 'Grant' : 'Operational'
+    case 'gish': return sheet.spells.length ? 'Incorporated' : 'Operational'
     case 'righting-reflex': return sheet.countPerk('cat-like-reflexes') ? 'Grant' : 'Operational'
     case 'nimble': return sheet.countPerk('skirmisher') ? 'Incorporated' : 'Operational'
     case 'footloose': return sheet.countPerk('fallaway-reverse') ? 'Incorporated' : 'Operational'

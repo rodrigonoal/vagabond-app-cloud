@@ -71,6 +71,6 @@ export function creatureEncounterHp(profile: GmEncounterCreature, variant: numbe
 const actionTypes: Record<string, string> = {
   'Melee Attack': 'Armas Brancas', 'Ranged Attack': 'À distância', Attack: 'Ataque',
   Cast: 'Conjurar', Use: 'Usar', Rush: 'Correr', Ability: 'Habilidade',
-  Action: 'Ação', Endure: 'Fortitude', Reflex: 'Reflexos', Will: 'Vontade',
+  Action: 'Ação', Endure: 'Fortitude', Reflex: 'Reflexo', Will: 'Vontade',
 }
 export const actionType = (type: string, english: boolean) => english ? type : actionTypes[type] ?? type

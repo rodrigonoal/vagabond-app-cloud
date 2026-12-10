@@ -26,9 +26,9 @@ export function SkillLabel({ name, stat, trained, emphasized = false }: { name: 
 export const attributeEffects = {
   might: ['Determina os PV ganhos por nível, a capacidade de carga e a dificuldade de Fortitude. Indica se você pode usar uma armadura sem ficar Contido.',
     'Sets HP gained per level, carrying capacity, and Endure difficulty. Determines whether you can wear armor without becoming Restrained.'],
-  dexterity: ['Determina a velocidade base e, junto com Percepção, a dificuldade de Reflexos.',
+  dexterity: ['Determina a velocidade base e, junto com Percepção, a dificuldade de Reflexo.',
     'Sets base Speed and, with Awareness, Reflex difficulty.'],
-  awareness: ['Junto com Destreza, determina a dificuldade de Reflexos.',
+  awareness: ['Junto com Destreza, determina a dificuldade de Reflexo.',
     'Helps determine Reflex difficulty alongside Dexterity.'],
   reason: ['Concede treinamentos adicionais iguais à metade da Razão, arredondada para cima. Junto com Carisma, determina a dificuldade de Vontade.',
     'Grants extra trainings equal to half your Reason, rounded up. With Presence, determines Will difficulty.'],

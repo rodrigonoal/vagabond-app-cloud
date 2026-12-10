@@ -14,8 +14,9 @@ import { QuickDiceRoller } from './QuickDiceRoller'
 type Cost = NonNullable<ReturnType<typeof estimateSpell>>['cast']
 export type CastRecord = { cost?: Pick<Cost, 'mana' | 'hp'>; focus?: { active: readonly string[]; spellId: string; delivery: DeliveryId }; hex?: ActiveHex }
 
-export function SpellCastReview({ sheet, spell, mode, cost, delivery, delayed, active, hex, account, heroId, onClose, onRecord }: {
-  sheet: Character; spell: Spell; mode: SpellMode; cost: Cost; delivery: DeliveryId; delayed: boolean; active: readonly string[]
+export function SpellCastReview({ sheet, spell, mode, cost, delivery, active, focusBlocked, hex, account, heroId, onClose, onRecord }: {
+  sheet: Character; spell: Spell; mode: SpellMode; cost: Cost; delivery: DeliveryId; active: readonly string[]
+  focusBlocked?: boolean
   hex?: ActiveHex
   account?: string; heroId?: string; onClose: () => void; onRecord: (record: CastRecord) => void
 }) {
@@ -34,20 +35,18 @@ export function SpellCastReview({ sheet, spell, mode, cost, delivery, delayed, a
   const canHex = outcome === 'success' && mode !== 'damage' && sheet.heroClass?.id === 'witch'
   const hexPlan = canHex && hexTarget !== undefined ? planHex(sheet, hex, hexTarget, { spellId: spell.id, delivery }) : undefined
   const canRecord = canResolve && !!outcome && (!hexPlan || !!hexPlan.hex)
-  const heading = delayed ? t('Acionar feitiço', 'Trigger spell') : t('Conjurar', 'Cast')
+  const heading = t('Conjurar', 'Cast')
 
   return <PlayDialog title={`${heading} · ${displayName(language, spell)}`} open wide onClose={onClose} footer={
     <Button variant="contained" disabled={!canRecord} onClick={() => {
       if (!canRecord) return
       onRecord({
         cost: pay && canPay ? { mana: cost.mana, hp: cost.hp } : undefined,
-        focus: focus && plan?.next ? { active: plan.next, spellId: spell.id, delivery } : undefined,
+        focus: !focusBlocked && focus && plan?.next ? { active: plan.next, spellId: spell.id, delivery } : undefined,
         hex: hexPlan?.hex,
       })
     }}>{t('Confirmar resultado', 'Confirm result')}</Button>
   }>
-    {delayed && <p className="quiet">{t('Registre apenas o acionamento. O custo de preparo é separado.',
-      'Record triggering only. Preparation is paid separately.')}</p>}
     {dice !== 'skipped' && <QuickDiceRoller account={account} heroId={heroId}
       embedded={{ initialPool: [{ sides: 20, count: 1 }], onRollState: (rolling) => {
         setDice(rolling ? 'rolling' : 'rolled')
@@ -74,13 +73,14 @@ export function SpellCastReview({ sheet, spell, mode, cost, delivery, delayed, a
       </>}
       {plan && <>
         <label className="check-field">
-          <input type="checkbox" checked={focus && !!plan.next} disabled={!plan.next} onChange={(event) => {
+          <input type="checkbox" checked={!focusBlocked && focus && !!plan.next} disabled={focusBlocked || !plan.next} onChange={(event) => {
             setFocus(event.target.checked)
             if (event.target.checked) setHexTarget(undefined)
           }} />
           {active.includes(spell.id) ? t('Atualizar entrega da concentração', 'Update Focus delivery') : t('Concentrar', 'Focus')}
         </label>
-        {!plan.next && <p className="quiet">{t('Encerre a concentração em um feitiço antes de adicionar outro.',
+        {focusBlocked ? <p className="quiet">{t('Atordoado: não pode manter Concentração.', 'Dazed: cannot Focus.')}</p>
+          : !plan.next && <p className="quiet">{t('Encerre a concentração em um feitiço antes de adicionar outro.',
           'End Focus on a spell before adding another.')}</p>}
         {focus && plan.replaces && <p role="status">{t('Isso encerra a concentração anterior.', 'This ends your previous Focus.')}</p>}
       </>}

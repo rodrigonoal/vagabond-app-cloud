@@ -618,7 +618,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           return true
         }}
         confirmResolution={(enemyId, draft, action) => edit((table) =>
-          gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action), encounterScope, t('Resolução de ação', 'Action resolution'))}
+          gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action), encounterScope, t('Resolução de Ação', 'Action resolution'))}
         onCameraChange={presentation.reportCamera} shareActionArea={shareActionArea} shareMapPreview={shareMapPreview}
         listShared={cloud?.sharedHeroes} account={account} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
         renderHeroSheet={renderHeroSheet}
@@ -723,7 +723,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         <div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Z</kbd></dt><dd>{t('Desfazer', 'Undo')}</dd></div>
         <div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></dt><dd>{t('Refazer', 'Redo')}</dd></div>
         <div><dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>{t('Mover marcador ou ferramenta na grade', 'Move a marker or tool on the grid')}</dd></div>
-        <div><dt><kbd>Esc</kbd></dt><dd>{t('Cancelar a operação ou fechar um painel', 'Cancel the action or close a panel')}</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>{t('Cancelar a operação ou fechar um painel', 'Cancel the Action or close a panel')}</dd></div>
       </dl>
     </PlayDialog>}
     {nameDialog && <PlayDialog title={{
@@ -963,7 +963,7 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
     }
   }
   const recommendation = selectedCreature && selectedCreature.kind !== 'npc' && !action && <div className="gm-action-recommendation">
-    <h4>{t('Ação recomendada', 'Recommended action')}</h4>
+    <h4>{t('Ação recomendada', 'Recommended Action')}</h4>
     <GmEnemyAdvice encounter={encounter} enemy={selectedCreature} actions={actions} targets={oppositionTargets} onConsult={selectAction} />
   </div>
   const markerControls = selectedToken && <GmInspectorGroup title={t('Marcador no mapa', 'Map marker')}>
@@ -1117,8 +1117,8 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         }} />{t('Assistência tática', 'Tactical assistance')}</label>
         {(!!encounter.acted?.heroIds.length || !!encounter.acted?.enemyIds.length) &&
           <button className="text-button gm-clear-acted" type="button"
-            onClick={() => edit((current) => ({ ...current, acted: undefined }), true, t('Limpar ações realizadas', 'Clear actions taken'))}>
-            {t('Limpar ações realizadas', 'Clear actions taken')}</button>}
+            onClick={() => edit((current) => ({ ...current, acted: undefined }), true, t('Limpar Ações realizadas', 'Clear Actions taken'))}>
+            {t('Limpar Ações realizadas', 'Clear Actions taken')}</button>}
         {assistance && encounter.enemies.some(({ kind }) => kind !== 'npc') &&
           <small className="gm-turn-count" role="status">{t(`Inimigos por agir · ${pendingEnemies}`, `Enemies yet to act · ${pendingEnemies}`)}</small>}
       </div>

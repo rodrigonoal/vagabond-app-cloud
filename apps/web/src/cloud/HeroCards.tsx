@@ -69,7 +69,7 @@ export default function HeroCard({ hero, mine, canModerate, disabled, open, mana
         </HelperText>)}
       {share && <>
         <button type="button" className="icon-action" disabled={disabled}
-          id={id + '-actions'} aria-label={t('Mais ações de', 'More actions for') + ' ' + hero.name}
+          id={id + '-actions'} aria-label={t('Mais opções de', 'More options for') + ' ' + hero.name}
           aria-haspopup="menu" aria-expanded={Boolean(menu)} aria-controls={menu ? id + '-menu' : undefined}
           onClick={(event) => setMenu(event.currentTarget)}><Ellipsis size={16} aria-hidden="true" /></button>
         <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}

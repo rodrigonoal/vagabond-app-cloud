@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { coinValues, commonPackItems, equipment, equipmentRules, freeStartingItems, gearRulings, inventoryRules, metals, startingPacks, startingWealth, unarmed, weaponProperties } from '@vagabond/rulebook/gear'
 import { equipmentRulesEn, gearCategoriesEn, gearDescriptionsEn, gearRulingsEn, gearUnitsEn, metalsEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { deriveCharacter } from '@vagabond/domain/character'
-import { purchasePrice } from '@vagabond/domain/gear'
+import { itemCatalog, outsideInventory, purchasePrice } from '@vagabond/domain/gear'
 import { serializeSheet } from '../apps/web/src/export/sheet'
 import { buyer } from './fixtures/purchases'
 
@@ -32,7 +32,7 @@ const PACKS = `
 43|miner|155|light-hammer:x2 pickaxe jeweler-tools light-armor
 44|monk|185|katar:x2 staff light-armor
 45|musician|75|lute sheet-music-book shortsword light-armor
-46|noble|5|shortsword handgun noble-bullets formal-clothes mirror signet-ring
+46|noble|5|shortsword handgun bullet-box formal-clothes mirror signet-ring
 51|nomad|175|staff dagger:x2 shortbow quiver
 52|occultist|65|trinket dagger:x2 herbalism-tools materials@100
 53|physician|35|med-kit herbalism-tools materials@50 antitoxin:x2
@@ -99,8 +99,8 @@ leather-whip FM GL C 1 10 1 1
 const SUPPLIES = `
 10 horrible-lodging:100:- poor-lodging:200:- modest-lodging:1000:- comfortable-lodging:2000:- luxurious-lodging:4000:- opulent-lodging:10000:-
 17 canoe:50000:- caravel:10000000:- galley:30000000:- keelboat:3000000:- longship:10000000:- rowboat:50000:- sailboat:10000000:- warship:25000000:-
-75 ingredients:-:- garrote:-:- noble-bullets:-:-
-78 alchemy-tools:5000:2 alembic:12000:1 bucket:500:1 cauldron:20000:2 crucible:1000:1 flask:2:1 graduate:500:1 herbalism-tools:5000:2 med-kit:5000:1
+75 ingredients:1000:0 garrote:-:0
+78 alchemy-tools:5000:2 alembic:12000:1 bucket:5:1 cauldron:20000:2 crucible:1000:1 flask:2:1 graduate:500:1 herbalism-tools:5000:2 med-kit:5000:1
 78 clay-jar:100:1 glass-jar:300:1 metal-jar:1000:1 clay-jug:2:1 percolator:1000:1 materials:10000:1 mortar-and-pestle:1000:1 oil-flask:100:1
 78 clay-pot:100:1 iron-pot:500:1 tongs:300:1 clay-vial:100:1 glass-vial:300:1 metal-vial:1000:1 gold-inlaid-vial:10000:1
 78 astrolabe:2000:1 map-case:1000:1 compass:2000:1 orrery:30000:2 periscope:20000:1 spyglass:10000:1 sundial:25000:1 telescope:20000:2
@@ -112,7 +112,7 @@ const SUPPLIES = `
 79 blanket:400:1 casual-clothes:5000:1 formal-clothes:15000:1 winter-clothes:10000:1 belt:500:1 boots:1000:1 cape:800:1 cloak:500:1 cowl:200:1 doublet:1000:1 frock:500:1
 79 girdle:700:1 gloves:200:1 leggings:500:1 mantle:1000:1 robe:1000:1 scarf:100:1 skirt:1000:1 smock:300:1 tunic:1000:1 vest:1000:1 vestments:10000:1 costume:5000:1
 79 plain-fabric:50:1 fine-fabric:100:1 makeup-kit:5000:1 mirror:1000:1 sewing-needle:1:0 razor:1000:1 twine:200:1 backpack:500:1 pottery-tools:5000:2
-80 basket:400:1 brazier:10000:2 bread:100:1 can-opener:500:- cooking-tools:5000:2 coffee:100:1 eggs:200:1 flour:100:1 heat-mat:25000:1 iron-pan:800:1 kettle:800:1
+80 basket:400:1 brazier:10000:2 bread:100:1 can-opener:500:0 cooking-tools:5000:2 coffee:100:1 eggs:200:1 flour:100:1 heat-mat:25000:1 iron-pan:800:1 kettle:800:1
 80 horrible-meal:100:1 poor-meal:500:1 good-meal:1000:1 delicious-meal:2000:1 excellent-meal:5000:1 opulent-meal:10000:1 mess-kit:5000:1 cooking-oil:1000:1
 80 produce-single:10:0 produce-bag:100:1 rations:100:0 sack:1:0 common-spices:5:1 exotic-spices:500:1 rare-spices:10000:1 salt:100:1 tankard:100:1
 80 cooking-tripod:2000:1 waterskin:200:1 beeswax:300:1 sealing-wax-pound:1000:1 playing-cards:500:1 marked-cards:2000:1 tarot-cards:2000:1 dice:500:1 loaded-dice:2000:1
@@ -228,6 +228,10 @@ describe('Matriz de fabricação e efeitos dos metais', () => {
 })
 
 describe('Aquisição por linha independente de equipamento', () => {
+  it('não deixa nenhum item de carga com ocupação indefinida', () => {
+    expect(itemCatalog.filter((item) => !outsideInventory(item) && item.slots === null).map(({ id }) => id)).toEqual([])
+  })
+
   it('cobre exatamente o conjunto de compra e consulta', () => {
     expect(purchaseRows.map(({ id }) => id).sort()).toEqual(equipment.map(({ id }) => id).sort())
   })
@@ -235,7 +239,6 @@ describe('Aquisição por linha independente de equipamento', () => {
   it.each(purchaseRows)('$id respeita preço e disponibilidade no nível 1', ({ id, price }) => {
     const state = {
       ...buyer, purchases: [{ id, quantity: 1 }],
-      rulings: { 'bucket-price': 'five-silver', 'slots-sack': '1', 'slots-can-opener': '1' },
     }
     const result = deriveCharacter(state)
     if (price === null || price > 30000) {
@@ -319,7 +322,7 @@ describe('Inventário independente de equipamento', () => {
       const [item, value] = entry.split('@')
       const [itemId, quantity = '1'] = item.split(':x')
       return value
-        ? { id: itemId, quantity: Number(quantity), materialValue: Number(value) * 100 }
+        ? { id: itemId, quantity: Number(value) / 10, materialValue: 1_000 }
         : { id: itemId, quantity: Number(quantity) }
     })
     expect(pack?.items).toEqual(items)

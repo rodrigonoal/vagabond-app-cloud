@@ -63,6 +63,10 @@ export function gmFormatMovementGrid(feet: number, english: boolean) {
 }
 
 export function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from) {
+  if (!Number.isSafeInteger(from.x) || !Number.isSafeInteger(from.y) ||
+      !Number.isSafeInteger(to.x) || !Number.isSafeInteger(to.y)) {
+    throw new RangeError('Movement requires integer grid anchors.')
+  }
   const distance = gmFootprintMovementDistance(from, to, footprint)
   if (!distance) return { distance: 0, cost: 0 }
   const dx = to.x - from.x

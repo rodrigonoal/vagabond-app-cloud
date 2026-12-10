@@ -7,15 +7,16 @@ import { statusRules } from '@vagabond/rulebook/status'
 import type { Character } from '@vagabond/domain/character'
 import { holyDiverSaveInEnglish, holyDiverSaves } from '@vagabond/domain/class-modifiers'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
+import { sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { elementName } from '@vagabond/rulebook/draconic'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
-import { beastStatText } from './BeastReference'
+import { beastStatText } from './beast-display'
 import { HelperText } from './HelperText'
 import { displayName, useLanguage, useT } from './language'
 import type { Language } from './language'
 
 const saveNames = {
-  endure: ['Fortitude', 'Endure'], reflex: ['Reflexos', 'Reflex'], will: ['Vontade', 'Will'],
+  endure: ['Fortitude', 'Endure'], reflex: ['Reflexo', 'Reflex'], will: ['Vontade', 'Will'],
 } as const
 
 function labeledSaveNote(text: string, label?: string) {
@@ -65,7 +66,7 @@ function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, lan
   const reduction = sheet.damageReduction
   if (tracking?.virtuoso === 'resolve' && sheet.features.some(({ id }) => id === 'virtuoso')) {
     notes.set('virtuoso-resolve', { label: t('Resolução', 'Resolve'),
-      text: t('Vantagem nos testes de resistência do grupo nesta rodada.', 'The party has Favor on Saves this Round.') })
+      text: t('Vantagem nos Testes de Resistência do grupo nesta rodada.', 'The party has Favor on Saves this Round.') })
   }
   if (sheet.gear.rageDamageReduction) notes.set('rage-damage-reduction', {
     label: t('Redução de dano', 'Damage reduction'),
@@ -90,7 +91,7 @@ function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, lan
   for (const { id, pt, en } of sheet.weaknesses) notes.set(id, { text: t(pt, en) })
   if (sheet.gear.attacks.some(({ properties }) => properties.some(({ id, active }) => id === 'defense' && active))) {
     notes.set('defense', { label: t('Defesa', 'Defense'),
-      text: t('Pode fazer um teste de ataque no lugar de Reflexos. Em êxito, reduza o dano pelo maior dado das armas equipadas com Defesa.',
+      text: t('Pode fazer um Teste de ataque no lugar de Reflexo. Em êxito, reduza o dano pelo maior dado das armas equipadas com Defesa.',
         'You can make an attack Check instead of a Reflex Save. On a pass, reduce damage by the highest die roll among equipped Defense weapons.') })
   }
   for (const { entry, text } of situationalSaveReminders(sheet)) {
@@ -128,23 +129,23 @@ export function PlaySaveModifiers({ sheet, tracking, shape }: { sheet: Character
     notes.set(`tracked-${index}`, { label: t(pt, en),
       text: [amount ? t(`Dificuldade ${signed}`, `Difficulty ${signed}`) : '', note.trim()].filter(Boolean).join(' · ') })
   }
-  const active = new Set(tracking?.conditions?.map(({ id }) => id))
+  const { active } = sheetConditionEffects(sheet, tracking, shape)
   if (active.has('confused')) notes.set('confused', { label: statusRules.confused[language].name, text: statusRules.confused[language].text })
   if (active.has('invisible')) notes.set('invisible', { label: statusRules.invisible[language].name, text: statusRules.invisible[language].text })
-  if (active.has('berserk') && (shape || !sheet.immunities.some((id) => id === 'frightened'))) {
+  if (active.has('berserk')) {
     notes.set('berserk', { label: statusRules.berserk[language].name, text: t('Você não pode ficar Amedrontado.', 'You cannot become Frightened.') })
   }
-  if ((!shape && sheet.gear.restrained) || (['blinded', 'incapacitated', 'paralyzed', 'restrained', 'unconscious', 'vulnerable'] as const).some((id) => active.has(id))) {
+  if (active.has('vulnerable')) {
     notes.set('vulnerable', { label: statusRules.vulnerable[language].name,
-      text: t('Desvantagem nas resistências contra ataques.', 'Hinder on Saves against attacks.') })
+      text: t('Desvantagem nas Resistências contra ataques.', 'Hinder on Saves against attacks.') })
   }
-  if (active.has('incapacitated') || active.has('paralyzed') || active.has('unconscious')) {
-    notes.set('incapacitated', { label: t('Reflexos', 'Reflex'), text: t('Falha automática enquanto Incapacitado.', 'Automatically fail while Incapacitated.') })
+  if (active.has('incapacitated')) {
+    notes.set('incapacitated', { label: t('Reflexo', 'Reflex'), text: t('Falha automática enquanto Incapacitado.', 'Automatically fail while Incapacitated.') })
   }
   if (active.has('prone')) notes.set('prone', { label: statusRules.prone[language].name,
-    text: t('Vulnerável em resistências de Reflexos.', 'Vulnerable on Reflex Saves.') })
+    text: t('Vulnerável contra ataques corpo a corpo e em Resistências de Reflexo.', 'Vulnerable against Melee attacks and on Reflex Saves.') })
 
-  return notes.size > 0 && <ul className="play-save-modifiers" aria-label={t('Modificadores de resistência', 'Save modifiers')}>
+  return notes.size > 0 && <ul className="play-rule-notes" aria-label={t('Modificadores de Resistência', 'Save modifiers')}>
     {[...notes].map(([id, { label, text }]) => <li key={id}>{label && <><strong>{label}</strong> · </>}{text}</li>)}
   </ul>
 }

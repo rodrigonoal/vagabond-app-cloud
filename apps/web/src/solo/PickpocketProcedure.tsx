@@ -34,7 +34,7 @@ export function PickpocketSetup({ state, heroes, send, close }: { state: SoloSta
     </label>
     <div className="solo-actions">
       <button className="button solo-primary" disabled={!actor}>{t('Ir à praça', 'Go to the plaza')}</button>
-      <button type="button" className="button" onClick={close}>{t('Voltar às ações', 'Back to actions')}</button>
+      <button type="button" className="button" onClick={close}>{t('Voltar às opções', 'Back to options')}</button>
     </div>
   </form>
 }

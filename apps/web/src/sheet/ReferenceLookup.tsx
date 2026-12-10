@@ -21,7 +21,7 @@ import { ClassReference } from './ClassReference'
 import { CreatureReference, creatureUses } from './CreatureReference'
 import { EquipmentReference } from './EquipmentReference'
 import { FormulaText } from './FormulaText'
-import { MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs, MechanicalText } from './MechanicalText'
 import { RelicDetailTable } from './RelicDetailTable'
 import { HomebrewPerkMarker } from './PerkIndicators'
 import { SpellText } from './SpellText'
@@ -47,7 +47,7 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
     ...spells.map((entry) => named(entry, label('Feitiço', 'Spell'), () => <SpellText entry={entry} />)),
     ...perks.map((entry) => named(entry, label('Habilidade geral', 'Perk'), () => <>
       {entry.homebrew && <HomebrewPerkMarker />}
-      <p><MechanicalText text={english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text} /></p>
+      <MechanicalParagraphs text={english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text} />
       {!entry.homebrew && <BookPages pages={[entry.page]} />}
     </>)),
     ...classes.map((entry) => named({ ...entry, name: characterName(entry, gender, false) }, label('Classe', 'Class'),
@@ -58,7 +58,7 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
     ...equipment.filter(({ id }) => !formulas.has(id)).map((item) =>
       named(item, label('Equipamento', 'Equipment'), () => <EquipmentReference item={item} />)),
     ...relics.map((entry) => named(entry, label('Relíquia', 'Relic'), () => <>
-      <p><MechanicalText text={entry.text[language]} /></p>
+      <MechanicalParagraphs text={entry.text[language]} />
       <RelicDetailTable id={entry.id} />
       <BookPages pages={entry.pages} />
     </>)),
@@ -73,8 +73,8 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
       const displayed = english ? original : topic
       return named({ id: topic.id, name: topic.title, original: original.title }, label('Guia', 'Guide'), () => <>
         {displayed.paragraphs.map((paragraph, index) => typeof paragraph === 'string'
-          ? <p key={index}><MechanicalText text={paragraph} /></p>
-          : <section key={index}><h4>{titleCase(paragraph.heading)}</h4><p><MechanicalText text={paragraph.text} /></p>
+          ? <MechanicalParagraphs key={index} text={paragraph} />
+          : <section key={index}><h4>{titleCase(paragraph.heading, english)}</h4><MechanicalParagraphs text={paragraph.text} />
             {paragraph.items && <ul>{paragraph.items.map((text) => <li key={text}><MechanicalText text={text} /></li>)}</ul>}
           </section>)}
         <BookPages pages={topic.pages} />

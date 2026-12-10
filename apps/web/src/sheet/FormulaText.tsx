@@ -5,7 +5,7 @@ import type { AlchemyItem, AlchemyKind } from '@vagabond/rulebook/magic'
 import { englishAlchemyItems, englishAlchemyItemUse } from '@vagabond/rulebook/magic-en'
 import { money } from '@vagabond/domain/choices'
 import { displayName, useLanguage, useT } from './language'
-import { MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs } from './MechanicalText'
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { BookPages } from './BookPages'
@@ -59,8 +59,8 @@ export function FormulaText({ entry }: { entry: AlchemyItem }) {
   const kind = entry.kind
   return <div className="spell-text">
     <p className="quiet">{kind && `${alchemyKindName(kind, english)} · `}{money(entry.price, english)}{entry.singleUse ? ` · ${t('Uso único', 'Single use')}` : ''}</p>
-    <p><MechanicalText text={alchemyDescription(entry, english)} /></p>
-    {kind && <p><MechanicalText text={t(alchemyItemUse[kind], englishAlchemyItemUse[kind].description)} /></p>}
+    <MechanicalParagraphs text={alchemyDescription(entry, english)} />
+    {kind && <MechanicalParagraphs text={t(alchemyItemUse[kind], englishAlchemyItemUse[kind].description)} />}
     {!entry.homebrew && <BookPages pages={[entry.page]} />}
   </div>
 }

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
-import { Calculator, Eye, EyeOff, FlaskConical } from 'lucide-react'
+import { Calculator, CircleX, Coins, Eye, EyeOff, FlaskConical } from 'lucide-react'
 import { englishSkillDescriptions } from '@vagabond/rulebook/locale'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { traitText } from '@vagabond/rulebook/draconic'
@@ -11,12 +12,16 @@ import type { Character } from '@vagabond/domain/character'
 import { beingTypes, money, skills, stats } from '@vagabond/domain/choices'
 import type { Skill } from '@vagabond/domain/choices'
 import { formulaMaterialCost, planTransfiguration } from '@vagabond/domain/sheet-inventory'
+import type { SheetConditionId } from '@vagabond/domain/sheet-tracking'
+import { MerchantTransmutation } from './MerchantTransmutation'
 import { Section, SelectField, TextBlocks } from './controls'
 import { MechanicalText } from './MechanicalText'
 import { FormulaText, FormulaTitle } from './FormulaText'
 import { englishSource } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
+import { PlayDragonBreathButton } from './PlayAttackAbilities'
+import { PlayRageButton } from './PlayRage'
 import { PlayBeastRules } from './PlayWildShape'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
@@ -31,10 +36,11 @@ import { perkAcquisition, perkSourceText } from './perk-text'
 
 const perkCreatureUse = { conjurer: 'summon', familiar: 'familiar', 'animal-companion': 'companion' } as const
 
-export function PlaySkills({ sheet, desktop }: { sheet: Character; desktop: boolean }) {
+export function PlaySkills({ sheet, desktop, conditions }: { sheet: Character; desktop: boolean; conditions: ReadonlySet<SheetConditionId> }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
+  const automaticFailure = t('Falha automática', 'Automatic failure')
   const sortedSkills = [...sheet.skillList].sort((a, b) => Number(b.trained) - Number(a.trained))
   const list = <ul className="play-skill-list">{sortedSkills.map((skill) => <li key={skill.id}>
     <details>
@@ -45,28 +51,39 @@ export function PlaySkills({ sheet, desktop }: { sheet: Character; desktop: bool
       {skill.sources.length > 0 && <small className="quiet">{skill.sources.map((source) => english ? englishSource(source) : source).join(' · ')}</small>}
       <BookPages pages={[20, 21]} />
     </details>
-    <span className="skill-difficulty">{skill.difficulty ?? '—'}</span>
+    <span className="skill-difficulty">{conditions.has('incapacitated') && (skill.stat === 'might' || skill.stat === 'dexterity')
+      ? <span className="skill-failure" role="img" title={automaticFailure} aria-label={automaticFailure}>
+        <CircleX size={16} aria-hidden="true" />
+      </span> : skill.difficulty ?? '—'}</span>
   </li>)}</ul>
   return <Section id="pericias-jogo" title={t('Perícias', 'Skills')}>
+    {conditions.has('confused') && <p className="quiet">{t('Confuso: Desvantagem nos Testes de perícia.', 'Confused: Hinder on Checks.')}</p>}
+    {conditions.has('incapacitated') && <p className="quiet">{t('Incapacitado: falha automática em Testes de Força e Destreza.', 'Incapacitated: automatically fail Might and Dexterity Checks.')}</p>}
     {desktop ? <div className="play-skill-table">{list}</div> : <details className="reference play-skill-toggle">
       <summary>{t('Todas as perícias', 'All skills')}</summary>{list}
     </details>}
   </Section>
 }
 
-export function PlayMagic({ sheet, castMax, openCalculator }: {
-  sheet: Character; castMax: number | null; openCalculator?: () => void
+export function PlayMagic({ sheet, castMax, openCalculator, focusAction }: {
+  sheet: Character; castMax: number | null; openCalculator?: () => void; focusAction?: ReactNode
 }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
-  return <Section id="magia-jogo" title={t('Feitiços', 'Spells')} lead={openCalculator &&
-    <button className="play-calculator-button" type="button" aria-haspopup="dialog"
-      aria-label={t('Abrir calculadora de magia', 'Open spell calculator')} onClick={openCalculator}>
-      <Calculator size={17} aria-hidden="true" />{t('Calculadora', 'Calculator')}
-    </button>
+  return <Section id="magia-jogo" title={t('Feitiços', 'Spells')} lead={(openCalculator || focusAction) &&
+    <span className="play-heading-actions play-spell-actions">
+      {openCalculator && <button className="play-calculator-button" type="button" aria-haspopup="dialog"
+        aria-label={t('Abrir calculadora de magia', 'Open spell calculator')} onClick={openCalculator}>
+        <Calculator size={17} aria-hidden="true" />{t('Calculadora', 'Calculator')}
+      </button>}
+      {focusAction}
+    </span>
   }>
     {castMax !== null && <p className="play-cast-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{castMax}</strong></p>}
+    {sheet.countPerk('gish') > 0 && <p className="play-cast-limit">
+      {t('Armas servem como Focos de Conjuração.', 'Weapons can serve as Casting Trinkets.')}
+    </p>}
     <div className="text-blocks known-spells">{sheet.spells.map(({ entry, source, casts, temporary, ancestryDeliveryDiscount }) => <details key={entry.id}>
       <summary><SpellTitle entry={entry} /><small>{temporary ? t('Até o fim da Jornada', 'Until the end of the Shift') : english ? englishSource(source) : source}</small></summary>
       <SpellText entry={entry} />
@@ -86,15 +103,15 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
   const field = useId()
   const [selected, setSelected] = useState<string>()
   const [created, setCreated] = useState<string>()
-  const title = t('Transfigurar', 'Transfigure')
+  const title = t('Fabricar', 'Craft')
   const formula = sheet.formulas.find(({ id }) => id === selected)
-  const materials = sheet.gear.lines.reduce((total, { carriedMaterials }) => total + (carriedMaterials ?? 0), 0)
+  const materials = sheet.gear.lines.reduce((total, line) => total + (line.carriedMaterials ?? 0), 0)
   const plan = formula && planTransfiguration(state, sheet, formula.id)
   const errors = {
     invalid: t('Selecione uma fórmula conhecida.', 'Select a known formula.'),
     materials: t('Materiais insuficientes na carga.', 'Not enough Materials in your carried gear.'),
     capacity: t('Espaços insuficientes na carga.', 'Not enough carrying slots.'),
-    'unknown-load': t('Informe os espaços dos itens antes de acrescentá-los à carga.', 'Enter the items’ slot costs before adding them to your carried gear.'),
+    'unknown-load': t('Não foi possível calcular a carga para esta fabricação.', 'Could not calculate the load for this craft.'),
   }
   const canTransfigure = change && sheet.heroClass?.id === 'alchemist'
   return sheet.formulas.length > 0 && <Section id="alquimia-jogo" title={t('Fórmulas alquímicas', 'Alchemical formulas')}
@@ -118,16 +135,23 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
         id: entry.id, name: displayName(language, entry),
       }))} value={selected ?? ''} onChange={setSelected} />
       <p className="transfiguration-cost">{t('Custo em materiais', 'Material cost')} · <strong>{money(formulaMaterialCost, language === 'en')}</strong></p>
-      <p>{t('Materiais na carga', 'Carried Materials')} · <strong>{money(materials, language === 'en')}</strong></p>
+      <p>{t('Materiais e ingredientes na carga', 'Carried materials and ingredients')} · <strong>{money(materials, language === 'en')}</strong></p>
       {plan?.error && <p className="warning" role="status">{errors[plan.error]}</p>}
     </PlayDialog>}
   </Section>
 }
 
-export function PlayTraits({ sheet, shape }: { sheet: Character; shape?: CreatureProfile }) {
+export function PlayTraits({ state, sheet, change, shape, incapacitated }: Omit<SheetProps, 'change'> & {
+  change?: SheetProps['change']; shape?: CreatureProfile; incapacitated: boolean
+}) {
   const language = useLanguage()
   const t = useT()
   const [showHidden, setShowHidden] = useState(false)
+  const [transmuting, setTransmuting] = useState(false)
+  const [transmuted, setTransmuted] = useState('')
+  const canRage = change && sheet.heroClass?.id === 'barbarian'
+  const canBreathe = change && sheet.natural
+  const canTransmute = change && sheet.features.some(({ id }) => id === 'gold-sink')
   const english = language === 'en'
   const ancestry = sheet.ancestry && displayName(language, sheet.ancestry)
   const heroClass = sheet.heroClass && displayName(language, sheet.heroClass)
@@ -178,14 +202,28 @@ export function PlayTraits({ sheet, shape }: { sheet: Character; shape?: Creatur
   ].sort((a, b) => a.group - b.group || a.sortLevel - b.sortLevel || a.name.localeCompare(b.name, language))
   const hasHidden = entries.some(({ visibility }) => visibility !== 'Operational')
   const VisibilityIcon = showHidden ? Eye : EyeOff
-  return entries.length > 0 && <Section id="habilidades-jogo" title={t('Habilidades', 'Perks')} lead={hasHidden &&
-    <button type="button" className="icon-action" aria-label={t('Mostrar habilidades ocultas', 'Show hidden perks')}
-      aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
-      <VisibilityIcon size={18} aria-hidden="true" />
-    </button>
-  }>
+  return entries.length > 0 && <Section id="habilidades-jogo" title={t('Habilidades', 'Perks')}
+    lead={(canRage || canBreathe || canTransmute || hasHidden) && <span className="play-heading-actions">
+      {canRage && <PlayRageButton state={state} sheet={sheet} change={change} disabled={incapacitated} />}
+      {canBreathe && <PlayDragonBreathButton tracking={state.tracking} disabled={incapacitated}
+        onChange={(tracking) => change({ tracking })} />}
+      {canTransmute && <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => {
+        setTransmuted('')
+        setTransmuting(true)
+      }}><Coins size={17} aria-hidden="true" />{t('Transmutar', 'Transmute')}</button>}
+      {hasHidden && <button type="button" className="icon-action" aria-label={t('Mostrar habilidades ocultas', 'Show hidden perks')}
+        aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
+        <VisibilityIcon size={18} aria-hidden="true" />
+      </button>}
+    </span>}>
+    {canTransmute && transmuted && <p role="status">{t(`${transmuted} adicionado ao inventário.`, `${transmuted} added to inventory.`)}</p>}
     {shape && <PlayBeastRules shape={shape} sheet={sheet} kind="abilities" />}
     <TextBlocks entries={entries.map((entry) => ({ ...entry, hidden: entry.visibility !== 'Operational' && !showHidden }))} />
+    {canTransmute && transmuting && <MerchantTransmutation state={state} sheet={sheet} change={change}
+      close={() => setTransmuting(false)} complete={(name) => {
+        setTransmuted(name)
+        setTransmuting(false)
+      }} />}
   </Section>
 }
 

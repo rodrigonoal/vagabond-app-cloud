@@ -66,7 +66,7 @@ test('mede o destino dos morcegos gigantes sem mover marcadores', async ({ page 
   await expect(bat).toHaveAttribute('data-y', '2')
 })
 
-test('realça o alcance de ataques e conjuração sem escolher nem deslocar alvos', async ({ page }) => {
+test('realça o alcance de ataques e Conjuração sem escolher nem deslocar alvos', async ({ page }) => {
   await openBats(page, true)
   const hero = page.locator('.gm-marker[data-token="10"]')
   const bat = page.locator('.gm-marker[data-token="1"]')
@@ -275,7 +275,7 @@ test('recomenda a prioridade do perfil e muda a zona no limiar de PV', async ({ 
   await expect(inspector.getByText('Linha intermediária', { exact: true })).toBeVisible()
   await expect(inspector.getByRole('button', { name: 'Mordida', exact: true })).toBeVisible()
   await expect(inspector.getByText('Alvos potenciais', { exact: true }).locator('..')).toContainText('Iara')
-  await expect(inspector.getByText('Teste do jogador', { exact: true }).locator('..')).toContainText('Reflexos')
+  await expect(inspector.getByText('Teste do jogador', { exact: true }).locator('..')).toContainText('Reflexo')
   await inspector.getByRole('button', { name: 'Mordida', exact: true }).click()
   await expect(inspector.getByLabel('Alvo escolhido pelo mestre')).toBeFocused()
   await inspector.getByRole('button', { name: 'Descartar resolução' }).click()
@@ -285,7 +285,7 @@ test('recomenda a prioridade do perfil e muda a zona no limiar de PV', async ({ 
   await expect(inspector.getByText('Com metade dos PV ou menos.', { exact: false })).toBeVisible()
   await expect(bat).toHaveAttribute('data-y', '1')
   await inspector.getByLabel('Adicionar estado').selectOption('incapacitated')
-  await expect(inspector.getByText('Sem ação disponível devido aos PV ou estados atuais.', { exact: true })).toBeVisible()
+  await expect(inspector.getByText('Sem Ação disponível devido aos PV ou estados atuais.', { exact: true })).toBeVisible()
   await expect(bat).toHaveAttribute('data-y', '1')
 })
 
@@ -353,11 +353,11 @@ test('retoma o resultado informado pelos jogadores e aplica consequências em um
   await expect(effect).toContainText('Dia')
   await expect(effect).toContainText('Cd6')
   await effect.getByLabel('Face registrada').fill('1')
-  await effect.getByRole('button', { name: 'Confirmar dado regressivo' }).click()
+  await effect.getByRole('button', { name: 'Confirmar Dado Regressivo' }).click()
   await expect(effect).toContainText('Cd4')
   await expect(inspector.getByLabel('Estados ativos')).toContainText('Enjoado')
   await effect.getByLabel('Face registrada').fill('1')
-  await effect.getByRole('button', { name: 'Confirmar dado regressivo' }).click()
+  await effect.getByRole('button', { name: 'Confirmar Dado Regressivo' }).click()
   await expect(effect).toHaveCount(0)
   await expect(inspector.getByLabel('Estados ativos')).toHaveCount(0)
 })
@@ -380,7 +380,7 @@ test('confirma Moral e recarga separadamente e permite ajustar uma ficha simplif
   await inspector.getByRole('button', { name: 'Registrar uso e recarga', exact: true }).click()
   await expect(inspector.getByText('Ação em recarga', { exact: true })).toBeVisible()
   await inspector.getByLabel('Face registrada').fill('1')
-  await inspector.getByRole('button', { name: 'Confirmar dado regressivo' }).click()
+  await inspector.getByRole('button', { name: 'Confirmar Dado Regressivo' }).click()
   await expect(inspector.getByText('Ação em recarga', { exact: true })).toHaveCount(0)
   await page.locator('.gm-marker[data-token="2"]').click()
   await expect(inspector.getByText('Vanguarda', { exact: true })).toBeVisible()
@@ -642,7 +642,7 @@ test('preenche a expansão euclidiana da peça 4 × 2 e gira a área junto com e
 test.describe('assistência tática no celular', () => {
   test.use({ hasTouch: true })
 
-  test('mantém o giro acessível e leva a ação escolhida ao teste do jogador', async ({ page }) => {
+  test('mantém o giro acessível e leva a Ação escolhida ao teste do jogador', async ({ page }) => {
     await openBats(page, true)
     await page.setViewportSize({ width: 390, height: 844 })
     const bat = page.locator('.gm-marker[data-token="1"]')
@@ -671,6 +671,6 @@ test.describe('assistência tática no celular', () => {
     await expect(inspector).toBeVisible()
     await expect(target.locator('option:checked')).toHaveText('Iara')
     await expect(inspector.getByText('Peça ao jogador', { exact: true })).toBeInViewport()
-    await expect(inspector.getByText('Reflexos · 13', { exact: true })).toBeInViewport()
+    await expect(inspector.getByText('Reflexo · 13', { exact: true })).toBeInViewport()
   })
 })

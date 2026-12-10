@@ -64,7 +64,7 @@ export const creatureDescriptions: Partial<Record<string, CreatureDescription>> 
     en: 'A large horned beast that builds momentum before goring its target, striking harder when it has room to charge.',
   },
   'ice-maw-ancient': {
-    pt: 'Uma Fauce de Gelo antiga e robusta. Desaparece sob a superfície, reaparece com força para derrubar quem estiver ao redor e morde de perto.',
+    pt: 'Uma Fauce de Gelo antiga e robusta. Desaparece sob a superfície, irrompe para derrubar quem estiver ao redor e morde de perto.',
     en: 'An old, heavily protected ice maw. It vanishes below the surface, then erupts with enough force to topple those around it and bites at close range.',
   },
 }

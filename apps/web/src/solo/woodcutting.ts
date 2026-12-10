@@ -33,7 +33,7 @@ export const dustAt = (faces?: number[]) => faces?.length === 2 && faces[0] === 
 export const woodTrouble: readonly { label: Text; guide: Text }[] = [
   { label: ['Entes despertam', 'Treant uprising'], guide: ['Ao cortar as raízes, a companhia desperta os entes da floresta.', 'Cutting the roots awakens the treants of the forest.'] },
   { label: ['Queda de galho', 'Falling branch'], guide: ['O lenhador sofre d6−2 de dano, com mínimo de 1 antes da Armadura.', 'The woodcutter takes d6−2 damage, at least 1 before Armor.'] },
-  { label: ['Colmeia escondida', 'Hidden hive'], guide: ['Quem cortava madeira testa Reflexos. Cada falha causa d6−2 de dano e a companhia sofre Fadiga.', 'Each woodcutter makes a Reflex Save. A failure deals d6−2 damage and causes company Fatigue.'] },
+  { label: ['Colmeia escondida', 'Hidden hive'], guide: ['Quem cortava madeira testa Reflexo. Cada falha causa d6−2 de dano e a companhia sofre Fadiga.', 'Each woodcutter makes a Reflex Save. A failure deals d6−2 damage and causes company Fatigue.'] },
   { label: ['Árvore sussurrante', 'Whispering tree'], guide: ['O lenhador testa Vontade. Na falha, fica abalado e fora dos combates na floresta até o fim do dia.', 'The woodcutter makes a Will Save. On a failure, they are unnerved and sit out forest combat for the rest of the day.'] },
   { label: ['A floresta observa', 'The forest watches'], guide: ['O silêncio da floresta causa 3 de Fadiga à companhia.', 'The forest falls silent and the company takes 3 Fatigue.'] },
   { label: ['Machado quebrado', 'Shattered axe'], guide: ['O cabo se parte. Retire o machado usado da carga.', 'The haft snaps. Remove the axe that was used from the load.'] },

@@ -7,6 +7,7 @@ import { gmOpposingTokens, gmTokenSize } from './gm-size'
 import { gmFootprintCenter, gmReachableMovement, gmTraceMovement } from './gm-path'
 import { gmCreatureSpeeds, gmMovementModes } from './gm-speed'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
+import { fatiguePreventsRush } from './sheet-tracking'
 
 export const gmImmobile = (conditions: readonly GmCondition[]) =>
   conditions.some((condition) => condition === 'incapacitated' || condition === 'paralyzed' || condition === 'unconscious')
@@ -25,6 +26,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   }
   const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue
+  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian')
   const unable = (hero ?? enemy)?.hp === 0 || (fatigue ?? 0) >= 5 || gmImmobile(conditions) || conditions.includes('restrained')
   const prone = conditions.includes('prone')
   const modes = gmMovementModes.filter((mode) => speeds[mode] !== undefined)
@@ -37,8 +39,8 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   const perks = hero?.combat?.perks ?? []
   return { speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
     treadsLightly: perks.includes('treads-lightly'),
-    passBeings: perks.includes('skirmisher'), fatigue,
-    rushBlocked: unable || prone || (fatigue ?? 0) >= 3 || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad,
+    passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush,
+    rushBlocked: unable || prone || fatigueBlocksRush || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad,
     standCost: perks.includes('cat-like-reflexes') ? 5 : 10,
   }
 }

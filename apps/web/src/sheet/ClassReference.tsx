@@ -10,7 +10,7 @@ import { classFeaturesAt } from '@vagabond/domain/character'
 import { englishSkills, englishStats, useLanguage, useT } from './language'
 import { Complexity } from './ClassIndicators'
 import { classHelp } from '@vagabond/rulebook/people-help'
-import { MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs } from './MechanicalText'
 import { PerkPurposeIcons } from './PerkIndicators'
 
 const actions: Record<string, string> = {
@@ -20,7 +20,7 @@ const actions: Record<string, string> = {
   Attack: 'Atacar',
   'Cast or Beast Attacks': 'Conjurar ou atacar como fera',
   Cast: 'Conjurar',
-  'Attack/Cast': 'Atacar ou conjurar',
+  'Attack/Cast': 'Atacar ou Conjurar',
   Use: 'Usar',
   'Attack (Brawl)': 'Atacar (Briga)',
   'Shove (Attack)': 'Empurrar (atacar)',
@@ -34,7 +34,7 @@ const positions: Record<string, string> = {
   'Midline/Backline': 'Linha intermediária ou retaguarda',
   'Midline (Step Up)': 'Linha intermediária (Passo inspirador)',
   Flexible: 'Flexível',
-  'Flexible (skip to Use)': 'Flexível (abra mão do movimento para Usar)',
+  'Flexible (skip to Use)': 'Flexível (abra mão do Movimento para Usar)',
 }
 
 const advancementNotes: Record<string, string> = {
@@ -56,7 +56,7 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
   const data = classReference[entry.id as keyof typeof classReference]
   const nameOfSkill = (skill: string) => t(skills[skill as Skill].name, englishSkills[skill as Skill])
   const facts = [
-    [t('Ação típica', 'Typical action'), t(actions[data.action], data.action)],
+    [t('Ação típica', 'Typical Action'), t(actions[data.action], data.action)],
     [t('Posição em combate', 'Combat position'), t(positions[data.move], data.move)],
     [t('Atributos-chave', 'Key stats'), data.stats.map((stat) => t(stats[stat as Stat], englishStats[stat as Stat])).join(', ')],
     [t('Treinamentos', 'Training'), entry.trainings.map(nameOfSkill).join(', ')
@@ -64,7 +64,7 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
     [t('Pacotes iniciais sugeridos', 'Suggested starting packs'), entry.recommended.flatMap(id => startingPacks.filter(pack => pack.id === id))
       .map(pack => startingPackName(pack, gender, language === 'en')).join(', ') || '—'],
   ]
-  if (entry.casting) facts.push([t('Perícia de conjuração', 'Casting skill'), nameOfSkill(entry.casting.skill)])
+  if (entry.casting) facts.push([t('Perícia de Conjuração', 'Casting skill'), nameOfSkill(entry.casting.skill)])
   const featureByName = new Map(classFeaturesAt(entry, supportedLevel).map((feature) => [feature.original, feature]))
   const features = data.features.map((feature) => {
     const initial = entry.features.find(({ original }) => original === feature.name)
@@ -115,7 +115,7 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
         {features.map(({ levels, title, description, ability }) => <div key={title}>
           <dt><span className="marked-title"><span>{title}</span>{ability && <PerkPurposeIcons entry={ability} />}</span>{' '}
             <small>{t(levels.length === 1 ? 'Nível' : 'Níveis', levels.length === 1 ? 'Level' : 'Levels')} {levels.join(', ')}</small></dt>
-          <dd><MechanicalText text={description} /></dd>
+          <dd><MechanicalParagraphs text={description} /></dd>
         </div>)}
       </dl>
     </section>

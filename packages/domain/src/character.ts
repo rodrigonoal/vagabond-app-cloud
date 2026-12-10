@@ -16,7 +16,7 @@ import type { Feature, HeroClass } from '@vagabond/rulebook/people';
 export const coreRules = [
 	{
 		name: 'Testes e críticos',
-		text: 'Role d20 e compare com a dificuldade. Passe se igualar ou superar a dificuldade. Um 20 natural é um crítico. Um crítico concede um único benefício: recuperar 1 Sorte em qualquer teste, somar o atributo ao dano ou aplicar o crítico do feitiço em um ataque ou conjuração, ou ignorar o efeito e usar uma Ação em um teste de resistência.',
+		text: 'Role d20 e compare com a dificuldade. Passe se igualar ou superar a dificuldade. Um 20 natural é um crítico. Um crítico concede um único benefício: recuperar 1 Sorte em qualquer teste, somar o atributo ao dano ou aplicar o crítico do feitiço em um ataque ou Conjuração, ou ignorar o efeito e usar uma Ação em um Teste de Resistência.',
 	},
 	{
 		name: 'Vantagem, Desvantagem e Sorte',
@@ -28,11 +28,11 @@ export const coreRules = [
 	},
 	{
 		name: 'Dano e dados',
-		text: 'Subtraia o dano dos PV. Dano tem mínimo de 0. Faça uma única rolagem de dano para todos os alvos. Armadura reduz dano recebido, exceto de condições. Imunidade impede o dano correspondente. Fraqueza ignora Armadura e Imunidade e acrescenta um dado de dano. Um ser a 0 PV morre. Mortos não recuperam PV. Um dado marcado com !, como 1d6!, explode no maior resultado. Some-o e role outro dado do mesmo tamanho. Repita se o novo dado também explodir. Habilidades podem mudar o resultado que faz explodir. Role um dado regressivo (Cd) a cada Rodada, salvo indicação específica. Um 1 reduz o dado um tamanho e termina a contagem se sair em um d4.',
+		text: 'Subtraia o dano dos PV. Dano tem mínimo de 0. Faça uma única rolagem de dano para todos os alvos. Armadura reduz dano recebido, exceto de condições. Imunidade impede o dano correspondente. Fraqueza ignora Armadura e Imunidade e acrescenta um dado de dano. Um ser a 0 PV morre. Mortos não recuperam PV. Um dado marcado com !, como 1d6!, explode no maior resultado. Some-o e role outro dado do mesmo tamanho. Repita se o novo dado também explodir. Habilidades podem mudar o resultado que faz explodir. Role um Dado Regressivo (Cd) a cada Rodada, salvo indicação específica. Um 1 reduz o dado um tamanho e termina a contagem se sair em um d4.',
 	},
 	{
 		name: 'Testes sem perícia indicada',
-		text: 'Use uma perícia adequada quando a habilidade não indicar qual usar. Para ataques, Armas Brancas ou Briga costumam servir. Para conjuração, normalmente use Arcanismo.',
+		text: 'Use uma perícia adequada quando a habilidade não indicar qual usar. Para ataques, Armas Brancas ou Briga costumam servir. Para Conjuração, normalmente use Arcanismo.',
 	},
 	{
 		name: 'Rituais e tempo',
@@ -40,19 +40,19 @@ export const coreRules = [
 	},
 	{
 		name: 'Estudar',
-		text: 'Use uma Jornada para ganhar um dado de Estudo (d6). No próximo dia, gaste-o para dar Vantagem a um d20 seu. Ao Estudar, você pode trocar uma escolha oferecida por uma habilidade, como um feitiço conhecido.',
+		text: 'Use uma Jornada para ganhar um Dado de Estudo (d6). No próximo dia, gaste-o para dar Vantagem a um d20 seu. Ao Estudar, você pode trocar uma escolha oferecida por uma habilidade, como um feitiço conhecido.',
 	},
 	{
 		name: 'Concentração e duração contínua',
-		text: 'Um efeito que exige Concentração continua ativo até você abandoná-lo, sofrer dano em uma resistência que falhou por 5 ou mais ou começar a manter Concentração em outro efeito. Um efeito contínuo termina quando é dispensado ou quando o ser que o causou morre.',
+		text: 'Um efeito que exige Concentração continua ativo até você abandoná-lo, sofrer dano em uma Resistência que falhou por 5 ou mais ou começar a manter Concentração em outro efeito. Um efeito contínuo termina quando é dispensado ou quando o ser que o causou morre.',
 	},
 	{
 		name: 'Ações e Movimento',
-		text: 'Em seu turno, use sua ação e seu Movimento na ordem que quiser. Sua Velocidade se renova no início do turno. Você só pode abrir mão do Movimento para uma habilidade se puder se mover e ainda não tiver usado o Movimento. Abrir mão do Movimento não gasta Velocidade. Em terreno difícil, gaste 2 pés por pé percorrido e fique Vulnerável.',
+		text: 'Em seu turno, use sua Ação e seu Movimento na ordem que quiser. Sua Velocidade se renova no início do turno. Você só pode abrir mão do Movimento para uma habilidade se puder se mover e ainda não tiver usado o Movimento. Abrir mão do Movimento não gasta Velocidade. Em terreno difícil, gaste 2 pés por pé percorrido e fique Vulnerável.',
 	},
 	{
 		name: 'Preparar, Saltar e Correr',
-		text: 'Preparar permite usar uma ação ou Movimento em outro Turno da Rodada. Para Saltar, gaste metade da sua Velocidade e salte até essa distância na horizontal. Correr concede um Movimento extra no turno, igual à sua Velocidade.',
+		text: 'Preparar permite usar uma Ação ou Movimento em outro Turno da Rodada. Para Saltar, gaste metade da sua Velocidade e salte até essa distância na horizontal. Correr concede um Movimento extra no turno, igual à sua Velocidade.',
 	},
 	{
 		name: 'Flanquear',
@@ -68,7 +68,7 @@ export const coreRules = [
 	},
 	{
 		name: 'Viagem e temperaturas extremas',
-		text: 'Após um Descanso, você pode viajar por duas Jornadas. Cada Jornada adicional de viagem antes de outro Descanso causa 1 Fadiga. A cada Jornada de frio intenso ou calor sufocante, faça um teste de resistência de Fortitude. Se falhar, ganhe 1 Fadiga. Imunidade ao frio ou ao fogo, respectivamente, garante sucesso. Em temperaturas extremas, a mesa pode exigir testes de resistência em intervalos menores.',
+		text: 'Após um Descanso, você pode viajar por duas Jornadas. Cada Jornada adicional de viagem antes de outro Descanso causa 1 Fadiga. A cada Jornada de frio intenso ou calor sufocante, faça um Teste de Resistência de Fortitude. Se falhar, ganhe 1 Fadiga. Imunidade ao frio ou ao fogo, respectivamente, garante sucesso. Em temperaturas extremas, a mesa pode exigir Testes de Resistência em intervalos menores.',
 	},
 ];
 
@@ -83,7 +83,7 @@ const craftLimits = [
 	{ maximum: 18, copper: 100 },
 ];
 const restrainedText =
-	'Sua velocidade é 0. Por estar Vulnerável, seus ataques e testes de resistência contra ataques têm Desvantagem, e ataques contra você e testes de resistência contra seus ataques têm Vantagem.';
+	'Sua velocidade é 0. Por estar Vulnerável, seus ataques e Testes de Resistência contra ataques têm Desvantagem, e ataques contra você e Testes de Resistência contra seus ataques têm Vantagem.';
 
 function save(
 	base: number | null,
@@ -138,12 +138,12 @@ function jesterBorrowedFeatures(state: Decisions, level: number, preview?: Level
 	return acquired;
 }
 
-export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
+export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacyPackLots = false) {
 	const issues: Issue[] = [];
 	const addIssue: IssueReporter = (area, field, text, severity = 'pending') =>
 		issues.push({ area, field, text, severity });
 	const abilities = deriveAbilities(state, addIssue, preview);
-	const gear = deriveGear(state, abilities, addIssue);
+	const gear = deriveGear(state, abilities, addIssue, legacyPackLots);
 	const { ancestry, heroClass, attributes, bonuses, countPerk, level } = abilities;
 	const { might, dexterity, awareness, reason, presence, luck } = attributes;
 	const hp = maxHpForLevel(might, level, countPerk('tough'));
@@ -175,7 +175,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const reflexNotes: string[] = [];
 	if (ancestry?.id === 'halfling' || ancestry?.id === 'goblin')
 		reflexNotes.push(
-			'Ignore Desvantagem em testes de resistência de Reflexos.',
+			'Ignore Desvantagem em Testes de Resistência de Reflexo.',
 		);
 	if (heroClass?.id === 'dancer')
 		reflexNotes.push('Role dois d20 e use o maior resultado.');
@@ -280,7 +280,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 			? [
 					{
 						id: 'sturdy',
-						pt: 'Vantagem em testes de resistência contra ficar Amedrontado, Enjoado ou ser Empurrado.',
+						pt: 'Vantagem em Testes de Resistência contra ficar Amedrontado, Enjoado ou ser Empurrado.',
 						en: 'Favor on Saves against becoming Frightened, Sickened or being Shoved.',
 					},
 				]
@@ -288,7 +288,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 				? [
 						{
 							id: 'scavenger',
-							pt: 'Vantagem em testes de resistência contra ficar Enjoado.',
+							pt: 'Vantagem em Testes de Resistência contra ficar Enjoado.',
 							en: 'Favor on Saves against becoming Sickened.',
 						},
 					]
@@ -297,14 +297,14 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 		const threshold = 20 - Math.ceil(level / 4);
 		saveConditions.push({
 			id: 'jester-reflex-critical',
-			pt: `Reflexos · Crítico com ${threshold} ou mais.`,
+			pt: `Reflexo · Crítico com ${threshold} ou mais.`,
 			en: `Reflex · Crit on ${threshold} or higher.`,
 		});
 	}
 	const will =
 		ancestry?.id === 'halfling'
 			? [
-					'Contra Amedrontado, rerrole uma falha uma vez por teste de resistência.',
+					'Contra Amedrontado, rerrole uma falha uma vez por Teste de Resistência.',
 				]
 			: [];
 	const holyDiver = heroClass?.id === 'revelator' && level >= 10;
@@ -352,12 +352,11 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 	const features = classFeaturesAt(heroClass, level);
 	if (heroClass?.id === 'jester') features.push(...jesterBorrowedFeatures(state, level, preview));
 	const sneakAttackDice = features.some(({ id }) => id === 'sneak-attack') ? Math.ceil(level / 3) : undefined;
-	const rulings = [...gear.rulingNotes];
 	const conditions = gear.restrained
 		? [{ id: 'restrained', name: 'Contido', text: restrainedText }]
 		: [];
-	const immunities = heroClass?.id === 'barbarian' && level >= 4 ? ['charmed', 'confused', 'frightened'] as const
-		: heroClass?.id === 'revelator' && level >= 6 ? ['blinded', 'paralyzed', 'sickened'] as const : [];
+	const immunities = features.some(({ id }) => id === 'revelator-divine-resolve')
+		? ['blinded', 'paralyzed', 'sickened'] as const : [];
 	const reduction = ancestry?.damageReduction;
 	const damageImmunities = ancestry?.damageImmunities ?? [];
 	const reductionAmount = Math.ceil(level / 2);
@@ -392,7 +391,6 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices) {
 		gear,
 		issues,
 		ready: issues.length === 0,
-		rulings,
 		traits,
 		features,
 		sneakAttackDice,

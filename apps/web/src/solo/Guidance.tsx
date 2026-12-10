@@ -421,10 +421,10 @@ const guidance: Record<ProcedureId, { why: Text; steps: Text[]; next: Text }> = 
   checkTravel: { why: ['A companhia concluiu uma Jornada de viagem. O ritmo determina os dados da complicação.', 'The company has finished a travel Shift. The pace determines the complication dice.'],
     steps: [['Leia os dois dados mantidos como dezenas e unidades, sem somá-los.', 'Read the kept dice as tens and units, without adding them.'],
       ['Confirme a consulta à tabela. Só resultados de 11 a 16 criam uma complicação.', 'Confirm the table result. Only results from 11 to 16 create a complication.']],
-    next: ['Resolva a complicação revelada ou escolha a próxima ação da rota.', 'Resolve the revealed complication or choose the next action on the route.'] },
+    next: ['Resolva a complicação revelada ou escolha o próximo passo da rota.', 'Resolve the revealed complication or choose the next step on the route.'] },
   event: { why: ['Uma situação interrompeu o deslocamento da companhia.', 'A situation interrupted the company’s travel.'],
     steps: [['Leia o efeito e escolha a reação dos personagens.', 'Read the effect and choose how the characters react.'],
-      ['Use a ficha para aplicar a resistência ou perícia indicada. Registre o desfecho antes de confirmar.', 'Use the Sheet to resolve the indicated Save or Skill. Record the outcome before confirming.']],
+      ['Use a ficha para aplicar a Resistência ou perícia indicada. Registre o desfecho antes de confirmar.', 'Use the Sheet to resolve the indicated Save or Skill. Record the outcome before confirming.']],
     next: ['Verifique o local atual e decida se vai continuar, mudar de rumo ou descansar.', 'Check the current location and decide whether to continue, change course, or rest.'] },
   recruit: { why: ['É possível contratar um aliado na taverna.', 'You can recruit an ally at the tavern.'],
     steps: [['A busca por uma pessoa consome uma Jornada de seis horas.', 'Searching for one candidate takes a six-hour Shift.'],
@@ -523,7 +523,7 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
     if (p.id === 'woodcut' && p.face !== 1) {
       if (!p.check) return t('Escolha quem vai cortar e role Sobrevivência.', 'Choose the woodcutter and roll Survival.')
       if (p.luckReroll) return t('Conclua o registro da Sorte.', 'Finish recording Luck.')
-      if (nextWoodSave(state)) return t('Resolva a resistência de quem foi exposto.', 'Resolve the exposed member’s Save.')
+      if (nextWoodSave(state)) return t('Resolva a Resistência de quem foi exposto.', 'Resolve the exposed member’s Save.')
       const step = woodDice(state)?.kind
       if (step === 'type') return t('Role d100 para identificar a madeira.', 'Roll d100 to identify the wood.')
       if (step === 'yield') return t('Role d6 para determinar a quantidade.', 'Roll d6 to determine the yield.')
@@ -573,7 +573,7 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
       if (!found) return secret ? t('Some 2d10 na T50 para revelar o achado.', 'Add 2d10 on T50 to reveal the find.')
         : t('Some 2d10 na T49 para revelar o achado.', 'Add 2d10 on T49 to reveal the find.')
       if (found.quantity && !p.roomSearch?.quantity) return t('Role o dado indicado para completar a descoberta.', 'Roll the indicated die to complete the find.')
-      if (found.guided) return t('Resolva as resistências e registre as consequências antes de continuar.', 'Resolve the Saves and record the consequences before continuing.')
+      if (found.guided) return t('Resolva as Resistências e registre as consequências antes de continuar.', 'Resolve the Saves and record the consequences before continuing.')
       return t('Confira a descoberta e registre a busca antes de prosseguir.', 'Review the discovery and record the search before proceeding.')
     }
     if (isSecretTrap(p.survey?.secretEvent) && !p.hazard) {
@@ -614,7 +614,7 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
     if (dungeonStep?.key === 'secretEvent') return t('Some 2d10 na T47 para revelar o evento da sala secreta.', 'Add 2d10 on T47 to reveal the secret-room event.')
     if (dungeonStep?.key === 'eventCheck') return t('Role d6. Um resultado de 1 ou 2 indica um evento nesta sala.', 'Roll d6. A result of 1 or 2 triggers an event in this room.')
     if (dungeonStep?.key === 'event') return t('Role d100 na T46 para identificar o acontecimento.', 'Roll d100 on T46 to identify what takes place.')
-    if (p.hazard) return nextHazardActor(p.hazard) ? t('Role Reflexos para o próximo integrante.', 'Roll Reflex for the next member.')
+    if (p.hazard) return nextHazardActor(p.hazard) ? t('Role Reflexo para o próximo integrante.', 'Roll Reflex for the next member.')
       : !hazardReady(p.hazard) ? t('Role o dano uma vez para as falhas.', 'Roll damage once for failed saves.')
         : t('Confira os PV e confirme o desfecho.', 'Review HP and confirm the outcome.')
     if (needsNamedIceguard(state)) return t('Role d6 para identificar quem comanda a patrulha. Um nome já derrotado fica fora da seleção.',
@@ -662,7 +662,7 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
     if (procedureDice(state, p) && p.face === undefined && !p.faces) return t('Role os dados do procedimento e confira o resultado.', 'Roll the procedure dice and check the result.')
     if (preview(state)) return t('Confira a consequência e confirme quando estiver pronto.', 'Review the consequence and confirm when ready.')
     if (closingCombat) return t('Escolha o desfecho do combate e revise a consequência.', 'Choose the combat outcome and review the consequence.')
-    if (p.spellCast) return t('Confira a rolagem, os alvos e o custo. Confirme a conjuração no tabuleiro.', 'Review the roll, targets, and cost. Confirm the cast on the board.')
+    if (p.spellCast) return t('Confira a rolagem, os alvos e o custo. Confirme a Conjuração no tabuleiro.', 'Review the roll, targets, and cost. Confirm the cast on the board.')
     if (p.attack) {
       if (p.attack.damage || !attackHits(p.attack)) return t('Confira os efeitos e confirme o ataque.', 'Review the effects and confirm the attack.')
       if (attackCritical(p.attack)) return t('Escolha o benefício do crítico e role o dano.', 'Choose the critical benefit and roll damage.')
@@ -674,13 +674,13 @@ export function nextStep(state: SoloState, id: ProcedureId | undefined, t: Retur
     if (opposition?.incoming) return opposition.incoming.roll
       ? t('Confira os dados, a Armadura e o efeito nos recursos antes de registrar a defesa.',
         'Review the dice, Armor, and effect on resources before recording the defense.')
-      : t('Role Reflexos ou escolha Defesa se a ficha tiver uma arma compatível. Confira o efeito antes de aplicar.',
+      : t('Role Reflexo ou escolha Defesa se a ficha tiver uma arma compatível. Confira o efeito antes de aplicar.',
         'Roll Reflex or choose Defense if the sheet has an eligible weapon. Review the effect before applying it.')
     if (namedMountainLeaderFled(state)) return t('Registre a fuga do líder. A companhia poderá enfrentá-lo novamente.',
       'Record the leader’s escape. The company can face him again.')
     if (p.opposition?.routed) return t('Se deixar os inimigos partir, registre a vitória.',
       'If you let the enemies go, record the victory.')
-    if (opposition) return t('Siga a próxima ação ou teste de Moral no painel do turno dos inimigos.',
+    if (opposition) return t('Siga a próxima ação ou Teste de Moral no painel do turno dos inimigos.',
       'Follow the next action or Morale check in the enemy-turn panel.')
     if (p.tactical) return t('Mova os heróis e resolva suas ações. Quando terminarem, passe para o turno dos inimigos.',
       'Move the heroes and resolve their actions. When they are done, move to the enemy turn.')
@@ -717,7 +717,7 @@ export function ContextGuide({ state, id, closingCombat, inline = false }: { sta
     ['Na primeira entrada, verifique encontros contra o Perigo como nas salas comuns.', 'On first entry, check encounters against Danger as in ordinary rooms.'],
     ['Sem encontro, some 2d10 na T47. Ao vasculhar, use a T50. A sala secreta conserva o tamanho da masmorra.', 'Without an encounter, add 2d10 on T47. Search using T50. A secret room preserves dungeon Size.'],
   ] as Text[] } : id === 'roomSearch' && inSecretRoom(state) ? { ...guidance[id], steps: [
-    ['Faça um teste de Detecção. Em êxito, some 2d10 na T50 e siga o resultado.', 'Make a Detect Check. On success, add 2d10 on T50 and follow the result.'],
+    ['Faça um Teste de Detecção. Em êxito, some 2d10 na T50 e siga o resultado.', 'Make a Detect Check. On success, add 2d10 on T50 and follow the result.'],
     ['A busca custa uma Cena. Uma falha avança a Tensão.', 'Searching takes one Scene. Failure increases Tension.'],
   ] as Text[] } : state.pending?.survey || floorPlan ? { ...guidance[id], steps: [
     ['Role d10 para revelar a sala nova. A planta registra as saídas pela tabela do sítio.', 'Roll d10 to reveal a new room. The floor plan records exits from the site table.'],
@@ -784,7 +784,7 @@ export function ContextGuide({ state, id, closingCombat, inline = false }: { sta
         <p>{core[0]?.text}</p><p>{core[1]?.text}</p>
       </details>
       {encounter && <details className="solo-guide-details"><summary>{t('Conduzir o confronto', 'Run the encounter')} · Vagabond pp. 12–15</summary>
-          <p>{t('Use os ataques e resistências da Ficha e as ações da criatura.', 'Use the Sheet’s attacks and saves and the creature’s actions.')}</p>
+          <p>{t('Use os ataques e Resistências da Ficha e as ações da criatura.', 'Use the Sheet’s attacks and saves and the creature’s actions.')}</p>
           <p>{core[3]?.text}</p>
           {gmRules.filter(rule => rule.id === 'encontro-reacao' || rule.id === 'conduzir-inimigos')
             .flatMap(rule => rule.paragraphs).map((part, i) => <p key={i}>{t(...part)}</p>)}

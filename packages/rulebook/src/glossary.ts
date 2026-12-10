@@ -24,7 +24,7 @@ export const glossary = {
 		presence: 'Carisma',
 		luck: 'Sorte',
 	},
-	saves: { endure: 'Fortitude', reflex: 'Reflexos', will: 'Vontade' },
+	saves: { endure: 'Fortitude', reflex: 'Reflexo', will: 'Vontade' },
 	skills: { melee: 'Armas Brancas', finesse: 'Acuidade', ranged: 'Pontaria' },
 	rolls: {
 		favor: 'Vantagem',
@@ -51,7 +51,8 @@ export const glossary = {
 		rest: 'Descanso',
 	},
 	casting: {
-		delivery: 'Forma de entrega',
+		delivery: 'Forma de Entrega',
+		cast: 'Conjuração',
 		castMax: 'Mana Máx. por Feitiço',
 		trinket: 'Foco',
 		focus: 'Concentração',

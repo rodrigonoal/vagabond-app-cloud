@@ -3,11 +3,11 @@ import Button from '@mui/material/Button'
 import { PawPrint } from 'lucide-react'
 import { planConcentration } from '@vagabond/domain/concentration'
 import { druidFormsAt } from '@vagabond/domain/player-creatures'
-import { modifierTotal, trackConcentration } from '@vagabond/domain/sheet-tracking'
+import { modifierTotal, sheetConditionEffects, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
 import { gmCreatureSpeeds, gmMovementModes } from '@vagabond/domain/gm-speed'
-import { beastRuleText, beastSize, beastStatText } from './BeastReference'
+import { beastRuleText, beastSize, beastStatText } from './beast-display'
 import { useBeastMarkers } from './BeastIndicators'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
@@ -32,7 +32,7 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
 
   const tracking = state.tracking
   const active = tracking?.concentration ?? []
-  const berserk = tracking?.conditions?.some(({ id }) => id === 'berserk')
+  const blocker = sheetConditionEffects(sheet, tracking, shape).focusBlocker
   const forms = druidFormsAt(sheet.level)
   const options = forms.map((profile) => {
     const markers = beastMarkers(profile.beast ?? profile)
@@ -46,7 +46,7 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
   const plan = planConcentration(sheet, active, polymorph)
   const label = t('Forma da fera', 'Beast form')
   const record = (id: string) => {
-    if (!plan.next || berserk) return
+    if (!plan.next || blocker) return
     change({ tracking: { ...trackConcentration(tracking, plan.next), wildShape: id } })
     setPending(undefined)
   }
@@ -59,16 +59,16 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
     <SelectField id={field} label={label} labelContent={<span className="sr-only">{label}</span>}
       value={shape?.id ?? ''} options={options} catalog
       blank={shape ? t('Forma original', 'Original form') : t('Escolha uma fera', 'Choose a Beast')}
-      disabled={!shape && (berserk || !plan.next)}
+      disabled={!shape && (!!blocker || !plan.next)}
       onChange={(id) => {
         if (!id && shape) return revert()
-        if (berserk || !plan.next || !forms.some((form) => form.id === id)) return
+        if (blocker || !plan.next || !forms.some((form) => form.id === id)) return
         if (plan.replaces) setPending(id)
         else record(id)
       }} />
-    {berserk && <span className="sr-only" role="status">{t('Em Fúria, você não pode concentrar.', 'You cannot Focus while Berserk.')}</span>}
+    {blocker && <p className="quiet" role="status">{t('Um estado ativo impede a Concentração.', 'An active condition prevents Focus.')}</p>}
     {choice && <PlayDialog title={t('Assumir forma', 'Assume form')} open onClose={() => setPending(undefined)} footer={
-      <Button variant="contained" disabled={berserk || !plan.next} onClick={() => record(choice.id)}>
+      <Button variant="contained" disabled={!!blocker || !plan.next} onClick={() => record(choice.id)}>
         {t('Trocar concentração', 'Replace Focus')}
       </Button>
     }>
@@ -98,7 +98,6 @@ export function PlayBeastRules({ shape, kind, sheet }: {
     </dl>
   </div>
   return <div className="play-beast-rules">
-    {casting && <p className="quiet">{t('Teste para ações da fera', 'Beast Action Check')} · {language === 'en' ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong></p>}
     {savagery > 0 && <p className="quiet">{t(
       `Selvageria: ataques da fera contam como ataques de Relíquia e causam +${savagery} de dano.`,
       `Savagery: Beast attacks count as Relic attacks and deal +${savagery} damage.`,
@@ -106,16 +105,24 @@ export function PlayBeastRules({ shape, kind, sheet }: {
     {entries.length > 0 ? <ul className="play-attacks" aria-label={t('Ações da fera', 'Beast Actions')}>
       {entries.map(({ name, text }) => {
         const [title, qualifier] = name.split(/\s+\[([^\]]+)\]$/, 2)
+        const rule = [qualifier, text].filter(Boolean).join(' · ')
+        const simpleAttack = /^(Ataque corpo a corpo|Melee Attack|Ataque à distância|Ranged Attack) · (\d+(?: \(\d*d\d+!?\))?)\.?$/i.exec(rule)
         return <li key={name}>
-          <div className="play-attack-profile"><h3><MechanicalText text={titleCase(title)} /></h3></div>
-          {(qualifier || text) && <p><MechanicalText text={[qualifier, text].filter(Boolean).join(' · ')} /></p>}
+          <h3><MechanicalText text={titleCase(title)} /></h3>
+          {simpleAttack && <strong className="play-attack-damage">{simpleAttack[2]}</strong>}
+          {casting && <div className="play-attack-checks" aria-label={t('Teste para Ações da fera', 'Beast Action Check')}>
+            {language === 'en' ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong>
+          </div>}
+          {rule && <p className={simpleAttack ? 'play-attack-tags' : 'play-beast-action-text'}>
+            <MechanicalText text={simpleAttack?.[1] ?? rule} />
+          </p>}
         </li>
       })}
-    </ul> : <p className="quiet">{t('Nenhuma ação especial listada para esta forma.', 'No special actions listed for this form.')}</p>}
+    </ul> : <p className="quiet">{t('Nenhuma Ação especial listada para esta forma.', 'No special Actions listed for this form.')}</p>}
   </div>
 }
 
-export function PlayBeastSpeeds({ shape, tracking }: { shape: CreatureProfile; tracking?: SheetTracking }) {
+export function PlayBeastSpeeds({ shape, tracking, blocked }: { shape: CreatureProfile; tracking?: SheetTracking; blocked: boolean }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const labels = {
@@ -135,16 +142,16 @@ export function PlayBeastSpeeds({ shape, tracking }: { shape: CreatureProfile; t
           {gmMovementModes.flatMap((mode) => {
             const base = modes[mode]
             if (base === undefined) return []
-            const adjusted = Math.max(0, base + modifier)
+            const adjusted = blocked ? 0 : Math.max(0, base + modifier)
             return [<div key={mode}><dt>{labels[mode]}</dt>
               <dd><strong>{formatDistance(adjusted, english, true)}</strong><small>{t('por turno', 'per turn')} · {formatSquares(adjusted, english)}</small></dd>
             </div>]
           })}
           {landSpeed !== undefined && landSpeed > 0 && <>
             <div><dt>{t('Exploração a pé', 'Crawl on foot')}</dt>
-              <dd><strong>{formatDistance(landSpeed * 3, english, true)}</strong><small>{t('por cena', 'per scene')}</small></dd></div>
+              <dd><strong>{formatDistance(blocked ? 0 : landSpeed * 3, english, true)}</strong><small>{t('por cena', 'per scene')}</small></dd></div>
             <div><dt>{t('Viagem a pé', 'Travel on foot')}</dt>
-              <dd><strong>{formatTravelDistance(Math.max(0, landSpeed + modifier) / feetPerSquare, english)}</strong><small>{t('por jornada', 'per shift')}</small></dd></div>
+              <dd><strong>{formatTravelDistance(blocked ? 0 : Math.max(0, landSpeed + modifier) / feetPerSquare, english)}</strong><small>{t('por jornada', 'per shift')}</small></dd></div>
           </>}
         </dl>
         {Object.keys(modes).length === 0 && <p className="quiet">{speed ? beastStatText(speed, english) : t('Velocidade não informada.', 'Speed not listed.')}</p>}

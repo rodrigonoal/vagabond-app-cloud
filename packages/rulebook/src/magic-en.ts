@@ -6,7 +6,7 @@ interface EnglishSpell {
   upcast?: string
 }
 
-const ordinaryDuration = "The casting is instantaneous. Unless the effect specifies another duration, it lasts for the Round or can be extended with Focus."
+const ordinaryDuration = "The Casting is instantaneous. Unless the effect specifies another duration, it lasts for the Round or can be extended with Focus."
 
 export const englishSpells: Record<string, EnglishSpell> = {
   adhere: {
@@ -35,7 +35,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Duration is continual.",
   },
   aqua: {
-    description: "Create or destroy water in one of the following ways: • Empties or fills the space (requires a Cast Check if occupied by a Being). You choose if it remains or dries up after the duration. • Pushes a Small Target or an unsecured Item of 2 or fewer Slots up to 5'. Any created water remains after the duration. The book gives both a choice about whether water dries and a statement that all created water remains. Agree with the table which clause to use.",
+    description: "Create or destroy water in one of the following ways: • Empties or fills the space (requires a Cast Check if occupied by a Being). You choose if it remains or dries up after the duration. • Pushes a Small Target or an unsecured Item of 2 or fewer Slots up to 5'.\n\nAny created water remains after the duration. The book gives both a choice about whether water dries and a statement that all created water remains. Agree with the table which clause to use.",
     damageBase: null,
     duration: ordinaryDuration,
     upcast: "Either the Targetable size increases by one or the distance pushed increases by 5' per Mana spent to upcast.",
@@ -47,7 +47,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Duration is continual.",
   },
   beast: {
-    description: "Conjures Beasts that can fit in the delivery or nearest open space to the Target for the duration, under your control (see Controlling Spell Beings (p. 93)). The casting ends early if you or your Allies willingly harm them or if they don't see you as an Ally. The total HD of the conjured Beasts can be no higher than your Level.",
+    description: "Conjures Beasts that can fit in the delivery or nearest open space to the Target for the duration, under your control (see Controlling Spell Beings (p. 93)). The Casting ends early if you or your Allies willingly harm them or if they don't see you as an Ally. The total HD of the conjured Beasts can be no higher than your Level.",
     damageBase: null,
     duration: ordinaryDuration,
     upcast: "Your effective Level for the Cast increases by 1 per Mana spent to upcast.",
@@ -123,7 +123,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Instead inflicts Burning (d8, while standing on it).",
   },
   fade: {
-    description: "Targets are Invisible for the duration. This ends early in (Cd4 Rounds), or for one Target if they make an attack or Cast. You can spend 1 Mana per Target to reroll this countdown die.",
+    description: "Targets are Invisible for the duration. This ends early in (Cd4 Rounds), or for one Target if they make an attack or Cast. You can spend 1 Mana per Target to reroll this Countdown Die.",
     damageBase: null,
     duration: ordinaryDuration,
   },
@@ -220,7 +220,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     upcast: "You can levitate the Target 5' in the air for 1 Mana, and an additional 5' per Mana spent to upcast.",
   },
   life: {
-    description: "Revives a Target, giving them 1 HP and 1 Fatigue. The casting fails if the Target died before the end of your last Turn or has 5 Fatigue. This Spell does not create a new body for them. If you are Focusing on this Spell, they are revived at the start of your Turn.",
+    description: "Revives a Target, giving them 1 HP and 1 Fatigue. The Casting fails if the Target died before the end of your last Turn or has 5 Fatigue. This Spell does not create a new body for them. If you are Focusing on this Spell, they are revived at the start of your Turn.",
     damageBase: null,
     duration: ordinaryDuration,
     upcast: "Target(s) heal d6 HP per Mana spent to upcast.",
@@ -260,7 +260,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Duration is continual.",
   },
   polymorph: {
-    description: "For the duration, Targets with HD no higher than your Level and that fit within the delivery are transformed into a Beast with HD no higher than your Level. It then uses: • The Beast's Speed, Senses, Armor, Immune, Weak, Actions, and Abilities. • The Target's HP and, if possible, its Actions and Abilities. You must spend 1 Mana on your Turns to Focus on this Spell, even for willing Targets.",
+    description: "For the duration, Targets with HD no higher than your Level and that fit within the Delivery are transformed into a Beast with HD no higher than your Level. It then uses: • The Beast's Speed, Senses, Armor, Immune, Weak, Actions, and Abilities. • The Target's HP and, if possible, its Actions and Abilities.\n\nYou must spend 1 Mana on your Turns to Focus on this Spell, even for willing Targets.",
     damageBase: null,
     duration: ordinaryDuration + " Pay 1 Mana each of your Turns to Focus, even for willing Targets.",
     upcast: "Your effective Level for the Cast increases by 1 per Mana spent to upcast.",
@@ -287,7 +287,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     duration: ordinaryDuration,
   },
   shrink: {
-    description: "For the duration, Targets' size and attack damage dice are reduced by one size. This Spell fails if the Target doesn't fit entirely within the delivery before the casting.",
+    description: "For the duration, Targets' size and attack damage dice are reduced by one size. This Spell fails if the Target doesn't fit entirely within the delivery before the Casting.",
     damageBase: null,
     duration: ordinaryDuration,
     critical: "Duration is Cd6 Rounds (no Focus required).",
@@ -317,7 +317,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Duration is 1 Minute (no Focus required).",
   },
   terraform: {
-    description: "Shapes loose earth and stone within the delivery or the space the Target is in contact with in one of the following ways: • Create or clear Difficult Terrain within Close. • Excavate and move 5' cubes of it to open spaces within Near. You can do so again each time you Focus on this Spell.",
+    description: "Shapes loose earth and stone within the Delivery or the space the Target is in contact with in one of the following ways: • Create or clear Difficult Terrain within Close. • Excavate and move 5' cubes of it to open spaces within Near.\n\nYou can do so again each time you Focus on this Spell.",
     damageBase: "Blunt",
     duration: ordinaryDuration,
   },
@@ -347,7 +347,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     description: "Conjures ethereal, floating appendages that fit within the delivery or the size of a human hand, under your control (see Controlling Spell Beings (p. 93)). The hand has Speed: 0 (Fly 30') and you can ride it as a Mount if its size qualifies.",
     damageBase: "Blunt",
     duration: ordinaryDuration,
-    upcast: "You conjure one more appendage per Mana spent to upcast. 2 4 5 9 11",
+    upcast: "You Conjure one more appendage per Mana spent to upcast. 2 4 5 9 11",
   },
   missile: {
     description: "Shoots a magic bolt per damage die, which are one size smaller, choosing a Target for each. This Spell does not require a Cast Check.",
@@ -393,9 +393,9 @@ export const englishAlchemyItems: Record<string, string> = {
   "poison-basic": "The Target is Sickened (Cd4 damage). Consumed: Affects Targets who consume it. Injury: Affects Targets who are injured with Weapons coated with it.",
   "poison-deadly-nightshade": "The Target is Sickened (Cd4 damage) and, if it is cursed with Lycanthropy, the curse is removed. Consumed: Affects Targets who consume it. Injury: Affects Targets who are injured with Weapons coated with it.",
   "poison-truth-serum": "The Target is Sickened (Cd8, can't willingly lie). Consumed: Affects Targets who consume it.",
-  "potion-anger-i": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd4 countdown die.",
-  "potion-anger-ii": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd6 countdown die.",
-  "potion-anger-iii": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd8 countdown die.",
+  "potion-anger-i": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd4 Countdown Die.",
+  "potion-anger-ii": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd6 Countdown Die.",
+  "potion-anger-iii": "The consumer becomes Berserk for a number of Rounds equal to the roll of a Cd8 Countdown Die.",
   "potion-clairaudience": "For 1 Hour, the consumer can hear what other Beings of their choice within Far hear. This sense is obstructed by dense stone and metal.",
   "potion-clairvoyance": "For 1 Hour, the consumer can see what another Being of their choice within Far can see. This sense is obstructed by dense stone and metal.",
   "potion-control-beast": "For 1 Hour, the drinker can use an Action or skip their Move and Focus to try to control a target of the listed type. Make a Will Save when Focus begins. On a pass, the target is Charmed and under their control for the duration. It refuses orders that would cause it to harm itself. Eligible type: Beast.",
@@ -420,9 +420,9 @@ export const englishAlchemyItems: Record<string, string> = {
   "potion-mana-ii": "The consumer regains 2d6 + 2 Mana. They must regain Mana from a Rest before regaining Mana from one of these potions again.",
   "potion-mana-iii": "The consumer regains 3d6 + 3 Mana. They must regain Mana from a Rest before regaining Mana from one of these potions again.",
   "potion-polymorph": "The consumer transforms into a Beast for 1 Hour, as with Polymorph. Use the Beast’s Speed, Senses, Armor, immunities, weaknesses, Actions, and Abilities. Keep the consumer’s HP and, if possible, their Actions and Abilities. If they do not know they are drinking the potion or do not choose a form, roll d66: 11 toad, 12 sheep, 13 chicken, 14 fox, 15 boar, 16 hawk, 21 goat, 22 rat, 23 badger, 24 octopus, 25 rabbit, 26 owl, 31 camel, 32 horse, 33 llama, 34 cat, 35 crocodile, 36 cow, 41 moose, 42 elk, 43 giant spider, 44 viper, 45 wolf, 46 ape, 51 dolphin, 52 pigeon, 53 tiger, 54 lion, 55 bull, 56 shark, 61 eagle, 62 bear, 63 elephant, 64 crab, 65 electric eel, 66 tyrannosaurus.",
-  "potion-regeneration-i": "The consumer regains HP equal to the roll of a Cd4 countdown die.",
-  "potion-regeneration-ii": "The consumer regains HP equal to the roll of a Cd6 countdown die.",
-  "potion-regeneration-iii": "The consumer regains HP equal to the roll of a Cd8 countdown die.",
+  "potion-regeneration-i": "The consumer regains HP equal to the roll of a Cd4 Countdown Die.",
+  "potion-regeneration-ii": "The consumer regains HP equal to the roll of a Cd6 Countdown Die.",
+  "potion-regeneration-iii": "The consumer regains HP equal to the roll of a Cd8 Countdown Die.",
   "potion-cold-resistance": "For 1 Hour, the consumer gains these benefits: • They aren't harmed by Blistering Cold. • They gain a +2 bonus to Saves against Cold-based attacks and magic. • They reduce any Cold damage they take by 1 per die used for the damage.",
   "potion-fire-resistance": "For 1 Hour, the consumer gains these benefits: • They aren't harmed by Sweltering Heat. • They gain a +2 bonus to Saves against Fire-based attacks and magic. • They reduce any Fire damage they take by 1 per die used for the damage.",
   "potion-shock-resistance": "For 1 Hour, the consumer gains these benefits: • They gain a +2 bonus to Saves against being Dazed, Paralyzed, and Shock-based attacks and magic. • They reduce any Shock damage they take by 1 per die used for the damage.",
@@ -440,7 +440,7 @@ export const englishAlchemyItems: Record<string, string> = {
   "toothpaste": "The price is 5 silver per unit. General Alchemical Item rules apply.",
   "torch-basic": "Casts light out to Near for 1 Hour.",
   "torch-frigidflame": "Sheds moonlight out to Near for 1 Hour. Its flame counts as Cold instead of Fire.",
-  "torch-repel-beast": "A torch that burns with an unnaturally crimson flame that unsettles Beasts. While burning, Beasts in the Light it sheds are Frightened until they take damage. Afterwards, it can't be Frightened this way for 1 Day. The torch casts light out to Near for 1 Hour.",
+  "torch-repel-beast": "A torch that burns with an unnaturally crimson flame that unsettles Beasts. While burning, Beasts in the Light it sheds are Frightened until they take damage. Afterwards, it can't be Frightened this way for 1 Day. The torch sheds light out to Near for 1 Hour.",
   "torch-sentry": "Sheds light out to Near for 1 Hour. Invisible things become visible in the light.",
   "tindertwig": "Sheds Near light. The torch does not burn out and can be reused.",
 }
@@ -449,19 +449,19 @@ export const englishCastingRules = [
   'Casting uses an Action. Both hands must be open or you must hold a Trinket. Choose a Delivery to determine the Targets and its cost. A Being is affected if any part of it is inside the Targetable area.',
   'Choose either damage or the Spell effect at no extra Mana cost, or both for 1 Mana. You can choose direct damage only when the Spell has a Damage Base. Any damage caused by the effect follows that effect. Pay for the Delivery and chosen upcasting. Make a Cast Check with the Skill named by the source if you target unwilling Beings or complex Objects such as traps.',
   'A Spell with a Damage Base deals d6 starting damage. When you Cast or make a Check to Focus at the start of your Turn, increase the damage by 1d6 per Mana spent to upcast. Roll the damage once for all Targets. A Cast Crit can add the Check’s Stat to damage or use the Spell’s Crit benefit. Gaining 1 Luck is also available on any Crit. Choose one Crit benefit.',
-  'The casting is instantaneous and, by default, an effect lasts for the Round unless you Focus on it. Choose to Focus when you Cast. Focus ends if you drop it, take damage from a Save you failed by 5 or more, or Focus on another effect.',
+  'The Casting is instantaneous and, by default, an effect lasts for the Round unless you Focus on it. Choose to Focus when you Cast. Focus ends if you drop it, take damage from a Save you failed by 5 or more, or Focus on another effect.',
   'If a Focused Spell affects an unwilling Being, spend 1 Mana and pass a Cast Check each Round to maintain Focus. Do the same the first time each Round an unwilling Being becomes a Target. A Focused instantaneous effect, such as Life’s revival, occurs at the start of your Turn.',
   'A continual effect needs no Focus and can be ended without an Action. It also ends if the Being that caused it dies.',
-  'For Glyph and Imbue, choose damage, effect, or both, pay the corresponding cost, and resolve the Cast Check when the delayed casting is triggered.',
-  'Roll a countdown die (Cd) each Round. On a 1, shrink the die by one size. A 1 on a Cd4 ends the countdown. Close is within 5 feet, Near is 5 to 30 feet, and Far is beyond 30 feet and visible within the Scene.',
+  'For Glyph and Imbue, choose damage, effect, or both, pay the corresponding cost, and resolve the Cast Check when the delayed Casting is triggered.',
+  'Roll a Countdown Die (Cd) each Round. On a 1, shrink the die by one size. A 1 on a Cd4 ends the countdown. Close is within 5 feet, Near is 5 to 30 feet, and Far is beyond 30 feet and visible within the Scene.',
 ]
 
 export const englishDeliveries = [
   { id: 'aura', name: 'Aura', cost: 2, description: 'Affects Targets of your choice within a 10-foot radius of you.', upcast: '+1 Mana per additional 5 feet of radius.' },
   { id: 'cone', name: 'Cone', cost: 2, description: 'A 15-foot cone in front of you.', upcast: '+2 Mana per additional 5 feet of length.' },
   { id: 'cube', name: 'Cube', cost: 1, description: 'A visible 5-foot cube.', upcast: '+1 Mana per additional 5-foot cube.' },
-  { id: 'imbue', name: 'Imbue', cost: 0, description: 'Imbue a Weapon within Far. When it hits, spend 1 Mana to cast against one target it hit. Use the Attack Check as the Cast Check. Apply Armor once to the combined damage.' },
-  { id: 'glyph', name: 'Glyph', cost: 2, description: 'Place a 5-foot glyph where no other glyph is Close. When you choose, the Spell is cast from it as a 5-foot Cube, then the glyph disappears.' },
+  { id: 'imbue', name: 'Imbue', cost: 0, description: 'Imbue a Weapon within Far. When it hits, spend 1 Mana to Cast against one target it hit. Use the Attack Check as the Cast Check. Apply Armor once to the combined damage.' },
+  { id: 'glyph', name: 'Glyph', cost: 2, description: 'Place a 5-foot glyph where no other glyph is Close. When you choose, the Spell is Cast from it as a 5-foot Cube, then the glyph disappears.' },
   { id: 'line', name: 'Line', cost: 2, description: 'A line 5 feet wide, 30 feet long, and 10 feet tall.', upcast: '+1 Mana per additional 10 feet of length. Expanding the width or height by 5 feet doubles the cost.' },
   { id: 'remote', name: 'Remote', cost: 0, description: 'An ambience on or a bolt at a Target.', upcast: '+1 Mana per additional Target.' },
   { id: 'sphere', name: 'Sphere', cost: 2, description: 'A visible sphere with a 5-foot radius.', upcast: '+1 Mana per additional 5 feet of radius.' },
@@ -501,7 +501,7 @@ export const englishTrinketSuggestions = [
 ]
 
 export const englishSpellReferences = {
-  controlledBeings: 'Command animated or conjured Beings with your Action or by skipping your Move. Each Round they can all Move, and one can take an Action. Each additional Action costs 1 Mana. The Beings use your casting Skill for Checks and Saves.',
+  controlledBeings: 'Command animated or conjured Beings with your Action or by skipping your Move. Each Round they can all Move, and one can take an Action. Each additional Action costs 1 Mana. The Beings use your Casting Skill for Checks and Saves.',
   objectArmor: 'Object Armor: 0 for fragile materials (cloth, paper, crystal, glass), 1 for light (hide, leather, wood), 2 for medium (bone, chain, stone, wood), 3 for heavy metal, 4 for dense (+1) metal, 5 for titanic (+2) metal, 6 for near-indestructible (+3) metal. HP by Size: Small 1, Medium 4, Large 16, Huge 50, Giant 200, Colossal 1000. Attacks against unequipped Objects are assumed to hit. Flammable materials can be Weak to Fire and stone to Blunt, for example.',
   difficultTerrain: 'In Difficult Terrain, spend 2 feet of Speed per foot moved and become Vulnerable.',
   silvered: 'Damage from Silvered Weapons ignores the Immunity of Hellspawn, Lycanthropes, and Undead. If the target’s statblock lists Weakness to Silvered Weapons, also apply that Weakness.',

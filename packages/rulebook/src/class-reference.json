@@ -27,9 +27,9 @@
           6,
           10
         ],
-        "en": "When you pass a Craft Check by 10 or more, you gain a Studied die (p. 19). The roll required to do so is decreased by 1 every 4 Levels hereafter.",
+        "en": "When you pass a Craft Check by 10 or more, you gain a Studied Die (p. 19). The roll required to do so is decreased by 1 every 4 Levels hereafter.",
         "title": "Eureca",
-        "pt": "Ao superar a dificuldade de um teste de Ofício por 10 ou mais, ganhe um dado de Estudo. A margem cai em 1 a cada 4 níveis."
+        "pt": "Ao superar a dificuldade de um Teste de Ofício por 10 ou mais, ganhe um Dado de Estudo. A margem cai em 1 a cada 4 níveis."
       },
       {
         "name": "Potency",
@@ -46,18 +46,18 @@
         "levels": [
           6
         ],
-        "en": "You can Use and spend a Studied die to mix two Alchemical Items, causing both to trigger simultaneously when used. The combined Item goes inert on your next Turn.",
+        "en": "You can Use and spend a Studied Die to mix two Alchemical Items, causing both to trigger simultaneously when used. The combined Item goes inert on your next Turn.",
         "title": "Mistura",
-        "pt": "Use a ação Usar e gaste um dado de Estudo para misturar dois itens alquímicos. Ambos fazem efeito juntos quando usados. A mistura perde o efeito no seu próximo turno."
+        "pt": "Use a Ação Usar e gaste um Dado de Estudo para misturar dois itens alquímicos. Ambos fazem efeito juntos quando usados. A mistura perde o efeito no seu próximo turno."
       },
       {
         "name": "Prima Materia",
         "levels": [
           10
         ],
-        "en": "You can spend a Studied die to Craft any Alchemical Item with a value as high as 10g without Materials.",
+        "en": "You can spend a Studied Die to Craft any Alchemical Item with a value as high as 10g without Materials.",
         "title": "Matéria-prima",
-        "pt": "Gaste um dado de Estudo para fabricar um item alquímico de até 10 ouros sem materiais."
+        "pt": "Gaste um Dado de Estudo para fabricar um item alquímico de até 10 ouros sem materiais."
       }
     ],
     "progression": [
@@ -172,7 +172,7 @@
           4,
           8
         ],
-        "en": "While Berserk, you have a +1 bonus to your Weapon damage and it can Explode. If it does, those Exploding dice also gain this bonus. This increases by 1 every 4 Levels later.",
+        "en": "While Berserk, you have a +1 bonus to your Weapon damage and it can Explode. If it does, those Exploding Dice also gain this bonus. This increases by 1 every 4 Levels later.",
         "title": "Dilacerar",
         "pt": "Enquanto estiver Em Fúria, o dano das suas armas recebe +1 e seus dados podem explodir. Aplique o bônus também a cada dado adicional gerado pela explosão. O bônus passa a +2 no nível 8."
       },
@@ -237,7 +237,7 @@
       { "name": "Sickle & Lute", "levels": [1], "en": "Choose the Bard’s Virtuoso or the Rogue’s Sneak Attack. Gain the other Feature at Level 6." },
       { "name": "Mockery", "levels": [1], "en": "You gain Provoker. You may skip your Move to use it and choose all Near Beings who can see or hear you." },
       { "name": "Tricky Maneuvers", "levels": [2], "title": "Manobras Ardilosas",
-        "pt": "Reduza o resultado necessário para obter um crítico em Reflexos em um valor igual ao seu nível de Arlequim dividido por 4, arredondado para cima.",
+        "pt": "Reduza o resultado necessário para obter um crítico em Reflexo em um valor igual ao seu nível de Arlequim dividido por 4, arredondado para cima.",
         "en": "Reduce the roll required to Crit on Reflex Saves by your Jester Level divided by 4, rounded up." },
       { "name": "Lucky Streak", "levels": [4], "title": "Maré de Sorte",
         "pt": "Quando obtiver um crítico, ganhe 2 pontos de Sorte em vez de 1. Se estiver sem Sorte durante uma Pausa, ganhe 1 ponto de Sorte.",
@@ -246,7 +246,7 @@
         "pt": "Ganhe a habilidade que faltava entre Virtuoso e Ataque Furtivo.",
         "en": "Gain the Feature you did not choose at Level 1, either Virtuoso or Sneak Attack." },
       { "name": "Perfect Goad", "levels": [8], "title": "Provocação Perfeita",
-        "pt": "Escolha um ser que você tenha provocado com Provocador. Enquanto mantiver o Foco nesta habilidade, seus aliados obtêm um crítico nos testes de resistência contra os ataques desse alvo ao superar a dificuldade em 10 ou mais. Gaste 1 Sorte cada vez que iniciar o Foco nesta habilidade.",
+        "pt": "Escolha um ser que você tenha provocado com Provocador. Enquanto mantiver o Foco nesta habilidade, seus aliados obtêm um crítico nos Testes de Resistência contra os ataques desse alvo ao superar a dificuldade em 10 ou mais. Gaste 1 Sorte cada vez que iniciar o Foco nesta habilidade.",
         "en": "Choose one Being goaded with Provoker. While you Focus on this Feature, your allies Crit on Saves against the target’s attacks if the roll exceeds their Difficulty by 10 or more. Spend 1 Luck each time you begin to Focus on this Feature." },
       { "name": "Finale", "levels": [10], "title": "Grande Final",
         "pt": "Escolha e ganhe Clímax, do Bardo, ou Arma Letal, do Ladino.",
@@ -292,9 +292,9 @@
           4,
           8
         ],
-        "en": "When you Crit on a Performance Check for Virtuoso or on a Save, you can cause a Being that can hear you to become Berserk, Charmed, Confused, or Frightened for (Cd4). They are then immune to this Ability for the Shift. This countdown die increases to Cd6 at 8th Level.",
+        "en": "When you Crit on a Performance Check for Virtuoso or on a Save, you can cause a Being that can hear you to become Berserk, Charmed, Confused, or Frightened for (Cd4). They are then immune to this Ability for the Shift. This Countdown Die increases to Cd6 at 8th Level.",
         "title": "Audácia",
-        "pt": "Quando obtiver um crítico em um teste de Atuação de Virtuoso ou em um teste de resistência, você pode deixar um Ser que possa ouvi-lo Em Fúria, Enfeitiçado, Confuso ou Amedrontado por Cd4. A partir do nível 8, use Cd6. Quando a condição acabar, o Ser fica imune a esta habilidade até o fim da Jornada."
+        "pt": "Quando obtiver um crítico em um teste de Atuação de Virtuoso ou em um Teste de Resistência, você pode deixar um Ser que possa ouvi-lo Em Fúria, Enfeitiçado, Confuso ou Amedrontado por Cd4. A partir do nível 8, use Cd6. Quando a condição acabar, o Ser fica imune a esta habilidade até o fim da Jornada."
       },
       {
         "name": "Enjoy the Silence",
@@ -303,7 +303,7 @@
         ],
         "en": "You ignore effects that rely on you hearing them to be affected (such as a banshee’s scream), and you have Favor on Saves against being Berserk, Charmed, Confused, or Frightened.",
         "title": "Aprecie o silêncio",
-        "pt": "Ignore efeitos que dependam de você ouvi-los e tenha Vantagem em testes de resistência contra ficar Em Fúria, Enfeitiçado, Confuso ou Amedrontado."
+        "pt": "Ignore efeitos que dependam de você ouvi-los e tenha Vantagem em Testes de Resistência contra ficar Em Fúria, Enfeitiçado, Confuso ou Amedrontado."
       },
       {
         "name": "Climax",
@@ -386,9 +386,9 @@
           4,
           8
         ],
-        "en": "When you Crit on a Finesse Check for Step Up or on a Save, you can cause a Being that can see you to become Berserk, Charmed, Confused, or Frightened for (Cd4). They are then immune to this Ability for the Shift. This countdown die increases to Cd6 at 8th Level.",
+        "en": "When you Crit on a Finesse Check for Step Up or on a Save, you can cause a Being that can see you to become Berserk, Charmed, Confused, or Frightened for (Cd4). They are then immune to this Ability for the Shift. This Countdown Die increases to Cd6 at 8th Level.",
         "title": "Cativar",
-        "pt": "Quando obtiver um crítico em um teste de Acuidade de Passo inspirador ou em um teste de resistência, você pode deixar um Ser que possa vê-lo Em Fúria, Enfeitiçado, Confuso ou Amedrontado por Cd4. A partir do nível 8, use Cd6. Quando a condição acabar, o Ser fica imune a esta habilidade até o fim da Jornada."
+        "pt": "Quando obtiver um crítico em um teste de Acuidade de Passo inspirador ou em um Teste de Resistência, você pode deixar um Ser que possa vê-lo Em Fúria, Enfeitiçado, Confuso ou Amedrontado por Cd4. A partir do nível 8, use Cd6. Quando a condição acabar, o Ser fica imune a esta habilidade até o fim da Jornada."
       },
       {
         "name": "Don’t Stop Me Now",
@@ -397,7 +397,7 @@
         ],
         "en": "Difficult Terrain doesn’t impede your walking Speed, and you have Favor on Saves against being Paralyzed, Restrained, grappled, or moved.",
         "title": "Ritmo imparável",
-        "pt": "Terreno difícil não afeta sua caminhada. Tenha Vantagem em resistências contra Paralisado, Contido, ser agarrado ou movido."
+        "pt": "Terreno difícil não afeta sua caminhada. Tenha Vantagem em Resistências contra Paralisado, Contido, ser agarrado ou movido."
       },
       {
         "name": "Double Time",
@@ -489,7 +489,7 @@
         "levels": [
           6
         ],
-        "en": "When you are the sole Target of a casting of your Polymorph Spell, you can make the duration continual (p. 10).",
+        "en": "When you are the sole Target of a Casting of your Polymorph Spell, you can make the duration continual (p. 10).",
         "title": "Soltar a Fera",
         "pt": "Quando for o único alvo da sua Metamorfose, você pode tornar a duração do feitiço contínua."
       },
@@ -619,7 +619,7 @@
         ],
         "en": "The roll required for you to Crit on Attack Checks and Saves against attacks is reduced by 1 now, and again every 4 Levels hereafter.",
         "title": "Valor",
-        "pt": "Reduza em 1 o resultado necessário para obter um crítico em ataques e em resistências contra ataques. A redução aumenta a cada 4 níveis."
+        "pt": "Reduza em 1 o resultado necessário para obter um crítico em ataques e em Resistências contra ataques. A redução aumenta a cada 4 níveis."
       },
       {
         "name": "Muster for Battle",
@@ -628,7 +628,7 @@
         ],
         "en": "You have two Actions on your first Turn.",
         "title": "Pronto para a batalha",
-        "pt": "Você tem duas ações no primeiro turno."
+        "pt": "Você tem duas Ações no primeiro turno."
       },
       {
         "name": "Harrying",
@@ -637,7 +637,7 @@
         ],
         "en": "When you take the Attack Action, you can make one extra attack.",
         "title": "Pressão",
-        "pt": "Ao usar a ação Atacar, faça um ataque extra."
+        "pt": "Ao usar a Ação Atacar, faça um ataque extra."
       }
     ],
     "progression": [
@@ -714,7 +714,7 @@
         ],
         "en": "You have Favor on Saves against being Blinded, Confused, Dazed, or Frightened. Further, your Crits with Ranged attacks can Explode and have a +1 bonus to damage. The bonus increases by 1 every 4 Levels later.",
         "title": "Fibra",
-        "pt": "Você tem Vantagem nos testes de resistência contra Cego, Confuso, Atordoado e Amedrontado. Seus críticos com ataques à distância podem explodir e recebem +1 de dano. O bônus passa a +2 no nível 8."
+        "pt": "Você tem Vantagem nos Testes de Resistência contra Cego, Confuso, Atordoado e Amedrontado. Seus críticos com ataques à distância podem explodir e recebem +1 de dano. O bônus passa a +2 no nível 8."
       },
       {
         "name": "Headshot",
@@ -890,7 +890,7 @@
         ],
         "en": "Once per Action when you restore HP, you add half your Level to the total HP restored and, once per Turn, if you restore HP that exceeds the Being’s Max HP, you can give the excess to yourself or a Being you can see.",
         "title": "Cura excedente",
-        "pt": "Uma vez por ação em que restaura PV, some metade do seu nível ao total. Uma vez por turno, dê a cura excedente do alvo a você ou a um ser que consiga ver."
+        "pt": "Uma vez por Ação em que restaura PV, some metade do seu nível ao total. Uma vez por turno, dê a cura excedente do alvo a você ou a um ser que consiga ver."
       },
       {
         "name": "Ever-Cure",
@@ -918,7 +918,7 @@
         ],
         "en": "Beings you revive are revived at 4 Fatigue if their Fatigue was previously higher, and don't gain Fatigue from your Life Spell. 1 5 6 6 11 Life (p. 96) fails against a target with 5 Fatigue. The book does not specify whether this feature overrides that restriction.",
         "title": "Doador de vida",
-        "pt": "Se um Ser que você reviver tinha mais de 4 pontos de Fadiga, ele volta com 4. O seu feitiço Reviver não acrescenta Fadiga. A descrição de Reviver (p. 96) impede conjurar sobre um alvo com 5 de Fadiga. O livro não informa se esta habilidade suspende essa restrição."
+        "pt": "Se um Ser que você reviver tinha mais de 4 pontos de Fadiga, ele volta com 4. O seu feitiço Reviver não acrescenta Fadiga. A descrição de Reviver (p. 96) impede Conjurar sobre um alvo com 5 de Fadiga. O livro não informa se esta habilidade suspende essa restrição."
       }
     ],
     "progression": [
@@ -1034,7 +1034,7 @@
         ],
         "en": "If you do not take damage from an Enemy’s Cast Action whiled you have an Imbued Weapon Equipped and exceed your Difficulty on the Save by 10 or more, you can choose a new Target for it, rerolling the damage which now ignores Immune. The roll required to do so is reduced by 1 every 4 Levels hereafter.",
         "title": "Aparar feitiço",
-        "pt": "Com uma arma imbuída equipada, se não sofrer dano de uma conjuração inimiga e superar a dificuldade da resistência por 10 ou mais, redirecione o feitiço. Role o dano novamente e ignore Imunidade. A margem cai em 1 a cada 4 níveis."
+        "pt": "Com uma arma imbuída equipada, se não sofrer dano de uma Conjuração inimiga e superar a dificuldade da Resistência por 10 ou mais, redirecione o feitiço. Role o dano novamente e ignore Imunidade. A margem cai em 1 a cada 4 níveis."
       },
       {
         "name": "Arcane Surge",
@@ -1189,7 +1189,7 @@
         ],
         "en": "You can take the Use Action to change the Power of a Relic you are holding to another Power of equal or lesser value. The Powers must be valued at 250g or lower. This value is multiplied by 5 every 4 Levels hereafter.",
         "title": "Mãos de diamante",
-        "pt": "Com a ação Usar, troque o poder de uma Relíquia que estiver segurando por outro de valor igual ou menor. Cada poder pode valer até 250 ouros no nível 4 ou 1.250 ouros a partir do nível 8."
+        "pt": "Com a Ação Usar, troque o poder de uma Relíquia que estiver segurando por outro de valor igual ou menor. Cada poder pode valer até 250 ouros no nível 4 ou 1.250 ouros a partir do nível 8."
       },
       {
         "name": "Opportunist",
@@ -1198,7 +1198,7 @@
         ],
         "en": "Once per Round after another Being uses an Action or Move, you can immediately take the Use Action.",
         "title": "Oportunista",
-        "pt": "Uma vez por rodada, depois que outro ser agir ou se mover, você pode usar imediatamente a ação Usar."
+        "pt": "Uma vez por rodada, depois que outro ser agir ou se mover, você pode usar imediatamente a Ação Usar."
       },
       {
         "name": "Midas Touch",
@@ -1284,9 +1284,9 @@
           4,
           8
         ],
-        "en": "You have Favor on Saves against being Dazed, Frightened, Grappled, or Restrained. Further, being at 0 HP doesn’t kill you for Cd4 Rounds. Each time you take damage during this time, also roll this countdown die. At 8th Level, this starts at Cd6.",
+        "en": "You have Favor on Saves against being Dazed, Frightened, Grappled, or Restrained. Further, being at 0 HP doesn’t kill you for Cd4 Rounds. Each time you take damage during this time, also roll this Countdown Die. At 8th Level, this starts at Cd6.",
         "title": "Coragem",
-        "pt": "Tenha Vantagem em resistências contra Atordoado, Amedrontado, ser agarrado e Contido. A 0 PV, sobreviva por Cd4 rodadas (Cd6 no nível 8). Role o dado de contagem também a cada vez que sofrer dano."
+        "pt": "Tenha Vantagem em Resistências contra Atordoado, Amedrontado, ser agarrado e Contido. A 0 PV, sobreviva por Cd4 rodadas (Cd6 no nível 8). Role o dado de contagem também a cada vez que sofrer dano."
       },
       {
         "name": "Title Holder",
@@ -1363,7 +1363,7 @@
         ],
         "en": "You can spend 1 Mana and use your Action or skip your Move to restore (d4 + your Level) HP to yourself or a Close Being. This die size increases by one size every 4 Levels hereafter.",
         "title": "Imposição de mãos",
-        "pt": "Gaste 1 Mana e sua ação ou abra mão do movimento para curar d4 + seu nível em PV de si ou de um ser Imediato. O dado aumenta um tamanho a cada 4 níveis."
+        "pt": "Gaste 1 Mana e sua Ação ou abra mão do Movimento para curar d4 + seu nível em PV de si ou de um ser Imediato. O dado aumenta um tamanho a cada 4 níveis."
       },
       {
         "name": "Paragon’s Aura",
@@ -1529,7 +1529,7 @@
         ],
         "en": "Once per Round during your Turn, you can use an Action or Ability that would skip your Move without skipping your Move.",
         "title": "Manobra Furtiva",
-        "pt": "Uma vez por rodada, no seu turno, você pode usar uma ação ou habilidade que exigiria abrir mão do Movimento e ainda conservar o Movimento."
+        "pt": "Uma vez por rodada, no seu turno, você pode usar uma Ação ou habilidade que exigiria abrir mão do Movimento e ainda conservar o Movimento."
       },
       {
         "name": "Lethal Weapon",
@@ -1615,7 +1615,7 @@
         ],
         "en": "You can skip your Move to Cast a Spell. This Casting has a Cast Max of 0. The Cast Max increases by 1 every 4 Levels hereafter.",
         "title": "Conjuração rápida",
-        "pt": "Abra mão do movimento para Conjurar. O limite de Mana desta conjuração começa em 0 e sobe em 1 a cada 4 níveis."
+        "pt": "Abra mão do movimento para Conjurar. O limite de Mana desta Conjuração começa em 0 e sobe em 1 a cada 4 níveis."
       },
       {
         "name": "Spell-Slinger",
@@ -1625,7 +1625,7 @@
         ],
         "en": "The damage die of your Spells is one size larger. Further, the roll required for you to Crit on Cast Checks and Saves against Casts is reduced by 1, and is reduced by 1 more every 4 Levels hereafter.",
         "title": "Atirador de feitiços",
-        "pt": "Os dados de dano dos seus feitiços aumentam um tamanho. Reduza em 1 o resultado necessário para obter crítico em testes de conjuração e em resistências contra conjurações. A redução aumenta em 1 a cada 4 níveis."
+        "pt": "Os dados de dano dos seus feitiços aumentam um tamanho. Reduza em 1 o resultado necessário para obter crítico em Testes de Conjuração e em Resistências contra Conjurações. A redução aumenta em 1 a cada 4 níveis."
       },
       {
         "name": "Twinned Spell",
@@ -1634,7 +1634,7 @@
         ],
         "en": "If you Cast the same Spell twice on a turn, the second Cast Check is Favored.",
         "title": "Feitiço gêmeo",
-        "pt": "Se conjurar o mesmo feitiço duas vezes no turno, o segundo teste tem Vantagem."
+        "pt": "Se Conjurar o mesmo feitiço duas vezes no turno, o segundo teste tem Vantagem."
       },
       {
         "name": "Overpowered",
@@ -1643,7 +1643,7 @@
         ],
         "en": "When you Cast, you can choose to gain 1 Fatigue. If you do, you regain Cd4! HP and Max HP at the start of your Turns and have a bonus to your Cast Max each Turn equal to the roll. If using an Ability would kill you during this countdown, including Fatigue gained from this Ability, you do not die until the countdown ends, after which your body is vaporized.",
         "title": "Poder avassalador",
-        "pt": "Ao conjurar, você pode ganhar 1 Fadiga. Se fizer isso, recupere Cd4! PV e PV máximos no início dos seus turnos e some a rolagem à Mana Máx. por Feitiço do turno. Se uma habilidade fosse matar você durante a contagem, inclusive a Fadiga desta habilidade, você morre ao fim da contagem e seu corpo é vaporizado."
+        "pt": "Ao Conjurar, você pode ganhar 1 Fadiga. Se fizer isso, recupere Cd4! PV e PV máximos no início dos seus turnos e some a rolagem à Mana Máx. por Feitiço do turno. Se uma habilidade fosse matar você durante a contagem, inclusive a Fadiga desta habilidade, você morre ao fim da contagem e seu corpo é vaporizado."
       }
     ],
     "progression": [
@@ -1872,7 +1872,7 @@
         ],
         "en": "Once per Action when you deal damage to an Enemy within Far of your hexed Target, the hexed Target also takes the damage.",
         "title": "Vínculo de almas",
-        "pt": "Uma vez por ação, quando causar dano a um inimigo à distância Distante do amaldiçoado, cause o mesmo dano ao amaldiçoado."
+        "pt": "Uma vez por Ação, quando causar dano a um inimigo à distância Distante do amaldiçoado, cause o mesmo dano ao amaldiçoado."
       },
       {
         "name": "Misery Business",
@@ -1986,7 +1986,7 @@
         "levels": [
           1
         ],
-        "en": "You gain the Bookworm Perk (p. 67), and you can spend a Studied die to learn a Spell for the Shift."
+        "en": "You gain the Bookworm Perk (p. 67), and you can spend a Studied Die to learn a Spell for the Shift."
       },
       {
         "name": "Manifold Mind",
@@ -2014,9 +2014,9 @@
         "levels": [
           6
         ],
-        "en": "When you pass a Cast Check to Cast a Spell, you can spend a Studied die to add the effect of another Spell you know to that casting.",
+        "en": "When you pass a Cast Check to Cast a Spell, you can spend a Studied Die to add the effect of another Spell you know to that Casting.",
         "title": "Disciplina Extracurricular",
-        "pt": "Ao passar em um teste de conjuração, você pode gastar um dado de Estudo para acrescentar à mesma conjuração o efeito de outro feitiço que conheça."
+        "pt": "Ao passar em um Teste de Conjuração, você pode gastar um Dado de Estudo para acrescentar à mesma Conjuração o efeito de outro feitiço que conheça."
       },
       {
         "name": "Archwizard",
@@ -2025,7 +2025,7 @@
         ],
         "en": "You can Cast Spells you do not know, but you cannot spend Mana to upcast them.",
         "title": "Arquimago",
-        "pt": "Você pode conjurar feitiços desconhecidos. Eles não podem ser amplificados com Mana."
+        "pt": "Você pode Conjurar feitiços desconhecidos. Eles não podem ser amplificados com Mana."
       }
     ],
     "progression": [

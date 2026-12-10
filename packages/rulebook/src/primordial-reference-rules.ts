@@ -39,9 +39,9 @@ export const primordialRules: Readonly<Record<string, CreatureRules>> = {
   },
   efreeti: {
     actions: [
-      rule('Muralha de fogo', 'Conjuração em Linha de 60 pés contra Reflexos, três vezes por dia, com Concentração. Deixa Em Chamas (d6) enquanto estiver nas chamas.',
+      rule('Muralha de fogo', 'Conjuração em Linha de 60 pés contra Reflexo, três vezes por dia, com Concentração. Deixa Em Chamas (d6) enquanto estiver nas chamas.',
         'Wall of Fire', 'Cast in a 60-foot Line against Reflex, three times daily, with Focus. Applies Burning (d6) while in the flames.'),
-      rule('Conjurar objeto', 'Conjuração Remota contra Reflexos, três vezes por dia. Cria objeto até 10 por 10 pés. Metal ou pedra desaparece após um dia.',
+      rule('Conjurar objeto', 'Conjuração Remota contra Reflexo, três vezes por dia. Cria objeto até 10 por 10 pés. Metal ou pedra desaparece após um dia.',
         'Conjure Object', 'Remote Cast against Reflex, three times daily. Creates an object up to 10 by 10 feet. Metal or stone vanishes after one day.'),
       combo('Dois socos.', 'Two fist attacks.'), melee('Soco', 'Fist', '9 (2d8)'),
       rule('Invisibilidade', 'Conjuração por Toque contra Vontade, com Concentração. Deixa Invisível pela duração.',

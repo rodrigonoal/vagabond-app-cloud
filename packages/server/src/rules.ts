@@ -28,6 +28,8 @@ import { ApiError, methodNotAllowed, queryInt } from './http'
 type Range = 'hd' | 'hp' | 'threat' | 'armor' | 'morale'
 const ranges = ['hd', 'hp', 'threat', 'armor', 'morale'] as const
 const facets = ['type', 'size', 'category', 'training', 'stat', 'spell', 'damage', 'movement', 'use'] as const
+const nameCollators = { pt: new Intl.Collator('pt'), en: new Intl.Collator('en') }
+const compareIds = new Intl.Collator().compare
 type Bilingual = {
   id: string
   name: readonly [string, string]
@@ -196,10 +198,11 @@ export function rules(request: Request, parts: readonly string[], query: URLSear
   const sort = query.get('sort') ?? 'name'
   if (sort !== 'name' && sort !== '-name' && sort !== 'id' && sort !== 'hd') throw new ApiError('BAD_REQUEST', 'Unknown sort order.')
   const locale = language === 'en' ? 1 : 0
-  filtered.sort((a, b) => sort === 'id' ? a.id.localeCompare(b.id) :
+  const compareNames = nameCollators[language].compare
+  filtered.sort((a, b) => sort === 'id' ? compareIds(a.id, b.id) :
     (sort === 'hd' ? (a.numbers.hd?.[0] ?? Infinity) - (b.numbers.hd?.[0] ?? Infinity) : 0)
-    || (sort === '-name' ? -1 : 1) * a.name[locale].localeCompare(b.name[locale], language)
-    || a.id.localeCompare(b.id))
+    || (sort === '-name' ? -1 : 1) * compareNames(a.name[locale], b.name[locale])
+    || compareIds(a.id, b.id))
   const detail = ids.length > 0 || query.get('detail') === 'true'
   if (detail && limit > 50) throw new ApiError('BAD_REQUEST', 'A detailed response supports up to 50 entries.')
   return publicJson(request, { version: rulebookVersion, total: filtered.length, limit, offset,

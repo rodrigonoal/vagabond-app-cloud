@@ -118,7 +118,7 @@ O ensaio integrado fez 1.656 operações HTTP com PostgreSQL 17.12 nativo em loo
 | 21 | 504 | 43,86 ms | 79,80 ms | 17 | 0 |
 | 32 | 768 | 58,91 ms | 123,33 ms | 28 | 0 |
 
-O primeiro perfil inclui o carregamento inicial do catálogo. No perfil de 21 contas, o processo Node registrou 1.329 ms de CPU acumulada e 292 MiB de RSS. A CPU do PostgreSQL roda em processo separado. Duas solicitações concorrentes de avanço sobre a mesma revisão retornaram 200 e 409, respectivamente. Para repetir, configure `VAGABOND_BENCH_DATABASE_URL` com a conexão a um cluster PostgreSQL novo e descartável em `127.0.0.1`, numa porta diferente de 5432, e execute `npm exec -- tsx docs/migration/measure-cloud.mjs ARQUIVO`.
+O primeiro perfil inclui o carregamento inicial do catálogo. No perfil de 21 contas, o processo Node registrou 1.329 ms de CPU acumulada e 292 MiB de RSS. A CPU do PostgreSQL roda em processo separado. Duas solicitações concorrentes de avanço sobre a mesma revisão retornaram 200 e 409, respectivamente. Para repetir, configure `VAGABOND_BENCH_DATABASE_URL` com a conexão a um cluster PostgreSQL novo e descartável em `127.0.0.1`, numa porta diferente de 5432, e execute `npm exec -- tsx docs/migration/measure-cloud.mjs ARQUIVO`. O roteiro concede acesso à Mesa apenas às contas sintéticas que cria nesse banco descartável.
 
 Para repetir, use `npm exec -- tsx docs/migration/measure-api.mjs URL_LOCAL ARQUIVO` com o Vite em execução e `npm exec -- tsx docs/migration/measure-database.mjs ARQUIVO` para o banco descartável. O roteiro de navegador é `docs/migration/measure-browser.mjs`. Seus argumentos são a URL e o diretório de saída. A variável `VAGABOND_BENCH_LATENCY_MS=80` ativa o perfil de rede usado acima.
 

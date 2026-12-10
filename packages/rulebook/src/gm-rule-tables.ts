@@ -19,7 +19,7 @@ const hooks = [
   [['uma facção', 'a faction'], ['informações', 'information'], ['um item', 'an item'], ['um monstro', 'a monster'], ['uma pessoa', 'a person'], ['uma anomalia', 'an anomaly']],
   [['informações secretas', 'secret information'], ['um item', 'an item'], ['um monstro perigoso', 'a dangerous monster'], ['um monstro ameaçado', 'an endangered monster'], ['uma pessoa perigosa', 'a dangerous person'], ['uma pessoa ameaçada', 'an endangered person']],
   [['uma anomalia', 'an anomaly'], ['um evento suspeito', 'a suspicious event'], ['uma facção suspeita', 'a suspicious faction'], ['um item suspeito', 'a suspicious item'], ['um local suspeito', 'a suspicious location'], ['uma pessoa suspeita', 'a suspicious person']],
-  [['uma anomalia perigosa', 'a dangerous anomaly'], ['a divulgação de informações', 'the spread of information'], ['uma conjuração duvidosa', 'a questionable casting'], ['um plano sinistro', 'a sinister plan'], ['um ritual sombrio', 'a dark ritual'], ['uma tomada de poder', 'a hostile takeover']],
+  [['uma anomalia perigosa', 'a dangerous anomaly'], ['a divulgação de informações', 'the spread of information'], ['uma Conjuração duvidosa', 'a questionable Casting'], ['um plano sinistro', 'a sinister plan'], ['um ritual sombrio', 'a dark ritual'], ['uma tomada de poder', 'a hostile takeover']],
 ] as const
 
 export const gmRuleTables: GmRuleTable[] = [
@@ -37,22 +37,22 @@ export const gmRuleTables: GmRuleTable[] = [
     ['Vanguarda. Aproxima-se para usar ataques corpo a corpo.', 'Frontline. Moves Close for melee attacks.'],
     ['Linha intermediária. Aproxima-se para atacar e depois recua para alcance Próximo. Com metade dos PV ou menos, age como retaguarda.',
       'Midline. Moves Close to attack and then retreats to Near. At half HP or less, acts as backline.'],
-    ['Retaguarda. Fica Distante para atacar à distância ou conjurar.', 'Backline. Keeps Far away to cast or attack at range.'],
+    ['Retaguarda. Fica Distante para atacar à distância ou Conjurar.', 'Backline. Keeps Far away to Cast or attack at range.'],
   ]) },
-  { id: 'armadilhas', title: ['Armadilhas e resistências', 'Traps and saves'], page: 17, rows: numbered([
-    ['Lâmina · Reflexos · d8', 'Blade · Reflex · d8'],
-    ['Desabamento · Reflexos · 3d6 e Contido', 'Cave-in · Reflex · 3d6 and Restrained'],
-    ['Dardos · Reflexos · d6', 'Darts · Reflex · d6'],
+  { id: 'armadilhas', title: ['Armadilhas e Resistências', 'Traps and Saves'], page: 17, rows: numbered([
+    ['Lâmina · Reflexo · d8', 'Blade · Reflex · d8'],
+    ['Desabamento · Reflexo · 3d6 e Contido', 'Cave-in · Reflex · 3d6 and Restrained'],
+    ['Dardos · Reflexo · d6', 'Darts · Reflex · d6'],
     ['Onda de pavor · Vontade · Amedrontado por 1 hora', 'Dread wave · Will · Frightened for 1 hour'],
     ['Choque elétrico · Fortitude · d6 e Atordoado por 1 rodada', 'Electric shock · Endure · d6 and Dazed for 1 round'],
-    ['Chamas · Reflexos · Em Chamas (Cd6)', 'Flame · Reflex · Burning (Cd6)'],
+    ['Chamas · Reflexo · Em Chamas (Cd6)', 'Flame · Reflex · Burning (Cd6)'],
     ['Gás · Fortitude · Enjoado (dano Cd6)', 'Gas · Endure · Sickened (Cd6 damage)'],
     ['Atordoamento psíquico · Vontade · Paralisado por 1 hora', 'Psychic stun · Will · Paralyzed for 1 hour'],
-    ['Laço · Reflexos · Contido', 'Snare · Reflex · Restrained'],
-    ['Espinhos · Reflexos · d6, em dobro se cair de altura', 'Spikes · Reflex · d6, doubled if falling'],
+    ['Laço · Reflexo · Contido', 'Snare · Reflex · Restrained'],
+    ['Espinhos · Reflexo · d6, em dobro se cair de altura', 'Spikes · Reflex · d6, doubled if falling'],
   ]) },
   { id: 'complicacoes', title: ['Complicações de viagem', 'Travel complications'], page: 18, dice: 'd66', rows: [
-    row(11, 11, 'Perigo. Teste Reflexos para evitar dano ambiental.', 'Hazard. Make Reflex saves against environmental damage.'),
+    row(11, 11, 'Perigo. Teste Reflexo para evitar dano ambiental.', 'Hazard. Make Reflex Saves against environmental damage.'),
     row(12, 12, 'Desvio. Se o navegador falhar em Sobrevivência, volte ao hexágono anterior.',
       'Lost. Return to the previous hex if the navigator fails Survival.'),
     row(13, 13, 'Obscurecimento. A visão fica prejudicada por Cd6 Jornadas.', 'Obscurement. Sight-based checks are hindered for Cd6 shifts.'),
@@ -147,9 +147,9 @@ export const gmRuleTables: GmRuleTable[] = [
     row(12, 12, 'Mercador morto. Suas mercadorias estão no chão.', 'Dead peddler. Its wares are on the ground.'),
   ] },
   { id: 'armadilhas-liga', title: ['Armadilhas da Liga Ruinosa', 'Ruinous League traps'], page: 188, dice: 'd4', rows: numbered([
-    ['Ácido. Reflexos ou d6 de dano ácido ou perda de equipamento.', 'Acid. Reflex or d6 acid damage or lost gear.'],
+    ['Ácido. Reflexo ou d6 de dano ácido ou perda de equipamento.', 'Acid. Reflex or d6 acid damage or lost gear.'],
     ['Fosso. Detecção ou queda de d6 × 2 m.', 'Pitfall. Detect or fall d6 × 5 ft.'],
-    ['Explosão. Reflexos ou 2d6 de fogo.', 'Explosion. Reflex or 2d6 fire.'],
+    ['Explosão. Reflexo ou 2d6 de fogo.', 'Explosion. Reflex or 2d6 fire.'],
     ['Gás. Fortitude ou Enjoado (Cd4 a cada rodada).', 'Gas. Endure or Sickened (Cd4 per round).'],
   ]) },
   { id: 'mercadorias-liga', title: ['Mercadorias da Liga Ruinosa', 'Ruinous League wares'], page: 188, dice: '2d6', rows: [

@@ -12,7 +12,7 @@ export const humanoidConstructDescriptions = {
     en: 'Wields a longbow and carries a dagger as a backup. An archer can single out a target to concentrate fire on it.',
   },
   archmage: {
-    pt: 'Domina magias de fogo, gelo e eletricidade e consegue encadear conjurações antes de dar trégua aos adversários.',
+    pt: 'Domina magias de fogo, gelo e eletricidade e consegue encadear Conjurações antes de dar trégua aos adversários.',
     en: 'Commands fire, ice, and lightning, weaving spells together before opponents get a chance to catch their breath.',
   },
   assassin: {
@@ -28,7 +28,7 @@ export const humanoidConstructDescriptions = {
     en: 'A rapier fighter whose music heartens companions within earshot, whether they need to hold out or fight back.',
   },
   berserker: {
-    pt: 'Empunha um machado grande e entra em fúria ao atacar ou se ferir. Nesse estado, golpeia com mais força e resiste melhor aos ferimentos.',
+    pt: 'Empunha um machado grande e entra em Fúria ao atacar ou se ferir. Nesse estado, seus golpes são mais potentes e ele resiste melhor aos ferimentos.',
     en: 'Swings a greataxe and flies into a rage when striking or taking a hit. In that state, this fighter hits harder and shrugs off more punishment.',
   },
   'bounty-hunter': {
@@ -40,7 +40,7 @@ export const humanoidConstructDescriptions = {
     en: 'A close-quarters fighter with reinforced fists who mixes punches with grabs and shoves.',
   },
   brigand: {
-    pt: 'Um salteador que recorre à força para roubar. Não tem armamento fixo e luta com a arma que estiver carregando.',
+    pt: 'Um salteador que recorre à violência para roubar. Não tem armamento fixo e luta com a arma que estiver carregando.',
     en: 'An outlaw who robs by force and fights with whatever weapon is being carried rather than with a fixed armament.',
   },
   commander: {
@@ -140,8 +140,8 @@ export const humanoidConstructDescriptions = {
     en: 'The living heart of a dungeon produces creatures around itself. Its brood can keep appearing as a fight unfolds.',
   },
   'flying-spellbook': {
-    pt: 'Um livro de magia que voa por conta própria e sabe conjurar frio e eletricidade, sem precisar de alguém para ler suas páginas.',
-    en: 'A spellbook that flies on its own and casts freezing and electrical magic with no reader to turn its pages.',
+    pt: 'Um livro de magia que voa por conta própria e sabe Conjurar frio e eletricidade, sem precisar de alguém para ler suas páginas.',
+    en: 'A spellbook that flies on its own and Casts freezing and electrical magic with no reader to turn its pages.',
   },
   'flying-sword': {
     pt: 'Uma espada que se sustenta no ar sem empunhador e se move sozinha para desferir golpes cortantes.',

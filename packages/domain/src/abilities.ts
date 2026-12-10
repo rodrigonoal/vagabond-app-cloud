@@ -182,7 +182,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
       issue('magia', 'spell-ancestry', 'Escolha um dos feitiços de ancestralidade.', innateSpell ? 'error' : 'pending')
     }
     if (innate.chooseSkill && !ancestryCastSkill) {
-      issue('magia', 'ancestryCastSkill', 'Escolha a perícia de conjuração do feitiço de ancestralidade.', state.ancestryCastSkill ? 'error' : 'pending')
+      issue('magia', 'ancestryCastSkill', 'Escolha a perícia de Conjuração do feitiço de ancestralidade.', state.ancestryCastSkill ? 'error' : 'pending')
     }
   }
   const mandatorySpell = casting?.requiredSpell
@@ -239,7 +239,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     if (!spellSlots.some((slot) => slot.id === id)) issue('magia', `spell-${id}`, 'Este feitiço está sem uma fonte de aprendizado ativa.', 'error')
   }
   if (ancestry?.id === 'elf' && !elfSkill) {
-    issue('magia', 'elfSkill', 'Escolha uma perícia de conjuração para o feitiço élfico.', state.elfSkill ? 'error' : 'pending')
+    issue('magia', 'elfSkill', 'Escolha uma perícia de Conjuração para o feitiço élfico.', state.elfSkill ? 'error' : 'pending')
   }
 
   const ignoreStats = heroClass?.id === 'bard'
@@ -333,7 +333,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     if (!slots.some((slot) => slot.id === id)) issue('habilidades', `perk-${id}`, 'Esta habilidade está sem uma concessão ativa.', 'error')
   }
 
-  const advance = (choices: LevelChoices, level: number) => {
+  const advance = (choices: LevelChoices, level: number, showUnavailable = false) => {
     const source = `Nível ${level}`
     const report = (field: keyof LevelChoices, present: unknown, pt: string) => {
       issue('progressao', `level-${level}-${field}`, `${source} · ${pt}`, present === undefined ? 'pending' : 'error')
@@ -396,17 +396,20 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const advancePerks = opportunities.map(({ field, slot }) => {
       const decision = choices[field]
       if (!admitted.has(slot.id)) report(field, decision, 'Escolha uma habilidade e cumpra seus requisitos e escolhas.')
-      return {
-        field,
-        options: perks.filter((entry) => (admitted.has(slot.id) && entry.id === decision?.id) || !reasons(entry, slot).length),
+      const options: Perk[] = []
+      const unavailable: Perk[] = []
+      for (const entry of perks) {
+        if ((admitted.has(slot.id) && entry.id === decision?.id) || !reasons(entry, slot).length) options.push(entry)
+        else if (showUnavailable && slot.mode === 'normal') unavailable.push(entry)
       }
+      return { field, options, unavailable }
     })
     return { statOptions, spellOptions, trainingOptions, perks: advancePerks }
   }
 
   const advances = state.progress?.advances ?? []
   advances.forEach(({ choices }, index) => advance(choices, index + 2))
-  const previewChoices = preview && advance(preview, advances.length + 2)
+  const previewChoices = preview && advance(preview, advances.length + 2, true)
   for (const { entry, slot, at } of studiedPerks) {
     if (at > advances.length + 1) continue
     const missing = perkRequirements(entry, slot, facts, ignoreStats)

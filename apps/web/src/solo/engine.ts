@@ -2595,7 +2595,7 @@ export function prompt(state: SoloState): {
     const description = shape?.description ?? overview?.entrance
     if (phase) return { title, detail: description }
     if (templeDragonEncounter(state, site, survey)) return { title,
-      detail: text('O dragão vermelho guarda a câmara final. Seu sopro de fogo atinge um cone Próximo. Use Reflexos, com metade do dano se passar.',
+      detail: text('O dragão vermelho guarda a câmara final. Seu sopro de fogo atinge um cone Próximo. Use Reflexo, com metade do dano se passar.',
         'A red dragon guards the final chamber. Its fire breath hits a Near cone. Use Reflex, taking half damage on a pass.'),
       encounter: makeEncounter([templeDragon]) }
     if (room?.heldRoster && heldRoomEncounter(room, survey)) {

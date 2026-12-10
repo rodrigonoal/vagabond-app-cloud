@@ -120,7 +120,7 @@ export function readCharacterBackup(text: string): BackupResult {
     const character = deriveCharacter(state)
     if (!hasUsableCatalogIds(state, character) || (!oldRules && !retiredHomebrew && !canBackUpCharacter(character, state))) return { error: 'choices' }
     if (legacy && (!backupObject(raw.identidade) || raw.identidade.nivel !== character.level
-      || !matchesLegacyInventory(raw.inventario, character))) return { error: 'choices' }
+      || !matchesLegacyInventory(raw.inventario, deriveCharacter(state, undefined, true)))) return { error: 'choices' }
     return { backup: { state, character, legacy, ...(retiredHomebrew && { retiredHomebrew: true }) } }
   } catch {
     return { error: 'data' }

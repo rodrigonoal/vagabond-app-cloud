@@ -85,9 +85,9 @@ export function addQuestHerbs(stock: HerbStock, herb: Herb, quantity: number) {
 export const forageTrouble: readonly Text[] = [
   ['Área perigosa. Role d6. Em 1–2, consulte o encontro de território da T2.',
     'Dangerous ground. Roll d6. On 1–2, use the T2 territorial encounter.'],
-  ['Deslizamento. Teste Reflexos. Na falha, sofra d6−2 de dano de queda, mínimo 1.',
+  ['Deslizamento. Teste Reflexo. Na falha, sofra d6−2 de dano de queda, mínimo 1.',
     'Slope collapse. Make a Reflex Save. On a failure, take d6−2 fall damage, minimum 1.'],
-  ['Ninho de serpentes. Teste Reflexos. Na falha, role d6. Em 1–2, sofra d6−2 de dano, mínimo 1, e aplique Enjoado.',
+  ['Ninho de serpentes. Teste Reflexo. Na falha, role d6. Em 1–2, sofra d6−2 de dano, mínimo 1, e aplique Enjoado.',
     'Snake pit. Make a Reflex Save. On a failure, roll d6. On 1–2 take d6−2 damage, minimum 1, and apply Sickened.'],
   ['Falso achado. As plantas são inúteis e a Jornada foi perdida.', 'False find. The plants are useless and the Shift is lost.'],
   ['Abelhas. A pessoa que coletou sofre d6−2 de dano, mínimo 1.', 'Angry bees. The forager takes d6−2 damage, minimum 1.'],

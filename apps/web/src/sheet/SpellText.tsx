@@ -3,7 +3,7 @@ import { spellReferences } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { englishSpellReferences, englishSpells } from '@vagabond/rulebook/magic-en'
 import { useLanguage, useT } from './language'
-import { MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs } from './MechanicalText'
 import { BookPages } from './BookPages'
 import { HomebrewPerkMarker } from './PerkIndicators'
 import { creatureReferencePages } from './reference-routes'
@@ -20,14 +20,14 @@ export function SpellText({ entry, showDamage = true }: { entry: Spell; showDama
   ].filter(({ text }) => text)
   return <div className="spell-text">
     {showDamage && spell.damageBase && <p><strong>{t('Dano', 'Damage')}</strong> · <strong className="mechanic-key">{spell.damageBase}</strong></p>}
-    <p className="mechanics"><MechanicalText text={spell.description} /></p>
+    <MechanicalParagraphs text={spell.description} />
     {facts.length > 0 && <dl className="spell-facts">{facts.map(({ label, text }) => text && <div key={label}>
-      <dt>{label}</dt><dd><MechanicalText text={text} /></dd>
+      <dt>{label}</dt><dd><MechanicalParagraphs text={text} /></dd>
     </div>)}</dl>}
-    {['animate', 'beast', 'hand', 'raise'].includes(entry.id) && <p className="hint"><MechanicalText text={references.controlledBeings} /></p>}
-    {entry.id === 'animate' && <p className="hint"><MechanicalText text={references.objectArmor} /></p>}
-    {['adhere', 'erupt', 'goop', 'sprout', 'terraform'].includes(entry.id) && <p className="hint"><MechanicalText text={references.difficultTerrain} /></p>}
-    {entry.id === 'bless' && <p className="hint"><MechanicalText text={references.silvered} /></p>}
+    {['animate', 'beast', 'hand', 'raise'].includes(entry.id) && <div className="hint"><MechanicalParagraphs text={references.controlledBeings} /></div>}
+    {entry.id === 'animate' && <div className="hint"><MechanicalParagraphs text={references.objectArmor} /></div>}
+    {['adhere', 'erupt', 'goop', 'sprout', 'terraform'].includes(entry.id) && <div className="hint"><MechanicalParagraphs text={references.difficultTerrain} /></div>}
+    {entry.id === 'bless' && <div className="hint"><MechanicalParagraphs text={references.silvered} /></div>}
     {entry.id === 'polymorph' && <p><a href={`#${creatureReferencePages.druid}`}>
       {t('Ver formas de Metamorfose', 'See Polymorph forms')}</a></p>}
     {entry.homebrew ? <HomebrewPerkMarker /> : <BookPages pages={[entry.page]} />}

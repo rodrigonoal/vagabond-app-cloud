@@ -11,6 +11,7 @@ type HandChoice = WeaponChoice | FocusChoice
 type Loadout = Record<Hand, HandChoice | undefined>
 
 export const handIds = ['left', 'right'] as const
+export const emptyHands: Loadout = { left: undefined, right: undefined }
 const otherHand = (hand: Hand): Hand => hand === 'left' ? 'right' : 'left'
 
 function weaponChoice(line: Line, copy: number, grip: Grip): WeaponChoice {
@@ -51,11 +52,12 @@ function independentItem(loadout: Loadout, hand: Hand) {
   return item?.hands === 1 ? item : undefined
 }
 
-export function handChoices(gear: Gear, loadout: Loadout, hand: Hand) {
+export function handChoices(gear: Gear, loadout: Loadout, hand: Hand, itemKey?: string) {
   const other = independentItem(loadout, hand)
   const allowedHands = other ? 1 : 2
   const otherSlots = other?.kind === 'weapon' ? other.line.equippedSlots ?? 0 : 0
   const weapons = gear.lines.flatMap((line) => {
+    if (itemKey !== undefined && line.key !== itemKey) return []
     const grips = weaponGrips(line.item)
     if (!grips.length || (line.equippedSlots ?? 0) + otherSlots > inventoryRules.equippedWeaponSlots) return []
     const copies = new Set([
@@ -67,7 +69,7 @@ export function handChoices(gear: Gear, loadout: Loadout, hand: Hand) {
       .flatMap((copy) => grips.map((choice) => weaponChoice(line, copy, choice)).filter(({ hands }) => hands <= allowedHands))
   })
   const foci = other?.kind === 'focus' ? [] : (gear.castingEquipment?.focusOptions ?? [])
-    .filter(({ hands }) => hands <= allowedHands).map(focusChoice)
+    .filter(({ line, hands }) => hands <= allowedHands && (itemKey === undefined || line.key === itemKey)).map(focusChoice)
   return [...weapons, ...foci]
 }
 
@@ -81,4 +83,27 @@ export function equipInHand(loadout: Loadout, hand: Hand, choice?: HandChoice): 
     heldFocus: focus?.choice?.line.key,
     focusHand: focus?.hand,
   }
+}
+
+export function toggleHandItem(gear: Gear, loadout: Loadout, hand: Hand, key: string) {
+  const other = otherHand(hand)
+  const current = loadout[hand]
+  const opposite = loadout[other]
+  const choices = handChoices(gear, emptyHands, hand, key)
+  const matchesCopy = (candidate: HandChoice, existing: HandChoice) => candidate.kind === existing.kind
+    && (candidate.kind !== 'weapon' || existing.kind === 'weapon' && candidate.copy === existing.copy)
+  const one = choices.find(({ hands }) => hands === 1)
+  const two = choices.find(({ hands }) => hands === 2)
+  if (current?.line.key === key) {
+    const remaining = current.hands === 2 && choices.find((choice) => choice.hands === 1 && matchesCopy(choice, current))
+    return remaining ? equipInHand(emptyHands, other, remaining) : equipInHand(loadout, hand)
+  }
+  if (opposite?.line.key === key) {
+    const versatile = choices.find((choice) => choice.hands === 2 && matchesCopy(choice, opposite))
+    if (versatile) return equipInHand(emptyHands, hand, versatile)
+    if (one?.kind === 'focus' || one && one.line.carried === 1) return equipInHand(emptyHands, hand, one)
+  }
+  if (!one && two) return equipInHand(emptyHands, hand, two)
+  const choice = handChoices(gear, loadout, hand, key).find(({ hands }) => hands === 1)
+  return choice && equipInHand(loadout, hand, choice)
 }

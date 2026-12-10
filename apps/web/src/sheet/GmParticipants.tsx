@@ -402,7 +402,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       {showProfile && (Object.values(hero.saves).some((value) => value != null) || hero.speed != null || journeySpeed) &&
         <GmInspectorGroup title={t('Resistências e velocidades', 'Saves and speeds')}>
           <GmInspectorFacts items={[
-            [t('Fortitude', 'Endure'), hero.saves.fortitude], [t('Reflexos', 'Reflex'), hero.saves.reflex], [t('Vontade', 'Will'), hero.saves.will],
+            [t('Fortitude', 'Endure'), hero.saves.fortitude], [t('Reflexo', 'Reflex'), hero.saves.reflex], [t('Vontade', 'Will'), hero.saves.will],
           ]} />
           <GmInspectorFacts items={[
             [t('Em combate', 'In combat'), hero.speed !== null ? distance(hero.speed, 'm') : null],
@@ -553,7 +553,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
             <div className="gm-hero-fields gm-hero-fields-defenses">
               <HeroNumberField name="armor" label={t('Armadura', 'Armor')} value={draft.armor} />
               <HeroNumberField name="fortitude" label={t('Fortitude', 'Endure')} value={draft.saves.fortitude} min={-gmLimits.number} />
-              <HeroNumberField name="reflex" label={t('Reflexos', 'Reflex')} value={draft.saves.reflex} min={-gmLimits.number} />
+              <HeroNumberField name="reflex" label={t('Reflexo', 'Reflex')} value={draft.saves.reflex} min={-gmLimits.number} />
               <HeroNumberField name="will" label={t('Vontade', 'Will')} value={draft.saves.will} min={-gmLimits.number} />
             </div>
           </fieldset>

@@ -21,8 +21,8 @@ export function PlayVirtuoso({ sheet, state, change }: SheetProps) {
       `+${climax ? 'd6!' : 'd6'} nas rolagens de cura do grupo.`,
       `+${climax ? 'd6!' : 'd6'} to the party’s Healing rolls.`,
     ) },
-    resolve: { name: t('Resolução', 'Resolve'), rule: t('O grupo tem Vantagem nos testes de resistência.', 'The party has Favor on Saves.') },
-    valor: { name: t('Valor', 'Valor'), rule: t('O grupo tem Vantagem nos testes de ataque e conjuração.', 'The party has Favor on Attack and Cast Checks.') },
+    resolve: { name: t('Resolução', 'Resolve'), rule: t('O grupo tem Vantagem nos Testes de Resistência.', 'The party has Favor on Saves.') },
+    valor: { name: t('Valor', 'Valor'), rule: t('O grupo tem Vantagem nos Testes de ataque e Conjuração.', 'The party has Favor on Attack and Cast Checks.') },
   }
   const close = () => setSelected(undefined)
   const record = (virtuoso: VirtuosoBenefit | undefined) => change({ tracking: { ...state.tracking, virtuoso } })
@@ -46,7 +46,7 @@ export function PlayVirtuoso({ sheet, state, change }: SheetProps) {
         close()
       }}>{t('Confirmar sucesso', 'Confirm success')}</Button>
     }>
-      <p>{t('Gaste uma ação ou abra mão do movimento. Escolha um benefício e faça um teste de Atuação. Só confirme se passar.',
+      <p>{t('Gaste uma Ação ou abra mão do Movimento. Escolha um benefício e faça um teste de Atuação. Só confirme se passar.',
         'Use your Action or skip your Move. Choose a benefit and make a Performance Check. Only confirm on a pass.')}</p>
       <p>{t('Atuação', 'Performance')} · <strong>{difficulty ?? '—'}</strong></p>
       <SelectField id={field} label={t('Benefício', 'Benefit')} value={selected}

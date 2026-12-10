@@ -17,11 +17,21 @@ export class ApiError extends Error {
   }
 }
 
-export function json(data: unknown, init?: ResponseInit) {
+function jsonHeaders(init?: ResponseInit) {
   const headers = new Headers(init?.headers)
   headers.set('X-Content-Type-Options', 'nosniff')
   if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'private, no-store')
-  return Response.json(data, { ...init, headers })
+  return headers
+}
+
+export function json(data: unknown, init?: ResponseInit) {
+  return Response.json(data, { ...init, headers: jsonHeaders(init) })
+}
+
+export function serializedJson(body: string) {
+  const headers = jsonHeaders()
+  headers.set('Content-Type', 'application/json')
+  return new Response(body, { headers })
 }
 
 export function errorResponse(error: unknown) {
