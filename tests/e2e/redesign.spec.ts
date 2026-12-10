@@ -208,7 +208,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await page.setViewportSize({ width: 320, height: 740 });
 	await build(page, 'Hazel', 'human', 'druid');
     await page.locator('#potential').selectOption('might');
-    await page.locator('#ancestryTraining').selectOption('medicine');
+    await reasonTraining(page, 'medicine').check();
     await reasonTraining(page, 'detect').check();
     await reasonTraining(page, 'brawl').check();
     await chooseCatalog(page, 'perk-initial', 'pack-mule');
@@ -301,10 +301,10 @@ test.describe('conjurador no celular', () => {
 		await next.tap();
 		await expect(choice).toBeInViewport();
 		expect(await choice.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-		await expect(page.locator('#ancestryTraining option[value="finesse"]')).toHaveText('[DEX] Acuidade');
+		await expect(reasonTraining(page, 'finesse')).toHaveAccessibleName('Treinar: Acuidade');
 		const survival = reasonTraining(page, 'survival');
 		await expect(page.locator('#skill-training-table').getByText('Sobrevivência', { exact: true })).toBeVisible();
-		await page.locator('#ancestryTraining').selectOption('medicine');
+		await reasonTraining(page, 'medicine').check();
 		await survival.check();
 		await reasonTraining(page, 'brawl').check();
 		await chooseCatalog(page, 'perk-initial', 'pack-mule');

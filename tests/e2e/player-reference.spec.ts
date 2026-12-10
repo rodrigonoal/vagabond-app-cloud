@@ -122,7 +122,7 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
     await expect(page.locator('#array option:checked')).toHaveText('7 / 7 / 3 / 3 / 2 / 2')
     await expect(page.locator('#might')).toHaveValue('')
     await expect(page.locator('#awareness')).toHaveValue('')
-    await expect(page.locator('#ancestryTraining')).toHaveValue('')
+    await expect(page.locator('#skill-training-table input:checked:not(:disabled)')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Distribuir atributos' })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Preencher treinos livres' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeDisabled()
@@ -214,6 +214,26 @@ test('mostra e devolve valores repetidos no cabeçalho de Atributos', async ({ p
     await expect(slots).toHaveText(['7', '7', '3', '3', '2', '2'])
 })
 
+test('distribui o bônus humano junto dos atributos sem substituir a escolha manual', async ({ page }) => {
+    await page.goto('/')
+    await chooseCatalog(page, 'ancestry', 'human')
+    await chooseCatalog(page, 'heroClass', 'barbarian')
+    await page.locator('#array').selectOption('2')
+
+    const distribute = page.getByRole('button', { name: 'Distribuir atributos' })
+    const potential = page.locator('#potential')
+    await distribute.click()
+    await expect(potential).toHaveValue('might')
+    await expect(page.locator('#might')).toHaveValue('6')
+    await expect(page.locator('.stat-cell:has(#might) > strong')).toHaveText('Total 7')
+    await page.reload()
+    await expect(potential).toHaveValue('might')
+
+    await potential.selectOption('reason')
+    await distribute.click()
+    await expect(potential).toHaveValue('reason')
+})
+
 test('rola classe, valores e pacote na criação e preenche somente treinos livres', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 })
     await page.goto('/')
@@ -230,10 +250,11 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     const values = await page.locator('#atributos .stat-cell select').evaluateAll((fields) =>
       fields.map((field) => Number((field as HTMLSelectElement).value)).sort((a, b) => b - a))
     expect(values).toEqual([7, 7, 3, 3, 2, 2])
-    await page.locator('#ancestryTraining').selectOption('medicine')
+    const medicine = reasonTraining(page, 'medicine')
+    await medicine.check()
     await page.getByRole('button', { name: 'Preencher treinos livres' }).click()
-    await expect(page.locator('#ancestryTraining')).toHaveValue('medicine')
-    await expect(page.locator('#skill-training-table input:checked:not(:disabled)')).not.toHaveCount(0)
+    await expect(medicine).toBeChecked()
+    await expect(page.locator('#skill-training-count')).toHaveText(/^(\d+)\/\1 Treinamentos escolhidos$/)
     await expect(page.getByRole('button', { name: 'Preencher treinos livres' })).toBeDisabled()
     await setDice(page, 6, [2, 2])
     await page.getByRole('button', { name: 'Rolar d66 · Pacote inicial' }).click()
@@ -243,9 +264,6 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     await expect(page.getByRole('checkbox', { name: 'Equipar · Armadura Leve', exact: true })).toBeChecked()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
     await page.setViewportSize({ width: 1440, height: 900 })
-    const ancestry = (await page.locator('#ancestryTraining').boundingBox())!
-    const reason = (await page.locator('#skill-training-table').boundingBox())!
-    expect(ancestry.y + ancestry.height).toBeLessThan(reason.y)
     const perks = page.locator('#habilidades')
     const eyes = perks.locator('summary').filter({ hasText: 'Visão Aguçada' })
     await expect(eyes.locator('small')).toHaveText('Elfo')
@@ -372,7 +390,7 @@ test('o elfo pode escolher qualquer perícia para a Conjuração ancestral, mesm
     await page.getByRole('button', { name: 'Sortear perícia', exact: true }).click()
     await expect(elfSkill).toHaveValue('detect')
     await elfSkill.selectOption('finesse')
-    await page.locator('#ancestryTraining').selectOption('finesse')
+    await reasonTraining(page, 'finesse').check()
     await chooseCatalog(page, 'spell-elf', 'guide')
     const summaryToggle = page.locator('.editor-summary > details > summary')
     if (await summaryToggle.isVisible()) await summaryToggle.click()

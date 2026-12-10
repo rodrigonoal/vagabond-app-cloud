@@ -23,14 +23,15 @@ export function EditorSummary({ sheet, tracking, compact, progress, issues, chil
   ]
 
   const singlePending = issues.length === 1 && issues[0].severity === 'pending' ? issues[0] : undefined
+  const freeAncestryTraining = sheet.ancestry?.trainingsChoice === true
   const progressReport = <div className="creation-progress">
     <p id="creation-status" className={singlePending ? 'sr-only' : `status ${sheet.ready ? 'ready' : issues[0]?.severity === 'error' ? 'has-errors' : ''}`} role="status">
       {sheet.ready && <Check size={16} aria-hidden="true" />}{singlePending?.text ?? progress}
     </p>
-    <FieldIssues issues={issues.slice(0, 1)} />
+    <FieldIssues issues={issues.slice(0, 1)} freeAncestryTraining={freeAncestryTraining} />
     {issues.length > 1 && <details className="creation-more-issues">
       <summary>{t('Outras pendências', 'Other remaining choices')}</summary>
-      <FieldIssues issues={issues.slice(1)} />
+      <FieldIssues issues={issues.slice(1)} freeAncestryTraining={freeAncestryTraining} />
     </details>}
   </div>
   const contents = <div className="editor-summary-body" tabIndex={compact ? undefined : 0}

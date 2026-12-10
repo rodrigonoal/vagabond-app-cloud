@@ -4,7 +4,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { openNavigation } from './account-navigation'
-import { chooseCatalog } from './catalog'
+import { chooseCatalog, reasonTraining } from './catalog'
 import { downloadCharacter } from './export'
 import { consultPerks } from './perk-visibility'
 
@@ -1583,7 +1583,7 @@ for (const { ancestry, choice, spell, title, resistance } of ancestralSpells) {
       }
       await edit.click()
       await chooseCatalog(page, 'ancestry', ancestry)
-      if (elf) await page.locator('#ancestryTraining').selectOption('finesse')
+      if (elf) await reasonTraining(page, 'finesse').check()
       if (choice) await chooseCatalog(page, `spell-${choice}`, spell)
       const skill = page.locator(elf ? '#elfSkill' : '#ancestryCastSkill')
       await expect(skill).toHaveValue(isCaster ? 'survival' : '')

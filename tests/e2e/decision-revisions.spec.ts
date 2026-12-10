@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => { await page.goto('/') })
 
 test('preserva a escolha élfica aplicável após mudar a classe e o parecer de redundância', async ({ page }) => {
   await base(page, 'elf', 'druid')
-  await page.locator('#ancestryTraining').selectOption('medicine')
+  await reasonTraining(page, 'medicine').check()
   await reasonTraining(page, 'leadership').check()
   await reasonTraining(page, 'brawl').check()
   await pick(page, 'perk-initial', 'pack-mule')

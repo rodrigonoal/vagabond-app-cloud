@@ -212,13 +212,15 @@ export function SectionJump({ label, links }: { label: string; links: readonly (
 }
 
 const isReasonTrainingField = ({ field, area }: Pick<Issue, 'field' | 'area'>) => area === 'treinos' && /^train-\d+$/.test(field)
+const isAncestryTrainingField = ({ field, area }: Pick<Issue, 'field' | 'area'>) => area === 'treinos' && field === 'ancestryTraining'
 
-export function FieldIssues({ issues }: { issues: Issue[] }) {
+export function FieldIssues({ issues, freeAncestryTraining }: { issues: Issue[]; freeAncestryTraining: boolean }) {
   const t = useT()
   if (!issues.length) return null
   return <ul className="field-issues">{issues.map(({ area, field, text, severity }, index) =>
     <li key={`${field}-${index}`} className={severity}>
-      <a href={`#${severity === 'pending' && isReasonTrainingField({ field, area }) ? 'skill-training-table' : field}`} onClick={(event) => {
+      <a href={`#${(severity === 'pending' && isReasonTrainingField({ field, area })) || (freeAncestryTraining && isAncestryTrainingField({ field, area }))
+        ? 'skill-training-table' : field}`} onClick={(event) => {
         if (focusIssue({ field, area })) event.preventDefault()
       }}>{severity === 'error' && <strong>{t('Erro', 'Error')} · </strong>}{text}</a>
     </li>)}</ul>
@@ -226,7 +228,7 @@ export function FieldIssues({ issues }: { issues: Issue[] }) {
 
 export function focusIssue({ field, area }: Pick<Issue, 'field' | 'area'>) {
   const destination = document.getElementById(field === 'damage-base' ? 'spell-class-1' : field)
-    ?? (isReasonTrainingField({ field, area }) ? document.getElementById('skill-training-table') : null)
+    ?? (isReasonTrainingField({ field, area }) || isAncestryTrainingField({ field, area }) ? document.getElementById('skill-training-table') : null)
     ?? (area === 'equipamento' ? document.getElementById('compras') : null)
     ?? document.getElementById(`${area}-heading`)
   if (!destination) return false

@@ -84,7 +84,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
             return <li key={`${id}-${index}`}>{quantity} × {item ? displayName(language, item) : id}
               {materialValue !== undefined && ` (${money(materialValue, english)} ${t('cada', 'each')} · ${money(quantity * materialValue, english)} ${t('no total', 'total')})`}</li>
           })}</ul>
-          <p className="quiet">{t('Selecionar este pacote substitui os itens e o saldo iniciais do pacote anterior. As compras avulsas continuam registradas.', 'Selecting this pack replaces the previous pack’s items and starting balance. Individual purchases stay on the sheet.')}</p>
+          <p className="quiet">{t('Trocar de pacote substitui os itens e o saldo iniciais e remonta o equipamento em mãos. As compras avulsas permanecem na ficha.', 'Changing packs replaces the starting items and balance and rebuilds the hand loadout. Individual purchases stay on the sheet.')}</p>
         </article>
       </details>}
     </div>

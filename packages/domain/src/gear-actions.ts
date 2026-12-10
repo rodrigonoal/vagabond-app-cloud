@@ -85,6 +85,50 @@ export function equipInHand(loadout: Loadout, hand: Hand, choice?: HandChoice): 
   }
 }
 
+const isShield = ({ line }: WeaponChoice) => ['shield', 'greatshield', 'spiked-shield'].includes(line.item.id)
+const isRanged = ({ line }: WeaponChoice) => line.item.weapon?.skills.includes('ranged') ?? false
+const isVersatile = ({ line }: WeaponChoice) => line.item.weapon?.grip === 'versatile'
+const byWeaponSize = (a: WeaponChoice, b: WeaponChoice) => (a.line.item.slots ?? 0) - (b.line.item.slots ?? 0)
+  || (a.line.item.weapon?.damage ?? 0) - (b.line.item.weapon?.damage ?? 0)
+  || Number(b.line.item.id === 'dagger') - Number(a.line.item.id === 'dagger')
+
+export function startingPackLoadout(gear: Gear, hasAthame: boolean): Pick<Decisions, 'weapons' | 'heldFocus' | 'focusHand' | 'ritualDagger'> {
+  const pack = gear.pack
+  const fromPack = ({ line }: HandChoice) => line.sources.find(({ name }) => name === pack?.name)?.quantity ?? 0
+  const packWeapons = (choices: HandChoice[]) => choices.filter((choice): choice is WeaponChoice =>
+    choice.kind === 'weapon' && choice.copy <= fromPack(choice))
+  const choices = handChoices(gear, emptyHands, 'left')
+  const rightOptions = (left: HandChoice) => left.hands === 2 ? [] : packWeapons(handChoices(gear, { ...emptyHands, left }, 'right'))
+  const foci = choices.filter((choice): choice is FocusChoice => choice.kind === 'focus')
+    .sort((a, b) => a.hands - b.hands || Number(Boolean(fromPack(b))) - Number(Boolean(fromPack(a))))
+  const specialized = foci.find(({ line }) => !line.item.focus && line.item.id !== 'trinket')
+  const dagger = hasAthame && gear.castingEquipment ? choices.find((choice): choice is WeaponChoice =>
+    choice.kind === 'weapon' && choice.line.item.id === 'dagger' && choice.hands === 1) : undefined
+  const focus = specialized ?? dagger ?? foci[0]
+  if (focus) {
+    const right = rightOptions(focus).sort((a, b) => Number(isVersatile(b)) - Number(isVersatile(a)) || byWeaponSize(b, a))[0]
+    return {
+      ...(right ? equipInHand({ ...emptyHands, left: focus }, 'right', right) : equipInHand(emptyHands, 'left', focus)),
+      ...(focus.kind === 'weapon' ? { ritualDagger: { item: focus.line.key, copy: focus.copy } } : {}),
+    }
+  }
+
+  const weapons = packWeapons(choices)
+  const pairs = weapons.filter(({ hands }) => hands === 1)
+    .flatMap((left) => rightOptions(left).map((right) => ({ left, right })))
+  const mixedAtRange = ({ left, right }: typeof pairs[number]) => !isRanged(left) && isRanged(right)
+  const pair = pairs.sort((a, b) => Number(isShield(b.left)) - Number(isShield(a.left))
+    || Number(mixedAtRange(b)) - Number(mixedAtRange(a))
+    || Number(isVersatile(b.right)) - Number(isVersatile(a.right))
+    || Number(byWeaponSize(a.left, a.right) > 0) - Number(byWeaponSize(b.left, b.right) > 0)
+    || byWeaponSize(b.right, a.right) || byWeaponSize(a.left, b.left))[0]
+  if (pair) return equipInHand({ ...emptyHands, left: pair.left }, 'right', pair.right)
+
+  const single = weapons.filter((choice) => !isShield(choice) || choice.hands === 1)
+    .sort((a, b) => b.hands - a.hands || byWeaponSize(b, a))[0]
+  return equipInHand(emptyHands, single && isShield(single) ? 'left' : 'right', single)
+}
+
 export function toggleHandItem(gear: Gear, loadout: Loadout, hand: Hand, key: string) {
   const other = otherHand(hand)
   const current = loadout[hand]

@@ -8,7 +8,7 @@ import { noWornClothing } from '@vagabond/domain/gear';
 import { readCharacterBackup } from '@vagabond/domain/backup';
 import { arrays, initialDecisions, skillIds } from '@vagabond/domain/choices';
 import type { Decisions } from '@vagabond/domain/choices';
-import { assignClassAttributes, keyAttributeGroups, suggestTrainings } from '@vagabond/domain/creation-suggestions';
+import { assignClassAttributes, keyAttributeGroups, suggestAttributes, suggestTrainings } from '@vagabond/domain/creation-suggestions';
 import { serializeSheet } from '../apps/web/src/export/sheet';
 import { buyer } from './fixtures/purchases';
 
@@ -58,6 +58,14 @@ it('permite que um atributo fora das sugestões receba tanto o maior valor resta
     expect(second).toMatchObject({ awareness: 7, might: 2 });
 });
 
+it('sugere o bônus humano em outro atributo se os atributos-chave já estiverem no limite', () => {
+    const fighter = classes.find(({ id }) => id === 'fighter')!;
+    const suggestion = suggestAttributes(arrays[7], fighter, { ancestry: 'human', potential: '' }, () => 0.76);
+    expect(suggestion.base).toMatchObject({ might: 7, awareness: 7 });
+    expect(suggestion.potential).toBeTruthy();
+    expect(suggestion.base[suggestion.potential!]).toBeLessThan(7);
+});
+
 const dwarf: Decisions = {
 	...initialDecisions,
 	ancestry: 'dwarf',
@@ -76,15 +84,16 @@ const dwarf: Decisions = {
 	clothing: 'casual-clothes',
 };
 
-it('preenche somente vagas livres e usa a sorte apenas para desempatar treinos candidatos', () => {
+it('sorteia treinos sem pesar os atributos, preservando escolhas e evitando duplicatas', () => {
     const state: Decisions = {
         ...buyer, array: 4, base: { might: 4, dexterity: 7, awareness: 4, reason: 5, presence: 3, luck: 3 },
         trainings: { 0: 'arcana' },
     };
-    let rolls = 0;
-    const result = suggestTrainings(state, deriveCharacter(state), () => { rolls++; return 0.9; });
-    expect(result.trainings).toEqual({ 0: 'arcana', 1: 'sneak', 2: 'finesse' });
-    expect(rolls).toBe(1);
+    const tail = suggestTrainings(state, deriveCharacter(state), () => 0.99);
+    const head = suggestTrainings(state, deriveCharacter(state), () => 0);
+    expect(tail.trainings).toEqual({ 0: 'arcana', 1: 'performance', 2: 'leadership' });
+    expect(head.trainings[1]).not.toBe(tail.trainings[1]);
+    expect(new Set(Object.values(head.trainings)).size).toBe(3);
     expect(state.trainings).toEqual({ 0: 'arcana' });
 });
 

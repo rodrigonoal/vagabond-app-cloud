@@ -212,7 +212,7 @@ test('edita treinos de Razão pela tabela sem alterar os concedidos', async ({ p
 	await fit(page);
 });
 
-test('limpa só os treinos de Razão, inclusive escolhas sem vaga', async ({ page }) => {
+test('limpa os treinos de Razão e de ancestralidade livre, inclusive escolhas sem vaga', async ({ page }) => {
 	await page.evaluate((choices) => {
 		localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }));
 	}, { ...buyer, ancestry: 'human', heroClass: 'jester', resistance: '', base: higherReason,
@@ -226,43 +226,106 @@ test('limpa só os treinos de Razão, inclusive escolhas sem vaga', async ({ pag
 	await clear.click();
 	await expect(invalid).toHaveCount(0);
 	await expect(clear).toBeDisabled();
-	await expect(page.locator('#skill-training-count svg[fill="currentColor"]')).toHaveCount(2);
+	await expect(page.locator('#skill-training-count svg[fill="currentColor"]')).toHaveCount(3);
 	await page.reload();
-	await expect(page.locator('#skill-training-count')).toHaveText('1/3 Treinamentos escolhidos');
-	for (const skill of ['detect', 'arcana', 'ranged']) {
+	await expect(page.locator('#skill-training-count')).toHaveText('0/3 Treinamentos escolhidos');
+	for (const skill of ['detect', 'arcana', 'ranged', 'brawl']) {
 		await expect(reasonTraining(page, skill)).not.toBeChecked();
 		await expect(reasonTraining(page, skill)).toBeEnabled();
 	}
-	await expect(page.locator('#ancestryTraining')).toHaveValue('brawl');
 	await expect(page.locator('#class-train-0')).toHaveValue('craft');
-	for (const skill of ['finesse', 'brawl', 'craft']) {
+	for (const skill of ['finesse', 'craft']) {
 		await expect(reasonTraining(page, skill)).toBeChecked();
 		await expect(reasonTraining(page, skill)).toBeDisabled();
 	}
+
+	const brawl = reasonTraining(page, 'brawl');
+	await brawl.check();
+	await expect(clear).toBeEnabled();
+	await clear.click();
+	await expect(brawl).not.toBeChecked();
+	await expect(clear).toBeDisabled();
 });
 
-test('conta a escolha livre de ancestralidade como uma estrela extra', async ({ page }) => {
+test('gasta a estrela livre de ancestralidade na tabela mesmo com a Razão cheia', async ({ page }) => {
 	await base(page, 'elf', 'revelator');
 	const budget = page.locator('#skill-training-count');
 	const stars = budget.locator('svg');
-	const ancestry = page.locator('#ancestryTraining');
-	const chooseMedicine = reasonTraining(page, 'medicine');
+	const table = page.locator('#skill-training-table');
+	const ancestrySelect = page.getByRole('combobox', { name: 'Treinamento de ancestralidade' });
+	const medicine = reasonTraining(page, 'medicine');
 
+	await expect(ancestrySelect).toHaveCount(0);
 	await expect(budget).toHaveText('0/3 Treinamentos escolhidos');
-	await expect(budget.locator('svg[fill="currentColor"]')).toHaveCount(3);
-	await ancestry.selectOption('medicine');
-	await expect(budget).toHaveText('1/3 Treinamentos escolhidos');
-	await expect(stars.first()).toHaveAttribute('fill', 'none');
-	await expect(chooseMedicine).toBeChecked();
-	await expect(chooseMedicine).toBeDisabled();
-	await ancestry.selectOption('');
-	await expect(budget.locator('svg[fill="currentColor"]')).toHaveCount(3);
-	await expect(chooseMedicine).not.toBeChecked();
+	await training(page, 'medicine', 'brawl', 'craft');
+	await medicine.uncheck();
+	await expect(budget).toHaveText('2/3 Treinamentos escolhidos');
+	await expect(budget.locator('svg[fill="currentColor"]')).toHaveCount(1);
+	await expect(stars.last()).toHaveAttribute('fill', 'currentColor');
+	await expect(reasonTraining(page, 'detect')).toBeChecked();
+	await expect(reasonTraining(page, 'detect')).toBeDisabled();
 
+	const summary = page.locator('.editor-summary');
+	const pending = summary.getByRole('link', { name: /perícia disponível para o treino de ancestralidade/ });
+	if (!(await pending.isVisible())) await summary.getByText('Outras pendências', { exact: true }).click();
+	await expect(pending).toHaveAttribute('href', '#skill-training-table');
+	await pending.click();
+	await expect(table.locator('input:not(:disabled):not(:checked)').first()).toBeFocused();
+
+	await medicine.check();
+	await expect(budget).toHaveText('3/3 Treinamentos escolhidos');
+	await expect(reasonTraining(page, 'survival')).toBeDisabled();
+	await page.reload();
+	await expect(medicine).toBeChecked();
+	await expect(medicine).toBeEnabled();
+	await medicine.uncheck();
+	await expect(medicine).not.toBeChecked();
+	await expect(reasonTraining(page, 'brawl')).toBeChecked();
+	await expect(reasonTraining(page, 'craft')).toBeChecked();
+	await expect(budget).toHaveText('2/3 Treinamentos escolhidos');
+
+	await page.getByRole('button', { name: 'Limpar treinos livres' }).click();
 	await chooseCatalog(page, 'ancestry', 'centaur');
-	await expect(ancestry).toBeVisible();
+	await expect(ancestrySelect).toBeVisible();
 	await expect(budget).toHaveText('0/2 Treinamentos escolhidos');
 	await expect(stars).toHaveCount(2);
+	await ancestrySelect.selectOption('medicine');
+	await expect(medicine).toBeChecked();
+	const clear = page.getByRole('button', { name: 'Limpar treinos livres' });
+	await expect(clear).toBeEnabled();
+	await clear.click();
+	await expect(ancestrySelect).toHaveValue('');
+	await expect(medicine).not.toBeChecked();
+	await expect(clear).toBeDisabled();
+	await page.reload();
+	await expect(ancestrySelect).toHaveValue('');
+	for (const width of [1440, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		const grid = (await table.boundingBox())!;
+		const select = (await ancestrySelect.boundingBox())!;
+		expect(select.y).toBeGreaterThan(grid.y + grid.height);
+		expect(Math.abs(select.width - grid.width)).toBeLessThan(1);
+	}
+});
+
+test('Humano escolhe o quarto treino pela tabela com as três vagas de Razão preenchidas', async ({ page }) => {
+	await page.evaluate((choices) => {
+		localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }));
+	}, { ...buyer, ancestry: 'human', heroClass: 'fighter', resistance: '', base: higherReason,
+		potential: 'reason', ancestryTraining: '', trainings: { 0: 'survival', 1: 'arcana', 2: 'medicine' } });
+	await page.reload();
+
+	const budget = page.locator('#skill-training-count');
+	const influence = reasonTraining(page, 'influence');
+	await expect(page.getByRole('combobox', { name: 'Treinamento de ancestralidade' })).toHaveCount(0);
+	await expect(budget).toHaveText('3/4 Treinamentos escolhidos');
+	await expect(reasonTraining(page, 'melee')).toBeDisabled();
+	await influence.check();
+	await expect(budget).toHaveText('4/4 Treinamentos escolhidos');
+	await page.reload();
+	await expect(influence).toBeChecked();
+	await influence.uncheck();
+	await expect(budget).toHaveText('3/4 Treinamentos escolhidos');
 });
 
 test('agrupa as perícias por atributo e ordena pelo idioma em Jogar e Editar', async ({ page }) => {
@@ -559,8 +622,7 @@ test('Humano ganha duas escolhas de talento e recálculo de Razão', async ({
 }) => {
 	await base(page, 'human', 'barbarian', { scores: higherReason });
 	await page.locator('#potential').selectOption('reason');
-	await page.locator('#ancestryTraining').selectOption('brawl');
-	await training(page, 'detect', 'arcana', 'ranged');
+	await training(page, 'brawl', 'detect', 'arcana', 'ranged');
 	await pick(page, 'perk-initial', 'pack-mule');
 	await pick(page, 'perk-ancestry', 'new-training');
 	await page.locator('#variant-ancestry').selectOption('craft');
@@ -578,8 +640,7 @@ test('Elfo Guerreiro exporta em português e inglês preservando as decisões', 
 	page,
 }) => {
 	await base(page, 'elf', 'fighter');
-	await page.locator('#ancestryTraining').selectOption('arcana');
-	await training(page, 'brawl', 'survival');
+	await training(page, 'arcana', 'brawl', 'survival');
 	await pick(page, 'perk-initial', 'pack-mule');
 	await pick(page, 'perk-class-fighter', 'heavy-arms');
 	await pick(page, 'spell-elf', 'ward');
@@ -813,16 +874,22 @@ test('mostra o ataque mais fácil da adaga e prefere Armas Brancas no empate', a
 	);
 });
 
-test('a vaga de Bruxa explica Misticismo e aceita um só talento', async ({
+test('as vagas de Guerreiro e Bruxa não mostram avisos de pré-requisito no formulário', async ({
 	page,
 }) => {
-	await base(page, 'draken', 'witch', { element: 'fire' });
+	await base(page, 'human', 'fighter');
+	const abilities = page.locator('#habilidades');
+	await expect(abilities.getByRole('combobox', { name: 'Habilidade de Aptidão' })).toBeVisible();
+	await expect(abilities.getByText('Treinamento: Briga ou Acuidade ou Armas Brancas ou Pontaria', { exact: true })).toHaveCount(0);
+	await expect(abilities.getByText('A vaga dispensa os demais pré-requisitos.')).toHaveCount(0);
+	const fighterOptions = await openCatalog(page, 'perk-class-fighter');
+	await expect(fighterOptions.locator('[data-option-id="climber"]')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+
+	await chooseCatalog(page, 'heroClass', 'witch');
 	const slot = page.locator('#perk-class-witch');
-	const select = slot.getByRole('combobox');
-	await expect(select).toHaveAccessibleDescription(/Treinamento: Misticismo/);
-	await expect(
-		slot.getByText('Treinamento: Misticismo', { exact: true }),
-	).toBeVisible();
+	await expect(abilities.getByText('Treinamento: Misticismo', { exact: true })).toHaveCount(0);
+	await expect(abilities.getByText('Os demais pré-requisitos da habilidade também se aplicam.')).toHaveCount(0);
 	await expect(
 		slot.getByRole('button', { name: /Consultar indisponíveis/ }),
 	).toHaveCount(0);
@@ -831,9 +898,7 @@ test('a vaga de Bruxa explica Misticismo e aceita um só talento', async ({
 	await options.locator('[data-option-id="familiar"]').click();
 	await expect(slot).toHaveAttribute('data-selected-id', 'familiar');
 	await slot.locator('summary').click();
-	await expect(
-		slot.locator('.catalog-description').getByText(/Treino em Arcanismo ou Misticismo/),
-	).toBeVisible();
+	await expect(slot.getByText(/Treino em Arcanismo ou Misticismo/)).toBeVisible();
 });
 
 test('a decisão da mesa continua acessível antes de selecionar Arma instantânea', async ({
@@ -1068,7 +1133,7 @@ test('mudar a Razão ou a ancestralidade retira apenas os treinos incompatíveis
 }) => {
 	await base(page, 'human', 'jester', { scores: higherReason });
 	await page.locator('#potential').selectOption('reason');
-	await page.locator('#ancestryTraining').selectOption('brawl');
+	await reasonTraining(page, 'brawl').check();
 	await page.locator('#class-train-0').selectOption('craft');
 	await training(page, 'detect', 'arcana', 'ranged');
 	await page.locator('#potential').selectOption('dexterity');
@@ -1080,7 +1145,8 @@ test('mudar a Razão ou a ancestralidade retira apenas os treinos incompatíveis
 	await expect(reasonTraining(page, 'arcana')).toBeChecked();
 	await expect(reasonTraining(page, 'detect')).toBeChecked();
 	await expect(reasonTraining(page, 'detect')).toBeDisabled();
-	await expect(page.locator('#ancestryTraining')).toHaveValue('brawl');
+	await expect(reasonTraining(page, 'brawl')).toBeChecked();
+	await expect(reasonTraining(page, 'brawl')).toBeEnabled();
 	await expect(page.locator('#class-train-0')).toHaveValue('craft');
 });
 
@@ -1098,12 +1164,12 @@ test('Guerreiro humano compra peças e resolve conflito de armas do kit no inven
 		},
 	});
 	await page.locator('#potential').selectOption('luck');
-	await page.locator('#ancestryTraining').selectOption('brawl');
-	await training(page, 'detect', 'survival');
+	await training(page, 'brawl', 'detect', 'survival');
 	await pick(page, 'perk-initial', 'pack-mule');
 	await pick(page, 'perk-ancestry', 'new-training');
 	await page.locator('#variant-ancestry').selectOption('medicine');
 	await pick(page, 'perk-class-fighter', 'heavy-arms');
+	await pick(page, 'pack', '');
 	const starting = (await exportData(page)).data;
 	expect(starting.inventario.riqueza.cobre).toBe(30000);
 	expect(starting.inventario.espacos.maximo).toBe(16);
@@ -1125,7 +1191,9 @@ test('Guerreiro humano compra peças e resolve conflito de armas do kit no inven
 	await expect(weaponRows.locator('summary')).toHaveText([/Adaga/, /Azagaia/, /Machado/i]);
 	await expect(groups.nth(1).getByRole('checkbox', { name: 'Equipar · Armadura Leve' })).toBeVisible();
 	expect(await weaponRows.first().locator('summary').evaluate((row) => row.getBoundingClientRect().height)).toBeLessThanOrEqual(36);
-	await expect(equip(page, 'Adaga', 'esquerda')).toBeChecked();
+	await expect(equip(page, 'Adaga', 'esquerda')).not.toBeChecked();
+	await expect(equip(page, 'Azagaia', 'esquerda')).toBeChecked();
+	await expect(equip(page, 'Azagaia', 'direita')).toBeChecked();
 	await expect(equip(page, 'Armadura Leve')).toBeChecked();
 	await expect(equip(page, 'Mochila')).toBeChecked();
 	const clothing = equip(page, 'Roupas Comuns');
@@ -1148,12 +1216,28 @@ test('Guerreiro humano compra peças e resolve conflito de armas do kit no inven
 	await expect(clothing).not.toBeChecked();
 });
 
+test('troca as armas do pacote e mantém o foco comprado na mão esquerda do conjurador', async ({ page }) => {
+	await base(page, 'dwarf', 'wizard');
+	await buy(page, 'trinket', 'foco');
+	await pick(page, 'pack', 'conman');
+	const focus = equip(page, 'Foco', 'esquerda');
+	await expect(focus).toBeChecked();
+	await expect(equip(page, 'Adaga', 'direita')).toBeChecked();
+	await expect(equip(page, 'Adaga', 'esquerda')).not.toBeChecked();
+
+	await pick(page, 'pack', 'noble');
+	await expect(focus).toBeChecked();
+	await expect(equip(page, 'Adaga', 'direita')).toHaveCount(0);
+	await page.reload();
+	await expect(focus).toBeChecked();
+	await expect(equip(page, 'Espada Curta', 'direita')).toBeChecked();
+});
+
 test('Cavaleiro Arcano elfo combina os feitiços de classe e de Afinidade mágica', async ({
 	page,
 }) => {
 	await base(page, 'elf', 'magus');
-	await page.locator('#ancestryTraining').selectOption('medicine');
-	await training(page, 'survival', 'brawl');
+	await training(page, 'medicine', 'survival', 'brawl');
 	await pick(page, 'perk-initial', 'pack-mule');
 	await pick(page, 'spell-class-1', 'ward');
 	await pick(page, 'spell-class-2', 'burn');

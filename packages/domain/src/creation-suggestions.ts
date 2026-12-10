@@ -2,8 +2,8 @@ import type { HeroClass } from '@vagabond/rulebook/people'
 import { ancestryTrainingSkills } from './abilities'
 import { deriveCharacter } from './character'
 import type { Character } from './character'
-import { skillIds, skills, statIds } from './choices'
-import type { Decisions, Skill, Stat } from './choices'
+import { skillIds, statIds } from './choices'
+import type { Decisions, Stat } from './choices'
 
 // Key Stats in the Playing panels, pp. 29–63.
 export const keyAttributeGroups: Record<string, Stat[][]> = {
@@ -50,6 +50,18 @@ export function assignClassAttributes(values: readonly number[], heroClass: Hero
   })) as Record<Stat, number>
 }
 
+export function suggestAttributes(values: readonly number[], heroClass: HeroClass,
+  { ancestry, potential }: Pick<Decisions, 'ancestry' | 'potential'>, random: () => number) {
+  const base = assignClassAttributes(values, heroClass, potential, random)
+  if (ancestry !== 'human' || potential) return { base }
+
+  const candidates = [...keyAttributeGroups[heroClass.id], statIds]
+    .map((group) => group.filter((stat) => base[stat] < 7))
+    .find((group) => group.length > 0)
+  if (!candidates) return { base }
+  return { base, potential: candidates[candidates.length === 1 ? 0 : Math.floor(random() * candidates.length)] }
+}
+
 export function suggestTrainings(state: Decisions, sheet: Character, random: () => number) {
   let current = sheet
   const trainingChoices = ancestryTrainingSkills(sheet.ancestry)
@@ -68,10 +80,7 @@ export function suggestTrainings(state: Decisions, sheet: Character, random: () 
     if (ancestrySlot && !available.length && sheet.ancestry?.trainingsChoice !== true) available.push(...eligible)
     if (!available.length) break
 
-    const score = (skill: Skill) => current.attributes[skills[skill].stat] ?? -Infinity
-    const highest = Math.max(...available.map(score))
-    const tied = available.filter((skill) => score(skill) === highest)
-    const skill = tied[tied.length === 1 ? 0 : Math.floor(random() * tied.length)]
+    const skill = available[available.length === 1 ? 0 : Math.floor(random() * available.length)]
     if (ancestrySlot) draft.ancestryTraining = skill
     else if (classSlot !== undefined) draft.classTrainings[classSlot] = skill
     else if (reasonSlot !== undefined) draft.trainings[reasonSlot] = skill

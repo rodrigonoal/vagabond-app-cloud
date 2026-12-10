@@ -14,6 +14,7 @@ import { Bookmark, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, L
 import { gmCompactQuery } from './sheet/gm-compact'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { noWornClothing } from '@vagabond/domain/gear'
+import { startingPackLoadout } from '@vagabond/domain/gear-actions'
 import { advanceLevel } from '@vagabond/domain/advance'
 import { rewindClassChoices } from '@vagabond/domain/class-choices'
 import { sameFeatureValue } from '@vagabond/domain/feature-revision'
@@ -384,10 +385,11 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   const inventoryChanged = patch.pack !== undefined || patch.purchases !== undefined || patch.stored !== undefined
   if (inventoryChanged || state.heldFocus || state.ritualDagger) {
     const current = deriveCharacter(state)
+    const pack = current.gear.pack
+    const newPack = pack && state.pack !== previous.pack
     if (inventoryChanged) {
       const keys = new Map(current.gear.lines.map((line) => [line.key, line.carried]))
-      const pack = current.gear.pack
-      if (pack && state.pack !== previous.pack) {
+      if (newPack) {
         const carriedFromPack = current.gear.lines.filter(({ carried, sources }) =>
           carried > 0 && sources.some(({ name }) => name === pack.name))
         for (const kind of ['armor', 'backpack'] as const) {
@@ -402,9 +404,11 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
           mention('vestimenta indisponível', 'unavailable worn gear')
         }
       }
-      const equipped = state.weapons.filter(({ item, copy }) => copy <= (keys.get(item) ?? 0))
-      if (equipped.length !== state.weapons.length) mention('armas indisponíveis', 'unavailable weapons')
-      state.weapons = equipped
+      if (!newPack) {
+        const equipped = state.weapons.filter(({ item, copy }) => copy <= (keys.get(item) ?? 0))
+        if (equipped.length !== state.weapons.length) mention('armas indisponíveis', 'unavailable weapons')
+        state.weapons = equipped
+      }
       const quantities = new Map(current.gear.lines.map(({ key, quantity }) => [key, quantity]))
       state.stored = Object.fromEntries(Object.entries(state.stored).flatMap(([id, amount]) => {
         const quantity = quantities.get(id)
@@ -415,12 +419,13 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     if (state.heldFocus && !current.gear.heldFocus) {
       delete state.heldFocus
       delete state.focusHand
-      mention('Foco em mãos indisponível', 'unavailable held Trinket')
+      if (!newPack) mention('Foco em mãos indisponível', 'unavailable held Trinket')
     }
     if (state.ritualDagger && !current.gear.ritualDagger) {
       delete state.ritualDagger
-      mention('adaga ritual indisponível', 'unavailable ritual dagger')
+      if (!newPack) mention('adaga ritual indisponível', 'unavailable ritual dagger')
     }
+    if (newPack) Object.assign(state, startingPackLoadout(current.gear, current.countPerk('athame') > 0))
   }
   return { state, removed }
 }
