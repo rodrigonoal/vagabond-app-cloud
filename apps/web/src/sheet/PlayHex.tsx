@@ -55,31 +55,34 @@ export function PlayHex({ sheet, state, change, children }: SheetProps & {
       onClick={() => setDraft({ spellId: '', target: active?.target ?? '' })}>
       <Skull size={16} aria-hidden="true" />{t('Amaldiçoar', 'Hex')}
     </button>
-  const panel = active && <Section id="maleficio-jogo" title={t('Maldição', 'Hex')} lead={rancor && sheet.spells.length > 0 &&
-    <button className="play-condition-add" type="button" aria-haspopup="dialog"
+  const activeSpells = active?.effects.map(({ spellId, delivery }) => {
+    const spell = spellById.get(spellId)
+    return { spellId, name: spell ? displayName(language, spell) : spellId, form: deliveryRules.find(({ id }) => id === delivery)?.name }
+  }) ?? []
+  const endHex = t('Encerrar Maldição', 'End Hex')
+  const panel = active && <Section id="maleficio-jogo" title={t('Maldição', 'Hex')} lead={<span className="play-heading-actions play-hex-actions">
+    {rancor && sheet.spells.length > 0 && <button className="play-condition-add" type="button" aria-haspopup="dialog"
       onClick={() => setDraft({ spellId: '', target: '', transfer: true })}>
       <ArrowRightLeft size={16} aria-hidden="true" />{t('Transferir Maldição', 'Transfer Hex')}
+    </button>}
+    <button className="icon-action" type="button" title={endHex} aria-label={endHex}
+      onClick={() => change({ tracking: { ...state.tracking, hex: undefined } })}>
+      <X size={18} aria-hidden="true" />
     </button>
-  }>
+  </span>}>
     <p className="play-effect-target">
       <span className="quiet">{t('Alvo amaldiçoado', 'Hexed target')}</span>
       <strong>{active.target}</strong>
     </p>
+    <p className="play-hex-active quiet">{activeSpells.map(({ name }) => name).join(' - ')}</p>
     <details className="play-effect-rules">
       <summary>{t('Efeitos da Maldição', 'Hex effects')}</summary>
-      <p id={`${field}-effects`} className="quiet play-hex-effects-label">{t('Feitiços ativos', 'Active spells')}</p>
-      <ul className="play-condition-list" aria-labelledby={`${field}-effects`}>{active.effects.map(({ spellId, delivery }) => {
-        const spell = spellById.get(spellId)
-        const name = spell ? displayName(language, spell) : spellId
-        const form = deliveryRules.find(({ id }) => id === delivery)?.name
-        return <li key={spellId} data-tone="violet">
-          <span className="play-condition-label">{name}{form && ` · ${form}`}</span>
-          <button type="button" aria-label={t(`Encerrar Maldição: ${name}`, `End Hex: ${name}`)} onClick={() => {
-            const effects = active.effects.filter((entry) => entry.spellId !== spellId)
-            change({ tracking: { ...state.tracking, hex: effects.length ? { ...active, effects } : undefined } })
-          }}><X size={16} aria-hidden="true" /></button>
-        </li>
-      })}</ul>
+      {activeSpells.filter(({ form }) => form).map(({ spellId, name, form }) => <p key={spellId}>{name} · {form}</p>)}
+      {activeSpells.length > 1 && <div className="play-heading-actions">{activeSpells.map(({ spellId, name }) =>
+        <button key={spellId} className="text-button" type="button" onClick={() => {
+          const effects = active.effects.filter((entry) => entry.spellId !== spellId)
+          change({ tracking: { ...state.tracking, hex: { ...active, effects } } })
+        }}>{t(`Encerrar efeito: ${name}`, `End effect: ${name}`)}</button>)}</div>}
       <ul className="mechanics-list">
         <li><MechanicalText text={rancor
           ? t('Os efeitos ficam contínuos, sem Concentração. Terminam se você morrer ou os encerrar.',

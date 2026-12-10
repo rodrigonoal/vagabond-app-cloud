@@ -1,5 +1,6 @@
 import { deliveries, spells } from '@vagabond/rulebook/magic'
 import type { Character } from './character'
+import { isMusicalInstrument } from './gear'
 import type { SheetConditionId } from './sheet-tracking'
 
 export const deliveryIds = ['aura', 'cone', 'cube', 'imbue', 'glyph', 'line', 'remote', 'sphere', 'touch'] as const
@@ -98,7 +99,7 @@ export function castingOptions(sheet: Character, spellId: string, delivery: Deli
     : canUpcast && spell?.entry.upcast
       ? spellId === 'aqua' ? 'push' : spellId === 'enchant' ? 'enchant' : 'linear'
       : undefined
-  const instrument = sheet.gear.heldFocus?.line.item
+  const focus = sheet.gear.castingEquipment?.focus?.item
   return {
     spell,
     delayed,
@@ -110,7 +111,7 @@ export function castingOptions(sheet: Character, spellId: string, delivery: Deli
     elven: spell?.casts.some(({ discount }) => Boolean(discount)) ?? false,
     sculpt: isWizard ? Math.floor(level / 4) : 0,
     aura: isRevelator && delivery === 'aura' ? 1 + Math.floor(level / 4) : 0,
-    resonance: sheet.countPerk('harmonic-resonance') > 0 && instrument?.category === 'Música'
+    resonance: sheet.countPerk('harmonic-resonance') > 0 && !!focus && isMusicalInstrument(focus)
       && (delivery === 'aura' || delivery === 'cone') && mode === 'effect',
     snareroot: delivery === 'glyph' && spellId === 'sprout' && sheet.countPerk('snareroot-trapper') > 0,
     surge: isMagus && delivery === 'imbue' ? Math.floor(level / 4) : 0,

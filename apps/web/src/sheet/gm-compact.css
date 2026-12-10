@@ -30,6 +30,7 @@ body:has(.gm-workspace[data-compact]:not([hidden])) { padding-block-end: 0; }
   min-block-size: 44px;
   min-inline-size: 44px;
 }
+.gm-workspace[data-compact] .gm-roster-xp + .gm-presence { min-inline-size: 44px; }
 .gm-workspace[data-compact] .gm-table-tools:not([hidden]) {
   display: block;
   position: absolute;

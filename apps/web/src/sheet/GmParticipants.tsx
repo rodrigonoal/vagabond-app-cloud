@@ -6,10 +6,12 @@ import type { Page } from '@vagabond/contracts/api'
 import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
+import { sessionCriteria, sessionXpQuestions } from '@vagabond/rulebook/session-xp'
+import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { characterName, currentAncestryName } from '@vagabond/rulebook/character-names'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmHeroAppearance, linkedToken, gmLimits, tokenColors, tokenSymbols } from '@vagabond/domain/gm-table'
-import type { GmCondition, GmEncounter, GmHero, GmLink } from '@vagabond/domain/gm-table'
+import type { GmCondition, GmEncounter, GmHero, GmLink, GmSession } from '@vagabond/domain/gm-table'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -76,7 +78,9 @@ function catalogId(entries: readonly (typeof ancestries[number] | typeof classes
     .some((label) => fold(label) === match))?.id
 }
 
-export function GmPresence({ placed, onSelect }: { placed: boolean; onSelect?: () => void }) {
+export function GmPresence({ placed, onSelect, onPlace }: {
+  placed: boolean; onSelect?: () => void; onPlace?: () => void
+}) {
   const t = useT()
   const label = placed ? t('No mapa', 'On the map') : t('Fora do mapa', 'Off the map')
   const Icon = placed ? MapPin : MapPinOff
@@ -84,6 +88,14 @@ export function GmPresence({ placed, onSelect }: { placed: boolean; onSelect?: (
     const selectLabel = t('Selecionar no mapa', 'Select on map')
     return <HelperText text={selectLabel}><button type="button" className="gm-button gm-inspector-map-pin"
       aria-label={selectLabel} onClick={onSelect}><Icon size={15} aria-hidden="true" /></button></HelperText>
+  }
+  if (!placed && onPlace) {
+    const placeLabel = t('Colocar no mapa', 'Place on map')
+    return <HelperText text={`${label} · ${placeLabel}`} focusVisibleOnly>
+      <button type="button" className="text-button gm-presence" aria-label={placeLabel} onClick={onPlace}>
+        <Icon size={14} aria-hidden="true" />
+      </button>
+    </HelperText>
   }
   return <HelperText text={label}><span className="gm-presence" data-placed={placed} role="img" tabIndex={0} aria-label={label}>
     <Icon size={14} aria-hidden="true" />
@@ -171,10 +183,16 @@ function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
   </label>
 }
 
-export function GmHeroes({ heroes, encounter, selected, select, place, toggle, save, change, remove, inspectorHost,
+export type GmRosterXp = {
+  answers: GmSession['xpAnswers']
+  change: (id: number, criterion: SessionCriterion, checked: boolean) => void
+}
+
+export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place, toggle, save, change, remove, inspectorHost,
   inspectorOpen, onActedChange, onMove, listShared, account, tacticalPreview, tacticalEvents, inspectorView, profilePreview, markerControls, renderHeroSheet,
   formControl }: {
   heroes: GmHero[]; encounter: GmEncounter; selected?: number; select: (id: number) => void; place: (link: GmLink) => void
+  sessionXp: GmRosterXp
   toggle: (id: number) => void; save: (draft: HeroDraft, existing?: number) => void
   change: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void; remove: (id: number) => void
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
@@ -194,6 +212,8 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const travelMap = encounter.grid?.mode === 'hex'
   const distance = (value: number, unit: string) => `${value.toLocaleString(english ? 'en' : 'pt-BR', { maximumFractionDigits: 2 })} ${unit}`
   const formId = useId()
+  const [xpOpen, setXpOpen] = useState<number>()
+  const xpTrigger = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<{ draft: HeroDraft; id?: number; revision: number }>()
   const [confirm, setConfirm] = useState<GmHero>()
   const [sources, setSources] = useState<{ library: HeroSummary[]; shared: CampaignPartyHero[] }>()
@@ -408,7 +428,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
             [t('Em combate', 'In combat'), hero.speed !== null ? distance(hero.speed, 'm') : null],
             [t('Em jornada', 'During travel'), journeySpeed],
           ]} />
-          {hero.combat?.saveNotes?.map(([pt, en], index) => <p key={index}>{english ? en : pt}</p>)}
+          {hero.combat?.saveNotes?.map(([pt, en], index) => <p className="gm-hero-save-note" key={index}>{english ? en : pt}</p>)}
         </GmInspectorGroup>}
       {showProfile && profilePreview}
       {showProfile && hero.cloudHeroId && account && renderHeroSheet && <button className="gm-button" type="button" onClick={() => {
@@ -463,7 +483,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
         <Plus size={15} aria-hidden="true" /><span>{t('Protagonista', 'Hero')}</span></button>
     </div>
     {heroes.length === 0 && <p className="quiet">{t('Nenhum protagonista cadastrado.', 'No heroes registered.')}</p>}
-    <GmRoster items={visibleHeroes} selected={selected} placed={placement} render={(hero) => {
+    <GmRoster items={visibleHeroes} selected={selected} render={(hero) => {
       const label = heroLabel(hero, heroes)
       const present = encounter.heroIds.includes(hero.id)
       const placed = placement(hero)
@@ -471,6 +491,10 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       const { mana, maxMana } = hero
       const caster = maxMana != null && maxMana > 0 && mana != null
       const journeySpeed = hero.travelSpeed == null ? undefined : distance(hero.travelSpeed, 'km')
+      const answers = sessionXp.answers?.find(({ id }) => id === hero.id)?.answers ?? []
+      const totalXp = `${answers.length} XP`
+      const xpPanel = `${formId}-xp-${hero.id}`
+      const showXp = xpOpen === hero.id
       return <article className="gm-enemy" key={hero.id} aria-label={label} data-participant={`hero-${hero.id}`}
         data-roster-id={hero.id} data-selected={active} data-defeated={!integrated && hero.hp === 0 || undefined}>
         <div className="gm-roster-card-heading">
@@ -478,10 +502,27 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
             aria-controls={integrated ? gmParticipantInspectorId : undefined} aria-expanded={active && (!integrated || inspectorOpen === true)}>
             <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />{label}</button>
           <div className="gm-roster-card-status">
-            <GmPresence placed={placed} />
             {!integrated && present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false}
               onToggle={() => onActedChange(hero.id)} />}
+            <button type="button" className="text-button gm-roster-xp" aria-controls={xpPanel} aria-expanded={showXp}
+              ref={showXp ? xpTrigger : undefined}
+              aria-label={t(`${totalXp} de ${label}`, `${totalXp} for ${label}`)}
+              onClick={() => setXpOpen(showXp ? undefined : hero.id)}>{totalXp}</button>
+            <GmPresence placed={placed} onPlace={encounter.tokens.length < gmLimits.tokens
+              ? () => place({ type: 'hero', id: hero.id }) : undefined} />
           </div>
+        </div>
+        <div className="gm-roster-xp-questions" id={xpPanel} hidden={!showXp}
+          role="group" aria-label={t('XP da sessão', 'Session XP')}>
+          {showXp && sessionCriteria.map((criterion) => <label key={criterion}>
+            <input type="checkbox" checked={answers.includes(criterion)}
+              onChange={(event) => {
+                sessionXp.change(hero.id, criterion, event.currentTarget.checked)
+                setXpOpen(undefined)
+                xpTrigger.current?.focus({ preventScroll: true })
+              }} />
+            {t(...sessionXpQuestions[criterion])}
+          </label>)}
         </div>
         {!integrated && <>
           <div className="gm-hero-resources" data-caster={caster}>
@@ -497,8 +538,13 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     {heroes.some(({ archived }) => archived) && <button type="button" className="text-button gm-archive" aria-pressed={showArchived}
       onClick={() => setShowArchived(!showArchived)}><Archive size={14} aria-hidden="true" /> {t('Arquivados', 'Archived')}</button>}
     {confirm && <PlayDialog title={t('Excluir protagonista', 'Delete hero')} open className="gm-refined-dialog" onClose={() => setConfirm(undefined)} footer={
-      <button type="button" className="button" onClick={() => { remove(confirm.id); setConfirm(undefined) }}>{t('Excluir cadastro', 'Delete record')}</button>
-    }><p>{t(`Excluir ${confirm.name} e retirar seu marcador de todos os encontros e preparações?`, `Delete ${confirm.name} and remove their marker from all encounters and preparations?`)}</p></PlayDialog>}
+      <button type="button" className="button" onClick={() => {
+        remove(confirm.id)
+        if (xpOpen === confirm.id) setXpOpen(undefined)
+        setConfirm(undefined)
+      }}>{t('Excluir cadastro', 'Delete record')}</button>
+    }><p>{t(`Excluir ${confirm.name}, retirar seu marcador de todos os encontros e preparações e apagar suas respostas de XP?`,
+      `Delete ${confirm.name}, remove their marker from all encounters and preparations, and erase their XP answers?`)}</p></PlayDialog>}
     {draft && <PlayDialog title={dialog.id ? t('Editar protagonista', 'Edit hero') : t('Novo protagonista', 'New hero')} wide open className="gm-refined-dialog"
       onClose={close} footer={<button className="button" type="submit" form={formId} disabled={readingSheet}>{t('Salvar', 'Save')}</button>}>
       {adding && <div className="gm-import-hero">

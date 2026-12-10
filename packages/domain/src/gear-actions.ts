@@ -1,13 +1,15 @@
 import { inventoryRules } from '@vagabond/rulebook/gear'
 import type { Decisions, Grip, Hand } from './choices'
-import { weaponGrips } from './gear'
+import { isMusicalInstrument, weaponGrips } from './gear'
 import type { deriveGear } from './gear'
+import { relicBondLimit } from './sheet-tracking'
 
 type Gear = ReturnType<typeof deriveGear>
 type Line = Gear['lines'][number]
 type WeaponChoice = { kind: 'weapon'; line: Line; copy: number; grip: Grip; hands: number; id: string }
-type FocusChoice = { kind: 'focus'; line: Line; hands: number; id: string }
-type HandChoice = WeaponChoice | FocusChoice
+type HeldItemChoice = { kind: 'focus' | 'instrument'; line: Line; hands: number; id: string }
+type HandChoice = WeaponChoice | HeldItemChoice
+type HandAssignments = Pick<Decisions, 'weapons' | 'heldFocus' | 'focusHand' | 'heldInstrument' | 'instrumentHand'>
 type Loadout = Record<Hand, HandChoice | undefined>
 
 export const handIds = ['left', 'right'] as const
@@ -18,8 +20,8 @@ function weaponChoice(line: Line, copy: number, grip: Grip): WeaponChoice {
   return { kind: 'weapon', line, copy, grip, hands: grip === '2h' ? 2 : 1, id: `weapon:${line.key}|${copy}|${grip}` }
 }
 
-function focusChoice({ line, hands }: NonNullable<Gear['heldFocus']>): FocusChoice {
-  return { kind: 'focus', line, hands, id: `focus:${line.key}` }
+function heldItemChoice(kind: HeldItemChoice['kind'], { line, hands }: NonNullable<Gear['heldFocus']>): HeldItemChoice {
+  return { kind, line, hands, id: `${kind}:${line.key}` }
 }
 
 export function handLoadout(state: Decisions, gear: Gear): Loadout {
@@ -27,7 +29,9 @@ export function handLoadout(state: Decisions, gear: Gear): Loadout {
     choice: weaponChoice(line, copy, grip),
     hand: state.weapons.find(({ item, copy: heldCopy }) => item === line.key && heldCopy === copy)?.hand,
   }))
-  if (gear.heldFocus) held.push({ choice: focusChoice(gear.heldFocus), hand: state.focusHand })
+  if (gear.heldFocus) held.push({ choice: heldItemChoice('focus', gear.heldFocus), hand: state.focusHand })
+  if (gear.heldInstrument) held.push({ choice: heldItemChoice('instrument', gear.heldInstrument),
+    hand: state.heldInstrument ? state.instrumentHand : state.focusHand })
   const twoHanded = held.find(({ choice }) => choice.hands === 2)?.choice
   const loadout: Loadout = { left: twoHanded, right: twoHanded }
   if (twoHanded) return loadout
@@ -52,36 +56,53 @@ function independentItem(loadout: Loadout, hand: Hand) {
   return item?.hands === 1 ? item : undefined
 }
 
+export function handItemMatches(gear: Gear, choice: HandChoice | undefined, key: string) {
+  if (!choice) return false
+  const ritual = gear.ritualDagger
+  if (choice.kind === 'weapon' && ritual?.line.key === choice.line.key && ritual.copy === choice.copy) return ritual.key === key
+  return choice.line.key === key
+}
+
 export function handChoices(gear: Gear, loadout: Loadout, hand: Hand, itemKey?: string) {
   const other = independentItem(loadout, hand)
   const allowedHands = other ? 1 : 2
   const otherSlots = other?.kind === 'weapon' ? other.line.equippedSlots ?? 0 : 0
   const weapons = gear.lines.flatMap((line) => {
-    if (itemKey !== undefined && line.key !== itemKey) return []
+    const ritual = gear.ritualDagger?.line === line ? gear.ritualDagger : undefined
+    if (itemKey !== undefined && line.key !== itemKey && ritual?.key !== itemKey) return []
     const grips = weaponGrips(line.item)
     if (!grips.length || (line.equippedSlots ?? 0) + otherSlots > inventoryRules.equippedWeaponSlots) return []
     const copies = new Set([
-      ...Array.from({ length: Math.min(line.carried, 2) }, (_, index) => index + 1),
+      ...Array.from({ length: Math.min(line.carried, ritual && itemKey === line.key ? 3 : 2) }, (_, index) => index + 1),
+      ...(ritual && ritual.copy <= line.carried ? [ritual.copy] : []),
       ...gear.equipped.filter((weapon) => weapon.line === line).map(({ copy }) => copy),
     ])
     return [...copies]
       .filter((copy) => other?.kind !== 'weapon' || other.line.key !== line.key || copy !== other.copy)
-      .flatMap((copy) => grips.map((choice) => weaponChoice(line, copy, choice)).filter(({ hands }) => hands <= allowedHands))
+      .flatMap((copy) => grips.map((choice) => weaponChoice(line, copy, choice))
+        .filter((choice) => choice.hands <= allowedHands && (itemKey === undefined || handItemMatches(gear, choice, itemKey))))
   })
   const foci = other?.kind === 'focus' ? [] : (gear.castingEquipment?.focusOptions ?? [])
-    .filter(({ line, hands }) => hands <= allowedHands && (itemKey === undefined || line.key === itemKey)).map(focusChoice)
-  return [...weapons, ...foci]
+    .filter(({ line, hands }) => !isMusicalInstrument(line.item) && hands <= allowedHands && (itemKey === undefined || line.key === itemKey))
+    .map((item) => heldItemChoice('focus', item))
+  const instruments = other?.kind === 'instrument' ? [] : gear.instrumentOptions
+    .filter(({ line, hands }) => hands <= allowedHands && (itemKey === undefined || line.key === itemKey))
+    .map((item) => heldItemChoice('instrument', item))
+  return [...weapons, ...foci, ...instruments]
 }
 
-export function equipInHand(loadout: Loadout, hand: Hand, choice?: HandChoice): Pick<Decisions, 'weapons' | 'heldFocus' | 'focusHand'> {
+export function equipInHand(loadout: Loadout, hand: Hand, choice?: HandChoice): HandAssignments {
   const remaining = independentItem(loadout, hand)
   const assignments = handIds.map((id) => ({ hand: id, choice: id === hand ? choice : remaining }))
   const focus = assignments.find(({ choice }) => choice?.kind === 'focus')
+  const instrument = assignments.find(({ choice }) => choice?.kind === 'instrument')
   return {
     weapons: assignments.flatMap(({ hand, choice }) => choice?.kind === 'weapon'
       ? [{ item: choice.line.key, copy: choice.copy, grip: choice.grip, hand }] : []),
     heldFocus: focus?.choice?.line.key,
     focusHand: focus?.hand,
+    heldInstrument: instrument?.choice?.line.key,
+    instrumentHand: instrument?.hand,
   }
 }
 
@@ -92,24 +113,27 @@ const byWeaponSize = (a: WeaponChoice, b: WeaponChoice) => (a.line.item.slots ??
   || (a.line.item.weapon?.damage ?? 0) - (b.line.item.weapon?.damage ?? 0)
   || Number(b.line.item.id === 'dagger') - Number(a.line.item.id === 'dagger')
 
-export function startingPackLoadout(gear: Gear, hasAthame: boolean): Pick<Decisions, 'weapons' | 'heldFocus' | 'focusHand' | 'ritualDagger'> {
+export function startingPackLoadout(gear: Gear, hasAthame: boolean): HandAssignments & Pick<Decisions, 'ritualDagger'> {
   const pack = gear.pack
   const fromPack = ({ line }: HandChoice) => line.sources.find(({ name }) => name === pack?.name)?.quantity ?? 0
   const packWeapons = (choices: HandChoice[]) => choices.filter((choice): choice is WeaponChoice =>
     choice.kind === 'weapon' && choice.copy <= fromPack(choice))
   const choices = handChoices(gear, emptyHands, 'left')
   const rightOptions = (left: HandChoice) => left.hands === 2 ? [] : packWeapons(handChoices(gear, { ...emptyHands, left }, 'right'))
-  const foci = choices.filter((choice): choice is FocusChoice => choice.kind === 'focus')
+  const foci = choices.filter((choice): choice is HeldItemChoice => choice.kind === 'focus'
+    || choice.kind === 'instrument' && !!gear.castingEquipment?.focusOptions.some(({ line }) => line === choice.line))
     .sort((a, b) => a.hands - b.hands || Number(Boolean(fromPack(b))) - Number(Boolean(fromPack(a))))
   const specialized = foci.find(({ line }) => !line.item.focus && line.item.id !== 'trinket')
-  const dagger = hasAthame && gear.castingEquipment ? choices.find((choice): choice is WeaponChoice =>
-    choice.kind === 'weapon' && choice.line.item.id === 'dagger' && choice.hands === 1) : undefined
+  const ritual = gear.ritualDagger
+  const dagger = hasAthame && gear.castingEquipment && (ritual || gear.relicBondCount < relicBondLimit) ? choices.find((choice): choice is WeaponChoice =>
+    choice.kind === 'weapon' && choice.line.item.id === 'dagger' && choice.hands === 1
+      && (!ritual || (choice.line === ritual.line && choice.copy === ritual.copy))) : undefined
   const focus = specialized ?? dagger ?? foci[0]
   if (focus) {
     const right = rightOptions(focus).sort((a, b) => Number(isVersatile(b)) - Number(isVersatile(a)) || byWeaponSize(b, a))[0]
     return {
       ...(right ? equipInHand({ ...emptyHands, left: focus }, 'right', right) : equipInHand(emptyHands, 'left', focus)),
-      ...(focus.kind === 'weapon' ? { ritualDagger: { item: focus.line.key, copy: focus.copy } } : {}),
+      ...(focus.kind === 'weapon' && !ritual ? { ritualDagger: { item: focus.line.key, copy: focus.copy, bound: true as const } } : {}),
     }
   }
 
@@ -138,14 +162,14 @@ export function toggleHandItem(gear: Gear, loadout: Loadout, hand: Hand, key: st
     && (candidate.kind !== 'weapon' || existing.kind === 'weapon' && candidate.copy === existing.copy)
   const one = choices.find(({ hands }) => hands === 1)
   const two = choices.find(({ hands }) => hands === 2)
-  if (current?.line.key === key) {
+  if (current && handItemMatches(gear, current, key)) {
     const remaining = current.hands === 2 && choices.find((choice) => choice.hands === 1 && matchesCopy(choice, current))
     return remaining ? equipInHand(emptyHands, other, remaining) : equipInHand(loadout, hand)
   }
-  if (opposite?.line.key === key) {
+  if (opposite && handItemMatches(gear, opposite, key)) {
     const versatile = choices.find((choice) => choice.hands === 2 && matchesCopy(choice, opposite))
     if (versatile) return equipInHand(emptyHands, hand, versatile)
-    if (one?.kind === 'focus' || one && one.line.carried === 1) return equipInHand(emptyHands, hand, one)
+    if (one && (one.kind !== 'weapon' || gear.inventoryLines.find((line) => line.key === key)?.carried === 1)) return equipInHand(emptyHands, hand, one)
   }
   if (!one && two) return equipInHand(emptyHands, hand, two)
   const choice = handChoices(gear, loadout, hand, key).find(({ hands }) => hands === 1)

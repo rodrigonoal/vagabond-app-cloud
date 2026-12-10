@@ -111,6 +111,55 @@ test('começa com o pacote Básico e guarda a escolha de não usar pacote', asyn
 	await expect(backpack).toHaveCount(0);
 });
 
+test('compra e equipa um Foco no pacote Artista e permite tocar o alaúde com as duas mãos', async ({ page }) => {
+	await base(page, 'dwarf', 'wizard');
+	await pick(page, 'pack', 'knight');
+	const buyFocus = page.getByRole('button', { name: 'Comprar Foco por 50 p', exact: true });
+	await expect(buyFocus).toHaveCount(0);
+
+	await pick(page, 'pack', 'entertainer');
+	const balance = page.locator('#balance');
+	const sword = equip(page, 'Espada Curta', 'direita');
+	const focus = equip(page, 'Foco', 'esquerda');
+	const luteLeft = equip(page, 'Alaúde', 'esquerda');
+	const luteRight = equip(page, 'Alaúde', 'direita');
+	await expect(balance).toHaveText('61 p');
+	await expect(sword).toBeChecked();
+	await expect(luteLeft).not.toBeChecked();
+	await expect(luteRight).not.toBeChecked();
+	const blocked = page.getByRole('button', { name: 'Conjuração bloqueada' });
+	await expect(blocked).toBeVisible();
+	const viewport = page.viewportSize()!;
+	for (const size of [viewport, { width: 390, height: 844 }]) {
+		await page.setViewportSize(size);
+		await expect(buyFocus).toHaveCSS('font-size', await blocked.evaluate((element) => getComputedStyle(element).fontSize));
+		await expect.poll(async () => {
+			const [alert, button] = await Promise.all([blocked.boundingBox(), buyFocus.boundingBox()]);
+			return !!alert && !!button && button.x >= alert.x + alert.width
+				&& Math.abs(button.y + button.height / 2 - alert.y - alert.height / 2) <= 2;
+		}).toBe(true);
+	}
+	await page.setViewportSize(viewport);
+	await buyFocus.click();
+
+	await expect(focus).toBeChecked();
+	await expect(sword).toBeChecked();
+	await expect(balance).toHaveText('11 p');
+	await expect(page.locator('#held-focus')).toHaveCount(0);
+	await expect(buyFocus).toHaveCount(0);
+	await page.reload();
+	await expect(focus).toBeChecked();
+	await expect(sword).toBeChecked();
+	await expect(balance).toHaveText('11 p');
+
+	await luteRight.check();
+	await expect(luteLeft).toBeChecked();
+	await expect(luteRight).toBeChecked();
+	await expect(sword).not.toBeChecked();
+	await expect(focus).not.toBeChecked();
+	await expect(buyFocus).toHaveCount(0);
+});
+
 test('mantém o mesmo espaçamento entre as habilidades fixas na criação', async ({ page }) => {
 	await chooseCatalog(page, 'ancestry', 'kobold');
 	await chooseCatalog(page, 'heroClass', 'revelator');
@@ -447,7 +496,7 @@ test('avisa quando a Conjuração exige trocar o equipamento em mãos', async ({
 		page.getByRole('button', { name: /^Exportar ficha/ }),
 	).toBeEnabled();
 	await focus.check();
-	await expect(status).toHaveText('Foco de Conjuração em uso · Foco');
+	await expect(status).toHaveCount(0);
 	await expect(combat).toContainText('2/2 mãos · 1/3 espaços');
 	await expect(combat.getByRole('status')).toHaveCount(0);
 	const { data } = await exportData(page);
@@ -466,7 +515,7 @@ test('avisa quando a Conjuração exige trocar o equipamento em mãos', async ({
 	await casting
 		.getByRole('combobox', { name: 'Adaga designada no ritual' })
 		.selectOption('dagger|1');
-	await expect(status).toHaveText('Foco de Conjuração em uso · Adaga');
+	await expect(status).toHaveCount(0);
 	await expect(combat).toContainText('1/2 mãos · 1/3 espaços');
 });
 

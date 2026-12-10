@@ -5,7 +5,7 @@ import { CircleAlert, CircleCheck, Plus, Store } from 'lucide-react'
 import { metals } from '@vagabond/rulebook/gear'
 import { money } from '@vagabond/domain/choices'
 import { defaultPurchaseMaterialValue, itemCatalog, itemKey, metalById, outsideInventory, purchasePrice, valuedSupplySlots } from '@vagabond/domain/gear'
-import { planCustomInventoryChange, planInventoryPurchase, planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
+import { planCustomInventoryChange, planInventoryPurchase, planInventoryReceipt, planStartingInventoryPurchase } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { contains, QuantityField, SelectField } from './controls'
 import { EquipmentReference, groupedSlotLabel } from './EquipmentReference'
@@ -149,14 +149,8 @@ export function InventoryShopCatalog({ state, sheet, change, close, title, shopp
               {!receive && <span>{price ?? (supply ? t('Informe um valor válido', 'Enter a valid value') : unit === null ? t('Preço a definir', 'Price to confirm') : '—')}</span>}
               <button type="button" className="inventory-shop-buy" aria-label={receive ? t(`Adicionar ${name}`, `Add ${name}`) : t(`Comprar ${name}`, `Buy ${name}`)}
                 disabled={saving || (receive ? !validReceipt : price === null || total === null || total > currency)} onClick={() => {
-                  const existing = creation ? state.purchases.find((entry) => itemKey(entry) === ruleKey) : undefined
-                  const nextQuantity = (existing?.quantity ?? 0) + purchase.quantity
-                  const result = receive ? planInventoryReceipt(state, sheet, purchase) : !creation ? planInventoryPurchase(state, sheet, purchase)
-                    : !Number.isSafeInteger(nextQuantity) || unit === null || !Number.isSafeInteger(nextQuantity * unit)
-                      ? { error: 'invalid' } as const
-                      : { error: undefined, patch: { purchases: existing
-                        ? state.purchases.map((entry) => entry === existing ? { ...entry, quantity: nextQuantity } : entry)
-                        : [...state.purchases, purchase] } }
+                  const result = receive ? planInventoryReceipt(state, sheet, purchase)
+                    : creation ? planStartingInventoryPurchase(state, sheet, purchase) : planInventoryPurchase(state, sheet, purchase)
                   void record(result, supply && price ? `${price} · ${name}` : `${purchase.quantity} × ${name}`)
                 }}>{receive ? t('Adicionar', 'Add') : t('Comprar', 'Buy')}</button>
             </div>

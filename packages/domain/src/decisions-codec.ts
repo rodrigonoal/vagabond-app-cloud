@@ -3,7 +3,7 @@ import { deriveCharacter } from './character'
 import { arrays, initialDecisions, skillIds } from './choices'
 import type { Decisions, PerkDecision } from './choices'
 import { isProgressState, jesterPaths } from './progress'
-import { migrateLegacyTracking, readSheetTracking, trackConcentration } from './sheet-tracking'
+import { migrateLegacyTracking, readSheetTracking, relicBondLimit, trackConcentration } from './sheet-tracking'
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -87,13 +87,16 @@ export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | un
     && items(choices.purchases, (item) => record(item) && string(item.id) && number(item.quantity)
       && (item.metal === undefined || string(item.metal)) && (item.materialValue === undefined || number(item.materialValue)))
     && (choices.heldFocus === undefined || string(choices.heldFocus)) && hand(choices.focusHand)
-    && (choices.ritualDagger === undefined || (record(choices.ritualDagger) && weaponRef(choices.ritualDagger)))
+    && (choices.heldInstrument === undefined || string(choices.heldInstrument)) && hand(choices.instrumentHand)
+    && (choices.ritualDagger === undefined || (record(choices.ritualDagger) && weaponRef(choices.ritualDagger)
+      && (choices.ritualDagger.bound === undefined || choices.ritualDagger.bound === true)))
   if (!valid) return
   if (version === 1 && choices.ancestry === 'elf' && !choices.elfSkill) {
     const oldSkill = classes.find(({ id }) => id === choices.heroClass)?.casting?.skill
     choices.elfSkill = skillIds.find((skill) => skill === oldSkill) ?? ''
   }
   const tracking = record(fields.tracking) && Object.keys(fields.tracking).length === 0 ? {} : readSheetTracking(fields.tracking)
+  if ((tracking?.boundRelics?.length ?? 0) + Number(choices.ritualDagger?.bound === true) > relicBondLimit) return
   return { ...choices, tracking: tracking ?? (version === 1 && record(play)
     ? migrateLegacyTracking(play, deriveCharacter(choices).hp) : undefined),
     progress: isProgressState(choices.progress) ? choices.progress : undefined }

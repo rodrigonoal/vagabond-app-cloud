@@ -114,7 +114,7 @@ describe('estimativa de magia · Core Rulebook v3 Alpha 5', () => {
 
     const musician = caster('wizard', 1, { trainings: { 0: 'performance', 1: 'detect' },
       perks: { initial: { id: 'harmonic-resonance' } }, purchases: [{ id: 'lute', quantity: 1 }], heldFocus: 'lute' })
-    expect(musician.gear.heldFocus?.line.item.id).toBe('lute')
+    expect(musician.gear.castingEquipment?.focus?.key).toBe('lute')
     expect(estimateSpell(musician, { ...burn, delivery: 'cone' })?.cast).toMatchObject({ total: 1, discount: 1 })
     expect(estimateSpell(musician, { ...burn, delivery: 'cone', mode: 'damage' })?.cast).toMatchObject({ total: 2, discount: 0 })
 

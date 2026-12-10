@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { spellById } from '@vagabond/domain/abilities'
@@ -18,6 +19,7 @@ import { spellDamageExplodesOnOne } from '@vagabond/domain/spell-calculator'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { money } from '@vagabond/domain/choices'
 import { handLoadout } from '@vagabond/domain/gear-actions'
+import { planRitualDagger, startingFocusOffer } from '@vagabond/domain/sheet-inventory'
 import { EditorSection, QuantityField, Section, SelectField } from './controls'
 import { englishSource } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
@@ -33,6 +35,7 @@ import { continualImbueFeature, PlayDragonBreathButton } from './PlayAttackAbili
 import { PlayBeastRules } from './PlayWildShape'
 import { PlayVisibilityDialog } from './PlayVisibilityDialog'
 import { HelperText } from './HelperText'
+import { alchemyDescription } from './FormulaText'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 
 const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
@@ -42,6 +45,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
   const t = useT()
   const { gear } = sheet
   const { pack } = gear
+  const focusOffer = startingFocusOffer(state, sheet)
   const markersFor = usePackMarkers(sheet.skillList)
   const overloaded = gear.occupied !== null && gear.capacity !== null && gear.occupied > gear.capacity
   const carriedBackpacks = gear.lines.filter(({ item, carried }) => item.backpack && carried > 0)
@@ -88,17 +92,21 @@ export function Gear({ state, sheet, change }: SheetProps) {
         </article>
       </details>}
     </div>
-    {gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} showStatus />}
+    {gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} showStatus focusPurchase={focusOffer &&
+      <Button className="casting-focus-buy" type="button" variant="outlined" size="small" onClick={() => change(focusOffer.patch)}>
+        {t(`Comprar Foco por ${money(focusOffer.price)}`, `Buy Trinket for ${money(focusOffer.price, true)}`)}
+      </Button>} />}
     {gear.restrained && <p className="warning">{t('Contido: a Força é insuficiente para a armadura vestida. A velocidade é 0 e a vulnerabilidade afeta ataques e Testes de Resistência.', 'Restrained: Might is too low for the worn armor. Speed is 0 and Vulnerable affects attacks and saves.')}</p>}
     <div className="inventory-list text-blocks" id="wielding"><InventoryItemGroups gear={gear}>{(line) => {
       const { item } = line
-      const bought = state.purchases.find((entry) => itemKey(entry) === line.key)
+      const stock = gear.lines.find(({ key }) => key === (line.stockKey ?? line.key))
+      const bought = (!line.relic || stock?.quantity === 1) && state.purchases.find((entry) => itemKey(entry) === stock?.key)
       return <InventoryItemRow key={line.key} state={state} sheet={sheet} change={change} line={line}>
       <details className="reference" id={pendingKeys.has(line.key) ? undefined : `buy-${line.key}`}>
         <summary><strong>{line.quantity} × {displayName(language, item)}{line.metal && ` · ${displayName(language, line.metal)}`}</strong><small>
           {line.occupancy?.toLocaleString(language, { maximumFractionDigits: 4 }) ?? '—'} {t('esp.', 'slots')}
         </small></summary>
-        <ItemText item={item} metal={line.metal} />
+        <ItemText item={item} metal={line.metal} relic={line.relic} />
         <p className="quiet">{line.sources.map(({ name, quantity }) => {
           const sourcePack = startingPacks.find((pack) => pack.name === name)
           const label = sourcePack ? startingPackName(sourcePack, state.gender, english) : english ? englishSource(name) : name
@@ -107,14 +115,14 @@ export function Gear({ state, sheet, change }: SheetProps) {
         {line.buyEach !== undefined && <p>{t('Total pago', 'Total paid')} · {money(line.paid, english)}</p>}
         {line.materialValue !== undefined && <p>{item.id === 'ingredients' && line.materialValue === defaultPurchaseMaterialValue(item.id)
           ? t('Valor por punhado', 'Value per handful') : t('Valor do lote', 'Lot value')} · {money(line.materialValue, english)}</p>}
-        {bought && line.buyEach !== undefined && <QuantityField label={t('Quantidade comprada', 'Purchased quantity')} min={0} value={bought.quantity}
+        {bought && stock?.buyEach !== undefined && <QuantityField label={t('Quantidade comprada', 'Purchased quantity')} min={0} value={bought.quantity}
           onChange={(amount) => {
             const value = Number(amount)
             if (amount === '' || !Number.isSafeInteger(value) || value < 0) return
             change({ purchases: state.purchases.flatMap((purchase) => purchase !== bought ? [purchase] : value ? [{ ...purchase, quantity: value }] : []) })
           }} />}
-        {bought && line.buyEach !== undefined && <button className="text-button" type="button" onClick={() => change({ purchases: state.purchases.flatMap((entry) => entry === bought ? entry.quantity > 1 ? [{ ...entry, quantity: entry.quantity - 1 }] : [] : [entry]) })}>{t('Remover uma unidade comprada', 'Remove one purchased unit')}</button>}
-        {bought && line.buyEach !== undefined && bought.quantity > 1 && <button className="text-button" type="button" onClick={() => change({ purchases: state.purchases.filter((entry) => entry !== bought) })}>{t('Remover compra inteira', 'Remove entire purchase')}</button>}
+        {bought && stock?.buyEach !== undefined && <button className="text-button" type="button" onClick={() => change({ purchases: state.purchases.flatMap((entry) => entry === bought ? entry.quantity > 1 ? [{ ...entry, quantity: entry.quantity - 1 }] : [] : [entry]) })}>{t('Remover uma unidade comprada', 'Remove one purchased unit')}</button>}
+        {bought && stock?.buyEach !== undefined && bought.quantity > 1 && <button className="text-button" type="button" onClick={() => change({ purchases: state.purchases.filter((entry) => entry !== bought) })}>{t('Remover compra inteira', 'Remove entire purchase')}</button>}
       </details>
       </InventoryItemRow>
     }}</InventoryItemGroups>
@@ -142,12 +150,18 @@ export function Gear({ state, sheet, change }: SheetProps) {
   </EditorSection>
 }
 
-export function CastingEquipment({ sheet, change, showStatus = false }: Pick<SheetProps, 'sheet' | 'change'> & { showStatus?: boolean }) {
+export function CastingEquipment({ sheet, change, showStatus = false, focusPurchase }: Pick<SheetProps, 'sheet' | 'change'> & {
+  showStatus?: boolean; focusPurchase?: ReactNode
+}) {
   const language = useLanguage()
   const t = useT()
   const { gear } = sheet
+  const [bondError, setBondError] = useState(false)
+  const { castingEquipment } = gear
   const ritual = sheet.countPerk('athame') > 0
-  if (!ritual && !showStatus) return null
+  const warning = showStatus ? castingEquipmentWarning(gear, t) : undefined
+  const showMessage = showStatus && castingEquipment && (warning || !castingEquipment.focus)
+  if (!ritual && !showMessage && !focusPurchase) return null
   const daggers = gear.equipped.filter(({ line }) => line.item.id === 'dagger')
   const currentDagger = gear.ritualDagger
   const daggerChoices = currentDagger && !daggers.some(({ line, copy }) => line === currentDagger.line && copy === currentDagger.copy)
@@ -162,9 +176,25 @@ export function CastingEquipment({ sheet, change, showStatus = false }: Pick<She
       blank={ritualOptions.length ? t('Nenhuma', 'None') : t('Equipe uma adaga', 'Equip a dagger')} disabled={!ritualOptions.length}
       onChange={(id) => {
         const dagger = ritualOptions.find((option) => option.id === id)
-        change({ ritualDagger: dagger && { item: dagger.item, copy: dagger.copy } })
+        if (!dagger) {
+          setBondError(false)
+          change({ ritualDagger: undefined })
+          return
+        }
+        const result = planRitualDagger(sheet, dagger.item, dagger.copy)
+        setBondError(!!result.error)
+        if (!result.error) change(result.patch)
       }} />}
-    {showStatus && <div id="held-focus"><CastingEquipmentStatus sheet={sheet} /></div>}
+    {ritual && bondError && <p className="warning" role="status">{t('Limite de 3 Relíquias vinculadas.', 'Limit of 3 Bound Relics.')}</p>}
+    {(showMessage || focusPurchase) && <div id="held-focus" className="casting-equipment-actions">
+      {showMessage && <p role="status" className="quiet">
+        {warning ? <HelperText text={warning} toggle>
+          <button type="button" className="mechanic-help">{t('Conjuração bloqueada', 'Casting blocked')}</button>
+        </HelperText> : castingEquipment?.voiceTrinket ? t('Sua voz serve como Foco de Conjuração.', 'Your voice serves as a Casting Trinket.')
+          : t('As duas mãos estão livres para Conjurar.', 'Both hands are free for casting.')}
+      </p>}
+      {focusPurchase}
+    </div>}
   </div>
 }
 
@@ -172,22 +202,6 @@ export function castingEquipmentWarning({ castingEquipment, hands }: SheetProps[
   if (!castingEquipment || castingEquipment.ready) return undefined
   return hands > 2 ? t('O equipamento em mãos excede o limite de duas mãos.', 'Held equipment exceeds the two-hand limit.')
     : t('Para Conjurar, libere as duas mãos ou segure um Foco válido.', 'To cast, free both hands or hold a valid Trinket.')
-}
-
-function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
-  const t = useT()
-  const language = useLanguage()
-  const { castingEquipment } = sheet.gear
-  const warning = castingEquipmentWarning(sheet.gear, t)
-  if (!castingEquipment) return null
-  const { focus, voiceTrinket } = castingEquipment
-  return <p role="status" className="quiet">
-    {warning ? <HelperText text={warning} toggle>
-      <button type="button" className="mechanic-help">{t('Conjuração bloqueada', 'Casting blocked')}</button>
-    </HelperText> : focus ? <>{t('Foco de Conjuração em uso', 'Casting Trinket in use')} · {displayName(language, focus.item)}</>
-        : voiceTrinket ? t('Sua voz serve como Foco de Conjuração.', 'Your voice serves as a Casting Trinket.')
-        : t('As duas mãos estão livres para Conjurar.', 'Both hands are free for casting.')}
-  </p>
 }
 
 export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAttacksChange, virtuosoValor, tracking, onTrackingChange, shape }: Pick<SheetProps, 'state' | 'sheet'> & {
@@ -230,6 +244,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const attacks = [...gear.attacks].sort((a, b) => attackOrder(a.id) - attackOrder(b.id))
   const badMedicine = sheet.heroClass?.id === 'gunslinger' ? Math.floor((sheet.level + 2) / 4) : 0
   const attackName = (attack: GearAttack) => {
+    if (attack.ritualDagger) return t('Adaga Ritual', 'Athame')
     if (!english) return titleCase(attack.name)
     if (attack.id === 'unarmed') return 'Unarmed'
     if (attack.id === organicMaulId) return 'Organic Sledgehammer'
@@ -308,6 +323,9 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         const rangedCritical = badMedicine > 0 && attack.skills.some(({ id }) => id === 'ranged')
         const range = attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)
         const name = attackName(attack)
+        const oil = gear.coating?.coated && attack.id === `${gear.coating.item}-${gear.coating.copy}` ? gear.coating.oil : undefined
+        const oilFormula = oil && alchemyById.get(oil.id)
+        const craft = attack.skills.find(({ id }) => id === 'craft')
         const brutal = attack.properties.some(({ id, active }) => id === 'vicious' && active)
         const roll = attack.mechanics.damage
         const extraDie = brutal ? (roll.die || roll.steps ? damageDie(roll).sides : 1) : undefined
@@ -327,6 +345,8 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
               {properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}
             </span>)}
             {extendedRange && <span>{range}</span>}
+            {attack.ritualDagger && <span>{t('Relíquia · Foco', 'Relic · Trinket')}{attack.ritualDagger.bound && ` · ${t('Lealdade', 'Loyalty')}`}</span>}
+            {oil && <span>{t('Revestida', 'Coated')} · {displayName(language, oil)}</span>}
             {attack.alternativeDamage && <span>{t('Dano alternativo', 'Alternate damage')}: {attack.alternativeDamage}</span>}
             {focusedSpells.map(({ spell }) => <span key={spell.id} role="status">
               {t('Imbuída', 'Imbued')}: {displayName(language, spell)}
@@ -336,15 +356,20 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           {rangedCritical && <p className="play-attack-tags quiet">
             {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
             {sheet.level >= 6 && ` · ${t('Dados Explosivos', 'Exploding Dice')}`}</p>}
-          {attack.ammunition && <div className="play-ammunition"><p className="quiet">
-            {attack.ammunition.length ? attack.ammunition.map(({ name, quantity, unlimitedTracking }) => {
-              const item = gear.lines.find((line) => line.item.name === name)?.item
-              const label = item ? displayName(language, item) : name
-              return unlimitedTracking ? label : `${quantity} × ${label}`
-            }).join(' · ') : t('Sem munição na carga.', 'No carried ammunition.')}
-          </p></div>}
           <div className="play-attack-details" id={detailsId(attack.id)} hidden={!expanded.includes(attack.id)}>
             <p>{range}{attack.grip && <> · {attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</>}</p>
+            {craft && preferredAttackSkill(attack.skills)?.id !== 'craft' && <p>{t('Ofício', 'Craft')} <strong>{craft.difficulty ?? '—'}</strong></p>}
+            {oilFormula && <p><MechanicalText text={alchemyDescription(oilFormula, english)} /></p>}
+            {attack.ritualDagger && <p><strong>{t('Lealdade', 'Loyalty')}</strong> · {attack.ritualDagger.bound
+              ? t('A adaga volta à sua mão após um ataque de arremesso.', 'The dagger returns to your hand after a thrown attack.')
+              : t('Vincule-se à adaga em um ritual de 10 minutos para ativar este poder.', 'Bond with the dagger in a 10-minute Ritual to activate this power.')}</p>}
+            {attack.ammunition && <p className="quiet">
+              {attack.ammunition.length ? attack.ammunition.map(({ name, quantity, unlimitedTracking }) => {
+                const item = gear.lines.find((line) => line.item.name === name)?.item
+                const label = item ? displayName(language, item) : name
+                return unlimitedTracking ? label : `${quantity} × ${label}`
+              }).join(' · ') : t('Sem munição na carga.', 'No carried ammunition.')}
+            </p>}
             {attack.properties.map(({ id, active }) => {
               const note = id === 'thrown' ? attack.notes.find(({ id }) => id === 'knife-juggler') : undefined
               return <p key={id}><strong>{properties[id].name}</strong> · {properties[id].description}

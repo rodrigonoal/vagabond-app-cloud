@@ -80,6 +80,7 @@ export function englishIssue({ area, field, severity }: Issue) {
   if (field === 'capacity') return 'Reduce the inventory to fit within capacity.'
   if (field === 'wielding') return 'Use at most two hands and three slots for equipped weapons.'
   if (field === 'held-focus') return 'Choose a valid Trinket from your carried gear.'
+  if (field === 'ritual-dagger') return 'The Athame must be in your inventory and requires the Athame perk.'
   if (field === 'ritual-dagger') return 'The ritual dagger must be carried and requires the Athame perk.'
   if (field.startsWith('slots-')) return 'Enter the item’s slot cost as ruled by your GM.'
   if (field.startsWith('buy-')) return 'Review the item, metal and quantity for this purchase.'

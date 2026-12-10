@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ancestryAppearances } from '@vagabond/domain/ancestry-appearance'
 import { ancestries, classes } from '@vagabond/rulebook/people'
-import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, gmHeroAppearance, gmStoredImageIds, gmStoredTable, initialGmTable, moveGmToken, readGmBackup } from '@vagabond/domain/gm-table'
+import { currentGmEncounter, currentGmSession, encounterSnapshot, gmBackup, gmHeroAppearance, gmStoredImageIds, gmStoredTable, initialGmTable, moveGmToken, newSession, readGmBackup, setGmSessionXpAnswer } from '@vagabond/domain/gm-table'
 import type { GmHero, GmToken } from '@vagabond/domain/gm-table'
+import { diffCloudDesk, patchCloudDesk, restoreCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import { gmCellAt, gmCellCenter, gmHexDistance } from '@vagabond/domain/gm-grid'
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 
@@ -53,6 +54,38 @@ describe('Backup da Mesa do Mestre', () => {
     encounter.prepared = undefined
     encounter.tokens.push({ ...marker, id: 2 })
     expect(readGmBackup(gmBackup(table))).toBeUndefined()
+  })
+
+  it('guarda respostas de XP na sessão certa e preserva o registro no backup e na nuvem', () => {
+    const table = initialGmTable()
+    table.heroes = [hero, { ...hero, id: 2, name: 'Lua' }]
+    const starting = currentGmSession(table)
+    const prior = splitCloudDesk(table)
+    let updated = setGmSessionXpAnswer(starting, 1, 'boss', true)
+    updated = setGmSessionXpAnswer(updated, 2, 'quest', true)
+    expect(setGmSessionXpAnswer(updated, 1, 'boss', true)).toBe(updated)
+    updated = setGmSessionXpAnswer(updated, 1, 'boss', false)
+    table.sessions = [updated, newSession(2, 'Retorno')]
+
+    expect(readGmBackup(gmBackup(table))).toEqual(table)
+    expect(readGmBackup(gmStoredTable(table))).toEqual(table)
+    const next = splitCloudDesk(table)
+    const merged = patchCloudDesk(prior, diffCloudDesk(prior, next))!
+    const restored = restoreCloudDesk(merged)
+    expect(restored?.sessions.map(({ xpAnswers }) => xpAnswers)).toEqual([[{ id: 2, answers: ['quest'] }], undefined])
+    expect(restored?.heroes).toEqual(table.heroes)
+  })
+
+  it.each([
+    { xpAnswers: [{ id: 9, answers: ['quest'] }] },
+    { xpAnswers: [{ id: 1, answers: ['quest'] }, { id: 1, answers: ['boss'] }] },
+    { xpAnswers: [{ id: 1, answers: ['quest', 'quest'] }] },
+    { xpAnswers: [{ id: 1, answers: ['invalid'] }] },
+  ])('rejeita respostas de XP inválidas ou sem protagonista no backup (%j)', ({ xpAnswers }) => {
+    const table = initialGmTable()
+    table.heroes = [hero]
+    const raw = { ...table, sessions: [{ ...currentGmSession(table), xpAnswers }] }
+    expect(readGmBackup(JSON.stringify({ format: 'vagabond-gm-table', version: 2, table: raw }))).toBeUndefined()
   })
 
   it('impede que uma parede ultrapasse a grade e mantém o estado em um movimento cancelado', () => {

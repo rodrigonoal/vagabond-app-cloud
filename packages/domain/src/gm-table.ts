@@ -1,4 +1,6 @@
 import { statusRules } from '@vagabond/rulebook/status'
+import { sessionCriteria } from '@vagabond/rulebook/session-xp'
+import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { ancestryAppearances } from './ancestry-appearance'
 import { itemById } from './gear'
 import type { GmHeroCombat } from './gm-hero-combat'
@@ -164,9 +166,11 @@ export type GmEncounterState = {
   druidForms?: GmDruidForm[]
 }
 export type GmEncounter = GmEncounterState & { id: number; name: string; notes: string; prepared?: GmEncounterState }
+type GmHeroXp = { id: number; answers: SessionCriterion[] }
 export type GmSession = {
   id: number; name: string; notes: string; activeEncounter: number; nextEncounterId: number; encounters: GmEncounter[]
   clocks: GmClock[]; counters?: GmCounter[]; time: GmEncounterState['time']
+  xpAnswers?: GmHeroXp[]
 }
 export type GmTable = { activeSession: number; sessions: GmSession[]; heroes: GmHero[]; clocks: GmClock[]; notes: string;
   mapLibrary?: GmMapAsset[]; favorites?: string[] }
@@ -195,6 +199,17 @@ export const newSession = (id: number, name = ''): GmSession => ({
 export const initialGmTable = (): GmTable => ({ activeSession: 1, sessions: [newSession(1)], heroes: [], clocks: [], notes: '' })
 export const currentGmSession = (table: GmTable) => table.sessions.find(({ id }) => id === table.activeSession)!
 export const currentGmEncounter = (session: GmSession) => session.encounters.find(({ id }) => id === session.activeEncounter)!
+
+export function setGmSessionXpAnswer(session: GmSession, heroId: number, criterion: SessionCriterion, checked: boolean): GmSession {
+  const rows = session.xpAnswers ?? []
+  const previous = rows.find(({ id }) => id === heroId)
+  const answers = previous?.answers ?? []
+  if (answers.includes(criterion) === checked) return session
+  const next = checked ? [...answers, criterion] : answers.filter((answer) => answer !== criterion)
+  const remaining = rows.filter(({ id }) => id !== heroId)
+  if (next.length) remaining.push({ id: heroId, answers: next })
+  return { ...session, xpAnswers: remaining.length ? remaining : undefined }
+}
 
 export function patchGmSession(table: GmTable, id: number, apply: (session: GmSession) => GmSession) {
   const session = table.sessions.find((item) => item.id === id)
@@ -475,8 +490,12 @@ function encounterState(value: unknown): value is GmEncounterState {
 export const isGmEncounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
   optional(value.notes, (item) => text(item, gmLimits.notes)) &&
   (value.prepared === undefined || encounterState(value.prepared)) && encounterState(value)
+const heroXp = (value: unknown): value is GmHeroXp => record(value) && id(value.id) && Array.isArray(value.answers) &&
+  value.answers.length > 0 && value.answers.length <= sessionCriteria.length &&
+  value.answers.every((answer) => contains(sessionCriteria, answer)) && new Set(value.answers).size === value.answers.length
 const session = (value: unknown): value is GmSession => record(value) && id(value.id) && text(value.name) &&
   text(value.notes, gmLimits.notes) && rows(value.encounters, gmLimits.encounters, isGmEncounter) && rows(value.clocks, gmLimits.clocks, clock) &&
+  optional(value.xpAnswers, (items) => rows(items, gmLimits.heroes, heroXp)) &&
   optional(value.time, (item) => record(item) && optional(item.round, integer) && integer(item.scene) && integer(item.shift)) && optional(value.counters, counters) &&
   value.encounters.every(({ id }) => id < Number.MAX_SAFE_INTEGER) &&
   optional(value.nextEncounterId, (item) => id(item) && (value.encounters as GmEncounter[]).every(({ id }) => id < item)) &&
@@ -556,7 +575,8 @@ export function decodeGmArchive(value: unknown, storedImages?: ReadonlyMap<strin
     if (id(activeSession) && rows(sessions, gmLimits.sessions, session) && sessions.some(({ id }) => id === activeSession)) {
       const roster = new Set(heroes.map(({ id }) => id))
       const valid = ({ heroIds }: GmEncounterState) => (heroIds ?? []).every((id) => roster.has(id))
-      if (sessions.some((session) => session.encounters.some((item) => !valid(item) || item.prepared && !valid(item.prepared)))) return
+      if (sessions.some((session) => session.xpAnswers?.some(({ id }) => !roster.has(id)) ||
+        session.encounters.some((item) => !valid(item) || item.prepared && !valid(item.prepared)))) return
       const images = new Set(mapLibrary?.map(({ id }) => id))
       const validImage = (item: GmEncounterState) => !item.underlay?.assetId || images.has(item.underlay.assetId)
       if (sessions.some((session) => session.encounters.some((item) => !validImage(item) || item.prepared && !validImage(item.prepared)))) return

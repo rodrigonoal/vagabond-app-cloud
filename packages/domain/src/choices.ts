@@ -52,7 +52,9 @@ export type Decisions = {
   weapons: EquippedWeapon[]
   heldFocus?: string
   focusHand?: Hand
-  ritualDagger?: Pick<EquippedWeapon, 'item' | 'copy'>
+  heldInstrument?: string
+  instrumentHand?: Hand
+  ritualDagger?: Pick<EquippedWeapon, 'item' | 'copy'> & { bound?: true }
   rulings: Record<string, string>
   tracking?: SheetTracking
   progress?: ProgressState

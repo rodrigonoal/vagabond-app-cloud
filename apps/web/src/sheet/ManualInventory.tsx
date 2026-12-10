@@ -9,7 +9,6 @@ import type { InventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { QuantityField, Section } from './controls'
 import { EquipmentReference } from './EquipmentReference'
-import { CastingEquipment } from './GearSheet'
 import { InventoryEquipRepairs, InventoryItemGroups, InventoryItemRow } from './InventoryEquipControls'
 import { InventoryShop } from './InventoryShop'
 import { InventoryBalanceEditor } from './InventoryRecords'
@@ -108,8 +107,8 @@ export function ManualInventory({ state, sheet, change, desktop }: Omit<SheetPro
           const handfuls = item.id === 'ingredients' && materialValue === defaultPurchaseMaterialValue(item.id)
           const isExternal = outsideInventory(item)
           const consumable = item.consumable || consumables.has(item.id) || item.ammunition && !item.ammunition.container
-          const edit = (nextQuantity: number, nextCarried: number) => applyCatalog({ id: item.id, metal: metal?.id, materialValue,
-            quantity: nextQuantity, carried: nextCarried })
+          const edit = (nextQuantity: number, nextCarried: number) => applyCatalog({ id: line.relic ? 'dagger' : item.id, metal: metal?.id, materialValue,
+            quantity: nextQuantity, carried: nextCarried, dagger: line.relic ? 'ritual' : 'common' })
           return <InventoryItemRow key={line.key} state={state} sheet={sheet} change={change} line={line}>
           <details className="reference manual-entry-details">
             <summary><span>{quantity} × {displayName(language, item)}{metal && ` · ${displayName(language, metal)}`}</span>
@@ -117,7 +116,7 @@ export function ManualInventory({ state, sheet, change, desktop }: Omit<SheetPro
                 : isExternal ? t('Fora do inventário pessoal', 'Outside personal inventory')
                 : carried !== quantity ? t(`${carried} na carga`, `${carried} carried`)
                 : `${line.occupancy?.toLocaleString(language, { maximumFractionDigits: 4 }) ?? '—'} ${t('esp.', 'slots')}`}</small></summary>
-            <EquipmentReference item={item} metal={metal} />
+            <EquipmentReference item={item} metal={metal} relic={line.relic} />
             <InventoryItemNote value={state.tracking?.gearNotes?.[line.key] ?? ''} onChange={change && ((value) => {
               const gearNotes = { ...state.tracking?.gearNotes }
               if (value === '') delete gearNotes[line.key]
@@ -151,7 +150,6 @@ export function ManualInventory({ state, sheet, change, desktop }: Omit<SheetPro
             onClick={() => apply(planCustomInventoryChange(state, sheet, { ...item, quantity: 0, carried: 0 }))}>
             {t('Retirar item', 'Remove item')}</button>}
         </details>)}
-        {change && gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} />}
         {change && <details className="reference manual-entry-details">
           <summary>{t('Regras para equipar', 'Equipment rules')}</summary>
           <p className="mechanics"><MechanicalText text={t(

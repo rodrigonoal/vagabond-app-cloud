@@ -1,5 +1,7 @@
 import { moveGmToken, removeGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
+import { sessionCriteria } from '@vagabond/rulebook/session-xp'
+import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { combatStep, combatTerrain, movementSpentAction } from './combat-movement'
 import type { CombatDestination, CombatDisplacement, CombatMovement, CombatStep, Terrain } from './combat-movement'
@@ -269,8 +271,8 @@ type FugitiveMission = Extract<Mission, { kind: 'fugitive' }>
 type CaravanMission = Extract<Mission, { kind: 'caravan' }>
 type ClearanceMission = Extract<Mission, { kind: 'tunnels' }> & { clearance: TunnelClearance }
 type Weather = { code: WeatherCode; origin: string; affected: string[]; sides: 4 | 6; next: number }
-export const sessionCriteria = ['quest', 'failure', 'boss', 'hindered', 'discovery', 'treasure'] as const
-export type SessionCriterion = typeof sessionCriteria[number]
+export { sessionCriteria }
+export type { SessionCriterion }
 type SessionAward = { key: string; session: number; answers: SessionCriterion[]; party: string[]; place?: Text }
 export type JournalEntry = { at: number; session: number; elapsed?: number; countdown?: 4 | 6; place?: Text; faces?: number[]; settlementDice?: 6 | 10; rewardDie?: 10; lootDie?: 6 | 10; chamberRolls?: number[]; mawRolls?: number[]; survey?: SpecialSurvey; percentile?: number; code?: number; title: Text; detail?: Text; reminder?: Text; id?: ProcedureId; face?: number; result?: number; outcome?: Outcome; ending?: EncounterEnding; check?: CheckRoll; encounterRolls?: EncounterRolls
   redSearch?: TrailDraw[]; forageAssistants?: string[]; wood?: { yield?: number; damage?: number; saves?: CheckRoll[]; assistants: string[] }; roomSearch?: RoomSearch; expeditionRolls?: number[]; warband?: WarbandDraw; breather?: BreatherReview['effects']; tensionEffects?: TensionEffect[]; luckReroll?: { sides: 6 | 20; before: number; after: number }; questAward?: 'legacy' | 'session'; hazard?: { name: string; sides: number; faces?: number[]; members: ReturnType<typeof hazardJournal> }; patron?: string; actor?: string; effectKey?: string; recruit?: RecruitOffer; dragonSpoils?: DragonSpoil[]; journeyEffects?: JourneyEffect[]; tactical?: { rounds: number; enemies: { name: string; hp: number; maxHp: number }[]; health?: CombatHealthEntry[]; attacks?: AttackLog[]; opposition?: OppositionTurn['log'] }; note?: string; editable?: true }

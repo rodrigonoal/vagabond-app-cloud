@@ -3,14 +3,94 @@ import type { Character } from './character'
 import { coin } from './choices'
 import type { Decisions, Purchase } from './choices'
 import { defaultPurchaseMaterialValue, isValuedSupply, itemById, itemKey, metalById, outsideInventory, purchasePrice, stackSlots } from './gear'
-import { currentResources, isCustomInventoryItem } from './sheet-tracking'
+import { equipInHand, handChoices, handLoadout } from './gear-actions'
+import { currentResources, isCustomInventoryItem, relicBondLimit } from './sheet-tracking'
 import type { CustomInventoryItem } from './sheet-tracking'
 import { customGearId } from './custom-gear'
 
-export type InventoryChange = Omit<Purchase, 'quantity'> & { quantity: number; carried: number; remainingValue?: number }
+export type InventoryChange = Omit<Purchase, 'quantity'> & { quantity: number; carried: number; remainingValue?: number; dagger?: 'common' | 'ritual' }
 export type CustomInventoryChange = Omit<CustomInventoryItem, 'id'> & { id?: number }
 
 export const formulaMaterialCost = 5 * coin.silver
+
+export function planRitualDagger(sheet: Character, item: string, copy: number) {
+  const line = sheet.gear.lines.find(({ key }) => key === item)
+  if (!sheet.countPerk('athame') || line?.item.id !== 'dagger' || !Number.isSafeInteger(copy) || copy < 1 || copy > line.carried) {
+    return { error: 'invalid' } as const
+  }
+  if (sheet.gear.relicBondCount - Number(sheet.gear.ritualDagger?.bound === true) >= relicBondLimit) return { error: 'limit' } as const
+  return { patch: { ritualDagger: { item, copy, bound: true } } } as const
+}
+
+export function planRelicBond(state: Decisions, sheet: Character, key: string, copy: number, bound: boolean) {
+  const { ritualDagger, inventoryLines, boundRelics, relicBondCount } = sheet.gear
+  const line = inventoryLines.find((entry) => entry.key === key)
+  if (!line?.item.relic || !Number.isSafeInteger(copy) || copy < 1 || copy > (bound ? line.carried : line.quantity)) {
+    return { error: 'invalid' } as const
+  }
+  const ritual = ritualDagger?.key === key ? ritualDagger : undefined
+  const wasBound = ritual ? ritual.bound : boundRelics.some((target) => target.item === key && target.copy === copy)
+  if (bound && !wasBound && relicBondCount >= relicBondLimit) return { error: 'limit' } as const
+  if (ritual) return { patch: { ritualDagger: { item: ritual.line.key, copy: ritual.copy, bound: bound ? true : undefined } } } as const
+  const next = boundRelics.filter((target) => target.item !== key || target.copy !== copy)
+  if (bound) next.push({ item: key, copy })
+  return { patch: { tracking: { ...state.tracking, boundRelics: next.length ? next : undefined } } } as const
+}
+
+export function arcaneScrapYield(state: Decisions, line: Character['gear']['inventoryLines'][number]) {
+  const valuePerSlot = 5 * coin.silver
+  const { item, carried, metal } = line
+  if (!carried || outsideInventory(item) || item.slots === null || item.slots > 2 || isValuedSupply(item.id)
+    || item.relic) return
+  const price = itemById.has(item.id) ? purchasePrice({ id: item.id, metal: metal?.id, quantity: 1 }, state.rulings) : item.price
+  if (price === null || price < valuePerSlot) return
+  return item.slots * valuePerSlot
+}
+
+export function planArcaneScrapping(state: Decisions, sheet: Character, key: string) {
+  const line = sheet.gear.inventoryLines.find((entry) => entry.key === key)
+  const value = line && arcaneScrapYield(state, line)
+  if (!sheet.countPerk('arcane-artisan') || !line || value === undefined) return { error: 'invalid' } as const
+  const result = planInventoryChange(state, sheet, {
+    id: line.item.id, metal: line.metal?.id, quantity: line.quantity - 1, carried: line.carried - 1, dagger: 'common',
+  })
+  if (result.error || !value) return result
+  const updated = { ...state, ...result.patch }
+  const materials = planInventoryReceipt(updated, deriveCharacter(updated), { id: 'materials', quantity: 1, materialValue: value })
+  return materials.error ? materials : { patch: { ...result.patch, ...materials.patch } } as const
+}
+
+export function planStartingInventoryPurchase(state: Decisions, sheet: Character, purchase: Purchase) {
+  const unit = purchasePrice(purchase, state.rulings)
+  const key = itemKey(purchase)
+  const existing = state.purchases.find((entry) => itemKey(entry) === key)
+  const quantity = (existing?.quantity ?? 0) + purchase.quantity
+  if (unit === null || !Number.isSafeInteger(purchase.quantity) || purchase.quantity < 1
+    || !Number.isSafeInteger(quantity * unit) || !Number.isSafeInteger(quantity)) return { error: 'invalid' } as const
+  if (purchase.quantity * unit > sheet.gear.balance) return { error: 'funds' } as const
+  const purchases = existing
+    ? state.purchases.map((entry) => entry === existing ? { ...entry, quantity } : entry)
+    : [...state.purchases, purchase]
+  return { error: undefined, patch: { purchases } } as const
+}
+
+export function startingFocusOffer(state: Decisions, sheet: Character) {
+  const { gear } = sheet
+  const casting = gear.castingEquipment
+  const purchase = { id: 'trinket', quantity: 1 }
+  if (!gear.pack || !casting || casting.voiceTrinket || casting.focus || casting.focusOptions.length
+    || gear.lines.some(({ item, quantity }) => item.id === purchase.id && quantity > 0)) return
+  const price = purchasePrice(purchase, state.rulings)
+  if (price === null) return
+  const result = planStartingInventoryPurchase(state, sheet, purchase)
+  if (result.error) return
+  const bought = deriveCharacter({ ...state, ...result.patch })
+  const loadout = handLoadout(state, gear)
+  const hand = loadout.left?.hands === 1 && !loadout.right ? 'right' : 'left'
+  const [focus] = handChoices(bought.gear, loadout, hand, purchase.id)
+  if (!focus) return
+  return { price, patch: { ...result.patch, ...equipInHand(loadout, hand, focus) } }
+}
 
 export function planTransfiguration(state: Decisions, sheet: Character, formulaId: string) {
   if (sheet.heroClass?.id !== 'alchemist' || !sheet.formulas.some(({ id }) => id === formulaId)) return { error: 'invalid' } as const
@@ -70,7 +150,7 @@ export function planInventoryReceipt(state: Decisions, sheet: Character, choice:
   if (received.metal && itemById.get(received.id)?.metal === 'table' && state.rulings[`metal-${key}`] !== 'confirmed') {
     return { error: 'invalid' } as const
   }
-  const line = sheet.gear.lines.find((entry) => entry.key === key)
+  const line = sheet.gear.inventoryLines.find((entry) => entry.key === key && !entry.item.relic)
   return planInventoryChange(state, sheet, {
     ...received, quantity: (line?.quantity ?? 0) + received.quantity, carried: (line?.carried ?? 0) + received.quantity,
   })
@@ -103,7 +183,7 @@ export function planMerchantTransmutation(state: Decisions, sheet: Character, de
     total += value
     const result = planInventoryChange({ ...state, ...depositPatch }, sheet, {
       id: line.item.id, metal: line.metal?.id, materialValue: line.materialValue,
-      quantity: line.quantity - quantity, carried: line.carried - quantity,
+      quantity: line.quantity - quantity, carried: line.carried - quantity, dagger: 'common',
       remainingValue: line.materialsRemaining === undefined ? undefined : line.materialsRemaining - value,
     })
     if (result.error) return result
@@ -129,7 +209,8 @@ export function planMerchantTransmutation(state: Decisions, sheet: Character, de
 }
 
 export function planInventoryChange(state: Decisions, sheet: Character, change: InventoryChange) {
-  const { id, metal, materialValue, quantity, carried, remainingValue } = change
+  const { id, metal, materialValue, remainingValue } = change
+  let { quantity, carried } = change
   const item = itemById.get(id)
   if (!item && materialValue === undefined && remainingValue === undefined) {
     const custom = state.tracking?.customInventory?.find((entry) => entry.profile && customGearId(entry.id) === id)
@@ -148,6 +229,17 @@ export function planInventoryChange(state: Decisions, sheet: Character, change: 
 
   const key = itemKey(change)
   const line = sheet.gear.lines.find((entry) => entry.key === key)
+  const dagger = sheet.gear.ritualDagger?.line.key === key ? state.ritualDagger : undefined
+  const daggerCarried = Boolean(dagger && line && dagger.copy <= line.carried)
+  if (change.dagger === 'ritual' && (!dagger || !line || quantity !== 0 || carried !== 0)) return { error: 'invalid' } as const
+  if (dagger && line && change.dagger === 'common') {
+    quantity++
+    carried += Number(daggerCarried)
+  }
+  if (dagger && line && change.dagger === 'ritual') {
+    quantity = line.quantity - 1
+    carried = line.carried - Number(daggerCarried)
+  }
   const adjustments = state.tracking?.inventory ?? []
   const previous = adjustments.find((entry) => itemKey(entry) === key)
   const materialSpent = valued && quantity > 0
@@ -165,16 +257,36 @@ export function planInventoryChange(state: Decisions, sheet: Character, change: 
   if (quantity > inPersonalInventory) stored[key] = quantity - inPersonalInventory
   else delete stored[key]
   const whenEmpty = (value: string | undefined) => !inPersonalInventory && value === key
-  const weapons = state.weapons.filter((weapon) => weapon.item !== key || weapon.copy <= inPersonalInventory)
-  const dagger = state.ritualDagger
-  const removeDagger = dagger?.item === key && dagger.copy > inPersonalInventory
+  const removeDagger = dagger && (change.dagger === 'ritual' || dagger.copy > quantity && change.dagger !== 'common')
+  const daggerCopy = dagger && !removeDagger && change.dagger === 'common'
+    ? Math.min(dagger.copy, daggerCarried ? carried : quantity) : undefined
+  const remapCopy = (copy: number) => !dagger ? copy
+    : change.dagger === 'ritual' ? copy === dagger.copy ? 0 : copy - Number(copy > dagger.copy)
+      : daggerCopy !== undefined && daggerCopy !== dagger.copy && copy === dagger.copy ? daggerCopy
+        : daggerCopy !== undefined && daggerCopy !== dagger.copy && copy === daggerCopy ? dagger.copy : copy
+  const weapons = state.weapons.flatMap((weapon) => {
+    if (weapon.item !== key) return [weapon]
+    const copy = remapCopy(weapon.copy)
+    return copy > 0 && copy <= inPersonalInventory ? [{ ...weapon, copy }] : []
+  })
   const patch: Partial<Decisions> = {
     tracking: { ...state.tracking, inventory }, stored, weapons,
     ...(whenEmpty(state.armor) && { armor: '' }), ...(whenEmpty(state.clothing) && { clothing: '' }),
     ...(whenEmpty(state.backpack) && { backpack: '' }),
     ...(whenEmpty(state.heldFocus) && { heldFocus: undefined, focusHand: undefined }),
+    ...(whenEmpty(state.heldInstrument) && { heldInstrument: undefined, instrumentHand: undefined }),
     ...(removeDagger && { ritualDagger: undefined }),
+    ...(daggerCopy !== undefined && dagger && daggerCopy !== dagger.copy && { ritualDagger: { ...dagger, copy: daggerCopy } }),
     ...(metal && item.metal === 'table' && { rulings: { ...state.rulings, [`metal-${key}`]: 'confirmed' } }),
+  }
+  if (state.tracking?.oilRitual?.item === key) {
+    const oilRitual = state.tracking.oilRitual
+    const copy = remapCopy(oilRitual.copy)
+    patch.tracking = { ...patch.tracking, oilRitual: copy > 0 && copy <= quantity ? { ...oilRitual, copy } : undefined }
+  }
+  if (item.relic && state.tracking?.boundRelics?.some((target) => target.item === key && target.copy > quantity)) {
+    const boundRelics = state.tracking.boundRelics.filter((target) => target.item !== key || target.copy <= quantity)
+    patch.tracking = { ...patch.tracking, boundRelics: boundRelics.length ? boundRelics : undefined }
   }
   if (inPersonalInventory > (line?.carried ?? 0) && !outsideInventory(item)) {
     const updated = deriveCharacter({ ...state, ...patch }).gear
@@ -212,6 +324,10 @@ export function planCustomInventoryChange(state: Decisions, sheet: Character, ch
     if (empty(state.clothing)) patch.clothing = ''
     if (empty(state.backpack)) patch.backpack = ''
     if (empty(state.heldFocus)) { patch.heldFocus = undefined; patch.focusHand = undefined }
+    if (empty(state.heldInstrument)) { patch.heldInstrument = undefined; patch.instrumentHand = undefined }
+    if (state.tracking?.oilRitual?.item === key && state.tracking.oilRitual.copy > entry.quantity) {
+      patch.tracking = { ...patch.tracking, oilRitual: undefined }
+    }
   }
   const { occupied, capacity } = sheet.gear
   if (entry.profile || current?.profile) {

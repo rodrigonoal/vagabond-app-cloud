@@ -19,7 +19,7 @@ export function groupedSlotLabel(t: ReturnType<typeof useT>) {
   return t(`1 espaço a cada ${group} unidades ou fração`, `1 slot per ${group} units, rounded up`)
 }
 
-export function EquipmentReference({ item, metal }: { item: GearItem; metal?: Metal }) {
+export function EquipmentReference({ item, metal, relic }: { item: GearItem; metal?: Metal; relic?: { power: 'loyalty'; bound: boolean } }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const weights = { light: t('Leve', 'Light'), medium: t('Média', 'Medium'), heavy: t('Pesada', 'Heavy') }
@@ -33,6 +33,11 @@ export function EquipmentReference({ item, metal }: { item: GearItem; metal?: Me
         `${item.slots} ${item.slots === 1 ? 'slot' : 'slots'} per unit`)}
       {item.unit && !isValuedSupply(item.id) && ` · ${english ? gearUnitsEn[item.unit] ?? item.unit : distanceText(item.unit, false)}`}</p>
     {description && <p><MechanicalText text={description} /></p>}
+    {relic && <>
+      <p><strong>{t('Relíquia · Foco · Lealdade', 'Relic · Trinket · Loyalty')}</strong> · {relic.bound ? t('Vinculada', 'Bound') : t('Sem Vínculo', 'Unbound')}</p>
+      <p>{t('Quando vinculada, volta à sua mão após um ataque de arremesso.', 'While Bound, returns to your hand after a thrown attack.')}</p>
+      {item.price !== null && <p>{t('Preço unitário', 'Unit price')} · {money(item.price * (metal?.multiplier ?? 1), english)}</p>}
+    </>}
     {isCustomGearId(item.id) && <p>{t('Preço unitário', 'Unit price')} · {item.price === null ? t('Desconhecido', 'Unknown') : money(item.price, english)}</p>}
     {item.materialName && <p>{t('Material', 'Material')} · {item.materialName}</p>}
     {item.id === 'ingredients' && <p>{t('10 punhados custam 1 ouro.', '10 handfuls cost 1 gold.')}</p>}

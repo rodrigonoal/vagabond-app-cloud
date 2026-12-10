@@ -354,7 +354,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       }}><BookOpen size={15} aria-hidden="true" />{t('Bestiário', 'Bestiary')}</button>}
     </div>
     {entries.length === 0 && <p className="quiet">{npc ? t('Nenhum NPC neste encontro.', 'No NPCs in this encounter.') : t('Nenhum inimigo neste encontro.', 'No enemies in this encounter.')}</p>}
-    <GmRoster items={entries} selected={selected} placed={placement} render={(enemy) => {
+    <GmRoster items={entries} selected={selected} render={(enemy) => {
       const active = selected === enemy.id
       return <GmEnemyCard key={enemy.id} enemy={enemy} npc={npc} active={active} placed={placement(enemy)} acted={acted.has(enemy.id)}
         integrated={integrated} expanded={active && (!integrated || inspectorOpen === true)} edit={edit} onSelect={onSelect}

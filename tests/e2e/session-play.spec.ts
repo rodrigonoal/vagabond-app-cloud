@@ -479,6 +479,26 @@ test('mostra propriedades e Crítico no resumo sem repetir informações nos det
   await expect(swordInEnglish.getByText('Critical 19', { exact: true })).toBeVisible()
 })
 
+test('exibe a munição apenas nos detalhes do ataque', async ({ page }) => {
+  const hero = advancedPlayClass('vanguard', 1)
+  await page.addInitScript((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, {
+    ...hero, pack: 'highwayman',
+    weapons: [{ item: 'sawn-off-shotgun', copy: 1, grip: '1h' }],
+  })
+  await page.goto('/#ficha')
+  const attack = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Espingarda de Cano Serrado', exact: true }) })
+  const expand = attack.getByRole('button', { name: 'Detalhes de Espingarda de Cano Serrado' })
+  const ammo = attack.getByText('Caixa de Cartuchos', { exact: true })
+  await expect(expand).toHaveAttribute('aria-expanded', 'false')
+  await expect(ammo).toBeHidden()
+  await expand.click()
+  await expect(ammo).toBeVisible()
+  await expand.click()
+  await expect(ammo).toBeHidden()
+})
+
 test('combina o dado de Brutal com um limiar de Crítico reduzido', async ({ page }) => {
   const hero = advancedPlayClass('vanguard', 3)
   await page.addInitScript((choices) => {

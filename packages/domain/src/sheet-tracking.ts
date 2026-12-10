@@ -27,7 +27,9 @@ export type SheetModifier = { kind: ModifierKind; amount: number; note: string }
 export type SheetPreparation = { delivery: 'glyph' | 'imbue'; spell: string; note: string }
 export const imbueTargetMaxLength = 120
 export type OwnedImbueTarget = { item: string; copy: number }
+export const relicBondLimit = 3
 export type ImbueTarget = OwnedImbueTarget | { description: string }
+export type OilRitual = OwnedImbueTarget & { oil: string; coated?: true }
 export const virtuosoBenefits = ['inspiration', 'resolve', 'valor'] as const
 export type VirtuosoBenefit = typeof virtuosoBenefits[number]
 
@@ -69,6 +71,8 @@ export type SheetTracking = {
   perkVisibility?: Partial<Record<string, boolean>>
   playLayout?: PlayLayout
   creatures?: PlayCreatures
+  oilRitual?: OilRitual
+  boundRelics?: OwnedImbueTarget[]
   virtuoso?: VirtuosoBenefit
   temporarySpells?: string[]
   preparations?: SheetPreparation[]
@@ -263,6 +267,22 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
   if (playLayout) parsed.playLayout = playLayout
   const creatures = readPlayCreatures(value.creatures, parsed.concentration?.filter((id) => !isPreparationDelivery(concentrationDeliveries?.[id])) ?? [])
   if (creatures) parsed.creatures = creatures
+  if (Array.isArray(value.boundRelics)) {
+    const seen = new Set<string>()
+    const bindings = value.boundRelics.flatMap((entry) => {
+      if (!isRecord(entry) || typeof entry.item !== 'string' || !gearKey.test(entry.item) || !natural(entry.copy) || entry.copy < 1) return []
+      const key = `${entry.item}|${entry.copy}`
+      if (seen.has(key)) return []
+      seen.add(key)
+      return [{ item: entry.item, copy: entry.copy }]
+    })
+    if (bindings.length) parsed.boundRelics = bindings
+  }
+  const oilRitual = value.oilRitual
+  if (isRecord(oilRitual) && typeof oilRitual.item === 'string' && gearKey.test(oilRitual.item)
+    && natural(oilRitual.copy) && oilRitual.copy > 0 && idString(oilRitual.oil)) {
+    parsed.oilRitual = { item: oilRitual.item, copy: oilRitual.copy, oil: oilRitual.oil, ...(oilRitual.coated === true && { coated: true }) }
+  }
   const hex = value.hex
   if (isRecord(hex) && typeof hex.target === 'string' && Array.isArray(hex.effects)) {
     const target = hex.target.trim()

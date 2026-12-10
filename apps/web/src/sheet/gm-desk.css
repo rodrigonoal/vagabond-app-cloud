@@ -91,6 +91,14 @@
 .gm-desk .gm-enemy[data-selected='true'] { box-shadow: inset 0 0 0 1px var(--accent); }
 .gm-desk .gm-enemy-stats { gap: .2rem .5rem; }
 .gm-desk .gm-presence { opacity: 1; }
+.gm-roster-xp + .gm-presence {
+  justify-content: center;
+  min-inline-size: 1.65rem;
+  min-block-size: 2rem;
+  padding: 0;
+  border-radius: .25rem;
+}
+.gm-roster-xp + button.gm-presence:hover { background: var(--hover); color: var(--accent); }
 .gm-desk .gm-hero-mana :is(span, output) { color: var(--metricMana); }
 .gm-desk .gm-hp-track span { background: var(--metricHp); }
 .gm-desk .gm-tags .text-button { color: inherit; }
@@ -111,10 +119,20 @@
   color: var(--muted);
 }
 .gm-roster-group > div { display: grid; gap: .3rem; }
-.gm-roster-scope { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; margin-block-end: .35rem; }
-.gm-roster-scope :is(button, select) { min-block-size: 2rem; margin: 0; }
-.gm-roster-scope label { flex: 1; min-inline-size: 6rem; }
-.gm-roster-scope .quiet { margin: 0; font-size: .85rem; }
+.gm-roster-card-status > .gm-roster-xp {
+  min-block-size: 2rem;
+  padding-inline: .25rem;
+  text-align: center;
+  white-space: nowrap;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.gm-roster-xp-questions {
+  border-block-start: 1px solid var(--rule);
+  margin-block-start: .2rem;
+  padding-block-start: .2rem;
+  font-size: .88rem;
+}
 .gm-counter-list { display: grid; gap: .35rem; margin-block: .35rem; }
 .gm-counter-entry {
   display: flex;

@@ -1,19 +1,11 @@
 import { useState } from 'react'
+import { sessionCriteria, sessionXpQuestions } from '@vagabond/rulebook/session-xp'
+import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { useT } from '../sheet/language'
-import { sessionCriteria, sessionQuestAlreadyRewarded } from './engine'
-import type { Command, SessionCriterion, SoloState } from './engine'
+import { sessionQuestAlreadyRewarded } from './engine'
+import type { Command, SoloState } from './engine'
 import type { HeroLink } from './PlayArea'
-import type { Text } from './catalog'
-
-const questions: Record<SessionCriterion, Text> = {
-  quest: ['Concluiu uma missão?', 'Completed a quest?'],
-  failure: ['Fracassou e deixou o fracasso se resolver?', 'Failed and allowed the failure to resolve?'],
-  boss: ['Derrotou um inimigo chefe?', 'Defeated a boss enemy?'],
-  hindered: ['Passou em um teste com Desvantagem?', 'Passed a hindered check?'],
-  discovery: ['Fez uma descoberta?', 'Made a discovery?'],
-  treasure: ['Saqueou tesouros no valor de pelo menos 50 ouros?', 'Looted at least 50 gold worth of treasure?'],
-}
 
 export function SessionWrapUp({ state, heroes, send, close }: {
   state: SoloState; heroes: HeroLink[]; send: (command: Command) => Promise<boolean>; close: () => void
@@ -48,7 +40,7 @@ export function SessionWrapUp({ state, heroes, send, close }: {
         {sessionCriteria.map(criterion => <label key={criterion} className="solo-reward-entry">
           <input type="checkbox" checked={answers.includes(criterion)} disabled={criterion === 'quest' && questAlreadyRewarded}
             onChange={event => setSelected(event.currentTarget.checked ? [...selected, criterion] : selected.filter(item => item !== criterion))} />
-          <span>{t(...questions[criterion])}</span>
+          <span>{t(...sessionXpQuestions[criterion])}</span>
         </label>)}
       </fieldset>
       {questAlreadyRewarded && <p>{t('Os contratos concluídos nesta sessão já têm XP registrado nas recompensas da campanha.',

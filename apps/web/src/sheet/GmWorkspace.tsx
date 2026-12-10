@@ -5,7 +5,7 @@ import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmLimits, gmRounds, gmSizes,
   gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmEnemy, patchGmSession,
-  restoreEncounterSnapshot, toggleGmActed } from '@vagabond/domain/gm-table'
+  restoreEncounterSnapshot, setGmSessionXpAnswer, toggleGmActed } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmAreaGeometry, GmHero, GmLink, GmMapAsset, GmTable, GmToken } from '@vagabond/domain/gm-table'
 import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmOriginals, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../storage/gm-map-library'
 import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/gm-originals'
@@ -33,6 +33,7 @@ import { GmMap } from './GmMap'
 import type { GmMapHandle } from './GmMap'
 import type { SaveUnderlay } from './GmMapUnderlay'
 import { GmHeroes } from './GmParticipants'
+import type { GmRosterXp } from './GmParticipants'
 import { GmDeskBoard } from './GmDeskLayout'
 import { gmCompactQuery } from './gm-compact'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -476,9 +477,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       druidForms: state.druidForms?.filter(({ heroId }) => heroId !== id),
       acted: state.acted && { ...state.acted, heroIds: state.acted.heroIds.filter((entry) => entry !== id) } })
     dispatch({ clear: true, change: (table) => ({ ...table, heroes: table.heroes.filter((hero) => hero.id !== id),
-      sessions: table.sessions.map((session) => ({ ...session, encounters: session.encounters.map((encounter) => ({
-        ...removeLink(encounter), prepared: encounter.prepared && removeLink(encounter.prepared),
-      })) })) }) })
+      sessions: table.sessions.map((session) => {
+        const xpAnswers = session.xpAnswers?.filter((entry) => entry.id !== id)
+        return { ...session, xpAnswers: xpAnswers?.length ? xpAnswers : undefined, encounters: session.encounters.map((encounter) => ({
+          ...removeLink(encounter), prepared: encounter.prepared && removeLink(encounter.prepared),
+        })) }
+      }) }) })
   }
   const adjustTime = (unit: typeof gmRounds[number], delta: number) => editSession((item) => {
     const value = Math.max(0, Math.min(gmLimits.number, item.time[unit] + delta))
@@ -610,6 +614,8 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       {(sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
     </div>}
     <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
+        sessionXp={{ answers: session.xpAnswers,
+          change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
         canUseForce={(hero) => gmCanUseForceOfNature(hero, session)}
         changeDruidForm={(hero, choice, force) => {
           const apply = (current: GmTable) => gmApplyDruidForm(current, session.id, encounter.id, hero.id, choice, force)
@@ -785,10 +791,11 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
   </div>
 }
 
-function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
+function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, shareActionArea, shareMapPreview,
   listShared, account, confirmResolution, renderHeroSheet, canUseForce, changeDruidForm }: {
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
+  sessionXp: GmRosterXp
   saveUnderlay: SaveUnderlay
   mapLibrary?: GmMapAsset[]; mapAssetInUse: (id: string) => boolean; renameMapAsset: (id: string, name: string) => void; deleteMapAsset: (id: string) => Promise<boolean>
   saveHero: (draft: Omit<GmHero, 'id'>, id?: number) => void; changeHero: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void
@@ -924,8 +931,14 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
     setSelected(id === undefined ? undefined : { type: 'creature', id }); setShowInspector(id !== undefined); setPlacement(undefined)
   }, [rememberInspectorTrigger, selected])
   const place = (link: GmLink) => {
+    const alreadyPlaced = linkedToken(encounter, link)
     setSelected(link)
-    setPlacement(linkedToken(encounter, link) ? undefined : link)
+    if (!alreadyPlaced) {
+      setTargeting(false)
+      setMeasurement(undefined)
+      setAreaAim(undefined)
+    }
+    setPlacement(alreadyPlaced ? undefined : link)
     requestAnimationFrame(() => {
       if (window.matchMedia(gmCompactQuery).matches) {
         setShowInspector(false)
@@ -1035,7 +1048,12 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         cancelPlacement={() => setPlacement(undefined)} onPlace={(x, y) => {
           if (!placement) return
           if (tacticalMap && pendingFootprint && !gmFitFootprint(encounter, { x, y }, pendingFootprint)) return false
-          edit((current) => gmPlaceSizedParticipant(current, placement, { x, y }, pendingHero), true, t('Posicionamento no mapa', 'Map placement'))
+          edit((current) => {
+            const attending = placement.type === 'hero' && !current.heroIds.includes(placement.id)
+              ? { ...current, heroIds: [...current.heroIds, placement.id] } : current
+            const placed = gmPlaceSizedParticipant(attending, placement, { x, y }, pendingHero)
+            return placed === attending ? current : placed
+          }, true, t('Posicionamento no mapa', 'Map placement'))
           setPlacement(undefined)
         }} onHeroAppearance={onHeroTokenChange}
         onSelect={(id) => {
@@ -1122,7 +1140,8 @@ function GmEncounterPanels({ encounter, heroes, edit, saveUnderlay, mapLibrary, 
         {assistance && encounter.enemies.some(({ kind }) => kind !== 'npc') &&
           <small className="gm-turn-count" role="status">{t(`Inimigos por agir · ${pendingEnemies}`, `Enemies yet to act · ${pendingEnemies}`)}</small>}
       </div>
-      <GmHeroes listShared={listShared} account={account} heroes={heroes} encounter={encounter} selected={selected?.type === 'hero' ? selected.id : undefined}
+      <GmHeroes listShared={listShared} account={account} heroes={heroes} encounter={encounter} sessionXp={sessionXp}
+        selected={selected?.type === 'hero' ? selected.id : undefined}
         renderHeroSheet={renderHeroSheet}
         tacticalPreview={assistance && selectedHero ? tacticalPreview : undefined} tacticalEvents={assistance && selectedHero ? events : undefined}
         inspectorView={inspectorView} markerControls={markerControls}

@@ -29,7 +29,6 @@ import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { hasActiveHarpyFlight } from '@vagabond/domain/concentration'
 import { activeDruidForm } from '@vagabond/domain/player-creatures'
 import { recordRaisedGroup } from '@vagabond/domain/play-creatures'
-import type { CreatureOrigin } from '@vagabond/domain/play-creatures'
 import { desktopPlayColumns } from '@vagabond/domain/play-layout'
 import type { PlayColumns, PlayPanelId } from '@vagabond/domain/play-layout'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
@@ -67,6 +66,7 @@ import { PlaySaveModifiers, saveModifierInEnglish } from './sheet/PlaySaveModifi
 import { QuickDiceRoller } from './sheet/QuickDiceRoller'
 import { PlayConditions } from './sheet/PlayConditions'
 import { PlayCreatureRegistration, PlayCreaturesPanel } from './sheet/PlayCreatures'
+import { PlayRituals } from './sheet/PlayRituals'
 import { PlayConcentration } from './sheet/PlayConcentration'
 import type { FocusRequest } from './sheet/PlayConcentration'
 import { PlayImbuedWeapon } from './sheet/PlayAttackAbilities'
@@ -383,7 +383,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     }
   }
   const inventoryChanged = patch.pack !== undefined || patch.purchases !== undefined || patch.stored !== undefined
-  if (inventoryChanged || state.heldFocus || state.ritualDagger) {
+  if (inventoryChanged || state.heldFocus || state.heldInstrument || state.ritualDagger) {
     const current = deriveCharacter(state)
     const pack = current.gear.pack
     const newPack = pack && state.pack !== previous.pack
@@ -410,16 +410,24 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
         state.weapons = equipped
       }
       const quantities = new Map(current.gear.lines.map(({ key, quantity }) => [key, quantity]))
+      if (state.tracking?.boundRelics && state.tracking.boundRelics.length !== current.gear.boundRelics.length) {
+        state.tracking = { ...state.tracking, boundRelics: current.gear.boundRelics.length ? current.gear.boundRelics : undefined }
+      }
       state.stored = Object.fromEntries(Object.entries(state.stored).flatMap(([id, amount]) => {
         const quantity = quantities.get(id)
         if (quantity === undefined) return []
         return [[id, patch.stored === undefined ? Math.min(amount, quantity) : amount]]
       }))
     }
-    if (state.heldFocus && !current.gear.heldFocus) {
+    if (state.heldFocus && !current.gear.heldFocus && (state.heldInstrument || current.gear.heldInstrument?.line.key !== state.heldFocus)) {
       delete state.heldFocus
       delete state.focusHand
       if (!newPack) mention('Foco em mãos indisponível', 'unavailable held Trinket')
+    }
+    if (state.heldInstrument && !current.gear.heldInstrument) {
+      delete state.heldInstrument
+      delete state.instrumentHand
+      if (!newPack) mention('instrumento em mãos indisponível', 'unavailable held instrument')
     }
     if (state.ritualDagger && !current.gear.ritualDagger) {
       delete state.ritualDagger
@@ -549,7 +557,7 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, calculatorB
   const wide = useMediaQuery('(min-width: 90rem)')
   const desktopSize = wide ? 'wide' : 'compact'
   const [focusRequest, setFocusRequest] = useState<FocusRequest>()
-  const [creatureRequest, setCreatureRequest] = useState<CreatureOrigin>()
+  const [registeringCompanion, setRegisteringCompanion] = useState(false)
   const layout = stacked ? 'solo' : desktop ? desktopSize : 'mobile'
   const props = { state, sheet, change }
   const shape = stacked ? undefined : activeDruidForm(sheet, state.tracking)
@@ -595,8 +603,9 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, calculatorB
     const magic = hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax}
       openCalculator={openCalculator} calculatorBlocker={calculatorBlocker} imbueAction={imbueAction} hexAction={hexAction} />
     const traits = <PlayTraits state={state} sheet={sheet} change={stacked ? undefined : change} shape={shape} hasRestReminder={hasRestReminder}
-      action={(focusAction || markAction) && <>{focusAction}{markAction}</>}
-      registerCreature={!stacked && change ? setCreatureRequest : undefined} incapacitated={incapacitated} />
+      action={(focusAction || markAction || !stacked && change) && <>{focusAction}{markAction}{!stacked && change && <PlayRituals {...props} change={change}
+        summonBlocked={!!effects.focusBlocker} incapacitated={incapacitated} />}</>}
+      registerCompanion={!stacked && change ? () => setRegisteringCompanion(true) : undefined} incapacitated={incapacitated} />
     const wildShape = !stacked && change && hasSpellStack && <PlayWildShape {...props} shape={shape} change={change} />
     const virtuoso = !stacked && change && <PlayVirtuoso {...props} change={change} />
     const sections = {
@@ -632,8 +641,8 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, calculatorB
     request={focusRequest} onOpen={setFocusRequest} onClose={() => setFocusRequest(undefined)}>
     {renderActions}
   </PlayConcentration>
-    {creatureRequest && <PlayCreatureRegistration key={creatureRequest} {...props} change={change} origin={creatureRequest}
-      blocked={!!effects.focusBlocker} onClose={() => setCreatureRequest(undefined)} />}
+    {registeringCompanion && <PlayCreatureRegistration {...props} change={change} origin="companion"
+      blocked={!!effects.focusBlocker} onClose={() => setRegisteringCompanion(false)} />}
   </> : renderBoard()
 }
 

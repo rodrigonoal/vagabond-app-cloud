@@ -183,7 +183,7 @@ test('mantém estado e posição ao alternar a seleção e editar no inspetor', 
   await expect(inspector(page).getByRole('article', { name: 'Flechas' }).getByLabel('Valor')).toHaveText('3/3')
 })
 
-test('agrupa, reordena e filtra criaturas sem alterar a reserva nem a posição', async ({ page }) => {
+test('agrupa e reordena criaturas mantendo visíveis as que estão fora do mapa', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 940 })
   await page.goto('/#gm')
   await addGoblin(page)
@@ -204,11 +204,8 @@ test('agrupa, reordena e filtra criaturas sem alterar a reserva nem a posição'
   await group.click()
   await button(creature(page, 'Goblin'), 'Goblin').click()
   const marker = await place(page)
-  const filter = enemies.getByLabel('Filtrar participantes')
-  await filter.selectOption('placed')
-  await expect(creature(page, 'Goblin 2')).toBeHidden()
+  await expect(enemies.getByRole('combobox', { name: 'Filtrar participantes' })).toHaveCount(0)
   await expect(marker).toHaveAttribute('data-x', '1')
-  await filter.selectOption('all')
   await expect(creature(page, 'Goblin 2').getByRole('img', { name: 'Fora do mapa', exact: true })).toBeVisible()
 })
 

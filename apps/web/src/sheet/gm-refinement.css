@@ -175,6 +175,7 @@
 .gm-inspector-section-body > .gm-button, .gm-inspector-group > .gm-button { justify-self: start; }
 .gm-inspector-group > h4, .gm-inspector-effect h4 { margin: 0; font-size: .95rem; line-height: 1.25; }
 :is(.gm-inspector-section-body, .gm-inspector-group, .gm-inspector-effect) > p { margin: 0; line-height: 1.45; }
+.gm-hero-save-note { font-size: .85em; }
 .gm-inspector-group:has(> .gm-inspector-condition-picker) {
   grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 55%);
   align-items: center;

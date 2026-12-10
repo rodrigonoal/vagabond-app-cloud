@@ -88,13 +88,15 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     armaduraVestida: state.armor || null, roupaVestida: gear.wornClothing?.key ?? null, mochilaVestida: state.backpack || null,
     ...(gear.heldFocus && { focoEmpunhado: gear.heldFocus.line.key }),
     ...(gear.heldFocus && state.focusHand && { maoDoFoco: state.focusHand }),
+    ...(gear.heldInstrument && { instrumentoEmpunhado: gear.heldInstrument.line.key,
+      maoDoInstrumento: state.heldInstrument ? state.instrumentHand : state.focusHand }),
     ...(state.ritualDagger && { adagaRitual: state.ritualDagger }),
     armas: state.weapons, foraDaCarga: state.stored, regrasDaMesa: tableRulings,
   }
   const attacks = gear.attacks.map(({ id, name, damage, alternativeDamage, range, rangeDoubled, grip,
-    rangeFeet, closeHindered, critic, criticEffect, properties, skills, ammunition, notes }) =>
+    rangeFeet, closeHindered, critic, criticEffect, properties, skills, ammunition, notes, ritualDagger }) =>
     ({ id, name, damage, alternativeDamage, range, rangeDoubled, grip, rangeFeet, closeHindered,
-      critic, criticEffect, properties, skills, ammunition, notes }))
+      critic, criticEffect, properties, skills, ammunition, notes, ...(ritualDagger && { ritualDagger }) }))
   const activeTraitText = (entry: typeof sheet.traits[number]) => traitText(entry, sheet.draconicElement, english)
   const damageName = (damage: keyof typeof englishDamageBases) => english ? englishDamageBases[damage] : damage.toLocaleLowerCase('pt-BR')
   const resistanceNotes = sheet.resistance && state.resistance
@@ -159,7 +161,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
         id: item.id, nome: item.name, quantidade: item.quantity, quantidadeCarregada: item.carried,
         espacosPorUnidade: item.slots, espacosOcupados: item.occupancy, anotacao: item.note || undefined,
       })) }),
-      itens: gear.lines.map((line) => {
+      itens: gear.inventoryLines.map((line) => {
         const alchemical = alchemyById.get(line.item.id)
         const kind = alchemical?.kind
         const custom = isCustomGearId(line.item.id)
@@ -173,7 +175,10 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
         ...(line.spent > 0 && { quantidadeGasta: line.spent }),
         ...(line.materialsRemaining !== undefined && { materiaisRestantesCobre: line.materialsRemaining,
           materiaisNaCargaCobre: line.carriedMaterials }),
-        valorUnitarioCobre: line.buyEach ?? line.materialValue ?? line.item.price, pagoCobre: line.paid, materialValorCobre: line.materialValue,
+        valorUnitarioCobre: line.buyEach ?? line.materialValue ?? (line.relic && line.item.price !== null
+          ? line.item.price * (line.metal?.multiplier ?? 1) : line.item.price), pagoCobre: line.paid, materialValorCobre: line.materialValue,
+        ...(line.item.relic && { reliquia: true, foco: !!line.item.focus, poder: line.relic?.power,
+          vinculos: line.relic ? (line.relic.bound ? [1] : []) : gear.boundRelics.filter(({ item }) => item === line.key).map(({ copy }) => copy) }),
         material: line.metal && { ...publicEntry(line.metal), name: shownName(line.metal), description: english ? metalsEn[line.metal.id] : line.metal.description },
         uso: english ? englishAlchemyItems[line.item.id] ?? gearDescriptionsEn[line.item.id] ?? (custom ? line.item.description : undefined) : line.item.description,
         ...(custom && { materialPersonalizado: line.item.materialName, categoriaDaArmadura: line.item.armorWeight }),
@@ -182,7 +187,11 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
         municao: line.item.ammunition, capacidadeDeTransporte: line.item.transport, bonusDeTransporte: line.item.transportBonus,
         velocidadeDeViagem: line.item.travelSpeed,
         vestido: [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key].includes(line.key),
-        equipado: gear.equipped.filter(({ line: equipped }) => equipped.key === line.key).length + Number(gear.heldFocus?.line.key === line.key),
+        equipado: gear.equipped.filter(({ line: equipped, copy }) => {
+          const relic = gear.ritualDagger?.line === equipped && gear.ritualDagger.copy === copy
+          return (relic ? gear.ritualDagger?.key : equipped.key) === line.key
+        }).length
+          + Number(gear.heldFocus?.line.key === line.key) + Number(gear.heldInstrument?.line.key === line.key),
         }
       }),
       regras: english ? equipmentRulesEn : equipmentRules,
@@ -236,7 +245,7 @@ export async function downloadSheet(state: Decisions, english = false, format: S
 type Sheet = ReturnType<typeof deriveCharacter>
 type AttackSummary = Pick<Sheet['gear']['attacks'][number], 'id' | 'name' | 'damage' | 'alternativeDamage' |
   'range' | 'rangeDoubled' | 'grip' | 'rangeFeet' | 'closeHindered' | 'critic' | 'criticEffect' |
-  'properties' | 'skills' | 'ammunition' | 'notes'>
+  'properties' | 'skills' | 'ammunition' | 'notes' | 'ritualDagger'>
 const movement = {
   Caminhada: { name: 'Walk', text: 'Walk over solid ground.' },
   Escalada: { name: 'Climb', text: 'Ignore Difficult Terrain caused by climbing.' },
@@ -260,7 +269,7 @@ function localizeSave(save: Sheet['saves'][number]) {
 
 function localizeAttack(attack: AttackSummary, gear: Sheet['gear']) {
   const equipped = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
-  const name = attack.id === 'unarmed' ? 'Unarmed' : equipped?.line.item.original ?? attack.name
+  const name = attack.ritualDagger ? 'Athame' : attack.id === 'unarmed' ? 'Unarmed' : equipped?.line.item.original ?? attack.name
   return {
     ...attack, name, range: ({ Imediato: 'Close', Próximo: 'Near', Distante: 'Far' } as Record<string, string>)[attack.range],
     grip: attack.grip === null ? null : attack.grip === 'Uma mão' ? 'One-handed' : 'Two-handed',

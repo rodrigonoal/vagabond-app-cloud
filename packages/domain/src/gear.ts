@@ -7,16 +7,18 @@ import type { GearItem, Metal, WeaponProfile, WeaponProperty } from '@vagabond/r
 import { metalsEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems } from '@vagabond/rulebook/magic'
 import { check, skills } from './choices'
-import type { Decisions, Grip, IssueReporter, Purchase } from './choices'
+import type { Decisions, Grip, IssueReporter, Purchase, Skill } from './choices'
 import type { deriveAbilities } from './abilities'
 import { damageDie, damageRollText } from './attack-dice'
 import type { DamageRoll } from './attack-dice'
 
 export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems].map((item) => [item.id, item]))
 export const itemCatalog = [...itemById.values()]
+export const ritualOilIds = new Set(['oil-flask', ...alchemyItems.filter(({ kind }) => kind === 'Óleo').map(({ id }) => id)])
 export const metalById = new Map(metals.map((metal) => [metal.id, metal]))
 export const packById = new Map(startingPacks.map((pack) => [pack.id, pack]))
 export const noWornClothing = 'none'
+export const ritualDaggerItemId = 'ritual-dagger'
 export const rangeNames = glossary.ranges
 export const rangeLimits = { close: 5, near: 30 } as const
 export const gripNames = { '1h': 'Uma mão', '2h': 'Duas mãos', versatile: 'Versátil' }
@@ -30,6 +32,8 @@ export function weaponGrips(item: GearItem): Grip[] {
   if (!grip) return []
   return grip === 'versatile' ? ['1h', '2h'] : [grip]
 }
+
+export const isMusicalInstrument = (item: GearItem) => item.category === 'Música' && item.id !== 'sheet-music-book'
 
 export function lowestDifficulty<T extends { difficulty: number | null }>(options: readonly T[], priority = (_option: T) => 0) {
   return [...options].sort((a, b) => {
@@ -68,6 +72,8 @@ type Line = {
   equippedSlots: number | null
   sources: { name: string; quantity: number }[]
 }
+
+type InventoryLine = Line & { stockKey?: string; relic?: { power: 'loyalty'; bound: boolean } }
 
 type Abilities = ReturnType<typeof deriveAbilities>
 
@@ -280,36 +286,77 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   if (capacity !== null && total > capacity) issue('equipamento', 'capacity', 'Alivie o inventário para respeitar o limite de espaços.', 'error')
 
   const canLearnSpells = abilities.spellSlots.length > 0 || abilities.spells.length > 0
-  const focusOptions = canLearnSpells ? [...lines.values()].flatMap((line) => {
+  const asHeldItem = (line: Line) => ({ line, hands: (line.item.slots ?? 1) >= 2 ? 2 : 1 })
+  const instrumentOptions = sortedLines.filter(({ carried, item }) => carried > 0 && isMusicalInstrument(item)).map(asHeldItem)
+  const heldInstrument = instrumentOptions.find(({ line }) => line.key === (state.heldInstrument ?? state.heldFocus))
+  const ordinaryFoci = canLearnSpells ? [...lines.values()].flatMap((line) => {
     const { item } = line
     const isFocus = item.focus || item.id === 'trinket'
       || ((item.deck || isCardDeck(item.id)) && abilities.countPerk('cardistry') > 0)
-      || (item.category === 'Música' && item.id !== 'sheet-music-book' && abilities.countPerk('harmonic-resonance') > 0)
-    return line.carried > 0 && isFocus ? [{ line, hands: (item.slots ?? 1) >= 2 ? 2 : 1 }] : []
+    return line.carried > 0 && isFocus ? [asHeldItem(line)] : []
   }) : []
-  const heldFocus = focusOptions.find(({ line }) => line.key === state.heldFocus)
+  const harmonicResonance = canLearnSpells && abilities.countPerk('harmonic-resonance') > 0
+  const focusOptions = harmonicResonance ? [...ordinaryFoci, ...instrumentOptions] : ordinaryFoci
+  const heldFocus = ordinaryFoci.find(({ line }) => line.key === state.heldFocus)
   const dagger = state.ritualDagger && lines.get(state.ritualDagger.item)
   const ritualDagger = state.ritualDagger && dagger?.item.id === 'dagger' && abilities.countPerk('athame')
-    && Number.isSafeInteger(state.ritualDagger.copy) && state.ritualDagger.copy >= 1 && state.ritualDagger.copy <= dagger.carried
-    ? { line: dagger, copy: state.ritualDagger.copy } : undefined
-  if (state.heldFocus && !heldFocus) issue('equipamento', 'held-focus', 'Escolha um Foco válido que esteja na carga.', 'error')
-  if (state.ritualDagger && !ritualDagger) issue('equipamento', 'ritual-dagger', 'A adaga ritual precisa estar na carga e exige a habilidade Adaga ritual.', 'error')
+    && Number.isSafeInteger(state.ritualDagger.copy) && state.ritualDagger.copy >= 1 && state.ritualDagger.copy <= dagger.quantity
+    ? { line: dagger, copy: state.ritualDagger.copy, bound: state.ritualDagger.bound === true,
+      key: itemKey({ id: ritualDaggerItemId, quantity: 1, metal: dagger.metal?.id }),
+      item: { ...dagger.item, id: ritualDaggerItemId, name: 'Adaga Ritual', original: 'Athame', focus: true as const, relic: true as const, page: 64 },
+    } : undefined
+  const isRitualDagger = (line: Line, copy: number) => ritualDagger?.line === line && ritualDagger.copy === copy
+  const boundRelics = (state.tracking?.boundRelics ?? []).filter(({ item, copy }) => {
+    const line = lines.get(item)
+    return line?.item.relic && copy <= line.quantity
+  })
+  const relicBondCount = boundRelics.length + Number(ritualDagger?.bound === true)
+  const inventoryLines = sortedLines.flatMap<InventoryLine>((line) => {
+    if (!ritualDagger || ritualDagger.line !== line) return [line]
+    const carried = Number(ritualDagger.copy <= line.carried)
+    const held = equipped.filter((weapon) => weapon.line === line)
+    const remainingHeld = held.filter(({ copy }) => copy !== ritualDagger.copy).length
+    const ordinaryCarried = line.carried - carried
+    const ordinaryOccupancy = knifeJuggler ? stackSlots(0, ordinaryCarried - remainingHeld) + (line.equippedSlots ?? 0) * remainingHeld : ordinaryCarried
+    const paid = Math.min(line.paid, line.buyEach ?? 0)
+    const ritual: InventoryLine = {
+      ...line, key: ritualDagger.key, stockKey: line.key, item: ritualDagger.item, quantity: 1, carried,
+      occupancy: (line.occupancy ?? 0) - ordinaryOccupancy, relic: { power: 'loyalty', bound: ritualDagger.bound },
+      spent: 0, paid, buyEach: paid ? line.buyEach : undefined,
+    }
+    return line.quantity > 1 ? [{ ...line, quantity: line.quantity - 1, carried: ordinaryCarried,
+      occupancy: ordinaryOccupancy, paid: line.paid - paid }, ritual] : [ritual]
+  })
+  if (state.heldFocus && !heldFocus && (state.heldInstrument || heldInstrument?.line.key !== state.heldFocus))
+    issue('equipamento', 'held-focus', 'Escolha um Foco válido que esteja na carga.', 'error')
+  if (state.heldInstrument && !heldInstrument)
+    issue('equipamento', 'held-instrument', 'Escolha um instrumento musical que esteja na carga.', 'error')
+  if (state.ritualDagger && !ritualDagger) issue('equipamento', 'ritual-dagger', 'A adaga ritual precisa estar no inventário e exige a habilidade Adaga ritual.', 'error')
   const incapacitated = state.tracking?.conditions?.some(({ id }) =>
     id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
   const organicMaul = state.tracking?.organicMaul === true && abilities.countPerk('bully') > 0
-    && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus
-  const hands = organicMaul ? 2 : equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1), heldFocus?.hands ?? 0)
+    && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus && !heldInstrument
+  const hands = organicMaul ? 2 : equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1),
+    (heldFocus?.hands ?? 0) + (heldInstrument?.hands ?? 0))
   const weaponSlots = equipped.reduce((sum, { line }) => sum + (line.equippedSlots ?? 0), 0)
   if (hands > 2 || weaponSlots > inventoryRules.equippedWeaponSlots) {
     issue('equipamento', 'wielding', 'Use no máximo duas mãos e três espaços de armas equipadas.', 'error')
   }
   const gish = abilities.countPerk('gish') > 0
   const weaponFocus = canLearnSpells && equipped.find(({ line, copy }) => gish
-    || (ritualDagger && line === ritualDagger.line && copy === ritualDagger.copy))
-  const focus = heldFocus?.line ?? (weaponFocus ? weaponFocus.line : undefined)
+    || isRitualDagger(line, copy))
+  const weaponFocusLine = weaponFocus ? (isRitualDagger(weaponFocus.line, weaponFocus.copy) && ritualDagger
+    ? { ...weaponFocus.line, item: ritualDagger.item } : weaponFocus.line) : undefined
+  const focus = (harmonicResonance ? heldInstrument?.line : undefined) ?? heldFocus?.line ?? weaponFocusLine
   const voiceTrinket = Boolean(abilities.ancestry?.innateCasting?.voiceTrinket)
   const castingEquipment = canLearnSpells ? { focus, ready: hands <= 2 && (hands === 0 || voiceTrinket || Boolean(focus)),
     focusOptions, voiceTrinket } : undefined
+  const oilRitual = state.tracking?.oilRitual
+  const oilWeapon = oilRitual && lines.get(oilRitual.item)
+  const oil = oilRitual && ritualOilIds.has(oilRitual.oil) ? itemById.get(oilRitual.oil) : undefined
+  const coating = abilities.countPerk('salbenist') && oilRitual && oilWeapon?.item.weapon && oil && oilRitual.copy <= oilWeapon.carried
+    ? { ...oilRitual, oil } : undefined
+  const ritualAttack = (line: Line, copy: number) => coating?.item === line.key && coating.copy === copy
 
   const armor = wornArmor?.item.armor
   const armorRating = (armor?.rating ?? 0) + (wornArmor?.metal?.armor ?? 0) + (abilities.ancestry?.armorBonus ?? 0)
@@ -328,7 +375,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     ...(organicMaul ? [describeAttack(organicMaulId, 'Marreta Orgânica', organicMaulProfile, '2h', abilities, lines,
       Boolean(restrained), undefined, false, indestructible, rageBonus)] : []),
     ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
-      Boolean(restrained), line.metal, akimbo, indestructible, rageBonus)),
+      Boolean(restrained), line.metal, akimbo, indestructible, rageBonus, ritualAttack(line, copy),
+      isRitualDagger(line, copy) ? ritualDagger : undefined)),
   ]
 
   const throwableAttacks = incapacitated ? [] : [...lines.values()].flatMap(line => {
@@ -338,7 +386,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     while (used.has(line.key + '-' + unheld)) unheld++
     const grip = weaponGrips(line.item).find(grip => hands + (grip === '2h' ? 2 : 1) <= 2)
     return unheld > line.carried || !grip ? [] : [describeAttack(line.key + '-' + unheld, line.item.name, weapon, grip, abilities,
-      lines, Boolean(restrained), line.metal, false, 0, rageBonus)]
+      lines, Boolean(restrained), line.metal, false, 0, rageBonus, ritualAttack(line, unheld),
+      isRitualDagger(line, unheld) ? ritualDagger : undefined)]
   })
 
   const metalConfirmations = [...lines.values()].flatMap(({ item, metal, key }) => metal && item.metal === 'table' && state.rulings[`metal-${key}`] === 'confirmed' ? [{
@@ -346,15 +395,17 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     en: `The GM confirmed the ${metal.original.toLowerCase()} variant of ${item.original}.`,
   }] : [])
   return {
-    pack, balance, lines: sortedLines, customItems,
+    pack, balance, lines: sortedLines, inventoryLines, customItems,
     capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, metalConfirmations,
+    armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, attacks, throwableAttacks,
+    heldFocus, heldInstrument, instrumentOptions, ritualDagger, boundRelics, relicBondCount, coating, castingEquipment, metalConfirmations,
   }
 }
 
 function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>,
-  restrained: boolean, metal?: Metal, akimbo = false, indestructible = 0, rageBonus?: number) {
+  restrained: boolean, metal?: Metal, akimbo = false, indestructible = 0, rageBonus?: number, ritualCraft = false,
+  ritualDagger?: { item: GearItem; bound: boolean }) {
   const trained = profile.skills.some((id) => abilities.trainings.has(id))
   const brawl = profile.skills.includes('brawl')
   const properties = new Set<WeaponProperty>(profile.properties)
@@ -392,8 +443,10 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     en: 'Bless · the weapon counts as Silvered.' })
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : rangeLimits[profile.range] * (active.includes('long') ? 2 : 1)
+  const attackSkills: readonly Skill[] = ritualCraft ? [...profile.skills, 'craft'] : profile.skills
   return {
-    id, name, damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
+    id, name: ritualDagger?.item.name ?? name, ...(ritualDagger && { ritualDagger: { bound: ritualDagger.bound } }),
+    damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
     mechanics: { damage: normal, alternative, explosionFrom: titleHolder ? damageDie(normal).sides - 1 : undefined,
       ammunition: ammo?.map(({ item, carried }) => ({ item, carried })),
     },
@@ -402,7 +455,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     critic: 20 - Number(active.includes('keen')) - (abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0),
     criticEffect: attackCrit.pt,
     properties: [...properties].map((id) => ({ id, ...weaponProperties[id], active: active.includes(id) })),
-    skills: profile.skills.map((id) => ({ id, name: skills[id].name, trained: abilities.trainings.has(id),
+    skills: attackSkills.map((id) => ({ id, name: skills[id].name, trained: abilities.trainings.has(id),
       difficulty: check(abilities.attributes[skills[id].stat], abilities.trainings.has(id)) })),
     ammunition: ammo?.map(({ item, carried }) => ({ name: item.name, quantity: carried, unlimitedTracking: item.ammunition?.container })),
     notes,

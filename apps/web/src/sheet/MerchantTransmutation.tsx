@@ -32,8 +32,9 @@ export function MerchantTransmutation({ state, sheet, change, close, complete }:
   const value = (amount: number) => money(amount, language === 'en')
   const { gear } = sheet
   const equippedKeys = new Set([gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key,
-    gear.heldFocus?.line.key, ...gear.equipped.map(({ line }) => line.key)])
-  const deposits = sheet.gear.lines.flatMap((line) => {
+    gear.heldFocus?.line.key, gear.heldInstrument?.line.key, ...gear.equipped.map(({ line }) => line.key)])
+  const deposits = sheet.gear.inventoryLines.flatMap((line) => {
+    if (line.item.relic) return []
     const price = transmutationValue(line, 1, state.rulings)
     if (price === null) return []
     const name = [displayName(language, line.item), line.metal && displayName(language, line.metal),

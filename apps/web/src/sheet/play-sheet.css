@@ -242,8 +242,9 @@
 }
 #marca-do-cacador-jogo { --play-effect-tone: var(--success); }
 .play-effect-rules { font-size: .85rem; }
-.play-hex-effects-label { margin: .45rem 0 .3rem; }
-:is(.play-effect-target .quiet, .play-hex-effects-label) { font-size: .85rem; font-weight: 600; }
+.play-effect-target .quiet { font-size: .85rem; font-weight: 600; }
+.play-hex-active { margin: 0 0 .5rem; font-size: .85rem; }
+.play-hex-actions { margin-inline-start: auto; }
 .play-creature-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
 .play-creature-card, .play-raised-body {
   display: grid; gap: .35rem; padding: .55rem .65rem; border: 1px solid var(--rule);
@@ -369,7 +370,7 @@
   color: var(--muted);
   font-size: .85rem;
 }
-.play-ammunition, .play-beast-action-text { grid-column: 1 / -1; font-size: .9rem; }
+.play-beast-action-text { grid-column: 1 / -1; font-size: .9rem; }
 .play-attack-details {
   grid-column: 1 / -1;
   padding: .45rem .55rem;
@@ -443,6 +444,7 @@
 #habilidades-jogo .section-heading > span:has(.play-rage-button) { max-width: none; }
 #habilidades-jogo .section-heading:has(.play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
 #habilidades-jogo .section-heading > span:has(.play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { max-width: 100%; margin-inline-start: auto; }
+.play-ritual-options { display: grid; gap: .5rem; }
 .play-spell-actions { flex-wrap: nowrap; font-size: .86rem; }
 #magia-jogo > .section-heading:has(.play-hex-button, .play-imbue-button) { flex-wrap: wrap; }
 #magia-jogo > .section-heading > span:has(.play-hex-button, .play-imbue-button) { max-width: 100%; margin-inline-start: auto; }

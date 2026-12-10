@@ -59,7 +59,7 @@ describe('equipamentos do pacote e seletores das mãos', () => {
     if (weapon) expect(loadout.right?.line.key).toBe(weapon)
     else expect(loadout.right?.id).toBe(loadout.left?.id)
     if (perk === 'athame') {
-      expect(patch.ritualDagger).toEqual({ item: 'dagger', copy: 1 })
+      expect(patch.ritualDagger).toEqual({ item: 'dagger', copy: 1, bound: true })
       expect(gear.equipped.map(({ copy }) => copy)).toEqual([1, 2])
     }
   })

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import Button from '@mui/material/Button'
-import { BicepsFlexed, Calculator, CircleX, Coins, Eye, EyeOff, FlaskConical, PawPrint, Sparkles, WandSparkles } from 'lucide-react'
+import { BicepsFlexed, Calculator, CircleX, Coins, Eye, EyeOff, FlaskConical, PawPrint } from 'lucide-react'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { traitText } from '@vagabond/rulebook/draconic'
 import { glossary } from '@vagabond/rulebook/glossary'
@@ -12,7 +12,6 @@ import { beingTypes, money, skills, stats } from '@vagabond/domain/choices'
 import type { Skill } from '@vagabond/domain/choices'
 import { emptyHands, equipInHand } from '@vagabond/domain/gear-actions'
 import { creaturePerks, raiseSpell } from '@vagabond/domain/play-creatures'
-import type { CreatureOrigin } from '@vagabond/domain/play-creatures'
 import { formulaMaterialCost, planTransfiguration } from '@vagabond/domain/sheet-inventory'
 import type { SheetConditionId } from '@vagabond/domain/sheet-tracking'
 import { MerchantTransmutation } from './MerchantTransmutation'
@@ -40,11 +39,6 @@ import type { PlayTalentVisibility } from './perk-play-visibility'
 import { perkAcquisition, perkSourceText } from './perk-text'
 
 const perkCreatureUse = { conjurer: 'summon', familiar: 'familiar', 'animal-companion': 'companion' } as const
-const creatureHeadingActions = [
-  { origin: 'summon', Icon: WandSparkles, pt: 'Invocar criatura', en: 'Summon creature' },
-  { origin: 'familiar', Icon: Sparkles, pt: 'Invocar familiar', en: 'Summon familiar' },
-  { origin: 'companion', Icon: PawPrint, pt: 'Companheiro Animal', en: 'Animal Companion' },
-] as const
 
 export function PlaySkills({ sheet, desktop, conditions }: { sheet: Character; desktop: boolean; conditions: ReadonlySet<SheetConditionId> }) {
   const language = useLanguage()
@@ -162,8 +156,8 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
   </Section>
 }
 
-export function PlayTraits({ state, sheet, change, shape, incapacitated, registerCreature, action, hasRestReminder }: Omit<SheetProps, 'change'> & {
-  change?: SheetProps['change']; shape?: CreatureProfile; incapacitated: boolean; registerCreature?: (origin: CreatureOrigin) => void; action?: ReactNode
+export function PlayTraits({ state, sheet, change, shape, incapacitated, registerCompanion, action, hasRestReminder }: Omit<SheetProps, 'change'> & {
+  change?: SheetProps['change']; shape?: CreatureProfile; incapacitated: boolean; registerCompanion?: () => void; action?: ReactNode
   hasRestReminder?: boolean
 }) {
   const language = useLanguage()
@@ -177,7 +171,7 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
   const grabbed = sheet.gear.organicMaul
   const canBreathe = change && sheet.natural
   const canTransmute = change && sheet.features.some(({ id }) => id === 'gold-sink')
-  const creatureActions = registerCreature ? creatureHeadingActions.filter(({ origin }) => sheet.countPerk(creaturePerks[origin]) > 0) : []
+  const companionAction = registerCompanion && sheet.countPerk(creaturePerks.companion) > 0
   const english = language === 'en'
   const ancestry = sheet.ancestry && displayName(language, sheet.ancestry)
   const heroClass = sheet.heroClass && displayName(language, sheet.heroClass)
@@ -222,13 +216,7 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
       indicator: <PerkPurposeIcons entry={perk.entry} source />,
       group: groupOrder[perk.group],
       visibility: perk.visibility,
-      related: <>
-        {registerCreature && perk.entry.id === creaturePerks.reanimated &&
-          <button className="play-calculator-button" type="button" aria-haspopup="dialog" onClick={() => registerCreature('reanimated')}>
-            {t('Registrar Reanimador', 'Record Reanimator')}
-          </button>}
-        {perk.creatureUse && <p><a href={`#${creatureReferencePages[perk.creatureUse]}`}>{t('Ver criaturas elegíveis', 'See eligible creatures')}</a></p>}
-      </>,
+      related: perk.creatureUse && <p><a href={`#${creatureReferencePages[perk.creatureUse]}`}>{t('Ver criaturas elegíveis', 'See eligible creatures')}</a></p>,
       sortLevel: perk.group === 'class' ? (perk.level ?? 1) : 0 })),
   ].sort((a, b) => a.group - b.group || a.sortLevel - b.sortLevel || a.name.localeCompare(b.name, language))
   const overrides = state.tracking?.perkVisibility
@@ -239,7 +227,7 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
   const hiddenCount = rows.filter(({ hidden }) => hidden).length
   const manageLabel = t('Gerenciar habilidades', 'Manage perks')
   return entries.length > 0 && <Section id="habilidades-jogo" title={t('Habilidades', 'Perks')}
-    lead={(canRage || canBreathe || canTransmute || change || hiddenCount > 0 || creatureActions.length > 0 || action) && <span className="play-heading-actions">
+    lead={(canRage || canBreathe || canTransmute || change || hiddenCount > 0 || companionAction || action) && <span className="play-heading-actions">
       {canGrab && <button type="button" className="play-calculator-button play-grab-button" data-active={grabbed}
         disabled={incapacitated}
         title={grabbed ? undefined : t('Registre um Agarrão bem-sucedido contra um Ser do seu tamanho ou menor.',
@@ -256,9 +244,8 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
         setTransmuted('')
         setTransmuting(true)
       }}><Coins size={17} aria-hidden="true" />{t('Transmutar', 'Transmute')}</button>}
-      {creatureActions.map(({ origin, Icon, pt, en }) =>
-        <button key={origin} className="play-calculator-button play-creature-heading-button" type="button" aria-haspopup="dialog"
-          onClick={() => registerCreature?.(origin)}><Icon size={16} aria-hidden="true" />{t(pt, en)}</button>)}
+      {companionAction && <button className="play-calculator-button play-creature-heading-button" type="button" aria-haspopup="dialog"
+        onClick={registerCompanion}><PawPrint size={16} aria-hidden="true" />{t('Companheiro Animal', 'Animal Companion')}</button>}
       {action}
       {change ? <button type="button" className="icon-action" aria-haspopup="dialog" aria-label={manageLabel} title={manageLabel}
         onClick={() => setManagePerks(true)}>{hiddenCount ? <><EyeOff size={18} aria-hidden="true" /> <small>{hiddenCount}</small></>

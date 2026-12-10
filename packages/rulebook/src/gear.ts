@@ -42,6 +42,7 @@ export interface GearItem {
 	clothing?: boolean;
 	backpack?: boolean;
 	focus?: boolean;
+	relic?: true;
 	deck?: boolean;
 	consumable?: true;
 	transport?: number;
@@ -942,6 +943,7 @@ const ammo: GearItem[] = ammoRows.flatMap(
 
 interface GearOptions {
 	description?: string;
+	relic?: true;
 	clothing?: boolean;
 	backpack?: boolean;
 	transport?: number;
@@ -1402,6 +1404,7 @@ const supplies: GearItem[] = [
 			1,
 			{
 				ruling: 'spellbook',
+				relic: true,
 				description:
 					'Relíquia e Foco. Quem lê um feitiço inscrito pode Conjurá-lo como se o conhecesse. Quem fabrica o livro deve conhecer os feitiços que inscreve e pode fabricá-lo com a atividade Estudar. Seu valor é 30 ouros, multiplicado por dez para cada feitiço adicional.',
 			},
