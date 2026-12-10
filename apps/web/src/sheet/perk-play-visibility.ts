@@ -40,7 +40,9 @@ const damageReductions = new Set([
   'corrosive-form', 'devilish-resilience', 'flame-form', 'frost-form', 'lightning-form',
 ])
 
-export function playTalentVisibility(id: string, sheet: Character, variant?: string): PlayTalentVisibility {
+export function playTalentVisibility(id: string, sheet: Character, { variant, hasRestReminder }: {
+  variant?: string; hasRestReminder?: boolean
+} = {}): PlayTalentVisibility {
   if (grants.has(id)) return 'Grant'
   const choiceFields = grantChoiceFields.get(id)
   if (choiceFields) return sheet.issues.some(({ field }) => choiceFields.includes(field)) ? 'Operational' : 'Grant'
@@ -50,6 +52,7 @@ export function playTalentVisibility(id: string, sheet: Character, variant?: str
       field === 'spell-overlap' || field === 'damage-base' || id === 'occultist' && field === 'perk-class-witch')
     return choicesPending ? 'Operational' : 'Incorporated'
   }
+  if (id === 'tricksy') return hasRestReminder ? 'Incorporated' : 'Operational'
 
   // The granted perk has its own row or reminder, independent of the granting trait.
   switch (id) {

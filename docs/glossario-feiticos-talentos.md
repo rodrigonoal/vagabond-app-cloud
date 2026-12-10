@@ -39,7 +39,7 @@ Nomes originais (inglês) e traduções usadas pelo app. Os títulos PT-BR são 
 | Gust | Brisa | 95 |
 | Hold | Imobilizar | 95 |
 | Hymn | Calmaria | 96 |
-| Junk | Conjurar Objetos | 96 |
+| Junk | Desfazer | 96 |
 | Kinesis | Telecinese | 96 |
 | Knock | Abrir | 96 |
 | Leech | Drenar Vida | 96 |

@@ -2,17 +2,16 @@ import { perkTitles, titleCase, traitTitles } from '@vagabond/rulebook/editorial
 import { alchemyRules, castingLimitReference, castingRules, deliveries, trinketRules, trinketSuggestions } from '@vagabond/rulebook/magic'
 import { englishAlchemyRules, englishCastingRules, englishDeliveries, englishTrinketRules, englishTrinketSuggestions } from '@vagabond/rulebook/magic-en'
 import { spellById } from '@vagabond/domain/abilities'
+import type { Character } from '@vagabond/domain/character'
 import { money } from '@vagabond/domain/choices'
 import type { Skill } from '@vagabond/domain/choices'
 import { lowestDifficulty } from '@vagabond/domain/gear'
-import { RandomSelectField, RollButton, Section, SelectField } from './controls'
+import { EditorSection, RandomSelectField, RollButton, SelectField } from './controls'
 import { englishSource, skillOptions } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
-import { SpellText } from './SpellText'
-import { SpellTitle } from './SpellIndicators'
-import { assignedSpellIds, SpellPicker } from './SpellPicker'
+import { assignedSpellIds, SpellDetails, SpellPicker } from './SpellPicker'
 import { alchemyKindName, FormulaText, FormulaTitle } from './FormulaText'
 import { referencePages } from './reference-routes'
 
@@ -23,13 +22,14 @@ const overlapOptions = [
 const secretOverlapOption = { id: 'class-replacement', pt: `Preservar ${perkTitles['magical-secret']} no feitiço obrigatório e substituir a concessão da classe.`, en: 'Keep Magical Secret on the mandatory spell and replace the class grant.' }
 const multipleOverlapOption = { id: 'class-and-elf-replacement', pt: `Preservar ${perkTitles['magical-secret']} e substituir as concessões da classe e do elfo.`, en: 'Keep Magical Secret and replace the class and elven grants.' }
 
-export function Magic({ state, sheet, change }: SheetProps) {
+export function Magic({ state, sheet, knownSheet, change }: SheetProps & { knownSheet: Character }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
-  if (!sheet.spellSlots.length && !sheet.spells.length) return null
+  if (!sheet.spellSlots.length && !knownSheet.spells.length) return null
   const selected = new Set(sheet.spells.map(({ entry }) => entry.id))
   const assigned = assignedSpellIds(state, sheet)
+  const fixedSpells = knownSheet.spells.filter(({ choiceSlot, temporary }) => !choiceSlot && !temporary)
   const classSlots = sheet.spellSlots.filter(({ id }) => id.startsWith('class-'))
   const needsDamage = (id: string) => {
     if (!sheet.heroClass?.casting?.damageBase || !id.startsWith('class-')) return false
@@ -56,9 +56,10 @@ export function Magic({ state, sheet, change }: SheetProps) {
     else delete spells[slot]
     change({ spells })
   }
-  return <Section id="magia" title={t('Feitiços', 'Spells')} lead={`${slotsLeft} ${t('escolhas restantes', 'choices remaining')}`}>
+  return <EditorSection id="magia" issues={knownSheet.issues} blocked={!sheet.ancestry || !sheet.heroClass}
+    title={t('Feitiços', 'Spells')} lead={slotsLeft ? `${slotsLeft} ${t('escolhas restantes', 'choices remaining')}` : undefined}>
     {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
-    {state.ancestry === 'elf' && <RandomSelectField id="elfSkill" label={t('Perícia de Conjuração élfica', 'Elven casting skill')}
+    {state.ancestry === 'elf' && <RandomSelectField id="elfSkill" label={t('Perícia de Conjuração', 'Casting skill')}
       value={sheet.elfSkill ?? ''} options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
       blank={useClassSkill}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
@@ -67,11 +68,13 @@ export function Magic({ state, sheet, change }: SheetProps) {
       options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
       blank={useClassSkill}
       onChange={(id) => change({ ancestryCastSkill: id ? id as Skill : undefined })} />}
-    <div className="choice-list">{sheet.spellSlots.map(({ id, label, allowed }) => {
+    <div className="choice-list">{sheet.spellSlots.map(({ id, label, allowed, source }) => {
       const requireDamage = needsDamage(id)
       return <SpellPicker key={id} id={`spell-${id}`}
         label={english ? ({ ancestry: 'Ancestry spell', elf: 'Naturally Attuned spell', 'elf-replacement': 'Elven replacement spell', 'class-replacement': 'Class replacement spell' }[id] ?? `Class spell ${id.split('-').at(-1)}`) : label}
         value={state.spells[id] ?? ''}
+        summary={knownSheet.spells.find(({ choiceSlot }) => choiceSlot === id)}
+        summarySource={english ? englishSource(source) : source}
         descriptionId={damagePending && id.startsWith('class-') ? 'damage-base' : undefined}
         available={(entry) => allowed ? allowed.includes(entry.id) : (!requireDamage || Boolean(entry.damageBase)) &&
           (!selected.has(entry.id) || id === 'elf' && sheet.heroClass?.casting?.requiredSpell === entry.id)}
@@ -81,19 +84,13 @@ export function Magic({ state, sheet, change }: SheetProps) {
     {sheet.overlap && <SelectField id="spell-overlap" label={t('Substituição de feitiço · decisão da mesa', 'Redundant spell · GM ruling')}
       value={sheet.overlapRuling ?? ''} options={replacements.map((option) => ({ id: option.id, name: t(option.pt, option.en) }))}
       onChange={(id) => change({ rulings: { ...state.rulings, 'spell-overlap': id } })} />}
-    {sheet.spells.length > 0 && <h3 className="known-spells-heading">{t('Feitiços Aprendidos', 'Known Spells')}</h3>}
-    <div className="text-blocks known-spells">
-      {sheet.spells.map(({ entry, source, casts, ancestryDeliveryDiscount }) => <details key={entry.id}>
-        <summary><SpellTitle entry={entry} /><small>{english ? englishSource(source) : source}</small></summary>
-        <SpellText entry={entry} />
-        {Boolean(ancestryDeliveryDiscount) && <p className="quiet">
-          {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
-        </p>}
-        {casts.some(({ discount }) => discount) && <p className="quiet">
-          <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} />
-        </p>}
-      </details>)}
-    </div>
+    {fixedSpells.length > 0 && <>
+      <h3 className="known-spells-heading">{t('Feitiços Aprendidos', 'Known Spells')}</h3>
+      <div className="text-blocks known-spells">
+        {fixedSpells.map((spell) => <SpellDetails key={spell.entry.id} spell={spell}
+          source={english ? englishSource(spell.source) : spell.source} />)}
+      </div>
+    </>}
     <details className="reference casting-guidance"><summary>{t('Conjuração, Concentração e Formas de Entrega', 'Casting, Focus And Deliveries')}</summary>
       <div className="casting-rules">
         <section>
@@ -127,7 +124,7 @@ export function Magic({ state, sheet, change }: SheetProps) {
         </div>)}</dl>
       </details>
     </details>
-  </Section>
+  </EditorSection>
 }
 
 export function Alchemy({ state, sheet, change }: SheetProps) {
@@ -143,7 +140,8 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
   })
   const options = sheet.eligible.map(formatFormula).sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))
   const chosen = new Set(state.formulas)
-  return <Section id="alquimia" title={t('Fórmulas alquímicas', 'Alchemical formulas')} lead={`${count} ${t('escolhas restantes', 'choices remaining')}`}>
+  return <EditorSection id="alquimia" issues={sheet.issues} title={t('Fórmulas alquímicas', 'Alchemical formulas')}
+    lead={count ? `${count} ${t('escolhas restantes', 'choices remaining')}` : undefined}>
     <p id="formula-limit" className="quiet">{t('Valor máximo por fórmula', 'Maximum value per formula')} · {money(sheet.maxPrice, english)} · <a href={`#${referencePages.alchemy}`}>{t('Consultar alquimia', 'Browse alchemy')}</a></p>
     {sheet.craftLimit !== null && <p className="quiet">{t('Valor que Ofício permite fabricar por Jornada', 'Value Craft can make per Shift')} · {money(sheet.craftLimit, english)}</p>}
     <div className="choice-list formula-picker" id="formulas">{Array.from({ length: sheet.maxFormulas }, (_, index) => {
@@ -171,5 +169,5 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
     <details className="reference"><summary>{t('Preparar e Usar Itens Alquímicos', 'Crafting And Using Alchemical Items')}</summary>
       {(english ? englishAlchemyRules : alchemyRules).map((rule) => <p key={rule}><MechanicalText text={rule} /></p>)}
     </details>
-  </Section>
+  </EditorSection>
 }

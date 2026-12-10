@@ -32,7 +32,7 @@ const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
 const namedSource = (source: string): string => englishPeopleNames.get(source)
   ?? ({ Razão: 'Reason', Gratuito: 'Free', 'Compra avulsa': 'Individual purchase', 'Recebido em jogo': 'Received in play', 'Fabricado em jogo': 'Crafted in play',
     'Lembrado com Sempre preparado': 'Recalled with Resourceful',
-    'Habilidade inicial': 'Starting perk', 'Habilidade de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
+    'Habilidade Inata': 'Innate perk', 'Habilidade de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
   ?? (source.startsWith('Habilidade de ') ? `Class perk (${namedSource(source.slice('Habilidade de '.length))})`
     : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 

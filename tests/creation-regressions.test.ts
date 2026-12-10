@@ -8,7 +8,7 @@ import { noWornClothing } from '@vagabond/domain/gear';
 import { readCharacterBackup } from '@vagabond/domain/backup';
 import { arrays, initialDecisions, skillIds } from '@vagabond/domain/choices';
 import type { Decisions } from '@vagabond/domain/choices';
-import { assignClassAttributes, attributePriorities, suggestTrainings } from '@vagabond/domain/creation-suggestions';
+import { assignClassAttributes, keyAttributeGroups, suggestTrainings } from '@vagabond/domain/creation-suggestions';
 import { serializeSheet } from '../apps/web/src/export/sheet';
 import { buyer } from './fixtures/purchases';
 
@@ -36,19 +36,26 @@ it('sorteia todo o catálogo com resultados únicos, incluindo Spellbook Preview
 
 it('a sugestão de distribuição preserva os valores da p. 20 e os atributos-chave do livro', () => {
     for (const heroClass of classes) {
-        const { key, low } = attributePriorities[heroClass.id];
-        const keys = key.flat();
+        const keys = keyAttributeGroups[heroClass.id].flat();
         expect(keys).toEqual(classReference[heroClass.id as keyof typeof classReference].stats);
         for (const values of arrays) {
             const base = assignClassAttributes(values, heroClass, '', () => 0.76);
             expect(Object.values(base).sort((a, b) => b - a)).toEqual(values);
             expect(keys.map((id) => base[id]).sort((a, b) => b - a)).toEqual(values.slice(0, keys.length));
-            expect(base[low]).toBe(values.at(-1));
             const withPotential = assignClassAttributes(values, heroClass, keys[0], () => 0.76);
             expect(withPotential[keys[0]]).toBeLessThan(7);
             expect(Object.values(withPotential).sort((a, b) => b - a)).toEqual(values);
         }
     }
+});
+
+it('permite que um atributo fora das sugestões receba tanto o maior valor restante quanto o menor', () => {
+    const luminary = classes.find(({ id }) => id === 'luminary')!;
+    const scores = arrays[6];
+    const first = assignClassAttributes(scores, luminary, '', () => 0.99);
+    const second = assignClassAttributes(scores, luminary, '', () => 0);
+    expect(first).toMatchObject({ awareness: 7, might: 6 });
+    expect(second).toMatchObject({ awareness: 7, might: 2 });
 });
 
 const dwarf: Decisions = {

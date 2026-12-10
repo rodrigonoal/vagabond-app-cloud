@@ -20,7 +20,7 @@ function showSheet(initial: Partial<Decisions>, isEnglish = false) {
     const change = (patch: Partial<Decisions>) => setState((previous) => ({ ...previous, ...patch }))
     const { magic, alchemy } = exportMagic(sheet, isEnglish)
     return <LanguageContext.Provider value={isEnglish ? 'en' : 'pt'}>
-      <Magic state={state} sheet={sheet} change={change} />
+      <Magic state={state} sheet={sheet} knownSheet={sheet} change={change} />
       <Alchemy state={state} sheet={sheet} change={change} />
       <output data-testid="export-preview">{JSON.stringify({ magia: magic, alquimia: alchemy })}</output>
     </LanguageContext.Provider>

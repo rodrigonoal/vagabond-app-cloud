@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { buyCreationItem, chooseCatalog } from './catalog'
+import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog'
 
 test('mantém o tema claro com o sistema escuro e uma preferência antiga', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -53,8 +53,8 @@ for (const [layout, width, height] of [['desktop', 1440, 940], ['mobile', 390, 8
     for (const [id, score] of Object.entries({ might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 })) {
       await page.locator(`#${id}`).selectOption(String(score))
     }
-    await page.locator('#train-0').selectOption('detect')
-    await page.locator('#train-1').selectOption('survival')
+    await reasonTraining(page, 'detect').check()
+    await reasonTraining(page, 'survival').check()
     await chooseCatalog(page, 'perk-initial', 'ambusher')
     await buyCreationItem(page, 'light-armor', 'armadura leve')
     await buyCreationItem(page, 'dagger', 'adaga')

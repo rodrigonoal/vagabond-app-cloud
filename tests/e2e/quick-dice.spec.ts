@@ -115,7 +115,7 @@ test.describe('rolador no celular', () => {
     await page.goto('/')
     const launcher = page.getByRole('button', { name: 'Rolador de dados' })
     await expect(launcher).toHaveCount(0)
-    const title = page.locator('#perk-initial .catalog-detail .marked-title')
+    const title = page.locator('#perk-initial summary .marked-title').filter({ hasText: 'Instinto Natural' })
     await expect(title.getByRole('img', { name: 'Homebrew' })).toBeVisible()
     const centerOffset = await title.evaluate((element) => {
       const [text, icon] = Array.from(element.children, (child) => child.getBoundingClientRect())

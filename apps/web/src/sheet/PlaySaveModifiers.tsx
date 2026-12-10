@@ -145,6 +145,11 @@ export function PlaySaveModifiers({ sheet, tracking, shape }: { sheet: Character
   if (active.has('prone')) notes.set('prone', { label: statusRules.prone[language].name,
     text: t('Vulnerável contra ataques corpo a corpo e em Resistências de Reflexo.', 'Vulnerable against Melee attacks and on Reflex Saves.') })
 
+  if (!shape && sheet.effectiveSize) notes.set('effective-size', {
+    label: t(traitTitles.hulking, 'Hulking'),
+    text: t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.'),
+  })
+
   return notes.size > 0 && <ul className="play-rule-notes" aria-label={t('Modificadores de Resistência', 'Save modifiers')}>
     {[...notes].map(([id, { label, text }]) => <li key={id}>{label && <><strong>{label}</strong> · </>}{text}</li>)}
   </ul>

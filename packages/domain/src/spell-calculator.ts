@@ -133,6 +133,10 @@ function price({ base, deliveryUpcast, discount, damage, effect, both, limit, ma
   }
 }
 
+export function spellDamageExplodesOnOne(sheet: Pick<Character, 'countPerk'>) {
+  return sheet.countPerk('vehement-magic') > 0
+}
+
 export function estimateSpell(sheet: Character, draft: SpellEstimate, resources: CastingResources = {}) {
   const {
     spellId, delivery, mode, deliverySteps = 0, lineWidthSteps = 0, lineHeightSteps = 0, imbueTargets = 1,
@@ -208,7 +212,7 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
     damageDice: damage ? {
       count: 1 + damageSteps,
       sides: damageSides,
-      explodesOnOne: sheet.countPerk('vehement-magic') > 0,
+      explodesOnOne: spellDamageExplodesOnOne(sheet),
     } : undefined,
     wardReaction: wardReaction ? { mana: wardReaction, missingMana: Math.max(0, wardReaction - currentMana) } : undefined,
   }

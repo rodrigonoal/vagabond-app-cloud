@@ -4,6 +4,7 @@ import type { Decisions } from '@vagabond/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 import { chooseCatalog, openCatalog } from './catalog'
+import { consultPerks } from './perk-visibility'
 
 const draftKey = 'vagabond-character-draft'
 
@@ -166,12 +167,11 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
 
   const rows = page.locator('#habilidades-jogo summary')
   const names = rows.locator('strong')
-  const visibility = page.getByRole('button', { name: 'Mostrar habilidades ocultas' })
   await expect(names).toHaveText([
     'Mobilidade Tática', 'Virtuoso', 'Afinação Perfeita',
-    'Extrovertido', 'Mobilidade Tática', 'Sortudo',
+    'Extrovertido', 'Mobilidade Tática',
   ])
-  await visibility.click()
+  await consultPerks(page, true)
   await expect(names).toHaveText([
     'Mobilidade Tática', 'Versatilidade', 'Virtuoso', 'Afinação Perfeita',
     'Extrovertido', 'Resistência a Venenos',
@@ -212,8 +212,11 @@ test('ordena habilidades de classe, talentos gerais e traços de ancestralidade 
   const secondLevel = page.locator('#progressao .creation-levels > details').first()
   await secondLevel.locator(':scope > summary').click()
   await expect(secondLevel.locator('summary').filter({ hasText: 'Afinação Perfeita' }).locator('small')).toHaveText('Barda · Nv. 2')
-  await expect(choices.locator('#perk-class-bard summary small')).toHaveText('Barda · Nv. 1')
-  await expect(choices.locator('#perk-initial summary small')).toHaveText('Nível 1')
+  const acquired = choices.locator(':scope > .text-blocks summary')
+  await expect(choices.locator('#perk-class-bard summary').filter({ hasText: 'Mobilidade Tática' }).locator('small')).toHaveText('Barda · Nv. 1')
+  await expect(acquired.filter({ hasText: 'Mobilidade Tática' }).locator('small')).toHaveText(['Hobbit'])
+  await expect(choices.locator('#perk-initial summary').filter({ hasText: 'Resistência a Venenos' }).locator('small')).toHaveText('Nível 1')
+  await expect(acquired.filter({ hasText: 'Resistência a Venenos' })).toHaveCount(0)
 })
 
 test('ajusta XP por toque, cancela uma prévia e avança sem restaurar recursos', async ({ browser }) => {
@@ -311,11 +314,10 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   await expect(secret).toHaveCount(0)
   await expect(affinity).toHaveCount(0)
   await expect(perks.getByText('Aptidão Élfica', { exact: true })).toHaveCount(0)
-  const showHidden = perks.getByRole('button', { name: 'Mostrar habilidades ocultas' })
-  await showHidden.click()
+  await consultPerks(page, true)
   await expect(secret).toContainText('Nível 3')
   await expect(affinity.locator('small')).toHaveText('Elfa')
-  await showHidden.click()
+  await consultPerks(page, false)
   const elvenSpell = page.locator('#magia-jogo .known-spells > details').filter({ hasText: /Marca Mística/i })
   await elvenSpell.locator('summary').click()
   await expect(elvenSpell).toContainText('1 Mana de desconto na Forma de Entrega, uma vez por rodada.')
@@ -376,9 +378,8 @@ test('guerreiro recebe estilo no nível 4 e talentos e habilidades repetidos mos
   await styles.locator('[data-option-id="pack-mule"]').click()
   await fourth.getByRole('button', { name: 'Confirmar avanço' }).click()
   const traits = page.locator('#habilidades-jogo')
-  const visibility = traits.getByRole('button', { name: 'Mostrar habilidades ocultas' })
   await expect(traits.locator('summary').filter({ hasText: /Estilo de Combate|Burro de Carga/i })).toHaveCount(0)
-  await visibility.click()
+  await consultPerks(page, true)
   await expect(traits.locator('summary').filter({ hasText: 'Estilo de combate' })).toContainText('Guerreiro · Nv. 4')
   await expect(traits.locator('summary').filter({ hasText: 'Burro de Carga ×2' })).toContainText('Nível 3')
   await expect(traits.locator('summary').filter({ hasText: /^Burro de CargaGuerreiro|^Burro de Carga\s*Guerreiro/ })).toContainText('Nv. 4')

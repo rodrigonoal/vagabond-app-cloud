@@ -50,7 +50,8 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
     burning: t('Aplique o dano manualmente em PV no início do turno. Registre as fontes e os danos na anotação.', 'Apply the damage to HP manually at the start of the turn. Record its sources and damage in the note.'),
     suffocating: t('Resolva a rolagem por rodada na mesa e ajuste a Fadiga manualmente.', 'Resolve the roll each round at the table and adjust Fatigue manually.'),
   }
-  const available = sheetConditionIds.filter((id) => !active.has(id) && !effects.immune.has(id))
+  const available = sheetConditionIds.filter((id) =>
+    !active.has(id) && !effects.immune.has(id) && !(id === 'berserk' && active.has('incapacitated')))
     .sort((left, right) => name(left).localeCompare(name(right), language))
   const close = () => { setSelection(undefined); setPendingNotes({}) }
   const add = () => {
@@ -71,7 +72,7 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
       <Plus size={16} aria-hidden="true" />{t('Adicionar', 'Add')}
     </button>
   }>
-    {active.size > 0 ? <ul className="play-condition-list">
+    {active.size > 0 && <ul className="play-condition-list">
       {[...active].map(([id, notes]) => {
         const [Icon, tone] = visuals[id]
         return <li key={id} data-tone={tone}>
@@ -88,7 +89,7 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
             aria-label={t(`Remover ${name(id)}`, `Remove ${name(id)}`)}><X size={16} aria-hidden="true" /></button>}
         </li>
       })}
-    </ul> : <p className="quiet play-condition-empty">{t('Nenhum estado ativo.', 'No active conditions.')}</p>}
+    </ul>}
     {active.has('burning') && <p className="quiet">{manual.burning}</p>}
     {active.has('suffocating') && <p className="quiet">{manual.suffocating}</p>}
     <PlayDialog title={t('Adicionar estados', 'Add conditions')} open={selection !== undefined} onClose={close} footer={

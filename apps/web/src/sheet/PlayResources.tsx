@@ -11,7 +11,6 @@ import { QuantityField, Section } from './controls'
 import { HelperText } from './HelperText'
 import { useT } from './language'
 import { PlayDialog } from './PlayDialog'
-import { PlayHealing } from './PlayHealing'
 import type { SheetProps } from './PeopleSheet'
 
 type ResourceId = 'hp' | 'mana' | 'fatigue' | 'luck' | 'study'
@@ -54,7 +53,7 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
   }
 
   return <Section id="recursos-jogo" title={t('Recursos', 'Resources')} lead={change && recoveryActions &&
-    <span className="play-heading-actions">
+    <span className="play-recovery-actions">
       <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => setRecovery('breather')}>{t('Pausa', 'Breather')}</button>
       <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => setRecovery('rest')}>{t('Descanso', 'Rest')}</button>
     </span>
@@ -89,7 +88,6 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
       })}
     </dl>
     {current.fatigue >= 5 && <p className="warning">{t('Fadiga 5: os PV atuais e máximos ficam em 0.', 'Fatigue 5: current and maximum HP are 0.')}</p>}
-    {change && recoveryActions && <PlayHealing sheet={sheet} state={state} change={change} />}
     {!!tracking?.castingHpSpent && <p className="quiet">{t(
       `Drenagem Vital · −${tracking.castingHpSpent} PV máximos até o Descanso.`,
       `Tap · −${tracking.castingHpSpent} max HP until you Rest.`,
@@ -107,7 +105,7 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
         : t('Confirme que comeu e bebeu água nesta Cena. Uma vez por Jornada, a Pausa recupera PV iguais à sua Força, até seu máximo atual.',
           'Confirm you ate and drank water this Scene. Once per Shift, a Breather restores HP equal to your Might, up to your current maximum.')}</p>
       {recovery === 'rest' && sheet.ancestry?.id === 'halfling' && recoveryPlan?.luck != null && <p className="quiet">{t(
-        `Astucioso: você ganha 1 ponto adicional de Sorte ao Descansar. Sorte após o Descanso: ${recoveryPlan.luck}.`,
+        `Sortudo: você ganha 1 ponto adicional de Sorte ao Descansar. Sorte após o Descanso: ${recoveryPlan.luck}.`,
         `Tricksy: you gain 1 extra Luck when you Rest. Luck after Rest: ${recoveryPlan.luck}.`,
       )}</p>}
       {recovery === 'rest' && !!tracking?.castingHpSpent && <p className="quiet">{t(

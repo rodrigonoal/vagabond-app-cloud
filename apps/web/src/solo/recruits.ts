@@ -3,7 +3,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import type { Character } from '@vagabond/domain/character'
 import { arrays, coin, initialDecisions } from '@vagabond/domain/choices'
 import type { Decisions } from '@vagabond/domain/choices'
-import { assignClassAttributes, attributePriorities, suggestTrainings } from '@vagabond/domain/creation-suggestions'
+import { assignClassAttributes, keyAttributeGroups, suggestTrainings } from '@vagabond/domain/creation-suggestions'
 import { rollQuickDice } from '@vagabond/domain/quick-roll'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'
 import type { Text } from './catalog'
@@ -80,7 +80,7 @@ export function createRecruit(draw: RecruitDraw): { choices: Decisions; characte
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 4294967296
   }
-  const potential = draw.ancestry === 'human' ? attributePriorities[heroClass]!.key[0]![0]! : ''
+  const potential = draw.ancestry === 'human' ? keyAttributeGroups[heroClass]![0]![0]! : ''
   const choices: Decisions = {
     ...initialDecisions, name, gender: draw.names[2] % 2 ? 'masculine' : 'feminine', notes: quirk[0],
     ancestry: draw.ancestry, heroClass, array, base: assignClassAttributes(arrays[array]!, entry, potential, random), potential,

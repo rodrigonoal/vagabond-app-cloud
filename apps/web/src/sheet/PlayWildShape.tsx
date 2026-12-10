@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import Button from '@mui/material/Button'
 import { PawPrint } from 'lucide-react'
-import { planConcentration } from '@vagabond/domain/concentration'
+import { isPreparationDelivery, planConcentration } from '@vagabond/domain/concentration'
 import { druidFormsAt } from '@vagabond/domain/player-creatures'
 import { modifierTotal, sheetConditionEffects, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
@@ -47,7 +47,9 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
   const label = t('Forma da fera', 'Beast form')
   const record = (id: string) => {
     if (!plan.next || blocker) return
-    change({ tracking: { ...trackConcentration(tracking, plan.next), wildShape: id } })
+    const prior = isPreparationDelivery(tracking?.concentrationDeliveries?.[polymorph])
+      ? trackConcentration(tracking, active.filter((entry) => entry !== polymorph)) : tracking
+    change({ tracking: { ...trackConcentration(prior, plan.next), wildShape: id } })
     setPending(undefined)
   }
   const revert = () => {

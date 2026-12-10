@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { buyer } from '../fixtures/purchases'
 import { readCharacterBackup } from '@vagabond/domain/backup'
@@ -13,6 +13,31 @@ async function switchToEnglish(page: Page) {
   await page.getByRole('button', { name: 'EN — English' }).tap()
   await page.getByRole('button', { name: 'Close menu' }).tap()
 }
+
+function inventoryRowHeights(inventory: Locator) {
+  return inventory.locator('.inventory-item-row').evaluateAll((rows) => rows.map((row) => ({
+    height: row.getBoundingClientRect().height - parseFloat(getComputedStyle(row).borderBlockStartWidth),
+    summary: row.querySelector(':scope > details > summary')!.getBoundingClientRect().height,
+  })))
+}
+
+test.describe('inventário com mouse', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false })
+
+  test('iguala a altura dos itens com e sem caixas de equipar no desktop', async ({ page }) => {
+    await page.addInitScript((choices) => {
+      localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+    }, { ...buyer, pack: 'knight', tracking: { hp: 4, luck: 4 } })
+    await page.goto('/#ficha')
+    const inventory = page.locator('#equipamento-jogo')
+    await inventory.locator(':scope > summary').click()
+    const rows = inventory.locator('.inventory-item-row')
+    await expect(rows.filter({ has: page.getByRole('checkbox') }).first()).toBeVisible()
+    await expect(rows.filter({ hasNot: page.getByRole('checkbox') }).first()).toBeVisible()
+    const heights = await inventoryRowHeights(inventory)
+    expect(new Set(heights.map(({ height }) => height)).size).toBe(1)
+  })
+})
 
 test('administra inventário no celular e conserva os recursos já registrados', async ({ page }) => {
   const tracking = {
@@ -47,12 +72,29 @@ test('administra inventário no celular e conserva os recursos já registrados',
   await expect(balance).toHaveText('Saldo 1 o 8 p 2 c')
   await inventory.locator('summary').first().tap()
   const groups = inventory.locator('.inventory-item-group')
-  await expect(groups.first().locator('summary')).toContainText('Adaga')
-  await expect(groups.last().locator('summary')).toHaveText([/Bolsa/, /Rações de Viagem/])
-  expect(await groups.first().locator('summary').evaluate((row) => row.getBoundingClientRect().height)).toBe(44)
+  const daggerSummary = groups.first().locator('.manual-entry-details > summary')
+  await expect(daggerSummary).toContainText('Adaga')
+  await expect(groups.last().locator('.manual-entry-details > summary')).toHaveText([/Bolsa/, /Rações de Viagem/])
+  const separators = [groups.last(), groups.last().locator('.inventory-item-row').nth(1)] as const
+  const [betweenGroups, betweenItems] = await Promise.all(separators.map((line) =>
+    line.evaluate((element) => getComputedStyle(element).borderBlockStart)))
+  expect(betweenGroups).toBe(betweenItems)
+  for (const { height, summary } of await inventoryRowHeights(inventory)) {
+    expect(summary).toBeGreaterThanOrEqual(44)
+    expect(height).toBeCloseTo(summary)
+  }
   const equipDagger = inventory.getByRole('checkbox', { name: 'Equipar · Adaga · Mão esquerda', exact: true })
   const daggerRight = inventory.getByRole('checkbox', { name: 'Equipar · Adaga · Mão direita', exact: true })
+  const [nameBox, rightBox, slotsBox] = await Promise.all([
+    daggerSummary.locator('span').boundingBox(), daggerRight.boundingBox(), daggerSummary.locator('small').boundingBox(),
+  ])
+  expect(nameBox!.x + nameBox!.width).toBeLessThan(rightBox!.x)
+  expect(rightBox!.x + rightBox!.width).toBeLessThan(slotsBox!.x)
   await equipDagger.check()
+  await expect(groups.first().locator('.manual-entry-details')).not.toHaveAttribute('open', '')
+  await daggerSummary.locator('span').tap()
+  await expect(groups.first().locator('.manual-entry-details')).toHaveAttribute('open', '')
+  await daggerSummary.locator('span').tap()
   await daggerRight.check()
   await expect(equipDagger).not.toBeChecked()
   await equipDagger.check()
@@ -86,8 +128,7 @@ test('administra inventário no celular e conserva os recursos já registrados',
   await expect(shop).toBeFocused()
   await expect(balance).toHaveText('Saldo 98 p 2 c')
   const daggers = inventory.locator('.manual-entry-details').filter({ hasText: /2 × Adaga/ })
-  await expect(daggers.locator('summary').first()).toBeVisible()
-  await daggers.locator('summary').first().tap()
+  await daggers.locator(':scope > summary > span').tap()
   await expect(daggers.getByLabel(/quantidade na carga|fora da carga/i)).toHaveCount(0)
 
   const readDraft = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!))

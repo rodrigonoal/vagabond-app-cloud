@@ -1,15 +1,43 @@
 # Auditoria de talentos na ficha de Jogar
 
-A caixa **hideable on play** indica a configuração para uma ficha com suas escolhas registradas. O botão de olho revela os talentos ocultos. A classificação é aplicada apenas à lista de Talentos em Jogar.
+A caixa marcada indica o padrão atual para uma ficha com as escolhas correspondentes registradas. O botão de olho revela as habilidades ocultas. A classificação só afeta a lista de Habilidades em Jogar; apenas Sortudo foi aplicado entre as novas recomendações.
 
 - **Incorporated** indica que o efeito aparece por inteiro em outra seção de Jogar.
 - **Grant** indica uma concessão já registrada durante a criação ou progressão. Uma escolha pendente mantém a habilidade disponível.
 - **Operational** indica uma regra de jogo sem representação completa em outra seção. Benefícios de momento, exceções e ativações permanecem acessíveis.
 
-A auditoria parte da lista de revisão fornecida e cobre 108 talentos gerais, 55 traços, 114 habilidades de classe e quatro variantes do Arlequim. A classificação de um talento concedido é avaliada independentemente de sua origem. Os traços com condições de visibilidade têm essas condições anotadas ao lado.
+A auditoria parte da lista de revisão fornecida e cobre 108 talentos gerais, 55 ocorrências de traços por ancestralidade, 114 habilidades de classe e quatro ocorrências herdadas pelo Arlequim. A classificação de um talento concedido é avaliada independentemente de sua origem.
 
 A implementação usa as informações já presentes em Ataques, Velocidades, Resistências, Perícias, Atributos, Recursos, Inventário e Feitiços. O peso das condições e limites foi conferido contra o texto, os dados derivados e o conteúdo que essas seções exibem.
 Em Ataques (Jogar) e no resumo de Combate (Editar), uma perícia de conjuração distinta da perícia da classe aparece junto ao feitiço correspondente. Ancestralidades conjuradoras, incluindo os Primordiais com seu feitiço fixo, permitem escolher qualquer perícia. Sem uma escolha manual, a ficha seleciona a perícia da classe conjuradora; se a classe não conjura, o campo fica em branco. O botão de sorteio usa a perícia da classe conjuradora ou, se não houver, sorteia entre as perícias com a menor dificuldade de teste calculada.
+
+## Reavaliação após as mudanças na ficha
+
+| Grupo | Entradas auditadas | Já ocultáveis em pelo menos um contexto | Candidatas condicionais |
+| --- | ---: | ---: | ---: |
+| Talentos gerais | 108 | 12 | 2 |
+| Traços de ancestralidade | 55 | 39 | 0 |
+| Habilidades de classe, incluindo as herdadas pelo Arlequim | 118 | 19 | 11 |
+| **Total** | **281** | **70** | **13** |
+
+Além das caixas marcadas, **Noturno** de Grimalkin, Infernal e Kobold fica oculto se o personagem tiver **Visão Noturna** por outra fonte. Esses números contam entradas de catálogo, não quantas linhas ficam ocultas em um personagem específico.
+
+| Recomendação | Habilidade | Onde o efeito já aparece e quando é seguro ocultar |
+| --- | --- | --- |
+| **Incorporated · aplicado** | **Sortudo** (Hobbit) | Recursos → Descanso informa **+1 ponto de Sorte** e mostra o total antes de confirmar. Inicia oculto quando esse lembrete está disponível. |
+| **Incorporated, condicional** | **Magia Explosiva** | Ataques → Conjurar informa que o dano explode no 1; a Calculadora também indica isso ao cotar dano. Ocultar só se o aviso cobrir os perfis aplicáveis: um perfil ocultado ou um feitiço sem base de dano na linha alternativa pode deixar a regra indisponível. |
+| **Incorporated, condicional** | **Cura Aprimorada** e **Cura Radiante** (Clérigo) | Ataques → Conjurar informa a explosão no 1 e, para o Clérigo, também no maior resultado. As duas precisam de avaliação independente: o aviso combinado cobre as duas regras, mas a linha de Conjurar pode ser ocultada. Fora da conjuração de classe, a nota por feitiço só cobre o conjunto de curas reconhecido por Ataques. |
+| **Incorporated, condicional** | **Ataque Furtivo** (Ladino e Arlequim; duas entradas) | Ataques repete o primeiro acerto elegível do turno, a exigência de Vantagem, as armas elegíveis, os dados e a Armadura ignorada. Ocultar só onde esse resumo pessoal é exibido. Não estender a decisão a **Arma Letal**: o Ladino tem uma ação adicional com custo em Sorte e a variante do Arlequim tem escopo de explosão diferente. |
+| **Incorporated, condicional** | **Contracorrente**, **Rancor**, **Vínculo de Almas** e **Crueldade** (Bruxa) | Maldição → Efeitos da Maldição mostra o bônus atualizado, o limite e a transferência, a propagação de dano e a Fraqueza. Manter as quatro regras acessíveis em Habilidades se não houver Maldição ativa ou a ficha não mostrar esse painel. |
+| **Incorporated, condicional** | **Precisão Letal** e **Predador Supremo** (Caçador) | Efeitos da Marca mostra o dano extra no próprio turno e a Fraqueza contra os próprios ataques. Só considerar ocultar com Marca ativa e painel disponível. **Instinto Assassino** vale para seres feridos mesmo sem uma Marca e deve continuar visível. |
+| **Incorporated, condicional** | **Arma Imbuída** (Cavaleiro Arcano) | Feitiços → Imbuir contínuo explica manter o feitiço na arma e abrir mão do Movimento para trocá-lo, mesmo sem arma empunhada. Sem o controle disponível, por exemplo em uma ficha ainda sem feitiços, o texto precisa permanecer. |
+| **Incorporated, condicional** | **Tempestade Interior** (Druida) | Resistências mostra a redução atual de Frio, Fogo e Choque na Forma Selvagem. Na forma normal, o lembrete não aparece; não ocultar nesse estado. |
+
+**Manter visíveis:** Retomar o Fôlego e Imposição de Mãos são resolvidos na mesa e continuam em Habilidades. Determinação Divina também altera a cura de Imposição de Mãos; as imunidades em Resistências não bastam. Fúria, Instinto de Matilha, Amorfo, Brutamontes e Voo de Harpia ainda têm condições ou exceções que seus indicadores não substituem. Escalador, Nadador e Andarilho não são só velocidades: as regras de terreno e, para Nadador, de sufocamento não aparecem de forma completa nos cartões. Aura Sagrada não é só o preparo registrado: o diálogo não informa o valor base do desconto de Aura, e não convém exigir uma cotação para descobri-lo. Atirador de Feitiços ainda não tem o limiar reduzido de crítico no teste de Conjuração. Os atalhos de criatura não substituem as regras de Companheiro Animal, Familiar e Invocador.
+
+**Revalidar padrões existentes em estados especiais:** Pontaria Letal e Indestrutível já ficam ocultos, mas, sem uma arma elegível na lista de Ataques, o bônus não tem representação ali. A mesma ressalva vale se o jogador ocultar todos os ataques que carregam o benefício. Essas lacunas são recomendações de revisão do padrão atual, não novas candidatas.
+
+**Cobertura da verificação:** 3.990 fichas renderizadas na matriz de 19 classes × 21 ancestralidades × 10 níveis, além de cenários de escolhas pendentes e das duas opções do Grande Final. As 108 entradas gerais foram renderizadas isoladamente, sem presumir que todo talento possa ser adquirido em toda ficha. Em Chromium, passaram 15 cenários focados, incluindo o olho, a recuperação e lembretes contextuais. Um cenário amplo de Forma Selvagem chegou até a Conjuração e parou com a Calculadora desabilitada; a redução de Tempestade Interior foi conferida separadamente nos níveis 2, 6 e 10, com e sem forma ativa. A matriz não simula todas as combinações de equipamento e estados da sessão.
 
 ## Talentos gerais · 108
 
@@ -40,7 +68,7 @@ Em Ataques (Jogar) e no resumo de Combate (Editar), uma perícia de conjuração
 - [ ] **Companheiro Animal** · `animal-companion` · **Operational**
 - [ ] **Contra-Ataque Arriscado** · `cross-counter` · **Operational**
 - [ ] **Criptozoólogo** · `cryptozoologist` · **Operational**
-- [ ] **Cura Aprimorada** · `assured-healer` · **Operational**
+- [ ] **Cura Aprimorada** · `assured-healer` · **Operational** · Candidata condicional; depende do aviso de cura em Conjurar.
 - [ ] **Cura Espinhosa** · `briar-healer` · **Operational**
 - [ ] **Curandeiro** · `medic` · **Operational**
 - [ ] **De Botuca** · `ambusher` · **Operational**
@@ -68,7 +96,7 @@ Em Ataques (Jogar) e no resumo de Combate (Editar), uma perícia de conjuração
 - [ ] **Invocador de Tempestades** · `storm-raiser` · **Operational**
 - [ ] **Língua de Prata** · `silver-tongued` · **Operational**
 - [ ] **Luz Celestial** · `celestial-illuminator` · **Operational**
-- [ ] **Magia Explosiva** · `vehement-magic` · **Operational**
+- [ ] **Magia Explosiva** · `vehement-magic` · **Operational** · Candidata condicional; depende dos avisos de dano em Conjurar e na Calculadora.
 - [x] **Mago de Batalha** · `gish` · **Incorporated** quando há Feitiços · A seção Feitiços indica que armas servem como Focos de Conjuração; o talento continua consultável pelo olho.
 - [ ] **Mãos Rápidas** · `deft-hands` · **Operational**
 - [ ] **Médium** · `medium` · **Operational**
@@ -179,7 +207,7 @@ Concede Visão Noturna, Mobilidade Tática.
 Concede Reflexos Felinos.
 
 - [x] **Garras** · `grimalkin-claws` · **Incorporated** · Escalada já aparece em Movimento e tamanho.
-- [ ] **Noturno** · `darksight` · **Operational** · Esta ancestralidade tem o traço direto, sem o talento Visão Noturna na lista. Sugiro deixar visível.
+- [ ] **Noturno** · `darksight` · **Operational** · Traço direto; só fica oculto se a ficha também tiver Visão Noturna de outra fonte.
 - [x] **Sempre de Pé** · `righting-reflex` · **Grant** · A regra continua no talento concedido Reflexos Felinos.
 
 ### Harpia
@@ -193,7 +221,7 @@ Concede Mobilidade Tática.
 
 - [x] **Ágil** · `nimble` · **Incorporated** · Reflexo já lembra a exceção de Desvantagem, e Mobilidade Tática continua na lista.
 - [x] **Destemido** · `fearless` · **Incorporated** · A nota de Vontade informa quando repetir a falha e o limite de uma vez por teste.
-- [ ] **Sortudo** · `tricksy` · **Operational**
+- [x] **Sortudo** · `tricksy` · **Incorporated** · Oculto quando Descanso oferece o lembrete de +1 Sorte.
 
 ### Humano
 
@@ -210,14 +238,14 @@ Concede um talento elegível pela Aptidão.
 ### Infernal
 
 - [x] **Magia Abissal** · `abyssal-magics` · **Incorporated** · Oculto quando Feitiços mostra o desconto e Ataques mostra a perícia da conjuração. Visível enquanto essas escolhas estiverem pendentes.
-- [ ] **Noturno** · `darksight` · **Operational** · Esta ancestralidade tem o traço direto, sem o talento Visão Noturna na lista. Sugiro deixar visível.
+- [ ] **Noturno** · `darksight` · **Operational** · Traço direto; só fica oculto se a ficha também tiver Visão Noturna de outra fonte.
 - [x] **Resistência Diabólica** · `devilish-resilience` · **Incorporated** · Resistências mostra a base de dano do feitiço escolhido. A ajuda sobre o tipo esclarece que a redução vale só contra dano daquele feitiço. Visível se a escolha estiver pendente.
 
 ### Kobold
 
 - [ ] **Armadilheiro** · `trap-craft` · **Operational**
 - [ ] **Instinto de Matilha** · `pack-instincts` · **Operational**
-- [ ] **Noturno** · `darksight` · **Operational** · Esta ancestralidade tem o traço direto, sem o talento Visão Noturna na lista. Sugiro deixar visível.
+- [ ] **Noturno** · `darksight` · **Operational** · Traço direto; só fica oculto se a ficha também tiver Visão Noturna de outra fonte.
 
 ### Lepus
 
@@ -237,7 +265,7 @@ Concede Visão Noturna.
 Concede uma escolha entre Brutamontes ou Burro de Carga.
 
 - [x] **Força Bruta** · `beefy` · **Grant** · A escolha concede o talento correspondente, que recebe avaliação própria.
-- [x] **Imponente** · `hulking` · **Incorporated** · Movimento e tamanho já indica o tamanho para Agarrar e Empurrar.
+- [x] **Imponente** · `hulking` · **Incorporated** · Resistências indica o tamanho para Agarrar e Empurrar na forma normal.
 - [x] **Noturno** · `darksight` · **Grant** · A regra continua no talento concedido Visão Noturna.
 
 ### Raijin

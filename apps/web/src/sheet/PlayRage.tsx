@@ -15,8 +15,9 @@ export function PlayRageButton({ state, sheet, change, disabled }: SheetProps & 
     }
   }
   return <button className="play-calculator-button play-rage-button" type="button" data-active={active}
-    aria-description={active ? t('Fúria ativa', 'Rage active') : undefined} disabled={disabled} onClick={toggle}>
+    title={active ? t('Encerrar Fúria', 'End Rage') : undefined}
+    aria-description={active ? t('Ative para encerrar a Fúria.', 'Activate to end Rage.') : undefined} disabled={disabled} onClick={toggle}>
     <Angry size={17} aria-hidden="true" />
-    {active ? t('Encerrar Fúria', 'End Rage') : t('Entrar em Fúria', 'Enter Rage')}
+    {active ? t('Em Fúria', 'Raging') : t('Entrar em Fúria', 'Enter Rage')}
   </button>
 }

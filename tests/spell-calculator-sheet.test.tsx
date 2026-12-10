@@ -41,11 +41,19 @@ describe('calculadora de magia na ficha', () => {
     expect(view.queryByRole('button', { name: /confirm|roll|cast the spell|spend Mana/i })).toBeNull()
   })
 
-  it('não oferece Glifo nem Imbuir como Formas de Entrega na Calculadora', () => {
-    const view = render(<SpellDeliveryCalculator sheet={sheet} currentMana={2} />)
+  it('ordena as Formas de Entrega por custo e não permite registrar preparo se não puder concentrar', () => {
+    const view = render(<SpellDeliveryCalculator sheet={sheet} currentMana={0} conditionIds={['dazed']}
+      onRecordCast={() => { throw new Error('Não deveria registrar Concentração') }} />)
     fireEvent.change(view.getByLabelText('Feitiço'), { target: { value: 'freeze' } })
     const delivery = view.getByRole('combobox', { name: 'Forma de Entrega' })
     expect(delivery.hasAttribute('disabled')).toBe(false)
-    expect(view.queryByRole('option', { name: /Glifo|Imbuir/i })).toBeNull()
+    const options = view.getAllByRole('option').slice(6).map((option) => option.textContent)
+    expect(options).toEqual([
+      'Imbuir · 0 Mana', 'Glifo · 0 Mana', 'Remota · 0 Mana', 'Toque · 0 Mana',
+      'Cubo · 1 Mana', 'Aura · 2 Mana', 'Cone · 2 Mana', 'Linha · 2 Mana', 'Esfera · 2 Mana',
+    ])
+    fireEvent.change(delivery, { target: { value: 'glyph' } })
+    expect(view.getByRole('button', { name: 'Conjurar' }).hasAttribute('disabled')).toBe(true)
+    expect(view.queryByRole('spinbutton')).toBeNull()
   })
 })

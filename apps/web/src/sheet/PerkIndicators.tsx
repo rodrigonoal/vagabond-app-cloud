@@ -71,13 +71,9 @@ export function PerkRequirements({ entry, slot }: { entry: Perk; slot?: Requirem
 
 export function perkSelectOptions(entries: Perk[], language: Language, slot?: RequirementSlot, unavailable: Perk[] = []) {
   const unavailableIds = new Set(unavailable.map(({ id }) => id))
-  return [...entries, ...unavailable].map((entry) => {
-    const disabled = unavailableIds.has(entry.id)
-    return {
-      id: entry.id, name: displayName(language, entry), disabled,
-      hint: disabled ? (language === 'en' ? 'Not available to this character yet' : 'Ainda indisponível para este personagem') : undefined,
-      titleIndicators: <PerkPurposeIcons entry={entry} tooltips={false} />,
-      indicators: <PerkRequirements entry={entry} slot={slot} />,
-    }
-  }).sort((a, b) => a.name.localeCompare(b.name, language))
+  return [...entries, ...unavailable].map((entry) => ({
+    id: entry.id, name: displayName(language, entry), disabled: unavailableIds.has(entry.id),
+    titleIndicators: <PerkPurposeIcons entry={entry} tooltips={false} />,
+    indicators: <PerkRequirements entry={entry} slot={slot} />,
+  })).sort((a, b) => Number(a.disabled) - Number(b.disabled) || a.name.localeCompare(b.name, language))
 }

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Dices, Minus, Plus } from 'lucide-react'
+import { Check, Dices, Minus, Plus } from 'lucide-react'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Select from '@mui/material/Select'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import type { ComponentProps, ReactNode } from 'react'
-import type { Issue } from '@vagabond/domain/choices'
+import type { Area, Issue } from '@vagabond/domain/choices'
 import { rollDice } from '@vagabond/rulebook/roll-dice'
 import type { DiceExpression } from '@vagabond/rulebook/roll-dice'
 import { useT } from './language'
 import { MechanicalParagraphs } from './MechanicalText'
 import { HelperText } from './HelperText'
+import { usePlayPanelGrip } from './PlayDesktopGrid'
 
 export type Option = { id: string; name: string; hint?: string; indicators?: ReactNode; titleIndicators?: ReactNode; disabled?: boolean }
 export const integerOptions = (min: number, max: number): Option[] => Array.from({ length: max - min + 1 }, (_, index) => {
@@ -166,11 +167,28 @@ export function QuantityField({ id, label, value, min, max, step = 1, onChange, 
   </div>
 }
 
-export function Section({ id, title, icon, lead, children }: { id: string; title: string; icon?: ReactNode; lead?: ReactNode; children: ReactNode }) {
+export function Section({ id, title, icon, lead, children, complete }: {
+  id: string; title: string; icon?: ReactNode; lead?: ReactNode; children: ReactNode; complete?: boolean
+}) {
+  const t = useT()
+  const grip = usePlayPanelGrip(id)
+  const completionId = complete ? `${id}-complete` : undefined
   return <Paper component="section" elevation={0} className="sheet-section" id={id} aria-labelledby={`${id}-heading`}>
-    <div className="section-heading"><h2 id={`${id}-heading`}>{icon}{titleCase(title)}</h2>{lead && <span className="quiet">{lead}</span>}</div>
+    <div className="section-heading">
+      <h2 id={`${id}-heading`} aria-describedby={completionId} {...grip}>
+        {icon}{titleCase(title)}{complete && <Check size={17} className="section-complete" aria-hidden="true" />}
+      </h2>
+      {lead && <span className="quiet">{lead}</span>}
+      {completionId && <span className="sr-only" id={completionId}>{t('Seção concluída', 'Section complete')}</span>}
+    </div>
     {children}
   </Paper>
+}
+
+export function EditorSection({ issues, blocked, ...props }: Omit<ComponentProps<typeof Section>, 'id' | 'complete'> & {
+  id: Area; issues: readonly Issue[]; blocked?: boolean
+}) {
+  return <Section {...props} complete={!blocked && !issues.some(({ area }) => area === props.id)} />
 }
 
 export function SectionJump({ label, links }: { label: string; links: readonly (readonly string[])[] }) {
@@ -193,12 +211,14 @@ export function SectionJump({ label, links }: { label: string; links: readonly (
   </label>
 }
 
+const isReasonTrainingField = ({ field, area }: Pick<Issue, 'field' | 'area'>) => area === 'treinos' && /^train-\d+$/.test(field)
+
 export function FieldIssues({ issues }: { issues: Issue[] }) {
   const t = useT()
   if (!issues.length) return null
   return <ul className="field-issues">{issues.map(({ area, field, text, severity }, index) =>
     <li key={`${field}-${index}`} className={severity}>
-      <a href={`#${field}`} onClick={(event) => {
+      <a href={`#${severity === 'pending' && isReasonTrainingField({ field, area }) ? 'skill-training-table' : field}`} onClick={(event) => {
         if (focusIssue({ field, area })) event.preventDefault()
       }}>{severity === 'error' && <strong>{t('Erro', 'Error')} · </strong>}{text}</a>
     </li>)}</ul>
@@ -206,11 +226,13 @@ export function FieldIssues({ issues }: { issues: Issue[] }) {
 
 export function focusIssue({ field, area }: Pick<Issue, 'field' | 'area'>) {
   const destination = document.getElementById(field === 'damage-base' ? 'spell-class-1' : field)
+    ?? (isReasonTrainingField({ field, area }) ? document.getElementById('skill-training-table') : null)
     ?? (area === 'equipamento' ? document.getElementById('compras') : null)
     ?? document.getElementById(`${area}-heading`)
   if (!destination) return false
   const target = destination.matches('.perk-picker, .spell-picker, .formula-picker, .starting-pack') ? destination.querySelector<HTMLElement>('select, [role="combobox"]') ?? destination
     : destination.matches('details') ? destination.querySelector<HTMLElement>(':scope > summary') ?? destination
+    : destination.id === 'skill-training-table' ? destination.querySelector<HTMLElement>('input:not(:disabled):not(:checked)') ?? destination
     : destination.matches('label, #wielding') ? destination.querySelector<HTMLElement>('input, select, button') ?? destination
       : destination
   for (let ancestor = target.parentElement; ancestor; ancestor = ancestor.parentElement) {

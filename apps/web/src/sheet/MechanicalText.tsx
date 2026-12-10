@@ -35,35 +35,41 @@ for (const [id, rule] of Object.entries(weaponProperties)) {
 }
 
 const numbers = String.raw`(?:\d*d\d+!?|Cd\d+!?|[+−-]\s?\d+(?:\s?d\d+)?(?:\s+Mana)?|\d+(?:[,.]\d+)?\s+(?:de\s+)?(?:Mana|Sorte|Luck|PV|HP|metros?|cm|ft|quadrados?|squares?|[Rr]odadas?|[Rr]ounds?|[Cc]enas?|[Ss]cenes?|minutos?|minutes?|[Jj]ornadas?|[Ss]hifts?|horas?|hours?))`
-const patternFor = (keys: Iterable<string>, terms: string[]) => {
+const patternFor = (keys: Iterable<string>, terms: string[], flags = 'gu') => {
   const words = [...new Set([...keys, ...terms])].sort((a, b) => b.length - a.length)
     .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  return new RegExp(`(?<![\\p{L}\\p{N}])(${words.join('|')}|${numbers})(?![\\p{L}\\p{N}])`, 'gu')
+  return new RegExp(`(?<![\\p{L}\\p{N}])(${words.join('|')}|${numbers})(?![\\p{L}\\p{N}])`, flags)
 }
-const patterns = {
-  pt: patternFor(help.pt.keys(), [
+const terms = {
+  pt: [
     ...Object.values(glossary.stats), ...Object.values(glossary.saves), ...Object.values(skills).map(({ name }) => name),
     ...Object.values(glossary.resources), ...Object.values(glossary.time), ...Object.values(glossary.movement),
     ...Object.values(glossary.rolls), glossary.actions.cast, glossary.casting.cast, 'Conjurações', 'Ação', 'Ações',
     'Conjura', 'Conjure', 'Conjuram', 'Conjurado', 'Conjurada', 'Conjurados', 'Conjuradas',
     'Turno', 'Turnos', 'Duração', 'Testes', 'Resistência', 'Resistências', 'Base de Dano', 'Dificuldade',
     'Teste de Conjuração', 'Testes de Conjuração', 'Perícia de Conjuração', 'Teste de Resistência', 'Testes de Resistência',
-  ]),
-  en: patternFor(help.en.keys(), [
+  ],
+  en: [
     ...Object.values(englishStats).filter((name) => name !== 'Reason'), ...Object.values(englishSkills),
     'Endure', 'Reflex', 'Will Save', 'Action', 'Actions', 'Cast', 'Casting', 'Cast Skill', 'Cast Check', 'Move', 'Speed',
     'Round', 'Rounds', 'Turn', 'Turns', 'Scene', 'Shift', 'Breather', 'Rest', 'Duration', 'Check', 'Checks',
     'Save', 'Saves', 'Damage Base', 'Crit', 'Difficulty', 'Mana', 'HP', 'Armor', 'Fatigue',
-  ]),
+  ],
+}
+const patterns = { pt: patternFor(help.pt.keys(), terms.pt), en: patternFor(help.en.keys(), terms.en) }
+const highlightPatterns = {
+  pt: patternFor(help.pt.keys(), [...terms.pt, ...Object.values(glossary.ranges)], 'giu'),
+  en: patternFor(help.en.keys(), [...terms.en, 'Reason', 'Will', 'Close', 'Near', 'Far', 'Casting Skill'], 'giu'),
 }
 
-export function MechanicalText({ text }: { text: string }) {
+export function MechanicalText({ text, interactive = true }: { text: string; interactive?: boolean }) {
   const language = useLanguage()
+  const pattern = (interactive ? patterns : highlightPatterns)[language]
 
   return <>
-    {distanceText(text, language === 'en').split(patterns[language]).map((part, index) => {
+    {distanceText(text, language === 'en').split(pattern).map((part, index) => {
       if (index % 2 === 0) return part
-      const topic = topics[language].get(help[language].get(part) ?? '')
+      const topic = interactive && topics[language].get(help[language].get(part) ?? '')
       return topic
         ? <HelperText key={index} toggle text={<>
           {topic.text.map((paragraph) => <p key={paragraph}>{distanceText(paragraph, language === 'en')}</p>)}

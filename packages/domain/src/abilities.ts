@@ -16,7 +16,7 @@ export const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 
 export type PerkSlot = { id: string; label: string; mode: 'normal' | 'fighter' | 'hunter' | 'witch'; grantedChoices?: readonly string[] }
 export type SpellSlot = { id: string; label: string; source: string; skill?: Skill; allowed?: readonly string[] }
-type KnownSpell = { entry: Spell; source: string; skill?: Skill; options?: Skill[]; discount?: number; extra?: { source: string; skill: Skill; discount: number }; secretSource?: string; temporary?: boolean; innate?: true; ancestryDeliveryDiscount?: number }
+type KnownSpell = { entry: Spell; source: string; choiceSlot?: string; skill?: Skill; options?: Skill[]; discount?: number; extra?: { source: string; skill: Skill; discount: number }; secretSource?: string; temporary?: boolean; innate?: true; ancestryDeliveryDiscount?: number }
 type PerkInstance = { entry: Perk; source: string; slot: string; decision?: PerkDecision }
 type Mod = { amount: number; source: string }
 type Facts = {
@@ -39,6 +39,8 @@ export function ancestryTrainingSkills(ancestry?: Ancestry): readonly Skill[] {
 }
 
 const skillName = (id: string) => validSkill(id) ? skills[id].name : id
+const hasRequiredTraining = (trained: Facts['trained'], any: readonly string[]) =>
+  any.some((id) => validSkill(id) && trained.has(id))
 
 export function perkRequirementsForSlot(perk: Perk, slot?: Pick<PerkSlot, 'mode' | 'grantedChoices'>): Requirement[] {
   if (slot?.grantedChoices) return []
@@ -53,7 +55,7 @@ export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignor
   if (mode === 'hunter' || mode === 'fighter') {
     const [training] = perkRequirementsForSlot(perk, slot)
     if (training?.kind !== 'training') return [mode === 'hunter' ? 'Exige uma habilidade com treino em Sobrevivência.' : 'Exige uma habilidade com treino de combate entre seus requisitos.']
-    return training.any.some((id) => facts.trained.has(id as Skill)) ? [] : [`Treino necessário: ${training.any.map(skillName).join(' ou ')}.`]
+    return hasRequiredTraining(facts.trained, training.any) ? [] : [`Treino necessário: ${training.any.map(skillName).join(' ou ')}.`]
   }
   const missing = mode === 'witch' && !perk.requires.some((rule) => rule.kind === 'training' && rule.any.includes(perkSlotTrainings.witch[0]))
     ? ['Exige uma habilidade com treino em Misticismo.'] : []
@@ -61,7 +63,7 @@ export function perkRequirements(perk: Perk, slot: PerkSlot, facts: Facts, ignor
     if (rule.kind === 'stat' && !ignoreStats && (facts.attributes[rule.stat] ?? -1) < rule.min) {
       missing.push(`${stats[rule.stat]} ${rule.min} ou mais.`)
     }
-    if (rule.kind === 'training' && !rule.any.some((id) => facts.trained.has(id as Skill))) {
+    if (rule.kind === 'training' && !hasRequiredTraining(facts.trained, rule.any)) {
       missing.push(`Treino em ${rule.any.map(skillName).join(' ou ')}.`)
     }
     if (rule.kind === 'spell' && !(rule.any.length ? rule.any.some((id) => facts.known.has(id)) : facts.known.size || guaranteedStartingSpell)) {
@@ -140,7 +142,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   }
 
   const acquired: PerkInstance[] = []
-  const slots: PerkSlot[] = [{ id: 'initial', label: 'Habilidade inicial', mode: 'normal' }]
+  const slots: PerkSlot[] = [{ id: 'initial', label: 'Habilidade Inata', mode: 'normal' }]
   if (ancestry?.perkGrantChoices) slots.unshift({
     id: 'ancestry-beefy', label: `Habilidade de ${traitTitles.beefy}`, mode: 'normal', grantedChoices: ancestry.perkGrantChoices,
   })
@@ -177,6 +179,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const entry = innateSpell && spellById.get(innateSpell)
     if (entry && (typeof innate.spell === 'string' || innate.spell.includes(entry.id))) {
       facts.known.set(entry.id, { entry, source: ancestry.name, skill: ancestryCastSkill,
+        choiceSlot: typeof innate.spell === 'string' ? undefined : 'ancestry',
         innate: true, ancestryDeliveryDiscount: innate.deliveryDiscount })
     } else {
       issue('magia', 'spell-ancestry', 'Escolha um dos feitiços de ancestralidade.', innateSpell ? 'error' : 'pending')
@@ -221,6 +224,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const entry = spellById.get(id)
     if (slot.id === 'elf' && elfOverlap) {
       const required = facts.known.get(id)
+      if (required && !elfReplaced) required.choiceSlot = slot.id
       if (classReplaced && !keepSecret && required && elfSkill) required.extra = { source: slot.source, skill: elfSkill, discount: 1 }
       continue
     }
@@ -229,7 +233,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
       continue
     }
     const elven = slot.id === 'elf' || slot.id === 'elf-replacement'
-    facts.known.set(id, { entry, source: slot.source, skill: slot.skill, ...(elven && { discount: 1, innate: true }) })
+    facts.known.set(id, { entry, source: slot.source, choiceSlot: slot.id, skill: slot.skill, ...(elven && { discount: 1, innate: true }) })
     if (!elven) classKnown.push(entry)
   }
   if (casting?.damageBase && !classKnown.some((entry) => entry.damageBase)) {
@@ -252,6 +256,11 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
       { kind: 'perk', slot: slot.id }, decision)
   }
   const studiedPerks: { entry: Perk; slot: PerkSlot; at: number }[] = []
+  const perksMissingTraining = new Set<string>()
+  const checkPerkTraining = (slot: PerkSlot, entry: Perk | undefined) => {
+    if (entry && perkRequirementsForSlot(entry, slot).some((rule) =>
+      rule.kind === 'training' && !hasRequiredTraining(facts.trained, rule.any))) perksMissingTraining.add(slot.id)
+  }
   const reasons = (perk: Perk, slot: PerkSlot, decision?: PerkDecision) => {
     if (slot.grantedChoices) return slot.grantedChoices.includes(perk.id) ? [] : ['Escolha uma das habilidades concedidas pela ancestralidade.']
     const initialSlot = !slot.id.startsWith('level-')
@@ -281,8 +290,11 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     if (entry.choice === 'training') train(variant as Skill, entry.name)
     if (entry.choice === 'spell') {
       const shared = facts.known.get(variant!)
-      if (shared) shared.secretSource = entry.name
-      else facts.known.set(variant!, { entry: spellById.get(variant!)!, source: entry.name, options: secretSkills })
+      const choiceSlot = `perk-${slot.id}`
+      if (shared) {
+        shared.secretSource = entry.name
+        shared.choiceSlot = choiceSlot
+      } else facts.known.set(variant!, { entry: spellById.get(variant!)!, source: entry.name, choiceSlot, options: secretSkills })
     }
     acquired.push({ entry, source: slot.grantedChoices ? ancestry!.name : slot.label, slot: slot.id, decision })
     const revision = studiedPerk(slot, decision)
@@ -326,6 +338,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     if (admitted.has(slot.id)) continue
     const decision = state.perks[slot.id]
     const entry = decision && perkById.get(decision.id)
+    checkPerkTraining(slot, entry)
     const missing = entry ? reasons(entry, slot, decision).join(' ') : `Escolha ${slot.label.toLocaleLowerCase('pt-BR')}.`
     issue('habilidades', `perk-${slot.id}`, missing, decision ? 'error' : 'pending')
   }
@@ -358,7 +371,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
       ? spells.filter((entry) => !facts.known.has(entry.id)) : []
     if (choices.spell !== undefined || spellOptions.length) {
       const chosen = spellOptions.find(({ id }) => id === choices.spell)
-      if (chosen && heroClass) facts.known.set(chosen.id, { entry: chosen, source: heroClass.name, skill: classSkill })
+      if (chosen && heroClass) facts.known.set(chosen.id, { entry: chosen, source: heroClass.name, choiceSlot: `level-${level}`, skill: classSkill })
       else report('spell', choices.spell, 'Escolha um feitiço de classe que você ainda não conheça.')
     }
 
@@ -395,7 +408,10 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     }
     const advancePerks = opportunities.map(({ field, slot }) => {
       const decision = choices[field]
-      if (!admitted.has(slot.id)) report(field, decision, 'Escolha uma habilidade e cumpra seus requisitos e escolhas.')
+      if (!admitted.has(slot.id)) {
+        checkPerkTraining(slot, decision && perkById.get(decision.id))
+        report(field, decision, 'Escolha uma habilidade e cumpra seus requisitos e escolhas.')
+      }
       const options: Perk[] = []
       const unavailable: Perk[] = []
       for (const entry of perks) {
@@ -432,8 +448,8 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const entry = spellById.get(id)
     if (entry && !facts.known.has(id)) facts.known.set(id, { entry, source: classFeatureTitles['page-master'], skill: classSkill, temporary: true })
   }
-  const spellList = [...facts.known.values()].map(({ entry, source, skill, discount, options, extra, secretSource, temporary, innate, ancestryDeliveryDiscount }) => ({
-    entry, source, temporary, ancestryDeliveryDiscount, casts: [
+  const spellList = [...facts.known.values()].map(({ entry, source, choiceSlot, skill, discount, options, extra, secretSource, temporary, innate, ancestryDeliveryDiscount }) => ({
+    entry, source, choiceSlot, temporary, ancestryDeliveryDiscount, casts: [
       ...(skill ? [castProfile(skill, source, discount)] : []),
       ...(options ?? []).map((option) => castProfile(option, source)),
       ...(extra ? [castProfile(extra.skill, extra.source, extra.discount)] : []),
@@ -444,7 +460,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
 
   return {
     ancestry, heroClass, attributes, bonuses, trainings: facts.trained, trainingCount: trainingCount(),
-    perks: acquired, perkSlots: slots, spellSlots, spells: spellList, overlap: Boolean(overlapSource), overlapSource, overlapRuling,
+    perks: acquired, perkSlots: slots, perksMissingTraining, spellSlots, spells: spellList, overlap: Boolean(overlapSource), overlapSource, overlapRuling,
     classReplacementSource, multipleOverlap: elfOverlap && Boolean(secretOverlap), objectRulingCandidates,
     elfSkill, ancestryCastSkill, innateSpell: facts.known.get(innateSpell)?.innate ? innateSpell : undefined,
     castingSkill: classSkill ?? elfSkill ?? ancestryCastSkill,

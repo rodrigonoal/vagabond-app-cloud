@@ -33,7 +33,7 @@ export const spellTitles = {
   gust: 'Brisa',
   hold: 'Imobilizar',
   hymn: 'Calmaria',
-  junk: 'Conjurar objetos',
+  junk: 'Desfazer',
   kinesis: 'Telecinese',
   knock: 'Abrir',
   leech: 'Drenar vida',
@@ -66,7 +66,7 @@ export const formerSpellTitles: Readonly<Record<string, readonly string[]>> = {
   morph: ['Morph'], hand: ['Mão Etérea'], missile: ['Projéteis Arcanos'],
   amplify: ['Amplificar som'], aqua: ['Controlar Água', 'Criar ou destruir água'], babble: ['Voz de marionete'],
   blink: ['Teletransporte curto'], color: ['Cegueira cromática'], dispel: ['Dissipar Magia', 'Suspender magia'],
-  guide: ['Marcação mística'], gust: ['Rajada'], hymn: ['Hino de Serenidade'],
+  guide: ['Marcação mística'], gust: ['Rajada'], hymn: ['Hino de Serenidade'], junk: ['Conjurar objetos'],
   tempo: ['Alterar ritmo'], terraform: ['Moldar terra'], ward: ['Proteção'], zap: ['Descarga elétrica'],
 }
 

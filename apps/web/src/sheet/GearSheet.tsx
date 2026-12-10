@@ -7,16 +7,18 @@ import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { equipmentRules, startingPacks, commonPackItems, weaponProperties, startingPackName } from '@vagabond/rulebook/gear'
 import { equipmentRulesEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems, alchemyUseRules } from '@vagabond/rulebook/magic'
+import type { Spell } from '@vagabond/rulebook/magic'
 import { englishAlchemyUseRules } from '@vagabond/rulebook/magic-en'
-import { statusRules } from '@vagabond/rulebook/status'
-import { defaultPurchaseMaterialValue, itemById, itemKey, metalById, preferredAttackSkill, rangeLimits } from '@vagabond/domain/gear'
+import { damageDie } from '@vagabond/domain/attack-dice'
+import { defaultPurchaseMaterialValue, itemById, itemKey, metalById, organicMaulId, preferredAttackSkill, rangeLimits } from '@vagabond/domain/gear'
 import type { GearAttack } from '@vagabond/domain/gear'
-import type { OwnedImbueTarget, SheetTracking } from '@vagabond/domain/sheet-tracking'
+import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
+import { spellDamageExplodesOnOne } from '@vagabond/domain/spell-calculator'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { money } from '@vagabond/domain/choices'
 import { handLoadout } from '@vagabond/domain/gear-actions'
-import { QuantityField, Section, SelectField } from './controls'
+import { EditorSection, QuantityField, Section, SelectField } from './controls'
 import { englishSource } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
 import { EquipmentReference as ItemText } from './EquipmentReference'
@@ -27,9 +29,9 @@ import { usePackMarkers } from './PackIndicators'
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import { formatDistance } from '@vagabond/domain/distance'
-import { PlayDragonBreathButton, PlayHunterMark, PlayImbuedWeapon } from './PlayAttackAbilities'
+import { continualImbueFeature, PlayDragonBreathButton } from './PlayAttackAbilities'
 import { PlayBeastRules } from './PlayWildShape'
-import { PlayDialog } from './PlayDialog'
+import { PlayVisibilityDialog } from './PlayVisibilityDialog'
 import { HelperText } from './HelperText'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 
@@ -50,8 +52,8 @@ export function Gear({ state, sheet, change }: SheetProps) {
   const packOptions = startingPacks.map((entry) => ({
     id: entry.id, name: startingPackName(entry, state.gender, english), hint: packHint(entry.id),
     indicators: <RuleMarkers markers={markersFor(entry)} tooltips={false} />,
-  }))
-  return <Section id="equipamento" title={t('Equipamento', 'Equipment')} lead={<span className="play-heading-actions" id="compras">
+  })).sort((a, b) => Number(b.id === 'basic') - Number(a.id === 'basic') || a.name.localeCompare(b.name, language))
+  return <EditorSection id="equipamento" issues={sheet.issues} blocked={gear.capacity === null} title={t('Equipamento', 'Equipment')} lead={<span className="play-heading-actions" id="compras">
     <strong id="balance">{money(gear.balance, english)}</strong>
     <InventoryShop state={state} sheet={sheet} change={change} creation />
   </span>}>
@@ -67,7 +69,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
     </Button>}
     <div id="pack" className="starting-pack" data-selected-id={state.pack}>
       <SelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')}
-        value={state.pack} options={packOptions} onChange={(id) => change({ pack: id })} catalog
+        value={state.pack} options={packOptions} blank={t('Nenhum', 'None')} onChange={(id) => change({ pack: id })} catalog
         roll={{ dice: 'd66', option: (result) => startingPacks.find(({ roll }) => roll === String(result))?.id }} />
       {pack && <details className="reference catalog-detail" key={pack.id}>
         <summary><span className="marked-title">
@@ -86,6 +88,7 @@ export function Gear({ state, sheet, change }: SheetProps) {
         </article>
       </details>}
     </div>
+    {gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} showStatus />}
     {gear.restrained && <p className="warning">{t('Contido: a Força é insuficiente para a armadura vestida. A velocidade é 0 e a vulnerabilidade afeta ataques e Testes de Resistência.', 'Restrained: Might is too low for the worn armor. Speed is 0 and Vulnerable affects attacks and saves.')}</p>}
     <div className="inventory-list text-blocks" id="wielding"><InventoryItemGroups gear={gear}>{(line) => {
       const { item } = line
@@ -128,7 +131,6 @@ export function Gear({ state, sheet, change }: SheetProps) {
         </details>
       })}
     </div>
-    {gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} showWarning />}
     <details className="reference"><summary>{t('Regras de inventário e equipamento', 'Inventory and equipment rules')}</summary>
       {(english ? equipmentRulesEn : equipmentRules).map(({ name, description }) => <p key={name}><strong>{name}</strong> · <MechanicalText text={description} /></p>)}
     </details>
@@ -137,15 +139,14 @@ export function Gear({ state, sheet, change }: SheetProps) {
       {(english ? englishAlchemyUseRules : alchemyUseRules).map((text) => <p key={text}>{text}</p>)}
     </details>}
     {gear.metalConfirmations.map(({ id, pt, en }) => <p key={id} className="quiet">{t(pt, en)}</p>)}
-  </Section>
+  </EditorSection>
 }
 
-export function CastingEquipment({ sheet, change, showWarning = false }: Pick<SheetProps, 'sheet' | 'change'> & { showWarning?: boolean }) {
+export function CastingEquipment({ sheet, change, showStatus = false }: Pick<SheetProps, 'sheet' | 'change'> & { showStatus?: boolean }) {
   const language = useLanguage()
   const t = useT()
   const { gear } = sheet
   const ritual = sheet.countPerk('athame') > 0
-  const showStatus = showWarning || gear.castingEquipment?.ready
   if (!ritual && !showStatus) return null
   const daggers = gear.equipped.filter(({ line }) => line.item.id === 'dagger')
   const currentDagger = gear.ritualDagger
@@ -167,8 +168,7 @@ export function CastingEquipment({ sheet, change, showWarning = false }: Pick<Sh
   </div>
 }
 
-function useCastingEquipmentWarning({ castingEquipment, hands }: SheetProps['sheet']['gear']) {
-  const t = useT()
+export function castingEquipmentWarning({ castingEquipment, hands }: SheetProps['sheet']['gear'], t: ReturnType<typeof useT>) {
   if (!castingEquipment || castingEquipment.ready) return undefined
   return hands > 2 ? t('O equipamento em mãos excede o limite de duas mãos.', 'Held equipment exceeds the two-hand limit.')
     : t('Para Conjurar, libere as duas mãos ou segure um Foco válido.', 'To cast, free both hands or hold a valid Trinket.')
@@ -178,22 +178,23 @@ function CastingEquipmentStatus({ sheet }: Pick<SheetProps, 'sheet'>) {
   const t = useT()
   const language = useLanguage()
   const { castingEquipment } = sheet.gear
-  const warning = useCastingEquipmentWarning(sheet.gear)
+  const warning = castingEquipmentWarning(sheet.gear, t)
   if (!castingEquipment) return null
-  const { ready, focus, voiceTrinket } = castingEquipment
-  return <p role="status" className={ready ? 'quiet' : 'warning'}>
-    {warning ?? (focus ? <>{t('Foco de Conjuração em uso', 'Casting Trinket in use')} · {displayName(language, focus.item)}</>
+  const { focus, voiceTrinket } = castingEquipment
+  return <p role="status" className="quiet">
+    {warning ? <HelperText text={warning} toggle>
+      <button type="button" className="mechanic-help">{t('Conjuração bloqueada', 'Casting blocked')}</button>
+    </HelperText> : focus ? <>{t('Foco de Conjuração em uso', 'Casting Trinket in use')} · {displayName(language, focus.item)}</>
         : voiceTrinket ? t('Sua voz serve como Foco de Conjuração.', 'Your voice serves as a Casting Trinket.')
-        : t('As duas mãos estão livres para Conjurar.', 'Both hands are free for casting.'))}
+        : t('As duas mãos estão livres para Conjurar.', 'Both hands are free for casting.')}
   </p>
 }
 
-export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAttacksChange, virtuosoValor, tracking, onTrackingChange, onImbue, shape }: Pick<SheetProps, 'state' | 'sheet'> & {
+export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAttacksChange, virtuosoValor, tracking, onTrackingChange, shape }: Pick<SheetProps, 'state' | 'sheet'> & {
   play?: boolean; hiddenAttacks?: readonly string[]; onHiddenAttacksChange?: (ids: string[]) => void
   virtuosoValor?: boolean
   tracking?: SheetTracking
   onTrackingChange?: (tracking: SheetTracking) => void
-  onImbue?: (target: OwnedImbueTarget) => void
   shape?: CreatureProfile
 }) {
   const language = useLanguage()
@@ -222,9 +223,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const { gear } = sheet
   const effects = play ? sheetConditionEffects(sheet, tracking, shape) : undefined
   const conditions = effects?.active
-  const blocker = effects?.focusBlocker
-  const imbueBlocked = blocker && `${statusRules[blocker][language].name} · ${t('Não pode iniciar Imbuir.', 'Cannot start Imbue.')}`
-  const castingWarning = useCastingEquipmentWarning(gear)
+  const castingWarning = castingEquipmentWarning(gear, t)
   const { right } = handLoadout(state, gear)
   const rightAttack = right?.kind === 'weapon' ? `${right.line.key}-${right.copy}` : undefined
   const attackOrder = (id: string) => id === rightAttack ? 0 : id === 'unarmed' ? 2 : 1
@@ -233,35 +232,42 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const attackName = (attack: GearAttack) => {
     if (!english) return titleCase(attack.name)
     if (attack.id === 'unarmed') return 'Unarmed'
+    if (attack.id === organicMaulId) return 'Organic Sledgehammer'
     const weapon = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
     if (!weapon) return titleCase(attack.name)
     const { line, copy } = weapon
     return `${displayName(language, line.item)}${line.quantity > 1 ? ` (${copy})` : ''}`
   }
   const properties = language === 'en' ? weaponPropertiesEn : weaponProperties
-  const imbueChange = onTrackingChange && sheet.features.some(({ id }) => id === 'enspell') ? onTrackingChange : undefined
-  const weapons = attacks.filter(({ id }) => id !== 'unarmed').map((attack) => ({ id: attack.id, name: attackName(attack) }))
   const imbuedWeapon = tracking?.details?.['imbued-weapon']
-  const imbuedSpell = spellById.get(tracking?.details?.['imbued-spell'] ?? '')
+  const imbuedSpell = continualImbueFeature(sheet) && spellById.get(tracking?.details?.['imbued-spell'] ?? '')
   const focusedImbues = (tracking?.concentration ?? []).flatMap((id) => {
     const target = tracking?.concentrationImbueTargets?.[id]
     const spell = spellById.get(id)
     return target && 'item' in target && spell ? [{ attackId: `${target.item}-${target.copy}`, spell }] : []
   })
-  const imbueFallback = imbuedSpell
-    ? !weapons.some(({ id }) => id === imbuedWeapon && visible(id))
-    : !weapons.some(({ id }) => visible(id))
   const classCastingSkill = sheet.heroClass?.casting?.skill
   const casting = sheet.skillList.find(({ id }) => id === classCastingSkill)
   const castTitle = t('Conjurar', 'Cast')
+  const explosiveDamage = spellDamageExplodesOnOne(sheet)
+  const explosiveHealing = sheet.countPerk('assured-healer') > 0
+  const radiantHealing = sheet.features.some(({ id }) => id === 'radiant-healer')
+  const castNotes = (spell?: Spell) => [
+    ...(explosiveDamage && (!spell || spell.damageBase)
+      ? [t('Dados de dano explodem no 1', 'Damage dice explode on a 1')] : []),
+    ...(explosiveHealing && (!spell || ['cure', 'hymn', 'life'].includes(spell.id))
+      ? [radiantHealing
+        ? t('Dados de cura explodem no 1 ou no máximo', 'Healing dice explode on a 1 or the highest result')
+        : t('Dados de cura explodem no 1', 'Healing dice explode on a 1')] : []),
+  ]
   const castCheck = ({ id, name, difficulty }: Pick<typeof sheet.skillList[number], 'id' | 'name' | 'difficulty'>) =>
     <div key={id}>{english ? englishSkills[id] : name} <strong>{difficulty ?? '—'}</strong></div>
   const castProfiles = [
-    ...(casting ? [{ id: 'class', name: castTitle, checks: [castCheck(casting)] }] : []),
+    ...(casting ? [{ id: 'class', name: castTitle, checks: [castCheck(casting)], notes: castNotes() }] : []),
     ...sheet.spells.flatMap(({ entry, casts }) => {
       const alternatives = new Map(casts.filter(({ id }) => id !== classCastingSkill).map((cast) => [cast.id, cast]))
       return alternatives.size ? [{
-        id: entry.id, name: `${castTitle} ${displayName(language, entry)}`, checks: [...alternatives.values()].map(castCheck),
+        id: entry.id, name: `${castTitle} ${displayName(language, entry)}`, checks: [...alternatives.values()].map(castCheck), notes: castNotes(entry),
       }] : []
     }),
   ]
@@ -281,7 +287,6 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           : <Eye size={16} aria-hidden="true" />}</button>
     </span> : load
   const ownAttacks = <>
-    {!play && castingWarning && <CastingEquipmentStatus sheet={sheet} />}
     {virtuosoValor && <p className="quiet play-attack-tags">
       {t('Valor · Vantagem nos Testes de ataque e Conjuração do grupo nesta rodada.',
         'Valor · The party has Favor on Attack and Cast Checks this Round.')}
@@ -294,25 +299,20 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
       {play && sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') && ` ${t('Todos os dados de dano desse ataque podem explodir.',
         'All damage dice for that attack can explode.')}`}
     </p>}
-    {onTrackingChange && sheet.features.some(({ id }) => id === 'hunters-mark')
-      && <PlayHunterMark sheet={sheet} tracking={tracking} onChange={onTrackingChange} />}
-    {imbueChange && !play && <PlayImbuedWeapon sheet={sheet} tracking={tracking} onChange={imbueChange} weapons={weapons} />}
-    {imbueChange && play && imbueFallback && <details className="play-attack-fallback">
-      <summary>{t('Arma Imbuída', 'Enspell')}{imbuedSpell && ` · ${displayName(language, imbuedSpell)}`}</summary>
-      <PlayImbuedWeapon sheet={sheet} tracking={tracking} onChange={imbueChange} weapons={weapons} blockedReason={imbueBlocked} />
-    </details>}
     {play ? <ul className="play-attacks" aria-label={t('Ataques disponíveis', 'Available attacks')}>
       {attacks.filter(({ id }) => visible(id)).map((attack) => {
-        const imbued = imbueChange && imbuedWeapon === attack.id ? imbuedSpell : undefined
-        const canImbue = attack.id !== 'unarmed' && (!imbuedSpell || imbued)
-        const equippedWeapon = gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)
+        const imbued = imbuedWeapon === attack.id ? imbuedSpell : undefined
         const focusedSpells = focusedImbues.filter(({ attackId }) => attackId === attack.id)
         const silver = attack.notes.find(({ id }) => id === 'blessed-weapon' || id === 'silver')
         const title = attack.notes.find(({ id }) => id === 'title-holder')
         const rangedCritical = badMedicine > 0 && attack.skills.some(({ id }) => id === 'ranged')
         const range = attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)
         const name = attackName(attack)
-        const critical = `${t('Crítico', 'Critical')} ${attack.critic}+`
+        const brutal = attack.properties.some(({ id, active }) => id === 'vicious' && active)
+        const roll = attack.mechanics.damage
+        const extraDie = brutal ? (roll.die || roll.steps ? damageDie(roll).sides : 1) : undefined
+        const critical = `${t('Crítico', 'Critical')} ${attack.critic}${extraDie !== undefined
+          ? ` + ${extraDie === 1 ? '1' : `d${extraDie}`}` : ''}`
         const extendedRange = attack.rangeFeet !== rangeLimits.close
         return <li key={attack.id}>
           <h3>{name}</h3>
@@ -321,15 +321,18 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             <AttackChecks attack={attack} compact />
           </div>
           {expandAttack(attack.id, name)}
-          {(attack.critic !== 20 || extendedRange || imbued || focusedSpells.length > 0 || attack.alternativeDamage) && <div className="play-attack-tags">
-            {attack.critic !== 20 && <span>{critical}</span>}
+          <div className="play-attack-tags">
+            <span>{critical}</span>
+            {attack.properties.filter(({ id, active }) => id !== 'vicious' && !(id === 'keen' && active && attack.critic < 20)).map(({ id, active }) => <span key={id}>
+              {properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}
+            </span>)}
             {extendedRange && <span>{range}</span>}
             {attack.alternativeDamage && <span>{t('Dano alternativo', 'Alternate damage')}: {attack.alternativeDamage}</span>}
-            {focusedSpells.map(({ spell }) => <strong key={spell.id} role="status">
+            {focusedSpells.map(({ spell }) => <span key={spell.id} role="status">
               {t('Imbuída', 'Imbued')}: {displayName(language, spell)}
-            </strong>)}
-            {imbued && <strong role="status">{t('Imbuída (contínua)', 'Imbued (continual)')}: {displayName(language, imbued)}</strong>}
-          </div>}
+            </span>)}
+            {imbued && <span role="status">{t('Imbuída (contínua)', 'Imbued (continual)')}: {displayName(language, imbued)}</span>}
+          </div>
           {rangedCritical && <p className="play-attack-tags quiet">
             {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
             {sheet.level >= 6 && ` · ${t('Dados Explosivos', 'Exploding Dice')}`}</p>}
@@ -341,8 +344,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             }).join(' · ') : t('Sem munição na carga.', 'No carried ammunition.')}
           </p></div>}
           <div className="play-attack-details" id={detailsId(attack.id)} hidden={!expanded.includes(attack.id)}>
-            <p>{critical} · {range}{attack.grip && <> · {attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</>}</p>
-            <AttackChecks attack={attack} showTraining />
+            <p>{range}{attack.grip && <> · {attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</>}</p>
             {attack.properties.map(({ id, active }) => {
               const note = id === 'thrown' ? attack.notes.find(({ id }) => id === 'knife-juggler') : undefined
               return <p key={id}><strong>{properties[id].name}</strong> · {properties[id].description}
@@ -351,13 +353,10 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             })}
             {silver && <p><strong>{t('Prateada', 'Silvered')}</strong> · {t(silver.pt, silver.en)}</p>}
             {title && <p>{t(title.pt, title.en)}</p>}
-            {onImbue && equippedWeapon && sheet.spells.length > 0 && <div className="play-ability-controls">
-              <button type="button" className="play-calculator-button" aria-haspopup="dialog" disabled={!!imbueBlocked}
-                onClick={() => onImbue({ item: equippedWeapon.line.key, copy: equippedWeapon.copy })}>{t('Imbuir', 'Imbue')}</button>
-              {imbueBlocked && !(imbueChange && canImbue) && <p className="quiet">{imbueBlocked}</p>}
-            </div>}
-            {imbueChange && canImbue && <PlayImbuedWeapon sheet={sheet} tracking={tracking} onChange={imbueChange}
-              weapons={weapons} cardWeapon={attack.id} blockedReason={imbueBlocked} />}
+            {attack.id === organicMaulId && <p><MechanicalText text={t(
+              'Ao acertar, cause o mesmo dano ao alvo e ao Ser agarrado. Seus ataques mantêm o Agarrão. Se usar Defesa para reduzir o dano, o Ser agarrado sofre o dano integral.',
+              'On a hit, deal the same damage to the target and the grappled Being. Your attacks maintain the Grapple. If you reduce damage with Defense, the grappled Being takes the full damage.',
+            )} /></p>}
           </div>
         </li>
       })}
@@ -376,7 +375,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           <PlayDragonBreathButton tracking={tracking} onChange={onTrackingChange} clear />
         </div>}
       </li>}
-      {castProfiles.filter(({ id }) => visible(`cast-${id}`)).map(({ id, name, checks }, index) => <li className="play-attack-magic" key={id}>
+      {castProfiles.filter(({ id }) => visible(`cast-${id}`)).map(({ id, name, checks, notes }, index) => <li className="play-attack-magic" key={id}>
         <div className="play-cast-title">
           <h3>{name}</h3>
           {index === 0 && castingWarning && <HelperText text={castingWarning} toggle>
@@ -384,6 +383,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           </HelperText>}
         </div>
         <div className="play-attack-checks play-magic-checks">{checks}</div>
+        {notes.length > 0 && <div className="play-attack-tags">{notes.map((note) => <span key={note}>{note}</span>)}</div>}
       </li>)}
     </ul> : <div className="attack-table-scroll">
       <table className="attack-table" aria-label={t('Ataques disponíveis', 'Available attacks')}>
@@ -439,21 +439,13 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         {ownAttacks}
       </details>
     </> : ownAttacks}
-    {onHiddenAttacksChange && <PlayDialog title={manageLabel} open={manageAttacks} onClose={() => setManageAttacks(false)}>
-      <ul className="play-attack-visibility">
-        {managedAttacks.map(({ id, name }) => <li key={id}>
-          <span>{name}</span>
-          <Button size="small" aria-label={hidden.has(id) ? t(`Mostrar ${name}`, `Show ${name}`) : t(`Ocultar ${name}`, `Hide ${name}`)}
-            onClick={() => onHiddenAttacksChange(hidden.has(id) ? [...hidden].filter((entry) => entry !== id) : [...hidden, id])}>
-            {hidden.has(id) ? t('Mostrar', 'Show') : t('Ocultar', 'Hide')}
-          </Button>
-        </li>)}
-      </ul>
-    </PlayDialog>}
+    {onHiddenAttacksChange && <PlayVisibilityDialog title={manageLabel} open={manageAttacks} onClose={() => setManageAttacks(false)}
+      items={managedAttacks.map((entry) => ({ ...entry, hidden: hidden.has(entry.id) }))}
+      onToggle={(id) => onHiddenAttacksChange(hidden.has(id) ? [...hidden].filter((entry) => entry !== id) : [...hidden, id])} />}
   </Section>
 }
 
-function AttackChecks({ attack, compact = false, showTraining = false }: { attack: Pick<GearAttack, 'skills' | 'properties'>; compact?: boolean; showTraining?: boolean }) {
+function AttackChecks({ attack, compact = false }: { attack: Pick<GearAttack, 'skills' | 'properties'>; compact?: boolean }) {
   const language = useLanguage()
   const t = useT()
   const best = preferredAttackSkill(attack.skills)
@@ -462,9 +454,9 @@ function AttackChecks({ attack, compact = false, showTraining = false }: { attac
   const extra = attack.properties.flatMap(({ id, active }) => active && id in maneuvers ? [maneuvers[id as keyof typeof maneuvers]] : [])
   const checkLabel = <>{language === 'en' ? englishSkills[best.id] : best.name} <strong>{best.difficulty ?? '—'}</strong></>
   return <>
-    <div>{checkLabel}{showTraining && best.trained && <span className="quiet"> · {t('Treinada', 'Trained')}</span>}</div>
+    <div>{checkLabel}</div>
     {!compact && extra.map((name) => <div className="attack-maneuver" key={name}>
-      {showTraining ? <><strong>{name}</strong> · </> : <small>{name}</small>}{checkLabel}
+      <small>{name}</small>{checkLabel}
     </div>)}
   </>
 }

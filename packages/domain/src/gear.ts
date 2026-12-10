@@ -20,6 +20,10 @@ export const noWornClothing = 'none'
 export const rangeNames = glossary.ranges
 export const rangeLimits = { close: 5, near: 30 } as const
 export const gripNames = { '1h': 'Uma mão', '2h': 'Duas mãos', versatile: 'Versátil' }
+export const organicMaulId = 'organic-maul'
+const organicMaulProfile: WeaponProfile = {
+  skills: ['brawl'], properties: ['defense'], range: 'close', grip: '2h', damage: 4, die: true,
+}
 
 export function weaponGrips(item: GearItem): Grip[] {
   const grip = item.weapon?.grip
@@ -290,7 +294,11 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     ? { line: dagger, copy: state.ritualDagger.copy } : undefined
   if (state.heldFocus && !heldFocus) issue('equipamento', 'held-focus', 'Escolha um Foco válido que esteja na carga.', 'error')
   if (state.ritualDagger && !ritualDagger) issue('equipamento', 'ritual-dagger', 'A adaga ritual precisa estar na carga e exige a habilidade Adaga ritual.', 'error')
-  const hands = equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1), heldFocus?.hands ?? 0)
+  const incapacitated = state.tracking?.conditions?.some(({ id }) =>
+    id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
+  const organicMaul = state.tracking?.organicMaul === true && abilities.countPerk('bully') > 0
+    && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus
+  const hands = organicMaul ? 2 : equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1), heldFocus?.hands ?? 0)
   const weaponSlots = equipped.reduce((sum, { line }) => sum + (line.equippedSlots ?? 0), 0)
   if (hands > 2 || weaponSlots > inventoryRules.equippedWeaponSlots) {
     issue('equipamento', 'wielding', 'Use no máximo duas mãos e três espaços de armas equipadas.', 'error')
@@ -310,14 +318,15 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const akimbo = abilities.countPerk('akimbo-trigger') > 0 && equipped.length === 2
     && weaponSlots <= inventoryRules.equippedWeaponSlots
     && equipped.every(({ grip, line }) => grip === '1h' && line.item.weapon?.skills.includes('ranged'))
-  const incapacitated = state.tracking?.conditions?.some(({ id }) =>
-    id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
-  const raging = abilities.heroClass?.id === 'barbarian' && state.tracking?.conditions?.some(({ id }) => id === 'berserk')
+  const raging = !incapacitated && abilities.heroClass?.id === 'barbarian'
+    && state.tracking?.conditions?.some(({ id }) => id === 'berserk')
   const rageBonus = raging ? Math.floor(abilities.level / 4) : undefined
   const rageDamageReduction = raging && (!armor || wornArmor?.item.id === 'light-armor' || wornArmor?.item.armorWeight === 'light') ? 1 : 0
   const indestructible = vanguard ? Math.floor(abilities.level / 4) : 0
   const attacks = [
     ...(hands < 2 ? [describeAttack('unarmed', 'Desarmado', unarmed, '1h', abilities, lines, Boolean(restrained))] : []),
+    ...(organicMaul ? [describeAttack(organicMaulId, 'Marreta Orgânica', organicMaulProfile, '2h', abilities, lines,
+      Boolean(restrained), undefined, false, indestructible, rageBonus)] : []),
     ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
       Boolean(restrained), line.metal, akimbo, indestructible, rageBonus)),
   ]
@@ -340,7 +349,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     pack, balance, lines: sortedLines, customItems,
     capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, metalConfirmations,
+    armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, metalConfirmations,
   }
 }
 

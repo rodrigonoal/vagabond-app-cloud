@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { buyCreationItem, chooseCatalog, openCatalog, openCreationShop, shopItem } from './catalog'
+import { buyCreationItem, chooseCatalog, openCatalog, openCreationShop, reasonTraining, shopItem } from './catalog'
 import { downloadCharacter } from './export'
+import { buyer } from '../fixtures/purchases'
 
 const scores = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 }
 
@@ -23,13 +24,16 @@ test.beforeEach(async ({ page }) => { await page.goto('/') })
 test('preserva a escolha élfica aplicável após mudar a classe e o parecer de redundância', async ({ page }) => {
   await base(page, 'elf', 'druid')
   await page.locator('#ancestryTraining').selectOption('medicine')
-  await page.locator('#train-1').selectOption('brawl')
-  await page.locator('#train-0').selectOption('leadership')
+  await reasonTraining(page, 'leadership').check()
+  await reasonTraining(page, 'brawl').check()
   await pick(page, 'perk-initial', 'pack-mule')
   await pick(page, 'spell-class-1', 'ward')
   await pick(page, 'spell-elf', 'polymorph')
   await page.locator('#spell-overlap').selectOption('elf-replacement')
   await pick(page, 'spell-elf-replacement', 'burn')
+  await expect(page.locator('#spell-elf > details')).toHaveCount(0)
+  await expect(page.locator('#spell-elf-replacement > details summary')).toContainText('Combustão')
+  await expect(page.locator('#magia .known-spells > details summary')).toContainText('Metamorfose')
   await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
 
   await chooseCatalog(page, 'heroClass', 'rogue')
@@ -51,6 +55,8 @@ test('refaz a concessão de classe mantendo feitiços escolhidos e expondo vagas
   await pick(page, 'spell-elf', 'polymorph')
   await page.locator('#spell-overlap').selectOption('class-replacement')
   await pick(page, 'spell-class-replacement', 'burn')
+  await expect(page.locator('#spell-elf > details summary')).toContainText('Metamorfose')
+  await expect(page.locator('#magia .known-spells')).toHaveCount(0)
 
   await chooseCatalog(page, 'heroClass', 'wizard')
   await expect(page.locator('#spell-elf')).toHaveAttribute('data-selected-id', 'polymorph')
@@ -81,8 +87,9 @@ test('mantém o feitiço conhecido ao ganhar a concessão obrigatória e libera 
   await pick(page, 'spell-class-3', 'ward')
   await chooseCatalog(page, 'heroClass', 'druid')
   await expect(page.locator('#spell-class-1')).toHaveAttribute('data-selected-id', 'burn')
-  await expect(page.locator('.known-spells > details')).toHaveCount(2)
+  await expect(page.locator('#magia .known-spells > details')).toHaveCount(1)
   await expect(page.locator('.known-spells')).toContainText('Metamorfose')
+  await expect(page.locator('#spell-class-1 > details summary')).toContainText('Combustão')
   await expect(page.locator('.creation-progress .field-issues .error a[href^="#spell-"]')).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('Escudo Arcano')
   await page.getByRole('button', { name: 'Desfazer' }).press('Enter')
@@ -96,21 +103,115 @@ test('mantém o feitiço conhecido ao ganhar a concessão obrigatória e libera 
   await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')
 })
 
-test('mantém o talento escolhido e permite recuperar o pré-requisito após trocar de classe', async ({ page }) => {
+test('retira só a habilidade incompatível ao trocar de classe e permite desfazer', async ({ page }) => {
   await base(page, 'dwarf', 'rogue')
-  await page.locator('#train-0').selectOption('detect')
-  await page.locator('#train-1').selectOption('survival')
+  await reasonTraining(page, 'detect').check()
+  await reasonTraining(page, 'survival').check()
   await pick(page, 'perk-initial', 'ambusher')
   const exportButton = page.getByRole('button', { name: /^Exportar ficha/ })
   await expect(exportButton).toBeEnabled()
 
   await chooseCatalog(page, 'heroClass', 'vanguard')
   await expect(exportButton).toBeDisabled()
+  await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', '')
+  await expect(page.locator('#skill-training-count')).toHaveText('2/2 Treinamentos escolhidos')
+  await expect(reasonTraining(page, 'survival')).toBeChecked()
+  await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('De Botuca')
+  await page.getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', 'ambusher')
-  await expect(page.locator('.creation-progress').getByRole('link', { name: /Treino em Furtividade/ })).toBeVisible()
-  await page.locator('#train-1').selectOption('sneak')
   await expect(exportButton).toBeEnabled()
-  await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', 'ambusher')
+})
+
+test('retira habilidade sem a escolha final quando a troca de classe remove o treino exigido', async ({ page }) => {
+  await chooseCatalog(page, 'ancestry', 'dwarf')
+  await chooseCatalog(page, 'heroClass', 'wizard')
+  await pick(page, 'perk-initial', 'magical-secret')
+  await expect(reasonTraining(page, 'arcana')).toBeChecked()
+
+  await chooseCatalog(page, 'heroClass', 'magus')
+  await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', 'magical-secret')
+  await expect(reasonTraining(page, 'arcana')).toBeChecked()
+
+  await chooseCatalog(page, 'heroClass', 'vanguard')
+  await expect(reasonTraining(page, 'arcana')).not.toBeChecked()
+  await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', '')
+  await expect(page.locator('.creation-progress .field-issues .error a[href="#perk-initial"]')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', '')
+})
+
+test('mostra avisos repetidos no rodapé sem mover a ficha e expira o mais recente', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  const level = page.getByRole('button', { name: 'Editar nível', exact: true })
+  const select = page.getByLabel('Nível do personagem')
+  const setLevel = async (value: string) => {
+    await level.click()
+    await select.selectOption(value)
+    await expect(select).toBeHidden()
+  }
+  const notice = page.getByRole('status').filter({ hasText: 'níveis acima do selecionado' })
+  const identityTop = () => page.locator('#identidade').evaluate((element) => element.getBoundingClientRect().top + window.scrollY)
+  await setLevel('4')
+  const originalTop = await identityTop()
+  await page.clock.install()
+
+  await setLevel('3')
+  await expect(notice).toBeInViewport({ ratio: 1 })
+  await expect(notice.getByRole('button', { name: 'Desfazer' })).toBeVisible()
+  expect(await identityTop()).toBeCloseTo(originalTop)
+  const bounds = (await notice.boundingBox())!
+  expect(bounds.y + bounds.height).toBeGreaterThanOrEqual(770)
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(800)
+
+  await page.clock.runFor(3000)
+  await setLevel('2')
+  await page.clock.runFor(3000)
+  await expect(notice).toBeVisible()
+  await page.clock.runFor(2500)
+  await expect(notice).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Desfazer' })).toHaveCount(0)
+  expect(await identityTop()).toBeCloseTo(originalTop)
+
+  await setLevel('1')
+  await expect(notice).toBeVisible()
+  await page.evaluate(() => { location.hash = 'sobre' })
+  await expect(page.locator('#identidade')).toBeHidden()
+  await page.evaluate(() => { location.hash = 'ficha' })
+  await expect(page.locator('#identidade')).toBeVisible()
+  await expect(notice).toHaveCount(0)
+})
+
+test('reabre o talento de avanço ao perder um treino de classe, sem desfazer o nível', async ({ page }) => {
+  const draft = {
+    ...buyer, heroClass: 'rogue', trainings: { 0: 'brawl', 1: 'survival' },
+    progress: { xp: 3, milestones: 0, advances: [
+      { method: 'manual', choices: { stat: 'luck' } },
+      { method: 'manual', choices: { perk: { id: 'ambusher' } } },
+    ] },
+  }
+  await page.evaluate((choices) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, draft)
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
+  await chooseCatalog(page, 'heroClass', 'vanguard')
+  await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('De Botuca')
+  await page.reload()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices)
+  expect(saved.progress.advances.map(({ choices }: { choices: object }) => choices)).toEqual([{ stat: 'luck' }, {}])
+  expect(saved.perks.initial).toEqual({ id: 'pack-mule' })
+  await expect(reasonTraining(page, 'survival')).toBeChecked()
+})
+
+test('retira a habilidade que perde o requisito de atributo e conserva seu treino', async ({ page }) => {
+  await base(page, 'human', 'vanguard')
+  await page.locator('#potential').selectOption('awareness')
+  await reasonTraining(page, 'detect').check()
+  await pick(page, 'perk-initial', 'situational-awareness')
+  await page.locator('#potential').selectOption('reason')
+  await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', '')
+  await expect(reasonTraining(page, 'detect')).toBeChecked()
+  await expect(page.locator('#skill-training-count')).toHaveText('1/3 Treinamentos escolhidos')
 })
 
 test('preserva o talento extra entre duas classes quando ele é elegível para a nova concessão', async ({ page }) => {
@@ -187,11 +288,11 @@ test('adapta os ícones de armas do pacote aos atributos e treinamentos da ficha
   await expect(summary.getByRole('img', { name: finesse })).toBeVisible()
   await expect(summary.getByRole('img', { name: melee })).toHaveCount(0)
 
-  await page.locator('#train-0').selectOption('melee')
+  await reasonTraining(page, 'melee').check()
   await expect(summary.getByRole('img', { name: melee })).toBeVisible()
   await expect(summary.getByRole('img', { name: finesse })).toHaveCount(0)
 
-  await page.locator('#train-1').selectOption('brawl')
+  await reasonTraining(page, 'brawl').check()
   await pick(page, 'pack', 'monk')
   await expect(combobox.getByRole('img')).toHaveCount(0)
   await expect(summary.getByRole('img', { name: melee })).toBeVisible()
@@ -272,8 +373,8 @@ test('compra cinco punhados de ingredientes em Editar', async ({ page }) => {
 
 test('compra e retira baldes de 5 cobres sem confirmar o preço', async ({ page }) => {
   await base(page, 'dwarf', 'rogue')
-  await page.locator('#train-0').selectOption('detect')
-  await page.locator('#train-1').selectOption('survival')
+  await reasonTraining(page, 'detect').check()
+  await reasonTraining(page, 'survival').check()
   await pick(page, 'perk-initial', 'ambusher')
   const shop = await openCreationShop(page)
   const row = shopItem(shop, 'bucket')

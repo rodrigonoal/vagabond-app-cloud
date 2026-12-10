@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { buyCreationItem as buy, chooseCatalog, openCatalog, openCreationShop, shopItem } from './catalog';
+import { buyCreationItem as buy, chooseCatalog, openCatalog, openCreationShop, reasonTraining, shopItem } from './catalog';
 import { downloadCharacter } from './export';
+import { buyer } from '../fixtures/purchases';
 
 const normal = {
 	might: 4,
@@ -13,6 +14,10 @@ const normal = {
 	luck: 4,
 };
 const higherReason = { ...normal, reason: 4, luck: 3 };
+const portugueseSkills = [
+	'Armas Brancas', 'Briga', 'Acuidade', 'Furtividade', 'Atuação', 'Influência', 'Liderança',
+	'Detecção', 'Misticismo', 'Pontaria', 'Sobrevivência', 'Arcanismo', 'Medicina', 'Ofício',
+];
 
 async function base(
 	page: Page,
@@ -32,8 +37,8 @@ async function base(
 }
 
 async function training(page: Page, ...skills: string[]) {
-	for (const [index, skill] of skills.entries())
-		await page.locator(`#train-${index}`).selectOption(skill);
+	for (const skill of skills)
+		await reasonTraining(page, skill).check();
 }
 
 async function pick(page: Page, picker: string, id: string) {
@@ -70,6 +75,270 @@ const equip = (page: Page, item: string, hand?: 'esquerda' | 'direita') => page.
 	name: `Equipar · ${item}${hand ? ` · Mão ${hand}` : ''}`, exact: true,
 });
 
+test('ordena classes e pacotes pelo nome exibido, com o pacote Básico primeiro', async ({ page }) => {
+	for (const [locale, basic] of [['pt-BR', 'Básico'], ['en', 'Basic']]) {
+		if (locale === 'en') await page.getByRole('button', { name: 'EN — English' }).click();
+		for (const id of ['heroClass', 'pack']) {
+			const menu = await openCatalog(page, id);
+			const options = menu.locator('[data-option-id]:not([data-option-id=""])');
+			const names = await options.locator('.catalog-option > strong').allTextContents();
+			expect(names.length).toBeGreaterThan(1);
+			if (id === 'pack') {
+				await expect(options.first()).toHaveAttribute('data-option-id', 'basic');
+				expect(names.shift()).toBe(basic);
+			}
+			expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, locale)));
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+		}
+	}
+});
+
+test('começa com o pacote Básico e guarda a escolha de não usar pacote', async ({ page }) => {
+	const pack = page.getByRole('combobox', { name: 'Pacote inicial', exact: true });
+	const backpack = page.getByRole('checkbox', { name: 'Equipar · Mochila', exact: true });
+	await expect(pack).toHaveText('Básico');
+	await expect(backpack).toBeChecked();
+	await expect(page.locator('#balance')).toHaveText('2 o 85 p');
+
+	const menu = await openCatalog(page, 'pack');
+	await menu.getByRole('option', { name: 'Nenhum', exact: true }).click();
+	await expect(pack).toHaveText('Nenhum');
+	await expect(backpack).toHaveCount(0);
+	await expect(page.locator('#balance')).toHaveText('3 o');
+	await page.reload();
+	await expect(pack).toHaveText('Nenhum');
+	await expect(backpack).toHaveCount(0);
+});
+
+test('mantém o mesmo espaçamento entre as habilidades fixas na criação', async ({ page }) => {
+	await chooseCatalog(page, 'ancestry', 'kobold');
+	await chooseCatalog(page, 'heroClass', 'revelator');
+	const rows = page.locator('#habilidades .text-blocks > details');
+	await expect(rows.locator('summary .marked-title > span:first-child')).toHaveText([
+		'Armadilheiro', 'Instinto de Matilha', 'Noturno', 'Magia do Juramento', 'Aura Sagrada', 'Mago de Batalha',
+	]);
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		const gaps = await rows.evaluateAll((elements) => elements.slice(1).map((row, index) =>
+			row.getBoundingClientRect().top - elements[index].getBoundingClientRect().bottom));
+		expect(Math.min(...gaps)).toBeGreaterThan(0);
+		expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+	}
+});
+
+test('edita treinos de Razão pela tabela sem alterar os concedidos', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const fill = page.getByRole('button', { name: 'Preencher treinos livres' });
+	await expect(fill).toBeDisabled();
+	await expect(page.getByText('Escolha a classe e complete os atributos.', { exact: true })).toHaveCount(0);
+	await base(page, 'kobold', 'revelator');
+	const tables = page.locator('#skill-training-table');
+	const count = page.locator('#skill-training-count');
+	const filledSlots = count.locator('svg[fill="currentColor"]');
+	const spentSlots = count.locator('svg[fill="none"]');
+	const red = 'rgb(139, 48, 35)';
+	const gold = 'rgb(219, 167, 121)';
+	const detect = reasonTraining(page, 'detect');
+	const medicine = reasonTraining(page, 'medicine');
+	const brawl = reasonTraining(page, 'brawl');
+	await expect(tables.locator('thead').first().getByRole('columnheader')).toHaveText(['Perícia', 'Efetiva']);
+	for (const heading of await tables.locator('thead').all()) {
+		await expect(heading).toHaveCSS('clip-path', 'inset(50%)');
+	}
+	await expect(count).toHaveText('0/2 Treinamentos escolhidos');
+	await expect(filledSlots).toHaveCount(2);
+	await expect(filledSlots.first()).toHaveCSS('fill', red);
+	await expect(spentSlots).toHaveCount(0);
+	for (const skill of ['melee', 'craft', 'leadership']) {
+		await expect(reasonTraining(page, skill)).toBeChecked();
+		await expect(reasonTraining(page, skill)).toBeDisabled();
+		const star = tables.locator(`input[value="${skill}"] + svg`);
+		await expect(star).toHaveCSS('fill', gold);
+		await expect(star).toHaveCSS('stroke', red);
+	}
+	const rows = tables.locator('tbody tr');
+	const names = rows.locator('.skill-training-option strong');
+	await expect(names).toHaveText(portugueseSkills);
+
+	await detect.focus();
+	await detect.press('Space');
+	await expect(detect).toBeChecked();
+	await expect(count).toHaveText('1/2 Treinamentos escolhidos');
+	await expect(filledSlots).toHaveCount(1);
+	await expect(spentSlots).toHaveCount(1);
+	await expect(count.locator('svg').first()).toHaveAttribute('fill', 'none');
+	await expect(spentSlots.first()).toHaveCSS('stroke', red);
+	await expect(names).toHaveText(portugueseSkills);
+	const detectRow = rows.filter({ has: page.locator('input[value="detect"]') });
+	const brawlRow = rows.filter({ has: page.locator('input[value="brawl"]') });
+	await expect(detectRow.getByRole('cell').first().locator('svg')).toHaveCSS('fill', red);
+	await expect(brawlRow.getByRole('cell').first().locator('svg')).toHaveAttribute('fill', 'none');
+	await expect(detectRow.getByRole('cell').last()).toHaveText('8');
+	await expect(brawlRow.getByRole('cell').last()).toHaveText('16');
+	const detectHelp = detectRow.getByText('Detecção', { exact: true });
+	const tooltip = page.getByRole('tooltip');
+	await expect(detectHelp).toHaveCSS('text-decoration-line', 'none');
+	await detectHelp.hover();
+	await expect(tooltip).toContainText('Atributo: Percepção · Treinamento: Escolha de Razão');
+	await count.hover();
+	await expect(tooltip).toHaveCount(0);
+	await reasonTraining(page, 'influence').press('Tab');
+	await expect(detect).toBeFocused();
+	await expect(tooltip.filter({ hasText: 'Perceber perigos e evitar ser surpreendido.' })).toBeVisible();
+	await detect.press('Escape');
+	await expect(tooltip).toHaveCount(0);
+	await tables.getByText('Medicina', { exact: true }).click();
+	await expect(medicine).toBeChecked();
+	await expect(count).toHaveText('2/2 Treinamentos escolhidos');
+	await expect(filledSlots).toHaveCount(0);
+	await expect(spentSlots).toHaveCount(2);
+	await expect(brawl).toBeDisabled();
+	await expect(fill).toBeDisabled();
+	await expect(page.locator('#training-suggestion-status')).toHaveCount(0);
+	await count.hover();
+	await expect(tooltip).toHaveCount(0);
+	await detectHelp.click();
+	await expect(detect).not.toBeChecked();
+	await expect(fill).toBeEnabled();
+	await expect(filledSlots).toHaveCount(1);
+	await brawl.check();
+	await page.reload();
+	await expect(count).toHaveText('2/2 Treinamentos escolhidos');
+	await expect(spentSlots).toHaveCount(2);
+	await expect(brawl).toBeChecked();
+	await expect(medicine).toBeChecked();
+	await expect(detect).not.toBeChecked();
+	await fit(page);
+});
+
+test('limpa só os treinos de Razão, inclusive escolhas sem vaga', async ({ page }) => {
+	await page.evaluate((choices) => {
+		localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }));
+	}, { ...buyer, ancestry: 'human', heroClass: 'jester', resistance: '', base: higherReason,
+		potential: 'dexterity', ancestryTraining: 'brawl', classTrainings: { 0: 'craft' },
+		trainings: { 0: 'detect', 1: 'arcana', 2: 'ranged' } });
+	await page.reload();
+	const clear = page.getByRole('button', { name: 'Limpar treinos livres' });
+	const invalid = page.getByRole('button', { name: /Retirar treino sem vaga/ });
+	await expect(invalid).toBeVisible();
+
+	await clear.click();
+	await expect(invalid).toHaveCount(0);
+	await expect(clear).toBeDisabled();
+	await expect(page.locator('#skill-training-count svg[fill="currentColor"]')).toHaveCount(2);
+	await page.reload();
+	await expect(page.locator('#skill-training-count')).toHaveText('1/3 Treinamentos escolhidos');
+	for (const skill of ['detect', 'arcana', 'ranged']) {
+		await expect(reasonTraining(page, skill)).not.toBeChecked();
+		await expect(reasonTraining(page, skill)).toBeEnabled();
+	}
+	await expect(page.locator('#ancestryTraining')).toHaveValue('brawl');
+	await expect(page.locator('#class-train-0')).toHaveValue('craft');
+	for (const skill of ['finesse', 'brawl', 'craft']) {
+		await expect(reasonTraining(page, skill)).toBeChecked();
+		await expect(reasonTraining(page, skill)).toBeDisabled();
+	}
+});
+
+test('conta a escolha livre de ancestralidade como uma estrela extra', async ({ page }) => {
+	await base(page, 'elf', 'revelator');
+	const budget = page.locator('#skill-training-count');
+	const stars = budget.locator('svg');
+	const ancestry = page.locator('#ancestryTraining');
+	const chooseMedicine = reasonTraining(page, 'medicine');
+
+	await expect(budget).toHaveText('0/3 Treinamentos escolhidos');
+	await expect(budget.locator('svg[fill="currentColor"]')).toHaveCount(3);
+	await ancestry.selectOption('medicine');
+	await expect(budget).toHaveText('1/3 Treinamentos escolhidos');
+	await expect(stars.first()).toHaveAttribute('fill', 'none');
+	await expect(chooseMedicine).toBeChecked();
+	await expect(chooseMedicine).toBeDisabled();
+	await ancestry.selectOption('');
+	await expect(budget.locator('svg[fill="currentColor"]')).toHaveCount(3);
+	await expect(chooseMedicine).not.toBeChecked();
+
+	await chooseCatalog(page, 'ancestry', 'centaur');
+	await expect(ancestry).toBeVisible();
+	await expect(budget).toHaveText('0/2 Treinamentos escolhidos');
+	await expect(stars).toHaveCount(2);
+});
+
+test('agrupa as perícias por atributo e ordena pelo idioma em Jogar e Editar', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.addInitScript((choices) => {
+		localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }));
+	}, { ...buyer, tracking: { hp: 4, luck: 4 } });
+	await page.reload();
+	const playSection = page.locator('#pericias-jogo');
+	const playList = playSection.locator('.play-skill-list');
+	const playNames = playList.locator('.play-skill-help strong');
+	const trainingTable = page.locator('#skill-training-table');
+	const editNames = trainingTable.locator('.skill-training-option strong');
+	const englishSkills = [
+		'Brawl', 'Melee', 'Finesse', 'Sneak', 'Influence', 'Leadership', 'Performance',
+		'Detect', 'Mysticism', 'Ranged', 'Survival', 'Arcana', 'Craft', 'Medicine',
+	];
+
+	await expect(playNames).toHaveText(portugueseSkills);
+	await expect(playSection.getByRole('heading')).toHaveText(['Perícias']);
+	await expect(playList.locator('details, summary')).toHaveCount(0);
+	const playRows = playList.locator(':scope > li');
+	const playBoxes = await Promise.all((await playRows.all()).map(async (row) => (await row.boundingBox())!));
+	expect(playBoxes.slice(0, 7).map(({ x }) => x)).toEqual(Array(7).fill(playBoxes[0].x));
+	expect(playBoxes.slice(7).map(({ x }) => x)).toEqual(Array(7).fill(playBoxes[7].x));
+	expect(playBoxes[7].x).toBeGreaterThan(playBoxes[0].x);
+	expect(playBoxes[7].y).toBeCloseTo(playBoxes[0].y);
+	const tooltip = page.getByRole('tooltip');
+	const ranged = playList.getByRole('button', { name: /Pontaria/ });
+	await page.clock.install();
+	await ranged.hover();
+	await page.clock.runFor(200);
+	await expect(tooltip).toHaveCount(0);
+	await page.clock.runFor(250);
+	await expect(tooltip.locator('strong')).toHaveText(['Testes', 'Pontaria', 'Imediato', 'Desvantagem']);
+	await expect(tooltip.getByRole('button')).toHaveCount(0);
+	await page.getByRole('button', { name: 'EN — English' }).click();
+	await expect(playNames).toHaveText(englishSkills);
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await expect(editNames).toHaveText(englishSkills);
+	await expect(trainingTable.locator('tbody th')).toHaveCount(0);
+	await trainingTable.getByText('Finesse', { exact: true }).hover();
+	await expect(tooltip.getByText('Attack with finesse weapons and use a standard shield. Also used to pick locks or pickpocket items of 1 slot or less.', { exact: true })).toBeVisible();
+	await trainingTable.getByText('Melee', { exact: true }).hover();
+	await expect(tooltip.getByText('Attack with melee weapons and use shields.', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'PT — Português' }).click();
+	await expect(editNames).toHaveText(portugueseSkills);
+	await trainingTable.getByText('Acuidade', { exact: true }).hover();
+	await expect(tooltip.getByText('Atacar com armas de Acuidade e utilizar o escudo comum. Também serve para furtar itens de até 1 espaço e abrir fechaduras.', { exact: true })).toBeVisible();
+	await trainingTable.getByText('Armas Brancas', { exact: true }).hover();
+	await expect(tooltip.getByText('Atacar com armas brancas e usar escudos.', { exact: true })).toBeVisible();
+
+	const nameCells = trainingTable.locator('.skill-training-option');
+	const first = nameCells.first();
+	const secondHalf = nameCells.nth(7);
+	for (const column of await trainingTable.getByRole('table').all())
+		await expect(column.locator('tbody tr')).toHaveCount(7);
+	const left = (await first.boundingBox())!;
+	const right = (await secondHalf.boundingBox())!;
+	expect(right.x).toBeGreaterThan(left.x + left.width);
+	expect(right.y).toBeCloseTo(left.y);
+	await page.setViewportSize({ width: 390, height: 844 });
+	const top = (await first.boundingBox())!;
+	const bottom = (await secondHalf.boundingBox())!;
+	expect(bottom.x).toBeCloseTo(top.x);
+	expect(bottom.y).toBeGreaterThan(top.y + top.height);
+	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+	await playSection.getByText('Todas as perícias', { exact: true }).click();
+	await expect(playNames).toHaveText(portugueseSkills);
+	const firstMobilePlayRow = (await playRows.first().boundingBox())!;
+	const eighthMobilePlayRow = (await playRows.nth(7).boundingBox())!;
+	expect(eighthMobilePlayRow.x).toBeCloseTo(firstMobilePlayRow.x);
+	expect(eighthMobilePlayRow.y).toBeGreaterThan(firstMobilePlayRow.y);
+	await fit(page);
+});
+
 test('avisa quando a Conjuração exige trocar o equipamento em mãos', async ({
 	page,
 }) => {
@@ -78,20 +347,38 @@ test('avisa quando a Conjuração exige trocar o equipamento em mãos', async ({
 	await pick(page, 'perk-initial', 'resourceful');
 	for (const [index, spell] of ['burn', 'ward', 'sleep', 'light'].entries())
 		await pick(page, `spell-class-${index + 1}`, spell);
+	await pick(page, 'pack', 'basic');
 	const casting = page.locator('#casting-equipment');
 	const dagger = equip(page, 'Adaga', 'esquerda');
 	const focus = equip(page, 'Foco', 'direita');
 	const status = casting.getByRole('status');
 	const combat = page.locator('#combate');
+	const blocked = status.getByRole('button', { name: 'Conjuração bloqueada' });
+	const warningText = 'Para Conjurar, libere as duas mãos ou segure um Foco válido.';
 	await expect(status).toContainText('As duas mãos estão livres');
 	await buy(page, 'dagger', 'adaga');
 	await expect(dagger).not.toBeChecked();
 	await dagger.check();
-	await expect(combat.getByRole('status')).toContainText(
-		'libere as duas mãos',
-	);
+	await expect(blocked).toBeVisible();
+	const pack = page.locator('#pack > details > summary');
+	const firstItem = page.locator('#wielding .inventory-item-row > details > summary').first();
+	const position = async () => {
+		const [above, warning, below] = await Promise.all([pack.boundingBox(), blocked.boundingBox(), firstItem.boundingBox()]);
+		return !!above && !!warning && !!below && above.y + above.height <= warning.y && warning.y + warning.height <= below.y;
+	};
+	await expect.poll(position).toBe(true);
+	const viewport = page.viewportSize()!;
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect.poll(position).toBe(true);
+	await page.setViewportSize(viewport);
+	await expect(combat.getByRole('status')).toHaveCount(0);
+	await expect(page.getByText(warningText, { exact: true })).toHaveCount(0);
+	await blocked.focus();
+	await expect(page.getByRole('tooltip')).toHaveText(warningText);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('tooltip')).toHaveCount(0);
 	await buy(page, 'trinket', 'foco');
-	await expect(status).toContainText('segure um Foco válido');
+	await expect(blocked).toBeVisible();
 	await expect(focus).not.toBeChecked();
 	await expect(
 		page.getByRole('button', { name: /^Exportar ficha/ }),
@@ -105,14 +392,14 @@ test('avisa quando a Conjuração exige trocar o equipamento em mãos', async ({
 	expect(data.combate.maosOcupadas).toBe(2);
 
 	const item = page.locator('#buy-trinket');
-	await item.locator('summary').click();
+	await item.locator(':scope > summary > strong').click();
 	await expect(item.getByRole('spinbutton', { name: 'Quantidade deixada fora da carga' })).toHaveCount(0);
 	await item.getByRole('button', { name: 'Remover uma unidade comprada' }).click();
 	await expect(focus).toHaveCount(0);
 	await expect(dagger).toBeChecked();
-	await expect(status).toContainText('segure um Foco válido');
+	await expect(blocked).toBeVisible();
 	await pick(page, 'perk-initial', 'athame');
-	await expect(status).toContainText('segure um Foco válido');
+	await expect(blocked).toBeVisible();
 	await casting
 		.getByRole('combobox', { name: 'Adaga designada no ritual' })
 		.selectOption('dagger|1');
@@ -558,13 +845,23 @@ test('a decisão da mesa continua acessível antes de selecionar Arma instantân
 	const instant = talents.locator('[data-option-id="instant-weapon"]');
 	await expect(instant).toBeVisible();
 	await expect(instant).toBeDisabled();
-	await expect(instant).toContainText('Ainda indisponível para este personagem');
+	await expect(instant).toContainText('Feitiço que crie objetos');
+	await expect(instant).not.toContainText('Ainda indisponível para este personagem');
+	await expect(instant.locator('.catalog-option')).toHaveCSS('filter', 'grayscale(1)');
+	const availability = await talents.locator('[data-option-id]:not([data-option-id=""])').evaluateAll(
+		(options) => options.map((option) => option.getAttribute('aria-disabled') === 'true'),
+	);
+	expect(availability[0]).toBe(false);
+	expect(availability.at(-1)).toBe(true);
+	expect(availability).toEqual([...availability].sort());
 	await page.keyboard.press('Escape');
 	await page
 		.getByText('Arma Instantânea · Decisão da Mesa', { exact: true })
 		.click();
 	await page.locator('#object-spell-aqua').selectOption('confirmed');
-	await expect((await openCatalog(page, 'perk-initial')).locator('[data-option-id="instant-weapon"]')).toBeEnabled();
+	const availableInstant = (await openCatalog(page, 'perk-initial')).locator('[data-option-id="instant-weapon"]');
+	await expect(availableInstant).toBeEnabled();
+	await expect(availableInstant.locator('.catalog-option')).toHaveCSS('filter', 'none');
 	await page.keyboard.press('Escape');
 	await pick(page, 'perk-initial', 'instant-weapon');
 });
@@ -697,7 +994,7 @@ test('exibe pré-requisitos de talentos e símbolos de feitiços na ficha', asyn
 	const spell = page.locator('#spell-class-1').getByRole('combobox');
 	await expect(spell).toHaveText('Relâmpago');
 	await expect(spell.getByRole('img')).toHaveCount(0);
-	await expect(page.locator('#magia .known-spells summary').filter({ hasText: 'Relâmpago' })
+	await expect(page.locator('#spell-class-1 summary').filter({ hasText: 'Relâmpago' })
 		.getByRole('img', { name: 'Dano: Choque' })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
@@ -737,7 +1034,7 @@ test('a vaga de classe preserva a escolha explícita e exclui o feitiço já con
 	await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled();
 	await pick(page, 'spell-class-2', 'burn');
 	await expect(slot.getByRole('combobox').getByRole('img')).toHaveCount(0);
-	await expect(page.locator('#magia .known-spells summary').filter({ hasText: 'Combustão' })
+	await expect(slot.locator('summary').filter({ hasText: 'Combustão' })
 		.getByRole('img', { name: 'Dano: Fogo' })).toBeVisible();
 	await expect(slot.getByRole('status')).toHaveCount(0);
 	await expect(
@@ -766,28 +1063,25 @@ test('Afinidade mágica e Segredo arcano pedem escolhas próprias sem repetir fe
 	await expect(page.locator('#spell-class-1')).toHaveAttribute('data-selected-id', 'bless');
 });
 
-test('Mudança na Razão invalida treino extra e permite retirar decisão', async ({
+test('mudar a Razão ou a ancestralidade retira apenas os treinos incompatíveis', async ({
 	page,
 }) => {
-	await base(page, 'human', 'barbarian', { scores: higherReason });
+	await base(page, 'human', 'jester', { scores: higherReason });
 	await page.locator('#potential').selectOption('reason');
 	await page.locator('#ancestryTraining').selectOption('brawl');
+	await page.locator('#class-train-0').selectOption('craft');
 	await training(page, 'detect', 'arcana', 'ranged');
-	await pick(page, 'perk-initial', 'pack-mule');
-	await pick(page, 'perk-ancestry', 'new-training');
-	await page.locator('#variant-ancestry').selectOption('craft');
-	await expect(
-		page.getByRole('button', { name: 'Exportar ficha', exact: true }),
-	).toBeEnabled();
 	await page.locator('#potential').selectOption('dexterity');
-	await expect(
-		page.getByRole('button', { name: 'Exportar ficha', exact: true }),
-	).toBeDisabled();
-	await page.getByRole('button', { name: /Retirar treino sem vaga/ }).click();
-	const { data } = await exportData(page);
-	expect(
-		data.pericias.find(({ id }: { id: string }) => id === 'ranged').trained,
-	).toBe(false);
+	await expect(page.locator('#skill-training-count')).toHaveText('3/3 Treinamentos escolhidos');
+	await expect(reasonTraining(page, 'ranged')).not.toBeChecked();
+	await expect(page.getByRole('button', { name: /Retirar treino sem vaga/ })).toHaveCount(0);
+	await chooseCatalog(page, 'ancestry', 'elf');
+	await expect(page.locator('#skill-training-count')).toHaveText('2/3 Treinamentos escolhidos');
+	await expect(reasonTraining(page, 'arcana')).toBeChecked();
+	await expect(reasonTraining(page, 'detect')).toBeChecked();
+	await expect(reasonTraining(page, 'detect')).toBeDisabled();
+	await expect(page.locator('#ancestryTraining')).toHaveValue('brawl');
+	await expect(page.locator('#class-train-0')).toHaveValue('craft');
 });
 
 test('Guerreiro humano compra peças e resolve conflito de armas do kit no inventário', async ({

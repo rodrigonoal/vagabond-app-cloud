@@ -4,20 +4,25 @@ import { planConcentration, spellSupportsConcentration } from '@vagabond/domain/
 import type { Character } from '@vagabond/domain/character'
 import { planHex } from '@vagabond/domain/hex'
 import type { ActiveHex } from '@vagabond/domain/hex'
+import { planRaisedGroup, raiseSpell } from '@vagabond/domain/play-creatures'
+import type { RaisedBody, RaisedGroup } from '@vagabond/domain/play-creatures'
 import type { DeliveryId, estimateSpell, SpellMode } from '@vagabond/domain/spell-calculator'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { displayName, useLanguage, useT } from './language'
 import { PlayDialog } from './PlayDialog'
 import { HexTarget } from './PlayHex'
+import { RaisedCreaturePicker } from './PlayCreatures'
 import { QuickDiceRoller } from './QuickDiceRoller'
 
 type Cost = NonNullable<ReturnType<typeof estimateSpell>>['cast']
-export type CastRecord = { cost?: Pick<Cost, 'mana' | 'hp'>; focus?: { active: readonly string[]; spellId: string; delivery: DeliveryId }; hex?: ActiveHex }
+export type CastRecord = { cost?: Pick<Cost, 'mana' | 'hp'>; focus?: { active: readonly string[]; spellId: string; delivery: DeliveryId }; hex?: ActiveHex; raised?: RaisedGroup }
 
-export function SpellCastReview({ sheet, spell, mode, cost, delivery, active, focusBlocked, hex, account, heroId, onClose, onRecord }: {
+export function SpellCastReview({ sheet, spell, mode, cost, delivery, active, focusBlocked, hex, account, heroId, raiseLevel, hasSustainedRaise, onClose, onRecord }: {
   sheet: Character; spell: Spell; mode: SpellMode; cost: Cost; delivery: DeliveryId; active: readonly string[]
   focusBlocked?: boolean
   hex?: ActiveHex
+  raiseLevel?: number
+  hasSustainedRaise?: boolean
   account?: string; heroId?: string; onClose: () => void; onRecord: (record: CastRecord) => void
 }) {
   const t = useT()
@@ -28,13 +33,18 @@ export function SpellCastReview({ sheet, spell, mode, cost, delivery, active, fo
   const [pay, setPay] = useState(cost.mana + cost.hp > 0 && !cost.missingMana && !cost.missingHp)
   const [focus, setFocus] = useState(false)
   const [hexTarget, setHexTarget] = useState<string>()
+  const [bodies, setBodies] = useState<RaisedBody[]>([])
   const canPay = cost.mana + cost.hp > 0 && !cost.missingMana && !cost.missingHp
   const canResolve = dice === 'rolled' || dice === 'skipped'
   const plan = outcome === 'success' && mode !== 'damage' && spellSupportsConcentration(spell)
     ? planConcentration(sheet, active, spell.id) : undefined
   const canHex = outcome === 'success' && mode !== 'damage' && sheet.heroClass?.id === 'witch'
   const hexPlan = canHex && hexTarget !== undefined ? planHex(sheet, hex, hexTarget, { spellId: spell.id, delivery }) : undefined
+  const focusRecord = !focusBlocked && focus && plan?.next ? { active: plan.next, spellId: spell.id, delivery } : undefined
+  const raise = spell.id === raiseSpell && outcome === 'success' && mode !== 'damage' && raiseLevel !== undefined
+  const raised = raise && hexTarget === undefined ? planRaisedGroup(sheet, bodies, raiseLevel, !!focusRecord) : undefined
   const canRecord = canResolve && !!outcome && (!hexPlan || !!hexPlan.hex)
+    && (!raise || hexTarget !== undefined || !bodies.length || !!raised)
   const heading = t('Conjurar', 'Cast')
 
   return <PlayDialog title={`${heading} · ${displayName(language, spell)}`} open wide onClose={onClose} footer={
@@ -42,15 +52,16 @@ export function SpellCastReview({ sheet, spell, mode, cost, delivery, active, fo
       if (!canRecord) return
       onRecord({
         cost: pay && canPay ? { mana: cost.mana, hp: cost.hp } : undefined,
-        focus: !focusBlocked && focus && plan?.next ? { active: plan.next, spellId: spell.id, delivery } : undefined,
+        focus: focusRecord,
         hex: hexPlan?.hex,
+        raised,
       })
     }}>{t('Confirmar resultado', 'Confirm result')}</Button>
   }>
     {dice !== 'skipped' && <QuickDiceRoller account={account} heroId={heroId}
       embedded={{ initialPool: [{ sides: 20, count: 1 }], onRollState: (rolling) => {
         setDice(rolling ? 'rolling' : 'rolled')
-        if (rolling) { setOutcome(undefined); setFocus(false); setHexTarget(undefined) }
+        if (rolling) { setOutcome(undefined); setFocus(false); setHexTarget(undefined); setBodies([]) }
       } }} />}
     {dice === 'waiting' && <button className="text-button" type="button" onClick={() => setDice('skipped')}>
       {t('Resolver sem rolar', 'Resolve without rolling')}
@@ -61,7 +72,7 @@ export function SpellCastReview({ sheet, spell, mode, cost, delivery, active, fo
         <label className="check-field"><input type="radio" name={outcomeName} checked={outcome === 'success'}
           onChange={() => setOutcome('success')} />{t('Funcionou', 'Succeeded')}</label>
         <label className="check-field"><input type="radio" name={outcomeName} checked={outcome === 'failure'}
-          onChange={() => { setOutcome('failure'); setFocus(false); setHexTarget(undefined) }} />{t('Falhou', 'Failed')}</label>
+          onChange={() => { setOutcome('failure'); setFocus(false); setHexTarget(undefined); setBodies([]) }} />{t('Falhou', 'Failed')}</label>
       </fieldset>
       {cost.mana + cost.hp > 0 && <>
         <label className="check-field">
@@ -91,6 +102,12 @@ export function SpellCastReview({ sheet, spell, mode, cost, delivery, active, fo
         }} />{t('Aplicar Maldição', 'Apply Hex')}</label>
         {hexTarget !== undefined && <HexTarget target={hexTarget} onChange={setHexTarget} plan={hexPlan} transfers={sheet.level >= 4} />}
       </>}
+      {raise && hexTarget === undefined && <RaisedCreaturePicker level={raiseLevel} explosive={sheet.countPerk('infesting-burst') > 0}
+        bodies={bodies} onChange={setBodies} />}
+      {raised?.sustained && hasSustainedRaise && <p className="quiet" role="status">{
+        t('Concentrar nesta Conjuração substitui os mortos mantidos pela Conjuração anterior.',
+          'Focusing on this Casting replaces the undead sustained by the previous Casting.')
+      }</p>}
     </>}
   </PlayDialog>
 }

@@ -20,6 +20,62 @@ const campaignId = '00000000-0000-4000-8000-000000000021'
 
 const account = { id: owner, username: 'veramestre' }
 
+test('salva o layout de Jogar na nuvem só ao confirmar e o mantém separado por herói', async ({ context, page }) => {
+  const validated = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in validated)) throw new Error('Invalid baseline hero fixture')
+  const { state, character } = validated.backup
+  const now = new Date().toISOString()
+  let hero: HeroRecord = {
+    id, name: state.name, level: character.level, ancestry: state.ancestry, heroClass: state.heroClass,
+    estado: { ...state, tracking: { ...state.tracking, hp: 3 } }, rulesetVersion, schemaVersion,
+    revision: 1, createdAt: now, updatedAt: now, deletedAt: null,
+  }
+  const other = { ...hero, id: '00000000-0000-4000-8000-000000000012', name: 'Outra ficha',
+    estado: { ...hero.estado, name: 'Outra ficha' } }
+  let writes = 0
+  await context.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
+    if (pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
+    if (pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: false, canUseGmTools: false } })
+    if (pathname === '/api/v1/heroes') return route.fulfill({ json: { items: [hero, other], total: 2, limit: 20, offset: 0 } })
+    if (pathname === '/api/v1/heroes/' + other.id) return route.fulfill({ json: other })
+    if (pathname === '/api/v1/heroes/' + id) {
+      if (request.method() === 'PATCH') {
+        writes += 1
+        const { estado, revision } = request.postDataJSON() as Pick<HeroRecord, 'estado' | 'revision'>
+        expect(revision).toBe(hero.revision)
+        hero = { ...hero, estado, revision: revision + 1 }
+      }
+      return route.fulfill({ json: hero })
+    }
+    return route.fulfill({ status: 404, json: {} })
+  })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('/#ficha')
+  const open = async (name: string) => {
+    await page.getByRole('link', { name: 'Heróis', exact: true }).click()
+    await page.getByRole('button', { name: `Abrir ficha de ${name}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+  }
+  const columns = page.locator('#ficha .play-column')
+  const inventory = page.locator('#inventario-jogo h2')
+  await open(hero.name)
+  await expect(columns.nth(0).locator('#inventario-jogo')).toBeVisible()
+  await inventory.press('ArrowRight')
+  await expect(columns.nth(1).locator('#inventario-jogo')).toBeVisible()
+  expect(writes).toBe(0)
+  await page.getByRole('button', { name: 'Salvar alterações na nuvem' }).click()
+  await expect(page.getByText('Ficha salva na nuvem.', { exact: true })).toBeVisible()
+  expect(writes).toBe(1)
+  expect(hero.estado.tracking?.playLayout?.wide?.[1]).toContain('inventory')
+  await open(other.name)
+  await expect(columns.nth(0).locator('#inventario-jogo')).toBeVisible()
+  await open(hero.name)
+  await expect(columns.nth(1).locator('#inventario-jogo')).toBeVisible()
+})
+
 test('mantém os controles do cabeçalho juntos após resetar uma ficha com a conta conectada', async ({ context, page }) => {
   await context.route('**/api/v1/**', (route) => {
     const { pathname } = new URL(route.request().url())

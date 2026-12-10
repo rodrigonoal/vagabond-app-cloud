@@ -165,7 +165,7 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(page.locator('#habilidades-jogo details[open] .mechanics').first())
       await capture(page, info, 'habilidades-e-tracos')
       if (touch) await page.getByText('Todas as perícias', { exact: true }).click()
-      await expectContrast(page.locator('.play-skill-list summary').first())
+      await expectContrast(page.locator('.play-skill-help').first())
       await capture(page, info, 'pericias')
       await page.locator('#atributos-jogo > summary').click()
       await expectContrast(page.locator('#atributos-jogo dd').first())

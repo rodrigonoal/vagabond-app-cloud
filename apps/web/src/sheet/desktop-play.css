@@ -6,12 +6,36 @@
 .play-board[data-layout='wide'] {
   grid-template-columns: minmax(0, .87fr) minmax(0, 1.08fr) minmax(0, 1.05fr);
 }
-.play-board:not([data-layout='mobile']) > .play-column {
+.play-board:not([data-layout='mobile']) > .play-column,
+.play-desktop-columns > .play-column {
   display: flex;
   flex-direction: column;
   gap: .75rem;
   min-width: 0;
 }
+.play-desktop-columns { display: contents; }
+.play-desktop-columns > .play-column { align-self: stretch; position: relative; }
+.play-layout-panel { display: grid; gap: .75rem; position: relative; min-width: 0; }
+.play-layout-panel:not(:has(.sheet-section, .play-heading-actions, > p)) { display: none; }
+.play-layout-panel[data-play-panel='resources'] + [data-play-panel='conditions'],
+.play-layout-panel[data-play-panel='speeds'] + [data-play-panel='saves'] { margin-block-start: -.3rem; }
+.play-layout-panel h2[draggable='true'] { cursor: grab; user-select: none; }
+.play-layout-panel h2[draggable='true']:active { cursor: grabbing; }
+.play-layout-panel[data-dragging] { opacity: .55; }
+.play-layout-panel[data-drop-edge]::after,
+.play-desktop-columns > .play-column[data-drop-empty]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.play-layout-panel[data-drop-edge='before']::after { inset-block-start: -.36rem; }
+.play-layout-panel[data-drop-edge='after']::after { inset-block-end: -.36rem; }
+.play-desktop-columns > .play-column[data-drop-empty]::after { inset-block-start: 0; }
+.play-layout-reset { grid-column: 1 / -1; justify-self: start; }
 .character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .sheet-section { padding: .75rem; }
 .character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .section-heading {
   margin-bottom: .48rem;
@@ -22,7 +46,6 @@
 }
 .character-sheet .editor-column #identidade { margin: 0; padding: .75rem; }
 .editor-column .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.editor-column #atributos .attribute-toolbar { max-width: 24rem; }
 .editor-column #progressao > .field { max-width: 12rem; }
 .play-board:not([data-layout='mobile']) :is(.play-calculator-button, .play-condition-add, .inventory-shop-trigger) {
   min-height: 2rem;
@@ -38,10 +61,10 @@
 
 .play-board:not([data-layout='mobile']) .play-saves .save-grid { margin-top: 0; }
 .play-board:not([data-layout='mobile']) .play-saves .tip-trigger { min-height: 2.75rem; padding: .32rem .48rem; }
-.play-board:not([data-layout='mobile']) .speed-grid > div { padding: .28rem .42rem; }
+:is(.play-board:not([data-layout='mobile']), .editor-summary) .speed-grid > div { padding: .28rem .42rem; }
 .play-board:not([data-layout='mobile']) .speed-grid dd { display: block; line-height: 1.2; }
-.play-board:not([data-layout='mobile']) .speed-grid strong { display: block; font-size: 1.17rem; margin-block: .08rem; }
-.play-board:not([data-layout='mobile']) .speed-grid small { font-size: .79rem; }
+:is(.play-board:not([data-layout='mobile']), .editor-summary) .speed-grid strong { display: block; font-size: 1.17rem; margin-block: .08rem; }
+:is(.play-board:not([data-layout='mobile']), .editor-summary) .speed-grid small { font-size: .79rem; }
 .play-board:not([data-layout='mobile']) .speed-grid small + small::before { content: ' · '; }
 
 .character-sheet .play-board:not([data-layout='mobile']) .play-attributes { padding: 0; }
@@ -51,30 +74,17 @@
 .play-board:not([data-layout='mobile']) .play-stats dt { font-size: .87rem; }
 .play-board:not([data-layout='mobile']) .play-stats dd { line-height: 1.2; }
 
-.play-skill-table { container-type: inline-size; }
-.play-board .play-skill-table .play-skill-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 .55rem; }
-@container (min-width: 24rem) {
-  .play-board .play-skill-table .play-skill-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .play-skill-table .play-skill-list > li:has(details[open]) { grid-column: 1 / -1; }
-}
 .play-skill-table .play-skill-list > li {
   grid-template-columns: minmax(0, 1fr) 1.65rem;
   column-gap: .24rem;
-  align-items: start;
   padding-inline-end: .24rem;
 }
-.play-skill-table .play-skill-list > li:last-child { border-bottom: 1px solid var(--rule); }
-.play-skill-table .play-skill-list summary {
-  box-sizing: border-box;
-  align-items: center;
+.play-skill-table .play-skill-help {
   min-height: 2rem;
   padding-block: .24rem;
-  gap: .08rem .31rem;
   font-size: .93rem;
   line-height: 1.2;
 }
-.play-skill-table .play-skill-list summary strong { text-decoration: none; }
-.play-skill-table .play-skill-list summary:hover strong { text-decoration: underline; }
 .play-skill-table .skill-difficulty { font-size: 1.1rem; line-height: 1.25; }
 
 .play-board:not([data-layout='mobile']) .text-blocks { gap: .23rem; }

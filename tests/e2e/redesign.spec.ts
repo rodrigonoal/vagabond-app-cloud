@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { buyCreationItem, chooseCatalog } from './catalog';
+import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog';
 import { downloadCharacter } from './export';
 
 const scores = {
@@ -54,8 +54,8 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	).toHaveCount(0);
 	await expect(page.getByText('Treino do talento ancestral', { exact: true })).toHaveCount(0);
 
-	await page.locator('#train-0').selectOption('detect');
-	await page.locator('#train-1').selectOption('survival');
+	await reasonTraining(page, 'detect').check();
+	await reasonTraining(page, 'survival').check();
 	await chooseCatalog(page, 'perk-initial', 'ambusher');
 	await buyCreationItem(page, 'dagger', 'adaga');
 	await page.getByRole('checkbox', { name: 'Equipar · Adaga · Mão esquerda', exact: true }).check();
@@ -101,8 +101,8 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	const skills = page.locator('.play-skill-list');
 	await expect(skills).toBeVisible();
 	await expect(skills.getByRole('listitem')).toHaveCount(14);
-	const starredNames = skills.locator('li:has(.sheet-skill-star svg) summary strong');
-	const trained = ['Acuidade', 'Furtividade', 'Detecção', 'Sobrevivência', 'Pontaria'];
+	const starredNames = skills.locator('li:has(.sheet-skill-star svg) .play-skill-help strong');
+	const trained = ['Acuidade', 'Furtividade', 'Detecção', 'Pontaria', 'Sobrevivência'];
 	await expect(starredNames).toHaveText(trained);
 	await expect(skills.getByRole('button', { name: /^(Fixar|Desafixar) / })).toHaveCount(0);
 	await expect(page.locator('.play-board')).toHaveAttribute('data-layout', 'compact');
@@ -117,19 +117,19 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	expect(
 		await page.evaluate(() => document.documentElement.scrollWidth),
 	).toBe(768);
-	const inventory = page.locator('#equipamento-jogo');
-	const inventorySummary = inventory.locator(':scope > summary');
-	await expect(inventory).not.toHaveAttribute('open', '');
+	const mobileInventory = page.locator('#equipamento-jogo');
+	const inventorySummary = mobileInventory.locator(':scope > summary');
+	await expect(mobileInventory).not.toHaveAttribute('open', '');
 	await inventorySummary.press('Enter');
-	await expect(inventory).toHaveAttribute('open', '');
+	await expect(mobileInventory).toHaveAttribute('open', '');
 	await expect(inventorySummary).toBeFocused();
-	await expect(inventory.getByText('1 × Adaga', { exact: true })).toBeVisible();
+	await expect(mobileInventory.getByText('1 × Adaga', { exact: true })).toBeVisible();
 	await page.setViewportSize({ width: 1280, height: 800 });
 
 	await page.getByRole('button', { name: 'Editar', exact: true }).click();
 	await expect(page.locator('#identidade').getByText('Noturno', { exact: true })).toHaveCount(1);
 	await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel');
-	await expect(page.locator('#train-0')).toHaveValue('detect');
+	await expect(reasonTraining(page, 'detect')).toBeChecked();
 	await expect(page.locator('#perk-initial')).toHaveAttribute(
 		'data-selected-id',
 		'ambusher',
@@ -146,25 +146,25 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 test('atualiza as estrelas de treino ao alterar a classe', async ({ page }) => {
     await build(page, 'Hazel', 'draken', 'rogue');
     await page.locator('#resistance').selectOption('acid');
-    await page.locator('#train-0').selectOption('detect');
-    await page.locator('#train-1').selectOption('brawl');
+    await reasonTraining(page, 'detect').check();
+    await reasonTraining(page, 'brawl').check();
     await chooseCatalog(page, 'perk-initial', 'pack-mule');
     const play = page.getByRole('button', { name: 'Jogar', exact: true });
 	const create = page.getByRole('button', { name: 'Editar', exact: true });
     await play.click();
-    const starredNames = page.locator('.play-skill-list li:has(.sheet-skill-star svg) summary strong');
+    const starredNames = page.locator('.play-skill-list li:has(.sheet-skill-star svg) .play-skill-help strong');
     await expect(starredNames).toHaveText(['Briga', 'Acuidade', 'Furtividade', 'Detecção', 'Pontaria']);
     await create.click();
     await chooseCatalog(page, 'heroClass', 'merchant');
     await play.click();
     await page.getByRole('dialog', { name: 'Salvar Alterações?' }).getByRole('button', { name: 'Salvar e jogar' }).click();
-    await expect(starredNames).toHaveText(['Briga', 'Acuidade', 'Detecção', 'Ofício', 'Influência']);
+    await expect(starredNames).toHaveText(['Briga', 'Acuidade', 'Influência', 'Detecção', 'Ofício']);
 });
 
 test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 740 });
 	await page.goto('/');
-	const progress = page.locator('.creation-progress');
+	const progress = page.locator('.editor-summary .creation-progress');
 	await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
 	const lockedExport = page.getByRole('button', { name: 'Exportar ficha' });
 	await expect(lockedExport).toBeVisible();
@@ -209,11 +209,12 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await build(page, 'Hazel', 'human', 'druid');
     await page.locator('#potential').selectOption('might');
     await page.locator('#ancestryTraining').selectOption('medicine');
-    await page.locator('#train-0').selectOption('detect');
-    await page.locator('#train-1').selectOption('brawl');
+    await reasonTraining(page, 'detect').check();
+    await reasonTraining(page, 'brawl').check();
     await chooseCatalog(page, 'perk-initial', 'pack-mule');
     await chooseCatalog(page, 'perk-ancestry', 'pack-mule');
     await chooseCatalog(page, 'spell-class-1', 'burn');
+	await chooseCatalog(page, 'pack', '');
 	await page.reload();
 	const name = page.getByRole('textbox', { name: 'Nome do personagem' });
 	const reset = page.getByRole('button', {
@@ -240,7 +241,9 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
     await page.getByText('Todas as perícias', { exact: true }).click();
     const medicine = page.locator('.play-skill-list li').filter({ has: page.getByText('Medicina', { exact: true }) });
     await expect(medicine.locator('.sheet-skill-star svg')).toBeVisible();
-    await expect(medicine.locator('summary')).toHaveAccessibleName(/Treinada/);
+    await expect(medicine.locator('.play-skill-help')).toHaveAccessibleName(/Treinada/);
+    await medicine.getByRole('button', { name: /Medicina/ }).click();
+    await expect(page.getByRole('tooltip')).toContainText('métodos de cura sem magia');
 	await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
 	await reset.scrollIntoViewIfNeeded();
 	await expect(reset).toBeInViewport();
@@ -251,6 +254,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await expect(page.locator('.sheet-mode').getByRole('button')).toHaveCount(0);
 	await expect(reset).toHaveCount(0);
 	await expect(name).toHaveValue('');
+	await expect(page.locator('#pack-input')).toHaveText('Básico');
 	await page.reload();
 	await expect(name).toHaveValue('');
 	await expect(page.locator('#ancestry')).toHaveText('Selecione');
@@ -268,6 +272,18 @@ test.describe('conjurador no celular', () => {
 		reducedMotion: 'reduce',
 	});
 
+	test('toca no nome da perícia para alternar o treino sem abrir a explicação', async ({ page }) => {
+		await build(page, 'Érica', 'elf', 'magus');
+		const name = page.locator('#skill-training-table').getByText('Sobrevivência', { exact: true });
+		const survival = reasonTraining(page, 'survival');
+		await name.tap();
+		await expect(survival).toBeChecked();
+		await expect(page.getByRole('tooltip')).toHaveCount(0);
+		await name.tap();
+		await expect(survival).not.toBeChecked();
+		await expect(page.getByRole('tooltip')).toHaveCount(0);
+	});
+
 	test('conclui Cavaleiro Arcano elfo, joga e consulta feitiço em painel de largura total', async ({
 		page,
 	}) => {
@@ -278,7 +294,7 @@ test.describe('conjurador no celular', () => {
 			await document.fonts.ready;
 		});
 		await page.evaluate(() => window.scrollTo(0, 0));
-		const next = page.locator('.creation-progress > .field-issues a');
+		const next = page.locator('.editor-summary .creation-progress > .field-issues a');
 		await expect(next).toBeInViewport({ ratio: 1 });
 		expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 		const choice = page.locator((await next.getAttribute('href'))!);
@@ -286,10 +302,11 @@ test.describe('conjurador no celular', () => {
 		await expect(choice).toBeInViewport();
 		expect(await choice.evaluate((element) => element.contains(document.activeElement))).toBe(true);
 		await expect(page.locator('#ancestryTraining option[value="finesse"]')).toHaveText('[DEX] Acuidade');
-		await expect(page.locator('#train-0 option[value="survival"]')).toHaveText('[PER] Sobrevivência');
+		const survival = reasonTraining(page, 'survival');
+		await expect(page.locator('#skill-training-table').getByText('Sobrevivência', { exact: true })).toBeVisible();
 		await page.locator('#ancestryTraining').selectOption('medicine');
-		await page.locator('#train-0').selectOption('survival');
-		await page.locator('#train-1').selectOption('brawl');
+		await survival.check();
+		await reasonTraining(page, 'brawl').check();
 		await chooseCatalog(page, 'perk-initial', 'pack-mule');
 		await chooseCatalog(page, 'spell-class-1', 'ward');
 		await chooseCatalog(page, 'spell-class-2', 'burn');

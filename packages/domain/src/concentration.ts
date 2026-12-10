@@ -11,6 +11,8 @@ const abilityPrefix = 'ability-'
 const harpyFlight = `${abilityPrefix}harpy-flight`
 
 export const spellSupportsConcentration = (spell: Spell) => !/^contínua\b|\bsem concentração\b/i.test(spell.duration)
+export const isPreparationDelivery = (delivery: string | undefined): delivery is 'imbue' | 'glyph' =>
+  delivery === 'imbue' || delivery === 'glyph'
 
 export function concentrationEntry(id: string) {
   const spell = spellById.get(id)

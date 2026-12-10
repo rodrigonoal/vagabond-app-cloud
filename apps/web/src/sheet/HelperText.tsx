@@ -3,7 +3,7 @@ import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler, Pointe
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import Tooltip from '@mui/material/Tooltip'
 
-export function HelperText({ text, children, toggle = false, interactive = true }: {
+export function HelperText({ text, children, toggle = false, interactive = true, focusVisibleOnly = false, hoverDelay = 0 }: {
   text: ReactNode
   children: ReactElement<{
     onClick?: MouseEventHandler<HTMLElement>
@@ -14,6 +14,8 @@ export function HelperText({ text, children, toggle = false, interactive = true 
   }>
   toggle?: boolean
   interactive?: boolean
+  focusVisibleOnly?: boolean
+  hoverDelay?: number
 }) {
   const [active, setActive] = useState(false)
   const [pinned, setPinned] = useState(false)
@@ -38,8 +40,10 @@ export function HelperText({ text, children, toggle = false, interactive = true 
       children.props.onBlur?.(event)
     },
     onFocus: (event: Parameters<FocusEventHandler<HTMLElement>>[0]) => {
-      dismissed.current = false
-      setActive(true)
+      if (!focusVisibleOnly || event.target.matches(':focus-visible')) {
+        dismissed.current = false
+        setActive(true)
+      }
       children.props.onFocus?.(event)
     },
     onPointerLeave: (event: Parameters<PointerEventHandler<HTMLElement>>[0]) => {
@@ -54,7 +58,7 @@ export function HelperText({ text, children, toggle = false, interactive = true 
       if ('key' in event && event.key === 'Escape') dismiss()
       else setActive(false)
     }}
-    disableInteractive={!interactive} enterDelay={0} enterTouchDelay={350} placement="bottom"
+    disableInteractive={!interactive} enterDelay={hoverDelay} enterNextDelay={hoverDelay} enterTouchDelay={350} placement="bottom"
     slotProps={{ tooltip: { className: 'helper-text' } }}>
     {trigger}
   </Tooltip>

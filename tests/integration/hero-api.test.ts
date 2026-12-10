@@ -112,7 +112,12 @@ it('imports, retrieves, edits, advances, duplicates, exports, archives and resto
   expect((await call('', 'GET')).status).toBe(200)
   expect((await call(path, 'GET', undefined, 'outsider')).status).toBe(404)
 
-  const edit = { revision: 1, estado: { ...hero.estado, notes: 'Private note' } }
+  const playLayout = { wide: [
+    ['resources', 'attacks', 'creatures', 'inventory'],
+    ['speeds', 'conditions', 'saves', 'skills', 'attributes'],
+    ['hex', 'wild-shape', 'spells', 'focus', 'formulas', 'virtuoso', 'traits', 'hunter-mark'],
+  ] }
+  const edit = { revision: 1, estado: { ...hero.estado, notes: 'Private note', tracking: { ...hero.estado.tracking, playLayout } } }
   expect((await call(path, 'PATCH', { ...edit, owner_id: outsider })).status).toBe(422)
   expect((await call(path, 'PATCH', edit, 'outsider')).status).toBe(404)
   expect((await call(path + '?revision=1', 'DELETE', undefined, 'outsider')).status).toBe(404)
@@ -132,7 +137,9 @@ it('imports, retrieves, edits, advances, duplicates, exports, archives and resto
   expect((await call(path)).status).toBe(404)
   expect((await call(path + '/restore', 'POST', { revision: 4 }, 'outsider')).status).toBe(404)
   expect((await call(path + '/restore', 'POST', { revision: 4 })).status).toBe(200)
-  expect((await call(path)).status).toBe(200)
+  const restored = await call(path)
+  expect(restored.status).toBe(200)
+  expect(await restored.json()).toMatchObject({ estado: { tracking: { playLayout } } })
 })
 
 it('allows an active directory admin to archive and restore another account’s hero with attribution', async () => {

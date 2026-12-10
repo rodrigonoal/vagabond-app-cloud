@@ -5,27 +5,27 @@ import type { Character } from './character'
 import { skillIds, skills, statIds } from './choices'
 import type { Decisions, Skill, Stat } from './choices'
 
-// Key Stat in the Playing panels, pp. 29–63. The lowest priority is an app suggestion.
-export const attributePriorities: Record<string, { key: Stat[][]; low: Stat }> = {
-  alchemist: { key: [['reason']], low: 'presence' },
-  barbarian: { key: [['might']], low: 'reason' },
-  bard: { key: [['presence']], low: 'might' },
-  jester: { key: [['presence', 'luck']], low: 'might' },
-  dancer: { key: [['dexterity']], low: 'might' },
-  druid: { key: [['awareness']], low: 'presence' },
-  fighter: { key: [['might', 'awareness']], low: 'presence' },
-  gunslinger: { key: [['awareness']], low: 'might' },
-  hunter: { key: [['awareness']], low: 'presence' },
-  luminary: { key: [['awareness']], low: 'might' },
-  magus: { key: [['reason']], low: 'presence' },
-  merchant: { key: [['luck', 'reason']], low: 'awareness' },
-  pugilist: { key: [['might']], low: 'reason' },
-  revelator: { key: [['might', 'presence']], low: 'reason' },
-  rogue: { key: [['dexterity', 'awareness'], ['luck']], low: 'might' },
-  sorcerer: { key: [['presence'], ['might']], low: 'dexterity' },
-  vanguard: { key: [['might']], low: 'reason' },
-  witch: { key: [['awareness']], low: 'might' },
-  wizard: { key: [['reason']], low: 'might' },
+// Key Stats in the Playing panels, pp. 29–63.
+export const keyAttributeGroups: Record<string, Stat[][]> = {
+  alchemist: [['reason']],
+  barbarian: [['might']],
+  bard: [['presence']],
+  jester: [['presence', 'luck']],
+  dancer: [['dexterity']],
+  druid: [['awareness']],
+  fighter: [['might', 'awareness']],
+  gunslinger: [['awareness']],
+  hunter: [['awareness']],
+  luminary: [['awareness']],
+  magus: [['reason']],
+  merchant: [['luck', 'reason']],
+  pugilist: [['might']],
+  revelator: [['might', 'presence']],
+  rogue: [['dexterity', 'awareness'], ['luck']],
+  sorcerer: [['presence'], ['might']],
+  vanguard: [['might']],
+  witch: [['awareness']],
+  wizard: [['reason']],
 }
 
 function shuffle<T>(values: readonly T[], random: () => number) {
@@ -40,12 +40,8 @@ function shuffle<T>(values: readonly T[], random: () => number) {
 }
 
 export function assignClassAttributes(values: readonly number[], heroClass: HeroClass, potential: Decisions['potential'], random: () => number) {
-  const { key, low } = attributePriorities[heroClass.id]
-  const primary = key.flatMap((group) => shuffle(group, random))
-  const secondary = [...new Set<Stat>(heroClass.trainings.map((skill) => skills[skill as Skill].stat))]
-    .filter((stat) => stat !== low && !primary.includes(stat))
-  const rest = statIds.filter((stat) => stat !== low && !primary.includes(stat) && !secondary.includes(stat))
-  const order = [...primary, ...shuffle(secondary, random), ...shuffle(rest, random), low]
+  const primary = keyAttributeGroups[heroClass.id].flatMap((group) => shuffle(group, random))
+  const order = [...primary, ...shuffle(statIds.filter((stat) => !primary.includes(stat)), random)]
   const available = [...values].sort((a, b) => b - a)
   return Object.fromEntries(order.map((stat) => {
     const index = stat === potential ? available.findIndex((value) => value < 7) : 0

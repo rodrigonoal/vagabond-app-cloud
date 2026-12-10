@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 import { openNavigation } from './account-navigation'
 
@@ -80,7 +81,6 @@ test('paga com Drenagem Vital, faz Pausa e restaura o máximo no Descanso', asyn
   const review = page.getByRole('dialog', { name: /^Conjurar ·/i })
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).tap()
   await calculator.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('freeze')
-  await expect(calculator.locator('option[value="imbue"], option[value="glyph"]')).toHaveCount(0)
   await calculator.getByRole('combobox', { name: 'Forma de Entrega' }).selectOption('cone')
   await calculator.getByRole('button', { name: /Aumentar.*Drenagem Vital/i }).tap()
   await calculator.getByRole('button', { name: 'Conjurar', exact: true }).tap()
@@ -103,6 +103,30 @@ test('paga com Drenagem Vital, faz Pausa e restaura o máximo no Descanso', asyn
   expect(tracking).not.toHaveProperty('castingHpSpent')
 })
 
+test('registra Imbuir e Glifo em Concentração sem abrir rolagem nem gastar Mana', async ({ page }) => {
+  await page.addInitScript((choices) => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+  }, { ...advancedPlayClass('wizard', 1), tracking: { mana: 0, hp: 4, concentration: ['sleep'] } })
+  await page.goto('/#ficha')
+  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+  const focus = page.locator('#concentracao-jogo')
+  const tracker = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking)
+  for (const [delivery, name] of [['imbue', 'Imbuir'], ['glyph', 'Glifo']]) {
+    await page.getByRole('button', { name: 'Abrir calculadora de magia' }).tap()
+    await calculator.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('burn')
+    await calculator.getByRole('combobox', { name: 'Forma de Entrega' }).selectOption(delivery)
+    await expect(calculator.getByRole('spinbutton')).toHaveCount(0)
+    if (delivery === 'imbue') await expect(calculator.getByRole('status')).toContainText('encerra a Concentração anterior')
+    await calculator.getByRole('button', { name: 'Conjurar', exact: true }).tap()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(focus).toContainText(`Combustão · ${name}`)
+    await expect.poll(tracker).toMatchObject({ mana: 0, hp: 4, concentration: ['burn'], concentrationDeliveries: { burn: delivery } })
+  }
+  await page.reload()
+  await expect(focus).toContainText('Combustão · Glifo')
+})
+
 test('registra Maldição na Conjuração sem ocupar a concentração', async ({ page }) => {
   await page.addInitScript((choices) => {
     const key = 'vagabond-character-draft'
@@ -117,12 +141,13 @@ test('registra Maldição na Conjuração sem ocupar a concentração', async ({
   const card = page.locator('#maleficio-jogo')
   const concentration = page.locator('#concentracao-jogo')
   const spells = page.locator('#magia-jogo')
-  await expect(page.locator('#maleficio-jogo + #magia-jogo + #concentracao-jogo')).toBeVisible()
-  await expect.poll(async () => {
-    const [hex, magic, focus] = await Promise.all([card.boundingBox(), spells.boundingBox(), concentration.boundingBox()])
-    return !!hex && !!magic && !!focus && magic.y >= hex.y + hex.height && focus.y >= magic.y + magic.height
-  }).toBe(true)
-  const open = page.getByRole('button', { name: 'Abrir calculadora de magia' })
+  const header = spells.locator('.section-heading')
+  const hex = header.getByRole('button', { name: 'Amaldiçoar', exact: true })
+  const open = header.getByRole('button', { name: 'Abrir calculadora de magia' })
+  await expect(card).toHaveCount(0)
+  await expect(hex.locator('svg.lucide-skull')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Concentrar', exact: true })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
   const review = page.getByRole('dialog', { name: /^Conjurar ·/i })
   await open.tap()
@@ -138,14 +163,30 @@ test('registra Maldição na Conjuração sem ocupar a concentração', async ({
   await expect(confirm).toBeDisabled()
   await review.getByRole('textbox', { name: 'Inimigo', exact: true }).fill('Sentinela')
   await confirm.tap()
-  await expect(card).toContainText('Congelar · Cone')
-  await expect(card).toContainText('Sentinela')
+  await expect(card.getByText('Alvo amaldiçoado', { exact: true })).toBeVisible()
+  await expect(card.getByText('Sentinela', { exact: true })).toBeVisible()
+  const effects = card.locator('details')
+  const summary = effects.getByText('Efeitos da Maldição', { exact: true })
+  const activeSpells = effects.getByRole('list', { name: 'Feitiços ativos' })
+  await expect(effects.getByRole('list')).toBeHidden()
+  await summary.tap()
+  await expect(activeSpells).toBeVisible()
+  await expect(activeSpells).toContainText('Congelar · Cone')
+  await expect(effects.locator('.mechanics-list').getByRole('listitem')).toHaveText(['O efeito fica contínuo, sem Concentração. Termina se você trocar de alvo, morrer ou o encerrar.'])
+  await expect(effects.getByRole('button', { name: 'Concentração', exact: true })).toBeVisible()
+  await summary.tap()
+  await expect(effects.getByRole('list')).toBeHidden()
+  await expect(card).not.toContainText('Efeitos contínuos sem Concentração')
+  await expect(card.getByRole('button', { name: 'Transferir Maldição' })).toHaveCount(0)
+  await expect(page.locator('#maleficio-jogo + #magia-jogo + #concentracao-jogo')).toBeVisible()
   await page.reload()
-  await expect(card).toContainText('Congelar · Cone')
+  await expect(activeSpells).toBeHidden()
+  await summary.tap()
+  await expect(activeSpells).toContainText('Congelar · Cone')
   await expect(concentration).toContainText('Escudo Arcano')
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking.mana)).toBe(2)
 
-  await card.getByRole('button', { name: 'Registrar' }).tap()
+  await hex.tap()
   const manual = page.getByRole('dialog', { name: 'Registrar Maldição' })
   await expect(manual.locator('input, select')).toHaveCount(2)
   await manual.getByRole('combobox', { name: 'Feitiço' }).selectOption('sleep')
@@ -154,9 +195,107 @@ test('registra Maldição na Conjuração sem ocupar a concentração', async ({
   await manual.getByRole('button', { name: 'Registrar Maldição' }).tap()
   await expect(card).toContainText('Guarda')
   await expect(card).not.toContainText('Congelar')
-  await card.getByRole('button', { name: /Encerrar Maldição/ }).tap()
-  await expect(card).toContainText('Nenhum alvo amaldiçoado.')
+  await activeSpells.getByRole('button', { name: /Encerrar Maldição/ }).tap()
+  await expect(card).toHaveCount(0)
   await expect(concentration).toContainText('Escudo Arcano')
+  await hex.tap()
+  await manual.getByRole('combobox', { name: 'Feitiço' }).selectOption('freeze')
+  await manual.getByRole('textbox', { name: 'Inimigo', exact: true }).fill('Sentinela')
+  await manual.getByRole('button', { name: 'Registrar Maldição' }).tap()
+  await expect(card).toContainText('Sentinela')
+})
+
+test.describe('Maldição no desktop', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false })
+
+  test('transfere Maldição com Rancor ao registrar um feitiço em outro inimigo', async ({ page }) => {
+    const hero = advancedPlayClass('wizard', 4)
+    await page.addInitScript((choices) => {
+      const key = 'vagabond-character-draft'
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+    }, {
+      ...hero, heroClass: 'witch', perks: { ...hero.perks, 'class-witch': { id: 'familiar' } },
+      tracking: { ...hero.tracking, hex: { target: 'Sentinela', effects: [{ spellId: 'ward', delivery: 'cone' }] } },
+    })
+    await page.goto('/#ficha')
+    const card = page.locator('[data-play-panel="hex"] #maleficio-jogo')
+    const header = page.locator('#magia-jogo .section-heading')
+    await expect(header.getByRole('button')).toHaveCount(2)
+    await expect(header.getByRole('button', { name: 'Amaldiçoar' })).toBeVisible()
+    const fitsHeader = header.evaluate((heading) => {
+      const bounds = heading.getBoundingClientRect()
+      return Array.from(heading.querySelectorAll('button')).every((button) => {
+        const rect = button.getBoundingClientRect()
+        return rect.left >= bounds.left && rect.right <= bounds.right
+      })
+    })
+    expect(await fitsHeader).toBe(true)
+    const transfer = card.getByRole('button', { name: 'Transferir Maldição' })
+    await expect(card.locator('.section-heading').getByRole('button')).toHaveCount(1)
+    const effects = card.locator('details')
+    await effects.getByText('Efeitos da Maldição', { exact: true }).click()
+    const rules = effects.locator('.mechanics-list').getByRole('listitem')
+    await expect(rules).toHaveCount(3)
+    await expect(rules.filter({ hasText: 'Contracorrente' })).toContainText('+1')
+    await expect(rules.filter({ hasText: 'Rancor' })).toContainText('Até 2 Feitiços contínuos')
+    const activeSpells = effects.getByRole('list', { name: 'Feitiços ativos' })
+    await expect(activeSpells).toBeVisible()
+    const dialog = page.getByRole('dialog', { name: 'Transferir Maldição' })
+    const target = dialog.getByRole('textbox', { name: 'Inimigo' })
+    const spell = dialog.getByRole('combobox', { name: 'Feitiço' })
+    const confirm = dialog.getByRole('button', { name: 'Transferir Maldição' })
+    await transfer.click()
+    await target.fill('Guarda')
+    await expect(confirm).toBeDisabled()
+    await target.fill('sentinela')
+    await spell.selectOption('sleep')
+    await expect(dialog.getByRole('status')).toContainText('Escolha um alvo diferente')
+    await expect(confirm).toBeDisabled()
+    await target.fill('Guarda')
+    await expect(confirm).toBeEnabled()
+    await confirm.click()
+    await expect(card).toContainText('Guarda')
+    await expect(card).toContainText('Escudo Arcano · Cone')
+    await expect(activeSpells.getByRole('listitem')).toHaveCount(2)
+    await transfer.click()
+    await target.fill('Vigia')
+    await spell.selectOption('burn')
+    await expect(dialog.getByRole('status')).toContainText('Limite de efeitos atingido')
+    await expect(confirm).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await page.reload()
+    await expect(card).toContainText('Guarda')
+    await effects.getByText('Efeitos da Maldição', { exact: true }).click()
+    await expect(activeSpells.getByRole('listitem')).toHaveCount(2)
+  })
+})
+
+test('mostra apenas os efeitos da Maldição desbloqueados no nível do Bruxo', async ({ page }) => {
+  await page.goto('/#ficha')
+  const card = page.locator('#maleficio-jogo')
+  for (const { level, bonus, limit, cruelty } of [
+    { level: 6, bonus: 2, limit: 2, cruelty: false },
+    { level: 10, bonus: 3, limit: 3, cruelty: true },
+  ]) {
+    const hero = advancedPlayClass('wizard', level)
+    await page.evaluate((choices) => {
+      localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+    }, { ...hero, heroClass: 'witch', perks: { ...hero.perks, 'class-witch': { id: 'familiar' } },
+      tracking: { ...hero.tracking, hex: { target: 'Sentinela', effects: [{ spellId: 'ward' }] } },
+    })
+    await page.reload()
+    const effects = card.locator('details')
+    await expect(effects.getByRole('list')).toBeHidden()
+    await effects.getByText('Efeitos da Maldição', { exact: true }).tap()
+    const rules = effects.locator('.mechanics-list').getByRole('listitem')
+    await expect(rules.filter({ hasText: 'Contracorrente' })).toContainText(`+${bonus} no dano dos efeitos de Feitiços e no nível efetivo`)
+    await expect(rules.filter({ hasText: 'Rancor' })).toContainText(`Até ${limit} Feitiços contínuos`)
+    await expect(rules.filter({ hasText: /Vínculo de Almas/i })).toContainText('Uma vez por Ação')
+    const miseryBusiness = rules.filter({ hasText: 'Crueldade' })
+    if (cruelty) await expect(miseryBusiness).toContainText('Fraqueza ao dano que você causar')
+    else await expect(miseryBusiness).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  }
 })
 
 test('Conjura com 1d20, registra Mana uma vez e leva o efeito à concentração', async ({ page }) => {

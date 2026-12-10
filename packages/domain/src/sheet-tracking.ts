@@ -5,8 +5,13 @@ import type { Purchase } from './choices'
 import { isValuedSupply } from './gear'
 import { hexLimit, hexTargetMaxLength } from './hex'
 import { activeDruidForm } from './player-creatures'
+import { isPreparationDelivery } from './concentration'
 import { isCustomGear } from './custom-gear'
 import type { CustomGear } from './custom-gear'
+import { readPlayLayout } from './play-layout'
+import type { PlayLayout } from './play-layout'
+import { creaturesAfterFocus, readPlayCreatures } from './play-creatures'
+import type { PlayCreatures } from './play-creatures'
 import type { ActiveHex, HexEffect } from './hex'
 import { deliveryIds } from './spell-calculator'
 import type { DeliveryId } from './spell-calculator'
@@ -58,8 +63,12 @@ export type SheetTracking = {
   concentrationDeliveries?: Partial<Record<string, DeliveryId>>
   concentrationImbueTargets?: Partial<Record<string, ImbueTarget>>
   wildShape?: string
+  organicMaul?: true
   hex?: ActiveHex
   hiddenAttacks?: string[]
+  perkVisibility?: Partial<Record<string, boolean>>
+  playLayout?: PlayLayout
+  creatures?: PlayCreatures
   virtuoso?: VirtuosoBenefit
   temporarySpells?: string[]
   preparations?: SheetPreparation[]
@@ -108,11 +117,14 @@ export function trackConcentration(tracking: SheetTracking | undefined, active: 
 }) {
   const prior = activeDeliveries(tracking?.concentration ?? [], tracking?.concentrationDeliveries)
   const concentrationDeliveries = activeDeliveries(active, cast ? { ...prior, [cast.spellId]: cast.delivery } : prior)
-  const { wildShape, concentrationImbueTargets: priorTargets, ...rest } = tracking ?? {}
+  const { wildShape, concentrationImbueTargets: priorTargets, creatures: priorCreatures, ...rest } = tracking ?? {}
   const concentrationImbueTargets = activeImbueTargets(concentrationDeliveries,
     cast ? { ...priorTargets, [cast.spellId]: cast.imbueTarget } : priorTargets)
+  const ongoing = active.filter((id) => !isPreparationDelivery(concentrationDeliveries?.[id]))
+  const creatures = creaturesAfterFocus(priorCreatures, ongoing)
   return { ...rest, concentration: [...active], concentrationDeliveries, ...(concentrationImbueTargets && { concentrationImbueTargets }),
-    ...(wildShape && active.includes('polymorph') && { wildShape }) }
+    ...(creatures && { creatures }),
+    ...(wildShape && ongoing.includes('polymorph') && { wildShape }) }
 }
 
 export function sheetConditionEffects(sheet: Pick<Character, 'gear' | 'immunities'>, tracking?: SheetTracking, shape?: { stats: { 'Status Immunities'?: string } }) {
@@ -121,7 +133,6 @@ export function sheetConditionEffects(sheet: Pick<Character, 'gear' | 'immunitie
       (name) => name.trim().toLowerCase() === statusRules[id].en.name.toLowerCase()))
     : sheet.immunities)
   const recorded = tracking?.conditions ?? []
-  if (!immune.has('berserk') && recorded.some(({ id }) => id === 'berserk')) immune.add('frightened')
   const active = new Set<SheetConditionId>()
   const add = (id: SheetConditionId) => {
     if (immune.has(id) || active.has(id)) return
@@ -136,6 +147,11 @@ export function sheetConditionEffects(sheet: Pick<Character, 'gear' | 'immunitie
   }
   for (const { id } of recorded) add(id)
   if (!shape && sheet.gear.restrained) add('restrained')
+  if (active.has('incapacitated')) active.delete('berserk')
+  if (active.has('berserk')) {
+    immune.add('frightened')
+    active.delete('frightened')
+  }
   const focusBlocker = (['incapacitated', 'berserk', 'dazed'] as const).find((id) => active.has(id))
   return { active, immune, focusBlocker,
     movementBlocked: active.has('incapacitated') || active.has('paralyzed') || active.has('restrained') }
@@ -143,9 +159,10 @@ export function sheetConditionEffects(sheet: Pick<Character, 'gear' | 'immunitie
 
 export function addSheetConditions(sheet: Character, tracking: SheetTracking | undefined, additions: readonly SheetCondition[]) {
   const shape = activeDruidForm(sheet, tracking)
-  const { immune } = sheetConditionEffects(sheet, tracking, shape)
+  const recorded = tracking?.conditions ?? []
+  const { immune } = sheetConditionEffects(sheet, { ...tracking, conditions: [...recorded, ...additions] }, shape)
   return reconcileSheetConditions(sheet, { ...tracking,
-    conditions: [...(tracking?.conditions ?? []), ...additions.filter(({ id }) => !immune.has(id))],
+    conditions: [...recorded, ...additions.filter(({ id }) => !immune.has(id))],
   })
 }
 
@@ -154,8 +171,11 @@ export function reconcileSheetConditions(sheet: Character, tracking: SheetTracki
   const effects = sheetConditionEffects(sheet, tracking, shape)
   // A form's immunities suppress prior conditions without erasing them.
   const conditions = tracking.conditions?.filter(({ id }) =>
-    (shape || !sheet.immunities.some((immune) => immune === id)) && !(id === 'frightened' && effects.active.has('berserk')))
-  const next = conditions?.length !== tracking.conditions?.length ? { ...tracking, conditions } : tracking
+    (shape || !sheet.immunities.some((immune) => immune === id))
+    && !(id === 'berserk' && effects.active.has('incapacitated'))
+    && !(id === 'frightened' && effects.active.has('berserk')))
+  let next = conditions?.length !== tracking.conditions?.length ? { ...tracking, conditions } : tracking
+  if (next.organicMaul && (!sheet.gear.organicMaul || effects.active.has('incapacitated'))) next = { ...next, organicMaul: undefined }
   return effects.focusBlocker && (next.concentration?.length || next.wildShape || next.concentrationDeliveries)
     ? trackConcentration(next, []) : next
 }
@@ -228,11 +248,21 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
   if (concentrationDeliveries) parsed.concentrationDeliveries = concentrationDeliveries
   const concentrationImbueTargets = activeImbueTargets(concentrationDeliveries, value.concentrationImbueTargets)
   if (concentrationImbueTargets) parsed.concentrationImbueTargets = concentrationImbueTargets
-  if (typeof value.wildShape === 'string' && parsed.concentration?.includes('polymorph')
+  if (typeof value.wildShape === 'string' && parsed.concentration?.includes('polymorph') && !isPreparationDelivery(concentrationDeliveries?.polymorph)
     && creatureProfiles.some((profile) => profile.id === value.wildShape && isBeastType(profile))) parsed.wildShape = value.wildShape
+  if (value.organicMaul === true) parsed.organicMaul = true
   if (Array.isArray(value.hiddenAttacks)) parsed.hiddenAttacks = [...new Set(value.hiddenAttacks.filter(
     (id): id is string => typeof id === 'string' && gearKey.test(id),
   ))]
+  if (isRecord(value.perkVisibility)) {
+    const entries = Object.entries(value.perkVisibility).filter((entry): entry is [string, boolean] =>
+      /^(trait|feature|perk):[a-z0-9][a-z0-9:-]{0,149}$/.test(entry[0]) && typeof entry[1] === 'boolean')
+    if (entries.length) parsed.perkVisibility = Object.fromEntries(entries)
+  }
+  const playLayout = readPlayLayout(value.playLayout)
+  if (playLayout) parsed.playLayout = playLayout
+  const creatures = readPlayCreatures(value.creatures, parsed.concentration?.filter((id) => !isPreparationDelivery(concentrationDeliveries?.[id])) ?? [])
+  if (creatures) parsed.creatures = creatures
   const hex = value.hex
   if (isRecord(hex) && typeof hex.target === 'string' && Array.isArray(hex.effects)) {
     const target = hex.target.trim()
@@ -274,41 +304,6 @@ export function luckAfterRest(sheet: Pick<Character, 'luck' | 'ancestry' | 'hero
   const extra = sheet.heroClass?.id === 'rogue' ? Math.floor(sheet.level / 4)
     : sheet.heroClass?.id === 'merchant' ? Math.floor((sheet.level + 2) / 4) : 0
   return sheet.luck + extra + Number(sheet.ancestry?.id === 'halfling')
-}
-
-export function sheetHealing(sheet: Character, kind: 'lay-on-hands' | 'second-wind') {
-  if (kind === 'lay-on-hands') {
-    if (!sheet.features.some(({ id }) => id === 'revelator-lay-on-hands')) return
-    const dice = sheet.level >= 10 ? 'd8' : sheet.level >= 6 ? 'd6' : 'd4'
-    return { dice, bonus: sheet.level, manaCost: 1, cures: sheet.features.some(({ id }) => id === 'revelator-divine-resolve') } as const
-  }
-  const might = sheet.attributes.might
-  if (might !== undefined && sheet.countPerk('second-wind') > 0) return { dice: 'd6', bonus: might, manaCost: 0, cures: false } as const
-}
-
-export function planSheetHealing(sheet: Character, tracking: SheetTracking | undefined, kind: 'lay-on-hands' | 'second-wind', rolled: number, self: boolean) {
-  const ability = sheetHealing(sheet, kind)
-  const { hp, maxHp, mana } = currentResources(sheet, tracking)
-  const { active } = sheetConditionEffects(sheet, tracking, activeDruidForm(sheet, tracking))
-  if (!ability || !Number.isInteger(rolled) || rolled < 1 || rolled > Number(ability.dice.slice(1))
-    || ability.manaCost > (mana ?? 0)
-    || active.has('incapacitated') || active.has('berserk')
-    || self && (hp === null || maxHp === null)
-    || kind === 'second-wind' && (!self || !!tracking?.counters?.['second-wind'])) return
-  const penalty = self && active.has('sickened') ? 2 : 0
-  const healing = Math.max(0, rolled + ability.bonus - penalty)
-  return {
-    healing, penalty,
-    tracking: {
-      ...tracking,
-      ...(self && hp !== null && maxHp !== null && { hp: Math.min(maxHp, hp + healing) }),
-      ...(ability.manaCost && mana !== null && { mana: mana - ability.manaCost }),
-      ...(kind === 'second-wind' && { counters: { ...tracking?.counters, 'second-wind': 1 } }),
-      ...(self && ability.cures && tracking?.conditions && { conditions: tracking.conditions.filter(
-        ({ id }) => id !== 'blinded' && id !== 'paralyzed' && id !== 'sickened',
-      ) }),
-    } satisfies SheetTracking,
-  }
 }
 
 export function planSheetRecovery(sheet: Character, tracking: SheetTracking | undefined, action: 'breather' | 'rest') {

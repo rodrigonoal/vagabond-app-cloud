@@ -1,5 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+export const reasonTraining = (page: Page, skill: string) =>
+  page.locator(`#skill-training-table input[value="${skill}"]`)
+
 export async function openCreationShop(page: Page) {
   await page.locator('#compras').getByRole('button', { name: 'Loja', exact: true }).click()
   return page.getByRole('dialog', { name: 'Loja', exact: true })

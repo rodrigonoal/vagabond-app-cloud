@@ -41,6 +41,8 @@
   margin: 0;
 }
 
+.manual-panel .inventory-item-row > .manual-entry-details:not([open]) { row-gap: 0; }
+
 .manual-panel .manual-entry-details .field {
   margin-block: .4rem;
 }

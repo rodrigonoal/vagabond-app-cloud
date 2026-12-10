@@ -3,12 +3,61 @@ import { confirmAdvance } from '@vagabond/domain/advance'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { planHex } from '@vagabond/domain/hex'
+import { planRaisedGroup, raiseSpell, recordRaisedGroup, summonFocus } from '@vagabond/domain/play-creatures'
 import { planCustomInventoryChange, planInventoryChange, planInventoryPurchase, planMerchantTransmutation, planTransfiguration, transmutationValue } from '@vagabond/domain/sheet-inventory'
-import { addSheetConditions, currentResources, migrateLegacyTracking, modifierTotal, planSheetHealing, planSheetRecovery, readSheetTracking, sheetConditionEffects, trackConcentration } from '@vagabond/domain/sheet-tracking'
+import { addSheetConditions, currentResources, migrateLegacyTracking, modifierTotal, planSheetRecovery, readSheetTracking, sheetConditionEffects, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import { advancedPlayClass } from './fixtures/class-play'
 import { buyer } from './fixtures/purchases'
 
 describe('Ficha manual · Alpha 4', () => {
+  it('descarta um layout incompleto ou duplicado sem apagar recursos ou o outro layout válido', () => {
+    const wide = [
+      ['resources', 'attacks', 'inventory'],
+      ['speeds', 'saves', 'skills', 'attributes', 'conditions'],
+      ['hex', 'wild-shape', 'spells', 'focus', 'formulas', 'virtuoso', 'traits'],
+    ]
+    expect(readSheetTracking({ hp: 3, playLayout: { wide, compact: [['resources'], ['resources']] } }))
+      .toEqual({ hp: 3, playLayout: { wide: [
+        ['resources', 'attacks', 'creatures', 'inventory'], wide[1],
+        ['hex', 'wild-shape', 'spells', 'focus', 'formulas', 'virtuoso', 'hunter-mark', 'traits'],
+      ] } })
+  })
+
+  it('aplica o orçamento de DV aos corpos e só permite a variante explosiva com a Habilidade', () => {
+    const hero = advancedPlayClass('wizard', 3)
+    const bodies = [{ id: 'corpo-1', bodyId: 'wolf', name: '', explosive: true }, { id: 'corpo-2', bodyId: 'rat', name: '' }]
+    const ordinary = deriveCharacter(hero)
+    const explosive = deriveCharacter({ ...hero, progress: { ...hero.progress!,
+      advances: [hero.progress!.advances![0], { method: 'quick', choices: { spell: 'raise', perk: { id: 'infesting-burst' } } }],
+    } })
+    expect(planRaisedGroup(ordinary, bodies, 3, false)).toBeUndefined()
+    expect(planRaisedGroup(explosive, bodies, 2, true)).toBeUndefined()
+    expect(planRaisedGroup(explosive, bodies, 3, true)?.creatures).toMatchObject([
+      { bodyId: 'wolf', profileId: 'zombie-boomer', hp: 13 }, { bodyId: 'rat', profileId: 'rat', hp: 1 },
+    ])
+  })
+
+  it('preserva o ritual e os usos ao perder a Concentração, mas não reativa a invocação', () => {
+    const summon = { profileId: 'rat-giant', name: 'Sombra', hp: 2, uses: '1 uso restante' }
+    const companions = { summon, summonActive: true as const, companion: { profileId: 'rat', name: 'Faísca', hp: 1 } }
+    const tracking = { creatures: companions, concentration: [summonFocus] }
+    expect(readSheetTracking(tracking)?.creatures).toEqual(companions)
+    const ended = trackConcentration(tracking, [])
+    expect(ended.creatures).toEqual({ summon, companion: companions.companion })
+    expect(trackConcentration(ended, [summonFocus]).creatures?.summonActive).toBeUndefined()
+  })
+
+  it('encerra apenas o grupo sustentado e guarda os outros mortos até o encerramento manual', () => {
+    const sheet = deriveCharacter(advancedPlayClass('wizard', 3))
+    const sustained = planRaisedGroup(sheet, [{ id: 'corpo-1', bodyId: 'rat', name: '' }], 3, true)!
+    const round = planRaisedGroup(sheet, [{ id: 'corpo-2', bodyId: 'wolf', name: '' }], 3, false)!
+    const creatures = recordRaisedGroup(recordRaisedGroup(undefined, sustained), round)
+    const reanimated = { profileId: 'rat', name: 'Reanimado', hp: 1 }
+    const tracking = { creatures: { ...creatures, reanimated }, concentration: [raiseSpell] }
+    expect(readSheetTracking(tracking)?.creatures?.raised).toEqual([sustained, round])
+    expect(trackConcentration(tracking, []).creatures).toEqual({ raised: [round], reanimated })
+  })
+
   it('usa o preço final do personalizado e limpa a mão ao transmudar a arma equipada', () => {
     const state: Decisions = { ...buyer, heroClass: 'merchant', tracking: { currency: 8 } }
     const created = planCustomInventoryChange(state, deriveCharacter(state), {
@@ -72,11 +121,17 @@ describe('Ficha manual · Alpha 4', () => {
     expect(sheetConditionEffects(sheet, rage).immune.has('frightened')).toBe(true)
   })
 
-  it('aplica a penalidade de Enjoado à cura recebida, não à cura feita em outro alvo', () => {
-    const sheet = deriveCharacter(advancedPlayClass('revelator', 2))
-    const tracking = { mana: 1, hp: 1, conditions: [{ id: 'sickened' as const, note: '' }] }
-    expect(planSheetHealing(sheet, tracking, 'lay-on-hands', 3, true)?.healing).toBe(3)
-    expect(planSheetHealing(sheet, tracking, 'lay-on-hands', 3, false)?.healing).toBe(5)
+  it.each(['incapacitated', 'paralyzed', 'unconscious'] as const)('%s encerra Em Fúria e impede reativá-lo', (id) => {
+    const sheet = deriveCharacter(advancedPlayClass('barbarian', 1))
+    const berserk = { id: 'berserk', note: '' } as const
+    const frightened = { id: 'frightened', note: '' } as const
+    const tracking = addSheetConditions(sheet, { conditions: [berserk] }, [{ id, note: '' }, frightened])
+    expect(tracking.conditions).toEqual([{ id, note: '' }, frightened])
+    const next = addSheetConditions(sheet, tracking, [berserk])
+    expect(next.conditions).toEqual(tracking.conditions)
+    const effects = sheetConditionEffects(sheet, next)
+    expect(effects.active.has('berserk')).toBe(false)
+    expect(effects.active.has('frightened')).toBe(true)
   })
 
   it('troca itens da carga, preserva os armazenados e gasta Sorte só acima de 1 ouro', () => {
@@ -134,6 +189,11 @@ describe('Ficha manual · Alpha 4', () => {
     expect(deriveCharacter({ ...state, armor: 'light-armor' }).gear.rageDamageReduction).toBe(1)
     expect(deriveCharacter({ ...state, armor: 'medium-armor' }).gear.rageDamageReduction).toBe(0)
     expect(deriveCharacter({ ...state, heroClass: 'vanguard' }).gear.attacks.find(({ id }) => id === 'dagger-1')?.damage).toBe('d4')
+    const incapacitated = deriveCharacter({ ...state,
+      tracking: { conditions: [{ id: 'berserk', note: '' }, { id: 'paralyzed', note: '' }] },
+    }).gear
+    expect(incapacitated.rageDamageReduction).toBe(0)
+    expect(incapacitated.attacks.find(({ id }) => id === 'dagger-1')?.damage).toBe('d4')
   })
 
   it('em não conjuradores, o Descanso recupera PV ou reduz Fadiga se já estavam completos', () => {

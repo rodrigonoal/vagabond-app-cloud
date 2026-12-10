@@ -2,7 +2,7 @@
 
 import { afterEach, expect, it } from 'vitest'
 import { initialDecisions } from '@vagabond/domain/choices'
-import { readDraft, writeDraft } from '../apps/web/src/sheet/draft'
+import { initialDraft, readDraft, writeDraft } from '../apps/web/src/sheet/draft'
 import { buyer } from './fixtures/purchases'
 
 const key = 'vagabond-character-draft'
@@ -27,7 +27,7 @@ it('migra os registros de personagem do formato de sessão para a ficha do jogad
   expect(writeDraft(migrated)).toBe(true)
   expect(JSON.parse(localStorage.getItem(key)!).version).toBe(3)
   expect(readDraft()).toEqual(migrated)
-  expect(writeDraft(initialDecisions)).toBe(true)
+  expect(writeDraft(initialDraft)).toBe(true)
   expect(localStorage.getItem(key)).toBeNull()
 })
 

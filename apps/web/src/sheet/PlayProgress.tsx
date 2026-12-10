@@ -3,7 +3,7 @@ import Button from '@mui/material/Button'
 import { ChevronUp, PencilLine } from 'lucide-react'
 import type { Perk } from '@vagabond/rulebook/people'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
-import { perkById } from '@vagabond/domain/abilities'
+import { perkById, perkRequirementsForSlot } from '@vagabond/domain/abilities'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Character } from '@vagabond/domain/character'
 import { beingTypes, money } from '@vagabond/domain/choices'
@@ -12,25 +12,28 @@ import { initialProgress, jesterFinales, supportedLevel } from '@vagabond/domain
 import type { LevelChoices, ProgressState } from '@vagabond/domain/progress'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
-import { integerOptions, QuantityField, Section, SelectField, TextBlocks } from './controls'
+import { EditorSection, integerOptions, QuantityField, SelectField, TextBlocks } from './controls'
 import { displayName, useLanguage, useT } from './language'
 import { skillOptions, statOptions } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
 import { SpellPicker } from './SpellPicker'
 import { PerkPurposeIcons, perkSelectOptions } from './PerkIndicators'
-import { perkSourceText } from './perk-text'
+import { perkRequirementText, perkSourceText } from './perk-text'
 
-export function CreateProgress({ state, sheet, change }: {
-  state: Decisions; sheet: Character; change: (progress: ProgressState) => void
+export function CreateProgress({ state, sheet, awaitingBase, change }: {
+  state: Decisions; sheet: Character; awaitingBase: boolean; change: (progress: ProgressState) => void
 }) {
   const t = useT()
-  if (sheet.level <= 1) return null
-
   const progress = state.progress ?? initialProgress
   const advances = progress.advances ?? []
-  return <Section id="progressao" title={t('Avanços de nível', 'Level advancements')}>
+  if (!advances.length) return null
+  if (awaitingBase) return <EditorSection id="progressao" issues={sheet.issues} blocked title={t('Avanços de nível', 'Level advancements')}>
+    <p className="quiet">{t('Conclua a ficha de nível 1 para liberar os avanços.', 'Complete the level 1 sheet to unlock advancements.')}</p>
+  </EditorSection>
+
+  return <EditorSection id="progressao" issues={sheet.issues} blocked={!sheet.heroClass} title={t('Avanços de nível', 'Level advancements')}>
     {!sheet.heroClass && <p className="quiet">{t('Escolha uma classe para preencher os avanços.', 'Choose a class to fill in advancements.')}</p>}
-    {sheet.heroClass && advances.length > 0 && <div className="creation-levels">
+    {sheet.heroClass && <div className="creation-levels">
       {advances.map(({ choices }, index) => {
         const level = index + 2
         const pending = sheet.issues.some((issue) => issue.area === 'progressao' && issue.field.startsWith(`level-${level}-`))
@@ -42,7 +45,7 @@ export function CreateProgress({ state, sheet, change }: {
         </details>
       })}
     </div>}
-  </Section>
+  </EditorSection>
 }
 
 function CreateLevel({ state, progress, index, choices, change }: {
@@ -71,7 +74,8 @@ export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate, onSet
   const xpButton = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<'xp' | 'level'>()
   const xp = state.progress?.xp ?? 0
-  const level = t(`Nível ${sheet.level}`, `Level ${sheet.level}`)
+  const displayedLevel = onSetCreationLevel ? 1 + (state.progress?.advances?.length ?? 0) : sheet.level
+  const level = t(`Nível ${displayedLevel}`, `Level ${displayedLevel}`)
   const close = () => setDialog(undefined)
   return <div className="character-progress">
     {onSetCreationLevel || sheet.level < supportedLevel ? <button className="character-edition" type="button" aria-haspopup="dialog"
@@ -87,7 +91,7 @@ export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate, onSet
     {dialog === 'level' && (onSetCreationLevel ?
       <PlayDialog title={t('Editar nível', 'Edit level')} open onClose={close}>
         <label className="field">{t('Nível do personagem', 'Character level')}
-          <select value={sheet.level} onChange={(event) => {
+          <select value={displayedLevel} onChange={(event) => {
             onSetCreationLevel(Number(event.currentTarget.value))
             close()
           }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
@@ -156,13 +160,13 @@ function AdvanceEditor({ state, sheet, close, save, gate }: {
       {sheet.heroClass && <p className="quiet">{displayName(language, sheet.heroClass)}</p>}
       {gate && <p role="status" className={gate.allowed ? 'quiet' : 'warning'}>{gate.explanation}</p>}
       {!sheet.ready ? <p>{t('Complete a ficha em Editar para avançar.', 'Complete the character in Edit before advancing.')}</p>
-        : <AdvancementChoices state={state} sheet={sheet} preview={preview} choices={choices} prefix="advance" update={update} showSpellSummary />}
+        : <AdvancementChoices state={state} sheet={sheet} preview={preview} choices={choices} prefix="advance" update={update} />}
     </form>
   </PlayDialog>
 }
 
-function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigin, update, showSpellSummary = false }: {
-  state: Decisions; sheet: Character; preview: Character; choices: LevelChoices; prefix: string; classOrigin?: string; showSpellSummary?: boolean
+function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigin, update }: {
+  state: Decisions; sheet: Character; preview: Character; choices: LevelChoices; prefix: string; classOrigin?: string
   update: (patch: Partial<LevelChoices>) => void
 }) {
   const t = useT()
@@ -189,12 +193,12 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
     {(options.spellOptions.length > 0 || choices.spell) && <SpellPicker id={`${prefix}-spell`} label={t('Novo feitiço de classe', 'New class spell')}
       value={choices.spell ?? ''} available={({ id }) => options.spellOptions.some((entry) => entry.id === id)}
       canRoll={({ id }) => options.spellOptions.some((entry) => entry.id === id)} onChange={(id) => update({ spell: id || undefined })}
-      showSummary={showSpellSummary} />}
+      summary={preview.spells.find(({ choiceSlot }) => choiceSlot === `level-${level}`)} />}
     {(!!preview.formulaOptions?.length || choices.formula) && <SelectField id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')}
       value={choices.formula ?? ''} options={(preview.formulaOptions ?? []).map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: money(entry.price, english) }))}
       onChange={(id) => update({ formula: id || undefined })} />}
     {perkFields.map(({ field, options: perks, unavailable }) => <LevelPerk key={field} prefix={prefix} field={field} label={advancePerkLabels[field]}
-      perks={perks} unavailable={unavailable} value={choices[field]} preview={preview} change={(value) => update({ [field]: value })} showSpellSummary={showSpellSummary} />)}
+      perks={perks} unavailable={unavailable} value={choices[field]} preview={preview} change={(value) => update({ [field]: value })} />)}
     {(options.trainingOptions.length > 0 || choices.training) && <SelectField id={`${prefix}-training`} label={t('Novo treino de Razão', 'New Reason training')}
       value={choices.training ?? ''} options={skillOptions(english).filter(({ id }) => options.trainingOptions.includes(id))}
       onChange={(id) => update({ training: (id || undefined) as LevelChoices['training'] })} />}
@@ -229,16 +233,18 @@ function AdvanceGains({ sheet, preview, state }: { sheet: Character; preview: Ch
   </div>)}</dl>
 }
 
-function LevelPerk({ prefix, field, label, perks, unavailable, value, preview, change, showSpellSummary }: {
+function LevelPerk({ prefix, field, label, perks, unavailable, value, preview, change }: {
   prefix: string; field: 'perk' | 'fightingStyle'; label: string; perks: Perk[]; unavailable: Perk[]
-  value?: PerkDecision; preview: Character; change: (value: PerkDecision | undefined) => void; showSpellSummary: boolean
+  value?: PerkDecision; preview: Character; change: (value: PerkDecision | undefined) => void
 }) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
   const entry = value && perkById.get(value.id)
   const slot = `level-${preview.level}${field === 'fightingStyle' ? '-fighter' : ''}`
-  const options = perkSelectOptions(perks, language, field === 'fightingStyle' ? { mode: 'fighter' } : undefined, unavailable)
+  const perkSlot = field === 'fightingStyle' ? { mode: 'fighter' as const } : undefined
+  const options = perkSelectOptions(perks, language, perkSlot, unavailable)
+  const requirements = entry && perkRequirementsForSlot(entry, perkSlot).map((rule) => perkRequirementText(rule, language))
   const variants = entry?.choice === 'attribute' ? statOptions(english).filter(({ id }) => id === value?.variant || (preview.attributes[id] ?? 7) < 7)
     : entry?.choice === 'training' ? skillOptions(english).filter(({ id }) => id === value?.variant || !preview.trainings.has(id))
       : entry?.choice === 'being-type' ? Object.entries(beingTypes).filter(([id]) => !preview.perks.some((perk) =>
@@ -248,15 +254,16 @@ function LevelPerk({ prefix, field, label, perks, unavailable, value, preview, c
   return <div className="advance-perk">
     <SelectField id={`${prefix}-${field}`} label={label} value={value?.id ?? ''} options={options} catalog
       onChange={(id) => change(id ? { id } : undefined)} />
-    {entry?.choice === 'spell' ? <SpellPicker id={`${prefix}-${field}-variant`} label={t('Feitiço da habilidade', 'Perk spell')}
-      value={value?.variant ?? ''} available={({ id }) => !preview.spells.some(({ entry }) => entry.id === id)}
-      canRoll={() => true} onChange={selectVariant} showSummary={showSpellSummary} />
-      : entry?.choice && <SelectField id={`${prefix}-${field}-variant`} label={t('Escolha da habilidade', 'Perk choice')}
-        value={value?.variant ?? ''} options={variants} onChange={selectVariant} />}
     {entry && <TextBlocks entries={[{
       id: entry.id, name: displayName(language, entry),
       indicator: <PerkPurposeIcons entry={entry} source />,
       text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
+      related: !!requirements?.length && <p className="quiet"><strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}</p>,
     }]} />}
+    {entry?.choice === 'spell' ? <SpellPicker id={`${prefix}-${field}-variant`} label={t('Feitiço da habilidade', 'Perk spell')}
+      value={value?.variant ?? ''} available={({ id }) => !preview.spells.some(({ entry }) => entry.id === id)}
+      canRoll={() => true} onChange={selectVariant} summary={preview.spells.find(({ choiceSlot }) => choiceSlot === `perk-${slot}`)} />
+      : entry?.choice && <SelectField id={`${prefix}-${field}-variant`} label={t('Escolha da habilidade', 'Perk choice')}
+        value={value?.variant ?? ''} options={variants} onChange={selectVariant} />}
   </div>
 }

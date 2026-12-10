@@ -190,7 +190,6 @@
   font-weight: 700;
 }
 .play-condition-add:hover { background: var(--hover); }
-.play-condition-empty { font-size: .9rem; }
 .play-condition-list { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0; padding: 0; list-style: none; }
 :is(.play-condition-list, .play-condition-options) [data-tone='red'] { --condition-color: var(--metricHp); }
 :is(.play-condition-list, .play-condition-options) [data-tone='blue'] { --condition-color: var(--metricMana); }
@@ -231,6 +230,39 @@
 }
 .play-condition-list button:hover { background: color-mix(in srgb, var(--condition-color) 12%, transparent); }
 .play-condition-list button:focus-visible { outline-offset: -3px; }
+.play-effect-target {
+  display: grid;
+  gap: .1rem;
+  margin: 0 0 .65rem;
+  padding: .45rem .65rem;
+  border-inline-start: .2rem solid var(--play-effect-tone, var(--metricStudy));
+  border-radius: .25rem;
+  background: color-mix(in srgb, var(--play-effect-tone, var(--metricStudy)) 9%, var(--paper));
+  overflow-wrap: anywhere;
+}
+#marca-do-cacador-jogo { --play-effect-tone: var(--success); }
+.play-effect-rules { font-size: .85rem; }
+.play-hex-effects-label { margin: .45rem 0 .3rem; }
+:is(.play-effect-target .quiet, .play-hex-effects-label) { font-size: .85rem; font-weight: 600; }
+.play-creature-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.play-creature-card, .play-raised-body {
+  display: grid; gap: .35rem; padding: .55rem .65rem; border: 1px solid var(--rule);
+  border-radius: .3rem; background: var(--recess); min-width: 0;
+}
+.play-creature-top, .play-creature-hp, .play-creature-actions, .play-raised-add {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
+}
+.play-creature-top { justify-content: space-between; overflow-wrap: anywhere; }
+.play-creature-top h3, .play-creature-facts { margin: 0; }
+.play-creature-top h3 { font-size: 1rem; }
+.play-creature-hp { flex-wrap: nowrap; }
+.play-creature-hp strong { white-space: nowrap; color: var(--metricHp); }
+.play-creature-card details > summary { cursor: pointer; }
+:is(.play-creature-list, .play-raised-group) + .play-raised-group { margin-top: .6rem; }
+.play-raised-group > p, .play-raised-picker > p { margin: 0 0 .35rem; }
+.play-raised-picker { display: grid; gap: .35rem; min-width: 0; }
+.play-raised-add { align-items: end; }
+.play-raised-add > .field { flex: 1 1 10rem; min-width: 0; }
 .play-condition-options { display: grid; gap: .4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .play-condition-options label {
   display: flex;
@@ -285,7 +317,6 @@
 }
 .play-rule-notes strong { font-weight: 650; }
 .play-board .play-saves .secondary-facts:empty { display: none; }
-.play-board .play-movement { margin-bottom: 0; }
 .speed-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -351,21 +382,20 @@
 .play-attack-details > :not(:first-child) { margin-block-start: .3rem; }
 .play-attacks > .play-attack-magic .play-attack-checks { grid-column: 2 / 4; }
 .play-attacks > :not(.play-attack-magic) + .play-attack-magic { margin-block-start: .2rem; }
-.play-attack-visibility { list-style: none; margin: 0; padding: 0; }
-.play-attack-visibility li {
+.play-item-visibility { list-style: none; margin: 0; padding: 0; }
+.play-item-visibility li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: .5rem;
   padding-block: .2rem;
 }
-.play-attack-visibility li + li { border-block-start: 1px solid var(--rule); }
+.play-item-visibility li + li { border-block-start: 1px solid var(--rule); }
 @container (max-width: 22rem) {
   .play-attacks > li { grid-template-columns: minmax(0, 1fr) 3.65rem 2rem; }
   .play-attack-expand { grid-column: 3; grid-row: 1 / span 2; }
   .play-attacks > li .play-attack-checks { grid-area: 2 / 1 / auto / 3; text-align: start; }
 }
-.play-attack-fallback { margin-block-end: .5rem; }
 .play-own-attacks, .play-beast-movement + .play-beast-movement { margin-block-start: .55rem; }
 .play-own-attack-controls { display: flex; justify-content: flex-end; color: var(--muted); font-size: .85rem; }
 .play-beast-rules dd { margin-inline-start: 0; }
@@ -386,24 +416,45 @@
 }
 .play-calculator-button svg { flex: none; }
 .play-calculator-button:hover { background: var(--panel); }
-.play-heading-actions :is(.play-rage-button, .play-breath-button):disabled {
+:is(.play-rage-button, .play-grab-button) { --play-action-tone: var(--metricHp); }
+.play-breath-button[data-tone='acid'] { --play-action-tone: var(--markerAcid); }
+.play-breath-button[data-tone='cold'] { --play-action-tone: var(--markerFinesse); }
+.play-breath-button[data-tone='fire'] { --play-action-tone: var(--markerFire); }
+.play-breath-button[data-tone='shock'] { --play-action-tone: var(--markerShock); }
+.play-magic-calculator:disabled,
+.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-focus-button, .play-mark-button, .play-grab-button):disabled {
   background: var(--recess); border-style: dashed; color: var(--muted); opacity: .65; cursor: not-allowed;
 }
-.play-heading-actions :is(.play-rage-button, .play-breath-button)[data-active='true']:not(:disabled) {
-  background: var(--action);
-  border-color: var(--action);
-  color: var(--actionInk);
+.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:not(:disabled) {
+  background: var(--play-action-tone, var(--action));
+  border-color: var(--play-action-tone, var(--action));
+  color: var(--paper);
 }
-.play-heading-actions :is(.play-rage-button, .play-breath-button)[data-active='true']:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--action) 92%, var(--actionInk));
+.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--play-action-tone, var(--action)) 92%, var(--paper));
 }
 .play-heading-actions { display: flex; align-items: center; gap: .35rem; }
 .play-heading-actions { flex-wrap: wrap; justify-content: flex-end; }
+#recursos-jogo > .section-heading:has(.play-recovery-actions) { flex-wrap: wrap; }
+#recursos-jogo > .section-heading > span:has(.play-recovery-actions) { max-width: 100%; margin-inline-start: auto; }
+.play-recovery-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .35rem; }
+.play-recovery-actions > button { justify-content: center; text-align: center; }
 #magia-jogo .section-heading > span,
 #habilidades-jogo .section-heading > span:has(.play-rage-button) { max-width: none; }
-#habilidades-jogo .section-heading:has(.play-breath-button) { flex-wrap: wrap; }
-#habilidades-jogo .section-heading > span:has(.play-breath-button) { max-width: 100%; margin-inline-start: auto; }
+#habilidades-jogo .section-heading:has(.play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
+#habilidades-jogo .section-heading > span:has(.play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { max-width: 100%; margin-inline-start: auto; }
 .play-spell-actions { flex-wrap: nowrap; font-size: .86rem; }
+#magia-jogo > .section-heading:has(.play-hex-button, .play-imbue-button) { flex-wrap: wrap; }
+#magia-jogo > .section-heading > span:has(.play-hex-button, .play-imbue-button) { max-width: 100%; margin-inline-start: auto; }
+.play-spell-actions:has(.play-hex-button, .play-imbue-button) { flex-wrap: wrap; }
+.play-imbue-button { color: var(--metricStudy); }
+.play-imbue-button[data-active='true'] {
+  border-color: var(--metricStudy);
+  background: color-mix(in srgb, var(--metricStudy) 12%, var(--paper));
+}
+.play-imbue-button[data-active='true']:hover { background: color-mix(in srgb, var(--metricStudy) 19%, var(--paper)); }
+.play-imbue-icon { position: relative; display: inline-flex; align-items: end; flex: none; inline-size: 1.2rem; block-size: 1.15rem; }
+.play-imbue-icon > .lucide-sparkles { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: .62rem; }
 @media (max-width: 28rem) {
   .play-spell-actions .play-calculator-button { padding-inline: .35rem; gap: .2rem; font-size: .75rem; }
   .play-spell-actions svg { width: .85rem; }
@@ -434,14 +485,6 @@
 .play-skill-toggle > summary { min-height: 2.75rem; align-items: center; }
 .play-skill-toggle .play-skill-list { padding: .05rem .65rem .35rem; }
 .skill-failure { display: inline-flex; color: var(--error); vertical-align: -.12em; }
-@media (min-width: 46.01rem) {
-  .play-board[data-magic='false'] .play-skill-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 1.4rem;
-  }
-}
-
 .play-dialog .MuiDialog-paper {
   width: calc(100% - 1.5rem);
   max-height: calc(100dvh - 1.5rem);

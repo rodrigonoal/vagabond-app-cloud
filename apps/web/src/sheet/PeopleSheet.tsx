@@ -1,30 +1,31 @@
-import { Dices } from 'lucide-react'
-import { perkTitles, titleCase, traitTitles } from '@vagabond/rulebook/editorial-names'
+import { Dices, Eraser, Star } from 'lucide-react'
 import classReference from '@vagabond/rulebook/class-reference.json' with { type: 'json' }
+import { perkTitles, titleCase, traitTitles } from '@vagabond/rulebook/editorial-names'
 import { ancestryDie, classDie, rollAncestry, rollClass, rolledAncestry, rolledClass } from '@vagabond/rulebook/creation-rolls'
 import { draconicElements, elementName, traitText } from '@vagabond/rulebook/draconic'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'
+import type { Requirement } from '@vagabond/rulebook/people'
 import { describeClass, summarizeAncestry } from '@vagabond/rulebook/people-help'
 import { characterName, englishPeopleNames } from '@vagabond/rulebook/character-names'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
-import { englishSkillDescriptions } from '@vagabond/rulebook/locale'
 import type { Character } from '@vagabond/domain/character'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { arrays, beingTypes, money, skillIds, skills, statIds, stats } from '@vagabond/domain/choices'
-import { assignClassAttributes, attributePriorities, suggestTrainings } from '@vagabond/domain/creation-suggestions'
+import { assignClassAttributes, keyAttributeGroups, suggestTrainings } from '@vagabond/domain/creation-suggestions'
 import type { Decisions, Issue, PerkDecision, Skill, Stat } from '@vagabond/domain/choices'
 import { ancestryTrainingSkills, perkById, perkRequirementsForSlot, perkSlotTrainings } from '@vagabond/domain/abilities'
 import { jesterPaths } from '@vagabond/domain/progress'
-import { RandomSelectField, Section, SelectField, TextBlocks } from './controls'
+import { EditorSection, RandomSelectField, SelectField, TextBlocks } from './controls'
+import { HelperText } from './HelperText'
 import { assignedSpellIds, SpellPicker } from './SpellPicker'
-import { MechanicalParagraphs } from './MechanicalText'
+import { MechanicalText } from './MechanicalText'
 import { perkAcquisition, perkRequirementText, perkSourceText } from './perk-text'
-import { displayName, englishSkills, englishStats, englishTypes, useLanguage, useT } from './language'
+import { displayName, englishSkills, englishStats, englishTypes, localizedSkillList, useLanguage, useT } from './language'
 import type { Language } from './language'
 import { ancestryMarker, RuleMarkers } from './RuleMarker'
 import { ClassIndicators } from './ClassIndicators'
 import { PerkPurposeIcons, perkSelectOptions } from './PerkIndicators'
-import { AttributeHint, attributeEffects, SkillLabel, skillAttributeTag } from './SheetLabels'
+import { AttributeHint, ruleHintHoverDelay, SkillLabel, skillAttributeTag, skillHelpText } from './SheetLabels'
 
 export type SheetProps = { state: Decisions; sheet: Character; change: (patch: Partial<Decisions>) => void }
 
@@ -43,18 +44,19 @@ function abilityEntry(entry: Character['features'][number] | Character['perks'][
   }
 }
 
-function classFeatureEntries(sheet: Character, language: Language, origin?: string) {
-  return sheet.features.map((entry) => ({
+function classFeatureEntry(entry: Character['features'][number], language: Language, origin?: string) {
+  return {
     ...abilityEntry(entry, language), source: perkSourceText(language, origin, entry.level),
     indicator: <PerkPurposeIcons entry={entry} />,
-  }))
+  }
 }
 
 export const statOptions = (english: boolean) => statIds.map((id) => ({ id, name: english ? englishStats[id] : stats[id] }))
-export const skillOptions = (english: boolean) => skillIds.map((id) => {
-  const { name, stat } = skills[id]
-  return { id, name: `${skillAttributeTag(stat, english ? 'en' : 'pt')} ${english ? englishSkills[id] : name}` }
-})
+export const skillOptions = (english: boolean) => {
+  const language = english ? 'en' : 'pt'
+  return localizedSkillList(language, skillIds.map((id) => ({ id, ...skills[id] })))
+    .map(({ id, stat, name }) => ({ id, name: `${skillAttributeTag(stat, language)} ${name}` }))
+}
 
 export function englishIssue({ area, field, severity }: Issue) {
   if (area === 'progressao') return `Review the advancement choice for level ${field.split('-')[1]}.`
@@ -110,7 +112,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
       <span>{value === 'masculine' ? t('Masculino', 'Masculine') : t('Feminino', 'Feminine')}</span>
     </label>)}
   </span>
-  return <Section id="identidade" title={t('Identidade', 'Identity')} lead={genderChoice}>
+  return <EditorSection id="identidade" issues={sheet.issues} title={t('Identidade', 'Identity')} lead={genderChoice}>
     <div className="field-grid identity-choices">
       <div>
         <SelectField id="ancestry" label={t('Ancestralidade', 'Ancestry')} value={state.ancestry}
@@ -140,7 +142,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
       <div>
         <SelectField id="heroClass" label={t('Classe', 'Class')} value={state.heroClass} options={classes.map((entry) => ({
           id: entry.id, name: titleCase(characterName(entry, gender, english)), indicators: <ClassIndicators entry={entry} />,
-        }))} onChange={selectClass} descriptionId={sheet.heroClass ? 'class-help' : undefined}
+        })).sort((a, b) => a.name.localeCompare(b.name, language))} onChange={selectClass} descriptionId={sheet.heroClass ? 'class-help' : undefined}
           roll={{ dice: classDie, option: rolledClass, draw: rollClass }} />
         {heroClass && <div className="choice-description" id="class-help">
           <p>{describeClass(heroClass, gender, english)}</p>
@@ -163,24 +165,40 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
           {classTraining && <dl className="identity-facts">
             <div className="identity-training"><dt>{t('Treinamentos', 'Training')}</dt><dd>{classTraining}</dd></div>
           </dl>}
-          <TextBlocks entries={[...classFeatureEntries(sheet, language), ...granted.filter(({ group }) => group === 'class')]} />
+          <TextBlocks entries={[...sheet.features.map((entry) => classFeatureEntry(entry, language)), ...granted.filter(({ group }) => group === 'class')]} />
         </section>}
       </div>
     </details>}
-  </Section>
+  </EditorSection>
 }
+
+const editorStatOrder: readonly Stat[] = ['might', 'dexterity', 'awareness', 'presence', 'reason', 'luck']
 
 export function Attributes({ state, sheet, change }: SheetProps) {
   const t = useT()
   const english = useLanguage() === 'en'
   const array = state.array === null ? undefined : arrays[state.array]
   const heroClass = sheet.heroClass
-  const priorities = classReference[heroClass?.id as keyof typeof classReference]?.stats as Stat[] | undefined
-  const low = heroClass && attributePriorities[heroClass.id]?.low
+  const priorities = heroClass && keyAttributeGroups[heroClass.id]?.flat()
+  const className = heroClass && titleCase(characterName(heroClass, state.gender, english))
   const nameOf = (id: Stat) => (english ? englishStats : stats)[id]
-  const remaining: number[] = array ? [...array] : []
-  for (const value of Object.values(state.base)) if (remaining.includes(value)) remaining.splice(remaining.indexOf(value), 1)
-  return <Section id="atributos" title={t('Atributos', 'Stats')} lead={array && `${remaining.length} ${t('valores por distribuir', 'scores to assign')}`}>
+  const assigned = Object.values(state.base)
+  const hasAssignedScores = assigned.some((value) => value !== undefined)
+  const availableScores = array?.map((value) => {
+    const index = assigned.indexOf(value)
+    if (index === -1) return value
+    assigned.splice(index, 1)
+    return null
+  })
+  const remaining = availableScores?.filter((value) => value !== null) ?? []
+  const scoreStatus = `${remaining.length} ${remaining.length === 1 ? t('valor por distribuir', 'score to assign')
+    : t('valores por distribuir', 'scores to assign')}${remaining.length ? `: ${remaining.join(', ')}` : ''}`
+  return <EditorSection id="atributos" issues={sheet.issues} title={t('Atributos', 'Stats')} lead={availableScores && <span role="status">
+    <span className="sr-only">{scoreStatus}</span>
+    <span className="attribute-budget" title={scoreStatus} aria-hidden="true">
+      {availableScores.map((value, index) => <span key={index} data-used={value === null || undefined}>{value ?? '—'}</span>)}
+    </span>
+  </span>}>
     <div className="attribute-toolbar" data-has-array={Boolean(array)}>
       <SelectField id="array" label={t('Valores', 'Scores')} value={state.array === null ? '' : String(state.array)}
         options={arrays.map((entries, index) => ({ id: String(index), name: entries.join(' / ') }))}
@@ -190,12 +208,15 @@ export function Attributes({ state, sheet, change }: SheetProps) {
         aria-describedby={array && !heroClass ? 'attribute-suggestion-status' : undefined} onClick={() => {
           if (array && heroClass) change({ base: assignClassAttributes(array, heroClass, state.potential, Math.random) })
         }}><Dices aria-hidden="true" size={17} /> {t('Distribuir atributos', 'Assign stats')}</button>
+      <button className="dice-button" type="button" disabled={!hasAssignedScores} onClick={() => change({ base: {} })}>
+        <Eraser size={17} aria-hidden="true" /> {t('Limpar atributos', 'Clear stats')}
+      </button>
     </div>
     {array && !heroClass && <p className="unavailable-reason" id="attribute-suggestion-status">
       {t('Escolha uma classe para usar a distribuição sugerida.', 'Choose a class to use the suggested allocation.')}
     </p>}
     <div className="stat-grid" data-has-array={Boolean(array)}>
-      {sheet.stats.map(({ id, value, base }) => {
+      {[...sheet.stats].sort((a, b) => editorStatOrder.indexOf(a.id) - editorStatOrder.indexOf(b.id)).map(({ id, value, base }) => {
         const values = [...new Set(base === null ? remaining : [...remaining, base])].sort((a, b) => b - a)
         const hasBonus = base !== null && value !== base
         return <div key={id} className="stat-cell">
@@ -207,45 +228,99 @@ export function Attributes({ state, sheet, change }: SheetProps) {
         </div>
       })}
     </div>
-    {priorities && <small className="quiet attribute-priorities">
-      {t('Atributos-chave da classe', 'Key class stats')} · {priorities.map(nameOf).join(', ')}
-      {low && <> · {t('Menor prioridade sugerida', 'Suggested lowest priority')} · {nameOf(low)}</>}
+    {className && priorities && <small className="quiet attribute-priorities">
+      {t(`Atributos-chave de ${className}`, `Key stats for ${className}`)} · {priorities.map(nameOf).join(', ')}
     </small>}
     {state.ancestry === 'human' && <SelectField id="potential" label={t(`${traitTitles['strong-potential']} (+1)`, 'Strong Potential (+1)')} value={state.potential}
       options={statOptions(english).filter(({ id }) => (state.base[id] ?? 0) < 7)} onChange={(value) => change({ potential: value as Decisions['potential'] })} />}
-    <details className="reference attribute-reference">
-      <summary>{t('Atributos', 'Stats')}</summary>
-      <dl>
-        {statIds.map((id) => <div key={id}><dt>{nameOf(id)}</dt><dd>{attributeEffects[id][english ? 1 : 0]}</dd></div>)}
-      </dl>
-    </details>
-  </Section>
+  </EditorSection>
 }
 
 export function Training({ state, sheet, change }: SheetProps) {
   const t = useT()
-  const english = useLanguage() === 'en'
+  const language = useLanguage()
+  const english = language === 'en'
   const count = sheet.trainingCount ?? 0
   const classTrainingSlots = Array.from({ length: sheet.heroClass?.extraTrainings ?? 0 }, (_, index) => index)
   const options = skillOptions(english)
-  const orphaned = Object.keys(state.trainings).map(Number).filter((slot) => slot >= count)
-  const remaining = sheet.issues.filter(({ field }) => field.startsWith('train-') && Number(field.slice(6)) < count).length
+  const orderedSkills = localizedSkillList(language, sheet.skillList)
+  const trainingIssues = new Set(sheet.issues.filter(({ area }) => area === 'treinos').map(({ field }) => field))
+  const chosen = new Map<Skill, number>()
+  const invalid: { slot: number; skill: Skill }[] = []
+  for (const [index, skill] of Object.entries(state.trainings)) {
+    if (!skill) continue
+    if (trainingIssues.has(`train-${index}`)) invalid.push({ slot: Number(index), skill })
+    else chosen.set(skill, Number(index))
+  }
+  const openSlot = Array.from({ length: count }, (_, index) => index).find((index) => !state.trainings[index])
   const ancestryOptions = ancestryTrainingSkills(sheet.ancestry)
   const ancestryPending = ancestryOptions.length > 0 && !state.ancestryTraining
-  const hasOpenTraining = ancestryPending || classTrainingSlots.some((index) => !state.classTrainings?.[index])
-    || Array.from({ length: count }, (_, index) => !state.trainings[index]).some(Boolean)
-  const fillUnavailable = !sheet.heroClass || sheet.stats.some(({ value }) => value === null)
-    ? t('Escolha a classe e complete os atributos.', 'Choose a class and finish assigning stats.')
-    : !hasOpenTraining ? t('Nenhuma vaga de treino livre.', 'No open training slots.') : null
-  return <Section id="treinos" title={t('Treinamentos e perícias', 'Training and skills')} lead={sheet.trainingCount === null ? t('Razão pendente', 'Reason pending') : `${remaining} ${t('escolhas de Razão restantes', 'Reason choices remaining')}`}>
+  const hasOpenTraining = ancestryPending || classTrainingSlots.some((index) => !state.classTrainings?.[index]) || openSlot !== undefined
+  const canFill = Boolean(sheet.heroClass) && sheet.stats.every(({ value }) => value !== null) && hasOpenTraining
+  const removeTraining = (slot: number) => {
+    const trainings = { ...state.trainings }
+    delete trainings[slot]
+    change({ trainings })
+  }
+  const skillName = (id: Skill) => english ? englishSkills[id] : skills[id].name
+  const rows = orderedSkills.map(({ id, name, stat, difficulty, trained, text, sources, socialCrit }) => {
+    const slot = chosen.get(id)
+    const granted = trained && slot === undefined
+    const sourceText = sources.map((source) => source === 'Razão' ? t('Escolha de Razão', 'Reason choice')
+      : english ? englishSource(source) : source).join(', ')
+    const description = skillHelpText(language, id, text)
+    return <tr key={id}>
+      <td><HelperText focusVisibleOnly interactive={false} hoverDelay={ruleHintHoverDelay} text={<>
+        <p><MechanicalText interactive={false} text={description} /></p>
+        {socialCrit !== undefined && <p><MechanicalText interactive={false} text={t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} /> · {socialCrit}+</p>}
+        {id === 'craft' && <p><MechanicalText interactive={false} text={t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} /> · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}. {t('Use ferramentas ou um ambiente adequado e materiais no valor de pelo menos metade do valor dos itens.', 'Use suitable tools or a workspace and materials worth at least half the value of the items.')}</p>}
+        <p><small><MechanicalText interactive={false} text={`${t('Atributo', 'Stat')}: ${(english ? englishStats : stats)[stat]}${sourceText ? ` · ${t('Treinamento', 'Training')}: ${sourceText}` : ''}`} /></small></p>
+      </>}>
+        <label className="skill-training-option">
+          <span className="skill-training-star">
+            <input type="checkbox" value={id} checked={trained} disabled={granted || slot === undefined && openSlot === undefined}
+              aria-label={t(`Treinar: ${name}`, `Train: ${name}`)}
+              aria-description={granted ? `${t('Treinamento concedido', 'Granted training')} · ${sourceText}. ${description}` : description}
+              onChange={(event) => {
+                if (!event.target.checked && slot !== undefined) removeTraining(slot)
+                else if (event.target.checked && openSlot !== undefined) {
+                  change({ trainings: { ...state.trainings, [openSlot]: id } })
+                }
+              }} />
+            <Star size={16} fill={granted ? 'var(--gold)' : trained ? 'currentColor' : 'none'} aria-hidden="true" />
+          </span>
+          <SkillLabel name={name} stat={stat} trained={trained} emphasized showTraining={false} />
+        </label>
+      </HelperText></td>
+      <td>{difficulty ?? '—'}</td>
+    </tr>
+  })
+  const midpoint = Math.ceil(rows.length / 2)
+  const hasFreeAncestryTraining = sheet.ancestry?.trainingsChoice === true
+  const budget = count + Number(hasFreeAncestryTraining)
+  const used = chosen.size + Number(hasFreeAncestryTraining && !trainingIssues.has('ancestryTraining'))
+  const trainingStatus = `${used}/${budget} ${t('Treinamentos escolhidos', 'Trainings chosen')}`
+  return <EditorSection id="treinos" issues={sheet.issues} blocked={!sheet.ancestry || !sheet.heroClass || sheet.trainingCount === null}
+    title={t('Treinamentos e perícias', 'Training and skills')} lead={
+    <span id="skill-training-count" role="status">
+      {sheet.trainingCount === null && <>{t('Razão pendente', 'Reason pending')}{budget > 0 && ' · '}</>}
+      {(sheet.trainingCount !== null || budget > 0) && <span className={budget > 0 ? 'sr-only' : undefined}>{trainingStatus}</span>}
+      {budget > 0 && <span className="skill-training-budget" title={trainingStatus} aria-hidden="true">
+        {Array.from({ length: budget }, (_, index) => <Star key={index} size={16}
+          fill={index < used ? 'none' : 'currentColor'} />)}
+      </span>}
+    </span>
+  }>
     <div className="dice-control suggestion-controls">
-      <button className="dice-button" type="button" disabled={Boolean(fillUnavailable)}
-        aria-describedby={fillUnavailable ? 'training-suggestion-status' : undefined} onClick={() => {
+      <button className="dice-button" type="button" disabled={!canFill} onClick={() => {
           change(suggestTrainings(state, sheet, Math.random))
         }}><Dices aria-hidden="true" size={17} /> {t('Preencher treinos livres', 'Fill open training slots')}</button>
-      {fillUnavailable && <small className="unavailable-reason" id="training-suggestion-status">{fillUnavailable}</small>}
+      <button className="dice-button" type="button" disabled={chosen.size === 0 && invalid.length === 0}
+        onClick={() => change({ trainings: {} })}>
+        <Eraser size={17} aria-hidden="true" /> {t('Limpar treinos livres', 'Clear free trainings')}
+      </button>
     </div>
-    <div className="field-grid">
+    {(ancestryOptions.length > 0 || classTrainingSlots.length > 0) && <div className="field-grid">
       {ancestryOptions.length > 0 && <SelectField id="ancestryTraining" label={t('Treinamento de ancestralidade', 'Ancestry training')} value={state.ancestryTraining}
         options={options.filter(({ id }) => ancestryOptions.includes(id) && (sheet.ancestry?.trainingsChoice !== true
           || !sheet.trainings.has(id) || state.ancestryTraining === id))} onChange={(id) => change({ ancestryTraining: id as Skill | '' })} />}
@@ -258,46 +333,34 @@ export function Training({ state, sheet, change }: SheetProps) {
           else delete classTrainings[index]
           change({ classTrainings })
         }} />)}
-      {Array.from({ length: count }, (_, index) => <SelectField key={index} id={`train-${index}`} label={`${t('Treinamento de Razão', 'Reason training')} ${index + 1}`} value={state.trainings[index] ?? ''}
-        options={options.filter(({ id }) => !sheet.trainings.has(id) || state.trainings[index] === id)}
-        onChange={(id) => {
-          const trainings = { ...state.trainings }
-          if (id) trainings[index] = id as Skill
-          else delete trainings[index]
-          change({ trainings })
-        }} />)}
+    </div>}
+    {invalid.length > 0 && <div className="choice-list">
+      {invalid.map(({ slot, skill }) => <button key={slot} id={`train-${slot}`} className="text-button" type="button" onClick={() => removeTraining(slot)}>
+        {slot >= count ? t('Retirar treino sem vaga', 'Remove training without a slot')
+          : t('Retirar treino duplicado', 'Remove duplicate training')} · {skillName(skill)}
+      </button>)}
+    </div>}
+    <div className="skill-training-columns" id="skill-training-table">
+      {[rows.slice(0, midpoint), rows.slice(midpoint)].map((column, index) =>
+        <table key={index} className="rule-table skill-training-table" aria-describedby="skill-training-count">
+          <thead className="sr-only"><tr><th scope="col">{t('Perícia', 'Skill')}</th><th scope="col">{t('Efetiva', 'Effective')}</th></tr></thead>
+          <tbody>{column}</tbody>
+        </table>)}
     </div>
-    {orphaned.map((index) => <button key={index} id={`train-${index}`} className="text-button" type="button" onClick={() => {
-      const trainings = { ...state.trainings }
-      delete trainings[index]
-      change({ trainings })
-    }}>{t('Retirar treino sem vaga', 'Remove training without a slot')} {index + 1}</button>)}
-    <details className="reference skill-reference"><summary>{t('Perícias', 'Skills')}</summary>
-      <table className="rule-table"><thead><tr><th>{t('Perícia', 'Skill')}</th><th>{t('Base', 'Base')}</th><th>{t('Efetiva', 'Effective')}</th></tr></thead>
-        <tbody>{sheet.skillList.map(({ id, name, stat, base, difficulty, trained, text, sources, socialCrit }) => <tr key={id}>
-          <td><details><summary><SkillLabel name={english ? englishSkills[id] : name} stat={stat} trained={trained} emphasized /></summary>
-            <p>{english ? englishSkillDescriptions[id] : text}</p>
-            {socialCrit !== undefined && <p>{t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} · {socialCrit}+</p>}
-            {id === 'craft' && <p>{t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}. {t('Use ferramentas ou um ambiente adequado e materiais no valor de pelo menos metade do valor dos itens.', 'Use suitable tools or a workspace and materials worth at least half the value of the items.')}</p>}
-            <small>{english ? englishStats[stat] : stats[stat]}{sources.length > 0 && ` · ${english ? sources.map(englishSource).join(', ') : sources.join(', ')}`}</small></details></td>
-          <td>{base ?? '—'}</td><td>{difficulty ?? '—'}</td>
-        </tr>)}</tbody>
-      </table>
-    </details>
-  </Section>
+  </EditorSection>
 }
 
-const localizedPerkSlots: Record<string, string> = { initial: 'Starting perk', ancestry: 'Aptitude perk', 'ancestry-beefy': 'Beefy perk' }
+const localizedPerkSlots: Record<string, string> = { ancestry: 'Aptitude perk', 'ancestry-beefy': 'Beefy perk' }
 export function englishSource(source: string): string {
   return englishPeopleNames.get(source)
     ?? ({ 'Razão': 'Reason', 'Gratuito': 'Free', 'Compra avulsa': 'Purchase', 'Recebido em jogo': 'Received in play',
       'Fabricado em jogo': 'Crafted in play', 'Lembrado com Sempre preparado': 'Recalled with Resourceful',
-      'Habilidade inicial': 'Starting perk', 'Habilidade de Aptidão': 'Aptitude perk' } as Record<string, string>)[source]
+      'Habilidade Inata': 'Innate perk', 'Habilidade de Aptidão': 'Aptitude perk' } as Record<string, string>)[source]
     ?? (source.startsWith('Habilidade de ') ? `Class perk (${englishSource(source.slice('Habilidade de '.length))})`
       : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 }
 
-export function Abilities({ state, sheet, change }: SheetProps) {
+export function Abilities({ state, sheet, knownSheet, change }: SheetProps & { knownSheet: Character }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
@@ -307,6 +370,11 @@ export function Abilities({ state, sheet, change }: SheetProps) {
     const { group, level } = perkAcquisition(slot)
     return perkSourceText(language, group === 'class' ? heroClass : group === 'ancestry' ? ancestry : undefined, level)
   }
+  const perkDetails = (entry: Character['perks'][number]['entry'], slot: string, requirements: Requirement[] = []) => ({
+    ...abilityEntry(entry, language), id: slot, source: slotSource(slot),
+    indicator: <PerkPurposeIcons entry={entry} source />,
+    related: !!requirements.length && <p className="quiet"><strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.map((rule) => perkRequirementText(rule, language)).join(' · ')}</p>,
+  })
   const setPerk = (slot: string, value: PerkDecision | undefined) => {
     const perks = { ...state.perks }
     if (value) perks[slot] = value
@@ -314,45 +382,37 @@ export function Abilities({ state, sheet, change }: SheetProps) {
     change({ perks })
   }
   const pending = sheet.perkSlots.filter(({ id }) => !sheet.perks.some(({ slot }) => slot === id)).length
+  const perkSlots = [...sheet.perkSlots].sort((a, b) => Number(b.id === 'initial') - Number(a.id === 'initial'))
+  const fixedPerks = knownSheet.perks.filter(({ decision }) => !decision)
+  const ancestryLearned = [
+    ...fixedPerks.filter(({ slot }) => perkAcquisition(slot).group === 'ancestry').map(({ entry, slot }) => perkDetails(entry, slot)),
+    ...ancestryTraitEntries(sheet, language).filter(({ id }) => id !== 'ascendancy')
+      .map((entry) => ({ ...entry, source: ancestry })),
+  ].sort((a, b) => a.name.localeCompare(b.name, language))
+  const progression = knownSheet.heroClass && classReference[knownSheet.heroClass.id as keyof typeof classReference]
+  const acquisitionLevels = new Map(progression?.features.map(({ name, levels }) => [name, levels[0]] as const))
+  const classLearned = [
+    ...knownSheet.features.map((feature) => ({
+      entry: classFeatureEntry(feature, language, heroClass),
+      acquiredAt: acquisitionLevels.get(feature.original) ?? feature.level,
+    })),
+    ...fixedPerks.filter(({ slot }) => perkAcquisition(slot).group === 'class')
+      .map(({ entry, slot }) => ({ entry: perkDetails(entry, slot), acquiredAt: 1 })),
+  ].sort((a, b) => a.acquiredAt - b.acquiredAt).map(({ entry }) => entry)
+  const learned = [...ancestryLearned, ...classLearned]
   const skillName = (id: Skill) => english ? englishSkills[id] : skills[id].name
   const assignedSpells = assignedSpellIds(state, sheet)
-  return <Section id="habilidades" title={t('Habilidades', 'Perks')} lead={pending ? t(`${pending} por escolher`, `${pending} to choose`) : undefined}>
-    {sheet.heroClass?.id === 'jester' && <SelectField id="jester-path" label={t('Foice e Alaúde', 'Sickle & Lute')}
-      value={state.jesterPath ?? ''} options={[
-        { id: 'virtuoso', name: 'Virtuoso' },
-        { id: 'sneak-attack', name: t('Ataque Furtivo', 'Sneak Attack') },
-      ]} onChange={(id) => change({ jesterPath: jesterPaths.find((path) => path === id) })} />}
-    <TextBlocks entries={classFeatureEntries(sheet, language, heroClass)} />
-    <TextBlocks entries={[
-      ...sheet.perks.filter(({ decision }) => !decision).map(({ entry, slot }) => ({ ...entry,
-        name: displayName(language, entry), text: t(entry.text, englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text),
-        indicator: <PerkPurposeIcons entry={entry} source />,
-        source: slotSource(slot) })),
-      ...ancestryTraitEntries(sheet, language).filter(({ id }) => id !== 'ascendancy')
-        .map((entry) => ({ ...entry, source: ancestry })),
-    ]} />
+  return <EditorSection id="habilidades" issues={knownSheet.issues} blocked={!sheet.ancestry || !sheet.heroClass}
+    title={t('Habilidades', 'Perks')} lead={pending ? t(`${pending} por escolher`, `${pending} to choose`) : undefined}>
     {sheet.heroClass?.id === 'bard' && <p className="quiet">{t(
       'Versatilidade dispensa os pré-requisitos de atributo das habilidades gerais.',
       'Well-Versed waives perk stat prerequisites.',
     )}</p>}
-    {sheet.objectRulingCandidates.length > 0 && <details className="reference">
-      <summary>{t('Arma Instantânea · Decisão da Mesa', 'Instant Weapon · GM Ruling')}</summary>
-      {sheet.objectRulingCandidates.map(({ entry: spell, pt, en }) => {
-        const key = `object-spell-${spell.id}`
-        return <div key={key} className="catalog-description">
-          <p className="quiet">{t(pt, en)}</p>
-          <SelectField id={key} label={`${displayName(language, spell)} · ${t('decisão da mesa', 'GM ruling')}`} value={state.rulings[key] ?? ''}
-            options={[{ id: 'confirmed', name: t('A mesa confirmou que este feitiço cria um Objeto', 'The GM ruled that this spell creates an Object') }]}
-            onChange={(value) => change({ rulings: { ...state.rulings, [key]: value } })} />
-        </div>
-      })}
-    </details>}
     <div className="choice-list">
-      {sheet.perkSlots.map((slot) => {
+      {perkSlots.map((slot) => {
         const decision = state.perks[slot.id]
         const entry = decision && perkById.get(decision.id)
         const label = english ? localizedPerkSlots[slot.id] ?? englishSource(slot.label) : slot.label
-        const source = slotSource(slot.id)
         const fieldId = `perk-${slot.id}`
         const training = slot.mode === 'normal' ? undefined : perkSlotTrainings[slot.mode]
         const otherRequirements = slot.mode === 'witch'
@@ -369,7 +429,6 @@ export function Abilities({ state, sheet, change }: SheetProps) {
           else if (!strict) unavailable.push(item)
         }
         const options = perkSelectOptions(eligible, language, slot, unavailable)
-        const requirements = entry && perkRequirementsForSlot(entry, slot).map((rule) => perkRequirementText(rule, language))
         const variantOptions = entry?.choice === 'attribute' ? statOptions(english)
           : entry?.choice === 'training' ? optionsTraining()
           : entry?.choice === 'being-type' ? Object.entries(beingTypes).map(([id, name]) => ({ id, name: english ? `${id[0].toUpperCase()}${id.slice(1)}` : name }))
@@ -388,18 +447,10 @@ export function Abilities({ state, sheet, change }: SheetProps) {
               randomLabel={t('Sortear habilidade', 'Randomize perk')}
               descriptionId={training ? `${fieldId}-training` : undefined}
               onChange={(id) => setPerk(slot.id, id ? { id } : undefined)} />
-            {entry && <details key={entry.id} className="reference catalog-detail">
-              <summary><span className="marked-title">
-                <span>{displayName(language, entry)}</span>
-                <PerkPurposeIcons entry={entry} source />
-              </span>{source && <small>{source}</small>}</summary>
-              <div className="catalog-description">
-                <MechanicalParagraphs text={t(entry.text, entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text)} />
-                {!!requirements?.length && <p className="quiet"><strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}</p>}
-              </div>
-            </details>}
+            {entry && <TextBlocks key={entry.id} entries={[perkDetails(entry, slot.id, perkRequirementsForSlot(entry, slot))]} />}
           </div>
           {entry && decision && entry.choice === 'spell' && <SpellPicker id={`perk-spell-${slot.id}`} label={t(`Feitiço de ${titleCase(perkTitles['magical-secret'])}`, 'Magical Secret spell')} value={decision.variant ?? ''}
+            summary={knownSheet.spells.find(({ choiceSlot }) => choiceSlot === fieldId)}
             available={(spell) => !sheet.spells.some(({ entry }) => entry.id === spell.id) || spell.id === sheet.heroClass?.casting?.requiredSpell}
             canRoll={(spell) => !assignedSpells.has(spell.id)}
             onChange={(id) => setPerk(slot.id, { ...decision, variant: id || undefined })} />}
@@ -407,6 +458,27 @@ export function Abilities({ state, sheet, change }: SheetProps) {
             options={variantOptions} onChange={(id) => setPerk(slot.id, { ...decision, variant: id || undefined })} />}
         </div>
       })}
+      {sheet.heroClass?.id === 'jester' && <SelectField id="jester-path" label={t('Foice e Alaúde', 'Sickle & Lute')}
+        value={state.jesterPath ?? ''} options={[
+          { id: 'virtuoso', name: 'Virtuoso' },
+          { id: 'sneak-attack', name: t('Ataque Furtivo', 'Sneak Attack') },
+        ]} onChange={(id) => change({ jesterPath: jesterPaths.find((path) => path === id) })} />}
     </div>
-  </Section>
+    {sheet.objectRulingCandidates.length > 0 && <details className="reference">
+      <summary>{t('Arma Instantânea · Decisão da Mesa', 'Instant Weapon · GM Ruling')}</summary>
+      {sheet.objectRulingCandidates.map(({ entry: spell, pt, en }) => {
+        const key = `object-spell-${spell.id}`
+        return <div key={key} className="catalog-description">
+          <p className="quiet">{t(pt, en)}</p>
+          <SelectField id={key} label={`${displayName(language, spell)} · ${t('decisão da mesa', 'GM ruling')}`} value={state.rulings[key] ?? ''}
+            options={[{ id: 'confirmed', name: t('A mesa confirmou que este feitiço cria um Objeto', 'The GM ruled that this spell creates an Object') }]}
+            onChange={(value) => change({ rulings: { ...state.rulings, [key]: value } })} />
+        </div>
+      })}
+    </details>}
+    {learned.length > 0 && <>
+      <h3 className="known-perks-heading">{t('Habilidades Aprendidas', 'Known Perks')}</h3>
+      <TextBlocks entries={learned} />
+    </>}
+  </EditorSection>
 }

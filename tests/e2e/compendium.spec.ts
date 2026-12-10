@@ -6,6 +6,7 @@ import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 import { enableGmAccount, openNavigation } from './account-navigation'
 import { chooseCatalog, openCatalog } from './catalog'
+import { consultPerks } from './perk-visibility'
 
 async function openPlaySheet(page: Page, choices = buyer) {
   await page.addInitScript((draft) => {
@@ -213,8 +214,11 @@ test('mantém a busca de cada catálogo sem oferecer busca global', async ({ pag
     await expect(link).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('button', { name: 'Buscar em todas as referências', exact: true })).toHaveCount(0)
   }
-  await page.getByRole('searchbox', { name: 'Buscar feitiços' }).fill('Conjurar Objetos')
-  await expect(page.getByRole('heading', { name: 'Conjurar Objetos', exact: true })).toBeVisible()
+  const search = page.getByRole('searchbox', { name: 'Buscar feitiços' })
+  for (const term of ['Desfazer', 'Junk', 'Conjurar Objetos']) {
+    await search.fill(term)
+    await expect(page.getByRole('heading', { name: 'Desfazer', exact: true })).toBeVisible()
+  }
   await expect(page.getByRole('heading', { name: 'Congelar', exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
@@ -302,7 +306,6 @@ test('mostra os traços de cada ancestralidade de prévia em jogo no desktop e n
     await page.goto('/?preview-ancestry=' + ancestry.id + '#ficha')
     await expect(page.locator('.character-heading-play')).toBeVisible()
     const entries = page.locator('#habilidades-jogo summary > strong')
-    const showHidden = page.getByRole('button', { name: 'Mostrar habilidades ocultas' })
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 900 })
       await expect(page.locator('.character-heading').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
@@ -316,9 +319,9 @@ test('mostra os traços de cada ancestralidade de prévia em jogo no desktop e n
       }
       for (const trait of hidden) await expect(byTrait(trait)).toHaveCount(0)
       if (hidden.length) {
-        await showHidden.click()
+        await consultPerks(page, true)
         for (const trait of hidden) await expect(byTrait(trait)).toBeVisible()
-        await showHidden.click()
+        await consultPerks(page, false)
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
