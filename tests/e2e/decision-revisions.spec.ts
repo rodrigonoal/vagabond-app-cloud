@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { buyCreationItem, chooseCatalog, openCatalog, openCreationShop, reasonTraining, shopItem } from './catalog'
-import { downloadCharacter } from './export'
+import { downloadCharacter, expectSheetExport } from './export'
 import { buyer } from '../fixtures/purchases'
 
 const scores = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 }
@@ -34,15 +34,13 @@ test('preserva a escolha élfica aplicável após mudar a classe e o parecer de 
   await expect(page.locator('#spell-elf > details')).toHaveCount(0)
   await expect(page.locator('#spell-elf-replacement > details summary')).toContainText('Combustão')
   await expect(page.locator('#magia .known-spells > details summary')).toContainText('Metamorfose')
-  await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
+  await expectSheetExport(page)
 
   await chooseCatalog(page, 'heroClass', 'rogue')
   await expect(page.locator('#spell-elf')).toHaveAttribute('data-selected-id', 'burn')
   await expect(page.locator('#spell-overlap')).toHaveCount(0)
   await expect(page.locator('#spell-class-1')).toHaveCount(0)
   await page.locator('#elfSkill').selectOption('arcana')
-  const button = page.getByRole('button', { name: /^Exportar ficha/ })
-  await expect(button).toBeEnabled()
   const download = await downloadCharacter(page)
   const data = JSON.parse(await readFile(await download.path(), 'utf8'))
   expect(data.magia.feiticos.map(({ id }: { id: string }) => id)).toEqual(['burn'])
@@ -65,7 +63,7 @@ test('refaz a concessão de classe mantendo feitiços escolhidos e expondo vagas
   await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', '')
   await expect(page.locator('#spell-class-4')).toHaveAttribute('data-selected-id', '')
   await expect(page.locator('#spell-overlap')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeDisabled()
+  await expectSheetExport(page, false)
 })
 
 test('o pacote de Nobre inclui uma caixa de balas sem pedir decisão', async ({ page }) => {
@@ -108,18 +106,17 @@ test('retira só a habilidade incompatível ao trocar de classe e permite desfaz
   await reasonTraining(page, 'detect').check()
   await reasonTraining(page, 'survival').check()
   await pick(page, 'perk-initial', 'ambusher')
-  const exportButton = page.getByRole('button', { name: /^Exportar ficha/ })
-  await expect(exportButton).toBeEnabled()
+  await expectSheetExport(page)
 
   await chooseCatalog(page, 'heroClass', 'vanguard')
-  await expect(exportButton).toBeDisabled()
+  await expectSheetExport(page, false)
   await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', '')
   await expect(page.locator('#skill-training-count')).toHaveText('2/2 Treinamentos escolhidos')
   await expect(reasonTraining(page, 'survival')).toBeChecked()
   await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('De Botuca')
   await page.getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', 'ambusher')
-  await expect(exportButton).toBeEnabled()
+  await expectSheetExport(page)
 })
 
 test('retira habilidade sem a escolha final quando a troca de classe remove o treino exigido', async ({ page }) => {
@@ -193,7 +190,7 @@ test('reabre o talento de avanço ao perder um treino de classe, sem desfazer o 
     localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
   }, draft)
   await page.reload()
-  await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
+  await expectSheetExport(page)
   await chooseCatalog(page, 'heroClass', 'vanguard')
   await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('De Botuca')
   await page.reload()
@@ -385,8 +382,7 @@ test('compra e retira baldes de 5 cobres sem confirmar o preço', async ({ page 
   await expect(row).toContainText('10 c')
   await row.getByRole('button', { name: /^Comprar/ }).click()
   await shop.getByRole('button', { name: 'Concluir' }).click()
-  const exportButton = page.getByRole('button', { name: /^Exportar ficha/ })
-  await expect(exportButton).toBeEnabled()
+  await expectSheetExport(page)
   await expect(page.locator('#balance')).toHaveText('2 o 99 p 90 c')
   const bucket = page.locator('#buy-bucket')
   const summary = bucket.locator('summary').first()
@@ -395,6 +391,6 @@ test('compra e retira baldes de 5 cobres sem confirmar o preço', async ({ page 
   await summary.click()
   await bucket.getByRole('button', { name: 'Remover compra inteira' }).click()
   await expect(bucket).toHaveCount(0)
-  await expect(exportButton).toBeEnabled()
+  await expectSheetExport(page)
   await expect(page.locator('#balance')).toHaveText('3 o')
 })

@@ -28,7 +28,7 @@ import type { Command } from '../../apps/web/src/solo/engine'
 import { distantTrollMountains } from '../../apps/web/src/solo/icemark-world'
 import { createRecruit } from '../../apps/web/src/solo/recruits'
 import { serializeSheet } from '../../apps/web/src/export/sheet'
-import { openNavigation } from './account-navigation'
+import { switchNavigationLanguage } from './account-navigation'
 import { buyer } from '../fixtures/purchases'
 
 const sheetKey = 'vagabond-character-draft'
@@ -308,8 +308,7 @@ test('keeps pending procedures in duplicates, archives and imports at 320 px', a
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'solo.json', mimeType: 'application/json', buffer: backup })
   await expect(page.getByLabel('Resultado de procedimento')).toHaveText(rolled!)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-  await openNavigation(page)
-  await button(page, 'EN — English').click()
+  await switchNavigationLanguage(page)
   await expect(page.getByRole('heading', { name: 'Solo Table', exact: true })).toBeVisible()
   await expect(button(page, 'Confirm')).toBeVisible()
 })

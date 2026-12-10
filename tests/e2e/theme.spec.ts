@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog'
+import { expectSheetExport, openSheetFiles } from './export'
 
 test('mantém o tema claro com o sistema escuro e uma preferência antiga', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -21,6 +22,7 @@ test('mantém o tema claro com o sistema escuro e uma preferência antiga', asyn
 test('mostra o foco do teclado nos botões do diálogo', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Nome do personagem').fill('Hazel')
+  await openSheetFiles(page)
   const reset = page.getByRole('button', { name: 'Resetar ficha', exact: true })
   const dialog = page.getByRole('dialog', { name: 'Apagar a Ficha?' })
   const cancel = dialog.getByRole('button', { name: 'Cancelar', exact: true })
@@ -58,7 +60,7 @@ for (const [layout, width, height] of [['desktop', 1440, 940], ['mobile', 390, 8
     await chooseCatalog(page, 'perk-initial', 'ambusher')
     await buyCreationItem(page, 'light-armor', 'armadura leve')
     await buyCreationItem(page, 'dagger', 'adaga')
-    await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
+    await expectSheetExport(page)
     const metrics = page.locator('.editor-summary-metrics')
     if (layout === 'desktop') await expect(metrics).toBeVisible()
     else await expect(metrics).toBeHidden()

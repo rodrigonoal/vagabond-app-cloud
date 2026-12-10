@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { enableGmAccount, openNavigation } from './account-navigation'
+import { enableGmAccount, switchNavigationLanguage } from './account-navigation'
 import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
@@ -112,8 +112,7 @@ test('descreve criaturas pouco conhecidas em português e inglês no bestiário 
   await expect(almiraj.getByRole('link', { name: 'Referência visual: Pathfinder' }))
     .toHaveAttribute('href', 'https://aonprd.com/MonsterDisplay.aspx?ItemName=Almiraj')
   await page.keyboard.press('Escape')
-  await openNavigation(page)
-  await page.getByRole('button', { name: 'EN — English' }).click()
+  await switchNavigationLanguage(page)
   await page.getByRole('button', { name: /view stat block for almiraj/i }).click()
   await expect(almiraj.getByText(/large rabbit.*horn/i)).toBeVisible()
   await page.goto('/#gm-referencia-bestiario/achaierai')
@@ -145,8 +144,7 @@ test('consulta relíquias e encantamentos e volta de uma tabela relacionada', as
   await expect(power.getByText('100 / 5.000 / 50.000 ouros')).toBeVisible()
   await expect(power.getByText('pág. 100')).toBeVisible()
   await page.keyboard.press('Escape')
-  await openNavigation(page)
-  await page.getByRole('button', { name: 'EN — English' }).click()
+  await switchNavigationLanguage(page)
   await page.goto('/#gm-referencia-itens-magicos/spell-scroll')
   await expect(page.getByRole('dialog', { name: /scroll, spell/i }).getByRole('table')).toBeVisible()
 })
@@ -186,8 +184,7 @@ test.describe('referência do mestre por toque', () => {
     expect(await panel.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(390)
     await panel.getByRole('button', { name: 'Fechar descrição' }).tap()
     await expect(catalog.getByLabel('Buscar tabelas')).toHaveValue('travel complications')
-    await openNavigation(page)
-    await page.getByRole('button', { name: 'EN — English' }).tap()
+    await switchNavigationLanguage(page)
     await page.getByRole('button', { name: /Open table Travel Complications/i }).tap()
     const english = page.getByRole('dialog', { name: 'Travel Complications' })
     await expect(english.getByLabel(/Entered result/)).toHaveValue(value)

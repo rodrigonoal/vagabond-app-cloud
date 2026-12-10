@@ -9,8 +9,8 @@ import {
 	openCatalog,
 	reasonTraining,
 } from './catalog';
-import { downloadCharacter } from './export';
-import { openNavigation } from './account-navigation';
+import { downloadCharacter, expectSheetExport } from './export';
+import { openNavigation, switchNavigationLanguage } from './account-navigation';
 
 const ancestries = [
 	'Humano',
@@ -138,8 +138,7 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
     await setDice(page, 20, [20])
     await castingHelp.getByRole('button', { name: 'Rolar d20 · Foco arcano' }).click()
     await expect(castingHelp.getByText('Leque de penas de coruja', { exact: true })).toBeVisible()
-    await openNavigation(page)
-    await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+    await switchNavigationLanguage(page)
     await expect(castingHelp.getByText('Fan of owl feathers', { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
@@ -366,8 +365,7 @@ test('separa as habilidades e os treinamentos por origem no resumo de Identidade
     await page.setViewportSize({ width: 360, height: 800 })
     expect((await merchant.boundingBox())!.y).toBeGreaterThan((await dwarf.boundingBox())!.y)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
-    await openNavigation(page)
-    await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+    await switchNavigationLanguage(page)
     await expect(identity.getByRole('region', { name: 'Ancestry' })).toBeVisible()
     await expect(identity.getByRole('region', { name: 'Class' }).locator(entries).filter({ hasText: 'Deft Hands' })).toBeVisible()
 })
@@ -565,8 +563,6 @@ test('mantém os nomes editoriais e as chaves estáveis no JSON em português', 
 	]) {
 		await chooseCatalog(page, id, value);
 	}
-	const button = page.getByRole('button', { name: /^Exportar ficha/ });
-	await expect(button).toBeEnabled();
 	const download = await downloadCharacter(page);
 	const data = JSON.parse(await readFile(await download.path(), 'utf8'));
 	expect(data.idioma).toBe('pt-BR');
@@ -661,16 +657,14 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	).toHaveCount(0);
 	await expect(page.getByLabel('Descrição e notas de jogo')).toHaveCount(0);
 
-	const exportButton = page.getByRole('button', { name: /^Exportar ficha/ });
 	const exportFile = async () => {
-		await openNavigation(page);
-		await expect(exportButton).toBeEnabled();
 		const download = await downloadCharacter(page);
 		expect(download.suggestedFilename()).toBe('hazel-vagabond.json');
 		return readFile(await download.path(), 'utf8');
 	};
 	const before = await exportFile();
 	await context.setOffline(true);
+	await openNavigation(page);
 	const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
 	await expect(navigation.getByRole('link')).toHaveText([
 		'Ficha', 'Guia do Jogador', 'Referência', 'Sobre',
@@ -714,7 +708,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await categories.selectOption(firstCategory!);
 	await expect(guide.locator(`#${firstCategory} h2`)).toBeFocused();
 	await expect(page.locator('.main-nav a[href="#guia"]')).toHaveAttribute('aria-current', 'page');
-	await expect(exportButton).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Arquivos da ficha', exact: true })).toHaveCount(0);
 	await expect(ruleHeadings).toHaveCount(12);
 	expect(
 		await page.evaluate(
@@ -812,14 +806,12 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(ruleHeadings).toHaveCount(12);
 
 	await search.fill('Fadiga');
-	await openNavigation(page);
-	await page
-		.getByRole('button', { name: 'EN — English', exact: true })
-		.click();
+	await switchNavigationLanguage(page);
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	await expect(
 		guide.getByRole('heading', { name: 'Player Guide' }),
 	).toBeVisible();
+	await openNavigation(page);
 	await page.getByRole('link', { name: 'About', exact: true }).click();
 	await expect(about.getByRole('heading', { name: 'About Vagabond' })).toBeVisible();
 	await expect(about).toContainText('pulp fantasy tabletop RPG');
@@ -850,13 +842,8 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(
 		page.getByRole('heading', { name: 'Hazel', exact: true }),
 	).toBeVisible();
-	await openNavigation(page);
-	await expect(
-		page.getByRole('button', { name: /^Export sheet/ }),
-	).toBeEnabled();
-	await page
-		.getByRole('button', { name: 'PT — Português', exact: true })
-		.click();
+	await expectSheetExport(page);
+	await switchNavigationLanguage(page, 'pt');
 	await expect(page.locator('.character-heading-play')).toBeVisible();
 	expect(await exportFile()).toBe(before);
 });

@@ -4,7 +4,7 @@ import { ancestries } from '@vagabond/rulebook/people'
 import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
-import { enableGmAccount, openNavigation } from './account-navigation'
+import { enableGmAccount, openNavigation, switchNavigationLanguage } from './account-navigation'
 import { chooseCatalog, openCatalog } from './catalog'
 import { consultPerks } from './perk-visibility'
 
@@ -57,8 +57,7 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await nav.getByRole('link', { name: 'Bestiário', exact: true }).click()
   await expect(page).toHaveURL(/#referencia-bestiario$/)
   await expect(page.getByRole('heading', { name: 'Bestiário', exact: true, level: 1 })).toBeVisible()
-  await openNavigation(page)
-  await page.getByRole('button', { name: 'EN — English' }).click()
+  await switchNavigationLanguage(page)
   const englishNav = page.getByRole('navigation', { name: 'Rules catalogs' })
   await expect(englishNav.getByRole('link')).toHaveText(['Ancestries', 'Classes', 'Perks', 'Alchemy', 'Spells', 'Bestiary'])
   await expect(englishNav.getByRole('link', { name: 'Bestiary', exact: true })).toHaveAttribute('aria-current', 'page')

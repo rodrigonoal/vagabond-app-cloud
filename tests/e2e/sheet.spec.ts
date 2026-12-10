@@ -2,8 +2,16 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { buyCreationItem as buy, chooseCatalog, openCatalog, openCreationShop, reasonTraining, shopItem } from './catalog';
-import { downloadCharacter } from './export';
+import { downloadCharacter, openSheetFiles } from './export';
 import { buyer } from '../fixtures/purchases';
+
+async function expectExportAvailability(page: Page, enabled: boolean) {
+	const files = await openSheetFiles(page);
+	const exportButton = files.getByRole('button', { name: 'Exportar ficha', exact: true });
+	if (enabled) await expect(exportButton).toBeEnabled();
+	else await expect(exportButton).toBeDisabled();
+	await files.getByRole('button', { name: 'Fechar' }).click();
+}
 
 const normal = {
 	might: 4,
@@ -492,9 +500,7 @@ test('avisa quando a Conjuração exige trocar o equipamento em mãos', async ({
 	await buy(page, 'trinket', 'foco');
 	await expect(blocked).toBeVisible();
 	await expect(focus).not.toBeChecked();
-	await expect(
-		page.getByRole('button', { name: /^Exportar ficha/ }),
-	).toBeEnabled();
+	await expectExportAvailability(page, true);
 	await focus.check();
 	await expect(status).toHaveCount(0);
 	await expect(combat).toContainText('2/2 mãos · 1/3 espaços');
@@ -565,9 +571,7 @@ test('Segredo arcano e concessão obrigatória preservam as duas formas de Conju
 	await pick(page, 'perk-initial', 'magical-secret');
 	await pick(page, 'perk-spell-initial', 'polymorph');
 	await pick(page, 'spell-class-1', 'ward');
-	await expect(
-		page.getByRole('button', { name: /^Exportar ficha/ }),
-	).toBeDisabled();
+	await expectExportAvailability(page, false);
 	await page.locator('#spell-overlap').selectOption('class-replacement');
 	await pick(page, 'spell-class-replacement', 'burn');
 	const { data } = await exportData(page);
@@ -585,9 +589,7 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	page,
 }) => {
 	await expect(page.getByPlaceholder('Novo personagem')).toBeVisible();
-	await expect(
-		page.getByRole('button', { name: 'Exportar ficha', exact: true }),
-	).toBeDisabled();
+	await expectExportAvailability(page, false);
 	await fit(page);
 	await page.screenshot({ path: 'docs/desktop-initial.png' });
 	await base(page, 'dwarf', 'rogue');
@@ -781,7 +783,6 @@ test.describe('Ficha com toque', () => {
 		await fit(page);
 		await reflex.tap();
 		await expect(tooltip).toHaveCount(0);
-		await page.getByRole('button', { name: 'Abrir menu' }).tap();
 		const { data } = await exportData(page);
 		expect(data.recursos.condicoes[0].id).toBe('restrained');
 		expect(data.recursos.armadura).toBe(3);
@@ -832,9 +833,7 @@ test('Draconato registra escamas, Resistência escolhida e o sopro de energia', 
 		'Fogo',
 		'Choque',
 	]);
-	await expect(
-		page.getByRole('button', { name: 'Exportar ficha' }),
-	).toBeDisabled();
+	await expectExportAvailability(page, false);
 	await page
 		.getByRole('link', { name: 'Escolha o elemento do Draconato.' })
 		.click();
@@ -1121,9 +1120,7 @@ test('Cavaleiro Arcano exige um feitiço com base de dano', async ({ page }) => 
 	const remainingSpells = await openCatalog(page, 'spell-class-2');
 	await expect(remainingSpells.locator('[data-option-id="guide"]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(
-		page.getByRole('button', { name: 'Exportar ficha', exact: true }),
-	).toBeDisabled();
+	await expectExportAvailability(page, false);
 	await expect(page.locator('#damage-base')).toBeVisible();
 	await pick(page, 'spell-class-2', 'burn');
 	expect(
@@ -1145,15 +1142,13 @@ test('a vaga de classe preserva a escolha explícita e exclui o feitiço já con
 	const choices = await openCatalog(page, 'spell-class-2');
 	await expect(choices.locator('[data-option-id="ward"]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled();
+	await expectExportAvailability(page, false);
 	await pick(page, 'spell-class-2', 'burn');
 	await expect(slot.getByRole('combobox').getByRole('img')).toHaveCount(0);
 	await expect(slot.locator('summary').filter({ hasText: 'Combustão' })
 		.getByRole('img', { name: 'Dano: Fogo' })).toBeVisible();
 	await expect(slot.getByRole('status')).toHaveCount(0);
-	await expect(
-		page.getByRole('button', { name: 'Exportar ficha', exact: true }),
-	).toBeEnabled();
+	await expectExportAvailability(page, true);
 });
 
 test('Afinidade mágica e Segredo arcano pedem escolhas próprias sem repetir feitiços conhecidos', async ({

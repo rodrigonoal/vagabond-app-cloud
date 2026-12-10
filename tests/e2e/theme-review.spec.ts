@@ -70,9 +70,6 @@ for (const { width, height, touch } of layouts) {
 
     test('ficha de criação, listas de seleção, exportação e confirmação', async ({ page }, info) => {
       await openThemedSheet(page, buyer)
-      const exportButton = page.getByRole('button', { name: 'Exportar ficha', exact: true })
-      await expect(exportButton).toBeEnabled()
-      await expectContrast(exportButton)
       await expectContrast(page.locator('#creation-status'))
       await capture(page, info, 'criacao')
 
@@ -98,6 +95,10 @@ for (const { width, height, touch } of layouts) {
       await capture(page, info, 'compras-na-criacao')
       await gear.getByRole('button', { name: 'Concluir' }).click()
 
+      await page.getByRole('button', { name: 'Arquivos da ficha', exact: true }).click()
+      const exportButton = page.getByRole('button', { name: 'Exportar ficha', exact: true })
+      await expect(exportButton).toBeEnabled()
+      await expectContrast(exportButton)
       await exportButton.click()
       const formats = page.getByRole('menu', { name: 'Formatos de exportação' })
       await expect(formats.getByRole('menuitem')).toHaveCount(3)
@@ -111,7 +112,9 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(reset.getByRole('button', { name: 'Apagar ficha' }))
       await capture(page, info, 'confirmacao-destrutiva')
       await reset.getByRole('button', { name: 'Apagar ficha' }).click()
+      await page.getByRole('button', { name: 'Arquivos da ficha', exact: true }).click()
       await expect(exportButton).toBeDisabled()
+      await page.getByRole('dialog', { name: /Arquivos da Ficha/i }).getByRole('button', { name: 'Fechar' }).click()
       await expectContrast(page.locator('#creation-status'))
       await page.getByText('Outras pendências', { exact: true }).click()
       await capture(page, info, 'ficha-vazia-e-pendencias')

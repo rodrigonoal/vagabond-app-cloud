@@ -13,6 +13,20 @@ export async function openNavigation(page: Page) {
   if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
 }
 
+export async function closeNavigation(page: Page) {
+  const menu = page.getByRole('dialog', { name: /^(Menu do site|Site menu)$/ })
+  if (await menu.isVisible()) {
+    await menu.getByRole('button', { name: /^(Fechar menu|Close menu)$/ }).click()
+    await expect(menu).toBeHidden()
+  }
+}
+
+export async function switchNavigationLanguage(page: Page, language: 'pt' | 'en' = 'en') {
+  await openNavigation(page)
+  await page.getByRole('button', { name: language === 'en' ? 'EN — English' : 'PT — Português' }).click()
+  await closeNavigation(page)
+}
+
 export async function openLogin(page: Page) {
   await openNavigation(page)
   await page.getByRole('button', { name: 'Entrar na conta', exact: true }).click()

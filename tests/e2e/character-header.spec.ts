@@ -92,7 +92,6 @@ for (const profile of profiles) {
         if (width === 320) {
           await expect(edit).toBeVisible()
           await expect(play).toBeHidden()
-          await expect(header.locator('.draft-reset')).toHaveCount(0)
         }
         await expect(play).toHaveAttribute('aria-pressed', 'true')
         await expect(header.getByRole('heading', { name: profile.state.name, exact: true })).toBeVisible()
@@ -103,7 +102,7 @@ for (const profile of profiles) {
         await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
         const permanent = ['.hero-portrait', '#hero-title', '.character-identity-icons', '.character-identity-line',
-          '.character-edition', '.character-xp', '.sheet-mode', ...(width === 1440 ? ['.draft-reset'] : [])]
+          '.character-edition', '.character-xp', '.sheet-mode', '.sheet-files-trigger']
         const layout = () => header.evaluate((element, selectors) => {
           const rect = (node: Element) => {
             const { x, y, width, height } = node.getBoundingClientRect()

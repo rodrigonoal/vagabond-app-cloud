@@ -3,7 +3,7 @@ import { nameInLanguage } from '@vagabond/rulebook/editorial-names'
 import { alchemyItems, spells } from '@vagabond/rulebook/magic'
 import { perks } from '@vagabond/rulebook/people'
 import { chooseCatalog } from './catalog'
-import { openNavigation } from './account-navigation'
+import { switchNavigationLanguage } from './account-navigation'
 
 test('abre a ficha pela primeira vez sem rede depois de entrar pela referência', async ({ page, context }) => {
   const configLoaded = page.waitForResponse('**/api/v1/auth/config')
@@ -203,8 +203,7 @@ test('abre talentos por link direto no celular e traduz a consulta ao alternar i
   const main = page.getByRole('main')
   await expect(main.getByRole('list', { name: 'Habilidades Gerais' }).getByRole('listitem')).toHaveCount(perks.length)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-  await openNavigation(page)
-  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+  await switchNavigationLanguage(page)
   await expect(main.getByRole('heading', { name: 'Perks', level: 1 })).toBeVisible()
   await expect(main.getByRole('heading', { name: 'Arcane Artisan', exact: true })).toBeVisible()
   await expect(main.getByRole('heading', { name: 'Natural Instinct', exact: true })).toBeVisible()
@@ -271,8 +270,7 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await main.getByRole('link', { name: 'Feitiços', exact: true }).click()
   await main.getByRole('link', { name: 'Alquimia', exact: true }).click()
   await expect(search).toHaveValue('acido desfolhante')
-  await openNavigation(page)
-  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+  await switchNavigationLanguage(page)
   await expect(main.getByRole('button', { name: 'Read alchemical item Acid, Defoliator' })).toBeVisible()
   await expect(main.getByRole('img', { name: 'Damage: Acid · d6', exact: true })).toBeVisible()
 })

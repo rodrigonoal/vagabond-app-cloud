@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
-import { downloadCharacter } from './export'
+import { downloadCharacter, openSheetFiles } from './export'
 
 const draftKey = 'vagabond-character-draft'
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), draftKey)
@@ -72,7 +72,7 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
     const importButton = restored.getByRole('button', { name: 'Importar ficha', exact: true })
     const exportButton = restored.getByRole('button', { name: 'Exportar ficha', exact: true })
     await expect(importButton).toBeHidden()
-    await restored.getByRole('button', { name: 'Abrir menu', exact: true }).tap()
+    await openSheetFiles(restored)
     await expect(importButton).toHaveText('Importar ficha')
     await expect(exportButton).toHaveText('Exportar ficha')
     await importButton.tap()
@@ -93,7 +93,6 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
     await expect(restored.getByRole('status').filter({ hasText: 'Ficha importada' })).toBeVisible()
     await restored.reload()
     await expect(restored.locator('#play-mana-value')).toHaveText('2 / 40')
-    await restored.getByRole('button', { name: 'Abrir menu', exact: true }).tap()
     const again = await downloadCharacter(restored)
     expect(JSON.parse(await readFile(await again.path(), 'utf8'))).toEqual(JSON.parse(exported.toString('utf8')))
     expect(await restored.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -106,6 +105,7 @@ test('valida o arquivo e preserva o rascunho ao cancelar ou quando não consegue
   const importButton = page.getByRole('button', { name: 'Importar ficha', exact: true })
   await expect.poll(() => stored(page)).toContain('Rascunho existente')
   const saved = await stored(page)
+  await openSheetFiles(page)
   await importButton.click()
   const dialog = page.getByRole('dialog', { name: 'Importar Ficha' })
   const picker = dialog.getByRole('button', { name: 'Selecionar arquivo JSON' })
@@ -148,13 +148,12 @@ test('valida o arquivo e preserva o rascunho ao cancelar ou quando não consegue
   expect(await stored(page)).toContain('Hazel')
 })
 
-test('reúne importação e exportação no menu do celular em paisagem', async ({ page }) => {
+test('reúne importação e exportação no contexto da ficha em paisagem', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await page.addInitScript(({ key, choices }) => localStorage.setItem(key, JSON.stringify({ version: 2, choices })),
     { key: draftKey, choices: advancedPlayClass('wizard', 4) })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()
-  await expect(page.getByText('Arquivos da ficha', { exact: true })).toBeVisible()
+  await openSheetFiles(page)
   for (const name of ['Importar ficha', 'Exportar ficha', 'Resetar ficha']) {
     const action = page.getByRole('button', { name, exact: true })
     await action.scrollIntoViewIfNeeded()
@@ -163,10 +162,10 @@ test('reúne importação e exportação no menu do celular em paisagem', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844)
 })
 
-test('mantém ícones e rótulos dos arquivos dentro dos botões do menu no celular', async ({ page }) => {
+test('mantém ícones e rótulos dentro dos botões de arquivos no celular', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 560 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()
+  await openSheetFiles(page)
   await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled()
   for (const name of ['Importar ficha', 'Exportar ficha']) {
     const action = page.getByRole('button', { name, exact: true })
@@ -191,6 +190,7 @@ test('preserva um rascunho de versão desconhecida até confirmar a substituiç�
   await page.goto('/')
   await expect(page.getByRole('alert')).toContainText('rascunho incompatível ou ilegível')
   await page.getByLabel('Nome do personagem').fill('Tentativa local')
+  await openSheetFiles(page)
   expect(await stored(page)).toBe(future)
   await page.getByRole('button', { name: 'Importar ficha', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Importar Ficha' })

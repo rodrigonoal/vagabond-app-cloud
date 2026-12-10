@@ -247,7 +247,6 @@ test('cria arma e armadura personalizadas equipáveis e restaura seus perfis pel
   await inventory.locator('#equipamento-jogo > summary').tap()
   await expect(weapon).toBeChecked()
   await expect(armor).toBeChecked()
-  await openNavigation(page)
   const file = await downloadCharacter(page)
   const parsed = readCharacterBackup(await readFile(await file.path(), 'utf8'))
   if (!parsed.backup) throw new Error(`Backup não restaurado: ${parsed.error}`)
@@ -287,7 +286,6 @@ test('preserva itens personalizados e anotações já salvos ao trocar de idioma
   await englishDagger.locator('summary').first().tap()
   await expect(englishDagger.getByRole('textbox', { name: 'Item note' })).toHaveValue('Adaga vinculada ao herói.')
 
-  await openNavigation(page)
   const download = await downloadCharacter(page)
   const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
   expect(exported.inventario.itensPersonalizados).toEqual([{

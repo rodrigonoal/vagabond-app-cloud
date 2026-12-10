@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { ReactNode, Ref } from 'react'
-import { PencilLine, RotateCcw, Swords } from 'lucide-react'
+import { PencilLine, Swords } from 'lucide-react'
 import { draconicName } from '@vagabond/rulebook/draconic'
 import type { SheetProps } from './PeopleSheet'
 import { displayName, useLanguage, useT } from './language'
@@ -10,10 +10,10 @@ import { ancestryMarker, RuleMarkers } from './RuleMarker'
 export type SheetMode = 'create' | 'play'
 
 export function CharacterHeader({
-  state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, onReset, hasAccount, saveSlot, syncSlot, compactSaveAndPlay,
+  state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, filesButton, hasAccount, saveSlot, syncSlot, compactSaveAndPlay,
 }: SheetProps & {
   mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; progressActions: ReactNode;
-  portrait: ReactNode; onReset?: () => void; hasAccount: boolean; saveSlot?: Ref<HTMLSpanElement>; syncSlot?: Ref<HTMLDivElement>
+  portrait: ReactNode; filesButton: ReactNode; hasAccount: boolean; saveSlot?: Ref<HTMLSpanElement>; syncSlot?: Ref<HTMLDivElement>
   compactSaveAndPlay?: boolean
 }) {
   const t = useT()
@@ -63,10 +63,8 @@ export function CharacterHeader({
       </div>
       <div className="character-heading-actions" role="group" aria-label={t('Ações da ficha', 'Sheet Actions')}>
         <span className="sheet-save-slot" data-account={hasAccount || undefined} ref={saveSlot} />
-        {onReset && <button className="draft-reset" type="button" onClick={onReset}>
-          <RotateCcw size={16} aria-hidden="true" />{t('Resetar ficha', 'Reset sheet')}
-        </button>}
       </div>
+      {filesButton}
       <div className="sheet-sync-status" ref={syncSlot} />
     </div>
   </header>

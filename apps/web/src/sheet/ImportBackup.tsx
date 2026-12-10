@@ -8,9 +8,8 @@ import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
 import type { BackupFailure, ImportedCharacter } from '@vagabond/domain/backup'
 import { useLanguage, useT } from './language'
 import { PlayDialog } from './PlayDialog'
-import { HelperText } from './HelperText'
 
-export function ImportBackup({ labeled, replace, onImport }: { labeled?: boolean; replace: boolean; onImport: (backup: ImportedCharacter) => boolean }) {
+export function ImportBackup({ replace, onImport }: { replace: boolean; onImport: (backup: ImportedCharacter) => boolean }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const [open, setOpen] = useState(false)
@@ -71,10 +70,8 @@ export function ImportBackup({ labeled, replace, onImport }: { labeled?: boolean
   const gender = selected?.state.gender ?? 'masculine'
   const { ancestry, heroClass, level } = selected?.character ?? {}
   return <>
-    <HelperText text={title}><button type="button" className="draft-import" aria-label={title} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      <Upload size={17} aria-hidden="true" />
-      {labeled && title}
-    </button></HelperText>
+    <Button type="button" variant="outlined" aria-haspopup="dialog" onClick={() => setOpen(true)}
+      startIcon={<Upload size={17} aria-hidden="true" />}>{title}</Button>
     <PlayDialog title={title} open={open} onClose={close} footer={<>
       <Button onClick={close}>{t('Cancelar', 'Cancel')}</Button>
       <Button variant="contained" disabled={!selected || loading} onClick={confirm}>

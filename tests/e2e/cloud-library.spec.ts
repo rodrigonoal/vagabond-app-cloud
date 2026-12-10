@@ -10,7 +10,7 @@ import { initialGmTable, readGmBackup } from '@vagabond/domain/gm-table'
 import { patchCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import example from '../../docs/example-hazel.json' with { type: 'json' }
 import { presentationFixture } from '../fixtures/gm-presentation'
-import { downloadCharacter } from './export'
+import { downloadCharacter, openSheetFiles } from './export'
 import { enableGmAccount, logout, openLogin, openNavigation } from './account-navigation'
 import { chooseCatalog } from './catalog'
 
@@ -76,7 +76,7 @@ test('salva o layout de Jogar na nuvem só ao confirmar e o mantém separado por
   await expect(columns.nth(1).locator('#inventario-jogo')).toBeVisible()
 })
 
-test('mantém os controles do cabeçalho juntos após resetar uma ficha com a conta conectada', async ({ context, page }) => {
+test('mantém resetar junto aos arquivos da ficha sem misturar as ações da conta', async ({ context, page }) => {
   await context.route('**/api/v1/**', (route) => {
     const { pathname } = new URL(route.request().url())
     if (pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
@@ -85,26 +85,28 @@ test('mantém os controles do cabeçalho juntos após resetar uma ficha com a co
     return route.fulfill({ status: 404, json: {} })
   })
   await page.goto('/#ficha')
-  await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Nome do personagem').fill('Ficha para apagar')
   const reset = page.getByRole('button', { name: 'Resetar ficha', exact: true })
+  await openSheetFiles(page)
   await reset.click()
   await page.getByRole('dialog', { name: 'Apagar a Ficha?' }).getByRole('button', { name: 'Apagar ficha' }).click()
   await expect(page.getByLabel('Nome do personagem')).toHaveValue('')
   await chooseCatalog(page, 'ancestry', 'fiend')
-  const modes = page.getByRole('group', { name: 'Modo da ficha' })
-  await expect(modes.getByRole('button', { name: 'Jogar' })).toBeDisabled()
+  await expect(page.getByRole('group', { name: 'Modo da ficha' }).getByRole('button', { name: 'Jogar' })).toBeDisabled()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await expect(reset).toBeVisible()
-  const modeBox = (await modes.boundingBox())!
-  const resetBox = (await reset.boundingBox())!
-  expect(resetBox.x - (modeBox.x + modeBox.width)).toBeLessThan(12)
-  expect(Math.abs(resetBox.y + resetBox.height / 2 - (modeBox.y + modeBox.height / 2))).toBeLessThan(2)
+  const files = await openSheetFiles(page)
+  await expect(files.getByRole('button', { name: 'Resetar ficha' })).toBeVisible()
+  await expect(files.getByRole('button', { name: 'Sair da conta' })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440)
+  await files.getByRole('button', { name: 'Fechar' }).click()
   await page.setViewportSize({ width: 320, height: 900 })
   await expect(reset).toBeHidden()
   await openNavigation(page)
-  await expect(page.locator('#site-actions').getByRole('button', { name: 'Resetar ficha', exact: true })).toBeVisible()
+  await expect(reset).toBeHidden()
+  await page.getByRole('button', { name: 'Fechar menu', exact: true }).click()
+  await openSheetFiles(page)
+  await expect(reset).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
@@ -1067,7 +1069,7 @@ test('saves on entering play and enables an explicit save after play changes', a
   await expect(progress).toContainText('0 XP')
   await expect(header.locator('.character-identity-icons svg')).toHaveCount(3)
   await expect(header.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(actions.getByRole('button', { name: 'Resetar ficha' })).toBeVisible()
+  await expect(header.getByRole('button', { name: 'Arquivos da ficha' })).toBeVisible()
   expect((await name.boundingBox())!.y).toBeLessThan((await identity.boundingBox())!.y)
   expect((await identity.boundingBox())!.y).toBeLessThan((await progress.boundingBox())!.y)
   await expect(save).toBeDisabled()

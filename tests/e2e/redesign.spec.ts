@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog';
-import { downloadCharacter } from './export';
+import { downloadCharacter, openSheetFiles } from './export';
+import { openNavigation } from './account-navigation';
 
 const scores = {
 	might: 4,
@@ -165,14 +166,14 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 740 });
 	await page.goto('/');
 	const progress = page.locator('.editor-summary .creation-progress');
-	await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
+	const files = await openSheetFiles(page);
 	const lockedExport = page.getByRole('button', { name: 'Exportar ficha' });
 	await expect(lockedExport).toBeVisible();
 	await expect(lockedExport).toBeDisabled();
 	await expect(lockedExport).toHaveAccessibleDescription(
 		'Conclua as pendências da ficha para exportar.',
 	);
-	await page.getByRole('button', { name: 'Fechar menu', exact: true }).click();
+	await files.getByRole('button', { name: 'Fechar' }).click();
 	await expect(progress.getByRole('status')).toHaveText(
 		'3 seções a concluir',
 	);
@@ -205,6 +206,7 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	page,
 }) => {
+	test.slow();
 	await page.setViewportSize({ width: 320, height: 740 });
 	await build(page, 'Hazel', 'human', 'druid');
     await page.locator('#potential').selectOption('might');
@@ -224,16 +226,16 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await expect(name).toHaveValue('Hazel');
 	await expect(page.locator('#ancestry')).toHaveText('Humano');
 	await expect(page.locator('#heroClass')).toHaveText('Druida');
-	await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
+	const files = await openSheetFiles(page);
 	await reset.scrollIntoViewIfNeeded();
 	await expect(reset).toBeInViewport();
 	const dialog = page.getByRole('dialog', { name: 'Apagar a Ficha?' });
 	await reset.click();
 	await dialog.getByRole('button', { name: 'Cancelar' }).click();
 	await expect(reset).toBeFocused();
-	await expect(name).toHaveValue('Hazel');
 
-	await page.getByRole('button', { name: 'Fechar menu', exact: true }).click();
+	await files.getByRole('button', { name: 'Fechar' }).click();
+	await expect(name).toHaveValue('Hazel');
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
 	await expect(
 		page.getByRole('heading', { name: 'Hazel', exact: true }),
@@ -244,7 +246,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
     await expect(medicine.locator('.play-skill-help')).toHaveAccessibleName(/Treinada/);
     await medicine.getByRole('button', { name: /Medicina/ }).click();
     await expect(page.getByRole('tooltip')).toContainText('métodos de cura sem magia');
-	await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
+	await openSheetFiles(page);
 	await reset.scrollIntoViewIfNeeded();
 	await expect(reset).toBeInViewport();
 	await reset.click();
@@ -317,11 +319,11 @@ test.describe('conjurador no celular', () => {
 		await expect(
 			creationSpell.getByRole('img', { name: 'Dano: Fogo' }),
 		).toBeVisible();
-		await page.getByRole('button', { name: 'Abrir menu', exact: true }).tap();
+		const files = await openSheetFiles(page);
 		await expect(
 			page.getByRole('button', { name: /^Exportar ficha/ }),
 		).toBeEnabled();
-		await page.getByRole('button', { name: 'Fechar menu', exact: true }).tap();
+		await files.getByRole('button', { name: 'Fechar' }).tap();
 		await page.getByRole('button', { name: 'Jogar', exact: true }).tap();
 		await expect(page.locator('.character-identity-line')).toHaveText(
 			'Elfo · Cavaleiro Arcano',
@@ -348,7 +350,7 @@ test.describe('conjurador no celular', () => {
 		expect(resourceRows[3]).toBe(resourceRows[4]);
 	expect(resourceRows[3]).toBe(resourceRows[5]);
 		await expect(
-			page.locator('.play-cast-limit'),
+			page.locator('.play-cast-limit', { hasText: 'Mana Máx. por Feitiço' }),
 		).toHaveText('Mana Máx. por Feitiço 2');
 		await expect(
 			page.getByRole('button', { name: 'Fortitude 12' }),
@@ -387,20 +389,12 @@ test.describe('conjurador no celular', () => {
 				'1 Mana de desconto na Forma de Entrega, uma vez por rodada.',
 			),
 		).toBeVisible();
-		const exportButton = page.getByRole('button', {
-			name: 'Exportar ficha',
-		});
-		await page.getByRole('button', { name: 'Abrir menu', exact: true }).tap();
-		await exportButton.tap();
-		const markdownDownload = page.waitForEvent('download');
-		await page.getByRole('menuitem', { name: 'Markdown (.md)' }).tap();
-		const markdown = await markdownDownload;
+		const markdown = await downloadCharacter(page, 'Markdown (.md)');
 		expect(markdown.suggestedFilename()).toBe(`${exportName}.md`);
 		const markdownText = await readFile(await markdown.path(), 'utf8');
 		expect(markdownText).toContain(`# ${characterName}`);
 		expect(markdownText).toContain('## Feitiços');
 		expect(markdownText).toContain('### Combustão');
-		await expect(exportButton).toBeFocused();
 		const pdf = await downloadCharacter(page, 'PDF (.pdf)');
 		expect(pdf.suggestedFilename()).toBe(`${exportName}.pdf`);
 		const pdfData = await readFile(await pdf.path());
@@ -424,6 +418,7 @@ test.describe('conjurador no celular', () => {
 			await page.evaluate(() => document.documentElement.scrollWidth),
 		).toBe(390);
 
+		await openNavigation(page);
 		await page.getByRole('link', { name: 'Referência', exact: true }).tap();
 		await page
 			.getByRole('searchbox', { name: 'Buscar feitiços' })

@@ -40,8 +40,6 @@ section, [id] { scroll-margin-top: 6rem; }
 .header-actions { display: flex; align-items: center; gap: .75rem; }
 .main-nav { display: flex; align-items: center; gap: clamp(.35rem, 1.4vw, 1rem); }
 .main-nav a { padding: .5rem .65rem; border-radius: .25rem; text-decoration: none; font-size: .94rem; white-space: nowrap; }
-.main-nav a:hover { background: var(--cover); }
-.main-nav a[aria-current='page'] { color: var(--coverInk); background: var(--cover); box-shadow: inset 0 -2px var(--gold); }
 .language-switch { display: inline-flex; gap: .1rem; padding: .21rem; border: 1px solid var(--border); border-radius: .35rem; }
 .language-switch button { background: transparent; color: var(--coverInk); border: 0; border-radius: .2rem; min-width: 2.35rem; min-height: 2.125rem; font-size: .81rem; font-weight: 700; }
 .language-switch button[aria-pressed='true'] { background: var(--warm); color: var(--evergreen); }
@@ -254,17 +252,10 @@ footer { color: var(--muted); font-size: .88rem; display: flex; justify-content:
 @media (max-width: 42rem) {
   body { min-width: 0; }
   section, [id] { scroll-margin-top: 7rem; }
-  .masthead-inner { width: calc(100% - 1.45rem); }
-  .masthead-inner { min-height: 3.85rem; gap: .25rem .35rem; flex-wrap: wrap; padding-block: .45rem .25rem; }
-  .main-nav { order: 2; width: 100%; gap: .25rem; }
-  .main-nav a { padding: .38rem .55rem; }
   .brand { gap: .45rem; }
   .brand-mark { width: 1.8rem; height: 1.8rem; font-size: 1.3rem; }
   .brand strong { font-size: 1.45rem; }
   .brand small { display: none; }
-  .header-actions { gap: .36rem; }
-  .export-button { font-size: .81rem; min-height: 2.4rem; padding-inline: .5rem; }
-  .language-switch button { min-width: 1.8rem; }
   .status { margin-top: 0; }
   .sheet-section { padding: .83rem; }
   .section-heading { margin-bottom: .76rem; }

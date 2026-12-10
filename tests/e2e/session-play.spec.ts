@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
-import { openNavigation } from './account-navigation'
+import { switchNavigationLanguage } from './account-navigation'
 import { chooseCatalog, reasonTraining } from './catalog'
 import { downloadCharacter } from './export'
 import { consultPerks } from './perk-visibility'
@@ -472,8 +472,7 @@ test('mostra propriedades e Crítico no resumo sem repetir informações nos det
   await expect(swordDetails).not.toContainText(/Crítico 19|Armas Brancas/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
-  await openNavigation(page)
-  await page.getByRole('button', { name: 'EN — English' }).click()
+  await switchNavigationLanguage(page)
   const swordInEnglish = attack('Greatsword').locator('.play-attack-tags')
   await expect(swordInEnglish).not.toContainText('Keen')
   await expect(swordInEnglish.getByText('Critical 19', { exact: true })).toBeVisible()
@@ -1814,14 +1813,12 @@ for (const { width, height, touch } of layouts) {
       await expect(sheet.getByText('Alpha 4', { exact: false })).toHaveCount(0)
       await expect(sheet.locator('a').filter({ hasText: /^(Recursos|Resistências|Ataques|Feitiços|Perícias)$/ })).toHaveCount(0)
 
-      await openNavigation(page)
-      await page.getByRole('button', { name: 'EN — English' }).click()
+      await switchNavigationLanguage(page)
       await expect(sheet.locator('summary, h2, h3').filter({ hasText: removedEnglish })).toHaveCount(0)
       await expect(sheet.getByRole('region', { name: 'Choice changes', exact: true })).toHaveCount(0)
       await expect(sheet.getByRole('button', { name: /prepare level|confirm advancement|record exchange|end turn|roll attack/i })).toHaveCount(0)
       await expect(sheet.locator('.character-edition')).toHaveText('Level 4')
       await expect(sheet.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible()
-      await openNavigation(page)
       const download = await downloadCharacter(page)
       const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
       expect(exported.identidade).toMatchObject({ nivel: 4, xp: fixture.progress?.xp })
@@ -1891,8 +1888,7 @@ for (const { width, height, touch } of layouts) {
       await states.getByRole('button', { name: 'Remover Caído' }).click()
       await expect(states.getByRole('listitem')).toHaveText(['Em Chamas'])
       await expect(open).toBeFocused()
-      await openNavigation(page)
-      await page.getByRole('button', { name: 'EN — English' }).click()
+      await switchNavigationLanguage(page)
       const englishStates = page.getByRole('region', { name: 'Conditions', exact: true })
       await expect(englishStates.getByRole('listitem')).toHaveText(['Burning'])
       await englishStates.getByText('Burning', { exact: true }).focus()

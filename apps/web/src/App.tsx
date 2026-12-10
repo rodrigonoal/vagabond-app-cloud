@@ -10,8 +10,8 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Snackbar from '@mui/material/Snackbar'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, RotateCcw, UsersRound, X } from 'lucide-react'
-import { gmCompactQuery } from './sheet/gm-compact'
+import { Bookmark, ClipboardList, Cloud, FolderOpen, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
+import { SiteHeader } from './sheet/SiteHeader'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { noWornClothing } from '@vagabond/domain/gear'
 import { startingPackLoadout } from '@vagabond/domain/gear-actions'
@@ -711,7 +711,7 @@ export default function App() {
   const [cloudOpen, setCloudOpen] = useState(() => requestedPage === 'gm' && new URLSearchParams(location.search).get('cloud') === '1')
   const [accountDialog, setAccountDialog] = useState(() => new URLSearchParams(location.search).get('cloud') === '1' && requestedPage !== 'gm')
   const [menuOpen, setMenuOpen] = useState(false)
-  const menuToggle = useRef<HTMLButtonElement>(null)
+  const [filesOpen, setFilesOpen] = useState(false)
   const [sheetSaveSlot, setSheetSaveSlot] = useState<HTMLSpanElement | null>(null)
   const [sheetSyncSlot, setSheetSyncSlot] = useState<HTMLDivElement | null>(null)
   const [playSaveRequest, setPlaySaveRequest] = useState(0)
@@ -735,7 +735,11 @@ export default function App() {
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const [calculatorRequest, setCalculatorRequest] = useState<{ spellId: string }>()
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
-  const compactMasthead = useMediaQuery(gmCompactQuery)
+  const navWidth = gm ? (gmView || heroesVisible ? 74 : 66) : cloudAccount || deskAccess ? 57 : 46
+  const compactMasthead = useMediaQuery(`(width < ${gm ? 56 : 46}rem)`)
+  const stackedMasthead = useMediaQuery(`(width < ${navWidth}rem)`) && !compactMasthead
+  useEffect(() => { if (!compactMasthead) setMenuOpen(false) }, [compactMasthead])
+  useEffect(() => { if (!cloudAccount) setMenuOpen(false) }, [cloudAccount])
   const compactSheetHeader = useMediaQuery('(max-width: 44rem), (max-width: 70rem) and (pointer: coarse)')
   const baseCreation = useMemo(() => mode === 'create' && rulesInput.progress?.advances?.length
     ? deriveCharacter({ ...rulesInput, progress: { ...rulesInput.progress, advances: undefined } }) : undefined, [mode, rulesInput])
@@ -762,6 +766,7 @@ export default function App() {
       const next = currentPage()
       if (next !== 'ficha') {
         setCalculatorOpen(false)
+        setFilesOpen(false)
         setPortraitEditorId(undefined)
         dispatch('dismiss-removal-notice')
       }
@@ -919,12 +924,13 @@ export default function App() {
     setDraftIssue(undefined)
     setDownloadError(undefined)
     setImportNotice(true)
+    setFilesOpen(false)
     return true
   }
   const resetCharacter = () => {
     if (cloudHero) {
       leaveCloudHero()
-      setMenuOpen(false)
+      setFilesOpen(false)
       setResetOpen(false)
       return
     }
@@ -941,7 +947,7 @@ export default function App() {
     setMode('create')
     setDownloadError(undefined)
     setImportNotice(false)
-    setMenuOpen(false)
+    setFilesOpen(false)
     setResetOpen(false)
   }
   const selectClass = (id: string) => {
@@ -981,6 +987,8 @@ export default function App() {
   const accountLabel = cloudAccount ? t('Sair da conta', 'Sign out') : t('Entrar na conta', 'Sign in')
   const AccountIcon = cloudAccount ? LogOut : LogIn
   const campaignLabel = t('Campanhas na nuvem', 'Cloud campaigns')
+  const resetLabel = t('Resetar ficha', 'Reset sheet')
+  const filesLabel = t('Arquivos da ficha', 'Sheet files')
   const portraitName = state.name.trim() || t('Novo Personagem', 'New Character')
   const portraitHero = cloudHero ? { ...cloudHero.record, name: portraitName } : { id: 'local-draft', name: portraitName, deletedAt: null }
   const localSource = cloudHero ? undefined : localPortrait?.preview
@@ -993,20 +1001,8 @@ export default function App() {
   </EditorSummary>
   return <LanguageContext.Provider value={language}>
     <a className="skip-link" href={gmLibrary ? gmLibraryHref(gmLibrary.category) : `#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
-    <header className="masthead" onKeyDown={(event) => {
-      if (event.key === 'Escape' && compactMasthead && menuOpen) {
-        setMenuOpen(false)
-        menuToggle.current?.focus()
-      }
-    }}>
-      <div className="masthead-inner">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">V</span><strong>Vagabond</strong></div>
-        {compactMasthead && <button className="button masthead-toggle" ref={menuToggle} type="button"
-          aria-expanded={menuOpen} aria-controls="site-navigation site-actions"
-          aria-label={menuOpen ? t('Fechar menu', 'Close menu') : t('Abrir menu', 'Open menu')}
-          onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20} aria-hidden="true" /> : <MenuIcon size={20} aria-hidden="true" />}</button>}
-        <nav id="site-navigation" className="main-nav" hidden={compactMasthead && !menuOpen}
-          aria-label={t('Navegação principal', 'Main navigation')} onClick={() => setMenuOpen(false)}>
+    <SiteHeader compact={compactMasthead} stacked={stackedMasthead} open={menuOpen} onOpenChange={setMenuOpen}
+      links={<>
           <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
           {cloudAccount && <a href="#herois" aria-current={heroesVisible ? 'page' : undefined}>
             <UsersRound size={16} aria-hidden="true" />{t('Heróis', 'Heroes')}
@@ -1021,32 +1017,20 @@ export default function App() {
             <a href={gmLibraryHref(gmLibrary?.category === 'tables' ? 'tables' : 'bestiary')}
               aria-current={gmLibrary && gmLibrary.category !== 'guide' ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência do Mestre', 'GM Reference')}</a>
           </>}
-        </nav>
-        <div id="site-actions" className="header-actions" hidden={compactMasthead && !menuOpen}>
+      </>}
+      preferences={<div className="header-actions" role="group" aria-label={t('Preferências e conta', 'Preferences and account')}>
           <div className="language-switch" role="group" aria-label={t('Idioma', 'Language')}>
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          {(gmView || heroesVisible) && cloudAccount && <HelperText text={campaignLabel}><button className="button header-cloud" type="button"
-            aria-label={campaignLabel} aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
-            <Cloud size={17} aria-hidden="true" />
-          </button></HelperText>}
-          <HelperText text={accountLabel}><button className="button header-cloud" type="button"
-            aria-label={accountLabel} aria-haspopup="dialog" onClick={() => setAccountDialog(true)}>
-            <AccountIcon size={17} aria-hidden="true" />
-          </button></HelperText>
-          {editing && compactMasthead && <strong className="mobile-file-heading">{t('Arquivos da ficha', 'Sheet files')}</strong>}
-          {editing && <ImportBackup labeled={compactMasthead} replace={state !== initialDraft || preserveDraft} onImport={importCharacter} />}
-          {editing && <ExportActions labeled={compactMasthead} ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
-            setDownloadError(undefined)
-            try { await downloadSheet(state, english, format) } catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
-          }} />}
-          {editing && compactMasthead && openReset && <button className="draft-reset" type="button" onClick={openReset}>
-            <RotateCcw size={17} aria-hidden="true" />{t('Resetar ficha', 'Reset sheet')}
+          {(gmView || heroesVisible) && cloudAccount && <button className="button header-cloud" type="button"
+            aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
+            <Cloud size={17} aria-hidden="true" />{campaignLabel}
           </button>}
-        </div>
-      </div>
-    </header>
+          <button className="button header-cloud" type="button" aria-haspopup="dialog" onClick={() => setAccountDialog(true)}>
+            <AccountIcon size={17} aria-hidden="true" />{accountLabel}
+          </button>
+      </div>} />
     <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
       onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
@@ -1090,6 +1074,11 @@ export default function App() {
     {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
         <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot} syncSlot={setSheetSyncSlot}
           compactSaveAndPlay={compactSheetHeader && mode === 'create' && backupReady && creationChanged()}
+          filesButton={<Button type="button" className="sheet-files-trigger" variant="text" aria-haspopup="dialog" aria-label={filesLabel}
+            onClick={() => setFilesOpen(true)} startIcon={<FolderOpen size={17} aria-hidden="true" />}>
+            <span className="sheet-files-label">{filesLabel}</span>
+            <span className="sheet-files-label-short">{t('Arquivos', 'Files')}</span>
+          </Button>}
           portrait={<div className="character-portrait-display">
             <HeroPortrait hero={portraitHero} source={localSource} />
             <HelperText text={portraitLabel}>
@@ -1101,8 +1090,7 @@ export default function App() {
           </div>}
           progressActions={editing && <PlayProgress state={state} sheet={sheet}
             onSetCreationLevel={mode === 'create' ? (creationLevel) => dispatch({ creationLevel }) : undefined}
-            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />}
-          onReset={compactMasthead ? undefined : openReset} />
+            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />} />
         {mode === 'play' && !sheet.ready && <p className="quiet export-pending">
           {backupReady ? t('Você pode salvar uma cópia JSON agora. Ajuste a carga para exportar PDF ou Markdown.',
             'You can save a JSON backup now. Adjust the load to export PDF or Markdown.')
@@ -1187,6 +1175,21 @@ export default function App() {
       {creationSaveError && <p className="warning" role="alert">{t('Não foi possível salvar neste navegador. Tente novamente.',
         'Could not save in this browser. Try again.')}</p>}
     </PlayDialog>
+    {editing && <PlayDialog title={filesLabel} open={filesOpen} onClose={() => setFilesOpen(false)} className="sheet-files-dialog">
+      <div className="sheet-files-actions">
+        <ImportBackup replace={state !== initialDraft || preserveDraft} onImport={importCharacter} />
+        <ExportActions ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
+          setDownloadError(undefined)
+          try { await downloadSheet(state, english, format) }
+          catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
+          finally { setFilesOpen(false) }
+        }} />
+        {openReset && <div className="sheet-files-reset">
+          <Button type="button" color="error" aria-haspopup="dialog" onClick={openReset}
+            startIcon={<RotateCcw size={17} aria-hidden="true" />}>{resetLabel}</Button>
+        </div>}
+      </div>
+    </PlayDialog>}
     <Dialog open={resetOpen} onClose={() => setResetOpen(false)} aria-labelledby="reset-draft-title" aria-describedby="reset-draft-description"
       onTransitionExited={() => {
         if (state === initialDraft) requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
