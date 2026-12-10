@@ -868,7 +868,13 @@
     min-height: 44px;
   }
   .mobile-file-heading { flex: 0 0 100%; padding-top: .35rem; border-top: 1px solid var(--rule); }
-  .masthead .header-actions :is(.draft-import, .export-button) { gap: .35rem; padding-inline: .5rem; }
+  .masthead .header-actions :is(.draft-import, .export-button) {
+    width: auto;
+    gap: .35rem;
+    padding-inline: .5rem;
+    white-space: nowrap;
+  }
+  .masthead .header-actions :is(.draft-import, .export-button) > svg { flex-shrink: 0; }
   .character-sheet > *, .character-heading > *, .play-board > *, .play-column > * { min-inline-size: 0; }
   .character-sheet :is(.character-heading-actions, .character-heading-controls) { max-inline-size: 100%; }
   .character-sheet .character-heading-actions { flex-wrap: wrap; }

@@ -163,6 +163,26 @@ test('reúne importação e exportação no menu do celular em paisagem', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844)
 })
 
+test('mantém ícones e rótulos dos arquivos dentro dos botões do menu no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled()
+  for (const name of ['Importar ficha', 'Exportar ficha']) {
+    const action = page.getByRole('button', { name, exact: true })
+    await action.scrollIntoViewIfNeeded()
+    await expect(action).toBeInViewport({ ratio: 1 })
+    expect(await action.evaluate((button) => {
+      const contents = document.createRange()
+      contents.selectNodeContents(button)
+      const { left, right, top, bottom } = contents.getBoundingClientRect()
+      const bounds = button.getBoundingClientRect()
+      return left >= bounds.left && right <= bounds.right && top >= bounds.top && bottom <= bounds.bottom
+    }), `${name} deve conter o ícone e o rótulo`).toBe(true)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
 test('preserva um rascunho de versão desconhecida até confirmar a substituição', async ({ page }) => {
   const future = JSON.stringify({ version: 99, choices: { name: 'Cópia futura' } })
   await page.addInitScript(({ key, future }) => {
