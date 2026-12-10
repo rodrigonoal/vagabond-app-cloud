@@ -4,6 +4,7 @@ import { alchemyItems, spells } from '@vagabond/rulebook/magic'
 import { perks } from '@vagabond/rulebook/people'
 import { chooseCatalog } from './catalog'
 import { switchNavigationLanguage } from './account-navigation'
+import { chooseReferenceCategory } from './reference-navigation'
 
 test('abre a ficha pela primeira vez sem rede depois de entrar pela referência', async ({ page, context }) => {
   const configLoaded = page.waitForResponse('**/api/v1/auth/config')
@@ -213,7 +214,7 @@ test('abre talentos por link direto no celular e traduz a consulta ao alternar i
   await expect(panel.getByText('Spell: Ward', { exact: false })).toBeVisible()
   await expect(panel).toHaveCSS('width', '320px')
   await panel.getByRole('button', { name: 'Close description' }).click()
-  await main.getByRole('link', { name: 'Spells', exact: true }).click()
+  await chooseReferenceCategory(page, 'Spells')
   await expect(main.getByRole('list', { name: 'Spells' }).getByRole('listitem')).toHaveCount(spells.length)
   await expect(main.getByRole('heading', { name: 'Ward', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -267,8 +268,8 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await panel.getByRole('button', { name: 'Fechar descrição' }).click()
   await expect(read).toBeFocused()
 
-  await main.getByRole('link', { name: 'Feitiços', exact: true }).click()
-  await main.getByRole('link', { name: 'Alquimia', exact: true }).click()
+  await chooseReferenceCategory(page, 'Feitiços')
+  await chooseReferenceCategory(page, 'Alquimia')
   await expect(search).toHaveValue('acido desfolhante')
   await switchNavigationLanguage(page)
   await expect(main.getByRole('button', { name: 'Read alchemical item Acid, Defoliator' })).toBeVisible()

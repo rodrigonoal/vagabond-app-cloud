@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 import { enableGmAccount, openNavigation, switchNavigationLanguage } from './account-navigation'
+import { chooseReferenceCategory } from './reference-navigation'
 import { chooseCatalog, openCatalog } from './catalog'
 import { consultPerks } from './perk-visibility'
 
@@ -24,9 +25,23 @@ async function openPlaySheet(page: Page, choices = buyer) {
 test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/#referencia-ancestralidades')
-  const nav = page.getByRole('navigation', { name: 'Catálogos de regras' })
-  await expect(nav).toBeVisible({ timeout: 15_000 })
-  await expect(nav.getByRole('link')).toHaveText(['Ancestralidades', 'Classes', 'Habilidades Gerais', 'Alquimia', 'Feitiços', 'Bestiário'])
+  const trigger = page.getByRole('button', { name: 'Categorias Ancestralidades', exact: true })
+  const menu = page.getByRole('menu', { name: 'Categorias', exact: true })
+  await expect(trigger).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('navigation', { name: 'Catálogos de regras' })).toHaveCount(0)
+  await expect(menu).toBeHidden()
+  await trigger.press('Enter')
+  await expect(menu.getByRole('menuitem')).toHaveText(['Ancestralidades', 'Classes', 'Habilidades Gerais', 'Alquimia', 'Feitiços', 'Bestiário'])
+  const selected = menu.getByRole('menuitem', { name: 'Ancestralidades', exact: true })
+  await expect(selected).toBeFocused()
+  await expect(selected).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await expect(menu).toBeVisible()
+  await page.mouse.click(4, 4)
+  await expect(menu).toBeHidden()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   const ancestries = page.getByRole('list', { name: 'Ancestralidades' })
   await expect(ancestries.getByRole('listitem')).toHaveCount(21)
   await expect(ancestries.getByRole('heading', { name: 'Dúplice', exact: true })).toBeVisible()
@@ -54,13 +69,20 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await expect(page.getByRole('dialog', { name: 'Elfo' })).toContainText('pode Conjurá-lo com uma perícia de sua escolha')
   await page.keyboard.press('Escape')
 
-  await nav.getByRole('link', { name: 'Bestiário', exact: true }).click()
+  await trigger.press('Enter')
+  await page.keyboard.press('End')
+  await expect(menu.getByRole('menuitem', { name: 'Bestiário', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(menu).toBeHidden()
   await expect(page).toHaveURL(/#referencia-bestiario$/)
+  await expect(page.getByRole('main')).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Bestiário', exact: true, level: 1 })).toBeVisible()
   await switchNavigationLanguage(page)
-  const englishNav = page.getByRole('navigation', { name: 'Rules catalogs' })
-  await expect(englishNav.getByRole('link')).toHaveText(['Ancestries', 'Classes', 'Perks', 'Alchemy', 'Spells', 'Bestiary'])
-  await expect(englishNav.getByRole('link', { name: 'Bestiary', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('button', { name: 'Categories Bestiary', exact: true }).click()
+  const englishMenu = page.getByRole('menu', { name: 'Categories', exact: true })
+  await expect(englishMenu.getByRole('menuitem')).toHaveText(['Ancestries', 'Classes', 'Perks', 'Alchemy', 'Spells', 'Bestiary'])
+  await expect(englishMenu.getByRole('menuitem', { name: 'Bestiary', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'Bestiary', exact: true, level: 1 })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Browse' }).locator('option:checked')).toHaveText('Polymorph')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -73,6 +95,27 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await page.getByRole('link', { name: 'Player Guide', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search rules' }).fill('Relics And Bonding')
   await expect(page.getByText('Relics And Bonding', { exact: true })).toBeVisible()
+})
+
+test('troca o seletor de categorias pelas abas sem mudar de página', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 800 })
+  await page.goto('/#referencia-talentos')
+  const trigger = page.getByRole('button', { name: 'Categorias Habilidades Gerais', exact: true })
+  const menu = page.getByRole('menu', { name: 'Categorias', exact: true })
+  await expect(trigger).toBeVisible()
+  await trigger.click()
+  await expect(menu.getByRole('menuitem')).toHaveCount(6)
+
+  await page.setViewportSize({ width: 769, height: 800 })
+  await expect(menu).toBeHidden()
+  await expect(trigger).toHaveCount(0)
+  await expect(page).toHaveURL(/#referencia-talentos$/)
+  const tabs = page.getByRole('navigation', { name: 'Catálogos de regras', exact: true })
+  await expect(tabs.getByRole('link')).toHaveCount(6)
+  await expect(tabs.getByRole('link', { name: 'Habilidades Gerais', exact: true })).toHaveAttribute('aria-current', 'page')
+  expect(await tabs.getByRole('link').evaluateAll(links => new Set(links.map(link => link.getBoundingClientRect().top)).size)).toBe(1)
+  await page.setViewportSize({ width: 430, height: 800 })
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('não abre o catálogo de itens do mestre sem acesso ao modo mestre', async ({ page }) => {
@@ -206,11 +249,9 @@ test('consulta Metamorfose na ficha e confirma o inventário sem consulta de rel
 test('mantém a busca de cada catálogo sem oferecer busca global', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/#referencia')
-  const catalogs = page.getByRole('navigation', { name: 'Catálogos de regras' })
   for (const name of ['Ancestralidades', 'Classes', 'Habilidades Gerais', 'Alquimia', 'Bestiário', 'Feitiços']) {
-    const link = catalogs.getByRole('link', { name, exact: true })
-    await link.click()
-    await expect(link).toHaveAttribute('aria-current', 'page')
+    await chooseReferenceCategory(page, name)
+    await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Buscar em todas as referências', exact: true })).toHaveCount(0)
   }
   const search = page.getByRole('searchbox', { name: 'Buscar feitiços' })

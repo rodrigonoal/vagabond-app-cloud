@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BookOpen, FlaskConical, PawPrint, SlidersHorizontal, Sparkles, Star, Swords, Users, X } from 'lucide-react'
+import { BookOpen, SlidersHorizontal, X } from 'lucide-react'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Dialog from '@mui/material/Dialog'
@@ -32,7 +32,7 @@ import { MechanicalParagraphs } from './MechanicalText'
 import { perkRequirementText } from './perk-text'
 import { SpellText } from './SpellText'
 import { useSpellEffectLabels, useSpellMarkers } from './SpellIndicators'
-import { LibraryHeader } from './LibraryHeader'
+import { ReferenceCategoryHeader } from './ReferenceCategoryHeader'
 import { distanceText } from '@vagabond/domain/distance'
 import { alchemyDescription, alchemyKindName, FormulaText, useFormulaMarkers } from './FormulaText'
 import { ancestryMarker, damageTypes, RuleMarkers, spellbookPreviewMarker } from './RuleMarker'
@@ -48,12 +48,9 @@ import type { BestiaryUse } from './CreatureReference'
 import { BookPages } from './BookPages'
 import { matchesHomebrew, useHomebrewOptions } from './HomebrewFilter'
 import { availableFilters, ReferenceFilter } from './reference-filters'
-import { bestiaryUseForPage, referenceCatalogs, referenceLabels, referencePages } from './reference-routes'
+import { bestiaryUseForPage, referenceLabels, referencePages } from './reference-routes'
 import type { ReferenceCatalog } from './reference-routes'
 
-const referenceIcons = {
-  spells: Sparkles, perks: Star, alchemy: FlaskConical, classes: Swords, bestiary: PawPrint, ancestries: Users,
-}
 const defaultPerkFilters = { training: '', stat: '', spell: '' }
 const defaultSpellFilters = { damage: '', effect: '' }
 const defaultAlchemyFilters = { kind: '', maxPrice: '' }
@@ -270,21 +267,8 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   })[catalog]?.('homebrew', homebrewOptions) ?? []
   const showFilterGroup = catalog === 'bestiary' || Boolean(hasActiveFilters || spellCandidates.length || perkCandidates.length || alchemyCandidates.length)
   const collapsibleFilters = fullScreen && showFilterGroup && catalog !== 'bestiary'
-  const HeaderIcon = referenceIcons[catalog]
-  const catalogLabel = t(...referenceLabels[catalog])
   return <main className="library-page reference-page" id={referencePages[catalog]} tabIndex={-1}>
-    <LibraryHeader title={catalogLabel} icon={<HeaderIcon size={23} />}>
-      <nav className="reference-nav" aria-label={t('Catálogos de regras', 'Rules catalogs')}>
-        {referenceCatalogs.map((page) => {
-          const Icon = referenceIcons[page]
-          return <Button key={page} component="a" href={`#${referencePages[page]}`}
-            variant={catalog === page ? 'contained' : 'text'} aria-current={catalog === page ? 'page' : undefined}
-            startIcon={<Icon size={16} aria-hidden="true" />}>
-            {t(...referenceLabels[page])}
-          </Button>
-        })}
-      </nav>
-    </LibraryHeader>
+    <ReferenceCategoryHeader catalog={catalog} />
     {(searchLabel || showFilterGroup) && <div className="reference-toolbar" data-collapsible={collapsibleFilters}>
       {searchLabel && <div role="search" className="reference-search" aria-label={searchLabel}>
         <label className="field" htmlFor="reference-query">
@@ -367,7 +351,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     <p className={hasResults ? 'sr-only' : 'reference-empty quiet'} role="status">
       {!hasResults && t('Nenhum resultado encontrado.', 'No results found.')}
     </p>
-    {hasResults && <ul className="reference-grid" aria-label={catalogLabel}>
+    {hasResults && <ul className="reference-grid" aria-label={t(...referenceLabels[catalog])}>
       {spellResults.map((entry) => {
         const spell = english ? englishSpells[entry.id] ?? entry : entry
         const title = displayName(language, entry)

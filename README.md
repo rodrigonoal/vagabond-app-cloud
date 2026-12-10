@@ -4,6 +4,8 @@ Ficha digital e referência independente para o **Vagabond Core Rulebook v3 Alph
 
 A navegação fica na barra superior ou em uma faixa logo abaixo, conforme o espaço e os destinos disponíveis. Em telas estreitas, **Abrir menu** mostra um painel lateral sem deslocar a página. Ele fecha ao escolher um destino, pelo botão de fechar ou com **Esc**. No cabeçalho do personagem, **Arquivos da ficha** (**Arquivos** no celular) reúne importação, exportação e, quando disponível, **Resetar ficha**, que pede confirmação. Idioma e conta ficam na navegação do aplicativo.
 
+Na **Referência**, telas estreitas reúnem os catálogos no botão **Categorias**, ao lado do nome da categoria atual. Em telas largas, os catálogos continuam nas abas.
+
 Use **Criar** para escolher ancestralidade, classe, atributos, treinos, talentos, magia e equipamento. Abra **Jogar** para consultar recursos, resistências, ataques, feitiços e perícias. Nos ajustes de recursos e XP, **−** e **+** salvam o novo valor na hora e mantêm o editor aberto para outros ajustes. Você também pode digitar o valor e selecionar **Salvar**. Ao lado do inventário, a **Loja** permite buscar itens, comprar com o saldo atual e consultar animais e transporte.
 
 Abra **Referência** para consultar ancestralidades, classes, talentos, alquimia, feitiços e o Bestiário. **Buscar em todas as referências** pesquisa também equipamentos, relíquias e regras do Guia por termos em português ou inglês. No Bestiário, escolha um uso ou filtre as criaturas por Dados de Vida. O **Guia do Jogador** resume as regras de mesa com exemplos e páginas da fonte.
