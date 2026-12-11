@@ -5,7 +5,7 @@ import { englishPlayerGuide } from '@vagabond/rulebook/player-guide-en'
 const topics = playerGuide.flatMap(({ topics }) => topics)
 const guideText = (id: string) => topics.find((topic) => topic.id === id)?.text.join(' ') ?? ''
 
-describe('Referência do jogador no Alpha 4', () => {
+describe('Referência do jogador no Alpha 5', () => {
   it('oferece as mesmas categorias, tópicos e parágrafos de regras em inglês', () => {
     expect(englishPlayerGuide.map(({ id, topics }) => [id, topics.map(({ id, text }) => [id, text?.length])])).toEqual(
       playerGuide.map(({ id, topics }) => [id, topics.map(({ id, text }) => [id, text.length])]),
@@ -49,9 +49,9 @@ describe('Referência do jogador no Alpha 4', () => {
     expect(text).toMatch(/PV máximos.*Força × nível/i)
     expect(text).toMatch(/classe.*habilidades novas ou aprimoradas/i)
     expect(text).toMatch(/níveis pares.*um atributo em 1 até 7/i)
-    expect(text).toMatch(/níveis ímpares depois do 1º.*um talento.*tabela da classe/i)
+    expect(text).toMatch(/níveis ímpares depois do 1º.*uma habilidade geral.*tabela da classe/i)
     expect(text).toMatch(/Razão.*outro treinamento.*metade arredondada para cima/i)
-    expect(text).toMatch(/já tem.*outro do mesmo tipo para o qual se qualifica/i)
+    expect(text).toMatch(/já tem.*uma opção do mesmo tipo para a qual se qualifica/i)
     expect(text).toMatch(/não tem nível máximo/i)
   })
 
@@ -66,14 +66,14 @@ describe('Referência do jogador no Alpha 4', () => {
 
   it('p. 91 preserva acionamento, alvos, teste e dano das duas entregas adiadas', () => {
     const text = guideText('entrega')
-    expect(text).toMatch(/Imbuir \(0 Mana\).*1 Mana por Alvo.*ataque como teste de conjuração.*Armadura ao dano combinado uma única vez/i)
+    expect(text).toMatch(/Imbuir \(0 Mana\).*1 Mana para conjurar contra um alvo atingido.*ataque como teste de conjuração.*Armadura ao dano combinado uma única vez/i)
     expect(text).toMatch(/Glifo \(2 Mana\).*5 pés.*sem outro glifo.*Imediata.*quando você decidir.*Cubo de 5 pés.*o glifo desaparece/i)
     expect(text).toMatch(/Glifo e Imbuir adiam a escolha de dano, efeito ou ambos, o gasto correspondente e o teste/i)
   })
 
   it('pp. 10 e 91 da Alpha 5 registram as perdas de Concentração e os pagamentos recorrentes', () => {
     const text = guideText('foco')
-    expect(text).toMatch(/Concentração termina.*abandonar.*dano num teste de resistência que falhou por 5 ou mais.*Concentração em outro efeito/i)
+    expect(text).toMatch(/Concentração termina.*abandonar.*teste de resistência que falhou por 5 ou mais.*Concentração em outro efeito/i)
     expect(text).toMatch(/Ser involuntário.*pague 1 Mana.*teste de conjuração a cada Rodada/i)
     expect(text).toMatch(/primeira vez em cada Rodada que um Ser involuntário se tornar Alvo/i)
     expect(text).toMatch(/Efeitos instantâneos mantidos com Concentração.*início do seu Turno/i)
@@ -83,8 +83,7 @@ describe('Referência do jogador no Alpha 4', () => {
   it('pp. 76 e 83 conservam as condições do arremesso e da aplicação alquímica', () => {
     const text = guideText('usar-alquimia')
     expect(text).toMatch(/1 Espaço e é de uso único, salvo indicação específica/i)
-    expect(text).toMatch(/arma improvisada.*Ofício.*rolar 1 no dado de dano.*recipiente quebra/i)
-    expect(text).toMatch(/Próxim[oa]s?, ou Distantes? com Desvantagem.*sacar.*mesmo sem treinamento/i)
+    expect(text).toMatch(/perfil do Frasco de vidro.*efeito indicado.*recipiente quebra/i)
     expect(text).toMatch(/Arma, até 5 munições, um quadrado de 5 pés.*Pequeno a Grande/i)
     expect(text).toMatch(/dura 1 Jornada ou até outro óleo/i)
     expect(text).toMatch(/até acertar um ataque ou até passar 1 Jornada, o que ocorrer primeiro/i)

@@ -110,7 +110,7 @@ export function WoodcutProcedure({ state, heroes, headingId, send, reroll }: {
     </>}
     {!check && !leader && <p>{t('Para cortar, leve um machado de lenhador na carga de alguém apto a testar Sobrevivência.',
       'Carry a Lumber Axe on a company member who can make a Survival Check.')}</p>}
-    {!check && <button className="text-button solo-cancel" onClick={() => void send({ type: 'cancel' })} type="button">{t('Voltar às ações', 'Back to actions')}</button>}
+    {!check && <button className="text-button solo-cancel" onClick={() => void send({ type: 'cancel' })} type="button">{t('Voltar às opções', 'Back to options')}</button>}
     {check && !p.luckReroll && <CheckDice kind="woodcutting" roll={check}
       actors={actor ? [{ id: actor.id, name: actor.name, difficulty: check.difficulty! }] : []} onRoll={async () => false} />}
     {(!p.luckReroll || !p.luckReroll.actor) && <LuckReroll state={state} heroes={heroes} reroll={reroll} />}
@@ -133,7 +133,7 @@ export function WoodcutProcedure({ state, heroes, headingId, send, reroll }: {
       </div>)}
     </div>}
     {savior && difficulty != null && !p.luckReroll && <CheckDice key={savior.id} kind="woodTrouble"
-      actors={[{ id: savior.id, name: savior.name, difficulty }]} label={face === 4 ? t('Rolar Vontade', 'Roll Will') : t('Rolar Reflexos', 'Roll Reflex')}
+      actors={[{ id: savior.id, name: savior.name, difficulty }]} label={face === 4 ? t('Rolar Vontade', 'Roll Will') : t('Rolar Reflexo', 'Roll Reflex')}
       onRoll={roll => send({ type: 'woodSave', roll })} />}
     {dice && <button className="button solo-primary" disabled={busy} type="button" onClick={() => {
       const rolled = rollQuickDice([{ sides: dice.sides, count: dice.count }]).groups[0]!.dice.map(chain => chain[0]!)

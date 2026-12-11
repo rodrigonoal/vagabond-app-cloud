@@ -145,7 +145,7 @@ export function rollBeastArea(board: GmEncounter, draft: BeastAreaDraft, key: st
       Number(!!hero.conditionIds?.includes('blinded')) - spellCheckHinder(defender.conditionIds)
       - Number(!frost && !!defender.conditionIds?.includes('restrained'))),
       ...(defense.immune && !defense.weak && { immune: true as const }), ...(defense.weak && { weak: true as const }),
-      ...(defense.perDie && { perDie: defense.perDie }), ...(frost && defender.draconicElement === 'cold' && { resistant: true as const }) }]
+      ...(defense.reduction && { perDie: defense.reduction }), ...(frost && defender.draconicElement === 'cold' && { resistant: true as const }) }]
   })
   if (saves.length + creatures.length !== targets.length) return
   const weak = draft.kind === 'frost' && (saves.some(save => save.weak) || targets.some(token =>
@@ -226,7 +226,7 @@ export function isBeastAreaCheck(value: unknown): value is BeastAreaCheck {
       && integer(save.luck, 0, gmLimits.number) && integer(save.armor, 0, gmLimits.number)
       && (save.immune === undefined || kind === 'frost' && save.immune === true && save.weak === undefined)
       && (save.weak === undefined || kind === 'frost' && save.weak === true)
-      && (save.perDie === undefined || kind === 'frost' && integer(save.perDie, 1, 2))
+      && (save.perDie === undefined || kind === 'frost' && integer(save.perDie, 1, 3))
       && (save.resistant === undefined || kind === 'frost' && save.resistant === true) && validTest(save))
     && new Set([...value.creatures, ...value.saves.map(save => save.token)]).size === value.creatures.length + value.saves.length
     && value.creatures.length + value.saves.length > 0

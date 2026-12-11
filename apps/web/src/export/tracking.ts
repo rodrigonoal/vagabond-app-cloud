@@ -12,6 +12,8 @@ const recordLabels: Record<string, readonly [string, string]> = {
   paragon: ['Usos de Aura exemplar', 'Paragon’s Aura uses'],
   'beast-form': ['Forma de fera registrada', 'Recorded Beast form'],
   'imbued-spell': ['Feitiço imbuído', 'Imbued Spell'],
+  'dragon-breath': ['Sopro preparado', 'Prepared breath'],
+  'second-wind': ['Retomar o Fôlego · usos nesta Jornada', 'Second Wind · uses this Shift'],
   'hunters-mark': ['Marca do caçador', 'Hunter’s Mark'],
   hex: ['Maldição ativa', 'Active Hex'],
   moxie: ['Coragem · Cd atual', 'Moxie · current Cd'],
@@ -26,7 +28,7 @@ const recordLabels: Record<string, readonly [string, string]> = {
 
 const modifierLabels = {
   armor: ['Armadura', 'Armor'], speed: ['Velocidade', 'Speed'],
-  endure: ['Fortitude', 'Endure'], reflex: ['Reflexos', 'Reflex'], will: ['Vontade', 'Will'],
+  endure: ['Fortitude', 'Endure'], reflex: ['Reflexo', 'Reflex'], will: ['Vontade', 'Will'],
   'cast-max': ['Mana Máx. por Feitiço', 'Max Mana per Spell'], note: ['Outro modificador', 'Other modifier'],
 }
 
@@ -37,12 +39,14 @@ export function trackingFacts(tracking: SheetTracking | undefined, english: bool
     const spell = spellById.get(id)
     return spell && nameInLanguage(spell, english)
   }
-  const notes = Object.entries(tracking?.details ?? {}).filter(([, value]) => value.trim()).map(([id, value]) => {
+  const shape = tracking?.concentration?.includes('polymorph') && creatureProfiles.find(({ id }) => id === tracking?.wildShape)
+  const notes = Object.entries(tracking?.details ?? {}).filter(([id, value]) => id !== 'imbued-weapon' && !(shape && id === 'beast-form') && value.trim()).map(([id, value]) => {
     const creature = id === 'beast-form' || id.endsWith('-profile') ? creatureProfiles.find((entry) => entry.id === value) : undefined
     const displayed = creature ? nameInLanguage(creature, english) : id === 'imbued-spell' ? spellName(value) ?? value : value
     return { id, nome: name(id), valor: displayed }
   })
   const counters = Object.entries(tracking?.counters ?? {}).map(([id, value]) => ({ id, nome: name(id), valor: value }))
+  if (shape) notes.push({ id: 'beast-form', nome: name('beast-form'), valor: nameInLanguage(shape, english) })
   const modifiers = (tracking?.modifiers ?? []).map(({ kind, amount, note }) => {
     const value = kind === 'speed' ? formatDistance(amount, english, true) : String(amount)
     return { id: kind, nome: modifierLabels[kind][index], valor: [amount > 0 ? `+${value}` : value, note].filter(Boolean).join(' · ') }

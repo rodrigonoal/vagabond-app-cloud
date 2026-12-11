@@ -153,8 +153,8 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
     ]] },
     layout: grid,
   })
-  if (recursos.feiticosEmConcentracao) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'),
-    recursos.feiticosEmConcentracao.map(({ nome }) => nome).join(' · ')]]))
+  const focus = [...recursos.feiticosEmConcentracao ?? [], ...recursos.habilidadesEmConcentracao ?? []]
+  if (focus.length) resources.stack.push(factRows([[t(glossary.casting.focus, 'Focus'), focus.map(({ nome }) => nome).join(' · ')]]))
   const notes: [string, Value][] = (recursos.registros ?? []).map(({ nome, valor }) => [nome, valor])
   if (recursos.preparosDeFeitico) notes.push([t('Preparos de feitiço', 'Spell preparations'),
     recursos.preparosDeFeitico.map(({ descricao }) => descricao).join(' / ')])
@@ -202,7 +202,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   }] : []
 
   const content: Content[] = [
-    { columns: [{ text: 'VAGABOND', style: 'wordmark' }, { text: t('Ficha de personagem', 'Character sheet'), style: 'kicker', alignment: 'right', margin: [0, 7, 0, 0] }] },
+    { columns: [{ text: 'VAGABOND CODEX', style: 'wordmark' }, { text: t('Ficha de personagem', 'Character sheet'), style: 'kicker', alignment: 'right', margin: [0, 7, 0, 0] }] },
     ruleWithDiamond(),
     { text: name, style: 'title' },
     { columns: [
@@ -268,11 +268,13 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
         ...section(t('Regras dos ataques', 'Attack details'), attackDetails),
         ...section(t('Decisões da mesa', 'GM rulings'), sheet.decisoesDaMesa.map(paragraph)),
       ] },
-      { width: '*', stack: [sectionBar(t('Talentos', 'Perks'), true), ...traits, ...perks] },
+      { width: '*', stack: [sectionBar(t('Habilidades', 'Perks'), true), ...traits, ...perks] },
     ], margin: [0, 12, 0, 0] },
   )
 
   const knownSpells = magia?.feiticos.map((spell) => detail(spell.name, [
+    spell.descontoEntregaAncestral ? t(spell.descontoEntregaAncestral + ' Mana de desconto na Forma de Entrega por afinidade ancestral.',
+      spell.descontoEntregaAncestral + ' Mana discount on Delivery from ancestry affinity.') : undefined,
     ...spell.conjuracoes.flatMap(({ discount }) => discount
       ? [t(`${discount} Mana de desconto na Forma de Entrega por rodada.`, `${discount} Mana discount on Delivery per Round.`)] : []),
     spell.description,
@@ -295,7 +297,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
 
   return {
     pageSize: 'A4', pageMargins: [margin, 35, margin, 39], language: sheet.idioma,
-    info: { title: `${name} · Vagabond`, subject: t('Ficha De Personagem', 'Character Sheet') },
+    info: { title: `${name} · Vagabond Codex`, subject: t('Ficha De Personagem', 'Character Sheet') },
     defaultStyle: { fontSize: 9.5, color: ink },
     styles: {
       wordmark: { font: 'Grenze', fontSize: 25, color: accent, characterSpacing: 1.8, lineHeight: 0.9 },

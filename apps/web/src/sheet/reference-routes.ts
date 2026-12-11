@@ -14,7 +14,7 @@ export type ReferenceCatalog = keyof typeof referencePages
 export const referenceCatalogs = Object.keys(referencePages) as ReferenceCatalog[]
 
 export const referenceLabels: Record<ReferenceCatalog, readonly [string, string]> = {
-  spells: ['Feitiços', 'Spells'], perks: ['Talentos', 'Perks'], alchemy: ['Alquimia', 'Alchemy'],
+  spells: ['Feitiços', 'Spells'], perks: ['Habilidades Gerais', 'Perks'], alchemy: ['Alquimia', 'Alchemy'],
   classes: ['Classes', 'Classes'], ancestries: ['Ancestralidades', 'Ancestries'],
   bestiary: ['Bestiário', 'Bestiary'],
 }
@@ -36,7 +36,9 @@ export function catalogForPage(page: string) {
   return referenceCatalogs.find((catalog) => referencePages[catalog] === page)
 }
 
-export const gmLibraryPages = { guide: 'gm-guia', bestiary: 'gm-referencia-bestiario', tables: 'gm-referencia-tabelas' } as const
+export const gmLibraryPages = {
+  guide: 'gm-guia', bestiary: 'gm-referencia-bestiario', tables: 'gm-referencia-tabelas', magicItems: 'gm-referencia-itens-magicos',
+} as const
 export type GmLibraryPage = keyof typeof gmLibraryPages
 
 export function gmLibraryRoute(page: string): { category: GmLibraryPage; entry?: string } | undefined {

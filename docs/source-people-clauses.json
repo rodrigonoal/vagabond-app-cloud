@@ -20,8 +20,8 @@
 		"Checks and Saves have Hinder|Saves against your Actions have Favor"
 	],
 	"11:dazed": [
-		"não pode manter Concentração nem se mover sem gastar uma ação",
-		"cannot Focus or Move unless you use an Action"
+		"não pode manter Concentração|para se mover, gaste uma Ação",
+		"cannot maintain Focus|moving requires an Action"
 	],
 	"11:fatigued": [
 		"vai de 0 a 5|cada ponto ocupa um espaço de inventário|com 3 ou mais, você não pode usar a ação Correr|com 5, seus PV atuais e máximos ficam em 0",
@@ -32,7 +32,7 @@
 		"−2 penalty to each damage die you deal"
 	],
 	"11:incapacitated": [
-		"não pode manter Concentração, agir nem se mover|todos os testes de Força e Destreza|todos os testes de resistência de Reflexos|fica Vulnerável",
+		"não pode manter Concentração, agir nem se mover|todos os testes de Força e Destreza|todos os testes de resistência de Reflexo|fica Vulnerável",
 		"cannot Focus, use Actions or Move|fail all Might and Dexterity Checks and Reflex Saves|are Vulnerable"
 	],
 	"11:invisible": [
@@ -44,7 +44,7 @@
 		"are Incapacitated and your Speed is 0"
 	],
 	"11:prone": [
-		"10 pés de velocidade para se jogar no chão ou se levantar|só se move rastejando na proporção de 2 pés de velocidade por pé percorrido|não pode Correr|fica Vulnerável para ataques de Armas Brancas e testes de resistência de Reflexos",
+		"deitar-se ou levantar-se custa 10 pés de Velocidade|só pode rastejar, gastando o dobro da Velocidade|não pode Correr|Vulnerável apenas contra ataques corpo a corpo e em Resistências de Reflexo",
 		"10 feet of Speed to drop Prone or stand up|only crawl at a cost of 2 feet of Speed per foot moved|cannot Rush|Vulnerable for Melee attacks and Reflex Saves"
 	],
 	"11:restrained": [
@@ -68,7 +68,7 @@
 		"Your attacks and your Saves against attacks have Hinder|Attacks against you and Saves against your attacks have Favor"
 	],
 	"23:aptitude": [
-		"talento de sua escolha|cumpra os pré-requisitos|um treinamento de sua escolha",
+		"habilidade de sua escolha|cumpra os pré-requisitos|um treinamento de sua escolha",
 		"one Training|one Perk of your choice|meet the chosen Perk's prerequisites"
 	],
 	"23:strong-potential": [
@@ -76,14 +76,17 @@
 		"one of your Stats by 1|no higher than 7"
 	],
 	"24:darksight": [
-		"ganha o talento Visão Noturna",
+		"ganha a habilidade Visão Noturna",
 		"gain the Infravision Perk"
 	],
 	"24:sturdy": [
 		"Vantagem nos testes de resistência|Amedrontado, Enjoado ou ser Empurrado",
 		"Favor on Saves|Frightened, Sickened, or Shoved"
 	],
-	"24:dwarf-tough": ["ganha o talento Robusto", "gain the Tough Perk"],
+	"24:dwarf-tough": [
+		"ganha a habilidade Robusto",
+		"gain the Tough Perk"
+	],
 	"24:ascendancy": [
 		"treinado em Detecção|mais uma perícia de sua escolha",
 		"Trained in Detect|1 other Skill"
@@ -101,7 +104,7 @@
 		"reroll a failed Will Save|against being Frightened|once per Save"
 	],
 	"25:nimble": [
-		"ganha o talento Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
+		"ganha a habilidade Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexo",
 		"gain the Skirmisher Perk|ignore Hinder on Reflex Saves"
 	],
 	"25:tricksy": [
@@ -112,24 +115,30 @@
 		"preparar o Sopro do dragão, gaste uma ação|turno posterior da mesma cena|gastar uma ação ou abrir mão do movimento|cone de 15 pés|2d6!|teste de resistência de Fortitude ou de Vontade",
 		"requires an Action to begin|subsequent Turn within the same Scene|use an Action or skip your Move|15' Cone of energy|2d6!|Endure or Will Save for the Check"
 	],
-	"25:scale": ["+1 de Armadura", "+1 bonus to Armor"],
+	"25:scale": [
+		"+1 de Armadura",
+		"+1 bonus to Armor"
+	],
 	"25:draconic-resilience": [
 		"metade do dano, arredondada para baixo|um tipo à sua escolha|ácido, frio, fogo e choque",
 		"Acid, Cold, Fire, or Shock|half damage from the chosen type|rounded down"
 	],
 	"26:darksight": [
-		"ganha o talento Visão Noturna",
+		"ganha a habilidade Visão Noturna",
 		"gain the Infravision Perk"
 	],
 	"26:nimble": [
-		"ganha o talento Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexos",
+		"ganha a habilidade Mobilidade Tática|ignora Desvantagem nos testes de resistência de Reflexo",
 		"gain the Skirmisher Perk|ignore Hinder on Reflex Saves"
 	],
 	"26:scavenger": [
 		"Vantagem nos testes de resistência contra ficar Enjoado",
 		"Favor on Saves against being Sickened"
 	],
-	"26:beefy": ["Brutamontes ou Burro de carga|à sua escolha|dispensa os pré-requisitos", "either Bully or Pack Mule|waives the chosen perk’s prerequisites"],
+	"26:beefy": [
+		"Brutamontes ou Burro de carga|à sua escolha|dispensa os pré-requisitos",
+		"either Bully or Pack Mule|waives the chosen perk’s prerequisites"
+	],
 	"26:hulking": [
 		"Agarrar e Empurrar|uma categoria de tamanho maior",
 		"one size larger|Grappling and Shoving"
@@ -139,7 +148,7 @@
 		"Choose 4 Alchemical Items|no higher than (your Level × 50s)|5s of Materials|Alchemy Tools equipped"
 	],
 	"29:catalyze": [
-		"ganha o talento Mãos rápidas|fabricar itens alquímicos com a ação Usar|não conta como passar uma Jornada",
+		"ganha a habilidade Mãos rápidas|fabricar itens alquímicos com a ação Usar|não conta como passar uma Jornada",
 		"gain the Deft Hands Perk|Craft Alchemical Items with the Use Action|does not count as spending a Shift"
 	],
 	"31:rage": [
@@ -147,23 +156,23 @@
 		"become Berserk when you attack an Enemy or take damage|increase your weapon damage dice by one size|light armor or no armor|reduce damage taken by 1 per damage die|finish your turn without attacking an Enemy or taking damage since your last turn"
 	],
 	"31:wrath": [
-		"ganha o talento Interceptador|ataque desse talento contra um inimigo que realiza uma ação",
-		"gain the Interceptor Perk|attack against an Enemy that takes an Action"
+		"Superar limites|a qualquer momento enquanto estiver Em Fúria|Fadiga não impede",
+		"gain the Limit Break Perk|at any point while you are Berserk|Fatigue doesn't prevent"
 	],
 	"33:virtuoso": [
 		"gaste uma ação ou abra mão do movimento|escolher um benefício|teste de Atuação|se passar, seu grupo recebe o benefício nesta rodada|d6 em rolagens de cura|Vantagem nos testes de resistência|Vantagem nos testes de ataque e conjuração",
 		"use your Action or skip your Move|choose one of the following benefits|Performance Check|If you pass, your Group gains the benefit for that Round|d6 bonus to Healing rolls|Favor on Saves|Favor on Attack and Cast Checks"
 	],
 	"33:well-versed": [
-		"ignora os pré-requisitos de valor mínimo de atributo dos talentos|um talento de sua escolha|demais pré-requisitos continuam valendo",
+		"ignora os pré-requisitos de valor mínimo de atributo das habilidades gerais|uma habilidade de sua escolha|demais pré-requisitos continuam valendo",
 		"ignore Stat minimum prerequisites for Perks|gain a Perk of your choice|Other prerequisites still apply"
 	],
 	"35:step-up": [
-		"uma vez por rodada, quando se move|teste de Finesse|se passar|outro ser à sua escolha que possa vê-lo|imediatamente uma ação extra",
+		"uma vez por rodada, quando se move|teste de Acuidade|se passar|outro ser à sua escolha que possa vê-lo|imediatamente uma ação extra",
 		"once per Round when you Move|Finesse Check|On a pass|one Being of your choice other than yourself that sees you|immediately take an extra Action"
 	],
 	"35:footloose": [
-		"ganha o talento Passar a rasteira|teste de resistência de Reflexos|role dois d20 e use o resultado maior",
+		"ganha a habilidade Passar a rasteira|teste de resistência de Reflexo|role dois d20 e use o resultado maior",
 		"gain the Fallaway Reverse Perk|Reflex Save|roll two d20s and use the higher result"
 	],
 	"37:primal-mystic": [
@@ -171,11 +180,11 @@
 		"Cast Spells using Survival|learn 2 Spells|must always be Polymorph|Max Mana is equal to (2 × your Level)|Cast Max for Spells is equal to (1 + half your Level, round up)"
 	],
 	"37:feral-shift": [
-		"ganha o talento Metamorfo|conjurar Metamorfose sobre si|também pode realizar uma ação da fera",
+		"ganha a habilidade Metamorfo|conjurar Metamorfose sobre si|também pode realizar uma ação da fera",
 		"get the Shapechanger Perk|Cast Polymorph on yourself|also take an Action of the Beast"
 	],
 	"39:fighting-style": [
-		"ganha um talento|pré-requisito treinamento em Briga, Finesse, Armas Brancas ou Pontaria|cumpra um desses requisitos de treinamento|ignore os demais pré-requisitos",
+		"ganha uma habilidade|pré-requisito treinamento em Briga, Acuidade, Armas Brancas ou Pontaria|cumpra um desses requisitos de treinamento|ignore os demais pré-requisitos",
 		"gain a Perk|Brawl, Finesse, Melee, or Ranged Training prerequisite|ignoring other prerequisites"
 	],
 	"39:momentum": [
@@ -183,11 +192,11 @@
 		"pass a Save against an Enemy's attack|or reduce its damage to 0|your next attack before the end of your Turn is Favored"
 	],
 	"41:deadeye": [
-		"depois de realizar um ataque à distância|ataques seguintes à distância|crítico no d20 reduzido em 1|acumula até três vezes|zera ao fim do seu turno|não tenha acertado nenhum ataque à distância desde o início do seu turno anterior",
-		"After you make a Ranged attack|subsequent Ranged attacks on a d20 roll 1 lower|stack up to 3 times|resets at the end of your Turn|didn't hit a Ranged attack since the start of your last Turn"
+		"reduza em 1|três vezes|seu turno|acertado um ataque à distância nesse turno",
+		"d20 roll 1 lower|up to 3 times|didn't hit a Ranged attack that Turn"
 	],
 	"41:shooting-irons": [
-		"ganha o talento Saque rápido|uma vez por rodada|responder a um ataque que acertaria com um ataque à distância|se passar no teste|reduza o dano do ataque do alvo pelo dano do seu próprio ataque",
+		"ganha a habilidade Saque rápido|uma vez por rodada|responder a um ataque que acertaria com um ataque à distância|se passar no teste|reduza o dano do ataque do alvo pelo dano do seu próprio ataque",
 		"gain the Quick Draw Perk|once per Round|a Ranged attack against an attack that would hit|If you pass|reduce the damage dealt by the Target's attack by your attack's damage"
 	],
 	"43:hunters-mark": [
@@ -195,7 +204,7 @@
 		"choose a Target when you attack it or by skipping your Move|your Mark until you declare a new Mark|attacks against it|Keen or Vicious property also have the other property|Crit if a Bonus causes the result to exceed your Crit range|roll two d20s on Checks to track it|use the higher result"
 	],
 	"43:survivalist": [
-		"ganha um talento que exija treinamento em Sobrevivência|ignorando os demais pré-requisitos|Vantagem nos testes de rastrear, navegar e resistir a temperaturas extremas|coletar ao viajar em ritmo normal",
+		"ganha uma habilidade que exija treinamento em Sobrevivência|ignorando os demais pré-requisitos|Vantagem nos testes de rastrear, navegar e resistir a temperaturas extremas|coletar ao viajar em ritmo normal",
 		"gain a Perk with Survival Training as a Prerequisite|ignoring other prerequisites|Favor on Checks to track, navigate, and against extreme temperatures|Forage at a Normal Travel Pace"
 	],
 	"45:theurgy": [
@@ -203,11 +212,11 @@
 		"Cast Spells using Mysticism|learn 4 Spells|must always be Life|Max Mana is equal to (4 × your Level)|Cast Max for Spells is equal to (2 + your Level)"
 	],
 	"45:radiant-healer": [
-		"ganha o talento Cura aprimorada|rolagens de cura dos seus feitiços também podem explodir no maior resultado do dado",
+		"ganha a habilidade Cura aprimorada|rolagens de cura dos seus feitiços também podem explodir no maior resultado do dado",
 		"get the Assured Healer Perk|healing rolls of your Spells can also Explode on their highest value"
 	],
 	"47:arcanum": [
-		"ganha o talento Mago de Batalha|conjura com Arcanismo|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
+		"ganha a habilidade Mago de Batalha|conjura com Arcanismo|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
 		"gain the Gish Perk|Cast Spells using Arcana|learn 2 Spells|must always have a damage base|Max Mana is equal to (2 × your Level)|Cast Max for Spells is equal to (1 + half your Level, round up)"
 	],
 	"47:enspell": [
@@ -215,7 +224,7 @@
 		"one Imbue Casting as continual duration on your Weapon|skip your Move to change the Spell"
 	],
 	"49:deep-pockets": [
-		"ganha o talento Mãos rápidas|2 espaços extras para itens no nível 1",
+		"ganha a habilidade Mãos rápidas|2 espaços extras para itens no nível 1",
 		"gain the Deft Hands Perk|2 extra Item Slots at Level 1"
 	],
 	"49:gold-sink": [
@@ -223,15 +232,15 @@
 		"Use Action|Item(s) that aren't Fabled Relics inside a container|one Item with a value no higher|replaces the originals|value exceeds 1g, you must spend 1 Luck"
 	],
 	"51:fisticuffs": [
-		"ganha o talento Punhos de ferro|armas de Briga equipadas têm a propriedade Brutal|resolve um dado de dano da sua arma de Briga|dados de dano seguintes de Briga em uma categoria até o início do seu turno|Agarre ou Empurre o alvo, se puder fazê-lo",
-		"have the Dusted Knuckle Perk|Equipped Brawl Weapons have the Vicious property|damage die of your Brawl Weapon resolves|subsequent Brawl damage dice one size until the start of your Turn|Grapple or Shove them if you viably could"
+		"Punhos de ferro|ataques de Briga têm a propriedade Brutal|início do seu turno|Agarre ou Empurre",
+		"Dusted Knuckle|Brawl attacks have the Vicious property|start of your Turn|Grapple or Shove"
 	],
 	"51:rope-a-dope": [
-		"se não sofrer dano de um ataque de um inimigo Imediato|imediatamente fazer um ataque ou mover-se 5 pés sem gastar velocidade",
-		"don't take damage from a Close Enemy's attack|immediately make one attack or Move 5' without using Speed"
+		"inimigo Imediato|ataque de Briga|5 pés",
+		"Close Enemy|Brawl attack|5’"
 	],
 	"53:righteous": [
-		"ganha o talento Mago de Batalha|conjura com Liderança|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
+		"ganha a habilidade Mago de Batalha|conjura com Liderança|aprenda dois feitiços|obrigatoriamente com base de dano|Mana máxima é 2 no nível 1 (duas vezes seu nível)|limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima)",
 		"gain the Gish Perk|Cast Spells using Leadership|learn 2 Spells|must always have a damage base|Max Mana is equal to (2 × your Level)|Cast Max for Spells is equal to (1 + half your Level, round up)"
 	],
 	"53:nimbus": [
@@ -239,11 +248,11 @@
 		"one Imbue Casting as continual duration on your Weapon|1 Mana discount on the Aura Delivery"
 	],
 	"55:sneak-attack": [
-		"primeira vez em cada turno|acertar um ataque com Vantagem|arma de Finesse, Afiada ou à distância|1d4 de dano extra e ignore 1 de Armadura|quantidade de d4 e de Armadura ignorada|nível dividido por 3, arredondado para cima",
-		"first time you hit with a Favored attack on a Turn|Finesse, Keen, or Ranged Weapon|deals extra damage|number of d4s equal to (your Level divided by 3, round up)|ignores an amount of Armor equal to this number of extra dice"
+		"primeira vez em cada turno|ataque com Vantagem|arma de Acuidade, Afiada ou à distância|nível dividido por 3|1 ponto de Armadura por dado extra",
+		"first time each Turn|Favored attack|Finesse, Keen, or Ranged Weapon|Level divided by 3|Armor equal to this number of extra dice"
 	],
 	"55:infiltrator": [
-		"ganha o talento Sempre preparado|Vantagem nos testes para preparar uma emboscada|contra armadilhas das quais tem conhecimento",
+		"ganha a habilidade Sempre preparado|Vantagem nos testes para preparar uma emboscada|contra armadilhas das quais tem conhecimento",
 		"gain the Resourceful Perk|Favor on Checks made to ambush|against traps that you are aware of"
 	],
 	"57:glamour": [
@@ -251,19 +260,19 @@
 		"Cast Spells using Influence|learn 4 Spells|Max Mana is equal to (4 × your Level)|Cast Max for Spells is equal to (2 + your Level)"
 	],
 	"57:tap": [
-		"ganha o talento Magia explosiva|gastar PV como Mana|reduzindo também seus PV máximos pelo mesmo valor até Descansar|se morrer por essa redução|conjuração ainda é resolvida|corpo é vaporizado",
+		"ganha a habilidade Magia explosiva|gastar PV como Mana|reduzindo também seus PV máximos pelo mesmo valor até Descansar|se morrer por essa redução|conjuração ainda é resolvida|corpo é vaporizado",
 		"gain the Vehement Magic Perk|spend your HP as Mana|reduces your Max HP by the same amount until you Rest|If you die from this reduction|Cast still resolves|body is vaporized"
 	],
 	"59:crowd-control": [
-		"Empurrar um alvo Imediato sem gastar uma Ação|quando ele entra nesse alcance|quando você faz um teste de ataque com uma arma com Defesa|no mesmo turno|continuar empurrando o alvo à sua frente enquanto se move|espaço ocupado|o alvo e o ocupante sofrem o dano da sua arma",
-		"Shove a Close target without spending an Action|when it moves within Close range|when you make an Attack Check with a Defense Weapon|during the same Turn|keep pushing the target ahead of you as you Move|occupied space|the target and the occupant take your weapon's damage"
+		"sem gastar ação|tente Empurrar um alvo Imediato|quando ele se mover|quando você rolar um dado de dano de uma arma com Defesa|no mesmo turno|mover-se enquanto empurra esses alvos à sua frente|espaço ocupado|o alvo e o ocupante sofrem o dano da sua arma",
+		"Shove a Close Target (no Action)|when they Move Close to you|when you roll a Defense Weapon's damage die|push Targets you Shove ahead of you while you Move during the same Turn|occupied space|deals your Weapon's damage to the Target and whatever occupied the space"
 	],
 	"59:stalwart": [
-		"ganha o talento Protetor|faz a ação Preparar|usar a ação ou o movimento preparado até o fim do seu próximo turno",
+		"ganha a habilidade Protetor|faz a ação Preparar|usar a ação ou o movimento preparado até o fim do seu próximo turno",
 		"gain the Protector Perk|take the Hold Action|use the held Action or Move as late as the end of your next Turn"
 	],
 	"61:occultist": [
-		"talento com o pré-requisito de treinamento em Misticismo|cumprindo os demais requisitos do talento|conjure com Misticismo|aprenda quatro feitiços|Mana máxima é 4 no nível 1 (quatro vezes seu nível)|limite de conjuração é 3 (2 mais seu nível)",
+		"habilidade com o pré-requisito de treinamento em Misticismo|cumprindo os demais requisitos da habilidade|conjure com Misticismo|aprenda quatro feitiços|Mana máxima é 4 no nível 1 (quatro vezes seu nível)|limite de conjuração é 3 (2 mais seu nível)",
 		"Gain a Perk with the Trained: Mysticism prerequisite|meet its other prerequisites|Cast Spells using Mysticism|learn 4 Spells|Max Mana is equal to (4 × your Level)|Cast Max for Spells is equal to (2 + your Level)"
 	],
 	"61:hex": [
@@ -275,7 +284,7 @@
 		"Cast Spells using Arcana|learn 4 Spells|Max Mana is equal to (4 × your Level)|Cast Max for Spells is equal to (2 + your Level)"
 	],
 	"63:page-master": [
-		"ganha o talento Rato de biblioteca|gastar um dado de Estudo para aprender um feitiço pela Jornada",
+		"ganha a habilidade Rato de biblioteca|gastar um dado de Estudo para aprender um feitiço pela Jornada",
 		"gain the Bookworm Perk|spend a Studied die to learn a Spell for the Shift"
 	],
 	"64:abjurer": [
@@ -287,8 +296,8 @@
 		"increase one of your Stats by 1|no higher than 7|take this Perk multiple times"
 	],
 	"64:akimbo-trigger": [
-		"empunhar duas armas à distância de uma mão|ataques à distância ignoram o Desvantagem por visar alvos Imediatos",
-		"Ranged attacks don't have Hinder due to Close Targets|dual wielding 1H Ranged Weapons"
+		"empunhar duas armas à distância de uma mão|ignore a Desvantagem|alvos Imediatos",
+		"Ranged attacks|Hinder due to Close Targets|dual wielding 1H Ranged Weapons"
 	],
 	"64:ambusher": [
 		"Vantagem nos ataques que iniciam o combate|ataques contra seres que ainda não agiram nesse combate",
@@ -303,8 +312,8 @@
 		"when you Craft|supplement Materials by 5s per Mana spent|magically scrap a 2 Slot or less non-Relic Item|touch throughout the Ritual|a value of at least 5s|5s of Materials for every Slot it previously occupied|Ritual takes 10 minutes"
 	],
 	"64:archaeologist": [
-		"Vantagem nos testes de perícia e de resistência contra armadilhas|afetado por uma maldição|teste de resistência de Vontade|tentar quebrar imediatamente",
-		"Checks and Saves against traps have Favor|subjected to a Curse|make a Will Save|instantly break the curse's hold on you"
+		"Vantagem nos testes de perícia e de resistência contra armadilhas|Relíquia Amaldiçoada|teste de resistência de Vontade",
+		"Checks and Saves against traps have Favor|Cursed Relic|Will Save"
 	],
 	"64:assured-healer": [
 		"rolagens de cura dos seus feitiços explodem ao tirar 1",
@@ -315,8 +324,8 @@
 		"conduct a Ritual with a Dagger|making it your athame until you conduct this ritual again|Relic with the Loyalty Power|used as a Trinket|While Bound|return to your hand when thrown to attack|Bonding requires a 10-minute Ritual with the Relic|Only one Being can be Bound to the same Relic|up to three Relics"
 	],
 	"64:beat-rush": [
-		"ação Correr|também pode fazer um ataque com uma arma de Briga",
-		"take the Rush Action|also make one attack with a Brawl Weapon"
+		"ação Correr|fazer um ataque",
+		"Rush Action|make one attack"
 	],
 	"67:bookworm": [
 		"um dado de Estudo adicional quando Estuda|um d6|gastar para obter Vantagem em uma rolagem de d20 nas próximas quatro Jornadas|mais de uma vez",
@@ -343,48 +352,40 @@
 		"fall damage you take by half|stand up using 5' of Speed"
 	],
 	"67:celestial-illuminator": [
-		"luz dos feitiços que conjura|luar ou luz solar",
-		"light shed by Spells you Cast|Moonlight or Sunlight"
-	],
-	"68:check-hook": [
-		"uma vez por rodada|inimigo Imediato se mover ou atacar|um ataque com uma arma de Briga|sem gastar ação",
-		"Once per Round|one Brawl Weapon attack|Close Enemy Moves or Attacks|no Action"
-	],
-	"68:chicanery": [
-		"falha em um teste|não alerta seres da sua presença|nem avança relógios de progresso",
-		"fail a Check|doesn't alert Beings to your presence|or advance Progress Clocks"
+		"Ao conjurar Luz|luz solar|luz lunar do feitiço Luar|troc",
+		"When you Cast Light|Moonlight as per the Moon Spell|or Sunlight|Action or skipping your Move"
 	],
 	"68:climber": [
 		"ganha Escalada|Ignore terreno difícil causado por escalada",
 		"gain Climb|ignore Difficult Terrain due to climbing"
 	],
 	"68:conjurer": [
-		"ritual de 10 minutos|determine a invocação|DV igual ou inferior ao seu nível|ação Conjurar|gaste Mana igual à quantidade de DV|com sua ação ou abrindo mão do movimento|perícia de conjuração para testes de perícia e de resistência|manter Concentração nele gastando 1 Mana por turno, ou ele é banido|se cair a 0 PV, ele é banido|habilidades com recarga ou usos limitados não recarregam ao banir e invocar o mesmo perfil",
-		"Cast Action to conjure a Summon|HD: (your Level or lower)|Mana to do so equal to its HD|10-minute Ritual to determine your Summon|command it as an Action or by skipping your Move|Cast Skill for Checks and Saves|Focus on it, spending 1 Mana to do so each Turn. Otherwise, it is banished|reduced to 0 HP, it is banished|Abilities that recharge or have limited uses do not recharge by banishing and resummoning the same statblock"
+		"ritual de 10 minutos|DV iguais ou inferiores ao seu nível|gaste Mana igual aos DV|1 Mana por turno|banido|usos limitados",
+		"conduct a Ritual|spending Mana equal to its HD|Action or by skipping your Move|Checks and Saves|1 Mana|banished|limited uses are not refreshed"
 	],
 	"68:cross-counter": [
-		"uma vez por rodada|escolher falhar no teste de resistência de Reflexos|ataque de um ser Imediato|fazer um ataque contra ele",
+		"uma vez por rodada|escolher falhar no teste de resistência de Reflexo|ataque de um ser Imediato|fazer um ataque contra ele",
 		"Once per Round|choose to fail a Reflex Save|attack from a Close Being|make an attack against them"
 	],
 	"68:cryptozoologist": [
-		"escolha um tipo de ser|gaste uma ação ou abra mão do movimento|gastar um dado de Estudo|seres desse tipo ficam Fracos contra a próxima instância de dano que você causar nesta rodada|mais de uma vez para escolher outros tipos de ser",
-		"choose a Being Type|use an Action or skip your Move|spend a Studied die|those Beings Weak to your next damage instance this Round|multiple times to choose other Being Types"
+		"tipo de Ser|dado de Estudo|Fraqueza contra o próximo dano|nesta rodada",
+		"Choose a Being Type|Studied die|Weak to your next damage instance this Round"
 	],
 	"68:deft-hands": [
 		"abrir mão do movimento para fazer a ação Usar",
 		"skip your Move to take the Use Action"
 	],
 	"68:diplomat": [
-		"uma vez por Jornada|passar por 10 ou mais em um teste de Liderança|negociar uma trégua ou encerrar o combate pacificamente|ganhe um dado de Estudo",
-		"once per Shift|Leadership Check to parley or end Combat peacefully by 10 or more|gain a Studied die"
+		"passar em um teste de Liderança|negociar ou encerrar um combate|dado de Estudo",
+		"pass a Leadership Check|negotiate or end Combat|Studied die"
 	],
 	"68:drunken-master": [
-		"atacar com armas Improvisadas usando Briga ou Finesse|perfil de uma arma convencional comparável|arma improvisada quebra em uma rolagem de dano de 1",
+		"atacar com armas Improvisadas usando Briga ou Acuidade|perfil de uma arma convencional comparável|arma improvisada quebra em uma rolagem de dano de 1",
 		"attack with Crude Weapons using Brawl or Finesse|profile of a comparable conventional weapon|crude weapon breaks on a damage roll of 1"
 	],
 	"68:dusted-knuckle": [
-		"d4! para o dano das armas de Briga",
-		"use d4! for the damage dice of Brawl Weapons"
+		"dados de dano das suas armas de Briga|explodem quando tiram 4",
+		"d4!|damage dice of Brawl Weapons"
 	],
 	"68:endless-stamina": [
 		"Fadiga não impede que você faça a ação Correr|uma vez por dia|remover 1 ponto de Fadiga durante uma Pausa",
@@ -395,16 +396,16 @@
 		"use your Action or skip your Move|change one of your Spells Known|can't use this Ability again until you Rest or take 1 Fatigue"
 	],
 	"68:extrovert": [
-		"uma vez por Jornada|passar por 10 ou mais em um teste social de Influência|ou se conhecer uma pessoa amistosa|ganhe um dado de Estudo",
-		"once per Shift|pass a social Influence Check by 10 or more|or meet a new friendly person|gain a Studied die"
+		"Uma vez por Jornada|pela primeira vez|superar por 10 ou mais",
+		"Once per Shift|10 or more|meet a new friendly person"
 	],
 	"68:fallaway-reverse": [
 		"crítico em um teste de resistência contra um ataque de Armas Brancas|atacante fica Caído",
 		"Crit on a Save against a Melee attack|attacker falls Prone"
 	],
 	"68:familiar": [
-		"ritual de 10 minutos|qualquer ser Pequeno com 1 DV|gastando sua ação ou abrindo mão do movimento|perícia de conjuração para testes|conjurar a partir do familiar como se o feitiço partisse de você|banido se cair a 0 PV|repetir o ritual para criar outro familiar",
-		"Ritual to conjure a familiar|control with your Action or by skipping your Move|any Small Being with HD: 1|uses your Cast Skill for Checks|Cast Spells from the familiar as if it were originating from you|banished when it drops to 0 HP|conduct this Ritual again to create another familiar|Ritual takes 10 minutes"
+		"ritual de 10 minutos|Ser Pequeno com 1 DV|perícia de conjuração|cair a 0 PV",
+		"Ritual|Small Being with HD: 1|uses your Cast Skill for Checks|drops to 0 HP"
 	],
 	"69:favors-the-bold": [
 		"gastar Sorte para dar um bônus a um teste|passaria mesmo sem o bônus|recupere a Sorte gasta",
@@ -419,16 +420,12 @@
 		"use Weapons as Trinkets"
 	],
 	"69:grim-harvest": [
-		"um dos seus feitiços matar um inimigo|não seja Artificial nem Morto-vivo|recupere PV iguais ao dano do feitiço",
-		"one of your Spells kills an Enemy|not an Artificial or Undead|regain HP equal to the damage of the Spell"
-	],
-	"69:guardian-angel": [
-		"uma vez por rodada|inimigo escolher um aliado seu como alvo|gastar 1 ponto de Sorte para atacar o inimigo|Se acertar, o aliado tem Vantagem no teste de resistência",
-		"Once per Round|one of your Allies is Targeted by an Enemy|spend 1 Luck to make an attack against that Enemy|If you hit, your Ally has Favor on the Save"
+		"Artificiais nem Mortos-Vivos|iguais à rolagem de dano",
+		"aren't Artificial or Undead|equal to the damage roll"
 	],
 	"69:harmonic-resonance": [
-		"instrumento musical como Foco|quando o usa|desconto de 1 Mana nas formas de aplicação Aura e Cone|desde que o feitiço não seja conjurado para causar dano",
-		"Musical Instrument as a Trinket|When you do|1 Mana discount on Aura and Cone deliveries|if the Spell isn't Cast to deal damage"
+		"instrumento musical como Foco|reduza em 1 Mana|Forma de Entrega Aura ou Cone",
+		"Musical Instrument as a Trinket|1 Mana discount on Aura and Cone"
 	],
 	"69:heavy-arms": [
 		"tirar 1 ou 2 em um dado de dano de uma única arma empunhada com duas mãos|pode rerrolá-lo|ataque de Armas Brancas com duas mãos e rolar 10 acima da sua dificuldade|Empurrar o alvo como parte do ataque",
@@ -454,10 +451,6 @@
 		"imitar sem falhas a voz de qualquer humanoide que já tenha ouvido falar",
 		"unerringly imitate the voice of any Humanlike you have heard speak"
 	],
-	"69:infesting-burst": [
-		"cria um Morto-vivo com Despertar os mortos|escolher reanimá-lo como Zumbi explosivo|Morto-vivo Médio tem 3 DV, 13 PV, velocidade de 20 pés, Moral 12, Visão no escuro e Armadura 0|imune a veneno e às condições Em Fúria, Enfeitiçado, Confuso, Fadiga, Amedrontado, Enjoado e Sufocando|ação em Aura a alcance Próximo com teste de resistência de Reflexos|7 (2d6) de dano|teste de resistência de Fortitude ou fica Enjoado (dano Cd4)|morre ao explodir|não pode se mover ou visar através de linhas de sal ou em áreas iluminadas pela luz solar|Incapacitado e Em Chamas (d8)|PV não caem abaixo de 1|salvo por dano de um crítico, de uma fonte à qual tenha fraqueza ou sob luz solar|Fraqueza contra armas prateadas e o controle durante a Concentração",
-		"create an Undead with Raise|choose to raise them up as a Boomer|Medium Undead has 3 HD, 13 HP, Speed 20 feet, Morale 12, Darksight, and Armor 0|immune to poison, Berserk, Charmed, Confused, Fatigued, Frightened, Sickened, and Suffocating|Action with a Near Aura and a Reflex Save|7 (2d6) damage|pass an Endure Save or become Sickened (Cd4 damage)|dies when it explodes|cannot Move or Target over lines of salt or in Sunlight|Incapacitated and Burning (d8)|HP cannot drop below 1 except from a Crit, damage it is Weak to, or in Sunlight|weakness to silvered weapons and control while Focusing"
-	],
 	"69:infravision": [
 		"enxergar na escuridão",
 		"gain Darksight|see in darkness"
@@ -470,23 +463,15 @@
 		"cria uma arma com um feitiço|um ataque como parte da ação",
 		"create a Weapon with a Spell|one attack as a part of the Action"
 	],
-	"69:interceptor": [
-		"uma vez por rodada|inimigo ao seu alcance começar a se mover|atacá-lo imediatamente uma vez com um ataque de Armas Brancas",
-		"Once per Round|Enemy within your reach begins to Move|immediately make one Melee attack Targeting it"
+	"69:knife-juggler": [
+		"uma mão ocupam 0 Espaços|desequipadas|alcance Distante",
+		"unequipped 1H Thrown Weapons|0 Slot Items|Targeting out to Far"
 	],
-	"70:knife-juggler": [
-		"ocupação do inventário|armas Arremessáveis de uma mão como itens de 0 espaço|ataques com elas não têm Desvantagem por visar até a distância Distante",
-		"treat 1H Thrown Weapons as 0 Slots for occupying your Slots|attacks with them aren't Hindered by Targeting out to Far"
-	],
-	"70:limit-break": [
+	"69:limit-break": [
 		"PV caírem abaixo da metade|estiver sem Fadiga|imediatamente fazer uma ação e ganhar 1 ponto de Fadiga",
 		"reduced below half HP and aren't Fatigued|immediately take an Action and gain +1 Fatigue"
 	],
-	"70:mage-slayer": [
-		"causa dano a um ser que mantém Concentração|dados de dano podem explodir|superar a dificuldade do teste por 10 ou mais, a Concentração termina",
-		"damage a Focusing Being|damage rolls can Explode|if you pass the Check by 10 or more, the Focus ends"
-	],
-	"70:magical-secret": [
+	"69:magical-secret": [
 		"aprenda um feitiço de sua escolha|ao conjurá-lo, você pode usar Arcanismo, Influência ou Misticismo|mais de uma vez",
 		"learn a Spell of your choice|Cast it using Arcana, Influence, or Mysticism|take this Perk multiple times"
 	],
@@ -499,7 +484,7 @@
 		"spend a Shift to Craft|two Shifts worth of work towards making the Item, rather than one"
 	],
 	"70:master-breaker": [
-		"falhar em um teste de Finesse para abrir uma fechadura|gazua não quebra|Vantagem nos testes de resistência contra armadilhas acionadas pela tentativa",
+		"falhar em um teste de Acuidade para abrir uma fechadura|gazua não quebra|Vantagem nos testes de resistência contra armadilhas acionadas pela tentativa",
 		"fail a Finesse Check to pick a lock|lockpick isn't broken|Saves against traps it triggers with Favor"
 	],
 	"70:master-chef": [
@@ -507,8 +492,8 @@
 		"During a Scene|5s of Materials|d6+1 rations|restore d6 HP to the consumer as part of a Breather|normal rations after a Shift"
 	],
 	"70:medic": [
-		"como ação ou durante uma Pausa|um ser Imediato|PV iguais a 1d6 mais sua Percepção ou Razão|remova a condição Cego ou Enjoado|para usar como ação, passe em um teste de Medicina ou Sobrevivência|ser curado não pode ser afetado por essa habilidade novamente por uma Jornada",
-		"As an Action, or during a Breather|heal a Close Being for (d6 + AWR or RSN) HP|remove the Blinded or Sickened Status|as an Action requires a passed Medicine or Survival Check|If healed, they can't be affected by this Ability for a Shift"
+		"Use uma ação|Ser Imediato|Durante o combate|Medicina ou Sobrevivência|uma Jornada",
+		"As an Action|Close Being|during Combat|Medicine or Survival Check|for a Shift"
 	],
 	"70:medium": [
 		"ritual de 10 minutos|até três perguntas que só possam ser respondidas com “sim” ou “não”|mestre responde com a verdade se possível|complete uma missão antes de realizá-lo novamente",
@@ -534,33 +519,33 @@
 		"ganha um treinamento de sua escolha|mais de uma vez",
 		"gain a Training|take this Perk multiple times"
 	],
-	"71:pack-mule": [
+	"70:pack-mule": [
 		"ganha dois espaços para itens|mais de uma vez",
 		"gain 2 Item Slots|take this Perk multiple Times"
 	],
-	"71:panache": [
+	"70:panache": [
 		"acertar um ataque em um inimigo ao seu alcance|próximo teste de resistência que fizer contra um ataque antes do seu próximo turno tem Vantagem",
 		"hit an Enemy within your reach with an attack|next Save you make against an attack before your next Turn is Favored"
 	],
-	"71:patience": [
-		"encerrar o turno com uma arma de Briga, de Finesse ou do tipo Armas Brancas equipada|não a tiver usado para atacar ou conjurar|recebe a propriedade Defesa até o seu próximo turno ou até você rolar um dado de dano dela",
+	"70:patience": [
+		"encerrar o turno com uma arma de Briga, de Acuidade ou do tipo Armas Brancas equipada|não a tiver usado para atacar ou conjurar|recebe a propriedade Defesa até o seu próximo turno ou até você rolar um dado de dano dela",
 		"end your Turn with a Brawl, Finesse, or Melee Weapon Equipped|did not attack or Cast with|Defense property until your next Turn or until you roll its damage die"
 	],
-	"71:peerless-athlete": [
+	"70:peerless-athlete": [
 		"no início do seu turno|levantar da condição Caído sem gastar ação|abrir mão do movimento para Saltar",
 		"stand from Prone at the start of your Turn (no Action)|skip your Move to Jump"
 	],
 	"71:perfect-parry": [
-		"ataque contra você não lhe causar dano|desviá-lo para um alvo válido, inclusive o atacante|rolar o dano novamente",
-		"don't take damage from an attack that Targets you|deflect the attack to a viable Target of the attack, which could be the attacker|rerolling the damage"
+		"crítico em um teste de resistência|ataque de Armas Brancas|outro alvo válido ou para o atacante|Role o dano novamente",
+		"Crit on a Save against a Melee attack|different viable Target or the attacker|rerolling the damage"
 	],
 	"71:poisoner": [
 		"ao atacar com sua arma equipada|revesti-la com veneno",
 		"coat your Equipped Weapon with a poison when you attack with it"
 	],
 	"71:protector": [
-		"aliado Imediato for sofrer dano por falhar em um teste de resistência de Reflexos|arma equipada com a propriedade Defesa|usar essa propriedade em favor dele",
-		"Close Ally would be dealt damage due to a failed Reflex Save|Defense Weapon Equipped|use the Defense property for them"
+		"aliado Imediato falhar em Reflexo e sofrer dano|arma com Defesa equipada|fora dos alvos daquele teste",
+		"Defense Weapon Equipped|Close Ally fails a Reflex Save that didn't include you|they take damage"
 	],
 	"71:provoker": [
 		"use sua ação para intimidar ou provocar um inimigo que consiga vê-lo ou ouvi-lo|teste de Influência|se passar, seus aliados têm Vantagem|todos os testes de resistência provocados pelos ataques desse inimigo|até o início do próximo turno do seu grupo",
@@ -579,28 +564,28 @@
 		"once per Shift|use an Action to boost the morale of your Allies|granting them 1 Luck|ending a Status affecting them from either Charmed or Frightened"
 	],
 	"71:reanimator": [
-		"ritual de 10 minutos|cadáver de um ser que não era Artificial nem Morto-vivo|DV era igual ou inferior ao seu nível|sob seu controle até você repetir o ritual|Arcanismo, Ofício ou Misticismo para testes|mantém o perfil original e passa a ser um Morto-vivo|Visão no escuro, Imunidade a veneno e Fraqueza contra armas prateadas|não pode ficar Enjoado|ao fim do efeito, morre e não pode voltar pelo feitiço Despertar os mortos|procedimento para dar ordens por meio do ritual fica a cargo da mesa",
-		"10-minute Ritual with the corpse|neither Artificial nor Undead|HD no higher than your Level|under your control until you repeat the Ritual|Arcana, Craft, or Mysticism Skill for Checks|retains its original statblock and becomes Undead|Darksight, Immunity to poison and Weakness to silvered weapons|cannot be Sickened|at the end of the effect it dies, and the Raise spell cannot raise it again|table determines how to give orders through the ritual"
+		"ritual de 10 minutos|Despertar os mortos|até você repetir o ritual|Arcanismo, Ofício ou Misticismo",
+		"with a corpse|as per the Raise Spell|until you perform this Ritual again|Arcana, Craft, or Mysticism"
 	],
 	"71:resourceful": [
 		"gaste 1 ponto de Sorte|inventário um item de até 50 pratas|o item sempre esteve lá|gastando sua ação ou abrindo mão do movimento",
 		"spend 1 Luck|Item in your inventory with a value as high as 50s|always there|as an Action or by skipping your Move"
 	],
 	"71:ricochet": [
-		"armas à distância e Arremessáveis|visar ao redor de esquinas|visto ou ouvido o alvo na última rodada",
-		"attacks with Ranged and Thrown Weapons|Target around corners|seen or heard the Target in the last Round"
+		"armas à distância e Arremessáveis|do outro lado de uma esquina|visto ou ouvido o alvo",
+		"Ranged and Thrown Weapons|around corners|seen or heard"
 	],
-	"72:ritualist": [
+	"71:ritualist": [
 		"uma vez por Jornada|realizar um ritual de 10 minutos como uma ação",
 		"once per Shift|conduct a 10-minute Ritual as an Action"
 	],
-	"72:sage": [
+	"71:sage": [
 		"gaste uma ação ou abra mão do movimento|dar um dos seus dados de Estudo|aliado que possa vê-lo ou ouvi-lo",
 		"give an Ally that can see or hear you|one of your Studied dice|as an Action or by skipping your Move"
 	],
-	"72:salbenist": [
-		"ritual de 10 minutos com uma arma e um óleo|até repetir o ritual|usar Ofício para atacar com a arma|óleo revesti-la por vontade no seu turno|sem gastar ação ou consumir o óleo|permanece revestida até dispensar o efeito ou revesti-la com outro óleo",
-		"Ritual with a Weapon and an oil|until you perform it again|use Craft to attack with the Weapon|will the oil to coat the Weapon on your Turn (no Action) which doesn't consume it|remains coated until you dismiss it or when it is coated with another oil|Ritual takes 10 minutes"
+	"71:salbenist": [
+		"ritual de 10 minutos|usar Ofício|sem gastar ação nem consumir o óleo|aplicar outro óleo",
+		"Ritual|Craft for its attacks|no Action|doesn’t consume it|another oil"
 	],
 	"72:scout": [
 		"coletar ou caçar enquanto passa uma Jornada viajando|não pode se perder durante a viagem|ganha um dado de Estudo ao passar uma Jornada viajando",
@@ -643,7 +628,7 @@
 		"ignore the Blinded Status for sight-based Checks and Saves"
 	],
 	"72:skirmisher": [
-		"penalidade de armadura nos testes de resistência de Reflexos diminui em 1|velocidade aumenta em 5 pés|atravessar espaços ocupados por seres|até três vezes",
+		"penalidade de armadura nos testes de resistência de Reflexo diminui em 1|velocidade aumenta em 5 pés|atravessar espaços ocupados por seres|até três vezes",
 		"penalty to Reflex Saves from Armor is reduced by 1|5' bonus to Speed|Move through spaces occupied by Beings|up to 3 times"
 	],
 	"72:snareroot-trapper": [
@@ -654,13 +639,13 @@
 		"no seu turno|ataques à distância causam +2 de dano|alvos que não se moveram desde o seu último turno",
 		"On your Turn|your Ranged attacks do +2 damage|Targets who haven't Moved since your last Turn"
 	],
-	"73:storm-raiser": [
-		"ritual de 10 minutos|provocar ou encerrar tempestades a até 6 milhas por Cd4 Jornadas|role um d4 a cada Jornada e encerre o efeito quando sair 1",
-		"cause or end storms out to 6 miles for Cd4 Shifts|Ritual takes 10 minutes"
+	"72:storm-raiser": [
+		"ritual de 10 minutos|provocar ou encerrar tempestades|6 milhas|Cd4 Jornadas",
+		"cause or end storms out to 6 miles|Cd4 Shifts"
 	],
-	"73:strategist": [
-		"ataques contra inimigos Imediatos aos seus aliados têm Vantagem se o aliado não estiver Incapacitado|gastar uma ação ou abrir mão do movimento para fazer um teste de Liderança|se passar, conceda esse Vantagem também a um aliado que possa vê-lo ou ouvi-lo",
-		"attacks against Enemies Close to your Allies are Favored if the Ally isn't Incapacitated|use an Action or skip your Move to make a Leadership Check|On a pass, you also grant this Favor to an Ally who can see or hear you"
+	"72:strategist": [
+		"alcance Imediato de um aliado|teste de Liderança|vê-lo ou ouvi-lo",
+		"Close to your Allies|Leadership Check|see or hear you"
 	],
 	"73:swimmer": [
 		"ganha Natação e ignora terreno difícil causado por líquidos|se já tem Natação|só começa a Sufocar depois de ficar uma cena inteira sem ar|duas vezes",
@@ -675,7 +660,7 @@
 		"bonus to Max HP equal to your Level|take this Perk multiple times"
 	],
 	"73:transvection": [
-		"conjura Levitar em um item|velocidade de voo de 30 pés|duração contínua e termina antes se você usar esse talento de novo",
+		"conjura Levitar em um item|velocidade de voo de 30 pés|duração contínua e termina antes se você usar essa habilidade de novo",
 		"Cast Levitate on an Item|gains 30' Fly Speed|continual, but ends early if you use this Ability again"
 	],
 	"73:treads-lightly": [
@@ -706,9 +691,24 @@
 		"terreno difícil natural não reduz sua velocidade|Vantagem nos testes de resistência contra perigos naturais|avalanches e calor extremo",
 		"Natural Difficult Terrain doesn't impede your Speed|Saves against natural hazards|avalanches, extreme heat"
 	],
-	"73:water-walker": ["caminhar sobre a água", "walk on water"],
+	"73:water-walker": [
+		"caminhar sobre a água",
+		"walk on water"
+	],
 	"73:witchsight": [
 		"gaste sua ação ou abra mão do movimento para começar a manter Concentração|Visão plena e não é enganado por ilusões nem invisibilidade",
 		"use your Action or skip your Move to begin Focusing on this Ability to gain Allsight|not fooled by illusions or invisibility"
+	],
+	"68:corpse-exploder": [
+		"2 Mana|2d6!|Cd4 de dano|Zumbi Explosivo",
+		"corpse or Undead|2 Mana|2d6!|Cd4 damage|Boom Action"
+	],
+	"68:covering-fire": [
+		"Uma vez por rodada|1 ponto de Sorte|atacar esse inimigo imediatamente|Vulnerável pelo turno",
+		"Once per Round|1 Luck|immediately attack|Vulnerable for the Turn"
+	],
+	"72:shieldmaster": [
+		"propriedade Defesa|rolagem de redução de dano|dividido por 4, arredondado para cima",
+		"Defense Property|damage reduction roll|divided by 4, round up"
 	]
 }

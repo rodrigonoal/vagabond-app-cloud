@@ -43,7 +43,7 @@ export function makeIdentity(
   deliverRecovery?: (recovery: { token: string; user: { id: string } }) => Promise<void>,
 ) {
   return betterAuth({
-    appName: 'Vagabond',
+    appName: 'Vagabond Codex',
     baseURL: settings.origin,
     basePath: authPath,
     secret: settings.secret,

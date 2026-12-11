@@ -1,4 +1,5 @@
 import type { CharacterGender } from './character-rules'
+import { glossary } from './glossary'
 import { nameInLanguage } from './editorial-names'
 import { ancestries, classes, perks } from './people'
 
@@ -8,6 +9,9 @@ const feminine: Readonly<Record<string, string>> = {
   dwarf: 'Anã',
   elf: 'Elfa',
   draken: 'Draconata',
+  centaur: 'Centaura',
+  'water-kindled': glossary.people['water-kindled-feminine'],
+  'air-kindled': glossary.people['air-kindled-feminine'],
   barbarian: 'Bárbara',
   bard: 'Barda',
   jester: 'Arlequina',
@@ -36,6 +40,19 @@ export function namedForCharacter<T extends NamedEntry>(entry: T | undefined, ge
   const name = characterName(entry, gender)
   return name === entry.name ? entry : { ...entry, name }
 }
+
+const formerAncestryNames = new Map([
+  ['Primordial da Água', glossary.people['water-kindled']],
+  ['Primordial do Fogo', glossary.people['flame-kindled']],
+  ['Primordial do Ar', glossary.people['air-kindled']],
+  ['Primordial do Gelo', glossary.people['frost-kindled']],
+  ['Primordial do Relâmpago', glossary.people['spark-kindled']],
+  ['Primordial do Ácido', glossary.people['acid-kindled']],
+  ['Descendente Infernal', glossary.people.fiend],
+  ['Cambiante', 'Dúplice'],
+])
+
+export const currentAncestryName = (name: string) => formerAncestryNames.get(name) ?? name
 
 export const englishPeopleNames = new Map([
   ...[...ancestries, ...classes].flatMap((entry) => [entry.name, characterName(entry, 'masculine'), characterName(entry, 'feminine')]

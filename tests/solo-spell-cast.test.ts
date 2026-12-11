@@ -1,3 +1,4 @@
+import { maxBeastHitDice } from '@vagabond/rulebook/beasts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { linkedToken, moveGmToken, newEncounter, placeParticipant } from '@vagabond/domain/gm-table'
@@ -55,7 +56,7 @@ for (let y = 0; y < board.rows; y++) wall = combatTerrain(board, wall, { x: 2, y
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('conjuração direta no tabuleiro da Mesa Solo', () => {
+describe('Conjuração direta no tabuleiro da Mesa Solo', () => {
   const archwizard = { ...wizard, progress: resizeCreationProgress(initialProgress, 10), tracking: { hp: 4, luck: 4 } }
   const holdCaster = { ...wizard, spells: { ...wizard.spells, 'class-4': 'hold' }, progress: resizeCreationProgress(initialProgress, 4) }
   const sleepCaster = { ...holdCaster, spells: { ...wizard.spells, 'class-4': 'sleep' } }
@@ -210,17 +211,17 @@ describe('conjuração direta no tabuleiro da Mesa Solo', () => {
 
   it('usa o catálogo de feras e os limites de Selvageria em todos os níveis', () => {
     expect(Array.from({ length: 10 }, (_, index) => Math.max(...polymorphForms(index + 1, true).map(form => form.hd))))
-      .toEqual([1, 3, 4, 5, 6, 8, 9, 10, 11, 13].map(limit => Math.max(...gmDruidBeasts.filter(form => form.hd <= limit).map(form => form.hd))))
+      .toEqual(Array.from({ length: 10 }, (_, index) => maxBeastHitDice(index + 1)).map(limit => Math.max(...gmDruidBeasts.filter(form => form.hd <= limit).map(form => form.hd))))
     expect(polymorphForms(4, false).every(form => form.hd <= 4)).toBe(true)
   })
 
-  it.each(gmDruidBeasts.flatMap(profile => creatureVariants(profile).map((_, variant) => ({ profileId: profile.id, variant }))))
+  it.each(gmDruidBeasts.filter(profile => profile.hd <= maxBeastHitDice(10)).flatMap(profile => creatureVariants(profile).map((_, variant) => ({ profileId: profile.id, variant }))))
   ('assume a forma $profileId ($variant) na Mesa Solo com a geometria e as velocidades da ficha', form => {
     const caster = { ...advancedPlayClass('druid', 10), name: 'Iria', weapons: [] }
     const scene = place({ ...newEncounter(1), heroIds: [1], time: board.time }, 'hero', 1, 5, 4)
     const target = linkedToken(scene, { id: 1, type: 'hero' })!
     const plan = prepareCast(scene, { ...newCastDraft(1, 'polymorph'), form, targets: [target.id] }, caster)!
-    expect(plan).toMatchObject({ shapechanger: true, formLimit: 13 })
+    expect(plan).toMatchObject({ shapechanger: true, formLimit: maxBeastHitDice(10) })
     const shaped = applyCastToBoard(scene, { key: 'cast-polymorph-all', plan, d20: [] })
     const shape = gmHeroForm(shaped, 1)!
     const footprint = gmCreatureFootprint(shape)
@@ -1490,7 +1491,7 @@ describe('conjuração direta no tabuleiro da Mesa Solo', () => {
     expect(nextFocusReview(roundTwo, after)).toMatchObject({ cost: 1, check: true })
   })
 
-  it('encerra Cego e Enjoado com Curar, preservando outros estados e a ação normal durante um crítico', () => {
+  it('encerra Cego e Enjoado com Curar, preservando outros estados e a Ação normal durante um crítico', () => {
     const target = token(1, 'hero')
     const plan = prepareCast(board, { ...newCastDraft(1, 'cure'), delivery: 'touch', targets: [target] }, wizard)!
     const cast = rollCast('cast-cure', plan)

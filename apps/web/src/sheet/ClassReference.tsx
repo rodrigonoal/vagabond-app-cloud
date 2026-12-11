@@ -5,11 +5,13 @@ import type { CharacterGender } from '@vagabond/rulebook/character-rules'
 import type { HeroClass } from '@vagabond/rulebook/people'
 import { coin, money, skills, stats } from '@vagabond/domain/choices'
 import type { Skill, Stat } from '@vagabond/domain/choices'
-import { classGrowth } from '@vagabond/domain/progress'
+import { classGrowth, supportedLevel } from '@vagabond/domain/progress'
+import { classFeaturesAt } from '@vagabond/domain/character'
 import { englishSkills, englishStats, useLanguage, useT } from './language'
 import { Complexity } from './ClassIndicators'
 import { classHelp } from '@vagabond/rulebook/people-help'
-import { MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs } from './MechanicalText'
+import { PerkPurposeIcons } from './PerkIndicators'
 
 const actions: Record<string, string> = {
   'Use (Craft & Attack)': 'Usar (fabricar e atacar)',
@@ -18,7 +20,7 @@ const actions: Record<string, string> = {
   Attack: 'Atacar',
   'Cast or Beast Attacks': 'Conjurar ou atacar como fera',
   Cast: 'Conjurar',
-  'Attack/Cast': 'Atacar ou conjurar',
+  'Attack/Cast': 'Atacar ou Conjurar',
   Use: 'Usar',
   'Attack (Brawl)': 'Atacar (Briga)',
   'Shove (Attack)': 'Empurrar (atacar)',
@@ -32,12 +34,12 @@ const positions: Record<string, string> = {
   'Midline/Backline': 'Linha intermediária ou retaguarda',
   'Midline (Step Up)': 'Linha intermediária (Passo inspirador)',
   Flexible: 'Flexível',
-  'Flexible (skip to Use)': 'Flexível (abra mão do movimento para Usar)',
+  'Flexible (skip to Use)': 'Flexível (abra mão do Movimento para Usar)',
 }
 
 const advancementNotes: Record<string, string> = {
   alchemy: 'O valor máximo de cada fórmula é seu nível × 50 pratas. Aprenda mais uma a cada 3 níveis.',
-  'fighting-style': 'Escolha outro talento de Estilo de combate no nível 4 e a cada 4 níveis daí em diante.',
+  'fighting-style': 'Escolha outra habilidade de Estilo de combate no nível 4 e a cada 4 níveis daí em diante.',
   'deep-pockets': 'Ganhe mais 2 espaços a cada 3 níveis.',
   'primal-mystic': 'Aprenda mais um feitiço a cada 3 níveis.',
   arcanum: 'Aprenda mais um feitiço a cada 3 níveis.',
@@ -54,7 +56,7 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
   const data = classReference[entry.id as keyof typeof classReference]
   const nameOfSkill = (skill: string) => t(skills[skill as Skill].name, englishSkills[skill as Skill])
   const facts = [
-    [t('Ação típica', 'Typical action'), t(actions[data.action], data.action)],
+    [t('Ação típica', 'Typical Action'), t(actions[data.action], data.action)],
     [t('Posição em combate', 'Combat position'), t(positions[data.move], data.move)],
     [t('Atributos-chave', 'Key stats'), data.stats.map((stat) => t(stats[stat as Stat], englishStats[stat as Stat])).join(', ')],
     [t('Treinamentos', 'Training'), entry.trainings.map(nameOfSkill).join(', ')
@@ -62,12 +64,14 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
     [t('Pacotes iniciais sugeridos', 'Suggested starting packs'), entry.recommended.flatMap(id => startingPacks.filter(pack => pack.id === id))
       .map(pack => startingPackName(pack, gender, language === 'en')).join(', ') || '—'],
   ]
-  if (entry.casting) facts.push([t('Perícia de conjuração', 'Casting skill'), nameOfSkill(entry.casting.skill)])
+  if (entry.casting) facts.push([t('Perícia de Conjuração', 'Casting skill'), nameOfSkill(entry.casting.skill)])
+  const featureByName = new Map(classFeaturesAt(entry, supportedLevel).map((feature) => [feature.original, feature]))
   const features = data.features.map((feature) => {
     const initial = entry.features.find(({ original }) => original === feature.name)
     const note = initial && advancementNotes[initial.id]
     return {
       levels: feature.levels,
+      ability: featureByName.get(feature.name),
       title: titleCase(t(initial?.name ?? feature.title ?? feature.name, feature.name)),
       description: t(initial ? [initial.text, note].filter(Boolean).join(' ') : feature.pt ?? feature.en, feature.en),
     }
@@ -91,7 +95,7 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
           <tbody>{data.progression.map(({ level }) => {
             const { casting, formulae, sneakAttackDice } = classGrowth(entry, level)
             const gains = features.filter(({ levels }) => levels.includes(level)).map(({ title }) => title)
-            if (level > 1 && level % 2 === 1) gains.push(t('Talento à escolha', 'Perk of your choice'))
+            if (level > 1 && level % 2 === 1) gains.push(t('Habilidade à escolha', 'Perk of your choice'))
             return <tr key={level}><th scope="row">{level}</th><td>{gains.join(' · ')}</td>
               {casting && <><td>{casting.spells}</td><td>{casting.mana}</td><td>{casting.castMax}</td></>}
               {formulae && <><td>{formulae.count}</td><td>{money(formulae.maxSilver * coin.silver, language === 'en')}</td></>}
@@ -101,20 +105,21 @@ export function ClassReference({ entry, description, gender }: { entry: HeroClas
         </table>
       </div>
       <p className="progression-note quiet">{t(
-        'PV máximos são iguais a Força × nível. Nos níveis pares, aumente um atributo em 1, até 7. Nos ímpares após o 1, escolha um talento para o qual cumpra os pré-requisitos.',
+        'PV máximos são iguais a Força × nível. Nos níveis pares, aumente um atributo em 1, até 7. Nos ímpares após o 1, escolha uma habilidade para a qual cumpra os pré-requisitos.',
         'Max HP equals Might × level. At even levels, increase one stat by 1, up to 7. At odd levels after level 1, choose a perk whose prerequisites you meet.',
       )}</p>
     </section>
     <section>
-      <h3>{t('Talentos de Classe', 'Class Features')}</h3>
+      <h3>{t('Habilidades de Classe', 'Class Features')}</h3>
       <dl className="reference-abilities">
-        {features.map(({ levels, title, description }) => <div key={title}>
-          <dt>{title} <small>{t(levels.length === 1 ? 'Nível' : 'Níveis', levels.length === 1 ? 'Level' : 'Levels')} {levels.join(', ')}</small></dt>
-          <dd><MechanicalText text={description} /></dd>
+        {features.map(({ levels, title, description, ability }) => <div key={title}>
+          <dt><span className="marked-title"><span>{title}</span>{ability && <PerkPurposeIcons entry={ability} />}</span>{' '}
+            <small>{t(levels.length === 1 ? 'Nível' : 'Níveis', levels.length === 1 ? 'Level' : 'Levels')} {levels.join(', ')}</small></dt>
+          <dd><MechanicalParagraphs text={description} /></dd>
         </div>)}
       </dl>
     </section>
     {entry.id === 'jester' && <p><strong>{t('Arlequins Icônicos', 'Iconic Jesters')}</strong> · Buggy (<em>One Piece</em>), Jester (<em>Darkest Dungeon</em>), Kefka (<em>Final Fantasy VI</em>), Kinch Na Shannock (<em>Blacktongue Thief</em>).</p>}
-    {!entry.homebrew && <small className="quiet">{t('págs. 20, 27 e', 'pp. 20, 27 and')} {entry.page}</small>}
+    {entry.page > 0 && <small className="quiet">{t('págs. 20, 27 e', 'pp. 20, 27 and')} {entry.page}</small>}
   </article>
 }

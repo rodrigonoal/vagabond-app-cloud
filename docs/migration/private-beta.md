@@ -39,7 +39,7 @@ Se a implantação falhar, retenha os dados. Restaure o deployment anterior pelo
 
 ### Retenção das rolagens digitais
 
-O PostgreSQL guarda somente a configuração e as faces de cada rolagem autenticada. O painel deixa de exibir uma rolagem após 24 horas. A tarefa `vagabond-purge-dice-rolls` do Supabase Cron remove as linhas expiradas a cada cinco minutos. Se o banco estiver pausado ou indisponível, a remoção física ocorre no próximo ciclo bem-sucedido. O limite de consulta continua sendo de 24 horas mesmo se a limpeza atrasar. [Supabase Cron](https://supabase.com/docs/guides/cron)
+O PostgreSQL guarda somente a configuração e as faces de cada rolagem autenticada. O painel deixa de exibir uma rolagem após 24 horas. A tarefa `vagabond-purge-unregistered-records` do Supabase Cron remove as linhas expiradas às 4h no horário de São Paulo, junto com os registros órfãos e os itens da lixeira elegíveis. Se o banco estiver pausado ou indisponível, a remoção física ocorre na próxima execução diária bem-sucedida. O limite de consulta continua sendo de 24 horas mesmo se a limpeza atrasar. [Supabase Cron](https://supabase.com/docs/guides/cron)
 
 Um mestre de campanha abre a Mesa por **Heróis → Campanhas na nuvem → Abrir mesa**. O painel **Rolagens** mostra suas próprias rolagens e as de fichas de participantes compartilhadas com aquela campanha. O vínculo da ficha e o papel do mestre são verificados a cada consulta. Administradores têm consulta global às rolagens. O co-GM pode excluir sessões e encontros que criou. Os registros anteriores à migração são atribuídos ao dono da campanha.
 

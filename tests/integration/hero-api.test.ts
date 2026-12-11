@@ -57,13 +57,13 @@ it('preserves a legacy hero and campaign roles when their owners switch to Bette
       headers: { Cookie: identity.cookies.get(actor)! },
     }), identity.environment)
   expect((await campaign(owner, '/desk')).status).toBe(404)
-  await db.query('insert into private.hero_directory_admins values ($1)', [owner])
+  await db.query('insert into private.gm_accounts values ($1)', [owner])
   try {
     const desk = await campaign(owner, '/desk')
     expect(desk.status).toBe(200)
     expect(await desk.json()).toMatchObject({ desk: { sessions: [{ notes: 'Legacy private notes' }] } })
   } finally {
-    await db.query('delete from private.hero_directory_admins where account_id = $1', [owner])
+    await db.query('delete from private.gm_accounts where account_id = $1', [owner])
   }
   expect(await (await campaign(outsider)).json()).toMatchObject({ role: 'player' })
   expect((await campaign(outsider, '/desk')).status).toBe(404)
@@ -76,13 +76,13 @@ it('gives the assigned account a read-only hero directory and keeps the normal l
   const permission = (user: string) => handleRequest(new Request(origin + '/api/v1/account/hero-directory', {
     headers: { Cookie: identity.cookies.get(user)! },
   }), identity.environment)
-  expect(await (await permission(owner)).json()).toEqual({ canReadAllHeroes: false })
+  expect(await (await permission(owner)).json()).toEqual({ canReadAllHeroes: false, canUseGmTools: false })
   expect((await call('?scope=all')).status).toBe(403)
   expect((await call(`/${other.id}?scope=all`)).status).toBe(403)
 
   await db.query('insert into private.hero_directory_admins values ($1)', [owner])
   try {
-    expect(await (await permission(owner)).json()).toMatchObject({ canReadAllHeroes: true })
+    expect(await (await permission(owner)).json()).toEqual({ canReadAllHeroes: true, canUseGmTools: false })
     expect(await (await call('?scope=all&q=Outro&limit=1')).json()).toMatchObject({
       total: 1, items: [{ id: other.id, ownerId: outsider, ownerUsername: 'fixture.1' }],
     })
@@ -94,7 +94,7 @@ it('gives the assigned account a read-only hero directory and keeps the normal l
     expect((await call(`/${other.id}/duplicate`, 'POST', {})).status).toBe(404)
     expect((await call(`/${other.id}?revision=${other.revision}`, 'DELETE')).status).toBe(404)
     expect((await call('?scope=all', 'GET', undefined, 'outsider')).status).toBe(403)
-    expect(await (await permission(outsider)).json()).toEqual({ canReadAllHeroes: false })
+    expect(await (await permission(outsider)).json()).toEqual({ canReadAllHeroes: false, canUseGmTools: false })
   } finally {
     await db.query('delete from private.hero_directory_admins where account_id = $1', [owner])
   }
@@ -112,7 +112,12 @@ it('imports, retrieves, edits, advances, duplicates, exports, archives and resto
   expect((await call('', 'GET')).status).toBe(200)
   expect((await call(path, 'GET', undefined, 'outsider')).status).toBe(404)
 
-  const edit = { revision: 1, estado: { ...hero.estado, notes: 'Private note' } }
+  const playLayout = { wide: [
+    ['resources', 'attacks', 'creatures', 'inventory'],
+    ['speeds', 'conditions', 'saves', 'skills', 'attributes'],
+    ['hex', 'wild-shape', 'spells', 'focus', 'formulas', 'virtuoso', 'traits', 'hunter-mark'],
+  ] }
+  const edit = { revision: 1, estado: { ...hero.estado, notes: 'Private note', tracking: { ...hero.estado.tracking, playLayout } } }
   expect((await call(path, 'PATCH', { ...edit, owner_id: outsider })).status).toBe(422)
   expect((await call(path, 'PATCH', edit, 'outsider')).status).toBe(404)
   expect((await call(path + '?revision=1', 'DELETE', undefined, 'outsider')).status).toBe(404)
@@ -132,7 +137,9 @@ it('imports, retrieves, edits, advances, duplicates, exports, archives and resto
   expect((await call(path)).status).toBe(404)
   expect((await call(path + '/restore', 'POST', { revision: 4 }, 'outsider')).status).toBe(404)
   expect((await call(path + '/restore', 'POST', { revision: 4 })).status).toBe(200)
-  expect((await call(path)).status).toBe(200)
+  const restored = await call(path)
+  expect(restored.status).toBe(200)
+  expect(await restored.json()).toMatchObject({ estado: { tracking: { playLayout } } })
 })
 
 it('allows an active directory admin to archive and restore another account’s hero with attribution', async () => {
@@ -162,4 +169,45 @@ it('allows an active directory admin to archive and restore another account’s 
     expect(receipt.rows).toEqual([{ actor_id: owner, owner_id: outsider }])
   } finally { await db.query('delete from private.hero_directory_admins where account_id = $1', [owner]) }
   expect((await call(path + '/moderation', 'POST', { action: 'archive', revision: hero.revision + 2 })).status).toBe(403)
+})
+
+it('grants and revokes live read-only access for a GM while retaining already-copied data', async () => {
+  const author = 'owner'
+  const recipient = 'outsider'
+  const hero = await (await call('', 'POST', { estado: { ...validatedHero(example).estado, name: 'Shared sheet' } })).json() as HeroRecord
+  const path = '/' + hero.id
+  const share = path + '/shares/' + outsider
+  const list = (who: string) => call('?scope=table&limit=100', 'GET', undefined, who)
+
+  expect(await (await call(path + '/shares')).json()).toEqual([])
+  expect((await call(share, 'PUT')).status).toBe(422)
+  await db.query('insert into private.gm_accounts values ($1)', [outsider])
+  try {
+    expect((await call(path + '/shares', 'GET', undefined, recipient)).status).toBe(404)
+    expect(await (await call(path + '/shares')).json()).toEqual([{ id: outsider, username: 'fixture.1', shared: false }])
+    expect((await call(share, 'PUT')).status).toBe(200)
+    expect((await call(share, 'PUT')).status).toBe(200)
+    expect(await (await call(path + '/shares')).json()).toEqual([{ id: outsider, username: 'fixture.1', shared: true }])
+    expect((await call('?scope=all', 'GET', undefined, recipient)).status).toBe(403)
+    expect(await (await list(recipient)).json()).toMatchObject({ items: expect.arrayContaining([expect.objectContaining({ id: hero.id })]) })
+    const record = await (await call(path + '?scope=table', 'GET', undefined, recipient)).json()
+    expect(record).toMatchObject({ id: hero.id, estado: { name: 'Shared sheet' } })
+    expect((await call(path + '/export', 'GET', undefined, recipient)).status).toBe(404)
+    expect((await call(path, 'PATCH', { revision: hero.revision, estado: hero.estado }, recipient)).status).toBe(404)
+    expect((await call(share, 'DELETE', undefined, recipient)).status).toBe(404)
+
+    const desk = initialGmTable()
+    desk.heroes = [{ id: 1, name: record.name, cloudHeroId: hero.id, ancestry: 'elf', heroClass: 'druid',
+      archived: false, notes: '', hp: 3, maxHp: 4, armor: 0, level: 1, speed: 10,
+      saves: { fortitude: null, reflex: null, will: null }, conditions: [], color: 'blue', symbol: 'person' }]
+    await db.query("update public.campaign_desk set head = jsonb_set(head, '{heroes}', $1::jsonb) where campaign_id = $2",
+      [JSON.stringify(desk.heroes), legacyCampaign])
+    expect((await call(share, 'DELETE', undefined, author)).status).toBe(200)
+    expect((await call(path + '?scope=table', 'GET', undefined, recipient)).status).toBe(404)
+    expect(await (await list(recipient)).json()).toMatchObject({ items: expect.not.arrayContaining([expect.objectContaining({ id: hero.id })]) })
+    expect((await db.query("select head->'heroes' as heroes from public.campaign_desk where campaign_id = $1", [legacyCampaign])).rows)
+      .toEqual([{ heroes: desk.heroes }])
+  } finally {
+    await db.query('delete from private.gm_accounts where account_id = $1', [outsider])
+  }
 })

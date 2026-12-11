@@ -43,8 +43,8 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
       </label>}
       {!manage && prone && <small>{t('Caído: rastejar custa o dobro de Velocidade.', 'Prone: crawling costs twice the Speed.')}{' '}
         {t('Custo para levantar', 'Cost to stand')} · {distance(movement.standCost)}</small>}
-      {!manage && movement.fatigue !== undefined && movement.fatigue >= 3 && <small>{t('A Fadiga impede Correr.', 'Fatigue prevents Rush.')}</small>}
-      {!manage && dazed && !tracker?.dazedAction && <small>{t('Atordoado: mover exige uma ação.', 'Dazed: moving requires an Action.')}</small>}
+      {!manage && movement.fatigueBlocksRush && <small>{t('A Fadiga impede Correr.', 'Fatigue prevents Rush.')}</small>}
+      {!manage && dazed && !tracker?.dazedAction && <small>{t('Atordoado: mover exige uma Ação.', 'Dazed: moving requires an Action.')}</small>}
       {!manage && token && <>
         <div className="gm-movement-actions">
           {effective !== undefined && <label className="gm-map-check">

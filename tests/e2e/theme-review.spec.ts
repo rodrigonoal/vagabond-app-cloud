@@ -3,13 +3,15 @@ import type { Locator, Page, TestInfo } from '@playwright/test'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
-import { openNavigation } from './account-navigation'
+import { switchNavigationLanguage } from './account-navigation'
+import { chooseReferenceCategory } from './reference-navigation'
 
 const wizard: Decisions = {
   ...advancedPlayClass('wizard', 3),
   spells: { 'class-1': 'freeze', 'class-2': 'ward', 'class-3': 'sleep', 'class-4': 'light' },
-  purchases: [{ id: 'dagger', quantity: 1 }, { id: 'rations', quantity: 2 }],
+  purchases: [{ id: 'dagger', quantity: 1 }, { id: 'rations', quantity: 2 }, { id: 'trinket', quantity: 1 }],
   weapons: [{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }],
+  heldFocus: 'trinket', focusHand: 'right',
   tracking: { hp: 4, mana: 1, luck: 4, fatigue: 1, currency: 100_000, counters: { study: 2 } },
 }
 
@@ -30,7 +32,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
 }
 
 // Composes a transparent color over the real background, including portaled menus and dialogs.
-async function expectContrast(target: Locator, property: 'color' | 'backgroundColor' | 'borderTopColor' = 'color') {
+async function expectContrast(target: Locator, property: 'color' | 'backgroundColor' | 'borderTopColor' | 'outlineColor' = 'color') {
   await expect(target).toBeVisible()
   const ratio = () => target.evaluate((element, source) => {
     const canvas = document.createElement('canvas')
@@ -65,16 +67,64 @@ const layouts = [
   { width: 1440, height: 900, touch: false },
   { width: 320, height: 800, touch: true },
 ]
+
+for (const mode of ['light', 'dark'] as const) test(`mantém a leitura, o foco e os controles da referência em ${mode}`, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#referencia')
+  if (mode === 'dark') await page.getByRole('button', { name: 'Tema escuro', exact: true }).press('Enter')
+
+  const search = page.getByRole('searchbox', { name: 'Buscar feitiços' })
+  await expectContrast(search, 'borderTopColor')
+  await expectContrast(page.locator('.reference-preview').first())
+  const active = page.getByRole('navigation', { name: 'Catálogos de regras' }).getByRole('link', { name: 'Feitiços', exact: true })
+  await expect(active).toHaveAttribute('aria-current', 'page')
+  await expectContrast(active)
+  await expect(active).not.toHaveCSS('box-shadow', 'none')
+  await active.press('Tab')
+  const next = page.getByRole('navigation', { name: 'Catálogos de regras' }).getByRole('link', { name: 'Bestiário' })
+  await expect(next).toBeFocused()
+  await expect(next).toHaveCSS('outline-style', 'solid')
+  await expectContrast(next, 'outlineColor')
+
+  const card = page.locator('.reference-card').first()
+  await card.hover()
+  await expectContrast(card.locator('.reference-preview'))
+  await card.getByRole('button').click()
+  const dialog = page.getByRole('dialog')
+  await expectContrast(dialog.getByRole('heading', { level: 2 }).first())
+})
+
+for (const mode of ['light', 'dark'] as const) test(`anuncia e mantém legível o erro de acesso em ${mode}`, async ({ page }) => {
+  await page.addInitScript((mode) => localStorage.setItem('vagabond-color-mode', mode), mode)
+  await page.route('**/api/v1/auth/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/config')) return route.fulfill({ json: { enabled: true } })
+    if (path.endsWith('/get-session')) return route.fulfill({ json: { user: null } })
+    return route.fulfill({ status: 401, json: { error: { code: 'UNAUTHORIZED' } } })
+  })
+  await page.goto('/#ficha')
+  await page.getByRole('button', { name: 'Entrar na conta', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: /Entrar na Conta/i })
+  const username = dialog.getByLabel('Usuário')
+  await username.fill('demo-player')
+  await dialog.getByLabel('Senha', { exact: true }).fill('test-password')
+  const submit = dialog.getByRole('button', { name: 'Entrar', exact: true })
+  await submit.press('Enter')
+  const alert = dialog.getByRole('alert')
+  await expect(alert).toContainText('Confira o usuário e a senha.')
+  await expectContrast(alert)
+  await expectContrast(alert.locator('.MuiAlert-icon'))
+  await expectContrast(submit)
+  await expect(username).toHaveValue('demo-player')
+  await expect(submit).toBeEnabled()
+})
+
 for (const { width, height, touch } of layouts) {
   test.describe(`revisão clara a ${width} px`, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', actionTimeout: 8000 })
 
     test('ficha de criação, listas de seleção, exportação e confirmação', async ({ page }, info) => {
       await openThemedSheet(page, buyer)
-      await openNavigation(page)
-      const exportButton = page.getByRole('button', { name: 'Exportar ficha', exact: true })
-      await expect(exportButton).toBeEnabled()
-      await expectContrast(exportButton)
       await expectContrast(page.locator('#creation-status'))
       await capture(page, info, 'criacao')
 
@@ -92,14 +142,18 @@ for (const { width, height, touch } of layouts) {
       await expect(focusRing).toHaveCSS('border-top-width', '2px')
       await expectContrast(focusRing, 'borderTopColor')
 
-      const gear = page.locator('#compras')
-      await gear.locator(':scope > summary').click()
-      const gearSelect = gear.getByRole('combobox').first()
-      await expectContrast(gearSelect)
-      await expectContrast(gearSelect, 'borderTopColor')
+      await page.locator('#compras').getByRole('button', { name: 'Loja', exact: true }).click()
+      const gear = page.getByRole('dialog', { name: 'Loja', exact: true })
+      const gearSearch = gear.getByRole('searchbox')
+      await expectContrast(gearSearch)
+      await expectContrast(gearSearch, 'borderTopColor')
       await capture(page, info, 'compras-na-criacao')
+      await gear.getByRole('button', { name: 'Concluir' }).click()
 
-      await openNavigation(page)
+      await page.getByRole('button', { name: 'Arquivos da ficha', exact: true }).click()
+      const exportButton = page.getByRole('button', { name: 'Exportar ficha', exact: true })
+      await expect(exportButton).toBeEnabled()
+      await expectContrast(exportButton)
       await exportButton.click()
       const formats = page.getByRole('menu', { name: 'Formatos de exportação' })
       await expect(formats.getByRole('menuitem')).toHaveCount(3)
@@ -113,17 +167,17 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(reset.getByRole('button', { name: 'Apagar ficha' }))
       await capture(page, info, 'confirmacao-destrutiva')
       await reset.getByRole('button', { name: 'Apagar ficha' }).click()
-      await openNavigation(page)
+      await page.getByRole('button', { name: 'Arquivos da ficha', exact: true }).click()
       await expect(exportButton).toBeDisabled()
+      await page.getByRole('dialog', { name: /Arquivos da Ficha/i }).getByRole('button', { name: 'Fechar' }).click()
       await expectContrast(page.locator('#creation-status'))
-      await page.getByText('Outras pendências', { exact: true }).click()
       await capture(page, info, 'ficha-vazia-e-pendencias')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     })
 
     test('jogo, recursos, descrições, progressão, calculadora e loja', async ({ page }, info) => {
       await openThemedSheet(page, wizard)
-      await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('.character-heading-play')).toBeVisible()
       await expectContrast(page.locator('.metric-mana dd'))
       await expectContrast(page.locator('.speed-grid dt').first())
       await capture(page, info, 'jogo-recursos-e-resistencias')
@@ -131,22 +185,18 @@ for (const { width, height, touch } of layouts) {
       const save = page.locator('.tip-trigger').first()
       await expect(save).not.toHaveCSS('cursor', 'help')
       await save.focus()
+      await page.keyboard.press('Enter')
       const saveHelp = page.getByRole('tooltip')
       await expectContrast(saveHelp)
       await capture(page, info, 'ajuda-de-resistencia')
       await page.keyboard.press('Escape')
       await expect(saveHelp).toBeHidden()
 
-      const editHp = page.getByRole('button', { name: 'Ajustar Pontos de Vida' })
-      await editHp.click()
-      const resources = page.getByRole('dialog', { name: 'Pontos de Vida' })
-      const hp = resources.getByRole('spinbutton', { name: 'Valor' })
-      await hp.fill('-1')
-      await expectContrast(hp)
-      await expect(resources.getByRole('button', { name: 'Salvar', exact: true })).toBeDisabled()
-      await capture(page, info, 'recursos-valor-invalido')
-      await page.keyboard.press('Escape')
-      await expect(editHp).toBeFocused()
+      const decreaseHp = page.getByRole('button', { name: 'Diminuir · Pontos de Vida', exact: true })
+      await expectContrast(decreaseHp)
+      await decreaseHp.focus()
+      await expect(decreaseHp).toBeFocused()
+      await capture(page, info, 'recursos-ajuste-direto')
 
       await page.getByRole('button', { name: /^Editar XP/ }).click()
       const xp = page.getByRole('dialog', { name: 'Editar XP' })
@@ -162,18 +212,18 @@ for (const { width, height, touch } of layouts) {
       await capture(page, info, 'avancar-de-nivel')
       await advance.getByRole('button', { name: 'Cancelar' }).click()
 
-      const property = page.locator('#combate .attack-property').first()
-      await property.hover()
-      const attackHelp = page.getByRole('tooltip')
-      await expectContrast(attackHelp)
-      await capture(page, info, 'ajuda-de-ataque')
-      await page.keyboard.press('Escape')
+      const attackDetails = page.getByRole('button', { name: 'Detalhes de Adaga', exact: true })
+      await attackDetails.click()
+      const attackRule = page.locator('#combate .play-attack-details:visible p').filter({ hasText: /^Arremessável ·/ })
+      await expectContrast(attackRule)
+      await capture(page, info, 'detalhes-de-ataque')
+      await attackDetails.click()
 
       await page.locator('#habilidades-jogo summary').first().click()
       await expectContrast(page.locator('#habilidades-jogo details[open] .mechanics').first())
       await capture(page, info, 'habilidades-e-tracos')
       if (touch) await page.getByText('Todas as perícias', { exact: true }).click()
-      await expectContrast(page.locator('.play-skill-list summary').first())
+      await expectContrast(page.locator('.play-skill-help').first())
       await capture(page, info, 'pericias')
       await page.locator('#atributos-jogo > summary').click()
       await expectContrast(page.locator('#atributos-jogo dd').first())
@@ -249,9 +299,12 @@ for (const { width, height, touch } of layouts) {
 
     test('guia, seis catálogos, filtros, ajuda de regras e página sobre', async ({ page }, info) => {
       await openThemedSheet(page)
-      const mainNav = page.getByRole('navigation', { name: 'Navegação principal' })
-      await openNavigation(page)
-      await mainNav.getByRole('link', { name: 'Guia do Jogador', exact: true }).click()
+      const go = async (name: string) => {
+        if (touch) await page.getByRole('button', { name: /^(Abrir menu|Open menu)$/ }).click()
+        const navigation = page.getByRole('navigation', { name: /^(Navegação principal|Main navigation)$/ })
+        await navigation.getByRole('link', { name, exact: true }).click()
+      }
+      await go('Guia do Jogador')
       const guide = page.getByRole('main')
       const guideSearch = guide.getByRole('searchbox')
       await expectContrast(guide.getByRole('heading', { level: 1 }))
@@ -276,20 +329,25 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(guide.getByText('Nenhuma regra encontrada.', { exact: true }))
       await capture(page, info, 'guia-sem-resultados')
 
-      await openNavigation(page)
-      await mainNav.getByRole('link', { name: 'Referência', exact: true }).click()
+      await go('Referência')
       const catalogs = page.getByRole('navigation', { name: 'Catálogos de regras' })
       const sections = [
         ['Ancestralidades', 'Elfo', 'ancestralidades'], ['Classes', 'Mago', 'classes'],
-        ['Talentos', 'Adaga Ritual', 'talentos'], ['Alquimia', 'Ácido Básico', 'alquimia'],
+        ['Habilidades Gerais', 'Adaga Ritual', 'talentos'], ['Alquimia', 'Ácido Básico', 'alquimia'],
         ['Feitiços', 'Congelar', 'feiticos'], ['Bestiário', 'Coruja', 'bestiario'],
       ]
       const reference = page.getByRole('main')
       for (const [section, title, filename] of sections) {
-        const tab = catalogs.getByRole('link', { name: section, exact: true })
-        await tab.click()
-        await expect(tab).toHaveAttribute('aria-current', 'page')
-        await expectContrast(tab)
+        await chooseReferenceCategory(page, section)
+        if (await catalogs.isVisible()) {
+          const tab = catalogs.getByRole('link', { name: section, exact: true })
+          await expect(tab).toHaveAttribute('aria-current', 'page')
+          await expectContrast(tab)
+        } else {
+          const trigger = page.getByRole('button', { name: /^Categorias / })
+          await expect(trigger).toHaveAccessibleName(new RegExp(section, 'i'))
+          await expectContrast(trigger)
+        }
         const card = reference.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
         await card.scrollIntoViewIfNeeded()
         await expectContrast(card.locator('.reference-preview'))
@@ -311,7 +369,7 @@ for (const { width, height, touch } of layouts) {
         await expect(action).toBeFocused()
       }
 
-      await catalogs.getByRole('link', { name: 'Feitiços', exact: true }).click()
+      await chooseReferenceCategory(page, 'Feitiços')
       const filters = reference.getByRole('button', { name: 'Filtros', exact: true })
       if (await filters.isVisible()) await filters.click()
       const damage = reference.getByRole('combobox', { name: 'Tipo de dano' })
@@ -323,12 +381,10 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(reference.getByText('Nenhum resultado encontrado.', { exact: true }))
       await capture(page, info, 'referencia-sem-resultados')
 
-      await openNavigation(page)
-      await page.getByRole('button', { name: 'EN — English' }).click()
+      await switchNavigationLanguage(page)
       await expectContrast(page.getByRole('heading', { name: 'Spells', level: 1 }))
-      await openNavigation(page)
-      await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'About', exact: true }).click()
-      await expectContrast(page.getByRole('heading', { name: 'About Vagabond' }))
+      await go('About')
+      await expectContrast(page.getByRole('heading', { name: 'About Vagabond Codex' }))
       await expectContrast(page.getByRole('main').locator('p').first())
       await capture(page, info, 'sobre-em-ingles')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)

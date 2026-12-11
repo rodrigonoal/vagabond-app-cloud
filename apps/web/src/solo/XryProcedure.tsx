@@ -75,7 +75,7 @@ export function XryProcedure({ state, heroes, headingId, send }: {
       <div className="solo-actions">
         <button className="button solo-primary" disabled={busy || !canBet}>{t('Fazer aposta', 'Place bet')}</button>
         <button className="button" type="button" disabled={busy} onClick={() => void record({ type: 'cancel' })}>
-          {tournament ? t('Voltar às ações', 'Back to actions') : t('Sair da mesa', 'Leave the table')}
+          {tournament ? t('Voltar às opções', 'Back to options') : t('Sair da mesa', 'Leave the table')}
         </button>
       </div>
     </form>}

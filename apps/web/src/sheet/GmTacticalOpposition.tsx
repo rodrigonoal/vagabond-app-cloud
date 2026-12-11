@@ -27,7 +27,7 @@ export function GmEnemyAdvice({ encounter, enemy, actions, targets, onConsult }:
   const conditions = enemy.conditions.filter((id) =>
     id === 'dazed' || id === 'restrained' || id === 'charmed' || id === 'blinded' || id === 'prone' ||
     id === 'confused' || id === 'frightened' || id === 'berserk')
-  const save = { reflex: t('Reflexos', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
+  const save = { reflex: t('Reflexo', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
   const active = advice?.action
   const zones = { Frontline: t('Vanguarda', 'Frontline'), Midline: t('Linha intermediária', 'Midline'), Backline: t('Retaguarda', 'Backline') }
   const consequences = gmActionConsequences(active)
@@ -40,7 +40,7 @@ export function GmEnemyAdvice({ encounter, enemy, actions, targets, onConsult }:
       'Statblock priority if it can legally move into range.')
       : t('A sugestão depende do procedimento e da situação na mesa.', 'This suggestion depends on the procedure and the situation at the table.')
   const caveat = t('Confirme visibilidade, cobertura, audição e demais requisitos.', 'Confirm visibility, cover, hearing and other requirements.')
-  return <div className="gm-tactical-advice">
+  return <div className="gm-tactical-advice" data-blocked={inactive || undefined}>
     <div className="gm-advice-lead">
       {!inactive && active && <button type="button" className="text-button gm-advice-action" onClick={() => onConsult(active.id)}>
         {active.names[lang]} <ChevronRight size={14} aria-hidden="true" /></button>}
@@ -49,7 +49,7 @@ export function GmEnemyAdvice({ encounter, enemy, actions, targets, onConsult }:
         {zone.wounded && <small>{t('Com metade dos PV ou menos.', 'At half HP or less.')}</small>}
       </div>}
     </div>
-    {inactive ? <small>{t('Sem ação disponível devido aos PV ou estados atuais.', 'Current HP or conditions prevent actions.')}</small>
+    {inactive ? <small>{t('Sem Ação disponível devido aos PV ou estados atuais.', 'Current HP or conditions prevent Actions.')}</small>
       : advice && active ? <>
         <dl className="gm-advice-facts">
           {active.save && <div><dt>{t('Teste do jogador', 'Player’s save')}</dt><dd>{save[active.save]}</dd></div>}
@@ -63,16 +63,16 @@ export function GmEnemyAdvice({ encounter, enemy, actions, targets, onConsult }:
         <small className="gm-advice-caveat">{advice.timing === 'approach'
           ? t('Se puder se aproximar.', 'If it can move into range.') : advice.timing === 'positioned'
             ? t('Confirme se pode atingir o alvo.', 'Confirm the target is valid.')
-            : t('Confira os requisitos da ação.', 'Check the action requirements.')}</small>
+            : t('Confira os requisitos da Ação.', 'Check the Action requirements.')}</small>
         <GmInspectorSection title={t('Motivo, requisitos e efeitos', 'Reason, requirements and effects')} className="gm-advice-detail">
             <p>{explanation}</p>
             {zone.rule && <p><MechanicalText text={zone.rule[lang]} /></p>}
             <p>{caveat}</p>
             {active.detail && <p><MechanicalText text={active.detail[lang]} /></p>}
         </GmInspectorSection>
-      </> : <small>{t('Confira outras ações e o posicionamento. Nenhuma prioridade foi identificada pelos dados atuais.',
-        'Check other actions and positioning. The current data does not establish a priority.')}</small>}
-    {conditions.length > 0 && <GmInspectorSection title={t('Estados que afetam a ação', 'Conditions affecting the action')}>
+      </> : <small>{t('Confira outras Ações e o posicionamento. Nenhuma prioridade foi identificada pelos dados atuais.',
+        'Check other Actions and positioning. The current data does not establish a priority.')}</small>}
+    {conditions.length > 0 && <GmInspectorSection title={t('Estados que afetam a Ação', 'Conditions affecting the Action')}>
       <ul className="gm-tactical-targets">{conditions.map((id) =>
         <li key={id}><strong>{statusRules[id][language].name}</strong> · <MechanicalText text={statusRules[id][language].text} /></li>)}</ul>
     </GmInspectorSection>}

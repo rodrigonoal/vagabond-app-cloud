@@ -8,7 +8,7 @@ const row = (id: string, ptName: string, enName: string, pt: string, en: string)
 })
 
 export const relicTables: Readonly<Record<string, RelicTable>> = {
-  // Alpha 4 pp. 104–105. The arcana in parentheses are alternative physical cards.
+  // Alpha 5 p. 104. The arcana in parentheses are alternative physical cards.
   'deck-of-many-things': {
     title: ['Cartas do baralho', 'Cards in the deck'],
     columns: [['Carta e arcano', 'Card and arcana'], ['Efeito', 'Effect']],
@@ -20,8 +20,8 @@ export const relicTables: Readonly<Record<string, RelicTable>> = {
         'Ganhe um nível se derrotar sem ajuda o próximo Inimigo que encontrar.',
         'Gain one level by defeating the next Enemy you meet without help.'),
       row('donjon', 'Masmorra (A Imperatriz)', 'Donjon (The Empress)',
-        'Deixe cair o inventário, esqueça como conjurar e seja teleportado a uma prisão. O baralho desaparece e ninguém pode tirar outras cartas.',
-        'Drop your inventory, forget how to cast and teleport to a prison. The deck vanishes and no more cards can be drawn.'),
+        'Deixe cair o inventário, esqueça como Conjurar e seja teleportado a uma prisão. O baralho desaparece e ninguém pode tirar outras cartas.',
+        'Drop your inventory, forget how to Cast and teleport to a prison. The deck vanishes and no more cards can be drawn.'),
       row('fates', 'Destinos (Os Enamorados)', 'Fates (The Lovers)',
         'Em uma ocasião futura, evite uma situação ou seu desfecho.',
         'On one future occasion, avoid a situation or its outcome.'),
@@ -47,7 +47,7 @@ export const relicTables: Readonly<Record<string, RelicTable>> = {
         'Um campeão Aliado passa a servir como companheiro sob seu comando.',
         'An Ally champion serves as a companion and obeys your commands.'),
       row('medusa', 'Medusa (O Mago)', 'Medusa (The Magician)',
-        'Uma maldição aplica −2 a todas as suas resistências.',
+        'Uma maldição aplica −2 a todas as suas Resistências.',
         'A curse applies −2 to all your Saves.'),
       row('moon', 'Lua (A Lua)', 'Moon (The Moon)',
         'Receba três desejos. Use-os dentro de uma Cena.', 'Receive three wishes to use within one Scene.'),
@@ -78,7 +78,7 @@ export const relicTables: Readonly<Record<string, RelicTable>> = {
         'Your soul leaves your body and is trapped in a prison chosen by the GM. A quest may recover it. The deck vanishes and no more cards can be drawn.'),
     ],
   },
-  // Alpha 4 p. 106.
+  // Alpha 5 p. 105.
   'orb-of-many-energies': {
     title: ['Cores do orbe', 'Orb colors'],
     columns: [['Resultado do d8', 'Result on d8'], ['Feitiço', 'Spell']],
@@ -91,14 +91,14 @@ export const relicTables: Readonly<Record<string, RelicTable>> = {
       row('indigo', '6 · Índigo', '6 · Indigo', spellTitles.ward, 'Ward'),
       row('violet', '7 · Violeta', '7 · Violet', spellTitles.color, 'Color'),
       row('special', '8 · Especial', '8 · Special',
-        'Role duas vezes de novo, repetindo qualquer 8. O orbe assume ambas as cores. Ao conjurar um dos feitiços, é possível conjurar o outro como parte da mesma ação.',
-        'Roll twice more, rerolling 8s. The orb takes both colors. Casting either Spell lets you cast the other as part of the same Action.'),
+        'Role duas vezes de novo, repetindo qualquer 8. O orbe assume ambas as cores. Ao Conjurar um dos feitiços, é possível Conjurar o outro como parte da mesma Ação.',
+        'Roll twice more, rerolling 8s. The orb takes both colors. Casting either Spell lets you Cast the other as part of the same Action.'),
     ],
   },
-  // Alpha 4 p. 107. The final row preserves the source's incremental value.
+  // Alpha 5 p. 106. The final row preserves the source's incremental value.
   'spell-scroll': {
     title: ['Valor de um pergaminho de feitiço', 'Spell scroll value'],
-    columns: [['Mana da conjuração', 'Cast Mana'], ['Valor', 'Value']],
+    columns: [['Mana da Conjuração', 'Cast Mana'], ['Valor', 'Value']],
     rows: [
       row('0', '0', '0', '10 ouros', '10 gold'),
       row('1', '1', '1', '25 ouros', '25 gold'),
@@ -108,6 +108,30 @@ export const relicTables: Readonly<Record<string, RelicTable>> = {
       row('5', '5', '5', '5.000 ouros', '5,000 gold'),
       row('6', '6', '6', '10.000 ouros', '10,000 gold'),
       row('7+', '7+', '7+', '+10.000 ouros por Mana', '+10,000 gold per Mana'),
+    ],
+  },
+  'wonder-wand': {
+    title: ['Efeitos da Varinha das Maravilhas', 'Wonder Wand effects'],
+    columns: [['Resultado do d66', 'Result on d66'], ['Efeito', 'Effect']],
+    rows: [
+      row("11-12", "11–12", "11–12", "Escuridão mágica em uma Esfera de 20 pés por 1 minuto.", "Magical darkness fills a 20-foot Sphere for 1 Minute."),
+      row("13-14", "13–14", "13–14", "Seres Próximos ficam Vulneráveis a ataques por 1 minuto.", "Near Beings are Vulnerable to attacks for 1 Minute."),
+      row("15-16", "15–16", "15–16", "Causa 4d6 de dano e Em Chamas (Cd4, ou até apagar) em uma Esfera de 20 pés.", "Deals 4d6 damage and Burning (Cd4, or until doused) in a 20-foot Sphere."),
+      row("21-22", "21–22", "21–22", "Reduz à metade a Velocidade de seres Próximos por 1 minuto.", "Halves the Speed of Near Beings for 1 Minute."),
+      row("23-24", "23–24", "23–24", "Preenche uma Esfera de 20 pés com o efeito de Gás Tóxico.", "Fills a 20-foot Sphere with the effect of Gas."),
+      row("25-26", "25–26", "25–26", "Você fica Atordoado por 1 Rodada.", "You are Dazed for 1 Round."),
+      row("31-32", "31–32", "31–32", "Ventos fortes empurram tudo em uma Linha entre você e o ponto.", "Strong winds push everything back along a Line from you to the point."),
+      row("33-34", "33–34", "33–34", "Você fica Em Fúria por 1 Rodada.", "You are Berserk for 1 Round."),
+      row("35-36", "35–36", "35–36", "Chove forte num raio de 60 pés por 1 minuto.", "Heavy rain falls within 60 feet for 1 Minute."),
+      row("41-42", "41–42", "41–42", "Borboletas gigantes preenchem um raio de 30 pés em torno do ponto.", "Giant butterflies fill a 30-foot radius around the point."),
+      row("43-44", "43–44", "43–44", "Conjura Relâmpago em Linha entre você e o ponto, causando 4d6 de dano.", "Casts Zap in a Line from you to the point for 4d6 damage."),
+      row("45-46", "45–46", "45–46", "Seu tamanho se torna Pequeno (Cd4).", "Your size becomes Small (Cd4)."),
+      row("51-52", "51–52", "51–52", "O ser mais próximo aumenta um tamanho, assim como seus dados de dano de ataque, por 1 minuto.", "The nearest Being grows one size and its attack damage dice grow one size for 1 Minute."),
+      row("53-54", "53–54", "53–54", "Uma fera aleatória da tabela da Poção de Metamorfose aparece no espaço livre mais próximo.", "A random Beast from the Polymorph Potion table appears in the closest open space."),
+      row("55-56", "55–56", "55–56", "Capim alto recobre a área num raio de 60 pés.", "Tall grass covers the area within 60 feet."),
+      row("61-62", "61–62", "61–62", "Desaparece um objeto nas imediações de tamanho Grande ou menor.", "A nearby Large or smaller object disappears."),
+      row("63-64", "63–64", "63–64", "O ser mais próximo se transforma em uma fera aleatória da tabela da Poção de Metamorfose.", "The nearest Being becomes a random Beast from the Polymorph Potion table."),
+      row("65-66", "65–66", "65–66", "O ser mais próximo é amaldiçoado e vira pedra ao fim do próximo Turno dele.", "The nearest Being is cursed and turns to stone at the end of its next Turn."),
     ],
   },
 }

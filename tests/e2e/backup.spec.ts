@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
-import { downloadCharacter } from './export'
-import { openNavigation } from './account-navigation'
+import { downloadCharacter, openSheetFiles } from './export'
 
 const draftKey = 'vagabond-character-draft'
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), draftKey)
 
 test('registra a recompensa e um tesouro sem compra e preserva ambos no backup', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   const choices = { ...advancedPlayClass('wizard', 10), name: 'Érica', tracking: { currency: 8_100 } }
   await page.addInitScript(({ key, choices }) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
@@ -21,16 +21,27 @@ test('registra a recompensa e um tesouro sem compra e preserva ambos no backup',
   await balance.getByLabel('Ouros').fill('30')
   await balance.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(inventory.locator('.inventory-balance')).toHaveText('Saldo 30 o 81 p')
+  const centers = await inventory.locator('.inventory-balance, .inventory-shop-actions > button').evaluateAll(
+    (elements) => elements.map((element) => {
+      const { y, height } = element.getBoundingClientRect()
+      return y + height / 2
+    }),
+  )
+  expect(centers).toHaveLength(3)
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(2)
   await inventory.locator('summary').filter({ hasText: /^Equipamento/ }).first().click()
-  await inventory.getByRole('button', { name: 'Registrar item recebido' }).click()
-  const loot = page.getByRole('dialog', { name: 'Registrar Item Recebido' })
+  await inventory.getByRole('button', { name: '+ Item', exact: true }).click()
+  const loot = page.getByRole('dialog', { name: 'Adicionar Item' })
+  await loot.getByRole('button', { name: 'Personalizado' }).click()
   await loot.getByLabel('Nome', { exact: true }).fill('Manifesto')
   await loot.getByLabel('Espaços por unidade').fill('1000')
-  await loot.getByRole('button', { name: 'Salvar', exact: true }).click()
-  await expect(loot.getByRole('alert')).toHaveText('Espaços insuficientes na carga.')
+  await loot.getByRole('button', { name: 'Criar e adicionar' }).click()
+  await expect(loot.getByRole('status')).toHaveText('Espaços insuficientes na carga.')
   await loot.getByLabel('Espaços por unidade').fill('1')
   await loot.getByLabel('Guardar fora da carga').check()
-  await loot.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await loot.getByRole('button', { name: 'Criar e adicionar' }).click()
+  await expect(loot.getByRole('status')).toContainText('Item adicionado · 1 × Manifesto')
+  await loot.getByRole('button', { name: 'Concluir' }).click()
   await page.reload()
   await expect(inventory.locator('.inventory-balance')).toHaveText('Saldo 30 o 81 p')
   const file = await downloadCharacter(page)
@@ -50,10 +61,8 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
   await page.addInitScript(({ key, choices }) => localStorage.setItem(key, JSON.stringify({ version: 2, choices })),
     { key: draftKey, choices: character })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Ajustar Mana', exact: true }).click()
-  await page.getByRole('button', { name: 'Diminuir · Valor', exact: true }).click()
+  await page.getByRole('button', { name: 'Diminuir · Mana', exact: true }).click()
   await expect(page.locator('#play-mana-value')).toHaveText('2 / 40')
-  await page.keyboard.press('Escape')
   const file = await downloadCharacter(page)
   const exported = await readFile(await file.path())
   const context = await browser.newContext({ viewport: { width: 320, height: 800 }, isMobile: true, hasTouch: true })
@@ -63,11 +72,11 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
     await openNavigation(restored)
     const importButton = restored.getByRole('button', { name: 'Importar ficha', exact: true })
     const exportButton = restored.getByRole('button', { name: 'Exportar ficha', exact: true })
-    await expect(importButton.getByText('Importar', { exact: true })).toBeHidden()
-    await expect(exportButton.getByText('Exportar', { exact: true })).toBeHidden()
-    await expect(importButton.locator('svg:visible')).toHaveCount(1)
-    await expect(exportButton.locator('svg:visible')).toHaveCount(1)
-    await restored.getByRole('button', { name: 'Importar ficha', exact: true }).tap()
+    await expect(importButton).toBeHidden()
+    await openSheetFiles(restored)
+    await expect(importButton).toHaveText('Importar ficha')
+    await expect(exportButton).toHaveText('Exportar ficha')
+    await importButton.tap()
     const dialog = restored.getByRole('dialog', { name: 'Importar Ficha' })
     await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: exported })
     await expect(dialog.locator('.backup-preview')).toContainText('Érica')
@@ -97,6 +106,7 @@ test('valida o arquivo e preserva o rascunho ao cancelar ou quando não consegue
   const importButton = page.getByRole('button', { name: 'Importar ficha', exact: true })
   await expect.poll(() => stored(page)).toContain('Rascunho existente')
   const saved = await stored(page)
+  await openSheetFiles(page)
   await importButton.click()
   const dialog = page.getByRole('dialog', { name: 'Importar Ficha' })
   const picker = dialog.getByRole('button', { name: 'Selecionar arquivo JSON' })
@@ -139,15 +149,38 @@ test('valida o arquivo e preserva o rascunho ao cancelar ou quando não consegue
   expect(await stored(page)).toContain('Hazel')
 })
 
-test('mantém importação e exportação visíveis no celular em paisagem', async ({ page }) => {
+test('reúne importação e exportação no contexto da ficha em paisagem', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await page.addInitScript(({ key, choices }) => localStorage.setItem(key, JSON.stringify({ version: 2, choices })),
     { key: draftKey, choices: advancedPlayClass('wizard', 4) })
   await page.goto('/')
-  for (const name of ['Importar ficha', 'Exportar ficha']) {
-    await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+  await openSheetFiles(page)
+  for (const name of ['Importar ficha', 'Exportar ficha', 'Resetar ficha']) {
+    const action = page.getByRole('button', { name, exact: true })
+    await action.scrollIntoViewIfNeeded()
+    await expect(action).toBeInViewport({ ratio: 1 })
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844)
+})
+
+test('mantém ícones e rótulos dentro dos botões de arquivos no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 })
+  await page.goto('/')
+  await openSheetFiles(page)
+  await expect(page.getByRole('button', { name: 'Exportar ficha', exact: true })).toBeDisabled()
+  for (const name of ['Importar ficha', 'Exportar ficha']) {
+    const action = page.getByRole('button', { name, exact: true })
+    await action.scrollIntoViewIfNeeded()
+    await expect(action).toBeInViewport({ ratio: 1 })
+    expect(await action.evaluate((button) => {
+      const contents = document.createRange()
+      contents.selectNodeContents(button)
+      const { left, right, top, bottom } = contents.getBoundingClientRect()
+      const bounds = button.getBoundingClientRect()
+      return left >= bounds.left && right <= bounds.right && top >= bounds.top && bottom <= bounds.bottom
+    }), `${name} deve conter o ícone e o rótulo`).toBe(true)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
 test('preserva um rascunho de versão desconhecida até confirmar a substituição', async ({ page }) => {
@@ -158,6 +191,7 @@ test('preserva um rascunho de versão desconhecida até confirmar a substituiç�
   await page.goto('/')
   await expect(page.getByRole('alert')).toContainText('rascunho incompatível ou ilegível')
   await page.getByLabel('Nome do personagem').fill('Tentativa local')
+  await openSheetFiles(page)
   expect(await stored(page)).toBe(future)
   await page.getByRole('button', { name: 'Importar ficha', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Importar Ficha' })

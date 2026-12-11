@@ -43,7 +43,7 @@ it.each(Array.from({ length: 10 }, (_, index) => index + 1))('reduces actual dam
   const faces = [.05, .75, .75]
   vi.spyOn(Math, 'random').mockImplementation(() => faces.shift() ?? .75)
   attack.roll = rollDefense(attack, druid, 'normal', false)
-  const expected = 2 * Math.floor(level / 4)
+  const expected = 2 * Math.floor((level + 2) / 4)
   expect(defenseResult(attack)).toMatchObject({ damage: 8 - expected, tempest: expected })
   expect(isOpposition(JSON.parse(JSON.stringify(acted.opposition)), acted.board)).toBe(true)
 })

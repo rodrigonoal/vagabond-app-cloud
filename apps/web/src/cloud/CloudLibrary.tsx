@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
-import { Archive, ArrowLeft, ChevronDown, CircleUserRound, CloudAlert, CloudCheck, CloudUpload, Copy, KeyRound, LoaderCircle, RotateCcw, Search, UsersRound } from 'lucide-react'
+import { Archive, ArrowLeft, ChevronDown, CircleUserRound, CloudUpload, Copy, KeyRound, LoaderCircle, RotateCcw, Save, Search, UsersRound } from 'lucide-react'
 import type { AccountIdentity, Page } from '@vagabond/contracts/api'
 import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advanceLevel } from '@vagabond/domain/advance'
 import { PlayDialog } from '../sheet/PlayDialog'
-import { HelperText } from '../sheet/HelperText'
 import { useT } from '../sheet/language'
 import { clearGmOriginalDrafts } from '../storage/gm-map-library'
 import { deleteAccountCampaignDrafts } from './campaign-draft'
@@ -18,6 +18,7 @@ import CampaignLibrary from './CampaignLibrary'
 import AccountForms from './AccountForms'
 import HeroCard, { heroIdentity } from './HeroCards'
 import type { HeroOperation, LibraryHero } from './HeroCards'
+import { HeroSharingDialog } from './HeroSharingDialog'
 import { HeroPortrait } from './HeroPortrait'
 import HeroPortraitEditor from './HeroPortraitEditor'
 import { cacheCloudPortrait, clearAccountPortraits, portraitJpegPrefix } from './portrait-draft'
@@ -27,12 +28,11 @@ import type { CampaignConnection } from './campaign-desk'
 import { CloudError, cloud, cloudSessionCheck } from './api'
 import { clearCloudHeroDrafts, cloudHeroDraft, removeCloudHeroDraft } from './hero-draft'
 import type { CloudHero } from './hero-draft'
-import './cloud.css'
 
 type Config = { enabled: boolean }
 type CloudSave = { key: string; state: Decisions; id?: string; revision?: number; path: string; method: string; data: unknown; portrait?: PortraitDraft }
 type Status = 'saving' | 'saved' | 'error' | 'conflict'
-export type AccountAccess = { owner?: string; admin?: boolean }
+export type AccountAccess = { owner?: string; gm?: boolean }
 type Props = {
   campaignsOpen: boolean
   heroesVisible: boolean
@@ -44,7 +44,9 @@ type Props = {
   accountDialog: boolean
   closeAccountDialog: () => void
   onSessionChange: (access: AccountAccess) => void
-  sheetCloudSlot: HTMLSpanElement | null
+  sheetSaveSlot: HTMLSpanElement | null
+  sheetSyncSlot: HTMLDivElement | null
+  playSaveRequest: number
   renderHero: (hero: HeroRecord) => ReactNode
   editingSheetPortrait: boolean
   onCloseSheetPortrait: () => void
@@ -53,20 +55,21 @@ type Props = {
   active?: CloudHero
   state: Decisions
   saveReady: boolean
-  autosave: boolean
+  canCopyDraft: boolean
   onOpenHero: (hero: CloudHero, state: Decisions, editingBaseline?: Decisions) => void
   onLeaveHero: (keepDraft?: boolean) => void
   onSaveHero: (hero: CloudHero, snapshot: Decisions) => void
 }
 
 export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisible, campaign, onOpenCampaign, onLeaveCampaign,
-  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetCloudSlot, renderHero, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
-  localPortrait, active, state, saveReady, autosave, onOpenHero, onLeaveHero, onSaveHero }: Props) {
+  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetSaveSlot, sheetSyncSlot, playSaveRequest, renderHero, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
+  localPortrait, active, state, saveReady, canCopyDraft, onOpenHero, onLeaveHero, onSaveHero }: Props) {
   const t = useT()
   const english = useLanguage() === 'en'
   const [config, setConfig] = useState<Config>()
   const [session, setSession] = useState<AccountIdentity | null>()
-  const [directoryAccess, setDirectoryAccess] = useState<{ account: string; allowed: boolean }>()
+  const [directoryAccess, setDirectoryAccess] = useState<{ account: string; allowed: boolean; gm: boolean }>()
+  const [sharing, setSharing] = useState<{ account: string; hero: HeroSummary }>()
   const [scope, setScope] = useState<'all' | 'mine'>()
   const [inspection, setInspection] = useState<{ account: string; card: LibraryHero; record: HeroRecord }>()
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
@@ -84,6 +87,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
   const owner = session?.id
   const accessChecked = !!owner && directoryAccess?.account === owner
   const directoryAllowed = accessChecked && directoryAccess?.allowed === true
+  const gmAllowed = accessChecked && directoryAccess?.gm === true
   const directory = directoryAllowed && scope !== 'mine'
   const query = new URLSearchParams({ q: search.trim(), offset: String(offset), limit: '20', trash: String(trash) })
   if (directory) query.set('scope', 'all')
@@ -100,13 +104,15 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
   const saved = useRef<{ id: string; state: Decisions }>(undefined)
   const pending = useRef<CloudSave>(undefined)
   const writing = useRef(false)
+  const handledPlaySave = useRef(0)
   const remoteCampaign = useRef(campaign)
   remoteCampaign.current = campaign
   const remoteSelection = useRef(active)
   const principal = useRef(owner)
   remoteSelection.current = active
   principal.current = owner
-  const changed = Boolean(active && (saved.current?.id !== active.record.id || saved.current.state !== state))
+  const changed = Boolean(active && (saved.current?.id !== active.record.id
+    || (saved.current.state !== state && JSON.stringify(saved.current.state) !== JSON.stringify(state))))
   const recoveringDraft = active?.draftRevision !== undefined
 
   useEffect(() => {
@@ -146,9 +152,9 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
 
   useEffect(() => {
     if (config?.enabled === false || session !== undefined) {
-      onSessionChange({ owner, admin: owner && !accessChecked ? undefined : directoryAllowed })
+      onSessionChange({ owner, gm: owner && !accessChecked ? undefined : gmAllowed })
     }
-  }, [config?.enabled, session, owner, accessChecked, directoryAllowed, onSessionChange])
+  }, [config?.enabled, session, owner, accessChecked, gmAllowed, onSessionChange])
 
   useEffect(() => {
     if (!owner) return
@@ -157,10 +163,10 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       activeCheck?.abort()
       const request = new AbortController()
       activeCheck = request
-      void cloud<{ canReadAllHeroes: boolean }>('/account/hero-directory', { account: owner, signal: request.signal }).then((result) => {
-        if (!request.signal.aborted) setDirectoryAccess({ account: owner, allowed: result.canReadAllHeroes === true })
+      void cloud<{ canReadAllHeroes: boolean; canUseGmTools: boolean }>('/account/hero-directory', { account: owner, signal: request.signal }).then((result) => {
+        if (!request.signal.aborted) setDirectoryAccess({ account: owner, allowed: result.canReadAllHeroes === true, gm: result.canUseGmTools === true })
       }).catch(() => {
-        if (!request.signal.aborted) setDirectoryAccess({ account: owner, allowed: false })
+        if (!request.signal.aborted) setDirectoryAccess({ account: owner, allowed: false, gm: false })
       })
     }
     check()
@@ -218,7 +224,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       }).catch((error) => {
         if (controller.signal.aborted) return
         setListing(undefined)
-        if (directory && error instanceof CloudError && error.status === 403) setDirectoryAccess({ account: owner, allowed: false })
+        if (directory && error instanceof CloudError && error.status === 403) setDirectoryAccess({ account: owner, allowed: false, gm: false })
         else setStatus('error')
       })
     }, search ? 180 : 0)
@@ -227,7 +233,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
 
   const save = async (copy = false) => {
     if (!owner || !saveReady || writing.current || (active && active.owner !== owner)) return
-    if (recoveringDraft && (!copy || !autosave)) return
+    if (recoveringDraft && (!copy || !canCopyDraft)) return
     const current = copy ? undefined : active
     const previous = pending.current
     const id = current?.record.id
@@ -275,9 +281,9 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
   }
 
   useEffect(() => {
-    if (!active || recoveringDraft || !changed || !autosave || !saveReady || !owner || status === 'saving' || status === 'error' || status === 'conflict') return
-    const timer = window.setTimeout(() => { void save() }, 1200)
-    return () => window.clearTimeout(timer)
+    if (handledPlaySave.current === playSaveRequest || writing.current) return
+    handledPlaySave.current = playSaveRequest
+    if (owner && saveReady && !recoveringDraft && status !== 'conflict' && (!active || changed)) void save()
   })
 
   const openHero = async (id: string, discard = false) => {
@@ -322,7 +328,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       if (!controller.signal.aborted && principal.current === owner) setInspection({ account: owner, card: item, record })
     } catch (error) {
       if (controller.signal.aborted || principal.current !== owner) return
-      if (error instanceof CloudError && error.status === 403) setDirectoryAccess({ account: owner, allowed: false })
+      if (error instanceof CloudError && error.status === 403) setDirectoryAccess({ account: owner, allowed: false, gm: false })
       setNotice(t('Não foi possível consultar a ficha.', 'Could not open the sheet.'))
     } finally {
       if (detailRequest.current === controller) setBusy(false)
@@ -428,17 +434,15 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
     </Menu>
   </div>
   const connection = !config || config.enabled && session === undefined
-    ? <p role="status">{status === 'error' ? statusText : t('Conectando…', 'Connecting…')}</p>
+    ? status === 'error' ? <Alert severity="error">{statusText}</Alert> : <p role="status">{t('Conectando…', 'Connecting…')}</p>
     : !config.enabled ? <p>{t('A biblioteca na nuvem está indisponível neste ambiente. Sua ficha local continua disponível.',
       'The cloud library is unavailable in this environment. Your local sheet is still available.')}</p>
       : <AccountForms onLogin={(user) => { signedIn(user); closeAccountDialog() }} />
   const heroesTitle = t('Heróis', 'Heroes')
   const disabled = busy || status === 'saving'
-  const canSaveBesideName = saveReady && !disabled && !recoveringDraft && status !== 'conflict' && (!active || changed || status === 'error')
-  const savedHeroState = status === 'error' || status === 'conflict' || recoveringDraft ? 'error' : status ?? 'saved'
-  const CloudIcon = status === 'saving' ? LoaderCircle : savedHeroState === 'error' ? CloudAlert : changed || !active ? CloudUpload : CloudCheck
+  const canSaveInPlay = saveReady && !disabled && !recoveringDraft && status !== 'conflict' && (!active || changed)
   const saveLabel = active ? t('Salvar alterações na nuvem', 'Save changes to the cloud') : t('Guardar ficha atual na nuvem', 'Save current hero to the cloud')
-  const cloudHint = canSaveBesideName && status !== 'error' ? saveLabel : statusText || saveLabel
+  const SaveIcon = status === 'saving' ? LoaderCircle : Save
   const changeScope = (next: 'all' | 'mine') => { setOffset(0); setScope(next) }
   const changeTrash = () => { setOffset(0); setTrash(!trash) }
 
@@ -457,24 +461,23 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       {owner ? <>
         <p>{t('Quer sair da sua conta? Os rascunhos locais desta conta serão apagados.',
           'Do you want to sign out? Local drafts for this account will be cleared.')}</p>
-        {logoutError && <p role="alert">{t('Não foi possível sair. Tente novamente.', 'Could not sign out. Try again.')}</p>}
+        {logoutError && <Alert severity="error">{t('Não foi possível sair. Tente novamente.', 'Could not sign out. Try again.')}</Alert>}
       </> : <>{notice && <p role="status">{notice}</p>}{connection}</>}
     </PlayDialog>
-    {sheetVisible && sheetCloudSlot && owner && (active || saveReady) && createPortal(<>
-      <HelperText text={cloudHint}>
-        {canSaveBesideName ? <button className="sheet-cloud-badge" data-state={savedHeroState} type="button" aria-label={saveLabel}
-          onClick={() => void save(!active)}><CloudIcon size={15} aria-hidden="true" /></button>
-          : <span className="sheet-cloud-badge" data-state={savedHeroState} tabIndex={0} role="img" aria-label={cloudHint}>
-            <CloudIcon size={15} aria-hidden="true" /></span>}
-      </HelperText>
-      {active && <span className="sr-only" role="status">{statusText}</span>}
-    </>, sheetCloudSlot)}
+    {sheetVisible && sheetSaveSlot && owner && createPortal(
+      <button className="button sheet-save-button" type="button" aria-label={saveLabel} disabled={!canSaveInPlay}
+        aria-busy={status === 'saving'} onClick={() => void save(!active)}>
+        <SaveIcon size={17} aria-hidden="true" />{t('Salvar', 'Save')}
+      </button>, sheetSaveSlot)}
+    {sheetVisible && sheetSyncSlot && owner && createPortal(
+      <span className="sheet-sync-message" data-error={status === 'error' || status === 'conflict' || undefined}
+        role="status">{statusText}</span>, sheetSyncSlot)}
     <PlayDialog title={t('Campanhas', 'Campaigns')} open={campaignsOpen} onClose={onClose} wide>
       {notice && <p className="quiet" role="status">{notice}</p>}
       {!session && connection}
       {accountActions}
-      {owner && <CampaignLibrary key={owner + ':' + directoryAllowed} account={owner} active={campaign}
-        onOpen={onOpenCampaign} onLeave={onLeaveCampaign} canManage={directoryAllowed} />}
+      {owner && <CampaignLibrary key={owner + ':' + gmAllowed} account={owner} active={campaign}
+        onOpen={onOpenCampaign} onLeave={onLeaveCampaign} canManage={gmAllowed} />}
     </PlayDialog>
     {session && <PlayDialog title={t('Trocar senha', 'Change password')} open={changingPassword} onClose={() => setChangingPassword(false)}>
       <AccountForms key={session.id} account={session} onLogin={signedIn} onClose={() => setChangingPassword(false)} />
@@ -516,7 +519,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
           <button className="cloud-quiet-button heroes-trash" type="button" aria-pressed={trash} onClick={changeTrash}>
             <Archive size={16} aria-hidden="true" />{t('Lixeira', 'Trash')}
           </button>
-          {(saveReady && !active || recoveringDraft) && <button type="button" className="button heroes-save" disabled={!saveReady || disabled || recoveringDraft && !autosave}
+          {(saveReady && !active || recoveringDraft) && <button type="button" className="button heroes-save" disabled={!saveReady || disabled || recoveringDraft && !canCopyDraft}
             onClick={() => void save(!active || recoveringDraft)}>
             <CloudUpload size={16} aria-hidden="true" />{recoveringDraft ? t('Salvar como nova ficha', 'Save as a new hero') : saveLabel}
           </button>}
@@ -541,7 +544,8 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
           {page?.items.map((item) => {
             const mine = !('ownerId' in item) || item.ownerId === owner
             return <HeroCard key={item.id} hero={item} mine={mine} canModerate={directoryAllowed} disabled={disabled}
-              open={() => void (mine ? openHero(item.id) : inspectHero(item))} manage={(operation) => void manage(item, operation)} />
+              open={() => void (mine ? openHero(item.id) : inspectHero(item))}
+              share={owner && mine && !item.deletedAt ? () => setSharing({ account: owner, hero: item }) : undefined} manage={(operation) => void manage(item, operation)} />
           })}
         </ul>
         {page && (offset > 0 || page.total > page.limit) && <div className="heroes-pagination">
@@ -551,5 +555,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
         </div>}
       </>}
     </main>}
+    {heroesVisible && owner && sharing?.account === owner && <HeroSharingDialog key={sharing.hero.id}
+      account={owner} hero={sharing.hero} close={() => setSharing(undefined)} />}
   </>
 }

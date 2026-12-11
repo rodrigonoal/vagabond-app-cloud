@@ -39,7 +39,7 @@ Nomes originais (inglês) e traduções usadas pelo app. Os títulos PT-BR são 
 | Gust | Brisa | 95 |
 | Hold | Imobilizar | 95 |
 | Hymn | Calmaria | 96 |
-| Junk | Conjurar Objetos | 96 |
+| Junk | Desfazer | 96 |
 | Kinesis | Telecinese | 96 |
 | Knock | Abrir | 96 |
 | Leech | Drenar Vida | 96 |
@@ -217,7 +217,7 @@ Nomes originais (inglês) e traduções usadas pelo app. Os títulos PT-BR são 
 | Vanguard | Vanguarda | Crowd Control | Controle de campo | Protector → Protetor | 59 |
 |  |  | Stalwart | Baluarte |  | 59 |
 | Witch | Bruxa | Occultist | Magia oculta | — | 61 |
-|  |  | Hex | Malefício |  | 61 |
+|  |  | Hex | Maldição |  | 61 |
 | Wizard | Mago | Spellcaster | Conjuração arcana | Bookworm → Rato De Biblioteca | 63 |
 |  |  | Page Master | Mestre dos grimórios |  | 63 |
 

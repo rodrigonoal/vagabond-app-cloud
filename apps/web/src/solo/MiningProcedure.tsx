@@ -109,7 +109,7 @@ export function MiningProcedure({ state, heroes, headingId, send, reroll, inspec
         <PhysicalDungeonDice count={dice.count} sides={dice.sides} busy={busy} expression={expression!} record={async rolled => { await sendRoll(rolled) }} />
       </div>}
       {!dice && kind && actor && difficulty != null && <CheckDice key={kind} kind={kind} actors={[{ id: actor.id, name: actor.name, difficulty }]}
-        roll={mining?.save} label={kind === 'miningWill' ? t('Rolar Vontade', 'Roll Will') : t('Rolar Reflexos', 'Roll Reflex')}
+        roll={mining?.save} label={kind === 'miningWill' ? t('Rolar Vontade', 'Roll Will') : t('Rolar Reflexo', 'Roll Reflex')}
         physical onRoll={roll => send({ type: 'checkRoll', roll })} />}
       {mining?.save && <LuckReroll state={state} heroes={heroes} reroll={reroll} actor={mining.save.actor} />}
       {outcome && <div className="solo-actions">

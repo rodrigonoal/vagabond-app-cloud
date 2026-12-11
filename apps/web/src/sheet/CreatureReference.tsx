@@ -1,9 +1,11 @@
 import { druidLevelForBeast } from '@vagabond/rulebook/beasts'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
+import { creatureDescriptions } from '@vagabond/rulebook/creature-descriptions'
 import { perkTitles, spellTitles, titleCase } from '@vagabond/rulebook/editorial-names'
 import { BeastReference, beastSize, beastStatText, creatureStatLabels } from './BeastReference'
 import { BookPages } from './BookPages'
+import { CreatureOverview } from './CreatureOverview'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 
@@ -39,11 +41,13 @@ export function CreatureReference({ profile, use }: { profile: CreatureProfile; 
     ...Object.entries(profile.stats).map(([label, value]) => [t(creatureStatLabels[label], label), beastStatText(value, english)]),
   ]
   const rules = creatureActions[profile.id]
+  const overview = creatureDescriptions[profile.id]
   const groups = [
     { title: t('Ações', 'Actions'), entries: rules?.actions },
     { title: t('Habilidades', 'Abilities'), entries: rules?.abilities },
   ]
   return <article className="reference-entry">
+    {overview && <CreatureOverview description={overview} />}
     {use === 'druid' && <p className="beast-eligibility">{t('Metamorfose a partir do nível', 'Polymorph from level')} <strong>{druidLevelForBeast(profile.hd)}</strong></p>}
     {use === 'druid' && <p>{t('Por Metamorfose, o alvo conserva seus próprios PV.', 'With Polymorph, the Target keeps its own HP.')}</p>}
     {profile.type.includes('(All)') && <p className="hint">{t('O livro indica “All” no tipo adicional. Confirme com a mesa quais tipos isso abrange.',
@@ -55,7 +59,7 @@ export function CreatureReference({ profile, use }: { profile: CreatureProfile; 
         <dt>{titleCase(entry.name)}</dt><dd><MechanicalText text={entry.text} /></dd>
       </div>)}</dl>
     </section>)}
-    {!rules && <p>{t('Consulte a ficha da criatura na página indicada para ler suas ações e habilidades.', 'See the creature’s stat block on the cited page for its actions and abilities.')}</p>}
-    <BookPages pages={[profile.page]} />
+    {!rules && <p>{t('Consulte a ficha da criatura na página indicada para ler suas Ações e habilidades.', 'See the creature’s stat block on the cited page for its Actions and abilities.')}</p>}
+    {!profile.homebrew && <BookPages pages={[profile.page]} />}
   </article>
 }

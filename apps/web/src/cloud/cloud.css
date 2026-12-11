@@ -21,10 +21,6 @@
   margin: .5rem auto;
 }
 
-.cloud-account-form > p {
-  margin: 0;
-}
-
 .cloud-account-actions, .heroes-draft-actions, .heroes-pagination {
   display: flex;
   align-items: center;
@@ -53,6 +49,17 @@
 .cloud-quiet-button:hover:not(:disabled) { background: var(--hover); border-color: var(--accent); }
 .cloud-quiet-button[aria-pressed='true'] { background: var(--selection); border-color: var(--accent); color: var(--accent); }
 .cloud-account-form .cloud-account-submit { margin-right: .25rem; }
+.cloud-account-form .cloud-account-submit:enabled {
+  color: var(--background);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.cloud-account-form .cloud-account-submit:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 90%, var(--ink));
+}
+.cloud-account-form .cloud-account-submit:enabled:active {
+  background: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
 .cloud-account-form .cloud-quiet-button { min-height: 2.75rem; }
 
 .heroes-page h1, .hero-card h2, .heroes-sign-in h2 { margin: 0; }
@@ -241,17 +248,20 @@
 .hero-portrait-editor .quiet { margin: 0; }
 .hero-portrait-error { grid-column: 1 / -1; margin: 0; color: var(--accent); }
 
-.character-sheet .character-heading-play[data-portrait] { grid-template-columns: auto minmax(0, 1fr) auto; gap: .85rem; }
+.character-portrait-display { position: relative; }
 .character-portrait-button {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: block;
   padding: 0;
   border: 0;
   border-radius: .3rem;
   background: transparent;
 }
-.character-heading .hero-portrait { width: 4.5rem; border-color: var(--border); }
-.character-portrait-button:hover .hero-portrait { border-color: var(--accent); }
+.character-heading .hero-portrait { width: 5.75rem; border-color: var(--border); }
+.character-portrait-display:focus-within .hero-portrait { border-color: var(--accent); }
 .character-portrait-edit {
   position: absolute;
   display: grid;
@@ -272,12 +282,19 @@
   .heroes-scope button { flex: 1; }
   .heroes-sign-in { margin-top: 1rem; }
 }
-@media (max-width: 42rem) {
-  .character-sheet .character-heading-play[data-portrait] { grid-template-columns: auto minmax(0, 1fr); gap: .65rem; }
-  .character-heading-play[data-portrait] .character-heading-actions { grid-column: 1 / -1; }
-  .character-heading .hero-portrait { width: 3.4rem; }
+@media (max-width: 44rem), (max-width: 70rem) and (pointer: coarse) {
+  .character-heading .hero-portrait { width: clamp(4.75rem, 22.5vw, 5.5rem); }
 }
 @media (max-width: 32rem) {
   .hero-portrait-editor { gap: .65rem; }
   .hero-portrait-editor :is(.hero-portrait, .hero-portrait-crop) { width: min(100%, 12rem); }
 }
+
+.sheet-save-slot { display: inline-flex; }
+.sheet-save-slot[data-account] { width: 5.25rem; }
+.sheet-save-slot:empty { display: none; }
+.sheet-save-button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.4rem; width: 100%; padding-inline: .55rem; }
+.sheet-save-button:disabled { opacity: .6; }
+.sheet-sync-status:empty { display: none; }
+.sheet-sync-message { display: block; color: var(--muted); font-size: .8rem; }
+.sheet-sync-message[data-error] { color: var(--error); }

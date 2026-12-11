@@ -6,16 +6,18 @@ import { alchemyItems, alchemyItemUse, alchemyUseRules } from '@vagabond/ruleboo
 import { englishAlchemyItems, englishAlchemyItemUse, englishAlchemyUseRules } from '@vagabond/rulebook/magic-en'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { englishPeopleNames } from '@vagabond/rulebook/character-names'
-import { englishCoreRules, englishSkillDescriptions, englishElements, englishSkills, englishStats, englishTypes } from '@vagabond/rulebook/locale'
+import { englishCoreRules, englishSkillDescriptions, englishElements, englishSkills, englishStats, englishDamageBases, englishTypes } from '@vagabond/rulebook/locale'
 import { statusRules } from '@vagabond/rulebook/status'
 import { coreRules, deriveCharacter } from '@vagabond/domain/character'
 import { spellById } from '@vagabond/domain/abilities'
+import { concentrationEntry } from '@vagabond/domain/concentration'
 import { attackCrit } from '@vagabond/domain/gear'
 import { beingTypes, money, skills, stats } from '@vagabond/domain/choices'
 import type { Decisions } from '@vagabond/domain/choices'
 import { holyDiverSaveInEnglish } from '@vagabond/domain/class-modifiers'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
+import { isCustomGearId } from '@vagabond/domain/custom-gear'
 import { BackupSizeError, canBackUpCharacter, maxBackupBytes, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
 import { exportMagic } from './magic'
 import { formatSheetMarkdown } from './markdown'
@@ -30,8 +32,8 @@ const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
 const namedSource = (source: string): string => englishPeopleNames.get(source)
   ?? ({ Razão: 'Reason', Gratuito: 'Free', 'Compra avulsa': 'Individual purchase', 'Recebido em jogo': 'Received in play', 'Fabricado em jogo': 'Crafted in play',
     'Lembrado com Sempre preparado': 'Recalled with Resourceful',
-    'Talento inicial': 'Starting perk', 'Talento de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
-  ?? (source.startsWith('Talento de ') ? `Class perk (${namedSource(source.slice('Talento de '.length))})`
+    'Habilidade Inata': 'Innate perk', 'Habilidade de Aptidão': 'Aptitude perk', [traitTitles['strong-potential']]: 'Strong Potential' } as Record<string, string>)[source]
+  ?? (source.startsWith('Habilidade de ') ? `Class perk (${namedSource(source.slice('Habilidade de '.length))})`
     : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 
 function sheetPayload(state: Decisions, english: boolean, backup = false) {
@@ -49,11 +51,13 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
   const conditionNotes = (tracking?.conditions ?? []).filter(({ note }) => note.trim()).map(({ id, note }) =>
     ({ id, nome: statusRules[id][language].name, descricao: note }))
   const focus = (tracking?.concentration ?? []).flatMap((id) => {
-    const spell = spellById.get(id)
-    return spell ? [{ id, nome: nameInLanguage(spell, english) }] : []
+    const option = concentrationEntry(id)
+    return option ? [{ id, nome: nameInLanguage(option.entry, english), kind: option.kind }] : []
   })
+  const focusedSpells = focus.filter(({ kind }) => kind === 'spell').map(({ id, nome }) => ({ id, nome }))
+  const focusedAbilities = focus.filter(({ kind }) => kind !== 'spell').map(({ id, nome }) => ({ id, nome }))
   const { magic, alchemy } = exportMagic(sheet, english)
-  const feature = ({ englishText, hideInPlayList: _hideInPlayList, ...entry }: typeof sheet.traits[number]) => ({
+  const feature = ({ englishText, ...entry }: typeof sheet.traits[number]) => ({
     ...publicEntry(entry), name: nameInLanguage(entry, english),
     text: english ? englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
   })
@@ -79,25 +83,37 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     treinoAncestral: state.ancestryTraining || null, treinos: state.trainings, talentos: state.perks, feiticos: state.spells,
     ...(state.classTrainings && { treinosDeClasse: state.classTrainings }),
     ...(state.jesterPath && { foiceEAlaude: state.jesterPath }),
+    ...(state.ancestryCastSkill && { periciaDeConjuracaoAncestral: state.ancestryCastSkill }),
     periciaElfica: sheet.elfSkill ?? null, formulas: sheet.formulas.map(({ id }) => id), pacote: state.pack || null, compras: state.purchases,
-    armaduraVestida: state.armor || null, roupaVestida: state.clothing || null, mochilaVestida: state.backpack || null,
+    armaduraVestida: state.armor || null, roupaVestida: gear.wornClothing?.key ?? null, mochilaVestida: state.backpack || null,
     ...(state.helmet && { elmoVestido: state.helmet }),
     ...(gear.heldFocus && { focoEmpunhado: gear.heldFocus.line.key }),
     ...(gear.heldFocus && state.focusHand && { maoDoFoco: state.focusHand }),
+    ...(gear.heldInstrument && { instrumentoEmpunhado: gear.heldInstrument.line.key,
+      maoDoInstrumento: state.heldInstrument ? state.instrumentHand : state.focusHand }),
     ...(state.ritualDagger && { adagaRitual: state.ritualDagger }),
     armas: state.weapons, foraDaCarga: state.stored, regrasDaMesa: tableRulings,
   }
   const attacks = gear.attacks.map(({ id, name, damage, alternativeDamage, range, rangeDoubled, grip,
-    rangeFeet, closeHindered, critic, criticEffect, properties, skills, ammunition, notes }) =>
+    rangeFeet, closeHindered, critic, criticEffect, properties, skills, ammunition, notes, ritualDagger }) =>
     ({ id, name, damage, alternativeDamage, range, rangeDoubled, grip, rangeFeet, closeHindered,
-      critic, criticEffect, properties, skills, ammunition, notes }))
+      critic, criticEffect, properties, skills, ammunition, notes, ...(ritualDagger && { ritualDagger }) }))
   const activeTraitText = (entry: typeof sheet.traits[number]) => traitText(entry, sheet.draconicElement, english)
+  const damageName = (damage: keyof typeof englishDamageBases) => english ? englishDamageBases[damage] : damage.toLocaleLowerCase('pt-BR')
+  const resistanceNotes = sheet.resistance && state.resistance
+    ? [english ? 'Half damage from ' + englishElements[state.resistance] + '.' : 'Metade do dano de ' + sheet.resistance.toLocaleLowerCase('pt-BR') + '.'] : []
+  const reduction = sheet.damageReduction
+  if (reduction) {
+    const source = reduction.damage ? damageName(reduction.damage) : shownName(spellById.get(reduction.spellId))
+    resistanceNotes.push(english ? 'Reduce damage from ' + source + ' by ' + reduction.amount + '.'
+      : 'Reduza em ' + reduction.amount + ' o dano de ' + source + '.')
+  }
   return {
     schemaVersion, rulesetVersion, idioma: english ? 'en' : 'pt-BR', escolhas: choices,
     identidade: {
       nome: state.name.trim(), genero: state.gender ?? 'masculine', nivel: sheet.level, xp: state.progress?.xp ?? 0,
-      ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size },
-      classe: { id: heroClass?.id, nome: shownName(heroClass) },
+      ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size, spellbookPreview: ancestry?.spellbookPreview },
+      classe: { id: heroClass?.id, nome: shownName(heroClass), spellbookPreview: heroClass?.spellbookPreview },
       tamanhoEfetivo: english && sheet.effectiveSize ? 'Large for grappling and shoving' : sheet.effectiveSize,
       notas: state.notes,
     },
@@ -110,7 +126,8 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
       mana: current.maxMana === null ? null : { atual: current.mana, maximo: current.maxMana }, limiteDeConjuracao: castMax,
       fadiga: current.fatigue, condicoes: conditions,
       ...(conditionNotes.length > 0 && { fontesDeCondicao: conditionNotes }),
-      ...(focus.length > 0 && { concentracao: focus[0], feiticosEmConcentracao: focus }),
+      ...(focusedSpells.length > 0 && { concentracao: focusedSpells[0], feiticosEmConcentracao: focusedSpells }),
+      ...(focusedAbilities.length > 0 && { habilidadesEmConcentracao: focusedAbilities }),
       ...(tracking?.counters && { contadores: tracking.counters }),
       ...(tracking?.details && { anotacoes: tracking.details }),
       ...(tracking?.modifiers?.length && { modificadoresTemporarios: tracking.modifiers }),
@@ -120,8 +137,9 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     movimento: { basePes: sheet.speedBase, bonusPes: sheet.speedBonus, efetivoPes: speed, exploracaoPes: sheet.crawl,
       viagemMilhasPorJornada: speed === null ? null : speed / 5, modos: english ? sheet.modes.map(localizeMode) : sheet.modes },
     sentidos: english ? sheet.senses.map(() => ({ name: 'Darksight', text: 'You can see in darkness.' })) : sheet.senses,
-    resistencias: sheet.resistance && state.resistance ? [english ? `Half damage from ${englishElements[state.resistance]}.` : `Metade do dano de ${sheet.resistance.toLocaleLowerCase('pt-BR')}.`] : [],
-    imunidades: sheet.immunities.map((id) => statusRules[id][english ? 'en' : 'pt'].name),
+    resistencias: resistanceNotes,
+    imunidades: [...sheet.immunities.map((id) => statusRules[id][language].name),
+      ...sheet.damageImmunities.map((damage) => english ? englishDamageBases[damage] + ' damage' : 'Dano de ' + damageName(damage))],
     fraquezas: sheet.weaknesses.map(({ id, pt, en }) => ({ id, text: english ? en : pt })),
     atributos: sheet.stats.map((stat) => ({ ...stat, name: english ? englishStats[stat.id] : stat.name, bonuses: stat.bonuses.map((bonus) => ({ ...bonus, source: sourceName(bonus.source) })) })),
     pericias: sheet.skillList.map((skill) => ({ ...skill, name: english ? englishSkills[skill.id] : skill.name, text: english ? englishSkillDescriptions[skill.id] : skill.text, sources: skill.sources.map(sourceName),
@@ -144,9 +162,10 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
         id: item.id, nome: item.name, quantidade: item.quantity, quantidadeCarregada: item.carried,
         espacosPorUnidade: item.slots, espacosOcupados: item.occupancy, anotacao: item.note || undefined,
       })) }),
-      itens: gear.lines.map((line) => {
+      itens: gear.inventoryLines.map((line) => {
         const alchemical = alchemyById.get(line.item.id)
         const kind = alchemical?.kind
+        const custom = isCustomGearId(line.item.id)
         return {
         id: line.item.id, nome: shownName(line.item), categoria: english ? gearCategoriesEn[line.item.category] ?? line.item.category : line.item.category === 'alchemy' ? 'Alquimia' : line.item.category,
         chave: line.key, quantidade: line.quantity, quantidadeCarregada: line.carried, origens: line.sources.map(origin => {
@@ -157,15 +176,23 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
         ...(line.spent > 0 && { quantidadeGasta: line.spent }),
         ...(line.materialsRemaining !== undefined && { materiaisRestantesCobre: line.materialsRemaining,
           materiaisNaCargaCobre: line.carriedMaterials }),
-        valorUnitarioCobre: line.buyEach ?? line.materialValue ?? line.item.price, pagoCobre: line.paid, materialValorCobre: line.materialValue,
+        valorUnitarioCobre: line.buyEach ?? line.materialValue ?? (line.relic && line.item.price !== null
+          ? line.item.price * (line.metal?.multiplier ?? 1) : line.item.price), pagoCobre: line.paid, materialValorCobre: line.materialValue,
+        ...(line.item.relic && { reliquia: true, foco: !!line.item.focus, poder: line.relic?.power,
+          vinculos: line.relic ? (line.relic.bound ? [1] : []) : gear.boundRelics.filter(({ item }) => item === line.key).map(({ copy }) => copy) }),
         material: line.metal && { ...publicEntry(line.metal), name: shownName(line.metal), description: english ? metalsEn[line.metal.id] : line.metal.description },
-        uso: english ? englishAlchemyItems[line.item.id] ?? gearDescriptionsEn[line.item.id] : line.item.description,
+        uso: english ? englishAlchemyItems[line.item.id] ?? gearDescriptionsEn[line.item.id] ?? (custom ? line.item.description : undefined) : line.item.description,
+        ...(custom && { materialPersonalizado: line.item.materialName, categoriaDaArmadura: line.item.armorWeight }),
         usoAlquimico: kind ? english ? englishAlchemyItemUse[kind].description : alchemyItemUse[kind] : undefined,
-        usoUnico: alchemical?.singleUse, arma: line.item.weapon, armadura: line.item.armor,
+        usoUnico: alchemical?.singleUse ?? line.item.consumable, arma: line.item.weapon, armadura: line.item.armor,
         municao: line.item.ammunition, capacidadeDeTransporte: line.item.transport, bonusDeTransporte: line.item.transportBonus,
         velocidadeDeViagem: line.item.travelSpeed,
         vestido: [gear.wornArmor?.key, gear.wornClothing?.key, gear.wornBackpack?.key, gear.wornHelmet?.key].includes(line.key),
-        equipado: gear.equipped.filter(({ line: equipped }) => equipped.key === line.key).length + Number(gear.heldFocus?.line.key === line.key),
+        equipado: gear.equipped.filter(({ line: equipped, copy }) => {
+          const relic = gear.ritualDagger?.line === equipped && gear.ritualDagger.copy === copy
+          return (relic ? gear.ritualDagger?.key : equipped.key) === line.key
+        }).length
+          + Number(gear.heldFocus?.line.key === line.key) + Number(gear.heldInstrument?.line.key === line.key),
         }
       }),
       regras: english ? equipmentRulesEn : equipmentRules,
@@ -173,7 +200,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     },
     regras: english ? englishCoreRules : coreRules,
     condicoesDeJogo: Object.entries(statusRules).map(([id, rule]) => ({ id, ...(english ? rule.en : rule.pt) })),
-    decisoesDaMesa: [...(english ? sheet.rulings.map(localizeRuling) : sheet.rulings), ...gear.metalConfirmations.map(({ pt, en }) => english ? en : pt), ...objectRulings],
+    decisoesDaMesa: [...gear.metalConfirmations.map(({ pt, en }) => english ? en : pt), ...objectRulings],
   }
 }
 
@@ -219,7 +246,7 @@ export async function downloadSheet(state: Decisions, english = false, format: S
 type Sheet = ReturnType<typeof deriveCharacter>
 type AttackSummary = Pick<Sheet['gear']['attacks'][number], 'id' | 'name' | 'damage' | 'alternativeDamage' |
   'range' | 'rangeDoubled' | 'grip' | 'rangeFeet' | 'closeHindered' | 'critic' | 'criticEffect' |
-  'properties' | 'skills' | 'ammunition' | 'notes'>
+  'properties' | 'skills' | 'ammunition' | 'notes' | 'ritualDagger'>
 const movement = {
   Caminhada: { name: 'Walk', text: 'Walk over solid ground.' },
   Escalada: { name: 'Climb', text: 'Ignore Difficult Terrain caused by climbing.' },
@@ -243,7 +270,7 @@ function localizeSave(save: Sheet['saves'][number]) {
 
 function localizeAttack(attack: AttackSummary, gear: Sheet['gear']) {
   const equipped = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
-  const name = attack.id === 'unarmed' ? 'Unarmed' : equipped?.line.item.original ?? attack.name
+  const name = attack.ritualDagger ? 'Athame' : attack.id === 'unarmed' ? 'Unarmed' : equipped?.line.item.original ?? attack.name
   return {
     ...attack, name, range: ({ Imediato: 'Close', Próximo: 'Near', Distante: 'Far' } as Record<string, string>)[attack.range],
     grip: attack.grip === null ? null : attack.grip === 'Uma mão' ? 'One-handed' : 'Two-handed',
@@ -254,10 +281,4 @@ function localizeAttack(attack: AttackSummary, gear: Sheet['gear']) {
     ammunition: attack.ammunition?.map((ammo) => ({ ...ammo, name: gear.lines.find(({ item }) => ammo.name === item.name)?.item.original ?? ammo.name })),
     notes: attack.notes.map(({ en }) => en),
   }
-}
-
-function localizeRuling(note: string) {
-  if (note.startsWith('Preço do balde')) return `Table price for a bucket: ${note.includes('cobres') ? '5 copper' : '5 silver'}.`
-  if (note.startsWith('Munição do Nobre')) return `Noble pack ammunition per the table: ${note.includes('caixa') ? 'one box of bullets' : `${note.match(/\d+/)?.[0]} loose bullets`}.`
-  return note.replace('espaço(s) por unidade, conforme a mesa', 'slot(s) per unit, per the table ruling')
 }

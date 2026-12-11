@@ -39,7 +39,7 @@ Em Jogar, o posto recebe e entrega contratos, a praça oferece contato e o abrig
 
 No teste cego, a companhia encontrou o objetivo de Medidas para a comporta, mas o jogador precisou improvisar a posição das marcas. A última sala agora revela elementos observáveis e uma ação pertinente a cada contrato. O jogador registra o que a companhia conseguiu fazer e confirma a consequência. Os elementos específicos só aparecem ao descobrir a sala. A partida chegou à Ponte da Bruma no Dia 2, às 19h, e confirmou entrega, reputação e saldo após recarregar. Os ajustes por mais e menos agora aguardam Salvar na ficha aberta pela Mesa Solo. Na Companhia, o bloqueio de vínculo leva de volta ao procedimento pendente. Perder o objetivo e abandonar a missão agora geram estados distintos, com o ajuste de reputação já usado pela campanha. [Auditoria de reputação e recompensas](guidance.md#reputação-e-recompensas)
 
-Na campanha cega de escolta, a companhia encontrou o mensageiro, levou-o ao posto de contratos e confirmou a entrega no Dia 2, às 07:10. Uma falha de Furtividade preservou o lobo na segunda sala. Um perigo na volta exigiu Reflexos antes da entrega. A reputação subiu para 1 e o jogador registrou as 20 pratas na ficha. A conclusão persistiu ao recarregar e a companhia aceitou outro contrato.
+Na campanha cega de escolta, a companhia encontrou o mensageiro, levou-o ao posto de contratos e confirmou a entrega no Dia 2, às 07:10. Uma falha de Furtividade preservou o lobo na segunda sala. Um perigo na volta exigiu Reflexo antes da entrega. A reputação subiu para 1 e o jogador registrou as 20 pratas na ficha. A conclusão persistiu ao recarregar e a companhia aceitou outro contrato.
 
 ## Retirada e recuperação
 

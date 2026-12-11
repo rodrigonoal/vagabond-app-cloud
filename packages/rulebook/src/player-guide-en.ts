@@ -27,7 +27,7 @@ const topics: Record<string, TopicCopy> = {
     rule('Calculate the Difficulty', 'Without training, subtract the Skill’s Stat from 20. With training, subtract twice the Stat. Dexterity 5 and training in Sneak give Difficulty 10.'),
     rule('Crit benefit', 'A natural 20 is a Crit unless a rule changes the threshold. Choose one benefit.', [
       'On any Check, gain 1 Luck.',
-      'On an attack or cast, add the Stat to damage or apply the Spell’s Crit benefit.',
+      'On an attack or Cast, add the Stat to damage or apply the Spell’s Crit benefit.',
       'On a Save, ignore the triggering effect and take an Action.',
     ]),
     rule('Choose a Skill', 'If an ability calls for a Check without naming a Skill, use a suitable one. Attacks often use Melee or Brawl. Casts often use Arcana.'),
@@ -44,8 +44,8 @@ const topics: Record<string, TopicCopy> = {
   dados: topic('Dice, Exploding Dice and Countdowns', [
     rule('Read the notation', 'The dice are d4, d6, d8, d10, d12 and d20. For 2d6, add two six-sided dice. For d66, roll two d6. Use the first for the tens digit and the second for the ones digit. HD stands for Hit Dice, used for creatures and some Objects.'),
     rule('Die size', 'The sequence runs from d4 to d12. Below d4, the result is 1 and cannot explode. Above d12, apply a +1 bonus.'),
-    rule('Exploding dice', 'In 1d6!, the die explodes on its highest result. Add the result and roll another die of the same size. Repeat for each explosion. An ability can change which result explodes.'),
-    rule('Countdown dice', 'Roll a countdown die (Cd) each Round unless stated otherwise. A 1 steps it down one die size. A 1 on a Cd4 ends the countdown. Round divisions down unless stated otherwise.'),
+    rule('Exploding Dice', 'In 1d6!, the die explodes on its highest result. Add the result and roll another die of the same size. Repeat for each explosion. An ability can change which result explodes.'),
+    rule('Countdown Dice', 'Roll a Countdown Die (Cd) each Round unless stated otherwise. A 1 steps it down one die size. A 1 on a Cd4 ends the countdown. Round divisions down unless stated otherwise.'),
   ]),
   atributos: topic('Stats and Training', [
     'Might measures physical power, Dexterity agility, Awareness attention and aim, Reason deduction and logic, Presence charisma, and Luck the pool you can spend. Character Stats range from 2 to 7.',
@@ -73,12 +73,12 @@ const topics: Record<string, TopicCopy> = {
   turnos: topic('Rounds, Turns and Actions', [
     rule('Who acts first', 'Each side gets one Turn per Round, which lasts about 10 seconds. Heroes act first. If surprised, each Hero rolls Detect. A failure costs their first Turn.'),
     rule('Action and Move', 'Use your Action whenever you like during your Turn and split your Move across it. Speed refreshes at the start of your Turn. To skip your Move, you must be able to Move and must not have used it yet. Skipping uses no Speed.'),
-    rule('Common actions', 'The situation may allow other actions besides these.', [
+    rule('Common Actions', 'The situation may allow other Actions besides these.', [
       'Attack. Make a Check with an equipped Weapon. On a pass, deal its damage. Some Actions allow more than one attack.',
       'Cast. Cast a Spell.',
       'Use. Use an Object.',
-      'Hold. Use an Action or Move during the opposing side’s Turn.',
-      'Jump. Spend half your Speed to jump up to that distance horizontally or one quarter of it vertically.',
+      'Hold. Use an Action or Move on a different Turn in the same Round.',
+      'Jump. Spend half your Speed to jump up to that distance horizontally.',
       'Rush. Gain an extra Move equal to Speed on the same Turn.',
     ]),
   ], 'initiative'),
@@ -91,7 +91,7 @@ const topics: Record<string, TopicCopy> = {
     rule('Difficult Terrain', 'Thick brush, rubble, climbing and liquid above half your height cost double Speed. Each square you travel uses 2 squares of movement, and you are Vulnerable.'),
     'Climb ignores Difficult Terrain from climbing. Cling also lets you move on ceilings. Fly allows air movement at full Speed. Swim ignores Difficult Terrain from liquid. Phase movement passes through occupied spaces. Ending your Turn in one pushes you into the nearest free space and deals 5 damage.',
     'A fall onto a hard surface deals 1d6 per 10 feet, ignoring Armor, up to 20d6 at 200 feet. If you take damage, you fall Prone.',
-    'Mount with an Action or by skipping your Move. The mount must be willing and at least one Size larger. Intelligent mounts act independently. While you control a mount, use its Speed instead of yours. It uses your relevant Skill for Checks.',
+    'Use an Action or skip your Move to board a vehicle or mount a willing Being at least one Size larger. Intelligent mounts act independently. A controlled mount obeys you and uses your relevant Skill for Checks.',
   ]),
   posicionamento: topic('Spaces, Flanking and Retreat', [
     'On the map, a space is a square occupied by a Being. On the sheet, Slots measure carried load.',
@@ -143,7 +143,7 @@ const topics: Record<string, TopicCopy> = {
     'Spend a Craft Shift or a dedicated hour salvaging Items for Materials worth half their Value. A structure’s Value in gold is (Armor + 1) × HP.',
   ]),
   estudo: topic('Study and Studied Dice', [
-    'Spend a Shift Studying to gain a Studied die (d6). Spend the die within the next game day (four Shifts) to Favor one of your d20 rolls. For example, an 11 on the d20 and a 4 on the Favor die give a result of 15. Favor and Hinder cancel as usual.',
+    'Spend a Shift Studying to gain a Studied Die (d6). Spend the die within the next game day (four Shifts) to Favor one of your d20 rolls. For example, an 11 on the d20 and a 4 on the Favor die give a result of 15. Favor and Hinder cancel as usual.',
     'When you Study, you can also swap a choice from a Class feature, such as a known Spell.',
   ], 'Studying'),
   atividades: topic('Foraging, Hunting and Other Activities', [
@@ -173,7 +173,7 @@ const topics: Record<string, TopicCopy> = {
   ], 'Cast Casting Upcast'),
   mana: topic('Mana, Casting Limits and Upcasting', [
     'Mana is the pool you spend to Cast, upcast damage or Delivery, and maintain Focus when specified. Your Class and other abilities determine the pool and limit. Knowing a Spell alone does not grant a Mana pool. A Rest restores Mana.',
-    'Some Spells can be cast at no cost. Each time you take Mana Secret, your Mana pool increases by 2 and the limit by 1.',
+    'Some Spells can be Cast at no cost. Each time you take Mana Secret, your Mana pool increases by 2 and the limit by 1.',
     castingLimitReference.en,
     rule('Upcast damage', englishCastingRules[2]),
     rule('Upcast an effect', 'Apply effect upcasting when the Spell description offers that option.'),
@@ -224,11 +224,11 @@ const topics: Record<string, TopicCopy> = {
   ]),
   'forma-druidica': topic('Polymorph and Druid Beast Forms', [
     'Polymorph changes the Target into a Beast with Hit Dice no higher than the caster’s level. The Target keeps its own HP and uses the Beast’s Speed, Armor, senses, defenses and Actions. Druid Savagery raises the Hit Dice limit at levels 2, 6 and 10.',
-    'Feral Shift lets a Druid take an Action of the Beast when casting Polymorph on themself. From level 6, Beast Mode allows a continual duration when the Druid is the only Target of the casting.',
+    'Feral Shift lets a Druid take an Action of the Beast when Casting Polymorph on themself. From level 6, Beast Mode allows a continual duration when the Druid is the only Target of the Casting.',
   ]),
   servos: topic('Summons, Familiars and Animal Companions', [
     'The Conjurer perk uses a one-Scene ritual to choose a Being with Hit Dice up to your level. Conjuring it costs 1 Mana per Hit Die, and keeping Focus costs 1 Mana on your Turn. Dismissing and resummoning the same profile does not replenish its limited uses.',
-    'The Familiar perk allows a Small Being with 1 Hit Die. It uses your Cast Skill for Checks, and you can cast through it. Animal Companion takes a Shift training a non-hostile Beast with Hit Dice no higher than your level. The companion uses your Survival for Checks.',
+    'The Familiar perk allows a Small Being with 1 Hit Die. It uses your Cast Skill for Checks, and you can Cast through it. Animal Companion takes a Shift training a non-hostile Beast with Hit Dice no higher than your level. The companion uses your Survival for Checks.',
     'Raise uses the original profiles of eligible corpses, with the changes described in the Spell. The total Hit Dice of the raised Beings cannot exceed your level.',
   ]),
   'mecanicas-de-classe': topic('Class Resources and Advancement', [

@@ -9,6 +9,12 @@ describe('geometria compartilhada do deslocamento', () => {
   const start = { x: 2, y: 2 }
   const budget = 30 // 12 m na escala de Vagabond
 
+  it('rejeita pontos que não podem ser percorridos em passos inteiros', () => {
+    for (const invalid of [{ x: 2.5, y: 3 }, { x: 2, y: Infinity }]) {
+      expect(() => gmTraceMovement(start, [], invalid)).toThrow(RangeError)
+    }
+  })
+
   it('alcança seis quadrados retos ou quatro diagonais e inclui deslocamentos oblíquos euclidianos', () => {
     const cells = gmReachableMovement(start, 15, 15, budget, () => ({}))
     expect(cells).toContainEqual({ x: 8, y: 2, cost: 30 })

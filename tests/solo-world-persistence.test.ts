@@ -52,7 +52,7 @@ describe('persisted recruits', () => {
 
   it('builds native level-one sheets with the weapon from T22 and no extra silver', () => {
     const gear = ['handaxe', 'shortbow', 'shortbow', 'shortsword', 'shortbow', 'shortsword', 'shortbow', 'dagger', 'club', 'shortbow']
-    for (const ancestry of ancestries) for (const [index, weapon] of gear.entries()) {
+    for (const ancestry of ancestries.filter(({ page }) => page > 0)) for (const [index, weapon] of gear.entries()) {
       const { choices, character } = createRecruit({ ...draw, ancestry: ancestry.id, profile: index + 1 })!
       expect(canBackUpCharacter(character, choices)).toBe(true)
       expect(character.level).toBe(1)

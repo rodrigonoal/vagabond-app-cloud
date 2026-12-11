@@ -5,7 +5,7 @@ const clawsAndBite = combo('Duas garras e uma mordida.', 'Two claws and one bite
 const clawsAndBeak = combo('Duas garras e um bico.', 'Two claws and one beak attack.')
 const softUnderbelly = rule('Ventre exposto', 'Armadura 0 enquanto Caído.', 'Soft Underbelly', 'Armor drops to 0 while Prone.')
 const amphibious = rule('Anfíbio', 'Respira ar e água.', 'Amphibious', 'Breathes air and water.')
-const breath = rule('Sopro', 'Recarga Cd6. Inicie o ataque, que ocorre no próximo turno. Uma resistência bem-sucedida reduz o dano à metade. A cor define área, dano, condições e Imunidade.',
+const breath = rule('Sopro', 'Recarga Cd6. Inicie o ataque, que ocorre no próximo turno. Uma Resistência bem-sucedida reduz o dano à metade. A cor define área, dano, condições e Imunidade.',
   'Breath Attack', 'Recharge Cd6. Start the attack, which occurs on the next Turn. A passing Save halves damage. Color determines area, damage, conditions and Immunity.')
 const fireColor = (pt: string, en: string) => rule('Vermelho · Fogo', pt, 'Red · Fire', en)
 const shockColor = (pt: string, en: string) => rule('Azul · Choque', pt, 'Blue · Shock', en)
@@ -141,7 +141,7 @@ export const cryptidRules: Readonly<Record<string, CreatureRules>> = {
       poisonColor('Aura de 15 pés · 10 (3d6) e Enjoado (dano Cd4) na falha.', '15-foot Aura · 10 (3d6) and Sickened (Cd4 damage) on failure.'),
       coldColor('Cone Próximo · 10 (3d6) e Atordoado (Cd4, −15 pés de Velocidade) na falha.',
         'Near Cone · 10 (3d6) and Dazed (Cd4, −15 feet of Speed) on failure.'),
-      acidColor('Linha Distante de 5 pés de largura, Fortitude ou Reflexos · 7 (2d6) e Em Chamas (Cd4) na falha.',
+      acidColor('Linha Distante de 5 pés de largura, Fortitude ou Reflexo · 7 (2d6) e Em Chamas (Cd4) na falha.',
         'Far Line 5 feet wide, Endure or Reflex · 7 (2d6) and Burning (Cd4) on failure.'),
     ],
   },
@@ -182,7 +182,7 @@ export const cryptidRules: Readonly<Record<string, CreatureRules>> = {
       ranged('Arco curto do arqueiro', 'Archer’s Shortbow', '3 (d6)'),
       rule('Apoplexia do mago', 'Conjuração Remota contra Vontade, três vezes por dia. Deixa Em Fúria (Cd4).',
         'Mage’s Apoplex', 'Remote Cast against Will, three times daily. Applies Berserk (Cd4).'),
-      rule('Clarão do mago', 'Conjuração em Esfera de 10 pés contra Reflexos, três vezes por dia · 7 (2d6).',
+      rule('Clarão do mago', 'Conjuração em Esfera de 10 pés contra Reflexo, três vezes por dia · 7 (2d6).',
         'Mage’s Flare', 'Cast in a 10-foot Sphere against Reflex, three times daily · 7 (2d6).'),
       melee('Cajado do mago', 'Mage’s Staff', '2 (d4)'),
       rule('Adaga do guerreiro', 'Ataque corpo a corpo ou arremessado · 2 (d4).', 'Warrior’s Dagger', 'Melee or thrown attack · 2 (d4).'),
@@ -213,7 +213,7 @@ export const cryptidRules: Readonly<Record<string, CreatureRules>> = {
   },
   hodag: {
     actions: [
-      rule('Sopro de fogo', 'Conjuração em Cone Próximo contra Reflexos ou Fortitude · 10 (3d6).',
+      rule('Sopro de fogo', 'Conjuração em Cone Próximo contra Reflexo ou Fortitude · 10 (3d6).',
         'Fire Breath', 'Cast in a Near Cone against Reflex or Endure · 10 (3d6).'),
       melee('Espinho', 'Spike', '4 (d8)'), bite('2 (d6)'),
     ],
@@ -414,7 +414,7 @@ export const cryptidRules: Readonly<Record<string, CreatureRules>> = {
   yeti: {
     actions: [
       combo('Duas garras.', 'Two claws.'),
-      rule('Garra', 'Ataque corpo a corpo · 3 (d6) e mais 9 (2d8) se a resistência falhar por 5 ou mais.',
+      rule('Garra', 'Ataque corpo a corpo · 3 (d6) e mais 9 (2d8) se a Resistência falhar por 5 ou mais.',
         'Claw', 'Melee Attack · 3 (d6) plus 9 (2d8) if the Save fails by 5 or more.'),
       rule('Olhar terrível', 'Conjuração contra Vontade, por visão, uma vez por dia. Deixa Amedrontado (Cd4, Paralisado).',
         'Terror Glare', 'Cast against Will by sight, once daily. Applies Frightened (Cd4, Paralyzed).'),

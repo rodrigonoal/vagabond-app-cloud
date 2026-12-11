@@ -68,10 +68,10 @@ export function HazardPreparation({ state, heroes, send, close }: { state: SoloS
           {heroes.find(hero => hero.id === actor.hero)?.name ?? actor.hero}
         </option>)}
       </select>
-    </label> : !direct && <p>{t('A Mesa rola o dano uma vez. Cada integrante exposto rola Reflexos para evitar o impacto.',
+    </label> : !direct && <p>{t('A Mesa rola o dano uma vez. Cada integrante exposto rola Reflexo para evitar o impacto.',
       'The table rolls damage once. Each exposed member rolls Reflex to avoid the impact.')}</p>}
     {!actors?.length && <p className="quiet">{direct ? t('Confira as fichas vinculadas.', 'Check the linked sheets.')
-      : t('Confira as fichas vinculadas e a resistência de Reflexos.', 'Check the linked sheets and their Reflex Saves.')}</p>}
+      : t('Confira as fichas vinculadas e a Resistência de Reflexo.', 'Check the linked sheets and their Reflex Saves.')}</p>}
     <div className="solo-actions">
       <button className="button solo-primary" type="button" disabled={saving || !actors?.length} onClick={async () => {
         if (!actors?.length) return
@@ -84,7 +84,7 @@ export function HazardPreparation({ state, heroes, send, close }: { state: SoloS
         : fixedVictim ? t('Rolar dano da mordida · d3', 'Roll bite damage · d3')
         : direct ? t('Rolar o dano da faca · d6', 'Roll knife damage · d6')
         : t('Revelar dano e enfrentar o perigo', 'Reveal damage and face the hazard')}</button>
-      {close && <button className="button" type="button" onClick={close}>{t('Voltar às ações', 'Back to actions')}</button>}
+      {close && <button className="button" type="button" onClick={close}>{t('Voltar às opções', 'Back to options')}</button>}
     </div>
   </section>
 }
@@ -128,19 +128,19 @@ export function HazardProcedure({ state, heroes, headingId, send, confirm, rerol
       `The hit deals ${die} damage, reduced by the target’s Armor.`) : trap && !trap.save
       ? hazard.poison ? t('Quem tentou desarmar fica Enjoado pelo veneno.', 'The disarmer is Sickened by the poison.')
         : t('Quem tentou desarmar sofre d6 de dano, reduzido pela própria Armadura.', 'The disarmer takes d6 damage, reduced by their Armor.')
-      : hazard.poison ? t('Cada integrante exposto testa Reflexos. Quem falhar fica Enjoado pelo veneno.',
+      : hazard.poison ? t('Cada integrante exposto testa Reflexo. Quem falhar fica Enjoado pelo veneno.',
         'Each exposed member makes a Reflex Save. Anyone who fails is Sickened by the poison.')
-        : t('Cada integrante exposto testa Reflexos. Quem falhar sofre o dano do perigo, reduzido pela própria Armadura.',
+        : t('Cada integrante exposto testa Reflexo. Quem falhar sofre o dano do perigo, reduzido pela própria Armadura.',
           'Each exposed member makes a Reflex Save. On failure, take the hazard’s damage, reduced by the member’s Armor.')}</p>
     {showDamage && <p role="status">{t('Dano rolado', 'Damage rolled')} · {die} · {hazard.faces?.join(' + ')}</p>}
     {actor && <CheckDice key={actor.hero} kind="hazard" keepHighest={actor.keepHighest} ignoreHinder={actor.ignoreHinder}
       initialMode={actor.hinder && !actor.favor ? 'hinder' : actor.favor && !actor.hinder ? 'favor' : 'normal'}
       actors={[{ id: actor.hero, name: heroName(actor.hero), difficulty: actor.reflex }]}
-      label={t('Rolar Reflexos', 'Roll Reflex')} physical={!!trap} onRoll={roll => send({ type: 'checkRoll', roll })} />}
+      label={t('Rolar Reflexo', 'Roll Reflex')} physical={!!trap} onRoll={roll => send({ type: 'checkRoll', roll })} />}
     <ul className="solo-records" aria-label={direct ? t('Dano por integrante', 'Damage by company member') : t('Resistências da companhia', 'Company Saves')}>
       {members.filter(member => member.passed !== undefined).map(member => <li key={member.hero}>
         <strong>{heroName(member.hero)}</strong>
-        <p>{member.autoFail ? direct ? t('Exposição direta', 'Direct exposure') : t('Falha automática em Reflexos', 'Automatic Reflex failure')
+        <p>{member.autoFail ? direct ? t('Exposição direta', 'Direct exposure') : t('Falha automática em Reflexo', 'Automatic Reflex failure')
           : `${member.save!.d20s ? `2d20 ${member.save!.d20s.join(', ')} → ` : ''}${member.save!.d20}${member.save!.adjustment ? (member.save!.adjustment < 0 ? ' − ' : ' + ') + Math.abs(member.save!.adjustment) : ''} / ${member.reflex}`}
           {' · '}{member.passed ? t('Evitou o perigo', 'Avoided the hazard') : member.sickened ? t('Enjoado pelo veneno', 'Sickened by poison')
             : direct ? t('Atingido', 'Hit') : t('Falhou', 'Failed')}

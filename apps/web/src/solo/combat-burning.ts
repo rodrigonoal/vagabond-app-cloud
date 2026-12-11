@@ -53,7 +53,7 @@ export function heroBurnDice(conditions?: readonly SheetCondition[], resistance?
     const halved = resistance && resistance === element
     const defense = formDefense?.weak ? 'weak' : formDefense?.immune ? 'immune' : halved ? 'half' : undefined
     return [{ source: entry.burning?.source ?? 'legacy:' + index, sides, defense,
-      ...(formDefense?.perDie && { perDie: formDefense.perDie }), ...(formDefense?.weak && halved && { resistant: true as const }) }]
+      ...(formDefense?.reduction && { perDie: formDefense.reduction }), ...(formDefense?.weak && halved && { resistant: true as const }) }]
   })
 }
 
@@ -112,7 +112,7 @@ export function isBurnRolls(value: unknown): value is BurnRoll[] {
     return typeof row.source === 'string' && /^[a-z0-9:-]{1,140}$/i.test(row.source) && gmCountdownFaces.some(size => size === row.sides)
       && Number.isSafeInteger(row.face) && row.face >= 1 && row.face <= row.sides
       && (row.defense === undefined || row.defense === 'half' || row.defense === 'immune' || row.defense === 'weak')
-      && (row.perDie === undefined || row.perDie === 1 || row.perDie === 2)
+      && (row.perDie === undefined || row.perDie === 1 || row.perDie === 2 || row.perDie === 3)
       && (row.resistant === undefined || row.resistant === true && row.defense === 'weak')
       && (row.defense === 'weak' ? Number.isSafeInteger(row.extra) && row.extra >= 1 && row.extra <= row.sides : row.extra === undefined)
   }) && new Set(value.map(roll => roll.source)).size === value.length

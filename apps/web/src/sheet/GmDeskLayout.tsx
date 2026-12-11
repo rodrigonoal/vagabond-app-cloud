@@ -3,6 +3,8 @@ import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'reac
 import { Focus, PanelLeft, PanelRight, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useT } from './language'
 import { PlayDialog } from './PlayDialog'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { gmCompactQuery } from './gm-compact'
 import './gm-desk.css'
 
 type Side = 'participants' | 'sidebar'
@@ -44,10 +46,13 @@ function readDeskPreferences(): DeskPreferences {
 const panelIds = { participants: 'gm-desk-participants', sidebar: 'gm-desk-sidebar' } as const
 const openKey = { participants: 'participantsOpen', sidebar: 'sidebarOpen' } as const
 
-export function GmDeskBoard({ participants, map, inspector, sessionTools, inspectOpen }: {
+export function GmDeskBoard({ participants, map, inspector, sessionTools, inspectOpen, hasSelection, toggleInspector, placing }: {
   participants: ReactNode; map: ReactNode; inspector: ReactNode; sessionTools: ReactNode; inspectOpen?: boolean
+  hasSelection: boolean; toggleInspector: () => void; placing: boolean
 }) {
   const t = useT()
+  const compact = useMediaQuery(gmCompactQuery)
+  const [rosterOpen, setRosterOpen] = useState(false)
   const [preferences, setPreferences] = useState(readDeskPreferences)
   const [availableWidth, setAvailableWidth] = useState<number>()
   const [previewWidth, setPreviewWidth] = useState<{ side: Side; width: number }>()
@@ -57,8 +62,8 @@ export function GmDeskBoard({ participants, map, inspector, sessionTools, inspec
   const maximum = availableWidth === undefined ? maximumWidth
     : Math.max(minimumWidth, Math.min(maximumWidth, Math.floor(availableWidth * .32)))
   const labels = { participants: t('Participantes', 'Participants'), sidebar: t('Inspetor', 'Inspector') }
-  const openParticipants = preferences.participantsOpen && !preferences.mapFocus
-  const openSidebar = preferences.sidebarOpen && !preferences.mapFocus
+  const openParticipants = compact ? rosterOpen : preferences.participantsOpen && !preferences.mapFocus
+  const openSidebar = compact ? !!inspectOpen : preferences.sidebarOpen && !preferences.mapFocus
   const lastInspection = useRef(inspectOpen)
 
   useEffect(() => {
@@ -84,11 +89,13 @@ export function GmDeskBoard({ participants, map, inspector, sessionTools, inspec
 
   useEffect(() => {
     if (inspectOpen && !lastInspection.current) {
-      setPreferences((current) => !current.sidebarOpen && !current.mapFocus
+      if (compact) setRosterOpen(false)
+      else setPreferences((current) => !current.sidebarOpen && !current.mapFocus
         ? { ...current, sidebarOpen: true } : current)
     }
     lastInspection.current = inspectOpen
-  }, [inspectOpen])
+  }, [compact, inspectOpen])
+  useEffect(() => { if (compact && placing) setRosterOpen(false) }, [compact, placing])
 
   const width = (side: Side) => clampWidth(previewWidth?.side === side ? previewWidth.width : preferences[side], maximum)
   const toggle = (side: Side) => setPreferences((current) => ({
@@ -139,21 +146,40 @@ export function GmDeskBoard({ participants, map, inspector, sessionTools, inspec
   return <div className="gm-desk">
     <div className="gm-desk-controls" role="group" aria-label={t('Layout da mesa', 'Table layout')}>
       <button className="gm-button" type="button" aria-controls={panelIds.participants} aria-expanded={openParticipants}
-        onClick={() => toggle('participants')}><PanelLeft size={16} aria-hidden="true" />{labels.participants}</button>
-      <button className="gm-button" type="button" aria-controls={panelIds.sidebar} aria-expanded={openSidebar}
-        onClick={() => toggle('sidebar')}><PanelRight size={16} aria-hidden="true" />{labels.sidebar}</button>
+        onClick={(event) => {
+          if (!compact) toggle('participants')
+          else {
+            if (!rosterOpen && inspectOpen) {
+              toggleInspector()
+              event.currentTarget.focus({ preventScroll: true })
+            }
+            setRosterOpen(!rosterOpen)
+          }
+        }}><PanelLeft size={16} aria-hidden="true" />{labels.participants}</button>
+      <button className="gm-button" type="button" aria-controls={panelIds.sidebar} aria-expanded={openSidebar && !rosterOpen}
+        disabled={compact && !hasSelection}
+        onClick={() => {
+          if (!compact) toggle('sidebar')
+          else { setRosterOpen(false); toggleInspector() }
+        }}><PanelRight size={16} aria-hidden="true" />{labels.sidebar}</button>
       <button className="gm-button" type="button" aria-pressed={preferences.mapFocus}
         onClick={() => setPreferences((current) => ({ ...current, mapFocus: !current.mapFocus }))}>
         <Focus size={16} aria-hidden="true" />{t('Focar mapa', 'Focus map')}</button>
-      <button className="gm-button" type="button" aria-haspopup="dialog" onClick={() => setToolsOpen(true)}>
-        <SlidersHorizontal size={16} aria-hidden="true" />{t('Ferramentas da sessão', 'Session tools')}</button>
+      <button className="gm-button" type="button" aria-haspopup="dialog" onClick={() => setToolsOpen(true)}
+        aria-label={compact ? t('Ferramentas da sessão', 'Session tools') : undefined}>
+        <SlidersHorizontal size={16} aria-hidden="true" />{compact ? t('Sessão', 'Session') : t('Ferramentas da sessão', 'Session tools')}</button>
       <button className="gm-button gm-desk-reset" type="button" aria-label={t('Restaurar layout', 'Reset layout')}
         title={t('Restaurar layout', 'Reset layout')} onClick={() => setPreferences(defaults)}><RotateCcw size={16} aria-hidden="true" /></button>
     </div>
-    <div className="gm-board gm-desk-columns" ref={columns}
+    <div className="gm-board gm-desk-columns" ref={columns} data-roster-overlay={compact && rosterOpen || undefined}
       data-participants-open={openParticipants} data-sidebar-open={openSidebar}
       style={{ '--gm-desk-left': `${width('participants')}px`, '--gm-desk-right': `${width('sidebar')}px` } as CSSProperties}>
-      <div className="gm-desk-participants" id={panelIds.participants} hidden={!openParticipants}>{participants}</div>
+      <div className="gm-desk-participants" id={panelIds.participants} hidden={!openParticipants} onKeyDown={(event) => {
+        if (compact && event.key === 'Escape' && !event.defaultPrevented && !(event.target as HTMLElement).closest('[role=dialog]')) {
+          setRosterOpen(false)
+          document.querySelector<HTMLButtonElement>(`[aria-controls="${panelIds.participants}"]`)?.focus()
+        }
+      }}>{participants}</div>
       {handle('participants', openParticipants)}
       <div className="gm-desk-stage">{map}</div>
       {handle('sidebar', openSidebar)}

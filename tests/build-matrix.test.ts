@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import reference from '../docs/source-people.json';
 import classReference from '@vagabond/rulebook/class-reference.json';
+import { ancestries, classes, perks } from '@vagabond/rulebook/people';
+import { spells, alchemyItems } from '@vagabond/rulebook/magic';
+import { creatureProfiles } from '@vagabond/rulebook/creature-profiles';
+import { estimateSpell } from '@vagabond/domain/spell-calculator';
+import { suggestTrainings } from '@vagabond/domain/creation-suggestions';
 import { advanceLevel } from '@vagabond/domain/advance';
 import { deriveCharacter } from '@vagabond/domain/character';
 import { initialDecisions } from '@vagabond/domain/choices';
@@ -148,6 +153,164 @@ function complete(
 		weapons: [{ item: 'dagger', copy: 1, grip: '1h' }],
 	};
 }
+
+const previewCases = [
+	{ id: 'water-kindled', spell: 'aqua', discount: 1, mode: 'Natação' },
+	{ id: 'flame-kindled', spell: 'burn', discount: 1, damage: 'Fogo' },
+	{ id: 'frost-kindled', spell: 'freeze', discount: 1, damage: 'Frio' },
+	{ id: 'spark-kindled', spell: 'zap', discount: 1, damage: 'Choque' },
+	{ id: 'acid-kindled', spell: 'goop', discount: 1, damage: 'Ácido' },
+	{ id: 'air-kindled', spell: 'gust', discount: 1, manual: 'jetstream' },
+	{ id: 'lepus', speed: 5, manual: 'spry' },
+	{ id: 'kobold', trained: 'craft', dark: true, manual: 'trap-craft' },
+	{ id: 'harpy', spell: 'charm', castSkill: 'performance', voice: true, manual: 'harpy-flight' },
+	{ id: 'grimalkin', mode: 'Escalada', dark: true, perk: 'cat-like-reflexes' },
+	{ id: 'golem', armor: 1, immunity: 'Veneno', manual: 'false-life' },
+	{ id: 'fiend', spell: 'gas', castSkill: 'brawl', discount: 1, chosenSpell: true, dark: true },
+	{ id: 'changeling', trained: 'influence', manual: 'doppelgang' },
+	{ id: 'centaur', trainingChoice: 'medicine', slots: 2, speed: 5, manual: 'burden-bearer' },
+] satisfies {
+	id: string; spell?: string; discount?: number; damage?: string; mode?: string; manual?: string;
+	speed?: number; trained?: Skill; dark?: boolean; castSkill?: Skill; voice?: boolean;
+	perk?: string; armor?: number; immunity?: string; chosenSpell?: boolean; trainingChoice?: Skill; slots?: number;
+}[];
+
+const previewPairs = previewCases.flatMap((ancestry) => classes.map((heroClass) =>
+	({ label: ancestry.id + ' × ' + heroClass.id, ancestry, heroClass })));
+
+it('marca todos os povos e o Arlequim como Spellbook Preview e mantém apenas os dois talentos homebrew', () => {
+	expect(ancestries.filter(({ spellbookPreview }) => spellbookPreview).map(({ id }) => id).sort())
+		.toEqual(previewCases.map(({ id }) => id).sort());
+	expect(classes.filter(({ spellbookPreview }) => spellbookPreview).map(({ id }) => id)).toEqual(['jester']);
+	expect(perks.filter(({ homebrew }) => homebrew).map(({ id }) => id).sort()).toEqual(['infesting-burst', 'natural-instinct']);
+	for (const catalog of [spells, alchemyItems, creatureProfiles]) expect(catalog.some(({ homebrew }) => homebrew)).toBe(false);
+	expect(spells.find(({ id }) => id === 'missile')).toMatchObject({ name: 'Míssil Mágico', original: 'Missile', aliases: expect.arrayContaining(['Projéteis Arcanos']) });
+	expect(spells.find(({ id }) => id === 'hand')).toMatchObject({ name: 'Mão Mágica', original: 'Hand', aliases: expect.arrayContaining(['Mão Etérea']) });
+});
+
+it.each(previewPairs)('$label mantém os traços, escolhas e ficha exportável em todos os níveis', ({ ancestry, heroClass }) => {
+	const native = reference.ancestries.find(({ id }) => id === 'dwarf')!;
+	const printedClass = reference.classes.find(({ id }) => id === heroClass.id)
+		?? reference.classes.find(({ id }) => id === 'rogue')!;
+	const baseline = complete(native, printedClass, 4, false);
+	baseline.trainings = {};
+	const jester = heroClass.id === 'jester' ? { jesterPath: 'virtuoso' as const } : {};
+	const castSkill = ancestry.castSkill ?? (ancestry.spell && !heroClass.casting ? 'medicine' : undefined);
+	let state: Decisions = {
+		...baseline, ...jester, ancestry: ancestry.id, heroClass: heroClass.id,
+		ancestryCastSkill: castSkill, ancestryTraining: ancestry.trainingChoice ?? '',
+		spells: Object.fromEntries(Object.entries(baseline.spells)
+			.map(([slot, spell]) => [slot, spell === ancestry.spell ? 'missile' : spell])),
+	};
+	if (ancestry.chosenSpell) state.spells.ancestry = ancestry.spell!;
+	state = { ...state, ...suggestTrainings(state, deriveCharacter(state), () => 0) };
+	const control = deriveCharacter({ ...state, ancestry: 'orc', ancestryTraining: '', ancestryCastSkill: undefined });
+	for (let level = 1; level <= 10; level++) {
+		const sheet = deriveCharacter(state);
+		expect(sheet.issues).toEqual([]);
+		expect(sheet.level).toBe(level);
+		expect(sheet.ancestry?.spellbookPreview).toBe(true);
+		expect(sheet.speedBonus).toBe((ancestry.speed ?? 0)
+			+ (['barbarian', 'hunter'].includes(heroClass.id) ? 5 * Math.floor((level + 2) / 4) : 0));
+		expect(sheet.gear.armorRating).toBe(control.gear.armorRating + (ancestry.armor ?? 0));
+		expect(sheet.gear.slotBonus).toBe((ancestry.slots ?? 0)
+			+ (heroClass.slotsBonus ?? 0) * (heroClass.id === 'merchant' ? 1 + Math.floor((level - 1) / 3) : 1)
+			+ 2 * sheet.countPerk('pack-mule'));
+		if (ancestry.perk) expect(sheet.countPerk(ancestry.perk)).toBe(1);
+		if (ancestry.mode) expect(sheet.modes.filter(({ name }) => name === ancestry.mode)).toHaveLength(1);
+		if (ancestry.dark) expect(sheet.senses).toHaveLength(1);
+		if (ancestry.voice) expect(sheet.gear.castingEquipment).toMatchObject({ ready: true, voiceTrinket: true });
+		if (ancestry.manual) expect(sheet.traits).toContainEqual(expect.objectContaining({ id: ancestry.manual, englishText: expect.any(String) }));
+		const trained = ancestry.trained ?? ancestry.trainingChoice;
+		if (trained) {
+			expect(sheet.trainings.get(trained)?.filter((source) => source === sheet.ancestry?.name)).toHaveLength(1);
+		}
+		expect(sheet.damageImmunities).toEqual(ancestry.immunity ? [ancestry.immunity] : []);
+		expect(sheet.damageReduction).toEqual(ancestry.damage ? { damage: ancestry.damage, amount: Math.ceil(level / 2) }
+			: ancestry.chosenSpell ? { spellId: ancestry.spell, amount: Math.ceil(level / 2) } : undefined);
+		if (ancestry.spell) {
+			const matching = sheet.spells.filter(({ entry }) => entry.id === ancestry.spell);
+			expect(matching).toHaveLength(1);
+			expect(matching[0].casts.map(({ id }) => id)).toEqual([castSkill ?? heroClass.casting?.skill]);
+			expect(sheet.spells.filter(({ ancestryDeliveryDiscount }) => ancestryDeliveryDiscount).map(({ entry }) => entry.id))
+				.toEqual(ancestry.discount ? [ancestry.spell] : []);
+			const spellId = ancestry.spell;
+			const draft = { spellId, delivery: 'cube', mode: 'effect' } as const;
+			const estimate = estimateSpell(sheet, draft);
+			expect(estimate?.cast.discount).toBe(ancestry.discount ?? 0);
+			expect(estimateSpell(sheet, { ...draft, delivery: 'touch' })?.cast.discount).toBe(0);
+			const other = sheet.spells.find(({ entry }) => entry.id !== spellId);
+			if (other) expect(estimateSpell(sheet, { ...draft, spellId: other.entry.id })?.cast.discount).toBe(0);
+		}
+		const stored = readCharacterBackup(serializeSheet(state, level % 2 === 0));
+		expect(stored).toMatchObject({ backup: { character: { level } } });
+		if ('backup' in stored) expect(JSON.parse(JSON.stringify(stored.backup.state))).toEqual(JSON.parse(JSON.stringify(state)));
+		if (level === 10) break;
+		const options = deriveCharacter(state, {}).previewChoices!;
+		const chosen: LevelChoices = {
+			stat: options.statOptions.includes('luck') ? 'luck' : options.statOptions[0],
+			spell: options.spellOptions[0]?.id,
+			formula: deriveCharacter(state, {}).formulaOptions?.[0]?.id,
+			jesterFinale: heroClass.id === 'jester' && level === 9 ? 'climax' : undefined,
+		};
+		for (const { field, options: grants } of options.perks) {
+			const perk = grants.find(({ id }) => id === 'tough') ?? grants.find(({ choice }) => !choice);
+			if (perk) chosen[field] = { id: perk.id };
+		}
+		chosen.training = deriveCharacter(state, chosen).previewChoices?.trainingOptions[0];
+		const next = advanceLevel(state, level + 1, chosen);
+		expect(next, 'Avanço até ' + (level + 1)).not.toBe(state);
+		state = next;
+	}
+});
+
+it('valida as escolhas obrigatórias e restringe a afinidade infernal ao feitiço selecionado', () => {
+	const harpy = deriveCharacter({ ...initialDecisions, ancestry: 'harpy' });
+	expect(harpy.issues).toContainEqual(expect.objectContaining({ field: 'ancestryCastSkill', severity: 'pending' }));
+	const fiend = deriveCharacter({ ...initialDecisions, ancestry: 'fiend', spells: { ancestry: 'ward' } });
+	expect(fiend.issues).toContainEqual(expect.objectContaining({ field: 'spell-ancestry', severity: 'error' }));
+	const centaur = deriveCharacter({ ...initialDecisions, ancestry: 'centaur', ancestryTraining: 'arcana' });
+	expect(centaur.issues).toContainEqual(expect.objectContaining({ field: 'ancestryTraining', severity: 'error' }));
+	for (const spell of ['burn', 'frostburn', 'gas']) {
+		const sheet = deriveCharacter({ ...initialDecisions, ancestry: 'fiend', heroClass: 'wizard', ancestryCastSkill: 'medicine',
+			spells: { ancestry: spell, 'class-1': 'erupt' } });
+		expect(sheet.damageReduction).toEqual({ spellId: spell, amount: 1 });
+		expect(sheet.spells.find(({ entry }) => entry.id === spell)?.casts[0]?.id).toBe('medicine');
+		expect(estimateSpell(sheet, { spellId: spell, delivery: 'glyph', mode: 'effect' })).toMatchObject({ prep: { discount: 1 }, cast: { discount: 0 } });
+		expect(estimateSpell(sheet, { spellId: spell, delivery: 'imbue', mode: 'effect' })).toMatchObject({ prep: { discount: 0 }, cast: { discount: 1 } });
+		expect(estimateSpell(sheet, { spellId: 'erupt', delivery: 'cube', mode: 'effect' })?.cast.discount).toBe(0);
+	}
+	const duplicateTraining = deriveCharacter({ ...initialDecisions, ancestry: 'changeling', heroClass: 'sorcerer' });
+	expect(duplicateTraining.trainings.get('influence')).toEqual(['Dúplice', 'Feiticeiro']);
+	expect(duplicateTraining.skillList.filter(({ id, trained }) => id === 'influence' && trained)).toHaveLength(1);
+});
+
+it('seleciona a perícia da classe para a Conjuração ancestral, sem substituir uma escolha explícita', () => {
+	const fiend = { ...initialDecisions, ancestry: 'fiend', spells: { ancestry: 'frostburn' } };
+	for (const [heroClass, skill] of [['wizard', 'arcana'], ['sorcerer', 'influence']] as const) {
+		const sheet = deriveCharacter({ ...fiend, heroClass });
+		expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'ancestryCastSkill' }));
+		expect(sheet.spells[0].casts).toMatchObject([{ id: skill }]);
+	}
+	const override = deriveCharacter({ ...fiend, heroClass: 'wizard', ancestryCastSkill: 'brawl' });
+	expect(override.spells[0].casts).toMatchObject([{ id: 'brawl' }]);
+});
+
+it.each(previewCases.filter(({ id }) => id.endsWith('-kindled')))('$id aceita uma perícia escolhida para o feitiço fixo', ({ id, spell }) => {
+	const state = { ...initialDecisions, ancestry: id };
+	const pending = deriveCharacter({ ...state, heroClass: 'barbarian' });
+	expect(pending.issues).toContainEqual(expect.objectContaining({ field: 'ancestryCastSkill', severity: 'pending' }));
+	expect(pending.spells[0]).toMatchObject({ entry: { id: spell }, ancestryDeliveryDiscount: 1, casts: [] });
+	for (const [heroClass, ancestryCastSkill, expected] of [
+		['barbarian', 'melee', 'melee'],
+		['sorcerer', undefined, 'influence'],
+		['sorcerer', 'brawl', 'brawl'],
+	] as const) {
+		const sheet = deriveCharacter({ ...state, heroClass, ancestryCastSkill });
+		expect(sheet.spells[0]).toMatchObject({ entry: { id: spell }, ancestryDeliveryDiscount: 1, casts: [{ id: expected }] });
+		expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'ancestryCastSkill' }));
+	}
+});
 
 const pairs = reference.ancestries.flatMap((ancestry, ai) =>
 	reference.classes.map((heroClass, ci) => ({
@@ -514,7 +677,7 @@ it('preserva as decisões, cálculos e termos consultáveis ao exportar Hazel em
 		),
 	).toEqual([
 		['Fortitude', 12],
-		['Reflexos', 9],
+		['Reflexo', 9],
 		['Vontade', 14],
 	]);
 	expect(
@@ -531,7 +694,7 @@ it('preserva as decisões, cálculos e termos consultáveis ao exportar Hazel em
 	]);
 	for (const [id, namePt, nameEn] of [
 		['melee', 'Armas Brancas', 'Melee'],
-		['finesse', 'Finesse', 'Finesse'],
+		['finesse', 'Acuidade', 'Finesse'],
 		['ranged', 'Pontaria', 'Ranged'],
 	]) {
 		expect(portuguese.pericias).toContainEqual(
@@ -592,17 +755,6 @@ const printedPacks = [
 	['watchman', 33],
 ] as const;
 
-// Fixtures record a table ruling where the printed listing lacks a usable slot count.
-// This permits exercise of the real pack and export without treating the ruling as RAW.
-const unclearSlots: Partial<Record<string, Record<string, string>>> = {
-	blacksmith: { 'slots-materials:5000': '1' },
-	cook: { 'slots-ingredients:10000': '1' },
-	hermit: { 'slots-materials:5000': '1' },
-	noble: { 'noble-ammo': 'container' },
-	physician: { 'slots-materials:5000': '1' },
-	spy: { 'slots-garrote': '1' },
-};
-
 describe('36 opções de pacote completas, com riqueza impressa', () => {
 	it.each(printedPacks)('%s funciona no motor e no JSON', (pack, silver) => {
 		const state: Decisions = {
@@ -627,7 +779,6 @@ describe('36 opções de pacote completas, com riqueza impressa', () => {
 			},
 			pack,
 			backpack: 'backpack',
-			rulings: unclearSlots[pack] ?? {},
 		};
 		const result = deriveCharacter(state);
 		expect(result.issues).toEqual([]);
@@ -663,7 +814,7 @@ describe('36 opções de pacote completas, com riqueza impressa', () => {
 // p. 92: spell list, reconciled against the descriptions on pp. 92–98.
 const printedSpellIds =
 	`adhere amplify animate apoplex aqua babble beast bless blink burn charm color
-  confuse control cure disintegrate dispel enchant enflesh erupt exalt fade fear fog forge freeze frostburn
+  confuse cure disintegrate dispel enchant enflesh erupt fade fear fog forge freeze frostburn
   gas goop guide gust hold hymn junk kinesis knock leech levitate life light mend mirage moon morph mute
   polymorph portal raise rust shade shrink sleep speak sprout tempo terraform truth ward zap`.split(
 		/\s+/,
@@ -844,6 +995,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 	const druid = reference.classes.find(({ id }) => id === 'druid')!;
 	const state = complete(elf, druid, 4, false);
 	state.spells.elf = 'polymorph';
+	state.elfSkill = 'finesse';
 	expect(deriveCharacter(state).issues).toContainEqual(
 		expect.objectContaining({ field: 'spell-overlap' }),
 	);
@@ -865,8 +1017,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 	).toEqual([
 		expect.objectContaining({ id: 'survival', difficulty: 12 }),
 		expect.objectContaining({
-			id: 'survival',
-			difficulty: 12,
+			id: 'finesse',
 			discount: 1,
 		}),
 	]);
@@ -876,7 +1027,10 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 		rulings: { 'spell-overlap': 'elf-replacement' },
 		spells: { ...state.spells, 'elf-replacement': 'ward' },
 	};
-	const elfSheet = JSON.parse(serializeSheet(elfReplacement));
+	const backup = serializeSheet(elfReplacement);
+	const reimported = readCharacterBackup(backup);
+	expect(reimported).toMatchObject({ backup: { state: { elfSkill: 'finesse' } } });
+	const elfSheet = JSON.parse(backup);
 	expect(
 		elfSheet.magia.feiticos.map(({ id }: { id: string }) => id).sort(),
 	).toEqual(['burn', 'polymorph', 'ward']);
@@ -885,8 +1039,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 			.conjuracoes,
 	).toContainEqual(
 		expect.objectContaining({
-			id: 'survival',
-			difficulty: 12,
+			id: 'finesse',
 			discount: 1,
 		}),
 	);

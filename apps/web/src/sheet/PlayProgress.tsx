@@ -3,7 +3,7 @@ import Button from '@mui/material/Button'
 import { ChevronUp, PencilLine } from 'lucide-react'
 import type { Perk } from '@vagabond/rulebook/people'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
-import { perkById } from '@vagabond/domain/abilities'
+import { perkById, perkRequirementsForSlot } from '@vagabond/domain/abilities'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Character } from '@vagabond/domain/character'
 import { beingTypes, money } from '@vagabond/domain/choices'
@@ -12,44 +12,34 @@ import { initialProgress, jesterFinales, supportedLevel } from '@vagabond/domain
 import type { LevelChoices, ProgressState } from '@vagabond/domain/progress'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
-import { integerOptions, QuantityField, Section, SelectField, TextBlocks } from './controls'
+import { EditorSection, integerOptions, QuantityField, SelectField, TextBlocks } from './controls'
 import { displayName, useLanguage, useT } from './language'
 import { skillOptions, statOptions } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
 import { SpellPicker } from './SpellPicker'
-import { HomebrewPerkMarker } from './PerkIndicators'
-import { perkSourceText } from './perk-text'
+import { PerkPurposeIcons, perkSelectOptions, usePerkCatalogChoices } from './PerkIndicators'
+import { perkRequirementText, perkSourceText } from './perk-text'
+import { CatalogChooser } from './CatalogChooser'
+import { nightRpgPreview } from './night-rpg-preview'
+import { FormulaDetails, useFormulaCatalogChoices } from './FormulaText'
+import { alchemyItems } from '@vagabond/rulebook/magic'
 
-export function CreateLevelPicker({ level, setLevel }: { level: number; setLevel: (level: number) => void }) {
-  const t = useT()
-  const [open, setOpen] = useState(false)
-  const label = t('Editar nível', 'Edit level')
-  return <div className="character-creation-level">
-    <span className="character-edition">{t(`Nível ${level}`, `Level ${level}`)}</span>
-    <button className="character-level-edit" type="button" aria-label={label} title={label} aria-haspopup="dialog"
-      onClick={() => setOpen(true)}><PencilLine size={15} aria-hidden="true" /></button>
-    {open && <PlayDialog title={label} open onClose={() => setOpen(false)}>
-      <label className="field">{t('Nível do personagem', 'Character level')}
-        <select value={level} onChange={(event) => {
-          setLevel(Number(event.currentTarget.value))
-          setOpen(false)
-        }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
-      </label>
-    </PlayDialog>}
-  </div>
-}
+const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
 
-export function CreateProgress({ state, sheet, change }: {
-  state: Decisions; sheet: Character; change: (progress: ProgressState) => void
+export function CreateProgress({ state, sheet, awaitingBase, change }: {
+  state: Decisions; sheet: Character; awaitingBase: boolean; change: (progress: ProgressState) => void
 }) {
   const t = useT()
-  if (sheet.level <= 1) return null
-
   const progress = state.progress ?? initialProgress
   const advances = progress.advances ?? []
-  return <Section id="progressao" title={t('Avanços de nível', 'Level advancements')}>
+  if (!advances.length) return null
+  if (awaitingBase) return <EditorSection id="progressao" issues={sheet.issues} blocked title={t('Avanços de nível', 'Level advancements')}>
+    <p className="quiet">{t('Conclua a ficha de nível 1 para liberar os avanços.', 'Complete the level 1 sheet to unlock advancements.')}</p>
+  </EditorSection>
+
+  return <EditorSection id="progressao" issues={sheet.issues} blocked={!sheet.heroClass} title={t('Avanços de nível', 'Level advancements')}>
     {!sheet.heroClass && <p className="quiet">{t('Escolha uma classe para preencher os avanços.', 'Choose a class to fill in advancements.')}</p>}
-    {sheet.heroClass && advances.length > 0 && <div className="creation-levels">
+    {sheet.heroClass && <div className="creation-levels">
       {advances.map(({ choices }, index) => {
         const level = index + 2
         const pending = sheet.issues.some((issue) => issue.area === 'progressao' && issue.field.startsWith(`level-${level}-`))
@@ -61,7 +51,7 @@ export function CreateProgress({ state, sheet, change }: {
         </details>
       })}
     </div>}
-  </Section>
+  </EditorSection>
 }
 
 function CreateLevel({ state, progress, index, choices, change }: {
@@ -82,30 +72,42 @@ type ProgressProps = {
   state: Decisions; sheet: Character; onXp: (xp: number) => void
   onAdvance: (level: number, choices: LevelChoices) => void
   advanceGate?: { allowed: boolean; explanation: string }
+  onSetCreationLevel?: (level: number) => void
 }
 
-export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate }: ProgressProps) {
+export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate, onSetCreationLevel }: ProgressProps) {
   const t = useT()
   const xpButton = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<'xp' | 'level'>()
   const xp = state.progress?.xp ?? 0
-  const level = t(`Nível ${sheet.level}`, `Level ${sheet.level}`)
+  const displayedLevel = onSetCreationLevel ? 1 + (state.progress?.advances?.length ?? 0) : sheet.level
+  const level = t(`Nível ${displayedLevel}`, `Level ${displayedLevel}`)
   const close = () => setDialog(undefined)
   return <div className="character-progress">
-    {sheet.level < supportedLevel ? <button className="character-edition" type="button" aria-haspopup="dialog"
+    {onSetCreationLevel || sheet.level < supportedLevel ? <button className="character-edition" type="button" aria-haspopup="dialog"
+      aria-label={onSetCreationLevel ? t('Editar nível', 'Edit level') : undefined}
       onClick={() => setDialog('level')}>{level}<ChevronUp size={15} aria-hidden="true" /></button>
       : <span className="character-edition">{level}</span>}
-    <button ref={xpButton} className="character-xp" type="button" aria-haspopup="dialog"
-      aria-label={t(`Editar XP · ${xp} XP`, `Edit XP · ${xp} XP`)} onClick={() => setDialog('xp')}>
+    <button ref={xpButton} className="character-xp" type="button" aria-haspopup={onSetCreationLevel ? undefined : 'dialog'}
+      aria-label={onSetCreationLevel ? undefined : t(`Editar XP · ${xp} XP`, `Edit XP · ${xp} XP`)}
+      disabled={!!onSetCreationLevel} onClick={() => setDialog('xp')}>
       {xp} XP<PencilLine size={13} aria-hidden="true" />
     </button>
     {dialog === 'xp' && <XpEditor xp={xp} close={close} save={onXp} />}
-    {dialog === 'level' && <AdvanceEditor state={state} sheet={sheet} close={close} gate={advanceGate} save={(choices) => {
+    {dialog === 'level' && (onSetCreationLevel ?
+      <PlayDialog title={t('Editar nível', 'Edit level')} open onClose={close}>
+        <label className="field">{t('Nível do personagem', 'Character level')}
+          <select value={displayedLevel} onChange={(event) => {
+            onSetCreationLevel(Number(event.currentTarget.value))
+            close()
+          }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
+        </label>
+      </PlayDialog> : <AdvanceEditor state={state} sheet={sheet} close={close} gate={advanceGate} save={(choices) => {
       const next = sheet.level + 1
       onAdvance(next, choices)
       close()
       if (next === supportedLevel) requestAnimationFrame(() => xpButton.current?.focus())
-    }} />}
+    }} />)}
   </div>
 }
 
@@ -178,12 +180,14 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
   const english = language === 'en'
   const options = preview.previewChoices!
   const level = preview.level
-  const advancePerkLabels = { perk: t('Talento', 'Perk'), fightingStyle: t('Estilo de combate', 'Fighting Style') }
+  const advancePerkLabels = { perk: t('Habilidade geral', 'Perk'), fightingStyle: t('Estilo de combate', 'Fighting Style') }
   const perkFields = (['perk', 'fightingStyle'] as const).flatMap((field) => {
     const choicesForField = options.perks.find((entry) => entry.field === field)
-    return choicesForField ?? (choices[field] ? [{ field, options: [] }] : [])
+    return choicesForField ?? (choices[field] ? [{ field, options: [], unavailable: [] }] : [])
   })
   const classFeatures = preview.features.filter((feature) => feature.level === level)
+  const formulaChoices = useFormulaCatalogChoices()
+  const chosenFormula = choices.formula ? (preview.formulaOptions ?? []).find(({ id }) => id === choices.formula) ?? alchemyById.get(choices.formula) : undefined
   return <>
     <AdvanceGains sheet={sheet} preview={preview} state={state} />
     {(options.statOptions.length > 0 || choices.stat) && <SelectField id={`${prefix}-stat`} label={t('Atributo a aumentar', 'Stat to increase')}
@@ -196,12 +200,19 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
       ]} onChange={(id) => update({ jesterFinale: jesterFinales.find((finale) => finale === id) })} />}
     {(options.spellOptions.length > 0 || choices.spell) && <SpellPicker id={`${prefix}-spell`} label={t('Novo feitiço de classe', 'New class spell')}
       value={choices.spell ?? ''} available={({ id }) => options.spellOptions.some((entry) => entry.id === id)}
-      canRoll={({ id }) => options.spellOptions.some((entry) => entry.id === id)} onChange={(id) => update({ spell: id || undefined })} />}
-    {(!!preview.formulaOptions?.length || choices.formula) && <SelectField id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')}
-      value={choices.formula ?? ''} options={(preview.formulaOptions ?? []).map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: money(entry.price, english) }))}
-      onChange={(id) => update({ formula: id || undefined })} />}
-    {perkFields.map(({ field, options: perks }) => <LevelPerk key={field} prefix={prefix} field={field} label={advancePerkLabels[field]}
-      perks={perks} value={choices[field]} preview={preview} change={(value) => update({ [field]: value })} />)}
+      canRoll={({ id }) => options.spellOptions.some((entry) => entry.id === id)} onChange={(id) => update({ spell: id || undefined })}
+      summary={preview.spells.find(({ choiceSlot }) => choiceSlot === `level-${level}`)} />}
+    {(!!preview.formulaOptions?.length || choices.formula) && (nightRpgPreview
+      ? <CatalogChooser id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')} kind="alchemy" value={choices.formula ?? ''}
+        randomLabel={t('Sortear fórmula', 'Randomize formula')} emptyText={t('Nenhuma fórmula elegível', 'No eligible formulas')}
+        choices={formulaChoices(preview.formulaOptions ?? [])}
+        selected={chosenFormula && <FormulaDetails key={chosenFormula.id} entry={chosenFormula} />}
+        onChange={(id) => update({ formula: id || undefined })} />
+      : <SelectField id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')}
+        value={choices.formula ?? ''} options={(preview.formulaOptions ?? []).map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: money(entry.price, english) }))}
+        onChange={(id) => update({ formula: id || undefined })} />)}
+    {perkFields.map(({ field, options: perks, unavailable }) => <LevelPerk key={field} prefix={prefix} field={field} label={advancePerkLabels[field]}
+      perks={perks} unavailable={unavailable} value={choices[field]} preview={preview} change={(value) => update({ [field]: value })} />)}
     {(options.trainingOptions.length > 0 || choices.training) && <SelectField id={`${prefix}-training`} label={t('Novo treino de Razão', 'New Reason training')}
       value={choices.training ?? ''} options={skillOptions(english).filter(({ id }) => options.trainingOptions.includes(id))}
       onChange={(id) => update({ training: (id || undefined) as LevelChoices['training'] })} />}
@@ -209,6 +220,7 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
       id: feature.id, name: displayName(language, feature),
       text: english ? feature.englishText ?? englishPeopleText[`${feature.page}:${feature.original}`] ?? feature.text : feature.text,
       source: classOrigin && perkSourceText(language, classOrigin, feature.level),
+      indicator: <PerkPurposeIcons entry={feature} />,
     }))} />}
     {preview.issues.some(({ severity, area, field }) => severity === 'error' && area === 'progressao' && field.startsWith(`level-${level}-`)) &&
       <p role="status" className="warning">{t('Revise as escolhas indisponíveis para este nível.', 'Review the unavailable choices for this level.')}</p>}
@@ -224,19 +236,19 @@ function AdvanceGains({ sheet, preview, state }: { sheet: Character; preview: Ch
   const { sneakAttackDice } = sheet
   const { sneakAttackDice: nextSneakAttackDice } = preview
   const gains = [
-    { name: t('PV máximos', 'Max HP'), before: resources.maxHp, after: next.maxHp },
-    { name: t('Mana máxima', 'Max Mana'), before: resources.maxMana, after: next.maxMana },
-    { name: t('Limite por feitiço', 'Casting limit'), before: castMax, after: nextCastMax },
-    { name: t('Espaços na carga', 'Carrying slots'), before: sheet.gear.capacity, after: preview.gear.capacity },
-    { name: t('Ataque furtivo', 'Sneak Attack'), before: sneakAttackDice && `${sneakAttackDice}d4`, after: nextSneakAttackDice && `${nextSneakAttackDice}d4` },
+    { id: 'hp', name: t('PV máximos', 'Max HP'), before: resources.maxHp, after: next.maxHp },
+    { id: 'mana', name: t('Mana máxima', 'Max Mana'), before: resources.maxMana, after: next.maxMana },
+    { id: 'mana', name: t('Limite por feitiço', 'Casting limit'), before: castMax, after: nextCastMax },
+    { id: 'load', name: t('Espaços na carga', 'Carrying slots'), before: sheet.gear.capacity, after: preview.gear.capacity },
+    { id: 'sneak', name: t('Ataque furtivo', 'Sneak Attack'), before: sneakAttackDice && `${sneakAttackDice}d4`, after: nextSneakAttackDice && `${nextSneakAttackDice}d4` },
   ].filter(({ before, after }) => after != null && before !== after)
-  return gains.length > 0 && <dl className="advance-gains">{gains.map(({ name, before, after }) => <div key={name}>
+  return gains.length > 0 && <dl className="advance-gains">{gains.map(({ id, name, before, after }) => <div key={name} data-resource={id}>
     <dt>{name}</dt><dd>{before ?? '—'} <span aria-hidden="true">→</span><strong>{after}</strong></dd>
   </div>)}</dl>
 }
 
-function LevelPerk({ prefix, field, label, perks, value, preview, change }: {
-  prefix: string; field: 'perk' | 'fightingStyle'; label: string; perks: Perk[]
+function LevelPerk({ prefix, field, label, perks, unavailable, value, preview, change }: {
+  prefix: string; field: 'perk' | 'fightingStyle'; label: string; perks: Perk[]; unavailable: Perk[]
   value?: PerkDecision; preview: Character; change: (value: PerkDecision | undefined) => void
 }) {
   const t = useT()
@@ -244,26 +256,35 @@ function LevelPerk({ prefix, field, label, perks, value, preview, change }: {
   const english = language === 'en'
   const entry = value && perkById.get(value.id)
   const slot = `level-${preview.level}${field === 'fightingStyle' ? '-fighter' : ''}`
-  const options = perks.map((item) => ({ id: item.id, name: displayName(language, item) }))
-    .sort((a, b) => a.name.localeCompare(b.name, language))
+  const perkSlot = field === 'fightingStyle' ? { mode: 'fighter' as const } : undefined
+  const options = perkSelectOptions(perks, language, perkSlot, unavailable)
+  const perkChoices = usePerkCatalogChoices()
+  const requirements = entry && perkRequirementsForSlot(entry, perkSlot).map((rule) => perkRequirementText(rule, language))
   const variants = entry?.choice === 'attribute' ? statOptions(english).filter(({ id }) => id === value?.variant || (preview.attributes[id] ?? 7) < 7)
     : entry?.choice === 'training' ? skillOptions(english).filter(({ id }) => id === value?.variant || !preview.trainings.has(id))
       : entry?.choice === 'being-type' ? Object.entries(beingTypes).filter(([id]) => !preview.perks.some((perk) =>
         perk.slot !== slot && perk.entry.id === entry.id && perk.decision?.variant === id))
         .map(([id, name]) => ({ id, name: t(name, `${id[0].toUpperCase()}${id.slice(1)}`) })) : []
   const selectVariant = (variant: string) => { if (value) change({ ...value, variant: variant || undefined }) }
+  const details = entry && <TextBlocks entries={[{
+    id: entry.id, name: displayName(language, entry),
+    indicator: <PerkPurposeIcons entry={entry} source />,
+    text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
+    related: !!requirements?.length && <p className="quiet"><strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}</p>,
+  }]} />
+  const reasonSlot = { id: slot, label: '', mode: perkSlot?.mode ?? 'normal' as const }
   return <div className="advance-perk">
-    <SelectField id={`${prefix}-${field}`} label={label} value={value?.id ?? ''} options={options}
+    {nightRpgPreview ? <CatalogChooser id={`${prefix}-${field}`} label={label} kind="perks" value={value?.id ?? ''}
+      randomLabel={t('Sortear habilidade', 'Randomize perk')} emptyText={t('Nenhuma habilidade elegível', 'No eligible perks')}
+      choices={perkChoices([...perks, ...unavailable], perkSlot, (item) => unavailable.includes(item) ? preview.perkReasons(item, reasonSlot) : [])}
+      selected={details} onChange={(id) => change(id ? { id } : undefined)} />
+    : <><SelectField id={`${prefix}-${field}`} label={label} value={value?.id ?? ''} options={options} catalog menuMaxHeight="42dvh"
       onChange={(id) => change(id ? { id } : undefined)} />
-    {entry?.choice === 'spell' ? <SpellPicker id={`${prefix}-${field}-variant`} label={t('Feitiço do talento', 'Perk spell')}
+    {details}</>}
+    {entry?.choice === 'spell' ? <SpellPicker id={`${prefix}-${field}-variant`} label={t('Feitiço da habilidade', 'Perk spell')}
       value={value?.variant ?? ''} available={({ id }) => !preview.spells.some(({ entry }) => entry.id === id)}
-      canRoll={() => true} onChange={selectVariant} />
-      : entry?.choice && <SelectField id={`${prefix}-${field}-variant`} label={t('Escolha do talento', 'Perk choice')}
+      canRoll={() => true} onChange={selectVariant} summary={preview.spells.find(({ choiceSlot }) => choiceSlot === `perk-${slot}`)} />
+      : entry?.choice && <SelectField id={`${prefix}-${field}-variant`} label={t('Escolha da habilidade', 'Perk choice')}
         value={value?.variant ?? ''} options={variants} onChange={selectVariant} />}
-    {entry && <TextBlocks entries={[{
-      id: entry.id, name: t('Efeito do talento', 'Perk effect'),
-      indicator: entry.homebrew && <HomebrewPerkMarker />,
-      text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
-    }]} />}
   </div>
 }

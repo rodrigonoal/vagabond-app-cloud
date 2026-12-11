@@ -1,8 +1,13 @@
 import { expect, test } from '@playwright/test'
+import { titleCase } from '@vagabond/rulebook/editorial-names'
+import { ancestries } from '@vagabond/rulebook/people'
 import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
-import { openNavigation } from './account-navigation'
+import { enableGmAccount, openNavigation, switchNavigationLanguage } from './account-navigation'
+import { chooseReferenceCategory } from './reference-navigation'
+import { chooseCatalog, openCatalog } from './catalog'
+import { consultPerks } from './perk-visibility'
 
 async function openPlaySheet(page: Page, choices = buyer) {
   await page.addInitScript((draft) => {
@@ -20,11 +25,38 @@ async function openPlaySheet(page: Page, choices = buyer) {
 test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/#referencia-ancestralidades')
-  const nav = page.getByRole('navigation', { name: 'Catálogos de regras' })
-  await expect(nav.getByRole('link')).toHaveText(['Ancestralidades', 'Classes', 'Talentos', 'Alquimia', 'Feitiços', 'Bestiário'])
+  const trigger = page.getByRole('button', { name: 'Categorias Ancestralidades', exact: true })
+  const menu = page.getByRole('menu', { name: 'Categorias', exact: true })
+  await expect(trigger).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('navigation', { name: 'Catálogos de regras' })).toHaveCount(0)
+  await expect(menu).toBeHidden()
+  await trigger.press('Enter')
+  await expect(menu.getByRole('menuitem')).toHaveText(['Ancestralidades', 'Classes', 'Habilidades Gerais', 'Alquimia', 'Feitiços', 'Bestiário'])
+  const selected = menu.getByRole('menuitem', { name: 'Ancestralidades', exact: true })
+  await expect(selected).toBeFocused()
+  await expect(selected).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await expect(menu).toBeVisible()
+  await page.mouse.click(4, 4)
+  await expect(menu).toBeHidden()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   const ancestries = page.getByRole('list', { name: 'Ancestralidades' })
-  await expect(ancestries.getByRole('listitem')).toHaveCount(7)
-  await expect(ancestries.getByRole('img')).toHaveCount(7)
+  await expect(ancestries.getByRole('listitem')).toHaveCount(21)
+  await expect(ancestries.getByRole('heading', { name: 'Dúplice', exact: true })).toBeVisible()
+  await expect(ancestries.getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(14)
+  const previewCard = ancestries.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Centauro', exact: true }) })
+  await expect(previewCard.locator('.reference-marker-ancestry + [aria-label="Spellbook Preview"]')).toBeVisible()
+  await expect(ancestries.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Anão', exact: true }) })
+    .getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
+  const markers = ancestries.locator('.reference-marker-ancestry')
+  await expect(markers).toHaveCount(21)
+  const appearances = await markers.evaluateAll((items) => items.map((item) => ({
+    symbol: item.querySelector('svg')?.innerHTML, color: getComputedStyle(item).color,
+  })))
+  expect(new Set(appearances.map(({ symbol }) => symbol)).size).toBe(21)
+  expect(new Set(appearances.map(({ color }) => color)).size).toBe(21)
   await expect(ancestries.getByRole('img', { name: 'Afinidade mágica' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('searchbox')).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('status')).toBeEmpty()
@@ -34,17 +66,23 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await expect(page.getByRole('button', { name: 'Ver ancestralidade Anão' })).toBeFocused()
 
   await page.getByRole('button', { name: 'Ver ancestralidade Elfo' }).click()
-  await expect(page.getByRole('dialog', { name: 'Elfo' })).toContainText('Use a perícia de conjuração da sua classe')
+  await expect(page.getByRole('dialog', { name: 'Elfo' })).toContainText('pode Conjurá-lo com uma perícia de sua escolha')
   await page.keyboard.press('Escape')
 
-  await nav.getByRole('link', { name: 'Bestiário', exact: true }).click()
+  await trigger.press('Enter')
+  await page.keyboard.press('End')
+  await expect(menu.getByRole('menuitem', { name: 'Bestiário', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(menu).toBeHidden()
   await expect(page).toHaveURL(/#referencia-bestiario$/)
+  await expect(page.getByRole('main')).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Bestiário', exact: true, level: 1 })).toBeVisible()
-  await openNavigation(page)
-  await page.getByRole('button', { name: 'EN — English' }).click()
-  const englishNav = page.getByRole('navigation', { name: 'Rules catalogs' })
-  await expect(englishNav.getByRole('link')).toHaveText(['Ancestries', 'Classes', 'Perks', 'Alchemy', 'Spells', 'Bestiary'])
-  await expect(englishNav.getByRole('link', { name: 'Bestiary', exact: true })).toHaveAttribute('aria-current', 'page')
+  await switchNavigationLanguage(page)
+  await page.getByRole('button', { name: 'Categories Bestiary', exact: true }).click()
+  const englishMenu = page.getByRole('menu', { name: 'Categories', exact: true })
+  await expect(englishMenu.getByRole('menuitem')).toHaveText(['Ancestries', 'Classes', 'Perks', 'Alchemy', 'Spells', 'Bestiary'])
+  await expect(englishMenu.getByRole('menuitem', { name: 'Bestiary', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'Bestiary', exact: true, level: 1 })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Browse' }).locator('option:checked')).toHaveText('Polymorph')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -57,6 +95,53 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await page.getByRole('link', { name: 'Player Guide', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search rules' }).fill('Relics And Bonding')
   await expect(page.getByText('Relics And Bonding', { exact: true })).toBeVisible()
+})
+
+test('troca o seletor de categorias pelas abas sem mudar de página', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 800 })
+  await page.goto('/#referencia-talentos')
+  const trigger = page.getByRole('button', { name: 'Categorias Habilidades Gerais', exact: true })
+  const menu = page.getByRole('menu', { name: 'Categorias', exact: true })
+  await expect(trigger).toBeVisible()
+  await trigger.click()
+  await expect(menu.getByRole('menuitem')).toHaveCount(6)
+
+  await page.setViewportSize({ width: 769, height: 800 })
+  await expect(menu).toBeHidden()
+  await expect(trigger).toHaveCount(0)
+  await expect(page).toHaveURL(/#referencia-talentos$/)
+  const tabs = page.getByRole('navigation', { name: 'Catálogos de regras', exact: true })
+  await expect(tabs.getByRole('link')).toHaveCount(6)
+  await expect(tabs.getByRole('link', { name: 'Habilidades Gerais', exact: true })).toHaveAttribute('aria-current', 'page')
+  expect(await tabs.getByRole('link').evaluateAll(links => new Set(links.map(link => link.getBoundingClientRect().top)).size)).toBe(1)
+  await page.setViewportSize({ width: 430, height: 800 })
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('não abre o catálogo de itens do mestre sem acesso ao modo mestre', async ({ page }) => {
+  await page.goto('/#gm-referencia-itens-magicos/deck-of-many-things')
+  await openNavigation(page)
+  await expect(page.getByRole('link', { name: 'Ficha', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { name: 'Referência do Mestre', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: /baralho das muitas coisas/i })).toHaveCount(0)
+})
+
+test('busca e lê descrições sem login no Bestiário do jogador', async ({ page }) => {
+  await page.goto('/#referencia-bestiario')
+  await page.getByRole('button', { name: 'Ver ficha de Coruja', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Coruja' }).getByText(/asas abafam o ruído do voo/i)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('combobox', { name: 'Consultar' }).selectOption('summon')
+  const search = page.getByRole('searchbox', { name: 'Buscar criaturas' })
+  for (const [name, term] of [['Almiraj', 'coelho grande'], ['Achaierai', 'ave enorme'], ['Ankheg', 'tamanho de uma montaria']]) {
+    await search.fill(term)
+    await page.getByRole('button', { name: `Ver ficha de ${name}`, exact: true }).click()
+    const profile = page.getByRole('dialog', { name })
+    await expect(profile.getByText(term)).toBeVisible()
+    await expect(profile.getByRole('link', { name: 'Referência visual: Pathfinder' }))
+      .toHaveAttribute('href', `https://aonprd.com/MonsterDisplay.aspx?ItemName=${name}`)
+    await page.keyboard.press('Escape')
+  }
 })
 
 test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos DV', async ({ page }) => {
@@ -74,10 +159,10 @@ test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos
   await expect(hitDice).toHaveValue('')
   await expect(owl).toBeVisible()
   await expect(card('Acólito')).toHaveCount(0)
-  await expect(usage).toHaveAccessibleDescription(/até 13 DV/)
-  await expect(hitDice.locator('option[value="35"]')).toHaveCount(0)
-  await hitDice.selectOption('13')
-  await expect(card('Mastodonte')).toBeVisible()
+  await expect(usage).toHaveAccessibleDescription(/até 12 DV/)
+  await expect(hitDice.locator('option[value="13"]')).toHaveCount(0)
+  await hitDice.selectOption('12')
+  await expect(card('Lesma Gigante')).toBeVisible()
   await search.fill('thunderfoot')
   await expect(cards).toHaveCount(0)
 
@@ -103,8 +188,7 @@ test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos
   await expect(ogre).toHaveCount(0)
   await hitDice.selectOption('4')
   await expect(ogre).toBeVisible()
-  await hitDice.selectOption('5')
-  await expect(ogre).toHaveCount(0)
+  await expect(hitDice.getByRole('option')).toHaveText(['Qualquer DV', '4'])
   await search.fill('Shock-Absorber')
   await hitDice.selectOption('9')
   await page.getByRole('button', { name: 'Ver ficha de Golem de Carne' }).click()
@@ -137,8 +221,7 @@ test('abre o Bestiário em Metamorfose e filtra criaturas pela categoria e pelos
   await hitDice.selectOption('1')
   await expect(owl.getByRole('img', { name: 'Voo · 24 m' })).toBeVisible()
   await expect(owl.getByRole('img', { name: 'Visão no escuro' })).toBeVisible()
-  await hitDice.selectOption('2')
-  await expect(owl).toHaveCount(0)
+  await expect(hitDice.locator('option[value="2"]')).toHaveCount(0)
   await search.fill('crocodilo')
   const crocodile = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Crocodilo', exact: true }) })
   await expect(crocodile).toHaveCount(0)
@@ -166,15 +249,16 @@ test('consulta Metamorfose na ficha e confirma o inventário sem consulta de rel
 test('mantém a busca de cada catálogo sem oferecer busca global', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/#referencia')
-  const catalogs = page.getByRole('navigation', { name: 'Catálogos de regras' })
-  for (const name of ['Ancestralidades', 'Classes', 'Talentos', 'Alquimia', 'Bestiário', 'Feitiços']) {
-    const link = catalogs.getByRole('link', { name, exact: true })
-    await link.click()
-    await expect(link).toHaveAttribute('aria-current', 'page')
+  for (const name of ['Ancestralidades', 'Classes', 'Habilidades Gerais', 'Alquimia', 'Bestiário', 'Feitiços']) {
+    await chooseReferenceCategory(page, name)
+    await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Buscar em todas as referências', exact: true })).toHaveCount(0)
   }
-  await page.getByRole('searchbox', { name: 'Buscar feitiços' }).fill('Conjurar Objetos')
-  await expect(page.getByRole('heading', { name: 'Conjurar Objetos', exact: true })).toBeVisible()
+  const search = page.getByRole('searchbox', { name: 'Buscar feitiços' })
+  for (const term of ['Desfazer', 'Junk', 'Conjurar Objetos']) {
+    await search.fill(term)
+    await expect(page.getByRole('heading', { name: 'Desfazer', exact: true })).toBeVisible()
+  }
   await expect(page.getByRole('heading', { name: 'Congelar', exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
@@ -187,4 +271,157 @@ test('abre a categoria Familiar diretamente pelo talento da ficha', async ({ pag
   await page.getByRole('link', { name: 'Ver criaturas elegíveis' }).click()
   await expect(page.getByRole('combobox', { name: 'Consultar' })).toHaveValue('familiar')
   await expect(page.getByRole('heading', { name: 'Pseudodragão', exact: true })).toBeVisible()
+})
+
+test('sorteia povos e classe do Spellbook Preview e exibe seus traços na ficha', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/#ficha')
+  const perkSpacing = await page.locator('#habilidades').evaluate((section) => {
+    const header = section.querySelector('.section-heading')!.getBoundingClientRect()
+    const firstField = section.querySelector('#perk-initial .field')!.getBoundingClientRect()
+    return firstField.top - header.bottom
+  })
+  expect(perkSpacing).toBeLessThan(22)
+  await openCatalog(page, 'ancestry')
+  const centaur = page.getByRole('option').and(page.locator('[data-option-id="centaur"]'))
+  await expect(centaur.getByText('Centauro', { exact: true })).toBeVisible()
+  await expect(centaur.getByText('Feérico', { exact: true })).toBeVisible()
+  await expect(centaur.locator('.reference-marker-ancestry svg')).toBeVisible()
+  await expect(page.getByRole('listbox').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  const index = ancestries.findIndex(({ id }) => id === 'centaur')
+  await page.evaluate(({ group, position }) => {
+    const draws = [.99, .99, group, position]
+    const random = Math.random
+    Math.random = () => draws.shift() ?? random()
+  }, { group: (Math.floor(index / 8) * 2 + .5) / 6, position: (index % 8 + .5) / 8 })
+  await page.getByRole('button', { name: 'Rolar d24 · Ancestralidade' }).click()
+  await expect(page.getByRole('combobox', { name: 'Ancestralidade', exact: true })).toHaveText('Centauro')
+  await expect(page.locator('#ancestry-help').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
+  expect((await page.locator('#ancestryTraining option').evaluateAll((choices) =>
+    choices.map((choice) => (choice as HTMLOptionElement).value))).sort()).toEqual(['', 'medicine', 'ranged', 'survival'])
+  await page.evaluate(() => {
+    const draws = [.999, 3.5 / 20]
+    const random = Math.random
+    Math.random = () => draws.shift() ?? random()
+  })
+  await page.getByRole('button', { name: 'Rolar d20 · Classe' }).click()
+  await expect(page.locator('#heroClass')).toHaveText('Arlequim')
+  await expect(page.locator('#class-help').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
+  await expect(page.locator('#identidade').getByText('Spellbook Preview')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await chooseCatalog(page, 'ancestry', 'fiend')
+  await page.getByRole('combobox', { name: 'Perícia de Conjuração ancestral' }).selectOption('brawl')
+  await chooseCatalog(page, 'spell-ancestry', 'gas')
+  await page.reload()
+  await expect(page.getByRole('combobox', { name: 'Perícia de Conjuração ancestral' })).toHaveValue('brawl')
+  await expect(page.locator('#spell-ancestry')).toHaveAttribute('data-selected-id', 'gas')
+  await page.getByRole('button', { name: 'EN — English' }).click()
+  await expect(page.getByRole('combobox', { name: 'Ancestry casting skill' })).toHaveValue('brawl')
+  await expect(page.locator('#spell-ancestry-input')).toHaveText('Gas')
+})
+
+test('mostra os traços de cada ancestralidade de prévia em jogo no desktop e no celular', async ({ page }) => {
+  test.setTimeout(70_000)
+  await page.addInitScript((baseline) => {
+    const ancestry = new URLSearchParams(location.search).get('preview-ancestry')
+    if (!ancestry) return
+    const choices = { ...baseline, ancestry, resistance: '', tracking: {},
+      ancestryTraining: ancestry === 'centaur' ? 'medicine' : '',
+      ancestryCastSkill: ancestry === 'harpy' || ancestry === 'fiend' || ancestry.endsWith('-kindled') ? 'performance' : undefined,
+      spells: ancestry === 'fiend' ? { ancestry: 'gas' } : {},
+    }
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+  }, buyer)
+  const incorporatedTraits = new Set([
+    'abyssal-magics', 'affinity-acid-kindled', 'affinity-air-kindled', 'affinity-flame-kindled', 'affinity-frost-kindled',
+    'affinity-spark-kindled', 'affinity-water-kindled', 'constructed-body', 'corrosive-form',
+    'devilish-resilience', 'flame-form', 'frost-form', 'grimalkin-claws', 'lightning-form',
+    'one-with-nature', 'righting-reflex', 'swift',
+  ])
+  for (const ancestry of ancestries.filter(({ spellbookPreview }) => spellbookPreview)) {
+    await page.goto('/?preview-ancestry=' + ancestry.id + '#ficha')
+    await expect(page.locator('.character-heading-play')).toBeVisible()
+    const entries = page.locator('#habilidades-jogo summary > strong')
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(page.locator('.character-heading').getByRole('img', { name: 'Spellbook Preview' })).toHaveCount(0)
+      const byTrait = (trait: typeof ancestry.features[number]) =>
+        entries.filter({ has: page.getByText(titleCase(trait.name), { exact: true }) })
+      const hidden = ancestry.features.filter(({ id }) => incorporatedTraits.has(id))
+      for (const trait of ancestry.features.filter(({ id }) => !incorporatedTraits.has(id))) {
+        const title = byTrait(trait)
+        await expect(title).toBeVisible()
+        await expect(title.getByRole('img')).toHaveCount(trait.id === 'antimagic-susceptible' ? 0 : 1)
+      }
+      for (const trait of hidden) await expect(byTrait(trait)).toHaveCount(0)
+      if (hidden.length) {
+        await consultPerks(page, true)
+        for (const trait of hidden) await expect(byTrait(trait)).toBeVisible()
+        await consultPerks(page, false)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+  }
+})
+
+test('usa resumos curtos na criação e mostra o texto completo na referência', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/#ficha')
+  const summary = page.locator('#ancestry-help p')
+  const size = () => summary.evaluate((text) => text.clientHeight)
+  const nativeHeights: number[] = []
+  for (const entry of ancestries.filter(({ page }) => page > 0)) {
+    await chooseCatalog(page, 'ancestry', entry.id)
+    nativeHeights.push(await size())
+  }
+  for (const entry of ancestries.filter(({ spellbookPreview }) => spellbookPreview)) {
+    await chooseCatalog(page, 'ancestry', entry.id)
+    expect(await size(), entry.name).toBeGreaterThanOrEqual(Math.min(...nativeHeights))
+    expect(await size(), entry.name).toBeLessThanOrEqual(Math.max(...nativeHeights))
+  }
+
+  await chooseCatalog(page, 'ancestry', 'harpy')
+  await expect(summary).toHaveText(/alçar voo com os braços livres.*própria voz/)
+  await page.goto('/#referencia-ancestralidades')
+  await page.getByRole('button', { name: 'Ver ancestralidade Harpia' }).click()
+  const harpy = page.getByRole('dialog', { name: 'Harpia' })
+  await expect(harpy.getByRole('heading', { name: 'Habilidades Ancestrais', exact: true })).toBeVisible()
+  await expect(harpy.getByText(/Nascem em ninhos nas árvores mais altas/)).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Ver ancestralidade Anão' }).click()
+  await expect(page.getByRole('dialog', { name: 'Anão' }).getByText(/vontades de ferro, línguas de prata e corações de ouro/)).toBeVisible()
+})
+
+test('usa o mesmo desenho do Dúplice na Referência e no mapa, com a cor da classe', async ({ context, page }) => {
+  await enableGmAccount(context)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#referencia-ancestralidades')
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Dúplice', exact: true }) })
+  const referenceIcon = await card.locator('.reference-marker-ancestry svg').innerHTML()
+
+  await page.goto('/#gm')
+  const roster = page.getByRole('region', { name: 'Protagonistas' })
+  await roster.getByRole('button', { name: 'Protagonista', exact: true }).click()
+  const form = page.getByRole('dialog', { name: 'Novo Protagonista' })
+  await form.getByLabel('Nome', { exact: true }).fill('Faísca')
+  await form.getByText('Ficha resumida e notas', { exact: true }).click()
+  await form.getByLabel('Ancestralidade', { exact: true }).fill('Dúplice')
+  await form.getByLabel('Classe', { exact: true }).fill('Arlequim')
+  await form.getByRole('button', { name: 'Salvar', exact: true }).click()
+  const entry = roster.getByRole('button', { name: 'Faísca', exact: true })
+  await entry.click()
+  const inspector = page.getByRole('region', { name: 'Participante selecionado' })
+  await inspector.getByRole('button', { name: 'Incluir no encontro' }).click()
+  await inspector.getByRole('button', { name: 'Colocar no mapa' }).click()
+  const grid = page.locator('.gm-grid')
+  const cell = (await grid.boundingBox())!.width / 12
+  await grid.click({ position: { x: 1.5 * cell, y: 1.5 * cell } })
+  const token = grid.locator('.gm-marker').filter({ hasText: 'Faísca' })
+  await expect(token).toHaveAttribute('data-color', 'ocher')
+  expect(await token.locator(':scope > svg').innerHTML()).toBe(referenceIcon)
 })

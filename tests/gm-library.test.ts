@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { creatureProfiles } from '@vagabond/rulebook/creature-profiles'
+import { creatureDescriptions } from '@vagabond/rulebook/creature-descriptions'
 import { gmGuideSections } from '@vagabond/rulebook/gm-guide-content'
 import { gmRandomTableById, gmRandomTables } from '@vagabond/rulebook/gm-random-tables'
-import { gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
+import { gmIcemarkProfiles, gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { initialGmRollOptions, possibleGmResults, resolveGmResult, rollGmTable } from '@vagabond/domain/gm-table-rolls'
-import { rollDice } from '@vagabond/rulebook/roll-dice'
+import { diceDomain, rollDice } from '@vagabond/rulebook/roll-dice'
 
 const table = (id: string) => gmRandomTableById.get(id)!
 const faces = [1, 2, 3, 4, 5, 6]
@@ -23,7 +24,7 @@ const sourceRows: Record<string, number> = {
   escudos: 2, espadas: 4, instrumentos: 10, livros: 3, bebidas: 3, alimentos: 3, roupas: 2, 'brinquedos-e-jogos': 10, diademas: 3, aneis: 2,
   'focos-arcanos': 20, 'focos-divinos': 20, 'focos-ocultos': 20, 'focos-primais': 20,
   'formas-liga': 5, 'portas-liga': 5, 'encontros-liga': 11, 'eventos-liga': 6, 'armadilhas-liga': 4, 'mercadorias-liga': 4, 'recipientes-liga': 8,
-  'ancestralidade-aleatoria': 7, 'classe-aleatoria': 18, 'atributos-aleatorios': 8, 'pacotes-iniciais': 36, 'pocao-metamorfose': 36,
+  'ancestralidade-aleatoria': 21, 'classe-aleatoria': 19, 'atributos-aleatorios': 8, 'pacotes-iniciais': 36, 'pocao-metamorfose': 36,
   'baralho-muitas-coisas': 22, 'orbe-energias': 8, 'dungeonheart-invocacao': 6, 'concha-refletora': 3, 'carapaca-refletora': 3,
   'anjo-dominador': 6, 'ogler-raios': 8, 'esfinge-distorcao': 4, 'lich-dominador': 6,
 }
@@ -44,6 +45,14 @@ describe('Sorteios da Referência do Mestre', () => {
     expect(histogram(highest, 1, 6)).toEqual([1, 3, 5, 7, 9, 11])
   })
 
+  it('mantém o domínio em acordo com a rolagem quando nenhum ou todos os dados são mantidos', () => {
+    for (const keepHighest of [0, 3]) {
+      const options = { keepHighest, modifier: 2 }
+      const outcomes = new Set(twoFaces.map(([first, second]) => rollDice('2d6', options, fromFaces(first, second)).value))
+      expect(diceDomain('2d6', options)).toEqual([...outcomes].sort((a, b) => a - b))
+    }
+  })
+
   it('usa o mesmo resultado para dados físicos e digitais, incluindo modificadores e dados variáveis', () => {
     const reaction = table('reacao')
     const bonus = { ...initialGmRollOptions, presence: 3 }
@@ -62,11 +71,27 @@ describe('Sorteios da Referência do Mestre', () => {
     expect(rollGmTable(cards, { ...initialGmRollOptions, removed: possibleGmResults(cards) })).toBeUndefined()
   })
 
+  it('refaz a rolagem da criação quando o resultado passa da última opção', () => {
+    const ancestry = table('ancestralidade-aleatoria')
+    const heroClass = table('classe-aleatoria')
+    expect(ancestry.dice).toBe('d24')
+    expect(heroClass.dice).toBe('d20')
+    const ancestryDraws = [.99, .99, .8, 4.5 / 8]
+    expect(rollGmTable(ancestry, initialGmRollOptions, () => ancestryDraws.shift()!))
+      .toMatchObject({ value: 21, faces: [] })
+    const classDraws = [.99, .925]
+    expect(rollGmTable(heroClass, initialGmRollOptions, () => classDraws.shift()!))
+      .toMatchObject({ value: 19, faces: [] })
+    expect(resolveGmResult(ancestry, '22').kind).toBe('invalid')
+    expect(resolveGmResult(heroClass, '20').kind).toBe('invalid')
+  })
+
   it('valida domínio, cobertura, linhas bilíngues e links de cada tabela auditada', () => {
     expect(new Set(gmRandomTables.map(({ id }) => id))).toEqual(new Set(Object.keys(sourceRows)))
     for (const entry of gmRandomTables) {
       expect(entry.rows, entry.id).toHaveLength(sourceRows[entry.id])
-      expect(entry.page).toBeGreaterThan(0)
+      if (['ancestralidade-aleatoria', 'classe-aleatoria'].includes(entry.id)) expect(entry.page).toBe(0)
+      else expect(entry.page).toBeGreaterThan(0)
       expect(entry.title.every((text) => text.trim())).toBe(true)
       for (const [index, row] of entry.rows.entries()) {
         if (index > 0) expect(row.first, entry.id).toBeGreaterThan(entry.rows[index - 1].last)
@@ -91,13 +116,25 @@ describe('Sorteios da Referência do Mestre', () => {
 })
 
 describe('Cobertura da biblioteca da edição Alpha 4', () => {
+  it('oferece uma descrição em português e inglês para cada perfil dos dois bestiários', () => {
+    const profiles = [...gmReferenceProfiles, ...gmIcemarkProfiles]
+    const languages = ['pt', 'en'] as const
+    const missing = profiles.flatMap(({ id, overview, beast }) =>
+      languages.filter((language) => !(overview ?? beast?.description)?.[language].trim()).map((language) => `${id}:${language}`))
+    expect(missing).toEqual([])
+    expect(Object.keys(creatureDescriptions).filter((id) => !gmReferenceProfileById.has(id))).toEqual([])
+  })
+
   it('inclui todos os perfis impressos e mantém separado o catálogo condicionado da ficha', () => {
     expect(creatureProfiles).toHaveLength(266)
     expect(gmReferenceProfiles).toHaveLength(306)
     expect(new Set(gmReferenceProfiles.map(({ id }) => id)).size).toBe(306)
-    expect(gmReferenceProfiles.filter((profile) => profile.page >= 112)).toHaveLength(305)
+    expect(gmReferenceProfiles.filter((profile) => profile.page >= 112)).toHaveLength(306)
     expect(gmReferenceProfiles.every((profile) => profile.translation.length && profile.actions.length)).toBe(true)
-    expect(gmReferenceProfiles.find(({ id }) => id === 'grim-reaper')).toMatchObject({ page: 105, hp: null })
+    expect(gmReferenceProfiles.find(({ id }) => id === 'grim-reaper')).toMatchObject({ page: 161, hp: null, stats: { HP: 'Half the summoner’s HP' } })
+    for (const [id, page] of [['weasel-giant', 132], ['demon-ray', 159], ['floating-eye', 160]] as const) {
+      expect(gmReferenceProfileById.get(id)?.page).toBe(page)
+    }
     expect(gmReferenceProfiles.find(({ id }) => id === 'tarrasque')).toMatchObject({ numbers: { hd: [36], hp: [162], threat: [24.7] } })
     expect(gmReferenceProfiles.find(({ id }) => id === 'mummy-lord')).toMatchObject({ numbers: { armor: [4], morale: [12] } })
     expect(gmReferenceProfiles.find(({ id }) => id === 'dog')).toMatchObject({ numbers: { hd: [1, 1], hp: [1, 4], threat: [0.2, 0.5] } })

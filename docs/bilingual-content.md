@@ -2,6 +2,10 @@
 
 A ficha, o Guia do Jogador e a Referência oferecem português brasileiro e inglês. Os catálogos usam os mesmos IDs, pré-requisitos, valores e páginas nos dois idiomas. Nomes próprios como Dyrnwyn e Skyhowel preservam a grafia do livro. A busca também aceita nomes no outro idioma e inclui os aliases editoriais já registrados.
 
+Na redação de regras, use a inicial maiúscula em termos reservados, como **Ação**, **Conjurar**, **Conjuração** e **Reflexo** (singular). Em inglês, aplique a mesma convenção aos equivalentes **Action**, **Cast**, **Casting** e **Reflex**. Quando a palavra tiver sentido comum, escolha um sinônimo. Nomes de habilidades citados no texto seguem a grafia dos títulos na ficha, como **Mãos Rápidas** e **Reflexos Felinos**.
+
+Em descrições expandidas, separe regras distintas com uma linha em branco na fonte. O leitor transforma essas separações em parágrafos. O mesmo destaque é usado na ficha, no Guia e na Referência; o sublinhado pontilhado identifica termos com explicação consultável por toque ou teclado. Regras necessárias ficam no texto, não apenas na dica.
+
 ## Conteúdo da referência
 
 | Conteúdo | Cobertura em PT-BR e inglês | Fonte impressa do Alpha 4 |

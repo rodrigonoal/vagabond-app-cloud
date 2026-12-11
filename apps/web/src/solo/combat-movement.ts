@@ -1,4 +1,5 @@
 import { feetPerSquare } from '@vagabond/domain/distance'
+import { fatiguePreventsRush } from '@vagabond/domain/sheet-tracking'
 import { rangeLimits } from '@vagabond/domain/gear'
 import { gmFootprintCells, gmFootprintsOverlap, gmGridSteps } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
@@ -80,7 +81,7 @@ export function movementRules(hero?: HeroLink, blinkSpell = false, form: GmDruid
   return { speed: stopped ? 0 : Math.max(0, shape ? shape.speeds.walk ?? 0 : hero?.speed ?? 0), size: size ? gmSizes.indexOf(size) : hero?.small ? 0 : 1,
     ...(shape && { speeds: stopped ? {} : shape.speeds }),
     footing: prone ? stunned ? 'prone-dazed' : 'prone' : stunned ? 'dazed' : 'steady',
-    weary: (hero?.fatigue ?? 0) >= 3 || (!shape || !!form?.ownActions) && !!hero?.rushBlockedByLoad, passBeings: !!hero?.skirmisher,
+    weary: fatiguePreventsRush(hero?.fatigue, hero?.ignoresFatigueForRush) || (!shape || !!form?.ownActions) && !!hero?.rushBlockedByLoad, passBeings: !!hero?.skirmisher,
     treadsLightly: hero?.treadsLightly, climb: hero?.climb, swim: hero?.swim, waterWalk: hero?.waterWalk,
     ...(conditions?.includes('berserk') && { berserk: true }),
     blink: hero?.heroClass === 'magus' && hero.level >= 6 ? true : blinkSpell ? 'spell' : undefined }

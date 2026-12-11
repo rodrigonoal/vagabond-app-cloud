@@ -1,0 +1,129 @@
+import { expect, test } from '@playwright/test'
+import { advancedPlayClass } from '../fixtures/class-play'
+import { buyer } from '../fixtures/purchases'
+import { enableGmAccount, openNavigation } from './account-navigation'
+
+const widths = [320, 375, 430, 768, 1024, 1280, 1440, 1920]
+
+for (const gm of [false, true]) {
+  test(`mantém a navegação legível de 320 a 1920 px ${gm ? 'com acesso de mestre' : 'sem conta'}`, async ({ context, page }) => {
+    test.slow()
+    if (gm) {
+      await enableGmAccount(context)
+      await page.addInitScript(() => localStorage.setItem('vagabond-color-mode', 'dark'))
+    } else {
+      const choices = advancedPlayClass('wizard', 4)
+      await page.addInitScript((choices) => localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices })), choices)
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/#ficha')
+    const navigation = page.getByRole('navigation', { name: /Navegação principal|Main navigation/ })
+    if (gm) {
+      await navigation.getByRole('link', { name: 'Referência do Mestre', exact: true }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark')
+    } else {
+      await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    }
+    const menu = page.getByRole('dialog', { name: /Menu do site|Site menu/ })
+    const toggle = page.locator('.masthead-toggle')
+    const files = page.getByRole('button', { name: /Arquivos da ficha|Sheet files/ })
+    for (const [index, width] of widths.entries()) {
+      await page.setViewportSize({ width, height: 800 })
+      const compact = gm ? width <= 768 : width <= 430
+      if (compact) {
+        await expect(toggle).toBeVisible()
+        await expect(navigation).toBeHidden()
+        await openNavigation(page)
+        await expect(menu).toBeVisible()
+      } else {
+        await expect(toggle).toBeHidden()
+      }
+      const english = index % 2 === 1
+      await page.getByRole('button', { name: english ? 'EN — English' : 'PT — Português' }).click()
+      await expect(navigation.locator('[aria-current=page]')).toHaveText(gm ? (english ? 'GM Reference' : 'Referência do Mestre') : (english ? 'Sheet' : 'Ficha'))
+      await expect(navigation.getByRole('link', { name: english ? 'GM Table' : 'Mesa', exact: true })).toHaveCount(gm ? 1 : 0)
+      await expect((compact ? menu : page.locator('.masthead')).getByRole('button', { name: /Arquivos da ficha|Sheet files/ })).toHaveCount(0)
+      const layout = await navigation.getByRole('link').evaluateAll((links) => links.map((link) => {
+        const box = link.getBoundingClientRect()
+        const content = document.createRange()
+        content.selectNodeContents(link)
+        const text = content.getBoundingClientRect()
+        return { x: box.x, y: box.y, width: box.width, height: box.height,
+          fits: text.left >= box.left && text.right <= box.right && text.bottom <= box.bottom }
+      }))
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      expect(layout.every((link) => link.fits && link.x >= 0 && link.x + link.width <= width)).toBe(true)
+      if (compact) {
+        expect(layout.every((link) => link.height >= 44 && link.width >= 44)).toBe(true)
+        expect(new Set(layout.map(({ x }) => x)).size).toBe(1)
+        expect(await menu.evaluate((panel) => panel.scrollHeight)).toBe(800)
+        await page.keyboard.press('Escape')
+        await expect(menu).toBeHidden()
+        await expect(toggle).toBeFocused()
+      } else {
+        expect(new Set(layout.map(({ y }) => y)).size).toBe(1)
+        const stacked = gm ? width === 1024 : width === 768
+        const top = await page.locator('.masthead .brand').boundingBox()
+        expect(top).not.toBeNull()
+        expect(layout[0].y > (top?.y ?? 0) + (top?.height ?? 0)).toBe(stacked)
+      }
+      if (gm) await expect(files).toHaveCount(0)
+      else await expect(files).toBeVisible()
+    }
+  })
+}
+
+test('abre o painel sem mover a ficha, contém o foco e o devolve ao fechar', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 800 })
+  await page.goto('/#ficha')
+  const toggle = page.getByRole('button', { name: 'Abrir menu', exact: true })
+  const close = page.getByRole('button', { name: 'Fechar menu', exact: true })
+  const menu = page.getByRole('dialog', { name: 'Menu do site' })
+  const sheet = page.locator('#ficha')
+  await expect(sheet).toBeVisible()
+  const baseline = await sheet.boundingBox()
+  await toggle.press('Enter')
+  await expect(close).toBeFocused()
+  expect(await sheet.boundingBox()).toEqual(baseline)
+  await page.keyboard.press('Shift+Tab')
+  await expect(menu.getByRole('button', { name: 'Entrar na conta' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+  await page.mouse.click(10, 200)
+  await expect(menu).toBeHidden()
+  await expect(toggle).toBeFocused()
+  await toggle.press('Enter')
+  await menu.getByRole('link', { name: 'Sobre', exact: true }).press('Enter')
+  await expect(menu).toBeHidden()
+  await expect(page).toHaveURL(/#sobre$/)
+  await expect(page.locator('#sobre')).toBeFocused()
+})
+
+test('mantém o retrato quadrado e os arquivos na faixa de ações no celular', async ({ page }) => {
+  await page.addInitScript((choices) => localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices })),
+    { ...buyer, name: 'Hazel' })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/#ficha')
+  const header = page.locator('.character-heading')
+  const files = header.getByRole('button', { name: 'Arquivos da ficha', exact: true })
+  for (const [width, from, to] of [[320, 'Jogar', 'Editar'], [430, 'Editar', 'Jogar']] as const) {
+    await page.setViewportSize({ width, height: 800 })
+    const mode = header.getByRole('button', { name: from, exact: true })
+    await expect(files.getByText('Arquivos', { exact: true })).toBeVisible()
+    await expect(mode).toBeVisible()
+    const [portrait, action, toggle, progress] = await Promise.all([
+      header.locator('.hero-portrait').boundingBox(), files.boundingBox(), mode.boundingBox(),
+      header.locator('.character-progress').boundingBox(),
+    ])
+    if (!portrait || !action || !toggle || !progress) throw new Error('Controls, progress or portrait are not rendered')
+    expect(portrait.height).toBeCloseTo(portrait.width)
+    expect(portrait.width).toBeGreaterThanOrEqual(68)
+    expect(action.height).toBeGreaterThanOrEqual(44)
+    expect(action.y).toBeCloseTo(toggle.y)
+    expect(progress.height).toBeLessThanOrEqual(44)
+    expect(action.x + action.width).toBeLessThanOrEqual(width)
+    await mode.click()
+    await expect(header.getByRole('button', { name: to, exact: true })).toBeVisible()
+  }
+})

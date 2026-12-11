@@ -1,12 +1,14 @@
 import { perkTitles } from '@vagabond/rulebook/editorial-names'
+import { customGearItem } from './custom-gear'
 import { glossary } from '@vagabond/rulebook/glossary'
-import { brokenBannerAxe, coinValues, commonPackItems, equipment, gearRulings, inventoryRules, metals, skraethPoisonDagger, skulkrinTotem, startingPacks, startingWealth, treantMace, vengefulHelmet, unarmed, weaponProperties } from '@vagabond/rulebook/gear'
+import { brokenBannerAxe, coinValues, commonPackItems, equipment, gearRulings, ingredientHandfulValue, inventoryRules, metals, skraethPoisonDagger, skulkrinTotem, startingPacks, startingWealth, treantMace, vengefulHelmet, unarmed, weaponProperties } from '@vagabond/rulebook/gear'
 import { freeStartingItems } from '@vagabond/rulebook/gear'
 import type { GearItem, Metal, WeaponProfile, WeaponProperty } from '@vagabond/rulebook/gear'
 import { metalsEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems } from '@vagabond/rulebook/magic'
+import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
 import { check, skills } from './choices'
-import type { Decisions, Grip, IssueReporter, Purchase } from './choices'
+import type { Decisions, Grip, IssueReporter, Purchase, Skill } from './choices'
 import type { deriveAbilities } from './abilities'
 import { damageDie, damageRollText } from './attack-dice'
 import type { DamageRoll } from './attack-dice'
@@ -14,18 +16,26 @@ import type { DamageRoll } from './attack-dice'
 const campaignItems = [brokenBannerAxe, skraethPoisonDagger, skulkrinTotem, treantMace, vengefulHelmet]
 export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems, ...campaignItems].map((item) => [item.id, item]))
 export const itemCatalog = [...itemById.values()].filter(item => !campaignItems.includes(item))
+export const ritualOilIds = new Set(['oil-flask', ...alchemyItems.filter(({ kind }) => kind === 'Óleo').map(({ id }) => id)])
 export const metalById = new Map(metals.map((metal) => [metal.id, metal]))
 export const packById = new Map(startingPacks.map((pack) => [pack.id, pack]))
+export const noWornClothing = 'none'
+export const ritualDaggerItemId = 'ritual-dagger'
 export const rangeNames = glossary.ranges
 export const rangeLimits = { close: 5, near: 30 } as const
 export const gripNames = { '1h': 'Uma mão', '2h': 'Duas mãos', versatile: 'Versátil' }
-const shieldIds = new Set(['shield', 'greatshield', 'spiked-shield'])
+export const organicMaulId = 'organic-maul'
+const organicMaulProfile: WeaponProfile = {
+  skills: ['brawl'], properties: ['defense'], range: 'close', grip: '2h', damage: 4, die: true,
+}
 
-export function weaponGrips(item: GearItem, armoredTitan: boolean): Grip[] {
+export function weaponGrips(item: GearItem): Grip[] {
   const grip = item.weapon?.grip
   if (!grip) return []
-  return grip === 'versatile' || grip === '2h' && armoredTitan && shieldIds.has(item.id) ? ['1h', '2h'] : [grip]
+  return grip === 'versatile' ? ['1h', '2h'] : [grip]
 }
+
+export const isMusicalInstrument = (item: GearItem) => item.category === 'Música' && item.id !== 'sheet-music-book'
 
 export function lowestDifficulty<T extends { difficulty: number | null }>(options: readonly T[], priority = (_option: T) => 0) {
   return [...options].sort((a, b) => {
@@ -65,47 +75,69 @@ type Line = {
   sources: { name: string; quantity: number }[]
 }
 
+type InventoryLine = Line & { stockKey?: string; relic?: { power: 'loyalty'; bound: boolean } }
+
 type Abilities = ReturnType<typeof deriveAbilities>
 
 const decks = new Set(['playing-cards', 'marked-cards', 'tarot-cards'])
+export const isCardDeck = (id: string) => decks.has(id)
+
+export const isValuedSupply = (id: string) => id === 'materials' || id === 'ingredients'
+
+/** Alchemical flasks and bombs whose hit deals damage are thrown with the Glass Bottle profile and the item's damage die. */
+export function alchemicalWeapon(item: GearItem): WeaponProfile | undefined {
+  const damage = alchemyDamage[item.id]
+  const die = damage && !damage.trigger ? /^d(\d+)$/.exec(damage.dice) : null
+  const bottle = itemById.get('glass-bottle')?.weapon
+  return die && bottle ? { ...bottle, damage: Number(die[1]), die: true } : undefined
+}
+
+export const valuedSupplySlots = (value: number) => Math.floor(value / coinValues.gold)
+
+export const defaultPurchaseMaterialValue = (id: string) => id === 'ingredients' ? ingredientHandfulValue : undefined
 
 export function purchasePrice(choice: Purchase, rulings: Decisions['rulings'] = {}) {
   const item = itemById.get(choice.id)
   const metal = choice.metal ? metalById.get(choice.metal) : undefined
   if (!item || item.price === null || (choice.metal && (!metal || !item.metal))) return null
-  if (metal && item.metal === 'table' && rulings[`metal-${itemKey(choice)}`] !== 'confirmed') return null
-  if (item.ruling === 'bucket') {
-    if (rulings['bucket-price'] === 'five-copper') return 5
-    if (rulings['bucket-price'] === 'five-silver') return 500
-    return null
+  if (choice.materialValue !== undefined) {
+    return isValuedSupply(choice.id) && Number.isSafeInteger(choice.materialValue) && choice.materialValue > 0 ? choice.materialValue : null
   }
+  if (metal && item.metal === 'table' && rulings[`metal-${itemKey(choice)}`] !== 'confirmed') return null
   return item.price * (metal?.multiplier ?? 1)
 }
 
-export const outsideInventory = (item: GearItem) => item.service || item.transport !== undefined || (item.slots === null && item.category === 'Animais, montarias e transporte')
-
-export function needsSlotRuling(item: GearItem, materialValue?: number) {
-  return item.slots === null || item.ruling === 'sack' ||
-    (item.id === 'materials' && materialValue !== undefined && materialValue !== coinValues.gold)
-}
+export const outsideInventory = (item: GearItem) => item.service || item.stationary || item.transport !== undefined || (item.slots === null && item.category === 'Animais, montarias e transporte')
 
 export function stackSlots(slots: number, quantity: number) {
   return slots === 0 ? Math.ceil(quantity / inventoryRules.zeroSlotGroup) : slots * quantity
 }
 
-function carryingSlots(item: GearItem, ruling: string | undefined, knifeJuggler: boolean, materialValue?: number) {
-  let slots = item.slots
-  if (needsSlotRuling(item, materialValue)) {
-    if (ruling === undefined || !/^[0-9]+$/.test(ruling) || !Number.isSafeInteger(Number(ruling)) ||
-      item.ruling === 'sack' && ruling !== '0' && ruling !== '1') return null
-    slots = Number(ruling)
-  }
-  return knifeJuggler && item.weapon?.grip === '1h' && item.weapon.properties.includes('thrown') ? 0 : slots
+function carryingSlots(item: GearItem, knifeJuggler: boolean) {
+  return knifeJuggler && item.weapon?.grip === '1h' && item.weapon.properties.includes('thrown') ? 0 : item.slots
 }
 
-export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueReporter) {
+function packSupplyForInventory(entry: Purchase, state: Decisions, legacyPackLots: boolean): Purchase {
+  if (!isValuedSupply(entry.id) || entry.materialValue === undefined || entry.quantity <= 1) return entry
+  const legacy = { id: entry.id, quantity: 1, materialValue: entry.materialValue * entry.quantity }
+  if (legacyPackLots) return legacy
+  const key = itemKey(legacy)
+  const adjustment = state.tracking?.inventory?.find((row) => itemKey(row) === key)
+  const stored = state.stored[key] ?? 0
+  const note = state.tracking?.gearNotes?.[key]
+  if (!adjustment && !stored && !note) return entry
+  // Keep an old lot only when saved changes depended on that pack's original inventory key.
+  const purchased = state.purchases.reduce((sum, row) => itemKey(row) === key
+    && Number.isSafeInteger(row.quantity * legacy.materialValue) && Number.isSafeInteger(row.quantity) && row.quantity > 0
+    ? sum + row.quantity : sum, 0)
+  const quantity = purchased + (adjustment?.quantity ?? 0)
+  const spent = adjustment?.materialSpent ?? 0
+  return quantity < 0 || spent > quantity * legacy.materialValue
+    || stored > quantity - Math.floor(spent / legacy.materialValue) || note && quantity === 0 ? legacy : entry
+}
+
+export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueReporter, legacyPackLots = false) {
   const vanguard = abilities.heroClass?.id === 'vanguard'
-  const armoredTitan = vanguard && abilities.level >= 6
   const pack = packById.get(state.pack)
   if (state.pack && !pack) issue('equipamento', 'pack', 'O pacote escolhido não existe no catálogo.', 'error')
   const lines = new Map<string, Line>()
@@ -131,17 +163,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     lines.set(key, line)
   }
   for (const entry of freeStartingItems) add(entry, 'Gratuito')
-  if (pack) for (const entry of [...commonPackItems, ...pack.items]) {
-    if (entry.id !== 'noble-bullets') {
-      add(entry, pack.name)
-    } else {
-      const ammo = state.rulings['noble-ammo']
-      const quantity = Number(state.rulings['noble-ammo-quantity'])
-      if (ammo === 'container') add({ id: 'bullet-box', quantity: 1 }, pack.name)
-      else if (ammo === 'loose' && Number.isSafeInteger(quantity) && quantity > 0) add({ id: 'bullet', quantity }, pack.name)
-      else issue('equipamento', 'noble-ammo', 'Informe o recipiente ou a quantidade de balas do pacote de Nobre conforme a decisão da mesa.')
-    }
-  }
+  if (pack) for (const entry of [...commonPackItems, ...pack.items]) add(packSupplyForInventory(entry, state, legacyPackLots), pack.name)
   for (const choice of state.purchases) {
     const key = itemKey(choice)
     const price = purchasePrice(choice, state.rulings)
@@ -149,7 +171,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       issue('equipamento', `metal-${key}`, gearRulings.metal.description)
       continue
     }
-    if (price === null || !Number.isSafeInteger(choice.quantity) || choice.quantity < 1 || !Number.isSafeInteger(choice.quantity * price) || choice.materialValue !== undefined) {
+    if (price === null || !Number.isSafeInteger(choice.quantity) || choice.quantity < 1 || !Number.isSafeInteger(choice.quantity * price)) {
       issue('equipamento', `buy-${key}`, 'Revise o item, o material e a quantidade da compra.', 'error')
       continue
     }
@@ -184,7 +206,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   for (const line of lines.values()) {
     const bundle = line.materialValue ?? coinValues.gold
-    if (line.item.id === 'materials') {
+    if (isValuedSupply(line.item.id)) {
       const value = Math.min(Number.MAX_SAFE_INTEGER, bundle * line.quantity)
       const spent = Math.min(value, inventory.get(line.key)?.materialSpent ?? 0)
       line.materialsRemaining = value - spent
@@ -196,7 +218,28 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     line.carried = line.quantity - (Number.isSafeInteger(stored) ? Math.min(line.quantity, Math.max(0, stored)) : 0)
     if (line.materialsRemaining !== undefined) line.carriedMaterials = Math.max(0, line.materialsRemaining - bundle * (line.quantity - line.carried))
   }
+  for (const entry of state.tracking?.customInventory ?? []) {
+    const { profile } = entry
+    if (!profile) continue
+    const item = customGearItem({ ...entry, profile })
+    const key = itemKey({ id: item.id, quantity: entry.quantity, metal: profile.material })
+    const metal = profile.material ? metalById.get(profile.material) : undefined
+    lines.set(key, { key, item, metal, quantity: entry.quantity, carried: outsideInventory(item) ? entry.quantity : entry.carried,
+      startingQuantity: 0, spent: 0, paid: 0, occupancy: null, equippedSlots: Math.max(0, entry.slots + (metal?.equipSlots ?? 0)),
+      sources: [{ name: 'Personalizado', quantity: entry.quantity }] })
+  }
 
+  // Cardistry: any deck attacks as a Dagger that uses the Cast Skill.
+  const cardistrySkill = abilities.countPerk('cardistry') > 0 ? abilities.castingSkill : undefined
+  for (const line of lines.values()) {
+    const thrown = alchemicalWeapon(line.item)
+    if (thrown) line.item = { ...line.item, weapon: thrown }
+  }
+  if (cardistrySkill) for (const line of lines.values()) {
+    if (!line.item.deck && !isCardDeck(line.item.id)) continue
+    line.item = { ...line.item, weapon: { skills: [cardistrySkill] as unknown as WeaponProfile['skills'], properties: ['keen', 'thrown'],
+      range: 'close', grip: '1h', damage: 4, die: true } }
+  }
   const getWorn = (key: string | undefined, kind: 'armor' | 'backpack' | 'clothing' | 'helmet') => {
     const line = key ? lines.get(key) : undefined
     if (key && (!line?.item[kind] || !line.carried)) issue('equipamento', kind, 'O item a vestir precisa estar na carga e ser do tipo indicado.', 'error')
@@ -204,38 +247,9 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   const wornArmor = getWorn(state.armor, 'armor')
   const wornBackpack = getWorn(state.backpack, 'backpack')
-  const wornClothing = getWorn(state.clothing, 'clothing')
+  const defaultClothing = lines.get('casual-clothes')?.carried ? 'casual-clothes' : ''
+  const wornClothing = state.clothing === noWornClothing ? undefined : getWorn(state.clothing || defaultClothing, 'clothing')
   const wornHelmet = getWorn(state.helmet, 'helmet')
-
-  const knifeJuggler = abilities.countPerk('knife-juggler') > 0
-  const customItems = (state.tracking?.customInventory ?? []).map((item) => ({
-    ...item, occupancy: stackSlots(item.slots, item.carried),
-  }))
-  let total = customItems.reduce((sum, item) => sum + item.occupancy, state.tracking?.fatigue ?? 0)
-  let unknownOccupancy = false
-  for (const line of lines.values()) {
-    const { item } = line
-    if (outsideInventory(item) || !line.carried) {
-      line.occupancy = 0
-      continue
-    }
-    const slots = carryingSlots(item, state.rulings[`slots-${line.key}`], knifeJuggler, line.materialValue)
-    if (slots === null) {
-      issue('equipamento', `slots-${line.key}`, `${item.name}: informe quantos espaços cada unidade ocupa segundo a mesa.`)
-      unknownOccupancy = true
-      continue
-    }
-    const worn = Number(line === wornClothing || line === wornBackpack)
-    line.occupancy = stackSlots(slots, line.carried - worn)
-    if (line === wornArmor && line.equippedSlots !== null) line.occupancy += line.equippedSlots - slots
-    total += line.occupancy
-  }
-  const might = abilities.attributes.might
-  const classSlots = (abilities.heroClass?.slotsBonus ?? 0) * (abilities.heroClass?.id === 'merchant' ? 1 + Math.floor((abilities.level - 1) / 3) : 1)
-  const slotBonus = 2 * abilities.countPerk('pack-mule') + classSlots
-  const capacityBase = might === undefined ? null : inventoryRules.baseSlots + might
-  const capacity = capacityBase === null ? null : capacityBase + slotBonus + (wornBackpack ? inventoryRules.backpackPrintedCapacity : 0)
-  if (capacity !== null && total > capacity) issue('equipamento', 'capacity', 'Alivie o inventário para respeitar o limite de espaços.', 'error')
 
   const equipped: { line: Line; grip: '1h' | '2h'; copy: number }[] = []
   const used = new Set<string>()
@@ -244,53 +258,151 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     const profile = line?.item.weapon
     const instance = `${weapon.item}-${weapon.copy}`
     if (!line || !profile || !Number.isSafeInteger(weapon.copy) || weapon.copy < 1 || weapon.copy > line.carried || used.has(instance)
-      || !weaponGrips(line.item, armoredTitan).includes(weapon.grip)) {
+      || !weaponGrips(line.item).includes(weapon.grip)) {
       issue('equipamento', 'wielding', 'Revise a arma equipada, a quantidade e a empunhadura.', 'error')
       continue
     }
     equipped.push({ line, grip: weapon.grip, copy: weapon.copy })
     used.add(instance)
   }
-  const canLearnSpells = abilities.spellSlots.length > 0 || abilities.spells.length > 0
-  const focusOptions = canLearnSpells ? [...lines.values()].flatMap((line) => {
+  const knifeJuggler = abilities.countPerk('knife-juggler') > 0
+  const customItems = (state.tracking?.customInventory ?? []).filter((item) => !item.profile).map((item) => ({
+    ...item, occupancy: stackSlots(item.slots, item.carried),
+  }))
+  let total = customItems.reduce((sum, item) => sum + item.occupancy, state.tracking?.fatigue ?? 0)
+  const supplyRemainders = new Map<string, number>()
+  const sortedLines = [...lines.values()].sort((a, b) => a.key.localeCompare(b.key))
+  let unknownOccupancy = false
+  for (const line of sortedLines) {
     const { item } = line
-    const isFocus = item.id === 'trinket'
-      || (decks.has(item.id) && abilities.countPerk('cardistry') > 0)
-      || (item.category === 'Música' && item.id !== 'sheet-music-book' && abilities.countPerk('harmonic-resonance') > 0)
-    return line.carried > 0 && isFocus ? [{ line, hands: (item.slots ?? 1) >= 2 ? 2 : 1 }] : []
+    if (outsideInventory(item) || !line.carried) {
+      line.occupancy = 0
+      continue
+    }
+    if (line.carriedMaterials !== undefined) {
+      const remainder = (supplyRemainders.get(item.id) ?? 0) + line.carriedMaterials % coinValues.gold
+      line.occupancy = valuedSupplySlots(line.carriedMaterials) + valuedSupplySlots(remainder)
+      supplyRemainders.set(item.id, remainder % coinValues.gold)
+      total += line.occupancy
+      continue
+    }
+    const slots = carryingSlots(item, knifeJuggler)
+    if (slots === null) {
+      issue('equipamento', `slots-${line.key}`, `${item.name}: o catálogo não informa a ocupação deste item.`, 'error')
+      unknownOccupancy = true
+      continue
+    }
+    const worn = Number(line === wornClothing || line === wornBackpack)
+    const held = knifeJuggler && item.weapon?.grip === '1h' && item.weapon.properties.includes('thrown')
+      ? equipped.filter((weapon) => weapon.line === line).length : 0
+    line.occupancy = stackSlots(slots, line.carried - worn - held)
+    if (held) line.occupancy += stackSlots(line.equippedSlots ?? 0, held)
+    if (line === wornArmor && line.equippedSlots !== null) line.occupancy += line.equippedSlots - slots
+    total += line.occupancy
+  }
+  const might = abilities.attributes.might
+  const classSlots = (abilities.heroClass?.slotsBonus ?? 0) * (abilities.heroClass?.id === 'merchant' ? 1 + Math.floor((abilities.level - 1) / 3) : 1)
+  const slotBonus = 2 * abilities.countPerk('pack-mule') + classSlots + (abilities.ancestry?.slotsBonus ?? 0)
+  const capacityBase = might === undefined ? null : inventoryRules.baseSlots + might
+  const capacity = capacityBase === null ? null : capacityBase + slotBonus + (wornBackpack ? inventoryRules.backpackPrintedCapacity : 0)
+  if (capacity !== null && total > capacity) issue('equipamento', 'capacity', 'Alivie o inventário para respeitar o limite de espaços.', 'error')
+
+  const canLearnSpells = abilities.spellSlots.length > 0 || abilities.spells.length > 0
+  const asHeldItem = (line: Line) => ({ line, hands: (line.item.slots ?? 1) >= 2 ? 2 : 1 })
+  const instrumentOptions = sortedLines.filter(({ carried, item }) => carried > 0 && isMusicalInstrument(item)).map(asHeldItem)
+  const heldInstrument = instrumentOptions.find(({ line }) => line.key === (state.heldInstrument ?? state.heldFocus))
+  const ordinaryFoci = canLearnSpells ? [...lines.values()].flatMap((line) => {
+    const { item } = line
+    const isFocus = item.focus || item.id === 'trinket'
+      || ((item.deck || isCardDeck(item.id)) && abilities.countPerk('cardistry') > 0)
+    return line.carried > 0 && isFocus ? [asHeldItem(line)] : []
   }) : []
-  const heldFocus = focusOptions.find(({ line }) => line.key === state.heldFocus)
+  const harmonicResonance = canLearnSpells && abilities.countPerk('harmonic-resonance') > 0
+  const focusOptions = harmonicResonance ? [...ordinaryFoci, ...instrumentOptions] : ordinaryFoci
+  const heldFocus = ordinaryFoci.find(({ line }) => line.key === state.heldFocus)
   const dagger = state.ritualDagger && lines.get(state.ritualDagger.item)
   const ritualDagger = state.ritualDagger && dagger?.item.id === 'dagger' && abilities.countPerk('athame')
-    && Number.isSafeInteger(state.ritualDagger.copy) && state.ritualDagger.copy >= 1 && state.ritualDagger.copy <= dagger.carried
-    ? { line: dagger, copy: state.ritualDagger.copy } : undefined
-  if (state.heldFocus && !heldFocus) issue('equipamento', 'held-focus', 'Escolha um Foco válido que esteja na carga.', 'error')
-  if (state.ritualDagger && !ritualDagger) issue('equipamento', 'ritual-dagger', 'A adaga ritual precisa estar na carga e exige o talento Adaga ritual.', 'error')
-  const hands = equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1), heldFocus?.hands ?? 0)
+    && Number.isSafeInteger(state.ritualDagger.copy) && state.ritualDagger.copy >= 1 && state.ritualDagger.copy <= dagger.quantity
+    ? { line: dagger, copy: state.ritualDagger.copy, bound: state.ritualDagger.bound === true,
+      key: itemKey({ id: ritualDaggerItemId, quantity: 1, metal: dagger.metal?.id }),
+      item: { ...dagger.item, id: ritualDaggerItemId, name: 'Adaga Ritual', original: 'Athame', focus: true as const, relic: true as const, page: 64 },
+    } : undefined
+  const isRitualDagger = (line: Line, copy: number) => ritualDagger?.line === line && ritualDagger.copy === copy
+  const boundRelics = (state.tracking?.boundRelics ?? []).filter(({ item, copy }) => {
+    const line = lines.get(item)
+    return line?.item.relic && copy <= line.quantity
+  })
+  const relicBondCount = boundRelics.length + Number(ritualDagger?.bound === true)
+  const inventoryLines = sortedLines.flatMap<InventoryLine>((line) => {
+    if (!ritualDagger || ritualDagger.line !== line) return [line]
+    const carried = Number(ritualDagger.copy <= line.carried)
+    const held = equipped.filter((weapon) => weapon.line === line)
+    const remainingHeld = held.filter(({ copy }) => copy !== ritualDagger.copy).length
+    const ordinaryCarried = line.carried - carried
+    const ordinaryOccupancy = knifeJuggler ? stackSlots(0, ordinaryCarried - remainingHeld) + (line.equippedSlots ?? 0) * remainingHeld : ordinaryCarried
+    const paid = Math.min(line.paid, line.buyEach ?? 0)
+    const ritual: InventoryLine = {
+      ...line, key: ritualDagger.key, stockKey: line.key, item: ritualDagger.item, quantity: 1, carried,
+      occupancy: (line.occupancy ?? 0) - ordinaryOccupancy, relic: { power: 'loyalty', bound: ritualDagger.bound },
+      spent: 0, paid, buyEach: paid ? line.buyEach : undefined,
+    }
+    return line.quantity > 1 ? [{ ...line, quantity: line.quantity - 1, carried: ordinaryCarried,
+      occupancy: ordinaryOccupancy, paid: line.paid - paid }, ritual] : [ritual]
+  })
+  if (state.heldFocus && !heldFocus && (state.heldInstrument || heldInstrument?.line.key !== state.heldFocus))
+    issue('equipamento', 'held-focus', 'Escolha um Foco válido que esteja na carga.', 'error')
+  if (state.heldInstrument && !heldInstrument)
+    issue('equipamento', 'held-instrument', 'Escolha um instrumento musical que esteja na carga.', 'error')
+  if (state.ritualDagger && !ritualDagger) issue('equipamento', 'ritual-dagger', 'A adaga ritual precisa estar no inventário e exige a habilidade Adaga ritual.', 'error')
+  const incapacitated = state.tracking?.conditions?.some(({ id }) =>
+    id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
+  const organicMaul = state.tracking?.organicMaul === true && abilities.countPerk('bully') > 0
+    && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus && !heldInstrument
+  const hands = organicMaul ? 2 : equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1),
+    (heldFocus?.hands ?? 0) + (heldInstrument?.hands ?? 0))
   const weaponSlots = equipped.reduce((sum, { line }) => sum + (line.equippedSlots ?? 0), 0)
   if (hands > 2 || weaponSlots > inventoryRules.equippedWeaponSlots) {
     issue('equipamento', 'wielding', 'Use no máximo duas mãos e três espaços de armas equipadas.', 'error')
   }
   const gish = abilities.countPerk('gish') > 0
   const weaponFocus = canLearnSpells && equipped.find(({ line, copy }) => gish
-    || (ritualDagger && line === ritualDagger.line && copy === ritualDagger.copy))
-  const focus = heldFocus?.line ?? (weaponFocus ? weaponFocus.line : undefined)
-  const castingEquipment = canLearnSpells ? { focus, ready: hands <= 2 && (hands === 0 || Boolean(focus)), focusOptions } : undefined
+    || isRitualDagger(line, copy) || (cardistrySkill && (line.item.deck || isCardDeck(line.item.id))))
+  const weaponFocusLine = weaponFocus ? (isRitualDagger(weaponFocus.line, weaponFocus.copy) && ritualDagger
+    ? { ...weaponFocus.line, item: ritualDagger.item } : weaponFocus.line) : undefined
+  const focus = (harmonicResonance ? heldInstrument?.line : undefined) ?? heldFocus?.line ?? weaponFocusLine
+  const voiceTrinket = Boolean(abilities.ancestry?.innateCasting?.voiceTrinket)
+  const castingEquipment = canLearnSpells ? { focus, ready: hands <= 2 && (hands === 0 || voiceTrinket || Boolean(focus)),
+    focusOptions, voiceTrinket } : undefined
+  const oilRitual = state.tracking?.oilRitual
+  const oilWeapon = oilRitual && lines.get(oilRitual.item)
+  const oil = oilRitual && ritualOilIds.has(oilRitual.oil) ? itemById.get(oilRitual.oil) : undefined
+  const coating = abilities.countPerk('salbenist') && oilRitual && oilWeapon?.item.weapon && oil && oilRitual.copy <= oilWeapon.carried
+    ? { ...oilRitual, oil } : undefined
+  const ritualAttack = (line: Line, copy: number) => coating?.item === line.key && coating.copy === copy
 
   const armor = wornArmor?.item.armor
-  const armorRating = (armor?.rating ?? 0) + (wornArmor?.metal?.armor ?? 0) + (wornHelmet?.item.helmet?.armor ?? 0) + Number(abilities.ancestry?.id === 'draken')
+  const armorRating = (armor?.rating ?? 0) + (wornArmor?.metal?.armor ?? 0) + (wornHelmet?.item.helmet?.armor ?? 0) + (abilities.ancestry?.armorBonus ?? 0)
   const armorPenalty = Math.max(0, (wornArmor?.equippedSlots ?? 0) - abilities.countPerk('skirmisher'))
   const restrained = armor && might === undefined && armor.might > 2 ? null : Boolean(armor && might !== undefined && might < armor.might)
   const akimbo = abilities.countPerk('akimbo-trigger') > 0 && equipped.length === 2
     && weaponSlots <= inventoryRules.equippedWeaponSlots
     && equipped.every(({ grip, line }) => grip === '1h' && line.item.weapon?.skills.includes('ranged'))
-  const incapacitated = state.tracking?.conditions?.some(({ id }) =>
-    id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
-  const indestructible = vanguard && wornArmor && !incapacitated ? Math.floor(abilities.level / 4) : 0
+  const raging = !incapacitated && abilities.heroClass?.id === 'barbarian'
+    && state.tracking?.conditions?.some(({ id }) => id === 'berserk')
+  const rageBonus = raging ? Math.floor(abilities.level / 4) : undefined
+  const rageDamageReduction = raging && (!armor || wornArmor?.item.id === 'light-armor' || wornArmor?.item.armorWeight === 'light') ? 1 : 0
+  const indestructible = vanguard ? Math.floor(abilities.level / 4) : 0
   const attacks = [
     ...(hands < 2 ? [describeAttack('unarmed', 'Desarmado', unarmed, '1h', abilities, lines, Boolean(restrained))] : []),
+    ...(organicMaul ? [describeAttack(organicMaulId, 'Marreta Orgânica', organicMaulProfile, '2h', abilities, lines,
+      Boolean(restrained), undefined, false, indestructible, rageBonus)] : []),
     ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
-      Boolean(restrained), line.metal, akimbo, { indestructible, largeShieldDie: armoredTitan && shieldIds.has(line.item.id) })),
+      Boolean(restrained), line.metal, akimbo, indestructible, rageBonus, ritualAttack(line, copy),
+      isRitualDagger(line, copy) ? ritualDagger : undefined)),
+    // Cardistry: the deck held as Trinket also attacks.
+    ...(cardistrySkill && heldFocus?.line.item.weapon && !used.has(`${heldFocus.line.key}-1`)
+      ? [describeAttack(`${heldFocus.line.key}-1`, heldFocus.line.item.name, heldFocus.line.item.weapon, '1h', abilities, lines,
+        Boolean(restrained), heldFocus.line.metal, false, 0, rageBonus)] : []),
   ]
 
   const throwableAttacks = incapacitated ? [] : [...lines.values()].flatMap(line => {
@@ -298,37 +410,28 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     if (!weapon?.properties.includes('thrown')) return []
     let unheld = 1
     while (used.has(line.key + '-' + unheld)) unheld++
-    const grip = weaponGrips(line.item, armoredTitan).find(grip => hands + (grip === '2h' ? 2 : 1) <= 2)
+    const grip = weaponGrips(line.item).find(grip => hands + (grip === '2h' ? 2 : 1) <= 2)
     return unheld > line.carried || !grip ? [] : [describeAttack(line.key + '-' + unheld, line.item.name, weapon, grip, abilities,
-      lines, Boolean(restrained), line.metal)]
+      lines, Boolean(restrained), line.metal, false, 0, rageBonus, ritualAttack(line, unheld),
+      isRitualDagger(line, unheld) ? ritualDagger : undefined)]
   })
 
-  const rulingNotes = [...lines.values()].flatMap(({ key, item }) => {
-    const value = state.rulings[`slots-${key}`]
-    return value !== undefined ? [`${item.name}: ${value} espaço(s) por unidade, conforme a mesa.`] : []
-  })
-  const bucketPrice = state.rulings['bucket-price']
-  if (lines.has('bucket') && (bucketPrice === 'five-copper' || bucketPrice === 'five-silver')) {
-    rulingNotes.push(`Preço do balde pela mesa: ${bucketPrice === 'five-copper' ? '5 cobres' : '5 pratas'}.`)
-  }
-  if (pack?.id === 'noble' && state.rulings['noble-ammo']) {
-    rulingNotes.push(`Munição do Nobre pela mesa: ${state.rulings['noble-ammo'] === 'container' ? 'uma caixa de balas' : `${state.rulings['noble-ammo-quantity']} balas avulsas`}.`)
-  }
   const metalConfirmations = [...lines.values()].flatMap(({ item, metal, key }) => metal && item.metal === 'table' && state.rulings[`metal-${key}`] === 'confirmed' ? [{
     id: key, pt: `A mesa confirmou a variante de ${item.name} em ${metal.name.toLocaleLowerCase('pt-BR')}.`,
     en: `The GM confirmed the ${metal.original.toLowerCase()} variant of ${item.original}.`,
   }] : [])
   return {
-    pack, balance, lines: [...lines.values()].sort((a, b) => a.key.localeCompare(b.key)), customItems,
+    pack, balance, lines: sortedLines, inventoryLines, customItems,
     capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornBackpack, wornClothing, wornHelmet,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    armorRating, armorPenalty, restrained, hands, weaponSlots, equipped, attacks, throwableAttacks, heldFocus, ritualDagger, castingEquipment, rulingNotes, metalConfirmations,
-    armoredTitan,
+    armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, attacks, throwableAttacks,
+    heldFocus, heldInstrument, instrumentOptions, ritualDagger, boundRelics, relicBondCount, coating, castingEquipment, metalConfirmations,
   }
 }
 
 function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>,
-  restrained: boolean, metal?: Metal, akimbo = false, { indestructible = 0, largeShieldDie = false } = {}) {
+  restrained: boolean, metal?: Metal, akimbo = false, indestructible = 0, rageBonus?: number, ritualCraft = false,
+  ritualDagger?: { item: GearItem; bound: boolean }) {
   const trained = profile.skills.some((id) => abilities.trainings.has(id))
   const brawl = profile.skills.includes('brawl')
   const properties = new Set<WeaponProperty>(profile.properties)
@@ -336,17 +439,18 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   const active = [...properties].filter((id) => trained || id === 'thrown')
   const defenseWeapon = properties.has('defense')
   const wall = defenseWeapon && abilities.heroClass?.id === 'vanguard' ? Math.floor((abilities.level + 2) / 4) : 0
-  const steps = Number(profile.grip === 'versatile' && (grip === '2h' || largeShieldDie))
+  const steps = Number(profile.grip === 'versatile' && grip === '2h')
     + Number(profile.skills.includes('ranged') && abilities.countPerk('marksmanship') > 0) + (metal?.dieSteps ?? 0) + wall
+    + Number(rageBonus !== undefined)
   const bonus = (profile.bonus ?? 0) + (metal?.damage ?? 0) + (defenseWeapon ? indestructible : 0)
   const titleHolder = brawl && abilities.heroClass?.id === 'pugilist' && abilities.level >= 6
   const base = titleHolder ? abilities.level >= 10 ? 8 : 6 : profile.damage
   const die = titleHolder || profile.die
   const holyDiver = abilities.heroClass?.id === 'revelator' && abilities.level >= 10
-  const exalt = holyDiver && (die || steps > 0)
-  const normal: DamageRoll = { base, die, steps, bonus, bonusPerDie: Number(exalt), exploding: titleHolder, countdown: metal?.countdown }
+  const normal: DamageRoll = { base, die, steps, bonus, exploding: titleHolder || !!rageBonus, countdown: metal?.countdown,
+    ...(rageBonus && { bonusPerDie: rageBonus }) }
   const alternative: DamageRoll | undefined = brawl && abilities.countPerk('dusted-knuckle')
-    ? { ...normal, base: 4, die: true, bonus: metal?.damage, bonusPerDie: Number(holyDiver), exploding: true } : undefined
+    ? { ...normal, base: 4, die: true, bonus: metal?.damage, exploding: true } : undefined
   const ammo = profile.ammo ? [...lines.values()].filter(({ item, carried }) => carried > 0 && item.ammunition?.kind === profile.ammo) : undefined
   const notes: { id: string; pt: string; en: string }[] = []
   if (titleHolder) {
@@ -363,13 +467,12 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   if (metal?.description) notes.push({ id: metal.id, pt: metal.description, en: metalsEn[metal.id] })
   if (holyDiver && id !== 'unarmed' && metal?.id !== 'silver') notes.push({ id: 'blessed-weapon', pt: 'Bênção · a arma conta como prateada.',
     en: 'Bless · the weapon counts as Silvered.' })
-  if (exalt || holyDiver && alternative) notes.push({ id: 'exalted-damage',
-    pt: 'Exaltar · o dado já inclui +1. Some mais 1 por dado contra Infernais e Mortos-Vivos.',
-    en: 'Exalt · the die includes +1. Add 1 more per die against Hellspawn and Undead.' })
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : rangeLimits[profile.range] * (active.includes('long') ? 2 : 1)
+  const attackSkills: readonly Skill[] = ritualCraft ? [...profile.skills, 'craft'] : profile.skills
   return {
-    id, name, damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
+    id, name: ritualDagger?.item.name ?? name, ...(ritualDagger && { ritualDagger: { bound: ritualDagger.bound } }),
+    damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
     mechanics: { damage: normal, alternative, explosionFrom: titleHolder ? damageDie(normal).sides - 1 : undefined,
       ammunition: ammo?.map(({ item, carried }) => ({ item, carried })),
     },
@@ -378,7 +481,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     critic: 20 - Number(active.includes('keen')) - (abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0),
     criticEffect: attackCrit.pt,
     properties: [...properties].map((id) => ({ id, ...weaponProperties[id], active: active.includes(id) })),
-    skills: profile.skills.map((id) => ({ id, name: skills[id].name, trained: abilities.trainings.has(id),
+    skills: attackSkills.map((id) => ({ id, name: skills[id].name, trained: abilities.trainings.has(id),
       difficulty: check(abilities.attributes[skills[id].stat], abilities.trainings.has(id)) })),
     ammunition: ammo?.map(({ item, carried }) => ({ name: item.name, quantity: carried, unlimitedTracking: item.ammunition?.container })),
     notes,

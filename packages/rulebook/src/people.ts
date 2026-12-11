@@ -1,3 +1,4 @@
+import type { DamageBase } from './magic';
 import { glossary } from './glossary';
 import {
 	classFeatureTitles,
@@ -5,6 +6,7 @@ import {
 	formerPerkTitles,
 	perkTitles,
 	spellTitles,
+	titleCase,
 	traitTitles,
 } from './editorial-names';
 
@@ -31,7 +33,6 @@ export interface Feature {
 	page: number;
 	text: string;
 	englishText?: string;
-	hideInPlayList?: true;
 }
 
 export interface Perk extends Feature {
@@ -51,7 +52,23 @@ export interface Ancestry {
 	features: Feature[];
 	trainings?: string[];
 	perks?: string[];
+	trainingsChoice?: true | readonly string[];
 	perkGrantChoices?: readonly string[];
+	spellbookPreview?: true;
+	description?: { pt: string; en: string };
+	speedBonusFeet?: number;
+	armorBonus?: number;
+	slotsBonus?: number;
+	movement?: readonly ('climb' | 'swim')[];
+	darksight?: true;
+	innateCasting?: {
+		spell: string | readonly string[];
+		chooseSkill?: true;
+		deliveryDiscount?: number;
+		voiceTrinket?: true;
+	};
+	damageReduction?: DamageBase | 'innate-spell';
+	damageImmunities?: readonly DamageBase[];
 }
 
 export interface HeroClass {
@@ -62,7 +79,7 @@ export interface HeroClass {
 	features: Feature[];
 	trainings: string[];
 	extraTrainings?: number;
-	homebrew?: true;
+	spellbookPreview?: true;
 	perks?: string[];
 	recommended: string[];
 	perkChoice?: 'fighter' | 'hunter' | 'witch' | 'bard';
@@ -79,12 +96,6 @@ export interface HeroClass {
 }
 
 type Text = [id: string, name: string, original: string, text: string, englishText?: string];
-// These entries are covered by other sections of the play sheet.
-const featuresShownElsewhere = new Set([
-	'aptitude', 'strong-potential', 'ascendancy', 'darksight', 'dwarf-tough', 'beefy', 'scale',
-	'primal-mystic', 'theurgy', 'arcanum', 'righteous', 'glamour', 'occultist', 'spellcaster', 'deep-pockets',
-	'advancement', 'new-training', 'secret-of-mana', 'scavenger', 'draconic-resilience',
-]);
 const feature = (
 	page: number,
 	[id, name, original, text, englishText]: Text,
@@ -96,7 +107,6 @@ const feature = (
 	page,
 	text,
 	...(englishText && { englishText }),
-	...(featuresShownElsewhere.has(id) && { hideInPlayList: true }),
 });
 const ancestry = (
 	page: number,
@@ -105,7 +115,7 @@ const ancestry = (
 	original: string,
 	type: string,
 	texts: Text[],
-	options: Pick<Ancestry, 'perks' | 'perkGrantChoices' | 'trainings'> = {},
+	options: Omit<Ancestry, 'id' | 'name' | 'original' | 'page' | 'type' | 'size' | 'features'> = {},
 ): Ancestry => ({
 	id,
 	name,
@@ -117,13 +127,35 @@ const ancestry = (
 	...options,
 });
 
+const kindledDescription = {
+	pt: 'Descendentes dos elementais primordiais nascidos da Centelha da Criação, têm forma humanoide e afinidade inata com os elementos.',
+	en: 'Descendants of primal elementals born from the Spark of Creation, Kindled are humanoid primordials with an innate affinity with the elements.',
+};
+const previewDarksight: Text = ['darksight', 'Visão no escuro', 'Darksight', 'A escuridão não deixa você Cego.', 'You aren’t Blinded by Dark.'];
+const swift: Text = ['swift', 'Veloz', 'Swift', 'Você recebe um bônus de 5 pés na Velocidade.', 'You have a 5-foot bonus to Speed.'];
+const previewAncestry = (
+	id: string, name: string, original: string, type: string, texts: Text[], options: Parameters<typeof ancestry>[6],
+) => ancestry(0, id, name, original, type, texts, { ...options, spellbookPreview: true });
+const kindled = (
+	id: string, name: string, original: string, element: string, englishElement: string,
+	spell: keyof typeof spellTitles, englishSpell: string, body: Text[], options: Parameters<typeof ancestry>[6] = {},
+) => previewAncestry(id, name, original, 'Primordial', [
+		['affinity-' + id, 'Afinidade ' + element, englishElement + ' Affinity',
+			`Você conhece o feitiço ${titleCase(spellTitles[spell])} e pode Conjurá-lo com uma perícia de sua escolha e desconto de 1 Mana na Forma de Entrega.`,
+			`You know the ${englishSpell} Spell and can choose a skill to Cast it with a 1 Mana discount on Delivery.`],
+		...body,
+	], { ...options, innateCasting: { spell, chooseSkill: true, deliveryDiscount: 1 }, description: kindledDescription });
+const elementalForm = (id: string, name: string, original: string, damage: string, englishDamage: string): Text =>
+	[id, name, original, `Reduza o dano de ${damage} que sofrer pela metade do seu nível, arredondada para cima.`,
+		`You reduce ${englishDamage}-based damage by half your Level, rounded up.`];
+
 export const ancestries: Ancestry[] = [
 	ancestry(23, 'human', 'Humano', 'Human', 'Humanoide', [
 		[
 			'aptitude',
 			'Aptidão',
 			'Aptitude',
-			'Ganhe um talento de sua escolha para o qual cumpra os pré-requisitos e um treinamento de sua escolha.',
+			'Ganhe uma habilidade de sua escolha para a qual cumpra os pré-requisitos e um treinamento de sua escolha.',
 		],
 		[
 			'strong-potential',
@@ -131,7 +163,10 @@ export const ancestries: Ancestry[] = [
 			'Strong Potential',
 			'Aumente um atributo de sua escolha em 1, até o máximo de 7.',
 		],
-	]),
+	], { trainingsChoice: true, description: {
+		pt: "Os humanos são seres sociáveis e costumam ter papel central na formação de grandes civilizações onde muitas culturas se misturam. A tendência a construir impérios vastos e a desenvolver uma enorme diversidade de culturas faz deles aventureiros que se adaptam com muita facilidade.",
+		en: "Humans are social beings that tend to be central in the development of major, diverse melting pot civilizations. Their tendency to develop wide, sprawling empires and a huge pool of cultures makes them extremely adaptable adventurers.",
+	} }),
 	ancestry(
 		24,
 		'dwarf',
@@ -143,22 +178,25 @@ export const ancestries: Ancestry[] = [
 				'darksight',
 				'Visão no escuro',
 				'Darksight',
-				`Você ganha o talento ${perkTitles.infravision}.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.infravision)}.`,
 			],
 			[
 				'sturdy',
 				'Robusto',
 				'Sturdy',
-				'Você tem Vantagem nos testes de resistência contra ficar Amedrontado, Enjoado ou ser Empurrado.',
+				'Você tem Vantagem nos Testes de Resistência contra ficar Amedrontado, Enjoado ou ser Empurrado.',
 			],
 			[
 				'dwarf-tough',
 				'Resistente',
 				'Tough',
-				`Você ganha o talento ${perkTitles.tough}.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.tough)}.`,
 			],
 		],
-		{ perks: ['infravision', 'tough'] },
+		{ perks: ['infravision', 'tough'], description: {
+			pt: "Os anões são feitos de matéria mais resistente. Alguns mitos dizem que eles são forjados. Nessas histórias, os deuses esculpiram os anões pouco depois da formação das montanhas e lhes deram vontades de ferro, línguas de prata e corações de ouro.\n\nSão um povo industrioso que vem de alguns dos ambientes mais extremos. Quando acham um minério raro, fundam o povoado sobre o maior veio que encontrarem. Procurar um rio por perto e terras propícias ao cultivo fica para depois.",
+			en: "Dwarves are built from sterner stuff, with some myths saying dwarves aren’t born, they’re forged. These myths speak of gods sculpting the dwarves shortly after the formation of mountains, granting them iron wills, silver tongues, and golden hearts.\n\nThey are an industrious people who hail from some of the most extreme environments. If dwarves discover rare ore, they don’t look for a nearby river and suitable land for farming; they’ll found the town right on the biggest vein they can find and figure the rest out later.",
+		} },
 	),
 	ancestry(
 		24,
@@ -177,16 +215,19 @@ export const ancestries: Ancestry[] = [
 				'elven-eyes',
 				'Olhos élficos',
 				'Elven Eyes',
-				'Você tem Vantagem nos testes de Detecção baseados na visão.',
+				'Você tem Vantagem nos Testes de Detecção baseados na visão.',
 			],
 			[
 				'naturally-attuned',
 				'Sintonia natural',
 				'Naturally Attuned',
-				'Você conhece um feitiço de sua escolha e pode conjurá-lo com uma perícia de sua escolha. Uma vez por rodada, pode conjurá-lo com desconto de 1 Mana na forma de entrega.',
+				'Você conhece um feitiço de sua escolha e pode Conjurá-lo com uma perícia de sua escolha. Uma vez por rodada, pode Conjurá-lo com desconto de 1 Mana na Forma de Entrega.',
 			],
 		],
-		{ trainings: ['detect'] },
+		{ trainings: ['detect'], trainingsChoice: true, description: {
+			pt: "Os elfos são conhecidos pela estatura alta, pela beleza etérea e pela curiosidade apaixonada por tudo que desperta admiração. Essa paixão se manifesta nas roupas, na língua, nas artes e na culinária. Os elfos procuram fazer de cada momento algo que valha a pena saborear. Entre todos os povos do mundo, é provável que nenhum conviva com tanta paz e tolerância com os feéricos, a fauna e a flora quanto eles.",
+			en: "Elves are known for their tall height, ethereal beauty, and inquisitive passion to witness awe. This passion embodies itself in their clothing, language, arts, and cuisine, as elves seek to make every moment one worth savoring. Of all the peoples that inhabit the world, it is likely no other lives as peacefully and permissively with the fae, fauna, and flora as elves.",
+		} },
 	),
 	ancestry(
 		25,
@@ -199,13 +240,13 @@ export const ancestries: Ancestry[] = [
 				'fearless',
 				'Destemido',
 				'Fearless',
-				'Você pode rerrolar um teste de resistência de Vontade fracassado contra ficar Amedrontado uma vez por teste de resistência.',
+				'Você pode rerrolar um Teste de Resistência de Vontade fracassado contra ficar Amedrontado uma vez por Teste de Resistência.',
 			],
 			[
 				'nimble',
 				'Ágil',
 				'Nimble',
-				`Você ganha o talento ${perkTitles.skirmisher} e ignora Desvantagem nos testes de resistência de Reflexos.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.skirmisher)} e ignora Desvantagem nos Testes de Resistência de Reflexo.`,
 			],
 			[
 				'tricksy',
@@ -214,14 +255,17 @@ export const ancestries: Ancestry[] = [
 				'Quando recupera Sorte com um Descanso, ganha 1 ponto adicional de Sorte.',
 			],
 		],
-		{ perks: ['skirmisher'] },
+		{ perks: ['skirmisher'], description: {
+			pt: "Os hobbits são um povo valente que vive nas colinas do condado. São conhecidos por viver intensamente, se mostrar à altura de qualquer desafio e encontrar prazer até nos próprios fracassos. Destemidos e rápidos para reagir, sempre dão um jeito de virar a situação em benefício próprio.\n\nOs hobbits se instalam em colinas onduladas. Guardam os alimentos no ponto mais alto, seguidos pelas moradias e pelos mercados. O descarte de resíduos fica no ponto mais baixo. Essa disposição reduz os danos de enchentes e ajuda a manter a temperatura agradável o ano inteiro.",
+			en: "Halflings are plucky, hill-dwelling folk of the shire. They are known to live life to the fullest, rise to any challenge, and bask even in their failures. They are fearless, quick to respond, and always capable of turning things to their advantage.\n\nHalflings settle on rolling hills, with food at the highest elevation, then homes, markets, and finally waste management at the lowest. It helps reduce the damage of floods, and keeps temperatures comfortable all year.",
+		} },
 	),
 	ancestry(25, 'draken', glossary.people.draken, 'Draken', 'Criptídeo', [
 		[
 			'breath-attack',
 			'Sopro',
 			'Breath Attack',
-			`Para preparar o ${traitTitles['breath-attack']}, gaste uma ação. Em um turno posterior da mesma cena, você pode gastar uma ação ou abrir mão do movimento para exalar energia em um cone de 15 pés, causando 2d6! de dano. Use um teste de resistência de Fortitude ou de Vontade.`,
+			`Para preparar o ${titleCase(traitTitles['breath-attack'])}, gaste uma Ação. Em um turno posterior da mesma cena, você pode gastar uma Ação ou abrir mão do Movimento para exalar energia em um cone de 15 pés, causando 2d6! de dano. Use um Teste de Resistência de Fortitude ou de Vontade.`,
 		],
 		['scale', 'Escamas', 'Scale', 'Você tem +1 de Armadura.'],
 		[
@@ -230,7 +274,10 @@ export const ancestries: Ancestry[] = [
 			'Draconic Resilience',
 			'Você sofre metade do dano, arredondada para baixo, de um tipo à sua escolha entre ácido, frio, fogo e choque.',
 		],
-	]),
+	], { armorBonus: 1, description: {
+		pt: "Parecidos com dragões humanoides, os draconatos são parentes dos dragões temíveis das lendas. Suas escamas têm muitas cores vivas, suas bocas abrigam presas que muitas vezes fecham como uma tenaz serrilhada e seus dedos lembram as garras dos dragões.",
+		en: "Resembling humanoid dragons, Draken are relatives of the terrifying dragons of legend. Their scales come in a variety of brilliant colors, their maws house fanged teeth that often serve as a serrated clamp, and their fingers resemble the talonlike claws of dragons.",
+	} }),
 	ancestry(
 		26,
 		'goblin',
@@ -242,22 +289,25 @@ export const ancestries: Ancestry[] = [
 				'darksight',
 				'Visão no escuro',
 				'Darksight',
-				`Você ganha o talento ${perkTitles.infravision}.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.infravision)}.`,
 			],
 			[
 				'nimble',
 				'Ágil',
 				'Nimble',
-				`Você ganha o talento ${perkTitles.skirmisher} e ignora Desvantagem nos testes de resistência de Reflexos.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.skirmisher)} e ignora Desvantagem nos Testes de Resistência de Reflexo.`,
 			],
 			[
 				'scavenger',
 				'Catador',
 				'Scavenger',
-				'Você tem Vantagem nos testes de resistência contra ficar Enjoado.',
+				'Você tem Vantagem nos Testes de Resistência contra ficar Enjoado.',
 			],
 		],
-		{ perks: ['infravision', 'skirmisher'] },
+		{ perks: ['infravision', 'skirmisher'], description: {
+			pt: "Arruaceiros que se deleitam com o caos, os goblins são humanoides de baixa estatura, geralmente de pele verde, amarela, cinza ou azulada. Esse gosto instintivo pela desordem costuma colocá-los em conflito com os costumes e as leis de outras sociedades, mas o engenho dos goblins pode ser indispensável.",
+			en: "Havoc-wagers known to delight in chaos, goblins are smaller humanoids of a typically green, yellow, grey, or bluish skin color. This instinctual delight for chaos often puts them at-odds with the codes and laws of other societies, but goblin ingenuity can be an indispensable asset.",
+		} },
 	),
 	ancestry(
 		26,
@@ -270,13 +320,13 @@ export const ancestries: Ancestry[] = [
 				'darksight',
 				'Visão no escuro',
 				'Darksight',
-				`Você ganha o talento ${perkTitles.infravision}.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.infravision)}.`,
 			],
 			[
 				'beefy',
 				'Parrudo',
 				'Beefy',
-				`Você ganha ${perkTitles.bully} ou ${perkTitles['pack-mule']}, à sua escolha. Esta concessão dispensa os pré-requisitos do talento.`,
+				`Você ganha ${titleCase(perkTitles.bully)} ou ${titleCase(perkTitles['pack-mule'])}, à sua escolha. Esta concessão dispensa os pré-requisitos da habilidade.`,
 			],
 			[
 				'hulking',
@@ -285,9 +335,121 @@ export const ancestries: Ancestry[] = [
 				'Para Agarrar e Empurrar, você conta como uma categoria de tamanho maior.',
 			],
 		],
-		{ perks: ['infravision'], perkGrantChoices: ['bully', 'pack-mule'] },
+		{ perks: ['infravision'], perkGrantChoices: ['bully', 'pack-mule'], description: {
+			pt: "Os orcs são seres noturnos mutantes de aparência variada. Alguns têm focinho e presas, outros têm pelos e chifres ou pele calejada e verde-azulada. Costumam se estabelecer em tribos unidas onde prevalece a lei do mais forte. Há relatos de orcs que se tornaram comandantes de bandos guerreiros de goblins.",
+			en: "Orcs are mutant nightkin that take on a variety of appearances; some with snouts and tusks, or fur and horns, or those with calloused and verdigris skin. They typically settle in close-knit tribes where “might is right”, and have been known to establish themselves as commanders over goblin warbands.",
+		} },
 	),
-];
+	kindled('water-kindled', glossary.people['water-kindled'], 'Water Kindled', 'com a água', 'Water', 'aqua', 'Aqua', [
+		['aquatic', 'Aquático', 'Aquatic', 'Você tem Natação e pode respirar no ar e na água.',
+			'You have Swim and can breathe air and water.'],
+	], { movement: ['swim'] }),
+	kindled('flame-kindled', glossary.people['flame-kindled'], 'Flame Kindled', 'com o fogo', 'Fire', 'burn', 'Burn', [
+		elementalForm('flame-form', 'Forma flamejante', 'Flame Form', 'fogo', 'Fire'),
+	], { damageReduction: 'Fogo' }),
+	kindled('frost-kindled', glossary.people['frost-kindled'], 'Frost Kindled', 'com o gelo', 'Ice', 'freeze', 'Freeze', [
+		elementalForm('frost-form', 'Forma glacial', 'Frost Form', 'frio', 'Cold'),
+	], { damageReduction: 'Frio' }),
+	kindled('spark-kindled', glossary.people['spark-kindled'], 'Spark Kindled', 'com a eletricidade', 'Shock', 'zap', 'Zap', [
+		elementalForm('lightning-form', 'Forma elétrica', 'Lightning Form', 'choque', 'Shock'),
+	], { damageReduction: 'Choque' }),
+	kindled('acid-kindled', glossary.people['acid-kindled'], 'Acid Kindled', 'com o ácido', 'Acid', 'goop', 'Goop', [
+		['amorphous', 'Amorfo', 'Amorphous', 'Você pode se mover pelo espaço de outros Seres e se espremer por espaços apertados sem prejudicar seu Movimento.',
+			'You can Move through the space of other Beings and squeezing doesn’t impede your Move.'],
+		elementalForm('corrosive-form', 'Forma corrosiva', 'Corrosive Form', 'ácido', 'Acid'),
+	], { damageReduction: 'Ácido' }),
+	kindled('air-kindled', glossary.people['air-kindled'], 'Air Kindled', 'com o ar', 'Air', 'gust', 'Gust', [
+		['jetstream', 'Corrente de ar', 'Jetstream', `Enquanto não estiver Incapacitado, você fica sob o efeito do feitiço ${titleCase(spellTitles.levitate)}.`,
+			'While you aren’t Incapacitated, you are under the effects of the Levitate Spell.'],
+	]),
+	previewAncestry('lepus', 'Lepus', 'Lepus', 'Fera', [
+		['jumper', 'Salto longo', 'Jumper', 'Ao Saltar, você pode percorrer 5 pés a mais na horizontal ou na vertical.',
+			'You can leap an extra 5 feet horizontally or vertically when you Jump.'],
+		['spry', 'Arranque', 'Spry', 'Sua Velocidade dobra na primeira Rodada do combate.',
+			'Your Speed is doubled during the first Round of Combat.'],
+		swift,
+	], { speedBonusFeet: 5, description: {
+		pt: 'Os lepus são um povo-coelho que vive em tocas. Ágeis e velozes, dão saltos impressionantes tanto em distância quanto em altura e são especialmente rápidos na primeira rodada de um combate.',
+		en: 'Lepus are rabbitfolk of the warren, known for their dramatic jumps and dazzling speed. They can leap farther or higher than other folk and are especially quick in the opening round of a fight.',
+	} }),
+	previewAncestry('kobold', 'Kobold', 'Kobold', 'Criptídeo (Dragão)', [
+		previewDarksight,
+		['pack-instincts', 'Instinto de matilha', 'Pack Instincts', 'Alvos Próximos aos seus Aliados ficam Vulneráveis aos seus Ataques.',
+			'Targets Close to your Allies are Vulnerable to your Attacks.'],
+		['trap-craft', 'Armadilheiro', 'Trap Craft',
+			'Você tem treino em Ofício. Pode dedicar uma Cena para fabricar qualquer item que custe até 1 ouro usando só 5 pratas em materiais. O item quebra no primeiro uso.',
+			'You are Trained in Craft and can spend a Scene to Craft any Item worth 1g or less with only 5s of materials. Items created this way break after their first use.'],
+	], { darksight: true, trainings: ['craft'], description: {
+		pt: 'Os kobolds são criptídeos dracônicos com visão no escuro. Hábeis no Ofício, fabricam itens com poucos materiais. Em combate, seus ataques são mais perigosos contra alvos próximos a seus aliados.',
+		en: 'Kobolds are Wyrm cryptids with Darksight. Skilled at Craft, they make items from little material. They fight as a pack and take advantage when their targets are close to their allies.',
+	} }),
+	previewAncestry('harpy', 'Harpia', 'Harpy', 'Criptídeo', [
+		['harpy-flight', 'Voo de harpia', 'Harpy Flight',
+			'Com os braços livres e no máximo metade dos Espaços do Inventário ocupados, você pode usar uma Ação e iniciar a Concentração para ganhar Voo até parar de se Concentrar nesta habilidade.',
+			'While your arms are free and your Slots are no more than half occupied, you can use an Action and begin Focusing to gain Fly until your Focus on this Ability ends.'],
+		['enthralling-song', 'Canto enfeitiçante', 'Enthralling Song',
+			`Sua voz conta como um Foco para Conjurar. Você também conhece o feitiço ${titleCase(spellTitles.charm)} e pode Conjurá-lo com uma perícia de sua escolha.`,
+			'Your voice counts as a Trinket for Casting. You also know the Charm Spell, and can Cast it with a Skill of your choice.'],
+	], { innateCasting: { spell: 'charm', chooseSkill: true, voiceTrinket: true }, description: {
+		pt: 'As harpias têm corpo de ave e rosto humano. Nascem em ninhos nas árvores mais altas das montanhas e usam seu canto para atrair presas à beira de precipícios.',
+		en: 'Born in nests in the tallest trees of the highest mountains, harpies are avian creatures with human-like faces. They have an innate ability to lure in others, which has been used to draw their prey off cliffs and mountains.',
+	} }),
+	previewAncestry('grimalkin', 'Grimalkin', 'Grimalkin', 'Humanoide', [
+		['grimalkin-claws', 'Garras', 'Claws', 'Você tem Escalada.', 'You have Climb.'],
+		previewDarksight,
+		['righting-reflex', 'Sempre de pé', 'Righting Reflex', `Você ganha a habilidade ${titleCase(perkTitles['cat-like-reflexes'])}.`, 'You gain the Cat-Like Reflexes Perk.'],
+	], { movement: ['climb'], darksight: true, perks: ['cat-like-reflexes'], description: {
+		pt: 'Humanoides felinos com laços tão estreitos com o povo feérico que alguns são feéricos e têm traços sobrenaturais discretos.',
+		en: 'Catlike humanoids who often have ties to the fae. The tie can be so tight that Grimalkin may be fae themselves, with slight supernatural features that distinguish them from common catfolk.',
+	} }),
+	previewAncestry('golem', 'Golem', 'Golem', 'Artificial', [
+		['antimagic-susceptible', 'Suscetível à antimagia', 'Antimagic Susceptible',
+			'Se falhar em um teste contra um efeito antimagia, você fica Atordoado (Cd4).',
+			'If you fail a Check against an antimagical effect, you are Dazed (Cd4).'],
+		['false-life', 'Vida artificial', 'False Life',
+			'Você não precisa respirar e não ganha Fadiga por falta de comida ou água.',
+			'You don’t need to breathe and don’t gain Fatigue from going without food or water.'],
+		['constructed-body', 'Corpo construído', 'Constructed Body', 'Você é Imune a veneno e recebe +1 de Armadura.',
+			'You are Immune to Poison and have a +1 bonus to Armor Rating.'],
+	], { armorBonus: 1, damageImmunities: ['Veneno'], description: {
+		pt: 'Golems são seres corpulentos de madeira, metal ou pedra que ganharam consciência por magia ou fenômenos incomuns. Arcanistas costumam criá-los para proteger, servir ou fazer companhia.',
+		en: 'Crafted beings granted sentience through anomalous or magical means, golems are hulking creatures of wood, metal and stone. Arcanists often create them for protection, servitude and companionship.',
+	} }),
+	previewAncestry('fiend', glossary.people.fiend, 'Fiend', 'Extraplanar (Infernal)', [
+		previewDarksight,
+		['abyssal-magics', 'Magia abissal', 'Abyssal Magics',
+			`Escolha um feitiço entre ${titleCase(spellTitles.burn)}, ${titleCase(spellTitles.frostburn)} e ${titleCase(spellTitles.gas)}. Você o conhece e pode Conjurá-lo com uma perícia de sua escolha e desconto de 1 Mana na Forma de Entrega.`,
+			'You know either the Burn, Frostburn, or Gas Spell, and can Cast it with a Skill of your choice with a 1 Mana discount on its Delivery.'],
+		['devilish-resilience', 'Resistência diabólica', 'Devilish Resilience',
+			'Reduza o dano que sofrer do feitiço escolhido em Magia abissal pela metade do seu nível, arredondada para cima.',
+			'You reduce damage you take from the Spell chosen for Abyssal Magics by half your Level, rounded up.'],
+	], { darksight: true, innateCasting: { spell: ['burn', 'frostburn', 'gas'], chooseSkill: true, deliveryDiscount: 1 },
+		damageReduction: 'innate-spell', description: {
+			pt: 'Descendem das criaturas do Inferno. A origem aparece em traços como chifres, pele de cor intensa ou cauda diabólica.',
+			en: 'Descendants of the Hellspawn of the Infernal, Fiends have easy tells like horns, saturated skin tones or devilish tails.',
+		} }),
+	previewAncestry('changeling', 'Dúplice', 'Changeling', 'Feérico', [
+		['beguiler', 'Lábia', 'Beguiler', 'Você tem treino em Influência e Vantagem nos testes para convencer outros Seres de que você é um Aliado deles.',
+			'You are Trained in Influence and have Favor on Checks to convince other Beings you are their Ally.'],
+		['doppelgang', 'Tomar a forma', 'Doppelgang',
+			'Use sua Ação ou abra mão do Movimento para assumir a forma de um Humanoide com a aparência que escolher enquanto mantiver Concentração nesta habilidade ancestral. Seu equipamento e suas habilidades permanecem os mesmos.',
+			'You can use your Action or skip your Move to assume the form of a Humanlike of any appearance you choose while you Focus on this Trait. Doing so does not transform your Equipment or change your Abilities.'],
+	], { trainings: ['influence'], description: {
+		pt: 'Assim como um rio esculpe a rocha, as linhas de energia alteram o ambiente e os seres que nele surgem. É dessa influência que nascem os dúplices.',
+		en: 'Leylines warp the environment like a river eroding rock, and the creatures that originate from these areas are warped by their influence. Such is the changeling.',
+	} }),
+	previewAncestry('centaur', 'Centauro', 'Centaur', 'Feérico', [
+		['burden-bearer', 'Porte de carga', 'Burden Bearer',
+			'Você tem +2 Espaços. Seres do seu tamanho ou menores podem usar você como Montaria. O Inventário deles não conta nos seus Espaços enquanto estiverem montados.',
+			'You have +2 Slots, and Beings that are your size or smaller can ride you as a Mount. Their Inventory doesn’t count toward your total Slots while they Mount you.'],
+		['one-with-nature', 'Em sintonia com a natureza', 'One with Nature', 'Escolha o treino em Medicina, Sobrevivência ou Pontaria.',
+			'You are Trained in either Medicine, Survival, or Ranged.'],
+		swift,
+	], { slotsBonus: 2, speedBonusFeet: 5, trainingsChoice: ['medicine', 'survival', 'ranged'], description: {
+		pt: 'Centauros são humanoides da cintura para cima e têm corpo de cavalo abaixo dela. Vivem principalmente nas florestas e alguns viajam para ensinar nas cidades.',
+		en: 'Centaurs are humanoid from the waist up and have the four legs of a horse below. They typically dwell in forests, but some venture out to teach in civilization.',
+	} }),
+].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 
 const heroClass = (
 	page: number,
@@ -300,7 +462,7 @@ const heroClass = (
 	options: Partial<
 		Pick<
 			HeroClass,
-			'perks' | 'perkChoice' | 'casting' | 'formulae' | 'slotsBonus' | 'extraTrainings' | 'homebrew'
+			'perks' | 'perkChoice' | 'casting' | 'formulae' | 'slotsBonus' | 'extraTrainings' | 'spellbookPreview'
 		>
 	> = {},
 ): HeroClass => ({
@@ -333,7 +495,7 @@ export const classes: HeroClass[] = [
 				'catalyze',
 				'Catalisar',
 				'Catalyze',
-				`Você ganha o talento ${perkTitles['deft-hands']}. Pode fabricar itens alquímicos com a ação Usar. Fabricar com uma ação não conta como passar uma Jornada nessa atividade.`,
+				`Você ganha a habilidade ${titleCase(perkTitles['deft-hands'])}. Pode fabricar itens alquímicos com a Ação Usar. Fabricar com uma Ação não conta como passar uma Jornada nessa atividade.`,
 			],
 		],
 		{ perks: ['deft-hands'], formulae: { count: 4, maxSilver: 50 } },
@@ -350,16 +512,16 @@ export const classes: HeroClass[] = [
 				'rage',
 				'Fúria',
 				'Rage',
-				'Você pode entrar em Fúria quando atacar um inimigo ou sofrer dano.\n\nEnquanto estiver em Fúria, aumente em uma categoria os dados de dano das suas armas. Se estiver sem armadura ou usando armadura leve, reduza em 1 o dano recebido por dado de dano.\n\nA Fúria termina se, ao fim do seu turno, você não tiver atacado um inimigo nem sofrido dano desde o seu último turno.',
+				'Você pode entrar em Fúria quando atacar um inimigo ou sofrer dano.\n\nEnquanto estiver Em Fúria, aumente em uma categoria os dados de dano das suas armas. Se estiver sem armadura ou usando armadura leve, reduza em 1 o dano recebido por dado de dano.\n\nA Fúria termina se, ao fim do seu Turno, você não tiver atacado um inimigo nem sofrido dano desde o seu último Turno.',
 			],
 			[
 				'wrath',
 				'Ira',
 				'Wrath',
-				`Você ganha o talento ${perkTitles.interceptor}. Também pode fazer o ataque desse talento contra um inimigo que realiza uma ação.`,
+				"Você ganha a habilidade Superar limites e pode usá-la a qualquer momento enquanto estiver Em Fúria. A Fadiga não impede que você use Correr ou Superar limites.",
 			],
 		],
-		{ perks: ['interceptor'] },
+		{ perks: ['limit-break'] },
 	),
 	heroClass(
 		33,
@@ -373,25 +535,25 @@ export const classes: HeroClass[] = [
 				'virtuoso',
 				'Virtuose',
 				'Virtuoso',
-				'Gaste uma ação ou abra mão do movimento para escolher um benefício e fazer um teste de Atuação. Se passar, seu grupo recebe o benefício nesta rodada. Inspiração: bônus de d6 em rolagens de cura. Resolução: Vantagem nos testes de resistência. Valor: Vantagem nos testes de ataque e conjuração.',
+				'Gaste uma Ação ou abra mão do Movimento para escolher um benefício e fazer um teste de Atuação. Se passar, seu grupo recebe o benefício nesta rodada. Inspiração: bônus de d6 em rolagens de cura. Resolução: Vantagem nos Testes de Resistência. Valor: Vantagem nos Testes de ataque e Conjuração.',
 			],
 			[
 				'well-versed',
 				'Versado',
 				'Well-Versed',
-				'Você ignora os pré-requisitos de valor mínimo de atributo dos talentos e ganha um talento de sua escolha. Os demais pré-requisitos continuam valendo.',
+				'Você ignora os pré-requisitos de valor mínimo de atributo das habilidades gerais e ganha uma habilidade de sua escolha. Os demais pré-requisitos continuam valendo.',
 			],
 		],
 		{ perkChoice: 'bard' },
 	),
 	heroClass(0, 'jester', 'Arlequim', 'Jester', ['finesse', 'performance'], ['courtesan', 'conman', 'charlatan'], [
-		['jester-hybrid', 'Arquétipo Híbrido', 'Archetype: Hybrid', 'Use seu nível de Arlequim para os talentos que recebe do Bardo e do Ladino.',
+		['jester-hybrid', 'Arquétipo Híbrido', 'Archetype: Hybrid', 'Use seu nível de Arlequim para as habilidades que recebe do Bardo e do Ladino.',
 			'Use your Jester Level for Features gained from Bard and Rogue.'],
-		['jester-sickle-and-lute', 'Foice e Alaúde', 'Sickle & Lute', 'Escolha Virtuoso, do Bardo, ou Ataque Furtivo, do Ladino. No nível 6, você ganha o outro talento.',
+		['jester-sickle-and-lute', 'Foice e Alaúde', 'Sickle & Lute', 'Escolha Virtuoso, do Bardo, ou Ataque Furtivo, do Ladino. No nível 6, você ganha a outra habilidade.',
 			'Choose the Bard’s Virtuoso or the Rogue’s Sneak Attack. Gain the other Feature at Level 6.'],
-		['jester-mockery', 'Zombaria', 'Mockery', 'Você ganha o talento Provocador. Pode usar seu efeito abrindo mão do movimento e afetar todos os seres Próximos à sua escolha que possam ouvir ou ver você.',
+		['jester-mockery', 'Zombaria', 'Mockery', 'Você ganha a habilidade Provocador. Pode usar seu efeito abrindo mão do Movimento e afetar todos os seres Próximos à sua escolha que possam ouvir ou ver você.',
 			'You gain Provoker. You may skip your Move to use it and choose all Near Beings who can see or hear you.'],
-	], { homebrew: true, extraTrainings: 2, perks: ['provoker'] }),
+	], { spellbookPreview: true, extraTrainings: 2, perks: ['provoker'] }),
 	heroClass(
 		35,
 		'dancer',
@@ -404,13 +566,13 @@ export const classes: HeroClass[] = [
 				'step-up',
 				'Passo à frente',
 				'Step Up',
-				'Uma vez por rodada, quando se move, você pode fazer um teste de Finesse. Se passar, outro ser à sua escolha que possa vê-lo pode realizar imediatamente uma ação extra.',
+				'Uma vez por rodada, quando se move, você pode fazer um teste de Acuidade. Se passar, outro ser à sua escolha que possa vê-lo pode realizar imediatamente uma Ação extra.',
 			],
 			[
 				'footloose',
 				'Pés livres',
 				'Footloose',
-				`Você ganha o talento ${perkTitles['fallaway-reverse']}. Ao fazer um teste de resistência de Reflexos, role dois d20 e use o resultado maior.`,
+				`Você ganha a habilidade ${titleCase(perkTitles['fallaway-reverse'])}. Ao fazer um Teste de Resistência de Reflexo, role dois d20 e use o resultado maior.`,
 			],
 		],
 		{ perks: ['fallaway-reverse'] },
@@ -427,13 +589,13 @@ export const classes: HeroClass[] = [
 				'primal-mystic',
 				'Místico primal',
 				'Primal Mystic',
-				`Conjure com Sobrevivência. Aprenda dois feitiços, um deles obrigatoriamente ${spellTitles.polymorph}. Sua Mana máxima é 2 no nível 1 (duas vezes seu nível), e seu limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima).`,
+				`Conjure com Sobrevivência. Aprenda dois feitiços, um deles obrigatoriamente ${titleCase(spellTitles.polymorph)}. Sua Mana máxima é 2 no nível 1 (duas vezes seu nível), e seu limite de Conjuração é 2 (1 mais metade do seu nível, arredondada para cima).`,
 			],
 			[
 				'feral-shift',
 				'Mudança feral',
 				'Feral Shift',
-				`Você ganha o talento ${perkTitles.shapechanger}. Ao conjurar ${spellTitles.polymorph} sobre si, você também pode realizar uma ação da fera.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.shapechanger)}. Ao Conjurar ${titleCase(spellTitles.polymorph)} sobre si, você também pode realizar uma Ação da fera.`,
 			],
 		],
 		{
@@ -459,13 +621,13 @@ export const classes: HeroClass[] = [
 				'fighting-style',
 				'Estilo de combate',
 				'Fighting Style',
-				'Você ganha um talento que tenha como pré-requisito treinamento em Briga, Finesse, Armas Brancas ou Pontaria. Cumpra um desses requisitos de treinamento e ignore os demais pré-requisitos do talento.',
+				'Você ganha uma habilidade que tenha como pré-requisito treinamento em Briga, Acuidade, Armas Brancas ou Pontaria. Cumpra um desses requisitos de treinamento e ignore os demais pré-requisitos da habilidade.',
 			],
 			[
 				'momentum',
 				'Ímpeto',
 				'Momentum',
-				'Se passar em um teste de resistência contra um ataque inimigo ou reduzir o dano dele a 0, seu próximo ataque até o fim do seu turno tem Vantagem.',
+				'Se passar em um Teste de Resistência contra um ataque inimigo ou reduzir o dano dele a 0, seu próximo ataque até o fim do seu turno tem Vantagem.',
 			],
 		],
 		{ perkChoice: 'fighter' },
@@ -482,13 +644,13 @@ export const classes: HeroClass[] = [
 				'deadeye',
 				'Mira letal',
 				'Deadeye',
-				'Depois de realizar um ataque à distância, os seus ataques seguintes à distância têm o limiar de crítico no d20 reduzido em 1. O efeito acumula até três vezes. Ele zera ao fim do seu turno caso você não tenha acertado nenhum ataque à distância desde o início do seu turno anterior.',
+				"Quando fizer um ataque à distância, reduza em 1 o resultado necessário no d20 para obter um crítico nos seus ataques à distância seguintes. A redução acumula até três vezes. Zere os acúmulos ao fim do seu turno se você não tiver acertado um ataque à distância nesse turno.",
 			],
 			[
 				'shooting-irons',
 				'Armas em punho',
 				'Shooting Irons',
-				`Você ganha o talento ${perkTitles['quick-draw']}. Uma vez por rodada, pode responder a um ataque que acertaria com um ataque à distância. Se passar no teste, reduza o dano do ataque do alvo pelo dano do seu próprio ataque.`,
+				`Você ganha a habilidade ${titleCase(perkTitles['quick-draw'])}. Uma vez por rodada, pode responder a um ataque que acertaria com um ataque à distância. Se passar no teste, reduza o dano do ataque do alvo pelo dano do seu próprio ataque.`,
 			],
 		],
 		{ perks: ['quick-draw'] },
@@ -505,13 +667,13 @@ export const classes: HeroClass[] = [
 				'hunters-mark',
 				'Marca do caçador',
 				'Hunter’s Mark',
-				'Ao atacar um alvo ou abrir mão do movimento, você pode declará-lo sua Marca até declarar uma nova. Contra sua Marca, armas com a propriedade Afiada ou Brutal também recebem a outra propriedade e você causa um crítico se um bônus elevar o resultado acima da sua faixa de crítico. Em testes para rastrear a Marca, role dois d20 e use o maior.',
+				'Ao atacar um alvo ou abrir mão do Movimento, você pode declará-lo sua Marca até declarar uma nova. Contra sua Marca, armas com a propriedade Afiada ou Brutal também recebem a outra propriedade e você causa um crítico se um bônus elevar o resultado acima da sua faixa de crítico. Em testes para rastrear a Marca, role dois d20 e use o maior.',
 			],
 			[
 				'survivalist',
 				'Sobrevivencialista',
 				'Survivalist',
-				'Você ganha um talento que exija treinamento em Sobrevivência, ignorando os demais pré-requisitos. Você tem Vantagem nos testes de rastrear, navegar e resistir a temperaturas extremas. Pode coletar ao viajar em ritmo normal.',
+				'Você ganha uma habilidade que exija treinamento em Sobrevivência, ignorando os demais pré-requisitos. Você tem Vantagem nos testes de rastrear, navegar e resistir a temperaturas extremas. Pode coletar ao viajar em ritmo normal.',
 			],
 		],
 		{ perkChoice: 'hunter' },
@@ -528,13 +690,13 @@ export const classes: HeroClass[] = [
 				'theurgy',
 				'Teurgia',
 				'Theurgy',
-				`Conjure com Misticismo. Aprenda quatro feitiços, um deles obrigatoriamente ${spellTitles.life}. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de conjuração é 3 (2 mais seu nível).`,
+				`Conjure com Misticismo. Aprenda quatro feitiços, um deles obrigatoriamente ${titleCase(spellTitles.life)}. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de Conjuração é 3 (2 mais seu nível).`,
 			],
 			[
 				'radiant-healer',
 				'Cura radiante',
 				'Radiant Healer',
-				`Você ganha o talento ${perkTitles['assured-healer']}. Além disso, as rolagens de cura dos seus feitiços também podem explodir no maior resultado do dado.`,
+				`Você ganha a habilidade ${titleCase(perkTitles['assured-healer'])}. Além disso, as rolagens de cura dos seus feitiços também podem explodir no maior resultado do dado.`,
 			],
 		],
 		{
@@ -560,13 +722,13 @@ export const classes: HeroClass[] = [
 				'arcanum',
 				'Arcano',
 				'Arcanum',
-				`Você ganha o talento ${perkTitles.gish} e conjura com Arcanismo. Aprenda dois feitiços, um deles obrigatoriamente com base de dano. Sua Mana máxima é 2 no nível 1 (duas vezes seu nível), e seu limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima).`,
+				`Você ganha a habilidade ${titleCase(perkTitles.gish)} e Conjura com Arcanismo. Aprenda dois feitiços, um deles obrigatoriamente com base de dano. Sua Mana máxima é 2 no nível 1 (duas vezes seu nível), e seu limite de Conjuração é 2 (1 mais metade do seu nível, arredondada para cima).`,
 			],
 			[
 				'enspell',
 				'Enfeitiçar',
 				'Enspell',
-				'Você pode manter uma conjuração de Imbuir continuamente na sua arma e pode abrir mão do movimento para trocar o feitiço.',
+				'Você pode manter uma Conjuração de Imbuir continuamente na sua arma e pode abrir mão do Movimento para trocar o feitiço.',
 			],
 		],
 		{
@@ -592,13 +754,13 @@ export const classes: HeroClass[] = [
 				'deep-pockets',
 				'Bolsos fundos',
 				'Deep Pockets',
-				`Você ganha o talento ${perkTitles['deft-hands']} e recebe 2 espaços extras para itens no nível 1.`,
+				`Você ganha a habilidade ${titleCase(perkTitles['deft-hands'])} e recebe 2 espaços extras para itens no nível 1.`,
 			],
 			[
 				'gold-sink',
 				'Transmutação mercantil',
 				'Gold Sink',
-				'Com a ação Usar, coloque itens que não sejam Relíquias Lendárias dentro de um recipiente. Escolha um item de valor igual ou menor que o valor total dos itens depositados. O item escolhido surge no lugar dos originais. Se o valor do item escolhido exceder 1 ouro, gaste 1 ponto de Sorte.',
+				'Com a Ação Usar, coloque itens que não sejam Relíquias Lendárias dentro de um recipiente. Escolha um item de valor igual ou menor que o valor total dos itens depositados. O item escolhido surge no lugar dos originais. Se o valor do item escolhido exceder 1 ouro, gaste 1 ponto de Sorte.',
 			],
 		],
 		{ perks: ['deft-hands'], slotsBonus: 2 },
@@ -615,13 +777,13 @@ export const classes: HeroClass[] = [
 				'fisticuffs',
 				'Punhos prontos',
 				'Fisticuffs',
-				`Você ganha o talento ${perkTitles['dusted-knuckle']}. Suas armas de Briga equipadas têm a propriedade Brutal. Quando resolve um dado de dano da sua arma de Briga, escolha: aumente seus dados de dano seguintes de Briga em uma categoria até o início do seu turno ou Agarre ou Empurre o alvo, se puder fazê-lo.`,
+				"Você ganha a habilidade Punhos de ferro. Seus ataques de Briga têm a propriedade Brutal. Ao resolver um dado de dano de um desses ataques, aumente em uma categoria os seus dados de dano de Briga seguintes até o início do seu turno, ou Agarre ou Empurre o alvo, se puder.",
 			],
 			[
 				'rope-a-dope',
 				'Jogo de cordas',
 				'Rope-a-Dope',
-				'Se não sofrer dano de um ataque de um inimigo Imediato, você pode imediatamente fazer um ataque ou mover-se 5 pés sem gastar velocidade.',
+				"Se não sofrer dano de um ataque de um inimigo Imediato, você pode fazer imediatamente um ataque de Briga ou mover-se 5 pés sem gastar Velocidade.",
 			],
 		],
 		{ perks: ['dusted-knuckle'] },
@@ -638,13 +800,13 @@ export const classes: HeroClass[] = [
 				'righteous',
 				'Justo',
 				'Righteous',
-				`Você ganha o talento ${perkTitles.gish} e conjura com Liderança. Aprenda dois feitiços, um deles obrigatoriamente com base de dano. Sua Mana máxima é 2 no nível 1 (duas vezes seu nível), e seu limite de conjuração é 2 (1 mais metade do seu nível, arredondada para cima).`,
+				`Você ganha a habilidade ${titleCase(perkTitles.gish)} e Conjura com Liderança. Aprenda dois feitiços, um deles obrigatoriamente com base de dano. Sua Mana máxima é 2 no nível 1 (duas vezes seu nível), e seu limite de Conjuração é 2 (1 mais metade do seu nível, arredondada para cima).`,
 			],
 			[
 				'nimbus',
 				'Nimbo',
 				'Nimbus',
-				'Você pode manter uma conjuração de Imbuir continuamente na sua arma e tem desconto de 1 Mana na forma de entrega Aura.',
+				'Você pode manter uma Conjuração de Imbuir continuamente na sua arma e tem desconto de 1 Mana na Forma de Entrega Aura.',
 			],
 		],
 		{
@@ -670,13 +832,13 @@ export const classes: HeroClass[] = [
 				'sneak-attack',
 				'Ataque furtivo',
 				'Sneak Attack',
-				'A primeira vez em cada turno que acertar um ataque com Vantagem usando uma arma de Finesse, Afiada ou à distância, cause 1d4 de dano extra e ignore 1 de Armadura. A quantidade de d4 e de Armadura ignorada é seu nível dividido por 3, arredondado para cima.',
+				"A primeira vez em cada turno que acertar um ataque com Vantagem usando uma arma de Acuidade, Afiada ou à distância, role um número de d4 de dano extra igual ao seu nível dividido por 3, arredondado para cima. O ataque ignora 1 ponto de Armadura por dado extra.",
 			],
 			[
 				'infiltrator',
 				'Infiltrador',
 				'Infiltrator',
-				`Você ganha o talento ${perkTitles.resourceful} e tem Vantagem nos testes para preparar uma emboscada e contra armadilhas das quais tem conhecimento.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.resourceful)} e tem Vantagem nos testes para preparar uma emboscada e contra armadilhas das quais tem conhecimento.`,
 			],
 		],
 		{ perks: ['resourceful'] },
@@ -693,13 +855,13 @@ export const classes: HeroClass[] = [
 				'glamour',
 				'Encanto inato',
 				'Glamour',
-				'Conjure com Influência. Aprenda quatro feitiços. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de conjuração é 3 (2 mais seu nível).',
+				'Conjure com Influência. Aprenda quatro feitiços. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de Conjuração é 3 (2 mais seu nível).',
 			],
 			[
 				'tap',
 				'Drenagem vital',
 				'Tap',
-				`Você ganha o talento ${perkTitles['vehement-magic']}. Pode gastar PV como Mana, reduzindo também seus PV máximos pelo mesmo valor até Descansar. Se morrer por essa redução, a conjuração ainda é resolvida e seu corpo é vaporizado.`,
+				`Você ganha a habilidade ${titleCase(perkTitles['vehement-magic'])}. Pode gastar PV como Mana, reduzindo também seus PV máximos pelo mesmo valor até Descansar. Se morrer por essa redução, a Conjuração ainda é resolvida e seu corpo é vaporizado.`,
 			],
 		],
 		{
@@ -719,13 +881,13 @@ export const classes: HeroClass[] = [
 				'crowd-control',
 				'Controle de multidão',
 				'Crowd Control',
-				'Você pode tentar Empurrar um alvo Imediato sem gastar uma Ação quando ele entra nesse alcance ou quando você faz um teste de ataque com uma arma com Defesa. No mesmo turno, você pode continuar empurrando o alvo à sua frente enquanto se move. Se empurrá-lo para um espaço ocupado, o alvo e o ocupante sofrem o dano da sua arma.',
+				'Sem gastar Ação, tente Empurrar um alvo Imediato quando ele se mover para perto o bastante para ficar Imediato a você ou quando você rolar um dado de dano de uma arma com Defesa. No mesmo turno, você pode mover-se enquanto empurra esses alvos à sua frente. Se empurrar um alvo para um espaço ocupado, o alvo e o ocupante sofrem o dano da sua arma.',
 			],
 			[
 				'stalwart',
 				'Baluarte',
 				'Stalwart',
-				`Você ganha o talento ${perkTitles.protector}. Quando faz a ação Preparar, pode usar a ação ou o movimento preparado até o fim do seu próximo turno.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.protector)}. Quando faz a Ação Preparar, pode usar a Ação ou o Movimento preparado até o fim do seu próximo turno.`,
 			],
 		],
 		{ perks: ['protector'] },
@@ -742,11 +904,11 @@ export const classes: HeroClass[] = [
 				'occultist',
 				'Ocultista',
 				'Occultist',
-				'Ganhe um talento com o pré-requisito de treinamento em Misticismo, cumprindo os demais requisitos do talento. Conjure com Misticismo. Aprenda quatro feitiços. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de conjuração é 3 (2 mais seu nível).',
+				'Ganhe uma habilidade com o pré-requisito de treinamento em Misticismo, cumprindo os demais requisitos da habilidade. Conjure com Misticismo. Aprenda quatro feitiços. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de Conjuração é 3 (2 mais seu nível).',
 			],
 			[
 				'hex',
-				'Malefício',
+				'Maldição',
 				'Hex',
 				'Quando o efeito de um feitiço seu afeta inimigos, você pode amaldiçoar um dos inimigos visados. O efeito fica ativo continuamente sem manter Concentração até você amaldiçoar um novo alvo, encerrar o efeito ou morrer.',
 			],
@@ -768,13 +930,13 @@ export const classes: HeroClass[] = [
 				'spellcaster',
 				'Conjurador',
 				'Spellcaster',
-				'Conjure com Arcanismo. Aprenda quatro feitiços. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de conjuração é 3 (2 mais seu nível).',
+				'Conjure com Arcanismo. Aprenda quatro feitiços. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de Conjuração é 3 (2 mais seu nível).',
 			],
 			[
 				'page-master',
 				'Mestre das páginas',
 				'Page Master',
-				`Você ganha o talento ${perkTitles.bookworm}. Pode gastar um dado de Estudo para aprender um feitiço pela Jornada.`,
+				`Você ganha a habilidade ${titleCase(perkTitles.bookworm)}. Pode gastar um Dado de Estudo para aprender um feitiço pela Jornada.`,
 			],
 		],
 		{
@@ -792,6 +954,7 @@ const stat = (id: StatId, min: number): Requirement => ({
 const training = (...any: string[]): Requirement => ({ kind: 'training', any });
 const spell = (...any: string[]): Requirement => ({ kind: 'spell', any });
 
+
 const perk = (
 	page: number,
 	entry: Text,
@@ -802,14 +965,16 @@ const perk = (
 	const title = feature(page, entry, perkTitles);
 	const former = formerPerkTitles[title.id];
 	if (former) title.aliases = [...new Set([...(title.aliases ?? []), ...former])];
-	return { ...title, requires, ...(repeat && { repeat }), ...(choice && { choice }) };
+	return { ...title, requires, ...(repeat && { repeat }), ...(choice && { choice }),
+		...(title.id === 'infesting-burst' && { homebrew: true }),
+	};
 };
 
 export const perks: Perk[] = [
 	{
 		id: 'natural-instinct', name: 'Instinto Natural', original: 'Natural Instinct', page: 0, homebrew: true,
 		requires: [training('survival'), stat('awareness', 4)],
-		text: 'Ao fazer um teste de perícia para obter informações a partir de sinais físicos ou naturais, como rastros, corpos, cheiros, animais ou o terreno, você pode gastar 1 Sorte para usar Sobrevivência no lugar da perícia original.',
+		text: 'Ao fazer um Teste de perícia para obter informações a partir de sinais físicos ou naturais, como rastros, corpos, cheiros, animais ou o terreno, você pode gastar 1 Sorte para usar Sobrevivência no lugar da perícia original.',
 		englishText: 'When making a Skill Check to learn something from physical or natural signs, such as tracks, bodies, smells, animals, or terrain, you may spend 1 Luck to use Survival instead of the original Skill.',
 	},
 	perk(
@@ -818,7 +983,7 @@ export const perks: Perk[] = [
 			'abjurer',
 			'Abjurador',
 			'Abjurer',
-			`Enquanto mantiver Concentração em ${spellTitles.ward} com outro ser como alvo, você também recebe os benefícios do feitiço.`,
+			`Enquanto mantiver Concentração em ${titleCase(spellTitles.ward)} com outro ser como alvo, você também recebe os benefícios do feitiço.`,
 		],
 		[spell('ward')],
 	),
@@ -828,7 +993,7 @@ export const perks: Perk[] = [
 			'advancement',
 			'Aprimoramento',
 			'Advancement',
-			'Aumente um atributo de sua escolha em 1, até o máximo de 7. Você pode pegar esse talento mais de uma vez.',
+			'Aumente um atributo de sua escolha em 1, até o máximo de 7. Você pode pegar essa habilidade mais de uma vez.',
 		],
 		[{ kind: 'chosen-stat' }],
 		'unlimited',
@@ -840,7 +1005,7 @@ export const perks: Perk[] = [
 			'akimbo-trigger',
 			'Gatilhos duplos',
 			'Akimbo Trigger',
-			'Ao empunhar duas armas à distância de uma mão, seus ataques à distância ignoram o Desvantagem por visar alvos Imediatos.',
+			"Enquanto empunhar duas armas à distância de uma mão, ignore a Desvantagem que seus ataques à distância teriam por visar alvos Imediatos.",
 		],
 		[stat('awareness', 4), training('ranged')],
 	),
@@ -860,7 +1025,7 @@ export const perks: Perk[] = [
 			'animal-companion',
 			'Companheiro animal',
 			'Animal Companion',
-			'Durante uma Jornada, dome e treine uma Fera não hostil com quantidade de DV igual ou inferior ao seu nível para que ela o acompanhe. Comande-a gastando sua ação ou abrindo mão do movimento. Sem comando, ela ataca seus inimigos por instinto. Ela usa sua perícia Sobrevivência nos testes. Você pode ter somente um companheiro assim por vez.',
+			'Durante uma Jornada, dome e treine uma Fera não hostil com quantidade de DV igual ou inferior ao seu nível para que ela o acompanhe. Comande-a gastando sua Ação ou abrindo mão do Movimento. Sem comando, ela ataca seus inimigos por instinto. Ela usa sua perícia Sobrevivência nos testes. Você pode ter somente um companheiro assim por vez.',
 		],
 		[stat('presence', 4), training('leadership'), training('survival')],
 	),
@@ -880,7 +1045,7 @@ export const perks: Perk[] = [
 			'archaeologist',
 			'Arqueólogo',
 			'Archaeologist',
-			'Você tem Vantagem nos testes de perícia e de resistência contra armadilhas. Se for afetado por uma maldição, pode fazer um teste de resistência de Vontade para tentar quebrar imediatamente o controle que ela exerce sobre você.',
+			"Você tem Vantagem nos Testes de perícia e de Resistência contra armadilhas. Se for afetado por uma Relíquia Amaldiçoada, pode fazer um Teste de Resistência de Vontade para tentar quebrar imediatamente o controle da maldição sobre você.",
 		],
 		[stat('reason', 4), training('craft')],
 	),
@@ -910,9 +1075,9 @@ export const perks: Perk[] = [
 			'beat-rush',
 			'Investida violenta',
 			'Beat Rush',
-			'Ao fazer a ação Correr, você também pode fazer um ataque com uma arma de Briga.',
+			"Ao fazer a Ação Correr, você também pode fazer um ataque.",
 		],
-		[stat('might', 4), training('brawl')],
+		[stat('dexterity', 4), training('brawl', 'melee')],
 	),
 	perk(
 		67,
@@ -920,7 +1085,7 @@ export const perks: Perk[] = [
 			'bookworm',
 			'Rato de biblioteca',
 			'Bookworm',
-			'Você ganha um dado de Estudo adicional quando Estuda. Cada dado de Estudo é um d6 que você pode gastar para obter Vantagem em uma rolagem de d20 nas próximas quatro Jornadas. Você pode pegar esse talento mais de uma vez.',
+			'Você ganha um Dado de Estudo adicional quando Estuda. Cada Dado de Estudo é um d6 que você pode gastar para obter Vantagem em uma rolagem de d20 nas próximas quatro Jornadas. Você pode pegar essa habilidade mais de uma vez.',
 		],
 		[stat('reason', 4)],
 		'unlimited',
@@ -941,7 +1106,7 @@ export const perks: Perk[] = [
 			'briar-healer',
 			'Cura espinhosa',
 			'Briar Healer',
-			`Se o alvo de um feitiço ${spellTitles.life} no qual você mantém Concentração sofrer dano de um ataque de Armas Brancas, o atacante sofre 1d6 de dano.`,
+			`Se o alvo de um feitiço ${titleCase(spellTitles.life)} no qual você mantém Concentração sofrer dano de um ataque de Armas Brancas, o atacante sofre 1d6 de dano.`,
 		],
 		[spell('life')],
 	),
@@ -961,7 +1126,7 @@ export const perks: Perk[] = [
 			'cardistry',
 			'Cartomagia',
 			'Cardistry',
-			'Você pode usar um baralho como Foco e atacar com as cartas usando sua perícia de conjuração. As cartas atacam como adagas: alcance Imediato, empunhadura de uma mão, 1d4 de dano e propriedades Afiada e Arremessável. Elas são repostas magicamente depois de usadas.',
+			'Você pode usar um baralho como Foco e atacar com as cartas usando sua perícia de Conjuração. As cartas atacam como adagas: alcance Imediato, empunhadura de uma mão, 1d4 de dano e propriedades Afiada e Arremessável. Elas são repostas magicamente depois de usadas.',
 		],
 		[spell(), stat('dexterity', 4)],
 	),
@@ -981,29 +1146,9 @@ export const perks: Perk[] = [
 			'celestial-illuminator',
 			'Iluminação celestial',
 			'Celestial Illuminator',
-			'Você pode fazer a luz dos feitiços que conjura ser luar ou luz solar.',
+			"Ao Conjurar Luz, escolha se ela emite luz solar ou a luz lunar do feitiço Luar. Você pode trocar essa escolha usando sua Ação ou abrindo mão do Movimento.",
 		],
-		[spell('light')],
-	),
-	perk(
-		68,
-		[
-			'check-hook',
-			'Gancho de bloqueio',
-			'Check Hook',
-			'Uma vez por rodada, quando um inimigo Imediato se mover ou atacar, você pode fazer um ataque com uma arma de Briga sem gastar ação.',
-		],
-		[stat('dexterity', 4), training('brawl')],
-	),
-	perk(
-		68,
-		[
-			'chicanery',
-			'Trapaça',
-			'Chicanery',
-			'Quando falha em um teste, a falha não alerta seres da sua presença nem avança relógios de progresso.',
-		],
-		[stat('dexterity', 4), training('sneak')],
+		[spell('light'), spell('moon')],
 	),
 	perk(
 		68,
@@ -1021,7 +1166,7 @@ export const perks: Perk[] = [
 			'conjurer',
 			'Invocador',
 			'Conjurer',
-			'Em um ritual de 10 minutos, determine a invocação: um ser com quantidade de DV igual ou inferior ao seu nível. Use a ação Conjurar para invocá-lo e gaste Mana igual à quantidade de DV. Comande-o com sua ação ou abrindo mão do movimento. Ele usa sua perícia de conjuração para testes de perícia e de resistência. Você tem de manter Concentração nele gastando 1 Mana por turno, ou ele é banido. Se cair a 0 PV, ele é banido. Habilidades com recarga ou usos limitados não recarregam ao banir e invocar o mesmo perfil de criatura.',
+			"Em um ritual de 10 minutos, escolha um Ser com DV iguais ou inferiores ao seu nível. Use a Ação Conjurar e gaste Mana igual aos DV para invocá-lo. Comande-o usando sua Ação ou abrindo mão do Movimento. Ele usa sua perícia de Conjuração nos Testes de perícia e de Resistência. Mantenha Concentração e pague 1 Mana por turno para conservá-lo. Ele é banido se você interromper a Concentração ou se ele cair a 0 PV. Conjurá-lo novamente não restaura suas recargas nem seus usos limitados.",
 		],
 		[training('arcana', 'influence', 'mysticism')],
 	),
@@ -1031,7 +1176,7 @@ export const perks: Perk[] = [
 			'cross-counter',
 			'Revide cruzado',
 			'Cross Counter',
-			'Uma vez por rodada, você pode escolher falhar no teste de resistência de Reflexos contra o ataque de um ser Imediato para fazer um ataque contra ele.',
+			'Uma vez por rodada, você pode escolher falhar no Teste de Resistência de Reflexo contra o ataque de um ser Imediato para fazer um ataque contra ele.',
 		],
 		[stat('might', 7), training('brawl', 'melee')],
 	),
@@ -1041,7 +1186,7 @@ export const perks: Perk[] = [
 			'cryptozoologist',
 			'Criptozoólogo',
 			'Cryptozoologist',
-			'Escolha um tipo de ser. Gaste uma ação ou abra mão do movimento para gastar um dado de Estudo. Os seres desse tipo ficam Fracos contra a próxima instância de dano que você causar nesta rodada. Você pode pegar esse talento mais de uma vez para escolher outros tipos de ser.',
+			"Escolha um tipo de Ser. Gaste um Dado de Estudo e use sua Ação ou abra mão do Movimento. Os Seres do tipo escolhido têm Fraqueza contra o próximo dano que você causar nesta rodada. Você pode escolher esta habilidade mais vezes, selecionando um novo tipo a cada vez.",
 		],
 		[stat('awareness', 4), training('mysticism'), training('survival')],
 		'unlimited',
@@ -1053,7 +1198,7 @@ export const perks: Perk[] = [
 			'deft-hands',
 			'Mãos hábeis',
 			'Deft Hands',
-			'Você pode abrir mão do movimento para fazer a ação Usar.',
+			'Você pode abrir mão do Movimento para fazer a Ação Usar.',
 		],
 		[stat('dexterity', 4), training('finesse')],
 	),
@@ -1063,7 +1208,7 @@ export const perks: Perk[] = [
 			'diplomat',
 			'Diplomata',
 			'Diplomat',
-			'Uma vez por Jornada, se passar por 10 ou mais em um teste de Liderança para negociar uma trégua ou encerrar o combate pacificamente, ganhe um dado de Estudo.',
+			"Ao passar em um teste de Liderança para negociar ou encerrar um combate, ganhe um Dado de Estudo.",
 		],
 		[stat('presence', 4), training('leadership')],
 	),
@@ -1073,7 +1218,7 @@ export const perks: Perk[] = [
 			'drunken-master',
 			'Mestre bêbado',
 			'Drunken Master',
-			'Você pode atacar com armas Improvisadas usando Briga ou Finesse. Use o perfil de uma arma convencional comparável. A arma improvisada quebra em uma rolagem de dano de 1.',
+			'Você pode atacar com armas Improvisadas usando Briga ou Acuidade. Use o perfil de uma arma convencional comparável. A arma improvisada quebra em uma rolagem de dano de 1.',
 		],
 		[training('brawl', 'finesse')],
 	),
@@ -1083,7 +1228,7 @@ export const perks: Perk[] = [
 			'dusted-knuckle',
 			'Punhos de ferro',
 			'Dusted Knuckle',
-			'Você pode usar d4! para o dano das armas de Briga.',
+			"Você pode usar d4 para os dados de dano das suas armas de Briga. Esses dados explodem quando tiram 4.",
 		],
 		[stat('might', 4), training('brawl')],
 	),
@@ -1093,7 +1238,7 @@ export const perks: Perk[] = [
 			'endless-stamina',
 			'Vigor sem fim',
 			'Endless Stamina',
-			'A Fadiga não impede que você faça a ação Correr. Uma vez por dia, você pode remover 1 ponto de Fadiga durante uma Pausa.',
+			'A Fadiga não impede que você faça a Ação Correr. Uma vez por dia, você pode remover 1 ponto de Fadiga durante uma Pausa.',
 		],
 		[stat('might', 4), training('brawl')],
 	),
@@ -1103,7 +1248,7 @@ export const perks: Perk[] = [
 			'esoteric-recall',
 			'Memória esotérica',
 			'Esoteric Recall',
-			'Gaste uma ação ou abra mão do movimento para trocar um dos seus feitiços conhecidos. Para usar essa habilidade novamente, você precisa Descansar ou ganhar 1 ponto de Fadiga.',
+			'Gaste uma Ação ou abra mão do Movimento para trocar um dos seus feitiços conhecidos. Para usar essa habilidade novamente, você precisa Descansar ou ganhar 1 ponto de Fadiga.',
 		],
 		[spell(), training('arcana', 'mysticism')],
 	),
@@ -1113,7 +1258,7 @@ export const perks: Perk[] = [
 			'extrovert',
 			'Extrovertido',
 			'Extrovert',
-			'Uma vez por Jornada, se passar por 10 ou mais em um teste social de Influência ou se conhecer uma pessoa amistosa, ganhe um dado de Estudo.',
+			"Uma vez por Jornada, ganhe um Dado de Estudo ao conhecer uma pessoa amistosa pela primeira vez ou ao superar por 10 ou mais a dificuldade de um teste social de Influência.",
 		],
 		[stat('presence', 4), training('influence')],
 	),
@@ -1123,7 +1268,7 @@ export const perks: Perk[] = [
 			'fallaway-reverse',
 			'Contrapasso',
 			'Fallaway Reverse',
-			'Se tirar um crítico em um teste de resistência contra um ataque de Armas Brancas, o atacante fica Caído.',
+			'Se tirar um crítico em um Teste de Resistência contra um ataque de Armas Brancas, o atacante fica Caído.',
 		],
 		[stat('dexterity', 4), training('finesse')],
 	),
@@ -1133,9 +1278,9 @@ export const perks: Perk[] = [
 			'familiar',
 			'Familiar',
 			'Familiar',
-			'Com um ritual de 10 minutos, invoque um familiar: qualquer ser Pequeno com 1 DV. Controle-o gastando sua ação ou abrindo mão do movimento. Ele usa sua perícia de conjuração para testes. Você pode conjurar a partir do familiar como se o feitiço partisse de você. O familiar é banido se cair a 0 PV ou se você repetir o ritual para criar outro familiar.',
+			"Faça um ritual de 10 minutos para Conjurar um Ser Pequeno com 1 DV. Controle-o usando sua Ação ou abrindo mão do Movimento. Ele usa sua perícia de Conjuração para os testes. O familiar é banido se cair a 0 PV ou se você repetir o ritual.",
 		],
-		[training('arcana', 'mysticism')],
+		[spell(), training('arcana', 'mysticism')],
 	),
 	perk(
 		69,
@@ -1163,7 +1308,7 @@ export const perks: Perk[] = [
 			'gish',
 			'Lâmina arcana',
 			'Gish',
-			'Você pode usar armas como Focos de conjuração.',
+			'Você pode usar armas como Focos de Conjuração.',
 		],
 		[spell(), training('melee', 'ranged')],
 	),
@@ -1173,19 +1318,9 @@ export const perks: Perk[] = [
 			'grim-harvest',
 			'Colheita sombria',
 			'Grim Harvest',
-			'Quando um dos seus feitiços matar um inimigo que não seja Artificial nem Morto-vivo, recupere PV iguais ao dano do feitiço.',
+			"Quando seus feitiços matarem inimigos que não sejam Artificiais nem Mortos-Vivos, recupere PV iguais à rolagem de dano.",
 		],
 		[spell('raise')],
-	),
-	perk(
-		69,
-		[
-			'guardian-angel',
-			'Anjo da guarda',
-			'Guardian Angel',
-			'Uma vez por rodada, se um inimigo escolher um aliado seu como alvo, você pode gastar 1 ponto de Sorte para atacar o inimigo. Se acertar, o aliado tem Vantagem no teste de resistência.',
-		],
-		[stat('awareness', 4), training('melee', 'ranged')],
 	),
 	perk(
 		69,
@@ -1193,7 +1328,7 @@ export const perks: Perk[] = [
 			'harmonic-resonance',
 			'Ressonância harmônica',
 			'Harmonic Resonance',
-			'Você pode usar um instrumento musical como Foco. Quando o usa, tem desconto de 1 Mana nas formas de aplicação Aura e Cone, desde que o feitiço não seja conjurado para causar dano.',
+			"Você pode usar um instrumento musical como Foco. Ao usá-lo para Conjurar um feitiço sem causar dano, reduza em 1 Mana o custo da Forma de Entrega Aura ou Cone.",
 		],
 		[spell(), training('performance')],
 	),
@@ -1213,7 +1348,7 @@ export const perks: Perk[] = [
 			'heightened-cognition',
 			'Cognição aguçada',
 			'Heightened Cognition',
-			'Você pode gastar um dado de Estudo para passar em um teste de Detecção, Misticismo ou Sobrevivência que tenha falhado.',
+			'Você pode gastar um Dado de Estudo para passar em um Teste de Detecção, Misticismo ou Sobrevivência que tenha falhado.',
 		],
 		[stat('awareness', 7)],
 	),
@@ -1223,7 +1358,7 @@ export const perks: Perk[] = [
 			'heightened-intellect',
 			'Intelecto aguçado',
 			'Heightened Intellect',
-			'Você pode gastar um dado de Estudo para passar em um teste de Arcanismo, Ofício ou Medicina que tenha falhado.',
+			'Você pode gastar um Dado de Estudo para passar em um Teste de Arcanismo, Ofício ou Medicina que tenha falhado.',
 		],
 		[stat('reason', 7)],
 	),
@@ -1263,7 +1398,7 @@ export const perks: Perk[] = [
 			'infesting-burst',
 			'Explosão infestante',
 			'Infesting Burst',
-			`Quando cria um Morto-vivo com ${spellTitles.raise}, você pode escolher reanimá-lo como Zumbi explosivo. Esse Morto-vivo Médio tem 3 DV, 13 PV, velocidade de 20 pés, Moral 12, Visão no escuro e Armadura 0. É imune a veneno e às condições Em Fúria, Enfeitiçado, Confuso, Fadiga, Amedrontado, Enjoado e Sufocando. Explodir é uma ação em Aura a alcance Próximo com teste de resistência de Reflexos que causa 7 (2d6) de dano. O alvo deve passar num teste de resistência de Fortitude ou fica Enjoado (dano Cd4). O zumbi morre ao explodir. Ele não pode se mover ou visar através de linhas de sal ou em áreas iluminadas pela luz solar. Sob o sol, fica Incapacitado e Em Chamas (d8). Seus PV não caem abaixo de 1, salvo por dano de um crítico, de uma fonte à qual tenha fraqueza ou sob luz solar. Consulte também as regras de ${spellTitles.raise}, como Fraqueza contra armas prateadas e o controle durante a Concentração.`,
+			`Quando cria um Morto-vivo com ${titleCase(spellTitles.raise)}, você pode escolher reanimá-lo como Zumbi explosivo. Esse Morto-vivo Médio tem 3 DV, 13 PV, velocidade de 20 pés, Moral 12, Visão no escuro e Armadura 0. É imune a veneno e às condições Em Fúria, Enfeitiçado, Confuso, Fadiga, Amedrontado, Enjoado e Sufocando. Explodir é uma Ação em Aura a alcance Próximo com Teste de Resistência de Reflexo que causa 7 (2d6) de dano. O alvo deve passar num Teste de Resistência de Fortitude ou fica Enjoado (dano Cd4). O zumbi morre ao explodir. Ele não pode se mover ou visar através de linhas de sal ou em áreas iluminadas pela luz solar. Sob o sol, fica Incapacitado e Em Chamas (d8). Seus PV não caem abaixo de 1, salvo por dano de um crítico, de uma fonte à qual tenha fraqueza ou sob luz solar. Consulte também as regras de ${titleCase(spellTitles.raise)}, como Fraqueza contra armas prateadas e o controle durante a Concentração.`,
 		],
 		[spell('raise')],
 	),
@@ -1283,7 +1418,7 @@ export const perks: Perk[] = [
 			'inspiring-presence',
 			'Presença inspiradora',
 			'Inspiring Presence',
-			'Gaste uma ação ou abra mão do movimento. Aliados que consigam vê-lo ou ouvi-lo e estejam em Fúria, Enfeitiçados, Confusos ou Amedrontados podem repetir o teste de resistência contra essas condições com Vantagem.',
+			'Gaste uma Ação ou abra mão do Movimento. Aliados que consigam vê-lo ou ouvi-lo e estejam em Fúria, Enfeitiçados, Confusos ou Amedrontados podem repetir o Teste de Resistência contra essas condições com Vantagem.',
 		],
 		[stat('presence', 4), training('leadership')],
 	),
@@ -1293,57 +1428,37 @@ export const perks: Perk[] = [
 			'instant-weapon',
 			'Arma instantânea',
 			'Instant Weapon',
-			'Quando cria uma arma com um feitiço, você pode fazer um ataque como parte da ação.',
+			'Quando cria uma arma com um feitiço, você pode fazer um ataque como parte da Ação.',
 		],
 		[{ kind: 'object-spell' }],
 	),
 	perk(
 		69,
 		[
-			'interceptor',
-			'Interceptador',
-			'Interceptor',
-			'Uma vez por rodada, quando um inimigo ao seu alcance começar a se mover, você pode atacá-lo imediatamente uma vez com um ataque de Armas Brancas.',
-		],
-		[stat('awareness', 4), training('melee')],
-	),
-	perk(
-		70,
-		[
 			'knife-juggler',
 			'Malabarista de facas',
 			'Knife Juggler',
-			'Ao calcular a ocupação do inventário, trate armas Arremessáveis de uma mão como itens de 0 espaço. Seus ataques com elas não têm Desvantagem por visar até a distância Distante.',
+			"Suas armas Arremessáveis de uma mão ocupam 0 Espaços enquanto estiverem desequipadas. Atacar com elas a alcance Distante não impõe Desvantagem.",
 		],
 		[stat('dexterity', 4), training('finesse')],
 	),
 	perk(
-		70,
+		69,
 		[
 			'limit-break',
 			'Ruptura de limite',
 			'Limit Break',
-			'Quando seus PV caírem abaixo da metade, se você estiver sem Fadiga, pode imediatamente fazer uma ação e ganhar 1 ponto de Fadiga.',
+			'Quando seus PV caírem abaixo da metade, se você estiver sem Fadiga, pode imediatamente fazer uma Ação e ganhar 1 ponto de Fadiga.',
 		],
 		[stat('might', 7)],
 	),
 	perk(
-		70,
-		[
-			'mage-slayer',
-			'Caçador de magos',
-			'Mage Slayer',
-			'Quando causa dano a um ser que mantém Concentração, os dados de dano podem explodir. Se superar a dificuldade do teste por 10 ou mais, a Concentração termina.',
-		],
-		[training('arcana', 'mysticism')],
-	),
-	perk(
-		70,
+		69,
 		[
 			'magical-secret',
 			'Segredo mágico',
 			'Magical Secret',
-			'Aprenda um feitiço de sua escolha. Ao conjurá-lo, você pode usar Arcanismo, Influência ou Misticismo. Você pode pegar esse talento mais de uma vez.',
+			'Aprenda um feitiço de sua escolha. Ao Conjurá-lo, você pode usar Arcanismo, Influência ou Misticismo. Você pode pegar essa habilidade mais de uma vez.',
 		],
 		[training('arcana', 'influence', 'mysticism')],
 		'unlimited',
@@ -1375,7 +1490,7 @@ export const perks: Perk[] = [
 			'master-breaker',
 			'Mestre arrombador',
 			'Master Breaker',
-			'Se falhar em um teste de Finesse para abrir uma fechadura, sua gazua não quebra e você tem Vantagem nos testes de resistência contra armadilhas acionadas pela tentativa.',
+			'Se falhar em um teste de Acuidade para abrir uma fechadura, sua gazua não quebra e você tem Vantagem nos Testes de Resistência contra armadilhas acionadas pela tentativa.',
 		],
 		[stat('dexterity', 4), training('finesse')],
 	),
@@ -1395,7 +1510,7 @@ export const perks: Perk[] = [
 			'medic',
 			'Socorrista',
 			'Medic',
-			'Como ação ou durante uma Pausa, cure um ser Imediato em PV iguais a 1d6 mais sua Percepção ou Razão, e remova a condição Cego ou Enjoado. Para usar como ação, passe em um teste de Medicina ou Sobrevivência. Um ser curado não pode ser afetado por essa habilidade novamente por uma Jornada.',
+			"Use uma Ação para curar um Ser Imediato em 1d6 mais sua Percepção ou Razão, e remover Cego ou Enjoado. Durante o combate, passe em um teste de Medicina ou Sobrevivência. Um Ser curado não pode ser afetado por esta habilidade novamente por uma Jornada.",
 		],
 		[training('medicine', 'survival')],
 	),
@@ -1415,7 +1530,7 @@ export const perks: Perk[] = [
 			'mesmer',
 			'Hipnotista',
 			'Mesmer',
-			'Quando superar por 10 ou mais a dificuldade do teste de conjuração ao deixar um alvo Enfeitiçado ou Amedrontado, você também pode escolher como o alvo agirá no turno seguinte: mover-se até metade da velocidade, atacar um alvo (inclusive a si mesmo) ou largar ou apanhar um item.',
+			'Quando superar por 10 ou mais a dificuldade do Teste de Conjuração ao deixar um alvo Enfeitiçado ou Amedrontado, você também pode escolher como o alvo agirá no turno seguinte: mover-se até metade da velocidade, atacar um alvo (inclusive a si mesmo) ou largar ou apanhar um item.',
 		],
 		[spell('charm', 'fear')],
 	),
@@ -1425,7 +1540,7 @@ export const perks: Perk[] = [
 			'mithridatism',
 			'Mitridatismo',
 			'Mithridatism',
-			'Você tem Vantagem nos testes de resistência contra ficar Enjoado e reduz o dano de veneno recebido em 2 por dado do efeito.',
+			'Você tem Vantagem nos Testes de Resistência contra ficar Enjoado e reduz o dano de veneno recebido em 2 por dado do efeito.',
 		],
 		[stat('might', 4), training('medicine')],
 	),
@@ -1445,7 +1560,7 @@ export const perks: Perk[] = [
 			'necromancer',
 			'Necromante',
 			'Necromancer',
-			`Ao manter Concentração em ${spellTitles.raise}, escolha um Morto-vivo sob seu controle. Ele recupera PV iguais à metade do seu nível, arredondada para cima.`,
+			`Ao manter Concentração em ${titleCase(spellTitles.raise)}, escolha um Morto-vivo sob seu controle. Ele recupera PV iguais à metade do seu nível, arredondada para cima.`,
 		],
 		[spell('raise')],
 	),
@@ -1455,50 +1570,50 @@ export const perks: Perk[] = [
 			'new-training',
 			'Novo treinamento',
 			'New Training',
-			'Você ganha um treinamento de sua escolha. Você pode pegar esse talento mais de uma vez.',
+			'Você ganha um treinamento de sua escolha. Você pode pegar essa habilidade mais de uma vez.',
 		],
 		[],
 		'unlimited',
 		'training',
 	),
 	perk(
-		71,
+		70,
 		[
 			'pack-mule',
 			'Mula de carga',
 			'Pack Mule',
-			'Você ganha dois espaços para itens. Você pode pegar esse talento mais de uma vez.',
+			'Você ganha dois espaços para itens. Você pode pegar essa habilidade mais de uma vez.',
 		],
 		[stat('might', 4), training('brawl')],
 		'unlimited',
 	),
 	perk(
-		71,
+		70,
 		[
 			'panache',
 			'Estilo',
 			'Panache',
-			'Se acertar um ataque em um inimigo ao seu alcance, o próximo teste de resistência que fizer contra um ataque antes do seu próximo turno tem Vantagem.',
+			'Se acertar um ataque em um inimigo ao seu alcance, o próximo Teste de Resistência que fizer contra um ataque antes do seu próximo turno tem Vantagem.',
 		],
 		[stat('dexterity', 4), training('brawl', 'finesse', 'melee')],
 	),
 	perk(
-		71,
+		70,
 		[
 			'patience',
 			'Paciência',
 			'Patience',
-			'Se encerrar o turno com uma arma de Briga, de Finesse ou do tipo Armas Brancas equipada e não a tiver usado para atacar ou conjurar, ela recebe a propriedade Defesa até o seu próximo turno ou até você rolar um dado de dano dela.',
+			'Se encerrar o turno com uma arma de Briga, de Acuidade ou do tipo Armas Brancas equipada e não a tiver usado para atacar ou Conjurar, ela recebe a propriedade Defesa até o seu próximo turno ou até você rolar um dado de dano dela.',
 		],
 		[stat('might', 4), training('detect')],
 	),
 	perk(
-		71,
+		70,
 		[
 			'peerless-athlete',
 			'Atleta incomparável',
 			'Peerless Athlete',
-			'No início do seu turno, você pode se levantar da condição Caído sem gastar ação. Você pode abrir mão do movimento para Saltar.',
+			'No início do seu turno, você pode se levantar da condição Caído sem gastar Ação. Você pode abrir mão do Movimento para Saltar.',
 		],
 		[stat('might', 4), training('brawl')],
 	),
@@ -1508,7 +1623,7 @@ export const perks: Perk[] = [
 			'perfect-parry',
 			'Aparo perfeito',
 			'Perfect Parry',
-			'Se um ataque contra você não lhe causar dano, você pode desviá-lo para um alvo válido, inclusive o atacante, e rolar o dano novamente.',
+			"Quando obtiver um crítico em um Teste de Resistência contra um ataque de Armas Brancas, você pode desviá-lo para outro alvo válido ou para o atacante. Role o dano novamente.",
 		],
 		[stat('dexterity', 7)],
 	),
@@ -1528,7 +1643,7 @@ export const perks: Perk[] = [
 			'protector',
 			'Protetor',
 			'Protector',
-			'Se um aliado Imediato for sofrer dano por falhar em um teste de resistência de Reflexos e você estiver com uma arma equipada com a propriedade Defesa, pode usar essa propriedade em favor dele.',
+			"Se um aliado Imediato falhar em Reflexo e sofrer dano, você pode usar Defesa para protegê-lo. Você deve ter uma arma com Defesa equipada e estar fora dos alvos daquele teste.",
 		],
 		[stat('might', 4), training('melee')],
 	),
@@ -1538,7 +1653,7 @@ export const perks: Perk[] = [
 			'provoker',
 			'Provocador',
 			'Provoker',
-			'Use sua ação para intimidar ou provocar um inimigo que consiga vê-lo ou ouvi-lo. Faça um teste de Influência. Se passar, seus aliados têm Vantagem em todos os testes de resistência provocados pelos ataques desse inimigo até o início do próximo turno do seu grupo.',
+			'Use sua Ação para intimidar ou provocar um inimigo que consiga vê-lo ou ouvi-lo. Faça um teste de Influência. Se passar, seus aliados têm Vantagem em todos os Testes de Resistência provocados pelos ataques desse inimigo até o início do próximo turno do seu grupo.',
 		],
 		[stat('presence', 4), training('influence')],
 	),
@@ -1548,7 +1663,7 @@ export const perks: Perk[] = [
 			'quality-assurance',
 			'Garantia de qualidade',
 			'Quality Assurance',
-			'Se gastar Mana em uma conjuração e o alvo não for afetado ou o teste de conjuração falhar, recupere metade da Mana gasta, arredondada para baixo.',
+			'Se gastar Mana em uma Conjuração e o alvo não for afetado ou o Teste de Conjuração falhar, recupere metade da Mana gasta, arredondada para baixo.',
 		],
 		[spell()],
 	),
@@ -1568,7 +1683,7 @@ export const perks: Perk[] = [
 			'rally',
 			'Reagrupar',
 			'Rally',
-			'Uma vez por Jornada, use uma ação para elevar a moral dos aliados. Cada um ganha 1 ponto de Sorte e perde uma condição entre Enfeitiçado ou Amedrontado que o esteja afetando.',
+			'Uma vez por Jornada, use uma Ação para elevar a moral dos aliados. Cada um ganha 1 ponto de Sorte e perde uma condição entre Enfeitiçado ou Amedrontado que o esteja afetando.',
 		],
 		[stat('presence', 4), training('leadership')],
 	),
@@ -1578,7 +1693,7 @@ export const perks: Perk[] = [
 			'reanimator',
 			'Reanimador',
 			'Reanimator',
-			`Faça um ritual de 10 minutos com o cadáver de um ser que não era Artificial nem Morto-vivo e cuja quantidade de DV era igual ou inferior ao seu nível. Ele se ergue sob seu controle até você repetir o ritual e usa seu Arcanismo, Ofício ou Misticismo para testes. Conforme ${spellTitles.raise}, ele mantém o perfil original e passa a ser um Morto-vivo com Visão no escuro, Imunidade a veneno e Fraqueza contra armas prateadas. Ele não pode ficar Enjoado. Ao fim do efeito, morre e não pode voltar pelo feitiço ${spellTitles.raise}. O procedimento para dar ordens por meio do ritual fica a cargo da mesa.`,
+			"Faça um ritual de 10 minutos com o cadáver de um Ser que não era Artificial nem Morto-Vivo e cujos DV eram iguais ou inferiores ao seu nível. Ele se ergue como em Despertar os mortos e permanece sob seu controle até você repetir o ritual. Ele usa seu Arcanismo, Ofício ou Misticismo para os testes.",
 		],
 		[training('craft'), training('arcana', 'mysticism')],
 	),
@@ -1588,7 +1703,7 @@ export const perks: Perk[] = [
 			'resourceful',
 			'Engenhoso',
 			'Resourceful',
-			'Gaste 1 ponto de Sorte para lembrar que colocou no seu inventário um item de até 50 pratas. O item sempre esteve lá. Faça isso gastando sua ação ou abrindo mão do movimento.',
+			'Gaste 1 ponto de Sorte para lembrar que colocou no seu inventário um item de até 50 pratas. O item sempre esteve lá. Faça isso gastando sua Ação ou abrindo mão do Movimento.',
 		],
 		[stat('luck', 4), training('craft')],
 	),
@@ -1598,37 +1713,37 @@ export const perks: Perk[] = [
 			'ricochet',
 			'Ricochete',
 			'Ricochet',
-			'Seus ataques com armas à distância e Arremessáveis podem visar ao redor de esquinas, desde que tenha visto ou ouvido o alvo na última rodada.',
+			"Seus ataques com armas à distância e Arremessáveis podem visar alvos do outro lado de uma esquina, desde que você tenha visto ou ouvido o alvo na última rodada.",
 		],
 		[stat('awareness', 4), training('detect')],
 	),
 	perk(
-		72,
+		71,
 		[
 			'ritualist',
 			'Ritualista',
 			'Ritualist',
-			'Uma vez por Jornada, você pode realizar um ritual de 10 minutos como uma ação.',
+			'Uma vez por Jornada, você pode realizar um ritual de 10 minutos como uma Ação.',
 		],
 		[training('arcana', 'mysticism')],
 	),
 	perk(
-		72,
+		71,
 		[
 			'sage',
 			'Sábio',
 			'Sage',
-			'Gaste uma ação ou abra mão do movimento para dar um dos seus dados de Estudo a um aliado que possa vê-lo ou ouvi-lo.',
+			'Gaste uma Ação ou abra mão do Movimento para dar um dos seus Dados de Estudo a um aliado que possa vê-lo ou ouvi-lo.',
 		],
 		[stat('reason', 4), training('leadership')],
 	),
 	perk(
-		72,
+		71,
 		[
 			'salbenist',
 			'Ungidor',
 			'Salbenist',
-			'Faça um ritual de 10 minutos com uma arma e um óleo. Até repetir o ritual, você pode usar Ofício para atacar com a arma e pode fazer o óleo revesti-la por vontade no seu turno, sem gastar ação ou consumir o óleo. Ela permanece revestida até dispensar o efeito ou revesti-la com outro óleo.',
+			"Faça um ritual de 10 minutos com uma arma e um óleo. Até repetir o ritual, você pode usar Ofício para atacar com a arma. No seu turno, você pode revesti-la com o óleo do ritual sem gastar Ação nem consumir o óleo. A arma fica revestida até você encerrar o efeito ou aplicar outro óleo.",
 		],
 		[training('craft'), training('mysticism')],
 	),
@@ -1638,7 +1753,7 @@ export const perks: Perk[] = [
 			'scout',
 			'Batedor',
 			'Scout',
-			'Você pode coletar ou caçar enquanto passa uma Jornada viajando e não pode se perder durante a viagem. Você também ganha um dado de Estudo ao passar uma Jornada viajando.',
+			'Você pode coletar ou caçar enquanto passa uma Jornada viajando e não pode se perder durante a viagem. Você também ganha um Dado de Estudo ao passar uma Jornada viajando.',
 		],
 		[stat('awareness', 4), training('detect'), training('survival')],
 	),
@@ -1648,7 +1763,7 @@ export const perks: Perk[] = [
 			'second-wind',
 			'Segundo fôlego',
 			'Second Wind',
-			'Uma vez por Jornada, gaste uma ação ou abra mão do movimento para recuperar PV iguais a 1d6 mais sua Força.',
+			'Uma vez por Jornada, gaste uma Ação ou abra mão do Movimento para recuperar PV iguais a 1d6 mais sua Força.',
 		],
 		[stat('might', 4), training('brawl')],
 	),
@@ -1658,7 +1773,7 @@ export const perks: Perk[] = [
 			'secret-of-mana',
 			'Segredo da Mana',
 			'Secret of Mana',
-			'Sua Mana máxima aumenta em 2 e seu limite de conjuração em 1. Você pode pegar esse talento mais de uma vez.',
+			'Sua Mana máxima aumenta em 2 e seu limite de Conjuração em 1. Você pode pegar essa habilidade mais de uma vez.',
 		],
 		[spell()],
 		'unlimited',
@@ -1689,7 +1804,7 @@ export const perks: Perk[] = [
 			'shapechanger',
 			'Metamorfo',
 			'Shapechanger',
-			`Quando você é alvo da própria ${spellTitles.polymorph}, usa sua perícia de conjuração para as ações da forma assumida e não gasta Mana para manter a Concentração exigida por esse feitiço.`,
+			`Quando você é alvo da própria ${titleCase(spellTitles.polymorph)}, usa sua perícia de Conjuração para as Ações da forma assumida e não gasta Mana para manter a Concentração exigida por esse feitiço.`,
 		],
 		[spell('polymorph')],
 	),
@@ -1709,7 +1824,7 @@ export const perks: Perk[] = [
 			'silver-tongued',
 			'Língua de prata',
 			'Silver Tongued',
-			'A rolagem necessária para obter crítico nos testes sociais de Influência diminui em 1. Você pode pegar esse talento até quatro vezes. Uma vez por cena, se falhar em um teste social de Influência, você pode rerrolá-lo.',
+			'A rolagem necessária para obter crítico nos testes sociais de Influência diminui em 1. Você pode pegar essa habilidade até quatro vezes. Uma vez por cena, se falhar em um teste social de Influência, você pode rerrolá-lo.',
 		],
 		[stat('presence', 7), training('influence')],
 		4,
@@ -1730,7 +1845,7 @@ export const perks: Perk[] = [
 			'sixth-sense',
 			'Sexto sentido',
 			'Sixth Sense',
-			'Você ignora a condição Cego para testes de perícia e de resistência que dependam da visão.',
+			'Você ignora a condição Cego para Testes de perícia e de Resistência que dependam da visão.',
 		],
 		[stat('awareness', 6), training('detect')],
 	),
@@ -1740,7 +1855,7 @@ export const perks: Perk[] = [
 			'skirmisher',
 			'Escaramuçador',
 			'Skirmisher',
-			'Sua penalidade de armadura nos testes de resistência de Reflexos diminui em 1 e sua velocidade aumenta em 5 pés. Você também pode atravessar espaços ocupados por seres. Você pode pegar esse talento até três vezes.',
+			'Sua penalidade de armadura nos Testes de Resistência de Reflexo diminui em 1 e sua velocidade aumenta em 5 pés. Você também pode atravessar espaços ocupados por seres. Você pode pegar essa habilidade até três vezes.',
 		],
 		[stat('dexterity', 4), training('finesse', 'melee')],
 		3,
@@ -1751,7 +1866,7 @@ export const perks: Perk[] = [
 			'snareroot-trapper',
 			'Armadilheiro de raízes',
 			'Snareroot Trapper',
-			'Você pode manter uma conjuração de Brotar com a forma de entrega Glifo ativa sem manter Concentração. Essa conjuração não gasta Mana na forma de entrega.',
+			'Você pode manter uma Conjuração de Brotar com a Forma de Entrega Glifo ativa sem manter Concentração. Essa Conjuração não gasta Mana na Forma de Entrega.',
 		],
 		[spell('sprout')],
 	),
@@ -1766,22 +1881,22 @@ export const perks: Perk[] = [
 		[training('detect'), training('ranged')],
 	),
 	perk(
-		73,
+		72,
 		[
 			'storm-raiser',
 			'Invocador de tempestades',
 			'Storm Raiser',
-			'Faça um ritual de 10 minutos para provocar ou encerrar tempestades a até 6 milhas por Cd4 Jornadas (role um d4 a cada Jornada e encerre o efeito quando sair 1).',
+			"Faça um ritual de 10 minutos para provocar ou encerrar tempestades a até 6 milhas. O efeito dura Cd4 Jornadas.",
 		],
 		[stat('awareness', 4), training('mysticism')],
 	),
 	perk(
-		73,
+		72,
 		[
 			'strategist',
 			'Estrategista',
 			'Strategist',
-			'Seus ataques contra inimigos Imediatos aos seus aliados têm Vantagem se o aliado não estiver Incapacitado. Você pode gastar uma ação ou abrir mão do movimento para fazer um teste de Liderança. Se passar, conceda esse Vantagem também a um aliado que possa vê-lo ou ouvi-lo.',
+			"Seus ataques contra inimigos a alcance Imediato de um aliado têm Vantagem se esse aliado não estiver Incapacitado. Você pode usar sua Ação ou abrir mão do Movimento para fazer um teste de Liderança. Se passar, conceda essa Vantagem também a um aliado que possa vê-lo ou ouvi-lo.",
 		],
 		[stat('awareness', 4), training('leadership')],
 	),
@@ -1791,7 +1906,7 @@ export const perks: Perk[] = [
 			'swimmer',
 			'Nadador',
 			'Swimmer',
-			'Você ganha Natação e ignora terreno difícil causado por líquidos. Se já tem Natação, só começa a Sufocar depois de ficar uma cena inteira sem ar. Você pode pegar esse talento duas vezes.',
+			'Você ganha Natação e ignora terreno difícil causado por líquidos. Se já tem Natação, só começa a Sufocar depois de ficar uma cena inteira sem ar. Você pode pegar essa habilidade duas vezes.',
 		],
 		[stat('might', 4)],
 		2,
@@ -1802,7 +1917,7 @@ export const perks: Perk[] = [
 			'telepath',
 			'Telepata',
 			'Telepath',
-			'Gaste uma ação ou abra mão do movimento para começar a manter Concentração nessa habilidade. Enquanto mantiver Concentração, você percebe por Telepatia seres capazes de pensar até a distância Distante.',
+			'Gaste uma Ação ou abra mão do Movimento para começar a manter Concentração nessa habilidade. Enquanto mantiver Concentração, você percebe por Telepatia seres capazes de pensar até a distância Distante.',
 		],
 		[stat('reason', 7)],
 	),
@@ -1812,7 +1927,7 @@ export const perks: Perk[] = [
 			'tough',
 			'Resistente',
 			'Tough',
-			'Seus PV máximos recebem bônus igual ao seu nível. Você pode pegar esse talento mais de uma vez.',
+			'Seus PV máximos recebem bônus igual ao seu nível. Você pode pegar essa habilidade mais de uma vez.',
 		],
 		[stat('might', 7)],
 		'unlimited',
@@ -1823,7 +1938,7 @@ export const perks: Perk[] = [
 			'transvection',
 			'Voo de objetos',
 			'Transvection',
-			`Quando conjura ${spellTitles.levitate} em um item, ele ganha velocidade de voo de 30 pés. A conjuração tem duração contínua e termina antes se você usar esse talento de novo.`,
+			`Quando Conjura ${titleCase(spellTitles.levitate)} em um item, ele ganha velocidade de voo de 30 pés. A Conjuração tem duração contínua e termina antes se você usar essa habilidade de novo.`,
 		],
 		[spell('levitate')],
 	),
@@ -1833,7 +1948,7 @@ export const perks: Perk[] = [
 			'treads-lightly',
 			'Passos leves',
 			'Treads Lightly',
-			'Sua velocidade aumenta em 5 pés. Terreno difícil não mágico não reduz sua velocidade, exceto água e superfícies verticais. Você não aciona armadilhas ao passar sobre elas. Você pode pegar esse talento mais de uma vez.',
+			'Sua velocidade aumenta em 5 pés. Terreno difícil não mágico não reduz sua velocidade, exceto água e superfícies verticais. Você não aciona armadilhas ao passar sobre elas. Você pode pegar essa habilidade mais de uma vez.',
 		],
 		[stat('dexterity', 4), training('sneak')],
 		'unlimited',
@@ -1844,7 +1959,7 @@ export const perks: Perk[] = [
 			'unfailing-guidance',
 			'Orientação infalível',
 			'Unfailing Guidance',
-			`Seus aliados ignoram Desvantagem nos testes de resistência provocados pelo alvo do seu feitiço ${spellTitles.guide}.`,
+			`Seus aliados ignoram Desvantagem nos Testes de Resistência provocados pelo alvo do seu feitiço ${titleCase(spellTitles.guide)}.`,
 		],
 		[spell('guide')],
 	),
@@ -1854,7 +1969,7 @@ export const perks: Perk[] = [
 			'ungarmax',
 			'Ungarmax',
 			'Ungarmax',
-			`Aliados que você coloca em Fúria com ${spellTitles.apoplex} ganham bônus de +1 em cada dado de dano que causarem.`,
+			`Aliados que você coloca em Fúria com ${titleCase(spellTitles.apoplex)} ganham bônus de +1 em cada dado de dano que causarem.`,
 		],
 		[spell('apoplex')],
 	),
@@ -1864,7 +1979,7 @@ export const perks: Perk[] = [
 			'vehement-magic',
 			'Magia veemente',
 			'Vehement Magic',
-			'As rolagens de dano de feitiços que você conjura explodem ao tirar 1.',
+			'As rolagens de dano de feitiços que você Conjura explodem ao tirar 1.',
 		],
 		[spell()],
 	),
@@ -1884,7 +1999,7 @@ export const perks: Perk[] = [
 			'vituperation',
 			'Vitupério',
 			'Vituperation',
-			'Gaste sua ação ou abra mão do movimento para fazer um teste de Influência contra um inimigo com penalidade igual à Moral dele. Se passar, ele fica Vulnerável até o seu próximo turno ou até causar dano. Seres sem Moral não podem ser afetados.',
+			'Gaste sua Ação ou abra mão do Movimento para fazer um teste de Influência contra um inimigo com penalidade igual à Moral dele. Se passar, ele fica Vulnerável até o seu próximo turno ou até causar dano. Seres sem Moral não podem ser afetados.',
 		],
 		[stat('presence', 4), training('influence')],
 	),
@@ -1894,7 +2009,7 @@ export const perks: Perk[] = [
 			'wander-the-wooded',
 			'Andarilho da mata',
 			'Wander the Wooded',
-			'Terreno difícil natural não reduz sua velocidade e você tem Vantagem nos testes de resistência contra perigos naturais, como avalanches e calor extremo.',
+			'Terreno difícil natural não reduz sua velocidade e você tem Vantagem nos Testes de Resistência contra perigos naturais, como avalanches e calor extremo.',
 		],
 		[stat('dexterity', 4), training('survival')],
 	),
@@ -1914,8 +2029,17 @@ export const perks: Perk[] = [
 			'witchsight',
 			'Vista sobrenatural',
 			'Witchsight',
-			'Gaste sua ação ou abra mão do movimento para começar a manter Concentração nessa habilidade. Enquanto mantiver Concentração, você tem Visão plena e não é enganado por ilusões nem invisibilidade.',
+			'Gaste sua Ação ou abra mão do Movimento para começar a manter Concentração nessa habilidade. Enquanto mantiver Concentração, você tem Visão plena e não é enganado por ilusões nem invisibilidade.',
 		],
 		[stat('awareness', 4), training('arcana', 'mysticism')],
 	),
+	perk(68, ["corpse-exploder", "Explosão Cadavérica", "Corpse Exploder",
+		"Conjure sobre um cadáver ou Morto-Vivo que você tenha criado. Gaste 2 Mana para fazê-lo explodir com seu Teste de Conjuração. A explosão causa 2d6! de dano a todos a alcance Próximo e os deixa Enjoados (Cd4 de dano). Você também pode gastar os 2 Mana para conceder ao alvo a Ação Explodir do Zumbi Explosivo (p. 181) no lugar da explosão imediata.",
+		"You can Cast to Target a corpse or Undead you have created and spend 2 Mana to either: • Cause it to explode, using your Cast Check. This deals 2d6! damage to all within Near and they are Sickened (Cd4 damage). • Give it the Boom Action from the Boomer Zombie (p. 181)."], [spell('gas'), spell('raise')]),
+	perk(68, ["covering-fire", "Fogo de Cobertura", "Covering Fire",
+		"Uma vez por rodada, quando um inimigo visar um aliado, você pode gastar 1 ponto de Sorte para atacar esse inimigo imediatamente. Se acertar, ele fica Vulnerável pelo turno.",
+		"Once per Round, as one of your Allies is Targeted by an Enemy, you can spend 1 Luck to immediately attack that Enemy. If you hit, that Enemy is Vulnerable for the Turn."], [stat('awareness', 4), training('melee', 'ranged')]),
+	perk(72, ["shieldmaster", "Mestre do Escudo", "Shieldmaster",
+		"Ao usar a propriedade Defesa, some à rolagem de redução de dano seu nível dividido por 4, arredondado para cima.",
+		"When you use the Defense Property, you gain a bonus to the damage reduction roll equal to (your Level, divided by 4, round up)."], [stat('might', 7), training('melee')]),
 ];

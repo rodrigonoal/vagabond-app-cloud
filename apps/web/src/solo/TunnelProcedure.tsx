@@ -55,7 +55,7 @@ export function TunnelSetup({ state, heroes, send, close }: { state: SoloState; 
       'The company can return through the tunnel or follow the surface after emerging.')}</p>
     <div className="solo-actions">
       <button className="button solo-primary" disabled={!exit || busy}>{t('Escolher trecho', 'Choose route')}</button>
-      <button type="button" className="button" onClick={close}>{t('Voltar às ações', 'Back to actions')}</button>
+      <button type="button" className="button" onClick={close}>{t('Voltar às opções', 'Back to options')}</button>
     </div>
   </form>
 }

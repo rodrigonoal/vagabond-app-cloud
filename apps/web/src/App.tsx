@@ -1,39 +1,53 @@
+import { ancestries } from '@vagabond/rulebook/people'
 import { traitTitles } from '@vagabond/rulebook/editorial-names'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Snackbar from '@mui/material/Snackbar'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, Check, ClipboardList, Cloud, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, Menu as MenuIcon, UsersRound, X } from 'lucide-react'
+import { Bookmark, ClipboardList, Cloud, FolderOpen, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
+import { SiteHeader } from './sheet/SiteHeader'
+import { ThemeToggle } from './sheet/ThemeToggle'
 import { deriveCharacter } from '@vagabond/domain/character'
+import { noWornClothing } from '@vagabond/domain/gear'
+import { startingPackLoadout } from '@vagabond/domain/gear-actions'
 import { advanceLevel } from '@vagabond/domain/advance'
 import { rewindClassChoices } from '@vagabond/domain/class-choices'
+import { sameFeatureValue } from '@vagabond/domain/feature-revision'
 import { initialProgress, recordProgress, resizeCreationProgress } from '@vagabond/domain/progress'
 import type { LevelChoices } from '@vagabond/domain/progress'
-import { perkById, spellById } from '@vagabond/domain/abilities'
-import { arrays, initialDecisions, statIds } from '@vagabond/domain/choices'
+import { ancestryTrainingSkills, perkById, spellById } from '@vagabond/domain/abilities'
+import { arrays, statIds } from '@vagabond/domain/choices'
 import { statusRules } from '@vagabond/rulebook/status'
-import { currentResources, modifierTotal } from '@vagabond/domain/sheet-tracking'
+import { currentResources, fatiguePreventsRush, modifierTotal, planSheetRecovery, reconcileSheetConditions, sheetConditionEffects, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
+import { hasActiveHarpyFlight } from '@vagabond/domain/concentration'
+import { activeDruidForm } from '@vagabond/domain/player-creatures'
+import { recordRaisedGroup } from '@vagabond/domain/play-creatures'
+import { desktopPlayColumns } from '@vagabond/domain/play-layout'
+import type { PlayColumns, PlayPanelId } from '@vagabond/domain/play-layout'
+import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import type { Decisions, Issue } from '@vagabond/domain/choices'
 import { BackupSizeError, canBackUpCharacter } from '@vagabond/domain/backup'
 import type { ImportedCharacter } from '@vagabond/domain/backup'
 import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
-import { HelperText } from './sheet/HelperText'
+import { ClickOnlyHelp, HelperText } from './sheet/HelperText'
 import { ImportBackup } from './sheet/ImportBackup'
-import { FieldIssues, focusIssue, Section } from './sheet/controls'
+import { focusIssue, Section } from './sheet/controls'
 import { LanguageContext, translate, useLanguage, useT } from './sheet/language'
 import type { Language } from './sheet/language'
 import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet/PeopleSheet'
 import type { SheetProps } from './sheet/PeopleSheet'
 import { Alchemy, Magic } from './sheet/MagicSheet'
-import { Combat, Gear } from './sheet/GearSheet'
+import { castingEquipmentWarning, Combat, Gear } from './sheet/GearSheet'
 import { elementName } from '@vagabond/rulebook/draconic'
 import { About } from './sheet/About'
 import { PlayerGuide } from './sheet/PlayerGuide'
@@ -41,18 +55,32 @@ import { RulesReference } from './sheet/RulesReference'
 import { catalogForPage, gmLibraryHref, gmLibraryRoute, referenceLabels, referencePages } from './sheet/reference-routes'
 import { CharacterHeader } from './sheet/CharacterHeader'
 import { EditorSummary } from './sheet/EditorSummary'
+import { speedIcons } from './sheet/speed-icons'
+import { SaveLabel, saveIcons } from './sheet/save-icons'
+import type { SaveId } from './sheet/save-icons'
+import type { SpeedScale } from './sheet/speed-icons'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayAlchemy, PlayAttributes, PlayMagic, PlaySkills, PlayTraits } from './sheet/PlayDetails'
+import { PlayDesktopGrid } from './sheet/PlayDesktopGrid'
 import { PlayDialog } from './sheet/PlayDialog'
 import { PlayResources } from './sheet/PlayResources'
+import { PlayHex } from './sheet/PlayHex'
+import { PlayHunterMark } from './sheet/PlayHunterMark'
+import { PlayVirtuoso } from './sheet/PlayVirtuoso'
 import { PlaySaveModifiers, saveModifierInEnglish } from './sheet/PlaySaveModifiers'
 import { QuickDiceRoller } from './sheet/QuickDiceRoller'
 import { PlayConditions } from './sheet/PlayConditions'
-import { CreateLevelPicker, CreateProgress, PlayProgress } from './sheet/PlayProgress'
+import { PlayCreatureRegistration, PlayCreaturesPanel } from './sheet/PlayCreatures'
+import { PlayRituals } from './sheet/PlayRituals'
+import { PlayConcentration } from './sheet/PlayConcentration'
+import type { FocusRequest } from './sheet/PlayConcentration'
+import { PlayImbuedWeapon } from './sheet/PlayAttackAbilities'
+import { PlayBeastSpeeds, PlayWildShape } from './sheet/PlayWildShape'
+import { CreateProgress, PlayProgress } from './sheet/PlayProgress'
 import { ManualInventory } from './sheet/ManualInventory'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
-import { loadDraft, writeDraft } from './sheet/draft'
+import { initialDraft, loadDraft, writeDraft } from './sheet/draft'
 import { removeCloudHeroDraft, storeCloudHeroDraft } from './cloud/hero-draft'
 import { HeroPortrait } from './cloud/HeroPortrait'
 import { readLocalPortrait, writeLocalPortrait } from './cloud/portrait-draft'
@@ -84,11 +112,12 @@ function currentPage() {
 type Editor = {
   state: Decisions
   removed: { pt: string; en: string }[]
+  removalNoticeVersion?: number
   undo?: Decisions
   rulesInput?: Decisions
 }
 type Edit = { patch: Partial<Decisions> } | { xp: number } | { import: Decisions }
-  | { advance: { level: number; choices: LevelChoices } } | { creationLevel: number } | 'undo' | 'reset'
+  | { advance: { level: number; choices: LevelChoices } } | { creationLevel: number } | 'undo' | 'reset' | 'dismiss-removal-notice'
 
 const resourceKeys = new Set<keyof SheetTracking>(['hp', 'mana', 'luck', 'counters'])
 
@@ -97,10 +126,17 @@ function onlyResourceAmountsChanged(before: SheetTracking, after: SheetTracking)
     .every((key) => resourceKeys.has(key) || before[key] === after[key])
 }
 
+function restoreSheetConditions(state: Decisions): Decisions {
+  if (!state.tracking?.conditions?.length && !state.tracking?.organicMaul) return state
+  const tracking = reconcileSheetConditions(deriveCharacter(state), state.tracking)
+  return tracking === state.tracking ? state : { ...state, tracking }
+}
+
 function editCharacter(editor: Editor, action: Edit): Editor {
-  if (action === 'reset') return { state: initialDecisions, removed: [] }
+  if (action === 'reset') return { state: initialDraft, removed: [] }
   if (action === 'undo') return editor.undo ? { state: editor.undo, removed: [] } : editor
-  if ('import' in action) return { state: action.import, removed: [] }
+  if (action === 'dismiss-removal-notice') return editor.removed.length ? { ...editor, removed: [], undo: undefined } : editor
+  if ('import' in action) return { state: restoreSheetConditions(action.import), removed: [] }
   if ('xp' in action) {
     const current = editor.state.progress ?? initialProgress
     const progress = recordProgress(current, { type: 'xp', total: action.xp })
@@ -111,6 +147,7 @@ function editCharacter(editor: Editor, action: Edit): Editor {
     const state = advanceLevel(editor.state, level, choices)
     return state === editor.state ? editor : { state, removed: [] }
   }
+  const removalNoticeVersion = (editor.removalNoticeVersion ?? 0) + 1
   if ('creationLevel' in action) {
     const previous = editor.state.progress ?? initialProgress
     const progress = resizeCreationProgress(previous, action.creationLevel)
@@ -120,17 +157,19 @@ function editCharacter(editor: Editor, action: Edit): Editor {
     const state = { ...prior, progress: prior.progress === editor.state.progress ? progress
       : resizeCreationProgress(prior.progress ?? initialProgress, action.creationLevel) }
     return lowering
-      ? { state, removed: [{ pt: 'níveis acima do selecionado', en: 'levels above the selected level' }], undo: editor.state }
+      ? { state: state.tracking?.organicMaul ? restoreSheetConditions(state) : state,
+        removed: [{ pt: 'níveis acima do selecionado', en: 'levels above the selected level' }],
+        removalNoticeVersion, undo: editor.state }
       : { state, removed: [] }
   }
   const updated = revise(editor, action.patch)
-  if (updated.removed.length) return { ...updated, undo: editor.state }
   const before = editor.state.tracking
   const after = action.patch.tracking
-  if (before && after && Object.keys(action.patch).length === 1 && onlyResourceAmountsChanged(before, after)) {
+  if (!updated.removed.length && before && after && Object.keys(action.patch).length === 1 && onlyResourceAmountsChanged(before, after)) {
     return { ...updated, rulesInput: editor.rulesInput ?? editor.state }
   }
-  return updated
+  if (updated.state.tracking?.organicMaul) updated.state = restoreSheetConditions(updated.state)
+  return updated.removed.length ? { ...updated, removalNoticeVersion, undo: editor.state } : updated
 }
 
 function revise(editor: Editor, patch: Partial<Decisions>): Editor {
@@ -138,8 +177,9 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   const state = { ...previous, ...patch }
   const removed: Editor['removed'] = []
   const mention = (pt: string, en: string) => removed.push({ pt, en })
+  const ancestryChanged = state.ancestry !== previous.ancestry
+  const classChanged = state.heroClass !== previous.heroClass
   if (previous.heroClass === 'jester' && state.heroClass !== 'jester') {
-    delete state.classTrainings
     delete state.jesterPath
     if (state.progress?.advances?.some(({ choices }) => choices.jesterFinale)) {
       state.progress = { ...state.progress, advances: state.progress.advances.map((advance) => {
@@ -155,20 +195,18 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       const score = state.base[id]
       const index = score === undefined ? -1 : values.indexOf(score)
       if (index >= 0) values.splice(index, 1)
-      else if (score !== undefined) {
-        delete state.base[id]
-        if (!removed.some(({ en }) => en === 'stat scores')) mention('valores de atributos', 'stat scores')
-      }
+      else if (score !== undefined) delete state.base[id]
     }
   }
-  if (state.ancestry !== previous.ancestry) {
+  if (ancestryChanged) {
     if (state.ancestry !== 'human' && state.potential) {
       state.potential = ''
       mention(traitTitles['strong-potential'], 'Strong Potential')
     }
-    if (!['human', 'elf'].includes(state.ancestry) && state.ancestryTraining) {
-      state.ancestryTraining = ''
-      mention('treino de ancestralidade', 'ancestry training')
+    const ancestry = ancestries.find(({ id }) => id === state.ancestry)
+    if (!ancestry?.innateCasting?.chooseSkill && state.ancestryCastSkill) {
+      delete state.ancestryCastSkill
+      mention('perícia de Conjuração ancestral', 'ancestry casting skill')
     }
     if (state.ancestry !== 'elf' && state.elfSkill) {
       state.elfSkill = ''
@@ -179,8 +217,8 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       mention(traitTitles['draconic-resilience'], 'Draconic Resilience')
     }
   }
-  const scopeChanged = state.ancestry !== previous.ancestry || state.heroClass !== previous.heroClass || patch.spells !== undefined || patch.perks !== undefined || patch.rulings !== undefined
-  if (scopeChanged) {
+  const scopeChanged = ancestryChanged || classChanged || patch.spells !== undefined || patch.perks !== undefined || patch.rulings !== undefined
+  const reconcileGrants = () => {
     let current = deriveCharacter(state)
     if (state.rulings['spell-overlap'] && (!current.overlap || (state.rulings['spell-overlap'] === previous.rulings['spell-overlap'] && (state.heroClass !== previous.heroClass
       || current.overlapSource !== deriveCharacter(previous).overlapSource
@@ -206,7 +244,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     state.perks = Object.fromEntries(Object.entries(state.perks).filter(([id, choice]) => {
       if (activePerks.has(id)) return true
       const perk = perkById.get(choice.id)
-      mention(`talento ${perk?.name ?? choice.id} sem concessão`, `perk ${perk?.original ?? choice.id} with no grant`)
+      mention(`habilidade ${perk?.name ?? choice.id} sem concessão`, `perk ${perk?.original ?? choice.id} with no grant`)
       return false
     }))
 
@@ -218,7 +256,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       delete spells['elf-replacement']
     }
     const mandatory = current.heroClass?.casting?.requiredSpell
-    if (mandatory && state.heroClass !== previous.heroClass) {
+    if (mandatory && classChanged) {
       for (const [slot, id] of Object.entries(spells)) {
         if (!slot.startsWith('class-') || id !== mandatory) continue
         delete spells[slot]
@@ -226,8 +264,17 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
         mention(`escolha de ${spell?.name ?? id}, agora concedido pela classe`, `choice of ${spell?.original ?? id}, now granted by the class`)
       }
     }
+    if (current.innateSpell) {
+      for (const [slot, id] of Object.entries(spells)) {
+        if (!slot.startsWith('class-') || id !== current.innateSpell) continue
+        delete spells[slot]
+        const spell = spellById.get(id)
+        mention('escolha de ' + (spell?.name ?? id) + ', agora concedido pela ancestralidade',
+          'choice of ' + (spell?.original ?? id) + ', now granted by ancestry')
+      }
+    }
     const occupied = new Set([
-      mandatory,
+      mandatory, current.innateSpell,
       ...Object.entries(spells).flatMap(([slot, id]) => spellSlots.has(slot) ? [id] : []),
       ...current.perks.flatMap(({ entry, decision }) => entry.id === 'magical-secret' ? [decision?.variant] : []),
     ])
@@ -251,15 +298,103 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       mention('fórmulas sem vaga', 'formulas with no slot')
     }
   }
+  if (scopeChanged) reconcileGrants()
+
+  const attributesChanged = state.array !== previous.array || state.potential !== previous.potential
+    || statIds.some((id) => state.base[id] !== previous.base[id])
+    || state.progress?.advances?.some(({ choices }, index) => choices.stat !== previous.progress?.advances?.[index]?.choices.stat)
+  if (ancestryChanged || classChanged || attributesChanged) {
+    const before = deriveCharacter(previous)
+    const errors = (sheet: typeof before) => new Set(sheet.issues.filter(({ severity }) => severity === 'error')
+      .map(({ area, field }) => `${area}:${field}`))
+    const previousErrors = errors(before)
+    const previouslyAdmitted = new Set(before.perks.flatMap(({ slot, decision }) =>
+      decision && !previousErrors.has(`habilidades:studied-${slot}`) ? [slot] : []))
+    const previousSelections = new Map(Object.entries(previous.perks))
+    previous.progress?.advances?.forEach(({ choices }, index) => {
+      const slot = `level-${index + 2}`
+      if (choices.perk) previousSelections.set(slot, choices.perk)
+      if (choices.fightingStyle) previousSelections.set(`${slot}-fighter`, choices.fightingStyle)
+    })
+    const removePerk = (slot: string, decision: Decisions['perks'][string], issue: string, invalid: Set<string>,
+      missingTraining: ReadonlySet<string>) => {
+      if (!invalid.has(issue) && !invalid.has(`habilidades:studied-${slot}`)) return false
+      const priorSlot = classChanged && slot === `class-${state.heroClass}` && !previousSelections.has(slot)
+        ? `class-${previous.heroClass}` : slot
+      const selected = previousSelections.get(priorSlot)
+      if (!selected || !sameFeatureValue(selected, decision)) return false
+      const lostTraining = classChanged && missingTraining.has(slot) && !before.perksMissingTraining.has(priorSlot)
+      if (!previouslyAdmitted.has(priorSlot) && !lostTraining) return false
+      const perk = perkById.get(decision.id)
+      mention(`habilidade ${perk?.name ?? decision.id} sem pré-requisitos`, `perk ${perk?.original ?? decision.id} no longer eligible`)
+      return true
+    }
+    const removeSpell = (id: string) => {
+      const spell = spellById.get(id)
+      mention(`feitiço ${spell?.name ?? id} incompatível`, `incompatible spell ${spell?.original ?? id}`)
+    }
+    const removeTraining = () => mention('treino incompatível', 'incompatible training')
+
+    // Removing a choice can also remove a training, spell or attribute that another choice requires.
+    for (;;) {
+      const current = deriveCharacter(state)
+      const invalid = errors(current)
+      const start = removed.length
+      if (state.ancestryTraining && (!ancestryTrainingSkills(current.ancestry).length || invalid.has('treinos:ancestryTraining'))) {
+        state.ancestryTraining = ''
+        removeTraining()
+      }
+      state.trainings = Object.fromEntries(Object.entries(state.trainings).filter(([index]) => {
+        if (!invalid.has(`treinos:train-${index}`)) return true
+        removeTraining()
+        return false
+      }))
+      if (state.classTrainings) {
+        state.classTrainings = Object.fromEntries(Object.entries(state.classTrainings).filter(([index]) => {
+          if (!invalid.has(`treinos:class-train-${index}`)) return true
+          removeTraining()
+          return false
+        }))
+      }
+      state.spells = Object.fromEntries(Object.entries(state.spells).filter(([slot, id]) => {
+        if (!invalid.has(`magia:spell-${slot}`)) return true
+        removeSpell(id)
+        return false
+      }))
+      const perks = Object.fromEntries(Object.entries(state.perks).filter(([slot, decision]) =>
+        !removePerk(slot, decision, `habilidades:perk-${slot}`, invalid, current.perksMissingTraining)))
+      const grantsChanged = Object.keys(perks).length !== Object.keys(state.perks).length
+      state.perks = perks
+      if (state.progress?.advances) {
+        const advances = state.progress.advances.map((advance, index) => {
+          const choices = { ...advance.choices }
+          const slot = `level-${index + 2}`
+          if (choices.training && invalid.has(`progressao:${slot}-training`)) {
+            delete choices.training
+            removeTraining()
+          }
+          if (choices.spell && invalid.has(`progressao:${slot}-spell`)) {
+            removeSpell(choices.spell)
+            delete choices.spell
+          }
+          if (choices.perk && removePerk(slot, choices.perk, `progressao:${slot}-perk`, invalid, current.perksMissingTraining)) delete choices.perk
+          if (choices.fightingStyle && removePerk(`${slot}-fighter`, choices.fightingStyle, `progressao:${slot}-fightingStyle`, invalid, current.perksMissingTraining)) delete choices.fightingStyle
+          return { ...advance, choices }
+        })
+        state.progress = { ...state.progress, advances }
+      }
+      if (removed.length === start) break
+      if (grantsChanged) reconcileGrants()
+    }
+  }
   const inventoryChanged = patch.pack !== undefined || patch.purchases !== undefined || patch.stored !== undefined
-    || state.rulings['noble-ammo'] !== previous.rulings['noble-ammo']
-    || state.rulings['noble-ammo-quantity'] !== previous.rulings['noble-ammo-quantity']
-  if (inventoryChanged || state.heldFocus || state.ritualDagger) {
+  if (inventoryChanged || state.heldFocus || state.heldInstrument || state.ritualDagger) {
     const current = deriveCharacter(state)
+    const pack = current.gear.pack
+    const newPack = pack && state.pack !== previous.pack
     if (inventoryChanged) {
       const keys = new Map(current.gear.lines.map((line) => [line.key, line.carried]))
-      const pack = current.gear.pack
-      if (pack && state.pack !== previous.pack) {
+      if (newPack) {
         const carriedFromPack = current.gear.lines.filter(({ carried, sources }) =>
           carried > 0 && sources.some(({ name }) => name === pack.name))
         for (const kind of ['armor', 'backpack'] as const) {
@@ -268,78 +403,119 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
         }
       }
       for (const id of ['armor', 'clothing', 'backpack'] as const) {
+        if (id === 'clothing' && state.clothing === noWornClothing) continue
         if (state[id] && !keys.get(state[id])) {
           state[id] = ''
           mention('vestimenta indisponível', 'unavailable worn gear')
         }
       }
-      const equipped = state.weapons.filter(({ item, copy }) => copy <= (keys.get(item) ?? 0))
-      if (equipped.length !== state.weapons.length) mention('armas indisponíveis', 'unavailable weapons')
-      state.weapons = equipped
+      if (!newPack) {
+        const equipped = state.weapons.filter(({ item, copy }) => copy <= (keys.get(item) ?? 0))
+        if (equipped.length !== state.weapons.length) mention('armas indisponíveis', 'unavailable weapons')
+        state.weapons = equipped
+      }
       const quantities = new Map(current.gear.lines.map(({ key, quantity }) => [key, quantity]))
+      if (state.tracking?.boundRelics && state.tracking.boundRelics.length !== current.gear.boundRelics.length) {
+        state.tracking = { ...state.tracking, boundRelics: current.gear.boundRelics.length ? current.gear.boundRelics : undefined }
+      }
       state.stored = Object.fromEntries(Object.entries(state.stored).flatMap(([id, amount]) => {
         const quantity = quantities.get(id)
         if (quantity === undefined) return []
         return [[id, patch.stored === undefined ? Math.min(amount, quantity) : amount]]
       }))
     }
-    if (state.heldFocus && !current.gear.heldFocus) {
+    if (state.heldFocus && !current.gear.heldFocus && (state.heldInstrument || current.gear.heldInstrument?.line.key !== state.heldFocus)) {
       delete state.heldFocus
       delete state.focusHand
-      mention('Foco em mãos indisponível', 'unavailable held Trinket')
+      if (!newPack) mention('Foco em mãos indisponível', 'unavailable held Trinket')
+    }
+    if (state.heldInstrument && !current.gear.heldInstrument) {
+      delete state.heldInstrument
+      delete state.instrumentHand
+      if (!newPack) mention('instrumento em mãos indisponível', 'unavailable held instrument')
     }
     if (state.ritualDagger && !current.gear.ritualDagger) {
       delete state.ritualDagger
-      mention('adaga ritual indisponível', 'unavailable ritual dagger')
+      if (!newPack) mention('adaga ritual indisponível', 'unavailable ritual dagger')
     }
+    if (newPack) Object.assign(state, startingPackLoadout(current.gear, current.countPerk('athame') > 0))
   }
   return { state, removed }
 }
 
-function Resources({ sheet, play = false, tracking }: Pick<SheetProps, 'sheet'> & {
-  play?: boolean; tracking?: SheetTracking
+function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetProps, 'sheet'> & {
+  play?: boolean; tracking?: SheetTracking; shape?: CreatureProfile; part?: 'speeds' | 'saves'
 }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
   const distance = (feet: number | null) => feet === null ? '—' : formatDistance(feet, english, true)
-  const { speed, saves } = trackedStatistics(sheet, tracking)
+  const effects = play ? sheetConditionEffects(sheet, tracking, shape) : undefined
+  const fatigueBlocked = play && (tracking?.fatigue ?? 0) >= 5
+  const blocked = fatigueBlocked || !!effects?.movementBlocked
+  const dazed = !blocked && effects?.active.has('dazed')
+  const prone = !blocked && effects?.active.has('prone')
+  const fatigueNote = play && !blocked && !prone && fatiguePreventsRush(tracking?.fatigue, sheet.features.some(({ id }) => id === 'wrath'))
+  const { speed: trackedSpeed, saves } = trackedStatistics(sheet, tracking)
+  const speed = blocked ? 0 : trackedSpeed
+  const crawl = blocked ? 0 : sheet.crawl
   const travel = formatTravelDistance(speed === null ? null : speed / feetPerSquare, english)
-  const movement = [
-    { name: t('Combate', 'Combat'), value: distance(speed), unit: t('por turno', 'per turn'), squares: speed === null ? undefined : formatSquares(speed, english) },
-    { name: t('Exploração', 'Crawl'), value: distance(sheet.crawl), unit: t('por cena', 'per scene'), squares: sheet.crawl === null ? undefined : formatSquares(sheet.crawl, english) },
-    { name: t('Viagem', 'Travel'), value: travel, unit: t('por jornada', 'per shift') },
+  const alternateModes = [
+    ...sheet.modes.flatMap(({ name }) => name === 'Escalada' ? [t('Escalada', 'Climb')]
+      : name === 'Natação' ? [t('Natação', 'Swim')] : []),
+    ...(play && hasActiveHarpyFlight(sheet, tracking?.concentration) ? [t('Voo', 'Fly')] : []),
   ]
-  const movementNotes = <>
-    {sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.')}</p>}
-    {sheet.modes.length > 1 && <p>{t('Modos de movimento', 'Movement modes')} · {sheet.modes.map(({ name }) => t(name, ({ Caminhada: 'Walk', Escalada: 'Climb', Natação: 'Swim' } as Record<string, string>)[name] ?? name)).join(', ')}</p>}
-  </>
+  const perTurn = (name: string) => ({
+    name, scale: 'turn' as const, value: distance(speed), unit: t('por turno', 'per turn'),
+    squares: speed === null ? undefined : formatSquares(speed, english),
+  })
+  const movement: { name: string; scale: SpeedScale; value: string; unit: string; squares?: string }[] = [
+    perTurn(t('Combate', 'Combat')),
+    ...alternateModes.map(perTurn),
+    { name: t('Exploração', 'Crawl'), scale: 'scene', value: distance(crawl), unit: t('por cena', 'per scene'), squares: crawl === null ? undefined : formatSquares(crawl, english) },
+    { name: t('Viagem', 'Travel'), scale: 'shift', value: travel, unit: t('por jornada', 'per shift') },
+  ]
+  const sizeNote = !shape && sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.')}</p>
   return <>
-    <Section id={play ? 'velocidades-jogo' : 'velocidades'} title={t('Velocidades', 'Speeds')}>
-      <dl className="speed-grid">
-        {movement.map(({ name, value, unit, squares }) => <div key={name}>
-          <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
-        </div>)}
-      </dl>
+    {part !== 'saves' && <Section id={play ? 'velocidades-jogo' : 'velocidades'} title={t('Velocidades', 'Speeds')}>
+      {shape ? <PlayBeastSpeeds shape={shape} tracking={tracking} blocked={blocked} /> : <dl className="speed-grid" data-extra-modes={alternateModes.length > 0 || undefined}>
+        {movement.map(({ name, scale, value, unit, squares }) => {
+          const ScaleIcon = speedIcons[scale]
+          return <div key={name} data-scale={scale}>
+          <dt><ScaleIcon className="speed-icon" size={14} aria-hidden="true" />{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
+        </div>
+        })}
+      </dl>}
+      {(dazed || prone || fatigueNote) && <ul className="play-rule-notes" aria-label={t('Modificadores de movimento', 'Movement modifiers')}>
+        {dazed && <li><strong>{statusRules.dazed[language].name}</strong> · {t('Mover exige uma Ação.', 'Moving requires an Action.')}</li>}
+        {prone && <li><strong>{statusRules.prone[language].name}</strong> · {t(
+          'Só pode rastejar, gastando o dobro de Velocidade, e não pode Correr.',
+          'You can only crawl, spending twice the Speed, and cannot Rush.',
+        )} {t('Levantar-se custa', 'Standing costs')} {distance(sheet.countPerk('cat-like-reflexes') ? 5 : 10)}.</li>}
+        {fatigueNote && <li><strong>{t('Fadiga', 'Fatigue')}</strong> · {t('Não pode Correr.', 'You cannot Rush.')}</li>}
+      </ul>}
       {!play && sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
-      {(sheet.effectiveSize || sheet.modes.length > 1) && (play ? <details className="play-movement">
-        <summary>{t('Movimento e tamanho', 'Movement and size')}</summary>
-        <div className="secondary-facts">{movementNotes}</div>
-      </details> : <div className="text-blocks secondary-facts">{movementNotes}</div>)}
-    </Section>
-    <Section id={play ? 'resistencias-jogo' : 'recursos'} title={t('Resistências', 'Saves')}>
-      <SaveCards saves={saves} showModifiers={!play} />
-      {play ? <PlaySaveModifiers sheet={sheet} tracking={tracking} /> : <div className="text-blocks secondary-facts">
+      {!play && sizeNote && <div className="text-blocks secondary-facts">
+        {sizeNote}
+      </div>}
+    </Section>}
+    {part !== 'speeds' && <Section id={play ? 'resistencias-jogo' : 'recursos'} title={t('Resistências', 'Saves')}>
+      <SaveCards saves={shape ? saves.map((save) => ({ ...save,
+        difficulty: save.difficulty === null ? null : save.difficulty - save.penalty,
+      })) : saves} showModifiers={!play} failReflex={effects?.active.has('incapacitated')} />
+      {play ? <PlaySaveModifiers sheet={sheet} tracking={tracking} shape={shape} /> : <div className="text-blocks secondary-facts">
         {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, english)}.</p>}
         {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
         {sheet.saveConditions.map((condition) => <p key={condition.id}>{t(condition.pt, condition.en)}</p>)}
         {sheet.immunities.length > 0 && <p>{t('Imunidades', 'Immunities')} · {sheet.immunities.map((id) => statusRules[id][language].name).join(', ')}</p>}
       </div>}
-    </Section>
+    </Section>}
   </>
 }
 
-function SaveCards({ saves, showModifiers = true }: { saves: SheetProps['sheet']['saves']; showModifiers?: boolean }) {
+function SaveCards({ saves, showModifiers = true, failReflex }: {
+  saves: SheetProps['sheet']['saves']; showModifiers?: boolean; failReflex?: boolean
+}) {
   const t = useT()
   const descriptionId = useId()
   return <div className="save-grid">{saves.map(({ id, name, difficulty, penalty, text, modifiers }) => {
@@ -350,10 +526,10 @@ function SaveCards({ saves, showModifiers = true }: { saves: SheetProps['sheet']
       {showModifiers && modifiers.map((modifier) => <p key={modifier}>{t(modifier, saveModifierInEnglish(modifier))}</p>)}
     </>
     const helpId = `${descriptionId}-${id}`
-    return <div key={id}>
+    return <div key={id} data-save={id}>
       <HelperText toggle text={help}>
         <button type="button" className="tip-trigger" aria-describedby={helpId}>
-          <span>{t(name, englishName)}</span><strong>{difficulty ?? '—'}</strong>
+          {id in saveIcons ? <SaveLabel save={id as SaveId}>{t(name, englishName)}</SaveLabel> : <span>{t(name, englishName)}</span>}<strong>{id === 'reflex' && failReflex ? t('Falha', 'Fail') : difficulty ?? '—'}</strong>
         </button>
       </HelperText>
       <div id={helpId} hidden>{help}</div>
@@ -366,48 +542,116 @@ const playColumns = {
     ['conditions', 'attacks', 'skills', 'inventory'],
     ['saves', 'traits', 'spells', 'attributes', 'formulas'],
   ],
-  wide: [
-    ['resources', 'attacks', 'inventory'],
-    ['saves', 'skills', 'attributes'],
-    ['spells', 'formulas', 'traits'],
-  ],
-  compact: [
-    ['resources', 'attacks', 'inventory'],
-    ['saves', 'skills', 'spells', 'formulas', 'attributes', 'traits'],
-  ],
   mobile: [
-    ['resources', 'saves', 'attacks', 'traits', 'skills', 'spells', 'attributes', 'inventory', 'formulas'],
+    ['resources', 'saves', 'attacks', 'creatures', 'skills', 'spells', 'traits', 'attributes', 'inventory', 'formulas'],
   ],
 } as const
 
-function PlayBoard({ state, sheet, change, hasMagic, openCalculator, stacked, confirmResourceSteps, showLuckRest }: Omit<SheetProps, 'change'> & {
-  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: () => void; stacked?: boolean; confirmResourceSteps?: boolean; showLuckRest?: boolean
+const playTitleIds: Record<PlayPanelId, string> = {
+  resources: 'recursos-jogo', conditions: 'estados-jogo', attacks: 'combate', inventory: 'inventario-jogo',
+  creatures: 'criaturas-jogo',
+  speeds: 'velocidades-jogo', saves: 'resistencias-jogo', skills: 'pericias-jogo', attributes: 'atributos-jogo',
+  spells: 'magia-jogo', formulas: 'alquimia-jogo', traits: 'habilidades-jogo', hex: 'maleficio-jogo',
+  'hunter-mark': 'marca-do-cacador-jogo',
+  'wild-shape': 'forma-selvagem-jogo', focus: 'concentracao-jogo', virtuoso: 'virtuoso-jogo',
+}
+
+function PlayBoard({ state, sheet, change, hasMagic, openCalculator, calculatorBlocker, enableTransfiguration, stacked, confirmResourceSteps, showLuckRest }: Omit<SheetProps, 'change'> & {
+  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: (spellId?: string) => void; calculatorBlocker?: string; enableTransfiguration?: boolean
+  stacked?: boolean; confirmResourceSteps?: boolean; showLuckRest?: boolean
 }) {
   const desktopViewport = useMediaQuery('(min-width: 48rem) and (hover: hover)')
   const desktop = desktopViewport && !stacked
   const wide = useMediaQuery('(min-width: 90rem)')
-  const layout = stacked ? 'solo' : desktop ? wide ? 'wide' : 'compact' : 'mobile'
+  const desktopSize = wide ? 'wide' : 'compact'
+  const [focusRequest, setFocusRequest] = useState<FocusRequest>()
+  const [registeringCompanion, setRegisteringCompanion] = useState(false)
+  const layout = stacked ? 'solo' : desktop ? desktopSize : 'mobile'
   const props = { state, sheet, change }
-  const resources = <PlayResources {...props} confirmSteps={confirmResourceSteps} showLuckRest={showLuckRest} />
-  const conditions = <PlayConditions {...props} />
-  const sections = {
-    resources: <div className="play-resource-stack">{resources}{conditions}</div>,
+  const shape = stacked ? undefined : activeDruidForm(sheet, state.tracking)
+  const recoveryActions = !stacked && !!change
+  const hasRestReminder = recoveryActions && sheet.ancestry?.id === 'halfling'
+    && planSheetRecovery(sheet, state.tracking, 'rest')?.luck != null
+  const resources = <PlayResources {...props} shape={shape} confirmSteps={confirmResourceSteps} showLuckRest={showLuckRest} recoveryActions={recoveryActions} />
+  const effects = sheetConditionEffects(sheet, state.tracking, shape)
+  const incapacitated = effects.active.has('incapacitated')
+  const conditions = <PlayConditions {...props} shape={shape} />
+  const hasSpellStack = hasMagic || sheet.heroClass?.id === 'witch'
+  const savedColumns = state.tracking?.playLayout?.[desktopSize]
+  const defaultColumns: PlayColumns = hasSpellStack ? desktopPlayColumns[desktopSize] : desktopPlayColumns[desktopSize]
+    .map((column) => column.flatMap<PlayPanelId>((panel) => panel === 'focus' ? [] : panel === 'virtuoso' ? ['focus', panel] : [panel]))
+  const saveColumns = (columns?: PlayColumns) => {
+    const playLayout = { ...state.tracking?.playLayout }
+    if (columns && JSON.stringify(columns) !== JSON.stringify(defaultColumns)) playLayout[desktopSize] = columns
+    else delete playLayout[desktopSize]
+    change?.({ tracking: { ...state.tracking, playLayout: Object.keys(playLayout).length ? playLayout : undefined } })
+  }
+  const baseSections = {
+    resources: desktop ? resources : <div className="play-resource-stack">{resources}{conditions}</div>,
     conditions,
-    saves: <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play /></div>,
-    attacks: <Combat sheet={sheet} play />,
-    traits: <PlayTraits sheet={sheet} />,
-    skills: <PlaySkills sheet={sheet} desktop={desktop} />,
-    spells: hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax} openCalculator={openCalculator} />,
+    speeds: <Resources sheet={sheet} tracking={state.tracking} play shape={shape} part="speeds" />,
+    saves: <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play shape={shape}
+      part={desktop ? 'saves' : undefined} /></div>,
+    attacks: <Combat state={state} sheet={sheet} play shape={shape} hiddenAttacks={state.tracking?.hiddenAttacks}
+      tracking={state.tracking} onTrackingChange={!stacked && change ? (tracking) => change({ tracking }) : undefined}
+      virtuosoValor={state.tracking?.virtuoso === 'valor' && sheet.features.some(({ id }) => id === 'virtuoso')}
+      onHiddenAttacksChange={!stacked && change ? (hiddenAttacks) => change({ tracking: { ...state.tracking, hiddenAttacks } }) : undefined} />,
+    skills: <PlaySkills sheet={sheet} desktop={desktop} conditions={effects.active} />,
+    creatures: !stacked && change && <PlayCreaturesPanel {...props} change={change} />,
     attributes: <PlayAttributes sheet={sheet} />,
     inventory: <ManualInventory {...props} desktop={desktop} />,
-    formulas: <PlayAlchemy sheet={sheet} />,
+    formulas: <PlayAlchemy state={state} sheet={sheet} change={enableTransfiguration ? change : undefined} />,
   }
-  return <div className="play-board" data-magic={hasMagic} data-layout={layout}>
-    {layout === 'solo' && <div className="solo-sheet-resources">{resources}</div>}
-    {playColumns[layout].map((column) => <div className="play-column" key={column[0]}>
-      {column.map((section) => <Fragment key={section}>{sections[section]}</Fragment>)}
-    </div>)}
-  </div>
+  const renderBoard = ({ focusAction, focus, hexAction, hex, markAction, mark }: {
+    focusAction?: ReactNode; focus?: ReactNode; hexAction?: ReactNode; hex?: ReactNode; markAction?: ReactNode; mark?: ReactNode
+  } = {}) => {
+    const imbueAction = !stacked && change && <PlayImbuedWeapon sheet={sheet} tracking={state.tracking}
+      castingBlocker={calculatorBlocker} cannotCast={incapacitated || effects.active.has('berserk')}
+      onChange={(tracking) => change({ tracking })} />
+    const magic = hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax}
+      openCalculator={openCalculator} calculatorBlocker={calculatorBlocker} imbueAction={imbueAction} hexAction={hexAction} />
+    const traits = <PlayTraits state={state} sheet={sheet} change={stacked ? undefined : change} shape={shape} hasRestReminder={hasRestReminder}
+      action={(focusAction || markAction || !stacked && change) && <>{focusAction}{markAction}{!stacked && change && <PlayRituals {...props} change={change}
+        summonBlocked={!!effects.focusBlocker} incapacitated={incapacitated} />}</>}
+      registerCompanion={!stacked && change ? () => setRegisteringCompanion(true) : undefined} incapacitated={incapacitated} />
+    const wildShape = !stacked && change && hasSpellStack && <PlayWildShape {...props} shape={shape} change={change} />
+    const virtuoso = !stacked && change && <PlayVirtuoso {...props} change={change} />
+    const sections = {
+      ...baseSections, hex, 'hunter-mark': mark, 'wild-shape': wildShape, focus, virtuoso,
+      spells: !desktop && !stacked && change && hasSpellStack ? <div className="play-spell-stack">
+        {hex}{wildShape}{focus}{magic}
+      </div> : magic,
+      traits: !desktop && !stacked && change ? <div className="play-trait-stack">
+        {!hasSpellStack && focus}{virtuoso}{mark}{traits}
+      </div> : traits,
+    }
+    return <div className="play-board" data-magic={hasMagic} data-layout={layout}>
+      {layout === 'solo' && <div className="solo-sheet-resources">{resources}</div>}
+      {layout === 'wide' || layout === 'compact' ? <PlayDesktopGrid key={layout} panels={sections} titleIds={playTitleIds}
+        columns={savedColumns ?? defaultColumns} onChange={change ? saveColumns : undefined}
+        onReset={change && savedColumns ? () => saveColumns() : undefined} />
+        : playColumns[layout].map((column) => <div className="play-column" key={column[0]}>
+          {column.map((section) => <Fragment key={section}>{sections[section]}</Fragment>)}
+        </div>)}
+    </div>
+  }
+  const renderActions = (focusAction: ReactNode, focus: ReactNode) => {
+    if (change && sheet.heroClass?.id === 'witch') return <PlayHex {...props} change={change}>
+      {(hexAction, hex) => renderBoard({ focusAction, focus, hexAction, hex })}
+    </PlayHex>
+    if (change && sheet.features.some(({ id }) => id === 'hunters-mark')) return <PlayHunterMark {...props} change={change}
+      incapacitated={incapacitated}>
+      {(markAction, mark) => renderBoard({ focusAction, focus, markAction, mark })}
+    </PlayHunterMark>
+    return renderBoard({ focusAction, focus })
+  }
+  return <ClickOnlyHelp>{!stacked && change ? <><PlayConcentration {...props} change={change} blocker={effects.focusBlocker}
+    request={focusRequest} onOpen={setFocusRequest} onClose={() => setFocusRequest(undefined)}>
+    {renderActions}
+  </PlayConcentration>
+    {registeringCompanion && <PlayCreatureRegistration {...props} change={change} origin="companion"
+      blocked={!!effects.focusBlocker} onClose={() => setRegisteringCompanion(false)} />}
+  </> : renderBoard()}</ClickOnlyHelp>
 }
 
 function ViewHeroSheet({ state, change, stacked, confirmResourceSteps, showLuckRest }: {
@@ -429,15 +673,15 @@ export default function App() {
   const [access, setAccess] = useState<AccountAccess>()
   const [cloudCampaign, setCloudCampaign] = useState<CampaignConnection>()
   const cloudAccount = access?.owner
-  const admin = access?.admin === true
-  const activeCampaign = cloudCampaign && cloudAccount === cloudCampaign.owner && (admin || cloudCampaign.role === 'gm')
+  const gm = access?.gm === true
+  const activeCampaign = cloudCampaign && cloudAccount === cloudCampaign.owner && (gm || cloudCampaign.role === 'gm')
     ? cloudCampaign : undefined
   const localGmPreview = import.meta.env.DEV && import.meta.env.VITE_GM_LOCAL_PREVIEW === '1'
     && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-  const deskAccess = admin || Boolean(activeCampaign) || localGmPreview
+  const deskAccess = gm || Boolean(activeCampaign) || localGmPreview
   const requestedLibrary = gmLibraryRoute(requestedPage)
   const legacyGmGuide = requestedLibrary?.category === 'guide'
-  const restricted = requestedPage === 'gm' ? !deskAccess : !!requestedLibrary && !admin
+  const restricted = requestedPage === 'gm' ? !deskAccess : !!requestedLibrary && !gm
   const page = restricted ? legacyGmGuide ? 'guia' : 'ficha'
     : requestedPage === 'herois' && !cloudAccount ? 'ficha' : requestedPage
   const [sheetVisited, setSheetVisited] = useState(() => page === 'ficha')
@@ -445,7 +689,7 @@ export default function App() {
   const [gmDeskVisited, setGmDeskVisited] = useState(false)
   const [gmLibraryVisited, setGmLibraryVisited] = useState(false)
   const previousView = useRef(page)
-  const guide = page === 'guia' || admin && legacyGmGuide
+  const guide = page === 'guia' || gm && legacyGmGuide
   const about = page === 'sobre'
   const solo = page === 'solo'
   const reference = catalogForPage(page)
@@ -456,15 +700,15 @@ export default function App() {
   const gmReference = !!gmLibrary
   const t = translate(language)
   const english = language === 'en'
-  const guideName = admin ? t('Guia do Mestre', 'GM Guide') : t('Guia do Jogador', 'Player Guide')
-  const aboutTitle = t('Sobre Vagabond', 'About Vagabond')
+  const guideName = gm ? t('Guia do Mestre', 'GM Guide') : t('Guia do Jogador', 'Player Guide')
+  const aboutTitle = t('Sobre o Vagabond Codex', 'About Vagabond Codex')
   const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table')
     : gmLibrary ? t('Referência do Mestre', 'GM Reference')
     : solo ? t('Mesa Solo', 'Solo Table') : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
   const [loaded] = useState(loadDraft)
   const [draftIssue, setDraftIssue] = useState(loaded.issue)
   const preserveDraft = draftIssue === 'version' || draftIssue === 'unreadable'
-  const [editor, dispatch] = useReducer(editCharacter, { state: loaded.state, removed: [] })
+  const [editor, dispatch] = useReducer(editCharacter, loaded.state, (state): Editor => ({ state: restoreSheetConditions(state), removed: [] }))
   const { state, removed, undo } = editor
   const rulesInput = editor.rulesInput ?? state
   const [mode, setMode] = useState<SheetMode>(() => state.tracking ? 'play' : 'create')
@@ -475,8 +719,10 @@ export default function App() {
   const [cloudOpen, setCloudOpen] = useState(() => requestedPage === 'gm' && new URLSearchParams(location.search).get('cloud') === '1')
   const [accountDialog, setAccountDialog] = useState(() => new URLSearchParams(location.search).get('cloud') === '1' && requestedPage !== 'gm')
   const [menuOpen, setMenuOpen] = useState(false)
-  const menuToggle = useRef<HTMLButtonElement>(null)
-  const [sheetCloudSlot, setSheetCloudSlot] = useState<HTMLSpanElement | null>(null)
+  const [filesOpen, setFilesOpen] = useState(false)
+  const [sheetSaveSlot, setSheetSaveSlot] = useState<HTMLSpanElement | null>(null)
+  const [sheetSyncSlot, setSheetSyncSlot] = useState<HTMLDivElement | null>(null)
+  const [playSaveRequest, setPlaySaveRequest] = useState(0)
   const gmWorkspace = useRef<GmWorkspaceHandle>(null)
   const openCampaign = useCallback((campaign: CampaignConnection) => {
     setCloudCampaign(campaign)
@@ -495,12 +741,23 @@ export default function App() {
   const [downloadError, setDownloadError] = useState<SheetFormat | 'size'>()
   const [importNotice, setImportNotice] = useState(false)
   const [calculatorOpen, setCalculatorOpen] = useState(false)
+  const [calculatorRequest, setCalculatorRequest] = useState<{ spellId: string }>()
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
-  const compactMasthead = useMediaQuery('(max-width: 42rem)')
-  const sheet = useMemo(() => deriveCharacter(rulesInput), [rulesInput])
+  const navWidth = gm ? (gmView || heroesVisible ? 74 : 66) : cloudAccount || deskAccess ? 57 : 50
+  const compactMasthead = useMediaQuery(`(width < ${gm ? 56 : 46}rem)`)
+  const stackedMasthead = useMediaQuery(`(width < ${navWidth}rem)`) && !compactMasthead
+  useEffect(() => { if (!compactMasthead) setMenuOpen(false) }, [compactMasthead])
+  useEffect(() => { if (!cloudAccount) setMenuOpen(false) }, [cloudAccount])
+  const compactSheetHeader = useMediaQuery('(max-width: 44rem), (max-width: 70rem) and (pointer: coarse)')
+  const baseCreation = useMemo(() => mode === 'create' && rulesInput.progress?.advances?.length
+    ? deriveCharacter({ ...rulesInput, progress: { ...rulesInput.progress, advances: undefined } }) : undefined, [mode, rulesInput])
+  const awaitingBase = !state.tracking && !createBaseline && baseCreation?.ready === false
+  const sheet = useMemo(() => awaitingBase && baseCreation ? baseCreation : deriveCharacter(rulesInput), [awaitingBase, baseCreation, rulesInput])
+  const calculatorBlocker = castingEquipmentWarning(sheet.gear, t)
+  const calculatorActive = calculatorOpen && !calculatorBlocker
+  useEffect(() => { if (calculatorBlocker) setCalculatorOpen(false) }, [calculatorBlocker])
   const backupReady = canBackUpCharacter(sheet, state)
-  const creation = useMemo(() => mode === 'create' && sheet.level > 1
-    ? deriveCharacter({ ...rulesInput, progress: rulesInput.progress && { ...rulesInput.progress, advances: undefined } }) : sheet, [mode, sheet, rulesInput])
+  const creation = baseCreation ?? sheet
   const latestEditor = useRef({ state, cloudHero, createBaseline })
   latestEditor.current = { state, cloudHero, createBaseline }
   const lastDraft = useRef(state)
@@ -515,7 +772,12 @@ export default function App() {
   useEffect(() => {
     const navigate = () => {
       const next = currentPage()
-      if (next !== 'ficha') { setCalculatorOpen(false); setPortraitEditorId(undefined) }
+      if (next !== 'ficha') {
+        setCalculatorOpen(false)
+        setFilesOpen(false)
+        setPortraitEditorId(undefined)
+        dispatch('dismiss-removal-notice')
+      }
       setMenuOpen(false)
       setPage(next)
     }
@@ -523,7 +785,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
   useEffect(() => {
-    if (access?.admin === false && restricted) location.replace(legacyGmGuide ? '#guia' : '#ficha')
+    if (access?.gm === false && restricted) location.replace(legacyGmGuide ? '#guia' : '#ficha')
     if (access && !cloudAccount && requestedPage === 'herois') {
       location.replace('#ficha')
     }
@@ -534,11 +796,11 @@ export default function App() {
     if (gmView) setGmDeskVisited(true)
     if (gmReference) setGmLibraryVisited(true)
     if (!deskAccess) setGmDeskVisited(false)
-    if (!admin) setGmLibraryVisited(false)
-  }, [admin, deskAccess, editing, gmView, gmReference, guide])
+    if (!gm) setGmLibraryVisited(false)
+  }, [gm, deskAccess, editing, gmView, gmReference, guide])
   useEffect(() => {
     document.documentElement.lang = english ? 'en' : 'pt-BR'
-    document.title = `Vagabond · ${title}`
+    document.title = `Vagabond Codex · ${title}`
   }, [english, title])
   useEffect(() => {
     if (previousView.current === page) return
@@ -551,8 +813,10 @@ export default function App() {
   }, [page])
   const props = { state, sheet: mode === 'create' ? creation : sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
   const canPlay = sheet.ready || state.tracking !== undefined
+  const creationChanged = () => createBaseline !== undefined && JSON.stringify(createBaseline) !== JSON.stringify(state)
   const current = currentResources(sheet, state.tracking)
-  const enterPlay = () => {
+  const enterPlay = (sync = false) => {
+    if (sync && cloudAccount) setPlaySaveRequest((request) => request + 1)
     setCreateBaseline(undefined)
     setConfirmCreation(false)
     setMode('play')
@@ -568,17 +832,16 @@ export default function App() {
     }
     if (!canPlay) return
     if (createBaseline) {
-      if (JSON.stringify(createBaseline) !== JSON.stringify(state)) {
+      if (creationChanged()) {
         setCreationSaveError(false)
         setConfirmCreation(true)
-      } else if (cloudHero) discardCreation()
-      else enterPlay()
+      } else enterPlay(true)
       return
     }
     if (!state.tracking) dispatch({ patch: { tracking: {
       hp: current.hp ?? undefined, mana: current.mana ?? undefined, luck: current.luck ?? undefined,
     } } })
-    enterPlay()
+    enterPlay(true)
   }
   const saveCreation = () => {
     if (!backupReady) return
@@ -592,7 +855,7 @@ export default function App() {
     lastDraft.current = updated
     dispatch({ import: updated })
     setSaved(true)
-    enterPlay()
+    enterPlay(true)
   }
   const discardCreation = () => {
     if (!createBaseline) return
@@ -609,7 +872,11 @@ export default function App() {
     enterPlay()
   }
   const hasMagic = sheet.spells.length > 0 || (sheet.heroClass?.id === 'wizard' && sheet.level >= 10)
-  const openCalculator = () => setCalculatorOpen(true)
+  const openCalculator = (spellId?: string) => {
+    if (calculatorBlocker) return
+    if (spellId) setCalculatorRequest({ spellId })
+    setCalculatorOpen(true)
+  }
   const showCloudHero = useCallback((hero: CloudHero, value: Decisions, editingBaseline?: Decisions) => {
     lastDraft.current = value
     setCloudHero(hero)
@@ -618,7 +885,7 @@ export default function App() {
     setDraftIssue(undefined)
     setSaved(true)
     setImportNotice(false)
-    setMode(value.tracking && !editingBaseline ? 'play' : 'create')
+    setMode(value.tracking && !editingBaseline && canBackUpCharacter(deriveCharacter(value), value) ? 'play' : 'create')
     setCalculatorOpen(false)
   }, [])
   const leaveCloudHero = useCallback((keepDraft = false) => {
@@ -653,32 +920,34 @@ export default function App() {
     setLocalPortrait(portrait ?? undefined)
     return true
   }
-  const importCharacter = ({ state: imported }: ImportedCharacter) => {
+  const importCharacter = ({ state: imported, character }: ImportedCharacter) => {
     if (!writeDraft(imported)) return false
     saveLocalPortrait(null)
     setCloudHero(undefined)
     lastDraft.current = imported
     dispatch({ import: imported })
     setCreateBaseline(undefined)
-    setMode(imported.tracking ? 'play' : 'create')
+    setMode(imported.tracking && canBackUpCharacter(character, imported) ? 'play' : 'create')
     setSaved(true)
     setDraftIssue(undefined)
     setDownloadError(undefined)
     setImportNotice(true)
+    setFilesOpen(false)
     return true
   }
   const resetCharacter = () => {
     if (cloudHero) {
       leaveCloudHero()
+      setFilesOpen(false)
       setResetOpen(false)
       return
     }
-    if (!writeDraft(initialDecisions)) {
+    if (!writeDraft(initialDraft)) {
       setResetError(true)
       return
     }
     saveLocalPortrait(null)
-    lastDraft.current = initialDecisions
+    lastDraft.current = initialDraft
     dispatch('reset')
     setCreateBaseline(undefined)
     setSaved(true)
@@ -686,6 +955,7 @@ export default function App() {
     setMode('create')
     setDownloadError(undefined)
     setImportNotice(false)
+    setFilesOpen(false)
     setResetOpen(false)
   }
   const selectClass = (id: string) => {
@@ -699,10 +969,13 @@ export default function App() {
     if (field && mode === 'create') requestAnimationFrame(() => { focusIssue({ area: 'identidade', field }) })
     else document.getElementById('ficha')?.focus({ preventScroll: true })
   }
-  const errors = sheet.issues.filter(({ severity }) => severity === 'error')
+  // Spells come before abilities: some abilities depend on known spells, so the player meets them in that order.
+  const areaOrder: Issue['area'][] = ['identidade', 'atributos', 'treinos', 'magia', 'habilidades', 'alquimia', 'equipamento', 'progressao']
+  const byArea = (a: Issue, b: Issue) => areaOrder.indexOf(a.area) - areaOrder.indexOf(b.area)
+  const errors = sheet.issues.filter(({ severity }) => severity === 'error').sort(byArea)
   const pending = sheet.issues.filter((issue, index) => issue.severity === 'pending' && sheet.issues.findIndex(
     ({ area, severity }) => area === issue.area && severity === 'pending',
-  ) === index)
+  ) === index).sort(byArea)
   const errorCount = errors.length
   const pendingCount = pending.length
   const progress = sheet.ready ? t('Ficha completa', 'Sheet complete') : [
@@ -712,40 +985,35 @@ export default function App() {
   const pendingLink = (issue: Issue) => {
     if (issue.severity === 'pending') {
       if (statIds.some((id) => id === issue.field)) return t('Distribua os atributos.', 'Assign the stat values.')
-      if (issue.field.startsWith('spell-') && issue.field !== 'spell-overlap') return t('Escolha os feitiços restantes.', 'Finish choosing spells.')
+      if (issue.field.startsWith('spell-') && issue.field !== 'spell-overlap') return t('Escolher feitiços', 'Choose spells')
       if (issue.area === 'alquimia') return t('Escolha as fórmulas restantes.', 'Finish choosing formulas.')
     }
     return english ? englishIssue(issue) : issue.text
   }
   const issueLinks = [...errors, ...pending].map((issue) => ({ ...issue, text: pendingLink(issue) }))
+  const openReset = state === initialDraft && !preserveDraft ? undefined : () => {
+    setResetError(false)
+    setResetOpen(true)
+  }
   const accountLabel = cloudAccount ? t('Sair da conta', 'Sign out') : t('Entrar na conta', 'Sign in')
   const AccountIcon = cloudAccount ? LogOut : LogIn
   const campaignLabel = t('Campanhas na nuvem', 'Cloud campaigns')
+  const resetLabel = t('Resetar ficha', 'Reset sheet')
+  const filesLabel = t('Arquivos da ficha', 'Sheet files')
   const portraitName = state.name.trim() || t('Novo Personagem', 'New Character')
   const portraitHero = cloudHero ? { ...cloudHero.record, name: portraitName } : { id: 'local-draft', name: portraitName, deletedAt: null }
   const localSource = cloudHero ? undefined : localPortrait?.preview
   const hasPortrait = !!(cloudHero?.record.portraitVersion || localSource)
   const portraitLabel = hasPortrait ? t('Editar retrato', 'Edit portrait') : t('Adicionar retrato', 'Add portrait')
-  const editorSummary = mode === 'create' && <EditorSummary sheet={sheet} tracking={state.tracking} compact={narrowSheet}>
+  const editorSummary = mode === 'create' && <EditorSummary sheet={sheet} tracking={state.tracking} compact={narrowSheet}
+    progress={progress} issues={issueLinks}>
     <Resources sheet={sheet} tracking={state.tracking} />
-    <Combat sheet={sheet} />
+    <Combat state={state} sheet={sheet} />
   </EditorSummary>
   return <LanguageContext.Provider value={language}>
     <a className="skip-link" href={gmLibrary ? gmLibraryHref(gmLibrary.category) : `#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
-    <header className="masthead" onKeyDown={(event) => {
-      if (event.key === 'Escape' && compactMasthead && menuOpen) {
-        setMenuOpen(false)
-        menuToggle.current?.focus()
-      }
-    }}>
-      <div className="masthead-inner">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">V</span><strong>Vagabond</strong></div>
-        {compactMasthead && <button className="button masthead-toggle" ref={menuToggle} type="button"
-          aria-expanded={menuOpen} aria-controls="site-navigation site-actions"
-          aria-label={menuOpen ? t('Fechar menu', 'Close menu') : t('Abrir menu', 'Open menu')}
-          onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20} aria-hidden="true" /> : <MenuIcon size={20} aria-hidden="true" />}</button>}
-        <nav id="site-navigation" className="main-nav" hidden={compactMasthead && !menuOpen}
-          aria-label={t('Navegação principal', 'Main navigation')} onClick={() => setMenuOpen(false)}>
+    <SiteHeader compact={compactMasthead} stacked={stackedMasthead} open={menuOpen} onOpenChange={setMenuOpen}
+      links={<>
           <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
           {cloudAccount && <a href="#herois" aria-current={heroesVisible ? 'page' : undefined}>
             <UsersRound size={16} aria-hidden="true" />{t('Heróis', 'Heroes')}
@@ -756,46 +1024,39 @@ export default function App() {
           {deskAccess && <a href="#gm" aria-current={gmView === 'gm' ? 'page' : undefined}>
             <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
           </a>}
-          {admin && <>
+          {gm && <>
             <a href={gmLibraryHref(gmLibrary?.category === 'tables' ? 'tables' : 'bestiary')}
               aria-current={gmLibrary && gmLibrary.category !== 'guide' ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência do Mestre', 'GM Reference')}</a>
           </>}
-        </nav>
-        <div id="site-actions" className="header-actions" hidden={compactMasthead && !menuOpen}>
+      </>}
+      preferences={<div className="header-actions" role="group" aria-label={t('Preferências e conta', 'Preferences and account')}>
           <div className="language-switch" role="group" aria-label={t('Idioma', 'Language')}>
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          {(gmView || heroesVisible) && cloudAccount && <HelperText text={campaignLabel} interactive={false}><button className="button header-cloud" type="button"
-            aria-label={campaignLabel} aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
-            <Cloud size={17} aria-hidden="true" />
-          </button></HelperText>}
-          <HelperText text={accountLabel}><button className="button header-cloud" type="button"
-            aria-label={accountLabel} aria-haspopup="dialog" onClick={() => setAccountDialog(true)}>
-            <AccountIcon size={17} aria-hidden="true" />
-          </button></HelperText>
-          {editing && <ImportBackup replace={state !== initialDecisions || preserveDraft} onImport={importCharacter} />}
-          {editing && <ExportActions ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
-            setDownloadError(undefined)
-            try { await downloadSheet(state, english, format) } catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
-          }} />}
-        </div>
-      </div>
-    </header>
+          <ThemeToggle label={t('Tema escuro', 'Dark mode')} />
+          {(gmView || heroesVisible) && cloudAccount && <button className="button header-cloud" type="button"
+            aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
+            <Cloud size={17} aria-hidden="true" />{campaignLabel}
+          </button>}
+          <button className="button header-cloud" type="button" aria-haspopup="dialog" onClick={() => setAccountDialog(true)}>
+            <AccountIcon size={17} aria-hidden="true" />{accountLabel}
+          </button>
+      </div>} />
     <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
-      onSessionChange={setAccess} sheetCloudSlot={sheetCloudSlot} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
-      editingSheetPortrait={mode === 'create' && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
+      onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
+      editingSheetPortrait={editing && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
       campaign={activeCampaign} onOpenCampaign={openCampaign} onLeaveCampaign={leaveCampaign}
-      active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} autosave={!createBaseline}
+      active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} canCopyDraft={!createBaseline}
       onOpenHero={showCloudHero} onLeaveHero={leaveCloudHero} onSaveHero={saveCloudHero} /></Suspense>
-    {editing && mode === 'create' && !cloudHero && portraitEditorId === portraitHero.id && <Suspense fallback={null}>
+    {editing && !cloudHero && portraitEditorId === portraitHero.id && <Suspense fallback={null}>
       <HeroPortraitEditor hero={portraitHero} close={() => setPortraitEditorId(undefined)}
         target={{ kind: 'local', portrait: localPortrait, onSave: saveLocalPortrait }} />
     </Suspense>}
-    {(guide || guideVisited) && (admin ? <Suspense fallback={null}>
+    {(guide || guideVisited) && (gm ? <Suspense fallback={null}>
       <GmGuide hidden={!guide} entry={legacyGmGuide ? requestedLibrary?.entry : undefined} />
     </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
@@ -816,40 +1077,32 @@ export default function App() {
     </Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
-        account={admin || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
+        account={gm || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
         renderHeroSheet={(hero) => <ViewHeroSheet state={hero.estado} />} />
     </Suspense>}
-    {admin && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
+    {gm && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />
     </Suspense>}
     {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} cloudSlot={setSheetCloudSlot}
-          portrait={mode === 'create' ? <HelperText text={portraitLabel}>
-            <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
-              onClick={() => setPortraitEditorId(portraitHero.id)}>
-              <HeroPortrait hero={portraitHero} source={localSource} />
-              <span className="character-portrait-edit"><ImagePlus size={14} aria-hidden="true" /></span>
-            </button>
-          </HelperText> : hasPortrait ? <span className="character-portrait-display">
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot} syncSlot={setSheetSyncSlot}
+          compactSaveAndPlay={compactSheetHeader && mode === 'create' && backupReady && creationChanged()}
+          filesButton={<Button type="button" className="sheet-files-trigger" variant="text" aria-haspopup="dialog" aria-label={filesLabel}
+            onClick={() => setFilesOpen(true)} startIcon={<FolderOpen size={17} aria-hidden="true" />}>
+            <span className="sheet-files-label">{filesLabel}</span>
+            <span className="sheet-files-label-short">{t('Arquivos', 'Files')}</span>
+          </Button>}
+          portrait={<div className="character-portrait-display">
             <HeroPortrait hero={portraitHero} source={localSource} />
-          </span> : undefined}
-          progressActions={editing && (mode === 'play' ? <PlayProgress state={state} sheet={sheet}
-            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />
-            : <CreateLevelPicker level={sheet.level} setLevel={(creationLevel) => dispatch({ creationLevel })} />)}
-          onReset={state === initialDecisions && !preserveDraft ? undefined : () => {
-          setResetError(false)
-          setResetOpen(true)
-        }} />
-        {mode === 'create' && <div className="creation-progress">
-          <p id="creation-status" className={`status ${sheet.ready ? 'ready' : errorCount ? 'has-errors' : ''}`} role="status">
-            {sheet.ready && <Check size={16} aria-hidden="true" />}{progress}
-          </p>
-          <FieldIssues issues={issueLinks.slice(0, 1)} />
-          {issueLinks.length > 1 && <details className="creation-more-issues">
-            <summary>{t('Outras pendências', 'Other remaining choices')}</summary>
-            <FieldIssues issues={issueLinks.slice(1)} />
-          </details>}
-        </div>}
+            <HelperText text={portraitLabel}>
+              <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
+                onClick={() => setPortraitEditorId(portraitHero.id)}>
+                <span className="character-portrait-edit"><ImagePlus size={14} aria-hidden="true" /></span>
+              </button>
+            </HelperText>
+          </div>}
+          progressActions={editing && <PlayProgress state={state} sheet={sheet}
+            onSetCreationLevel={mode === 'create' ? (creationLevel) => dispatch({ creationLevel }) : undefined}
+            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />} />
         {mode === 'play' && !sheet.ready && <p className="quiet export-pending">
           {backupReady ? t('Você pode salvar uma cópia JSON agora. Ajuste a carga para exportar PDF ou Markdown.',
             'You can save a JSON backup now. Adjust the load to export PDF or Markdown.')
@@ -858,69 +1111,123 @@ export default function App() {
         {importNotice && <Alert severity="success" role="status" onClose={() => setImportNotice(false)} sx={{ mb: 2 }}>
           {t('Ficha importada e salva neste navegador.', 'Character imported and saved in this browser.')}
         </Alert>}
-        {removed.length > 0 && <Alert severity="info" role="status" sx={{ mb: 2 }} action={
-          <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
-        }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>}
+        {removed.length > 0 && <Snackbar key={editor.removalNoticeVersion} open autoHideDuration={5000}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          onClose={(_, reason) => { if (reason !== 'clickaway') dispatch('dismiss-removal-notice') }}
+          sx={{ bottom: mode === 'play' ? 'calc(5rem + env(safe-area-inset-bottom))' : 'max(1rem, env(safe-area-inset-bottom))',
+            maxWidth: 'min(38rem, calc(100% - 2rem))', mx: 'auto' }}>
+          <Alert severity="info" role="status" sx={{ '@media (max-width: 24rem)': {
+            px: 1, py: .5, alignItems: 'center',
+            '& .MuiAlert-icon': { marginInlineEnd: '6px', py: 0 },
+            '& .MuiAlert-message': { py: '3px', lineHeight: 1.28 },
+            '& .MuiAlert-action': { p: 0, paddingInlineStart: .5, m: 0 },
+            '& .MuiAlert-action button': { minHeight: 44, minWidth: 44, px: '5px' },
+          } }} action={
+            <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
+          }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>
+        </Snackbar>}
         {draftIssue && <Alert severity="warning" sx={{ mb: 2 }}>
           {preserveDraft ? t('Há um rascunho incompatível ou ilegível neste navegador. Ele será preservado até você confirmar uma importação ou usar Resetar ficha.',
             'This browser has an incompatible or unreadable draft. It will be kept until you confirm an import or use Reset sheet.')
             : t('O armazenamento local está indisponível neste navegador.', 'Local storage is unavailable in this browser.')}
         </Alert>}
-        {!saved && state !== initialDecisions && !draftIssue && <p className="warning draft-warning" role="status">{t('O rascunho não pôde ser salvo neste navegador.', 'The draft could not be saved in this browser.')}</p>}
+        {!saved && state !== initialDraft && !draftIssue && <p className="warning draft-warning" role="status">{t('O rascunho não pôde ser salvo neste navegador.', 'The draft could not be saved in this browser.')}</p>}
         {downloadError && <Alert severity="error" sx={{ mb: 2 }}>{downloadError === 'pdf'
           ? t('Não foi possível gerar o PDF. Tente novamente.', 'Could not generate the PDF. Try again.')
           : downloadError === 'size' ? t('A cópia passa de 1 MB. Reduza as anotações ou remova registros dispensáveis.',
             'The backup exceeds 1 MB. Shorten notes or remove records you no longer need.')
             : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Alert>}
-        {mode === 'create' ? <div className="editor-grid">
+        {mode === 'create' ? <div className="editor-grid" data-editing={state.tracking ? 'established' : 'new'}
+          data-current-area={(issueLinks.find(({ severity }) => severity === 'error') ?? issueLinks[0])?.area}>
           {narrowSheet && editorSummary}
           <div className={narrowSheet ? undefined : 'editor-column'}>
-            <Identity {...props} selectClass={selectClass} />
-            <CreateProgress state={state} sheet={sheet}
-              change={(progress) => props.change({ progress })} />
+            <Identity {...props} sheet={sheet} selectClass={selectClass} />
             <Attributes {...props} />
             <Training {...props} />
-            <Abilities {...props} />
-            <Magic {...props} />
+            <Magic {...props} knownSheet={sheet} />
+            <Abilities {...props} knownSheet={sheet} />
+            <CreateProgress state={state} sheet={sheet} awaitingBase={awaitingBase}
+              change={(progress) => props.change({ progress })} />
             <Alchemy {...props} />
             <Gear {...props} sheet={sheet} />
           </div>
           {!narrowSheet && editorSummary}
         </div> : editing && <>
-          <PlayBoard {...props} hasMagic={hasMagic} openCalculator={openCalculator} />
-          {hasMagic && <PlayDialog title={t('Calculadora de magia', 'Spell calculator')}
-            open={calculatorOpen} onClose={() => setCalculatorOpen(false)} wide keepMounted>
-            <SpellDeliveryCalculator sheet={sheet} currentMana={current.mana} maximumMana={current.maxMana}
+          <PlayBoard {...props} hasMagic={hasMagic} openCalculator={openCalculator} calculatorBlocker={calculatorBlocker} enableTransfiguration />
+          {hasMagic && <PlayDialog title={t('Calculadora de magia', 'Spell calculator')} mechanic="magic"
+            open={calculatorActive} onClose={() => setCalculatorOpen(false)} wide keepMounted>
+            <SpellDeliveryCalculator sheet={sheet} requestedSpell={calculatorRequest} currentMana={current.mana} maximumMana={current.maxMana}
               currentHp={current.hp} castMaxModifier={modifierTotal(state.tracking, 'cast-max')}
-              conditionIds={state.tracking?.conditions?.map(({ id }) => id)}
-              onManaChange={calculatorOpen ? (mana) => props.change({ tracking: { ...state.tracking, mana } }) : undefined} />
+              conditionIds={[...sheetConditionEffects(sheet, state.tracking, activeDruidForm(sheet, state.tracking)).active]}
+              account={cloudAccount} heroId={cloudHero?.owner === cloudAccount ? cloudHero?.record.id : undefined}
+              concentration={state.tracking?.concentration} hex={state.tracking?.hex}
+              hasSustainedRaise={state.tracking?.creatures?.raised?.some((group) => group.sustained)}
+              onRecordCast={calculatorActive ? ({ cost, focus, hex, raised }) => {
+                const tracking = focus ? trackConcentration(state.tracking, focus.active, {
+                  ...focus, imbueTarget: focus.delivery === 'imbue' ? state.tracking?.concentrationImbueTargets?.[focus.spellId] : undefined,
+                }) : state.tracking
+                if (cost || focus || hex || raised) props.change({ tracking: { ...tracking,
+                  ...(hex && { hex }),
+                  ...(raised && { creatures: recordRaisedGroup(tracking?.creatures, raised) }),
+                  ...(cost?.mana && current.mana != null && { mana: current.mana - cost.mana }),
+                  ...(cost?.hp && current.hp != null && {
+                    hp: current.hp - cost.hp, castingHpSpent: (state.tracking?.castingHpSpent ?? 0) + cost.hp,
+                  }),
+                } })
+                setCalculatorOpen(false)
+              } : undefined}
+              onManaChange={calculatorActive ? (mana) => props.change({ tracking: { ...state.tracking, mana } }) : undefined} />
           </PlayDialog>}
         </>}
     </main>}
     {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller key={cloudAccount} account={cloudAccount}
       heroId={editing && cloudHero && cloudHero.owner === cloudAccount ? cloudHero.record.id : undefined} />}
-    <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)} wide
-      footer={<div className="creation-confirm-actions">
-        <Button onClick={() => setConfirmCreation(false)}>{t('Continuar editando', 'Keep editing')}</Button>
-        <Button onClick={discardCreation}>{t('Descartar alterações', 'Discard changes')}</Button>
+    <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)}
+      className="creation-confirm-dialog" focusClose={false} describedBy="creation-confirm-description"
+      footer={<>
+        <Button autoFocus variant={backupReady ? 'outlined' : 'contained'} onClick={() => setConfirmCreation(false)}>
+          {t('Continuar editando', 'Keep editing')}
+        </Button>
         <Button variant="contained" disabled={!backupReady} onClick={saveCreation}>{t('Salvar e jogar', 'Save and play')}</Button>
-      </div>}>
-      <p>{t('Quer salvar as alterações antes de voltar a jogar?', 'Save your changes before returning to play?')}</p>
-      {!backupReady && <p className="warning">{t('Resolva as pendências da ficha para salvar as alterações.',
-        'Resolve the remaining choices before saving your changes.')}</p>}
-      {creationSaveError && <p className="warning" role="alert">{t('Não foi possível salvar neste navegador. Tente novamente.',
-        'Could not save in this browser. Try again.')}</p>}
+        <Button color="error" onClick={discardCreation}>{t('Descartar alterações', 'Discard changes')}</Button>
+      </>}>
+      <div id="creation-confirm-description">
+        {backupReady ? <p>{t('Salve as alterações antes de voltar a jogar ou descarte-as para retomar a ficha salva.',
+          'Save your changes before returning to play, or discard them to resume with the saved sheet.')}</p>
+          : <Alert severity="warning" role="note">
+            <strong>{t('A ficha ainda não pode ser salva', 'The sheet cannot be saved yet')}</strong>
+            <div>{t('Continue editando e resolva as pendências no Resumo da Ficha. Se descartar as alterações, você voltará à versão salva.',
+              'Keep editing and resolve the remaining issues in the Sheet Summary. Discarding changes returns you to the saved version.')}</div>
+          </Alert>}
+      </div>
+      {creationSaveError && <Alert severity="error">{t('Não foi possível salvar neste navegador. Tente novamente.',
+        'Could not save in this browser. Try again.')}</Alert>}
     </PlayDialog>
+    {editing && <PlayDialog title={filesLabel} open={filesOpen} onClose={() => setFilesOpen(false)} className="sheet-files-dialog">
+      <div className="sheet-files-actions">
+        <ImportBackup replace={state !== initialDraft || preserveDraft} onImport={importCharacter} />
+        <ExportActions ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
+          setDownloadError(undefined)
+          try { await downloadSheet(state, english, format) }
+          catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
+          finally { setFilesOpen(false) }
+        }} />
+        {openReset && <div className="sheet-files-reset">
+          <Button type="button" color="error" aria-haspopup="dialog" onClick={openReset}
+            startIcon={<RotateCcw size={17} aria-hidden="true" />}>{resetLabel}</Button>
+        </div>}
+      </div>
+    </PlayDialog>}
     <Dialog open={resetOpen} onClose={() => setResetOpen(false)} aria-labelledby="reset-draft-title" aria-describedby="reset-draft-description"
       onTransitionExited={() => {
-        if (state === initialDecisions) requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
+        if (state === initialDraft) requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
       }}>
       <DialogTitle id="reset-draft-title">{t('Apagar a Ficha?', 'Clear The Character Sheet?')}</DialogTitle>
       <DialogContent>
         <p id="reset-draft-description">{t('A ficha salva será apagada deste navegador. Você voltará a uma ficha em branco.',
           'The saved sheet will be cleared from this browser. You will return to a blank sheet.')}</p>
-        {resetError && <p className="warning" role="alert">{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
-          'Could not clear the sheet saved in this browser. Try again.')}</p>}
+        {resetError && <Alert severity="error">{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
+          'Could not clear the sheet saved in this browser. Try again.')}</Alert>}
       </DialogContent>
       <DialogActions>
         <Button autoFocus onClick={() => setResetOpen(false)}>{t('Cancelar', 'Cancel')}</Button>

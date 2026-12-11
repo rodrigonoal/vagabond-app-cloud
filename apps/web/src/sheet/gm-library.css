@@ -36,8 +36,7 @@
 .gm-profile-reader .reference-facts [data-wide] { grid-column: 1 / -1; }
 .gm-profile-reader .reference-facts dd { overflow-wrap: anywhere; }
 .gm-profile-actions { display: grid; gap: .35rem; margin-block: .35rem .8rem; padding-inline-start: 1.05rem; }
-.gm-library-printed > section, .gm-profile-original { margin-block: .6rem; }
-.gm-profile-original summary { font-weight: 650; }
+.gm-library-printed > section { margin-block: .6rem; }
 
 @media (max-width: 46rem) {
   .gm-library-guide :is(.guide-category, .guide-topic) { scroll-margin-block-start: .7rem; }

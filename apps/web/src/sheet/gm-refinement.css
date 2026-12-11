@@ -1,6 +1,5 @@
 .gm-workspace, .gm-refined-dialog {
   --gm-control-height: 2rem;
-  --gm-focus: var(--accent);
 }
 .gm-workspace label:has(> input[type='checkbox']), .gm-refined-dialog label:has(> input[type='checkbox']) {
   display: flex;
@@ -20,7 +19,7 @@
 }
 .gm-workspace :is(button, summary, select, input, textarea, [tabindex]):focus-visible,
 .gm-refined-dialog :is(button, summary, select, input, textarea):focus-visible {
-  outline: 2px solid var(--gm-focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .gm-workspace .field, .gm-refined-dialog .field {
@@ -40,6 +39,7 @@
 .gm-workspace .gm-inspector-name h3, .gm-workspace .gm-enemy-title { overflow-wrap: anywhere; }
 .gm-workspace .gm-inspector-identity { align-items: start; }
 .gm-workspace .gm-inspector-identity > .gm-avatar { margin-block-start: .16rem; }
+.gm-inspector-name [data-hostile] { color: var(--metricHp); font-weight: 650; }
 .gm-inspector-tactics { display: grid; align-content: start; gap: .4rem; }
 .gm-inspector-marker { padding-block-start: .6rem; }
 .gm-inspector-marker > h3 { margin-block-end: .5rem; }
@@ -178,6 +178,7 @@
 .gm-inspector-section-body > .gm-button, .gm-inspector-group > .gm-button { justify-self: start; }
 .gm-inspector-group > h4, .gm-inspector-effect h4 { margin: 0; font-size: .95rem; line-height: 1.25; }
 :is(.gm-inspector-section-body, .gm-inspector-group, .gm-inspector-effect) > p { margin: 0; line-height: 1.45; }
+.gm-hero-save-note { font-size: .85em; }
 .gm-inspector-group:has(> .gm-inspector-condition-picker) {
   grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 55%);
   align-items: center;
@@ -355,6 +356,11 @@
 .gm-bestiary-profile > h3 { font-family: var(--serif); font-size: 1.35rem; line-height: 1.15; }
 .gm-bestiary-dialog .gm-bestiary-results { max-block-size: min(35dvh, 20rem); }
 .gm-bestiary-picker > button { justify-self: start; }
+.gm-bestiary-form [hidden] { display: none; }
+.gm-bestiary-form[data-profile-step] .gm-bestiary-browser { grid-template-columns: minmax(0, 1fr); }
+.gm-bestiary-back { justify-self: start; min-height: 44px; }
+.gm-bestiary-dialog .MuiDialog-paperFullScreen :is(.gm-pick, .gm-bestiary-picker > button) { min-height: 44px; }
+.gm-bestiary-dialog .MuiDialog-paperFullScreen .gm-bestiary-results { max-block-size: none; }
 .gm-empty-state { display: grid; gap: .4rem; background: var(--recess); border-radius: .3rem; padding: .65rem; }
 .gm-empty-state > button { justify-self: start; }
 

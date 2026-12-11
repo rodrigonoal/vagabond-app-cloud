@@ -33,7 +33,7 @@ import type { Command } from '../../apps/web/src/solo/engine'
 import { distantTrollMountains } from '../../apps/web/src/solo/icemark-world'
 import { createRecruit } from '../../apps/web/src/solo/recruits'
 import { serializeSheet } from '../../apps/web/src/export/sheet'
-import { openNavigation } from './account-navigation'
+import { switchNavigationLanguage } from './account-navigation'
 import { buyer } from '../fixtures/purchases'
 import { advancedPlayClass } from '../fixtures/class-play'
 
@@ -245,7 +245,7 @@ for (const terrain of ['plains', 'mountain'] as const) {
     } else {
       await rollFromButton(page, 'Revelar dano e enfrentar o perigo', 6, [1])
       await expect(page.getByText('Dano rolado · d6 · 1')).toBeVisible()
-      await rollFromButton(page, 'Rolar Reflexos', 20, [1])
+      await rollFromButton(page, 'Rolar Reflexo', 20, [1])
       await expect(page.getByText('Cada integrante exposto ganha 5 Fadiga.')).toBeVisible()
       await page.reload()
       await button(page, 'Confirmar perigo').click()
@@ -397,10 +397,10 @@ test('anuncia o dano da escavação e conduz as aranhas da mineração ao tabule
   await button(page, 'Minerar').click()
   await rollFromButton(page, 'Rolar Sobrevivência', 20, [1])
   await rollFromButton(page, 'Rolar incidente · d10', 10, [4])
-  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await expect(button(page, 'Rolar Reflexo')).toHaveCount(0)
   await rollFromButton(page, 'Revelar dano · d6', 6, [2])
   await expect(page.getByText('Dano rolado · 1')).toBeVisible()
-  await rollFromButton(page, 'Rolar Reflexos', 20, [1])
+  await rollFromButton(page, 'Rolar Reflexo', 20, [1])
   await expect(button(page, 'Concluir mineração')).toBeVisible()
   await page.reload()
   await button(page, 'Concluir mineração').click()
@@ -563,7 +563,7 @@ test('aplica a mordida da armadilha do lobo só em quem tentou abri-la', async (
   await page.reload()
   await rollFromButton(page, 'Rolar dano da mordida · d3', 3, [3])
   await expect(page.getByText('Dano rolado · d3 · 3')).toBeVisible()
-  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await expect(button(page, 'Rolar Reflexo')).toHaveCount(0)
   await button(page, 'Confirmar perigo').click()
   await expect(page.locator('.solo-procedure')).toHaveCount(0)
   const hp = (entry: typeof before) => currentResources(entry.character, entry.state.tracking).hp
@@ -687,7 +687,7 @@ test('aplica o golpe da faca do campo de batalha ao integrante escolhido', async
   await page.getByLabel('Quem recebe o golpe?').selectOption({ label: 'Rowan' })
   await rollFromButton(page, 'Rolar o dano da faca · d6', 6, [3])
   await expect(page.getByRole('status').filter({ hasText: 'Dano rolado · d6 · 3' })).toBeVisible()
-  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await expect(button(page, 'Rolar Reflexo')).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('list', { name: 'Dano por integrante' })).toContainText('Rowan')
   await start(page, 'Confirmar perigo')
@@ -937,7 +937,7 @@ test('a morte do duelista na Prova de Força libera a companhia sem conceder Rep
   await start(page, 'Encerrar turno da companhia')
   const turns = arena.getByRole('region', { name: 'Turnos e resistências' })
   await expect(turns.getByText('Jovem Ulrok → Rowan', { exact: true })).toBeVisible()
-  await rollFromButton(page, 'Rolar Reflexos · d20', [20, 6], [1, 6])
+  await rollFromButton(page, 'Rolar Reflexo · d20', [20, 6], [1, 6])
   await start(page, 'Aplicar dano e registrar morte')
   expect((await storedHero(page, 1)).state.tracking?.hp).toBe(0)
   expect((await storedHero(page, 0)).state.tracking?.hp ?? 5).toBeGreaterThan(0)
@@ -1103,7 +1103,7 @@ test('o Vingativo ataca, ergue um novo servo na rodada seguinte e deixa o elmo',
   await start(page, 'Encerrar turno da companhia')
   const turns = page.getByRole('region', { name: 'Turnos e resistências' })
   await expect(turns.getByText('O Vingativo → Hazel', { exact: true })).toBeVisible()
-  await rollFromButton(page, 'Rolar Reflexos · d20', 20, [19])
+  await rollFromButton(page, 'Rolar Reflexo · d20', 20, [19])
   await start(page, 'Registrar defesa')
   await start(page, 'Começar próxima rodada')
   const servant = arena.getByRole('article', { name: 'Servo Esqueleto', exact: true })
@@ -1502,7 +1502,7 @@ test('a Torre Arruinada sorteia uma runa da T27 e a registra na carga escolhida'
   await expect(page.getByText('T27 · d100 → 100', { exact: true })).toBeVisible()
 })
 
-test('a Torre Arruinada revela o dano do desabamento e pede Reflexos a toda a companhia', async ({ page }) => {
+test('a Torre Arruinada revela o dano do desabamento e pede Reflexo a toda a companhia', async ({ page }) => {
   const parsed = readCharacterBackup(JSON.stringify(example))
   if (!('backup' in parsed)) throw new Error('Invalid character fixture')
   await openWildernessEncounter(page, [2, 6], 'mountain', { companion: { ...parsed.backup.state, name: 'Rowan' } })
@@ -1516,9 +1516,9 @@ test('a Torre Arruinada revela o dano do desabamento e pede Reflexos a toda a co
   await page.reload()
   await rollFromButton(page, 'Revelar dano e enfrentar o perigo', 6, [2])
   await expect(page.getByRole('status').filter({ hasText: 'Dano rolado · d6 · 2' })).toBeVisible()
-  await rollFromButton(page, 'Rolar Reflexos', 20, [19])
+  await rollFromButton(page, 'Rolar Reflexo', 20, [19])
   await expect(page.locator('.solo-check-dice').getByText('Rowan', { exact: true })).toBeVisible()
-  await rollFromButton(page, 'Rolar Reflexos', 20, [1])
+  await rollFromButton(page, 'Rolar Reflexo', 20, [1])
   await expect(page.getByRole('list', { name: 'Resistências da companhia' }).getByText(/^1 \/ .*Falhou/)).toBeVisible()
   await page.reload()
   await start(page, 'Confirmar perigo')
@@ -1529,7 +1529,7 @@ test('a Torre Arruinada revela o dano do desabamento e pede Reflexos a toda a co
     .toBe(Math.max(0, currentResources(rowan.character, rowan.state.tracking).hp! - harm))
   expect((await storedHero(page)).state.tracking?.hp).toBe(before.state.tracking?.hp)
   await start(page, 'Diário')
-  const collapse = page.locator('details').filter({ has: page.getByText('Desabamento da torre · Testes de Reflexos', { exact: true }) })
+  const collapse = page.locator('details').filter({ has: page.getByText('Desabamento da torre · Testes de Reflexo', { exact: true }) })
   await collapse.locator('summary').click()
   await expect(collapse.getByText('d6 · 2', { exact: true })).toBeVisible()
 })
@@ -1719,7 +1719,7 @@ test('escapa dos tambores Skulkrin com uma rerrolagem após recarregar', async (
   await openWildernessEncounter(page, [4, 1])
   await page.getByRole('radio', { name: 'Correr', exact: true }).check()
   await button(page, 'Preparar teste').click()
-  await rollFromButton(page, 'Rolar Reflexos', 20, [1])
+  await rollFromButton(page, 'Rolar Reflexo', 20, [1])
   const retry = 'Rerrolar d20 · 1 Sorte'
   await expect(button(page, retry)).toBeVisible()
   await page.reload()
@@ -1844,7 +1844,7 @@ test('resolve a armadilha da Cabana Silenciosa e retoma a coleta de bandagens de
   await rollFromButton(page, 'Revelar o interior · d6', 6, [4])
   await expect(button(page, 'Recolher as bandagens')).toHaveCount(0)
   await rollFromButton(page, 'Revelar dano e enfrentar o perigo', 6, [3])
-  await rollFromButton(page, 'Rolar Reflexos', 20, [20])
+  await rollFromButton(page, 'Rolar Reflexo', 20, [20])
   await button(page, 'Confirmar perigo').click()
   await expect(button(page, 'Recolher as bandagens')).toBeVisible()
   await page.reload()
@@ -2005,7 +2005,7 @@ test('escapa do lamaçal após sofrer os espinhos e retoma a viagem', async ({ p
   await button(page, 'Registrar tentativa').click()
   await rollFromButton(page, 'Rolar dano dos espinhos · d3', 3, [2])
   await expect(page.getByText('Dano rolado · d3 · 2')).toBeVisible()
-  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await expect(button(page, 'Rolar Reflexo')).toHaveCount(0)
   await button(page, 'Confirmar perigo').click()
   await expect(button(page, 'Rolar Força')).toBeVisible()
   await page.reload()
@@ -2060,7 +2060,7 @@ test('resolve a cobra do baú do mercador e recolhe as pratas com outra ficha', 
   await rollFromButton(page, 'Rolar dano da cobra · d6', 6, [2])
   await expect(page.getByText('Dano rolado · d6 · 2')).toBeVisible()
   await expect(page.getByText('Enjoado pelo veneno', { exact: false })).toBeVisible()
-  await expect(button(page, 'Rolar Reflexos')).toHaveCount(0)
+  await expect(button(page, 'Rolar Reflexo')).toHaveCount(0)
   await button(page, 'Confirmar perigo').click()
   await expect(button(page, 'Rolar pratas · d6')).toBeVisible()
   await page.reload()
@@ -3314,7 +3314,7 @@ test('uses the Icemark night encounter table and resumes a Swift wolf attack', a
   await start(page, 'Posicionar Hazel')
   await grid.click({ position: { x: 1.5 * cellSize, y: 1.5 * cellSize } })
   const turns = arena.getByRole('region', { name: 'Turnos e resistências' })
-  const reflex = turns.getByRole('button', { name: /^Rolar Reflexos/ })
+  const reflex = turns.getByRole('button', { name: /^Rolar Reflexo/ })
   await expect(reflex).toBeVisible()
   await page.reload()
   const label = (await reflex.textContent())!.trim()
@@ -3581,8 +3581,8 @@ test('keeps pending procedures in duplicates, archives and imports at 320 px', a
   const roller = page.getByRole('dialog', { name: 'Rolar dados' })
   await expect(page.getByLabel('Dado físico 1', { exact: true })).toHaveCount(0)
   await launcher.click()
-  await roller.getByRole('button', { name: 'd20', exact: true }).click()
-  await roller.getByRole('button', { name: 'Rolar', exact: true }).click()
+  await expect(roller.getByRole('button', { name: 'd20', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await roller.getByRole('button', { name: 'Rolar dados', exact: true }).click()
   await expect(page.getByLabel('Resultado de procedimento')).toHaveCount(0)
   await button(page, 'Fechar rolador').click()
   await button(page, 'Rolar d6').click()
@@ -3607,8 +3607,7 @@ test('keeps pending procedures in duplicates, archives and imports at 320 px', a
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'solo.json', mimeType: 'application/json', buffer: backup })
   await expect(page.getByLabel('Resultado de procedimento')).toHaveText(rolled!)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-  await openNavigation(page)
-  await button(page, 'EN — English').click()
+  await switchNavigationLanguage(page)
   await expect(page.getByRole('heading', { name: 'Solo Table', exact: true })).toBeVisible()
   await expect(button(page, 'Confirm')).toBeVisible()
 })
@@ -4428,7 +4427,7 @@ test('rola e vincula os dados direto no procedimento e preserva o registro mecâ
 })
 
 
-test('rola Reflexos para cada integrante e aplica um único d6 de avalanche após recarregar', async ({ page }) => {
+test('rola Reflexo para cada integrante e aplica um único d6 de avalanche após recarregar', async ({ page }) => {
   const parsed = readCharacterBackup(JSON.stringify(example))
   if (!('backup' in parsed)) throw Error('Invalid character fixture')
   const origin = 'hex-35-33'
@@ -4463,12 +4462,12 @@ test('rola Reflexos para cada integrante e aplica um único d6 de avalanche apó
   }
   await roll('Revelar dano e enfrentar o perigo', [.99])
   await expect(page.getByText('Dano rolado · d6 · 6', { exact: true })).toBeVisible()
-  await roll('Rolar Reflexos', [.99])
+  await roll('Rolar Reflexo', [.99])
   const saves = page.getByRole('list', { name: 'Resistências da companhia' })
   await expect(saves.getByText('Hazel', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByText('Use o maior dos dois d20.', { exact: true })).toBeVisible()
-  await roll('Rolar Reflexos', [0, .1])
+  await roll('Rolar Reflexo', [0, .1])
   await expect(saves.getByText('Glangray', { exact: true })).toBeVisible()
   await expect(saves.getByRole('button', { name: 'Rerrolar d20 · 1 Sorte' })).toBeVisible()
   await expect(saves.getByRole('combobox', { name: 'Dado para rerrolar' }).locator('option')).toHaveCount(2)
@@ -4495,12 +4494,12 @@ test('rola Reflexos para cada integrante e aplica um único d6 de avalanche apó
   expect((await storedHero(page, 1)).state.tracking).toMatchObject({ hp: 1, luck: 1 })
   await expect(page.getByText('Dia 1 · 12:00', { exact: true })).toBeVisible()
   await button(page, 'Diário').click()
-  await page.getByText('Avalanche · Testes de Reflexos', { exact: true }).click()
+  await page.getByText('Avalanche · Testes de Reflexo', { exact: true }).click()
   await expect(page.getByText('d6 · 6', { exact: true })).toBeVisible()
   await expect(page.getByText(/Glangray · 2d20 1, 3 → 3.*Falha/)).toBeVisible()
 })
 
-test('acompanha tempestade, terreno difícil e os dados regressivos ao passar Jornadas', async ({ page }) => {
+test('acompanha tempestade, terreno difícil e os Dados Regressivos ao passar Jornadas', async ({ page }) => {
   await create(page, 'Caminho sob chuva')
   await button(page, 'Companhia').click()
   await page.getByLabel('Adicionar backup de ficha').setInputFiles('docs/example-hazel.json')
@@ -5208,7 +5207,7 @@ test('joga a SM48, encontra a carroça sem combate e a escolta até a origem', a
   await expect(page.getByText(/Recompensa conquistada.*20 pratas/)).toBeVisible()
 })
 
-test('na SM48 o Skulkrin embriagado ataca e oferece Vantagem nos Reflexos', async ({ page }) => {
+test('na SM48 o Skulkrin embriagado ataca e oferece Vantagem em Reflexo', async ({ page }) => {
   const origin = 'hex-35-33'
   const destination = wagonRoad(origin)!.sites[0]!
   const encounter = addProfileEnemies({ ...newEncounter(1), heroIds: [1], time: { round: 1, scene: 0, shift: 0 } },
@@ -5226,11 +5225,11 @@ test('na SM48 o Skulkrin embriagado ataca e oferece Vantagem nos Reflexos', asyn
   await page.goto('/#solo')
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'skulkrin.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
   await start(page, 'Encerrar turno da companhia')
-  const turns = page.getByRole('region', { name: 'Turnos e resistências' })
+  const turns = page.getByRole('region', { name: 'Turnos e Resistências' })
   await expect(turns.getByText('Guerreiro Skulkrin → Hazel', { exact: true })).toBeVisible()
   await expect(turns.getByText(/A situação dá Vantagem/)).toBeVisible()
   await page.reload()
-  await expect(turns.getByRole('button', { name: /^Rolar Reflexos.*d6/ })).toBeVisible()
+  await expect(turns.getByRole('button', { name: /^Rolar Reflexo.*d6/ })).toBeVisible()
 })
 
 test('joga a SM45 e enfrenta um Cão da Geada no início da rodada', async ({ page }) => {
@@ -5252,17 +5251,17 @@ test('joga a SM45 e enfrenta um Cão da Geada no início da rodada', async ({ pa
   const backup = exportCampaign(campaign, { campaigns: [campaign], heroes: [{ id: 'hazel', content: JSON.stringify(example) }] })
   await page.goto('/#solo')
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'feras.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
-  const turns = page.getByRole('region', { name: 'Turnos e resistências' })
+  const turns = page.getByRole('region', { name: 'Turnos e Resistências' })
   await expect(turns.getByText('Cão da Geada → Hazel')).toBeVisible()
   await page.reload()
   await expect(turns.getByText('Cão da Geada → Hazel')).toBeVisible()
-  await rollFromButton(page, 'Rolar Reflexos · d20', 20, [19])
+  await rollFromButton(page, 'Rolar Reflexo · d20', 20, [19])
   await button(page, 'Registrar defesa').click()
   await expect(turns.getByRole('heading', { name: 'Turno da companhia' })).toBeVisible()
   await button(page, 'Encerrar turno da companhia').click()
   await button(page, 'Começar próxima rodada').click()
   await expect(turns.getByText('Cão da Geada → Hazel', { exact: true })).toBeVisible()
-  await expect(turns.getByRole('button', { name: /^Rolar Reflexos/ })).toHaveCount(1)
+  await expect(turns.getByRole('button', { name: /^Rolar Reflexo/ })).toHaveCount(1)
 })
 
 test('joga a SM46, retoma Medicina após recarregar e gasta uma bandagem', async ({ page }) => {
@@ -5467,7 +5466,7 @@ test('joga a SM41, compra e quebra uma foice e leva dez Frutas do Gelo à tavern
   await expect.poll(sickle).toBeUndefined()
   await start(page, 'Coletar recursos')
   await expect(button(page, 'Começar coleta')).toBeDisabled()
-  await start(page, 'Voltar às ações')
+  await start(page, 'Voltar às Ações')
   await travel(page, 'Imgorarg')
   await buy()
   expect((await storedHero(page)).state.tracking?.currency).toBe(60 * coin.silver)
@@ -5524,11 +5523,11 @@ test('joga a SM42 e retoma a emergência e a mordida da Fauce Ancestral', async 
   await start(page, 'Posicionar Hazel')
   await grid.click({ position: { x: 2.5 * cellSize, y: 2.5 * cellSize } })
   await start(page, 'Encerrar turno da companhia')
-  const turns = arena.getByRole('region', { name: 'Turnos e resistências' })
+  const turns = arena.getByRole('region', { name: 'Turnos e Resistências' })
   await expect(turns.getByText(/Emergência subterrânea/)).toBeVisible()
   await page.reload()
   const reflex = async (face: number) => {
-    const roll = turns.getByRole('button', { name: /^Rolar Reflexos/ })
+    const roll = turns.getByRole('button', { name: /^Rolar Reflexo/ })
     const label = await roll.textContent()
     await rollFromButton(page, label!.trim(), 20, [face])
     await start(page, 'Registrar defesa')
@@ -5862,7 +5861,7 @@ test('joga a SM27, investiga por 24 horas e volta com a pessoa escoltada', async
   await expect(page.getByText('Pessoa encontrada sob escolta', { exact: true })).toBeVisible()
   await start(page, 'Viajar')
   await expect(page.getByText('A escolta segue a velocidade do integrante mais lento.', { exact: true })).toBeVisible()
-  await start(page, 'Voltar às ações')
+  await start(page, 'Voltar às Ações')
   await travel(page, 'Torormarg')
   await start(page, 'Entregar a missão')
   await confirm(page)
@@ -6002,7 +6001,7 @@ test('joga a SM25, retoma os rastros e o mesmo bando após recuar', async ({ pag
   await roll('Exalar fogo · 2d6', 6, [1, 1])
   await page.reload()
   await expect(grid.locator('.gm-map-area[data-tool="cone"]')).toBeVisible()
-  await roll('Rolar Reflexos · d20', 20, [19])
+  await roll('Rolar Reflexo · d20', 20, [19])
   await page.getByRole('button', { name: /^(Aplicar \d+ de dano|Registrar defesa)$/ }).click()
   await expect(grid.locator('.gm-map-area[data-tool="cone"]')).toHaveCount(0)
   const first = dragons.first()
@@ -6142,7 +6141,7 @@ test('na SM50 a Guarda de Gludreon indica a colina mapeada e registra o prazo', 
   await expect(mission.getByText(/58:41/)).toBeVisible()
 })
 
-test('na SM50, anuncia o sopro ácido, pede Reflexos e guarda os espólios no inventário', async ({ page }) => {
+test('na SM50, anuncia o sopro ácido, pede Reflexo e guarda os espólios no inventário', async ({ page }) => {
   test.setTimeout(60_000)
   page.setDefaultTimeout(7500)
   const home = 'hex-35-33'
@@ -6164,7 +6163,7 @@ test('na SM50, anuncia o sopro ácido, pede Reflexos e guarda os espólios no in
   await page.goto('/#solo')
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'colina.json', mimeType: 'application/json', buffer: Buffer.from(data) })
   const arena = page.getByRole('region', { name: 'Combate tático' })
-  const turns = arena.getByRole('region', { name: 'Turnos e resistências' })
+  const turns = arena.getByRole('region', { name: 'Turnos e Resistências' })
   const lines = arena.locator('.gm-map-area[data-tool="line"]')
   await page.evaluate(() => { Math.random = () => .18 })
   await start(page, 'Encerrar turno da companhia')
@@ -6176,12 +6175,12 @@ test('na SM50, anuncia o sopro ácido, pede Reflexos e guarda os espólios no in
   await start(page, 'Encerrar turno da companhia')
   await expect(turns.getByText(/Sopro ácido/)).toBeVisible()
   await expect(turns.getByText(/Dano do sopro 2/)).toBeVisible()
-  await rollFromButton(page, 'Rolar Reflexos · d20', 20, [19])
+  await rollFromButton(page, 'Rolar Reflexo · d20', 20, [19])
   await page.reload()
   await expect(turns.locator('.solo-defense-result')).toContainText('Êxito')
   await turns.getByRole('button', { name: /^(Aplicar \d+ de dano|Registrar defesa)$/ }).click()
   await expect(turns.getByText(/Sopro ácido/)).toBeVisible()
-  await rollFromButton(page, 'Rolar Reflexos · d20', 20, [19])
+  await rollFromButton(page, 'Rolar Reflexo · d20', 20, [19])
   await turns.getByRole('button', { name: /^(Aplicar \d+ de dano|Registrar defesa)$/ }).click()
   await expect(lines).toHaveCount(0)
 
@@ -7629,7 +7628,7 @@ test('identifica e recolhe a runa da T50 ao vasculhar a sala secreta', async ({ 
   await expect(page.getByText('Runa da Restauração', { exact: true })).toBeVisible()
 })
 
-test('resolve os dardos da T48 com Reflexos e preserva o veneno ao retomar a campanha', async ({ browser, page }) => {
+test('resolve os dardos da T48 com Reflexo e preserva o veneno ao retomar a campanha', async ({ browser, page }) => {
   const parsed = readCharacterBackup(JSON.stringify(example))
   if (!('backup' in parsed)) throw new Error('Invalid supplied sheet fixture')
   const source = parsed.backup.state
@@ -7886,7 +7885,7 @@ test('explora os ramos de uma masmorra especial com reserva de tamanho e retorno
   await button(page, 'Tentar de novo').click()
   await roll('Rolar Força', 20, [20, 1])
   await expect(button(page, 'Passagem 2 · Passagem livre')).toBeVisible()
-  await button(page, 'Voltar às ações').click()
+  await button(page, 'Voltar às Ações').click()
   await start(page, 'Voltar à entrada')
   await roll('Rolar Encontro · d100', 10, [2, 2])
   await confirm(page)
@@ -8415,10 +8414,10 @@ test('resolve a teia e a mordida da Aranha Gigante pelo turno automático', asyn
   await page.goto('/#solo')
   await page.getByLabel('Importar campanha', { exact: true }).setInputFiles({ name: 'aranha.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
   await button(page, 'Resolver turno dos inimigos').click()
-  const turns = page.getByRole('region', { name: 'Turnos e resistências' })
+  const turns = page.getByRole('region', { name: 'Turnos e Resistências' })
   await expect(turns.getByText('Aranha Gigante → Hazel')).toBeVisible()
   await expect(turns.getByText(/Disparo de teia/)).toBeVisible()
-  await turns.getByRole('button', { name: /^Rolar Reflexos/ }).click()
+  await turns.getByRole('button', { name: /^Rolar Reflexo/ }).click()
   await button(page, 'Registrar defesa').click()
   const web = page.getByLabel('Grade de combate').getByRole('button', { name: /^Teia/ })
   await expect(web).toBeVisible()
@@ -8428,7 +8427,7 @@ test('resolve a teia e a mordida da Aranha Gigante pelo turno automático', asyn
   await button(page, 'Encerrar turno da companhia').click()
   await expect(turns.getByText(/Mordida/)).toBeVisible()
   await page.evaluate(() => { Math.random = () => .15 })
-  await turns.getByRole('button', { name: /^Rolar Reflexos/ }).click()
+  await turns.getByRole('button', { name: /^Rolar Reflexo/ }).click()
   await button(page, 'Aplicar 1 de dano').click()
   await expect(turns.getByRole('button', { name: /^Rolar Fortitude/ })).toBeVisible()
   await page.reload()
@@ -8440,7 +8439,7 @@ test('resolve a teia e a mordida da Aranha Gigante pelo turno automático', asyn
   ]))
 })
 
-test('conjura no tabuleiro, retoma um cone pendente e debita Mana uma vez', async ({ page }) => {
+test('Conjura no tabuleiro, retoma um cone pendente e debita Mana uma vez', async ({ page }) => {
   page.setDefaultTimeout(7500)
   const choices = { ...buyer, heroClass: 'wizard', name: 'Iria', trainings: { 0: 'brawl', 1: 'detect' },
     spells: { 'class-1': 'burn', 'class-2': 'ward', 'class-3': 'cure', 'class-4': 'gust' }, tracking: { hp: 4, mana: 4, luck: 4 } }
@@ -8469,9 +8468,9 @@ test('conjura no tabuleiro, retoma um cone pendente e debita Mana uma vez', asyn
   await expect(combat).toBeVisible({ timeout: 20_000 })
   await combat.getByRole('button', { name: 'Selecionar Iria', exact: true }).click()
   await combat.getByRole('button', { name: 'Escolher feitiço' }).click()
-  const setup = combat.getByRole('region', { name: 'Preparar conjuração' })
+  const setup = combat.getByRole('region', { name: 'Preparar Conjuração' })
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('burn')
-  await setup.getByRole('combobox', { name: 'Forma de entrega', exact: true }).selectOption('cone')
+  await setup.getByRole('combobox', { name: 'Forma de Entrega', exact: true }).selectOption('cone')
   await setup.getByRole('combobox', { name: 'Aplicar', exact: true }).selectOption('both')
   await expect(setup.getByRole('button', { name: 'Preparar efeito' })).toBeDisabled()
   await setup.getByRole('button', { name: 'Indicar direção no mapa' }).click()
@@ -8482,8 +8481,8 @@ test('conjura no tabuleiro, retoma um cone pendente e debita Mana uma vez', asyn
   await expect(combat.locator('[data-tone="spell-target"]')).toHaveCount(2)
   await expect(setup.getByText('3 Mana', { exact: true })).toBeVisible()
   await page.evaluate(() => { Math.random = () => .92 })
-  await button(page, 'Rolar conjuração · d20').click()
-  const result = combat.getByRole('region', { name: 'Resolver conjuração' })
+  await button(page, 'Rolar Conjuração · d20').click()
+  const result = combat.getByRole('region', { name: 'Resolver Conjuração' })
   await expect(result.getByRole('status')).toContainText('Êxito')
   await page.reload()
   await expect(result.getByRole('status')).toContainText('19')
@@ -8495,7 +8494,7 @@ test('conjura no tabuleiro, retoma um cone pendente e debita Mana uma vez', asyn
   await expect.poll(async () => (await storedHero(page)).state.tracking?.mana).toBe(4)
   await page.reload()
   await expect(result.getByText('Goblin 2 · 4 de dano')).toBeVisible()
-  await result.getByRole('button', { name: 'Confirmar conjuração' }).click()
+  await result.getByRole('button', { name: 'Confirmar Conjuração' }).click()
   await expect(combat.getByRole('article', { name: 'Goblin 1', exact: true }).getByLabel('Pontos de vida')).toHaveText('5/10')
   await expect(combat.getByRole('article', { name: 'Goblin 2', exact: true }).getByLabel('Pontos de vida')).toHaveText('6/10')
   await expect(combat.getByRole('article', { name: 'Goblin 3', exact: true }).getByLabel('Pontos de vida')).toHaveText('10/10')
@@ -8506,7 +8505,7 @@ test('conjura no tabuleiro, retoma um cone pendente e debita Mana uma vez', asyn
   expect((await storedHero(page)).state.tracking?.soloCombatReceipts?.filter(key => key.startsWith('cast-'))).toHaveLength(1)
 })
 
-test('a Dançarina pode contra-atacar após um crítico em Reflexos mesmo depois de agir', async ({ page }) => {
+test('a Dançarina pode contra-atacar após um crítico em Reflexo mesmo depois de agir', async ({ page }) => {
   const parsed = readCharacterBackup(JSON.stringify(example))
   if (!('backup' in parsed)) throw Error('Invalid character fixture')
   const dancer = { ...parsed.backup.state, name: 'Lyria', heroClass: 'dancer', trainings: { ...parsed.backup.state.trainings, 0: 'sneak' } }
@@ -8527,16 +8526,16 @@ test('a Dançarina pode contra-atacar após um crítico em Reflexos mesmo depois
     .setInputFiles({ name: 'lyria.json', mimeType: 'application/json', buffer: Buffer.from(file) })
   await button(page, 'Resolver turno dos inimigos').click()
   await page.evaluate(() => { Math.random = () => .99 })
-  await page.getByRole('button', { name: /^Rolar Reflexos/ }).click()
-  await button(page, 'Registrar crítico e fazer uma ação').click()
+  await page.getByRole('button', { name: /^Rolar Reflexo/ }).click()
+  await button(page, 'Registrar crítico e fazer uma Ação').click()
   await page.reload()
-  const turns = page.getByRole('region', { name: 'Turnos e resistências' })
+  const turns = page.getByRole('region', { name: 'Turnos e Resistências' })
   await turns.getByRole('button', { name: 'Atacar', exact: true }).click()
   await page.evaluate(() => { Math.random = () => .02 })
   await button(page, 'Rolar ataque · d20').click()
   await expect(page.getByLabel('Resultado de ataque')).toContainText('1 · Erro')
   await page.reload()
-  await expect(page.getByText('Marcar a ação do herói como concluída')).toHaveCount(0)
+  await expect(page.getByText('Marcar a Ação do herói como concluída')).toHaveCount(0)
   await button(page, 'Confirmar ataque').click()
   await expect(turns.getByRole('button', { name: 'Começar próxima rodada' })).toBeVisible()
   const commandsAfter = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).campaigns[0].commands as Command[], storageKey)
@@ -8572,8 +8571,8 @@ test('mantém a Concentração entre rodadas e importa o teste pendente sem cobr
   await setup.getByRole('checkbox', { name: 'Goblin sentinela', exact: true }).check()
   await setup.getByRole('checkbox', { name: 'Manter Concentração se a conjuração funcionar' }).check()
   await page.evaluate(() => { Math.random = () => .92 })
-  await setup.getByRole('button', { name: 'Rolar conjuração · d20' }).click()
-  await button(page, 'Confirmar conjuração').click()
+  await setup.getByRole('button', { name: 'Rolar Conjuração · d20' }).click()
+  await button(page, 'Confirmar Conjuração').click()
   const upkeep = combat.getByRole('region', { name: 'Concentração de Iria' })
   await expect(upkeep).toContainText('Concentração ativa')
   await button(page, 'Avançar rodada').click()
@@ -8635,11 +8634,11 @@ test('registra a defesa da oposição uma vez e leva a rolagem até a retomada d
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#solo')
   await page.getByLabel('Importar campanha').setInputFiles({ name: 'oposicao.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
-  const turns = page.getByRole('region', { name: 'Turnos e resistências' })
+  const turns = page.getByRole('region', { name: 'Turnos e Resistências' })
   const company = page.locator('.solo-tactical-party')
   await expect(company).toContainText('5/5 PV')
   await turns.getByRole('button', { name: 'Resolver turno dos inimigos' }).click()
-  const defense = turns.getByRole('button', { name: /Rolar Reflexos/ })
+  const defense = turns.getByRole('button', { name: /Rolar Reflexo/ })
   await defense.evaluate(control => control.addEventListener('click', () => {
     const original = Math.random
     const rolls = [0, .45]
@@ -8692,7 +8691,7 @@ test('registra a defesa da oposição uma vez e leva a rolagem até a retomada d
     await expect(guarded.getByText(/Dados de Defesa · Escudo 4 · Maior resultado 4/)).toBeVisible()
     await guarded.reload()
     await expect(guarded.getByText(/Dados de Defesa · Escudo 4 · Maior resultado 4/)).toBeVisible()
-    await expect(button(guarded, 'Registrar crítico e fazer uma ação')).toHaveCount(0)
+    await expect(button(guarded, 'Registrar crítico e fazer uma Ação')).toHaveCount(0)
     await guarded.getByRole('button', { name: /Somar atributo à redução/ }).click()
     await expect(guarded.locator('.solo-defense-result')).toHaveCount(0)
     await expect(guarded.locator('.solo-opposition-last')).toContainText('Defesa · d20 20 = 20 · 0 de dano')

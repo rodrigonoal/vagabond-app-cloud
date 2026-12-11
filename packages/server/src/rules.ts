@@ -19,7 +19,7 @@ import { gmRandomTables } from '@vagabond/rulebook/gm-random-tables'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import { playerGuide } from '@vagabond/rulebook/player-guide'
 import { englishPlayerGuide } from '@vagabond/rulebook/player-guide-en'
-import { englishSkillDescriptions, englishSkills, englishStats } from '@vagabond/rulebook/locale'
+import { englishSkillDescriptions, englishSkills, englishStats, englishTypes, englishDamageBases } from '@vagabond/rulebook/locale'
 import { skills, stats } from '@vagabond/rulebook/character-rules'
 import { statusRules } from '@vagabond/rulebook/status'
 import { rulebookVersion } from '@vagabond/rulebook/version'
@@ -28,6 +28,8 @@ import { ApiError, methodNotAllowed, queryInt } from './http'
 type Range = 'hd' | 'hp' | 'threat' | 'armor' | 'morale'
 const ranges = ['hd', 'hp', 'threat', 'armor', 'morale'] as const
 const facets = ['type', 'size', 'category', 'training', 'stat', 'spell', 'damage', 'movement', 'use'] as const
+const nameCollators = { pt: new Intl.Collator('pt'), en: new Intl.Collator('en') }
+const compareIds = new Intl.Collator().compare
 type Bilingual = {
   id: string
   name: readonly [string, string]
@@ -37,14 +39,14 @@ type Bilingual = {
   numbers: Partial<Record<Range, number[]>>
 }
 type Indexed = Bilingual & { catalog: RuleCatalog; keyword: string }
-type Named = { id: string; name: string; original?: string; page?: number | null; pages?: readonly number[] }
+type Named = { id: string; name: string; original?: string; page?: number | null; pages?: readonly number[]; homebrew?: true }
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const words = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 const bilingual = (id: string, name: Bilingual['name'], pages: Bilingual['pages'], data: Bilingual['data'],
   filters: Bilingual['filters'] = {}, numbers: Bilingual['numbers'] = {}): Bilingual => ({ id, name, pages, data, filters, numbers })
 const fromNamed = <T extends Named>(entry: T, english: unknown = entry, filters?: Bilingual['filters'], numbers?: Bilingual['numbers']) =>
-  bilingual(entry.id, [entry.name, entry.original ?? entry.name], entry.pages ?? (entry.page ? [entry.page] : []),
+  bilingual(entry.id, [entry.name, entry.original ?? entry.name], entry.homebrew ? [] : entry.pages ?? (entry.page ? [entry.page] : []),
     [entry, english], filters, numbers)
 const translateFeature = <T extends Feature>(entry: T) => ({
   ...entry, name: entry.original, text: entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text,
@@ -62,14 +64,18 @@ function catalogs(): Record<RuleCatalog, Bilingual[]> {
   return {
     classes: classes.map((entry) => {
       const enriched = { ...entry, reference: reference[entry.id] }
-      return bilingual(entry.id, [entry.name, entry.original], entry.homebrew ? [] : [entry.page],
+      return bilingual(entry.id, [entry.name, entry.original], entry.page ? [entry.page] : [],
         [{ ...enriched, description: describeClass(entry, undefined, false) }, {
           ...enriched, name: entry.original, description: describeClass(entry, undefined, true), features: entry.features.map(translateFeature),
         }], { training: entry.trainings })
     }),
-    ancestries: ancestries.map((entry) => bilingual(entry.id, [entry.name, entry.original], [entry.page],
-      [{ ...entry, description: describeAncestry(entry.id, undefined, false) }, {
-        ...entry, name: entry.original, description: describeAncestry(entry.id, undefined, true), features: entry.features.map(translateFeature),
+    ancestries: ancestries.map((entry) => bilingual(entry.id, [entry.name, entry.original], entry.page ? [entry.page] : [],
+      [{ ...entry, description: describeAncestry(entry, false) }, {
+        ...entry, name: entry.original, type: englishTypes[entry.type] ?? entry.type, size: englishTypes[entry.size] ?? entry.size,
+        description: describeAncestry(entry, true), features: entry.features.map(translateFeature),
+        damageImmunities: entry.damageImmunities?.map((damage) => englishDamageBases[damage]),
+        damageReduction: entry.damageReduction && (entry.damageReduction === 'innate-spell'
+          ? entry.damageReduction : englishDamageBases[entry.damageReduction]),
       }], { type: [entry.type], size: [entry.size], training: entry.trainings ?? [] })),
     attributes: (Object.keys(stats) as (keyof typeof stats)[]).map((id) =>
       bilingual(id, [stats[id], englishStats[id]], [], [stats[id], englishStats[id]])),
@@ -192,10 +198,11 @@ export function rules(request: Request, parts: readonly string[], query: URLSear
   const sort = query.get('sort') ?? 'name'
   if (sort !== 'name' && sort !== '-name' && sort !== 'id' && sort !== 'hd') throw new ApiError('BAD_REQUEST', 'Unknown sort order.')
   const locale = language === 'en' ? 1 : 0
-  filtered.sort((a, b) => sort === 'id' ? a.id.localeCompare(b.id) :
+  const compareNames = nameCollators[language].compare
+  filtered.sort((a, b) => sort === 'id' ? compareIds(a.id, b.id) :
     (sort === 'hd' ? (a.numbers.hd?.[0] ?? Infinity) - (b.numbers.hd?.[0] ?? Infinity) : 0)
-    || (sort === '-name' ? -1 : 1) * a.name[locale].localeCompare(b.name[locale], language)
-    || a.id.localeCompare(b.id))
+    || (sort === '-name' ? -1 : 1) * compareNames(a.name[locale], b.name[locale])
+    || compareIds(a.id, b.id))
   const detail = ids.length > 0 || query.get('detail') === 'true'
   if (detail && limit > 50) throw new ApiError('BAD_REQUEST', 'A detailed response supports up to 50 entries.')
   return publicJson(request, { version: rulebookVersion, total: filtered.length, limit, offset,

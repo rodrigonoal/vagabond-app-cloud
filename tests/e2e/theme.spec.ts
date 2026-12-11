@@ -1,26 +1,70 @@
 import { expect, test } from '@playwright/test'
-import { chooseCatalog } from './catalog'
+import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog'
+import { expectSheetExport, openSheetFiles } from './export'
+import { enableGmAccount } from './account-navigation'
+import { paletteByMode } from '../../apps/web/src/sheet/theme-colors'
 
-test('mantém o tema claro com o sistema escuro e uma preferência antiga', async ({ page }) => {
+test('mantém o tema claro por padrão e sincroniza a escolha da ficha em outra aba', async ({ context, page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.addInitScript(() => localStorage.setItem('vagabond-color-mode', 'dark'))
   await page.goto('/')
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
   await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'light')
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(242, 238, 229)')
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f2eee5')
-  await expect(page.getByRole('button', { name: 'Tema escuro', exact: true })).toHaveCount(0)
-  await page.emulateMedia({ colorScheme: 'light' })
-  await page.emulateMedia({ colorScheme: 'dark' })
+  const toggle = page.getByRole('button', { name: 'Tema escuro', exact: true })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  const other = await context.newPage()
+  await other.goto('/#referencia')
+  await expect(other.getByRole('heading', { name: 'Feitiços', level: 1 })).toBeVisible()
+  await toggle.press('Enter')
+  await expect(toggle).toBeFocused()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(other.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', paletteByMode.dark.background)
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
+  await page.getByRole('button', { name: 'Dark mode', exact: true }).click()
+  await expect(other.locator('html')).toHaveCSS('color-scheme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
-  await page.getByRole('button', { name: 'EN — English', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Dark mode', exact: true })).toHaveCount(0)
+})
+
+test('aplica a preferência antes do JavaScript da aplicação e aceita a configuração antiga da Mesa', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vagabond-gm-color-mode', 'dark'))
+  await page.route(/\/(?:src\/main\.tsx|assets\/index-[^/]+\.js)(?:\?.*)?$/, route => route.abort())
+  await page.goto('/')
+  await expect(page.locator('.masthead')).toHaveCount(0)
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', paletteByMode.dark.background)
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark')
+})
+
+test('alternância no menu móvel persiste na Referência, na Mesa e na apresentação', async ({ context, page }) => {
+  await enableGmAccount(context)
+  await page.goto('/#gm')
+  await expect(page.getByRole('link', { name: 'Referência do Mestre', exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()
+  const drawer = page.getByRole('dialog', { name: 'Menu do site' })
+  const toggle = drawer.getByRole('button', { name: 'Tema escuro', exact: true })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(toggle).toBeFocused()
+  expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await drawer.getByRole('link', { name: 'Referência', exact: true }).click()
+  await expect(drawer).toBeHidden()
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await page.goto('/#gm-apresentacao/00112233445566778899aabb')
+  const presentationToggle = page.getByRole('button', { name: 'Tema escuro', exact: true })
+  await expect(presentationToggle).toHaveAttribute('aria-pressed', 'true')
+  const darkBackground = await page.locator('html').evaluate(root => getComputedStyle(root).backgroundColor)
+  await expect(page.locator('.gm-presentation')).toHaveCSS('background-color', darkBackground)
+  await presentationToggle.click()
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
 })
 
 test('mostra o foco do teclado nos botões do diálogo', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Nome do personagem').fill('Hazel')
+  await openSheetFiles(page)
   const reset = page.getByRole('button', { name: 'Resetar ficha', exact: true })
   const dialog = page.getByRole('dialog', { name: 'Apagar a Ficha?' })
   const cancel = dialog.getByRole('button', { name: 'Cancelar', exact: true })
@@ -31,7 +75,15 @@ test('mostra o foco do teclado nos botões do diálogo', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(confirm).toBeFocused()
   await expect(confirm).toHaveCSS('outline-style', 'solid')
-  await expect(confirm).toHaveCSS('outline-color', 'rgb(147, 69, 31)')
+  const focusColor = await page.locator('html').evaluate((root, focus) => {
+    const probe = document.createElement('span')
+    probe.style.color = focus
+    root.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  }, paletteByMode.light.focus)
+  await expect(confirm).toHaveCSS('outline-color', focusColor)
   await page.keyboard.press('Shift+Tab')
   await expect(cancel).toHaveCSS('outline-width', '2px')
   await page.keyboard.press('Escape')
@@ -53,16 +105,12 @@ for (const [layout, width, height] of [['desktop', 1440, 940], ['mobile', 390, 8
     for (const [id, score] of Object.entries({ might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 })) {
       await page.locator(`#${id}`).selectOption(String(score))
     }
-    await page.locator('#train-0').selectOption('detect')
-    await page.locator('#train-1').selectOption('survival')
+    await reasonTraining(page, 'detect').check()
+    await reasonTraining(page, 'survival').check()
     await chooseCatalog(page, 'perk-initial', 'ambusher')
-    await page.locator('#compras summary').first().click()
-    await chooseCatalog(page, 'gear-option', 'light-armor', 'armadura leve')
-    await page.locator('#compras').getByRole('button', { name: /^Comprar/ }).click()
-    await chooseCatalog(page, 'gear-option', 'dagger', 'adaga')
-    await page.locator('#compras').getByRole('button', { name: /^Comprar/ }).click()
-    await page.locator('#compras summary').first().click()
-    await expect(page.getByRole('button', { name: /^Exportar ficha/ })).toBeEnabled()
+    await buyCreationItem(page, 'light-armor', 'armadura leve')
+    await buyCreationItem(page, 'dagger', 'adaga')
+    await expectSheetExport(page)
     const metrics = page.locator('.editor-summary-metrics')
     if (layout === 'desktop') await expect(metrics).toBeVisible()
     else await expect(metrics).toBeHidden()

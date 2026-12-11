@@ -1,9 +1,28 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
+
+export const reasonTraining = (page: Page, skill: string) =>
+  page.locator(`#skill-training-table input[value="${skill}"]`)
+
+export async function openCreationShop(page: Page) {
+  await page.locator('#compras').getByRole('button', { name: 'Loja', exact: true }).click()
+  return page.getByRole('dialog', { name: 'Loja', exact: true })
+}
+
+export const shopItem = (shop: Locator, id: string) => shop.locator(`[data-item-id="${id}"]`)
+
+export async function buyCreationItem(page: Page, id: string, query?: string) {
+  const shop = await openCreationShop(page)
+  if (query !== undefined) await shop.getByRole('searchbox').fill(query)
+  await shopItem(shop, id).getByRole('button', { name: /^Comprar/ }).click()
+  await expect(shop.getByRole('status')).toContainText('Compra registrada')
+  await shop.getByRole('button', { name: 'Concluir' }).click()
+}
 
 export async function openCatalog(page: Page, id: string) {
-  const field = page.locator(`#${id}`)
+  const field = page.locator(`#${id}[role="combobox"], #${id}-input[role="combobox"]`)
   await field.click()
   await expect(field).toHaveAttribute('aria-expanded', 'true')
+  return page.getByRole('listbox')
 }
 
 export async function filterCatalog(page: Page, id: string, query: string) {

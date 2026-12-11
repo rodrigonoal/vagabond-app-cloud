@@ -10,7 +10,7 @@ const bestiary = { href: '#gm-referencia-bestiario', label: ['Consultar o Besti�
 
 export const gmGuideSections: { id: string; title: Translation; topics: GmGuideTopic[] }[] = [
   { id: 'decisoes', title: ['Arbitragem e Modos de Jogo', 'Adjudication and Play Modes'], topics: [
-    base('arbitragem', [player('testes', ['Testes e resistência no Guia do Jogador', 'Checks and Saves in the Player Guide'])]),
+    base('arbitragem', [player('testes', ['Testes e Resistência no Guia do Jogador', 'Checks and Saves in the Player Guide'])]),
     { id: 'informacao', title: ['O que revelar e quando pedir um teste', 'What to Reveal and When to Ask for a Check'], pages: [5, 191, 192, 193], paragraphs: [
       ['Combine os limites de conteúdo antes da sessão. Em jogo guiado, descreva o que os heróis percebem e abra espaço para perguntas. Ao pedir um teste, explique as consequências que eles podem prever. Guarde as descobertas para o jogo.',
         'Agree on content limits before the session. In guided play, describe what the heroes perceive and invite questions. State foreseeable consequences before asking for a check, leaving discoveries for play.'],
@@ -34,17 +34,17 @@ export const gmGuideSections: { id: string; title: Translation; topics: GmGuideT
         'Use the distance that fits the terrain or consult the table with d6. Far applies only where there is room. Check initial reaction with 2d6 when you want to vary the NPC’s stance.'],
       ['Determine se o grupo foi surpreendido antes do primeiro turno. Cada herói surpreendido testa Detecção. Uma falha impede aquele herói de agir no primeiro turno. A variante em sentido horário organiza os heróis dentro do turno do grupo.',
         'Determine surprise before the first turn. Each surprised Hero checks Detect. On a failure, that Hero cannot act in the first turn. The clockwise variant organizes Heroes within their group’s turn.'],
-      ['Ao avaliar uma proposta de rendição, um teste bem-sucedido de Influência permite somar Carisma aos 2d6 da reação. O grupo que recua gasta ação e movimento e, se ficar sem perseguição, encerra o combate no fim da rodada.',
-        'For a surrender proposal, a successful Influence Check adds Presence to the 2d6 reaction roll. A retreating group spends its action and move and ends combat at round end if nobody pursues.'],
+      ['Ao avaliar uma proposta de rendição, um teste bem-sucedido de Influência permite somar Carisma aos 2d6 da reação. O grupo que recua gasta Ação e movimento e, se ficar sem perseguição, encerra o combate no fim da rodada.',
+        'For a surrender proposal, a successful Influence Check adds Presence to the 2d6 reaction roll. A retreating group spends its Action and move and ends combat at round end if nobody pursues.'],
     ] },
     base('conduzir-inimigos', [bestiary]),
-    { id: 'agarrar-e-resistir', title: ['Agarrões e resistências de inimigos', 'Enemy Grapples and Saves'], pages: [14, 109], paragraphs: [
-      ['Um inimigo pode Agarrar um alvo de até uma categoria de tamanho acima da sua por meio de um ataque corpo a corpo que cause Contido e force uma resistência. Para agarrar com um herói, use uma arma com Agarrar e faça o ataque sem dano.',
+    { id: 'agarrar-e-resistir', title: ['Agarrões e Resistências de inimigos', 'Enemy Grapples and Saves'], pages: [14, 109], paragraphs: [
+      ['Um inimigo pode Agarrar um alvo de até uma categoria de tamanho acima da sua por meio de um ataque corpo a corpo que cause Contido e force uma Resistência. Para agarrar com um herói, use uma arma com Agarrar e faça o ataque sem dano.',
         'An Enemy can grapple a target no more than one size larger through a melee attack that Restrains and forces a Save. A Hero initiates a grapple with a Grapple weapon and a damage-free attack.'],
-      ['O herói usa uma ação e testa Fortitude ou Reflexos para escapar. Se o inimigo tentar se soltar, ele gasta sua ação e o herói repete o teste original. O inimigo escapa se esse teste falhar. Quem sai recupera metade da Velocidade.',
+      ['O herói usa uma Ação e testa Fortitude ou Reflexo para escapar. Se o inimigo tentar se soltar, ele gasta sua Ação e o herói repete o teste original. O inimigo escapa se esse teste falhar. Quem sai recupera metade da Velocidade.',
         'A Hero uses an Action and makes an Endure or Reflex Save to escape. An Enemy uses its Action to make the Hero repeat the original Check. The Enemy escapes if that Check fails. Escape restores half the creature’s Speed.'],
-      ['Consulte o Gambito na ordem impressa. Em geral, ataques corpo a corpo são Imediatos e ataques à distância, Distantes. O mestre pode escolher outra ação viável. Cada recarga impede a repetição até o período indicado acabar.',
-        'Read Gambits in their printed order. Melee defaults to Close and ranged to Far. The GM may choose another viable action. Recharge prevents repetition until the indicated duration ends.'],
+      ['Consulte o Gambito na ordem impressa. Em geral, ataques corpo a corpo são Imediatos e ataques à distância, Distantes. O mestre pode escolher outra Ação viável. Cada recarga impede a repetição até o período indicado acabar.',
+        'Read Gambits in their printed order. Melee defaults to Close and ranged to Far. The GM may choose another viable Action. Recharge prevents repetition until the indicated duration ends.'],
     ] },
     base('preparar-encontros', [bestiary]),
     base('compatibilidade', [bestiary]),
@@ -54,7 +54,7 @@ export const gmGuideSections: { id: string; title: Translation; topics: GmGuideT
     { id: 'portas-e-pistas', title: ['Portas, buscas e pistas', 'Doors, Searches and Clues'], pages: [10, 16, 17], paragraphs: [
       ['Quando a distância importa, um deslocamento por Cena usa até três vezes a Velocidade base. Uma Cena procurando em uma área, normalmente um quadrado de 4 m de lado na escala da ficha, revela o que estiver escondido ali.',
         'When exact distance matters, one Scene of movement covers up to three times base Speed. A Scene spent searching an area, typically a 10-foot square, reveals what is hidden there.'],
-      ['Para arrombar, use dano a objetos e considere o barulho em toda tentativa. Para abrir a fechadura com uma gazua, teste Finesse. Ao falhar, a gazua quebra e a tentativa faz barulho.',
+      ['Para arrombar, use dano a objetos e considere o barulho em toda tentativa. Para abrir a fechadura com uma gazua, teste Acuidade. Ao falhar, a gazua quebra e a tentativa faz barulho.',
         'Use damage to objects to break a door and account for noise on each attempt. Picking a lock requires Finesse and a lockpick. On failure, the pick breaks and the attempt makes noise.'],
       ['Em armadilhas, quem tiver tempo de reagir pode propor uma defesa. Avalie se ela ajuda antes de conceder Vantagem. Se vários heróis forem possíveis alvos e o alvo não estiver claro, considere aqueles com menos Sorte disponível.',
         'When a trap triggers, Heroes with time to react may propose a defense. Decide whether it helps before granting Favor. If the target is unclear, consider those with the lowest remaining Luck.'],
@@ -95,7 +95,7 @@ export const gmGuideSections: { id: string; title: Translation; topics: GmGuideT
     { id: 'liga-confrontacao', title: ['Confrontação e resolução da Liga', 'Ruinous League Confrontation and Resolution'], pages: [189], tables: ['dungeonheart-invocacao'], related: [
       { href: '#gm-referencia-bestiario/dungeonheart', label: ['Perfil do Coração da Masmorra', 'Dungeonheart statblock'] },
     ], paragraphs: [
-      ['Ao chegar à sala final, consulte o Coração da Masmorra e a linha de energia. A linha dá Vantagem em testes de Conjuração na área. Quem tem Mana recupera 1 Mana no início de seu Turno.',
+      ['Ao chegar à sala final, consulte o Coração da Masmorra e a linha de energia. A linha dá Vantagem em Testes de Conjuração na área. Quem tem Mana recupera 1 Mana no início de seu Turno.',
         'In the final room, consult the Dungeonheart and the leyline. The leyline grants Favor to Cast Checks in the area. Beings with Mana regain 1 Mana at the start of their Turn.'],
       ['Destruir o Coração encerra o ciclo de mudanças e fixa a forma atual das ruínas. Decida como os habitantes de Llerirell reagem à mudança.',
         'Destroying the Dungeonheart stops the shifting cycle and fixes the ruins in their current shape. Decide how the inhabitants of Llerirell respond.'],

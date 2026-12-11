@@ -1,13 +1,13 @@
 {
   "id": "./",
-  "name": "Vagabond",
-  "short_name": "Vagabond",
+  "name": "Vagabond Codex",
+  "short_name": "Vagabond Codex",
   "lang": "pt-BR",
   "start_url": "./#ficha",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2eee5",
-  "theme_color": "#f2eee5",
+  "background_color": "#e5e7e8",
+  "theme_color": "#e5e7e8",
   "icons": [
     { "src": "./icons/vagabond-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "./icons/vagabond-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

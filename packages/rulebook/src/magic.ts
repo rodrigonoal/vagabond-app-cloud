@@ -5,6 +5,7 @@ import {
 	formerSpellTitles,
 	perkTitles,
 	spellTitles,
+	titleCase,
 } from './editorial-names';
 
 export type DamageBase =
@@ -13,6 +14,7 @@ export type DamageBase =
 	| 'Contusão'
 	| 'Fogo'
 	| 'Frio'
+	| 'Magia'
 	| 'Veneno';
 
 export interface Spell {
@@ -27,10 +29,11 @@ export interface Spell {
 	upcast?: string;
 	duration: string;
 	createsObject?: boolean;
+	homebrew?: true;
 }
 
 type SpellDetails = Partial<
-	Pick<Spell, 'critical' | 'upcast' | 'duration' | 'createsObject'>
+	Pick<Spell, 'id' | 'critical' | 'upcast' | 'duration' | 'createsObject' | 'homebrew'>
 >;
 
 const ordinaryDuration =
@@ -44,7 +47,7 @@ function spell(
 	description: string,
 	details: SpellDetails = {},
 ): Spell {
-	const id = original.toLowerCase();
+	const id = details.id ?? original.toLowerCase();
 	const title = editorialTitle(spellTitles, id, name);
 	const former = formerSpellTitles[id];
 	if (former) title.aliases = [...new Set([...(title.aliases ?? []), ...former])];
@@ -63,21 +66,18 @@ function spell(
 const continualCrit = 'A duração passa a ser contínua.';
 const minuteCrit =
 	'A duração passa a ser de 1 minuto, sem exigir Concentração.';
-const levelUpcast =
-	'Aumente seu nível efetivo em 1 por ponto de Mana gasto para isso nesta conjuração.';
-const pushUpcast =
-	'Aumente em 1 o limite de Espaços, nível ou DV por ponto de Mana gasto para esse fim. Aumente o empurrão em 5 pés por ponto de Mana gasto para aumentar a distância.';
-const push =
-	'Empurre 5 pés um Item de até 1 Espaço ou um Ser de até 1 nível ou DV.';
 
 export const spells: Spell[] = [
 	spell(
-		'Adhere',
-		'Aderir',
+		"Adhere",
+		"Aderir",
 		92,
-		'Ácido',
-		'Um limo pegajoso cobre o Alvo e os espaços Imediatos ao redor, que se tornam Terreno Difícil. Quem for afetado por esse terreno é considerado Vulnerável para fins de encerrar a condição Contido. O limo fixa Objetos àquilo que estiver em contato com eles ou à primeira coisa que tocarem durante a duração. Um Ser com Força ou DV igual ou inferior ao seu nível é incapaz de movê-los.',
-		{ upcast: levelUpcast },
+		"Ácido",
+		"Um limo pegajoso cobre os espaços da Forma de Entrega ou os que os alvos ocupam. Ele cria Terreno Difícil e quem estiver em contato com o limo precisa gastar uma Ação para usar o Movimento. Seres com mais DV que seu nível ignoram esse terreno. O limo fixa Objetos àquilo que tocavam na Conjuração. Seres com Força ou DV iguais ou inferiores ao seu nível não conseguem movê-los.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
+			critical: "Dobre seu nível efetivo para esta Conjuração.",
+		},
 	),
 	spell(
 		'Amplify',
@@ -88,13 +88,13 @@ export const spells: Spell[] = [
 		{ critical: continualCrit },
 	),
 	spell(
-		'Animate',
-		'Animar',
+		"Animate",
+		"Animar",
 		93,
 		null,
-		'Anime até 1 Espaço de Itens na área da Forma de Entrega ou carregados pelo Alvo. Durante a duração, cada Item tem Velocidade de Voo de 30 pés, usa a Armadura e os PV de Objetos pelo material e tamanho e usa sua perícia de conjuração para os testes. Os Itens seguem ordens que você pode dar ao manter Concentração neste feitiço. Custa 1 Mana por Item que você mandar realizar uma Ação.',
+		"Anime um Item de 1 Espaço na Forma de Entrega ou carregado pelo alvo. Ele se torna um Artificial com Voo de 30 pés e usa a Armadura e os PV de Objetos. Você o controla conforme a regra de criaturas Conjuradas (p. 93).",
 		{
-			upcast: 'Anime 1 Espaço adicional de Itens por ponto de Mana gasto para isso.',
+			upcast: "Aumente em 1 o limite de Espaços e o número de Itens por ponto de Mana gasto.",
 		},
 	),
 	spell(
@@ -106,40 +106,41 @@ export const spells: Spell[] = [
 		{ critical: continualCrit },
 	),
 	spell(
-		'Aqua',
-		'Água',
+		"Aqua",
+		"Água",
 		93,
 		null,
-		'Crie ou destrua água doce. Área: encha o espaço de água ou esvazie-o. Faça um teste de conjuração se um Ser ocupar a área. Decida se a água criada permanece ou seca quando a duração acabar. Alvo: ' +
-			push,
-		{ upcast: pushUpcast },
-	),
-	spell(
-		'Babble',
-		'Tagarelar',
-		93,
-		null,
-		'Ao passar no teste, e a cada manutenção da Concentração durante a duração, você pode fazer o Alvo repetir em voz alta e de modo coerente tudo o que ordenar mentalmente. Fora disso, ele fica mudo.',
-		{ critical: continualCrit },
-	),
-	spell(
-		'Beast',
-		'Fera',
-		93,
-		null,
-		'Invoque Feras que caibam na área ou no espaço aberto mais perto do Alvo. A soma de DV das Feras pode ser, no máximo, metade do seu nível, com mínimo de 1. Gaste 1 Mana a cada Turno em que mantiver a Concentração depois de conjurar. Deixe as Feras agirem por conta própria ou dê ordens ao manter a Concentração. Elas usam sua perícia de conjuração para todos os testes.',
+		"Crie ou destrua água. Encha de água ou esvazie o espaço da Entrega. Se um Ser ocupar a área, faça um Teste de Conjuração. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços. O livro diz que você escolhe se a água permanece ou seca ao fim do efeito, mas também afirma que toda água criada permanece. Combine com a mesa qual cláusula usar.",
 		{
-			duration:
-				ordinaryDuration +
-				' Após conjurar, manter a Concentração custa 1 Mana a cada Turno.',
+			upcast: "Por ponto de Mana gasto, aumente em uma categoria o tamanho de alvo elegível ou em 5 pés a distância do empurrão.",
 		},
 	),
 	spell(
-		'Bless',
-		'Abençoar',
+		"Babble",
+		"Tagarelar",
 		93,
 		null,
-		'Durante a duração, Objetos afetados contam como Prateados e Seres afetados à sua escolha recebem +d4 em testes de resistência. Se o Alvo for água livre, ela se torna água benta permanentemente. Armas Prateadas ativam a fraqueza de Seres Infernais, Licantropos e Mortos-Vivos. Água benta causa d6 de dano e a condição Em Chamas (Cd4) a Mortos-Vivos e Seres Infernais atingidos.',
+		"Controle o que o alvo diz ou o que os outros entendem ao ler algo escrito por ele. Você pode forçá-lo a falar.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
+	),
+	spell(
+		"Beast",
+		"Fera",
+		93,
+		null,
+		"Invoque Feras que caibam na Forma de Entrega ou no espaço livre mais próximo do alvo. A soma de DV das Feras pode chegar ao seu nível. Use a regra de criaturas Conjuradas (p. 93) para comandá-las. O efeito termina cedo se você ou seus aliados as ferirem de propósito ou se elas deixarem de vê-lo como aliado.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
+		},
+	),
+	spell(
+		"Bless",
+		"Abençoar",
+		93,
+		null,
+		"Objetos visados contam como Prateados e Seres visados recebem +d4 em Testes de Resistência. Água acumulada que for alvo se torna água benta permanentemente.",
 	),
 	spell(
 		'Blink',
@@ -149,23 +150,25 @@ export const spells: Spell[] = [
 		'O Alvo pode abrir mão do Movimento para se teleportar a um espaço vazio e visível a distância Próxima. Ele pode passar por espaços ocupados por outros Seres. Os demais espaços no trajeto precisam ser atravessáveis por ele com Movimento normal. Para abrir mão do Movimento, o Alvo precisa poder se mover e ainda não ter usado seu Movimento no Turno. Abrir mão do Movimento não gasta Velocidade.',
 	),
 	spell(
-		'Burn',
-		'Queimar',
+		"Burn",
+		"Queimar",
 		93,
-		'Fogo',
-		'Se o Alvo não for Imune a fogo, fica Em Chamas (Cd4 ou até que o fogo seja apagado). Manter essa condição dispensa Concentração.',
+		"Fogo",
+		"O alvo fica Em Chamas (Cd4 ou até apagar). A condição dispensa Concentração.",
 		{
-			duration: 'Cd4 ou até apagar as chamas. Sem Concentração.',
-			critical: 'As chamas começam com Cd6 em lugar de Cd4.',
+			critical: "Use Cd6 no lugar de Cd4.",
+			duration: "Cd4 ou até apagar as chamas. Sem Concentração.",
 		},
 	),
 	spell(
-		'Charm',
-		'Enfeitiçar',
+		"Charm",
+		"Enfeitiçar",
 		93,
 		null,
-		'O Alvo fica Enfeitiçado durante a duração. O efeito acaba antes se ele sofrer dano ou se você conjurar este feitiço novamente.',
-		{ critical: continualCrit },
+		"O alvo fica Enfeitiçado enquanto o feitiço durar. Se sofrer dano, o efeito termina antes.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
 	),
 	spell(
 		'Color',
@@ -176,152 +179,149 @@ export const spells: Spell[] = [
 		{ critical: continualCrit },
 	),
 	spell(
-		'Confuse',
-		'Confundir',
+		"Confuse",
+		"Confundir",
 		94,
 		null,
-		'O Alvo fica Confuso durante a duração.',
-		{ critical: continualCrit },
-	),
-	spell(
-		'Control',
-		'Controlar',
-		94,
-		null,
-		'Manipule Objetos afetados de maneira simples, como acionar uma alavanca ou tombar um copo. O efeito não é capaz de erguer Objetos. Seres afetados ficam Enfeitiçados e obedecem às suas ordens durante a duração. Contra um Ser com nível ou DV igual ou superior ao seu nível, o efeito falha automaticamente. O efeito acaba automaticamente se você ordenar que o Alvo cause dano a si mesmo.',
-		{ upcast: levelUpcast },
-	),
-	spell(
-		'Cure',
-		'Curar',
-		94,
-		null,
-		'Se o Alvo estiver Cego ou Enjoado, encerre essas condições. Nesse caso ele fica imune a ambas durante a duração.',
-	),
-	spell(
-		'Disintegrate',
-		'Desintegrar',
-		94,
-		'Choque',
-		'Destrua um Alvo de até 1 Espaço que seja mundano e feito de material diferente de metal. Qualquer Alvo destruído ou reduzido a 0 PV por este feitiço vira cinzas.',
+		"Os alvos ficam Confusos. Um Objeto não mágico com partes móveis passa a funcionar mal e concede Vantagem nos Testes de Resistência que provocar.",
 		{
-			upcast: 'Aumente o máximo de Espaços do Alvo em 1 por ponto de Mana gasto para isso.',
+			critical: "A duração passa a ser contínua.",
 		},
 	),
 	spell(
-		'Dispel',
-		'Dissipar',
+		"Cure",
+		"Curar",
 		94,
 		null,
-		'Suspenda um efeito mágico durante a duração. Trate-o como um Alvo involuntário para a conjuração.',
+		"Encerre as condições Cego e Enjoado dos alvos. Eles ficam imunes a ambas enquanto o feitiço durar.",
 		{
-			critical:
-				'Dissipe o efeito por completo se ele não for um Poder de Relíquia.',
+			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
 		},
 	),
 	spell(
-		'Enchant',
-		'Encantar',
+		"Disintegrate",
+		"Desintegrar",
 		94,
-		null,
-		'Durante a duração, um Item afetado ou equipado pelo Alvo conta como Relíquia.',
+		"Choque",
+		"Destrua Itens não metálicos de até 1 Espaço que não sejam Relíquias. Todo alvo reduzido a 0 PV ou destruído por este feitiço vira cinzas.",
 		{
-			upcast: 'Conceda o Poder de Relíquia Bônus pela duração. Custo por Item que recebe o Poder na conjuração: +1 custa 3 Mana, +2 custa 6 e +3 custa 12. O bônus de Relíquia se aplica ao atributo indicado pelo Poder: Armadura, testes de resistência, dano de feitiço ou dano de ataque.',
+			upcast: "Aumente em 1 o limite de Espaços por ponto de Mana gasto.",
 		},
 	),
 	spell(
-		'Enflesh',
-		'Encarnar',
+		"Dispel",
+		"Dissipar",
 		94,
-		'Ácido',
-		'Tecido, pedra, metal ou madeira que não sejam Relíquia viram pelos, tecidos orgânicos e ossos durante a duração. Como alternativa, se o Alvo tiver virado pedra por maldição ou magia, encerre esse efeito.',
-		{ critical: continualCrit },
-	),
-	spell(
-		'Erupt',
-		'Erupção',
-		94,
-		'Fogo',
-		'Magma cobre a superfície mais próxima do Alvo (mínimo de um quadrado de 5 pés de lado) durante a duração. A superfície é Terreno Difícil e causa d6 de dano na primeira vez que um Ser entrar na área em um Turno e quando ele terminar seu Turno na área.',
+		null,
+		"Suspenda os efeitos mágicos na Forma de Entrega. Trate-os como alvos involuntários para os Testes de Conjuração.",
 		{
-			critical:
-				'Os Alvos ficam Em Chamas (Cd4 enquanto permanecerem na área).',
+			critical: "A duração se torna permanente para efeitos que não sejam Poderes de Relíquia.",
 		},
 	),
 	spell(
-		'Exalt',
-		'Exaltar',
+		"Enchant",
+		"Encantar",
 		94,
 		null,
-		'Os Alvos ganham +1 em cada dado de dano que causarem e nos testes de resistência de Vontade contra Amedrontado. Esse bônus é dobrado se a criatura atacada ou que exigir o teste de resistência for um Ser Infernal ou Morto-Vivo.',
+		"Um Item visado na Forma de Entrega ou equipado pelo alvo conta como Relíquia enquanto o feitiço durar.",
+		{
+			upcast: "Uma Relíquia visada recebe Poderes de Relíquia de valor total de até 100 ouros por ponto de Mana gasto.",
+		},
 	),
 	spell(
-		'Fade',
-		'Desvanecer',
+		"Enflesh",
+		"Encarnar",
 		94,
-		null,
-		'O Alvo fica Invisível durante a duração. Se ele usar uma Ação, o efeito acaba antes.',
+		"Ácido",
+		"Tecido, pedra, metal ou madeira que não sejam Relíquias e sejam alvo viram pelos, tecidos orgânicos e ossos enquanto o feitiço durar. O feitiço também encerra efeitos de petrificação no alvo.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
 	),
 	spell(
-		'Fear',
-		'Aterrorizar',
+		"Erupt",
+		"Erupção",
 		94,
+		"Fogo",
+		"O magma cobre os espaços da Forma de Entrega ou dos alvos e cria Terreno Difícil. Quem estiver sobre o magma fica Em Chamas (d6) enquanto permanecer nele.",
+		{
+			critical: "As chamas causam d8 no lugar de d6.",
+		},
+	),
+	spell(
+		"Fade",
+		"Desvanecer",
+		95,
 		null,
-		'O Alvo fica Amedrontado de outro Alvo visível à sua escolha durante a duração. O efeito acaba antes se você conjurar este feitiço novamente.',
-		{ critical: continualCrit },
+		"Os alvos ficam Invisíveis. O efeito termina antes em Cd4 rodadas e também acaba para um alvo que atacar ou Conjurar. Você pode gastar 1 Mana por alvo para rerrolar o Dado Regressivo.",
+	),
+	spell(
+		"Fear",
+		"Aterrorizar",
+		95,
+		null,
+		"Os alvos ficam Amedrontados de um alvo à sua escolha. Se um dos afetados não puder percebê-lo ao fim do próprio turno, o efeito termina para ele.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
 	),
 	spell(
 		'Fog',
 		'Neblina',
-		94,
+		95,
 		'Frio',
 		'Crie uma nuvem que obscurece uma área do tamanho da Forma de Entrega (mínimo de um cubo de 5 pés de lado). Ela impõe Desvantagem aos testes que dependem de enxergar um Alvo dentro da nuvem e aos testes que dependem da visão feitos por Seres dentro dela.',
 	),
 	spell(
-		'Forge',
-		'Forjar',
+		"Forge",
+		"Forjar",
 		95,
 		null,
-		'Materialize um Item sólido de até 1 Espaço e até 1 ouro, feito de cobre, ferro, vidro, pedra ou madeira. Ele aparece em um espaço desocupado perto do Alvo, vestido pelo Alvo ou na proporção de um Item por cubo de 5 pés dentro da área. A magia pode produzir um recipiente de ferro vazio, sem a bebida em seu interior. Ao conjurar em si, você pode equipar o Item ao criá-lo sem gastar Ação, contanto que isso não desequipe outro Item. O Item pode ser usado durante a duração e desaparece ao fim dela.',
-		{ createsObject: true },
-	),
-	spell(
-		'Freeze',
-		'Congelar',
-		95,
-		'Frio',
-		'Congele toda a água livre na área. Se o Alvo for um Ser, reduza seu Velocidade em 10 pés. Como alternativa, crie um Objeto de gelo de formato à sua escolha que caiba na área, como uma adaga de gelo ou um bloco. Se necessário, o Objeto tem 1 DV (4 PV) e Fraqueza a fogo. Qualquer desses efeitos dura pelo tempo do feitiço.',
-		{ critical: continualCrit, createsObject: true },
-	),
-	spell(
-		'Frostburn',
-		'Queimadura Fria',
-		95,
-		'Frio',
-		'Se o Alvo não for Imune a frio, ele fica Em Chamas (d4, Velocidade reduzido em 10 pés) durante a duração. Calor extremo encerra o efeito antes.',
+		"Materialize um Item sólido de até 2 Espaços e 2 ouros. Ele aparece em um espaço livre ou já segurado ou vestido pelo alvo. O Item desaparece ao fim do feitiço.",
 		{
-			critical:
-				'O Alvo fica Em Chamas (d6) em vez da versão normal de Em Chamas.',
+			upcast: "O valor máximo passa a 5 ouros com 1 Mana. Cada ponto adicional aumenta esse máximo em 5 ouros.",
+			createsObject: true,
 		},
 	),
 	spell(
-		'Gas',
-		'Gás',
+		"Freeze",
+		"Congelar",
 		95,
-		'Veneno',
-		'Crie uma nuvem de gás do tamanho da Forma de Entrega (mínimo de um cubo de 5 pés de lado). Quem estiver na área fica Enjoado (Vulnerável) enquanto permanecer nela. Ventos fortes dispersam o gás.',
+		"Frio",
+		"Escolha um efeito. Você pode congelar água acumulada na Forma de Entrega, criando Objetos de gelo com 4 PV, 1 Armadura e Fraqueza a Fogo. Também pode reduzir em 10 pés a Velocidade de alvos sem imunidade a Frio.",
 		{
-			critical:
-				'O efeito dura 1 hora, salvo se o gás for disperso antes.',
+			createsObject: true,
 		},
 	),
 	spell(
-		'Goop',
-		'Gosma',
+		"Frostburn",
+		"Queimadura Fria",
 		95,
-		'Ácido',
-		'Uma massa de lodo ácido cobre a superfície mais próxima do Alvo (mínimo de um quadrado de 5 pés de lado) durante a duração, tornando-a Terreno Difícil. Se você conjurar também para causar dano, Seres na área ficam Em Chamas (d6).',
-		{ critical: 'Alvos na área também ficam Contidos.' },
+		"Frio",
+		"Alvos sem imunidade a Frio ficam Em Chamas (d4) e perdem 10 pés de Velocidade enquanto o efeito durar. Calor extremo encerra o efeito antes.",
+		{
+			critical: "Substitua o efeito normal por Em Chamas (d6).",
+		},
+	),
+	spell(
+		"Gas",
+		"Gás",
+		95,
+		"Veneno",
+		"Uma nuvem de gás preenche a Forma de Entrega, com o mínimo de um cubo de 5 pés de lado. Quem respirar dentro da nuvem fica Enjoado enquanto permanecer nela. Como efeito adicional dessa condição, também fica Vulnerável. Ventos fortes dispersam o gás.",
+		{
+			critical: "A nuvem dura 1 hora, salvo se for dispersa antes.",
+		},
+	),
+	spell(
+		"Goop",
+		"Gosma",
+		95,
+		"Ácido",
+		"Lodo ácido cobre a superfície mais próxima do alvo, com o mínimo de um quadrado de 5 pés de lado. O lodo cria Terreno Difícil. Quem estiver nele fica Em Chamas (d6) enquanto permanecer ali.",
+		{
+			critical: "Os alvos no lodo também ficam Contidos.",
+		},
 	),
 	spell(
 		'Guide',
@@ -332,111 +332,118 @@ export const spells: Spell[] = [
 		{ critical: minuteCrit },
 	),
 	spell(
-		'Gust',
-		'Rajada',
+		"Gust",
+		"Rajada",
 		95,
 		null,
-		'Uma rajada de vento atinge o Alvo. Pluma: se o Alvo estiver caindo e for de tamanho Médio ou menor, reduza a queda a um Velocidade seguro durante a duração. Alvo: ' +
-			push,
-		{ upcast: pushUpcast },
-	),
-	spell(
-		'Hold',
-		'Imobilizar',
-		95,
-		null,
-		'Um Ser fica Paralisado durante a duração se seu DV ou nível for igual ou inferior ao seu nível. Um Objeto fica fixado e, se for uma porta, baú ou outro meio de impedir a entrada, fica efetivamente trancado. Para manter a Concentração, passe num teste de conjuração a cada tentativa de manipular o Objeto fixado.',
-		{ upcast: levelUpcast, critical: minuteCrit },
-	),
-	spell(
-		'Hymn',
-		'Hino',
-		96,
-		null,
-		'Se o Alvo estiver Em Fúria, Enfeitiçado, Confuso ou Amedrontado, encerre essas condições. Nesse caso ele fica imune a todas elas durante a duração.',
-	),
-	spell(
-		'Junk',
-		'Bugiganga',
-		96,
-		null,
-		'Crie um Item de até 5 pratas e até 1 Espaço que caiba na área da Forma de Entrega, na mão de um Alvo voluntário ou no espaço aberto mais perto do Alvo. O Item carece de detalhes finos e especificidade. Por exemplo, é possível criar uma chave comum, porém o feitiço é incapaz de produzir a chave exata da sua cela. Você pode dispensar o Item sem gastar Ação.',
+		"Uma rajada amortece a queda de alvos Pequenos a uma velocidade segura. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços.",
 		{
-			duration:
-				'Sem Concentração. O Item desaparece quando você o dispensa ou conjura este feitiço novamente.',
-			upcast: 'Crie 1 Item adicional por ponto de Mana gasto para isso durante a conjuração.',
+			upcast: "Por ponto de Mana gasto, aumente em uma categoria o tamanho de alvo elegível, em 1 o limite de Espaços e em 5 pés a distância do empurrão.",
+		},
+	),
+	spell(
+		"Hold",
+		"Imobilizar",
+		96,
+		null,
+		"Seres com DV iguais ou inferiores ao seu nível ficam Paralisados. Objetos que caibam na Forma de Entrega ficam fixos. Na primeira tentativa de manipular um Objeto fixado a cada rodada, passe em um Teste de Conjuração ou o feitiço termina.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
+		},
+	),
+	spell(
+		"Hymn",
+		"Hino",
+		96,
+		null,
+		"Encerre Em Fúria e Amedrontado nos alvos. Eles ficam imunes a ambas as condições enquanto o feitiço durar.",
+		{
+			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Junk",
+		"Bugiganga",
+		96,
+		null,
+		"Desmonte um Item de até 1 Espaço que não seja Relíquia, na Forma de Entrega ou como alvo direto. O Item vira 1 prata em materiais.",
+		{
+			upcast: "Por ponto de Mana gasto, aumente em 1 o número de Itens e o limite de Espaços e em 5 pratas os materiais produzidos.",
+		},
+	),
+	spell(
+		"Kinesis",
+		"Cinese",
+		96,
+		"Contusão",
+		"Arremesse um alvo Pequeno e solto para um ponto a alcance Próximo dele. Seus DV ou Espaços podem chegar ao seu nível. Se o alvo atingir um Ser ou Objeto, a Conjuração causa seu dano aos dois.",
+		{
+			upcast: "Aumente em 1 o tamanho de alvo elegível e seu nível efetivo por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Knock",
+		"Abrir",
+		96,
+		null,
+		"Manipule os Objetos visados como se usasse a Ação Usar. Se fizer isso para abrir uma fechadura, ouve-se uma batida forte a até 300 pés.",
+	),
+	spell(
+		"Leech",
+		"Sanguessuga",
+		96,
+		"Veneno",
+		"Enquanto o feitiço durar, cada vez que ferir o alvo com Drenar vida, recupere metade dos PV que ele perdeu. O alvo também envelhece um número de anos igual a 1d6 mais o dano causado por este feitiço. A idade volta ao normal após uma Jornada.",
+	),
+	spell(
+		"Levitate",
+		"Levitar",
+		96,
+		null,
+		"O alvo flutua até 1 pé acima de solo sólido e pode se mover como se andasse. Objetos Grandes ou maiores são inelegíveis.",
+		{
+			upcast: "Com 1 Mana, o alvo flutua a até 5 pés de altura. Cada ponto adicional acrescenta 5 pés.",
+		},
+	),
+	spell(
+		"Life",
+		"Vida",
+		96,
+		null,
+		"O alvo revive com 1 PV e ganha 1 ponto de Fadiga. A Conjuração falha se ele morreu antes do fim do seu turno anterior ou tem 5 de Fadiga. O feitiço não cria um novo corpo. Se você mantiver Concentração, a reanimação ocorre no início do seu turno.",
+		{
+			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Light",
+		"Luz",
+		96,
+		"Fogo",
+		"Os alvos emitem Luz até a distância Próxima. Você pode criar um ponto luminoso flutuante que segue um alvo para produzir a iluminação.",
+		{
+			critical: "Os alvos ficam Cegos (Cd4).",
+		},
+	),
+	spell(
+		"Mend",
+		"Reparar",
+		96,
+		null,
+		"Repare um Objeto de até 1 Espaço que não seja Relíquia, na Forma de Entrega ou como alvo direto. O feitiço pode remontá-lo se as partes forem mantidas juntas durante a Conjuração.",
+		{
+			upcast: "Aumente em 1 o máximo de Espaços por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Mirage",
+		"Miragem",
+		97,
+		null,
+		"Crie uma imagem ou efeito ilusório, intangível e estacionário, dentro da Forma de Entrega. Você controla a aparência e o som da ilusão e pode mudá-los ao manter Concentração. Faça Testes de Conjuração para resolver interações com a ilusão.",
+		{
 			createsObject: true,
 		},
-	),
-	spell(
-		'Kinesis',
-		'Cinese',
-		96,
-		'Contusão',
-		'Arremesse um Alvo solto de até 1 DV ou Espaço até um ponto a distância Próxima. Um Objeto está solto se não estiver equipado nem preso a uma Estrutura. Se o ponto for ocupado por um Ser ou Objeto, a conjuração causa o dano do feitiço aos dois.',
-		{
-			upcast: 'Aumente em 1 o limite de DV ou Espaços do Alvo por ponto de Mana gasto para isso nesta conjuração.',
-		},
-	),
-	spell(
-		'Knock',
-		'Abrir',
-		96,
-		null,
-		'Abra baús, portas e portões trancados, emperrados ou barrados que você consiga perceber. Isso produz uma batida audível até 300 pés. O efeito alcança fechaduras e portas secretas e mágicas se você souber de sua presença.',
-	),
-	spell(
-		'Leech',
-		'Sanguessuga',
-		96,
-		'Veneno',
-		'O Alvo fica Enjoado durante a duração. Enquanto estiver Enjoado desse modo, toda cura que o afetaria cura você em seu lugar. Conjurações posteriores deste feitiço que causem dano a esse Alvo também curam você em quantidade igual ao dano causado.',
-	),
-	spell(
-		'Levitate',
-		'Levitar',
-		96,
-		null,
-		'Durante a duração, o Alvo flutua até 1 pé no ar se houver solo sólido abaixo dele. Ele ainda pode se mover no ar como se caminhasse. O efeito não se aplica a Objetos fixados nem a Itens de mais de 2 Espaços.',
-	),
-	spell(
-		'Life',
-		'Vida',
-		96,
-		null,
-		'Reanime um Alvo morto por dano após o fim do seu último Turno. Ele volta com 1 PV e +1 Fadiga. O feitiço não regenera partes perdidas. Se você mantiver Concentração no feitiço, a reanimação ocorre no início do seu Turno.',
-		{
-			upcast: 'Cure o Alvo ou os Alvos em d6 PV por ponto de Mana gasto para isso.',
-		},
-	),
-	spell(
-		'Light',
-		'Luz',
-		96,
-		'Fogo',
-		'O Alvo emite Luz até a distância Próxima durante a duração. Você pode fazer isso criando um ponto luminoso flutuante que segue o Alvo.',
-		{
-			critical:
-				'Seres à sua escolha dentro da Luz no momento da conjuração ficam Cegos (Cd4).',
-		},
-	),
-	spell(
-		'Mend',
-		'Reparar',
-		96,
-		null,
-		`Objetos afetados na área que não sejam Relíquias são reparados nos seus Turnos durante a duração, se você fornecer materiais no valor de 5 pratas por d8 PV ou 1 Espaço de Itens reparados. O feitiço pode remontar um Item quebrado se suas partes forem mantidas juntas durante a conjuração. Também funciona como o feitiço ${spellTitles.life} somente para Seres Artificiais: reviva com 1 PV e +1 Fadiga os que morreram por dano após o fim do seu último Turno. Com Concentração, a reanimação ocorre no início do seu Turno. Isso não regenera partes perdidas.`,
-		{
-			upcast: `Ao usar o efeito de ${spellTitles.life} sobre Seres Artificiais, cure d6 PV por ponto de Mana gasto para isso.`,
-		},
-	),
-	spell(
-		'Mirage',
-		'Miragem',
-		96,
-		null,
-		'Crie um Objeto ou efeito ilusório que caiba na área ou sobre o Alvo durante a duração. A ilusão é intangível e incapaz de causar dano. Você determina sua aparência, movimento e som. Se alguém tomar uma ação para investigá-la, faça um teste de conjuração para determinar o resultado. Você pode mudar qualquer desses aspectos ao manter a Concentração.',
-		{ createsObject: true },
 	),
 	spell(
 		'Moon',
@@ -446,52 +453,60 @@ export const spells: Spell[] = [
 		'O Alvo emite Luz Lunar até a distância Próxima durante a duração. Metamorfos ficam Em Chamas (d6) enquanto estiverem iluminados por essa Luz Lunar.',
 	),
 	spell(
-		'Morph',
-		'Alterar Aparência',
-		97,
+		"Disguise",
+		"Alterar Aparência",
+		94,
 		null,
-		'Durante a duração, altere ilusoriamente o corpo do Alvo para parecer um Ser do mesmo Tamanho e Tipo, com a mesma configuração de membros e apêndices. Por exemplo, um Humano pode se parecer com um Anão, mas não com um cavalo.',
-	),
-	spell(
-		'Mute',
-		'Silenciar',
-		97,
-		null,
-		'Nenhum som emitido pelo Alvo pode ser ouvido durante a duração. O efeito acaba antes se você conjurar este feitiço novamente.',
-		{ critical: continualCrit },
-	),
-	spell(
-		'Polymorph',
-		'Metamorfose',
-		97,
-		null,
-		'Transforme o Alvo em uma Fera à sua escolha de DV igual ou inferior ao seu nível. Contra Alvos involuntários com DV acima do seu nível, o feitiço falha. O Alvo usa Velocidade, passivos, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades da Fera. Ele mantém os próprios PV e, quando possível, suas próprias Ações e habilidades.',
+		"Alvos que caibam inteiramente na Forma de Entrega assumem a aparência ilusória de algo do mesmo tamanho.",
 		{
-			duration:
-				ordinaryDuration +
-				' A Concentração custa 1 Mana nos seus Turnos mesmo para Alvos voluntários.',
+			id: "morph",
+			critical: "A duração passa a ser contínua.",
 		},
 	),
 	spell(
-		'Portal',
-		'Portal',
+		"Mute",
+		"Silenciar",
 		97,
 		null,
-		'Abra um portal em uma superfície que caiba na área (mínimo de um quadrado de 5 pés de lado) e um segundo portal de mesmo tamanho em outra superfície a distância Próxima do primeiro. Durante a duração, eles teleportam o que for menor que o portal para um espaço aberto Imediato ao outro portal. Objetos soltos, sem estarem equipados nem presos a uma Estrutura, atravessam sem gasto de Mana. Teleportar um Ser custa 1 Mana e exige sucesso em um teste de conjuração se ele for involuntário.',
+		"Os alvos ficam impedidos de produzir som. Também se impede a produção de som dentro da Forma de Entrega.",
+		{
+			critical: "A duração passa a ser contínua.",
+		},
 	),
 	spell(
-		'Raise',
-		'Erguer Mortos',
+		"Polymorph",
+		"Metamorfose",
 		97,
 		null,
-		'Erga, como Mortos-Vivos sob seu controle, cadáveres na área de Seres que não sejam Artificiais nem Mortos-Vivos e cuja soma de DV seja igual ou inferior ao seu nível. Depois da duração, eles morrem e não podem voltar a ser erguidos por este feitiço. Dê ordens quando mantiver a Concentração. Os Mortos-Vivos usam sua perícia de conjuração para os testes e sua ficha original com estas mudanças: tipo Morto-Vivo, visão no escuro, imunidade a veneno e à condição Enjoado e fraqueza a armas Prateadas.',
+		"Transforme os alvos que caibam na Forma de Entrega e tenham DV iguais ou inferiores ao seu nível em uma Fera com DV iguais ou inferiores ao seu nível. Os alvos usam a Velocidade, os sentidos, a Armadura, as imunidades, as fraquezas, as Ações e as habilidades da Fera. Conservam seus próprios PV e, quando a forma permitir, também podem usar suas próprias Ações e habilidades.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
+			duration: "A Concentração custa 1 Mana nos seus turnos mesmo para alvos voluntários.",
+		},
 	),
 	spell(
-		'Rust',
-		'Enferrujar',
+		"Portal",
+		"Portal",
 		97,
-		'Ácido',
-		'Objetos de metal na área que não sejam Relíquias enferrujam durante a duração. A cada Turno em que mantiver Concentração, role d6 para cada Item. Com 1, ele quebra. Se o Item quebrado for maior que Médio, abre-se nele um buraco quadrado de 1 pé de lado e 1 pé de profundidade.',
+		null,
+		"Abra dois portais ligados em superfícies, cada um com o mínimo de um quadrado de 5 pés de lado. Crie o primeiro na Forma de Entrega e o segundo a alcance Próximo dele. Tudo o que couber pode passar a um espaço livre a alcance Imediato do outro portal. Objetos atravessam sem Mana. Cada Ser custa 1 Mana e exige um Teste de Conjuração bem-sucedido se for involuntário.",
+	),
+	spell(
+		"Raise",
+		"Erguer Mortos",
+		97,
+		null,
+		"Escolha cadáveres que estejam na Forma de Entrega, de Seres que não sejam Artificiais nem Mortos-Vivos. A soma dos DV pode chegar ao seu nível. Eles conservam o perfil original e tornam-se Mortos-Vivos com visão no escuro e imunidade a veneno e Enjoado. Use a regra de criaturas Conjuradas (p. 93) para comandá-los.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Rust",
+		"Enferrujar",
+		97,
+		"Ácido",
+		"Objetos de metal que não sejam Relíquias enferrujam dentro da Forma de Entrega. A cada turno em que mantiver Concentração, role d6 para cada um. Com 1, ele quebra. Se for maior que Médio, abre-se um buraco cúbico de 1 pé de lado no lugar de quebrar o Objeto por inteiro.",
 	),
 	spell(
 		'Shade',
@@ -501,71 +516,76 @@ export const spells: Spell[] = [
 		'A escuridão mágica envolve o Alvo até a distância Imediata durante a duração e apaga luzes comuns.',
 	),
 	spell(
-		'Shrink',
-		'Encolher',
+		"Shrink",
+		"Encolher",
 		97,
 		null,
-		'O Tamanho do Alvo e seus dados de dano diminuem uma categoria durante a duração.',
-		{ critical: minuteCrit },
+		"Os alvos diminuem uma categoria de tamanho. Seus dados de dano de ataque também diminuem uma categoria. O feitiço falha se um alvo não couber inteiramente na Forma de Entrega antes da Conjuração.",
+		{
+			critical: "Dura Cd6 rodadas sem Concentração.",
+		},
 	),
 	spell(
-		'Sleep',
-		'Sono',
-		97,
+		"Sleep",
+		"Sono",
+		98,
 		null,
-		'Se os DV dos Alvos somarem no máximo 1 + seu nível, eles ficam Inconscientes durante a duração. O efeito termina antes para um Alvo se ele sofrer dano ou for sacudido até acordar.',
-		{ upcast: levelUpcast },
+		"Deixe Inconscientes alvos conscientes cuja soma de DV seja de até 1 + seu nível. Mortos-Vivos e Seres imunes a Enfeitiçado são inelegíveis. Dura 1 minuto sem Concentração. O efeito termina antes para um alvo se ele sofrer dano ou for sacudido até acordar.",
+		{
+			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto.",
+			critical: "Dobre seu nível efetivo para esta Conjuração.",
+			duration: "1 minuto sem Concentração. Termina antes para quem sofrer dano ou for sacudido até acordar.",
+		},
 	),
 	spell(
 		'Speak',
 		'Falar',
 		98,
 		null,
-		'O Alvo pode falar, compreender você e ser compreendido por você. Um Alvo que só ganhou a capacidade de falar com este feitiço perde a fala quando a conjuração acaba e nunca mais pode falar por meio deste feitiço.',
+		'O Alvo pode falar, compreender você e ser compreendido por você. Um Alvo que só ganhou a capacidade de falar com este feitiço perde a fala quando a Conjuração acaba e nunca mais pode falar por meio deste feitiço.',
 	),
 	spell(
-		'Sprout',
-		'Brotar',
+		"Sprout",
+		"Brotar",
 		98,
-		'Contusão',
-		'Crie plantas que crescem no Alvo, gerando Terreno Difícil até a distância Imediata dele. Como alternativa, faça uma porção de plantas ou fungos de até um quadrado de 5 pés de lado crescer até o ponto ideal de colheita ou coleta.',
-		{ critical: 'O Alvo fica Contido.' },
+		"Contusão",
+		"Plantas Agarram qualquer alvo que tenha ao menos metade do corpo dentro da Forma de Entrega. Use Testes de Conjuração para manter o agarrão com Concentração. O espaço livre dentro da Entrega vira Terreno Difícil. Plantas e fungos na Entrega amadurecem para colheita.",
 	),
 	spell(
-		'Tempo',
-		'Ritmo',
+		"Tempo",
+		"Ritmo",
 		98,
 		null,
-		'Aumente ou reduza o Velocidade do Alvo em 5 pés durante a duração.',
+		"Aumente ou reduza a Velocidade dos alvos em 5 pés enquanto o feitiço durar.",
 		{
-			upcast: 'Ajuste o Velocidade em mais 5 pés por ponto de Mana adicional gasto durante a conjuração.',
-			critical: minuteCrit,
+			upcast: "Cada ponto de Mana gasto acrescenta mais 5 pés ao ajuste escolhido.",
+			critical: "Dura 1 minuto sem Concentração.",
 		},
 	),
 	spell(
-		'Terraform',
-		'Moldar Terreno',
+		"Terraform",
+		"Moldar Terreno",
 		98,
-		'Contusão',
-		'Manipule a terra ou pedra solta ao redor do Alvo. Área: transforme o terreno em Terreno Difícil ou em uma Estrutura que caiba na área durante a duração. O feitiço é incapaz de mover terreno que sustente um Objeto. Ser ou Objeto: terra ou pedra Imediata vira Terreno Difícil durante a duração.',
+		"Contusão",
+		"Molde terra e pedra soltas na Forma de Entrega ou no espaço que o alvo estiver tocando. Crie ou remova Terreno Difícil a alcance Imediato ou escave e mova cubos de 5 pés para espaços livres a alcance Próximo. Você pode repetir o efeito sempre que mantiver Concentração.",
 	),
 	spell(
-		'Truth',
-		'Verdade',
+		"Truth",
+		"Verdade",
 		98,
 		null,
-		'O Alvo fica incapaz de mentir durante a duração.',
+		"Os alvos ficam incapazes de mentir de propósito. Gaste 1 Mana para obrigar um alvo a responder a uma pergunta. Palavras falsas por escrito ficam destacadas dentro da Forma de Entrega.",
+	),
+	spell(
+		"Ward",
+		"Proteção",
+		98,
+		null,
+		"Os alvos recebem +1 de Armadura. Quando um alvo sofrer dano de um ataque ou Conjuração, você pode gastar Mana e fazer um Teste de Conjuração. Se passar, reduza o dano sofrido em 1d6 por Mana gasto.",
 		{
-			critical:
-				'O Alvo é obrigado a responder a qualquer pergunta que lhe fizerem.',
+			duration: "Manter a Concentração custa 1 Mana por alvo, inclusive voluntários.",
 		},
 	),
-	spell('Ward', 'Proteção', 98, null, 'O Alvo recebe +1 de Armadura.', {
-		duration:
-			ordinaryDuration +
-			' Manter a Concentração custa 1 Mana por Alvo, inclusive Alvos voluntários.',
-		upcast: 'Quando o Alvo sofrer dano de um ataque ou conjuração, você pode amplificar este feitiço e tentar um teste de conjuração. Em caso de sucesso, reduza o dano sofrido em 1d6 por ponto de Mana gasto nessa amplificação.',
-	}),
 	spell(
 		'Zap',
 		'Eletrocutar',
@@ -576,18 +596,44 @@ export const spells: Spell[] = [
 			critical:
 				'O Alvo fica Paralisado durante a duração em lugar de Atordoado.',
 		},
+	),	spell(
+		"Doom",
+		"Flagelo",
+		94,
+		null,
+		"Os alvos ficam impedidos de recuperar PV.",
+		{
+			critical: "Os alvos também ficam Vulneráveis.",
+		},
+	),
+	spell(
+		"Hand",
+		spellTitles.hand,
+		95,
+		"Contusão",
+		"Conjure apêndices etéreos flutuantes que caibam na Forma de Entrega ou tenham o tamanho de uma mão humana. Use a regra de criaturas Conjuradas (p. 93) para controlá-los. A mão tem Velocidade terrestre 0 e Voo de 30 pés. Pode servir de montaria se tiver tamanho adequado.",
+		{
+			upcast: "Conjure mais um apêndice por ponto de Mana gasto.",
+		},
+	),
+	spell(
+		"Missile",
+		spellTitles.missile,
+		97,
+		"Magia",
+		"Dispare um projétil mágico por dado de dano. Use dados uma categoria menores e escolha um alvo para cada projétil. Este feitiço dispensa Teste de Conjuração.",
 	),
 ];
 
 export const castingRules = [
 	'Conjurar é uma Ação. Mantenha as duas mãos abertas ou segure um Foco. Escolha primeiro a Forma de Entrega, que determina os Alvos e o custo. Você pode atingir um Ser se qualquer parte dele estiver dentro da área.',
-	'Escolha causar dano ou aplicar o efeito sem custo adicional de Mana, ou ambos por 1 Mana. Para escolher causar dano diretamente, o feitiço precisa ter uma base de dano. O dano descrito no efeito segue as instruções do próprio efeito. Gaste Mana pela Forma de Entrega e amplificações escolhidas. Faça um teste da perícia de conjuração da fonte contra Seres involuntários ou Objetos complexos, como armadilhas.',
-	'O dano inicial de um feitiço com base de dano é d6. Ao conjurar, ou ao testar para manter a Concentração no início do seu Turno, você pode amplificar o dano em +1d6 por ponto de Mana gasto para isso. Role o dano uma vez para todos os Alvos. Um crítico de conjuração pode acrescentar ao dano o valor do atributo do teste ou aplicar o benefício de crítico do feitiço. Como em outros testes, ganhar 1 Sorte é uma alternativa. Escolha um único benefício de crítico.',
-	'A conjuração é instantânea, e por padrão o efeito só dura a Rodada, salvo se você mantiver Concentração nele. Escolha se vai manter Concentração quando conjurar. A Concentração termina se você a abandonar, se sofrer dano num teste de resistência que falhou por 5 ou mais ou se mantiver Concentração em outro efeito.',
-	`Quando um Ser involuntário estiver afetado por um feitiço mantido com Concentração, pague 1 Mana e passe em um teste de conjuração a cada Rodada para manter a Concentração. Faça o mesmo na primeira vez em cada Rodada que um Ser involuntário se tornar Alvo. Efeitos instantâneos mantidos com Concentração, como a reanimação de ${spellTitles.life}, acontecem no início do seu Turno.`,
+	'Escolha causar dano ou aplicar o efeito sem custo adicional de Mana, ou ambos por 1 Mana. Para escolher causar dano diretamente, o feitiço precisa ter uma base de dano. O dano descrito no efeito segue as instruções do próprio efeito. Gaste Mana pela Forma de Entrega e amplificações escolhidas. Faça um teste da perícia de Conjuração da fonte contra Seres involuntários ou Objetos complexos, como armadilhas.',
+	'O dano inicial de um feitiço com base de dano é d6. Ao Conjurar, ou ao testar para manter a Concentração no início do seu Turno, você pode amplificar o dano em +1d6 por ponto de Mana gasto para isso. Role o dano uma vez para todos os Alvos. Um crítico de Conjuração pode acrescentar ao dano o valor do atributo do teste ou aplicar o benefício de crítico do feitiço. Como em outros testes, ganhar 1 Sorte é uma alternativa. Escolha um único benefício de crítico.',
+	'A Conjuração é instantânea, e por padrão o efeito só dura a Rodada, salvo se você mantiver Concentração nele. Escolha se vai manter Concentração quando Conjurar. A Concentração termina se você a abandonar, se sofrer dano em um Teste de Resistência que falhou por 5 ou mais ou se mantiver Concentração em outro efeito.',
+	`Quando um Ser involuntário estiver afetado por um feitiço mantido com Concentração, pague 1 Mana e passe em um Teste de Conjuração a cada Rodada para manter a Concentração. Faça o mesmo na primeira vez em cada Rodada que um Ser involuntário se tornar Alvo. Efeitos instantâneos mantidos com Concentração, como a reanimação de ${titleCase(spellTitles.life)}, acontecem no início do seu Turno.`,
 	'Uma duração contínua dispensa Concentração e pode ser encerrada sem Ação. Pela regra geral, ela também acaba se o Ser que causou o efeito morrer.',
-	'Nas Formas de Entrega Glifo e Imbuir, escolha dano, efeito ou ambos, pague o custo correspondente e resolva o teste de conjuração ao acionar o feitiço, depois da aplicação inicial.',
-	'Um dado regressivo (Cd) é rolado a cada Rodada. Se cair 1, use o dado da categoria imediatamente menor. O resultado 1 em um Cd4 encerra a contagem. Distâncias: Imediata até 5 pés, Próxima de 5 a 30 pés, Distante acima de 30 pés e à vista na Cena.',
+	'Nas Formas de Entrega Glifo e Imbuir, escolha dano, efeito ou ambos, pague o custo correspondente e resolva o Teste de Conjuração ao acionar o feitiço, depois da aplicação inicial.',
+	'Um Dado Regressivo (Cd) é rolado a cada Rodada. Se cair 1, use o dado da categoria imediatamente menor. O resultado 1 em um Cd4 encerra a contagem. Distâncias: Imediata até 5 pés, Próxima de 5 a 30 pés, Distante acima de 30 pés e à vista na Cena.',
 ];
 
 export const deliveries = [
@@ -618,14 +664,14 @@ export const deliveries = [
 		name: 'Imbuir',
 		cost: 0,
 		description:
-			'Escolha uma Arma até distância Distante. Conjure contra os Alvos do ataque dela por 1 Mana por Alvo. Use o teste de ataque como teste de conjuração. Aplique a Armadura ao dano combinado uma única vez.',
+			'Imbua uma Arma a alcance Distante. Quando ela acertar, você pode gastar 1 Mana para Conjurar contra um alvo atingido. Use o Teste de ataque como Teste de Conjuração. Aplique a Armadura ao dano combinado uma única vez.',
 	},
 	{
 		id: 'glyph',
 		name: 'Glifo',
 		cost: 2,
 		description:
-			'Crie um glifo de 5 pés em local sem outro glifo a distância Imediata. Quando você decidir, o feitiço é conjurado como um Cubo de 5 pés de lado a partir dele. Em seguida o glifo desaparece.',
+			'Crie um glifo de 5 pés em local sem outro glifo a distância Imediata. Quando você decidir, o feitiço é Conjurado como um Cubo de 5 pés de lado a partir dele. Em seguida o glifo desaparece.',
 	},
 	{
 		id: 'line',
@@ -660,7 +706,7 @@ export const deliveries = [
 
 export const trinketRules = [
 	'Conjure com as duas mãos livres ou com um Foco em mãos. O Foco da lista de equipamento ocupa uma mão. Os exemplos de Focos arcanos, divinos, ocultos e primais são escolhas de aparência.',
-	`${perkTitles.gish} permite usar armas empunhadas como Focos. ${perkTitles.athame} permite usar a adaga designada no ritual. ${perkTitles.cardistry} permite usar um baralho, e ${perkTitles['harmonic-resonance']} permite usar um instrumento musical.`,
+	`${titleCase(perkTitles.gish)} permite usar armas empunhadas como Focos. ${titleCase(perkTitles.athame)} permite usar a adaga designada no ritual. ${titleCase(perkTitles.cardistry)} permite usar um baralho, e ${titleCase(perkTitles['harmonic-resonance'])} permite usar um instrumento musical.`,
 ];
 
 export const trinketSuggestions = [
@@ -767,37 +813,40 @@ export const trinketSuggestions = [
 ];
 
 export const spellReferences = {
+	controlledBeings:
+		'Para comandar Seres animados ou Conjurados, use sua Ação ou abra mão do Movimento. A cada rodada, todos podem se mover e um pode agir. Cada Ação adicional custa 1 Mana. Os Seres usam sua perícia de Conjuração nos Testes de perícia e de Resistência.',
 	objectArmor:
 		'Armadura de Objetos: 0 para frágeis (tecido, papel, cristal, vidro), 1 para leves (pele, couro, madeira), 2 para médios (osso, cota de malha, pedra, madeira), 3 para metal pesado, 4 para metal denso (+1), 5 para metal titânico (+2) e 6 para metal quase indestrutível (+3). PV por tamanho: Pequeno 1, Médio 4, Grande 16, Enorme 50, Gigante 200, Colossal 1000. Ataques contra Objetos sem estarem equipados acertam automaticamente. Materiais inflamáveis podem ter Fraqueza a fogo e pedra a contusão, por exemplo.',
 	difficultTerrain:
 		'Terreno Difícil custa 2 pés de Velocidade por pé percorrido e deixa quem o atravessa Vulnerável.',
 	silvered:
-		'Armas Prateadas ativam a fraqueza de Seres Infernais, Licantropos e Mortos-Vivos. Dano contra uma Fraqueza ignora Armadura e Imunidade e causa um dado de dano a mais.',
+		'Dano de armas Prateadas ignora Imunidade de Infernais, Licantropos e Mortos-Vivos. Se o perfil do alvo indicar Fraqueza a armas Prateadas, aplique também essa Fraqueza.',
 };
 
 export const objectSpellRulings = {
 	aqua: {
-		pt: 'Água cria água doce. O glossário define Objeto pela ausência de senciência. A mesa decide se a água solta conta como um Objeto criado.',
-		en: 'Aqua creates fresh water. The glossary defines an Object by lack of sentience. The GM decides whether the water counts as a created Object.',
+		pt: 'Hidrocinese pode criar água. O glossário define Objeto pela ausência de senciência. A mesa decide se a água solta conta como um Objeto criado.',
+		en: 'Aqua can create water. The glossary defines an Object by lack of sentience. The GM decides whether the water counts as a created Object.',
 	},
 	sprout: {
 		pt: 'Brotar cria plantas que crescem, sem classificá-las como Objetos. A mesa decide se esse crescimento conta como criar um Objeto para Arma instantânea.',
 		en: 'Sprout creates growing plants without classing them as Objects. The GM decides whether they count as created Objects for Instant Weapon.',
 	},
 	terraform: {
-		pt: 'Moldar terreno pode formar uma Estrutura ao remodelar terra ou pedra solta. A mesa decide se isso conta como criar um Objeto para Arma instantânea.',
-		en: 'Terraform can shape loose earth or stone into a Structure. The GM decides whether this counts as creating an Object for Instant Weapon.',
+		pt: 'Geocinese pode escavar e mover cubos de terra e pedra soltas. A mesa decide se isso conta como criar um Objeto para Arma instantânea.',
+		en: 'Terraform can excavate and move cubes of loose earth and stone. The GM decides whether this counts as creating an Object for Instant Weapon.',
 	},
 } as const;
 
 export const castingLimitReference = {
-	pt: `${glossary.casting.castMax} indica quanto de Mana se pode gastar numa única conjuração. A mesa pode precisar definir como o limite interage com descontos e pagamentos posteriores, como os de Glifo e Imbuir.`,
-	en: 'Max Mana per Spell is the most Mana you can spend on one casting. The GM may need to decide how it interacts with discounts and later payments, such as those for Glyph and Imbue.',
+	pt: `${glossary.casting.castMax} indica quanto de Mana se pode gastar numa única Conjuração. A mesa pode precisar definir como o limite interage com descontos e pagamentos posteriores, como os de Glifo e Imbuir.`,
+	en: 'Max Mana per Spell is the most Mana you can spend on one Casting. The GM may need to decide how it interacts with discounts and later payments, such as those for Glyph and Imbue.',
 };
 
 export type AlchemyKind =
 	| 'Ácido'
 	| 'Preparado'
+	| 'Consumível'
 	| 'Explosivo'
 	| 'Óleo'
 	| 'Veneno'
@@ -806,6 +855,7 @@ export type AlchemyKind =
 
 export interface AlchemyItem {
 	id: string;
+	homebrew?: true;
 	name: string;
 	original: string;
 	page: number;
@@ -846,39 +896,34 @@ function alchemical(
 
 const candle = 'Emite Luz a distância Imediata por 1 hora.';
 const torch = 'Emite Luz a distância Próxima por 1 hora.';
-const basicOil =
-	'Cubra uma área de 5 pés de lado ou um Alvo Médio ou menor por até 1 semana, a menos que o óleo seja lavado. Enquanto estiver coberto, o Alvo pode ser incendiado, ficando Em Chamas (Cd6, a menos que seja apagado). Outros Seres que toquem as chamas sofrem d6 de dano e ficam Em Chamas (d6) enquanto estiverem em contato. Um frasco cheio alimenta uma lanterna acesa por uma Jornada.';
-const oilWeapon =
-	'Conserve os usos do óleo básico. Cubra uma Arma e acenda o óleo para ativar o efeito especial. ';
 const poison =
 	'Afeta quem o ingerir ou for ferido por uma Arma coberta com ele. O Alvo fica Enjoado (dano de Cd4).';
-const corrosion =
-	'Se o Alvo não for uma Relíquia, destrua um círculo de 1 pé de diâmetro com 1 polegada de profundidade. Se for uma Armadura, reduza a Armadura em 1 e quebre-a caso chegue a 0. Se for uma Arma, diminua seu dado de dano em uma categoria até ser reparada. Se o dado já era d4, a Arma é destruída.';
 const controlPotion =
-	'Por 1 hora, você pode controlar com Concentração um Ser visível de um tipo indicado abaixo. Escolha o Ser e faça um teste de resistência de Vontade. Em caso de sucesso o Ser fica Enfeitiçado e sob seu controle pela duração. Ele se recusa a seguir ordens que claramente causem dano a si mesmo e se torna Hostil ao final. ';
+	'Durante 1 hora, você pode usar uma Ação ou abrir mão do Movimento para tentar controlar um alvo do tipo indicado, mantendo Concentração. Ao iniciar a Concentração, faça uma Resistência de Vontade. Em caso de sucesso o alvo fica Enfeitiçado e sob seu controle enquanto durar o efeito. Ele se recusa a seguir ordens que causem dano a si mesmo. ';
 const polymorphForms =
 	'Role dois d6 para formar o d66: o primeiro indica a dezena. 11 sapo, 12 ovelha, 13 galinha, 14 raposa, 15 javali, 16 falcão, 21 cabra, 22 rato, 23 texugo, 24 polvo, 25 coelho, 26 coruja, 31 camelo, 32 cavalo, 33 lhama, 34 gato, 35 crocodilo, 36 vaca, 41 alce, 42 uapiti, 43 aranha gigante, 44 víbora, 45 lobo, 46 símio, 51 golfinho, 52 pombo, 53 tigre, 54 leão, 55 touro, 56 tubarão, 61 águia, 62 urso, 63 elefante, 64 caranguejo, 65 enguia elétrica, 66 tiranossauro.';
 
 export const alchemyItemUse: Record<AlchemyKind, string> = {
 	Ácido: 'Substância corrosiva.',
+	Consumível: 'Beba para obter o efeito.',
 	Preparado:
 		'Substância de uso geral. Siga a descrição do Item para aplicar seu efeito.',
 	Explosivo:
 		'Bomba ou substância combustível. Siga a descrição do Item para aplicar seu efeito.',
-	Óleo: 'Cubra uma Arma, até 5 munições, um quadrado de 5 pés de lado ou um Ser de tamanho Pequeno a Grande. A camada dura 1 Jornada ou até outro óleo ser aplicado, salvo a duração específica do Item.',
+	Óleo: 'Cubra uma Arma, até 5 munições, um quadrado de 5 pés de lado ou um Ser de tamanho Pequeno a Grande. A camada dura 1 Jornada ou até outro óleo ser aplicado, salvo a duração específica do Item. Um frasco cheio alimenta uma lanterna acesa por uma Jornada.',
 	Veneno: 'Afeta quem for exposto de uma das formas indicadas no Item. Uma Arma permanece coberta até acertar um ataque ou até passar 1 Jornada, o que ocorrer primeiro.',
 	Poção: 'Um preparado com efeito mágico quando consumido. Use a forma de consumo indicada na descrição.',
 	Tocha: 'Por padrão emite Luz a distância Próxima por 1 hora. A descrição do Item pode mudar esses parâmetros.',
 };
 
 export const alchemyUseRules = [
-	'Um item alquímico ocupa 1 espaço e é de uso único, salvo indicação específica. Para atacar, trate-o como arma improvisada com a propriedade Arremessável. Você pode usar Ofício para o teste de ataque. Use o perfil de uma arma comparável e siga o dano e o efeito específicos do item. Armas improvisadas quebram se você rolar 1 no dado de dano. Ao arremessar o item, o recipiente quebra. Arremessável permite alcançar alvos Próximos, ou Distantes com Desvantagem. Você pode sacar o item do inventário como parte do ataque e usar essa propriedade mesmo sem treinamento.',
+	'Um item alquímico ocupa 1 espaço e é de uso único, salvo indicação específica. Para atacar, use o perfil do Frasco de vidro e siga o efeito indicado no item. Ao arremessá-lo, o recipiente quebra.',
 ];
 
 export const alchemyRules = [
 	...alchemyUseRules,
 	'Normalmente, fabricar custa materiais no valor de pelo menos metade do valor do Item e exige ferramentas ou ambiente adequado. Valor que você pode fabricar por Jornada, pela dificuldade de Ofício: 18–17: 1 prata, 16–15: 20 pratas, 14–13: 50 pratas, 12–11: 2 ouros e 50 pratas, 10–9: 5 ouros, 8–7: 7 ouros e 50 pratas, 6: 10 ouros. Você pode repartir o trabalho em Jornadas que não precisam ser consecutivas ou fazer vários Itens na mesma Jornada até o limite total de valor.',
-	`Alquimia de nível 1 ensina 4 fórmulas diferentes com valor de até 50 pratas cada. Para fabricar uma fórmula conhecida, bastam 5 pratas de materiais e ferramentas de alquimia equipadas. ${classFeatureTitles.catalyze} permite fabricar Itens alquímicos com a Ação Usar. Fabricar com uma Ação não conta como gastar uma Jornada na atividade.`,
+	`Alquimia de nível 1 ensina 4 fórmulas diferentes com valor de até 50 pratas cada. Para fabricar uma fórmula conhecida, bastam 5 pratas de materiais e ferramentas de alquimia equipadas. ${titleCase(classFeatureTitles.catalyze)} permite fabricar Itens alquímicos com a Ação Usar. Fabricar com uma Ação não conta como gastar uma Jornada na atividade.`,
 ];
 
 export const alchemyItems: AlchemyItem[] = [
@@ -898,8 +943,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Ácido',
 		silver(50),
-		'O Alvo atingido sofre d6 de dano. Se for de madeira ou plantas, também fica Em Chamas (Cd6). Se o Alvo for um ponto, todas as plantas naturais a distância Imediata dele morrem de imediato. ' +
-			corrosion,
+		"O alvo sofre d6 de dano. Se for feito de madeira ou plantas, também fica Em Chamas (Cd4), ignorando Imunidade a Ácido. Plantas naturais a distância Imediata do alvo morrem. Em um objeto de madeira que não seja Relíquia, o ácido destrói um círculo de 1 pé de diâmetro e 1 polegada de profundidade. Se for armadura, reduza a Armadura em 1 até o reparo. A peça é destruída ao chegar a 0. Se for arma, reduza o dado de dano em um tamanho até o reparo. A arma é destruída se o dado já era d4.",
 	),
 	alchemical(
 		'acid-green-slime',
@@ -917,8 +961,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Ácido',
 		silver(50),
-		'O Alvo atingido sofre d6 de dano. Se for de metal, também fica Em Chamas (Cd6). ' +
-			corrosion,
+		"O alvo sofre d6 de dano. Se for de metal, também fica Em Chamas (Cd4), ignorando Imunidade a Ácido. Em um objeto de metal que não seja Relíquia, o ácido destrói um círculo de 1 pé de diâmetro e 1 polegada de profundidade. Se for armadura, reduza a Armadura em 1 até o reparo. A peça é destruída ao chegar a 0. Se for arma, reduza o dado de dano em um tamanho até o reparo. A arma é destruída se o dado já era d4.",
 	),
 	alchemical(
 		'adhesive',
@@ -927,7 +970,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Preparado',
 		silver(50),
-		'Aplique a um Objeto de até 10 libras que esteja solto, sem estar equipado ou preso a uma Estrutura. O adesivo prende esse Objeto a algo que pese pelo menos 10 libras.',
+		"Prende um objeto de até 1 espaço a outra coisa até o adesivo ser removido.",
 	),
 	alchemical(
 		'alchemists-fire',
@@ -936,7 +979,7 @@ export const alchemyItems: AlchemyItem[] = [
 		83,
 		'Explosivo',
 		silver(50),
-		'O líquido inflamável acende ao entrar em contato com oxigênio. O Alvo atingido sofre d6 de dano e fica Em Chamas (Cd4).',
+		"O alvo sofre d6 de dano e fica Em Chamas (d6) até que alguém gaste uma Ação para apagar o fogo.",
 	),
 	alchemical(
 		'alkahest',
@@ -952,9 +995,9 @@ export const alchemyItems: AlchemyItem[] = [
 		'Antitoxin',
 		'Antitoxina',
 		83,
-		'Preparado',
+		'Consumível',
 		silver(50),
-		'O consumo encerra a condição Enjoado.',
+		"Beba para encerrar o estado Enjoado causado por veneno.",
 	),
 	alchemical(
 		'candle-basic',
@@ -973,13 +1016,13 @@ export const alchemyItems: AlchemyItem[] = [
 		'Tocha',
 		gold(2) + silver(50),
 		candle +
-			' Um aroma fresco preenche a área iluminada. Seres na Luz têm Vantagem em testes de resistência contra Em Fúria ou Amedrontado.',
+			' Um aroma fresco preenche a área iluminada. Seres na Luz têm Vantagem em Testes de Resistência contra Em Fúria ou Amedrontado.',
 	),
 	alchemical(
 		'candle-insectbane',
 		'Candle, Insectbane',
 		'Vela repelente',
-		84,
+		83,
 		'Tocha',
 		silver(1),
 		candle +
@@ -992,17 +1035,16 @@ export const alchemyItems: AlchemyItem[] = [
 		84,
 		'Tocha',
 		gold(2) + silver(50),
-		candle +
-			' Um aroma acolhedor se espalha até distância Próxima. Uma vez por Jornada, um Ser que fizer uma Pausa nessa área ganha Vantagem em seu próximo Teste de resistência de Vontade nessa Jornada.',
+		"Emite luz a distância Imediata por 1 hora. Quem fizer uma Pausa sob essa luz tem Vantagem na próxima Resistência de Vontade da Jornada.",
 	),
 	alchemical(
 		'clearbreath',
 		'Clearbreath',
 		'Respiração Limpa',
 		84,
-		'Poção',
+		'Consumível',
 		silver(50),
-		'Quem inalar este preparado tem Vantagem em testes de resistência contra odores nocivos e gases por 1 hora.',
+		"Quem beber ganha Vantagem nas Resistências contra odores nocivos e gases por 1 hora.",
 	),
 	alchemical(
 		'darksight-powder',
@@ -1017,7 +1059,7 @@ export const alchemyItems: AlchemyItem[] = [
 		'dwarfblind-stone',
 		'Dwarfblind Stone',
 		'Pedra Ofuscante',
-		85,
+		84,
 		'Explosivo',
 		gold(2),
 		'Um Alvo atingido que tenha Visão no Escuro fica Cego (Cd6).',
@@ -1026,10 +1068,10 @@ export const alchemyItems: AlchemyItem[] = [
 		'frigid-azote',
 		'Frigid Azote',
 		'Azoto Frígido',
-		85,
+		84,
 		'Explosivo',
 		silver(50),
-		'O Alvo atingido sofre d6 de dano e seu Velocidade cai à metade até o fim do próximo Turno dele.',
+		"O alvo sofre d6 de dano e sua Velocidade cai à metade até o fim do próximo Turno dele.",
 	),
 	alchemical(
 		'gravebane',
@@ -1038,7 +1080,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Preparado',
 		gold(2),
-		'Encha a área de fumaça até distância Próxima por 1 minuto ou até que vento forte a disperse. Mortos-Vivos na fumaça ficam Atordoados, ignorando imunidades.',
+		"A fumaça obscurece a área a distância Próxima por 1 minuto ou até o vento dispersá-la. Mortos-Vivos na fumaça ficam Atordoados, ignorando Imunidade.",
 	),
 	alchemical(
 		'holy-water',
@@ -1056,7 +1098,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Preparado',
 		gold(7) + silver(50),
-		'Crie um homúnculo sob o controle do alquimista. Ele usa a perícia Ofício do alquimista em todos os testes. Se outro for criado do sangue do mesmo alquimista, o mais antigo morre. Perfil: Artificial Pequeno, 1 DV (1 PV), Velocidade 10 pés e Voo 40 pés, linha intermediária, Moral 3, 1 encontrado, Visão no Escuro e Ecolocalização, Armadura 0, Imune a veneno, Enfeitiçado e Enjoado. Mordida (ataque corpo a corpo): 1 (d3), e uma vez por dia exige Fortitude para evitar Enjoado (Cd6 Rodadas, Inconsciente até sofrer dano). Cuspir Ácido (ataque à distância, Próxima): 2 (d4) e Em Chamas (Cd4).',
+		"Cria um homúnculo (p. 120) sob controle de quem preparou a sopa. Ele usa a perícia Ofício da pessoa que o criou para os testes. Se o mesmo sangue for usado para criar outro homúnculo, o mais antigo morre.",
 	),
 	alchemical(
 		'ice-skin',
@@ -1065,7 +1107,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Preparado',
 		silver(50),
-		'Uma dose cobre um Ser Médio ou menor por 1 Jornada. Nesse período, protege-o de Frio Intenso.',
+		"Reveste um ser Médio ou menor e o protege do Frio Extremo por uma Jornada.",
 	),
 	alchemical(
 		'insect-repellent',
@@ -1074,7 +1116,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Preparado',
 		silver(50),
-		'Cubra um Ser Médio ou menor por 1 Jornada. Durante esse tempo, insetos até distância Próxima dele agem como se estivessem Amedrontados.',
+		"Reveste um ser Médio ou menor por uma Jornada. Insetos a distância Próxima dele agem como se estivessem Amedrontados.",
 	),
 	alchemical(
 		'instant-rope',
@@ -1101,7 +1143,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Explosivo',
 		silver(50),
-		'A massa elétrica solta faíscas ao contato com oxigênio. O Alvo atingido sofre d6 de dano e demais Seres a distância Imediata sofrem metade. Cada Ser que sofrer esse dano fica Atordoado até o fim do próprio próximo Turno.',
+		"O alvo sofre d6 de dano e os demais seres a distância Imediata sofrem metade. Cada ser que sofrer esse dano fica Atordoado até o fim do próprio próximo Turno.",
 	),
 	alchemical(
 		'longbreath',
@@ -1119,7 +1161,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Óleo',
 		silver(10),
-		basicOil,
+		"Ao serem incendiados, os alvos ficam Em Chamas (Cd4, ou até o fogo ser apagado).",
 	),
 	alchemical(
 		'oil-anointing',
@@ -1128,11 +1170,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Óleo',
 		silver(50),
-		oilWeapon +
-			'A Arma conta como Prateada. ' +
-			spellReferences.silvered +
-			' ' +
-			basicOil,
+		"Armas cobertas com este óleo contam como Prateadas (p. 74).",
 	),
 	alchemical(
 		'oil-bladefire',
@@ -1141,9 +1179,7 @@ export const alchemyItems: AlchemyItem[] = [
 		85,
 		'Óleo',
 		silver(50),
-		oilWeapon +
-			'A Arma emite Luz até distância Próxima e seus ataques deixam o Alvo Em Chamas (Cd4). ' +
-			basicOil,
+		"A arma coberta emite luz a distância Próxima. Seus ataques deixam o alvo Em Chamas (Cd4, ou até o fogo ser apagado).",
 	),
 	alchemical(
 		'oil-bloodletter',
@@ -1152,9 +1188,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		oilWeapon +
-			'Ao acertar um Ser com metade dos PV ou menos, os dados de dano podem explodir com 1. O Ser sangra profusamente por uma Jornada, concedendo Vantagem em testes de Sobrevivência para rastreá-lo nesse período. ' +
-			basicOil,
+		"O dano de ataques da arma coberta pode explodir quando acertar um ser com metade dos PV ou menos. Se explodir, os testes para rastrear esse ser recebem Vantagem.",
 	),
 	alchemical(
 		'oil-crones-ire',
@@ -1163,9 +1197,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		oilWeapon +
-			'Os dados de dano podem explodir com 1 contra um Alvo capaz de conjurar. Se o Alvo estiver mantendo a Concentração e algum dado explodir, ele perde a Concentração. ' +
-			basicOil,
+		"O dano de ataques da arma coberta pode explodir ao ferir um ser capaz de Conjurar. Se explodir, a Concentração do alvo termina.",
 	),
 	alchemical(
 		'oil-ghostflame',
@@ -1174,9 +1206,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		oilWeapon +
-			'Seus ataques podem acertar Seres incorpóreos, como fantasmas. ' +
-			basicOil,
+		"Ataques da arma coberta ignoram a Imunidade a dano de seres incorpóreos, como fantasmas.",
 	),
 	alchemical(
 		'oil-wyrmwound',
@@ -1185,18 +1215,16 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Óleo',
 		gold(5),
-		oilWeapon +
-			'Contra Seres com escamas, os dados de dano podem explodir e o dano ignora 2 de Armadura. ' +
-			basicOil,
+		"Ataques da arma coberta recebem +2 de dano contra seres do tipo Dragão (Wyrm).",
 	),
 	alchemical(
 		'perfume',
-		'Perfume (vial)',
-		'Perfume (frasco)',
+		'Perfume',
+		'Perfume',
 		86,
 		'Preparado',
 		silver(50),
-		'Frasco de líquido em spray com aroma agradável.',
+		"Preenche a área a distância Imediata com uma fragrância.",
 	),
 	alchemical(
 		'poison-basic',
@@ -1232,7 +1260,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Poção',
 		gold(2) + silver(50),
-		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do dado regressivo (Cd4).',
+		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do Dado Regressivo (Cd4).',
 	),
 	alchemical(
 		'potion-anger-ii',
@@ -1241,7 +1269,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Poção',
 		gold(25),
-		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do dado regressivo (Cd6).',
+		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do Dado Regressivo (Cd6).',
 	),
 	alchemical(
 		'potion-anger-iii',
@@ -1250,7 +1278,7 @@ export const alchemyItems: AlchemyItem[] = [
 		86,
 		'Poção',
 		gold(250),
-		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do dado regressivo (Cd8).',
+		'Quem a beber fica Em Fúria por um número de Rodadas igual à rolagem do Dado Regressivo (Cd8).',
 	),
 	alchemical(
 		'potion-clairaudience',
@@ -1301,19 +1329,19 @@ export const alchemyItems: AlchemyItem[] = [
 		'potion-esp',
 		'Potion, ESP',
 		'Poção de Percepção Extrassensorial',
-		87,
+		86,
 		'Poção',
 		gold(250),
-		'Por 1 hora, ganhe Telepatia até distância Distante. Esse sentido permite enxergar qualquer Ser capaz de pensar, exige Concentração e é obstruído por pedra densa e metal. A Concentração termina se você a abandonar, sofrer pelo menos 5 de dano de uma vez ou manter Concentração em outro efeito.',
+		'Por 1 hora, ganhe Telepatia a distância Distante enquanto mantiver Concentração. Pedra densa e metal bloqueiam esse sentido.',
 	),
 	alchemical(
 		'potion-diminution',
 		'Potion, Diminution',
 		'Poção de Diminuição',
-		87,
+		86,
 		'Poção',
 		gold(25),
-		'Por 1 hora, seu Tamanho se torna Pequeno e seus dados de dano diminuem uma categoria (mínimo d4).',
+		'Por 1 hora, seu tamanho e os dados de dano dos seus ataques diminuem um tamanho.',
 	),
 	alchemical(
 		'potion-flying',
@@ -1340,7 +1368,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(250),
-		'Por 1 hora, seu corpo vira uma nuvem de gás. Você derruba de imediato tudo o que tem equipado e fica impossibilitado de equipar Itens. Você pode se mover infiltrando-se em espaços minúsculos. Você fica impossibilitado de atacar ou conjurar e imune a todo dano de ataques que não sejam feitos com Relíquias.',
+		"Por 1 hora, o consumidor se torna uma nuvem de gás. Solta imediatamente tudo que tem equipado e não pode equipar nada, atacar nem Conjurar. Pode passar por frestas e é Imune ao dano de ataques feitos sem Relíquias.",
 	),
 	alchemical(
 		'potion-giant-strength',
@@ -1349,7 +1377,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(250),
-		'Por 1 hora, seus ataques causam um dado de dano adicional e você trata rochedos como armas brancas com a propriedade Arremessável (3d6 de dano). Um Ser pode se beneficiar de até uma dessas poções por vez.',
+		"Aumenta em um tamanho o dado de dano dos ataques que não sejam à distância. Um ser só pode se beneficiar de uma dessas poções por vez.",
 	),
 	alchemical(
 		'potion-growth',
@@ -1358,7 +1386,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(175),
-		'Por 1 hora, seu Tamanho aumenta uma categoria e seus ataques causam um dado de dano adicional. Um Ser pode se beneficiar de até uma dessas poções por vez.',
+		"Por 1 hora, você aumenta um tamanho e seus ataques ganham um dado de dano extra. Um ser só pode se beneficiar de uma dessas poções por vez.",
 	),
 	alchemical(
 		'potion-healing-i',
@@ -1394,7 +1422,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(50),
-		'Você e tudo o que estiver vestindo ou carregando ficam Invisíveis por 1 hora. A invisibilidade acaba antes se você tentar ferir outro Ser.',
+		"Você e tudo que veste ou carrega ficam Invisíveis por até 1 hora. O efeito termina quando você ataca ou Conjura.",
 	),
 	alchemical(
 		'potion-invulnerability-i',
@@ -1403,7 +1431,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(20),
-		'Por 1 minuto, ganhe +1 de Armadura e em testes de resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
+		'Por 1 minuto, ganhe +1 de Armadura e em Testes de Resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
 	),
 	alchemical(
 		'potion-invulnerability-ii',
@@ -1412,7 +1440,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(500),
-		'Por 1 minuto, ganhe +2 de Armadura e em testes de resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
+		'Por 1 minuto, ganhe +2 de Armadura e em Testes de Resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
 	),
 	alchemical(
 		'potion-invulnerability-iii',
@@ -1421,7 +1449,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(12_500),
-		'Por 1 minuto, ganhe +3 de Armadura e em testes de resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
+		'Por 1 minuto, ganhe +3 de Armadura e em Testes de Resistência. Depois disso, não pode se beneficiar de outra Poção de Invulnerabilidade por 1 dia.',
 	),
 	alchemical(
 		'potion-levitation',
@@ -1430,7 +1458,7 @@ export const alchemyItems: AlchemyItem[] = [
 		87,
 		'Poção',
 		gold(40),
-		'Por 1 hora, mova-se verticalmente no ar como em Voo. É preciso ganhar impulso para mover-se na horizontal.',
+		"Por 1 hora, você pode subir ou descer pelo ar como se tivesse Voo.",
 	),
 	alchemical(
 		'potion-mana-i',
@@ -1463,10 +1491,10 @@ export const alchemyItems: AlchemyItem[] = [
 		'potion-polymorph',
 		'Potion, Polymorph',
 		'Poção de Metamorfose',
-		88,
+		87,
 		'Poção',
 		gold(70),
-		'Por 1 hora, transforme-se conforme Metamorfose. Use Velocidade, passivos, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades da Fera. Mantenha seus PV e, quando possível, suas Ações e habilidades. Se você não souber que está bebendo a poção ou se não escolher uma forma, determine-a aleatoriamente. ' +
+		'Por 1 hora, transforme-se conforme Metamorfose. Use Velocidade, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades da Fera. Mantenha seus PV e, quando possível, suas Ações e habilidades. Se você não souber que está bebendo a poção ou se não escolher uma forma, determine-a aleatoriamente. ' +
 			polymorphForms,
 	),
 	alchemical(
@@ -1476,7 +1504,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(5),
-		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um dado regressivo Cd4.',
+		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um Dado Regressivo Cd4.',
 	),
 	alchemical(
 		'potion-regeneration-ii',
@@ -1485,7 +1513,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(10),
-		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um dado regressivo Cd6.',
+		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um Dado Regressivo Cd6.',
 	),
 	alchemical(
 		'potion-regeneration-iii',
@@ -1494,7 +1522,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(100),
-		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um dado regressivo Cd8.',
+		'Quem consumir a poção recupera PV em quantidade igual à rolagem de um Dado Regressivo Cd8.',
 	),
 	alchemical(
 		'potion-cold-resistance',
@@ -1503,7 +1531,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(25),
-		'Por 1 hora, você fica protegido contra o Frio Extremo, seus testes de resistência contra ataques e magia de frio recebem +2 e você reduz dano de frio recebido em 1 por dado de dano.',
+		'Por 1 hora, você fica protegido contra o Frio Extremo, seus Testes de Resistência contra ataques e magia de frio recebem +2 e você reduz dano de frio recebido em 1 por dado de dano.',
 	),
 	alchemical(
 		'potion-fire-resistance',
@@ -1512,7 +1540,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(25),
-		'Por 1 hora, você fica protegido contra o Calor Sufocante, seus testes de resistência contra ataques e magia de fogo recebem +2 e você reduz dano de fogo recebido em 1 por dado de dano.',
+		'Por 1 hora, você fica protegido contra o Calor Sufocante, seus Testes de Resistência contra ataques e magia de fogo recebem +2 e você reduz dano de fogo recebido em 1 por dado de dano.',
 	),
 	alchemical(
 		'potion-shock-resistance',
@@ -1521,7 +1549,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Poção',
 		gold(25),
-		'Por 1 hora, seus testes de resistência contra Atordoado, Paralisado, ataques e magia de choque recebem +2. Reduza dano de choque recebido em 1 por dado de dano.',
+		'Por 1 hora, seus Testes de Resistência contra Atordoado, Paralisado, ataques e magia de choque recebem +2. Reduza dano de choque recebido em 1 por dado de dano.',
 	),
 	alchemical(
 		'potion-speed-i',
@@ -1575,7 +1603,7 @@ export const alchemyItems: AlchemyItem[] = [
 		88,
 		'Preparado',
 		silver(10),
-		'Produz por Cd6 uma coluna de fumaça opaca de 10 pés de largura, visível a até 1 milha ao ar livre. Se arremessado em ambiente fechado, preenche uma esfera de até 60 pés.',
+		"Ao ar livre, produz uma coluna de fumaça de 10 pés de largura, visível a até 1 milha. Em local fechado, a fumaça preenche uma esfera de até 60 pés. A fumaça dura 1 minuto ou até o vento dispersá-la.",
 	),
 	alchemical(
 		'soap',
@@ -1590,16 +1618,16 @@ export const alchemyItems: AlchemyItem[] = [
 		'splash-catalyst',
 		'Splash Catalyst',
 		'Catalisador de salpicos',
-		89,
+		88,
 		'Explosivo',
 		gold(2) + silver(50),
-		'Combine com outro Item alquímico usado em ataques para aumentar sua volatilidade. Se aquele Item afetaria um único Ser, você pode escolher um ponto no mesmo alcance. Se passar no teste, todos os Seres a distância Imediata do ponto sofrem o efeito do Item como se tivessem sido atingidos por ele.',
+		"Combine com outro item alquímico. Num ataque com a mistura, use o mesmo Teste de ataque contra tudo a distância Imediata do alvo.",
 	),
 	alchemical(
 		'sunrod',
 		'Sunrod',
 		'Bastão solar',
-		89,
+		88,
 		'Tocha',
 		silver(50),
 		'Ao golpear a haste de ferro com ponta de ouro, ela emite Luz até distância Próxima por uma Jornada. A Luz a distância Imediata conta como luz solar.',
@@ -1608,19 +1636,19 @@ export const alchemyItems: AlchemyItem[] = [
 		'tanglefoot-bag',
 		'Tanglefoot Bag',
 		'Bolsa de Piche',
-		89,
+		88,
 		'Explosivo',
 		silver(50),
-		'A bolsa de piche preto pegajoso estoura com o impacto. O Alvo atingido fica Contido (Cd4 Rodadas). Sem efeito debaixo d’água.',
+		"O piche pegajoso da bolsa Agarra os alvos (p. 13). A bolsa não tem efeito debaixo d’água.",
 	),
 	alchemical(
 		'thunderstone',
 		'Thunderstone',
 		'Pedra do trovão',
-		89,
+		88,
 		'Explosivo',
 		silver(50),
-		'Arremesse contra um Ser ou um ponto para causar um estrondo ensurdecedor. Quem estiver a distância Próxima do Alvo não consegue ouvir até o fim do próprio próximo Turno.',
+		"Tudo a distância Próxima do alvo fica sem ouvir até o fim do próprio próximo Turno.",
 	),
 	alchemical(
 		'toothpaste',
@@ -1635,7 +1663,7 @@ export const alchemyItems: AlchemyItem[] = [
 		'torch-basic',
 		'Torch, Basic',
 		'Tocha básica',
-		83,
+		84,
 		'Tocha',
 		silver(1),
 		torch,
@@ -1647,8 +1675,7 @@ export const alchemyItems: AlchemyItem[] = [
 		89,
 		'Tocha',
 		gold(2),
-		'Enquanto queimar, emite luz lunar e conta como fonte de gelo em lugar de fogo. ' +
-			torch,
+		"Emite luz lunar a distância Próxima por 1 hora. Sua chama conta como Frio em vez de Fogo.",
 	),
 	alchemical(
 		'torch-repel-beast',
@@ -1667,8 +1694,7 @@ export const alchemyItems: AlchemyItem[] = [
 		89,
 		'Tocha',
 		gold(5),
-		'Enquanto queimar, todos os efeitos que causam Invisibilidade ficam suspensos dentro de sua Luz. ' +
-			torch,
+		"Emite luz a distância Próxima por 1 hora. Tudo o que estiver Invisível fica visível sob essa luz.",
 	),
 	alchemical(
 		'tindertwig',
@@ -1677,7 +1703,7 @@ export const alchemyItems: AlchemyItem[] = [
 		89,
 		'Tocha',
 		silver(50),
-		'O graveto de madeira acende ao ser riscado em uma superfície áspera e emite Luz até distância Próxima. Não se consome com o tempo e pode ser reutilizado com a frequência e por quanto tempo desejar.',
+		"Emite luz a distância Próxima. A tocha não se apaga por se consumir e pode ser reutilizada.",
 		false,
 	),
 ];

@@ -41,6 +41,7 @@ export type Decisions = {
   perks: Record<string, PerkDecision>
   spells: Record<string, string>
   elfSkill: Skill | ''
+  ancestryCastSkill?: Skill
   formulas: string[]
   pack: string
   purchases: Purchase[]
@@ -52,7 +53,9 @@ export type Decisions = {
   weapons: EquippedWeapon[]
   heldFocus?: string
   focusHand?: Hand
-  ritualDagger?: Pick<EquippedWeapon, 'item' | 'copy'>
+  heldInstrument?: string
+  instrumentHand?: Hand
+  ritualDagger?: Pick<EquippedWeapon, 'item' | 'copy'> & { bound?: true }
   rulings: Record<string, string>
   tracking?: SheetTracking
   progress?: ProgressState

@@ -726,12 +726,12 @@ export default function SoloTactics({ board, movement, opposition, polymorph, be
           </section>}
           {dragonBreath === 'black' && <details className="solo-inline-guide" open={opposition?.breaths?.some(item => !!item.aim) || undefined}>
             <summary>{t('Sopro do dragão negro', 'Black dragon breath')}</summary>
-            <p>{t('O dragão exala no próximo turno dele. Saia da faixa marcada no mapa. O ácido causa d6 de dano. Reflexos reduz o dano à metade. Quem falhar fica Em Chamas (Cd4). Recarga Cd6.',
+            <p>{t('O dragão exala no próximo turno dele. Saia da faixa marcada no mapa. O ácido causa d6 de dano. Reflexo reduz o dano à metade. Quem falhar fica Em Chamas (Cd4). Recarga Cd6.',
               'The dragon exhales on its next turn. Move out of the marked line. Acid deals d6 damage. Reflex halves damage. On a failure, apply Burning (Cd4). Recharge Cd6.')}</p>
           </details>}
           {dragonBreath === 'red' && <details className="solo-inline-guide">
             <summary>{t('Sopro do dragão vermelho', 'Red dragon breath')}</summary>
-            <p>{t('O dragão prepara o sopro em um turno e exala no próximo. Cone Próximo, 2d6 de fogo. Reflexos reduz o dano à metade. Quem falhar fica Em Chamas (Cd4). Recarga Cd6. O dragão é imune a fogo.',
+            <p>{t('O dragão prepara o sopro em um turno e exala no próximo. Cone Próximo, 2d6 de fogo. Reflexo reduz o dano à metade. Quem falhar fica Em Chamas (Cd4). Recarga Cd6. O dragão é imune a fogo.',
               'The dragon begins its breath on one Turn and exhales on its next. Near cone, 2d6 fire. Reflex halves damage. On a failure, apply Burning (Cd4). Recharge Cd6. The dragon is immune to fire.')}</p>
           </details>}
           {!attack && !(reactionId && attackerChoice) && <SoloOpposition startAttack={startAttack} board={board} movement={movement} mesmerOrders={mesmerOrders} objectHolds={objectHolds}
@@ -767,7 +767,7 @@ export default function SoloTactics({ board, movement, opposition, polymorph, be
                 onClick={() => {
                   const roll = rollGripEscape(movingHero, selectedHero.id, source.id, round, save)
                   if (roll) void saveMovement({ type: 'gripEscape', roll })
-                }}>{save === 'fortitude' ? t('Escapar · Fortitude', 'Escape · Endure') : t('Escapar · Reflexos', 'Escape · Reflex')}
+                }}>{save === 'fortitude' ? t('Escapar · Fortitude', 'Escape · Endure') : t('Escapar · Reflexo', 'Escape · Reflex')}
                 {' '}{movingHero.saves[save]}</button>)}
             </div>)}
             {warded.heroes.has(selectedHero.id) && <small>{displayName(language, tacticalSpells.get('ward')!)} · +1 {t('Armadura', 'Armor')}</small>}

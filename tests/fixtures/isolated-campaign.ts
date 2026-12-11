@@ -77,6 +77,7 @@ const rpcArguments = new Map([
   ['apply_campaign_mutation', ['p_user', 'p_action', 'p_campaign', 'p_revision', 'p_request', 'p_fingerprint', 'p_payload']],
   ['set_campaign_member', ['p_user', 'p_campaign', 'p_member', 'p_role']],
   ['set_campaign_member_by_username', ['p_user', 'p_campaign', 'p_username', 'p_role']],
+  ['set_hero_gm_share', ['p_user', 'p_hero', 'p_gm', 'p_granted']],
   ['set_campaign_hero', ['p_user', 'p_campaign', 'p_hero', 'p_attach', 'p_revision', 'p_summary']],
   ['record_dice_roll', ['p_user', 'p_id', 'p_hero', 'p_configuration', 'p_results']],
   ['apply_hero_mutation', ['p_owner', 'p_action', 'p_id', 'p_revision', 'p_request_id', 'p_fingerprint', 'p_payload']],

@@ -68,6 +68,7 @@ export type AttackPlan = Omit<AttackSelection, 'imbue' | 'grapple' | 'shove' | '
   difficulty: number; attribute: number; crit: number; vicious: boolean; knack: boolean; luck: number
   sneak: number; sneakExplodes: boolean; frightened: boolean; forcedCrit: boolean; fixed: boolean
   modifier: -1 | 0 | 1; armor: number; sides: number; bonus: number; perDie: number; explosionFrom?: number
+  gunslingerCrit?: { grit: number; ignoresArmor: boolean }
   consumesAmmo: boolean; dualWield?: true; markedCrit?: true; precision?: number; consecrated?: true; ethereal?: true
   towerBlade?: true
   naturalDice?: number
@@ -360,6 +361,8 @@ export function prepareAttack(board: GmEncounter, selection: AttackSelection, ch
   const sneak = modifier === 1 && skill.sneakEligible && !history.some(entry => entry.round === board.time.round && entry.sneakActor === selection.actor)
     ? sheet.sneakAttackDice ?? 0 : 0
   const sneakExplodes = sneak > 0 && sheet.heroClass?.id === 'rogue' && sheet.level >= 10
+  const gunslingerCrit = sheet.heroClass?.id === 'gunslinger' && option.rangedWeapon && sheet.level >= 4
+    ? { grit: Math.floor(sheet.level / 4), ignoresArmor: sheet.level >= 6 } : undefined
   const marked = sheet.heroClass?.id === 'hunter' && (selection.mark || history.findLast(entry => entry.mark?.actor === selection.actor)?.mark?.target === target.id)
   const markedCrit = marked && (skill.keen || skill.vicious)
   const consecrated = consecrations.includes(option.id) && undeadTarget(board, target.id)
@@ -389,7 +392,7 @@ export function prepareAttack(board: GmEncounter, selection: AttackSelection, ch
     vicious: skill.vicious || markedCrit, markedCrit: markedCrit ? true : undefined,
     relation: defense && defense !== 'guided' ? defense : marked && sheet.level >= 10 ? 'weak' : selection.relation, precision: marked ? Math.floor(sheet.level / 4) : undefined,
     knack: sheet.heroClass?.id === 'rogue' && sheet.level >= 4, luck, modifier, armor: target.armor, sides: resolved.sides,
-    sneak, sneakExplodes, frightened: conditions.includes('frightened'),
+    sneak, sneakExplodes, gunslingerCrit, frightened: conditions.includes('frightened'),
     forcedCrit: selection.close && target.conditions.includes('unconscious'), fixed: !die && !steps,
     bonus: bonus + (die || steps ? 0 : base - 1) + Number(consecrated), ...(consecrated && { consecrated: true }), perDie: bonusPerDie + resolved.overflow,
     ...(option.natural && { naturalDice: option.natural.count, naturalPackAlly: tactics?.packAllies[0], naturalPounce: tactics?.naturalPounce,
@@ -446,6 +449,11 @@ export function rollDamageDice(count: number, sides: number, explosionFrom?: num
   }]).groups[0]!.dice
 }
 
+function attackExplosion(attempt: AttackCheck) {
+  const { explosionFrom, gunslingerCrit, sides } = attempt.plan
+  return explosionFrom ?? (gunslingerCrit && attackCritical(attempt) && sides > 1 ? sides : undefined)
+}
+
 export function usesFisticuffs(attack: AttackCheck) {
   return !!attack.plan.fisticuffs && attackHits(attack) && damageCount(attack) > 0
 }
@@ -460,11 +468,11 @@ export function validFisticuffsDie(attack: AttackCheck, faces: number[], benefit
 }
 
 export function rollAttackDamage(attempt: AttackCheck, benefit?: CriticalBenefit): NonNullable<AttackCheck['damage']> {
-  const { sides, explosionFrom, sneak, sneakExplodes, relation } = attempt.plan
+  const { sides, sneak, sneakExplodes, relation } = attempt.plan
   const captiveDie = attempt.plan.bully?.relation === 'weak' && relation !== 'weak'
-  const collateral = attempt.fists ? fisticuffsDie(attempt) : { sides, explosionFrom }
+  const collateral = attempt.fists ? fisticuffsDie(attempt) : { sides, explosionFrom: attackExplosion(attempt) }
   return { benefit, bullyWeak: captiveDie ? rollDamageDice(1, collateral.sides, collateral.explosionFrom)[0] : undefined,
-    dice: attempt.fists ? attempt.fists.dice.map(die => die.faces) : rollDamageDice(damageCount(attempt), sides, explosionFrom),
+    dice: attempt.fists ? attempt.fists.dice.map(die => die.faces) : rollDamageDice(damageCount(attempt), sides, attackExplosion(attempt)),
     sneak: rollDamageDice(relation === 'immune' ? 0 : sneak, 4, sneakExplodes ? 4 : undefined),
     imbue: attempt.plan.imbue?.release ? rollImbueDamage(attempt.plan.imbue) : undefined }
 }
@@ -488,13 +496,14 @@ function attackBaseDamage(attempt: AttackCheck) {
   const attribute = damage.benefit === 'damage' ? plan.attribute : 0
   const damageDice = alchemicalThrow(plan.weapon) ? damage.dice.flat().length : damage.dice.length
   const overflow = attackOverflow(attempt)
-  const weapon = plan.relation === 'immune' ? 0 : Math.max(0, dice + overflow + plan.bonus + Number(!!plan.towerBlade) + damageDice * plan.perDie + Number(plan.flanked) * 2
+  const gunslingerCrit = attackCritical(attempt) ? plan.gunslingerCrit : undefined
+  const weapon = plan.relation === 'immune' ? 0 : Math.max(0, dice + overflow + plan.bonus + (gunslingerCrit?.grit ?? 0) + Number(!!plan.towerBlade) + damageDice * plan.perDie + Number(plan.flanked) * 2
     + Number(plan.steadyAim) * 2 - penalty + attribute)
   const release = plan.imbue?.release
   const pool = damage.imbue ? [...damage.imbue.dice.flat(), ...damage.imbue.weak ?? []] : []
   const magic = release?.relation === 'immune' || !pool.length ? 0 : Math.max(0,
     pool.reduce((sum, face) => sum + face, 0) - (release?.frightened ? 2 * pool.length : 0) + (plan.relation === 'immune' ? attribute : 0))
-  const armor = Math.max(0, plan.armor - damage.sneak.length)
+  const armor = gunslingerCrit?.ignoresArmor ? 0 : Math.max(0, plan.armor - damage.sneak.length)
   const ordinaryWeapon = plan.relation === 'weak' ? 0 : weapon
   const ordinaryMagic = release?.relation === 'weak' ? 0 : magic
   const ordinary = Math.max(0, ordinaryWeapon + ordinaryMagic - armor)
@@ -757,6 +766,8 @@ export function isAttackCheck(value: unknown): value is AttackCheck {
     && (plan.naturalPounce === undefined || !!plan.naturalDice && plan.naturalPounce === true)
     && (plan.naturalAcid === undefined || !!plan.naturalDice && plan.naturalAcid === true)
     && (plan.explosionFrom === undefined || integer(plan.explosionFrom, 2, plan.sides as number))
+    && (plan.gunslingerCrit === undefined || record(plan.gunslingerCrit)
+      && integer(plan.gunslingerCrit.grit, 1, 100) && typeof plan.gunslingerCrit.ignoresArmor === 'boolean')
     && (plan.mark === undefined || plan.mark === true) && (plan.markedCrit === undefined || plan.markedCrit === true)
     && (plan.precision === undefined || integer(plan.precision, 0, 100))
     && (plan.consecrated === undefined || plan.consecrated === true && isConsecratableWeapon(plan.weapon))
@@ -795,15 +806,15 @@ export function isAttackCheck(value: unknown): value is AttackCheck {
 export function validAttackDamage(attempt: AttackCheck, { dice, sneak, benefit, imbue, bullyWeak }: NonNullable<AttackCheck['damage']>) {
   if (attempt.plan.grapple || attempt.plan.shove || !attackHits(attempt) || !!benefit !== attackCritical(attempt) || dice.length !== damageCount(attempt)
     || sneak.length !== (attempt.plan.relation === 'immune' ? 0 : attempt.plan.sneak)) return false
-  const { sides, explosionFrom, sneakExplodes } = attempt.plan
+  const { sides, sneakExplodes } = attempt.plan
   const fists = attempt.fists
   const captiveDie = attempt.plan.bully?.relation === 'weak' && attempt.plan.relation !== 'weak'
-  const collateral = fists ? fisticuffsDie(attempt) : { sides, explosionFrom }
+  const collateral = fists ? fisticuffsDie(attempt) : { sides, explosionFrom: attackExplosion(attempt) }
   if (captiveDie ? !Array.isArray(bullyWeak) || !validDamageDice([bullyWeak], collateral.sides, collateral.explosionFrom) : bullyWeak !== undefined) return false
   const weaponDice = usesFisticuffs(attempt)
     ? !!fists && benefit === fists.benefit && dice.length === fists.dice.length && fists.dice.every((die, index) =>
       !!die.choice && die.faces.length === dice[index]?.length && die.faces.every((face, dieIndex) => face === dice[index]?.[dieIndex]))
-    : !fists && validDamageDice(dice, sides, explosionFrom)
+    : !fists && validDamageDice(dice, sides, attackExplosion(attempt))
   return (benefit !== 'spell' || canUseImbueCritical(attempt.plan)) && validImbueDamage(attempt.plan.imbue, imbue)
     && weaponDice && validDamageDice(sneak, 4, sneakExplodes ? 4 : undefined)
 }

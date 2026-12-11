@@ -2,7 +2,7 @@ import { classes } from '@vagabond/rulebook/people'
 import { deriveCharacter } from './character'
 import { coin, initialDecisions } from './choices'
 import type { Decisions } from './choices'
-import { itemById, itemKey } from './gear'
+import { isValuedSupply, itemById, itemKey } from './gear'
 import { isProgressState } from './progress'
 import { readSheetTracking, sheetConditionIds } from './sheet-tracking'
 import type { SheetConditionId } from './sheet-tracking'
@@ -81,7 +81,7 @@ function inventoryV1(inventory: Record<string, unknown>, baseline: ReturnType<ty
     if (item.service) return []
 
     const initial = starting.get(key) ?? 0
-    if (id !== 'materials' || row.materiaisRestantesCobre === undefined) {
+    if (!isValuedSupply(id) || row.materiaisRestantesCobre === undefined) {
       return quantity === initial ? [] : [{ ...purchase, quantity: quantity - initial }]
     }
 
@@ -131,7 +131,7 @@ export function migrateBackupV1(raw: Record<string, unknown>): Decisions | undef
     stored: choices.foraDaCarga, rulings: choices.regrasDaMesa, progress,
   }, 2)
   if (!state) return
-  const baseline = deriveCharacter(state)
+  const baseline = deriveCharacter(state, undefined, true)
   const magic = raw.magia === null || raw.magia === undefined ? [] : rows(object(raw.magia).feiticos)
   const recovery = {
     ...resourcesV1(resources, inventory, baseline),

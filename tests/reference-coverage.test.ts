@@ -16,7 +16,7 @@ import { relicPowers } from '@vagabond/rulebook/relic-powers'
 import { relicTables } from '@vagabond/rulebook/relic-tables'
 import { statusRules } from '@vagabond/rulebook/status'
 
-describe('Alpha 4 · creature references for player abilities', () => {
+describe('Alpha 5 · creature references for player abilities', () => {
   const profile = (id: string) => creatureProfiles.find((entry) => entry.id === id)!
 
   it('uses Hit Dice for Conjurer and filters out original undead and artificial types for Raise', () => {
@@ -53,7 +53,7 @@ describe('Alpha 4 · creature references for player abilities', () => {
     expect(owlBear.type).toBe('Cryptid (Beast)')
     expect(eligibleCreature(owlBear, 'polymorph', 4)).toBe(false)
     expect(eligibleCreature(owlBear, 'druid', maxBeastHitDice(4))).toBe(true)
-    expect(eligibleCreature(profile('mastodon'), 'druid', maxBeastHitDice(10))).toBe(true)
+    expect(eligibleCreature(profile('mastodon'), 'druid', maxBeastHitDice(10))).toBe(false)
     expect(eligibleCreature(profile('mastodon'), 'companion', 10)).toBe(false)
     expect(eligibleCreature(profile('thunderfoot'), 'druid', maxBeastHitDice(10))).toBe(false)
     expect(creatureProfiles.filter((entry) => !entry.beast && isBeastType(entry)).every(({ id }) => Object.hasOwn(creatureActions, id))).toBe(true)
@@ -70,7 +70,7 @@ describe('Alpha 4 · creature references for player abilities', () => {
     }
   })
 
-  it('has a bilingual action or ability entry for every indexed non-Beast creature', () => {
+  it('has a bilingual Action or ability entry for every indexed non-Beast creature', () => {
     const indexedRules = creatureProfiles.filter(({ beast }) => !beast)
     expect(Object.keys(creatureActions).sort()).toEqual(indexedRules.map(({ id }) => id).sort())
     for (const { id } of indexedRules) {
@@ -86,23 +86,25 @@ describe('Alpha 4 · creature references for player abilities', () => {
   })
 })
 
-describe('Alpha 4 · reference languages and source coverage', () => {
+describe('Alpha 5 · reference languages and source coverage', () => {
   it('indexes the entire named relic list by its source page', () => {
-    expect(relics).toHaveLength(41)
+    expect(relics).toHaveLength(56)
     expect(relics.map(({ pages }) => pages[0]).reduce<Record<number, number>>((counts, page) =>
-      ({ ...counts, [page]: (counts[page] ?? 0) + 1 }), {})).toEqual({ 102: 3, 103: 9, 104: 3, 105: 6, 106: 6, 107: 8, 108: 6 })
+      ({ ...counts, [page]: (counts[page] ?? 0) + 1 }), {})).toEqual({ 102: 5, 103: 11, 104: 5, 105: 10, 106: 11, 107: 8, 108: 6 })
     expect(new Set(relics.map(({ id }) => id)).size).toBe(relics.length)
     expect(relics.every(({ name, original, text }) => name && original && text.pt && text.en && text.pt !== text.en)).toBe(true)
   })
 
   it('preserves the source rows and values of the relic power and named relic tables', () => {
-    expect(relicPowers).toHaveLength(63)
+    expect(relicPowers).toHaveLength(65)
     expect(new Set([...relics, ...relicPowers].map(({ id }) => id)).size).toBe(relics.length + relicPowers.length)
     const power = (id: string) => relicPowers.find((entry) => entry.id === id)
     expect(power('armor-bonus')).toMatchObject({ pages: [100], gold: [100, 5000, 50000] })
     expect(power('after-image')).toMatchObject({ pages: [101], gold: [500, 2500] })
     expect(power('piercing')).toMatchObject({ pages: [102], gold: [150, 1875, 7500] })
     expect(power('store-spell')).toMatchObject({ pages: [102], gold: null })
+    expect(relicTables['wonder-wand'].rows).toHaveLength(18)
+    expect(relicTables['wonder-wand'].rows.at(-1)?.id).toBe('65-66')
     const deck = relicTables['deck-of-many-things'].rows
     expect(deck.map(({ id }) => id)).toEqual([
       'balance', 'comet', 'donjon', 'fates', 'flames', 'fool', 'gem', 'idiot', 'jester', 'key', 'knight',

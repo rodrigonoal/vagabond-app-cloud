@@ -129,7 +129,7 @@ export type HeroLink = { id: string; name: string; rewardReceipts?: string[]; co
   tunnelLight?: boolean; winterClothes?: boolean
   casting?: { sheet: Character; resources: CastingResources; focus?: string; focusKey?: string }
   weapons?: WeaponOption[]; grappleFavor?: boolean; small?: boolean; skirmisher?: boolean; restrained?: boolean; steadyAim?: boolean; naturalHazardFavor?: boolean; poisonSaveFavor?: boolean; immuneToSickness?: boolean;
-  treadsLightly?: boolean; climb?: boolean; swim?: boolean; waterWalk?: boolean; rushBlockedByLoad?: boolean;
+  treadsLightly?: boolean; climb?: boolean; swim?: boolean; waterWalk?: boolean; rushBlockedByLoad?: boolean; ignoresFatigueForRush?: boolean;
   armor?: number; conditions?: Text[]; ancestry?: string; heroClass?: string; saves?: GmHero['saves']; conditionIds?: GmCondition[]; form?: GmDruidForm }
 type Send = (command: Command) => Promise<boolean>
 export type JourneyActions = {
@@ -628,7 +628,7 @@ export function PlayArea({ state, heroes, send, saveTactical, acceptRecruit, sta
               <button className="button solo-primary" disabled={!selectedNavigator || setup === 'travel' && (!speed || !state.wildernessWander && (!selectedDestination || !!route && route.length < 2))}>
                 {setup === 'travel' ? t('Revisar viagem', 'Review journey') : t('Revisar preparo', 'Review preparation')}
               </button>
-              <button type="button" className="button" onClick={() => { if (setup === 'travel') onPlanDestination?.(); setSetup(undefined) }}>{t('Voltar às ações', 'Back to actions')}</button>
+              <button type="button" className="button" onClick={() => { if (setup === 'travel') onPlanDestination?.(); setSetup(undefined) }}>{t('Voltar às opções', 'Back to options')}</button>
             </div>
           </form> : <div className="solo-action-list">
             {!state.current && <button type="button" className="button solo-action-tile" data-recommended="true" aria-label={t('Começar em Icemark', 'Start in Icemark')} onClick={onWorld}>
@@ -821,7 +821,7 @@ function HuntSetup({ state, heroes, send, onClose }: { state: SoloState; heroes:
     {!eligible && <p>{t('Equipe um arco curto ou longo na ficha de quem vai caçar para a Guarda.', 'Equip the hunter with a shortbow or longbow for the guardhouse contract.')}</p>}
     <div className="solo-actions">
       <button className="button solo-primary" disabled={!habitat || !eligible}>{t('Procurar caça', 'Look for game')}</button>
-      <button className="button" type="button" onClick={onClose}>{t('Voltar às ações', 'Back to actions')}</button>
+      <button className="button" type="button" onClick={onClose}>{t('Voltar às opções', 'Back to options')}</button>
     </div>
   </form>
 }
@@ -937,7 +937,7 @@ function DeliverSupplies({ state, kind, heroes, headingId, saved, confirm, cance
     <output>{total}/{quota} {t('peças para entregar', 'pieces to deliver')}</output>
     <div className="solo-actions">
       <button className="button solo-primary" disabled={saving || total !== quota}>{t('Confirmar entrega', 'Confirm delivery')}</button>
-      {!saved && <button type="button" className="text-button solo-cancel" disabled={saving} onClick={() => void cancel()}>{t('Voltar às ações', 'Back to actions')}</button>}
+      {!saved && <button type="button" className="text-button solo-cancel" disabled={saving} onClick={() => void cancel()}>{t('Voltar às opções', 'Back to options')}</button>}
     </div>
   </form>
 }
@@ -986,7 +986,7 @@ function DungeonRecovery({ state, heroes, headingId, send, rerollLuck, journeyPr
         }}>{t('Registrar tentativa', 'Record attempt')}</button></div>}
     </>}
     {!pending.check && <button className="text-button solo-cancel" type="button" onClick={() => void send({ type: 'cancel' })}>
-      {t('Voltar às ações', 'Back to actions')}</button>}
+      {t('Voltar às opções', 'Back to options')}</button>}
   </div>
 }
 

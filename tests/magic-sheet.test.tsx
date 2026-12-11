@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { initialDecisions } from '@vagabond/domain/choices'
 import type { Decisions } from '@vagabond/domain/choices'
+import { spellById } from '@vagabond/domain/abilities'
 import { exportMagic } from '../apps/web/src/export/magic'
 import { LanguageContext } from '../apps/web/src/sheet/language'
 import { Alchemy, Magic } from '../apps/web/src/sheet/MagicSheet'
+import { SpellText } from '../apps/web/src/sheet/SpellText'
 
 afterEach(cleanup)
 
@@ -18,7 +20,7 @@ function showSheet(initial: Partial<Decisions>, isEnglish = false) {
     const change = (patch: Partial<Decisions>) => setState((previous) => ({ ...previous, ...patch }))
     const { magic, alchemy } = exportMagic(sheet, isEnglish)
     return <LanguageContext.Provider value={isEnglish ? 'en' : 'pt'}>
-      <Magic state={state} sheet={sheet} change={change} />
+      <Magic state={state} sheet={sheet} knownSheet={sheet} change={change} />
       <Alchemy state={state} sheet={sheet} change={change} />
       <output data-testid="export-preview">{JSON.stringify({ magia: magic, alquimia: alchemy })}</output>
     </LanguageContext.Provider>
@@ -34,19 +36,29 @@ function openPicker(container: HTMLElement, id: string) {
 }
 
 describe('escolhas de magia e fórmulas na ficha', () => {
+  it('apresenta as opções de Polymorph como lista e mantém a Concentração fora da lista', () => {
+    const entry = spellById.get('polymorph')!
+    const view = render(<LanguageContext.Provider value="en"><SpellText entry={entry} /></LanguageContext.Provider>)
+    const items = view.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0].textContent).toContain("The Beast's Speed")
+    expect(items[1].textContent).toContain("The Target's HP")
+    expect(view.getByText(/^You must spend/).tagName).toBe('P')
+  })
+
   it('permite consultar feitiço conhecido, mas impede duplicar uma escolha comum', () => {
     const view = showSheet({ heroClass: 'wizard', spells: { 'class-1': 'animate' } })
-    const { picker, input } = openPicker(view.container, 'spell-class-2')
-    expect(input).toBeInstanceOf(HTMLSelectElement)
-    expect(input.hasAttribute('multiple')).toBe(false)
-    expect(picker.queryByRole('option', { name: /^Animar/ })).toBeNull()
+    const { input } = openPicker(view.container, 'spell-class-2')
     const knownSpell = view.getByText('Animar Objetos', { selector: 'summary strong' }).closest<HTMLDetailsElement>('details')
     expect(knownSpell).not.toBeNull()
     knownSpell!.open = true
     expect(knownSpell!.textContent).toContain('Armadura de Objetos: 0 para frágeis')
     expect(view.container.querySelector('#spell-class-2')?.getAttribute('data-selected-id')).toBe('')
 
-    fireEvent.change(input, { target: { value: 'life' } })
+    fireEvent.mouseDown(input, { button: 0 })
+    const menu = within(view.getByRole('listbox'))
+    expect(menu.queryByRole('option', { name: /^Animar/ })).toBeNull()
+    fireEvent.click(menu.getByRole('option', { name: /^Reviver/ }))
     const { magia } = JSON.parse(view.getByTestId('export-preview').textContent ?? '{}')
     expect(magia.feiticos).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'animate', name: 'Animar Objetos' }),
@@ -57,7 +69,8 @@ describe('escolhas de magia e fórmulas na ficha', () => {
   it('apresenta a escolha redundante de um feitiço élfico obrigatório para decisão da mesa', () => {
     const view = showSheet({ ancestry: 'elf', heroClass: 'druid' })
     const { input } = openPicker(view.container, 'spell-elf')
-    fireEvent.change(input, { target: { value: 'polymorph' } })
+    fireEvent.mouseDown(input, { button: 0 })
+    fireEvent.click(within(view.getByRole('listbox')).getByRole('option', { name: /^Metamorfose/ }))
     expect(view.getByLabelText('Substituição de feitiço · decisão da mesa')).toBeTruthy()
   })
 

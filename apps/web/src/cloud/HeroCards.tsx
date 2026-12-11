@@ -1,5 +1,7 @@
-import { useId } from 'react'
-import { Archive, ArchiveRestore, BookOpen, Copy, Download, FolderOpen } from 'lucide-react'
+import { useId, useState } from 'react'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
+import { Archive, ArchiveRestore, BookOpen, Copy, Download, Ellipsis, FolderOpen } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { HeroDirectoryEntry, HeroSummary } from '@vagabond/contracts/heroes'
 import { ancestries, classes } from '@vagabond/rulebook/people'
@@ -21,13 +23,14 @@ export function heroIdentity(hero: HeroSummary, english: boolean) {
     .filter(Boolean).join(' · ')
 }
 
-export default function HeroCard({ hero, mine, canModerate, disabled, open, manage }: {
+export default function HeroCard({ hero, mine, canModerate, disabled, open, manage, share }: {
   hero: LibraryHero; mine: boolean; canModerate: boolean; disabled: boolean
-  open: () => void; manage: (operation: HeroOperation) => void
+  open: () => void; manage: (operation: HeroOperation) => void; share?: () => void
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const id = useId()
+  const [menu, setMenu] = useState<HTMLButtonElement | null>(null)
   const lifecycleAction = hero.deletedAt
     ? { action: 'restore', label: t('Restaurar', 'Restore'), icon: ArchiveRestore } as const
     : { action: 'archive', label: t('Arquivar', 'Archive'), icon: Archive } as const
@@ -58,12 +61,22 @@ export default function HeroCard({ hero, mine, canModerate, disabled, open, mana
         <OpenIcon size={18} aria-hidden="true" />
       </button>}
     </div>
-    {actions.length > 0 && <div className="hero-card-actions">
+    {(actions.length > 0 || share) && <div className="hero-card-actions">
       {actions.map(({ action, label, icon: Icon }) =>
         <HelperText key={action} text={label}>
           <button type="button" className="icon-action" disabled={disabled} aria-label={`${label} ${hero.name}`}
             onClick={() => manage(action)}><Icon size={16} aria-hidden="true" /></button>
         </HelperText>)}
+      {share && <>
+        <button type="button" className="icon-action" disabled={disabled}
+          id={id + '-actions'} aria-label={t('Mais opções de', 'More options for') + ' ' + hero.name}
+          aria-haspopup="menu" aria-expanded={Boolean(menu)} aria-controls={menu ? id + '-menu' : undefined}
+          onClick={(event) => setMenu(event.currentTarget)}><Ellipsis size={16} aria-hidden="true" /></button>
+        <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}
+          slotProps={{ list: { id: id + '-menu', 'aria-labelledby': id + '-actions' } }}>
+          <MenuItem onClick={() => { setMenu(null); share() }}>{t('Compartilhar ficha', 'Share sheet')}</MenuItem>
+        </Menu>
+      </>}
     </div>}
   </li>
 }

@@ -57,7 +57,7 @@ export function FugitiveSurrender({ send }: Pick<Props, 'send'>) {
   const [busy, setBusy] = useState(false)
   return <section className="solo-inline">
     <p role="status"><strong>{t('O fugitivo se rende', 'The fugitive surrenders')}</strong></p>
-    <p>{t('Os demais bandidos estão fora de ação. Registre a captura e leve o fugitivo vivo a um assentamento aliado.',
+    <p>{t('Os demais bandidos estão fora de combate. Registre a captura e leve o fugitivo vivo a um assentamento aliado.',
       'The other bandits are out of action. Record the capture and take the fugitive alive to a friendly settlement.')}</p>
     <button type="button" className="button solo-primary" disabled={busy} onClick={async () => {
       setBusy(true)
@@ -105,6 +105,6 @@ export function FugitiveProcedure({ state, send, headingId, heroes, reroll }: Pr
       }}>{offer ? t('Marcar esconderijo', 'Mark the hideout') : t('Preparar confronto', 'Prepare confrontation')}</button>}
     {!p.luckReroll && !offer && detected === false && <FugitiveRelocation state={state} send={send} />}
     {!offer && face === undefined && <button type="button" className="text-button solo-cancel" onClick={() => void send({ type: 'cancel' })}>
-      {t('Voltar às ações', 'Back to actions')}</button>}
+      {t('Voltar às opções', 'Back to options')}</button>}
   </section>
 }

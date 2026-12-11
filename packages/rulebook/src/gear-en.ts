@@ -52,6 +52,7 @@ export const gearUnitsEn: Record<string, string> = {
 
 export const gearDescriptionsEn: Record<string, string> = {
 	'vengeful-helmet': 'Icemark, T16 #105. This cracked helmet grants +1 Armor while worn.',
+  anvil: 'Too heavy to carry in inventory while adventuring.',
   'glass-bottle': 'Holds 1½ pints.',
   'quiver': 'A container of mundane ammunition. While you have it, you do not have to count individual shots.',
   'bolt-case': 'A container of mundane ammunition. While you have it, you do not have to count individual shots.',
@@ -83,18 +84,10 @@ export const gearDescriptionsEn: Record<string, string> = {
   'lockpick': 'Hold a lockpick or similar tool to pick a lock with a Finesse Check. On a failure, the lockpick breaks and you make noise.',
   'hooded-lantern': 'A full flask of basic oil fuels a lit lantern for one Shift of six hours.',
   'ingredients': 'The Cook pack contains a lot of cooking ingredients worth 1 gold.',
-  'garrote': 'The Spy pack contains a garrote. Agree with the GM on its Slots and weapon profile before using it.',
+  'garrote': 'The Spy pack contains a garrote. Agree with the GM on its weapon profile before using it.',
 }
 
 export const gearRulingsEn: Record<keyof typeof gearRulings, { name: string; description: string }> = {
-  bucket: {
-    name: 'Bucket price',
-    description: 'The same 1-Slot bucket costs 5 silver in the alchemy and hardware lists and 5 copper in the containers list. Confirm which price your campaign uses.',
-  },
-  sack: {
-    name: 'Sack Slots',
-    description: 'The 1-copper sack has 0 Slots in the cooking list and 1 Slot in hardware. The GM decides which entry applies to the sack you buy.',
-  },
   candle: {
     name: 'Ordinary candle',
     description: 'The books and magic list prices a candle at 50 copper and 0 Slots. The alchemy table prices a basic candle at 1 copper, and the general alchemy rule says 1 Slot. Confirm whether these describe two variants or conflicting entries.',
@@ -105,19 +98,11 @@ export const gearRulingsEn: Record<keyof typeof gearRulings, { name: string; des
   },
   garrote: {
     name: 'Garrote profile',
-    description: 'The Spy pack contains a garrote. The weapons table gives no item profile. The garrote attack in a creature’s profile follows enemy rules. Agree on the item’s Slots and weapon profile with the GM before using it.',
-  },
-  canOpener: {
-    name: 'Can opener Slots',
-    description: 'The cooking table prints a dash instead of a Slot count. Ask the GM whether the can opener occupies Slots and whether the grouping rule applies.',
-  },
-  nobleBullets: {
-    name: 'Noble pack ammunition',
-    description: 'The Noble pack includes a handgun and bullets. It specifies neither a quantity nor a container. Ask the GM whether the bullets come in a box or as a stated quantity of loose ammunition.',
+    description: 'The Spy pack contains a garrote. The weapons table gives no item profile. The garrote attack in a creature’s profile follows enemy rules; agree on the weapon profile with the GM before using it.',
   },
   materials: {
     name: 'Fractional lots of materials',
-    description: 'The purchase list prices materials at 1 gold for 1 Slot. Some starting packs contain lots worth 50 silver and other rules grant materials by varying values. The book gives no general conversion between any value and Slots.',
+    description: 'Crafting materials are sold in lots of any value. Cooking ingredients are sold by the handful: 10 handfuls cost 1 gold. For carrying load, add the remaining value of each type separately and count 1 Slot per full gold, without rounding up. Both can be used for alchemy and Gold Sink.',
   },
   metal: {
     name: 'Metal construction',
@@ -132,7 +117,7 @@ export const gearRulingsEn: Record<keyof typeof gearRulings, { name: string; des
 export const weaponPropertiesEn: Record<WeaponProperty, { name: string; description: string }> = {
   cleave: { name: 'Cleave', description: 'When attacking, ignore the effects of being flanked. Each step you reduce the die size lets you hit one additional target within reach.' },
   defense: { name: 'Defense', description: 'Make an Attack Check in place of a Reflex Save. On a pass, roll the damage die of each equipped Defense weapon and reduce incoming damage by the highest roll. On a Crit, you can add the Stat to the damage reduction.' },
-  grapple: { name: 'Grapple', description: 'Use an Attack Check to grapple without dealing damage. The Target must be within reach and at most one Size larger. It becomes Restrained until out of reach. You can move with a smaller Target. Spend double movement to move yourself and a Target of your Size or larger. A grappled Hero can take an Action to make an Endure or Reflex Save. On a pass, the Hero escapes and regains half their Speed. A grappled enemy can take an Action to force the Hero to repeat the Check. On a failure, the enemy escapes and regains half its Speed.' },
+  grapple: { name: 'Grapple', description: 'Use an Attack Check to grapple without dealing damage. The Target must be within reach and at most one Size larger. It becomes Restrained until out of reach. Moving with a smaller Target costs no extra Speed. Spend double movement to move yourself and a Target of your Size or larger. Enemies initiate a grapple with an effect that causes Restrained. A grappled Hero can take an Action to make an Endure or Reflex Save. On a pass, the Hero escapes and regains half their Speed. A grappled enemy can take an Action to force the Hero to make the Check. On a failure, the enemy escapes and regains half its Speed.' },
   keen: { name: 'Keen', description: 'Lower by 1 the unmodified roll needed to Crit on your Attack Check.' },
   long: { name: 'Long', description: 'Double the weapon’s Range.' },
   thrown: { name: 'Thrown', description: 'Throw the weapon at a Near Target, or at a Far Target with Hinder. You can draw the weapon from inventory as part of the attack and can use this property even without Training.' },
@@ -147,14 +132,14 @@ export const equipmentRulesEn = [
   { name: 'Attacks and Crits', description: 'Attack with a Skill the weapon allows. On a pass, deal its damage. A Close Ranged attack has Hinder. Without Training in any of the weapon’s Skills, you cannot use its properties other than Thrown. A natural 20 is a Crit unless a property changes the threshold. Only one Crit benefit applies per roll. For an attack, add the Stat to damage or choose to gain 1 Luck. A die size increase past d12 gives a +1 bonus. A die size below d4 becomes 1 and cannot explode.' },
   { name: 'Ammunition', description: 'An appropriate mundane ammunition container provides ammunition without tracking individual shots. You can also buy loose ammunition.' },
   { name: 'Crude weapons', description: 'Use the profile of a comparable conventional weapon. You can use Craft for its Attack Check. It breaks if you roll 1 on a damage die.' },
-  { name: 'Mounts', description: 'Mount a willing Being at least one Size larger than you by taking an Action or skipping a Move. An intelligent mount acts on its own. A controlled mount obeys its rider, who uses the mount’s Speed in place of their own. The mount uses its rider’s relevant Skills for Checks.' },
+  { name: 'Mounts', description: 'Take an Action or skip your Move to board a vehicle or mount a willing Being at least one Size larger. An intelligent mount acts on its own. A controlled mount obeys its rider and uses the rider’s relevant Skill for Checks.' },
 ]
 
 export const metalsEn: Record<string, string> = {
   adamant: 'Takes one more Slot to equip. Armor gains +1 Armor and weapons gain +1 damage.',
   'cold-iron': 'Fae are Weak to this metal’s damage. A Weakness ignores Armor and Immunity and deals one extra damage die.',
-  gold: 'A weapon’s damage die becomes a countdown die. Armor loses 1 Armor after taking damage, breaking at 0.',
-  silver: 'Hellspawn, Lycanthropes and Undead are Weak to this metal’s damage. A Weakness ignores Armor and Immunity and deals one extra damage die.',
+  gold: 'A weapon’s damage die becomes a Countdown Die. Armor loses 1 Armor after taking damage, breaking at 0.',
+  silver: 'Damage from this metal ignores the Immunity of Hellspawn, Lycanthropes, and Undead.',
   mythral: 'Takes one fewer Slot to equip. Reduce a weapon’s damage die by one size.',
   orichalcum: 'Takes one more Slot to equip. Increase a weapon’s damage die by one size.',
 }

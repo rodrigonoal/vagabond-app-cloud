@@ -1,0 +1,1111 @@
+/* Night Owl RPG — development preview. Single source of truth per component family; see numbered sections.
+   Permanent structure stays neutral; mechanics, resources and conditions carry colour. */
+[data-night-rpg] {
+  --mech-rage: #ff7f8a;
+  --mech-brawl: #f78c6c;
+  --mech-hex: #e88ad8;
+  --mech-mark: #a6d86f;
+  --mech-focus: #a99bff;
+  --mech-wild: #dcaa78;
+  --mech-craft: #7fdbca;
+  --mech-magic: #c792ea;
+  --mech-virtuoso: #f5a3c7;
+  --mech-draconic: #e5a46d;
+  /* Catalog identities: each library reads as its own shelf of the same book. */
+  --cat-spells: #c792ea;
+  --cat-perks: #7fdbca;
+  --cat-alchemy: #addb67;
+  --cat-classes: #f78c6c;
+  --cat-ancestries: #e3b48f;
+  --cat-bestiary: #ef7b85;
+  --cat-magic-items: #82aaff;
+  --cat-tables: #a9bdcd;
+  /* GM roster identities. */
+  --roster-hero: #82aaff;
+  --roster-enemy: #ef7b85;
+  --roster-ally: #addb67;
+  /* Mode-aware mixing partners: titles lift toward white on dark and toward ink on light. */
+  --tone-lift: #ffffff;
+  --tone-title-strength: 62%;
+  --on-tone: #071422;
+  --guide-accent: #82aaff;
+}
+[data-night-rpg][data-color-mode='light'] {
+  --mech-rage: #b3243a;
+  --mech-brawl: #9C3E1D;
+  --mech-hex: #962e86;
+  --mech-mark: #3C6616;
+  --mech-focus: #5b47b8;
+  --mech-wild: #82501E;
+  --mech-craft: #16695c;
+  --mech-magic: #7a3aa6;
+  --mech-virtuoso: #99376B;
+  --mech-draconic: #8E4812;
+  --cat-spells: #7a3aa6;
+  --cat-perks: #16695c;
+  --cat-alchemy: #436519;
+  --cat-classes: #9C3E1D;
+  --cat-ancestries: #82501E;
+  --cat-bestiary: #a3283c;
+  --cat-magic-items: #2c58b0;
+  --cat-tables: #4f6070;
+  --roster-hero: #2c58b0;
+  --roster-enemy: #a3283c;
+  --roster-ally: #3C6616;
+  --tone-lift: #13202c;
+  --tone-title-strength: 82%;
+  --on-tone: #ffffff;
+  --guide-accent: #2c58b0;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   1. SECTION CONTAINERS AND HEADERS
+   Consumers: every <Section>/<EditorSection> in Play and Edit (permanent and contextual).
+   Canonical: neutral card, flush tonal header band, neutral identity icon.
+   Variants: [data-active-effect] (dynamic mechanics, takes --night-tone), [data-complete] (Edit: warm edge while choices are pending, green when complete).
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] :is(.play-board, .editor-column) .sheet-section {
+  border-color: var(--rule);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+[data-night-rpg] :is(.play-board, .editor-column) .sheet-section > .section-heading {
+  margin-inline: calc(-1 * var(--play-section-inset));
+  margin-block-start: calc(-1 * var(--play-section-inset));
+  padding-inline: var(--play-section-inset);
+  padding-block-start: calc(var(--play-section-inset) * .8);
+  border-radius: .42rem .42rem 0 0;
+  border-bottom-color: var(--rule);
+  background: var(--dialogHeader);
+}
+[data-night-rpg] .section-heading h2 { gap: .5rem; color: var(--ink); }
+[data-night-rpg] .section-icon { flex: none; color: var(--muted); stroke-width: 2.1; }
+[data-night-rpg] .editor-column .section-heading .section-complete { display: none; }
+/* Section states in Edit: completed = quiet green edge; current (first pending) = warm edge and lifted surface;
+   later pending = neutral, slightly receded title. Only one section is highlighted at a time. */
+[data-night-rpg] .editor-column .sheet-section[data-complete='true'] { border-inline-start: 3px solid color-mix(in srgb, var(--success) 75%, transparent); }
+[data-night-rpg][data-color-mode='light'] .editor-column .sheet-section[data-complete='true'] { border-inline-start-color: var(--success); }
+[data-night-rpg] .editor-column .sheet-section[data-complete='false'] > .section-heading h2 { color: color-mix(in srgb, var(--ink) 78%, var(--secondary)); }
+[data-night-rpg] :is(
+  [data-current-area='identidade'] #identidade, [data-current-area='atributos'] #atributos, [data-current-area='treinos'] #treinos,
+  [data-current-area='habilidades'] #habilidades, [data-current-area='magia'] #magia, [data-current-area='alquimia'] #alquimia,
+  [data-current-area='equipamento'] #equipamento, [data-current-area='progressao'] #progressao
+).sheet-section {
+  border-color: color-mix(in srgb, var(--warning) 35%, var(--border));
+  border-inline-start: 3px solid var(--warning);
+  background: color-mix(in srgb, var(--warning) 3%, var(--paper));
+  box-shadow: 0 .3rem 1.1rem color-mix(in srgb, var(--shadow) 70%, transparent);
+  > .section-heading h2 { color: var(--ink); }
+}
+
+/* Dark: the section that needs attention keeps the card surface; only its warm leading edge signals it. */
+[data-night-rpg]:not([data-color-mode='light']) :is(
+  [data-current-area='identidade'] #identidade, [data-current-area='atributos'] #atributos, [data-current-area='treinos'] #treinos,
+  [data-current-area='habilidades'] #habilidades, [data-current-area='magia'] #magia, [data-current-area='alquimia'] #alquimia,
+  [data-current-area='equipamento'] #equipamento, [data-current-area='progressao'] #progressao
+).sheet-section { background: var(--paper); border-color: var(--rule); border-inline-start-color: var(--warning); box-shadow: 0 1px 2px var(--shadow); }
+
+[data-night-rpg] .play-board {
+  #maleficio-jogo { --night-tone: var(--mech-hex); }
+  #marca-do-cacador-jogo { --night-tone: var(--mech-mark); }
+  #concentracao-jogo { --night-tone: var(--mech-focus); }
+  #forma-selvagem-jogo { --night-tone: var(--mech-wild); }
+  #virtuoso-jogo { --night-tone: var(--mech-virtuoso); }
+  :is(#forma-selvagem-jogo, #virtuoso-jogo) > .section-heading h2 > svg { color: var(--night-tone); }
+}
+[data-night-rpg] .play-board .sheet-section[data-active-effect] {
+  --play-effect-tone: var(--night-tone);
+  border-color: color-mix(in srgb, var(--night-tone) 42%, var(--paper));
+  background: color-mix(in srgb, var(--night-tone) 7%, var(--paper));
+
+  > .section-heading {
+    padding-block-end: calc(var(--play-section-inset) * .65);
+    border-bottom-color: color-mix(in srgb, var(--night-tone) 40%, var(--paper));
+    background: color-mix(in srgb, var(--night-tone) 27%, var(--paper));
+  }
+  > .section-heading h2 { color: color-mix(in srgb, var(--night-tone) var(--tone-title-strength), var(--tone-lift)); }
+  > .section-heading h2 > svg { color: var(--night-tone); }
+  > .section-heading .icon-action { color: var(--ink); }
+  .play-effect-target {
+    border-inline-start-color: var(--night-tone);
+    background: color-mix(in srgb, var(--night-tone) 11%, var(--paper));
+  }
+  .play-effect-target .quiet { color: color-mix(in srgb, var(--night-tone) 82%, var(--ink)); }
+}
+/* Concentration entries describe the sustained effect, so they take the section's arcane tone. */
+[data-night-rpg] #concentracao-jogo .play-condition-list > li:is([data-tone='violet'], [data-tone='magic']) { --condition-color: var(--mech-focus); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   2. ABILITY, SPELL AND FORMULA ROWS
+   Consumers: .text-blocks rows in Play (Habilidades, Feitiços, Fórmulas) and Edit (perk, spell and formula lists).
+   Canonical: raised informational row, bold name, quiet source, distinct open state.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] :is(.play-board, .editor-column) .text-blocks { gap: .32rem; }
+[data-night-rpg] :is(.play-board, .editor-column) .text-blocks > details {
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, var(--panel));
+  border-radius: .3rem;
+}
+[data-night-rpg] :is(.play-board, .editor-column) .text-blocks > details > summary > strong { color: var(--ink); font-weight: 700; }
+[data-night-rpg] :is(.play-board, .editor-column) .text-blocks > details > summary > small { color: var(--muted); font-weight: 600; }
+[data-night-rpg] :is(.play-board, .editor-column) .text-blocks > details > summary:hover { background: var(--hover); }
+[data-night-rpg] :is(.play-board, .editor-column) .text-blocks > details[open] {
+  background: var(--recess);
+  border-color: color-mix(in srgb, var(--border) 60%, var(--rule));
+}
+[data-night-rpg] .play-board #habilidades-jogo { border-color: color-mix(in srgb, var(--border) 55%, var(--rule)); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   3. CONDITION CHIPS
+   Consumers: Play Estados, GM inspector/participants (.gm-tags), Concentration list, add-condition dialog options.
+   Canonical: tinted pill in the condition's own colour (--cond* tokens via data-condition), soft boundary,
+   neutral removal control. Variant: conditions that stop the character acting get a stronger fill and edge.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] :is(.condition-chip, .play-condition-list > li) {
+  border-color: color-mix(in srgb, var(--condition-color) 24%, var(--paper));
+  background: color-mix(in srgb, var(--condition-color) 14%, var(--paper));
+}
+[data-night-rpg] :is(.play-condition-label, .gm-condition-name) { color: color-mix(in srgb, var(--condition-color) 78%, var(--ink)); }
+[data-night-rpg] :is(.play-condition-label, .gm-condition-name) svg { color: var(--condition-color); }
+[data-night-rpg] :is(.play-condition-list > li > button:not(.play-condition-label), .gm-condition-remove) { color: var(--muted); }
+[data-night-rpg] :is(.play-condition-list > li > button:not(.play-condition-label), .gm-condition-remove):hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--condition-color) 18%, transparent);
+}
+[data-night-rpg] :is(.play-condition-list, .gm-tags) button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; box-shadow: none; }
+[data-night-rpg] .condition-chip:is([data-condition='incapacitated'], [data-condition='paralyzed'], [data-condition='unconscious']) {
+  border-color: color-mix(in srgb, var(--condition-color) 45%, var(--paper));
+  background: color-mix(in srgb, var(--condition-color) 22%, var(--paper));
+  box-shadow: inset 3px 0 var(--condition-color);
+
+  :is(.play-condition-label, .gm-condition-name) { color: var(--ink); }
+}
+[data-night-rpg] .play-condition-options label { background: var(--recess); border-color: var(--rule); color: var(--ink); }
+[data-night-rpg] .play-condition-options label:hover { border-color: color-mix(in srgb, var(--condition-color) 50%, var(--rule)); }
+[data-night-rpg] .play-condition-options label:has(input:checked) {
+  background: color-mix(in srgb, var(--condition-color) 15%, var(--recess));
+  border-color: var(--condition-color);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   4. RESOURCE TILES
+   Consumers: Play Recursos tiles, Edit summary metrics.
+   Canonical: neutral parent; each tile tinted by its --res-* identity; values stay in ink.
+   ════════════════════════════════════════════════════════════════════════════ */
+/* Default tile tone sits on the parent so each tile's own identity always wins. */
+[data-night-rpg] :is(#recursos-jogo, .editor-summary-metrics) { --tile: var(--secondary); }
+[data-night-rpg] :is(.play-board #recursos-jogo .play-metric, .editor-summary-metrics > div) {
+  background: color-mix(in srgb, var(--tile) var(--tile-strength), var(--recess));
+  border: 1px solid color-mix(in srgb, var(--tile) 28%, var(--recess));
+}
+[data-night-rpg] { --tile-strength: 13%; }
+[data-night-rpg][data-color-mode='light'] { --tile-strength: 12%; }
+[data-night-rpg] :is(.metric-hp, [data-resource='hp']) { --tile: var(--res-hp); }
+[data-night-rpg] :is(.metric-mana, [data-resource='mana']) { --tile: var(--res-mana); }
+[data-night-rpg] :is(.metric-armor, [data-resource='armor']) { --tile: var(--res-armor); }
+[data-night-rpg] :is(.metric-luck, [data-resource='luck']) { --tile: var(--res-luck); }
+[data-night-rpg] .metric-fatigue { --tile: var(--res-fatigue); }
+[data-night-rpg] .metric-study { --tile: var(--res-study); }
+[data-night-rpg] :is(.play-board #recursos-jogo .play-metric, .editor-summary-metrics > div) {
+  dt { color: color-mix(in srgb, var(--tile) 78%, var(--ink)); font-weight: 700; }
+  dt svg { color: var(--tile); }
+  dd, dd strong { color: var(--ink); font-weight: 750; }
+  :is(.resource-cap, small) { color: var(--secondary); }
+}
+[data-night-rpg] .play-board #recursos-jogo {
+  .play-metric-steps button {
+    color: var(--tile);
+    background: color-mix(in srgb, var(--tile) 6%, var(--recess));
+    border-color: color-mix(in srgb, var(--tile) 42%, var(--recess));
+  }
+  .play-metric-steps button:enabled:hover { background: color-mix(in srgb, var(--tile) 18%, var(--recess)); }
+  .play-metric-steps button:disabled { color: var(--disabledInk); background: transparent; border-color: color-mix(in srgb, var(--tile) 26%, var(--recess)); }
+  .play-metric-steps button:focus-visible { outline-offset: 1px; }
+  .play-metric-edit { color: var(--tile); }
+  .play-metric:has(.play-metric-edit:is(:hover, :focus-visible)) { border-color: var(--tile); }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   5. BUTTONS AND CONTEXTUAL ACTIONS
+   Consumers: section-heading controls in Play, mechanic actions, MUI Buttons app-wide, calculator Cast, GM advice action.
+   Canonical: neutral bordered secondary control; MUI contained = primary.
+   Variants: mechanic action (--play-action-tone): available = tinted, active = filled, disabled = dashed.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] .play-board :is(.play-calculator-button, .play-condition-add, .inventory-shop-trigger) {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--border);
+}
+[data-night-rpg] .play-board :is(.play-calculator-button, .play-condition-add, .inventory-shop-trigger):hover:not(:disabled) { background: var(--hover); }
+[data-night-rpg] .play-board {
+  .play-rage-button { --play-action-tone: var(--mech-rage); }
+  .play-grab-button { --play-action-tone: var(--mech-brawl); }
+  .play-hex-button { --play-action-tone: var(--mech-hex); }
+  .play-mark-button { --play-action-tone: var(--mech-mark); }
+  .play-focus-button { --play-action-tone: var(--mech-focus); }
+  .play-craft-button { --play-action-tone: var(--mech-craft); }
+  .play-imbue-button { --play-action-tone: var(--mech-magic); }
+  .play-virtuoso-button { --play-action-tone: var(--mech-virtuoso); }
+  .play-breath-button:not([data-tone]) { --play-action-tone: var(--mech-draconic); }
+}
+[data-night-rpg] .play-board :is(.play-rage-button, .play-grab-button, .play-hex-button, .play-mark-button, .play-focus-button,
+  .play-craft-button, .play-imbue-button, .play-virtuoso-button, .play-breath-button) {
+  &:not([data-active='true'], :disabled) {
+    color: color-mix(in srgb, var(--play-action-tone) 80%, var(--ink));
+    background: color-mix(in srgb, var(--play-action-tone) 12%, var(--paper));
+    border-color: color-mix(in srgb, var(--play-action-tone) 58%, var(--paper));
+    > svg { color: var(--play-action-tone); }
+    &:hover { background: color-mix(in srgb, var(--play-action-tone) 20%, var(--paper)); }
+    &:active { background: color-mix(in srgb, var(--play-action-tone) 26%, var(--paper)); }
+  }
+  &[data-active='true']:not(:disabled) {
+    color: var(--on-tone);
+    background: var(--play-action-tone);
+    border-color: var(--play-action-tone);
+    > svg, .play-imbue-icon { color: inherit; }
+    &:hover { background: color-mix(in srgb, var(--play-action-tone) 88%, var(--tone-lift)); }
+  }
+  &:disabled {
+    color: var(--disabledInk);
+    background: var(--disabledSurface);
+    border: 1px dashed color-mix(in srgb, var(--play-action-tone, var(--border)) 40%, var(--border));
+    opacity: 1;
+    > svg { color: color-mix(in srgb, var(--play-action-tone, var(--disabledInk)) 55%, var(--disabledInk)); }
+  }
+}
+/* MUI v9 emits .MuiButton-contained.MuiButton-colorPrimary (not .MuiButton-containedPrimary). */
+[data-night-rpg] .MuiButton-contained.MuiButton-colorPrimary:not(.Mui-disabled) { font-weight: 750; }
+[data-night-rpg] .MuiButton-outlined:not(.Mui-disabled) { border-color: var(--border); }
+/* The shared focus ring is the only keyboard indicator; MUI's focus pulse would double it. */
+[data-night-rpg] .MuiButtonBase-root.Mui-focusVisible > .MuiTouchRipple-root { display: none; }
+/* Edit action hierarchy: per-field dice stay quiet, bulk assignment is a tinted secondary action,
+   and only the bulk/shop action of the section that needs attention gets the light filled treatment. */
+[data-night-rpg] .editor-grid .dice-button:not(:disabled) {
+  color: var(--secondary);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  > svg { color: var(--muted); }
+  &:hover { color: var(--ink); background: var(--hover); > svg { color: var(--ink); } }
+}
+[data-night-rpg] .editor-grid .dice-button[data-action='bulk']:not(:disabled) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  > svg { color: var(--accent); }
+}
+[data-night-rpg] .editor-grid .dice-button[data-action='clear']:not(:disabled) { border-color: transparent; }
+[data-night-rpg] :is([data-current-area='atributos'] #atributos, [data-current-area='treinos'] #treinos) .dice-button[data-action='bulk']:not(:disabled),
+[data-night-rpg] [data-current-area='equipamento'] #equipamento .inventory-shop-trigger:not(:disabled) {
+  color: var(--on-tone);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 750;
+  > svg { color: inherit; }
+  &:hover { background: color-mix(in srgb, var(--accent) 86%, var(--tone-lift)); }
+}
+/* Arcane primary actions (calculator Cast, GM recommended action) share the mechanic-action recipe. */
+[data-night-rpg] .spell-cast-primary:not(:disabled) {
+  color: var(--on-tone);
+  background: var(--mech-focus);
+  border-color: var(--mech-focus);
+  font-weight: 750;
+  &:hover { background: color-mix(in srgb, var(--mech-focus) 88%, var(--tone-lift)); }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   6. INPUTS, DROPDOWNS AND SELECTION MENUS
+   Consumers: native inputs/selects, MUI Select (SelectField, catalog pickers), MUI Menu (reference categories,
+   export, account, map), catalog options carrying class/pack/perk indicators.
+   Canonical: input surface + neutral boundary; menus on the elevated overlay surface; selected = selection
+   surface with accent edge; option indicators stay on the title line.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] :is(.editor-column, .guide-page, .library-page, .gm-workspace, .play-dialog .MuiDialogContent-root)
+  :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  background-color: var(--input);
+  border-color: var(--border);
+}
+[data-night-rpg] .editor-column :is(input, select, textarea):hover:not(:disabled) { border-color: var(--secondary); }
+[data-night-rpg] .field > :is(span, label):first-child, [data-night-rpg] label.field { color: var(--ink); }
+[data-night-rpg] .MuiMenu-paper, [data-night-rpg] .MuiPopover-paper:has(.MuiMenu-list) {
+  background: var(--elevation);
+  border: 1px solid var(--rule);
+  box-shadow: 0 12px 32px var(--shadow);
+}
+[data-night-rpg] .MuiMenuItem-root { color: var(--ink); }
+[data-night-rpg] .MuiMenuItem-root.Mui-selected { background: var(--selection); box-shadow: inset 3px 0 var(--accent); }
+/* Catalog options: title and every specialization indicator on one line; hint underneath. */
+[data-night-rpg] .catalog-option {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: .55rem;
+  row-gap: .1rem;
+
+  > strong { grid-column: 1; }
+  > .rule-markers, > .class-indicators { grid-column: 2; justify-self: start; gap: .4rem; }
+  > small { grid-column: 1 / -1; color: var(--secondary); }
+}
+[data-night-rpg] .catalog-option .reference-marker svg { width: 16px; height: 16px; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   7. DIALOGS AND OVERLAYS
+   Consumers: every PlayDialog (63 inventoried), reference/GM library detail dialogs.
+   Canonical: elevated paper, header band, quiet body, separated footer, single focus ring.
+   Variants: [data-mechanic] (header + primary in the mechanic's colour), [data-critical] (red edge + marker).
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] .play-dialog .MuiDialog-paper { border: 1px solid var(--rule); box-shadow: 0 16px 48px var(--shadow); }
+[data-night-rpg] .play-dialog .play-dialog-heading { background: var(--dialogHeader); border-bottom: 1px solid var(--rule); }
+[data-night-rpg] .play-dialog:not([data-mechanic]) .play-dialog-heading h2 { color: var(--ink); }
+[data-night-rpg] .play-dialog .MuiDialogContent-root { color: var(--ink); }
+[data-night-rpg] .play-dialog .MuiDialogContent-root .quiet { color: var(--secondary); }
+[data-night-rpg] .play-dialog .MuiDialogContent-root .warning {
+  padding: .35rem .55rem;
+  border-inline-start: 3px solid var(--warning);
+  border-radius: .2rem;
+  background: color-mix(in srgb, var(--warning) 9%, var(--paper));
+}
+[data-night-rpg] .play-dialog .MuiDialogActions-root {
+  border-top: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--recess) 60%, var(--elevation));
+}
+[data-night-rpg] .play-dialog .MuiDialogActions-root .MuiButton-text { color: var(--secondary); }
+[data-night-rpg] .play-dialog .MuiDialogActions-root .MuiButton-contained.MuiButton-colorError:not(.Mui-disabled) { background: var(--error); color: var(--on-tone); }
+[data-night-rpg] .play-dialog-heading .icon-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; box-shadow: none; }
+
+[data-night-rpg] .play-dialog {
+  &[data-mechanic='magic'], &[data-mechanic='focus'] { --dialog-tone: var(--mech-focus); }
+  &[data-mechanic='hex'] { --dialog-tone: var(--mech-hex); }
+  &[data-mechanic='mark'] { --dialog-tone: var(--mech-mark); }
+  &[data-mechanic='craft'] { --dialog-tone: var(--mech-craft); }
+  &[data-mechanic='wild'] { --dialog-tone: var(--mech-wild); }
+  &[data-mechanic='virtuoso'] { --dialog-tone: var(--mech-virtuoso); }
+}
+[data-night-rpg] .play-dialog[data-mechanic] {
+  .play-dialog-heading {
+    background: color-mix(in srgb, var(--dialog-tone) 20%, var(--elevation));
+    border-bottom-color: color-mix(in srgb, var(--dialog-tone) 40%, var(--rule));
+    box-shadow: inset 0 3px var(--dialog-tone);
+  }
+  .play-dialog-heading h2 { color: color-mix(in srgb, var(--dialog-tone) var(--tone-title-strength), var(--tone-lift)); }
+  .MuiDialogActions-root .MuiButton-contained.MuiButton-colorPrimary:not(.Mui-disabled) {
+    color: var(--on-tone);
+    background: var(--dialog-tone);
+    box-shadow: none;
+    &:hover { background: color-mix(in srgb, var(--dialog-tone) 88%, var(--tone-lift)); }
+  }
+}
+[data-night-rpg] .play-dialog[data-critical] .play-dialog-heading { box-shadow: inset 0 3px var(--error); }
+[data-night-rpg] .play-dialog[data-critical] .play-dialog-heading h2::before {
+  content: '';
+  display: inline-block;
+  width: .55rem;
+  height: .55rem;
+  margin-inline-end: .5rem;
+  border-radius: 50%;
+  background: var(--error);
+  vertical-align: .2em;
+}
+[data-night-rpg] :is(.reference-dialog, .gm-library-dialog) .MuiDialog-paper { border: 1px solid var(--rule); box-shadow: 0 16px 48px var(--shadow); }
+[data-night-rpg] .reference-dialog-title { background: var(--dialogHeader); border-bottom: 1px solid var(--rule); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   8. TOOLTIPS
+   Consumers: HelperText (every rule tooltip, condition rules, markers).
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] .helper-text.MuiTooltip-tooltip {
+  background: var(--dialogHeader);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 18px var(--shadow);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   9. MECHANICAL MODIFIERS
+   Consumers: Resistências/Perícias modifier lists, signed deltas (saves, Sneak Attack, Ranged critical),
+   conditional attack blocks, Sneak Attack and imbue tags.
+   Canonical: compact list, fixed icon column, semantic source name, neutral description.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] .play-rule-notes {
+  gap: .24rem;
+  line-height: 1.37;
+  border-inline-start-color: color-mix(in srgb, var(--rule) 80%, var(--paper));
+}
+[data-night-rpg] .play-rule-notes > li { color: var(--ink); }
+[data-night-rpg] .play-rule-notes > li > strong { color: var(--ink); font-weight: 700; }
+[data-night-rpg] .play-rule-notes > li[data-condition] > strong { color: color-mix(in srgb, var(--condition-color) 80%, var(--ink)); }
+[data-night-rpg] .play-rule-notes > li > strong > svg {
+  width: .9rem;
+  height: .9rem;
+  margin-inline-end: .38rem;
+  vertical-align: -.12rem;
+  color: var(--condition-color);
+}
+@media (min-width: 48rem) {
+  [data-night-rpg] .play-rule-notes > li[data-condition] { padding-inline-start: 1.28rem; text-indent: -1.28rem; }
+}
+@media (max-width: 47.99rem) { [data-night-rpg] .play-rule-notes { line-height: 1.35; } }
+[data-night-rpg] .play-skill-notes { margin: 0 0 .55rem; }
+
+[data-night-rpg] .play-board [data-mechanical-delta] {
+  padding-inline: .22rem;
+  border-radius: .2rem;
+  color: var(--delta-ink);
+  background: color-mix(in srgb, var(--delta-ink) 14%, var(--paper));
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+[data-night-rpg] .play-board [data-mechanical-delta='benefit'] { --delta-ink: var(--success); }
+[data-night-rpg] .play-board [data-mechanical-delta='penalty'] { --delta-ink: var(--metricHp); }
+
+[data-night-rpg] .play-attack-modifier {
+  --modifier-tone: var(--mech-rage);
+  display: grid;
+  gap: .12rem;
+  padding: .38rem .6rem;
+  border-inline-start: 3px solid var(--modifier-tone);
+  border-radius: .25rem;
+  background: color-mix(in srgb, var(--modifier-tone) 8%, var(--paper));
+  line-height: 1.35;
+}
+[data-night-rpg] .play-attack-modifier-lead { color: var(--ink); }
+[data-night-rpg] .play-attack-modifier-lead > svg { margin-inline-end: .3rem; vertical-align: -.12rem; color: var(--modifier-tone); }
+[data-night-rpg] .play-attack-modifier-lead > strong { color: color-mix(in srgb, var(--modifier-tone) 70%, var(--ink)); }
+[data-night-rpg] .play-attack-modifier-rule { color: var(--secondary); }
+/* Inline effect tags share one anatomy; each takes its mechanic's tone. */
+[data-night-rpg] :is(.play-attack-sneak, .play-attack-imbue) {
+  padding: 0 .35rem;
+  border-radius: .2rem;
+  color: color-mix(in srgb, var(--tag-tone) 78%, var(--ink));
+  background: color-mix(in srgb, var(--tag-tone) 13%, var(--paper));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+[data-night-rpg] .play-attack-sneak { --tag-tone: var(--mech-rage); }
+[data-night-rpg] .play-attack-imbue { --tag-tone: var(--mech-magic); }
+[data-night-rpg] button.play-attack-sneak {
+  border: 1px solid color-mix(in srgb, var(--tag-tone) 35%, transparent);
+  &:hover { background: color-mix(in srgb, var(--tag-tone) 22%, var(--paper)); }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   10. ATTACK ROWS
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] .play-board .play-attacks {
+  .play-attack-title .reference-marker svg { width: 17px; height: 17px; }
+  .play-attack-damage strong {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.3rem;
+    padding: .12rem .42rem;
+    border: 1px solid var(--rule);
+    border-radius: .3rem;
+    background: var(--elevation);
+    color: var(--ink);
+    font-size: 1.02rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .play-attack-checks { color: var(--secondary); }
+  .play-attack-checks strong { color: var(--ink); }
+  .play-attack-damage .play-attack-roll:hover strong { border-color: var(--secondary); background: var(--hover); }
+  .play-attack-checks .play-attack-roll:hover { color: var(--ink); }
+  > li[data-imbued] {
+    margin-inline: -.45rem;
+    padding-inline: .45rem;
+    border-radius: .28rem;
+    background: color-mix(in srgb, var(--mech-magic) 8%, var(--paper));
+    box-shadow: inset 3px 0 var(--mech-magic);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   11. PARTICIPANT CARDS (GM Desk)
+   Consumers: protagonists, enemies and NPCs/allies (.gm-enemy inside [data-roster]), selected participant inspector.
+   Canonical: neutral row with a quiet roster edge. Variants: [data-roster] tone; [data-selected] stronger edge + tint.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] .gm-workspace {
+  [data-roster='hero'] { --roster: var(--roster-hero); }
+  [data-roster='enemy'] { --roster: var(--roster-enemy); }
+  [data-roster='ally'] { --roster: var(--roster-ally); }
+  [data-roster] > .gm-panel-heading h2 > svg { color: var(--roster); }
+  [data-roster] .gm-enemy { box-shadow: inset 3px 0 color-mix(in srgb, var(--roster) 38%, var(--paper)); }
+  [data-roster] .gm-enemy[data-selected='true'] {
+    background: color-mix(in srgb, var(--roster) 10%, var(--paper));
+    border-color: color-mix(in srgb, var(--roster) 70%, var(--paper));
+    box-shadow: inset 3px 0 var(--roster);
+  }
+  .gm-panel { border-color: var(--rule); }
+  .gm-panel-heading { border-bottom-color: color-mix(in srgb, var(--rule) 80%, var(--paper)); }
+  .gm-inspector-heading { background: var(--elevation); }
+  .gm-inspector-name h3 { color: var(--ink); }
+  :is(.gm-advice-facts, .gm-inspector-facts) dd { color: var(--ink); font-weight: 750; font-variant-numeric: tabular-nums; }
+  .gm-inspector-resources .gm-hp output > strong { color: var(--ink); font-weight: 800; }
+  .gm-tactical-advice {
+    padding-inline-start: .6rem;
+    border-inline-start: 3px solid var(--mech-focus);
+    border-radius: .25rem;
+    background: color-mix(in srgb, var(--mech-focus) 6%, var(--paper));
+  }
+  .gm-tactical-advice[data-blocked] { border-inline-start-color: var(--border); background: var(--paper); }
+  .gm-action-recommendation > h4 { color: color-mix(in srgb, var(--mech-focus) 75%, var(--ink)); }
+  .gm-advice-action {
+    padding-inline: .4rem;
+    border-radius: .28rem;
+    color: color-mix(in srgb, var(--mech-focus) 80%, var(--ink));
+    background: color-mix(in srgb, var(--mech-focus) 13%, var(--paper));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mech-focus) 55%, var(--paper));
+    text-decoration: none;
+    &:hover { background: color-mix(in srgb, var(--mech-focus) 21%, var(--paper)); }
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   12. REFERENCE CARDS AND CATALOG NAVIGATION
+   Consumers: all nine ReferenceCard catalogs (player and GM). Catalog colour lives only in header/navigation.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] {
+  [data-catalog='spells'] { --cat: var(--cat-spells); }
+  [data-catalog='perks'] { --cat: var(--cat-perks); }
+  [data-catalog='alchemy'] { --cat: var(--cat-alchemy); }
+  [data-catalog='classes'] { --cat: var(--cat-classes); }
+  [data-catalog='ancestries'] { --cat: var(--cat-ancestries); }
+  [data-catalog='bestiary'] { --cat: var(--cat-bestiary); }
+  [data-catalog='magic-items'] { --cat: var(--cat-magic-items); }
+  [data-catalog='tables'] { --cat: var(--cat-tables); }
+  .library-header:has(.reference-nav [aria-current][data-catalog='spells']) { --cat: var(--cat-spells); }
+  .library-header:has(.reference-nav [aria-current][data-catalog='perks']) { --cat: var(--cat-perks); }
+  .library-header:has(.reference-nav [aria-current][data-catalog='alchemy']) { --cat: var(--cat-alchemy); }
+  .library-header:has(.reference-nav [aria-current][data-catalog='classes']) { --cat: var(--cat-classes); }
+  .library-header:has(.reference-nav [aria-current][data-catalog='ancestries']) { --cat: var(--cat-ancestries); }
+  .library-header:has(.reference-nav [aria-current][data-catalog='bestiary']) { --cat: var(--cat-bestiary); }
+
+  .reference-nav [data-catalog] svg { color: color-mix(in srgb, var(--cat) 70%, var(--muted)); }
+  .reference-nav [data-catalog][aria-current] {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--cat) 16%, var(--paper));
+    box-shadow: inset 0 -2px var(--cat);
+    svg { color: var(--cat); }
+  }
+  .reference-category-menu [data-catalog] svg:first-child { color: var(--cat); }
+  :is(.library-header:has(.reference-nav [aria-current][data-catalog]), .reference-category-header[data-catalog]) .library-mark {
+    color: var(--cat, var(--accent));
+    border-color: color-mix(in srgb, var(--cat, var(--accent)) 45%, var(--paper));
+    background: color-mix(in srgb, var(--cat, var(--accent)) 10%, var(--paper));
+  }
+}
+@media (min-width: 42.01rem) {
+  [data-night-rpg] .reference-grid .reference-card,
+  [data-night-rpg] :is(#referencia-talentos, #referencia-ancestralidades) .reference-grid .reference-card {
+    min-block-size: auto;
+    padding: .8rem 2.9rem .85rem .95rem;
+    border: 1px solid color-mix(in srgb, var(--rule) 85%, var(--paper));
+    border-radius: .4rem;
+    background: var(--paper);
+    box-shadow: none;
+  }
+  [data-night-rpg] .reference-grid .reference-card:is(:hover, :focus-within) {
+    border-color: color-mix(in srgb, var(--border) 70%, var(--rule));
+    background: var(--panel);
+  }
+}
+/* Below 42rem every catalog uses the product's divided-list layout. */
+@media (max-width: 42rem) {
+  [data-night-rpg] .reference-grid .reference-card { border-inline-start: 0; }
+  [data-night-rpg] .reference-grid .reference-card:is(:hover, :focus-within) { background: var(--hover); }
+}
+[data-night-rpg] .reference-card {
+  .reference-title-line { flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; }
+  .reference-card-title { color: var(--ink); font-size: 1.5rem; line-height: 1.12; white-space: normal; overflow-wrap: anywhere; }
+  .rule-markers { gap: .4rem; }
+  .reference-marker svg { width: 16px; height: 16px; stroke-width: 2.3; }
+  .reference-card-prerequisites { margin-block-start: .4rem; }
+  .reference-preview { margin-block-start: .45rem; color: color-mix(in srgb, var(--secondary) 55%, var(--ink)); }
+  .reference-metadata { margin-block-start: .5rem; color: var(--secondary); font-size: .82rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .reference-card-action { color: var(--muted); }
+  &:is(:hover, :focus-within) .reference-card-action { color: var(--ink); }
+  .reference-card-action:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+}
+[data-night-rpg] .perk-requirement-chip { background: var(--recess); border-color: var(--rule); color: var(--ink); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   13. SCREEN-SPECIFIC SURFACES (Edit, Guides, calculator, global navigation)
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] .quiet { color: var(--secondary); }
+[data-night-rpg] .masthead { background: var(--cover); border-bottom: 1px solid var(--rule); }
+[data-night-rpg] .main-nav a[aria-current] { color: var(--ink); background: var(--selection); box-shadow: inset 0 -2px var(--accent); }
+[data-night-rpg] aside.editor-summary { background: var(--elevation); border-color: var(--rule); }
+[data-night-rpg] .character-sheet .stat-cell {
+  background: var(--recess);
+  border-color: var(--rule);
+  border-top: 2px solid var(--border);
+  > :first-child { color: var(--ink); font-variant-numeric: tabular-nums; }
+  /* Unassigned: a quiet placeholder instead of a heavy dash. */
+  &[data-empty] > :first-child { color: color-mix(in srgb, var(--muted) 55%, transparent); font-weight: 500; }
+  /* Class key attributes: a restrained accent rule and label, no fill. */
+  /* Class key attributes "wake up" in their own canonical colour: melee, finesse, ranged, charm, will and the elf's luck. */
+  &[data-stat='might'] { --stat-tone: var(--c-might); }
+  &[data-stat='dexterity'] { --stat-tone: var(--c-dexterity); }
+  &[data-stat='awareness'] { --stat-tone: var(--c-awareness); }
+  &[data-stat='presence'] { --stat-tone: var(--c-presence); }
+  &[data-stat='reason'] { --stat-tone: var(--c-reason); }
+  &[data-stat='luck'] { --stat-tone: var(--c-luck); }
+  &[data-key] {
+    border-color: color-mix(in srgb, var(--stat-tone) 35%, var(--rule));
+    border-top: 3px solid var(--stat-tone);
+    background: color-mix(in srgb, var(--stat-tone) 7%, var(--recess));
+  }
+  &[data-key]:not([data-empty]) > :first-child { color: color-mix(in srgb, var(--stat-tone) 55%, var(--ink)); }
+  &[data-key] .attribute-hint { color: var(--stat-tone); font-weight: 800; }
+}
+/* The values still to place read as tokens; used ones recede. */
+[data-night-rpg] .attribute-budget > span {
+  min-inline-size: 1.6rem;
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  color: var(--ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+[data-night-rpg] .attribute-budget > [data-used] { border-color: transparent; background: transparent; color: color-mix(in srgb, var(--muted) 60%, transparent); text-decoration: line-through; }
+
+[data-night-rpg] .guide-page {
+  .guide-index { background: var(--paper); border-color: var(--rule); }
+  .guide-index p { color: var(--guide-accent); letter-spacing: .02em; }
+  .guide-index a { color: var(--secondary); border-inline-start-width: 3px; }
+  .guide-index a:is(:hover, :focus-visible) { color: var(--ink); background: var(--hover); border-color: var(--border); }
+  .guide-index a[aria-current] { color: var(--ink); background: color-mix(in srgb, var(--guide-accent) 14%, var(--paper)); border-color: var(--guide-accent); }
+  .guide-start {
+    background: color-mix(in srgb, var(--guide-accent) 7%, var(--paper));
+    border-color: color-mix(in srgb, var(--guide-accent) 32%, var(--paper));
+    border-inline-start: 3px solid var(--guide-accent);
+  }
+  .guide-start a { color: color-mix(in srgb, var(--guide-accent) 70%, var(--ink)); }
+  .guide-start p { color: var(--secondary); }
+  .guide-category h2 { color: var(--ink); padding-bottom: .3rem; border-bottom: 1px solid var(--rule); }
+  .guide-category:target h2 { color: var(--guide-accent); }
+  .guide-topics { background: var(--paper); border-color: var(--rule); overflow: hidden; }
+  .guide-topic > summary { font-family: var(--serif); font-size: 1.18rem; font-weight: 600; color: var(--ink); }
+  .guide-topic > summary:is(:hover, :focus-visible) { color: var(--ink); background: var(--hover); }
+  .guide-topic[open] { background: var(--recess); }
+  .guide-topic[open] > summary { color: var(--ink); background: color-mix(in srgb, var(--guide-accent) 10%, var(--paper)); box-shadow: inset 3px 0 var(--guide-accent); }
+  .guide-text { color: var(--ink); line-height: 1.62; }
+  .guide-text > :is(p, .guide-rule) { max-width: 70ch; }
+  .guide-rule h3 { color: color-mix(in srgb, var(--guide-accent) 72%, var(--ink)); font-size: .82rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .guide-text strong { color: var(--ink); }
+  .guide-table thead { background: color-mix(in srgb, var(--guide-accent) 12%, var(--paper)); color: var(--ink); }
+  .guide-results { color: var(--secondary); }
+}
+
+[data-night-rpg] .spell-calculator-pool {
+  padding: .45rem .65rem;
+  border-radius: .3rem;
+  background: color-mix(in srgb, var(--mech-focus) 10%, var(--recess));
+  border: 1px solid color-mix(in srgb, var(--mech-focus) 28%, var(--rule));
+  strong { color: var(--res-mana); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+}
+[data-night-rpg] .spell-calculator-cost {
+  padding: .5rem .7rem;
+  border-radius: .3rem;
+  background: var(--recess);
+  border: 1px solid color-mix(in srgb, var(--mech-focus) 35%, var(--rule));
+  :is(dd, strong) { color: var(--ink); font-variant-numeric: tabular-nums; }
+}
+[data-night-rpg] .calculator-spell-description { background: transparent; border-color: color-mix(in srgb, var(--rule) 80%, var(--paper)); }
+[data-night-rpg] .calculator-spell-description > summary { color: var(--secondary); font-weight: 650; }
+
+/* Resistances: a restrained semantic foreground on the label and icon; the number stays neutral and readable. */
+[data-night-rpg] :is(.save-grid, .gm-inspector-facts) {
+  [data-save='endure'] { --save-tone: var(--save-endure); }
+  [data-save='reflex'] { --save-tone: var(--save-reflex); }
+  [data-save='will'] { --save-tone: var(--save-will); }
+  :is([data-save] .tip-trigger > span, .save-label) { color: color-mix(in srgb, var(--save-tone) 72%, var(--ink)); font-weight: 650; }
+  [data-save] .save-icon { color: var(--save-tone); }
+  [data-save] .tip-trigger > strong { color: var(--ink); }
+}
+/* Movement stays neutral: the time-scale icon carries the distinction. */
+[data-night-rpg] .speed-grid {
+  dt { color: var(--secondary); }
+  .speed-icon { color: color-mix(in srgb, var(--secondary) 80%, var(--ink)); }
+  dd > strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  dd > small { color: var(--muted); }
+}
+
+/* Edit grouping: a choice field and the description of what it selected read as one unit, not two boxes. */
+[data-night-rpg] :is(.perk-picker, .spell-picker, .formula-picker):has(> .text-blocks > details, > .catalog-detail) {
+  padding: .5rem .55rem .45rem;
+  border: 1px solid var(--rule);
+  border-radius: .45rem;
+  background: color-mix(in srgb, var(--recess) 70%, var(--paper));
+  > :is(.text-blocks, .catalog-detail) { margin-top: .35rem; }
+  > :is(.text-blocks > details, .catalog-detail) {
+    border: 0;
+    border-inline-start: 2px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+    border-radius: 0 .3rem .3rem 0;
+    background: transparent;
+  }
+}
+
+/* Editing an established character is review, not a guided walk: no completion edges and no receding sections.
+   The current-section highlight still appears if an edit leaves something outstanding. */
+[data-night-rpg] .editor-grid[data-editing='established'] .editor-column .sheet-section[data-complete='true'] { border-inline-start-color: transparent; }
+[data-night-rpg] .editor-grid[data-editing='established'] .editor-column .sheet-section[data-complete='false'] > .section-heading h2 { color: var(--ink); }
+
+/* Level advancement reuses the Edit anatomy: resource-tinted gains, quiet randomizers, grouped choices. */
+[data-night-rpg] .advance-gains > div {
+  border-color: color-mix(in srgb, var(--tile, var(--border)) 40%, var(--rule));
+  background: color-mix(in srgb, var(--tile, transparent) 9%, var(--recess));
+  &[data-resource='load'] { --tile: var(--res-armor); }
+  &[data-resource='sneak'] { --tile: var(--mech-rage); }
+  dt { color: color-mix(in srgb, var(--tile, var(--secondary)) 75%, var(--ink)); font-weight: 650; }
+  dd strong { color: var(--ink); }
+}
+[data-night-rpg] .play-dialog .dice-button:not(:disabled) {
+  color: var(--secondary);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  > svg { color: var(--muted); }
+  &:hover { color: var(--ink); background: var(--hover); }
+}
+[data-night-rpg] .play-dialog :is(.advance-perk, #advance-spell, [id^='advance-spell']):has(.text-blocks > details, .catalog-detail) {
+  padding: .5rem .55rem .45rem;
+  border: 1px solid var(--rule);
+  border-radius: .45rem;
+  background: color-mix(in srgb, var(--recess) 70%, var(--paper));
+  :is(.text-blocks > details, .catalog-detail) {
+    border: 0;
+    border-inline-start: 2px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+    border-radius: 0 .3rem .3rem 0;
+    background: transparent;
+  }
+}
+
+/* Training stars, "gold and blue": fixed = gold, assigned free = blue, available = blue outline, unavailable = grey outline. */
+[data-night-rpg] {
+  --train-granted: #e5c07b;
+  --train-free: #7aa2f7;
+}
+[data-night-rpg][data-color-mode='light'] {
+  --train-granted: #7A540E;
+  --train-free: #2C59A8;
+}
+[data-night-rpg] :is(.skill-training-star, .skill-training-budget) { color: var(--train-free); }
+[data-night-rpg] .skill-training-star:has(input:checked:disabled) { color: var(--train-granted); }
+[data-night-rpg] .skill-training-star input:checked + svg { fill: currentColor; }
+[data-night-rpg] .skill-training-star input:not(:checked):not(:disabled) + svg { color: color-mix(in srgb, var(--train-free) 75%, transparent); }
+[data-night-rpg] .skill-training-star input:disabled:not(:checked) + svg { color: var(--muted); opacity: .45; }
+/* Light mode, Trainings and Skills only: antique gold for fixed training, petrol blue for free choices, a visible
+   slate outline for open slots, quieter row dividers and firmer skill values. Hues follow the owner's palette, darkened
+   just enough for 3:1 against the light surfaces. */
+[data-night-rpg][data-color-mode='light'] {
+  --skill-fixed: #987635; --skill-free: #38768B; --skill-open: #707D86; --skill-divider: #C5CDD3;
+  :is(.skill-training-star, .skill-training-budget) { color: var(--skill-free); }
+  .skill-training-star:has(input:checked:disabled) { color: var(--skill-fixed); }
+  .skill-training-star input:not(:checked):not(:disabled) + svg { color: var(--skill-open); }
+  .skill-training-star input:disabled:not(:checked) + svg { color: var(--skill-open); opacity: .5; }
+  .sheet-skill-star { color: var(--skill-fixed); }
+  .play-skill-list > li { border-bottom-color: var(--skill-divider); }
+  .skill-training-table :is(tr, td) { border-color: var(--skill-divider); }
+  .play-skill-list .skill-difficulty { font-weight: 800; color: var(--ink); }
+  .skill-training-table td:last-child { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   14. CATALOG CHOOSER (Edit: spells, perks…)
+   Reuses Reference cards. Empty = an inviting "choose" field; chosen = the Play-style row + Change.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] .catalog-chooser { display: grid; gap: .35rem; }
+[data-night-rpg] .catalog-chooser-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2rem; }
+[data-night-rpg] .catalog-chooser-label { font-weight: 700; color: var(--ink); }
+[data-night-rpg] .catalog-chooser-actions { display: flex; align-items: center; gap: .3rem; }
+[data-night-rpg] .catalog-chooser-actions .dice-button { min-inline-size: 2.25rem; min-block-size: 2.1rem; justify-content: center; padding: 0 .4rem; }
+[data-night-rpg] .catalog-chooser-change {
+  display: inline-flex; align-items: center; gap: .3rem;
+  min-block-size: 2.1rem; padding: 0 .6rem;
+  border: 1px solid var(--border); border-radius: .35rem;
+  background: var(--paper); color: var(--ink); font: 700 .85rem/1 var(--sans);
+  &:hover:not(:disabled) { background: var(--hover); }
+}
+[data-night-rpg] .catalog-chooser-empty {
+  display: flex; align-items: center; gap: .55rem;
+  inline-size: 100%; min-block-size: 3rem; padding: .5rem .8rem;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius: .45rem;
+  background: color-mix(in srgb, var(--accent) 7%, var(--input, var(--paper)));
+  color: var(--ink); font: 700 .98rem/1.2 var(--sans); text-align: start;
+  > svg { color: var(--accent); flex: none; }
+  > small { margin-inline-start: auto; color: var(--muted); font-weight: 600; }
+  &:hover:not(:disabled) { border-style: solid; background: color-mix(in srgb, var(--accent) 13%, var(--paper)); }
+  &:disabled { opacity: .6; }
+}
+[data-night-rpg] .catalog-chooser-selected > :is(.text-blocks, details) { margin: 0; }
+/* Dialog: a fixed-size catalog browser. Header, search, filters and status stay put; only the results and details scroll.
+   Wide screens add a detail panel beside the list (master-detail); narrower ones show the details in place of the list. */
+[data-night-rpg] .catalog-chooser-dialog {
+  .MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
+    inline-size: min(62rem, calc(100vw - 2rem)); max-inline-size: none;
+    block-size: min(46rem, calc(100dvh - 3rem)); max-block-size: none; margin: 1.5rem;
+  }
+  .MuiDialog-paper:not(.MuiDialog-paperFullScreen):has(.catalog-chooser-body[data-split]) {
+    inline-size: min(86rem, calc(100vw - 3rem)); block-size: min(52rem, calc(100dvh - 3rem));
+  }
+  .MuiDialogContent-root { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; padding-block-end: 0; }
+}
+[data-night-rpg] .catalog-chooser-body {
+  flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column;
+  &[data-split] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 31rem); gap: 1rem; }
+}
+[data-night-rpg] .catalog-chooser-browse { display: flex; flex-direction: column; gap: .7rem; min-block-size: 0; &[hidden] { display: none; } }
+[data-night-rpg] .catalog-chooser-tools { flex: none; display: grid; gap: .55rem; }
+/* Filter toolbar: search plus one compact multi-select menu per group; active filters live on the status line. */
+[data-night-rpg] .catalog-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+[data-night-rpg] .catalog-chooser-search {
+  position: relative; flex: 1 1 16rem; min-inline-size: 0; margin: 0;
+  > svg { position: absolute; inset-inline-start: .7rem; inset-block-start: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+  input { inline-size: 100%; min-block-size: 2.5rem; padding-inline-start: 2.2rem; }
+}
+[data-night-rpg] .catalog-filter-menus { display: flex; flex-wrap: wrap; gap: .35rem; }
+[data-night-rpg] .catalog-filter-menu {
+  display: inline-flex; align-items: center; gap: .35rem; min-block-size: 2.5rem; padding: 0 .55rem 0 .75rem;
+  border: 0; border-radius: .4rem; background: var(--recess); color: var(--ink); font: 700 .85rem/1 var(--sans); white-space: nowrap;
+  > svg { color: var(--muted); transition: rotate .15s; }
+  &[aria-expanded='true'] > svg { rotate: 180deg; }
+  &:hover { background: var(--hover); }
+  &[data-active] { background: color-mix(in srgb, var(--focus) 16%, var(--recess)); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+[data-night-rpg] .catalog-filter-count {
+  display: inline-grid; place-items: center; min-inline-size: 1.25rem; block-size: 1.25rem; padding: 0 .3rem;
+  border-radius: 999px; background: var(--focus); color: var(--on-tone); font: 800 .72rem/1 var(--sans); font-variant-numeric: tabular-nums;
+}
+[data-night-rpg] .catalog-filter-icon { display: inline-flex; .rule-markers { gap: 0; } svg { inline-size: 15px; block-size: 15px; } }
+/* The menu is portalled to the body, so it is themed from the document root rather than from the dialog. */
+[data-night-rpg] .catalog-filter-popup {
+  .MuiPaper-root { min-inline-size: 15rem; max-block-size: min(24rem, 60dvh); border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+  .MuiMenuItem-root { gap: .5rem; min-block-size: 2.4rem; font: 650 .88rem/1.2 var(--sans); }
+  .MuiMenuItem-root[aria-checked='true'] { font-weight: 750; }
+  .MuiMenuItem-root.Mui-focusVisible { outline: 2px solid var(--focus); outline-offset: -2px; }
+}
+[data-night-rpg] .catalog-filter-check {
+  display: inline-grid; place-items: center; inline-size: 1.05rem; block-size: 1.05rem; flex: none;
+  border: 1.5px solid var(--muted); border-radius: .25rem;
+  [aria-checked='true'] > & { border-color: var(--focus); background: var(--focus); color: var(--on-tone); }
+}
+[data-night-rpg] .catalog-filter-option { flex: 1; }
+[data-night-rpg] .catalog-filter-option-count { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+/* Status line: active filters on the left (wrapping when many), count and reset on the right. */
+[data-night-rpg] .catalog-chooser-status { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; min-block-size: 1.9rem; }
+[data-night-rpg] .catalog-chooser-active { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; flex: 1 1 auto; min-inline-size: 0; }
+[data-night-rpg] .catalog-chooser-active-chip {
+  display: inline-flex; align-items: center; gap: .3rem; block-size: 1.75rem; padding: 0 .4rem 0 .5rem;
+  border: 0; border-radius: 999px; background: color-mix(in srgb, var(--focus) 18%, var(--paper));
+  color: var(--ink); font: 700 .78rem/1 var(--sans); white-space: nowrap;
+  > svg:last-child { color: var(--secondary); }
+  &:hover { background: color-mix(in srgb, var(--focus) 28%, var(--paper)); > svg:last-child { color: var(--ink); } }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+[data-night-rpg] .catalog-chooser-count { margin: 0 0 0 auto; color: var(--secondary); font: 650 .8rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+[data-night-rpg] .catalog-chooser-reset { font-size: .82rem; &[data-idle] { visibility: hidden; } }
+[data-night-rpg] .catalog-chooser-results {
+  flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+  margin-inline: -.25rem; padding: .25rem .25rem 1rem;
+}
+[data-night-rpg] .catalog-chooser-none {
+  display: grid; justify-items: center; align-content: center; gap: .4rem; min-block-size: 100%;
+  color: var(--secondary); text-align: center; > p { margin: 0; }
+}
+[data-night-rpg] .catalog-chooser-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); align-items: stretch; gap: .6rem;
+  margin: 0; padding: 0; list-style: none;
+}
+/* Cards share one anatomy: title, prerequisites, a readable preview, facts, then the Rules / Choose row on the bottom edge. */
+[data-night-rpg] .catalog-chooser-grid .reference-card {
+  display: flex; flex-direction: column; gap: .35rem; position: relative;
+  min-block-size: 0; padding: .7rem .8rem .6rem;
+  border: 1px solid var(--rule); border-radius: .45rem; background: var(--paper);
+  .reference-title-line { display: flex; align-items: center; gap: .4rem; padding: 0; }
+  .reference-card-title { font: 750 1.02rem/1.25 var(--sans); color: var(--ink); }
+  .reference-preview {
+    margin: 0; color: var(--ink); font-size: .88rem; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .reference-metadata { color: var(--secondary); font-size: .8rem; }
+  cursor: pointer;
+  &:hover { border-color: var(--border); }
+  /* Assigned choice: a green edge (matches "Escolha atual"). Inspected entry: the focus-blue frame tied to the detail panel. */
+  &[data-selected] { box-shadow: inset 3px 0 var(--success); }
+  &[data-inspected] { border-color: var(--focus); background: color-mix(in srgb, var(--focus) 9%, var(--paper)); box-shadow: 0 0 0 1px var(--focus); }
+  &[data-selected][data-inspected] { box-shadow: inset 3px 0 var(--success), 0 0 0 1px var(--focus); }
+  &:has(.reference-card-read:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  &[data-unavailable] { background: var(--recess); .reference-card-title, .reference-preview { opacity: .7; } }
+}
+[data-night-rpg] .reference-card-select {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  margin-block-start: auto; padding-block-start: .45rem; border-block-start: 1px solid var(--rule);
+}
+[data-night-rpg] .reference-card-read {
+  display: inline-flex; align-items: center; gap: .3rem; min-block-size: 2rem; padding: 0 .5rem; margin-inline-start: -.5rem;
+  border: 0; border-radius: .35rem; background: none; color: var(--secondary); font: 700 .84rem/1 var(--sans);
+  &:hover { color: var(--ink); background: var(--hover); }
+  &:focus-visible { outline: none; }
+  /* Stretched hit area: the whole card inspects; Choose sits above it. */
+  &::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+}
+[data-night-rpg] .reference-card-choose {
+  position: relative; z-index: 1;
+  min-block-size: 2rem; padding: 0 .85rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 65%, var(--border)); border-radius: .35rem;
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper)); color: var(--ink); font: 750 .84rem/1 var(--sans);
+  &:hover { background: color-mix(in srgb, var(--accent) 22%, var(--paper)); border-color: var(--accent); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+[data-night-rpg] .reference-card-current { display: inline-flex; align-items: center; gap: .25rem; color: var(--success); font: 700 .82rem/1 var(--sans); }
+[data-night-rpg] .reference-card-unavailable {
+  margin: 0; color: var(--secondary); font-size: .8rem; text-align: start;
+  > svg { vertical-align: -.1rem; margin-inline-end: .25rem; color: var(--muted); } > strong { color: var(--ink); }
+}
+/* Detail: identity header, characteristics and full rules scroll inside; one contextual Choose action pinned below. */
+[data-night-rpg] .catalog-detail {
+  display: flex; flex-direction: column; min-block-size: 0; gap: .6rem;
+  [data-split] > & { padding: .9rem 1rem 0; margin-block-end: 1rem; border-radius: .55rem; background: var(--recess); }
+  &[data-empty] { align-items: center; justify-content: center; text-align: center; color: var(--secondary); padding: 2rem; > svg { color: var(--muted); } > p { margin: 0; max-inline-size: 20rem; } }
+  &:not([data-split] > *) { flex: 1 1 auto; }
+}
+[data-night-rpg] .catalog-detail-head { display: flex; align-items: center; gap: .7rem; }
+[data-night-rpg] .catalog-detail-icon { display: inline-flex; flex: none; .rule-markers { gap: 0; } }
+[data-night-rpg] .catalog-detail-heading {
+  display: grid; gap: .2rem; min-inline-size: 0;
+  > h3 { margin: 0; font: 800 1.3rem/1.2 var(--serif, var(--sans)); color: var(--ink); }
+}
+[data-night-rpg] .catalog-detail-state {
+  display: inline-flex; align-items: center; gap: .3rem; color: var(--secondary); font: 700 .78rem/1 var(--sans);
+  [data-assigned] & { color: var(--success); }
+}
+[data-night-rpg] .catalog-detail-body {
+  flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: .6rem;
+  padding-inline-end: .25rem;
+  .reference-detail-markers { margin: 0; }
+}
+[data-night-rpg] .catalog-detail-actions {
+  flex: none; display: flex; justify-content: flex-end; align-items: center; gap: .5rem;
+  padding-block: .65rem .8rem; border-block-start: 1px solid var(--rule);
+  > .catalog-chooser-confirm { flex: 1 1 auto; max-inline-size: 24rem; }
+}
+[data-night-rpg] .catalog-chooser-back { align-self: start; display: inline-flex; align-items: center; gap: .3rem; }
+[data-night-rpg] .catalog-chooser-confirm {
+  min-block-size: 2.75rem; padding: 0 1rem;
+  border: 1px solid var(--accent); border-radius: .35rem;
+  background: var(--accent); color: var(--on-tone); font: 750 .9rem/1 var(--sans);
+  &:hover { background: color-mix(in srgb, var(--accent) 86%, var(--tone-lift)); }
+}
+@media (max-width: 44rem) {
+  [data-night-rpg] .catalog-chooser-grid { grid-template-columns: 1fr; }
+  [data-night-rpg] .catalog-chooser-search { flex-basis: 100%; }
+}
+/* Very short viewports: one page scroll instead of a tiny nested results viewport. */
+@media (max-height: 32rem) {
+  [data-night-rpg] .catalog-chooser-dialog .MuiDialogContent-root { overflow-y: auto; }
+  [data-night-rpg] :is(.catalog-chooser-results, .catalog-detail-body) { flex: none; overflow: visible; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   15. CORE STAT PALETTE (single source)
+   One colour per game concept, reused by stats, resources, saves, training and weapon/casting icons.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] {
+  --c-might: #E38D91;
+  --c-dexterity: #91A6BF;
+  --c-awareness: #7FDBCA;
+  --c-presence: #DFA0CE;
+  --c-reason: #92B5E5;
+  --c-luck: #A3CF8A;
+  --c-reflex: #88C1C5;
+  --c-will: #B9ABE2;
+  --c-mana: #82AAFF;
+  --c-armor: #B5C0CB;
+  --c-fatigue: #C5AD92;
+}
+[data-night-rpg][data-color-mode='light'] {
+  --c-might: #A72E3A;
+  --c-dexterity: #495D77;
+  --c-awareness: #1C655E;
+  --c-presence: #8D4074;
+  --c-reason: #375D8E;
+  --c-luck: #3C6610;
+  --c-reflex: #2B636A;
+  --c-will: #6B4D91;
+  --c-mana: #1D54B8;
+  --c-armor: #4D5E6B;
+  --c-fatigue: #6D583C;
+}
+[data-night-rpg], [data-night-rpg][data-color-mode='light'] {
+  --res-hp: var(--c-might);
+  --res-mana: var(--c-mana);
+  --res-armor: var(--c-armor);
+  --res-luck: var(--c-luck);
+  --res-fatigue: var(--c-fatigue);
+  --res-study: var(--c-reason);
+  --save-endure: var(--c-might);
+  --save-reflex: var(--c-reflex);
+  --save-will: var(--c-will);
+}
+[data-night-rpg] .reference-marker-melee { color: var(--c-might); }
+[data-night-rpg] .reference-marker-finesse { color: var(--c-dexterity); }
+[data-night-rpg] .reference-marker-ranged { color: var(--c-awareness); }
+[data-night-rpg] .reference-marker-magic { color: var(--c-reason); }
+/* Chooser: compact facts on a card (pack wealth, class suggestion) and the quiet "choose nothing" action. */
+[data-night-rpg] .catalog-chooser-meta { font: 650 .82rem/1.3 var(--sans); color: var(--secondary); font-variant-numeric: tabular-nums; > strong { color: var(--ink); font-weight: 700; } }
+[data-night-rpg] .catalog-chooser-clear { font-size: .85rem; color: var(--secondary); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   16. LEADING IDENTITY ICONS
+   The entry's primary icon (perk purpose, spell/alchemy category, class, ancestry, creature type) sits before the
+   name in cards and lists; secondary markers (damage, requirements, source) stay after it.
+   ════════════════════════════════════════════════════════════════════════════ */
+[data-night-rpg] :is(.marked-title, .reference-title-line, .spell-title, .formula-title):has(.rule-marker-lead) {
+  display: inline-flex; align-items: center; gap: .4rem; min-width: 0;
+  > .rule-markers { display: contents; }
+  > .rule-markers > .rule-marker-lead { order: -1; display: inline-flex; }
+}
+/* Compact rows (abilities, spells, formulas, attacks, headers, chosen entries): standalone icon, no container. */
+[data-night-rpg] .rule-marker-lead .reference-marker > svg { inline-size: 1.05rem; block-size: 1.05rem; }
+/* Catalog cards (Reference and selection) and their detail header: a soft tile tinted from the icon's own colour. */
+[data-night-rpg] :is(.reference-card, .catalog-detail-icon) .rule-marker-lead .reference-marker {
+  --anchor: 1.875rem; --glyph: 1.2rem;
+  display: inline-grid; place-items: center; inline-size: var(--anchor); block-size: var(--anchor); flex: none;
+  border-radius: .4rem; background: color-mix(in srgb, currentColor 15%, transparent);
+  > svg { inline-size: var(--glyph); block-size: var(--glyph); }
+}
+[data-night-rpg][data-color-mode='light'] :is(.reference-card, .catalog-detail-icon) .rule-marker-lead .reference-marker { background: color-mix(in srgb, currentColor 13%, transparent); }
+[data-night-rpg] .catalog-detail-icon .rule-marker-lead .reference-marker { --anchor: 2.5rem; --glyph: 1.5rem; border-radius: .5rem; }
+
+[data-night-rpg] :is(.reference-marker-class-identity, .reference-marker-creature-type, .reference-marker-being-type, .reference-marker-ancestry-trait) { color: var(--marker-identity, var(--secondary)); }
+[data-night-rpg] {
+  .reference-marker-category-destruction { color: var(--c-might); }
+  .reference-marker-category-control { color: var(--c-will); }
+  .reference-marker-category-protection { color: var(--c-armor); }
+  .reference-marker-category-restoration { color: var(--c-luck); }
+  .reference-marker-category-enhancement { color: var(--train-granted); }
+  .reference-marker-category-utility { color: var(--c-dexterity); }
+  .reference-marker-category-transformation { color: var(--c-presence); }
+  .reference-marker-category-influence { color: var(--c-fatigue); }
+  .reference-marker-category-creation { color: var(--c-awareness); }
+  .reference-marker-category-mobility { color: var(--c-reflex); }
+}
+/* A long name wraps inside its own box so the anchor never ends up alone on a line; the anchor centres on one-line titles. */
+[data-night-rpg] .reference-title-line:has(.rule-marker-lead) {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: .55rem;
+  > .reference-card-title { flex: 0 1 auto; min-width: 0; }
+  > .rule-markers > * { flex: none; white-space: nowrap; }
+}
+
+/* Chosen entry in Edit: a compact, non-expanding row; the chooser already showed its full rules. */
+[data-night-rpg] .catalog-chooser-row {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0;
+  min-block-size: 2.75rem; padding: .5rem .8rem; border: 1px solid var(--rule); border-radius: .4rem; background: var(--panel);
+  > small { color: var(--secondary); font-weight: 650; font-variant-numeric: tabular-nums; }
+}
+[data-night-rpg] .reference-marker-class-suggested { color: var(--success); }
+
+/* Light: ability/spell/formula rows read as quiet informational rows, not form fields — a faint tone on the card
+   and a hairline instead of a filled, outlined box. */
+[data-night-rpg][data-color-mode='light'] :is(.play-board, .editor-column) .text-blocks > details {
+  background: color-mix(in srgb, var(--panel) 45%, var(--paper));
+  border-color: color-mix(in srgb, var(--rule) 55%, var(--paper));
+}

@@ -25,17 +25,18 @@ const translated = ({ name, text }: Feature) => {
 }
 
 const printedPerks = perks.filter(({ homebrew }) => !homebrew)
-const printedClasses = classes.filter(({ homebrew }) => !homebrew)
-const featureOccurrences = [...ancestries.flatMap(({ features }) => features), ...printedClasses.flatMap(({ features }) => features), ...printedPerks]
+const printedClasses = classes.filter(({ spellbookPreview }) => !spellbookPreview)
+const printedAncestries = ancestries.filter(({ spellbookPreview }) => !spellbookPreview)
+const featureOccurrences = [...printedAncestries.flatMap(({ features }) => features), ...printedClasses.flatMap(({ features }) => features), ...printedPerks]
 const mechanicalText = [
-  ...featureOccurrences.map(({ page, id, original, text }) => ({ key: `${page}:${id}`, name: original, pt: text, en: englishPeopleText[`${page}:${original}`] })),
+  ...featureOccurrences.map(({ page, id, original, text, englishText }) => ({ key: `${page}:${id}`, name: original, pt: text, en: englishText ?? englishPeopleText[`${page}:${original}`] })),
   ...Object.entries(statusRules).map(([id, { pt, en }]) => ({ key: `11:${id}`, name: en.name, pt: pt.text, en: en.text })),
 ]
 const normalized = (text: string) => text.normalize('NFC').replace(/[’‘]/gu, "'").replace(/\s+/gu, ' ').toLowerCase()
 
 describe('cláusulas mecânicas conferidas em ambos os idiomas', () => {
   it('cobre cada ocorrência de traço, habilidade de nível 1 e talento, além das 17 condições', () => {
-    expect(mechanicalText).toHaveLength(182)
+    expect(mechanicalText).toHaveLength(179)
     expect([...new Set(mechanicalText.map(({ key }) => key))].sort()).toEqual(Object.keys(clauses).sort())
   })
 
@@ -82,12 +83,12 @@ it('rejeita uma escolha ancestral do orc fora das duas concessões', () => {
   expect(sheet.issues).toContainEqual(expect.objectContaining({ field: 'perk-ancestry-beefy', severity: 'error' }))
 })
 
-describe('identidades e metadados levantados diretamente do Alpha 4', () => {
+describe('identidades e metadados levantados diretamente do Alpha 5', () => {
   it('cobre os IDs do glossário e mantém a mesma tradução para cada traço compartilhado', () => {
     for (const [entries, titles] of [
       [spells, spellTitles], [perks, perkTitles],
       [printedClasses.flatMap(({ features }) => features), classFeatureTitles],
-      [ancestries.flatMap(({ features }) => features), traitTitles],
+      [printedAncestries.flatMap(({ features }) => features), traitTitles],
     ] as const) {
       expect(Object.fromEntries(entries.map(({ id, name }) => [id, name]))).toEqual(titles)
       expect(new Set(entries.map(({ id, name }) => `${id}:${name}`)).size).toBe(Object.keys(titles).length)
@@ -96,9 +97,9 @@ describe('identidades e metadados levantados diretamente do Alpha 4', () => {
   })
 
   it('reconcilia as sete ancestralidades e vinte ocorrências de traços nos dois sentidos', () => {
-    expect(ancestries.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
+    expect(printedAncestries.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
       .toEqual(reference.ancestries.map(({ page, id, original }) => ({ page, id, original })).sort((a, b) => a.id.localeCompare(b.id)))
-    expect(ancestries.reduce((count, entry) => count + entry.features.length, 0)).toBe(20)
+    expect(printedAncestries.reduce((count, entry) => count + entry.features.length, 0)).toBe(20)
     for (const entry of reference.ancestries) {
       const ancestry = ancestries.find(({ id }) => id === entry.id)
       expect(ancestry?.features.map(identity)).toEqual(entry.featureIds.map((id, index) => `${entry.page}:${id}:${entry.features[index]}`))
@@ -131,18 +132,18 @@ describe('identidades e metadados levantados diretamente do Alpha 4', () => {
     }
   })
 
-  it('reconcilia os 109 talentos individuais com página, identidade e número de ocorrências', () => {
+  it('reconcilia os 106 talentos individuais com página, identidade e número de ocorrências', () => {
     expect(printedPerks.map(identity).sort()).toEqual(reference.perks.map(({ page, id, original }) => `${page}:${id}:${original}`).sort())
-    expect(new Set(printedPerks.map(({ id }) => id)).size).toBe(109)
+    expect(new Set(printedPerks.map(({ id }) => id)).size).toBe(106)
   })
 
   it('cobre os mesmos textos mecânicos em inglês, incluindo as condições da p. 11', () => {
     const keys = new Set(featureOccurrences.map(({ page, original }) => `${page}:${original}`))
-    expect(keys.size).toBe(164) // Darksight is shared by Goblin and Orc on p. 26.
-    expect(Object.keys(englishPeopleText).sort()).toEqual([...keys].sort())
+    expect(keys.size).toBe(161) // Darksight is shared by Goblin and Orc on p. 26.
+    expect([...keys].every((key) => englishPeopleText[key] || featureOccurrences.some(({ page, original, englishText }) => `${page}:${original}` === key && englishText))).toBe(true)
     for (const text of Object.values(englishPeopleText)) {
       expect(text.length).toBeGreaterThan(7)
-      expect(text).not.toMatch(/\bp\. \d+|Generated for|\bTODO\b/u)
+      expect(text).not.toMatch(/Generated for|\bTODO\b/u)
     }
     expect(Object.keys(statusRules).sort()).toEqual([
       'berserk', 'blinded', 'burning', 'charmed', 'confused', 'dazed', 'fatigued', 'frightened', 'incapacitated',
@@ -187,8 +188,14 @@ describe('requisitos atômicos diretamente da descrição individual', () => {
           facts.trained.delete(branch as Skill)
         }
       } else if (rule.kind === 'spell' || rule.kind === 'object-spell') {
-        const allowed = rule.kind === 'object-spell' ? ['forge', 'freeze', 'junk', 'mirage'] : rule.any.length ? rule.any : ['blink']
+        const allowed = rule.kind === 'object-spell' ? ['forge', 'freeze', 'mirage'] : rule.any.length ? rule.any : ['blink']
         facts.known.clear()
+        for (const other of requires as Requirement[]) {
+          if (other !== rule && other.kind === 'spell' && other.any.length) {
+            const id = other.any[0]!
+            facts.known.set(id, { entry: spellById.get(id)!, source: 'Teste' })
+          }
+        }
         if (rule.kind === 'object-spell' || rule.any.length) facts.known.set('amplify', { entry: spellById.get('amplify')!, source: 'Teste' })
         expect(perkRequirements(perk, resolution(), facts)).toHaveLength(1)
         for (const id of allowed) {
@@ -279,7 +286,7 @@ function perkWitness(id: string, rules: Requirement[], grant: Grant = 'initial')
     if (rule.kind === 'spell' && !rule.any.length) acquiredSpells.add('burn')
     if (rule.kind === 'object-spell') acquiredSpells.add('forge')
   }
-  const supportingSpell = [...acquiredSpells][0]
+  const [supportingSpell, elvenSpell] = [...acquiredSpells]
   for (const spell of ['amplify', 'burn', 'guide', 'mend']) acquiredSpells.add(spell)
 
   const fillerSkills = rankedTraining.slice(trainingSlots)
@@ -293,13 +300,16 @@ function perkWitness(id: string, rules: Requirement[], grant: Grant = 'initial')
     ancestry: { id: 'new-training', variant: fillerSkills[1] },
     [grant === 'initial' || grant === 'ancestry' ? grant : `class-${grant}`]: perk,
   }
+  const elvenBard = grant === 'bard' && elvenSpell
   const knownSpells = heroClass === 'wizard' || heroClass === 'witch' ? [...acquiredSpells].slice(0, 4) : []
 
   return {
-    ...initialDecisions, name: `Teste ${id}`, ancestry: 'human', heroClass, array: 4, base, potential,
-    ancestryTraining, trainings: Object.fromEntries(reasonTraining.map((skill, index) => [index, skill])),
-    spells: Object.fromEntries(knownSpells.map((spell, index) => [`class-${index + 1}`, spell])),
-    perks: decisions,
+    ...initialDecisions, name: `Teste ${id}`, ancestry: elvenBard ? 'elf' : 'human', heroClass, array: 4, base, potential: elvenBard ? '' : potential,
+    ancestryTraining: elvenBard && ancestryTraining === 'detect' ? 'arcana' : ancestryTraining,
+    elfSkill: elvenBard ? 'arcana' : '',
+    trainings: Object.fromEntries(reasonTraining.filter(skill => !elvenBard || skill !== 'detect' && skill !== 'arcana').slice(0, elvenBard ? Math.ceil(base.reason / 2) : undefined).map((skill, index) => [index, skill])),
+    spells: elvenBard ? { elf: elvenSpell } : Object.fromEntries(knownSpells.map((spell, index) => [`class-${index + 1}`, spell])),
+    perks: elvenBard ? { initial: decisions.initial, 'class-bard': decisions['class-bard'] } : decisions,
     purchases: [{ id: 'light-armor', quantity: 1 }], armor: 'light-armor',
   }
 }
@@ -315,7 +325,7 @@ describe('aquisição completa e exportação, uma testemunha para cada talento 
     expect(json.habilidades.talentos).toContainEqual(expect.objectContaining({ id, vaga: 'initial', nome: nameInLanguage(perk, false), efeito: perk.text }))
     const english = JSON.parse(serializeSheet(state, true))
     expect(english.habilidades.talentos).toContainEqual(expect.objectContaining({
-      id, vaga: 'initial', nome: nameInLanguage(perk, true), efeito: englishPeopleText[`${perk.page}:${perk.original}`],
+      id, vaga: 'initial', nome: nameInLanguage(perk, true), efeito: perk.englishText ?? englishPeopleText[`${perk.page}:${perk.original}`],
     }))
   })
 
@@ -354,7 +364,7 @@ const choicesByGrant = sourceGrants.flatMap((grant) => reference.perks.flatMap((
 
 describe('concessões de escolha de Aptidão, estilo de combate, Sobrevivencialista, Ocultista e Versado', () => {
   it('reconcilia o conjunto de talentos disponível em cada fonte de escolha', () => {
-    expect(sourceGrants.map((grant) => choicesByGrant.filter((choice) => choice.grant === grant).length)).toEqual([109, 30, 7, 13, 109])
+    expect(sourceGrants.map((grant) => choicesByGrant.filter((choice) => choice.grant === grant).length)).toEqual([106, 29, 7, 12, 106])
     const facts = allFacts()
     for (const grant of sourceGrants) {
       const mode = grant === 'ancestry' || grant === 'bard' ? 'normal' : grant

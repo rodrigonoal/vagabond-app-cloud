@@ -160,6 +160,7 @@ function characterLink(id: string, choices: Decisions, sheet = deriveCharacter(c
     small: sheet.ancestry?.size === 'Pequeno', skirmisher: !!sheet.countPerk('skirmisher'),
     treadsLightly: !!sheet.countPerk('treads-lightly'), climb: sheet.modes.some(({ name }) => name === 'Escalada'),
     swim: sheet.modes.some(({ name }) => name === 'Natação'), waterWalk: !!sheet.countPerk('water-walker'), rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
+    ignoresFatigueForRush: sheet.features.some(({ id }) => id === 'wrath'),
     steadyAim: !!sheet.countPerk('steady-aim'), naturalHazardFavor: !!sheet.countPerk('wander-the-wooded'), poisonSaveFavor: !!sheet.countPerk('mithridatism'),
     immuneToSickness: sheet.immunities.some(id => id === 'sickened'),
     restrained: !!sheet.gear.restrained || !!choices.tracking?.conditions?.some(condition => condition.id === 'restrained'),
@@ -208,7 +209,7 @@ function applyCombatEffect(choices: Decisions, effect: CombatEffect): Decisions 
   const newWound = effect.wound && !tracking?.modifiers?.some(modifier => modifier.kind === 'note' && modifier.note === wound)
   if (nextHp === hp && effect.nextLuck === (luck ?? 0) && !focus && !sickened && !burning && !newConditions.length && !newWound) return choices
   return { ...choices, tracking: { ...tracking, hp: nextHp, luck: effect.nextLuck,
-    ...(focus && { concentration: [], soloFocusKey: undefined }),
+    ...(focus && { concentration: [], concentrationDeliveries: undefined, soloFocusKey: undefined }),
     ...(newWound && { modifiers: [...tracking?.modifiers ?? [], { kind: 'note', amount: 0, note: wound }] }),
     ...(sickened || burning || newConditions.length ? { conditions: [...burning ?? tracking?.conditions ?? [], ...newConditions,
       ...(sickened ? [{ id: 'sickened' as const, note: '' }] : [])] } : {}),
@@ -1256,7 +1257,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
           : p.faces ? addWood(choices, p.faces, quantity, p.wood.dust ?? 0) : undefined
         if (!inventory) return
         const updated = { ...inventory, tracking: { ...inventory.tracking,
-          ...(lost && { hp: Math.max(0, hp - lost), concentration: [] }),
+          ...(lost && { hp: Math.max(0, hp - lost), concentration: [], concentrationDeliveries: undefined }),
           ...(fatigueAdded && { fatigue: Math.min(5, fatigue + fatigueAdded), soloFatigue: true as const }),
           ...(critical && luck !== null && { luck: luck + 1 }),
           soloCombatReceipts: [...inventory.tracking?.soloCombatReceipts ?? [], key].slice(-4096) } }
@@ -3042,7 +3043,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       return next && replace(data, next)
     }, preparing ? t('Confira o local do Glifo, os recursos e o Foco na ficha.', 'Check the Glyph’s location, sheet resources, and Trinket.')
       : 'key' in selection ? t('Confira a Concentração, os estados e a Mana disponível na ficha.', 'Check Focus, conditions, and available Mana on the sheet.')
-      : t('Confira a forma de entrega, os alvos e os recursos da ficha.', 'Check the delivery, targets, and sheet resources.'), true)
+      : t('Confira a Forma de Entrega, os alvos e os recursos da ficha.', 'Check the delivery, targets, and sheet resources.'), true)
     if (saved && preparing) await send({ type: 'glyphApply', key })
     return saved
   }
@@ -3098,7 +3099,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
       const next = append(current, { type: 'spellApply', key, focusLost, damagedHeroes, cleansedHeroes, fearImmuneHeroes, gripLost })
       if (!next || !settleWardPayments(data, draft, resumed, key, sheets)) return
       return commitCombatSheets(data, next, draft, sheets)
-    }, t('A conjuração ainda está pendente. Confira se as fichas vinculadas estão disponíveis e confirme a mesma rolagem.',
+    }, t('A Conjuração ainda está pendente. Confira se as fichas vinculadas estão disponíveis e confirme a mesma rolagem.',
       'The cast is still pending. Check the linked sheets and confirm the same roll.'), true)
   }
   const saveTactical: SaveTactical = (command, effect) => {
@@ -3190,6 +3191,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         if (!localSheet?.saveLinkedDraft(draft, nextDraft)) return
       }
       return updated
+
     }, t('Não foi possível registrar a defesa. Confira a ficha e recarregue a campanha para retomar da rolagem salva.',
       'The defense could not be recorded. Check the sheet and reload the campaign to resume from the saved roll.'), true)
   }
@@ -3444,7 +3446,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     </IcemarkMapSelection>}
     {rewardOpen && campaign && <CampaignRewards key={campaign.id} shares={rewardShares} heroes={rewardHeroes}
       close={() => setRewardOpen(false)} inspectHero={id => { setRewardOpen(false); inspectHero(id) }} />}
-    {toDelete && <PlayDialog title={t('Excluir campanha', 'Delete campaign')} open onClose={() => setDeleting(undefined)}>
+    {toDelete && <PlayDialog title={t('Excluir campanha', 'Delete campaign')} critical open onClose={() => setDeleting(undefined)}>
       <div className="solo-delete-confirm">
         <p>{t('Excluir permanentemente', 'Permanently delete')} <strong>{toDelete.name}</strong>?</p>
         <p>{t('As fichas da Companhia continuarão disponíveis. Exporte a campanha aqui se quiser guardar uma cópia.',

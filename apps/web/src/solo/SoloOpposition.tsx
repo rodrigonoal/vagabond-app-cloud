@@ -128,7 +128,7 @@ export function SoloOpposition({ board, movement, state = initialOpposition, her
     return () => window.clearTimeout(timeout)
   })
   if (!group.length) return null
-  return <section className="solo-opposition" aria-label={t('Turnos e resistências', 'Turns and saves')}>
+  return <section className="solo-opposition" aria-label={t('Turnos e Resistências', 'Turns and saves')}>
     <header>
       <span className="solo-opposition-icon">{turn ? <Shield size={20} aria-hidden="true" /> : <Swords size={20} aria-hidden="true" />}</span>
       <div>
@@ -153,7 +153,7 @@ export function SoloOpposition({ board, movement, state = initialOpposition, her
         const next = finishDefense(board, state, target, choice, targets, undefined, protectedEnemies, movement)
         return save(next.board, next.opposition, next.effect)
       }} />
-      : incoming ? <p>{t('Vincule novamente a ficha que precisa fazer a resistência.', 'Restore the sheet that needs to make the save.')}</p>
+      : incoming ? <p>{t('Vincule novamente a ficha que precisa fazer a Resistência.', 'Restore the sheet that needs to make the save.')}</p>
       : reaction ? <div className="solo-opposition-body">
         <p>{reactingHero && <><strong>{reactingHero.name}</strong> · </>}{t('O crítico de Resistência concedeu uma ação imediata.',
           'The critical save granted an immediate action.')}</p>
@@ -287,7 +287,7 @@ function Defense({ board, movement, attack, enemy, hero, saving, inspect, parryT
   const availableLuck = (attack.roll?.luck ?? hero.luck ?? 0) - Number(!!attack.roll?.usedLuck)
   const lethal = !!(attack.roll && result && result.damage >= attack.roll.hp)
   const guardedCritical = result?.critical && guard && defenseResult(attack, true)
-  const skillName = guard ? guard.skill[languageIndex] : choice ? attackSkillName(choice.skill.id)[languageIndex] : fortitude ? t('Fortitude', 'Endure') : t('Reflexos', 'Reflex')
+  const skillName = guard ? guard.skill[languageIndex] : choice ? attackSkillName(choice.skill.id)[languageIndex] : fortitude ? t('Fortitude', 'Endure') : t('Reflexo', 'Reflex')
   const baseDamage = attack.strike.sides === 1 ? String(attack.strike.count + (attack.strike.fixedBonus ?? 0))
     : (attack.strike.count > 1 ? attack.strike.count : '') + 'd' + attack.strike.sides
       + (attack.strike.fixedBonus ? (attack.strike.fixedBonus > 0 ? ' + ' : ' − ') + Math.abs(attack.strike.fixedBonus) : '')
@@ -303,7 +303,7 @@ function Defense({ board, movement, attack, enemy, hero, saving, inspect, parryT
     {!attack.roll ? <>
       {!!options.length && <label className="field">{t('Como se defender?', 'How will you defend?')}
         <select value={guardIndex} onChange={event => setGuard(Number(event.currentTarget.value))}>
-          <option value={-1}>{t('Reflexos', 'Reflex')}</option>
+          <option value={-1}>{t('Reflexo', 'Reflex')}</option>
           {options.map(({ weapon, skill }, index) => <option key={weapon.id + '-' + skill.id} value={index}>
             {t('Defesa', 'Defense')} · {weapon.name[languageIndex]} · {attackSkillName(skill.id)[languageIndex]} {skill.difficulty}
           </option>)}
@@ -333,29 +333,29 @@ function Defense({ board, movement, attack, enemy, hero, saving, inspect, parryT
           'Failing by 5 or more allows a bite from an adjacent hound.')}
         </>}
         {takeHighest && ' ' + t('Use o maior dos dois d20.', 'Use the higher of the two d20s.')}</p>
-      {autoFail && !attack.automaticBite && <p>{t('Seu estado causa falha automática em Reflexos.', 'Your condition causes an automatic Reflex failure.')}</p>}
+      {autoFail && !attack.automaticBite && <p>{t('Seu estado causa falha automática em Reflexo.', 'Your condition causes an automatic Reflex failure.')}</p>}
       {!autoFail && <div className="solo-defense-options">
         {availableLuck > 0 && <label><input type="checkbox" checked={useLuck} onChange={event => setUseLuck(event.currentTarget.checked)} />
           <span>{t('Gastar 1 Sorte para obter Vantagem', 'Spend 1 Luck for Favor')} · {availableLuck} {t('disponível', 'available')}</span></label>}
         <details className="solo-guide-details">
-          <summary>{t('Outras condições ou talentos', 'Other circumstances or perks')}</summary>
-          <label className="field">{t('Condição adicional da resistência', 'Additional circumstance for the save')}
+          <summary>{t('Outras condições ou habilidades', 'Other circumstances or perks')}</summary>
+          <label className="field">{t('Condição adicional da Resistência', 'Additional circumstance for the save')}
             <select value={modifier} onChange={event => setModifier(event.currentTarget.value as typeof modifier)}>
               <option value="normal">{t('Nenhuma', 'None')}</option>
               <option value="favor">{t('Vantagem', 'Favor')}</option>
               <option value="hinder">{t('Desvantagem', 'Hinder')}</option>
             </select>
           </label>
-          <button type="button" className="text-button" onClick={inspect}>{t('Consultar ficha e talentos', 'Check sheet and perks')}</button>
+          <button type="button" className="text-button" onClick={inspect}>{t('Consultar ficha e habilidades', 'Check sheet and perks')}</button>
         </details>
       </div>}
       <button type="button" className="button solo-primary" disabled={saving || !autoFail && difficulty == null}
         onClick={() => void roll(mode, useLuck, choice)}><Dices size={16} aria-hidden="true" />
         {attack.automaticBite ? t('Rolar dano da mordida', 'Roll bite damage') : autoFail ? t('Resolver falha automática', 'Resolve automatic failure')
-          : (choice ? t('Rolar Defesa', 'Roll Defense') : fortitude ? t('Rolar Fortitude', 'Roll Endure') : t('Rolar Reflexos', 'Roll Reflex')) + ' · ' + dice}</button>
+          : (choice ? t('Rolar Defesa', 'Roll Defense') : fortitude ? t('Rolar Fortitude', 'Roll Endure') : t('Rolar Reflexo', 'Roll Reflex')) + ' · ' + dice}</button>
     </> : result && <>
       <p ref={output} tabIndex={-1} className="solo-defense-result">
-        {attack.roll.autoFail ? <strong>{attack.automaticBite ? t('Mordida automática', 'Automatic bite') : t('Falha automática em Reflexos', 'Automatic Reflex failure')}</strong> : <>
+        {attack.roll.autoFail ? <strong>{attack.automaticBite ? t('Mordida automática', 'Automatic bite') : t('Falha automática em Reflexo', 'Automatic Reflex failure')}</strong> : <>
           <strong>{attack.roll.d20.join(' / ')}{attack.roll.bonus ? ' + ' + attack.roll.bonus : attack.roll.penalty ? ' − ' + attack.roll.penalty : ''} → {result.total}</strong>
           {' · '}{result.critical ? t('Crítico', 'Critical') : !result.passed ? t('Fracasso', 'Failure') : t('Êxito', 'Success')}
         </>}

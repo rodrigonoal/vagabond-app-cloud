@@ -864,7 +864,8 @@ function incomingDamageType(attack: IncomingAttack): GmDruidDamageType | undefin
 }
 
 function rollDamageDefense(hero: HeroLink, type: GmDruidDamageType | undefined, sides: DamageDie): DamageDefense | undefined {
-  const { immune, weak, perDie } = gmDruidDamageDefense(hero, hero.form, type, false)
+  // Solo still applies Tempest Within per damage die; the shared rules now expose it as a flat reduction.
+  const { immune, weak, reduction: perDie } = gmDruidDamageDefense(hero, hero.form, type, false)
   if (immune && !weak) return { immune: true }
   if (weak || perDie) return { ...(weak && { weak: die(sides)[0]! }), ...(perDie > 0 && { perDie }) }
 }
@@ -1159,7 +1160,7 @@ export function finishDefense(board: GmEncounter, state: Opposition, hero: HeroL
   const reaction = choice === 'action' && critical ? incoming.hero : undefined
   const nextTurn = turn.heroDuel && reaction === undefined ? undefined : { ...turn, breath, incoming: following, reaction, damage: turn.damage + damage }
   const defenseLog = log({ ...state, turn: nextTurn }, turn.round,
-      enemy.name + ' → ' + hero.name + (incoming.automaticBite ? ' · Mordida automática' : before.autoFail ? ' · Falha automática em Reflexos' : before.guard ? ' · Defesa' : '') + result + ' · ' + pt + woundPt + (restored > 0 ? ' · ' + enemy.name + ' recuperou ' + restored + ' PV' : '') + (choice === 'action' && critical ? ' · ação de crítico' : ''),
+      enemy.name + ' → ' + hero.name + (incoming.automaticBite ? ' · Mordida automática' : before.autoFail ? ' · Falha automática em Reflexo' : before.guard ? ' · Defesa' : '') + result + ' · ' + pt + woundPt + (restored > 0 ? ' · ' + enemy.name + ' recuperou ' + restored + ' PV' : '') + (choice === 'action' && critical ? ' · ação de crítico' : ''),
       enemy.name + ' → ' + hero.name + (incoming.automaticBite ? ' · Automatic bite' : before.autoFail ? ' · Automatic Reflex failure' : before.guard ? ' · Defense' : '') + result + ' · ' + en + woundEn + (restored > 0 ? ' · ' + enemy.name + ' recovered ' + restored + ' HP' : '') + (choice === 'action' && critical ? ' · critical action' : ''))
   const called = crowCall ? log({ ...defenseLog, crowCalls: [...state.crowCalls ?? [], { source: enemy.id, round: turn.round + 1 }] },
     turn.round, enemy.name + ' · Chamado da carniça. Outro corvo chega na próxima rodada.',
@@ -1244,7 +1245,7 @@ function isDamageDefense(value: unknown, sides: number) {
     && (value.immune === true ? value.weak === undefined && value.perDie === undefined
       : value.immune === undefined && (value.weak !== undefined || value.perDie !== undefined)
         && (value.weak === undefined || number(value.weak, 1, sides))
-        && (value.perDie === undefined || number(value.perDie, 1, 2)))
+        && (value.perDie === undefined || number(value.perDie, 1, 3)))
 }
 function validFormDamageDefense(board: GmEncounter, actor: number, type: GmDruidDamageType | undefined, recorded?: DamageDefense) {
   if (!recorded) return true

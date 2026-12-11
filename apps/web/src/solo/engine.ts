@@ -1,4 +1,6 @@
 import { changeEnemyHp, firstOpenSquare, gmLimits, linkedToken, moveGmToken, placeParticipant, removeGmEnemy, toggleGmActed } from '@vagabond/domain/gm-table'
+import { sessionCriteria } from '@vagabond/rulebook/session-xp'
+import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import type { GmEncounter, GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { placeCampaign } from './icemark-placement'
@@ -444,8 +446,8 @@ type FugitiveMission = Extract<Mission, { kind: 'fugitive' }>
 type CaravanMission = Extract<Mission, { kind: 'caravan' }>
 type ClearanceMission = Extract<Mission, { kind: 'tunnels' }> & { clearance: TunnelClearance }
 type Weather = { code: WeatherCode; origin: string; affected: string[]; sides: 4 | 6; next: number; mist?: true }
-export const sessionCriteria = ['quest', 'failure', 'boss', 'hindered', 'discovery', 'treasure'] as const
-export type SessionCriterion = typeof sessionCriteria[number]
+export { sessionCriteria }
+export type { SessionCriterion }
 type SessionAward = { key: string; session: number; answers: SessionCriterion[]; party: string[]; place?: Text }
 export type JournalEntry = { site?: string; npc?: NpcDraw; packLoss?: PackLoss; merchantDust?: number; animalNameRoll?: [number, number]; mireDraw?: Pick<HungryMire, 'victim' | 'face' | 'sides'>; merchantChest?: { opening: number; silver?: number; potion?: number }; wildernessChecks?: CheckRoll[]; wildernessSearch?: number; wildernessT2?: { face?: number; npcRerolls?: number; night?: true }; silentHut?: number; wildernessRisk?: number; wildernessRewards?: number[]; mining?: Omit<Mining, 'review'>; supplyChecks?: CheckRoll[]; supplyFaces?: number[]; supplyEquipmentMisses?: number; supplyAssistants?: string[]; supplyBerries?: number; supplyWater?: { face: number; members: string[] }; previousHerbRolls?: number[][]; at: number; session: number; rewardSilver?: { amount: number; party: string[] }; returnedSilver?: { key: string; shares: StolenSilver[] }; elapsed?: number; countdown?: 4 | 6; place?: Text; faces?: number[]; settlementDice?: 6 | 10; rewardDie?: 10; lootDie?: 6 | 10; chamberRolls?: number[]; mawRolls?: number[]; survey?: SpecialSurvey; percentile?: number; settlementEventFaces?: number[]; code?: number; wilderness?: { number: number; page: number }; mistSpoils?: number[]; night?: true; territory?: true; wanderFace?: number; title: Text; detail?: Text; reminder?: Text; id?: ProcedureId; face?: number; result?: number; outcome?: Outcome; ending?: EncounterEnding; check?: CheckRoll; encounterRolls?: EncounterRolls
   redSearch?: TrailDraw[]; forageAssistants?: string[]; wood?: { yield?: number; damage?: number; saves?: CheckRoll[]; assistants: string[] }; roomSearch?: RoomSearch; expeditionRolls?: number[]; warband?: WarbandDraw; breather?: BreatherReview['effects']; tensionEffects?: TensionEffect[]; luckReroll?: { sides: 6 | 20; before: number; after: number }; questAward?: 'legacy' | 'session'; hazard?: { name: string; directHit?: true; sides: number; faces?: number[]; members: ReturnType<typeof hazardJournal> }; patron?: string; actor?: string; effectKey?: string; recruit?: RecruitOffer; dragonSpoils?: DragonSpoil[]; journeyEffects?: JourneyEffect[]; tactical?: { rounds: number; enemies: { name: string; hp: number; maxHp: number }[]; health?: CombatHealthEntry[]; attacks?: AttackLog[]; opposition?: OppositionTurn['log'] }; note?: string; editable?: true }
@@ -3776,7 +3778,7 @@ export function prompt(state: SoloState): {
         'The chief and the gang guard the stolen silver. Defeat them to recover the money.'),
       encounter: makeEncounter(robberyRoster(robbery)) }
     if (templeDragonEncounter(state, site, survey)) return { title,
-      detail: text('O dragão vermelho guarda a câmara final. Seu sopro de fogo atinge um cone Próximo. Use Reflexos, com metade do dano se passar.',
+      detail: text('O dragão vermelho guarda a câmara final. Seu sopro de fogo atinge um cone Próximo. Use Reflexo, com metade do dano se passar.',
         'A red dragon guards the final chamber. Its fire breath hits a Near cone. Use Reflex, taking half damage on a pass.'),
       encounter: makeEncounter([templeDragon]) }
     if (room?.heldRoster && heldRoomEncounter(room, survey)) {
@@ -8483,7 +8485,7 @@ function applyCommand(state: SoloState, command: Command): SoloState | undefined
       const movement = recordCombatExpenditure(board, pending.movement, roll.actor, passed ? 'escape' : 'action')
       const opposition = pending.opposition ?? initialOpposition
       const dice = roll.dice.join('/') + (roll.hinder ? ' − ' + roll.hinder : '')
-      const pt = (roll.save === 'fortitude' ? 'Fortitude' : 'Reflexos') + ' ' + dice + ' / ' + roll.difficulty
+      const pt = (roll.save === 'fortitude' ? 'Fortitude' : 'Reflexo') + ' ' + dice + ' / ' + roll.difficulty
       const en = (roll.save === 'fortitude' ? 'Endure' : 'Reflex') + ' ' + dice + ' / ' + roll.difficulty
       const note = { round: roll.round, text: text(marker.name + ' · ' + pt + (passed ? ' · Soltou-se de ' : ' · Continua contido por ') + source.name,
         marker.name + ' · ' + en + (passed ? ' · Escaped from ' : ' · Still restrained by ') + source.name) }

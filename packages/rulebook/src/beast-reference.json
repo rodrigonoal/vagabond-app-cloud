@@ -225,7 +225,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]: 1 and pass [Endure] or become Sickened (Cd6 days)",
-				"pt": "Mordida [Ataque corpo a corpo]: 1. Faça uma resistência de Fortitude ou fique Enjoado (Cd6 dias)."
+				"pt": "Mordida [Ataque corpo a corpo]: 1. Faça uma Resistência de Fortitude ou fique Enjoado (Cd6 dias)."
 			}
 		],
 		"abilities": [
@@ -260,7 +260,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]: 2 (d4) and pass [Endure] or become Sickened (Cd6 days)",
-				"pt": "Mordida [Ataque corpo a corpo]: 2 (d4). Faça uma resistência de Fortitude ou fique Enjoado (Cd6 dias)."
+				"pt": "Mordida [Ataque corpo a corpo]: 2 (d4). Faça uma Resistência de Fortitude ou fique Enjoado (Cd6 dias)."
 			}
 		],
 		"abilities": [
@@ -652,7 +652,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]: Pass [Endure] or become Sickened (Cd4, Paralyzed)",
-				"pt": "Mordida [Ataque corpo a corpo]: Faça uma resistência de Fortitude ou fique Enjoado (Cd4, Paralisado)."
+				"pt": "Mordida [Ataque corpo a corpo]: Faça uma Resistência de Fortitude ou fique Enjoado (Cd4, Paralisado)."
 			}
 		],
 		"abilities": []
@@ -1636,7 +1636,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]: 1 (d3) and pass [Endure] or become Sickened (Cd6 days)",
-				"pt": "Mordida [Ataque corpo a corpo]: 1 (d3). Faça uma resistência de Fortitude ou fique Enjoado (Cd6 dias)."
+				"pt": "Mordida [Ataque corpo a corpo]: 1 (d3). Faça uma Resistência de Fortitude ou fique Enjoado (Cd6 dias)."
 			}
 		],
 		"abilities": [
@@ -1684,7 +1684,7 @@
 		"abilities": [
 			{
 				"en": "Rampant: If it Moves at least 20' in a straight line, it can automatically make one Horn Attack against anything in its path for the rest of the Turn (no Action).",
-				"pt": "Disparada: Ao se mover pelo menos 20 pés em linha reta, pode fazer um ataque de Chifre contra tudo que estiver no seu caminho até o fim do turno, sem gastar ação."
+				"pt": "Disparada: Ao se mover pelo menos 20 pés em linha reta, pode fazer um ataque de Chifre contra tudo que estiver no seu caminho até o fim do turno, sem gastar Ação."
 			}
 		]
 	},
@@ -1762,7 +1762,7 @@
 			},
 			{
 				"en": "Sting [Melee Attack]: 2 (d4) and pass [Endure] against Sickened or gain 1 Fatigue",
-				"pt": "Ferrão [Ataque corpo a corpo]: 2 (d4). Faça uma resistência de Fortitude contra Enjoado ou ganhe 1 Fadiga."
+				"pt": "Ferrão [Ataque corpo a corpo]: 2 (d4). Faça uma Resistência de Fortitude contra Enjoado ou ganhe 1 Fadiga."
 			},
 			{
 				"en": "Claw [Melee Attack]: 5 (d10) and Restrained if its the second of this Being's Claw to hit it this Turn",
@@ -1909,7 +1909,7 @@
 			},
 			{
 				"en": "Bite [Melee Attack]:  1 (d3) and pass [Endure] or become Sickened (Cd6 damage each minute)",
-				"pt": "Mordida [Ataque corpo a corpo]: 1 (d3). Faça uma resistência de Fortitude ou fique Enjoado (Cd6, dano a cada minuto)."
+				"pt": "Mordida [Ataque corpo a corpo]: 1 (d3). Faça uma Resistência de Fortitude ou fique Enjoado (Cd6, dano a cada minuto)."
 			}
 		],
 		"abilities": []
@@ -1938,7 +1938,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]:  2 (d4) and pass [Endure] or become Sickened (Cd6 damage each minute)",
-				"pt": "Mordida [Ataque corpo a corpo]: 2 (d4). Faça uma resistência de Fortitude ou fique Enjoado (Cd6, dano a cada minuto)."
+				"pt": "Mordida [Ataque corpo a corpo]: 2 (d4). Faça uma Resistência de Fortitude ou fique Enjoado (Cd6, dano a cada minuto)."
 			}
 		],
 		"abilities": []
@@ -1967,7 +1967,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]:  9 (2d8) and pass [Endure] or become Sickened (Cd6 damage each Minute).",
-				"pt": "Mordida [Ataque corpo a corpo]: 9 (2d8). Faça uma resistência de Fortitude ou fique Enjoado (Cd6, dano a cada minuto)."
+				"pt": "Mordida [Ataque corpo a corpo]: 9 (2d8). Faça uma Resistência de Fortitude ou fique Enjoado (Cd6, dano a cada minuto)."
 			}
 		],
 		"abilities": []
@@ -2034,7 +2034,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]: 7 (2d6) and pass [Endure] or become Sickened (Cd4, +1 Fatigue each Round).",
-				"pt": "Mordida [Ataque corpo a corpo]: 7 (2d6). Faça uma resistência de Fortitude ou fique Enjoado (Cd4, +1 Fadiga por rodada)."
+				"pt": "Mordida [Ataque corpo a corpo]: 7 (2d6). Faça uma Resistência de Fortitude ou fique Enjoado (Cd4, +1 Fadiga por rodada)."
 			}
 		],
 		"abilities": [
@@ -2073,7 +2073,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]: 4 (d8) and pass [Endure] with a +2 bonus or become Sickened (Cd4, +1 Fatigue each Round).",
-				"pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma resistência de Fortitude com +2 ou fique Enjoado (Cd4, +1 Fadiga por rodada)."
+				"pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma Resistência de Fortitude com +2 ou fique Enjoado (Cd4, +1 Fadiga por rodada)."
 			}
 		],
 		"abilities": []
@@ -2103,7 +2103,7 @@
 		"actions": [
 			{
 				"en": "Bite [Melee Attack]: 4 (d8) and pass [Endure] or become Sickened (Cd4, Vulnerable and must skip its Move to dance in place causing a -4 penalty to Attack Checks and giving them +1 Fatigue each Round. Anyone who witnesses this dancing must pass [Will] or also become Charmed this way for (Cd4)).",
-				"pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma resistência de Fortitude ou fique Enjoado (Cd4). Enquanto durar, o alvo fica Vulnerável, perde o movimento para dançar no lugar, sofre −4 nos ataques e ganha +1 Fadiga por rodada. Quem vir a dança faz uma resistência de Vontade ou fica Encantado da mesma forma por Cd4."
+				"pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma Resistência de Fortitude ou fique Enjoado (Cd4). Enquanto durar, o alvo fica Vulnerável, perde o movimento para dançar no lugar, sofre −4 nos ataques e ganha +1 Fadiga por rodada. Quem vir a dança faz uma Resistência de Vontade ou fica Encantado da mesma forma por Cd4."
 			}
 		],
 		"abilities": []
@@ -2137,7 +2137,7 @@
 			},
 			{
 				"en": "Bite [Melee Attack]: 4 (d8) and pass [Endure] against Sickened or take another 4 (d8) damage and be Sickened (Cd8, Paralyzed).",
-				"pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma resistência de Fortitude contra Enjoado ou sofra mais 4 (d8) e fique Enjoado (Cd8, Paralisado)."
+				"pt": "Mordida [Ataque corpo a corpo]: 4 (d8). Faça uma Resistência de Fortitude contra Enjoado ou sofra mais 4 (d8) e fique Enjoado (Cd8, Paralisado)."
 			}
 		],
 		"abilities": [
@@ -2218,7 +2218,7 @@
 		"abilities": [
 			{
 				"en": "Rampant: If it Moves at least 20' in a straight line, it can automatically make one Horn Attack against anything in its path for the rest of the Turn (no Action).",
-				"pt": "Disparada: Ao se mover pelo menos 20 pés em linha reta, pode fazer um ataque de Chifre contra tudo que estiver no seu caminho até o fim do turno, sem gastar ação."
+				"pt": "Disparada: Ao se mover pelo menos 20 pés em linha reta, pode fazer um ataque de Chifre contra tudo que estiver no seu caminho até o fim do turno, sem gastar Ação."
 			}
 		]
 	},
@@ -2289,7 +2289,7 @@
 		"id": "weasel-giant",
 		"name": "Doninha gigante",
 		"original": "Weasel, Giant",
-		"page": 133,
+		"page": 132,
 		"threat": "1.2",
 		"size": "Medium",
 		"hd": 3,

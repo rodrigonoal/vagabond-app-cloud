@@ -106,7 +106,7 @@ export function applyBleedingDue(choices: Decisions, due: BleedingDue): { choice
   const after = hp - lost
   const receipt = prefix + lost + '-' + after
   return { lost, after, choices: { ...choices, tracking: { ...tracking, hp: after,
-    ...(hp > 0 && { concentration: [] }), soloCombatReceipts: [...(tracking?.soloCombatReceipts ?? []), receipt].slice(-4096) } } }
+    ...(hp > 0 && { concentration: [], concentrationDeliveries: undefined }), soloCombatReceipts: [...(tracking?.soloCombatReceipts ?? []), receipt].slice(-4096) } } }
 }
 
 export function applyPickpocketAttempt(choices: Decisions, attempt: PickpocketAttempt, key: string, nativeBeating = false): Decisions | undefined {
@@ -140,7 +140,7 @@ export function applyPickpocketAttempt(choices: Decisions, attempt: PickpocketAt
   const hurt = nativeBeating && !success && attempt.face === 4 && hp > damage && fatigue < 5
   return { ...updated, tracking: { ...tracking,
     ...(silver !== 0 && { currency: currency + silver * coin.silver }),
-    ...(damage > 0 && { hp: Math.max(0, hp - damage), ...(!nativeBeating && { concentration: [] }) }),
+    ...(damage > 0 && { hp: Math.max(0, hp - damage), ...(!nativeBeating && { concentration: [], concentrationDeliveries: undefined }) }),
     ...(hurt && { fatigue: fatigue + 1, soloFatigue: true as const }),
     soloCombatReceipts: [...(tracking?.soloCombatReceipts ?? []), key].slice(-4096),
   } }

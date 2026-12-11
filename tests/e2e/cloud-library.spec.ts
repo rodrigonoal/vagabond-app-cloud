@@ -10,14 +10,106 @@ import { initialGmTable, readGmBackup } from '@vagabond/domain/gm-table'
 import { patchCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import example from '../../docs/example-hazel.json' with { type: 'json' }
 import { presentationFixture } from '../fixtures/gm-presentation'
-import { downloadCharacter } from './export'
-import { enableGmAccount, logout, openLogin, openNavigation, withSessionNotes } from './account-navigation'
+import { downloadCharacter, openSheetFiles } from './export'
+import { enableGmAccount, logout, openLogin, openNavigation } from './account-navigation'
+import { chooseCatalog } from './catalog'
+import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 const owner = '00000000-0000-4000-8000-000000000001'
 const id = '00000000-0000-4000-8000-000000000011'
 const campaignId = '00000000-0000-4000-8000-000000000021'
 
 const account = { id: owner, username: 'veramestre' }
+
+test('salva o layout de Jogar na nuvem só ao confirmar e o mantém separado por herói', async ({ context, page }) => {
+  const validated = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in validated)) throw new Error('Invalid baseline hero fixture')
+  const { state, character } = validated.backup
+  const now = new Date().toISOString()
+  let hero: HeroRecord = {
+    id, name: state.name, level: character.level, ancestry: state.ancestry, heroClass: state.heroClass,
+    estado: { ...state, tracking: { ...state.tracking, hp: 3 } }, rulesetVersion, schemaVersion,
+    revision: 1, createdAt: now, updatedAt: now, deletedAt: null,
+  }
+  const other = { ...hero, id: '00000000-0000-4000-8000-000000000012', name: 'Outra ficha',
+    estado: { ...hero.estado, name: 'Outra ficha' } }
+  let writes = 0
+  await context.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
+    if (pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
+    if (pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: false, canUseGmTools: false } })
+    if (pathname === '/api/v1/heroes') return route.fulfill({ json: { items: [hero, other], total: 2, limit: 20, offset: 0 } })
+    if (pathname === '/api/v1/heroes/' + other.id) return route.fulfill({ json: other })
+    if (pathname === '/api/v1/heroes/' + id) {
+      if (request.method() === 'PATCH') {
+        writes += 1
+        const { estado, revision } = request.postDataJSON() as Pick<HeroRecord, 'estado' | 'revision'>
+        expect(revision).toBe(hero.revision)
+        hero = { ...hero, estado, revision: revision + 1 }
+      }
+      return route.fulfill({ json: hero })
+    }
+    return route.fulfill({ status: 404, json: {} })
+  })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('/#ficha')
+  const open = async (name: string) => {
+    await page.getByRole('link', { name: 'Heróis', exact: true }).click()
+    await page.getByRole('button', { name: `Abrir ficha de ${name}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+  }
+  const columns = page.locator('#ficha .play-column')
+  const inventory = page.locator('#inventario-jogo h2')
+  await open(hero.name)
+  await expect(columns.nth(0).locator('#inventario-jogo')).toBeVisible()
+  await inventory.press('ArrowRight')
+  await expect(columns.nth(1).locator('#inventario-jogo')).toBeVisible()
+  expect(writes).toBe(0)
+  await page.getByRole('button', { name: 'Salvar alterações na nuvem' }).click()
+  await expect(page.getByText('Ficha salva na nuvem.', { exact: true })).toBeVisible()
+  expect(writes).toBe(1)
+  expect(hero.estado.tracking?.playLayout?.wide?.[1]).toContain('inventory')
+  await open(other.name)
+  await expect(columns.nth(0).locator('#inventario-jogo')).toBeVisible()
+  await open(hero.name)
+  await expect(columns.nth(1).locator('#inventario-jogo')).toBeVisible()
+})
+
+test('mantém resetar junto aos arquivos da ficha sem misturar as ações da conta', async ({ context, page }) => {
+  await context.route('**/api/v1/**', (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
+    if (pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
+    if (pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: false, canUseGmTools: false } })
+    return route.fulfill({ status: 404, json: {} })
+  })
+  await page.goto('/#ficha')
+  await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible({ timeout: 15_000 })
+  await page.getByLabel('Nome do personagem').fill('Ficha para apagar')
+  const reset = page.getByRole('button', { name: 'Resetar ficha', exact: true })
+  await openSheetFiles(page)
+  await reset.click()
+  await page.getByRole('dialog', { name: 'Apagar a Ficha?' }).getByRole('button', { name: 'Apagar ficha' }).click()
+  await expect(page.getByLabel('Nome do personagem')).toHaveValue('')
+  await chooseCatalog(page, 'ancestry', 'fiend')
+  await expect(page.getByRole('group', { name: 'Modo da ficha' }).getByRole('button', { name: 'Jogar' })).toBeDisabled()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const files = await openSheetFiles(page)
+  await expect(files.getByRole('button', { name: 'Resetar ficha' })).toBeVisible()
+  await expect(files.getByRole('button', { name: 'Sair da conta' })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440)
+  await files.getByRole('button', { name: 'Fechar' }).click()
+  await page.setViewportSize({ width: 320, height: 900 })
+  await expect(reset).toBeHidden()
+  await openNavigation(page)
+  await expect(reset).toBeHidden()
+  await page.getByRole('button', { name: 'Fechar menu', exact: true }).click()
+  await openSheetFiles(page)
+  await expect(reset).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
 
 test('opens the authorized campaign table and reviews scoping without directory administration', async ({ context, page }) => {
   const campaign: CampaignSummary = { id: campaignId, name: 'Ruínas', description: '', role: 'gm', revision: 1,
@@ -66,7 +158,7 @@ test('limits the GM views to admins and keeps mobile navigation behind the hambu
       signedIn = false
       return route.fulfill({ json: { ok: true } })
     }
-    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: admin } })
+    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: admin, canUseGmTools: admin } })
     return route.fulfill({ json: { items: [], total: 0, limit: 20, offset: 0 } })
   })
 
@@ -184,9 +276,11 @@ test('frames and keeps a local portrait before adding the hero to the cloud', as
   expect(uploadedPortrait).toBe('')
 
   await page.reload()
-  await expect(page.locator('.character-portrait-display img')).toHaveAttribute('src', saved.preview)
-  await page.getByRole('button', { name: 'Editar', exact: true }).click()
-  await page.getByRole('button', { name: 'Editar retrato', exact: true }).click()
+  const header = page.locator('.character-heading')
+  await expect(header.locator('img')).toHaveAttribute('src', saved.preview)
+  await header.getByRole('button', { name: 'Jogar', exact: true }).click()
+  await expect(header.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await header.getByRole('button', { name: 'Editar retrato', exact: true }).click()
   await expect(zoom).toHaveValue('4')
   await expect(editor.getByRole('button', { name: 'Trocar imagem' })).toBeVisible()
   const replacement = await page.evaluate(() => {
@@ -202,6 +296,9 @@ test('frames and keeps a local portrait before adding the hero to the cloud', as
   await editor.getByRole('button', { name: 'Salvar retrato' }).click()
   const replaced = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-local-portrait')!))
   expect(replaced.preview).not.toBe(saved.preview)
+  await expect(header.locator('img')).toHaveAttribute('src', replaced.preview)
+  await header.getByRole('button', { name: 'Editar', exact: true }).click()
+  await expect(header.locator('img')).toHaveAttribute('src', replaced.preview)
   const login = await openLogin(page)
   await login.getByLabel('Usuário').fill(account.username)
   await login.getByLabel('Senha', { exact: true }).fill('example-password')
@@ -229,7 +326,7 @@ test('copies a cloud hero into the GM encounter without synchronizing later chan
     const path = new URL(request.url()).pathname
     if (path === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
     if (path === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
-    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     if (path.startsWith('/api/v1/heroes') && request.method() !== 'GET') writes.push(request.method())
     if (path === '/api/v1/heroes') return route.fulfill({ json: { items: [source], total: 1, limit: 100, offset: 0 } })
     if (path === `/api/v1/heroes/${id}`) return route.fulfill({ json: source })
@@ -271,7 +368,7 @@ test('archives and restores a player hero from the administrator library', async
     const url = new URL(request.url())
     if (url.pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
     if (url.pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
-    if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     if (url.pathname === '/api/v1/heroes') {
       expect(url.searchParams.get('scope')).toBe('all')
       const items = (url.searchParams.get('trash') === 'true') === archived ? [entry()] : []
@@ -334,7 +431,7 @@ test('registers in the header modal and verifies the administrator session after
       signedIn = true
       return route.fulfill({ json: { user: account } })
     }
-    if (path === '/api/v1/account/hero-directory' && signedIn) return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (path === '/api/v1/account/hero-directory' && signedIn) return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     return route.fulfill({ status: 401, json: {} })
   })
   await page.clock.install()
@@ -422,7 +519,7 @@ test('recovers account drafts after an involuntary session loss and clears them 
       return route.fulfill({ json: { ok: true } })
     }
     if (!signedIn || request.headers()['x-vagabond-account'] !== owner) return route.fulfill({ status: 401, json: {} })
-    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (path === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     if (path === '/api/v1/heroes') return route.fulfill({ json: { items: [hero], total: 1, limit: 20, offset: 0 } })
     if (path === '/api/v1/heroes/' + id && request.method() === 'GET') return route.fulfill({ json: hero })
     if (path === '/api/v1/heroes/' + id && request.method() === 'PATCH') heroWrites += 1
@@ -454,6 +551,8 @@ test('recovers account drafts after an involuntary session loss and clears them 
   const draftName = 'Nome ainda em edição'
   await name.fill(draftName)
   await openCampaign()
+  await openSessionTool(page, 'Notas')
+  const notes = page.getByLabel('Anotações da sessão')
   const draftNotes = 'Anotação pendente antes da expiração'
   await withSessionNotes(page, notes => notes.fill(draftNotes))
   await updateSession(false)
@@ -466,7 +565,9 @@ test('recovers account drafts after an involuntary session loss and clears them 
   await updateSession(true)
   await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toBeVisible()
   await openCampaign()
-  await withSessionNotes(page, notes => expect(notes).toHaveValue(draftNotes))
+  await openSessionTool(page, 'Notas')
+  await expect(notes).toHaveValue(draftNotes)
+  await closeSessionTools(page)
 
   await openHero()
   await expect(name).toHaveValue(draftName)
@@ -478,10 +579,7 @@ test('recovers account drafts after an involuntary session loss and clears them 
   await expect(page.getByRole('heading', { name: hero.name, exact: true })).toBeVisible()
   const heroDraft = () => page.evaluate(({ owner, id }) => localStorage.getItem('vagabond-cloud-hero:' + owner + ':' + id), { owner, id })
   expect(await heroDraft()).toBeNull()
-  await page.getByRole('button', { name: 'Ajustar Pontos de Vida', exact: true }).click()
-  const hp = page.getByRole('dialog', { name: /^Pontos de Vida$/i })
-  await hp.getByRole('button', { name: 'Diminuir · Valor', exact: true }).click()
-  await hp.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await page.getByRole('button', { name: 'Diminuir · Pontos de Vida', exact: true }).click()
   await expect.poll(heroDraft).not.toBeNull()
 
   await page.getByRole('link', { name: 'Heróis', exact: true }).click()
@@ -554,10 +652,7 @@ test('exports and copies an outdated hero draft while preserving the newer cloud
   }
   await openOriginal()
   await expect(page.getByRole('status').filter({ hasText: 'rascunho local aberto' })).toBeVisible()
-  await page.getByRole('button', { name: 'Ajustar Pontos de Vida', exact: true }).click()
-  const hp = page.getByRole('dialog', { name: /^Pontos de Vida$/i })
-  await hp.getByRole('button', { name: 'Diminuir · Valor', exact: true }).click()
-  await hp.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await page.getByRole('button', { name: 'Diminuir · Pontos de Vida', exact: true }).click()
   await page.clock.runFor(1800)
   expect(requests).toEqual([])
 
@@ -627,7 +722,7 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
     const url = new URL(request.url())
     if (url.pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
     if (url.pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
-    if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+    if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
     if (request.headers()['x-vagabond-account'] !== owner) return route.fulfill({ status: 401, json: {} })
     if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname)
     if (url.pathname === '/api/v1/campaigns') return route.fulfill({ json: { items: [campaign], total: 1, limit: 20, offset: 0 } })
@@ -660,7 +755,19 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
     if (conflict) page.once('dialog', (dialog) => dialog.accept())
     await page.getByRole('button', { name: conflict ? 'Reabrir versão da nuvem' : 'Retomar sincronização', exact: true }).click()
   }
-  const expectNotes = (value: string) => withSessionNotes(page, notes => expect(notes).toHaveValue(value))
+  const notes = page.getByLabel('Anotações da sessão')
+  const expectNotes = async (value: string) => {
+    await openSessionTool(page, 'Notas')
+    await expect(notes).toHaveValue(value)
+    await closeSessionTools(page)
+  }
+  const exportDraft = async () => {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'), page.getByRole('button', { name: 'Backup da mesa', exact: true }).click(),
+    ])
+    if (!mapAvailable) expect(download.suggestedFilename()).toBe('vagabond-mesa-parcial.json')
+    return readGmBackup(await readFile(await download.path(), 'utf8'))
+  }
   await page.goto('/#gm')
   await page.evaluate(({ owner, campaignId, draft }) => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('vagabond-cloud-campaign-drafts', 1)
@@ -675,24 +782,19 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
     }
   }), { owner, campaignId, draft })
 
+  await expectNotes('')
   await openCampaign()
   if (!conflict) {
     await expect(page.getByRole('alert')).toHaveText('Não foi possível carregar ou salvar a campanha. Tente novamente.')
-    await page.getByRole('dialog', { name: 'Campanhas', exact: true })
-      .getByRole('button', { name: 'Fechar', exact: true }).click()
-    await expectNotes('')
+    await expect(page.locator('#gm .gm-notice').filter({ hasText: campaign.name })).toHaveCount(0)
     denied = false
     await openCampaign()
   }
-  await expectNotes(localNotes)
   await expect(page.getByText(conflict ? 'Conflito de versões.' : 'Os mapas da nuvem estão indisponíveis.', { exact: false })).toBeVisible()
+  await expectNotes(localNotes)
   const initialImageRequests = conflict ? 0 : 2
   expect(signedImageRequests).toBe(initialImageRequests)
-  const [backup] = await Promise.all([
-    page.waitForEvent('download'), page.getByRole('button', { name: 'Backup da mesa', exact: true }).click(),
-  ])
-  if (!mapAvailable) expect(backup.suggestedFilename()).toBe('vagabond-mesa-parcial.json')
-  expect(readGmBackup(await readFile(await backup.path(), 'utf8'))).toMatchObject({
+  expect(await exportDraft()).toMatchObject({
     mapLibrary: [{ id: mapId, src: source }],
     sessions: [{ notes: localNotes, encounters: [{ underlay: { assetId: mapId, src: source } }] }],
   })
@@ -708,18 +810,20 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
   try {
     await reopen()
     await expect.poll(() => Boolean(releaseMap)).toBe(true)
-    await withSessionNotes(page, notes => notes.fill(newNotes))
+    await openSessionTool(page, 'Notas')
+    await notes.fill(newNotes)
+    await closeSessionTools(page)
   } finally { releaseMap?.() }
   await expect(page.getByText('A mesa mudou durante a reabertura. Seu rascunho foi mantido.', { exact: true })).toBeVisible()
-  await expectNotes(newNotes)
+  expect(await exportDraft()).toMatchObject({ sessions: [{ notes: newNotes }] })
   expect(writes).toEqual([])
 
   pauseMap = false
   await reopen()
   const finalNotes = conflict ? remoteNotes : newNotes
-  await expectNotes(finalNotes)
   await expect(page.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Campanha salva na nuvem.' })).toBeVisible()
+  await expectNotes(finalNotes)
   await openCampaign()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expectNotes(finalNotes)
@@ -781,7 +885,7 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
       const path = url.pathname.replace('/api/v1', '')
       if (path === '/auth/config') return route.fulfill({ json: { enabled: true } })
       if (path === '/auth/get-session') return route.fulfill({ json: { user: account } })
-      if (path === '/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true } })
+      if (path === '/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: true, canUseGmTools: true } })
       if (request.headers()['x-vagabond-account'] !== owner) return route.fulfill({ status: 401, json: {} })
       if (path === '/heroes') return route.fulfill({ json: { items: [hero], total: 1, limit: 20, offset: 0 } })
       if (path === '/heroes/' + id && request.method() === 'GET') return route.fulfill({ json: hero })
@@ -849,13 +953,17 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
       await page.getByRole('button', { name: 'Abrir mesa' }).click()
       await expect(page.locator('#gm').getByText('Ruínas isoladas', { exact: true })).toBeVisible()
       if (page === first) {
+        await openSessionTool(page, 'Notas')
+        const notes = page.getByLabel('Anotações da sessão')
         databaseAvailable = false
-        await withSessionNotes(page, notes => notes.fill('Relógio revisado por Vera.'))
-        await expect(page.getByRole('status').filter({ hasText: 'Falha ao salvar na nuvem.' })).toBeVisible()
+        await notes.fill('Relógio revisado por Vera.')
         expect(desk.sessions[0].notes).toBe('')
-        await withSessionNotes(page, notes => expect(notes).toHaveValue('Relógio revisado por Vera.'))
+        await expect(notes).toHaveValue('Relógio revisado por Vera.')
+        await closeSessionTools(page)
+        const failure = page.getByRole('status').locator('.MuiAlert-colorError')
+        await expect(failure).toContainText('Falha ao salvar na nuvem.')
         databaseAvailable = true
-        await page.getByRole('button', { name: 'Tentar novamente', exact: true }).click()
+        await failure.getByRole('button', { name: 'Tentar novamente', exact: true }).click()
         await expect.poll(() => desk.sessions[0].notes).toBe('Relógio revisado por Vera.')
         await page.getByRole('button', { name: 'Imagem de fundo', exact: true }).click()
         const dialog = page.getByRole('dialog', { name: /^Imagem de fundo$/i })
@@ -919,7 +1027,9 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
           expect(JSON.parse(await readFile(await reexport.path(), 'utf8')).originals).toEqual(backup.originals)
         } finally { await offline.close() }
       } else {
-        await withSessionNotes(page, notes => expect(notes).toHaveValue(restoredNote))
+        await openSessionTool(page, 'Notas')
+        await expect(page.getByLabel('Anotações da sessão')).toHaveValue(restoredNote)
+        await closeSessionTools(page)
         await expect(page.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
       }
       const guest = await page.evaluate(() => localStorage.getItem('vagabond-gm-table'))
@@ -929,4 +1039,90 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
     releaseRestore?.()
     await Promise.all(contexts.map((context) => context.close()))
   }
+})
+
+test('saves on entering play and enables an explicit save after play changes', async ({ context, page }) => {
+  const backup = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in backup)) throw new Error('Invalid hero fixture')
+  const initial = { ...backup.backup.state, name: 'Sílvia', tracking: undefined }
+  await context.addInitScript((state) => {
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: state }))
+  }, initial)
+  let hero: HeroRecord | undefined
+  const requests: string[] = []
+  let failNextSave = true
+  await context.route('**/api/v1/**', async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (pathname === '/api/v1/auth/config') return route.fulfill({ json: { enabled: true } })
+    if (pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
+    if (pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: false, canUseGmTools: false } })
+    if (pathname === '/api/v1/heroes' && request.method() === 'POST'
+      || pathname === '/api/v1/heroes/' + id && request.method() === 'PATCH') {
+      requests.push(request.method())
+      if (request.method() === 'PATCH' && failNextSave) {
+        failNextSave = false
+        return route.fulfill({ status: 500, json: {} })
+      }
+      const { estado, revision } = request.postDataJSON() as { estado: HeroRecord['estado']; revision?: number }
+      expect(revision).toBe(hero?.revision)
+      hero = { id, name: estado.name, revision: (revision ?? 0) + 1, level: 1, ancestry: estado.ancestry, heroClass: estado.heroClass,
+        estado, rulesetVersion, schemaVersion, createdAt: '', updatedAt: '', deletedAt: null, portraitVersion: null }
+      return route.fulfill({ status: revision ? 200 : 201, json: hero })
+    }
+    return route.fulfill({ status: 404, json: {} })
+  })
+  await page.goto('/#ficha')
+  await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible({ timeout: 18_000 })
+  const header = page.locator('.character-heading')
+  await expect(header.getByRole('button', { name: /Salvar|Guardar ficha/ })).toHaveCount(0)
+  expect(requests).toEqual([])
+  await header.getByRole('button', { name: 'Jogar', exact: true }).click()
+  const actions = header.getByRole('group', { name: 'Ações da ficha' })
+  const save = actions.getByRole('button', { name: 'Salvar alterações na nuvem' })
+  const name = header.getByRole('heading', { name: 'Sílvia', exact: true })
+  const identity = header.locator('.character-identity-line')
+  const progress = header.locator('.character-progress')
+  await expect(name).toBeVisible()
+  await expect(identity).toBeVisible()
+  await expect(progress).toContainText('Nível 1')
+  await expect(progress).toContainText('0 XP')
+  await expect(header.locator('.character-identity-icons svg')).toHaveCount(3)
+  await expect(header.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(header.getByRole('button', { name: 'Arquivos da ficha' })).toBeVisible()
+  expect((await name.boundingBox())!.y).toBeLessThan((await identity.boundingBox())!.y)
+  expect((await identity.boundingBox())!.y).toBeLessThan((await progress.boundingBox())!.y)
+  await expect(save).toBeDisabled()
+  expect(requests).toEqual(['POST'])
+  const currentHp = Number((await page.locator('#play-hp-value').innerText()).split('/')[0])
+  expect(currentHp).toBeGreaterThan(1)
+
+  await page.setViewportSize({ width: 360, height: 800 })
+  await expect(save).toBeHidden()
+  await expect(header.getByRole('button', { name: 'Editar', exact: true })).toBeVisible()
+  await expect(header.getByRole('button', { name: 'Jogar', exact: true })).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  await page.getByRole('button', { name: 'Diminuir · Pontos de Vida', exact: true }).click()
+  await expect(save).toBeEnabled()
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  expect(requests).toEqual(['POST'])
+  await save.click()
+  const syncError = header.locator('.sheet-sync-status').getByRole('status')
+  await expect(syncError).toBeVisible()
+  await expect(actions.getByRole('status')).toHaveCount(0)
+  expect((await syncError.boundingBox())!.y).toBeGreaterThan((await actions.boundingBox())!.y)
+  await save.click()
+  await expect(save).toBeHidden()
+  await expect(syncError).toHaveText('Ficha salva na nuvem.')
+  expect(requests).toEqual(['POST', 'PATCH', 'PATCH'])
+  expect(hero?.estado.tracking?.hp).toBe(currentHp - 1)
+
+  await header.getByRole('button', { name: 'Editar', exact: true }).click()
+  await expect(save).toHaveCount(0)
+  await header.getByRole('textbox', { name: 'Nome do personagem' }).fill('Sílvia do Bosque')
+  await header.getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
+  await expect.poll(() => hero?.name).toBe('Sílvia do Bosque')
+  await expect(save).toBeHidden()
+  expect(requests).toEqual(['POST', 'PATCH', 'PATCH', 'PATCH'])
 })

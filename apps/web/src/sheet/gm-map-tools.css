@@ -29,8 +29,6 @@
 .gm-marker-publication[open] > summary { margin-bottom: .35rem; }
 .gm-marker-publication > :is(label, div) { margin-top: .35rem; }
 
-.gm-map-panel .gm-grid:not([data-has-underlay='true'])::before { --grid-line: var(--gm-line-color, var(--border)); }
-.gm-map-panel .gm-grid:not([data-has-underlay='true']) > .gm-hex-lines path { stroke: var(--gm-line-color, var(--border)); }
 .gm-grid[data-dense='true'] { --gm-caption-limit: calc(var(--gm-cell) * 2.8); }
 
 .gm-grid .gm-marker[data-scenery='door'] { background: #6a4828; border-color: #b89361; }

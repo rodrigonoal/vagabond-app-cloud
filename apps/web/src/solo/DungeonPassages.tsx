@@ -122,7 +122,7 @@ export function LockpickProcedure({ state, heroes, headingId, send, rerollLuck }
       }}>{t('Registrar tentativa', 'Record attempt')}</button>
     </div>}
     {!pending.check && <button className="text-button solo-cancel" type="button" onClick={() => void send({ type: 'cancel' })}>
-      {t('Voltar às ações', 'Back to actions')}</button>}
+      {t('Voltar às opções', 'Back to options')}</button>}
   </div>
 }
 
@@ -198,6 +198,6 @@ export function DungeonPassages({ state, heroes, members, send, close }: {
         <button className="button solo-primary" disabled={busy || !note.trim()}>{t('Registrar passagem aberta', 'Record open passage')}</button>
       </form>
     </details>}
-    <button className="text-button solo-cancel" type="button" onClick={close}>{t('Voltar às ações', 'Back to actions')}</button>
+    <button className="text-button solo-cancel" type="button" onClick={close}>{t('Voltar às opções', 'Back to options')}</button>
   </div>
 }

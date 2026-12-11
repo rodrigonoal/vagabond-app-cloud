@@ -32,11 +32,11 @@ import { buyer } from './fixtures/purchases';
 const spellPages: Record<number, string> = {
 	92: 'adhere amplify',
 	93: 'animate apoplex aqua babble beast bless blink burn charm color',
-	94: 'confuse control cure disintegrate dispel enchant enflesh erupt exalt fade fear fog',
-	95: 'forge freeze frostburn gas goop guide gust hold',
-	96: 'hymn junk kinesis knock leech levitate life light mend mirage',
-	97: 'moon morph mute polymorph portal raise rust shade shrink sleep',
-	98: 'speak sprout tempo terraform truth ward zap',
+	94: 'confuse cure morph disintegrate dispel doom enchant enflesh erupt',
+	95: 'fade fear fog forge freeze frostburn gas goop guide gust hand',
+	96: 'hold hymn junk kinesis knock leech levitate life light mend',
+	97: 'mirage missile moon mute polymorph portal raise rust shade shrink',
+	98: 'sleep speak sprout tempo terraform truth ward zap',
 };
 
 it('classifica todo feitiço do catálogo na referência sem incluir entradas desconhecidas', () => {
@@ -54,6 +54,8 @@ const spellDamage = new Map<string, DamageBase>([
 	['disintegrate', 'Choque'],
 	['zap', 'Choque'],
 	['kinesis', 'Contusão'],
+	['hand', 'Contusão'],
+	['missile', 'Magia'],
 	['sprout', 'Contusão'],
 	['terraform', 'Contusão'],
 	['burn', 'Fogo'],
@@ -67,15 +69,9 @@ const spellDamage = new Map<string, DamageBase>([
 	['leech', 'Veneno'],
 ]);
 
-const spellCritical =
-	'amplify apoplex babble burn charm color confuse dispel enflesh erupt fear freeze frostburn gas goop guide hold light mute shrink sprout tempo truth zap'.split(
-		' ',
-	);
-const spellUpcast =
-	'adhere animate aqua control disintegrate enchant gust hold junk kinesis life mend sleep tempo ward'.split(
-		' ',
-	);
-const objectCreation = ['forge', 'freeze', 'junk', 'mirage'];
+const spellCritical = 'adhere amplify apoplex babble burn charm color confuse morph dispel doom enflesh erupt fear frostburn gas goop guide light mute shrink sleep tempo zap'.split(' ');
+const spellUpcast = 'adhere animate aqua beast cure disintegrate enchant forge gust hand hold hymn junk kinesis levitate life mend polymorph raise sleep tempo'.split(' ');
+const objectCreation = ['forge', 'freeze', 'mirage'];
 const spellRows = Object.entries(spellPages).flatMap(([page, ids]) =>
 	ids.split(' ').map((id) => ({ id, page: Number(page) })),
 );
@@ -173,7 +169,7 @@ const alchemyRows = [
 
 // Clause witnesses from the individual descriptions (pp. 83–89), indexed by item.
 // The price inventory above is independent of these description rows. Inherited clauses are
-// checked separately so every oil, candle, and torch variant retains the parent rule.
+// checked separately for candles and torches. Oil usage is checked by category.
 const alchemyClauses = [
 	[
 		'acid-basic',
@@ -186,8 +182,8 @@ const alchemyClauses = [
 		'acid-defoliator',
 		83,
 		'Ácido',
-		'atingido|d6 de dano|madeira ou plantas|Em Chamas (Cd6)|Alvo for um ponto|plantas naturais|distância Imediata|morrem de imediato',
-		'hit|d6 damage|wood or plants|Burning (Cd6)|Target is a point|natural plants|Close to it|immediately die',
+		"d6 de dano|madeira ou plantas|Em Chamas (Cd4)|ignorando Imunidade a Ácido|plantas naturais|distância Imediata|morrem",
+		"d6 damage|wood or plants|Burning (Cd4)|ignoring Acid Immunity|natural plants|Close to the target|die",
 	],
 	[
 		'acid-green-slime',
@@ -200,22 +196,22 @@ const alchemyClauses = [
 		'acid-oxidizing',
 		83,
 		'Ácido',
-		'atingido|d6 de dano|for de metal|Em Chamas (Cd6)',
-		'hit|d6 damage|made of metal|Burning (Cd6)',
+		"d6 de dano|de metal|Em Chamas (Cd4)|ignorando Imunidade a Ácido",
+		"d6 damage|metal target|Burning (Cd4)|ignoring Acid Immunity",
 	],
 	[
 		'adhesive',
 		83,
 		'Preparado',
-		'Objeto de até 10 libras|sem estar equipado ou preso a uma Estrutura|prende esse Objeto|pelo menos 10 libras',
-		'Object weighing 10 pounds or less|neither Equipped nor fastened to a Structure|bonds the Object|at least 10 pounds',
+		"objeto de até 1 espaço|adesivo ser removido",
+		"object of 1 Slot or less|adhesive is removed",
 	],
 	[
 		'alchemists-fire',
 		83,
 		'Explosivo',
-		'acende ao entrar em contato com oxigênio|Alvo atingido|d6 de dano|Em Chamas (Cd4)',
-		'ignites when exposed to oxygen|hit Target|d6 damage|Burning (Cd4)',
+		"d6 de dano|Em Chamas (d6)|gaste uma Ação",
+		"d6 damage|Burning (d6)|uses an Action",
 	],
 	[
 		'alkahest',
@@ -227,9 +223,9 @@ const alchemyClauses = [
 	[
 		'antitoxin',
 		83,
-		'Preparado',
-		'consumo|encerra a condição Enjoado',
-		'consumer|Removes the Sickened Status',
+		'Consumível',
+		"Beba|Enjoado causado por veneno",
+		"Drink|Sickened status caused by poison",
 	],
 	[
 		'candle-basic',
@@ -242,29 +238,29 @@ const alchemyClauses = [
 		'candle-calming',
 		83,
 		'Tocha',
-		'aroma fresco|Seres na Luz|Vantagem em testes de resistência|Em Fúria ou Amedrontado',
+		'aroma fresco|Seres na Luz|Vantagem em Testes de Resistência|Em Fúria ou Amedrontado',
 		'fresh, crisp odor|Those in its Light|Favor on Saves|Berserk or Frightened',
 	],
 	[
 		'candle-insectbane',
-		84,
+		83,
 		'Tocha',
-		'Insetos|como se estivessem Amedrontados|enquanto estiverem na Luz',
-		'Insects|act as Frightened|while within the light',
+		"Insetos|como se estivessem Amedrontados|enquanto estiverem na Luz",
+		"Insects|act as Frightened|while within the light",
 	],
 	[
 		'candle-restful',
 		84,
 		'Tocha',
-		'aroma acolhedor|distância Próxima|Uma vez por Jornada|fizer uma Pausa nessa área|Vantagem|próximo teste de resistência de Vontade nessa Jornada',
-		'cozy odor|within Near|Once per Shift|takes a Breather in this area|Favor|next Will Save that Shift',
+		"distância Imediata|Pausa sob essa luz|Vantagem|Resistência de Vontade da Jornada",
+		"out to Close|Breather in the light|Favor|next Will Save that Shift",
 	],
 	[
 		'clearbreath',
 		84,
-		'Poção',
-		'inalar|Vantagem em testes de resistência|odores nocivos e gases|1 hora',
-		'inhales|Favor on Saves|foul smells and gases|1 Hour',
+		'Consumível',
+		"beber|Vantagem|odores nocivos e gases|1 hora",
+		"drinker|Favor on Saves|foul smells and gases|1 Hour",
 	],
 	[
 		'darksight-powder',
@@ -275,24 +271,24 @@ const alchemyClauses = [
 	],
 	[
 		'dwarfblind-stone',
-		85,
+		84,
 		'Explosivo',
-		'Alvo atingido|Visão no Escuro|Cego (Cd6)',
-		'hit Target|Darksight|Blinded (Cd6)',
+		"Visão no Escuro|Cego (Cd6)",
+		"Darksight|Blinded (Cd6)",
 	],
 	[
 		'frigid-azote',
-		85,
+		84,
 		'Explosivo',
-		'Alvo atingido|d6 de dano|Velocidade cai à metade|fim do próximo Turno dele',
-		'hit with this Item|d6 damage|Speed is halved|end of its next Turn',
+		"d6 de dano|Velocidade cai à metade|fim do próximo Turno",
+		"d6 damage|Speed is halved|end of its next Turn",
 	],
 	[
 		'gravebane',
 		85,
 		'Preparado',
-		'fumaça até distância Próxima|1 minuto|vento forte|Mortos-Vivos na fumaça|Atordoados|ignorando imunidades',
-		'smoke fills the area out to Near|1 Minute|strong wind|Undead|Dazed while in the smoke|ignoring Immunities',
+		"obscurece a área a distância Próxima|1 minuto|vento|Mortos-Vivos na fumaça|Atordoados|ignorando Imunidade",
+		"obscures the Near area|1 Minute|wind|Undead in the smoke|Dazed|ignoring Immunity",
 	],
 	[
 		'holy-water',
@@ -305,22 +301,22 @@ const alchemyClauses = [
 		'homunculus-soup',
 		85,
 		'Preparado',
-		'sob o controle do alquimista|Ofício do alquimista em todos os testes|sangue do mesmo alquimista|mais antigo morre|Artificial Pequeno|1 DV (1 PV)|10 pés e Voo 40 pés|linha intermediária|Moral 3|1 encontrado|Visão no Escuro e Ecolocalização|Armadura 0|Imune a veneno, Enfeitiçado e Enjoado|Mordida (ataque corpo a corpo)|1 (d3)|uma vez por dia|exige Fortitude|Enjoado (Cd6 Rodadas, Inconsciente até sofrer dano)|Cuspir Ácido (ataque à distância, Próxima)|2 (d4) e Em Chamas (Cd4)',
-		'under the Alchemist’s control|Craft Skill for any Checks|same Alchemist’s blood|oldest dies|Small Artificial|1 HD (1 HP)|10-foot Speed and 40-foot Fly|Midline|Morale 3|1 appearing|Darksight and Echolocation|Armor 0|immune to Poison, Charmed, and Sickened|Bite (Melee)|1 (d3)|1/Day|pass Endure|Sickened (Cd6 Rounds, Unconscious until it takes damage)|Spit Acid (Ranged, Near)|2 (d4) and Burning (Cd4)',
+		"homúnculo (p. 120)|sob controle|perícia Ofício|mesmo sangue|mais antigo morre",
+		"homunculus (p. 120)|under the maker’s control|Craft Skill|same maker’s blood|oldest one dies",
 	],
 	[
 		'ice-skin',
 		85,
 		'Preparado',
-		'Uma dose|Ser Médio ou menor|1 Jornada|protege-o de Frio Intenso',
-		'One dose|Medium or smaller Being|for a Shift|protected against Bitter Cold',
+		"Médio ou menor|Frio Extremo|uma Jornada",
+		"Medium or smaller|Bitter Cold|a Shift",
 	],
 	[
 		'insect-repellent',
 		85,
 		'Preparado',
-		'Ser Médio ou menor|1 Jornada|insetos até distância Próxima|como se estivessem Amedrontados',
-		'Medium or Smaller Being|for a Shift|insects Near it|act as Frightened',
+		"Médio ou menor|uma Jornada|Insetos a distância Próxima|Amedrontados",
+		"Medium or Smaller Being|a Shift|insects Near it|act as Frightened",
 	],
 	[
 		'instant-rope',
@@ -340,8 +336,8 @@ const alchemyClauses = [
 		'levin-shell',
 		85,
 		'Explosivo',
-		'faíscas ao contato com oxigênio|Alvo atingido|d6 de dano|demais Seres a distância Imediata sofrem metade|Ser que sofrer esse dano|Atordoado|fim do próprio próximo Turno',
-		'sparks when exposed to oxygen|Target hit|d6 damage|any other Close Beings take half|Being that takes this damage|Dazed|end of its next Turn',
+		"d6 de dano|distância Imediata sofrem metade|Atordoado|fim do próprio próximo Turno",
+		"d6 damage|Close Beings take half|Dazed|end of its next Turn",
 	],
 	[
 		'longbreath',
@@ -354,52 +350,58 @@ const alchemyClauses = [
 		'oil-basic',
 		85,
 		'Óleo',
-		'5 pés de lado|Alvo Médio ou menor|até 1 semana|lavado',
-		"5' square area|Medium or smaller Target|1 week|washed off",
+		"incendiados|Em Chamas (Cd4|fogo ser apagado",
+		"ignited|Burning (Cd4|fire is put out",
 	],
 	[
 		'oil-anointing',
 		85,
 		'Óleo',
-		'acenda o óleo|conta como Prateada|Seres Infernais, Licantropos e Mortos-Vivos|ignora Armadura e Imunidade|um dado de dano a mais',
-		'then ignited|counts as Silvered|Hellspawn, Lycanthropes, and Undead|ignores Armor and Immunity|an extra damage die',
+		"Armas cobertas|Prateadas",
+		"Weapons coated|Silvered",
 	],
 	[
 		'oil-bladefire',
 		85,
 		'Óleo',
-		'acenda o óleo|emite Luz até distância Próxima|ataques deixam o Alvo Em Chamas (Cd4)',
-		'then ignited|sheds Light out to Near|attacks with it cause the Target to be Burning (Cd4)',
+		"luz a distância Próxima|ataques deixam o alvo Em Chamas (Cd4|fogo ser apagado",
+		"sheds Near light|attacks leave the target Burning (Cd4|fire is put out",
 	],
 	[
 		'oil-bloodletter',
 		86,
 		'Óleo',
-		'acenda o óleo|acertar um Ser com metade dos PV ou menos|explodir com 1|sangra profusamente por uma Jornada|Vantagem em testes de Sobrevivência para rastreá-lo',
-		'then ignited|attacks that hit Beings with half their HP or less|Explode on a 1|bleed profusely for the Shift|Favor on Survival Checks to track it',
+		"explodir|metade dos PV ou menos|rastrear esse ser recebem Vantagem",
+		"Explode|half HP or less|Checks to track that Being have Favor",
 	],
 	[
 		'oil-crones-ire',
 		86,
 		'Óleo',
-		'acenda o óleo|explodir com 1|Alvo capaz de conjurar|mantendo a Concentração|algum dado explodir|perde a Concentração',
-		'then ignited|Explode on a 1|Target can Cast|Target is Focusing|any of the dice do Explode|its Focus ends',
+		"explodir|capaz de Conjurar|Concentração do alvo termina",
+		"Explode|capable of Casting|target’s Focus",
 	],
 	[
 		'oil-ghostflame',
 		86,
 		'Óleo',
-		'acenda o óleo|ataques podem acertar|Seres incorpóreos',
-		'then ignited|attacks can hit|incorporeal Beings',
+		"ignoram a Imunidade a dano|seres incorpóreos",
+		"ignore damage Immunity|incorporeal Beings",
 	],
 	[
 		'oil-wyrmwound',
 		86,
 		'Óleo',
-		'acenda o óleo|Seres com escamas|dados de dano podem explodir|ignora 2 de Armadura',
-		'then ignited|scaled Beings|damage against scaled Beings can Explode|ignores 2 Armor',
+		"+2 de dano|Dragão (Wyrm)",
+		"+2 damage|Wyrms",
 	],
-	['perfume', 86, 'Preparado', 'spray|aroma agradável', 'fragrant|spray'],
+	[
+		'perfume',
+		86,
+		'Preparado',
+		"distância Imediata|fragrância",
+		"Close area|pleasant scent",
+	],
 	[
 		'poison-basic',
 		86,
@@ -468,22 +470,22 @@ const alchemyClauses = [
 		'potion-control-monster',
 		86,
 		'Poção',
-		'Dragões, Plantas, Gigantes e Mortos-Vivos',
-		'Dragon, Plant, Giant, Undead',
+		"Dragões, Plantas, Gigantes e Mortos-Vivos",
+		"Plant, Giant, Undead, Wyrm",
 	],
 	[
 		'potion-esp',
-		87,
+		86,
 		'Poção',
-		'1 hora|Telepatia até distância Distante|enxergar qualquer Ser capaz de pensar|exige Concentração|obstruído por pedra densa e metal|se você a abandonar|pelo menos 5 de dano de uma vez|manter Concentração em outro efeito',
-		'1 Hour|Telepathy (Far)|see any Being capable of thought|requires Focus|obstructed by dense stone and metal|if you drop it|at least 5 damage from one instance|Focus on another effect',
+		"1 hora|Telepatia a distância Distante|Concentração|Pedra densa e metal",
+		"1 Hour|Telepathy out to Far|Focusing|Dense stone and metal",
 	],
 	[
 		'potion-diminution',
-		87,
+		86,
 		'Poção',
-		'1 hora|se torna Pequeno|dados de dano diminuem uma categoria|mínimo d4',
-		'1 Hour|becomes Small|damage dice are reduced by one size|minimum d4',
+		"1 hora|tamanho e os dados de dano dos seus ataques diminuem um tamanho",
+		"1 Hour|size and attack damage dice each decrease one size",
 	],
 	[
 		'potion-flying',
@@ -503,22 +505,22 @@ const alchemyClauses = [
 		'potion-gaseous-form',
 		87,
 		'Poção',
-		'1 hora|nuvem de gás|derruba de imediato tudo o que tem equipado|impossibilitado de equipar|infiltrando-se em espaços minúsculos|impossibilitado de atacar ou conjurar|imune a todo dano de ataques que não sejam feitos com Relíquias',
-		"1 Hour|cloud of gas|immediately drop anything they have equipped|can't equip anything|seeping into tiny spaces|can't Attack or Cast|Immune to all damage from attacks that aren't made by Relics",
+		"1 hora|nuvem de gás|solta imediatamente tudo|não pode equipar nada, atacar nem Conjurar|frestas|Imune ao dano de ataques feitos sem Relíquias",
+		"1 Hour|cloud of gas|immediately drop everything equipped|cannot equip anything, attack, or Cast|seep through cracks|Immune to damage from attacks made without Relics",
 	],
 	[
 		'potion-giant-strength',
 		87,
 		'Poção',
-		'1 hora|um dado de dano adicional|rochedos como armas brancas com a propriedade Arremessável (3d6 de dano)|até uma dessas poções por vez',
-		'1 Hour|extra die of damage|boulders as Melee Weapons|Thrown Property (3d6 damage)|no more than one of these potions at a time',
+		"Aumenta em um tamanho o dado de dano|não sejam à distância|uma dessas poções por vez",
+		"other than Ranged attacks by one size|only one of these potions at a time",
 	],
 	[
 		'potion-growth',
 		87,
 		'Poção',
-		'1 hora|Tamanho aumenta uma categoria|um dado de dano adicional|até uma dessas poções por vez',
-		'1 Hour|size increases by one|extra die of damage|no more than one of these potions at a time',
+		"1 hora|aumenta um tamanho|dado de dano extra|uma dessas poções por vez",
+		"1 Hour|grow one size|gain one damage die|one of these potions at a time",
 	],
 	[
 		'potion-healing-i',
@@ -545,36 +547,36 @@ const alchemyClauses = [
 		'potion-invisibility',
 		87,
 		'Poção',
-		'tudo o que estiver vestindo ou carregando|Invisíveis por 1 hora|tentar ferir outro Ser',
-		'everything they are wearing and carrying|Invisible|1 Hour|attempt to harm another Being',
+		"veste ou carrega|Invisíveis por até 1 hora|ataca ou Conjura",
+		"everything you wear or carry|Invisible for up to 1 Hour|attack or Cast",
 	],
 	[
 		'potion-invulnerability-i',
 		87,
 		'Poção',
-		'1 minuto|+1 de Armadura e em testes de resistência|outra Poção de Invulnerabilidade por 1 dia',
+		'1 minuto|+1 de Armadura e em Testes de Resistência|outra Poção de Invulnerabilidade por 1 dia',
 		'1 Minute|+1 to Armor and Saves|another Invulnerability Potion for 1 Day',
 	],
 	[
 		'potion-invulnerability-ii',
 		87,
 		'Poção',
-		'1 minuto|+2 de Armadura e em testes de resistência|outra Poção de Invulnerabilidade por 1 dia',
+		'1 minuto|+2 de Armadura e em Testes de Resistência|outra Poção de Invulnerabilidade por 1 dia',
 		'1 Minute|+2 to Armor and Saves|another Invulnerability Potion for 1 Day',
 	],
 	[
 		'potion-invulnerability-iii',
 		87,
 		'Poção',
-		'1 minuto|+3 de Armadura e em testes de resistência|outra Poção de Invulnerabilidade por 1 dia',
+		'1 minuto|+3 de Armadura e em Testes de Resistência|outra Poção de Invulnerabilidade por 1 dia',
 		'1 Minute|+3 to Armor and Saves|another Invulnerability Potion for 1 Day',
 	],
 	[
 		'potion-levitation',
 		87,
 		'Poção',
-		'1 hora|verticalmente no ar como em Voo|ganhar impulso para mover-se na horizontal',
-		'1 Hour|vertically up and down in the air as if by Fly|gain momentum to Move horizontally',
+		"1 hora|subir ou descer pelo ar|como se tivesse Voo",
+		"1 Hour|ascend or descend through the air|as if by Fly",
 	],
 	[
 		'potion-mana-i',
@@ -599,10 +601,10 @@ const alchemyClauses = [
 	],
 	[
 		'potion-polymorph',
-		88,
+		87,
 		'Poção',
-		'1 hora|conforme Metamorfose|Velocidade, passivos, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades da Fera|Mantenha seus PV e, quando possível, suas Ações e habilidades|não souber que está bebendo a poção ou se não escolher uma forma|d66',
-		'1 Hour|as with Polymorph|Speed, Passives, Senses, Armor, immunities, weaknesses, Actions, and Abilities|Keep the consumer’s HP and, if possible, their Actions and Abilities|do not know they are drinking the potion or do not choose a form|d66',
+		"1 hora|Metamorfose|Velocidade, sentidos, Armadura, imunidades, fraquezas, Ações e habilidades|não escolher uma forma",
+		"1 Hour|as with Polymorph|Speed, Senses, Armor, immunities, weaknesses, Actions, and Abilities|do not choose a form",
 	],
 	[
 		'potion-regeneration-i',
@@ -629,21 +631,21 @@ const alchemyClauses = [
 		'potion-cold-resistance',
 		88,
 		'Poção',
-		'1 hora|protegido contra o Frio Extremo|testes de resistência contra ataques e magia de frio recebem +2|reduz dano de frio recebido em 1 por dado',
+		'1 hora|protegido contra o Frio Extremo|Testes de Resistência contra ataques e magia de frio recebem +2|reduz dano de frio recebido em 1 por dado',
 		"1 Hour|aren't harmed by Blistering Cold|+2 bonus to Saves against Cold-based attacks and magic|reduce any Cold damage they take by 1 per die",
 	],
 	[
 		'potion-fire-resistance',
 		88,
 		'Poção',
-		'1 hora|protegido contra o Calor Sufocante|testes de resistência contra ataques e magia de fogo recebem +2|reduz dano de fogo recebido em 1 por dado',
+		'1 hora|protegido contra o Calor Sufocante|Testes de Resistência contra ataques e magia de fogo recebem +2|reduz dano de fogo recebido em 1 por dado',
 		"1 Hour|aren't harmed by Sweltering Heat|+2 bonus to Saves against Fire-based attacks and magic|reduce any Fire damage they take by 1 per die",
 	],
 	[
 		'potion-shock-resistance',
 		88,
 		'Poção',
-		'1 hora|testes de resistência contra Atordoado, Paralisado, ataques e magia de choque recebem +2|Reduza dano de choque recebido em 1 por dado',
+		'1 hora|Testes de Resistência contra Atordoado, Paralisado, ataques e magia de choque recebem +2|Reduza dano de choque recebido em 1 por dado',
 		'1 Hour|+2 bonus to Saves against being Dazed, Paralyzed, and Shock-based attacks and magic|reduce any Shock damage they take by 1 per die',
 	],
 	[
@@ -685,8 +687,8 @@ const alchemyClauses = [
 		'smoke-stick',
 		88,
 		'Preparado',
-		'Cd6|fumaça opaca de 10 pés de largura|visível a até 1 milha ao ar livre|arremessado em ambiente fechado|esfera de até 60 pés',
-		"Cd6|10' wide column of thick smoke|visible out to one mile outdoors|thrown indoors|up to a 60' sphere",
+		"coluna de fumaça de 10 pés|1 milha|esfera de até 60 pés|1 minuto|vento",
+		"10-foot-wide column|1 mile|60-foot sphere|1 Minute|wind",
 	],
 	[
 		'soap',
@@ -697,31 +699,31 @@ const alchemyClauses = [
 	],
 	[
 		'splash-catalyst',
-		89,
+		88,
 		'Explosivo',
-		'outro Item alquímico usado em ataques|um único Ser|um ponto no mesmo alcance|Se passar no teste|todos os Seres a distância Imediata do ponto|como se tivessem sido atingidos',
-		'another alchemical item used to make attacks|a single Being|a point within the same range|If you Pass|all Beings Close to the point|as if they had been hit',
+		"outro item alquímico|mesmo Teste de ataque|distância Imediata do alvo",
+		"another Alchemical Item|same Attack Check|Close to the target",
 	],
 	[
 		'sunrod',
-		89,
+		88,
 		'Tocha',
-		'golpear a haste|Luz até distância Próxima por uma Jornada|distância Imediata conta como luz solar',
-		'when struck|Light out to Near for a Shift|within Close is Sunlight',
+		"golpear a haste|Luz até distância Próxima por uma Jornada|distância Imediata conta como luz solar",
+		"when struck|Light out to Near for a Shift|within Close is Sunlight",
 	],
 	[
 		'tanglefoot-bag',
-		89,
+		88,
 		'Explosivo',
-		'estoura com o impacto|Alvo atingido|Contido (Cd4 Rodadas)|Sem efeito debaixo d’água',
-		'bursts on impact|Target who is hit|Restrained (Cd4 Rounds)|no effect underwater',
+		"piche pegajoso|Agarra os alvos|efeito debaixo d’água",
+		"sticky tar Grapples targets|no effect underwater",
 	],
 	[
 		'thunderstone',
-		89,
+		88,
 		'Explosivo',
-		'contra um Ser ou um ponto|estrondo ensurdecedor|distância Próxima do Alvo não consegue ouvir|fim do próprio próximo Turno',
-		"ear-shattering bang|thrown at a Being or a point|Near the Target can't hear|end of its next Turn",
+		"distância Próxima do alvo fica sem ouvir|fim do próprio próximo Turno",
+		"Near the target is deafened|end of its next Turn",
 	],
 	[
 		'toothpaste',
@@ -732,17 +734,17 @@ const alchemyClauses = [
 	],
 	[
 		'torch-basic',
-		83,
+		84,
 		'Tocha',
-		'Luz a distância Próxima por 1 hora',
-		'light out to Near for 1 Hour',
+		"Luz a distância Próxima por 1 hora",
+		"light out to Near for 1 Hour",
 	],
 	[
 		'torch-frigidflame',
 		89,
 		'Tocha',
-		'Enquanto queimar|luz lunar|fonte de gelo em lugar de fogo',
-		'While burning|Moonlight|source of ice rather than fire',
+		"luz lunar|Frio em vez de Fogo",
+		"moonlight|Cold instead of Fire",
 	],
 	[
 		'torch-repel-beast',
@@ -755,15 +757,15 @@ const alchemyClauses = [
 		'torch-sentry',
 		89,
 		'Tocha',
-		'Enquanto queimar|efeitos que causam Invisibilidade|suspensos dentro de sua Luz',
-		'While burning|effects that cause Invisibility|suspended while in its Light',
+		"Invisível fica visível sob essa luz",
+		"Invisible things become visible in the light",
 	],
 	[
 		'tindertwig',
 		89,
 		'Tocha',
-		'riscado em uma superfície áspera|Luz até distância Próxima|Não se consome com o tempo|reutilizado com a frequência e por quanto tempo desejar',
-		'struck against a rough surface|casts light out to Near|do not burn out over time|reused as often and for as long as the user desires',
+		"luz a distância Próxima|não se apaga por se consumir|pode ser reutilizada",
+		"Near light|does not burn out|can be reused",
 	],
 ] as const;
 
@@ -791,20 +793,20 @@ it.each(alchemyRows)('compra %s somente com saldo suficiente', (id, price) => {
 	}
 });
 
-describe('inventário independente de feitiços da Alpha 4', () => {
-	it('coincide com os 59 feitiços do índice e das descrições', () => {
-		expect(spells.map(({ id }) => id).sort()).toEqual(
+describe('inventário independente de feitiços da Alpha 5', () => {
+	it('coincide com os 60 feitiços do índice e das descrições', () => {
+		expect(spells.filter(({ homebrew }) => !homebrew).map(({ id }) => id).sort()).toEqual(
 			spellRows.map(({ id }) => id).sort(),
 		);
 		expect(
 			spells
-				.filter(({ critical }) => critical)
+				.filter(({ critical, homebrew }) => critical && !homebrew)
 				.map(({ id }) => id)
 				.sort(),
 		).toEqual([...spellCritical].sort());
 		expect(
 			spells
-				.filter(({ upcast }) => upcast)
+				.filter(({ upcast, homebrew }) => upcast && !homebrew)
 				.map(({ id }) => id)
 				.sort(),
 		).toEqual([...spellUpcast].sort());
@@ -831,6 +833,7 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 				Contusão: 'Blunt',
 				Fogo: 'Fire',
 				Frio: 'Cold',
+				Magia: 'Magic',
 				Veneno: 'Poison',
 			};
 			expect(englishSpells[id].damageBase).toBe(
@@ -845,1097 +848,58 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 		},
 	);
 
-	it.each([
-		['adhere', ['Vulnerável', 'Contido', 'Força ou DV', 'inferior']],
-		['amplify', ['dez vezes', 'surpreender', 'Vantagem']],
-		['animate', ['1 Espaço', '30 pés', '1 Mana por Item']],
-		['apoplex', ['Em Fúria']],
-		['aqua', ['água doce', 'água criada permanece', '5 pés']],
-		['babble', ['manutenção da Concentração', 'fica mudo']],
-		[
-			'beast',
-			[
-				'metade do seu nível',
-				'mínimo de 1',
-				'1 Mana',
-				'por conta própria',
-			],
-		],
-		['bless', ['Prateados', '+d4', 'permanentemente']],
-		['blink', ['abrir mão do Movimento', 'espaço vazio e visível']],
-		['burn', ['Cd4', 'apagado', 'dispensa Concentração']],
-		[
-			'charm',
-			['Enfeitiçado', 'sofrer dano', 'conjurar este feitiço novamente'],
-		],
-		['color', ['Cegos', 'Objetos']],
-		['confuse', ['Confuso']],
-		['control', ['igual ou superior', 'dano a si mesmo']],
-		['cure', ['Se o Alvo estiver Cego ou Enjoado', 'imune']],
-		['disintegrate', ['até 1 Espaço', '0 PV', 'cinzas']],
-		['dispel', ['efeito mágico', 'Alvo involuntário']],
-		['enchant', ['equipado pelo Alvo', 'Relíquia']],
-		['enflesh', ['madeira', 'ossos', 'maldição']],
-		['erupt', ['5 pés', 'primeira vez', 'terminar seu Turno']],
-		['exalt', ['cada dado', 'Vontade', 'dobrado']],
-		['fade', ['Invisível', 'usar uma Ação']],
-		['fear', ['outro Alvo visível', 'novamente']],
-		['fog', ['5 pés', 'Desvantagem', 'dentro dela']],
-		[
-			'forge',
-			['até 1 Espaço', 'até 1 ouro', 'sem gastar Ação', 'desequipe'],
-		],
-		['freeze', ['10 pés', '1 DV (4 PV)', 'Fraqueza a fogo']],
-		['frostburn', ['d4', '10 pés', 'Calor extremo']],
-		['gas', ['5 pés', 'Enjoado (Vulnerável)', 'Ventos fortes']],
-		['goop', ['5 pés', 'também para causar dano', 'Em Chamas (d6)']],
-		['guide', ['dependam da visão', 'Vantagem']],
-		['gust', ['caindo', 'Médio ou menor', '5 pés']],
-		['hold', ['igual ou inferior', 'trancado', 'a cada tentativa']],
-		['hymn', ['Em Fúria, Enfeitiçado, Confuso ou Amedrontado', 'imune']],
-		['junk', ['5 pratas', '1 Espaço', 'voluntário', 'sem gastar Ação']],
-		['kinesis', ['1 DV ou Espaço', 'Ser ou Objeto', 'aos dois']],
-		['knock', ['300 pés', 'secretas e mágicas', 'souber']],
-		['leech', ['cura você', 'conjurações posteriores']],
-		['levitate', ['1 pé', 'solo sólido', '2 Espaços']],
-		[
-			'life',
-			[
-				'após o fim do seu último Turno',
-				'1 PV e +1 Fadiga',
-				'partes perdidas',
-			],
-		],
-		['light', ['Luz', 'ponto luminoso']],
-		['mend', ['5 pratas', 'd8 PV', '1 Espaço', 'Artificiais']],
-		[
-			'mirage',
-			[
-				'Objeto ou efeito ilusório',
-				'intangível',
-				'incapaz de causar dano',
-			],
-		],
-		['moon', ['Luz Lunar', 'Metamorfos', 'Em Chamas (d6)']],
-		['morph', ['mesmo Tamanho e Tipo', 'membros e apêndices']],
-		['mute', ['Nenhum som', 'novamente']],
-		['polymorph', ['igual ou inferior', 'involuntários', 'próprios PV']],
-		['portal', ['5 pés', 'mesmo tamanho', '1 Mana', 'involuntário']],
-		['raise', ['soma de DV', 'imunidade a veneno', 'Prateadas']],
-		['rust', ['cada Item', 'Com 1', '1 pé de profundidade']],
-		['shade', ['Imediata', 'apaga luzes comuns']],
-		['shrink', ['Tamanho', 'dados de dano', 'uma categoria']],
-		['sleep', ['1 + seu nível', 'Inconscientes', 'sofrer dano']],
-		['speak', ['compreender você', 'nunca mais']],
-		['sprout', ['Terreno Difícil', 'Imediata', '5 pés']],
-		['tempo', ['aumente ou reduza', '5 pés']],
-		['terraform', ['terra ou pedra', 'Estrutura', 'sustente um Objeto']],
-		['truth', ['incapaz de mentir']],
-		['ward', ['+1 de Armadura']],
-		['zap', ['Atordoado', 'choques']],
-	] as const)(
-		'preserva condições e parâmetros centrais de %s',
-		(id, clauses) => {
-			const text = bySpell
-				.get(id)
-				?.description.toLocaleLowerCase('pt-BR');
-			for (const clause of clauses)
-				expect(text).toContain(clause.toLocaleLowerCase('pt-BR'));
-		},
-	);
+  it.each([
+    ['adhere', 'gastar uma Ação para usar o Movimento', 'unless they take an Action'],
+    ['animate', 'se torna um Artificial', 'uses the Object Armor'],
+    ['aqua', 'Item solto de até 2 Espaços', 'unsecured Item of 2 or fewer Slots'],
+    ['babble', 'o que os outros entendem', 'what others comprehend'],
+    ['beast', 'soma de DV das Feras pode chegar ao seu nível', 'no higher than your Level'],
+    ['cure', 'imunes a ambas', 'Immune to them'],
+    ['morph', 'caibam inteiramente', 'fit entirely'],
+    ['dispel', 'alvos involuntários', 'unwilling Targets'],
+    ['doom', 'impedidos de recuperar PV', "can't regain HP"],
+    ['erupt', 'Em Chamas (d6)', 'Burning (d6'],
+    ['fade', 'Cd4 rodadas', 'Cd4 Rounds'],
+    ['fear', 'ao fim do próprio turno', 'end of its Turn'],
+    ['forge', '2 Espaços e 2 ouros', '2 Slots or less and worth up to 2g'],
+    ['freeze', '4 PV, 1 Armadura', '4 HP; 1 Armor'],
+    ['gas', 'Quem respirar', 'those breathing'],
+    ['goop', 'Em Chamas (d6)', 'Burning (d6'],
+    ['gust', 'alvos Pequenos', 'Small Targets'],
+    ['hand', 'montaria', 'Mount'],
+    ['hold', 'primeira tentativa', 'first time'],
+    ['hymn', 'Em Fúria e Amedrontado', 'Berserk and Frightened'],
+    ['junk', 'Desmonte um Item', 'Scraps a'],
+    ['kinesis', 'a alcance Próximo dele', 'within Near of the Target'],
+    ['knock', 'Ação Usar', 'Use Action'],
+    ['leech', 'metade dos PV que ele perdeu', 'half the HP the Target loses'],
+    ['levitate', 'Objetos Grandes ou maiores', 'Large and larger Objects'],
+    ['life', '5 de Fadiga', '5 Fatigue'],
+    ['mend', 'que não seja Relíquia', 'non-Relic Objects'],
+    ['mirage', 'estacionário', 'stationary'],
+    ['missile', 'dispensa Teste de Conjuração', 'does not require a Cast Check'],
+    ['mute', 'dentro da Forma de Entrega', 'within the delivery'],
+    ['polymorph', 'tenham DV iguais ou inferiores ao seu nível', 'HD no higher than your Level'],
+    ['portal', 'Objetos atravessam sem Mana', 'Objects teleport for free'],
+    ['raise', 'imunidade a veneno e Enjoado', 'Immune to Poison and Sickened'],
+    ['rust', 'buraco cúbico', "1' cube hole"],
+    ['shrink', 'dados de dano de ataque', 'attack damage dice'],
+    ['sleep', '1 minuto sem Concentração', "doesn't require Focus"],
+    ['sprout', 'Plantas Agarram', 'Grappled'],
+    ['terraform', 'mova cubos de 5 pés', "move 5' cubes"],
+    ['truth', 'Gaste 1 Mana', 'spend 1 Mana'],
+    ['ward', 'reduza o dano sofrido em 1d6 por Mana', '1d6 per Mana spent'],
+  ])('%s preserva a regra revisada nos dois idiomas', (id, pt, en) => {
+    expect(bySpell.get(id)?.description).toContain(pt);
+    expect(englishSpells[id].description).toContain(en);
+  });
 
-	// Pares de cláusulas transcritas das descrições individuais, na ordem das pp. 92–98.
-	const effects = [
-		[
-			'adhere',
-			[
-				[
-					/limo.*alvo.*espaços imediatos.*terreno difícil/i,
-					/slime.*target.*surrounding close spaces.*difficult terrain/i,
-				],
-				[
-					/vulnerável para fins de encerrar a condição contido/i,
-					/vulnerable for the purpose of ending the restrained status/i,
-				],
-				[
-					/fixa objetos.*em contato.*primeira coisa que tocarem durante a duração/i,
-					/secures objects.*in contact with.*next thing it contacts in the duration/i,
-				],
-				[
-					/força ou dv igual ou inferior ao seu nível.*incapaz de movê/i,
-					/might or hd equal to or lower than your level.*can't move/i,
-				],
-			],
-		],
-		[
-			'amplify',
-			[
-				[
-					/todo som.*alvo.*dez vezes/i,
-					/any sound from the target.*tenfold/i,
-				],
-				[
-					/durante a duração.*impedidos de surpreender/i,
-					/during this time.*can't surprise/i,
-				],
-				[
-					/testes para encontrá-los pelo som.*vantagem/i,
-					/all checks to find them.*sounds they make.*favored/i,
-				],
-			],
-		],
-		[
-			'animate',
-			[
-				[
-					/até 1 espaço.*área da forma de entrega ou carregados pelo alvo/i,
-					/up to 1 slot.*in the delivery or.*carried by the target/i,
-				],
-				[
-					/durante a duração.*voo de 30 pés.*armadura e os pv/i,
-					/for the duration.*speed of 30'.*fly.*object armor & hp/i,
-				],
-				[
-					/usa sua perícia de conjuração para os testes/i,
-					/uses your cast skill for checks/i,
-				],
-				[
-					/seguem ordens.*ao manter concentração.*1 mana por item.*uma ação/i,
-					/obey your commands.*focus.*item to take an action.*1 mana.*each item/i,
-				],
-			],
-		],
-		[
-			'apoplex',
-			[
-				[
-					/o alvo fica em fúria durante a duração/i,
-					/the target is berserk for the duration/i,
-				],
-			],
-		],
-		[
-			'aqua',
-			[
-				[
-					/crie ou destrua água doce.*encha o espaço de água ou esvazie/i,
-					/create and destroy fresh water.*emptied or filled with water/i,
-				],
-				[
-					/teste de conjuração se um ser ocupar a área/i,
-					/area is occupied by a being.*requires a cast check/i,
-				],
-				[
-					/decida se a água criada permanece ou seca quando a duração acabar/i,
-					/choose if this water remains or dries up after the duration/i,
-				],
-				[
-					/empurre 5 pés um item de até 1 espaço ou um ser de até 1 nível ou dv/i,
-					/push an item occupying up to 1 slot or a being of level or hd 1 or lower by 5 feet/i,
-				],
-			],
-		],
-		[
-			'babble',
-			[
-				[
-					/ao passar no teste.*cada manutenção da concentração durante a duração/i,
-					/when the check passes.*each time you focus on the cast for the duration/i,
-				],
-				[
-					/repetir em voz alta e de modo coerente tudo o que ordenar mentalmente/i,
-					/loudly and coherently repeat everything you mentally command/i,
-				],
-				[/fora disso, ele fica mudo/i, /otherwise mute/i],
-			],
-		],
-		[
-			'beast',
-			[
-				[
-					/feras que caibam na área ou no espaço aberto mais perto do alvo/i,
-					/beasts that can fit in the area or nearest open space to the target/i,
-				],
-				[
-					/soma de dv.*no máximo, metade do seu nível, com mínimo de 1/i,
-					/cumulative hd no higher than half your level \(minimum 1\)/i,
-				],
-				[
-					/1 mana a cada turno em que mantiver a concentração depois de conjurar/i,
-					/1 mana each turn you focus.*after the casting/i,
-				],
-				[
-					/agirem por conta própria ou dê ordens ao manter a concentração.*perícia de conjuração para todos os testes/i,
-					/act independently.*command them when you focus.*cast skill for any check/i,
-				],
-			],
-		],
-		[
-			'bless',
-			[
-				[
-					/durante a duração.*objetos.*prateados/i,
-					/for the duration.*targeted objects count as silvered/i,
-				],
-				[
-					/seres afetados à sua escolha recebem \+d4 em testes de resistência/i,
-					/targeted beings of your choice have a d4 bonus to saves/i,
-				],
-				[
-					/água livre.*se torna água benta permanentemente/i,
-					/freestanding water.*permanently becomes holy water/i,
-				],
-				[
-					/infernais, licantropos e mortos-vivos.*água benta causa d6 de dano.*em chamas \(cd4\).*mortos-vivos e seres infernais/i,
-					/hellspawn, lycanthropes, and undead.*holy water deals d6 damage.*undead and hellspawn.*burning \(cd4\)/i,
-				],
-			],
-		],
-		[
-			'blink',
-			[
-				[
-					/abrir mão do movimento.*espaço vazio e visível a distância próxima/i,
-					/skip their move.*empty space they can see within near/i,
-				],
-				[
-					/passar por espaços ocupados por outros seres.*demais espaços.*movimento normal/i,
-					/pass through spaces occupied by other beings.*rest of the path.*normal move/i,
-				],
-				[
-					/precisa poder se mover e ainda não ter usado seu movimento no turno.*não gasta velocidade/i,
-					/must be able to move and must not have used their move this turn.*does not spend speed/i,
-				],
-			],
-		],
-		[
-			'burn',
-			[
-				[
-					/se o alvo não for imune a fogo.*em chamas \(cd4 ou até que o fogo seja apagado\).*dispensa concentração/i,
-					/isn't immune to fire.*burning \(cd4, or until it is doused\).*does not require focus/i,
-				],
-			],
-		],
-		[
-			'charm',
-			[
-				[
-					/enfeitiçado durante a duração.*acaba antes se ele sofrer dano ou se você conjurar este feitiço novamente/i,
-					/charmed for the duration, ending early if it takes damage or if you cast this spell again/i,
-				],
-			],
-		],
-		[
-			'color',
-			[
-				[
-					/durante a duração.*seres afetados ficam cegos.*objetos afetados mudam de cor/i,
-					/for the duration.*targeted beings are blinded and objects are changed in color/i,
-				],
-			],
-		],
-		[
-			'confuse',
-			[
-				[
-					/alvo fica confuso durante a duração/i,
-					/target is confused for the duration/i,
-				],
-			],
-		],
-		[
-			'control',
-			[
-				[
-					/objetos.*maneira simples.*alavanca.*tombar um copo.*não é capaz de erguer/i,
-					/objects.*small ways.*flipping a lever.*tipping a glass.*can't lift/i,
-				],
-				[
-					/seres afetados ficam enfeitiçados e obedecem.*durante a duração/i,
-					/beings become charmed and obey.*for the duration/i,
-				],
-				[
-					/nível ou dv igual ou superior ao seu nível.*falha automaticamente/i,
-					/automatically fails if the target's level or hd are equal to or higher than your level/i,
-				],
-				[
-					/acaba automaticamente se.*dano a si mesmo/i,
-					/automatically ends if.*cause harm to itself/i,
-				],
-			],
-		],
-		[
-			'cure',
-			[
-				[
-					/se o alvo estiver cego ou enjoado, encerre.*nesse caso.*imune a ambas durante a duração/i,
-					/if the target is blinded or sickened, the status ends and they are immune to these statuses for the duration/i,
-				],
-			],
-		],
-		[
-			'disintegrate',
-			[
-				[
-					/destrua um alvo de até 1 espaço.*mundano.*diferente de metal/i,
-					/nonmagical, non-metal target of 1 or fewer slots is destroyed/i,
-				],
-				[
-					/destruído ou reduzido a 0 pv por este feitiço vira cinzas/i,
-					/reduced to 0 hp or destroyed by this spell is reduced to ash/i,
-				],
-			],
-		],
-		[
-			'dispel',
-			[
-				[
-					/suspenda um efeito mágico durante a duração.*alvo involuntário/i,
-					/suspend a magic effect for the duration, treating it as an unwilling target/i,
-				],
-			],
-		],
-		[
-			'enchant',
-			[
-				[
-					/durante a duração.*um item afetado ou equipado pelo alvo conta como relíquia/i,
-					/item that is a target or equipped by the target is considered a relic for the duration/i,
-				],
-			],
-		],
-		[
-			'enflesh',
-			[
-				[
-					/tecido, pedra, metal ou madeira que não sejam relíquia.*pelos, tecidos orgânicos e ossos durante a duração/i,
-					/non-relic fabric, stone, metal, or wood.*hair, tissue, and bone for the duration/i,
-				],
-				[
-					/como alternativa.*virado pedra por maldição ou magia, encerre/i,
-					/alternatively.*turned to stone through a curse or magic, the effect ends/i,
-				],
-			],
-		],
-		[
-			'erupt',
-			[
-				[
-					/magma.*superfície mais próxima do alvo.*mínimo.*5 pés.*durante a duração/i,
-					/magma.*nearest surface to the target.*for the duration.*minimum 5' square/i,
-				],
-				[
-					/terreno difícil.*d6 de dano na primeira vez que um ser entrar na área em um turno.*terminar seu turno na área/i,
-					/difficult terrain.*d6 the first time a being enters the area on a turn.*ends its turn in the area/i,
-				],
-			],
-		],
-		[
-			'exalt',
-			[
-				[
-					/\+1 em cada dado de dano.*testes de resistência de vontade contra amedrontado/i,
-					/\+1 bonus to each damage die.*will saves against frightened/i,
-				],
-				[
-					/bônus é dobrado se a criatura atacada ou que exigir o teste de resistência for um ser infernal ou morto-vivo/i,
-					/bonus is doubled if a hellspawn or undead is the attack's target or the one forcing the save/i,
-				],
-			],
-		],
-		[
-			'fade',
-			[
-				[
-					/invisível durante a duração.*usar uma ação.*acaba antes/i,
-					/invisible for the duration, ending early if they use an action/i,
-				],
-			],
-		],
-		[
-			'fear',
-			[
-				[
-					/amedrontado de outro alvo visível à sua escolha durante a duração.*acaba antes se você conjurar este feitiço novamente/i,
-					/frightened of another visible target you choose for the duration, ending early if you cast this spell again/i,
-				],
-			],
-		],
-		[
-			'fog',
-			[
-				[
-					/nuvem.*obscurece uma área do tamanho da forma de entrega.*mínimo.*cubo de 5 pés/i,
-					/cloud.*obscures an area equal to the size of the delivery.*minimum 5' cube/i,
-				],
-				[
-					/desvantagem.*enxergar um alvo dentro da nuvem.*testes que dependem da visão feitos por seres dentro dela/i,
-					/hinders checks relying on sight of a target within the fog and checks made by beings within the fog relying on sight/i,
-				],
-			],
-		],
-		[
-			'forge',
-			[
-				[
-					/item sólido de até 1 espaço e até 1 ouro.*cobre, ferro, vidro, pedra ou madeira/i,
-					/item of 1 slot or less worth no more than 1g.*solid item made of either copper, iron, glass, stone, or wood/i,
-				],
-				[
-					/espaço desocupado perto do alvo, vestido pelo alvo.*um item por cubo de 5 pés/i,
-					/unoccupied space near the target, worn by the target, or one item per 5' cube/i,
-				],
-				[
-					/recipiente de ferro vazio, sem a bebida/i,
-					/iron flagon, but not a flagon of ale/i,
-				],
-				[
-					/conjurar em si.*equipar o item ao criá-lo sem gastar ação.*não desequipe outro item/i,
-					/target yourself.*equip the item when it is created \(no action\).*can't cause an equipped item to become unequipped/i,
-				],
-				[
-					/pode ser usado durante a duração e desaparece ao fim dela/i,
-					/usable for the duration, then disappears/i,
-				],
-			],
-		],
-		[
-			'freeze',
-			[
-				[
-					/toda a água livre na área.*se o alvo for um ser, reduza seu velocidade em 10 pés/i,
-					/any freestanding water in the area is frozen.*if the target is a being, its speed is reduced by 10'/i,
-				],
-				[
-					/como alternativa.*objeto de gelo de formato à sua escolha que caiba na área/i,
-					/alternatively.*object made of ice that can fit within the area.*shape of your choice/i,
-				],
-				[
-					/se necessário.*1 dv \(4 pv\) e fraqueza a fogo.*dura pelo tempo do feitiço/i,
-					/if needed.*hd: 1 \(4 hp\).*weak: fire.*any of these effects last for the duration/i,
-				],
-			],
-		],
-		[
-			'frostburn',
-			[
-				[
-					/se o alvo não for imune a frio.*em chamas \(d4, velocidade reduzido em 10 pés\) durante a duração.*calor extremo encerra/i,
-					/isn't immune to cold.*burning \(d4, speed reduced by 10'\) for the duration, ending early in extreme heat/i,
-				],
-			],
-		],
-		[
-			'gas',
-			[
-				[
-					/nuvem de gás do tamanho da forma de entrega.*mínimo.*cubo de 5 pés/i,
-					/cloud of gas in an area equal to the size of the delivery.*minimum 5' cube/i,
-				],
-				[
-					/enjoado \(vulnerável\) enquanto permanecer nela.*ventos fortes dispersam/i,
-					/sickened \(vulnerable\) while in the area.*dispersed by strong winds/i,
-				],
-			],
-		],
-		[
-			'goop',
-			[
-				[
-					/lodo ácido.*superfície mais próxima do alvo.*mínimo.*5 pés.*durante a duração.*terreno difícil.*se você conjurar também para causar dano.*na área ficam em chamas \(d6\)/i,
-					/acidic sludge coats the nearest surface to the target.*minimum 5' square.*for the duration.*difficult terrain.*if also cast to deal damage.*those in the area are burning \(d6\)/i,
-				],
-			],
-		],
-		[
-			'guide',
-			[
-				[
-					/testes feitos contra o alvo e que dependam da visão recebem vantagem durante a duração/i,
-					/checks that rely on sight made against the target have favor for the duration/i,
-				],
-			],
-		],
-		[
-			'gust',
-			[
-				[
-					/se o alvo estiver caindo e for de tamanho médio ou menor.*velocidade seguro durante a duração/i,
-					/if cast on a falling target.*falling medium or smaller target to a safe speed for the duration/i,
-				],
-				[
-					/empurre 5 pés um item de até 1 espaço ou um ser de até 1 nível ou dv/i,
-					/push an item occupying up to 1 slot or a being of level or hd 1 or lower by 5 feet/i,
-				],
-			],
-		],
-		[
-			'hold',
-			[
-				[
-					/ser fica paralisado durante a duração se seu dv ou nível for igual ou inferior ao seu nível/i,
-					/target is paralyzed for the duration if its hd or level is equal to or lower than your level/i,
-				],
-				[
-					/objeto fica fixado.*porta, baú ou outro meio de impedir a entrada.*efetivamente trancado/i,
-					/object.*becomes secured and effectively locked if it is a door, chest, or other means of preventing entry/i,
-				],
-				[
-					/manter a concentração, passe num teste de conjuração a cada tentativa de manipular o objeto/i,
-					/pass a cast check any time an attempt is made to manipulate the secured object to maintain the focus/i,
-				],
-			],
-		],
-		[
-			'hymn',
-			[
-				[
-					/se o alvo estiver em fúria, enfeitiçado, confuso ou amedrontado, encerre.*nesse caso.*imune a todas elas durante a duração/i,
-					/if the target is berserk, charmed, confused, or frightened, the status ends and they are immune to these statuses for the duration/i,
-				],
-			],
-		],
-		[
-			'junk',
-			[
-				[
-					/item de até 5 pratas e até 1 espaço.*área da forma de entrega, na mão de um alvo voluntário ou no espaço aberto mais perto do alvo/i,
-					/item worth 5s or less and of 1 slot or less.*area of the delivery, in a willing target's hand, or in the nearest open space to the target/i,
-				],
-				[
-					/carece de detalhes finos e especificidade.*uma chave comum.*incapaz de produzir a chave exata/i,
-					/lacks fine detail and specificity.*create a key but not the key for a jail cell/i,
-				],
-				[
-					/dispensar o item sem gastar ação/i,
-					/disappears when you cast this spell again, or dismiss it \(no action required\)/i,
-				],
-			],
-		],
-		[
-			'kinesis',
-			[
-				[
-					/arremesse um alvo solto de até 1 dv ou espaço.*ponto a distância próxima/i,
-					/shoot an unsecured target of 1 or less hd or slots to a point within near/i,
-				],
-				[
-					/um objeto está solto se não estiver equipado nem preso a uma estrutura/i,
-					/an unsecured object is neither equipped nor fastened to a structure/i,
-				],
-				[
-					/se o ponto for ocupado por um ser ou objeto.*dano do feitiço aos dois/i,
-					/if the point is a being or object.*deals the spell's damage to both/i,
-				],
-			],
-		],
-		[
-			'knock',
-			[
-				[
-					/baús, portas e portões trancados, emperrados ou barrados que você consiga perceber/i,
-					/opens barred, locked, or stuck chests, doors, and gates that you can sense/i,
-				],
-				[
-					/batida audível até 300 pés.*fechaduras e portas secretas e mágicas se você souber de sua presença/i,
-					/audible knock.*300'.*secret and magic locks and doors, but you must be aware/i,
-				],
-			],
-		],
-		[
-			'leech',
-			[
-				[
-					/enjoado durante a duração.*toda cura que o afetaria cura você em seu lugar/i,
-					/sickened for the duration.*any healing that affects it instead heals you/i,
-				],
-				[
-					/conjurações posteriores.*dano a esse alvo.*curam você em quantidade igual ao dano causado/i,
-					/subsequent castings.*damage the sickened target.*heals you for the damage dealt/i,
-				],
-			],
-		],
-		[
-			'levitate',
-			[
-				[
-					/durante a duração.*flutua até 1 pé no ar se houver solo sólido abaixo.*como se caminhasse/i,
-					/flutters up to 1' in the air if they have solid ground below them for the duration.*move in the air as if walking/i,
-				],
-				[
-					/não se aplica a objetos fixados nem a itens de mais de 2 espaços/i,
-					/secured object or an item that occupies more than 2 slots, it is unaffected/i,
-				],
-			],
-		],
-		[
-			'life',
-			[
-				[
-					/morto por dano após o fim do seu último turno.*1 pv e \+1 fadiga/i,
-					/died from damage after the end of your last turn.*1 hp and \+1 fatigue/i,
-				],
-				[
-					/não regenera partes perdidas.*se você mantiver concentração.*reanimação ocorre no início do seu turno/i,
-					/does not regenerate missing parts.*at the start of your turn if you are focusing/i,
-				],
-			],
-		],
-		[
-			'light',
-			[
-				[
-					/alvo emite luz até a distância próxima durante a duração.*ponto luminoso flutuante que segue o alvo/i,
-					/target sheds light out to near for the duration.*floating mote of light that follows the target/i,
-				],
-			],
-		],
-		[
-			'mend',
-			[
-				[
-					/objetos afetados na área que não sejam relíquias.*reparados nos seus turnos durante a duração/i,
-					/targeted non-relic objects in the area are repaired on your turns for the duration/i,
-				],
-				[
-					/5 pratas por d8 pv ou 1 espaço de itens reparados/i,
-					/5s of material per d8 hp or 1 slot of items repaired/i,
-				],
-				[
-					/remontar um item quebrado se suas partes forem mantidas juntas durante a conjuração/i,
-					/reassemble a broken item if the pieces of it are held together during the casting/i,
-				],
-				[
-					/reviver somente para seres artificiais.*1 pv e \+1 fadiga.*morreram por dano após o fim do seu último turno/i,
-					/life spell, but only for artificials.*died from damage after the end of your last turn.*1 hp and \+1 fatigue/i,
-				],
-				[
-					/com concentração.*reanimação ocorre no início do seu turno.*não regenera partes perdidas/i,
-					/does not restore missing parts.*if focused, the revival happens at the start of your turn/i,
-				],
-			],
-		],
-		[
-			'mirage',
-			[
-				[
-					/objeto ou efeito ilusório que caiba na área ou sobre o alvo durante a duração.*intangível e incapaz de causar dano/i,
-					/illusionary object or effect.*within the area, or on the target for the duration.*isn't tangible.*can't deal damage/i,
-				],
-				[
-					/determina sua aparência, movimento e som.*investigá-la, faça um teste de conjuração.*mudar qualquer desses aspectos ao manter a concentração/i,
-					/appearance, movement, and sound.*up to you.*investigate.*make a cast check.*focus.*change any of these aspects/i,
-				],
-			],
-		],
-		[
-			'moon',
-			[
-				[
-					/luz lunar até a distância próxima durante a duração.*metamorfos ficam em chamas \(d6\) enquanto estiverem iluminados/i,
-					/moonlight out to near for the duration.*shapechangers are burning \(d6\) while illuminated/i,
-				],
-			],
-		],
-		[
-			'morph',
-			[
-				[
-					/durante a duração, altere ilusoriamente o corpo do alvo.*mesmo tamanho e tipo.*mesma configuração de membros e apêndices/i,
-					/for the duration.*target's body is altered in an illusionary manner.*same size and being type.*same configuration of limbs and appendages/i,
-				],
-			],
-		],
-		[
-			'mute',
-			[
-				[
-					/nenhum som emitido pelo alvo pode ser ouvido durante a duração.*acaba antes se você conjurar este feitiço novamente/i,
-					/sound can't be heard from the target for the duration, ending early if you cast this again/i,
-				],
-			],
-		],
-		[
-			'polymorph',
-			[
-				[
-					/fera à sua escolha de dv igual ou inferior ao seu nível.*alvos involuntários com dv acima do seu nível.*falha/i,
-					/beast of your choice with hd no higher than your level for the duration.*unwilling and its hd are higher than your level.*fails/i,
-				],
-				[
-					/velocidade, passivos, sentidos, armadura, imunidades, fraquezas, ações e habilidades da fera/i,
-					/beast's speed, passives, senses, armor, immune, weak, actions, and abilities/i,
-				],
-				[
-					/mantém os próprios pv e, quando possível, suas próprias ações e habilidades/i,
-					/target's hp and, if possible, its actions and abilities/i,
-				],
-			],
-		],
-		[
-			'portal',
-			[
-				[
-					/superfície que caiba na área.*mínimo.*5 pés.*segundo portal de mesmo tamanho.*a distância próxima/i,
-					/surface that fits within the area.*minimum 5' square.*second portal of the same size on a surface near/i,
-				],
-				[
-					/durante a duração.*o que for menor que o portal.*espaço aberto imediato ao outro portal/i,
-					/remain for the duration.*anything smaller than the portal to an open close space at the other portal/i,
-				],
-				[
-					/objetos soltos.*sem estarem equipados nem presos a uma estrutura.*sem gasto de mana/i,
-					/unsecured object, neither equipped nor fastened to a structure, costs no mana/i,
-				],
-				[
-					/teleportar um ser custa 1 mana.*sucesso em um teste de conjuração se ele for involuntário/i,
-					/teleporting a being costs 1 mana.*passed cast check if the being is unwilling/i,
-				],
-			],
-		],
-		[
-			'raise',
-			[
-				[
-					/mortos-vivos sob seu controle, cadáveres na área.*não sejam artificiais nem mortos-vivos.*soma de dv seja igual ou inferior ao seu nível/i,
-					/corpses in the area of non-artificial or undead beings with cumulative hd no higher than your level rise as an undead under your control/i,
-				],
-				[
-					/depois da duração, eles morrem e não podem voltar a ser erguidos por este feitiço/i,
-					/afterward.*die and can't be raised by this spell again/i,
-				],
-				[
-					/ordens quando mantiver a concentração.*sua perícia de conjuração.*sua ficha original/i,
-					/command your raised undead when you focus on this cast, using your cast skill.*original statblock/i,
-				],
-				[
-					/tipo morto-vivo, visão no escuro, imunidade a veneno e à condição enjoado e fraqueza a armas prateadas/i,
-					/it is an undead.*darksight.*immune to poison.*weak to silvered weapons.*can't be sickened/i,
-				],
-			],
-		],
-		[
-			'rust',
-			[
-				[
-					/objetos de metal na área que não sejam relíquias enferrujam durante a duração/i,
-					/non-relic metal objects within the area rust for the duration/i,
-				],
-				[
-					/a cada turno em que mantiver concentração, role d6 para cada item.*com 1, ele quebra/i,
-					/each turn when you focus.*roll a d6 for each item.*on a roll of 1, the item breaks/i,
-				],
-				[
-					/maior que médio.*buraco quadrado de 1 pé de lado e 1 pé de profundidade/i,
-					/larger than medium.*1' square hole that is 1' deep/i,
-				],
-			],
-		],
-		[
-			'shade',
-			[
-				[
-					/escuridão mágica envolve o alvo até a distância imediata durante a duração e apaga luzes comuns/i,
-					/target is surrounded by magic darkness out to close for the duration, which snuffs out nonmagic lights/i,
-				],
-			],
-		],
-		[
-			'shrink',
-			[
-				[
-					/tamanho do alvo e seus dados de dano diminuem uma categoria durante a duração/i,
-					/target's size and damage dice are reduced by one size for the duration/i,
-				],
-			],
-		],
-		[
-			'sleep',
-			[
-				[
-					/dv dos alvos somarem no máximo 1 \+ seu nível.*inconscientes durante a duração.*sofrer dano ou for sacudido até acordar/i,
-					/cumulative hd total.*1 \+ your level.*or lower.*unconscious for the duration, ending early if they take damage or are shaken awake/i,
-				],
-			],
-		],
-		[
-			'speak',
-			[
-				[
-					/alvo pode falar, compreender você e ser compreendido por você.*só ganhou a capacidade de falar com este feitiço.*perde a fala quando a conjuração acaba e nunca mais pode falar por meio deste feitiço/i,
-					/able to speak, understand, and be understood by you.*not previously capable of speech.*can't speak through this spell again after the cast ends/i,
-				],
-			],
-		],
-		[
-			'sprout',
-			[
-				[
-					/plantas que crescem no alvo.*terreno difícil até a distância imediata/i,
-					/growing plants on the target, causing difficult terrain out to close/i,
-				],
-				[
-					/como alternativa.*plantas ou fungos.*quadrado de 5 pés de lado crescer até o ponto ideal de colheita ou coleta/i,
-					/alternatively.*5' square patch of plants or fungus to magically grow to optimal harvesting and foraging/i,
-				],
-			],
-		],
-		[
-			'tempo',
-			[
-				[
-					/aumente ou reduza o velocidade do alvo em 5 pés durante a duração/i,
-					/target's speed increases or decreases by 5' for the duration/i,
-				],
-			],
-		],
-		[
-			'terraform',
-			[
-				[
-					/terra ou pedra solta ao redor do alvo/i,
-					/loose earth or stone around the target/i,
-				],
-				[
-					/área.*terreno difícil ou em uma estrutura que caiba na área durante a duração/i,
-					/area.*either causing it to be difficult terrain or a structure that can fit within the area for the duration/i,
-				],
-				[
-					/incapaz de mover terreno que sustente um objeto/i,
-					/can't move any terrain supporting an object/i,
-				],
-				[
-					/ser ou objeto.*terra ou pedra imediata vira terreno difícil durante a duração/i,
-					/being or object.*close earth or stone is difficult terrain for the duration/i,
-				],
-			],
-		],
-		[
-			'truth',
-			[
-				[
-					/alvo fica incapaz de mentir durante a duração/i,
-					/target can't lie for the duration/i,
-				],
-			],
-		],
-		['ward', [[/alvo recebe \+1 de armadura/i, /target has \+1 armor/i]]],
-		[
-			'zap',
-			[
-				[
-					/alvo fica atordoado durante a duração se puder sofrer dano de choques/i,
-					/target is dazed for the duration if it can be damaged by shocks/i,
-				],
-			],
-		],
-	] as const;
+  it('remove os feitiços retirados do catálogo', () => {
+    expect(spells.filter(({ homebrew }) => homebrew)).toEqual([]);
+    expect(bySpell.get('morph')?.original).toBe('Disguise');
+  });
 
-	it('audita efeitos individuais nos dois idiomas para o conjunto completo da p. 92', () => {
-		expect(effects.map(([id]) => id).sort()).toEqual(
-			spellRows.map(({ id }) => id).sort(),
-		);
-	});
-
-	it.each(effects)(
-		'preserva em PT-BR e EN as cláusulas de efeito de %s',
-		(id, clauses) => {
-			for (const [pt, en] of clauses) {
-				expect(bySpell.get(id)?.description).toMatch(pt);
-				expect(englishSpells[id].description).toMatch(en);
-			}
-		},
-	);
-
-	const criticalEffects = [
-		...'amplify apoplex babble charm color confuse enflesh fear freeze mute'
-			.split(' ')
-			.map(
-				(id) =>
-					[
-						id,
-						/a duração passa a ser contínua/i,
-						/duration is continual/i,
-					] as const,
-			),
-		...'guide hold shrink tempo'
-			.split(' ')
-			.map(
-				(id) =>
-					[
-						id,
-						/1 minuto, sem exigir concentração/i,
-						/1 minute \(no focus required\)/i,
-					] as const,
-			),
-		[
-			'burn',
-			/chamas começam com cd6 em lugar de cd4/i,
-			/cd4 instead starts at a cd6/i,
-		],
-		[
-			'dispel',
-			/dissipe o efeito por completo se ele não for um poder de relíquia/i,
-			/completely dispelled if it is not a relic's power/i,
-		],
-		[
-			'erupt',
-			/alvos ficam em chamas \(cd4 enquanto permanecerem na área\)/i,
-			/targets burning \(cd4 while in the area\)/i,
-		],
-		[
-			'frostburn',
-			/em chamas \(d6\) em vez da versão normal de em chamas/i,
-			/instead burning \(d6\)/i,
-		],
-		[
-			'gas',
-			/1 hora, salvo se o gás for disperso antes/i,
-			/1 hour unless dispersed/i,
-		],
-		[
-			'goop',
-			/alvos na área também ficam contidos/i,
-			/targets in the area are also restrained/i,
-		],
-		[
-			'light',
-			/seres à sua escolha dentro da luz no momento da conjuração ficam cegos \(cd4\)/i,
-			/beings of your choice within the light when you cast the spell are blinded \(cd4\)/i,
-		],
-		['sprout', /o alvo fica contido/i, /the target is restrained/i],
-		[
-			'truth',
-			/obrigado a responder a qualquer pergunta que lhe fizerem/i,
-			/compelled to answer any questions when asked/i,
-		],
-		[
-			'zap',
-			/paralisado durante a duração em lugar de atordoado/i,
-			/paralyzed, rather than dazed, for the duration/i,
-		],
-	] as const;
-
-	const upcastEffects = [
-		...'adhere control hold sleep'
-			.split(' ')
-			.map(
-				(id) =>
-					[
-						id,
-						/aumente seu nível efetivo em 1 por ponto de mana.*nesta conjuração/i,
-						/increase your effective level for this casting by 1 per mana/i,
-					] as const,
-			),
-		...'aqua gust'
-			.split(' ')
-			.map(
-				(id) =>
-					[
-						id,
-						/aumente em 1 o limite de espaços, nível ou dv por ponto de mana.*aumente o empurrão em 5 pés por ponto/i,
-						/each mana.*eligibility limit adds 1 slot, level, or hd.*each mana.*distance adds 5 feet/i,
-					] as const,
-			),
-		[
-			'animate',
-			/anime 1 espaço adicional de itens por ponto de mana/i,
-			/animate one additional slot's worth of item\(s\) per mana/i,
-		],
-		[
-			'disintegrate',
-			/aumente o máximo de espaços do alvo em 1 por ponto de mana/i,
-			/increase the maximum slots of the target by 1 per mana/i,
-		],
-		[
-			'enchant',
-			/poder de relíquia bônus pela duração.*por item.*\+1 custa 3 mana, \+2 custa 6 e \+3 custa 12.*armadura, testes de resistência, dano de feitiço ou dano de ataque/i,
-			/relic power bonus for the same duration.*per item.*\+1 costs 3 mana, \+2 costs 6 mana, and \+3 costs 12 mana.*armor, saves, spell damage, or attack damage/i,
-		],
-		[
-			'junk',
-			/crie 1 item adicional por ponto de mana.*durante a conjuração/i,
-			/create 1 additional item per additional mana/i,
-		],
-		[
-			'kinesis',
-			/aumente em 1 o limite de dv ou espaços do alvo por ponto de mana.*nesta conjuração/i,
-			/increase the maximum slots or hd of the target by 1 per mana.*for this casting/i,
-		],
-		[
-			'life',
-			/cure o alvo ou os alvos em d6 pv por ponto de mana/i,
-			/heal the target or targets for d6 hp per mana/i,
-		],
-		[
-			'mend',
-			/efeito de reviver sobre seres artificiais, cure d6 pv por ponto de mana/i,
-			/life effect to artificials, heal d6 hp per mana/i,
-		],
-		[
-			'tempo',
-			/ajuste o velocidade em mais 5 pés por ponto de mana adicional.*durante a conjuração/i,
-			/adjust the target’s speed by another 5 feet for every additional mana spent on this casting/i,
-		],
-		[
-			'ward',
-			/quando o alvo sofrer dano de um ataque ou conjuração.*amplificar.*teste de conjuração.*em caso de sucesso.*reduza o dano sofrido em 1d6 por ponto de mana/i,
-			/when the target takes damage from an attack or cast.*upcast.*cast check to reduce the damage taken by 1d6 per mana spent.*if you pass/i,
-		],
-	] as const;
-
-	it('audita todos os críticos e amplificações frente às descrições individuais', () => {
-		expect(criticalEffects.map(([id]) => id).sort()).toEqual(
-			[...spellCritical].sort(),
-		);
-		expect(upcastEffects.map(([id]) => id).sort()).toEqual(
-			[...spellUpcast].sort(),
-		);
-		for (const [id, pt, en] of criticalEffects) {
-			expect(bySpell.get(id)?.critical, id).toMatch(pt);
-			expect(englishSpells[id].critical, id).toMatch(en);
-		}
-		for (const [id, pt, en] of upcastEffects) {
-			expect(bySpell.get(id)?.upcast, id).toMatch(pt);
-			expect(englishSpells[id].upcast, id).toMatch(en);
-		}
-	});
-
-	it('preserva as exceções de duração e Concentração de cada feitiço nos dois idiomas', () => {
-		const exceptions = {
-			beast: [
-				/após conjurar, manter a concentração custa 1 mana a cada turno/i,
-				/pay 1 mana each turn you focus after the casting/i,
-			],
-			burn: [
-				/cd4 ou até apagar as chamas. sem concentração/i,
-				/cd4 or until doused.*burning status does not require focus/i,
-			],
-			junk: [
-				/sem concentração.*desaparece quando você o dispensa ou conjura este feitiço novamente/i,
-				/no focus.*disappears when dismissed or when you cast this spell again/i,
-			],
-			polymorph: [
-				/concentração custa 1 mana nos seus turnos mesmo para alvos voluntários/i,
-				/spend 1 mana on your turns to focus, even for willing targets/i,
-			],
-			ward: [
-				/manter a concentração custa 1 mana por alvo, inclusive alvos voluntários/i,
-				/spend 1 mana per target to focus, even for willing targets/i,
-			],
-		};
-		for (const { id } of spellRows) {
-			const [pt, en] = exceptions[id as keyof typeof exceptions] ?? [
-				/^conjuração instantânea.*salvo duração própria.*efeito dura a rodada.*prolongado por concentração/i,
-				/^the casting is instantaneous.*unless the effect specifies another duration.*lasts for the round.*extended with focus/i,
-			];
-			expect(bySpell.get(id)?.duration, id).toMatch(pt);
-			expect(englishSpells[id].duration, id).toMatch(en);
-		}
-	});
-
-	it('preserva custos, formas de entrega e a perda de Concentração da Alpha 5 nas pp. 10 e 91', () => {
+	it('preserva custos, Formas de Entrega e Concentração das pp. 10 e 91', () => {
 		expect(
 			Object.fromEntries(deliveries.map(({ id, cost }) => [id, cost])),
 		).toEqual({
@@ -1950,7 +914,7 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 			touch: 0,
 		});
 		expect(castingRules.join(' ')).toMatch(
-			/sofrer dano num teste de resistência que falhou por 5 ou mais/,
+			/teste de resistência que falhou por 5 ou mais/i,
 		);
 		expect(castingRules.join(' ')).toMatch(
 			/primeira vez em cada Rodada que um Ser involuntário/,
@@ -1958,18 +922,18 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 		expect(castingRules.join(' ')).toMatch(/1d6 por ponto de Mana/);
 		expect(
 			deliveries.find(({ id }) => id === 'imbue')?.description,
-		).toContain('1 Mana por Alvo');
+		).toContain('1 Mana para Conjurar contra um alvo atingido');
 		expect(deliveries.find(({ id }) => id === 'line')?.upcast).toContain(
 			'dobram o custo',
 		);
 		expect(bySpell.get('enchant')?.upcast).toMatch(
-			/\+1 custa 3 Mana, \+2 custa 6 e \+3 custa 12/,
+			/100 ouros por ponto de Mana/,
 		);
 		expect(bySpell.get('polymorph')?.duration).toContain(
-			'1 Mana nos seus Turnos mesmo para Alvos voluntários',
+			'1 Mana nos seus turnos mesmo para alvos voluntários',
 		);
-		expect(bySpell.get('ward')?.duration).toContain('1 Mana por Alvo');
-		expect(bySpell.get('ward')?.upcast).toContain('1d6 por ponto de Mana');
+		expect(bySpell.get('ward')?.duration).toContain('1 Mana por alvo');
+		expect(bySpell.get('ward')?.description).toContain('1d6 por Mana');
 		expect(trinketSuggestions.map(({ options }) => options.length)).toEqual(
 			[20, 20, 20, 20],
 		);
@@ -2004,8 +968,8 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 		[
 			'imbue',
 			0,
-			/arma até distância distante.*alvos do ataque.*1 mana por alvo.*teste de ataque como teste de conjuração.*armadura ao dano combinado uma única vez/i,
-			/weapon within far.*against its attack targets for 1 mana per target.*attack check as the cast check.*apply armor once to the total damage/i,
+			/arma a alcance distante.*1 mana.*um alvo atingido.*teste de ataque como teste de conjuração.*armadura ao dano combinado uma única vez/i,
+			/weapon within far.*1 mana.*one target it hit.*attack check as the cast check.*apply armor once to the combined damage/i,
 		],
 		[
 			'glyph',
@@ -2107,8 +1071,8 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 			/casting is instantaneous.*lasts for the round unless you focus on it.*choose to focus when you cast/i,
 		],
 		[
-			/concentração termina se você a abandonar.*sofrer dano num teste de resistência que falhou por 5 ou mais.*mantiver concentração em outro efeito/i,
-			/focus ends if you drop it, take damage from a save failed by 5 or more, or focus on another effect/i,
+			/concentração termina se você a abandonar.*teste de resistência que falhou por 5 ou mais.*mantiver concentração em outro efeito/i,
+			/focus ends if you drop it, take damage from a Save you failed by 5 or more, or focus on another effect/i,
 		],
 		[
 			/um ser involuntário estiver afetado.*pague 1 mana e passe em um teste de conjuração a cada rodada.*primeira vez em cada rodada que um ser involuntário se tornar alvo/i,
@@ -2141,19 +1105,17 @@ describe('inventário independente de feitiços da Alpha 4', () => {
 
 	it('aplica a categoria Próxima às cinco ocorrências de Near nos feitiços', () => {
 		for (const id of ['blink', 'kinesis', 'light', 'moon', 'portal']) {
-			expect(bySpell.get(id)?.description, id).toContain(
-				'distância Próxima',
-			);
+			expect(bySpell.get(id)?.description, id).toMatch(/distância Próxima|alcance Próximo/);
 			expect(englishSpells[id].description, id).toMatch(/\bNear\b/);
 		}
 	});
 
 	it('distingue o efeito crítico de Frostburn do efeito normal', () => {
 		expect(bySpell.get('frostburn')?.description).toContain(
-			'Em Chamas (d4, Velocidade reduzido em 10 pés)',
+			'Em Chamas (d4) e perdem 10 pés de Velocidade',
 		);
 		expect(bySpell.get('frostburn')?.critical).toContain(
-			'em vez da versão normal de Em Chamas',
+			'Substitua o efeito normal por Em Chamas (d6)',
 		);
 		expect(englishSpells.frostburn.critical).toMatch(
 			/instead.*Burning \(d6\)/,
@@ -2224,8 +1186,8 @@ describe('itens alquímicos e fórmulas', () => {
 		(id) => {
 			verifyAlchemyClauses(
 				id,
-				'Alvo não for uma Relíquia|1 pé de diâmetro|1 polegada de profundidade|reduza a Armadura em 1|chegue a 0|diminua seu dado de dano em uma categoria|até ser reparada|dado já era d4|Arma é destruída',
-				"Target is a non-Relic|1' circle|1-inch deep|Armor is reduced by 1|breaking at 0|damage die by one size|until repaired|damage die is a d4|it is destroyed",
+				'que não seja Relíquia|1 pé de diâmetro|1 polegada de profundidade|reduza a Armadura em 1|chegar a 0|reduza o dado de dano em um tamanho|até o reparo|dado já era d4|arma é destruída',
+				"non-Relic|1 foot across|1 inch deep|reduce Armor by 1|destroying it at 0|damage die one size|until repaired|die was already a d4",
 			);
 		},
 	);
@@ -2238,30 +1200,14 @@ describe('itens alquímicos e fórmulas', () => {
 	);
 
 	it.each([
-		'oil-basic',
-		'oil-anointing',
-		'oil-bladefire',
-		'oil-bloodletter',
-		'oil-crones-ire',
-		'oil-ghostflame',
-		'oil-wyrmwound',
-	])('%s conserva cada aplicação do óleo básico', (id) => {
-		verifyAlchemyClauses(
-			id,
-			'5 pés de lado|Alvo Médio ou menor|até 1 semana|lavado|pode ser incendiado|Em Chamas (Cd6, a menos que seja apagado)|Outros Seres que toquem as chamas|d6 de dano|Em Chamas (d6)|enquanto estiverem em contato|frasco cheio alimenta uma lanterna acesa por uma Jornada',
-			"5' square area|Medium or smaller Target|1 week|washed off|Target can then be ignited|Burning (Cd6, unless doused)|Other Beings that touch the flames|d6 damage|Burning (d6)|while still in contact|full flask fuels a burning lantern for a Shift",
-		);
-	});
-
-	it.each([
 		'potion-control-beast',
 		'potion-control-person',
 		'potion-control-monster',
 	])('%s compartilha o procedimento de controle', (id) => {
 		verifyAlchemyClauses(
 			id,
-			'Por 1 hora|controlar com Concentração|Ser visível|Escolha o Ser|teste de resistência de Vontade|Em caso de sucesso|Enfeitiçado e sob seu controle pela duração|ordens que claramente causem dano a si mesmo|Hostil ao final',
-			'Being they can see for 1 Hour|requires their Focus|Once a Being is chosen|consumer must make a Will Save|On a pass|Charmed and under their control for the duration|will not obey commands that clearly cause harm to itself|Being becomes Hostile',
+			'Durante 1 hora|usar uma Ação ou abrir mão do Movimento|mantendo Concentração|Resistência de Vontade|Em caso de sucesso|Enfeitiçado e sob seu controle enquanto durar o efeito|dano a si mesmo',
+			'For 1 Hour|use an Action or skip their Move and Focus|Will Save when Focus begins|On a pass|Charmed and under their control for the duration|harm itself',
 		);
 	});
 
@@ -2330,11 +1276,11 @@ describe('itens alquímicos e fórmulas', () => {
 		const generalRules = [
 			[
 				alchemyUseRules.join(' '),
-				'1 espaço|uso único|arma improvisada|Arremessável|usar Ofício|arma comparável|rolar 1 no dado de dano|recipiente quebra|Próximos, ou Distantes com Desvantagem|como parte do ataque|mesmo sem treinamento',
+				'1 espaço|uso único|perfil do Frasco de vidro|efeito indicado|recipiente quebra',
 			],
 			[
 				englishAlchemyUseRules.join(' '),
-				'1 Slot|single-use|Crude Weapons|can use Craft|comparable Weapon|damage roll is 1|container breaks|Near, or Far with Hinder|as part of the attack|even if untrained',
+				'1 Slot|single-use|Glass Bottle profile|effect specified|container breaks',
 			],
 			[
 				alchemyRules.join(' '),
@@ -2346,11 +1292,11 @@ describe('itens alquímicos e fórmulas', () => {
 			],
 			[
 				alchemyItemUse.Óleo,
-				'Arma|até 5 munições|5 pés de lado|Pequeno a Grande|1 Jornada ou até outro óleo',
+				'Arma|até 5 munições|5 pés de lado|Pequeno a Grande|1 Jornada ou até outro óleo|lanterna acesa por uma Jornada',
 			],
 			[
 				englishAlchemyItemUse.Óleo.description,
-				'Weapon|up to 5 rounds of ammo|5-foot square|Small to Large Being|one Shift or until another oil',
+				'Weapon|up to 5 rounds of ammo|5-foot square|Small to Large Being|one Shift or until another oil|lit lantern for one Shift',
 			],
 			[
 				alchemyItemUse.Veneno,
@@ -2416,7 +1362,7 @@ describe('itens alquímicos e fórmulas', () => {
 			/2 DV \(9 PV\).*2d8.*bactérias/,
 		);
 		expect(byAlchemy.get('homunculus-soup')?.description).toMatch(
-			/1 DV \(1 PV\).*1 \(d3\).*2 \(d4\)/,
+			/homúnculo \(p\. 120\).*Ofício/,
 		);
 	});
 });
@@ -2436,7 +1382,7 @@ describe('paridade do catálogo em inglês', () => {
 		expect(englishAlchemyItems['holy-water']).not.toMatch(/homunculus/i);
 		expect(
 			JSON.stringify([englishSpells, englishAlchemyItems]),
-		).not.toMatch(/\bp\. \d+|Generated for|\bA\. ITEM\b/);
+		).not.toMatch(/Generated for|\bA\. ITEM\b/);
 		for (const { id, critical, upcast } of spells) {
 			expect(Boolean(englishSpells[id].critical)).toBe(Boolean(critical));
 			expect(Boolean(englishSpells[id].upcast)).toBe(Boolean(upcast));

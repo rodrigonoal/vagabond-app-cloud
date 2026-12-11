@@ -1,30 +1,31 @@
 import type { HeroClass } from '@vagabond/rulebook/people'
+import { ancestryTrainingSkills } from './abilities'
 import { deriveCharacter } from './character'
 import type { Character } from './character'
-import { skillIds, skills, statIds } from './choices'
-import type { Decisions, Skill, Stat } from './choices'
+import { skillIds, statIds } from './choices'
+import type { Decisions, Stat } from './choices'
 
-// Key Stat in the Playing panels, pp. 29–63. The lowest priority is an app suggestion.
-export const attributePriorities: Record<string, { key: Stat[][]; low: Stat }> = {
-  alchemist: { key: [['reason']], low: 'presence' },
-  barbarian: { key: [['might']], low: 'reason' },
-  bard: { key: [['presence']], low: 'might' },
-  jester: { key: [['presence', 'luck']], low: 'might' },
-  dancer: { key: [['dexterity']], low: 'might' },
-  druid: { key: [['awareness']], low: 'presence' },
-  fighter: { key: [['might', 'awareness']], low: 'presence' },
-  gunslinger: { key: [['awareness']], low: 'might' },
-  hunter: { key: [['awareness']], low: 'presence' },
-  luminary: { key: [['awareness']], low: 'might' },
-  magus: { key: [['reason']], low: 'presence' },
-  merchant: { key: [['luck', 'reason']], low: 'awareness' },
-  pugilist: { key: [['might']], low: 'reason' },
-  revelator: { key: [['might', 'presence']], low: 'reason' },
-  rogue: { key: [['dexterity', 'awareness'], ['luck']], low: 'might' },
-  sorcerer: { key: [['presence'], ['might']], low: 'dexterity' },
-  vanguard: { key: [['might']], low: 'reason' },
-  witch: { key: [['awareness']], low: 'might' },
-  wizard: { key: [['reason']], low: 'might' },
+// Key Stats in the Playing panels, pp. 29–63.
+export const keyAttributeGroups: Record<string, Stat[][]> = {
+  alchemist: [['reason']],
+  barbarian: [['might']],
+  bard: [['presence']],
+  jester: [['presence', 'luck']],
+  dancer: [['dexterity']],
+  druid: [['awareness']],
+  fighter: [['might', 'awareness']],
+  gunslinger: [['awareness']],
+  hunter: [['awareness']],
+  luminary: [['awareness']],
+  magus: [['reason']],
+  merchant: [['luck', 'reason']],
+  pugilist: [['might']],
+  revelator: [['might', 'presence']],
+  rogue: [['dexterity', 'awareness'], ['luck']],
+  sorcerer: [['presence'], ['might']],
+  vanguard: [['might']],
+  witch: [['awareness']],
+  wizard: [['reason']],
 }
 
 function shuffle<T>(values: readonly T[], random: () => number) {
@@ -39,12 +40,8 @@ function shuffle<T>(values: readonly T[], random: () => number) {
 }
 
 export function assignClassAttributes(values: readonly number[], heroClass: HeroClass, potential: Decisions['potential'], random: () => number) {
-  const { key, low } = attributePriorities[heroClass.id]
-  const primary = key.flatMap((group) => shuffle(group, random))
-  const secondary = [...new Set<Stat>(heroClass.trainings.map((skill) => skills[skill as Skill].stat))]
-    .filter((stat) => stat !== low && !primary.includes(stat))
-  const rest = statIds.filter((stat) => stat !== low && !primary.includes(stat) && !secondary.includes(stat))
-  const order = [...primary, ...shuffle(secondary, random), ...shuffle(rest, random), low]
+  const primary = keyAttributeGroups[heroClass.id].flatMap((group) => shuffle(group, random))
+  const order = [...primary, ...shuffle(statIds.filter((stat) => !primary.includes(stat)), random)]
   const available = [...values].sort((a, b) => b - a)
   return Object.fromEntries(order.map((stat) => {
     const index = stat === potential ? available.findIndex((value) => value < 7) : 0
@@ -53,25 +50,37 @@ export function assignClassAttributes(values: readonly number[], heroClass: Hero
   })) as Record<Stat, number>
 }
 
+export function suggestAttributes(values: readonly number[], heroClass: HeroClass,
+  { ancestry, potential }: Pick<Decisions, 'ancestry' | 'potential'>, random: () => number) {
+  const base = assignClassAttributes(values, heroClass, potential, random)
+  if (ancestry !== 'human' || potential) return { base }
+
+  const candidates = [...keyAttributeGroups[heroClass.id], statIds]
+    .map((group) => group.filter((stat) => base[stat] < 7))
+    .find((group) => group.length > 0)
+  if (!candidates) return { base }
+  return { base, potential: candidates[candidates.length === 1 ? 0 : Math.floor(random() * candidates.length)] }
+}
+
 export function suggestTrainings(state: Decisions, sheet: Character, random: () => number) {
   let current = sheet
+  const trainingChoices = ancestryTrainingSkills(sheet.ancestry)
   const draft = { ...state, trainings: { ...state.trainings }, classTrainings: { ...state.classTrainings } }
 
   while (true) {
-    const ancestrySlot = (state.ancestry === 'human' || state.ancestry === 'elf') && !draft.ancestryTraining
+    const ancestrySlot = trainingChoices.length > 0 && !draft.ancestryTraining
     const classSlot = Array.from({ length: current.heroClass?.extraTrainings ?? 0 }, (_, index) => index)
       .find((index) => !draft.classTrainings[index])
     const slots = Array.from({ length: current.trainingCount ?? 0 }, (_, index) => index)
     const reasonSlot = slots.find((index) => !draft.trainings[index])
     if (!ancestrySlot && classSlot === undefined && reasonSlot === undefined) break
     const existing = new Set([draft.ancestryTraining, ...Object.values(draft.classTrainings), ...Object.values(draft.trainings), ...current.trainings.keys()])
-    const available = skillIds.filter((skill) => !existing.has(skill))
+    const eligible = ancestrySlot ? trainingChoices : skillIds
+    const available = eligible.filter((skill) => !existing.has(skill))
+    if (ancestrySlot && !available.length && sheet.ancestry?.trainingsChoice !== true) available.push(...eligible)
     if (!available.length) break
 
-    const score = (skill: Skill) => current.attributes[skills[skill].stat] ?? -Infinity
-    const highest = Math.max(...available.map(score))
-    const tied = available.filter((skill) => score(skill) === highest)
-    const skill = tied[tied.length === 1 ? 0 : Math.floor(random() * tied.length)]
+    const skill = available[available.length === 1 ? 0 : Math.floor(random() * available.length)]
     if (ancestrySlot) draft.ancestryTraining = skill
     else if (classSlot !== undefined) draft.classTrainings[classSlot] = skill
     else if (reasonSlot !== undefined) draft.trainings[reasonSlot] = skill

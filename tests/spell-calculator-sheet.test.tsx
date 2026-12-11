@@ -25,10 +25,10 @@ describe('calculadora de magia na ficha', () => {
     fireEvent.change(view.getByLabelText('Feitiço'), { target: { value: 'freeze' } })
     fireEvent.change(view.getByLabelText('Forma de Entrega'), { target: { value: 'cone' } })
     expect(view.getByRole('status').textContent).toContain('2 Mana')
-    expect(view.queryByText('Excede o limite por conjuração.')).toBeNull()
+    expect(view.queryByText('Excede o limite por Conjuração.')).toBeNull()
     expect(view.getByRole('alert').textContent).toBe('Excede a Mana disponível.')
     fireEvent.change(view.getByRole('spinbutton', { name: /comprimento/i }), { target: { value: 1 } })
-    expect(view.getByRole('alert').textContent).toBe('Excede o limite por conjuração.')
+    expect(view.getByRole('alert').textContent).toBe('Excede o limite por Conjuração.')
     expect(view.getByRole('status').textContent).toContain('4 Mana')
 
     view.rerender(calculator('en'))
@@ -41,15 +41,19 @@ describe('calculadora de magia na ficha', () => {
     expect(view.queryByRole('button', { name: /confirm|roll|cast the spell|spend Mana/i })).toBeNull()
   })
 
-  it('separa preparo e acionamento e não pede a resolução da conjuração', () => {
-    const view = render(<SpellDeliveryCalculator sheet={sheet} currentMana={2} />)
+  it('ordena as Formas de Entrega por custo e não permite registrar preparo se não puder concentrar', () => {
+    const view = render(<SpellDeliveryCalculator sheet={sheet} currentMana={0} conditionIds={['dazed']}
+      onRecordCast={() => { throw new Error('Não deveria registrar Concentração') }} />)
     fireEvent.change(view.getByLabelText('Feitiço'), { target: { value: 'freeze' } })
-    fireEvent.change(view.getByLabelText('Forma de Entrega'), { target: { value: 'glyph' } })
-    fireEvent.change(view.getByLabelText('Aplicação do feitiço'), { target: { value: 'both' } })
-    fireEvent.change(view.getByLabelText('Dados adicionais de dano'), { target: { value: 2 } })
-    expect(view.getByText('Preparo', { exact: true })).toBeTruthy()
-    expect(view.getByText('Acionamento', { exact: true })).toBeTruthy()
-    expect(view.getAllByRole('status').map((element) => element.textContent)).toEqual(['2 Mana', '3 Mana'])
-    expect(view.queryByLabelText(/resultado|rolagem|falha|crítico/i)).toBeNull()
+    const delivery = view.getByRole('combobox', { name: 'Forma de Entrega' })
+    expect(delivery.hasAttribute('disabled')).toBe(false)
+    const options = view.getAllByRole('option').slice(6).map((option) => option.textContent)
+    expect(options).toEqual([
+      'Imbuir · 0 Mana', 'Glifo · 0 Mana', 'Remota · 0 Mana', 'Toque · 0 Mana',
+      'Cubo · 1 Mana', 'Aura · 2 Mana', 'Cone · 2 Mana', 'Linha · 2 Mana', 'Esfera · 2 Mana',
+    ])
+    fireEvent.change(delivery, { target: { value: 'glyph' } })
+    expect(view.getByRole('button', { name: 'Conjurar' }).hasAttribute('disabled')).toBe(true)
+    expect(view.queryByRole('spinbutton')).toBeNull()
   })
 })

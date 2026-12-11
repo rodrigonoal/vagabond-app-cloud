@@ -1,3 +1,4 @@
+import { ancestryDie, rollAncestry, rollClass } from '@vagabond/rulebook/creation-rolls'
 import type { GmRandomTable } from '@vagabond/rulebook/gm-random-tables'
 import { diceDomain, rollDice } from '@vagabond/rulebook/roll-dice'
 import type { DiceOptions } from '@vagabond/rulebook/roll-dice'
@@ -16,6 +17,7 @@ function diceFor(table: GmRandomTable, settings: GmRollOptions) {
 export function possibleGmResults(table: GmRandomTable, settings = initialGmRollOptions) {
   const { expression, options } = diceFor(table, settings)
   const values = diceDomain(expression, options)
+  if (table.mode === 'creation') return values.slice(0, table.rows.length)
   return table.mode === 'cards' ? values.filter((index) => !settings.removed.includes(index)) : values
 }
 
@@ -34,6 +36,10 @@ export function rollGmTable(table: GmRandomTable, settings = initialGmRollOption
     if (!remaining.length) return undefined
     const { value } = rollDice(`d${remaining.length}`, {}, random)
     return { value: remaining[value - 1], faces: [], kept: [], modifier: 0 }
+  }
+  if (table.mode === 'creation') {
+    const value = table.dice === ancestryDie ? rollAncestry(random) : rollClass(random)
+    return { value, faces: [], kept: [], modifier: 0 }
   }
   return rollDice(expression, options, random)
 }

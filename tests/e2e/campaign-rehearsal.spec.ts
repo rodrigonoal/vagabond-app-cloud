@@ -167,7 +167,10 @@ test('rehearses a legacy campaign restore through the browser, API, database and
       const { user } = await session.json() as { user?: { id: string; username: string } }
       expect(user?.username).toBe(username)
       userIds[role] = user!.id
-      if (role !== 'player') await managedDb!.query('insert into private.hero_directory_admins values ($1)', [user!.id])
+      if (role !== 'player') {
+        await managedDb!.query('insert into private.hero_directory_admins values ($1)', [user!.id])
+        await managedDb!.query('insert into private.gm_accounts values ($1)', [user!.id])
+      }
       credentialsByRole.set(role, { username, password })
       return page
     }
@@ -225,6 +228,7 @@ test('rehearses a legacy campaign restore through the browser, API, database and
       }
       identity = await startIsolatedIdentity(db, Object.values(userIds), app.origin)
       await db.query('insert into private.hero_directory_admins values ($1), ($2)', [userIds.owner, userIds.gm])
+      await db.query('insert into private.gm_accounts values ($1), ($2)', [userIds.owner, userIds.gm])
       if (artifactPath) {
         previewEnvironment.DATABASE_PREVIEW_URL = identity.environment.DATABASE_URL
         previewEnvironment.BETTER_AUTH_PREVIEW_URL = identity.environment.BETTER_AUTH_URL
@@ -478,16 +482,14 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     await expect(heroes.getByText('Nv. 2', { exact: true })).toBeVisible()
     await heroes.getByRole('button', { name: 'Abrir ficha de ' + hero.name, exact: true }).click()
     await expect(playerPage.getByRole('heading', { name: hero.name, exact: true })).toBeVisible()
-    await playerPage.getByRole('button', { name: /^Ajustar Pontos de Vida$/i }).click()
-    const resources = playerPage.getByRole('dialog', { name: /^Pontos de Vida$/i })
-    const currentHp = Number(await resources.getByLabel('Valor', { exact: true }).inputValue())
+    const resources = playerPage.getByRole('region', { name: 'Recursos', exact: true })
+    const currentHp = Number((await resources.locator('#play-hp-value').innerText()).split('/')[0])
     const change = currentHp > 0 ? -1 : 1
-    await resources.getByRole('button', { name: (change < 0 ? 'Diminuir' : 'Aumentar') + ' · Valor', exact: true }).click()
+    await resources.getByRole('button', { name: (change < 0 ? 'Diminuir' : 'Aumentar') + ' · Pontos de Vida', exact: true }).click()
     await expect.poll(async () => {
       const saved = await (await call('player', '/heroes/' + hero.id)).json() as HeroRecord
       return saved.estado.tracking?.hp
     }).toBe(currentHp + change)
-    await resources.getByRole('button', { name: 'Fechar', exact: true }).click()
     const portraitPath = '/heroes/' + hero.id + '/portrait'
     const portraitFile = Buffer.from(presentationFixture().encounter.underlay!.src.split(',')[1], 'base64')
     await expect(playerPage.getByRole('button', { name: 'Adicionar retrato', exact: true })).toHaveCount(0)

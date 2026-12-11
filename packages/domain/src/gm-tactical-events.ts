@@ -47,7 +47,7 @@ export function gmMoraleStatus(encounter: GmEncounter, enemy: GmEnemy, damageFre
     /\bLeadership:/.test(gmReferenceProfileById.get(entry.profileId ?? '')?.actions.join(' ') ?? ''))
   const candidates = [
     ...(members.some((entry) => entry.hp === 0) ? [{ id: 'first-fall', reason: 'first-fall' as const }] : []),
-    ...members.filter((entry) => entry.hp > 0 && entry.hp * 2 <= entry.maxHp)
+    ...members.filter((entry) => entry.hp > 0 && entry.hp * 2 < entry.maxHp)
       .map((entry) => ({ id: `half-hp-${entry.id}`, reason: 'half-hp' as const, name: entry.name })),
     ...(members.length - standing.length >= Math.ceil(members.length / 2) ? [{ id: 'half-disabled', reason: 'half-disabled' as const }] : []),
     ...leader.filter((entry) => entry.hp === 0).map((entry) => ({ id: `leader-${entry.id}`, reason: 'leader' as const, name: entry.name })),

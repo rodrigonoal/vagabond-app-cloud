@@ -35,12 +35,13 @@ export function exportMagic(sheet: Character, english: boolean) {
   if (sheet.overlapRuling === 'class-replacement') redundancy = sheet.classReplacementSource === 'elf' ? redundancyNotes.keepElf : redundancyNotes.keepSecret
   if (sheet.overlapRuling === 'class-and-elf-replacement') redundancy = redundancyNotes.replaceBoth
   const magic = sheet.spells.length ? {
-    feiticos: sheet.spells.map(({ entry, source, casts, temporary }) => {
+    feiticos: sheet.spells.map(({ entry, source, casts, temporary, ancestryDeliveryDiscount }) => {
       const { original: _original, page: _page, aliases: _aliases, ...publicSpell } = entry
       return {
         ...publicSpell, ...(english ? englishSpells[entry.id] : {}), name: nameInLanguage(entry, english),
         origem: sourceName(source),
         ...(temporary && { temporario: true }),
+        ...(ancestryDeliveryDiscount && { descontoEntregaAncestral: ancestryDeliveryDiscount }),
         conjuracoes: casts.map((cast) => english
           ? { ...cast, name: cast.id[0].toUpperCase() + cast.id.slice(1), source: sourceName(cast.source) }
           : cast),
@@ -55,7 +56,7 @@ export function exportMagic(sheet: Character, english: boolean) {
     ...(sheet.mana === null ? {
       recursos: english
         ? 'This character can use zero-cost castings. The current sources grant no Mana pool or numerical spending limit.'
-        : 'Esta ficha permite conjurações sem gasto de Mana. Nenhuma fonte presente concede reserva de Mana ou limite numérico de gasto.',
+        : 'Esta ficha permite Conjurações sem gasto de Mana. Nenhuma fonte presente concede reserva de Mana ou limite numérico de gasto.',
     } : {}),
   } : null
   const alchemy = sheet.formulas.length ? {

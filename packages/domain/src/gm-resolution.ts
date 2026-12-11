@@ -18,7 +18,7 @@ export type GmResolutionDraft = {
   key: string; action: string; target?: GmResolutionTarget; defense: typeof gmDefenses[number]
   outcome?: GmOutcome; roll?: number; difficulty?: number; modifier: number; usedLuck?: boolean; guardCrit?: number
   secondary?: GmOutcome; rawDamage?: number; armor?: number; reduction: number; damage?: number
-  damageType?: GmDruidDamageType; relicDamage?: boolean; weakRoll?: number
+  damageType?: GmDruidDamageType; damageSpell?: string; relicDamage?: boolean; weakRoll?: number
   condition?: GmCondition | 'none'; special: string; registerRecharge?: boolean; flankingBonus?: boolean
 }
 export type GmResolutionReceipt = GmResolutionDraft & {
@@ -46,7 +46,7 @@ export function gmActionConsequences(action?: GmTacticalAction) {
   // Only short, unambiguous clauses can prefill a condition. Other effects are shown as printed.
   const conditionClause = /^(?:\S+ damage and |(?:\d+\s*\([^)]*\))\s+and |pass \[?(?:Endure|Reflex|Will)\]? or (?:become |be )?)?([A-Z][a-z]+)(?:\s*\((Cd\d+)\b[^)]*\))?[.!]?\s*$/i.exec(explicit)
   const condition = conditionClause && statusNames.get(conditionClause[1].toLowerCase()) || undefined
-  const half = /\bhalf (?:damage )?on pass\b/i.test(procedure)
+  const half = /\bhalf (?:damage )?on (?:a )?pass\b/i.test(procedure)
   const avoidOnCrit = /\b(?:not|no damage on) a Crit\b/i.test(procedure)
   const recharge = /\bCd(\d+)\b/i.exec(action?.recharge ?? '')
   const timing = /\bCd\d+\s*(days?|hours?|minutes?|shifts?|scenes?)\b/i.exec(explicit)?.[1]?.toLowerCase().replace(/s$/, '')
@@ -77,17 +77,20 @@ export function gmMatchingRecipient(recipients: readonly GmResolutionRecipient[]
   return target && recipients.find((candidate) => candidate.type === target.type && candidate.id === target.id && candidate.name === target.name)
 }
 
+function gmGenerallyVulnerable(conditions: readonly GmCondition[]) {
+  return gmImmobile(conditions) || conditions.some((id) => id === 'vulnerable' || id === 'blinded' || id === 'restrained')
+}
+
 export function gmResistanceHints(actor: GmEnemy, target: GmResolutionRecipient | undefined, action: GmTacticalAction | undefined, save = action?.save) {
   const conditions = target?.participant?.conditions ?? []
   const combat = target?.type === 'hero' ? (target.participant as GmHero).combat : undefined
   const attack = gmIsAttack(action)
   const check = {
     ward: conditions.includes('confused'),
-    exposed: attack && (conditions.includes('vulnerable') || conditions.includes('blinded') || conditions.includes('restrained') ||
-      action?.kind === 'melee' && conditions.includes('prone')) || save === 'reflex' && conditions.includes('prone'),
+    exposed: attack && (gmGenerallyVulnerable(conditions) || action?.kind === 'melee' && conditions.includes('prone'))
+      || save === 'reflex' && conditions.includes('prone'),
     unable: save === 'reflex' && gmImmobile(conditions),
-    enemyExposed: attack && actor.conditions.some((condition) => condition === 'vulnerable' || condition === 'blinded' || condition === 'restrained')
-      || actor.conditions.includes('confused'),
+    enemyExposed: attack && gmGenerallyVulnerable(actor.conditions) || actor.conditions.includes('confused'),
     confusedActor: actor.conditions.includes('confused'),
     saveNotes: combat?.saveNotes ?? [],
     ignoresReflexHinder: !!combat?.ignoresReflexHinder && save === 'reflex',
@@ -108,24 +111,37 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const difficulty = draft.difficulty ?? (save ? hero?.saves[save] : null)
   const score = draft.roll === undefined ? undefined : draft.roll + draft.modifier
   const guard = draft.defense === 'guard'
-  const outcome = draft.outcome ?? (hints.unable || guard && gmImmobile(target.participant?.conditions ?? []) ? 'fail'
+  const autoHit = action?.alwaysHits && draft.defense === 'save'
+  const outcome = draft.outcome ?? (autoHit || hints.unable || guard && gmImmobile(target.participant?.conditions ?? []) ? 'fail'
     : draft.roll === undefined || draft.defense === 'manual' ? undefined
     : draft.roll >= (guard ? draft.guardCrit ?? 20 : hints.criticalAt) ? 'critical'
       : difficulty != null && score !== undefined ? score >= difficulty ? 'pass' : 'fail' : undefined)
   const half = !guard && rules.half && (outcome === 'pass' || outcome === 'critical' && !rules.avoidOnCrit)
   const due = !!outcome && (guard || outcome === 'fail' || half)
-  const damageDefense = hero && gmDruidDamageDefense(hero, target.form, draft.damageType ?? rules.damageType, !!draft.relicDamage)
-  const reduction = guard && outcome === 'fail' ? 0 : draft.reduction
-  const mitigated = due && damageDefense?.immune && !damageDefense.weak ? 0
+  const damageType = draft.damageType ?? rules.damageType
+  const druidDefense = hero && gmDruidDamageDefense(hero, target.form, damageType, !!draft.relicDamage)
+  const ancestry = target.form ? undefined : hero?.combat
+  const ancestryImmune = !!damageType && !!ancestry?.damageImmunities?.includes(damageType)
+  const ancestryHalf = !!damageType && ancestry?.halfDamageType === damageType
+  const inherited = ancestry?.damageReduction
+  const ancestryReduction = inherited && (inherited.spellId ? inherited.spellId === draft.damageSpell
+    : inherited.type === damageType) ? inherited.amount : 0
+  const damageDefense = druidDefense && { ...druidDefense, immune: druidDefense.immune || ancestryImmune,
+    reduction: druidDefense.reduction + ancestryReduction }
+  const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
+    ? Math.ceil((hero.level ?? 1) / 4) : 0
+  const reduction = guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster
+  const damage = due && damageDefense?.immune && !damageDefense.weak ? 0
     : due && damageDefense?.weak && draft.weakRoll === undefined ? undefined
     : due && draft.rawDamage !== undefined
     ? gmMitigateDamage(draft, rules, actor, target, half, reduction, draft.flankingBonus && gmIsAttack(action) ? 2 : 0, damageDefense)
     : due && rules.dealsHp ? undefined : 0
+  const mitigated = damage !== undefined && ancestryHalf ? Math.floor(damage / 2) : damage
   const inferred = (outcome === 'fail' || guard && (mitigated ?? 0) > 0) && (!rules.secondary || draft.secondary === 'fail') ? rules.condition : undefined
   const selected = draft.condition === 'none' ? undefined : draft.condition ?? inferred
   const immunity = selected && gmRecipientImmune(target, selected)
   return { difficulty, score, outcome, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
-    immunity, hints, rules, damageDefense, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
+    immunity, hints, rules, damageDefense, druidReduction: druidDefense?.reduction, ancestryReduction, ancestryHalf, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
       && !!rules.secondary && draft.secondary === undefined && draft.condition === undefined }
 }
 
@@ -136,8 +152,8 @@ function gmMitigateDamage(draft: GmResolutionDraft, rules: Consequences, actor: 
   const raw = Math.max(0, draft.rawDamage! + extra - frightened)
   const applied = half ? Math.floor(raw / 2) : raw
   const armor = defense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0
-  const tempest = (defense?.perDie ?? 0) * (rules.damageDice + Number(!!defense?.weak))
-  return Math.max(0, applied + flank - armor - reduction - tempest)
+  const damageReduction = defense?.reduction ?? 0
+  return Math.max(0, applied + flank - armor - reduction - damageReduction)
 }
 
 function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCondition) {

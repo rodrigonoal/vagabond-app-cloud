@@ -2,6 +2,8 @@ import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent, Ref } from 'react'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { gmCompactQuery } from './gm-compact'
 import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Minus, Move, PencilLine, Plus, Ruler, SquareDashedMousePointer, Trash2, Triangle, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { canPlaceToken, defaultGmGrid, gmLimits, gmMarkerIsPublic, gmSides, gmSizes, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
@@ -132,6 +134,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [zoom, setZoom] = useState(1)
   const [availableWidth, setAvailableWidth] = useState(500)
   const [expanded, setExpanded] = useState(false)
+  const compact = useMediaQuery(gmCompactQuery) && sizedParticipants
+  const [mapToolsOpen, setMapToolsOpen] = useState(false)
+  const mapToolsToggle = useRef<HTMLButtonElement>(null)
   const [underlayOpen, setUnderlayOpen] = useState(false)
   const [areaSteps, setAreaSteps] = useState(0)
   const [lineWidth, setLineWidth] = useState(0)
@@ -580,11 +585,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     requestAnimationFrame(() => { target.scrollTo(0, 0); reportCamera() })
   }
   useLayoutEffect(() => {
-    if ((!sizedParticipants && !fitOnLoad) || fitted.current || !window.matchMedia('(min-width: 70rem) and (min-height: 38rem)').matches) return
+    if ((!sizedParticipants && !fitOnLoad) || fitted.current || !compact && !window.matchMedia('(min-width: 70rem) and (min-height: 38rem)').matches) return
     if (viewport.current?.clientWidth !== availableWidth) return
     fitted.current = true
     center()
-  }, [availableWidth, sizedParticipants, fitOnLoad])
+  }, [availableWidth, compact, sizedParticipants, fitOnLoad])
   useImperativeHandle(ref, () => ({
     editSelected: () => { if (active) editMarker(active) },
     rotateSelected: (turn: -1 | 1) => { if (active && !hex && active.kind !== 'object') turnMarker(active, turn) },
@@ -758,16 +763,48 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     <button className="gm-button" type="button" aria-label={t('Aumentar zoom', 'Zoom in')} disabled={zoom >= 2.5}
       onClick={() => adjustZoom(1)}><Plus size={15} aria-hidden="true" /></button>
   </div>
+  const setupControls = <>
+    <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setUnderlayOpen(true)}>{t('Imagem de fundo', 'Map background')}</button>
+    <button type="button" className="text-button" aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? t('Recolher mapa', 'Collapse map') : t('Ampliar mapa', 'Expand map')}</button>
+  </>
+  const labelOptions = <details className="gm-map-label-options">
+    <summary>{t('Rótulos do mapa', 'Map labels')}</summary>
+    <div>
+      {(['names', 'health', 'conditions'] as const).map((field) => <label key={field} className="gm-map-check">
+        <input type="checkbox" checked={mapLabels[field]} onChange={(event) => {
+          const checked = event.currentTarget.checked
+          setMapLabels((current) => ({ ...current, [field]: checked }))
+        }} />
+        {field === 'names' ? t('Nomes', 'Names') : field === 'health' ? t('Barras de PV', 'HP bars') : t('Indicadores de estados', 'Condition indicators')}
+      </label>)}
+    </div>
+  </details>
+  const savedAreas = !hex && <GmSavedAreas areas={areas} moving={movingArea} edit={setAreaEditor} move={(area) => {
+    positionArea(area)
+    if (compact) setMapToolsOpen(false)
+  }} duplicate={duplicateArea} remove={removeArea} />
   return <><section className="gm-panel gm-map-panel" data-expanded={expanded} aria-labelledby="gm-map-heading"
-    onKeyDown={onMapKey}>
+    onKeyDown={(event) => {
+      if (compact && mapToolsOpen && event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        setMapToolsOpen(false)
+        mapToolsToggle.current?.focus()
+      } else onMapKey(event)
+    }}>
     <div className="gm-panel-heading"><h2 id="gm-map-heading"><Grid2X2 size={20} aria-hidden="true" />{t('Mapa', 'Map')}</h2>
       <div className="gm-map-actions">
-        <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setUnderlayOpen(true)}>{t('Imagem de fundo', 'Map background')}</button>
-        <button type="button" className="text-button" aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? t('Recolher mapa', 'Collapse map') : t('Ampliar mapa', 'Expand map')}</button>
+        {!compact && setupControls}
         {sizedParticipants && cameraControls}
+        {compact && <button type="button" className="gm-button gm-map-tools-toggle" ref={mapToolsToggle}
+          aria-label={t('Ferramentas do mapa', 'Map tools')} aria-expanded={mapToolsOpen} aria-controls="gm-map-tool-panel"
+          onClick={() => setMapToolsOpen(!mapToolsOpen)}><Ellipsis size={18} aria-hidden="true" /></button>}
       </div>
     </div>
-    <div className="gm-map-navigation">
+    <div className="gm-map-navigation" id={compact ? 'gm-map-tool-panel' : undefined} hidden={compact && !mapToolsOpen}>
+    {compact && <div className="gm-map-setup">{setupControls}</div>}
+    {compact && labelOptions}
+    {compact && savedAreas}
     <div className="gm-map-tools" role="group" aria-label={t('Ferramentas do mapa', 'Map tools')}>
       {[tools.slice(0, 3), tools.slice(3)].filter((group) => group.length > 0).map((group) =>
         <div className="gm-map-tool-group" key={group[0]}>{group.map((item) => {
@@ -775,7 +812,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         return <HelperText key={item} text={label[item]}><button className="gm-button" type="button" aria-label={label[item]}
           aria-pressed={!placement && !moving && tool === item}
           aria-keyshortcuts={item === 'move' ? 'M' : item === 'pan' ? 'P' : item === 'ruler' ? 'R' : undefined}
-          onClick={() => changeTool(item)}><Icon size={16} aria-hidden="true" /></button></HelperText>
+          onClick={() => { changeTool(item); if (compact) { setMapToolsOpen(false); mapToolsToggle.current?.focus() } }}>
+          <Icon size={16} aria-hidden="true" /></button></HelperText>
         })}</div>)}
       <div className="gm-map-tool-group">
       <HelperText text={t('Selecionar em grupo', 'Select as a group')}><button className="gm-button" type="button"
@@ -819,7 +857,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </>}
       <output><GmAreaDimensions tool={areaTool} steps={areaSteps} widthSteps={lineWidth} heightSteps={lineHeight} /></output>
     </div>}
-    <p className="gm-map-help" id="gm-map-help">{targeting ? t('Escolha o alvo no mapa.', 'Choose the target on the map.')
+    <p className="gm-map-help" id="gm-map-help" data-idle={!targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{targeting ? t('Escolha o alvo no mapa.', 'Choose the target on the map.')
       : moving ? t(`Escolha o destino de ${moving.name}.`, `Choose a destination for ${moving.name}.`)
       : placement ? hex ? t(`Escolha o hex de ${placement}.`, `Choose a hex for ${placement}.`) : t(`Escolha o quadrado de ${placement}.`, `Choose a square for ${placement}.`)
       : measureDestination && tool === 'move' ? t('Marque um destino para medir a distância.', 'Choose a destination to measure the distance.')
@@ -1027,20 +1065,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </output>}
       {areaToSave && <button className="gm-button" type="button" disabled={areas.length >= gmLimits.overlays}
         onClick={() => setAreaEditor(areaToSave)}>{t('Manter no mapa', 'Keep on map')}</button>}
-      <details className="gm-map-label-options">
-        <summary>{t('Rótulos do mapa', 'Map labels')}</summary>
-        <div>
-          {(['names', 'health', 'conditions'] as const).map((field) => <label key={field} className="gm-map-check">
-            <input type="checkbox" checked={mapLabels[field]} onChange={(event) => {
-              const checked = event.currentTarget.checked
-              setMapLabels((current) => ({ ...current, [field]: checked }))
-            }} />
-            {field === 'names' ? t('Nomes', 'Names') : field === 'health' ? t('Barras de PV', 'HP bars') : t('Indicadores de estados', 'Condition indicators')}
-          </label>)}
-        </div>
-      </details>
+      {!compact && labelOptions}
     </div>
-    {!hex && <GmSavedAreas areas={areas} moving={movingArea} edit={setAreaEditor} move={positionArea} duplicate={duplicateArea} remove={removeArea} />}
+    {!compact && savedAreas}
     {(sizedParticipants || active) && <div className="gm-marker-tools">{active && <>
       {activeStack.length > 1 && <label className="field">{t('Marcadores no quadrado', 'Markers on this square')}
         <select value={active.id} onChange={(event) => choose(Number(event.currentTarget.value))}>
@@ -1064,14 +1091,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </button>
       <button className="icon-action" type="button" aria-label={t('Retirar marcador', 'Remove marker')} onClick={() => removeMarker(active.id)}>
         <Trash2 size={17} aria-hidden="true" /></button>
-      <button className="icon-action" type="button" aria-label={t('Ações do marcador', 'Marker actions')} aria-haspopup="menu"
+      <button className="icon-action" type="button" aria-label={t('Ações do marcador', 'Marker Actions')} aria-haspopup="menu"
         aria-expanded={Boolean(markerMenu)} aria-controls={markerMenu ? markerMenuId : undefined} onClick={(event) => openMarkerMenu(active.id, event.currentTarget)}>
         <Ellipsis size={18} aria-hidden="true" /></button>
       {active.notes && <details><summary>{t('Nota do marcador', 'Marker note')}</summary><p className="gm-spatial-note">{active.notes}</p></details>}
     </>}</div>}
     <Menu open={!!menuMarker} onClose={() => setMarkerMenu(undefined)} anchorEl={markerMenu?.trigger}
       anchorReference={markerMenu?.position ? 'anchorPosition' : 'anchorEl'} anchorPosition={markerMenu?.position}
-      slotProps={{ list: { id: markerMenuId, 'aria-label': t('Ações do marcador', 'Marker actions') } }}>
+      slotProps={{ list: { id: markerMenuId, 'aria-label': t('Ações do marcador', 'Marker Actions') } }}>
       {menuMarker && [
         ...(onInspect && (menuMarker.heroId !== undefined || menuMarker.enemyId !== undefined) ? [{
           label: t('Consultar participante', 'Inspect participant'), act: () => { choose(menuMarker.id); setExpanded(false); onInspect(menuMarker) },

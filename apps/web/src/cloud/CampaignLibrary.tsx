@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import Alert from '@mui/material/Alert'
 import { Archive, Download, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
 import type { Page } from '@vagabond/contracts/api'
 import type { CampaignImage } from '@vagabond/contracts/assets'
@@ -78,7 +79,7 @@ export default function CampaignLibrary({ account, active, onOpen, onLeave, canM
   }
 
   return <div className="cloud-library">
-    {error && <p role="alert">{t('Não foi possível carregar ou salvar a campanha. Tente novamente.', 'Could not load or save the campaign. Try again.')}</p>}
+    {error && <Alert severity="error">{t('Não foi possível carregar ou salvar a campanha. Tente novamente.', 'Could not load or save the campaign. Try again.')}</Alert>}
     {canManage && <><form className="cloud-library-actions" onSubmit={(event) => void create(event)}>
       <label className="field">{t('Nome da campanha', 'Campaign name')}
         <input value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={200} required />
@@ -159,7 +160,7 @@ function CampaignParticipants({ account, campaign, canManage }: { account: strin
   }
 
   return <section className="cloud-library cloud-campaign-participants">
-    {failed && <p role="alert">{t('A lista de participantes não pôde ser atualizada.', 'The participant list could not be updated.')}</p>}
+    {failed && <Alert severity="error">{t('A lista de participantes não pôde ser atualizada.', 'The participant list could not be updated.')}</Alert>}
     <ul>{heroes.map((hero) => <li key={hero.id}>{hero.name} · {t('Nível', 'Level')} {hero.level}
       {(canManage && campaign.role !== 'player' || mine.some((item) => item.id === hero.id)) && <button type="button" className="button" disabled={pending}
         onClick={() => void update('/heroes/' + hero.id, 'DELETE')}>{t('Desvincular', 'Unlink')}</button>}

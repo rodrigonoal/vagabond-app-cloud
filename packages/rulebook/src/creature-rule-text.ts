@@ -12,5 +12,5 @@ export const bite = (damage: string) => melee('Mordida', 'Bite', damage)
 export const claw = (damage: string) => melee('Garra', 'Claw', damage)
 export const immutable = rule('Imutável', 'A criatura não pode ser transformada.', 'Immutable', 'The creature cannot be transformed.')
 export const magicWard = (rank: 1 | 2 | 3) => rule(`Proteção contra magia ${['I', 'II', 'III'][rank - 1]}`,
-  `Se for alvo involuntário, a conjuração só a afeta se o teste superar a dificuldade em pelo menos ${rank}.`,
-  `Magic Ward ${['I', 'II', 'III'][rank - 1]}`, `An unwilling casting only affects this creature if the Check beats its Difficulty by at least ${rank}.`)
+  `Se for alvo involuntário, a Conjuração só a afeta se o teste superar a dificuldade em pelo menos ${rank}.`,
+  `Magic Ward ${['I', 'II', 'III'][rank - 1]}`, `An unwilling Casting only affects this creature if the Check beats its Difficulty by at least ${rank}.`)

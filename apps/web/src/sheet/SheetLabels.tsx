@@ -1,7 +1,12 @@
 import { Star } from 'lucide-react'
-import type { Stat } from '@vagabond/domain/choices'
+import type { Skill, Stat } from '@vagabond/domain/choices'
+import { englishSkillDescriptions } from '@vagabond/rulebook/locale'
 import { HelperText } from './HelperText'
-import { useLanguage, useT } from './language'
+import { MechanicalText } from './MechanicalText'
+import { translate, useLanguage, useT } from './language'
+import type { Language } from './language'
+
+export const ruleHintHoverDelay = 400
 
 const abbreviations = {
   pt: { might: 'FOR', dexterity: 'DEX', awareness: 'PER', reason: 'RAZ', presence: 'CHA', luck: 'SOR' },
@@ -12,23 +17,33 @@ export function skillAttributeTag(stat: Stat, language: keyof typeof abbreviatio
   return `[${abbreviations[language][stat]}]`
 }
 
-export function SkillLabel({ name, stat, trained, emphasized = false }: { name: string; stat: Stat; trained: boolean; emphasized?: boolean }) {
+export function SkillLabel({ name, stat, trained, emphasized = false, showTraining = true }: {
+  name: string; stat: Stat; trained: boolean; emphasized?: boolean; showTraining?: boolean
+}) {
   const language = useLanguage()
   const t = useT()
   return <span className="sheet-skill-label">
-    <span className="sheet-skill-star" aria-hidden="true">{trained && <Star size={12} fill="currentColor" />}</span>
+    {showTraining && <span className="sheet-skill-star" aria-hidden="true">{trained && <Star size={12} fill="currentColor" />}</span>}
     <small>{skillAttributeTag(stat, language)}</small>{' '}
     {emphasized ? <strong>{name}</strong> : <span>{name}</span>}
-    {trained && <span className="sr-only"> {t('Treinada', 'Trained')}</span>}
+    {showTraining && trained && <span className="sr-only"> {t('Treinada', 'Trained')}</span>}
   </span>
 }
 
-export const attributeEffects = {
+export function skillHelpText(language: Language, id: Skill, text: string) {
+  const t = translate(language)
+  if (id === 'finesse') return t('Atacar com armas de Acuidade e utilizar o escudo comum. Também serve para furtar itens de até 1 espaço e abrir fechaduras.',
+    'Attack with finesse weapons and use a standard shield. Also used to pick locks or pickpocket items of 1 slot or less.')
+  if (id === 'melee') return t('Atacar com armas brancas e usar escudos.', 'Attack with melee weapons and use shields.')
+  return language === 'en' ? englishSkillDescriptions[id] : text
+}
+
+const attributeEffects = {
   might: ['Determina os PV ganhos por nível, a capacidade de carga e a dificuldade de Fortitude. Indica se você pode usar uma armadura sem ficar Contido.',
     'Sets HP gained per level, carrying capacity, and Endure difficulty. Determines whether you can wear armor without becoming Restrained.'],
-  dexterity: ['Determina a velocidade base e, junto com Percepção, a dificuldade de Reflexos.',
+  dexterity: ['Determina a velocidade base e, junto com Percepção, a dificuldade de Reflexo.',
     'Sets base Speed and, with Awareness, Reflex difficulty.'],
-  awareness: ['Junto com Destreza, determina a dificuldade de Reflexos.',
+  awareness: ['Junto com Destreza, determina a dificuldade de Reflexo.',
     'Helps determine Reflex difficulty alongside Dexterity.'],
   reason: ['Concede treinamentos adicionais iguais à metade da Razão, arredondada para cima. Junto com Carisma, determina a dificuldade de Vontade.',
     'Grants extra trainings equal to half your Reason, rounded up. With Presence, determines Will difficulty.'],
@@ -41,7 +56,7 @@ export const attributeEffects = {
 export function AttributeHint({ stat, name }: { stat: Stat; name: string }) {
   const t = useT()
   const [pt, en] = attributeEffects[stat]
-  return <HelperText text={t(pt, en)} interactive={false}>
+  return <HelperText text={<MechanicalText interactive={false} text={t(pt, en)} />} interactive={false} hoverDelay={ruleHintHoverDelay}>
     <span className="attribute-hint" tabIndex={0}>{name}</span>
   </HelperText>
 }

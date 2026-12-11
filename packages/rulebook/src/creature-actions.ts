@@ -20,7 +20,7 @@ const packHunter = rule('Caça em grupo', 'Alvos a até 5 pés de um aliado da c
   'Pack Hunter', 'Targets within 5 feet of its Ally are Vulnerable to its attacks.')
 const dagger = melee('Adaga', 'Dagger', '2 (d4)')
 
-// Player summaries of the Alpha 4 profiles for character-driven creature abilities.
+// Player summaries of the Alpha 5 profiles for character-driven creature abilities.
 export const creatureActions: Readonly<Record<string, CreatureRules>> = {
   ...humanlikeRules,
   ...artificialRules,
@@ -33,7 +33,7 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
     actions: [
       rule('Congelar', 'Conjuração Remota contra Fortitude, recarga Cd4. Causa 3 (d6) e reduz a Velocidade do alvo em 10 pés (Cd4).',
         'Freeze', 'Remote Cast against Endure, recharge Cd4. Deals 3 (d6) and reduces the Target’s Speed by 10 feet (Cd4).'),
-      rule('Relâmpago', 'Disparo mágico contra Reflexos, recarga Cd4. Causa 3 (d6) e Atordoado (Cd4).',
+      rule('Relâmpago', 'Disparo mágico contra Reflexo, recarga Cd4. Causa 3 (d6) e Atordoado (Cd4).',
         'Zap', 'Cast bolt against Reflex, recharge Cd4. Deals 3 (d6) and Dazed (Cd4).'),
     ],
     abilities: [antimagic, nimble],
@@ -56,8 +56,8 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
   },
   gremlin: {
     actions: [
-      rule('Sabotar', 'Uma vez por dia, conjure sobre item não Relíquia Próximo para reduzi-lo a materiais. Quem o empunha resiste com Fortitude.',
-        'Sabotage', 'Once daily, cast on a Near non-Relic item to break it into Materials. The wielder resists with Endure.'),
+      rule('Sabotar', 'Uma vez por dia, Conjure sobre item não Relíquia Próximo para reduzi-lo a materiais. Quem o empunha resiste com Fortitude.',
+        'Sabotage', 'Once daily, Cast on a Near non-Relic item to break it into Materials. The wielder resists with Endure.'),
       bite('2 (d4)'),
     ],
     abilities: [
@@ -97,11 +97,11 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
       dagger,
       rule('Luzes dançantes', 'Conjuração Remota que cria luzes de qualquer forma até tamanho Médio em alcance Próximo.',
         'Dancing Lights', 'A Remote Cast creates dancing lights of any shape up to Medium size within Near.'),
-      rule('Porta dimensional', 'Uma vez por dia, conjure sobre si para teleportar-se até uma área livre conhecida a até 360 pés.',
+      rule('Porta dimensional', 'Uma vez por dia, Conjure sobre si para teleportar-se até uma área livre conhecida a até 360 pés.',
         'Dimension Door', 'Once daily, a self Cast teleports it to a known open area within 360 feet.'),
     ],
     abilities: [
-      rule('Insensível a emboscadas', 'Não pode ser surpreendido e pode usar uma ação e Movimento antes do primeiro turno do combate.',
+      rule('Insensível a emboscadas', 'Não pode ser surpreendido e pode usar uma Ação e Movimento antes do primeiro turno do combate.',
         'Ambush Innured', 'Cannot be surprised and can take an Action and Move before the first Turn of combat.'),
       magicWard,
     ],
@@ -110,10 +110,10 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
     actions: [dagger],
     abilities: [
       magicWard,
-      rule('Invisibilidade maior', 'Pode ficar Invisível no seu turno sem gastar uma ação. Exige Concentração.',
+      rule('Invisibilidade maior', 'Pode ficar Invisível no seu turno sem gastar uma Ação. Exige Concentração.',
         'Major Invisibility', 'Can become Invisible on its Turn without an Action. Requires Focus.'),
       rule('Pó de fada', 'Produz uma dose por dia. Esse pó concede Voo por uma hora a um ser Médio ou menor.',
-        'Pixie Dust', 'Produces one dose per day. Its dust grants Fly for one hour to a Medium or smaller Being.'),
+        'Pixie Dust', 'Produces one dose per day of a consumable Relic worth 10 gold. Sprinkling it on a Medium or smaller Being grants Fly for 1 Hour.'),
     ],
   },
   dethbat: {
@@ -139,7 +139,7 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
         'Enrage', 'A 30-foot Cone against Will, recharge Cd4. Applies Berserk (Cd4).'),
     ],
     abilities: [
-      rule('Cone antimagia I', 'Testes de conjuração no Cone Próximo do olho central falham, e efeitos mágicos ficam suspensos enquanto estiverem na área.',
+      rule('Cone antimagia I', 'Testes de Conjuração no Cone Próximo do olho central falham, e efeitos mágicos ficam suspensos enquanto estiverem na área.',
         'Antimagical Cone I', 'Cast Checks in the central eye’s Near Cone fail, and magical effects are suspended while inside it.'),
       rule('Ocular', 'Testes para cegá-lo têm Vantagem.', 'Ocular', 'Checks to Blind it have Favor.'),
     ],
@@ -151,7 +151,7 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
   },
   viskyd: {
     actions: [
-      rule('Estouro', 'Ação em Aura Próxima contra Reflexos, Cd4 após deixar um ser Contido. Causa 3 (d6) e também dispara o Estouro de viskyds aliados Imediatos.',
+      rule('Estouro', 'Ação em Aura Próxima contra Reflexo, Cd4 após deixar um ser Contido. Causa 3 (d6) e também dispara o Estouro de viskyds aliados Imediatos.',
         'Pop', 'Action in a Near Aura against Reflex, Cd4 after restraining a Being. Deals 3 (d6) and also Pops Close Viskyd allies.'),
       rule('Mordida', 'Ataque corpo a corpo · 2 (d4) e deixa Contido se o alvo for Médio ou menor.',
         'Bite', 'Melee Attack · 2 (d4) and Restrained if the Target is Medium or smaller.'),
@@ -197,7 +197,7 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
       melee('Mangual', 'Flail', '4 (d8)'),
     ],
     abilities: [
-      rule('Manguais', 'Começa com cinco manguais. Mire em um com −4 no teste de ataque e corte-o se causar 4 de dano ou mais.',
+      rule('Manguais', 'Começa com cinco manguais. Mire em um com −4 no Teste de ataque e corte-o se causar 4 de dano ou mais.',
         'Flails', 'Starts with five flails. Target one at −4 to the Attack Check and sever it by dealing 4 or more damage.'),
       rule('Casco refletor', 'Ao ser alvo de um feitiço, role d6. Em 1, reflete para a origem. Em 2 ou 3, dissipa. Em 4 a 6, o feitiço funciona normalmente.',
         'Reflective Shell', 'Roll d6 when targeted by a Spell. On 1, reflect it at the source. On 2 or 3, dispel it. On 4 to 6, it works normally.'),
@@ -248,7 +248,7 @@ export const creatureActions: Readonly<Record<string, CreatureRules>> = {
       rule('Tentáculo', 'Ataque corpo a corpo a até 10 pés · 5 (2d4).', 'Tentacle', 'Melee Attack out to 10 feet · 5 (2d4).'),
     ],
     abilities: [
-      rule('Deslocamento I', 'Testes de ataque e conjuração que a têm como alvo direto sofrem penalidade de d4.',
+      rule('Deslocamento I', 'Testes de ataque e Conjuração que a têm como alvo direto sofrem penalidade de d4.',
         'Displacement I', 'Attack and Cast Checks directly targeting it take a d4 penalty.'),
     ],
   },

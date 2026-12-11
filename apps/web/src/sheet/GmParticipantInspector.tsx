@@ -1,20 +1,20 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from 'react'
-import { ChevronRight, ScanFace, X } from 'lucide-react'
+import { ChevronRight, Maximize2, Minimize2, ScanFace, X } from 'lucide-react'
 import { useT } from './language'
 
 export const gmParticipantInspectorId = 'gm-participant-inspector'
 export type GmInspectorView = 'tactical' | 'profile' | 'manage'
 
-export function GmInspectorIdentity({ avatar, name, subtitle, status }: {
-  avatar: ReactNode; name: string; subtitle?: string; status: ReactNode
+export function GmInspectorIdentity({ avatar, name, subtitle, status, hostile }: {
+  avatar: ReactNode; name: string; subtitle?: string; status: ReactNode; hostile?: boolean
 }) {
   return <div className="gm-inspector-identity">
     {avatar}
     <div className="gm-inspector-name">
       <h3>{name}</h3>
-      {subtitle && <p className="quiet">{subtitle}</p>}
+      {subtitle && <p className="quiet" data-hostile={hostile || undefined}>{subtitle}</p>}
     </div>
     <div className="gm-roster-card-status">{status}</div>
   </div>
@@ -73,6 +73,8 @@ export function GmParticipantInspector({ open, onClose, hostRef, view, changeVie
   const t = useT()
   const section = useRef<HTMLElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  useEffect(() => { if (!open) setExpanded(false) }, [open])
   useLayoutEffect(() => { if (body.current) body.current.scrollTop = 0 }, [view])
   useEffect(() => {
     const element = section.current
@@ -86,9 +88,16 @@ export function GmParticipantInspector({ open, onClose, hostRef, view, changeVie
     return () => element?.removeEventListener('keydown', closeOnEscape)
   }, [onClose])
   return <section ref={section} className="gm-panel gm-participant-inspector" id={gmParticipantInspectorId} hidden={!open}
+    data-mobile-expanded={expanded || undefined} tabIndex={-1}
     aria-labelledby="gm-participant-inspector-heading">
     <header className="gm-inspector-heading">
       <h2 id="gm-participant-inspector-heading"><ScanFace size={17} aria-hidden="true" />{t('Participante selecionado', 'Selected participant')}</h2>
+      <button type="button" className="icon-action gm-inspector-expand" aria-expanded={expanded}
+        aria-controls={`${gmParticipantInspectorId}-panel`}
+        aria-label={expanded ? t('Recolher inspetor', 'Collapse inspector') : t('Ampliar inspetor', 'Expand inspector')}
+        onClick={() => setExpanded(!expanded)}>
+        {expanded ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+      </button>
       <button type="button" className="icon-action" aria-label={t('Fechar inspetor', 'Close inspector')} onClick={onClose}>
         <X size={18} aria-hidden="true" />
       </button>

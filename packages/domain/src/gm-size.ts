@@ -1,4 +1,4 @@
-import { creatureVariants, gmCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { creatureVariants, gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import type { GmFootprintFamily, gmFootprintTemplates } from '@vagabond/rulebook/gm-footprint-templates'
 import { gmFootprintDistance } from './gm-grid'
 import type { GmPoint } from './gm-grid'
@@ -12,7 +12,7 @@ import { gmCanUseForceOfNature, gmDruidFeatures, gmDruidForms, gmDruidProfile, g
 import type { GmDruidChoice, GmDruidMarker, GmEncounter, GmEnemy, GmHero, GmLink, GmSize, GmTable, GmToken } from './gm-table'
 
 export function gmProfileSize(enemy?: Pick<GmEnemy, 'profileId' | 'variant'>): GmSize | undefined {
-  const profile = gmCreatureById.get(enemy?.profileId ?? '')
+  const profile = gmEncounterCreatureById.get(enemy?.profileId ?? '')
   const printed = profile ? creatureVariants(profile)[enemy?.variant ?? 0]?.size ?? profile.size : undefined
   return gmSizes.find((size) => size === printed?.trim().toLowerCase())
 }
@@ -45,7 +45,7 @@ export function gmOrientFootprint(footprint: GmSizedFootprint, facing: GmFacing)
 export function gmCreatureFootprint(enemy?: Pick<GmEnemy, 'profileId' | 'variant'>): GmSizedFootprint | undefined {
   const size = gmProfileSize(enemy)
   if (!size) return undefined
-  const profile = gmCreatureById.get(enemy?.profileId ?? '')
+  const profile = gmEncounterCreatureById.get(enemy?.profileId ?? '')
   const original = profile?.original ?? ''
   if (size === 'small' || size === 'medium') return gmSizeFootprint(size)
   const dragon = /\bdragon\b/i.test(original) && !/\bdragon turtle\b/i.test(original)
@@ -66,9 +66,17 @@ export function gmFitFootprint(board: Pick<GmEncounter, 'columns' | 'rows'>, poi
     y: Math.max(0, Math.min(point.y, board.rows - oriented.height)) }
 }
 
-export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, point: GmPoint) {
-  const form = link.type === 'hero' ? gmHeroForm(encounter, link.id) : encounter.enemies.find(({ id }) => id === link.id)
-  const footprint = encounter.grid?.mode === 'hex' ? undefined : gmCreatureFootprint(form)
+export function gmParticipantFootprint(encounter: GmEncounter, link: GmLink, hero?: Pick<GmHero, 'id' | 'ancestry'>): GmSizedFootprint | undefined {
+  if (encounter.grid?.mode === 'hex') return
+  if (link.type === 'creature') return gmCreatureFootprint(encounter.enemies.find(({ id }) => id === link.id))
+  const form = gmHeroForm(encounter, link.id)
+  if (form) return gmCreatureFootprint(form)
+  if (hero?.id === link.id && /^(centaur[oa]?)$/i.test(hero.ancestry.trim())) return { width: 1, height: 2, facing: 'north' }
+}
+
+export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, point: GmPoint, hero?: Pick<GmHero, 'id' | 'ancestry'>) {
+  const form = link.type === 'hero' ? gmHeroForm(encounter, link.id) : undefined
+  const footprint = gmParticipantFootprint(encounter, link, hero)
   if (!footprint || footprint.width * footprint.height === 1) {
     const placed = placeParticipant(encounter, link, point.x, point.y)
     if (placed === encounter || link.type !== 'hero' || !form) return placed
@@ -93,7 +101,7 @@ const defaultShape: GmDruidMarker = { width: undefined, height: undefined, footp
 
 export function gmSetDruidForm(encounter: GmEncounter, hero: GmHero, choice?: GmDruidChoice) {
   const profile = gmDruidProfile(choice)
-  if (choice && (!profile || !gmDruidForms(hero).includes(profile.profile))) return encounter
+  if (choice && (!profile || !gmDruidForms(hero, choice.upcast).includes(profile.profile))) return encounter
   const form = choice && { ...choice, continual: choice.continual && gmDruidFeatures(hero).beastMode }
   return gmSetHeroBeastForm(encounter, hero.id, form)
 }
@@ -136,7 +144,7 @@ export function gmApplyDruidForm(table: GmTable, sessionId: number, encounterId:
   const encounter = session?.encounters.find(({ id }) => id === encounterId)
   if (!session || !hero || !encounter) return table
   const shape = gmDruidProfile(choice)
-  if (force && (!shape || !gmCanUseForceOfNature(hero, session))) return table
+  if (force && (!shape || choice?.upcast || !gmCanUseForceOfNature(hero, session))) return table
   if (!force && choice && hero.hp === 0) return table
   const next = gmSetDruidForm(encounter, hero, choice)
   if (next === encounter) return table

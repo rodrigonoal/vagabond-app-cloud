@@ -19,7 +19,7 @@ export const outerRules: Readonly<Record<string, CreatureRules>> = {
       rule('Fúria das chamas', 'Sofrer dano de fogo ou ver chama aberta deixa Em Fúria (Cd4).',
         'Flame Anger', 'Taking Fire damage or seeing an open flame makes it Berserk (Cd4).'),
       rule('Mandíbula travada', 'Testes para escapar dele sofrem Desvantagem.', 'Lockjaw', 'Checks to escape its restraint have Hinder.'),
-      rule('Salto', 'Ao usar Movimento para Saltar, seres a até 5 pés da aterrissagem testam Reflexos ou sofrem 10 (3d6) e são empurrados e derrubados.',
+      rule('Salto', 'Ao usar Movimento para Saltar, seres a até 5 pés da aterrissagem testam Reflexo ou sofrem 10 (3d6) e são empurrados e derrubados.',
         'Leap', 'When it uses its Move to Jump, Beings within 5 feet of the landing make a Reflex Save or take 10 (3d6) and are shoved Prone.'),
     ],
   },
@@ -96,7 +96,7 @@ export const outerRules: Readonly<Record<string, CreatureRules>> = {
   },
   hellhound: {
     actions: [
-      rule('Fogo infernal', 'Conjuração em Cone de 15 pés contra Reflexos, recarga Cd6 · 10 (3d6) e Em Chamas (Cd6).',
+      rule('Fogo infernal', 'Conjuração em Cone de 15 pés contra Reflexo, recarga Cd6 · 10 (3d6) e Em Chamas (Cd6).',
         'Hellfire', 'Cast in a 15-foot Cone against Reflex, recharge Cd6 · 10 (3d6) and Burning (Cd6).'),
       bite('3 (d6)'),
     ],

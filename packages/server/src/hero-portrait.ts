@@ -31,13 +31,13 @@ export function portraitPayload(image: Buffer | null) {
 }
 
 export async function heroPortrait(request: Request, principal: Principal, environment: SupabaseEnvironment,
-  id: string, query: URLSearchParams, directory: boolean) {
+  id: string, query: URLSearchParams, directory: boolean, table = false) {
   if (request.method === 'GET') {
     const [portrait] = await principal.read<{ image: Buffer }>(`select p.image
       from private.hero_portraits p join public.heroes h on h.id = p.hero_id
       where h.id = $1 and (h.deleted_at is null or $4)
-        and (case when $3 then private.can_read_hero_directory() else h.owner_id = $2 end)`,
-    [id, principal.id, directory, query.get('trash') === 'true'])
+        and (case when $3 then private.can_read_hero_directory() else h.owner_id = $2 or ($5 and private.can_read_shared_hero(h.id)) end)`,
+    [id, principal.id, directory, !table && query.get('trash') === 'true', table])
     if (!portrait) throw missing()
     return new Response(new Uint8Array(portrait.image), { headers: {
       'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',

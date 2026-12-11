@@ -115,7 +115,7 @@ export const obstacleHints: Partial<Record<Passage, Text>> = {
     'One company member attempts to clear the passage. Identify who makes the check and record the result.'],
   locked: ['Descreva como a companhia abriu a fechadura com outra ferramenta ou efeito disponível.',
     'Describe how the company opened the lock with another available tool or effect.'],
-  unstable: ['Cada integrante testa Reflexos. Quem falhar sofre 1d3 de dano antes de atravessar.',
+  unstable: ['Cada integrante testa Reflexo. Quem falhar sofre 1d3 de dano antes de atravessar.',
     'Every member makes a Reflex Save. On a failure, take 1d3 damage before crossing.'],
   harsh: ['Cada integrante testa Fortitude. Quem falhar sofre 1d3 de dano antes de atravessar.',
     'Every member makes an Endure Save. On a failure, take 1d3 damage before crossing.'],

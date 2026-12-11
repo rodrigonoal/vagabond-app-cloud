@@ -478,6 +478,13 @@
 .solo-map-next svg { color: #90461b; }
 .solo-regional .solo-place-on-map { justify-self: start; }
 .solo-map-legend-line::before { content: ''; width: 1rem; height: 3px; border-radius: 2px; background: #90461b; }
+[data-color-mode='dark'] .solo-map-legend-position svg { color: var(--markerFire); }
+[data-color-mode='dark'] :is(.solo-map-legend-destination svg, .solo-map-pin-conditions) { color: var(--markerFinesse); }
+[data-color-mode='dark'] .solo-map-condition[data-terrain] svg { color: var(--warning); }
+[data-color-mode='dark'] .solo-map-condition[data-weather] svg { color: var(--info); }
+[data-color-mode='dark'] .solo-map-condition[data-collecting] svg { color: var(--markerHealing); }
+[data-color-mode='dark'] .solo-map-legend .solo-map-legend-collecting::before { border-color: var(--markerHealing); }
+[data-color-mode='dark'] .solo-map-legend-line::before { background: var(--info); }
 .solo-icemark-route-overlay { pointer-events: none; }
 .solo-icemark-route-line polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke: #fffcf0; stroke-width: 7px; }
 .solo-icemark-route-line polyline + polyline { stroke: #90461b; stroke-width: 3.6px; stroke-dasharray: 8 5; }
@@ -837,6 +844,22 @@
 .gm-cell-highlight[data-tone='water'] { background: #429bb355; box-shadow: inset 0 0 0 1px #286e87; }
 .gm-cell-highlight[data-tone='sludge'] { background: repeating-linear-gradient(45deg, #6e84379e 0 2px, #b2ad5550 2px 6px); box-shadow: inset 0 0 0 1px #607233; }
 .gm-cell-highlight[data-tone='wall'] { background: #433a32a0; box-shadow: inset 0 0 0 2px #433a32; }
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='spell-target'] {
+  background: color-mix(in srgb, var(--markerMagic) 25%, transparent);
+  box-shadow: inset 0 0 0 2px var(--markerMagic), inset 0 0 0 3px var(--recess);
+}
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='spell-eligible'] { box-shadow: inset 0 0 0 1px var(--markerMagic); }
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='reachable'] {
+  background: color-mix(in srgb, var(--markerHealing) 20%, transparent);
+  box-shadow: inset 0 0 0 1px var(--markerHealing);
+}
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='difficult'] {
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--warning) 52%, transparent) 0 2px, transparent 2px 6px);
+}
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='wall'] {
+  background: var(--recess);
+  box-shadow: inset 0 0 0 2px var(--border);
+}
 .solo-tactical .gm-hp-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: .45rem; }
 .solo-tactical .gm-hp-form .field { min-width: 0; margin: 0; }
 .solo-tactical .gm-hp-form input { min-width: 0; width: 100%; }

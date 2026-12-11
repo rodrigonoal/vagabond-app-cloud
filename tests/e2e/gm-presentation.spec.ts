@@ -141,6 +141,8 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await follow.uncheck()
   await settings.click()
   await page.setViewportSize({ width: 414, height: 800 })
+  await expect(open).toBeHidden()
+  await page.getByRole('button', { name: 'Ferramentas da mesa', exact: true }).click()
   await expect(open).toHaveAccessibleName('Exibir aos jogadores')
   await expect(open.locator('.gm-presentation-short-label')).toBeVisible()
   await expect(settings.locator('.gm-presentation-label')).toBeHidden()

@@ -87,7 +87,7 @@ describe('trocas manuais de escolhas da ficha no Alpha 4', () => {
     expect(changedAgain.progress?.revisions?.map(({ before }) => before)).toEqual(['acid-basic', 'alchemists-fire'])
   })
 
-  it('pp. 19 e 33 · aplica a concessão de Bardo, inclusive opções do talento, sem gastar dados de Estudo', () => {
+  it('pp. 19 e 33 · aplica a concessão de Bardo, inclusive opções do talento, sem gastar Dados de Estudo', () => {
     const state = { ...advancedPlayClass('bard', 1), tracking: magician.tracking }
     const location = { kind: 'perk', slot: 'class-bard' } as const
     const change = replaceClassChoice(state, edit('study', location, { id: 'bookworm' }, { id: 'advancement', variant: 'presence' }))

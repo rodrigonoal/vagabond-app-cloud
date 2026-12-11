@@ -36,7 +36,7 @@ export type ImbueDamage = { dice: number[][]; weak?: number[] }
 const spellById = new Map(spells.map(spell => [spell.id, spell]))
 export const imbueSpell = (spell: string) => spellById.get(spell)
 const modes = ['damage', 'effect', 'both']
-const damageTypes = { Ácido: 'Acid', Choque: 'Shock', Contusão: 'Blunt', Fogo: 'Fire', Frio: 'Cold', Veneno: 'Poison' }
+const damageTypes = { Ácido: 'Acid', Choque: 'Shock', Contusão: 'Blunt', Fogo: 'Fire', Frio: 'Cold', Magia: 'Magic', Veneno: 'Poison' }
 
 export function imbueBearerInSight(board: GmEncounter, actor: number, bearer: number, motion?: CombatMovement) {
   if (actor === bearer) return true
@@ -58,7 +58,7 @@ export function usedArcaneSurge(state: SoloState, caster: string) {
 
 export function imbueWeapons(sheet: Character) {
   return sheet.gear.lines.flatMap(line => {
-    if (!weaponGrips(line.item, sheet.gear.armoredTitan).length) return []
+    if (!weaponGrips(line.item).length) return []
     const copies = new Set([...Array.from({ length: Math.min(line.carried, 2) }, (_, index) => index + 1),
       ...sheet.gear.equipped.filter(entry => entry.line === line).map(entry => entry.copy)])
     return [...copies].map(copy => ({ id: line.key + '-' + copy, name: [line.item.name, line.item.original] as const,

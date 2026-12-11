@@ -13,6 +13,7 @@ import { GmLibraryPanel } from './GmLibraryPanel'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { ReferenceCard } from './RulesReference'
+import { availableFilters, ReferenceFilter } from './reference-filters'
 import { followGmLibraryEntry, gmLibraryHref, openGmLibraryEntry } from './reference-routes'
 
 type TableDraft = { text: string; settings: GmRollOptions; roll?: DiceRoll }
@@ -22,6 +23,10 @@ const keywords = new Map(gmRandomTables.map((table) => [table.id, [table.id, ...
   ...table.instructions ?? [], ...gmTableCategories[table.category], table.mode === 'cards' ? 'baralho deck cartas cards' : table.dice,
   ...table.rows.flatMap(({ result }) => result),
 ].join(' ')]))
+
+function matchesTableFilters(table: GmRandomTable, { category, dice }: { category: string; dice: string }) {
+  return (!category || category === table.category) && (!dice || dice === (table.mode === 'cards' ? 'cards' : table.dice))
+}
 
 function ResultLinks({ row }: { row: GmRandomRow }) {
   const t = useT()
@@ -94,7 +99,7 @@ function TableReader({ table, draft, change }: { table: GmRandomTable; draft: Ta
       </tr>)}</tbody>
     </table>
     {table.id === 'tesouro' && <p><a href="#guia-inventario">{t('Inventário e equipamentos no Guia do Jogador', 'Inventory and equipment in the Player Guide')}</a></p>}
-    <BookPages pages={table.pages ?? [table.page]} />
+    <BookPages pages={table.pages ?? (table.page ? [table.page] : [])} />
   </article>
 }
 
@@ -110,8 +115,10 @@ export function GmTableLibrary({ active, entry, close }: { active: boolean; entr
   const selected = active && entry ? gmRandomTableById.get(entry) : undefined
   const filters = Boolean(query || category || dice || descending)
   const words = query.trim().split(/\s+/).filter(Boolean)
-  const results = gmRandomTables.filter((table) => (!category || category === table.category) && (!dice || dice === (table.mode === 'cards' ? 'cards' : table.dice))
-    && words.every((word) => contains(keywords.get(table.id) ?? '', word)))
+  const candidates = gmRandomTables.filter(({ id }) => words.every((word) => contains(keywords.get(id) ?? '', word)))
+  const selection = { category, dice }
+  const optionsFor = availableFilters(candidates, selection, matchesTableFilters)
+  const results = candidates.filter((table) => matchesTableFilters(table, selection))
     .sort((a, b) => a.title[index].localeCompare(b.title[index], language) * (descending ? -1 : 1))
   return <section hidden={!active} aria-label={t('Catálogo de tabelas do mestre', 'GM table catalog')}>
     <div className="reference-tools gm-library-tools">
@@ -119,14 +126,13 @@ export function GmTableLibrary({ active, entry, close }: { active: boolean; entr
         <span className="library-search-field"><Search size={16} aria-hidden="true" />
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Ex.: tesouro, viagem', 'E.g. loot, travel')} />
         </span></label>
-      <label className="field">{t('Categoria', 'Category')}<select value={category} onChange={(event) => setCategory(event.target.value)}>
-        <option value="">{t('Todas as categorias', 'All categories')}</option>
-        {(Object.keys(gmTableCategories) as GmTableCategory[]).map((key) => <option key={key} value={key}>{gmTableCategories[key][index]}</option>)}
-      </select></label>
-      <label className="field">{t('Dados', 'Dice')}<select value={dice} onChange={(event) => setDice(event.target.value)}>
-        <option value="">{t('Qualquer expressão', 'Any expression')}</option>
-        {diceFilters.map((value) => <option key={value}>{value}</option>)}<option value="cards">{t('Baralho', 'Deck')}</option>
-      </select></label>
+      <ReferenceFilter id="gm-table-category" label={t('Categoria', 'Category')} value={category} onChange={setCategory}
+        blank={t('Todas as categorias', 'All categories')} options={optionsFor('category',
+          (Object.keys(gmTableCategories) as GmTableCategory[]).map((id) => ({ id, name: gmTableCategories[id][index] })))} />
+      <ReferenceFilter id="gm-table-dice" label={t('Dados', 'Dice')} value={dice} onChange={setDice}
+        blank={t('Qualquer expressão', 'Any expression')} options={optionsFor('dice', [
+          ...diceFilters.map((id) => ({ id, name: id })), { id: 'cards', name: t('Baralho', 'Deck') },
+        ])} />
       <label className="field">{t('Ordenação', 'Order')}<select value={descending ? 'desc' : 'asc'} onChange={(event) => setDescending(event.target.value === 'desc')}>
         <option value="asc">A–Z</option><option value="desc">Z–A</option>
       </select></label>
@@ -135,7 +141,7 @@ export function GmTableLibrary({ active, entry, close }: { active: boolean; entr
       {filters && <button className="text-button" type="button" onClick={() => { setQuery(''); setCategory(''); setDice(''); setDescending(false) }}>{t('Limpar filtros', 'Clear filters')}</button>}
     </div>
     {results.length ? <ul className="reference-grid" aria-label={t('Tabelas', 'Tables')}>
-      {results.map((table) => <ReferenceCard key={table.id} kind="bestiary" title={titleCase(table.title[index])} preview={table.description[index]}
+      {results.map((table) => <ReferenceCard key={table.id} kind="bestiary" catalog="tables" title={titleCase(table.title[index])} preview={table.description[index]}
         metadata={`${gmTableCategories[table.category][index]} · ${table.mode === 'cards' ? t('Baralho', 'Deck') : table.dice}`}
         actionLabel={t('Abrir tabela', 'Open table')} open={() => openGmLibraryEntry(gmLibraryHref('tables', table.id))} />)}
     </ul> : <p>{t('Nenhuma tabela corresponde aos filtros atuais.', 'No tables match the current filters.')}</p>}

@@ -19,15 +19,16 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
   const [dialog, setDialog] = useState(false)
   const [profileId, setProfileId] = useState('')
   const [variant, setVariant] = useState(0)
+  const [upcast, setUpcast] = useState(0)
   const [error, setError] = useState(false)
   const level = gmDruidLevel(hero)
   const features = gmDruidFeatures(hero)
   const shape = gmDruidProfile(form)
-  const catalog = gmDruidForms(hero).sort((a, b) => t(a.name, a.original).localeCompare(t(b.name, b.original), english ? 'en' : 'pt-BR'))
+  const force = hero.hp === 0 && canUseForce
+  const catalog = gmDruidForms(hero, force ? 0 : upcast).sort((a, b) => t(a.name, a.original).localeCompare(t(b.name, b.original), english ? 'en' : 'pt-BR'))
   const choice = catalog.find(({ id }) => id === profileId)
   const variants = choice ? creatureVariants(choice) : []
   const name = shape && t(shape.profile.name, shape.profile.original)
-  const force = hero.hp === 0 && canUseForce
   const title = t('Mudar de forma', 'Change form')
   const original = profileId === 'original' && !!shape
   return <>
@@ -35,6 +36,7 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
       <button className="gm-button" type="button" disabled={hero.hp === 0 && !force && !shape} onClick={() => {
         setProfileId(form?.profileId ?? '')
         setVariant(form?.variant ?? 0)
+        setUpcast(Math.max(0, (shape?.profile.hd ?? 0) - maxBeastHitDice(level)))
         setError(false)
         setDialog(true)
       }}><PawPrint size={15} aria-hidden="true" />{title}</button>
@@ -48,7 +50,7 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
           t(creatureStatLabels[stat], stat), shape.profile.stats[stat] && beastStatText(shape.profile.stats[stat], english),
         ] as const),
       ]} />
-      <p className="quiet">{form?.continual ? t('Duração contínua por Modo fera.', 'Continual duration from Beast Mode.')
+      <p className="quiet">{form?.continual ? t('Duração contínua por Soltar a Fera.', 'Continual duration from Beast Mode.')
         : t('Concentração sem gastar Mana.', 'Focus without spending Mana.')}
         {' '}{features.savagery > 0 && t(`Selvageria +${features.savagery} por ataque.`, `Savagery +${features.savagery} per attack.`)}</p>
       <GmCreatureActions profileId={shape.profile.id} />
@@ -62,7 +64,7 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
         if (!original && !choice) return
         const fields = new FormData(event.currentTarget)
         const applied = original ? update()
-          : update({ profileId, variant, ownActions: fields.has('own-actions'), continual: fields.has('continual') }, force)
+          : update({ profileId, variant, upcast: force ? 0 : upcast, ownActions: fields.has('own-actions'), continual: fields.has('continual') }, force)
         if (applied) setDialog(false)
         else setError(true)
       }}>
@@ -77,18 +79,24 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
             {t(profile.name, profile.original)} · {profile.hd} {t('DV', 'HD')}
           </option>)}
         </select></label>
-        <small className="quiet">{t(`Até ${maxBeastHitDice(level)} DV no nível ${level}.`, `Up to ${maxBeastHitDice(level)} HD at level ${level}.`)}</small>
+        <small className="quiet">{t(`Até ${maxBeastHitDice(level) + (force ? 0 : upcast)} DV no nível ${level}.`, `Up to ${maxBeastHitDice(level) + (force ? 0 : upcast)} HD at level ${level}.`)}</small>
+        {!force && !original && <label className="field">{t('Mana gasta na Amplificação', 'Mana spent on Upcast')}
+          <input type="number" min={0} step={1} value={upcast} onChange={(event) => {
+            const amount = Number(event.currentTarget.value)
+            if (Number.isSafeInteger(amount) && amount >= 0) setUpcast(amount)
+          }} />
+        </label>}
         {variants.length > 1 && <label className="field">{t('Variante', 'Variant')}
           <select value={variant} onChange={(event) => setVariant(Number(event.currentTarget.value))}>
             {variants.map(({ size }, index) => <option key={size} value={index}>{beastSize(size, english)}</option>)}
           </select>
         </label>}
         {!original && <label><input type="checkbox" name="own-actions" defaultChecked={form?.ownActions} />
-          {t('Manter as ações e os feitiços compatíveis com a forma', 'Keep actions and spells compatible with the form')}</label>}
+          {t('Manter as Ações e os feitiços compatíveis com a forma', 'Keep Actions and spells compatible with the form')}</label>}
         {!original && features.beastMode && !force && <label><input type="checkbox" name="continual" defaultChecked={form?.continual} />
-          {t('Duração contínua ao conjurar só sobre si', 'Continual duration when casting on yourself alone')}</label>}
+          {t('Duração contínua ao Conjurar só sobre si', 'Continual duration when casting on yourself alone')}</label>}
         {!original && (force ? <p>{t('Força da natureza recupera os PV da fera até o seu máximo, uma vez por jornada.', 'Force of Nature restores the Beast’s HP up to your maximum, once per Shift.')}</p>
-          : <p>{t('Conserva seus PV. Ao conjurar sobre si, o druida pode realizar uma ação da fera.', 'Keep your HP. When casting on yourself, you may take one Action of the Beast.')}</p>)}
+          : <p>{t('Conserva seus PV. Ao Conjurar sobre si, o druida pode realizar uma Ação da fera.', 'Keep your HP. When casting on yourself, you may take one Action of the Beast.')}</p>)}
         {error && <p className="warning" role="alert">{t('Não foi possível aplicar a forma. Confira o espaço no mapa e os PV.', 'Could not apply the form. Check map space and HP.')}</p>}
       </form>
     </PlayDialog>}

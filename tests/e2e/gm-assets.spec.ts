@@ -176,14 +176,3 @@ test('recusa substituir a mesa quando a gravação falha e permite refazer por t
   await action(page, 'Refazer').press('Control+Shift+z')
   await expect(page.getByRole('group', { name: 'Rodada' }).locator('output')).toHaveText('1')
 })
-
-test('mantém a preferência de tema da Mesa com a ficha no tema claro', async ({ page }) => {
-  await page.goto('/#gm')
-  await page.locator('summary[aria-label="Configurações da mesa"]').click()
-  await action(page, 'Tema escuro').click()
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
-  await page.reload()
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
-  await page.getByRole('link', { name: 'Ficha', exact: true }).click()
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
-})

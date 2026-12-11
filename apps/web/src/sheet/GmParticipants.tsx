@@ -1,21 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound } from 'lucide-react'
+import { Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
 import type { Page } from '@vagabond/contracts/api'
 import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
-import { characterName } from '@vagabond/rulebook/character-names'
+import { sessionCriteria, sessionXpQuestions } from '@vagabond/rulebook/session-xp'
+import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
+import { characterName, currentAncestryName } from '@vagabond/rulebook/character-names'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmHeroAppearance, linkedToken, gmLimits, tokenColors, tokenSymbols } from '@vagabond/domain/gm-table'
-import type { GmCondition, GmEncounter, GmHero, GmLink } from '@vagabond/domain/gm-table'
+import type { GmCondition, GmEncounter, GmHero, GmLink, GmSession } from '@vagabond/domain/gm-table'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmTacticalConditions } from '@vagabond/domain/gm-tactical-events'
 import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
 import type { ImportedCharacter } from '@vagabond/domain/backup'
+import { fold } from './controls'
 import { loadDraft } from './draft'
 import { cloud as cloudRequest } from '../cloud/api'
 import { kilometersPerTravelUnit } from '@vagabond/domain/distance'
@@ -27,6 +30,8 @@ import { initials, markerIcons } from './gm-marker-icons'
 import { HelperText } from './HelperText'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
+import { SaveLabel } from './save-icons'
+import { conditionVisuals } from './condition-visuals'
 
 export const colorNames = { green: ['Verde', 'Green'], red: ['Vermelho', 'Red'], blue: ['Azul', 'Blue'], purple: ['Roxo', 'Purple'],
   amber: ['Âmbar', 'Amber'], ink: ['Grafite', 'Charcoal'], teal: ['Verde-petróleo', 'Teal'], rose: ['Rosa-escuro', 'Dark rose'],
@@ -39,6 +44,10 @@ export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escud
   wall: ['Parede', 'Wall'], door: ['Porta', 'Door'], compass: ['Bússola', 'Compass'], pickaxe: ['Picareta', 'Pickaxe'],
   leaf: ['Folha', 'Leaf'], clover: ['Trevo', 'Clover'], flame: ['Chama', 'Flame'], moon: ['Lua', 'Moon'], axe: ['Machado', 'Axe'],
   feather: ['Pena', 'Feather'], mountain: ['Montanha', 'Mountain'], paw: ['Pata', 'Paw'], sparkles: ['Faíscas', 'Sparkles'], sun: ['Sol', 'Sun'],
+  lightbulb: ['Lâmpada', 'Light bulb'], wind: ['Vento', 'Wind'], eye: ['Olho', 'Eye'], biceps: ['Braço', 'Flexed arm'],
+  waves: ['Ondas', 'Waves'], snowflake: ['Floco de neve', 'Snowflake'], zap: ['Relâmpago', 'Lightning'],
+  droplet: ['Gota', 'Droplet'], cloud: ['Nuvem', 'Cloud'], rabbit: ['Coelho', 'Rabbit'], cat: ['Gato', 'Cat'],
+  'brick-wall': ['Muro de tijolos', 'Brick wall'], masks: ['Máscaras', 'Masks'], horseshoe: ['Ferradura', 'Horseshoe'],
 } as const satisfies Record<GmHero['symbol'], readonly [string, string]>
 export const heroLabel = (hero: GmHero, roster: GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
   ? `${hero.name} · #${hero.id}` : hero.name
@@ -48,20 +57,32 @@ export function GmAvatar({ name, color, symbol }: { name: string; color: GmHero[
   return <span className="gm-avatar" data-color={color} aria-hidden="true">{Icon ? <Icon size={13} /> : initials(name)}</span>
 }
 
-export function GmAppearance({ entry }: { entry?: { color?: GmHero['color']; symbol?: GmHero['symbol'] } }) {
+export function GmAppearance({ entry, heroDefaults = false }: {
+  entry?: { color?: GmHero['color']; symbol?: GmHero['symbol'] }; heroDefaults?: boolean
+}) {
   const t = useT()
   const language = useLanguage() === 'en' ? 1 : 0
   return <>
-    <label className="field">{t('Cor', 'Color')}<select name="color" defaultValue={entry?.color ?? 'blue'}>
+    <label className="field">{t('Cor', 'Color')}<select name="color" defaultValue={entry?.color ?? (heroDefaults ? '' : 'blue')}>
+      {heroDefaults && <option value="">{t('Da classe', 'From class')}</option>}
       {tokenColors.map((color) => <option key={color} value={color}>{colorNames[color][language]}</option>)}
     </select></label>
-    <label className="field">{t('Símbolo', 'Symbol')}<select name="symbol" defaultValue={entry?.symbol ?? 'initials'}>
+    <label className="field">{t('Símbolo', 'Symbol')}<select name="symbol" defaultValue={entry?.symbol ?? (heroDefaults ? '' : 'initials')}>
+      {heroDefaults && <option value="">{t('Da ancestralidade', 'From ancestry')}</option>}
       {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbolNames[symbol][language]}</option>)}
     </select></label>
   </>
 }
 
-export function GmPresence({ placed, onSelect }: { placed: boolean; onSelect?: () => void }) {
+function catalogId(entries: readonly (typeof ancestries[number] | typeof classes[number])[], name: string) {
+  const match = fold(name)
+  return entries.find((entry) => [entry.id, entry.name, entry.original, characterName(entry, 'feminine'), characterName(entry, 'masculine')]
+    .some((label) => fold(label) === match))?.id
+}
+
+export function GmPresence({ placed, onSelect, onPlace }: {
+  placed: boolean; onSelect?: () => void; onPlace?: () => void
+}) {
   const t = useT()
   const label = placed ? t('No mapa', 'On the map') : t('Fora do mapa', 'Off the map')
   const Icon = placed ? MapPin : MapPinOff
@@ -69,6 +90,14 @@ export function GmPresence({ placed, onSelect }: { placed: boolean; onSelect?: (
     const selectLabel = t('Selecionar no mapa', 'Select on map')
     return <HelperText text={selectLabel}><button type="button" className="gm-button gm-inspector-map-pin"
       aria-label={selectLabel} onClick={onSelect}><Icon size={15} aria-hidden="true" /></button></HelperText>
+  }
+  if (!placed && onPlace) {
+    const placeLabel = t('Colocar no mapa', 'Place on map')
+    return <HelperText text={`${label} · ${placeLabel}`} focusVisibleOnly>
+      <button type="button" className="text-button gm-presence" aria-label={placeLabel} onClick={onPlace}>
+        <Icon size={14} aria-hidden="true" />
+      </button>
+    </HelperText>
   }
   return <HelperText text={label}><span className="gm-presence" data-placed={placed} role="img" tabIndex={0} aria-label={label}>
     <Icon size={14} aria-hidden="true" />
@@ -95,10 +124,17 @@ export function GmConditions({ values, change, add, immune }: {
   const language = useLanguage()
   return <>
     {values.length > 0 && <ul className="gm-tags" aria-label={t('Estados ativos', 'Active conditions')}>
-      {values.map((condition) => <li key={condition} data-condition={condition}>
-        <HelperText text={statusRules[condition][language].text} toggle><button className="gm-condition-name" type="button">{statusRules[condition][language].name}</button></HelperText>
-        <button type="button" className="text-button" aria-label={t(`Retirar ${statusRules[condition].pt.name}`, `Remove ${statusRules[condition].en.name}`)}
-          onClick={() => change(values.filter((item) => item !== condition))}>×</button></li>)}
+      {values.map((condition) => {
+        const Icon = conditionVisuals[condition]
+        const { name, text } = statusRules[condition][language]
+        return <li key={condition} className="condition-chip" data-condition={condition}>
+          <HelperText text={text} toggle>
+            <button className="gm-condition-name" type="button"><Icon size={15} aria-hidden="true" />{name}</button>
+          </HelperText>
+          <button type="button" className="gm-condition-remove" aria-label={t(`Retirar ${name}`, `Remove ${name}`)}
+            onClick={() => change(values.filter((item) => item !== condition))}><X size={15} aria-hidden="true" /></button>
+        </li>
+      })}
     </ul>}
     {add && <GmConditionPicker values={values} change={change} immune={immune} />}
   </>
@@ -137,9 +173,7 @@ const emptyHero: HeroDraft = { name: '', ancestry: '', heroClass: '', notes: '',
 const optionalNumber = (form: FormData, key: string) => form.get(key) === '' ? null : Number(form.get(key))
 
 async function savedHeroes(account: string, signal: AbortSignal) {
-  const { canReadAllHeroes } = await cloudRequest<{ canReadAllHeroes: boolean }>('/account/hero-directory', { account, signal })
-  const query = new URLSearchParams({ limit: '100' })
-  if (canReadAllHeroes) query.set('scope', 'all')
+  const query = new URLSearchParams({ limit: '100', scope: 'table' })
   const items = new Map<string, HeroSummary>()
   for (let offset = 0; offset <= 10000; offset += 100) {
     query.set('offset', String(offset))
@@ -147,7 +181,7 @@ async function savedHeroes(account: string, signal: AbortSignal) {
     for (const hero of page.items) items.set(hero.id, hero)
     if (offset + page.items.length >= page.total || page.items.length === 0) break
   }
-  return { heroes: [...items.values()], directory: canReadAllHeroes }
+  return [...items.values()]
 }
 
 function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
@@ -158,10 +192,16 @@ function HeroNumberField({ name, label, value, min = 0, step = '1' }: {
   </label>
 }
 
-export function GmHeroes({ heroes, encounter, selected, select, place, toggle, save, change, remove, inspectorHost,
+export type GmRosterXp = {
+  answers: GmSession['xpAnswers']
+  change: (id: number, criterion: SessionCriterion, checked: boolean) => void
+}
+
+export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place, toggle, save, change, remove, inspectorHost,
   inspectorOpen, onActedChange, onMove, listShared, account, tacticalPreview, tacticalEvents, inspectorView, profilePreview, markerControls, renderHeroSheet,
   formControl }: {
   heroes: GmHero[]; encounter: GmEncounter; selected?: number; select: (id: number) => void; place: (link: GmLink) => void
+  sessionXp: GmRosterXp
   toggle: (id: number) => void; save: (draft: HeroDraft, existing?: number) => void
   change: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void; remove: (id: number) => void
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
@@ -181,9 +221,11 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const travelMap = encounter.grid?.mode === 'hex'
   const distance = (value: number, unit: string) => `${value.toLocaleString(english ? 'en' : 'pt-BR', { maximumFractionDigits: 2 })} ${unit}`
   const formId = useId()
+  const [xpOpen, setXpOpen] = useState<number>()
+  const xpTrigger = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<{ draft: HeroDraft; id?: number; revision: number }>()
   const [confirm, setConfirm] = useState<GmHero>()
-  const [sources, setSources] = useState<{ library: HeroSummary[]; shared: CampaignPartyHero[]; directory: boolean }>()
+  const [sources, setSources] = useState<{ library: HeroSummary[]; shared: CampaignPartyHero[] }>()
   const [loadingSources, setLoadingSources] = useState(false)
   const [readingSheet, setReadingSheet] = useState(false)
   const [contextRefresh, setContextRefresh] = useState<{ id: number; state: 'loading' | 'done' | 'unavailable' }>()
@@ -200,9 +242,8 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   useEffect(() => {
     if (!readingHero?.cloudHeroId || !account) return
     const request = new AbortController()
-    const read = (scope: string) => cloudRequest<HeroRecord>('/heroes/' + readingHero.cloudHeroId + scope,
-      { account, signal: request.signal })
-    void read('').catch(() => !request.signal.aborted ? read('?scope=all') : undefined).then((record) => {
+    void cloudRequest<HeroRecord>('/heroes/' + readingHero.cloudHeroId + '?scope=table',
+      { account, signal: request.signal }).then((record) => {
       if (!request.signal.aborted) setLoadedSheet(record ?? 'unavailable')
     }).catch(() => { if (!request.signal.aborted) setLoadedSheet('unavailable') })
     return () => request.abort()
@@ -215,8 +256,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     setLoadingSources(true)
     void Promise.allSettled([account ? savedHeroes(account, request.signal) : undefined, listShared?.()]).then(([library, shared]) => {
       if (request.signal.aborted) return
-      setSources({ library: library.status === 'fulfilled' ? library.value?.heroes ?? [] : [],
-        directory: library.status === 'fulfilled' && library.value?.directory === true,
+      setSources({ library: library.status === 'fulfilled' ? library.value ?? [] : [],
         shared: shared.status === 'fulfilled' ? shared.value ?? [] : [] })
       setSharingFailed(library.status === 'rejected' || shared.status === 'rejected')
       setLoadingSources(false)
@@ -258,7 +298,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     if (!account || !sources?.library.some((hero) => hero.id === id)) { useShared(id); return }
     setReadingSheet(true)
     try {
-      const { estado } = await cloudRequest<HeroRecord>('/heroes/' + id + (sources.directory ? '?scope=all' : ''), { account })
+      const { estado } = await cloudRequest<HeroRecord>('/heroes/' + id + '?scope=table', { account })
       if (request === readId.current) fromCharacter({ state: estado, character: deriveCharacter(estado), legacy: false }, id)
     } catch { if (request === readId.current) setError(true) }
     finally { if (request === readId.current) setReadingSheet(false) }
@@ -269,8 +309,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     setContextRefresh({ id: hero.id, state: 'loading' })
     let combat = await listShared?.().then((items) => items.find(({ id }) => id === source)?.combat, () => undefined)
     if (!combat && account) {
-      const read = (scope: string) => cloudRequest<HeroRecord>('/heroes/' + source + scope, { account })
-      const record = await read('').catch(() => read('?scope=all')).catch(() => undefined)
+      const record = await cloudRequest<HeroRecord>('/heroes/' + source + '?scope=table', { account }).catch(() => undefined)
       if (record) combat = gmSharedSheetContext(deriveCharacter(record.estado), record.estado.tracking).combat
     }
     if (combat) change(hero.id, (current) => current.cloudHeroId === source ? { ...current, combat } : current,
@@ -306,10 +345,13 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     const hp = maxHp === null ? null : Math.min(maxHp, optionalNumber(form, 'hp') ?? maxHp)
     const maxMana = optionalNumber(form, 'maxMana')
     const mana = maxMana === null ? null : Math.min(maxMana, optionalNumber(form, 'mana') ?? maxMana)
+    const ancestry = currentAncestryName(String(form.get('ancestry')).trim())
+    const heroClass = String(form.get('heroClass')).trim()
+    const defaults = gmHeroAppearance(catalogId(classes, heroClass), catalogId(ancestries, ancestry))
     save({ ...dialog.draft, name, hp, maxHp, mana, maxMana, armor: optionalNumber(form, 'armor'),
       level: optionalNumber(form, 'level'), speed: optionalNumber(form, 'speed'), travelSpeed: optionalNumber(form, 'travelSpeed'),
-      ancestry: String(form.get('ancestry')).trim(),
-      heroClass: String(form.get('heroClass')).trim(), color: form.get('color') as GmHero['color'], symbol: form.get('symbol') as GmHero['symbol'],
+      ancestry, heroClass, color: (form.get('color') || defaults.color) as GmHero['color'],
+      symbol: (form.get('symbol') || defaults.symbol) as GmHero['symbol'],
       saves: { fortitude: optionalNumber(form, 'fortitude'), reflex: optionalNumber(form, 'reflex'), will: optionalNumber(form, 'will') },
       notes: String(form.get('notes')), group: String(form.get('group') ?? '').trim() || undefined }, dialog.id)
     close()
@@ -343,7 +385,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     const shape = gmDruidProfile(form)
     const activeConditions = gmFormConditions(hero.conditions, form)
     const journeySpeed = hero.travelSpeed == null ? null : distance(hero.travelSpeed, 'km')
-    const identity = [hero.ancestry, hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
+    const identity = [currentAncestryName(hero.ancestry), hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
       .filter(Boolean).join(' · ')
     const members = visibleHeroes.filter((item) => (item.group ?? '') === (hero.group ?? ''))
     const index = members.findIndex(({ id }) => id === hero.id)
@@ -389,13 +431,15 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       {showProfile && (Object.values(hero.saves).some((value) => value != null) || hero.speed != null || journeySpeed) &&
         <GmInspectorGroup title={t('Resistências e velocidades', 'Saves and speeds')}>
           <GmInspectorFacts items={[
-            [t('Fortitude', 'Endure'), hero.saves.fortitude], [t('Reflexos', 'Reflex'), hero.saves.reflex], [t('Vontade', 'Will'), hero.saves.will],
+            [<SaveLabel save="endure">{t('Fortitude', 'Endure')}</SaveLabel>, hero.saves.fortitude],
+            [<SaveLabel save="reflex">{t('Reflexo', 'Reflex')}</SaveLabel>, hero.saves.reflex],
+            [<SaveLabel save="will">{t('Vontade', 'Will')}</SaveLabel>, hero.saves.will],
           ]} />
           <GmInspectorFacts items={[
             [t('Em combate', 'In combat'), hero.speed !== null ? distance(hero.speed, 'm') : null],
             [t('Em jornada', 'During travel'), journeySpeed],
           ]} />
-          {hero.combat?.saveNotes?.map(([pt, en], index) => <p key={index}>{english ? en : pt}</p>)}
+          {hero.combat?.saveNotes?.map(([pt, en], index) => <p className="gm-hero-save-note" key={index}>{english ? en : pt}</p>)}
         </GmInspectorGroup>}
       {showProfile && profilePreview}
       {showProfile && hero.cloudHeroId && account && renderHeroSheet && <button className="gm-button" type="button" onClick={() => {
@@ -438,7 +482,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
   const taken = (hero: { id: string }) => heroes.some(({ cloudHeroId }) => cloudHeroId === hero.id)
   const libraryOptions = sources?.library.filter((hero) => !taken(hero)) ?? []
   const sharedOptions = sources?.shared.filter((hero) => !taken(hero) && !libraryOptions.some((item) => item.id === hero.id)) ?? []
-  return <section className="gm-panel" aria-labelledby="gm-heroes-heading">
+  return <section className="gm-panel" aria-labelledby="gm-heroes-heading" data-roster="hero">
     {readingHero && <PlayDialog title={readingHero.name} open onClose={() => setReadingHero(undefined)} wide
       className="gm-refined-dialog gm-linked-sheet-dialog">
       {loadedSheet === 'unavailable' ? <p role="status">{t('Ficha indisponível para esta conta.', 'This character sheet is unavailable to this account.')}</p>
@@ -450,7 +494,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
         <Plus size={15} aria-hidden="true" /><span>{t('Protagonista', 'Hero')}</span></button>
     </div>
     {heroes.length === 0 && <p className="quiet">{t('Nenhum protagonista cadastrado.', 'No heroes registered.')}</p>}
-    <GmRoster items={visibleHeroes} selected={selected} placed={placement} render={(hero) => {
+    <GmRoster items={visibleHeroes} selected={selected} render={(hero) => {
       const label = heroLabel(hero, heroes)
       const present = encounter.heroIds.includes(hero.id)
       const placed = placement(hero)
@@ -458,6 +502,10 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       const { mana, maxMana } = hero
       const caster = maxMana != null && maxMana > 0 && mana != null
       const journeySpeed = hero.travelSpeed == null ? undefined : distance(hero.travelSpeed, 'km')
+      const answers = sessionXp.answers?.find(({ id }) => id === hero.id)?.answers ?? []
+      const totalXp = `${answers.length} XP`
+      const xpPanel = `${formId}-xp-${hero.id}`
+      const showXp = xpOpen === hero.id
       return <article className="gm-enemy" key={hero.id} aria-label={label} data-participant={`hero-${hero.id}`}
         data-roster-id={hero.id} data-selected={active} data-defeated={!integrated && hero.hp === 0 || undefined}>
         <div className="gm-roster-card-heading">
@@ -465,10 +513,27 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
             aria-controls={integrated ? gmParticipantInspectorId : undefined} aria-expanded={active && (!integrated || inspectorOpen === true)}>
             <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />{label}</button>
           <div className="gm-roster-card-status">
-            <GmPresence placed={placed} />
             {!integrated && present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false}
               onToggle={() => onActedChange(hero.id)} />}
+            <button type="button" className="text-button gm-roster-xp" aria-controls={xpPanel} aria-expanded={showXp}
+              ref={showXp ? xpTrigger : undefined}
+              aria-label={t(`${totalXp} de ${label}`, `${totalXp} for ${label}`)}
+              onClick={() => setXpOpen(showXp ? undefined : hero.id)}>{totalXp}</button>
+            <GmPresence placed={placed} onPlace={encounter.tokens.length < gmLimits.tokens
+              ? () => place({ type: 'hero', id: hero.id }) : undefined} />
           </div>
+        </div>
+        <div className="gm-roster-xp-questions" id={xpPanel} hidden={!showXp}
+          role="group" aria-label={t('XP da sessão', 'Session XP')}>
+          {showXp && sessionCriteria.map((criterion) => <label key={criterion}>
+            <input type="checkbox" checked={answers.includes(criterion)}
+              onChange={(event) => {
+                sessionXp.change(hero.id, criterion, event.currentTarget.checked)
+                setXpOpen(undefined)
+                xpTrigger.current?.focus({ preventScroll: true })
+              }} />
+            {t(...sessionXpQuestions[criterion])}
+          </label>)}
         </div>
         {!integrated && <>
           <div className="gm-hero-resources" data-caster={caster}>
@@ -483,9 +548,14 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
     {integrated && inspectorOpen && participant && participantDetails(inspectorHost, heroDetails(participant), `hero-${participant.id}`)}
     {heroes.some(({ archived }) => archived) && <button type="button" className="text-button gm-archive" aria-pressed={showArchived}
       onClick={() => setShowArchived(!showArchived)}><Archive size={14} aria-hidden="true" /> {t('Arquivados', 'Archived')}</button>}
-    {confirm && <PlayDialog title={t('Excluir protagonista', 'Delete hero')} open className="gm-refined-dialog" onClose={() => setConfirm(undefined)} footer={
-      <button type="button" className="button" onClick={() => { remove(confirm.id); setConfirm(undefined) }}>{t('Excluir cadastro', 'Delete record')}</button>
-    }><p>{t(`Excluir ${confirm.name} e retirar seu marcador de todos os encontros e preparações?`, `Delete ${confirm.name} and remove their marker from all encounters and preparations?`)}</p></PlayDialog>}
+    {confirm && <PlayDialog title={t('Excluir protagonista', 'Delete hero')} critical open className="gm-refined-dialog" onClose={() => setConfirm(undefined)} footer={
+      <button type="button" className="button" onClick={() => {
+        remove(confirm.id)
+        if (xpOpen === confirm.id) setXpOpen(undefined)
+        setConfirm(undefined)
+      }}>{t('Excluir cadastro', 'Delete record')}</button>
+    }><p>{t(`Excluir ${confirm.name}, retirar seu marcador de todos os encontros e preparações e apagar suas respostas de XP?`,
+      `Delete ${confirm.name}, remove their marker from all encounters and preparations, and erase their XP answers?`)}</p></PlayDialog>}
     {draft && <PlayDialog title={dialog.id ? t('Editar protagonista', 'Edit hero') : t('Novo protagonista', 'New hero')} wide open className="gm-refined-dialog"
       onClose={close} footer={<button className="button" type="submit" form={formId} disabled={readingSheet}>{t('Salvar', 'Save')}</button>}>
       {adding && <div className="gm-import-hero">
@@ -512,12 +582,12 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
       {error && <p role="alert" className="warning">{t('Escolha uma ficha válida com nome.', 'Choose a valid character with a name.')}</p>}
       <form className="gm-form" id={formId} key={dialog.revision} onSubmit={submit}>
         <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={gmLimits.name} defaultValue={draft.name} /></label>
-        <div className="gm-hero-fields"><GmAppearance entry={draft} /></div>
+        <div className="gm-hero-fields"><GmAppearance entry={adding && dialog.revision === 0 ? undefined : draft} heroDefaults /></div>
         <details className="gm-hero-sheet" open={dialog.id !== undefined || dialog.revision > 0 || undefined}>
           <summary>{t('Ficha resumida e notas', 'Stats and notes')}</summary>
           <div className="gm-hero-sheet-content">
           <div className="gm-hero-fields gm-hero-fields-identity">
-            <label className="field">{t('Ancestralidade', 'Ancestry')}<input name="ancestry" maxLength={gmLimits.name} defaultValue={draft.ancestry} /></label>
+            <label className="field">{t('Ancestralidade', 'Ancestry')}<input name="ancestry" maxLength={gmLimits.name} defaultValue={currentAncestryName(draft.ancestry)} /></label>
             <label className="field">{t('Classe', 'Class')}<input name="heroClass" maxLength={gmLimits.name} defaultValue={draft.heroClass} /></label>
             <HeroNumberField name="level" label={t('Nível', 'Level')} value={draft.level} min={1} />
             <label className="field">{t('Grupo', 'Group')}<input name="group" maxLength={gmLimits.name} defaultValue={draft.group} /></label>
@@ -540,7 +610,7 @@ export function GmHeroes({ heroes, encounter, selected, select, place, toggle, s
             <div className="gm-hero-fields gm-hero-fields-defenses">
               <HeroNumberField name="armor" label={t('Armadura', 'Armor')} value={draft.armor} />
               <HeroNumberField name="fortitude" label={t('Fortitude', 'Endure')} value={draft.saves.fortitude} min={-gmLimits.number} />
-              <HeroNumberField name="reflex" label={t('Reflexos', 'Reflex')} value={draft.saves.reflex} min={-gmLimits.number} />
+              <HeroNumberField name="reflex" label={t('Reflexo', 'Reflex')} value={draft.saves.reflex} min={-gmLimits.number} />
               <HeroNumberField name="will" label={t('Vontade', 'Will')} value={draft.saves.will} min={-gmLimits.number} />
             </div>
           </fieldset>

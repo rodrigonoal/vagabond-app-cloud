@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { gmCreatureActions, gmInGeometricRange } from '@vagabond/domain/gm-action-range'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { initialDecisions } from '@vagabond/domain/choices'
+import { gmHeroCombat } from '@vagabond/domain/gm-hero-combat'
+import { gmCreatureActions, gmHeroActions, gmInGeometricRange } from '@vagabond/domain/gm-action-range'
+import { gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
+import { gmIcemarkProfiles, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { gmCreatureSpeeds } from '@vagabond/domain/gm-speed'
 import { gmComboParts, gmEnemyAdvice, gmEnemyZone, gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -9,6 +14,8 @@ import { gmCreatureFootprint, gmFitFootprint, gmFlankers, gmPlaceSizedParticipan
 import { gmBackup, gmHeroAppearance, initialGmTable, readGmBackup } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
 import { gmActionField } from '../apps/web/src/sheet/gm-map-geometry'
+import { addProfileEnemies } from '../apps/web/src/sheet/GmEnemies'
+import { advancedPlayClass } from './fixtures/class-play'
 
 const enemy = (id: number, profileId: string): GmEnemy =>
   ({ id, profileId, name: profileId, hp: 8, maxHp: 8, armor: 0, morale: 8, conditions: [], attacks: '' })
@@ -32,6 +39,112 @@ function encounterFixture(profile = 'bat-giant') {
 }
 
 describe('assistência tática Vagabond', () => {
+  const ancestralCasting = [
+    ['elf', 'aqua', 'elf'], ['harpy', 'charm'], ['fiend', 'gas', 'ancestry'], ['fiend', 'frostburn', 'ancestry'],
+    ['fiend', 'burn', 'ancestry'], ['water-kindled', 'aqua'], ['flame-kindled', 'burn'], ['frost-kindled', 'freeze'],
+    ['spark-kindled', 'zap'], ['acid-kindled', 'goop'], ['air-kindled', 'gust'],
+  ] as const
+  it.each(ancestralCasting.flatMap(([ancestry, spell, slot]) =>
+    (['druid', 'barbarian'] as const).map((heroClass) => ({ ancestry, spell, slot, heroClass }))))(
+    'mantém a perícia ancestral de $ancestry/$spell com $heroClass após exportar a mesa', ({ ancestry, spell, slot, heroClass }) => {
+      const { table } = encounterFixture()
+      const base = advancedPlayClass(heroClass, 1)
+      const sheet = deriveCharacter({ ...base, ancestry,
+        ...(ancestry === 'elf' ? { elfSkill: 'craft', ancestryTraining: 'finesse', trainings: { 0: 'brawl', 1: 'craft' } }
+          : { ancestryCastSkill: 'brawl' }),
+        spells: { ...(slot && { [slot]: spell }), ...(heroClass === 'druid' && { 'class-1': 'babble' }) } })
+      table.heroes = [{ ...hero, combat: gmHeroCombat(sheet) }]
+      const [copy] = readGmBackup(gmBackup(table))!.heroes
+      const action = gmHeroActions(copy, 'touch').find(({ id }) => id === `spell-${spell}`)
+      expect(action?.notes?.[0][0]).toContain(ancestry === 'elf' ? 'Conjurar: Ofício · 14' : 'Conjurar: Briga · 12')
+      if (heroClass === 'druid') expect(copy.combat?.castCheck?.names[1]).toBe('Survival')
+      if (ancestry === 'fiend' || ancestry.endsWith('-kindled')) {
+        expect(action?.notes?.some(([pt]) => pt.includes('entrega: −1 Mana'))).toBe(true)
+      }
+    })
+
+  it('mantém Conjuração de classe, magia temporária e cópias antigas sem inventar testes', () => {
+    const sheet = deriveCharacter({ ...initialDecisions, ancestry: 'fiend', heroClass: 'wizard', spells: { ancestry: 'gas' },
+      tracking: { temporarySpells: ['freeze'] } })
+    const { table } = encounterFixture()
+    const combat = gmHeroCombat(sheet)
+    table.heroes = [{ ...hero, combat }, { ...hero, id: 2, combat: { ...combat, spellCasting: undefined } }]
+    const [modern, legacy] = readGmBackup(gmBackup(table))!.heroes
+    const actions = gmHeroActions(modern, 'touch')
+    expect(actions.find(({ id }) => id === 'spell-gas')?.notes?.[0][1]).toContain('Cast: Arcana')
+    expect(actions.find(({ id }) => id === 'spell-freeze')?.notes).toContainEqual(
+      ['Feitiço temporário na ficha copiada.', 'Temporary spell on the copied sheet.'])
+    expect(gmHeroActions(legacy, 'touch').find(({ id }) => id === 'spell-gas')?.notes).toHaveLength(1)
+  })
+
+  it('mantém duas opções de Conjuração no mesmo feitiço e o desconto de apenas uma delas', () => {
+    const base = advancedPlayClass('druid', 1)
+    const sheet = deriveCharacter({ ...base, ancestry: 'elf', elfSkill: 'craft',
+      rulings: { 'spell-overlap': 'class-replacement' },
+      spells: { ...base.spells, elf: 'polymorph', 'class-replacement': 'freeze' } })
+    const action = gmHeroActions({ ...hero, combat: gmHeroCombat(sheet) }, 'touch').find(({ id }) => id === 'spell-polymorph')
+    expect(action?.notes?.slice(0, 2).map(([, en]) => en)).toEqual([
+      expect.stringMatching(/^Cast: Survival · \d+$/),
+      expect.stringMatching(/^Cast: Craft · \d+ · −1 Mana$/),
+    ])
+  })
+
+  it('leva regras situacionais da classe ao teste sem aplicar Vantagem automaticamente', () => {
+    const { encounter, actor } = encounterFixture()
+    const sheet = deriveCharacter(advancedPlayClass('revelator', 10))
+    const combat = gmHeroCombat(sheet)
+    const [target] = gmResolutionRecipients(encounter, [{ ...hero, combat }], actor.id)
+    const action = gmCreatureActions(actor)[0]
+    const result = gmResolutionPreview({ ...newGmResolution(action, 'bless'), roll: 12 }, action, actor, target)
+    expect(combat.features?.some(({ names }) => names[1] === 'Holy Diver')).toBe(true)
+    expect(result.hints.saveNotes.some(([, en]) => en.includes('Bless'))).toBe(true)
+    expect(result).toMatchObject({ difficulty: 13, score: 12, outcome: 'fail' })
+  })
+
+  it('calcula o Ceifador e disponibiliza os catálogos sem converter habilidades em ataques', () => {
+    const { encounter } = encounterFixture()
+    expect(new Set(gmEncounterCreatures.map(({ id }) => id))).toEqual(new Set(
+      [...gmReferenceProfiles, ...gmIcemarkProfiles].map(({ id }) => id)))
+    expect(addProfileEnemies(encounter, 'grim-reaper', 'Ceifador', 1)).toBe(encounter)
+    const added = addProfileEnemies(encounter, 'grim-reaper', 'Ceifador', 1, 0, { summonerHp: 15 })
+    const reaper = added.enemies.at(-1)!
+    expect(reaper).toMatchObject({ profileId: 'grim-reaper', hp: 7, maxHp: 7, armor: 8, morale: 12 })
+    expect(gmCreatureActions(reaper)[0]).toMatchObject({ names: [expect.any(String), 'Scythe'], alwaysHits: true })
+    for (const id of ['carbuncle', 'rot-grub', 'green-slime', 'vortex', 'yellow-mould']) {
+      expect(gmCreatureActions(enemy(2, id)).map(({ id }) => id)).toEqual(['manual'])
+    }
+    const ice = addProfileEnemies(added, 'ice-maw-ancient', 'Ice Maw', 1).enemies.at(-1)!
+    expect(ice).toMatchObject({ maxHp: 16, counters: [{ name: 'Fortificado', value: 2 }] })
+    expect(gmCreatureActions(ice)[0].names[1]).toBe('Bite')
+  })
+
+  it('aplica imunidade, redução por tipo e redução do feitiço exato de uma ficha ancestral copiada', () => {
+    const { table, encounter, actor } = encounterFixture()
+    const action = gmCreatureActions(actor)[0]
+    const draft = { ...newGmResolution(action, 'ancestry'), outcome: 'fail' as const, rawDamage: 7 }
+    const target = (ancestry: string) => {
+      const sheet = deriveCharacter({ ...initialDecisions, ancestry, resistance: ancestry === 'draken' ? 'fire' : undefined,
+        spells: ancestry === 'fiend' ? { ancestry: 'burn' } : {},
+        progress: { xp: 0, milestones: 0, advances: [{ method: 'manual', choices: {} }, { method: 'manual', choices: {} }] },
+      })
+      table.heroes = [{ ...hero, combat: gmHeroCombat(sheet) }]
+      const restored = readGmBackup(gmBackup(table))!
+      return gmResolutionRecipients(encounter, restored.heroes, actor.id)[0]
+    }
+    const golem = target('golem')
+    expect(gmResolutionPreview({ ...draft, damageType: 'poison' }, action, actor, golem).damage).toBe(0)
+    expect(gmResolutionPreview({ ...draft, damageType: 'acid' }, action, actor, golem).damage).toBe(6)
+    const flame = target('flame-kindled')
+    expect(gmResolutionPreview({ ...draft, damageType: 'fire' }, action, actor, flame)).toMatchObject({ damage: 4, ancestryReduction: 2 })
+    expect(gmResolutionPreview({ ...draft, damageType: 'cold' }, action, actor, flame).damage).toBe(6)
+    const fiend = target('fiend')
+    expect(gmResolutionPreview({ ...draft, damageType: 'fire', damageSpell: 'erupt' }, action, actor, fiend).damage).toBe(6)
+    expect(gmResolutionPreview({ ...draft, damageType: 'fire', damageSpell: 'burn' }, action, actor, fiend).damage).toBe(4)
+    const draken = target('draken')
+    expect(gmResolutionPreview({ ...draft, rawDamage: 8, damageType: 'fire' }, action, actor, draken)).toMatchObject({ damage: 3, ancestryHalf: true })
+    expect(gmResolutionPreview({ ...draft, rawDamage: 8, damageType: 'cold' }, action, actor, draken).damage).toBe(7)
+  })
+
   it('une as áreas de cada célula ocupada e verifica se alguma célula do alvo está na área', () => {
     const caster = token(1, 5, 5, 'enemy', { width: 4, height: 2 })
     const target = token(2, 9, 3, 'hero', { height: 3 })
@@ -125,6 +238,26 @@ describe('assistência tática Vagabond', () => {
     const result = gmResolutionPreview({ ...draft, outcome: 'fail', rawDamage: 4, secondary: 'fail' },
       bite, { ...actor, conditions: ['frightened'] }, target)
     expect(result).toMatchObject({ damage: 1, immunity: true, condition: undefined })
+    const paralyzed = { ...target, participant: { ...table.heroes[0], conditions: ['paralyzed' as const] } }
+    expect(gmResistanceHints(actor, paralyzed, bite, 'fortitude')).toMatchObject({ exposed: true, unable: false })
+    expect(gmResistanceHints(actor, paralyzed, bite, 'reflex')).toMatchObject({ exposed: true, unable: true })
+  })
+
+  it('Ira do Bárbaro ignora o bloqueio de Correr por Fadiga, mas não por carga ou imobilidade', () => {
+    const combat = { ...hero.combat!, classId: 'barbarian', fatigue: 3 }
+    expect(gmParticipantMovement(undefined, { ...hero, combat }).rushBlocked).toBe(false)
+    expect(gmParticipantMovement(undefined, { ...hero, combat: { ...combat, rushBlockedByLoad: true } }).rushBlocked).toBe(true)
+    expect(gmParticipantMovement(undefined, { ...hero, combat, conditions: ['prone'] }).rushBlocked).toBe(true)
+  })
+
+  it('calcula o ataque inevitável do Ceifador sem uma Resistência', () => {
+    const { table, encounter, actor } = encounterFixture('grim-reaper')
+    const scythe = gmCreatureActions(actor)[0]
+    const target = gmResolutionRecipients(encounter, table.heroes, actor.id).find(({ type }) => type === 'hero')!
+    expect(scythe).toMatchObject({ kind: 'melee', range: { feet: 5 }, alwaysHits: true })
+    expect(scythe.save).toBeUndefined()
+    const draft = { ...newGmResolution(scythe, 'inevitable'), rawDamage: 9 }
+    expect(gmResolutionPreview(draft, scythe, actor, target)).toMatchObject({ outcome: 'fail' })
   })
 
   it('detecta Moral por grupo e só altera contadores e Moral mediante confirmação', () => {
@@ -132,6 +265,8 @@ describe('assistência tática Vagabond', () => {
     encounter.enemies = [{ ...actor, hp: 4, group: 'A' }, { ...enemy(2, 'archer'), group: 'A', morale: 9 },
       { ...enemy(3, 'bear'), group: 'B', hp: 0, morale: 12 }]
     const group = encounter.enemies[0]
+    expect(gmMoraleStatus(encounter, group, false).triggers).toEqual([])
+    group.hp = 3
     expect(gmMoraleStatus(encounter, group, false)).toMatchObject({ target: 9, triggers: [{ reason: 'half-hp' }] })
     expect(gmMoraleStatus(encounter, group, true).triggers.map(({ reason }) => reason)).toEqual(['half-hp', 'damage-free'])
     expect(encounter.moraleRecords).toBeUndefined()

@@ -107,7 +107,7 @@ export function CastSetup({ board, heroes, draft: initial, change, choosePoint, 
   const hex = board.grid?.mode === 'hex'
   const quote = quotedCast(sheet, draft, resources)
   const hint = !marker && !draft.glyph ? t('Posicione o conjurador no tabuleiro.', 'Place the caster on the map.')
-    : quote?.prohibitingConditions.length ? t('Um estado impede a conjuração.', 'A condition prevents casting.')
+    : quote?.prohibitingConditions.length ? t('Um estado impede a Conjuração.', 'A condition prevents casting.')
     : !draft.glyph && quote?.handsReady === false ? t('Libere as duas mãos ou empunhe um Foco na ficha.', 'Free both hands or equip a Trinket on the sheet.')
     : castNeedsPoint(draft.delivery) && (!draft.point || ((draft.delivery === 'line' || draft.delivery === 'cone') && draft.point.x === marker?.x && draft.point.y === marker?.y))
       ? t('Escolha o ponto ou a direção no mapa.', 'Choose the position or direction on the map.')
@@ -131,8 +131,10 @@ export function CastSetup({ board, heroes, draft: initial, change, choosePoint, 
     : castAttacksCharmer(board, draft, selected.map(token => token.id), spellHeroConditions)
       ? t('O estado Enfeitiçado impede que você ataque quem o enfeitiçou.', 'While Charmed, you cannot attack your charmer.')
     : aboveTargetLimit ? t('Aumente o limite de níveis ou DV, ou escolha outro alvo.', 'Increase the level or HD limit, or choose another target.')
-    : test && !skill ? t('A ficha precisa ter uma perícia de conjuração para este teste.', 'The sheet needs a casting skill for this check.')
-    : quote?.cast.exceedsLimit ? t('A conjuração excede seu limite.', 'The cast exceeds your casting limit.')
+    : draft.spellId === 'missile' && draft.mode !== 'damage' && selected.length > 1
+      ? t('Para distribuir projéteis entre vários alvos, resolva a Conjuração como ação livre.', 'To split bolts among multiple targets, resolve the casting as a free action.')
+    : test && !skill ? t('A ficha precisa ter uma perícia de Conjuração para este teste.', 'The sheet needs a casting skill for this check.')
+    : quote?.cast.exceedsLimit ? t('A Conjuração excede seu limite.', 'The cast exceeds your casting limit.')
     : quote?.cast.missingMana || quote?.cast.exceedsPool ? t('Mana insuficiente para a configuração.', 'Insufficient Mana for this configuration.')
     : quote?.cast.missingHp ? t('PV insuficientes para o custo escolhido.', 'Insufficient HP for the chosen cost.')
     : !quote ? t('Confira a combinação de custos.', 'Check the combination of costs.') : undefined
@@ -144,7 +146,7 @@ export function CastSetup({ board, heroes, draft: initial, change, choosePoint, 
       change({ ...draft, [key]: value, targets })
     }} />
   </label>
-  return <section className="solo-hero-attack solo-spell-cast" aria-label={t('Preparar conjuração', 'Prepare cast')}>
+  return <section className="solo-hero-attack solo-spell-cast" aria-label={t('Preparar Conjuração', 'Prepare cast')}>
     <h4>{t('Conjuração de ', 'Casting by ') + hero.name}</h4>
     <form onSubmit={async event => {
       event.preventDefault()
@@ -159,7 +161,7 @@ export function CastSetup({ board, heroes, draft: initial, change, choosePoint, 
             {available.map(entry => <option key={entry.id} value={entry.id}>{displayName(language, entry)}</option>)}
           </select>
         </label>
-        <label className="field">{t('Forma de entrega', 'Delivery')}
+        <label className="field">{t('Forma de Entrega', 'Delivery')}
           <select value={draft.delivery} disabled={!!draft.glyph} onChange={event => {
             const delivery = event.currentTarget.value as CastDraft['delivery']
             change(delivery === 'glyph' ? { ...newCastDraft(draft.actor, draft.spellId), delivery, mode: 'effect' }
@@ -209,7 +211,7 @@ export function CastSetup({ board, heroes, draft: initial, change, choosePoint, 
             <option value="drain">{t('Esvaziar a área', 'Drain the area')}</option>
           </select>
         </label>}
-        {test && skills.length > 0 && <label className="field">{t('Perícia de conjuração', 'Casting skill')}
+        {test && skills.length > 0 && <label className="field">{t('Perícia de Conjuração', 'Casting skill')}
           <select value={skill?.id} onChange={event => change({ ...draft, skill: event.currentTarget.value as CastDraft['skill'] })}>
             {skills.map(skill => <option key={skill.id} value={skill.id}>{t(...attackSkillName(skill.id))} · {skill.difficulty}</option>)}
           </select>
@@ -292,7 +294,7 @@ export function CastSetup({ board, heroes, draft: initial, change, choosePoint, 
       {canFocusCast(spell, draft.mode) && (!draft.aqua || draft.aqua === 'fill') && !draft.form?.continual && !resources.conditionIds?.includes('dazed') && <label className="solo-check-label">
         <input type="checkbox" checked={draft.focus} onChange={event => change({ ...draft, focus: event.currentTarget.checked,
           areaFocus: event.currentTarget.checked ? draft.areaFocus : undefined })} />
-        {t('Manter Concentração se a conjuração funcionar', 'Focus if the cast succeeds')}
+        {t('Manter Concentração se a Conjuração funcionar', 'Focus if the cast succeeds')}
       </label>}
       {draft.focus && !draft.aqua && castNeedsPoint(draft.delivery) && <label className="solo-check-label">
         <input type="checkbox" checked={!!draft.areaFocus} onChange={event => change({ ...draft, areaFocus: event.currentTarget.checked ? true : undefined })} />
@@ -305,7 +307,7 @@ export function CastSetup({ board, heroes, draft: initial, change, choosePoint, 
           {draft.delivery === 'line' && options.deliveryUpcast && number('width', t('Ampliações de largura', 'Width increments'))}
           {draft.delivery === 'line' && options.deliveryUpcast && number('height', t('Ampliações de altura', 'Height increments'))}
           {options.damage && !options.spell?.archwizard && number('damage', t('Dados de dano adicionais', 'Additional damage dice'))}
-          {(options.effect === 'linear' || options.effect === 'push' && !draft.gustFeather && !draft.aqua) && number('effect', t('Mana para amplificar o efeito', 'Mana to upcast the effect'))}
+          {(options.effect === 'linear' || options.effect === 'enchant' || options.effect === 'push' && !draft.gustFeather && !draft.aqua) && number('effect', t('Mana para amplificar o efeito', 'Mana to upcast the effect'))}
           {options.effect === 'push' && !draft.gustFeather && !draft.aqua && number('push', t('Ampliações de distância', 'Distance increments'))}
           {options.isSorcerer && number('hpPayment', t('PV usados como Mana', 'HP used as Mana'))}
           {test && <label className="field">{t('Circunstância', 'Circumstance')}
@@ -361,7 +363,7 @@ export function CastSetup({ board, heroes, draft: initial, change, choosePoint, 
         <button type="submit" className="button solo-primary" disabled={!!hint || busy || hero.hp === 0}>
           {test ? <Dices size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
           {draft.glyph ? test ? t('Disparar Glifo · d20', 'Trigger Glyph · d20') : t('Disparar Glifo', 'Trigger Glyph')
-            : test ? t('Rolar conjuração · d20', 'Roll cast check · d20') : t('Preparar efeito', 'Prepare effect')}</button>
+            : test ? t('Rolar Conjuração · d20', 'Roll cast check · d20') : t('Preparar efeito', 'Prepare effect')}</button>
         <button type="button" className="text-button" onClick={close}>{t('Voltar ao tabuleiro', 'Back to tactical board')}</button>
       </div>
     </form>
@@ -534,7 +536,7 @@ export function CastResolution({ board, cast, heroes, send, finish, protectedEne
     try { await call() } finally { setBusy(false) }
   }
   const roll = (benefit?: CastBenefit) => void action(() => send({ type: 'spellDamage', key: cast.key, damage: rollCastDamage(cast, benefit) }))
-  return <section className="solo-hero-attack solo-spell-cast" aria-label={plan.upkeep ? t('Resolver manutenção', 'Resolve Focus upkeep') : t('Resolver conjuração', 'Resolve cast')}>
+  return <section className="solo-hero-attack solo-spell-cast" aria-label={plan.upkeep ? t('Resolver manutenção', 'Resolve Focus upkeep') : t('Resolver Conjuração', 'Resolve cast')}>
     <h4>{displayName(language, spell)} · {plan.caster}</h4>
     <p className="solo-defense-result" role="status">
       {plan.difficulty === undefined ? t('Sem teste', 'No check')
@@ -578,7 +580,7 @@ export function CastResolution({ board, cast, heroes, send, finish, protectedEne
       <strong>{t('Efeito do feitiço', 'Spell effect')}</strong>
       {mesmerQualifies(cast) && <p>{t('Hipnotista · Escolha o que cada alvo afetado fará no próximo turno.',
         'Mesmer · Choose what each affected target does on their next turn.')}</p>}
-      {spell.id === 'burn' && <p>{t('Em Chamas causa dano no início do turno de cada alvo afetado. A Mesa rola o dado regressivo e atualiza os PV.',
+      {spell.id === 'burn' && <p>{t('Em Chamas causa dano no início do turno de cada alvo afetado. A Mesa rola o Dado Regressivo e atualiza os PV.',
         'Burning deals damage at the start of each affected target’s turn. The table rolls the countdown die and updates HP.')}</p>}
       {spell.id === 'cure' && <p>{t('A Mesa encerra Cego e Enjoado. Acompanhe a imunidade temporária conforme a duração.',
         'The table ends Blinded and Sickened. Track the temporary immunity for the spell’s duration.')}</p>}
@@ -613,6 +615,6 @@ export function CastResolution({ board, cast, heroes, send, finish, protectedEne
     <p>{t('Ao confirmar', 'On confirmation')} · {plan.price} Mana{plan.hpPayment > 0 && ' + ' + plan.hpPayment + t(' PV', ' HP')}
       {castLuckSpent(cast) > 0 && ' · −' + castLuckSpent(cast) + t(' Sorte', ' Luck')}</p>
     {!pendingDice && <button type="button" className="button solo-primary" disabled={busy} onClick={() => void action(() => finish(cast.key))}>
-      {plan.upkeep ? t('Confirmar manutenção', 'Confirm Focus upkeep') : t('Confirmar conjuração', 'Confirm cast')}</button>}
+      {plan.upkeep ? t('Confirmar manutenção', 'Confirm Focus upkeep') : t('Confirmar Conjuração', 'Confirm cast')}</button>}
   </section>
 }

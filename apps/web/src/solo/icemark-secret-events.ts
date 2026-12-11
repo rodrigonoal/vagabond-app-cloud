@@ -4,7 +4,7 @@ import type { Text } from './catalog'
 const events: readonly Text[] = [
   ['Um cofre de metal resiste à força. Podem tentar Acuidade com gazua e Desvantagem pelo mecanismo difícil. Uma falha avança a Tensão. Em êxito, há um Brinco da Imortalidade com três usos. Quando o portador morrer, um uso pode mantê-lo vivo com 5 PV.',
     'A metal strongbox resists force. You can try Finesse with a lockpick and Hinder for the complex mechanism. Failure increases Tension. Success reveals an Earring of Immortality with three uses. When the wearer would die, one use can leave them alive with 5 HP.'],
-  ['Um alquimista acuado ergue um frasco. Podem recuar, tentar Influência para tranquilizá-lo ou atacá-lo. Se o convencerem, ele entrega uma poção de uma dose que reanima um integrante fora de ação com 5 PV. Se o atacarem, o frasco causa d6 de dano a cada integrante.',
+  ['Um alquimista acuado ergue um frasco. Podem recuar, tentar Influência para tranquilizá-lo ou atacá-lo. Se o convencerem, ele entrega uma poção de uma dose que reanima um integrante fora de combate com 5 PV. Se o atacarem, o frasco causa d6 de dano a cada integrante.',
     'A cornered alchemist raises a flask. Withdraw, attempt Influence to reassure him, or attack. Convincing him earns a single-dose potion that revives one incapacitated company member with 5 HP. If attacked, his flask deals d6 damage to each member.'],
   ['Uma pessoa acorrentada pede socorro. Se a libertarem, role d6. Em 1–2, ganhem 1 Reputação e avancem a Tensão. Em 3–4, percam 1 Reputação. Em 5–6, a pessoa promete ajudar no próximo combate ao ar livre. Registrem a promessa no Diário.',
     'A prisoner calls for help. If freed, roll d6. On 1–2, gain 1 Reputation and increase Tension. On 3–4, lose 1 Reputation. On 5–6, the prisoner promises to help in the next outdoor fight. Record the promise in the Journal.'],
@@ -38,7 +38,7 @@ const events: readonly Text[] = [
     'A collapsed tunnel can be cleared with Might. Success before the final chamber reveals stairs to an undead level with Size 2d6. On failure, the tester takes d6 damage and Tension increases.'],
   ['Uma porta maciça sem fechadura pode ser forçada com Desvantagem. Uma falha avança a Tensão. Atrás dela há um Brinco de Vitalidade que aumenta os PV máximos do portador em 5. Só um brinco desse tipo pode ser usado por vez.',
     'A solid door with no lock can be forced with Hinder. Failure increases Tension. Behind it is an Earring of Vitality that raises the wearer’s maximum HP by 5. Only one such earring may be worn at a time.'],
-  ['Um Dragão Negro dorme sobre um tesouro. A companhia pode recuar ou escolher alguém para até quatro testes de Furtividade, com 10 pratas por êxito. O dragão desperta na segunda falha ou na quarta tentativa. Dois Dragões Vermelhos vêm em seu auxílio. Quem derrotar os três pode recolher mais 20 pratas.',
+  ['Um Dragão Negro dorme sobre um tesouro. A companhia pode recuar ou escolher alguém para até quatro Testes de Furtividade, com 10 pratas por êxito. O dragão desperta na segunda falha ou na quarta tentativa. Dois Dragões Vermelhos vêm em seu auxílio. Quem derrotar os três pode recolher mais 20 pratas.',
     'A Black Dragon sleeps on a hoard. Withdraw or choose someone to make up to four Sneak Checks, earning 10 silver per success. The dragon awakens after the second failure or fourth attempt. Two Red Dragons join it. Defeating all three yields another 20 silver.'],
 ]
 

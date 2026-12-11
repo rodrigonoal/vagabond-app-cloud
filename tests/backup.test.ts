@@ -3,6 +3,7 @@ import sampleV1 from '../docs/example-hazel.json'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
+import { druidFormsAt, polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { serializeSheet } from '../apps/web/src/export/sheet'
 import { advancedPlayClass } from './fixtures/class-play'
 import { buyer } from './fixtures/purchases'
@@ -34,6 +35,81 @@ describe('cópias JSON de personagens', () => {
     const result = readCharacterBackup(raw)
     expect(result).toMatchObject({ backup: { legacy: false, state: JSON.parse(raw).estado, character: { level: 10 } } })
     if ('backup' in result) expect(JSON.parse(serializeSheet(result.backup.state, english))).toEqual(JSON.parse(raw))
+  })
+
+  it('exporta e restaura a concentração em habilidade sem tratá-la como feitiço', () => {
+    const raw = serializeSheet({ ...wizard, tracking: { ...wizard.tracking, concentration: ['ability-telepath'] } })
+    expect(JSON.parse(raw).recursos).toMatchObject({
+      habilidadesEmConcentracao: [{ id: 'ability-telepath', nome: 'Telepata' }],
+    })
+
+    expect(JSON.parse(raw).recursos.feiticosEmConcentracao).toBeUndefined()
+    expect(readCharacterBackup(raw)).toMatchObject({ backup: { state: { tracking: { concentration: ['ability-telepath'] } } } })
+  })
+
+  it('limita Metamorfose sobre si ao nível fora da Forma Selvagem', () => {
+    const forms = polymorphFormsAt(4, false)
+    expect(forms.length).toBeGreaterThan(0)
+    expect(forms.every(({ hd }) => hd <= 4)).toBe(true)
+    expect(polymorphFormsAt(4, false).map(({ id }) => id)).not.toContain('bear')
+    expect(polymorphFormsAt(4, true).map(({ id }) => id)).toContain('bear')
+  })
+
+  it('inclui Selvageria no limite de DV e restaura Forma Selvagem ligada a Metamorfose', () => {
+    expect(druidFormsAt(4).map(({ id }) => id)).toContain('bear')
+    expect(druidFormsAt(3).map(({ id }) => id)).not.toContain('bear')
+    const druid = advancedPlayClass('druid', 4)
+    const raw = JSON.parse(serializeSheet({ ...druid, tracking: {
+      ...druid.tracking, concentration: ['polymorph'], wildShape: 'bear',
+    } }))
+    expect(readCharacterBackup(JSON.stringify(raw))).toMatchObject({
+      backup: { state: { tracking: { concentration: ['polymorph'], wildShape: 'bear' } } },
+    })
+    raw.estado.tracking.concentration = []
+    expect(readCharacterBackup(JSON.stringify(raw))).toEqual({ error: 'data' })
+  })
+
+  it('restaura a entrega de feitiços ativos e rejeita metadados inválidos', () => {
+    const raw = JSON.parse(serializeSheet({ ...wizard, tracking: { ...wizard.tracking,
+      concentrationDeliveries: { freeze: 'cone', burn: 'touch' },
+    } }))
+    const restored = readCharacterBackup(JSON.stringify(raw))
+    expect(restored).toMatchObject({ backup: { state: { tracking: {
+      concentration: ['freeze', 'burn'], concentrationDeliveries: { freeze: 'cone', burn: 'touch' },
+    } } } })
+    expect(readCharacterBackup(JSON.stringify({ ...raw, estado: { ...raw.estado, tracking: {
+      ...raw.estado.tracking, concentrationDeliveries: { freeze: 'unknown' },
+    } } }))).toEqual({ error: 'data' })
+    raw.estado.tracking.concentrationDeliveries.blink = 'line'
+    expect(readCharacterBackup(JSON.stringify(raw))).toEqual({ error: 'data' })
+  })
+
+  it('abre fichas com homebrew retirado para revisão e preserva as escolhas permitidas', () => {
+    const original = JSON.parse(serializeSheet(wizard))
+    const { spells, perks, tracking } = original.estado
+    const slot = Object.keys(spells)[0]
+    original.estado = { ...original.estado, spells: { ...spells, [slot]: 'control' },
+      perks: { ...perks, removed: { id: 'check-hook' }, allowed: { id: 'natural-instinct' } },
+      tracking: { ...tracking, temporarySpells: ['exalt', 'freeze'], concentration: ['control'],
+        preparations: [{ spell: 'control', delivery: 'glyph', note: '' }] } }
+    const result = readCharacterBackup(JSON.stringify(original))
+    expect(result).toMatchObject({ backup: { retiredHomebrew: true, character: { ready: false }, state: {
+      perks: { allowed: { id: 'natural-instinct' } }, tracking: { hp: 4, temporarySpells: ['freeze'] },
+    } } })
+    if (!('backup' in result)) return
+    expect(result.backup.state.perks.removed).toBeUndefined()
+    expect(result.backup.state.spells[slot]).toBeUndefined()
+    expect(result.backup.state.tracking?.concentration).toEqual([])
+    expect(result.backup.state.tracking?.preparations).toEqual([])
+  })
+
+  it('restaura o alvo e a entrega da Maldição sem misturá-la à concentração', () => {
+    const witch: Decisions = {
+      ...advancedPlayClass('wizard', 1), heroClass: 'witch',
+      perks: { ...buyer.perks, 'class-witch': { id: 'familiar' } },
+      tracking: { concentration: ['ward'], hex: { target: 'Sentinela', effects: [{ spellId: 'sleep', delivery: 'remote' }] } },
+    }
+    expect(readCharacterBackup(serializeSheet(witch))).toMatchObject({ backup: { state: { tracking: witch.tracking } } })
   })
 
   it('migra a ficha Hazel publicada no formato 1', () => {

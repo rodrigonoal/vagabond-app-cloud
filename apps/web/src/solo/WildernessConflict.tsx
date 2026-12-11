@@ -39,7 +39,7 @@ const checkLabels: Record<ConflictAttribute, readonly [string, string]> = {
   sneak: ['Rolar Furtividade', 'Roll Sneak'],
   influence: ['Rolar Influência', 'Roll Influence'],
   survival: ['Rolar Sobrevivência', 'Roll Survival'],
-  reflex: ['Rolar Reflexos', 'Roll Reflex'],
+  reflex: ['Rolar Reflexo', 'Roll Reflex'],
 }
 
 export function WildernessConflict({ state, heroes, send, reroll }: {

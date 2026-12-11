@@ -106,7 +106,7 @@ export function AttackImbueControls({ context, target, choice, change }: {
   const knownDefense = magicDamageRelation(target, spell.damageBase)
   const esoteric = prepared.continual && prepared.caster === prepared.wielder && sheet.heroClass?.id === 'magus' && sheet.level >= 6 && spell.damageBase
   const esotericName = esoteric ? ({ Ácido: ['Ácido', 'Acid'], Choque: ['Choque', 'Shock'],
-    Contusão: ['Contusão', 'Blunt'], Fogo: ['Fogo', 'Fire'], Frio: ['Frio', 'Cold'], Veneno: ['Veneno', 'Poison'] } as const)[esoteric] : undefined
+    Contusão: ['Contusão', 'Blunt'], Fogo: ['Fogo', 'Fire'], Frio: ['Frio', 'Cold'], Magia: ['Magia', 'Magic'], Veneno: ['Veneno', 'Poison'] } as const)[esoteric] : undefined
   const update = (patch: Partial<ImbueOptions>) => release && change({ ...choice, source: prepared.key, release: { ...release, ...patch } })
   const counter = (key: 'damage' | 'effect' | 'push' | 'hpPayment', label: string) => <label className="field">{label}
     <input type="number" min={0} max={30} value={release?.[key] ?? 0}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openCatalog } from './catalog';
+import { openCatalog, openCreationShop, shopItem } from './catalog';
 
 test.describe('seletores por toque', () => {
 	test.use({
@@ -19,8 +19,10 @@ test.describe('seletores por toque', () => {
 			name: 'Ancestralidade',
 			exact: true,
 		});
-		await expect(ancestry).toHaveJSProperty('tagName', 'SELECT');
-		await ancestry.selectOption('draken');
+		await ancestry.tap();
+		await expect(editableFocus).toHaveCount(0);
+		await page.getByRole('option', { name: /^Draconato/ }).tap();
+		await expect(ancestry).toHaveText('Draconato');
 		await expect(
 			page.getByRole('combobox', { name: 'Elemento dracônico' }),
 		).toBeVisible();
@@ -35,7 +37,7 @@ test.describe('seletores por toque', () => {
 		await expect(heroClass).toHaveText('Druida');
 		await expect(
 			page.getByRole('combobox', { name: 'Pacote inicial', exact: true }),
-		).toHaveJSProperty('tagName', 'SELECT');
+		).toHaveClass(/MuiSelect-select/);
 
 		const difficulty = page
 			.locator('#class-help')
@@ -46,12 +48,13 @@ test.describe('seletores por toque', () => {
 		);
 		await difficulty.tap();
 
-		const shop = page.locator('#compras');
-		await shop.locator('summary').first().tap();
-		await expect(shop.getByRole('searchbox')).toBeHidden();
-		await shop
-			.getByRole('combobox', { name: 'Equipamento', exact: true })
-			.selectOption('dagger');
+		const shop = await openCreationShop(page);
+		await expect(shop.getByRole('searchbox')).toBeVisible();
+		await expect(shop.getByRole('searchbox')).toBeInViewport();
+		await expect(shop.getByRole('button', { name: 'Concluir' })).toBeInViewport();
+		await shop.getByRole('button', { name: 'Armas', exact: true }).tap();
+		await shop.getByRole('searchbox').fill('adaga');
+		await shopItem(shop, 'dagger').getByRole('button', { expanded: false }).tap();
 		const decrease = shop.getByRole('button', {
 			name: 'Diminuir · Quantidade',
 			exact: true,
@@ -114,7 +117,7 @@ test('coloca equipamento antes de combate e identifica o estilo das classes ao e
 	).toHaveCount(0);
 	await expect(difficulty).not.toHaveAttribute('title');
 	const rogue = page.locator('[data-option-id="rogue"]').getByRole('img');
-	await expect(rogue.nth(0)).toHaveAccessibleName('Treino em Finesse');
+	await expect(rogue.nth(0)).toHaveAccessibleName('Treino em Acuidade');
 	await expect(rogue.nth(1)).toHaveAccessibleName('Treino em Pontaria');
 	await expect(
 		page
@@ -142,7 +145,6 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 	await page.goto('/#referencia-classes');
 	const cards = page.getByRole('list', { name: 'Classes', exact: true });
 	await expect(cards.getByRole('listitem')).toHaveCount(19);
-	await expect(cards.getByRole('heading', { name: 'Arlequim', exact: true })).toBeVisible();
 	const vanguard = cards
 		.getByRole('listitem')
 		.filter({
@@ -181,6 +183,9 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 	await cards.getByRole('button', { name: 'Ver classe Druida' }).click();
 	const detail = page.getByRole('dialog', { name: 'Druida' });
 	await expect(
+		detail.getByRole('heading', { name: 'Habilidades de Classe', exact: true }),
+	).toBeVisible();
+	await expect(
 		detail.getByRole('heading', { name: 'Progressão' }),
 	).toBeVisible();
 	await expect(
@@ -189,21 +194,23 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 			.filter({
 				has: page.getByRole('rowheader', { name: '3', exact: true }),
 			}),
-	).toContainText('Talento à escolha');
+	).toContainText('Habilidade à escolha');
 	const finalLevel = detail
 		.getByRole('row')
 		.filter({
 			has: page.getByRole('rowheader', { name: '10', exact: true }),
 		});
 	await expect(finalLevel.getByRole('cell')).toHaveText([
-		'Selvageria · Força da Natureza',
+		'Tempestade Interior · Força da Natureza',
 		'5',
 		'20',
 		'6',
 	]);
-	await expect(
-		detail.getByText('Selvageria', { exact: false }).last(),
-	).toContainText('Níveis 2, 6, 10');
+	const savagery = detail.locator('.reference-abilities dt').filter({ hasText: 'Selvageria' });
+	await expect(savagery).toContainText('Níveis 4, 8');
+	await expect(savagery.getByRole('img', { name: 'Ofensiva' })).toBeVisible();
+	await expect(savagery.getByRole('img')).toHaveCount(1);
+	await expect(detail.getByText('Soltar a Fera', { exact: false }).last()).toBeVisible();
 	await page.keyboard.press('Escape');
 	await cards
 		.getByRole('button', { name: 'Ver classe Guerreiro', exact: true })
@@ -245,7 +252,10 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	const owl = markers('Coruja');
 	await expect(owl.nth(0)).toHaveAccessibleName('Voo · 24 m');
 	await expect(owl.nth(1)).toHaveAccessibleName('Visão no escuro');
-	await expect(owl).toHaveCount(2);
+	await expect(owl.nth(2)).toHaveAccessibleName('Ágil');
+	await expect(owl).toHaveCount(3);
+	await expect(markers('Almiraj').filter({ has: page.locator('svg.lucide-rabbit') })).toHaveAccessibleName('Ágil');
+	await expect(markers('Cavalo de Montaria').filter({ has: page.locator('svg.lucide-rabbit') })).toHaveCount(0);
 	await expect(markers('Enguia Elétrica').nth(0)).toHaveAccessibleName(
 		'Natação · 12 m',
 	);
@@ -266,7 +276,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	const thunderfoot = page.getByRole('button', {
 		name: 'Ver ficha de Pé-De-Trovão',
 	});
-	await expect(mastodon).toBeVisible();
+	await expect(mastodon).toHaveCount(0);
 	await expect(thunderfoot).toHaveCount(0);
 	await expect(
 		page.getByRole('button', { name: 'Ver ficha de Acólito' }),
@@ -340,21 +350,18 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 		),
 	).toBe(true);
 
-	await hitDice.selectOption('13');
-	await expect(mastodon).toBeVisible();
+	await expect(hitDice.locator('option[value="13"]')).toHaveCount(0);
+	await hitDice.selectOption('12');
+	await expect(mastodon).toHaveCount(0);
 	await expect(thunderfoot).toHaveCount(0);
-	await beastSearch.fill('mastodon');
-	await mastodon.click();
-	const detail = page.getByRole('dialog', { name: 'Mastodonte' });
+	await beastSearch.fill('lesma gigante');
+	await page.getByRole('button', { name: 'Ver ficha de Lesma Gigante' }).click();
+	const detail = page.getByRole('dialog', { name: 'Lesma Gigante' });
 	await expect(
 		detail.getByText(/Metamorfose a partir do nível/),
 	).toContainText('10');
-	await expect(detail.getByText('16 m', { exact: true })).toBeVisible();
-	await expect(
-		detail.getByText('Pisotear [Ataque Corpo a Corpo]', { exact: true }),
-	).toBeVisible();
-	await expect(detail.getByText('18 (4d8)', { exact: true })).toBeVisible();
-	await expect(detail.getByText('13', { exact: true })).toBeVisible();
+	await expect(detail.getByText(/Cuspir Ácido/i)).toBeVisible();
+	await expect(detail.getByText('12', { exact: true })).toBeVisible();
 	expect(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= window.innerWidth,

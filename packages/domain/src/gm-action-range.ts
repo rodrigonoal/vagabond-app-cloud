@@ -18,7 +18,7 @@ type AreaTool = GmOverlay['tool']
 export type GmActionRange = { feet: number | null; area?: AreaTool; size?: number; centered?: 'actor' | 'chosen'; self?: boolean }
 export type GmTacticalAction = { id: string; names: [string, string]; range?: GmActionRange; kind: 'melee' | 'ranged' | 'cast' | 'combo' | 'other';
   detail?: [string, string]; notes?: [string, string][]; header?: string; procedure?: string; save?: GmSave; recharge?: string
-  attackBonus?: number }
+  attackBonus?: number; alwaysHits?: boolean }
 export const gmManualAction: GmTacticalAction = { id: 'manual', names: ['Ação livre', 'Manual action'], kind: 'other' }
 const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 
@@ -48,26 +48,36 @@ export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, fo
     }),
     ...(hero?.combat?.spells ?? []).flatMap((id): GmTacticalAction[] => {
       const spell = spellById.get(id)
+      const casting = hero?.combat?.spellCasting?.find((entry) => entry.id === id)
+      const notes: [string, string][] = casting?.checks.map(({ names, difficulty, discount }) => [
+        `Conjurar: ${names[0]} · ${difficulty ?? 'dificuldade em aberto'}${discount ? ` · −${discount} Mana` : ''}`,
+        `Cast: ${names[1]} · ${difficulty ?? 'difficulty unknown'}${discount ? ` · −${discount} Mana` : ''}`,
+      ]) ?? []
+      if (casting && !casting.checks.length) notes.push([
+        'Perícia de Conjuração não definida na ficha.', 'Casting Skill not set on the sheet.',
+      ])
+      if (casting?.deliveryDiscount) notes.push([
+        `Desconto ancestral na entrega: −${casting.deliveryDiscount} Mana.`,
+        `Ancestral delivery discount: −${casting.deliveryDiscount} Mana.`,
+      ])
+      if (casting?.temporary) notes.push(['Feitiço temporário na ficha copiada.', 'Temporary spell on the copied sheet.'])
       return spell ? [{ id: `spell-${id}`, kind: 'cast', names: [spell.name, spell.original], range: spellRange(delivery),
-        notes: [[spell.description, englishSpells[id]?.description ?? spell.description]] }] : []
+        notes: [...notes, [spell.description, englishSpells[id]?.description ?? spell.description]] }] : []
     }),
   ]
 }
 
 function gmDruidActions(hero: GmHero, profileId: string): GmTacticalAction[] {
-  const { savagery, beastMode } = gmDruidFeatures(hero)
+  const { savagery } = gmDruidFeatures(hero)
   const check = hero.combat?.castCheck
   return gmProfileActions(profileId).map((action) => {
     const attack = action.kind === 'melee' || action.kind === 'ranged' || action.kind === 'combo' || /\bAttack\b/i.test(action.header ?? '')
     const notes: [string, string][] = [check
       ? [`Teste da forma: ${check.names[0]} · ${check.difficulty}.`, `Form check: ${check.names[1]} · ${check.difficulty}.`]
-      : ['Use a perícia de conjuração do druida nos testes da forma.', 'Use the Druid’s casting Skill for the form’s Checks.']]
+      : ['Use a perícia de Conjuração do druida nos testes da forma.', 'Use the Druid’s casting Skill for the form’s Checks.']]
     if (attack && savagery) notes.push([
-      `Selvageria: +${savagery} de dano por ataque da fera.`, `Savagery: +${savagery} damage per Beast attack.`,
-    ])
-    if (attack && beastMode) notes.push([
-      'Modo fera: o ataque ignora imunidade a dano de fontes que não sejam relíquias.',
-      'Beast Mode: this attack ignores immunity to non-Relic damage.',
+      `Selvageria: +${savagery} de dano por ataque da fera. O ataque conta como de Relíquia.`,
+      `Savagery: +${savagery} damage per Beast attack. The attack counts as a Relic attack.`,
     ])
     return { ...action, id: `beast-${profileId}-${action.id}`, notes, attackBonus: attack ? savagery : undefined }
   })
@@ -116,6 +126,7 @@ export function gmProfileActions(id: string): GmTacticalAction[] {
     pt: `${pt.name}: ${pt.text}`, en: `${en.name}: ${en.text}`,
   }))
   const printed = profile?.beast?.actions.map(({ en }) => en) ?? profileRows(id)
+  const inevitable = profile?.actions.some((line) => /^Inevitable: Its attacks always hit/i.test(line))
   return printed.map((row, index): GmTacticalAction => {
     const separator = row.search(/:(?![^[]*\])/)
     const header = separator < 0 ? row : row.slice(0, separator)
@@ -127,13 +138,14 @@ export function gmProfileActions(id: string): GmTacticalAction[] {
     const pt = translated ?? (profile && profile.translation.length === printed.length ? profile.translation[index] : undefined)
     const localizedName = pt?.split(/\s*\[|:/)[0].trim()
     const kind = /^Combo(?::|\s|$)/i.test(name) ? 'combo'
-      : /Melee Attack/i.test(tags) ? 'melee' : /Ranged Attack/i.test(tags) ? 'ranged' : /\bCast\b/i.test(tags) ? 'cast' : 'other'
+      : /\[Melee\b/i.test(tags) ? 'melee' : /\[Ranged\b/i.test(tags) ? 'ranged' : /\bCast\b/i.test(tags) ? 'cast' : 'other'
     const explicit = /\|\s*(Endure|Reflex|Will)\b/i.exec(header)?.[1]?.toLowerCase()
     const save = explicit === 'endure' ? 'fortitude' : explicit === 'will' ? 'will' : explicit === 'reflex'
       || kind === 'melee' || kind === 'ranged' || /\bAttack\b/i.test(header) ? 'reflex' : undefined
     const recharge = /\bRecharge\s+([^)]*)/i.exec(header)?.[1]?.trim()
+    const alwaysHits = !!inevitable && (kind === 'melee' || kind === 'ranged' || /\bAttack\b/i.test(header))
     return { id: `creature-${index}`, names: [localizedName || name, name], kind, range: printedRange(tags, kind),
-      detail: [pt ?? row, row], save, header, procedure, recharge }
+      detail: [pt ?? row, row], save: alwaysHits ? undefined : save, header, procedure, recharge, alwaysHits }
   })
 }
 

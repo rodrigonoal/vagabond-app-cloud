@@ -83,7 +83,7 @@ export function WildernessProcedure({ state, heroes, headingId, send, reroll }: 
     {openingTreant ? <>
       {rescued ? <p>{t('%s escorrega à beira de um barranco. Uma mão de madeira se estende e impede a queda.',
         '%s slips at the edge of a bank. A wooden hand reaches out and stops the fall.').replace('%s', rescued.name)}</p>
-        : <p>{t('Vincule uma ficha apta com Reflexos para resolver o encontro.', 'Link an eligible character with a Reflex Save to resolve the encounter.')}</p>}
+        : <p>{t('Vincule uma ficha apta com Reflexo para resolver o encontro.', 'Link an eligible character with a Reflex Save to resolve the encounter.')}</p>}
       <div className="solo-actions">
         <button type="button" className="button solo-primary" disabled={busy || !rescued || !greeted && rescued.influence == null}
           onClick={() => rescued && void act({ type: 'meetTreant', actor: rescued.id })}>

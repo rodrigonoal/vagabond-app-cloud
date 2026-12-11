@@ -1,22 +1,24 @@
 import { rulebookVersion } from '@vagabond/rulebook/version'
 import { deriveCharacter } from './character'
 import type { Character } from './character'
-import { castingSkills, perkById, spellById } from './abilities'
+import { ancestryTrainingSkills, perkById, spellById } from './abilities'
 import { coin, elements, initialDecisions, skillIds, statIds } from './choices'
 import type { Decisions } from './choices'
 import { itemById, itemKey, metalById } from './gear'
-import { decodeDraftChoices, materializeAlpha4Perks } from './decisions-codec'
+import { decodeDraftChoices, materializeAlpha4Perks, removeRetiredHomebrew } from './decisions-codec'
 import { matchesLegacyInventory, migrateBackupV1 } from './legacy-backup'
+import { concentrationEntry } from './concentration'
 
 export const schemaVersion = 2
 export const rulesetVersion = rulebookVersion.rulesetVersion
+export const legacyRulesetVersion = 'Vagabond Core Rulebook v3 Alpha 4'
 export const maxBackupBytes = 1024 * 1024
 export class BackupSizeError extends Error {}
 
 export type BackupFailure = 'size' | 'json' | 'format' | 'version' | 'data' | 'choices'
-export type ImportedCharacter = { state: Decisions; character: Character; legacy: boolean }
+export type ImportedCharacter = { state: Decisions; character: Character; legacy: boolean; retiredHomebrew?: true }
 type BackupResult = { backup: ImportedCharacter } | { error: BackupFailure }
-const optionalFields = ['heldFocus', 'focusHand', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath', 'helmet']
+const optionalFields = ['heldFocus', 'focusHand', 'heldInstrument', 'instrumentHand', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath', 'ancestryCastSkill', 'helmet']
 
 const backupObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -63,7 +65,7 @@ export function canBackUpCharacter(character: Character, state: Decisions) {
 }
 
 function hasUsableCatalogIds(state: Decisions, character: Character) {
-  const { ancestry, ancestryTraining, elfSkill, potential, resistance, tracking } = state
+  const { ancestry, ancestryTraining, elfSkill, ancestryCastSkill, potential, resistance, tracking } = state
   const inventory = tracking?.inventory ?? []
   const lines = new Map(character.gear.lines.map((line) => [line.key, line]))
   const validItems = inventory.every((adjustment) => {
@@ -75,14 +77,17 @@ function hasUsableCatalogIds(state: Decisions, character: Character) {
     const value = Math.min(Number.MAX_SAFE_INTEGER, quantity * (adjustment.materialValue ?? coin.gold))
     return (adjustment.materialSpent ?? 0) <= value
   })
-  const explicitHands = [...state.weapons.map(({ hand }) => hand), state.focusHand].filter(Boolean)
+  const explicitHands = [...state.weapons.map(({ hand }) => hand), state.focusHand, state.instrumentHand].filter(Boolean)
   return validItems && new Set(inventory.map(itemKey)).size === inventory.length
+    && (tracking?.boundRelics?.length ?? 0) === character.gear.boundRelics.length
     && (!state.focusHand || state.heldFocus)
+    && (!state.instrumentHand || state.heldInstrument)
     && new Set(explicitHands).size === explicitHands.length
     && (!potential || ancestry === 'human' && statIds.includes(potential))
     && (!resistance || ancestry === 'draken' && Object.hasOwn(elements, resistance))
-    && (!ancestryTraining || (ancestry === 'human' || ancestry === 'elf') && skillIds.includes(ancestryTraining))
-    && (!elfSkill || ancestry === 'elf' && castingSkills.has(elfSkill))
+    && (!ancestryTraining || ancestryTrainingSkills(character.ancestry).includes(ancestryTraining))
+    && (!ancestryCastSkill || character.ancestry?.innateCasting?.chooseSkill && skillIds.includes(ancestryCastSkill))
+    && (!elfSkill || ancestry === 'elf' && skillIds.includes(elfSkill))
     && Object.keys(state.base).every((id) => statIds.some((stat) => stat === id))
     && Object.values(state.trainings).every((skill) => skill && skillIds.includes(skill))
     && Object.values(state.perks).every((perk) => perkById.has(perk.id) && (!perk.skill || skillIds.includes(perk.skill))
@@ -90,7 +95,9 @@ function hasUsableCatalogIds(state: Decisions, character: Character) {
     && Object.values(state.spells).every((id) => spellById.has(id))
     && Object.entries(state.stored).every(([key, value]) => Number.isSafeInteger(value) && value >= 0
       && lines.has(key) && value <= lines.get(key)!.quantity)
-    && [...tracking?.concentration ?? [], ...tracking?.temporarySpells ?? [],
+    && (tracking?.concentration ?? []).every((id) => concentrationEntry(id) !== undefined)
+    && (tracking?.hex?.effects ?? []).every(({ spellId }) => spellById.has(spellId))
+    && [...tracking?.temporarySpells ?? [],
       ...tracking?.preparations?.map(({ spell }) => spell) ?? []].every((id) => spellById.has(id))
     && character.ancestry && character.heroClass
 }
@@ -100,7 +107,7 @@ export function readCharacterBackup(text: string): BackupResult {
   let raw: unknown
   try { raw = JSON.parse(text.replace(/^\uFEFF/, '')) } catch { return { error: 'json' } }
   if (!backupObject(raw) || typeof raw.rulesetVersion !== 'string') return { error: 'format' }
-  if (raw.rulesetVersion !== rulesetVersion || (raw.schemaVersion !== 1 && raw.schemaVersion !== schemaVersion)) {
+  if ((raw.rulesetVersion !== rulesetVersion && raw.rulesetVersion !== legacyRulesetVersion) || (raw.schemaVersion !== 1 && raw.schemaVersion !== schemaVersion)) {
     return { error: 'version' }
   }
   if (!isBoundedJson(raw)) return { error: 'data' }
@@ -108,12 +115,15 @@ export function readCharacterBackup(text: string): BackupResult {
     const legacy = raw.schemaVersion === 1
     const stored = legacy ? migrateBackupV1(raw) : validateBackupChoices(raw.estado)
     if (!stored) return { error: 'data' }
-    const state = raw.rulesetVersion === 'Vagabond Core Rulebook v3 Alpha 4' ? materializeAlpha4Perks(stored) : stored
+    const oldRules = raw.rulesetVersion === legacyRulesetVersion
+    const migrated = oldRules ? materializeAlpha4Perks(stored) : stored
+    const state = removeRetiredHomebrew(migrated)
+    const retiredHomebrew = state !== migrated
     const character = deriveCharacter(state)
-    if (!hasUsableCatalogIds(state, character) || !canBackUpCharacter(character, state)) return { error: 'choices' }
+    if (!hasUsableCatalogIds(state, character) || (!oldRules && !retiredHomebrew && !canBackUpCharacter(character, state))) return { error: 'choices' }
     if (legacy && (!backupObject(raw.identidade) || raw.identidade.nivel !== character.level
-      || !matchesLegacyInventory(raw.inventario, character))) return { error: 'choices' }
-    return { backup: { state, character, legacy } }
+      || !matchesLegacyInventory(raw.inventario, deriveCharacter(state, undefined, true)))) return { error: 'choices' }
+    return { backup: { state, character, legacy, ...(retiredHomebrew && { retiredHomebrew: true }) } }
   } catch {
     return { error: 'data' }
   }

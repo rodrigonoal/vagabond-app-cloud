@@ -1,25 +1,45 @@
 import type { Character } from './character'
 import { preferredAttackSkill } from './gear'
+import type { DamageBase } from '@vagabond/rulebook/magic'
+import type { GmDruidDamageType } from './gm-druid'
 import type { GmCondition, GmMovementMode } from './gm-table'
 import { currentResources } from './sheet-tracking'
 import type { SheetTracking } from './sheet-tracking'
 import { trackedStatistics } from './tracked-statistics'
 import { englishSkills } from '@vagabond/rulebook/locale'
+import { traitText } from '@vagabond/rulebook/draconic'
+import type { DraconicElement } from '@vagabond/rulebook/draconic'
+import { situationalSaveReminders } from './save-reminders'
+import { holyDiverSaves } from './class-modifiers'
+
+const gmDamageType: Record<DamageBase, GmDruidDamageType> = {
+  Ácido: 'acid', Choque: 'shock', Contusão: 'blunt', Fogo: 'fire', Frio: 'cold', Magia: 'magic', Veneno: 'poison',
+}
+
+type GmCastCheck = { names: [string, string]; difficulty: number }
+type GmCombatRule = { names: [string, string]; text: [string, string] }
 
 export type GmHeroCombat = {
   classId?: string
-  castCheck?: { names: [string, string]; difficulty: number }
+  castCheck?: GmCastCheck
   attacks: { names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
     defense?: number; crit?: number; notes?: [string, string][] }[]
   spells: string[]
+  spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
+    deliveryDiscount?: number; temporary?: boolean }[]
   equipment?: { names: [string, string]; quantity: number }[]
   perks: string[]
+  traits?: GmCombatRule[]
+  features?: GmCombatRule[]
   modes: GmMovementMode[]
   luck: number | null
   fatigue: number
   size?: number
   rushBlockedByLoad?: boolean
   immunities?: readonly GmCondition[]
+  damageImmunities?: GmDruidDamageType[]
+  halfDamageType?: DraconicElement
+  damageReduction?: { amount: number } & ({ type: GmDruidDamageType; spellId?: never } | { spellId: string; type?: never })
   ignoresReflexHinder?: boolean
   reflexCrit?: number
   saveNotes?: [string, string][]
@@ -48,11 +68,32 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
   const modes: GmMovementMode[] = []
   if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
   if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
-  return { classId: sheet.heroClass?.id, castCheck, attacks, equipment, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+  const reduction = sheet.damageReduction
+  const damageReduction = reduction?.damage
+    ? { type: gmDamageType[reduction.damage], amount: reduction.amount }
+    : reduction?.spellId ? { spellId: reduction.spellId, amount: reduction.amount } : undefined
+  const spellCasting: GmHeroCombat['spellCasting'] = sheet.spells.map(({ entry, casts, ancestryDeliveryDiscount, temporary }) => ({
+    id: entry.id,
+    checks: casts.map(({ id, name, difficulty, discount }) => ({ names: [name, englishSkills[id]], difficulty, discount })),
+    deliveryDiscount: ancestryDeliveryDiscount,
+    temporary,
+  }))
+  const rules = (entries: Character['traits']): GmCombatRule[] => entries.map((entry) => ({
+    names: [entry.name, entry.original],
+    text: [traitText(entry, sheet.draconicElement, false), traitText(entry, sheet.draconicElement, true)],
+  }))
+  const saveNotes: [string, string][] = sheet.saveConditions.map(({ pt, en }) => [pt, en])
+  if (sheet.features.some(({ id }) => id === 'revelator-holy-diver')) saveNotes.push([holyDiverSaves.bless.pt, holyDiverSaves.bless.en])
+  for (const { entry, text } of situationalSaveReminders(sheet)) {
+    saveNotes.push([`${entry.name} · ${text[0]}`, `${entry.original} · ${text[1]}`])
+  }
+  return { classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
-    immunities: sheet.immunities, ignoresReflexHinder: sheet.traits.some(({ id }) => id === 'nimble'),
+    immunities: sheet.immunities, damageReduction, halfDamageType: sheet.draconicElement || undefined,
+    ...(sheet.damageImmunities.length && { damageImmunities: sheet.damageImmunities.map((damage) => gmDamageType[damage]) }),
+    ignoresReflexHinder: sheet.traits.some(({ id }) => id === 'nimble'),
     reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,
-    saveNotes: sheet.saveConditions.map(({ pt, en }) => [pt, en]),
+    saveNotes, traits: rules(sheet.traits), features: rules(sheet.features),
     spells: sheet.spells.map(({ entry }) => entry.id), perks: sheet.perks.map(({ entry }) => entry.id),
     modifiers: (tracking?.modifiers ?? []).slice(0, 100).map(({ kind, amount, note }) => ({
       kind, amount: Math.max(-10000, Math.min(10000, amount)), note: note.slice(0, 8000),

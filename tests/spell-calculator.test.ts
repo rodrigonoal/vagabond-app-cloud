@@ -22,7 +22,7 @@ function caster(heroClass: 'wizard' | 'sorcerer' | 'magus' | 'revelator', level 
     progress: { method: 'quick', milestones: 0, xp: 0, advances }, ...patch })
 }
 
-describe('estimativa de magia · Core Rulebook v3 Alpha 4', () => {
+describe('estimativa de magia · Core Rulebook v3 Alpha 5', () => {
   const wizard = caster('wizard')
   const burn = { spellId: 'burn', mode: 'effect' } as const
 
@@ -30,7 +30,7 @@ describe('estimativa de magia · Core Rulebook v3 Alpha 4', () => {
     ['aura', 2, undefined], ['cone', 2, undefined], ['cube', 1, undefined],
     ['imbue', 1, 0], ['glyph', 0, 2], ['line', 2, undefined],
     ['remote', 0, undefined], ['sphere', 2, undefined], ['touch', 0, undefined],
-  ] as const)('p. 91 · Entrega %s, custos base de conjuração e preparo', (delivery, cast, prep) => {
+  ] as const)('p. 91 · Entrega %s, custos base de Conjuração e preparo', (delivery, cast, prep) => {
     const quote = estimateSpell(wizard, { ...burn, delivery })
     expect(quote?.cast.total).toBe(cast)
     expect(quote?.prep?.total).toBe(prep)
@@ -72,19 +72,20 @@ describe('estimativa de magia · Core Rulebook v3 Alpha 4', () => {
     }
   })
 
-  it('p. 91 · amplificação nos acionamentos de Glifo e Imbuir, com 1 Mana por alvo do ataque', () => {
+  it('p. 91 · amplificação nos acionamentos de Glifo e Imbuir, com 1 Mana para um alvo acertado', () => {
     const config = { ...burn, mode: 'both', damageSteps: 1 } as const
     expect(estimateSpell(wizard, { ...config, delivery: 'glyph' })).toMatchObject({
       prep: { total: 2, both: 0, damage: 0 }, cast: { total: 2, both: 1, damage: 1 },
     })
-    expect(estimateSpell(wizard, { ...config, delivery: 'imbue', imbueTargets: 3 }, { currentMana: 3 })).toMatchObject({
-      prep: { total: 0, both: 0, damage: 0 }, cast: { base: 3, total: 5, exceedsLimit: true, missingMana: 2 },
+    expect(estimateSpell(wizard, { ...config, delivery: 'imbue' }, { currentMana: 3 })).toMatchObject({
+      prep: { total: 0, both: 0, damage: 0 }, cast: { base: 1, total: 3, exceedsLimit: false, missingMana: 0 },
     })
   })
 
   it('pp. 93, 94, 95, 98 · preserva custos específicos de empurrão, Encantar e reação de Escudo Arcano', () => {
-    expect(estimateSpell(wizard, { spellId: 'gust', delivery: 'touch', mode: 'effect', effectSteps: 1, pushDistanceSteps: 2 })?.cast.total).toBe(3)
-    expect(estimateSpell(wizard, { spellId: 'enchant', delivery: 'remote', mode: 'effect', enchantedItems: [2, 1, 1] })?.cast.total).toBe(24)
+    expect(estimateSpell(wizard, { spellId: 'gust', delivery: 'touch', mode: 'effect', effectSteps: 1 })?.cast.total).toBe(1)
+    expect(estimateSpell(wizard, { spellId: 'gust', delivery: 'touch', mode: 'effect', pushDistanceSteps: 2 })).toBeUndefined()
+    expect(estimateSpell(wizard, { spellId: 'enchant', delivery: 'remote', mode: 'effect', effectSteps: 2 })?.cast.total).toBe(2)
     expect(estimateSpell(wizard, { spellId: 'ward', delivery: 'touch', mode: 'effect', wardReaction: 3 }, { currentMana: 1 })).toMatchObject({
       cast: { total: 0 }, wardReaction: { mana: 3, missingMana: 2 },
     })
@@ -113,7 +114,7 @@ describe('estimativa de magia · Core Rulebook v3 Alpha 4', () => {
 
     const musician = caster('wizard', 1, { trainings: { 0: 'performance', 1: 'detect' },
       perks: { initial: { id: 'harmonic-resonance' } }, purchases: [{ id: 'lute', quantity: 1 }], heldFocus: 'lute' })
-    expect(musician.gear.heldFocus?.line.item.id).toBe('lute')
+    expect(musician.gear.castingEquipment?.focus?.key).toBe('lute')
     expect(estimateSpell(musician, { ...burn, delivery: 'cone' })?.cast).toMatchObject({ total: 1, discount: 1 })
     expect(estimateSpell(musician, { ...burn, delivery: 'cone', mode: 'damage' })?.cast).toMatchObject({ total: 2, discount: 0 })
 
