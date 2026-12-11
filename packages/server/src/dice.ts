@@ -13,7 +13,7 @@ function validatePool(value: unknown): QuickDieConfig[] {
   const seen = new Set<number>()
   return value.map((raw) => {
     const config = exactObject(raw, ['sides', 'count', 'explosion', 'edge'])
-    const sides = integer(config.sides, 4, 66, 'sides') as QuickDiceFace
+    const sides = integer(config.sides, 3, 66, 'sides') as QuickDiceFace
     if (!quickDiceFaces.includes(sides) || seen.has(sides)) throw new ApiError('INVALID_DATA', 'Invalid or duplicate die type.')
     seen.add(sides)
     const count = integer(config.count, 1, quickDiceCountLimit, 'count')

@@ -7,14 +7,14 @@ import { modifierTotal, sheetConditionEffects, trackConcentration } from '@vagab
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
 import { gmCreatureSpeeds, gmMovementModes } from '@vagabond/domain/gm-speed'
-import { beastRuleText, beastSize, beastStatText } from './beast-display'
+import { beastAttackDamage, beastRuleText, beastSize, beastStatText, parseBeastAttack } from './beast-display'
 import { useBeastMarkers } from './BeastIndicators'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
 import type { Character } from '@vagabond/domain/character'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { MechanicalText } from './MechanicalText'
-import { Section, SelectField } from './controls'
+import { Section, SelectField, TextBlocks } from './controls'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
@@ -100,12 +100,7 @@ export function PlayBeastRules({ shape, kind, sheet }: {
   if (kind === 'abilities' && !entries.length) return null
   if (kind === 'abilities') return <div className="play-beast-rules">
     <h3>{t('Habilidades da fera', 'Beast Abilities')}</h3>
-    <dl className="reference-abilities">
-      {entries.map(({ name, text }) => <div key={name}>
-        <dt><MechanicalText text={titleCase(name)} /></dt>
-        <dd><MechanicalText text={text} /></dd>
-      </div>)}
-    </dl>
+    <TextBlocks entries={entries.map(({ name, text }) => ({ id: `beast:${name}`, name, text, source: displayName(language, shape) }))} />
   </div>
   return <div className="play-beast-rules">
     {savagery > 0 && <p className="quiet">{t(
@@ -116,11 +111,11 @@ export function PlayBeastRules({ shape, kind, sheet }: {
       {entries.map(({ name, text }) => {
         const [title, qualifier] = name.split(/\s+\[([^\]]+)\]$/, 2)
         const rule = [qualifier, text].filter(Boolean).join(' · ')
-        const simpleAttack = /^(Ataque corpo a corpo|Melee Attack|Ataque à distância|Ranged Attack) · (\d+(?: \(\d*d\d+!?\))?)\.?$/i.exec(rule)
-        const ranged = /^(Ataque à distância|Ranged Attack)\b/i.test(rule)
-        const attack = ranged || /^(Ataque corpo a corpo|Melee Attack)\b/i.test(rule)
+        const parsed = parseBeastAttack(rule)
+        const ranged = !!parsed?.ranged
+        const attack = !!parsed
         const rollTitle = attack && t(`Abrir ${titleCase(title)} no rolador de dados`, `Open ${titleCase(title)} in the dice roller`)
-        const rollBeast = () => openQuickDice(attackDicePool(simpleAttack?.[2] ?? rule))
+        const rollBeast = () => openQuickDice(attackDicePool(beastAttackDamage(rule)))
         return <li key={name}>
           <h3><RollTrigger roll={rollTitle} onRoll={rollBeast}>
             <span className="marked-title play-attack-title">
@@ -130,15 +125,18 @@ export function PlayBeastRules({ shape, kind, sheet }: {
               <span><MechanicalText interactive={!attack} text={titleCase(title)} /></span>
             </span>
           </RollTrigger></h3>
-          {simpleAttack && <strong className="play-attack-damage"><RollTrigger secondary roll={rollTitle} onRoll={rollBeast}>
-            {simpleAttack[2]}</RollTrigger></strong>}
+          {parsed?.damage && <span className="play-attack-damage"><RollTrigger secondary roll={rollTitle} onRoll={rollBeast}>
+            <strong>{parsed.damage}</strong></RollTrigger></span>}
           {casting && <div className="play-attack-checks" aria-label={t('Teste para Ações da fera', 'Beast Action Check')}>
             <RollTrigger secondary roll={rollTitle} onRoll={rollBeast}>
               {language === 'en' ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong>
             </RollTrigger>
           </div>}
-          {rule && <p className={simpleAttack ? 'play-attack-tags' : 'play-beast-action-text'}>
-            <MechanicalText text={simpleAttack?.[1] ?? rule} />
+          {parsed && parsed.qualifiers.length > 0 && <div className="play-attack-tags">
+            {parsed.qualifiers.map((qualifier) => <span key={qualifier}><MechanicalText text={qualifier} /></span>)}
+          </div>}
+          {(parsed ? parsed.effect : rule) && <p className="play-beast-action-text">
+            <MechanicalText text={parsed ? parsed.effect : rule} />
           </p>}
         </li>
       })}

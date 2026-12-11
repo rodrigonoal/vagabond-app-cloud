@@ -6,6 +6,7 @@ import { freeStartingItems } from '@vagabond/rulebook/gear'
 import type { GearItem, Metal, WeaponProfile, WeaponProperty } from '@vagabond/rulebook/gear'
 import { metalsEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems } from '@vagabond/rulebook/magic'
+import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
 import { check, skills } from './choices'
 import type { Decisions, Grip, IssueReporter, Purchase, Skill } from './choices'
 import type { deriveAbilities } from './abilities'
@@ -81,6 +82,14 @@ const decks = new Set(['playing-cards', 'marked-cards', 'tarot-cards'])
 export const isCardDeck = (id: string) => decks.has(id)
 
 export const isValuedSupply = (id: string) => id === 'materials' || id === 'ingredients'
+
+/** Alchemical flasks and bombs whose hit deals damage are thrown with the Glass Bottle profile and the item's damage die. */
+export function alchemicalWeapon(item: GearItem): WeaponProfile | undefined {
+  const damage = alchemyDamage[item.id]
+  const die = damage && !damage.trigger ? /^d(\d+)$/.exec(damage.dice) : null
+  const bottle = itemById.get('glass-bottle')?.weapon
+  return die && bottle ? { ...bottle, damage: Number(die[1]), die: true } : undefined
+}
 
 export const valuedSupplySlots = (value: number) => Math.floor(value / coinValues.gold)
 
@@ -219,6 +228,17 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       sources: [{ name: 'Personalizado', quantity: entry.quantity }] })
   }
 
+  // Cardistry: any deck attacks as a Dagger that uses the Cast Skill.
+  const cardistrySkill = abilities.countPerk('cardistry') > 0 ? abilities.castingSkill : undefined
+  for (const line of lines.values()) {
+    const thrown = alchemicalWeapon(line.item)
+    if (thrown) line.item = { ...line.item, weapon: thrown }
+  }
+  if (cardistrySkill) for (const line of lines.values()) {
+    if (!line.item.deck && !isCardDeck(line.item.id)) continue
+    line.item = { ...line.item, weapon: { skills: [cardistrySkill] as unknown as WeaponProfile['skills'], properties: ['keen', 'thrown'],
+      range: 'close', grip: '1h', damage: 4, die: true } }
+  }
   const getWorn = (key: string, kind: 'armor' | 'backpack' | 'clothing') => {
     const line = lines.get(key)
     if (key && (!line?.item[kind] || !line.carried)) issue('equipamento', kind, 'O item a vestir precisa estar na carga e ser do tipo indicado.', 'error')
@@ -344,7 +364,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   const gish = abilities.countPerk('gish') > 0
   const weaponFocus = canLearnSpells && equipped.find(({ line, copy }) => gish
-    || isRitualDagger(line, copy))
+    || isRitualDagger(line, copy) || (cardistrySkill && (line.item.deck || isCardDeck(line.item.id))))
   const weaponFocusLine = weaponFocus ? (isRitualDagger(weaponFocus.line, weaponFocus.copy) && ritualDagger
     ? { ...weaponFocus.line, item: ritualDagger.item } : weaponFocus.line) : undefined
   const focus = (harmonicResonance ? heldInstrument?.line : undefined) ?? heldFocus?.line ?? weaponFocusLine
@@ -377,6 +397,10 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
       Boolean(restrained), line.metal, akimbo, indestructible, rageBonus, ritualAttack(line, copy),
       isRitualDagger(line, copy) ? ritualDagger : undefined)),
+    // Cardistry: the deck held as Trinket also attacks.
+    ...(cardistrySkill && heldFocus?.line.item.weapon && !used.has(`${heldFocus.line.key}-1`)
+      ? [describeAttack(`${heldFocus.line.key}-1`, heldFocus.line.item.name, heldFocus.line.item.weapon, '1h', abilities, lines,
+        Boolean(restrained), heldFocus.line.metal, false, 0, rageBonus)] : []),
   ]
 
   const throwableAttacks = incapacitated ? [] : [...lines.values()].flatMap(line => {

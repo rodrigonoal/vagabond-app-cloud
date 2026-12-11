@@ -53,7 +53,7 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 
 .quick-dice-faces {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: .1rem;
   padding-block-end: .6rem;
   border-block-end: 1px solid var(--rule);
@@ -72,7 +72,7 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 .quick-dice-shape { inline-size: 2.35rem; block-size: 2.35rem; overflow: visible; }
 .quick-dice-shape path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .quick-dice-shape text { fill: currentColor; font: 800 10.5px/1 var(--sans); }
-.quick-dice-shape[data-sides='4'] text { font-size: 9.5px; }
+.quick-dice-shape:is([data-sides='3'], [data-sides='4']) text { font-size: 9.5px; }
 .quick-dice-shape:is([data-sides='10'], [data-sides='12'], [data-sides='20'], [data-sides='66']) text { font-size: 10px; letter-spacing: -.02em; }
 .quick-dice-faces button[aria-pressed='true'] .quick-dice-shape path { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); }
 

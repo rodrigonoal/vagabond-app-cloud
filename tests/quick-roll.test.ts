@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { attackDicePool, edgedTotal, quickDiceExplosionLimit, rollQuickDice } from '@vagabond/domain/quick-roll'
+import { beastAttackDamage, parseBeastAttack } from '../apps/web/src/sheet/beast-display'
 
 describe('rolador de dados da ficha e da Mesa', () => {
   it('mantém cada face e suas explosões na ordem em que saíram', () => {
@@ -41,6 +42,24 @@ describe('rolador de dados da ficha e da Mesa', () => {
     expect(attackDicePool('d4', { favor: true, extra: [{ sides: 4, count: 2 }] })).toEqual([
       { sides: 4, count: 3 }, { sides: 20, count: 1, edge: 'favor' },
     ])
+  })
+
+  it('rola só o dano principal de um ataque de fera, sem dados de efeitos adicionais', () => {
+    const rule = 'Ataque corpo a corpo · 4 (d8). Faça uma Resistência de Fortitude contra Enjoado ou sofra mais 4 (d8) e fique Enjoado (Cd8, Paralisado).'
+    expect(attackDicePool(beastAttackDamage(rule))).toEqual([{ sides: 8, count: 1 }, { sides: 20, count: 1 }])
+    expect(beastAttackDamage('Melee Attack · 9 (2d8) and pass [Endure] or become Sickened (Cd6, damage every minute).')).toBe('2d8')
+    expect(beastAttackDamage('Ataque corpo a corpo · 1 e Enjoado (Cd6 dias).')).toBe('')
+    expect(attackDicePool(beastAttackDamage('Ataque corpo a corpo · 1 (d3)'))).toEqual([{ sides: 3, count: 1 }, { sides: 20, count: 1 }])
+  })
+
+  it('separa dano, qualificadores e efeito das ações de fera', () => {
+    expect(parseBeastAttack('Ataque corpo a corpo · 1. Faça uma Resistência de Fortitude ou fique Enjoado (Cd6 dias).')).toEqual({
+      ranged: false, qualifiers: [], damage: '1', effect: 'Faça uma Resistência de Fortitude ou fique Enjoado (Cd6 dias).' })
+    expect(parseBeastAttack('Melee Attack, Near · 2 (d4) and pass [Endure] or become Sickened.')).toMatchObject({
+      qualifiers: ['Near'], damage: 'd4', effect: 'Pass [Endure] or become Sickened.' })
+    expect(parseBeastAttack('Ataque corpo a corpo · 7 (2d6)')).toMatchObject({ damage: '2d6', effect: '' })
+    expect(parseBeastAttack('Ataque corpo a corpo · Faça uma Resistência de Fortitude.')).toMatchObject({ damage: undefined })
+    expect(parseBeastAttack('Uiva e assusta.')).toBeNull()
   })
 
   it('soma ou subtrai o d6 de Vantagem ou Desvantagem de cada d20', () => {

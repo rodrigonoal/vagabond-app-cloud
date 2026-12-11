@@ -123,6 +123,31 @@ describe('Conjuração e equipamento em mãos', () => {
     expect(deriveCharacter(cardistry).gear).toMatchObject({ hands: 2, weaponSlots: 1, castingEquipment: { ready: true, focus: { key: 'playing-cards' } } })
   })
 
+  it('equipa qualquer baralho como arma arremessável com Cartomagia', () => {
+    const state: Decisions = { ...wizard, perks: { initial: { id: 'cardistry' } },
+      purchases: [{ id: 'tarot-cards', quantity: 1 }], weapons: [{ item: 'tarot-cards', copy: 1, grip: '1h' }] }
+    const { gear, castingSkill } = deriveCharacter(state)
+    expect(gear.castingEquipment).toMatchObject({ ready: true, focus: { key: 'tarot-cards' } })
+    const attack = gear.attacks.find(({ id }) => id === 'tarot-cards-1')
+    expect(attack).toMatchObject({ damage: 'd4', critic: 19, skills: [{ id: castingSkill }] })
+    expect(attack?.properties.map(({ id }) => id)).toEqual(['keen', 'thrown'])
+    expect(deriveCharacter({ ...state, perks: { initial: { id: 'resourceful' } } }).issues)
+      .toContainEqual(expect.objectContaining({ field: 'wielding', severity: 'error' }))
+    const held = deriveCharacter({ ...state, weapons: [], heldFocus: 'tarot-cards' }).gear
+    expect(held).toMatchObject({ hands: 1, castingEquipment: { ready: true, focus: { key: 'tarot-cards' } } })
+    expect(held.attacks.map(({ id }) => id)).toContain('tarot-cards-1')
+  })
+
+  it('equipa frascos e bombas alquímicos que causam dano como armas arremessáveis', () => {
+    const state: Decisions = { ...wizard, purchases: [{ id: 'alchemists-fire', quantity: 2 }, { id: 'potion-healing-i', quantity: 1 }],
+      weapons: [{ item: 'alchemists-fire', copy: 1, grip: '1h' }] }
+    const { gear, issues } = deriveCharacter(state)
+    expect(issues.filter(({ field }) => field === 'wielding')).toEqual([])
+    expect(gear.attacks.find(({ id }) => id === 'alchemists-fire-1')).toMatchObject({ damage: 'd6' })
+    expect(gear.attacks.find(({ id }) => id === 'alchemists-fire-1')?.properties.map(({ id }) => id)).toContain('thrown')
+    expect(gear.lines.find(({ key }) => key === 'potion-healing-i')?.item.weapon).toBeUndefined()
+  })
+
   it('aceita instrumentos com Ressonância harmônica e aplica o custo em mãos', () => {
     const state: Decisions = {
       ...wizard, pack: 'musician', purchases: [], heldFocus: 'lute', trainings: { 0: 'performance', 1: 'detect' },

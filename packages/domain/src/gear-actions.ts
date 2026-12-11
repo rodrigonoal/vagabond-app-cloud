@@ -70,6 +70,7 @@ export function handChoices(gear: Gear, loadout: Loadout, hand: Hand, itemKey?: 
   const weapons = gear.lines.flatMap((line) => {
     const ritual = gear.ritualDagger?.line === line ? gear.ritualDagger : undefined
     if (itemKey !== undefined && line.key !== itemKey && ritual?.key !== itemKey) return []
+    if (other && other.kind !== 'weapon' && other.line === line) return []
     const grips = weaponGrips(line.item)
     if (!grips.length || (line.equippedSlots ?? 0) + otherSlots > inventoryRules.equippedWeaponSlots) return []
     const copies = new Set([
@@ -83,7 +84,8 @@ export function handChoices(gear: Gear, loadout: Loadout, hand: Hand, itemKey?: 
         .filter((choice) => choice.hands <= allowedHands && (itemKey === undefined || handItemMatches(gear, choice, itemKey))))
   })
   const foci = other?.kind === 'focus' ? [] : (gear.castingEquipment?.focusOptions ?? [])
-    .filter(({ line, hands }) => !isMusicalInstrument(line.item) && hands <= allowedHands && (itemKey === undefined || line.key === itemKey))
+    .filter(({ line, hands }) => !isMusicalInstrument(line.item) && hands <= allowedHands && (itemKey === undefined || line.key === itemKey)
+      && (other?.kind !== 'weapon' || other.line !== line))
     .map((item) => heldItemChoice('focus', item))
   const instruments = other?.kind === 'instrument' ? [] : gear.instrumentOptions
     .filter(({ line, hands }) => hands <= allowedHands && (itemKey === undefined || line.key === itemKey))

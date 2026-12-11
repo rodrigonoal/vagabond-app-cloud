@@ -1,4 +1,4 @@
-export const quickDiceFaces = [4, 6, 8, 10, 12, 20, 66] as const
+export const quickDiceFaces = [3, 4, 6, 8, 10, 12, 20, 66] as const
 export type QuickDiceFace = typeof quickDiceFaces[number]
 /** Favor adds a d6 to each d20 Check and Hinder subtracts one; only a d20 can carry it. */
 export type QuickDiceEdge = 'favor' | 'hinder'

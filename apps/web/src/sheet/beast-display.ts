@@ -46,3 +46,29 @@ export function beastRuleText(line: string) {
   if (separator < 0) return { name: line, text: '' }
   return { name: line.slice(0, separator), text: line.slice(separator + 1).trim() }
 }
+
+/** Dice of a beast attack's primary damage, e.g. "2d8" from "Melee Attack · 9 (2d8) and pass [Endure]…"; rider dice are excluded. */
+export function beastAttackDamage(rule: string) {
+  return /·\s*\d+(?:\/\d+)?\s*\(([^)]+)\)/.exec(rule)?.[1] ?? ''
+}
+
+const attackKinds = /^(Ataque corpo a corpo|Melee Attack|Ataque à distância|Ranged Attack)\b,?\s*/i
+
+/**
+ * Splits a beast action such as "Ataque corpo a corpo, Próximo · 2 (d4). O alvo fica Contido…" into the parts a
+ * weapon attack row shows: damage (dice when listed, otherwise the flat value), qualifiers and the remaining effect.
+ */
+export function parseBeastAttack(rule: string) {
+  const kind = attackKinds.exec(rule)
+  if (!kind) return null
+  const [head, ...rest] = rule.split(' · ')
+  const body = rest.join(' · ')
+  const qualifiers = head.slice(kind[0].length).split(/,\s*/).filter(Boolean)
+  const damage = /^(\d+(?:\/\d+)?)(?:\s*\(([^)]+)\))?(?=[.,\s]|$)/.exec(body)
+  const effect = (damage ? body.slice(damage[0].length) : body).replace(/^\s*(?:[.,]|(?:e|and)\b)\s*/i, '').trim()
+  return {
+    ranged: /^(Ataque à distância|Ranged Attack)/i.test(kind[1]), qualifiers,
+    damage: damage ? damage[2] ?? damage[1] : undefined,
+    effect: effect && effect[0].toLocaleUpperCase() + effect.slice(1),
+  }
+}

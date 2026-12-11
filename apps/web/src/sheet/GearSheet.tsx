@@ -15,7 +15,7 @@ import { alchemyItems, alchemyUseRules } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { englishAlchemyUseRules } from '@vagabond/rulebook/magic-en'
 import { damageDie } from '@vagabond/domain/attack-dice'
-import { defaultPurchaseMaterialValue, itemById, itemKey, metalById, organicMaulId, preferredAttackSkill, rangeLimits } from '@vagabond/domain/gear'
+import { defaultPurchaseMaterialValue, isCardDeck, itemById, itemKey, metalById, organicMaulId, preferredAttackSkill, rangeLimits } from '@vagabond/domain/gear'
 import type { GearAttack } from '@vagabond/domain/gear'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
@@ -31,7 +31,7 @@ import { EquipmentReference as ItemText } from './EquipmentReference'
 import { InventoryShop } from './InventoryShop'
 import { InventoryEquipRepairs, InventoryItemGroups, InventoryItemRow } from './InventoryEquipControls'
 import { MechanicalText } from './MechanicalText'
-import { usePackMarkers, weaponArchetype } from './PackIndicators'
+import { CardDeck, usePackMarkers, weaponArchetype } from './PackIndicators'
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { RollTrigger } from './RollTrigger'
@@ -44,6 +44,7 @@ import { PlayBeastRules } from './PlayWildShape'
 import { PlayVisibilityDialog } from './PlayVisibilityDialog'
 import { HelperText } from './HelperText'
 import { alchemyDescription } from './FormulaText'
+import { functionCategoryMarker } from './identity-icons'
 import { archetypeIcons } from './ClassIndicators'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 
@@ -384,6 +385,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         const name = attackName(attack)
         const oil = gear.coating?.coated && attack.id === `${gear.coating.item}-${gear.coating.copy}` ? gear.coating.oil : undefined
         const oilFormula = oil && alchemyById.get(oil.id)
+        const thrownFormula = alchemyById.get(attack.id.replace(/-\d+$/, ''))
         const craft = attack.skills.find(({ id }) => id === 'craft')
         const brutal = attack.properties.some(({ id, active }) => id === 'vicious' && active)
         const roll = attack.mechanics.damage
@@ -402,8 +404,11 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         return <li key={attack.id} data-imbued={imbued || focusedSpells.length > 0 || undefined}>
           <h3><RollTrigger roll={play && rollLabel(name)} onRoll={() => openQuickDice(attackDicePool(attack.damage))}>
             <span className="marked-title play-attack-title">
-              {archetype && <span aria-hidden="true"><RuleMarkers full tooltips={false} markers={[{ icon: archetypeIcons[archetype], tone: archetype,
-                label: archetypeName ?? archetype }]} /></span>}
+              {thrownFormula ? <span aria-hidden="true"><RuleMarkers full tooltips={false} markers={[functionCategoryMarker('destruction', english)]} /></span>
+                : archetype ? <span aria-hidden="true"><RuleMarkers full tooltips={false} markers={[{ icon: archetypeIcons[archetype], tone: archetype,
+                label: archetypeName ?? archetype }]} /></span>
+                : isCardDeck(attack.id.replace(/-\d+$/, '')) && <span aria-hidden="true"><RuleMarkers full tooltips={false}
+                  markers={[{ icon: CardDeck, tone: 'card-deck', label: t('Baralho', 'Card deck') }]} /></span>}
               <span>{name}</span>
             </span>
           </RollTrigger></h3>
@@ -422,6 +427,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
               <Swords size={13} aria-hidden="true" />{t('Furtivo', 'Sneak')} +{sheet.sneakAttackDice}d4
             </button>}
             <span>{critical}</span>
+            {thrownFormula && <span>{t('Uso único', 'Single use')}</span>}
             {attack.properties.filter(({ id, active }) => id !== 'vicious' && !(id === 'keen' && active && attack.critic < 20)).map(({ id, active }) => <span key={id}>
               {properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}
             </span>)}
@@ -443,6 +449,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             <p>{range}{attack.grip && <> · {attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</>}</p>
             {craft && preferredAttackSkill(attack.skills)?.id !== 'craft' && <p>{t('Ofício', 'Craft')} <strong>{craft.difficulty ?? '—'}</strong></p>}
             {oilFormula && <p><MechanicalText text={alchemyDescription(oilFormula, english)} /></p>}
+            {thrownFormula && <p><MechanicalText text={alchemyDescription(thrownFormula, english)} /></p>}
             {attack.ritualDagger && <p><strong>{t('Lealdade', 'Loyalty')}</strong> · {attack.ritualDagger.bound
               ? t('A adaga volta à sua mão após um ataque de arremesso.', 'The dagger returns to your hand after a thrown attack.')
               : t('Vincule-se à adaga em um ritual de 10 minutos para ativar este poder.', 'Bond with the dagger in a 10-minute Ritual to activate this power.')}</p>}

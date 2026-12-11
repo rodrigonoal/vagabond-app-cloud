@@ -6,7 +6,7 @@ import { archetypeIcons } from './ClassIndicators'
 import { useT } from './language'
 import type { RuleMarker } from './RuleMarker'
 
-const CardDeck = createLucideIcon('CardDeck', [
+export const CardDeck = createLucideIcon('CardDeck', [
   ['path', { d: 'M5 18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10', key: 'back' }],
   ['rect', { x: 8, y: 5, width: 12, height: 16, rx: 2, key: 'front' }],
   ['path', { d: 'm14 9 2.5 4-2.5 4-2.5-4Z', key: 'diamond' }],
