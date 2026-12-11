@@ -18,23 +18,21 @@ export default defineConfig(({ mode, command }) => ({
       injectTo: 'head',
       children: `(() => {
         let mode = 'light';
-        ${server?.config.env.VITE_LOCAL_ODYSSEY_PORT ? `
-          const query = new URLSearchParams(location.search);
-          const localOdyssey = location.port === ${JSON.stringify(server.config.env.VITE_LOCAL_ODYSSEY_PORT)}
-            && !['odyssey', '${neutralOwlParam}', 'owl-surfaces', 'neutral-owl-components'].some(name => query.has(name));
-          if (localOdyssey) {
-            document.documentElement.dataset.odysseyDefault = 'night';
-            mode = 'dark';
-          }
-        ` : ''}
+        const query = new URLSearchParams(location.search);
+        // Night RPG is the product theme (dark by default). Development servers on other ports keep the previews opt-in.
+        const localOdyssey = ${command === 'serve' && !server?.config.env.VITE_LOCAL_ODYSSEY_PORT ? 'false' : command === 'serve'
+          ? `location.port === ${JSON.stringify(server?.config.env.VITE_LOCAL_ODYSSEY_PORT)}` : 'true'}
+          && !['odyssey', '${neutralOwlParam}', 'owl-surfaces', 'neutral-owl-components'].some(name => query.has(name));
+        if (localOdyssey) {
+          document.documentElement.dataset.odysseyDefault = 'night';
+          mode = 'dark';
+        }
         try {
           const saved = localStorage.getItem('${colorModeKey}') ?? localStorage.getItem('${legacyGmColorModeKey}');
           if (saved !== null) mode = saved === 'dark' ? 'dark' : 'light';
         } catch { /* Storage can be blocked; keep the default mode. */ }
         let canvas = ${JSON.stringify({ light: paletteByMode.light.background, dark: paletteByMode.dark.background })}[mode];
-        ${server?.config.env.VITE_LOCAL_ODYSSEY_PORT ? `
-          if (localOdyssey && !location.hash.startsWith('#gm-apresentacao')) canvas = mode === 'dark' ? '${nightRpgPalette.background}' : '${nightRpgLightPalette.background}';
-        ` : ''}
+        if (localOdyssey && !location.hash.startsWith('#gm-apresentacao')) canvas = mode === 'dark' ? '${nightRpgPalette.background}' : '${nightRpgLightPalette.background}';
         ${command === 'serve' ? `
           const candidates = ${JSON.stringify(Object.entries(neutralOwlPalettes).map(([name, p]) => [name, { light: p.light.background, dark: p.dark.background }]))};
           const candidate = new URLSearchParams(location.search).get('${neutralOwlParam}');

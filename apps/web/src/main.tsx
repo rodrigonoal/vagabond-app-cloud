@@ -7,6 +7,7 @@ import '@fontsource/source-sans-3/latin-600.css'
 import '@fontsource/source-sans-3/latin-700.css'
 import './index.css'
 import './sheet/redesign.css'
+import './sheet/night-rpg.css'
 import { SheetTheme } from './sheet/theme'
 import { gmPresentationId } from '@vagabond/domain/gm-presentation-route'
 import { colorMode, subscribeColorMode } from './sheet/color-mode'
@@ -21,12 +22,13 @@ const loadApp = () => import('./App')
 const DeferredApp = lazy(loadApp)
 const Showcase = import.meta.env.DEV ? lazy(() => import('./sheet/NeutralOwlShowcase')) : null
 const SurfacePreview = import.meta.env.DEV ? lazy(() => import('./sheet/NeutralOwlSurfacesPreview')) : null
-const OdysseyPreview = import.meta.env.DEV ? lazy(() => import('./sheet/OdysseyPreview')) : null
+const OdysseyPreview = lazy(() => import('./sheet/OdysseyPreview'))
 const showComponents = import.meta.env.DEV && new URLSearchParams(location.search).has('neutral-owl-components')
 const showSurfaces = import.meta.env.DEV && new URLSearchParams(location.search).has('owl-surfaces')
+// Night RPG is the product theme. In development, ?odyssey=… (or a Neutral Owl preview) selects another candidate.
 const odyssey = import.meta.env.DEV
   ? getOdysseyCandidate(location.search) ?? (document.documentElement.dataset.odysseyDefault === 'night' ? 'night' : null)
-  : null
+  : 'night'
 const subscribeHash = (change: () => void) => {
   window.addEventListener('hashchange', change)
   return () => window.removeEventListener('hashchange', change)
@@ -41,7 +43,7 @@ function LocalApplication({ App = DeferredApp, failed }: { App?: ComponentType; 
     return isNeutralOwlCandidate(value) ? value : null
   })
   const presentation = gmPresentationId(route)
-  const odysseyActive = import.meta.env.DEV && odyssey && odyssey !== 'baseline'
+  const odysseyActive = odyssey && odyssey !== 'baseline'
     && (mode === 'dark' || odyssey === 'night') && !showComponents && !isPresentationRoute(route) ? odyssey : null
   const palette = odysseyActive ? odysseyActive === 'night' ? mode === 'dark' ? nightRpgPalette : nightRpgLightPalette : odysseyPalette
     : import.meta.env.DEV && !odyssey && candidate ? neutralOwlPalettes[candidate][mode] : undefined

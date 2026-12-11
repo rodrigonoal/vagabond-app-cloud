@@ -6,7 +6,7 @@ let memory: ColorMode | undefined
 
 function colorMode(): ColorMode {
   if (memory) return memory
-  const defaultMode = import.meta.env?.DEV && document.documentElement.dataset.odysseyDefault ? 'dark' : 'light'
+  const defaultMode = document.documentElement.dataset.odysseyDefault ? 'dark' : 'light'
   try {
     const saved = localStorage.getItem(colorModeKey) ?? localStorage.getItem(legacyGmColorModeKey)
     return saved === null ? defaultMode : saved === 'dark' ? 'dark' : 'light'
