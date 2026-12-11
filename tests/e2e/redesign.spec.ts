@@ -409,8 +409,9 @@ test.describe('conjurador no celular', () => {
 		const attackTop = await page
 			.locator('#combate')
 			.evaluate((element) => element.getBoundingClientRect().top);
-		expect(savesTop).toBeLessThan(attackTop);
-	expect(skillTop).toBeLessThan(spellTop);
+		expect(attackTop).toBeLessThan(spellTop);
+		expect(spellTop).toBeLessThan(savesTop);
+		expect(savesTop).toBeLessThan(skillTop);
 		expect(
 			await page.evaluate(() => document.documentElement.scrollWidth),
 		).toBe(390);

@@ -1,4 +1,5 @@
-import { Dices, Eraser, Star } from 'lucide-react'
+import { Dices, Eraser, Info, Star } from 'lucide-react'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import classReference from '@vagabond/rulebook/class-reference.json' with { type: 'json' }
 import { perkTitles, titleCase, traitTitles } from '@vagabond/rulebook/editorial-names'
 import { ancestryDie, classDie, rollAncestry, rollClass, rolledAncestry, rolledClass } from '@vagabond/rulebook/creation-rolls'
@@ -16,7 +17,7 @@ import type { Decisions, Issue, PerkDecision, Skill, Stat } from '@vagabond/doma
 import { ancestryTrainingSkills, perkById, perkRequirementsForSlot } from '@vagabond/domain/abilities'
 import { jesterPaths } from '@vagabond/domain/progress'
 import { EditorSection, RandomSelectField, SelectField, TextBlocks } from './controls'
-import { HelperText } from './HelperText'
+import { ClickOnlyHelp, HelperText } from './HelperText'
 import { assignedSpellIds, SpellPicker } from './SpellPicker'
 import { MechanicalText } from './MechanicalText'
 import { perkAcquisition, perkRequirementText, perkSourceText } from './perk-text'
@@ -273,6 +274,7 @@ export function Training({ state, sheet, change }: SheetProps) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
+  const touchHelp = useMediaQuery('(max-width: 70rem) and (hover: none)')
   const count = sheet.trainingCount ?? 0
   const classTrainingSlots = Array.from({ length: sheet.heroClass?.extraTrainings ?? 0 }, (_, index) => index)
   const options = skillOptions(english)
@@ -325,14 +327,13 @@ export function Training({ state, sheet, change }: SheetProps) {
     const sourceText = sources.map((source) => source === 'Razão' ? t('Escolha de Razão', 'Reason choice')
       : english ? englishSource(source) : source).join(', ')
     const description = skillHelpText(language, id, text)
-    return <tr key={id}>
-      <td><HelperText focusVisibleOnly interactive={false} hoverDelay={ruleHintHoverDelay} text={<>
-        <p><MechanicalText interactive={false} text={description} /></p>
-        {socialCrit !== undefined && <p><MechanicalText interactive={false} text={t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} /> · {socialCrit}+</p>}
-        {id === 'craft' && <p><MechanicalText interactive={false} text={t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} /> · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}. {t('Use ferramentas ou um ambiente adequado e materiais no valor de pelo menos metade do valor dos itens.', 'Use suitable tools or a workspace and materials worth at least half the value of the items.')}</p>}
-        <p><small><MechanicalText interactive={false} text={`${t('Atributo', 'Stat')}: ${(english ? englishStats : stats)[stat]}${sourceText ? ` · ${t('Treinamento', 'Training')}: ${sourceText}` : ''}`} /></small></p>
-      </>}>
-        <label className="skill-training-option">
+    const help = <>
+      <p><MechanicalText interactive={false} text={description} /></p>
+      {socialCrit !== undefined && <p><MechanicalText interactive={false} text={t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} /> · {socialCrit}+</p>}
+      {id === 'craft' && <p><MechanicalText interactive={false} text={t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} /> · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}. {t('Use ferramentas ou um ambiente adequado e materiais no valor de pelo menos metade do valor dos itens.', 'Use suitable tools or a workspace and materials worth at least half the value of the items.')}</p>}
+      <p><small><MechanicalText interactive={false} text={`${t('Atributo', 'Stat')}: ${(english ? englishStats : stats)[stat]}${sourceText ? ` · ${t('Treinamento', 'Training')}: ${sourceText}` : ''}`} /></small></p>
+    </>
+    const training = <label className="skill-training-option">
           <span className="skill-training-star">
             <input type="checkbox" value={id} checked={trained}
               disabled={granted || (!trained && openClassSlot === undefined && !openAncestrySlot && openSlot === undefined)}
@@ -355,8 +356,20 @@ export function Training({ state, sheet, change }: SheetProps) {
           </span>
           <SkillLabel name={name} stat={stat} trained={trained} emphasized showTraining={false} />
         </label>
-      </HelperText></td>
-      <td>{difficulty ?? '—'}</td>
+    return <tr key={id}>
+      <td>{touchHelp ? training : <HelperText focusVisibleOnly interactive={false} hoverDelay={ruleHintHoverDelay} text={help}>
+        {training}
+      </HelperText>}</td>
+      <td>{touchHelp ? <div className="skill-training-detail">
+        <span>{difficulty ?? '—'}</span>
+        <ClickOnlyHelp>
+          <HelperText text={help} interactive={false}>
+            <button type="button" className="icon-action" aria-label={t(`Regras de ${name}`, `Rules for ${name}`)}>
+              <Info size={16} aria-hidden="true" />
+            </button>
+          </HelperText>
+        </ClickOnlyHelp>
+      </div> : difficulty ?? '—'}</td>
     </tr>
   })
   const midpoint = Math.ceil(rows.length / 2)

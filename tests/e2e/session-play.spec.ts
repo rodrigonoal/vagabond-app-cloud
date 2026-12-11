@@ -1646,8 +1646,8 @@ for (const { ancestry, choice, spell, title, resistance } of ancestralSpells) {
 
       const edit = page.getByRole('button', { name: 'Editar', exact: true })
       const saveAndPlay = async () => {
-        await page.getByRole('button', { name: 'Jogar', exact: true }).click()
-        await page.getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
+        await page.locator('.sheet-mode').getByRole('button', { name: /^(Jogar|Salvar e jogar)$/ }).click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
       }
       await edit.click()
       await chooseCatalog(page, 'ancestry', ancestry)
@@ -1814,8 +1814,8 @@ for (const { width, height, touch } of layouts) {
       const stats = sheet.locator('#atributos-jogo')
       await expect(stats.locator('dl')).toBeHidden()
       if (touch) {
-        const positions = await Promise.all(['recursos-jogo', 'resistencias-jogo', 'combate', 'pericias-jogo',
-          'magia-jogo', 'habilidades-jogo', 'atributos-jogo', 'inventario-jogo'].map(position))
+        const positions = await Promise.all(['recursos-jogo', 'combate', 'magia-jogo', 'habilidades-jogo',
+          'resistencias-jogo', 'pericias-jogo', 'inventario-jogo', 'atributos-jogo'].map(position))
         expect(positions.map(({ left }) => left)).toEqual(Array(8).fill(positions[0].left))
         expect(positions.map(({ top }) => top)).toEqual(positions.map(({ top }) => top).sort((a, b) => a - b))
         await expect(skillsList).toBeHidden()
@@ -1837,7 +1837,7 @@ for (const { width, height, touch } of layouts) {
         expect(resources.right).toBeLessThan(saves.left)
         expect(inventory.left).toBe(attacks.left)
         expect(inventory.top).toBeGreaterThan(attacks.bottom)
-        await expect(board.locator('[data-play-panel="attacks"] + [data-play-panel="inventory"]:last-child > #inventario-jogo')).toBeVisible()
+        await expect(board.locator('[data-play-panel="inventory"]:last-child > #inventario-jogo')).toBeVisible()
         expect(spells.left).toBe(traits.left)
         if (wide) expect(spells.left).toBeGreaterThan(saves.right)
         else expect(spells.left).toBe(saves.left)
@@ -1847,7 +1847,7 @@ for (const { width, height, touch } of layouts) {
         expect(await position('habilidades-jogo')).toEqual(traits)
         expect(await position('pericias-jogo')).toEqual(skills)
         expect(await position('combate')).toEqual(attacks)
-        await skillsList.locator('.play-skill-help').first().hover()
+        await skillsList.locator('.play-skill-help').first().click()
         await expect(page.getByRole('tooltip')).toContainText('usar escudos')
         expect(await position('pericias-jogo')).toEqual(skills)
         expect(await position('inventario-jogo')).toEqual(expandedInventory)

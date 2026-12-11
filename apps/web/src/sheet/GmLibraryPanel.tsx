@@ -5,6 +5,7 @@ import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { X } from 'lucide-react'
+import { useDialogViewport } from './dialog-viewport'
 import { gmCompactQuery } from './gm-compact'
 import { useT } from './language'
 
@@ -12,7 +13,9 @@ export function GmLibraryPanel({ title, close, children }: { title?: string; clo
   const t = useT()
   const heading = useId()
   const fullScreen = useMediaQuery(gmCompactQuery)
-  return <Dialog open={Boolean(title)} fullScreen={fullScreen} onClose={close} aria-labelledby={heading} className="reference-dialog gm-library-dialog">
+  const viewportStyle = useDialogViewport(fullScreen && Boolean(title))
+  return <Dialog open={Boolean(title)} fullScreen={fullScreen} onClose={close} aria-labelledby={heading}
+    style={viewportStyle} className="reference-dialog gm-library-dialog">
     <DialogTitle component="div" id={`${heading}-header`} className="reference-dialog-title">
       <h2 id={heading}>{title}</h2>
       <button key={title} type="button" className="icon-action" aria-label={t('Fechar descrição', 'Close description')} autoFocus onClick={close}>

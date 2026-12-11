@@ -9,6 +9,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
+import { useDialogViewport } from './dialog-viewport'
 import { gmCompactQuery } from './gm-compact'
 import { alchemyItems, alchemyItemUse, spells } from '@vagabond/rulebook/magic'
 import type { AlchemyKind } from '@vagabond/rulebook/magic'
@@ -183,6 +184,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const filtersId = useId()
   const creatureUseHelp = useId()
   const fullScreen = useMediaQuery(gmCompactQuery)
+  const readerViewport = useDialogViewport(fullScreen && Boolean(detail))
   useEffect(() => { setDetail(undefined) }, [catalog, language])
   useEffect(() => { setShowFilters(false) }, [catalog])
   useEffect(() => {
@@ -431,7 +433,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           open={(markers) => setDetail({ title, markers, content: <AncestryReference entry={entry} /> })} />
       })}
     </ul>}
-    <Dialog open={Boolean(detail)} fullScreen={fullScreen} aria-labelledby={detailTitle}
+    <Dialog open={Boolean(detail)} fullScreen={fullScreen} aria-labelledby={detailTitle} style={readerViewport}
       className="reference-dialog" onClose={() => setDetail(undefined)}>
       <DialogTitle component="div" id={`${detailTitle}-header`} className="reference-dialog-title">
         <h2 id={detailTitle}>{detail?.title}</h2>

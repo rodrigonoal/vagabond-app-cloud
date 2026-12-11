@@ -1,7 +1,41 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentProps, DragEvent, KeyboardEvent, ReactNode } from 'react'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import type { PlayColumns, PlayPanelId } from '@vagabond/domain/play-layout'
 import { useT } from './language'
+
+const desktopQuery = '(min-width: 48rem) and (hover: hover)'
+const wideQuery = '(min-width: 90rem)'
+
+export function usePlayViewport() {
+  const desktop = useMediaQuery(desktopQuery)
+  const wide = useMediaQuery(wideQuery)
+  const next = desktop ? wide ? 'wide' : 'compact' : 'mobile'
+  const [layout, setLayout] = useState(next)
+
+  useLayoutEffect(() => {
+    if (layout === next) return
+    const body = document.body
+    if (body.style.overflow !== 'hidden') {
+      setLayout(next)
+      return
+    }
+
+    // A modal's scroll lock can move WebKit across a breakpoint. Hold the mounted panels until the modal releases it.
+    const observer = new MutationObserver(() => {
+      if (body.style.overflow === 'hidden') return
+      const current = window.matchMedia(desktopQuery).matches
+        ? window.matchMedia(wideQuery).matches ? 'wide' : 'compact'
+        : 'mobile'
+      setLayout(current)
+      observer.disconnect()
+    })
+    observer.observe(body, { attributes: true, attributeFilter: ['style'] })
+    return () => observer.disconnect()
+  }, [layout, next])
+
+  return layout
+}
 
 type GripProps = Pick<ComponentProps<'h2'>, 'draggable' | 'tabIndex' | 'title' | 'aria-description' | 'onDragStart' | 'onDragEnd' | 'onKeyDown'>
 const GripContext = createContext<{ titleId: string; props: GripProps } | undefined>(undefined)

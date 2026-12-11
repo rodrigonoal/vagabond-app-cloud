@@ -486,7 +486,9 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         <div className="play-attack-checks"><RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)}
           onRoll={rollBreath}>{breathCheck}</RollTrigger></div>
         {onTrackingChange && expandAttack('natural-breath', naturalName)}
-        <p className="play-attack-tags">{breathRange}</p>
+        <p className="play-attack-tags">{breathRange}
+          {breathLocked && <span className="play-breath-status">{t(' · Sopro por preparar', ' · Breath unprepared')}</span>}
+        </p>
         {onTrackingChange && <div className="play-attack-details" id={detailsId('natural-breath')} hidden={!expanded.includes('natural-breath')}>
           <p>{t('Use uma Ação para preparar. Para exalar num turno posterior da mesma Cena, use sua Ação ou abra mão do Movimento.',
             'Use an Action to prepare. To exhale on a later Turn in the same Scene, use your Action or skip your Move.')}</p>

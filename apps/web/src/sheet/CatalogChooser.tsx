@@ -4,6 +4,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { ArrowLeft, BookOpen, Check, Dices, Lock, Pencil, Search } from 'lucide-react'
 import { CatalogFilterToolbar } from './CatalogFilterToolbar'
 import { contains } from './controls'
+import { gmCompactQuery } from './gm-compact'
 import { useLanguage, useT } from './language'
 import { PlayDialog } from './PlayDialog'
 import type { RuleMarker } from './RuleMarker'
@@ -30,6 +31,12 @@ export type CatalogChoice = {
 }
 
 const splitQuery = '(min-width: 75rem) and (min-height: 40rem)'
+
+function catalogScrollRegion(results: HTMLElement) {
+  const regions = [results, results.closest<HTMLElement>('.catalog-chooser-browse'),
+    results.closest<HTMLElement>('.MuiDialogContent-root')]
+  return regions.find((region) => region && /^(auto|scroll)$/.test(getComputedStyle(region).overflowY)) ?? results
+}
 
 type FilterGroup = 'suggested' | 'identity' | 'traits' | 'type' | 'combat' | 'casting' | 'weapons' | 'protection' | 'gear' | 'damage' | 'effect' | 'other'
 const groupOrder: FilterGroup[] = ['suggested', 'identity', 'traits', 'type', 'combat', 'casting', 'weapons', 'protection', 'gear', 'damage', 'effect', 'other']
@@ -82,6 +89,7 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<string[]>([])
   const [inspectedId, setInspectedId] = useState<string>()
+  const compact = useMediaQuery(gmCompactQuery)
   // Wide screens compare options side by side; narrower ones open the details in place of the list.
   const split = useMediaQuery(splitQuery)
   const results = useRef<HTMLDivElement>(null)
@@ -123,7 +131,7 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
     if (reading || !returnTo.current || !results.current) return
     const { id, scroll } = returnTo.current
     returnTo.current = undefined
-    results.current.scrollTop = scroll
+    catalogScrollRegion(results.current).scrollTop = scroll
     results.current.querySelector<HTMLElement>(`[data-choice-id="${CSS.escape(id)}"] .reference-card-read`)?.focus({ preventScroll: true })
   }, [reading])
 
@@ -133,7 +141,9 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
     setInspectedId(undefined)
   }
   const read = (choice: CatalogChoice) => {
-    if (!split) returnTo.current = { id: choice.id, scroll: results.current?.scrollTop ?? 0 }
+    if (!split && results.current) {
+      returnTo.current = { id: choice.id, scroll: catalogScrollRegion(results.current).scrollTop }
+    }
     setInspectedId(choice.id)
   }
   const openDialog = () => { setInspectedId(split ? value || undefined : undefined); setOpen(true) }
@@ -171,7 +181,8 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
         <div className="catalog-chooser-browse" hidden={Boolean(reading)}>
           <div className="catalog-chooser-tools">
             <p className="sr-only" id={`${id}-hint`}>{t('Clique numa opção para ler as regras antes de escolher.', 'Click an option to read its rules before choosing.')}</p>
-            <CatalogFilterToolbar id={id} query={query} onQuery={setQuery} groups={groups.map(({ group, chips }) => ({ id: group, label: groupLabels[group], options: chips }))}
+            <CatalogFilterToolbar id={id} query={query} onQuery={setQuery} collapsible={compact}
+              groups={groups.map(({ group, chips }) => ({ id: group, label: groupLabels[group], options: chips }))}
               filters={filters} onFilters={setFilters} shown={visible.length} total={choices.length} />
           </div>
           <div className="catalog-chooser-results" ref={results}>

@@ -72,7 +72,7 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
   return <>
     <Button type="button" variant="outlined" aria-haspopup="dialog" onClick={() => setOpen(true)}
       startIcon={<Upload size={17} aria-hidden="true" />}>{title}</Button>
-    <PlayDialog title={title} open={open} onClose={close} footer={<>
+    <PlayDialog title={title} open={open} onClose={close} className="sheet-import-dialog" footer={<>
       <Button onClick={close}>{t('Cancelar', 'Cancel')}</Button>
       <Button variant="contained" disabled={!selected || loading} onClick={confirm}>
         {replace ? t('Substituir ficha', 'Replace sheet') : t('Confirmar importação', 'Confirm import')}

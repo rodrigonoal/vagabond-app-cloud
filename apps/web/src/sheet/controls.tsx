@@ -211,7 +211,9 @@ export function EditorSection({ issues, blocked, ...props }: Omit<ComponentProps
   return <Section {...props} complete={!blocked && !issues.some(({ area }) => area === props.id)} />
 }
 
-export function SectionJump({ label, links }: { label: string; links: readonly (readonly string[])[] }) {
+export function SectionJump({ label, links, updateLocation = true }: {
+  label: string; links: readonly (readonly string[])[]; updateLocation?: boolean
+}) {
   return <label className="field section-jump">
     <span className="sr-only">{label}</span>
     <select value="" onChange={(event) => {
@@ -221,7 +223,7 @@ export function SectionJump({ label, links }: { label: string; links: readonly (
       if (section instanceof HTMLDetailsElement) section.open = true
       const target = section.querySelector<HTMLElement>('h2, :scope > summary') ?? section
       if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1
-      window.location.hash = id
+      if (updateLocation) window.location.hash = id
       target.focus({ preventScroll: true })
       section.scrollIntoView()
     }}>

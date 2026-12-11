@@ -11,6 +11,10 @@
 }
 .gm-session-tool-body > .gm-panel { margin-block: .5rem 0; }
 .gm-session-dialog .MuiDialog-paper { max-inline-size: min(46rem, calc(100% - 1rem)); }
+.gm-session-dialog[data-compact] :is(.gm-workspace-tabs, .gm-session-tool-body) :is(.gm-button, .icon-action, .gm-clock-segments button) {
+  min-block-size: 44px;
+}
+.gm-session-dialog[data-compact] .gm-session-tool-body :is(.icon-action, .gm-clock-segments button) { min-inline-size: 44px; }
 .gm-linked-sheet-dialog .MuiDialog-paper { max-inline-size: min(70rem, calc(100% - 1rem)); }
 .gm-inspector-empty { color: var(--muted); line-height: 1.4; }
 .gm-turn-count { padding-inline: .12rem; color: var(--muted); font-weight: 650; }

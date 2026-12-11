@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
-import { Check, ChevronDown, Search, X } from 'lucide-react'
+import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useT } from './language'
 import type { RuleMarker } from './RuleMarker'
 import { RuleMarkers } from './RuleMarker'
@@ -21,13 +21,14 @@ function FilterIcon({ marker }: { marker: RuleMarker }) {
  * Shared toolbar for catalog selection dialogs: search, one compact multi-select menu per filter group, and the
  * active filters as removable chips on the status line. Grouping and matching stay with the caller.
  */
-export function CatalogFilterToolbar({ id, query, onQuery, groups, filters, onFilters, shown, total }: {
+export function CatalogFilterToolbar({ id, query, onQuery, groups, filters, onFilters, shown, total, collapsible }: {
   id: string; query: string; onQuery: (query: string) => void
   groups: FilterGroupOptions[]; filters: string[]; onFilters: (filters: string[]) => void
-  shown: number; total: number
+  shown: number; total: number; collapsible: boolean
 }) {
   const t = useT()
   const [open, setOpen] = useState<string>()
+  const [expanded, setExpanded] = useState(false)
   const anchors = useRef(new Map<string, HTMLButtonElement>())
   const statusRef = useRef<HTMLDivElement>(null)
   const refined = Boolean(query.trim()) || filters.length > 0
@@ -50,10 +51,17 @@ export function CatalogFilterToolbar({ id, query, onQuery, groups, filters, onFi
       <label className="field catalog-chooser-search">
         <span className="sr-only">{t('Buscar', 'Search')}</span>
         <Search size={16} aria-hidden="true" />
-        <input id={`${id}-search`} type="search" value={query} placeholder={t('Buscar por nome ou efeito', 'Search by name or effect')}
+        <input id={`${id}-search`} type="search" value={query}
+          placeholder={collapsible ? t('Buscar opções', 'Search options') : t('Buscar por nome ou efeito', 'Search by name or effect')}
           onChange={(event) => onQuery(event.target.value)} />
       </label>
-      {groups.length > 0 && <div className="catalog-filter-menus" role="group" aria-label={t('Filtros', 'Filters')}>
+      {collapsible && groups.length > 0 && <button className="catalog-filter-menu catalog-filter-disclosure" type="button"
+        aria-expanded={expanded} aria-controls={`${id}-filter-groups`} onClick={() => setExpanded(!expanded)}>
+        <SlidersHorizontal size={16} aria-hidden="true" />{t('Filtros', 'Filters')}
+        {filters.length > 0 && <span className="catalog-filter-count">{filters.length}</span>}
+      </button>}
+      {groups.length > 0 && <div className="catalog-filter-menus" id={`${id}-filter-groups`}
+        hidden={collapsible && !expanded} role="group" aria-label={t('Filtros', 'Filters')}>
         {groups.map((group) => {
           const active = group.options.filter(({ marker }) => filters.includes(marker.label)).length
           return <button key={group.id} type="button" className="catalog-filter-menu" data-active={active > 0 || undefined}

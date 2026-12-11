@@ -13,6 +13,8 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, ClipboardList, Cloud, FolderOpen, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
 import { SiteHeader } from './sheet/SiteHeader'
 import { ThemeToggle } from './sheet/ThemeToggle'
+import { useDialogViewport } from './sheet/dialog-viewport'
+import { gmCompactQuery } from './sheet/gm-compact'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { noWornClothing } from '@vagabond/domain/gear'
 import { startingPackLoadout } from '@vagabond/domain/gear-actions'
@@ -41,7 +43,7 @@ import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
 import { ClickOnlyHelp, HelperText } from './sheet/HelperText'
 import { ImportBackup } from './sheet/ImportBackup'
-import { focusIssue, Section } from './sheet/controls'
+import { focusIssue, Section, SectionJump } from './sheet/controls'
 import { LanguageContext, translate, useLanguage, useT } from './sheet/language'
 import type { Language } from './sheet/language'
 import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet/PeopleSheet'
@@ -61,7 +63,7 @@ import type { SaveId } from './sheet/save-icons'
 import type { SpeedScale } from './sheet/speed-icons'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayAlchemy, PlayAttributes, PlayMagic, PlaySkills, PlayTraits } from './sheet/PlayDetails'
-import { PlayDesktopGrid } from './sheet/PlayDesktopGrid'
+import { PlayDesktopGrid, usePlayViewport } from './sheet/PlayDesktopGrid'
 import { PlayDialog } from './sheet/PlayDialog'
 import { PlayResources } from './sheet/PlayResources'
 import { PlayHex } from './sheet/PlayHex'
@@ -542,7 +544,7 @@ const playColumns = {
     ['saves', 'traits', 'spells', 'attributes', 'formulas'],
   ],
   mobile: [
-    ['resources', 'saves', 'attacks', 'creatures', 'skills', 'spells', 'traits', 'attributes', 'inventory', 'formulas'],
+    ['resources', 'attacks', 'spells', 'traits', 'formulas', 'saves', 'skills', 'creatures', 'inventory', 'attributes'],
   ],
 } as const
 
@@ -559,13 +561,30 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, calculatorB
   hasMagic: boolean; change?: SheetProps['change']; openCalculator?: (spellId?: string) => void; calculatorBlocker?: string; enableTransfiguration?: boolean
   stacked?: boolean; confirmResourceSteps?: boolean; showLuckRest?: boolean
 }) {
-  const desktopViewport = useMediaQuery('(min-width: 48rem) and (hover: hover)')
-  const desktop = desktopViewport && !stacked
-  const wide = useMediaQuery('(min-width: 90rem)')
-  const desktopSize = wide ? 'wide' : 'compact'
+  const t = useT()
+  const viewportLayout = usePlayViewport()
+  const desktop = viewportLayout !== 'mobile' && !stacked
+  const desktopSize = viewportLayout === 'wide' ? 'wide' : 'compact'
   const [focusRequest, setFocusRequest] = useState<FocusRequest>()
   const [registeringCompanion, setRegisteringCompanion] = useState(false)
   const layout = stacked ? 'solo' : desktop ? desktopSize : 'mobile'
+  const sectionLinks: [string, string][] = [
+    [playTitleIds.resources, t('Recursos', 'Resources')],
+    [playTitleIds.conditions, t('Estados', 'Conditions')],
+    [playTitleIds.attacks, t('Ataques', 'Attacks')],
+  ]
+  if (hasMagic) sectionLinks.push([playTitleIds.spells, t('Feitiços', 'Spells')])
+  if (sheet.traits.length || sheet.features.length || sheet.perks.length) {
+    sectionLinks.push([playTitleIds.traits, t('Habilidades', 'Perks')])
+  }
+  if (sheet.formulas.length) sectionLinks.push([playTitleIds.formulas, t('Fórmulas alquímicas', 'Alchemical formulas')])
+  sectionLinks.push(
+    [playTitleIds.speeds, t('Velocidades', 'Speeds')],
+    [playTitleIds.saves, t('Resistências', 'Saves')],
+    [playTitleIds.skills, t('Perícias', 'Skills')],
+    [playTitleIds.inventory, t('Inventário', 'Inventory')],
+    [playTitleIds.attributes, t('Atributos', 'Attributes')],
+  )
   const props = { state, sheet, change }
   const shape = stacked ? undefined : activeDruidForm(sheet, state.tracking)
   const recoveryActions = !stacked && !!change
@@ -625,6 +644,9 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, calculatorB
       </div> : traits,
     }
     return <div className="play-board" data-magic={hasMagic} data-layout={layout}>
+      {layout === 'mobile' && change && <nav className="play-section-navigation" aria-label={t('Seções da ficha', 'Sheet sections')}>
+        <SectionJump label={t('Ir para seção', 'Jump to section')} links={sectionLinks} updateLocation={false} />
+      </nav>}
       {layout === 'solo' && <div className="solo-sheet-resources">{resources}</div>}
       {layout === 'wide' || layout === 'compact' ? <PlayDesktopGrid key={layout} panels={sections} titleIds={playTitleIds}
         columns={savedColumns ?? defaultColumns} onChange={change ? saveColumns : undefined}
@@ -741,12 +763,15 @@ export default function App() {
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const [calculatorRequest, setCalculatorRequest] = useState<{ spellId: string }>()
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
+  const compactViewport = useMediaQuery(gmCompactQuery)
   const navWidth = gm ? (gmView || heroesVisible ? 74 : 66) : cloudAccount || deskAccess ? 57 : 50
-  const compactMasthead = useMediaQuery(`(width < ${gm ? 56 : 46}rem)`)
+  const narrowMasthead = useMediaQuery(`(width < ${gm ? 56 : 46}rem)`)
+  const compactMasthead = narrowMasthead || compactViewport
   const stackedMasthead = useMediaQuery(`(width < ${navWidth}rem)`) && !compactMasthead
   useEffect(() => { if (!compactMasthead) setMenuOpen(false) }, [compactMasthead])
   useEffect(() => { if (!cloudAccount) setMenuOpen(false) }, [cloudAccount])
   const compactSheetHeader = useMediaQuery('(max-width: 44rem), (max-width: 70rem) and (pointer: coarse)')
+  const resetViewport = useDialogViewport(compactViewport && resetOpen)
   const baseCreation = useMemo(() => mode === 'create' && rulesInput.progress?.advances?.length
     ? deriveCharacter({ ...rulesInput, progress: { ...rulesInput.progress, advances: undefined } }) : undefined, [mode, rulesInput])
   const awaitingBase = !state.tracking && !createBaseline && baseCreation?.ready === false
@@ -1034,10 +1059,16 @@ export default function App() {
           </div>
           <ThemeToggle label={t('Tema escuro', 'Dark mode')} />
           {(gmView || heroesVisible) && cloudAccount && <button className="button header-cloud" type="button"
-            aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
+            aria-haspopup="dialog" onClick={(event) => {
+              if (compactMasthead) event.currentTarget.focus({ preventScroll: true })
+              setCloudOpen(true)
+            }}>
             <Cloud size={17} aria-hidden="true" />{campaignLabel}
           </button>}
-          <button className="button header-cloud" type="button" aria-haspopup="dialog" onClick={() => setAccountDialog(true)}>
+          <button className="button header-cloud" type="button" aria-haspopup="dialog" onClick={(event) => {
+            if (compactMasthead) event.currentTarget.focus({ preventScroll: true })
+            setAccountDialog(true)
+          }}>
             <AccountIcon size={17} aria-hidden="true" />{accountLabel}
           </button>
       </div>} />
@@ -1203,6 +1234,7 @@ export default function App() {
       </div>
     </PlayDialog>}
     <Dialog open={resetOpen} onClose={() => setResetOpen(false)} aria-labelledby="reset-draft-title" aria-describedby="reset-draft-description"
+      style={resetViewport} className={compactViewport ? 'play-dialog' : undefined} data-compact={compactViewport || undefined}
       onTransitionExited={() => {
         if (state === initialDraft) requestAnimationFrame(() => { focusIssue({ area: 'identidade', field: 'ancestry' }) })
       }}>

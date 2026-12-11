@@ -845,7 +845,7 @@
   > svg { position: absolute; inset-inline-start: .7rem; inset-block-start: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
   input { inline-size: 100%; min-block-size: 2.5rem; padding-inline-start: 2.2rem; }
 }
-[data-night-rpg] .catalog-filter-menus { display: flex; flex-wrap: wrap; gap: .35rem; }
+[data-night-rpg] .catalog-filter-menus { display: flex; flex-wrap: wrap; gap: .35rem; &[hidden] { display: none; } }
 [data-night-rpg] .catalog-filter-menu {
   display: inline-flex; align-items: center; gap: .35rem; min-block-size: 2.5rem; padding: 0 .55rem 0 .75rem;
   border: 0; border-radius: .4rem; background: var(--recess); color: var(--ink); font: 700 .85rem/1 var(--sans); white-space: nowrap;
@@ -870,8 +870,8 @@
 [data-night-rpg] .catalog-filter-check {
   display: inline-grid; place-items: center; inline-size: 1.05rem; block-size: 1.05rem; flex: none;
   border: 1.5px solid var(--muted); border-radius: .25rem;
-  [aria-checked='true'] > & { border-color: var(--focus); background: var(--focus); color: var(--on-tone); }
 }
+[data-night-rpg] [aria-checked='true'] > .catalog-filter-check { border-color: var(--focus); background: var(--focus); color: var(--on-tone); }
 [data-night-rpg] .catalog-filter-option { flex: 1; }
 [data-night-rpg] .catalog-filter-option-count { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
 /* Status line: active filters on the left (wrapping when many), count and reset on the right. */
@@ -946,9 +946,9 @@
   > svg { vertical-align: -.1rem; margin-inline-end: .25rem; color: var(--muted); } > strong { color: var(--ink); }
 }
 /* Detail: identity header, characteristics and full rules scroll inside; one contextual Choose action pinned below. */
+[data-night-rpg] [data-split] > .catalog-detail { padding: .9rem 1rem 0; margin-block-end: 1rem; border-radius: .55rem; background: var(--recess); }
 [data-night-rpg] .catalog-detail {
   display: flex; flex-direction: column; min-block-size: 0; gap: .6rem;
-  [data-split] > & { padding: .9rem 1rem 0; margin-block-end: 1rem; border-radius: .55rem; background: var(--recess); }
   &[data-empty] { align-items: center; justify-content: center; text-align: center; color: var(--secondary); padding: 2rem; > svg { color: var(--muted); } > p { margin: 0; max-inline-size: 20rem; } }
   &:not([data-split] > *) { flex: 1 1 auto; }
 }
@@ -960,8 +960,8 @@
 }
 [data-night-rpg] .catalog-detail-state {
   display: inline-flex; align-items: center; gap: .3rem; color: var(--secondary); font: 700 .78rem/1 var(--sans);
-  [data-assigned] & { color: var(--success); }
 }
+[data-night-rpg] [data-assigned] .catalog-detail-state { color: var(--success); }
 [data-night-rpg] .catalog-detail-body {
   flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: .6rem;
   padding-inline-end: .25rem;
@@ -980,13 +980,39 @@
   &:hover { background: color-mix(in srgb, var(--accent) 86%, var(--tone-lift)); }
 }
 @media (max-width: 44rem) {
+  [data-night-rpg] .catalog-chooser-actions :is(.dice-button, .catalog-chooser-change, .catalog-chooser-clear) { min-block-size: 44px; }
+  [data-night-rpg] .catalog-chooser-actions .dice-button { min-inline-size: 44px; }
   [data-night-rpg] .catalog-chooser-grid { grid-template-columns: 1fr; }
   [data-night-rpg] .catalog-chooser-search { flex-basis: 100%; }
 }
-/* Very short viewports: one page scroll instead of a tiny nested results viewport. */
+/* Keep the filters and cards in one scroll region on handhelds. Details retain their own pinned choice action. */
+[data-night-rpg] .catalog-chooser-dialog[data-compact] {
+  .catalog-chooser-browse {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: -.25rem;
+    padding: .15rem .25rem .7rem;
+  }
+  .catalog-chooser-results { flex: none; overflow: visible; margin: 0; padding: 0; }
+  .catalog-filter-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; }
+  .catalog-chooser-search input { min-block-size: 44px; font-size: 1rem; }
+  .catalog-filter-menus { grid-column: 1 / -1; }
+  :is(.catalog-filter-menu, .catalog-chooser-back, .catalog-chooser-active-chip, .catalog-chooser-reset:not([data-idle])) {
+    min-block-size: 44px;
+  }
+  .catalog-filter-disclosure[aria-expanded='true'] > svg { rotate: none; }
+  .catalog-chooser-reset[data-idle] { display: none; }
+  .catalog-chooser-count { margin-inline-start: 0; }
+  .catalog-chooser-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr)); }
+  :is(.reference-card-read, .reference-card-choose) { min-block-size: 44px; }
+}
+/* Keep existing short desktop windows scrollable, including the side-by-side chooser. */
 @media (max-height: 32rem) {
-  [data-night-rpg] .catalog-chooser-dialog .MuiDialogContent-root { overflow-y: auto; }
-  [data-night-rpg] :is(.catalog-chooser-results, .catalog-detail-body) { flex: none; overflow: visible; }
+  [data-night-rpg] .catalog-chooser-dialog:not([data-compact]) {
+    .MuiDialogContent-root { overflow-y: auto; }
+    :is(.catalog-chooser-results, .catalog-detail-body) { flex: none; overflow: visible; }
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════════════════

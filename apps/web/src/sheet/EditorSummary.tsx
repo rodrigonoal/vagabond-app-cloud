@@ -53,11 +53,11 @@ export function EditorSummary({ sheet, tracking, compact, progress, issues, chil
 
   return <aside className="editor-summary" aria-labelledby="editor-summary-title">
     {compact ? <>
+      {progressReport}
       <details className="reference editor-summary-toggle">
         <summary id="editor-summary-title">{title}</summary>
         {contents}
       </details>
-      {progressReport}
     </> : <>
       <h2 id="editor-summary-title">{title}</h2>
       {contents}

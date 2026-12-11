@@ -1,10 +1,16 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import Drawer from '@mui/material/Drawer'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Menu, X } from 'lucide-react'
 import { useT } from './language'
 import { BrandMark } from './BrandMark'
+
+function contentWidth(row: Element) {
+  const items = [...row.children].filter((item) => item.getClientRects().length)
+  const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
+  return items.reduce((width, item) => width + item.getBoundingClientRect().width, 0) + Math.max(0, items.length - 1) * gap
+}
 
 export function SiteHeader({ compact, stacked, open, onOpenChange, links, preferences }: {
   compact: boolean; stacked: boolean; open: boolean; onOpenChange: (open: boolean) => void
@@ -13,6 +19,27 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
   const t = useT()
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const closeButton = useRef<HTMLButtonElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  const [needsStack, setNeedsStack] = useState(false)
+  useLayoutEffect(() => {
+    const header = inner.current
+    if (compact || !header) return
+    const measure = () => {
+      const gap = Number.parseFloat(getComputedStyle(header).columnGap) || 0
+      const width = [...header.children].reduce((total, row) => total + contentWidth(row), 2 * gap)
+      setNeedsStack(width > header.clientWidth)
+    }
+    const resize = new ResizeObserver(measure)
+    const observe = () => {
+      resize.observe(header)
+      for (const row of header.children) for (const item of row.children) resize.observe(item)
+      measure()
+    }
+    const content = new MutationObserver(observe)
+    content.observe(header, { childList: true, subtree: true, characterData: true })
+    observe()
+    return () => { resize.disconnect(); content.disconnect() }
+  }, [compact])
   const close = () => onOpenChange(false)
   const followLink = (event: MouseEvent<HTMLElement>) => {
     if (compact && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
@@ -25,11 +52,15 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
   </>
   return <>
     <header className="masthead">
-      <div className="masthead-inner" data-compact={compact || undefined} data-stacked={stacked || undefined}>
+      <div ref={inner} className="masthead-inner" data-compact={compact || undefined}
+        data-stacked={!compact && (stacked || needsStack) || undefined}>
         {brand}
         {compact ? <button className="button masthead-toggle" type="button" aria-haspopup="dialog"
           aria-expanded={open} aria-controls="site-menu" aria-label={t('Abrir menu', 'Open menu')}
-          onClick={() => onOpenChange(true)}><Menu size={20} aria-hidden="true" /></button> : controls}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true })
+            onOpenChange(true)
+          }}><Menu size={20} aria-hidden="true" /></button> : controls}
       </div>
     </header>
     {compact && <Drawer anchor="right" open={open} onClose={close} elevation={0}

@@ -219,10 +219,27 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 }
 .quick-dice-more:hover { background: var(--hover); }
 .quick-dice-local { color: var(--muted); font-size: .78rem; }
-@media (pointer: coarse) {
-  .quick-dice-heading .icon-action, .quick-dice-die-controls button { min-block-size: 2.5rem; min-inline-size: 2.5rem; }
-  .quick-dice-die-controls { grid-template-columns: minmax(0, 1fr) 4.8rem 2.5rem 1.6rem 2.5rem; }
-  .quick-dice-die-controls .quick-dice-range-toggle { min-block-size: 2.5rem; }
+@media (pointer: coarse), (max-width: 28rem) {
+  .quick-dice-faces {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .15rem .35rem;
+  }
+  .quick-dice-faces button { padding-block: .15rem; }
+  :is(.quick-dice-faces button, .quick-dice-heading .icon-action, .quick-dice-die-controls button,
+    .quick-dice-edge button, .quick-dice-more) { min-block-size: 44px; }
+  .quick-dice-heading .icon-action { min-inline-size: 44px; }
+  .quick-dice-die-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 5rem) 44px 1.5rem 44px;
+  }
+  .quick-dice-die-controls button:not(.quick-dice-range-toggle) { min-inline-size: 44px; }
+  [data-color-mode='dark'] .quick-dice-roll:enabled {
+    background: var(--action);
+    color: var(--actionInk);
+  }
+  [data-color-mode='dark'] .quick-dice-roll:enabled:hover { background: var(--selection); }
+  body:has(.character-sheet .play-board[data-layout='mobile']):has(.quick-dice) {
+    padding-block-end: calc(3.7rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* Light mode: crisp ink-on-paper instead of grey washes. The picked die is outlined in the accent with a faint fill,
