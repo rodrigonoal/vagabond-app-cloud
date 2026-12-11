@@ -14,7 +14,14 @@ const CardDeck = createLucideIcon('CardDeck', [
 
 const shields = new Set(['shield', 'greatshield', 'spiked-shield'])
 const craftSupplies = new Set(['materials', 'ingredients', 'quill', 'writing-ink', 'parchment'])
-const weaponSkillPriority = { brawl: 3, finesse: 2, melee: 1, ranged: 0 }
+const weaponSkillPriority: Record<string, number> = { brawl: 3, finesse: 2, melee: 1, ranged: 0 }
+
+/** Canonical weapon classification shared by starting packs and attack rows: any ranged weapon is Ranged. */
+export function weaponArchetype<T extends { id: string; difficulty: number | null }>(skills: readonly T[]) {
+  const id = skills.some((skill) => skill.id === 'ranged') ? 'ranged'
+    : lowestDifficulty(skills, (skill) => weaponSkillPriority[skill.id] ?? 0)?.id
+  return id === 'brawl' || id === 'finesse' || id === 'melee' || id === 'ranged' ? id : undefined
+}
 
 export function usePackMarkers(skillList: Character['skillList']) {
   const t = useT()
@@ -39,11 +46,7 @@ export function usePackMarkers(skillList: Character['skillList']) {
       const item = itemById.get(id)
       if (shields.has(id)) categories.add('shield')
       else if (item?.weapon) {
-        const { skills } = item.weapon
-        const skill = skills.includes('ranged') ? 'ranged' : lowestDifficulty(
-          skills.map((id) => ({ id, difficulty: difficulties.get(id) ?? null })),
-          ({ id }) => weaponSkillPriority[id],
-        )?.id
+        const skill = weaponArchetype(item.weapon.skills.map((id) => ({ id, difficulty: difficulties.get(id) ?? null })))
         if (skill) categories.add(skill)
       }
       if (item?.armor) categories.add(item.id)

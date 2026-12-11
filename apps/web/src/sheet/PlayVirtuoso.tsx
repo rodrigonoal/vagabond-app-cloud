@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import Button from '@mui/material/Button'
+import { Music } from 'lucide-react'
 import { virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
 import { Section, SelectField } from './controls'
@@ -27,19 +28,20 @@ export function PlayVirtuoso({ sheet, state, change }: SheetProps) {
   const close = () => setSelected(undefined)
   const record = (virtuoso: VirtuosoBenefit | undefined) => change({ tracking: { ...state.tracking, virtuoso } })
 
-  return <Section id="virtuoso-jogo" title={t('Virtuoso', 'Virtuoso')} lead={<span className="play-heading-actions">
+  return <Section id="virtuoso-jogo" title={t('Virtuoso', 'Virtuoso')} icon={<Music size={20} aria-hidden="true" />} active={!!active}
+    lead={<span className="play-heading-actions">
     {active && <button className="play-calculator-button" type="button" onClick={() => record(undefined)}>
       {t('Encerrar', 'End')}
     </button>}
-    <button className="play-calculator-button" type="button" aria-haspopup="dialog" onClick={() => setSelected('')}>
-      {t('Tocar', 'Perform')}
+    <button className="play-calculator-button play-virtuoso-button" type="button" aria-haspopup="dialog" onClick={() => setSelected('')}>
+      <Music size={16} aria-hidden="true" />{t('Tocar', 'Perform')}
     </button>
   </span>}>
     {active ? <div role="status">
       <p><strong>{benefits[active].name}</strong> · {benefits[active].rule}</p>
       <p className="quiet">{t('Encerre ao fim da rodada.', 'End at the end of the Round.')}</p>
     </div> : <p className="quiet">{t('Nenhum benefício ativo.', 'No active benefit.')}</p>}
-    {selected !== undefined && <PlayDialog title="Virtuoso" open onClose={close} footer={
+    {selected !== undefined && <PlayDialog title="Virtuoso" mechanic="virtuoso" open onClose={close} footer={
       <Button variant="contained" disabled={!selected} onClick={() => {
         if (!selected) return
         record(selected)

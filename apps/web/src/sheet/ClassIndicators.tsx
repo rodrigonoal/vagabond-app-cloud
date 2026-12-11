@@ -1,22 +1,23 @@
-import { BowArrow, createLucideIcon, FlaskRound, HandFist, Sparkles, Sword } from 'lucide-react'
+import { BowArrow, FlaskRound, HandFist, Sparkles, Sword } from 'lucide-react'
 import type { HeroClass } from '@vagabond/rulebook/people'
 import { classHelp } from '@vagabond/rulebook/people-help'
-import { useT } from './language'
+import { useLanguage, useT } from './language'
+import { classIdentityMarker, Dagger } from './identity-icons'
+import { nightRpgPreview } from './night-rpg-preview'
 import { RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { HelperText } from './HelperText'
 
-const Dagger = createLucideIcon('Dagger', [
-  ['path', { d: 'm9 12 6-7 6-2-2 6-7 6', key: 'blade' }],
-  ['path', { d: 'm7 10 7 7M9 12l-5 5a2.1 2.1 0 0 0 3 3l5-5', key: 'hilt' }],
-])
 
 export const archetypeIcons = { melee: Sword, finesse: Dagger, ranged: BowArrow, brawl: HandFist, magic: Sparkles, craft: FlaskRound }
 
 export function useClassMarkers() {
   const t = useT()
-  return ({ casting, trainings }: HeroClass) => {
-    const markers: RuleMarker[] = []
+  const language = useLanguage()
+  return (entry: HeroClass) => {
+    const { casting, trainings } = entry
+    const identity = nightRpgPreview && classIdentityMarker(entry, language)
+    const markers: RuleMarker[] = identity ? [identity] : []
     if (trainings.includes('melee')) markers.push({ icon: archetypeIcons.melee, tone: 'melee', label: t('Treino em Armas Brancas', 'Melee training') })
     if (trainings.includes('finesse')) markers.push({ icon: archetypeIcons.finesse, tone: 'finesse', label: t('Treino em Acuidade', 'Finesse training') })
     if (trainings.includes('ranged')) markers.push({ icon: archetypeIcons.ranged, tone: 'ranged', label: t('Treino em Pontaria', 'Ranged training') })

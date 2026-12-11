@@ -674,7 +674,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	const about = page.locator('#sobre');
 	await expect(about).toBeFocused();
 	await expect(page.locator('.main-nav a[href="#sobre"]')).toHaveAttribute('aria-current', 'page');
-	await expect(about.getByRole('heading', { name: 'Sobre Vagabond' })).toBeVisible();
+	await expect(about.getByRole('heading', { name: 'Sobre o Vagabond Codex' })).toBeVisible();
 	await expect(about).toContainText('Taron “Indestructoboy” Pounds');
 	await expect(about.getByRole('region', { name: 'Um Núcleo Simples e Ágil' })).toContainText('role 1d20');
 	const customization = about.getByRole('region', { name: 'Profunda e Personalizável' });
@@ -695,7 +695,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(
 		guide.getByRole('heading', { name: 'Guia do Jogador' }),
 	).toBeVisible();
-	await expect(guide.getByRole('heading', { name: 'Sobre Vagabond' })).toHaveCount(0);
+	await expect(guide.getByRole('heading', { name: 'Sobre o Vagabond Codex' })).toHaveCount(0);
 	const ruleHeadings = guide.locator('.guide-category > h2');
 	const categories = guide.getByRole('combobox', {
 		name: 'Ir para categoria',
@@ -813,7 +813,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	).toBeVisible();
 	await openNavigation(page);
 	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(about.getByRole('heading', { name: 'About Vagabond' })).toBeVisible();
+	await expect(about.getByRole('heading', { name: 'About Vagabond Codex' })).toBeVisible();
 	await expect(about).toContainText('pulp fantasy tabletop RPG');
 	await openNavigation(page);
 	await page.getByRole('link', { name: 'Player Guide' }).click();

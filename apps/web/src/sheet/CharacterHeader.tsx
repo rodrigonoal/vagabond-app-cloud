@@ -57,7 +57,7 @@ export function CharacterHeader({
           <PencilLine size={17} aria-hidden="true" />{t('Editar', 'Edit')}
         </button>
         <button type="button" aria-pressed={play} disabled={!canPlay}
-          aria-describedby={canPlay ? undefined : 'creation-status'} onClick={() => switchMode('play')}>
+          aria-describedby={canPlay ? undefined : 'creation-next'} onClick={() => switchMode('play')}>
           <Swords size={17} aria-hidden="true" />{compactSaveAndPlay ? t('Salvar e jogar', 'Save and play') : t('Jogar', 'Play')}
         </button>
       </div>

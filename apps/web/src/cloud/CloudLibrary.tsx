@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
@@ -433,7 +434,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
     </Menu>
   </div>
   const connection = !config || config.enabled && session === undefined
-    ? <p role="status">{status === 'error' ? statusText : t('Conectando…', 'Connecting…')}</p>
+    ? status === 'error' ? <Alert severity="error">{statusText}</Alert> : <p role="status">{t('Conectando…', 'Connecting…')}</p>
     : !config.enabled ? <p>{t('A biblioteca na nuvem está indisponível neste ambiente. Sua ficha local continua disponível.',
       'The cloud library is unavailable in this environment. Your local sheet is still available.')}</p>
       : <AccountForms onLogin={(user) => { signedIn(user); closeAccountDialog() }} />
@@ -460,7 +461,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       {owner ? <>
         <p>{t('Quer sair da sua conta? Os rascunhos locais desta conta serão apagados.',
           'Do you want to sign out? Local drafts for this account will be cleared.')}</p>
-        {logoutError && <p role="alert">{t('Não foi possível sair. Tente novamente.', 'Could not sign out. Try again.')}</p>}
+        {logoutError && <Alert severity="error">{t('Não foi possível sair. Tente novamente.', 'Could not sign out. Try again.')}</Alert>}
       </> : <>{notice && <p role="status">{notice}</p>}{connection}</>}
     </PlayDialog>
     {sheetVisible && sheetSaveSlot && owner && createPortal(

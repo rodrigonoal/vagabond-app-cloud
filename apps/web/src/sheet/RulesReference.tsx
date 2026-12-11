@@ -1,6 +1,8 @@
+import { nightRpgPreview } from './night-rpg-preview'
+import { creatureTypeMarker } from './identity-icons'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BookOpen, SlidersHorizontal, X } from 'lucide-react'
+import { BookOpen, Check, Lock, SlidersHorizontal, X } from 'lucide-react'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Dialog from '@mui/material/Dialog'
@@ -97,10 +99,14 @@ function matchesCreatureFilters(entry: (typeof creatureProfiles)[number], { home
   return matchesHomebrew(entry, homebrew) && (!hitDice || entry.hd === Number(hitDice))
 }
 
-export function ReferenceCard({ title, preview, kind, markers = [], metadata, prerequisites, open, actionLabel, origin }: {
+export function ReferenceCard({ title, preview, kind, markers = [], metadata, prerequisites, open, actionLabel, origin, catalog, select }: {
   title: string; preview: string; kind: ReferenceCatalog;
   markers?: RuleMarker[]; metadata?: ReactNode; prerequisites?: ReactNode
   open: (markers: RuleMarker[]) => void; actionLabel?: string; origin?: RuleMarker
+  /** Visual catalog identity when it differs from `kind` (for example, GM tables reuse the bestiary reader). */
+  catalog?: string
+  /** Choosing from the catalog inside the editor: an explicit action, the current choice, or why it is unavailable. */
+  select?: { id: string; onSelect: () => void; selected?: boolean; unavailable?: ReactNode; inspected?: boolean; detailsId?: string }
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -115,7 +121,9 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, pr
     bestiary: t('Ver ficha de', 'View stat block for'),
     ancestries: t('Ver ancestralidade', 'View ancestry'),
   }[kind]
-  return <Card component="li" variant="outlined" className="reference-card">
+  return <Card component="li" variant="outlined" className="reference-card" data-catalog={catalog ?? kind}
+    data-selectable={select ? true : undefined} data-selected={select?.selected || undefined} data-unavailable={select?.unavailable ? true : undefined}
+    data-choice-id={select?.id} data-inspected={select?.inspected || undefined}>
     <div className="reference-title-line">
       <h2 className="reference-card-title">{title}</h2>
       <RuleMarkers markers={markers} id={markerId} />
@@ -123,12 +131,37 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, pr
     {prerequisites && <div className="reference-card-prerequisites" id={prerequisitesId}>{prerequisites}</div>}
     <p className="reference-preview">{distanceText(preview, english)}</p>
     {metadata && <div className="reference-metadata" id={metadataId}>{metadata}</div>}
-    <button className="reference-card-action" type="button" aria-haspopup="dialog"
+    {select ? <>
+      {select.unavailable && <p className="reference-card-unavailable"><Lock size={13} aria-hidden="true" /><strong>{t('Requer', 'Requires')}</strong> {select.unavailable}</p>}
+      {/* Inspecting and choosing are separate, explicit actions in the editor. */}
+      <div className="reference-card-select">
+        {/* The read action stretches over the whole card, so clicking the card inspects it without choosing it. */}
+        <button type="button" className="reference-card-read" aria-label={`${actionLabel ?? action} ${title}`}
+          aria-current={select.inspected || undefined} aria-controls={select.detailsId}
+          aria-describedby={[markers.length && markerId, metadata && metadataId, prerequisites && prerequisitesId].filter(Boolean).join(' ') || undefined}
+          onClick={() => open(markers)}><BookOpen size={16} aria-hidden="true" />{t('Regras', 'Rules')}</button>
+        {select.selected ? <span className="reference-card-current"><Check size={15} aria-hidden="true" />{t('Escolha atual', 'Current choice')}</span>
+          : !select.unavailable && <button type="button" className="reference-card-choose" onClick={select.onSelect}
+            aria-label={`${t('Escolher', 'Choose')} ${title}`}>{t('Escolher', 'Choose')}</button>}
+      </div>
+    </> : <button className="reference-card-action" type="button" aria-haspopup="dialog"
       aria-label={`${actionLabel ?? action} ${title}`}
       aria-describedby={[markers.length && markerId, metadata && metadataId, prerequisites && prerequisitesId].filter(Boolean).join(' ') || undefined}
-      onClick={() => open(markers)}><BookOpen size={17} aria-hidden="true" /></button>
+      onClick={() => open(markers)}><BookOpen size={17} aria-hidden="true" /></button>}
     {origin && <span className="reference-card-origin"><RuleMarkers markers={[origin]} /></span>}
   </Card>
+}
+
+/** The labelled characteristic chips at the top of a Reference detail (class trainings, damage, effects…). */
+export function ReferenceDetailMarkers({ markers }: { markers: RuleMarker[] }) {
+  const t = useT()
+  if (!markers.length) return null
+  return <ul className="reference-detail-markers" aria-label={t('Marcadores', 'Markers')}>
+    {markers.map(({ icon: Icon, tone, label, iconOnly, color }) => <li key={label}>
+      <Icon className={`reference-marker reference-marker-${tone}`} size={16} role={iconOnly ? 'img' : undefined} aria-label={iconOnly ? label : undefined}
+        aria-hidden={iconOnly ? undefined : true} style={color ? { color } : undefined} />{!iconOnly && label}
+    </li>)}
+  </ul>
 }
 
 export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog; gender?: CharacterGender }) {
@@ -168,8 +201,8 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     perks: t('Buscar habilidades', 'Search perks'),
     alchemy: t('Buscar itens alquímicos', 'Search alchemical items'),
     bestiary: creatureUse !== 'familiar' ? t('Buscar criaturas', 'Search creatures') : undefined,
-    classes: undefined,
-    ancestries: undefined,
+    classes: t('Buscar classes', 'Search classes'),
+    ancestries: t('Buscar ancestralidades', 'Search ancestries'),
   }[catalog]
   const query = queries[catalog] ?? ''
   const words = distanceText(query, english).trim().split(/\s+/).filter(Boolean)
@@ -224,10 +257,12 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
     .sort((a, b) => compare(a.name, b.name))
   const classResults = catalog === 'classes' ? classes.map((entry) => ({
     entry, title: titleCase(characterName(entry, gender, english)), preview: describeClass(entry, gender, english),
-  })).sort((a, b) => compare(a.title, b.title)) : []
+  })).filter(({ entry, title, preview }) => matches([title, entry.name, entry.original, preview]))
+    .sort((a, b) => compare(a.title, b.title)) : []
   const ancestryResults = catalog === 'ancestries' ? ancestries.map((entry) => ({
     entry, title: titleCase(characterName(entry, gender, english)), preview: describeAncestry(entry, english),
-  })).sort((a, b) => compare(a.title, b.title)) : []
+  })).filter(({ entry, title, preview }) => matches([title, entry.name, entry.original, preview]))
+    .sort((a, b) => compare(a.title, b.title)) : []
   const bestiaryProfiles = catalog === 'bestiary' ? creatureProfiles.filter((entry) => eligibleBestiaryCreature(entry, creatureUse)) : []
   const bestiaryHelp = {
     druid: t(`Feras de até ${bestiaryLimits.druid} DV para um Druida de nível ${supportedLevel} com Selvageria.`,
@@ -240,7 +275,11 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   }[creatureUse]
   const hitDiceOptions = [...new Set(bestiaryProfiles.map(({ hd }) => hd))].sort((a, b) => a - b)
   const creatureCandidates = bestiaryProfiles
-    .map((entry) => ({ entry, markers: beastMarkersFor(entry.beast ?? entry) }))
+    .map((entry) => {
+      const type = nightRpgPreview && creatureTypeMarker(entry.type, creatureType(entry.type, english))
+      const markers = beastMarkersFor(entry.beast ?? entry)
+      return { entry, markers: type ? [type, ...markers] : markers }
+    })
     .filter(({ entry, markers }) => {
       if (!words.length) return true
       const facts = Object.values(entry.stats).flatMap((value) => [value, beastStatText(value, false)])
@@ -269,7 +308,8 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const collapsibleFilters = fullScreen && showFilterGroup && catalog !== 'bestiary'
   return <main className="library-page reference-page" id={referencePages[catalog]} tabIndex={-1}>
     <ReferenceCategoryHeader catalog={catalog} />
-    {(searchLabel || showFilterGroup) && <div className="reference-toolbar" data-collapsible={collapsibleFilters}>
+    {(searchLabel || showFilterGroup) && <div className="reference-toolbar" data-collapsible={collapsibleFilters}
+      data-mobile-only={catalog === 'classes' || catalog === 'ancestries' || undefined}>
       {searchLabel && <div role="search" className="reference-search" aria-label={searchLabel}>
         <label className="field" htmlFor="reference-query">
           <span>{searchLabel}</span>
@@ -399,12 +439,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           autoFocus onClick={() => setDetail(undefined)}><X size={21} aria-hidden="true" /></button>
       </DialogTitle>
       <DialogContent dividers>
-        {detail && detail.markers.length > 0 && <ul className="reference-detail-markers" aria-label={t('Marcadores', 'Markers')}>
-          {detail.markers.map(({ icon: Icon, tone, label, iconOnly, color }) => <li key={label}>
-            <Icon className={`reference-marker reference-marker-${tone}`} size={16} role={iconOnly ? "img" : undefined} aria-label={iconOnly ? label : undefined}
-              aria-hidden={iconOnly ? undefined : true} style={color ? { color } : undefined} />{!iconOnly && label}
-          </li>)}
-        </ul>}
+        {detail && <ReferenceDetailMarkers markers={detail.markers} />}
         {detail?.content}
       </DialogContent>
     </Dialog>

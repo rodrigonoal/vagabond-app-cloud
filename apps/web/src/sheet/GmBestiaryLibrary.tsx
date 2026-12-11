@@ -1,3 +1,5 @@
+import { creatureTypeMarker } from './identity-icons'
+import { nightRpgPreview } from './night-rpg-preview'
 import { useMemo, useState } from 'react'
 import { Crown, Feather, Search, Shield } from 'lucide-react'
 import { creatureDamage, creatureMovement, creatureStatNames, creatureZones, gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
@@ -218,7 +220,8 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
     </div>
     {results.length > 0 ? <ul className="reference-grid" aria-label={t('Criaturas', 'Creatures')}>
       {results.map((profile) => {
-        const markers: RuleMarker[] = []
+        const type = nightRpgPreview && creatureTypeMarker(profile.type, creatureType(profile.type, english))
+        const markers: RuleMarker[] = type ? [type] : []
         if (profile.boss) markers.push({ icon: Crown, tone: 'melee', label: traits.boss[english ? 1 : 0] })
         if (profile.moves.some((move) => move === 'Fly')) markers.push({ icon: Feather, tone: 'exploration', label: t('Voo', 'Flight') })
         if (profile.stats.Immune || profile.stats['Status Immunities']) markers.push({ icon: Shield, tone: 'magic', label: t('Imunidades', 'Immunities') })

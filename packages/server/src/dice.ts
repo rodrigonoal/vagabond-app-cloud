@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { quickDiceCountLimit, quickDiceFaces, rollQuickDice } from '@vagabond/domain/quick-roll'
-import type { QuickDieConfig, QuickDiceFace } from '@vagabond/domain/quick-roll'
+import type { QuickDiceEdge, QuickDieConfig, QuickDiceFace } from '@vagabond/domain/quick-roll'
 import type { DiceRollPage, DiceRollReceipt } from '@vagabond/contracts/dice'
 import { ApiError, exactObject, integer, json, methodNotAllowed, queryInt, readJson, uuid } from './http'
 import { authenticate, mutationClient } from './supabase'
@@ -12,17 +12,21 @@ function validatePool(value: unknown): QuickDieConfig[] {
   }
   const seen = new Set<number>()
   return value.map((raw) => {
-    const config = exactObject(raw, ['sides', 'count', 'explosion'])
+    const config = exactObject(raw, ['sides', 'count', 'explosion', 'edge'])
     const sides = integer(config.sides, 4, 66, 'sides') as QuickDiceFace
     if (!quickDiceFaces.includes(sides) || seen.has(sides)) throw new ApiError('INVALID_DATA', 'Invalid or duplicate die type.')
     seen.add(sides)
     const count = integer(config.count, 1, quickDiceCountLimit, 'count')
-    if (config.explosion === undefined) return { sides, count }
+    if (config.edge !== undefined && (sides !== 20 || (config.edge !== 'favor' && config.edge !== 'hinder'))) {
+      throw new ApiError('INVALID_DATA', 'Only a d20 can roll with Favor or Hinder.')
+    }
+    const edge = config.edge === undefined ? {} : { edge: config.edge as QuickDiceEdge }
+    if (config.explosion === undefined) return { sides, count, ...edge }
     if (sides === 66) throw new ApiError('INVALID_DATA', 'A d66 does not explode.')
     const range = exactObject(config.explosion, ['from', 'to'])
     const from = integer(range.from, 1, sides, 'explosion.from')
     const to = integer(range.to, from, sides, 'explosion.to')
-    return { sides, count, explosion: { from, to } }
+    return { sides, count, explosion: { from, to }, ...edge }
   })
 }
 

@@ -141,7 +141,7 @@ export function GmTableLibrary({ active, entry, close }: { active: boolean; entr
       {filters && <button className="text-button" type="button" onClick={() => { setQuery(''); setCategory(''); setDice(''); setDescending(false) }}>{t('Limpar filtros', 'Clear filters')}</button>}
     </div>
     {results.length ? <ul className="reference-grid" aria-label={t('Tabelas', 'Tables')}>
-      {results.map((table) => <ReferenceCard key={table.id} kind="bestiary" title={titleCase(table.title[index])} preview={table.description[index]}
+      {results.map((table) => <ReferenceCard key={table.id} kind="bestiary" catalog="tables" title={titleCase(table.title[index])} preview={table.description[index]}
         metadata={`${gmTableCategories[table.category][index]} · ${table.mode === 'cards' ? t('Baralho', 'Deck') : table.dice}`}
         actionLabel={t('Abrir tabela', 'Open table')} open={() => openGmLibraryEntry(gmLibraryHref('tables', table.id))} />)}
     </ul> : <p>{t('Nenhuma tabela corresponde aos filtros atuais.', 'No tables match the current filters.')}</p>}

@@ -1,6 +1,5 @@
 .gm-workspace, .gm-refined-dialog {
   --gm-control-height: 2rem;
-  --gm-focus: var(--accent);
 }
 .gm-workspace label:has(> input[type='checkbox']), .gm-refined-dialog label:has(> input[type='checkbox']) {
   display: flex;
@@ -20,7 +19,7 @@
 }
 .gm-workspace :is(button, summary, select, input, textarea, [tabindex]):focus-visible,
 .gm-refined-dialog :is(button, summary, select, input, textarea):focus-visible {
-  outline: 2px solid var(--gm-focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .gm-workspace .field, .gm-refined-dialog .field {
@@ -37,6 +36,7 @@
 .gm-workspace .gm-inspector-name h3, .gm-workspace .gm-enemy-title { overflow-wrap: anywhere; }
 .gm-workspace .gm-inspector-identity { align-items: start; }
 .gm-workspace .gm-inspector-identity > .gm-avatar { margin-block-start: .16rem; }
+.gm-inspector-name [data-hostile] { color: var(--metricHp); font-weight: 650; }
 .gm-inspector-tactics { display: grid; align-content: start; gap: .4rem; }
 .gm-inspector-marker { padding-block-start: .6rem; }
 .gm-inspector-marker > h3 { margin-block-end: .5rem; }

@@ -13,6 +13,7 @@ import { presentationFixture } from '../fixtures/gm-presentation'
 import { downloadCharacter, openSheetFiles } from './export'
 import { enableGmAccount, logout, openLogin, openNavigation } from './account-navigation'
 import { chooseCatalog } from './catalog'
+import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 const owner = '00000000-0000-4000-8000-000000000001'
 const id = '00000000-0000-4000-8000-000000000011'
@@ -550,6 +551,7 @@ test('recovers account drafts after an involuntary session loss and clears them 
   const draftName = 'Nome ainda em edição'
   await name.fill(draftName)
   await openCampaign()
+  await openSessionTool(page, 'Notas')
   const notes = page.getByLabel('Anotações da sessão')
   const draftNotes = 'Anotação pendente antes da expiração'
   await notes.fill(draftNotes)
@@ -563,7 +565,9 @@ test('recovers account drafts after an involuntary session loss and clears them 
   await updateSession(true)
   await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toBeVisible()
   await openCampaign()
+  await openSessionTool(page, 'Notas')
   await expect(notes).toHaveValue(draftNotes)
+  await closeSessionTools(page)
 
   await openHero()
   await expect(name).toHaveValue(draftName)
@@ -752,6 +756,18 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
     await page.getByRole('button', { name: conflict ? 'Reabrir versão da nuvem' : 'Retomar sincronização', exact: true }).click()
   }
   const notes = page.getByLabel('Anotações da sessão')
+  const expectNotes = async (value: string) => {
+    await openSessionTool(page, 'Notas')
+    await expect(notes).toHaveValue(value)
+    await closeSessionTools(page)
+  }
+  const exportDraft = async () => {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'), page.getByRole('button', { name: 'Backup da mesa', exact: true }).click(),
+    ])
+    if (!mapAvailable) expect(download.suggestedFilename()).toBe('vagabond-mesa-parcial.json')
+    return readGmBackup(await readFile(await download.path(), 'utf8'))
+  }
   await page.goto('/#gm')
   await page.evaluate(({ owner, campaignId, draft }) => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('vagabond-cloud-campaign-drafts', 1)
@@ -766,29 +782,26 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
     }
   }), { owner, campaignId, draft })
 
+  await expectNotes('')
   await openCampaign()
   if (!conflict) {
     await expect(page.getByRole('alert')).toHaveText('Não foi possível carregar ou salvar a campanha. Tente novamente.')
-    await expect(notes).toHaveValue('')
+    await expect(page.locator('#gm .gm-notice').filter({ hasText: campaign.name })).toHaveCount(0)
     denied = false
     await page.getByRole('button', { name: 'Abrir mesa', exact: true }).click()
   }
-  await expect(notes).toHaveValue(localNotes)
   await expect(page.getByText(conflict ? 'Conflito de versões.' : 'Os mapas da nuvem estão indisponíveis.', { exact: false })).toBeVisible()
+  await expectNotes(localNotes)
   const initialImageRequests = conflict ? 0 : 2
   expect(signedImageRequests).toBe(initialImageRequests)
-  const [backup] = await Promise.all([
-    page.waitForEvent('download'), page.getByRole('button', { name: 'Backup da mesa', exact: true }).click(),
-  ])
-  if (!mapAvailable) expect(backup.suggestedFilename()).toBe('vagabond-mesa-parcial.json')
-  expect(readGmBackup(await readFile(await backup.path(), 'utf8'))).toMatchObject({
+  expect(await exportDraft()).toMatchObject({
     mapLibrary: [{ id: mapId, src: source }],
     sessions: [{ notes: localNotes, encounters: [{ underlay: { assetId: mapId, src: source } }] }],
   })
 
   await reopen()
   await expect(page.getByText(conflict ? 'A campanha não pôde ser reaberta.' : 'A sincronização não pôde ser retomada.', { exact: true })).toBeVisible()
-  await expect(notes).toHaveValue(localNotes)
+  await expectNotes(localNotes)
   expect(signedImageRequests).toBe(initialImageRequests + 1)
 
   mapAvailable = true
@@ -797,21 +810,23 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
   try {
     await reopen()
     await expect.poll(() => Boolean(releaseMap)).toBe(true)
+    await openSessionTool(page, 'Notas')
     await notes.fill(newNotes)
+    await closeSessionTools(page)
   } finally { releaseMap?.() }
   await expect(page.getByText('A mesa mudou durante a reabertura. Seu rascunho foi mantido.', { exact: true })).toBeVisible()
-  await expect(notes).toHaveValue(newNotes)
+  expect(await exportDraft()).toMatchObject({ sessions: [{ notes: newNotes }] })
   expect(writes).toEqual([])
 
   pauseMap = false
   await reopen()
   const finalNotes = conflict ? remoteNotes : newNotes
-  await expect(notes).toHaveValue(finalNotes)
   await expect(page.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Campanha salva na nuvem.' })).toBeVisible()
+  await expectNotes(finalNotes)
   await openCampaign()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(notes).toHaveValue(finalNotes)
+  await expectNotes(finalNotes)
   expect(signedImageRequests).toBe(initialImageRequests + 4)
   expect(writes).toEqual(conflict ? [] : ['PATCH ' + path])
 })
@@ -938,14 +953,17 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
       await page.getByRole('button', { name: 'Abrir mesa' }).click()
       await expect(page.locator('#gm').getByText('Ruínas isoladas', { exact: true })).toBeVisible()
       if (page === first) {
-        const notes = page.locator('#gm textarea').first()
+        await openSessionTool(page, 'Notas')
+        const notes = page.getByLabel('Anotações da sessão')
         databaseAvailable = false
         await notes.fill('Relógio revisado por Vera.')
-        await expect(page.getByRole('status').filter({ hasText: 'Falha ao salvar na nuvem.' })).toBeVisible()
         expect(desk.sessions[0].notes).toBe('')
         await expect(notes).toHaveValue('Relógio revisado por Vera.')
+        await closeSessionTools(page)
+        const failure = page.getByRole('status').locator('.MuiAlert-colorError')
+        await expect(failure).toContainText('Falha ao salvar na nuvem.')
         databaseAvailable = true
-        await page.getByRole('button', { name: 'Tentar novamente', exact: true }).click()
+        await failure.getByRole('button', { name: 'Tentar novamente', exact: true }).click()
         await expect.poll(() => desk.sessions[0].notes).toBe('Relógio revisado por Vera.')
         await page.getByRole('button', { name: 'Imagem de fundo', exact: true }).click()
         const dialog = page.getByRole('dialog', { name: /^Imagem de fundo$/i })
@@ -1009,7 +1027,9 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
           expect(JSON.parse(await readFile(await reexport.path(), 'utf8')).originals).toEqual(backup.originals)
         } finally { await offline.close() }
       } else {
-        await expect(page.locator('#gm textarea').first()).toHaveValue(restoredNote)
+        await openSessionTool(page, 'Notas')
+        await expect(page.getByLabel('Anotações da sessão')).toHaveValue(restoredNote)
+        await closeSessionTools(page)
         await expect(page.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
       }
       const guest = await page.evaluate(() => localStorage.getItem('vagabond-gm-table'))

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
+import Alert from '@mui/material/Alert'
 import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, RotateCcw, RotateCw, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
@@ -50,7 +51,6 @@ import { gmActionField } from './gm-map-geometry'
 import { GmPresentationControls, useGmPresentation } from './GmPresentation'
 import { GmCounters } from './GmCounters'
 import { GmDiceRolls } from './GmDiceRolls'
-import { gmColorMode, setGmColorMode } from './gm-display'
 import { HelperText } from './HelperText'
 import { PlayDialog } from './PlayDialog'
 import { displayName, useLanguage, useT } from './language'
@@ -488,6 +488,23 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     const value = Math.max(0, Math.min(gmLimits.number, item.time[unit] + delta))
     return value === item.time[unit] ? item : { ...item, time: { ...item.time, [unit]: value } }
   }, true, t('Contador de tempo', 'Time counter'))
+  const syncSeverity = sync === 'failed' ? 'error'
+    : sync === 'conflict' || sync === 'maps-unavailable' || sync === 'quota' ? 'warning' : undefined
+  const syncStatus = cloud && <>
+    <strong>{cloud.name}</strong> · {sync === 'conflict'
+      ? t('Conflito de versões. Exporte esta mesa antes de reabrir a campanha.', 'Version conflict. Export this table before reopening the campaign.')
+      : sync === 'maps-unavailable' ? t('Os mapas da nuvem estão indisponíveis. O rascunho local está aberto.', 'Cloud maps are unavailable. The local draft is open.')
+      : sync === 'quota' ? imageQuotaMessage
+      : sync === 'failed' ? t('Falha ao salvar na nuvem.', 'The cloud save failed.')
+      : sync === 'saving' || table !== persistedTable.current ? t('Alterações pendentes na nuvem.', 'Cloud changes pending.')
+      : t('Campanha salva na nuvem.', 'Campaign saved to the cloud.')}
+    {((recoveringDraft && onReopenCloud) || sync === 'failed' || sync === 'quota') && <div className="gm-notice-actions">
+      {recoveringDraft && onReopenCloud && <button type="button" className="gm-button" disabled={reopeningCloud}
+        onClick={() => void reopenCampaign()}>{sync === 'conflict' ? t('Reabrir versão da nuvem', 'Reopen cloud version')
+          : t('Retomar sincronização', 'Resume syncing')}</button>}
+      {(sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
+    </div>}
+  </>
   if (state.reading && view) return <main className="gm-workspace" aria-busy="true"><h1>{t('Mesa do Mestre', 'GM Table')}</h1>
     <p role="status">{t('Carregando os mapas da mesa…', 'Loading table maps…')}</p></main>
   return <>{view === 'gm-guia' && <GmGuide addCreature={addCreature} notice={notice} />}
@@ -537,9 +554,6 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         <details className="gm-toolbar-menu gm-header-settings"><summary aria-label={t('Configurações da mesa', 'Table settings')}>
           <Settings2 size={16} aria-hidden="true" />
         </summary><div>
-          <button type="button" className="gm-button" onClick={() => setGmColorMode(gmColorMode() === 'dark' ? 'light' : 'dark')}>
-            {gmColorMode() === 'dark' ? t('Tema claro', 'Light mode') : t('Tema escuro', 'Dark mode')}
-          </button>
           <button type="button" className="gm-button" onClick={(event) => {
             event.currentTarget.closest('details')?.removeAttribute('open'); setShortcutsOpen(true)
           }}>{t('Atalhos de teclado', 'Keyboard shortcuts')}</button>
@@ -601,17 +615,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     </div>
     <p className="gm-notice" role="status">{notice}</p>
     {cloud && <div className="gm-notice" role="status">
-      <strong>{cloud.name}</strong> · {sync === 'conflict'
-        ? t('Conflito de versões. Exporte esta mesa antes de reabrir a campanha.', 'Version conflict. Export this table before reopening the campaign.')
-        : sync === 'maps-unavailable' ? t('Os mapas da nuvem estão indisponíveis. O rascunho local está aberto.', 'Cloud maps are unavailable. The local draft is open.')
-        : sync === 'quota' ? imageQuotaMessage
-        : sync === 'failed' ? t('Falha ao salvar na nuvem.', 'The cloud save failed.')
-        : sync === 'saving' || table !== persistedTable.current ? t('Alterações pendentes na nuvem.', 'Cloud changes pending.')
-        : t('Campanha salva na nuvem.', 'Campaign saved to the cloud.')}
-      {recoveringDraft && onReopenCloud && <button type="button" className="gm-button" disabled={reopeningCloud}
-        onClick={() => void reopenCampaign()}>{sync === 'conflict' ? t('Reabrir versão da nuvem', 'Reopen cloud version')
-          : t('Retomar sincronização', 'Resume syncing')}</button>}
-      {(sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
+      {syncSeverity ? <Alert severity={syncSeverity} role="none">{syncStatus}</Alert> : syncStatus}
     </div>}
     <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
         sessionXp={{ answers: session.xpAnswers,
@@ -703,7 +707,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         </section>}
         </div>
         </>} />
-    {confirmEncounter && <PlayDialog title={confirmEncounter === 'restore' ? t('Restaurar a preparação?', 'Restore preparation?') : t('Excluir o encontro?', 'Delete encounter?')}
+    {confirmEncounter && <PlayDialog critical={confirmEncounter !== 'restore'} title={confirmEncounter === 'restore' ? t('Restaurar a preparação?', 'Restore preparation?') : t('Excluir o encontro?', 'Delete encounter?')}
       className="gm-refined-dialog"
       open onClose={() => setConfirmEncounter(undefined)} footer={<button className="button" type="button" onClick={() => {
         if (confirmEncounter === 'restore') editEncounter((current) => current.prepared ? restoreEncounterSnapshot(current, current.prepared) : current,

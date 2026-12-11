@@ -4,6 +4,7 @@ import Drawer from '@mui/material/Drawer'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Menu, X } from 'lucide-react'
 import { useT } from './language'
+import { BrandMark } from './BrandMark'
 
 export function SiteHeader({ compact, stacked, open, onOpenChange, links, preferences }: {
   compact: boolean; stacked: boolean; open: boolean; onOpenChange: (open: boolean) => void
@@ -17,7 +18,7 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
     if (compact && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
       && event.target instanceof Element && event.target.closest('a[href]')) close()
   }
-  const brand = <div className="brand"><span className="brand-mark" aria-hidden="true">V</span><strong>Vagabond</strong></div>
+  const brand = <div className="brand"><BrandMark className="brand-mark" /><strong>Vagabond Codex</strong></div>
   const controls = <>
     <nav id="site-navigation" className="main-nav" aria-label={t('Navegação principal', 'Main navigation')} onClick={followLink}>{links}</nav>
     {preferences}

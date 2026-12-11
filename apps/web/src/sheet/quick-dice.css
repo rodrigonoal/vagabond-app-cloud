@@ -12,15 +12,13 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
   place-items: center;
   inline-size: var(--quick-dice-button);
   block-size: var(--quick-dice-button);
-  border: 1px solid var(--action);
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: var(--action);
-  color: var(--actionInk);
-  box-shadow: 0 .16rem .55rem var(--shadow);
+  background: var(--elevation);
+  color: var(--accent);
 }
 .quick-dice-launcher:is(:hover, [aria-expanded='true']) {
-  background: var(--paper);
-  color: var(--accent);
+  background: var(--selection);
 }
 .quick-dice-panel {
   position: absolute;
@@ -36,73 +34,205 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
   box-shadow: 0 .35rem 1rem var(--shadow);
   color: var(--ink);
 }
+/* A compact gaming tool: one surface, die silhouettes as the picker, plain rows, one strong Roll action. */
 .quick-dice-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: .25rem .4rem .25rem .7rem;
+  gap: .15rem;
+  padding: .55rem .5rem .1rem .85rem;
+}
+.quick-dice-heading h2 { display: flex; flex: 1; align-items: center; gap: .45rem; font-size: 1.25rem; }
+.quick-dice-heading h2 svg { color: var(--secondary); }
+.quick-dice-heading .icon-action { min-block-size: 2.1rem; min-inline-size: 2.1rem; padding: 0; color: var(--secondary); border-color: transparent; background: none; }
+.quick-dice-heading .icon-action:hover:not(:disabled) { color: var(--ink); background: var(--hover); }
+.quick-dice-heading .icon-action:disabled { opacity: .35; }
+/* A slim ring that hugs the icon instead of a large outline around the hit area. */
+.quick-dice-heading .icon-action:focus-visible { outline: 2px solid var(--focus); outline-offset: -6px; border-radius: .5rem; box-shadow: none; }
+.quick-dice-options { display: grid; gap: .55rem; overflow-y: auto; overscroll-behavior: contain; padding: .45rem .75rem .6rem; }
+.quick-dice-options button { color: var(--ink); font: inherit; }
+
+.quick-dice-faces {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .1rem;
+  padding-block-end: .6rem;
   border-block-end: 1px solid var(--rule);
 }
-.quick-dice-heading h2 { font-size: 1.42rem; }
-.quick-dice-heading .icon-action { min-block-size: 2.3rem; min-inline-size: 2.3rem; padding: 0; }
-.quick-dice-options { overflow-y: auto; overscroll-behavior: contain; padding: .6rem; }
-.quick-dice-faces { display: grid; gap: .25rem; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.quick-dice-options button {
-  min-block-size: 2.25rem;
-  padding: .18rem .2rem;
-  border: 1px solid var(--border);
-  border-radius: .28rem;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: .88rem;
-  font-weight: 650;
+.quick-dice-faces button {
+  display: grid;
+  place-items: center;
+  padding: .3rem 0;
+  border: 0;
+  border-radius: .4rem;
+  background: none;
+  color: var(--secondary);
 }
-.quick-dice-options button:hover:not(:disabled) { background: var(--hover); }
-.quick-dice-options button[aria-pressed='true'] { border-color: var(--accent); background: var(--selection); color: var(--accent); }
-.quick-dice-options button:disabled { opacity: .48; }
-.quick-dice-options button:focus-visible { outline-offset: -3px; }
-.quick-dice-pool { margin-block-start: .45rem; border: 1px solid var(--rule); border-radius: .32rem; background: var(--recess); }
-.quick-dice-die { padding: .25rem .35rem; }
-.quick-dice-die + .quick-dice-die { border-block-start: 1px solid var(--rule); }
-.quick-dice-die-controls { display: grid; grid-template-columns: 2rem 2rem 1.35rem 2rem minmax(2rem, 1fr); align-items: center; gap: .23rem; }
-.quick-dice-die-controls button { display: grid; place-items: center; min-block-size: 1.85rem; }
-.quick-dice-die-controls output { text-align: center; }
-.quick-dice-die-controls .quick-dice-explosion { justify-self: end; inline-size: 2rem; }
-.quick-dice-range { display: flex; flex-wrap: wrap; gap: .25rem .4rem; margin-block-start: .2rem; color: var(--muted); font-size: .83rem; }
+.quick-dice-faces button:hover { background: var(--hover); color: var(--ink); }
+.quick-dice-faces button[aria-pressed='true'] { background: var(--selection); color: var(--ink); }
+.quick-dice-shape { inline-size: 2.35rem; block-size: 2.35rem; overflow: visible; }
+.quick-dice-shape path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.quick-dice-shape text { fill: currentColor; font: 800 10.5px/1 var(--sans); }
+.quick-dice-shape[data-sides='4'] text { font-size: 9.5px; }
+.quick-dice-shape:is([data-sides='10'], [data-sides='12'], [data-sides='20'], [data-sides='66']) text { font-size: 10px; letter-spacing: -.02em; }
+.quick-dice-faces button[aria-pressed='true'] .quick-dice-shape path { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); }
+
+.quick-dice-pool { display: grid; gap: .1rem; }
+.quick-dice-die-controls { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem 2rem 1.6rem 2rem; align-items: center; gap: .1rem; }
+.quick-dice-explosion-group { display: inline-flex; align-items: center; justify-content: flex-end; gap: .05rem; }
+.quick-dice-die-controls > strong { font-size: 1.02rem; font-weight: 750; }
+.quick-dice-die-controls output { font-size: 1.05rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.quick-dice-die-controls button {
+  display: grid;
+  place-items: center;
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: .35rem;
+  background: none;
+  color: var(--secondary);
+}
+.quick-dice-die-controls button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.quick-dice-die-controls button:disabled { opacity: .3; }
+.quick-dice-die-controls .quick-dice-explosion { color: var(--muted); }
+.quick-dice-die-controls .quick-dice-explosion[aria-pressed='true'] {
+  --flame: #f78c3c;
+  color: var(--flame);
+  background: color-mix(in srgb, var(--flame) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--flame) 55%, transparent);
+}
+[data-color-mode='light'] .quick-dice-die-controls .quick-dice-explosion[aria-pressed='true'] { --flame: #c2570c; }
+.quick-dice-die-controls .quick-dice-explosion[aria-pressed='true'] svg { fill: currentColor; }
+.quick-dice-range { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem .5rem; padding-block: .05rem .2rem; color: var(--muted); font-size: .8rem; }
 .quick-dice-range label { display: flex; align-items: center; gap: .3rem; }
 .quick-dice-range select {
-  min-block-size: 1.85rem;
+  min-block-size: 1.8rem;
   inline-size: auto;
   padding: 0 .3rem;
   border: 1px solid var(--border);
   border-radius: .25rem;
   background: var(--input);
 }
-.quick-dice-footer { flex: none; display: block; padding: 0 .6rem .6rem; }
-.quick-dice-footer > button { inline-size: 100%; min-block-size: 2.5rem; padding-block: .3rem; }
-.quick-dice-embedded .quick-dice-footer > button { min-block-size: 2.75rem; }
+
+.quick-dice-die-controls .quick-dice-range-toggle {
+  min-inline-size: 0;
+  padding: 0 .35rem;
+  color: #f78c3c;
+  font-size: .8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
+}
+[data-color-mode='light'] .quick-dice-die-controls .quick-dice-range-toggle { color: #c2570c; }
+.quick-dice-die-controls .quick-dice-range-toggle[aria-expanded='true'] { background: var(--hover); text-decoration: none; }
+
+/* Favor/Hinder belong to the d20 Check: two clear choices under the pool. */
+.quick-dice-edge { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-block-start: .35rem; }
+.quick-dice-edge button {
+  --edge: var(--success);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  min-block-size: 2.4rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 22%, transparent);
+  border-radius: .4rem;
+  background: color-mix(in srgb, var(--edge) 9%, transparent);
+  color: color-mix(in srgb, var(--edge) 85%, var(--ink));
+  font-size: .86rem;
+  font-weight: 700;
+}
+.quick-dice-edge button[data-edge='hinder'] { --edge: var(--error); }
+.quick-dice-edge button:hover { background: color-mix(in srgb, var(--edge) 16%, transparent); }
+.quick-dice-edge button[aria-pressed='true'] {
+  border-color: var(--edge);
+  background: color-mix(in srgb, var(--edge) 26%, transparent);
+  color: var(--ink);
+}
+
+.quick-dice-footer { flex: none; display: block; padding: 0 .75rem .75rem; }
+.quick-dice-roll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--accent) 44%, var(--elevation));
+  color: var(--ink);
+  font: 750 1.05rem/1 var(--sans);
+}
+.quick-dice-roll:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 56%, var(--elevation)); }
+.quick-dice-roll:disabled { background: color-mix(in srgb, var(--accent) 16%, var(--elevation)); color: color-mix(in srgb, var(--ink) 55%, transparent); border-color: transparent; }
+.quick-dice-roll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.quick-dice-embedded .quick-dice-roll { min-block-size: 2.75rem; }
+
+/* Results tray: every die is a chip whose value is the focal point. */
 .quick-dice-result:empty { display: none; }
 .quick-dice-result {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .28rem .65rem;
-  max-block-size: min(8rem, 22dvh);
-  overflow: auto;
-  overscroll-behavior: contain;
-  margin-block-start: .4rem;
-  padding: .4rem .45rem;
-  border: 1px solid var(--rule);
-  border-radius: .3rem;
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  padding: .55rem .45rem;
+  border-radius: .45rem;
   background: var(--recess);
-  font-size: .88rem;
 }
-.quick-dice-result-row { display: flex; align-items: baseline; gap: .35rem; min-width: 0; max-width: 100%; }
-.quick-dice-result-row > div { display: flex; flex-wrap: wrap; gap: .25rem; min-width: 0; }
-.quick-dice-result-die { padding: 0 .32rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .22rem; overflow-wrap: anywhere; }
-.quick-dice-result-explosion { color: var(--accent); font-weight: 700; }
-.quick-dice-local { flex-basis: 100%; color: var(--muted); }
+.quick-dice-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem; }
+.quick-dice-chip-group { display: contents; }
+.quick-dice-chip {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-inline-size: 2.35rem;
+  min-block-size: 3rem;
+  padding: .2rem .38rem .15rem;
+  border: 1px solid var(--rule);
+  border-radius: .38rem;
+  background: var(--elevation);
+}
+.quick-dice-chip > :first-child { font: 800 1.2rem/1.1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: anywhere; }
+.quick-dice-chip > small { color: var(--muted); font-size: .72rem; font-weight: 650; }
+.quick-dice-chip[data-sides='20'] { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); }
+.quick-dice-chip[data-edge='favor'] small { color: var(--success); }
+.quick-dice-chip[data-edge='hinder'] small { color: var(--error); }
+.quick-dice-chip[data-total] {
+  min-inline-size: 3rem;
+  min-block-size: 3.5rem;
+  margin-inline-start: .2rem;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--elevation));
+}
+.quick-dice-chip[data-total] > :first-child { font-size: 1.55rem; }
+.quick-dice-chip[data-total] > small { color: var(--ink); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; font-size: .66rem; }
+.quick-dice-result-explosion { color: var(--accent); font-size: .85em; }
+.quick-dice-more {
+  padding: .15rem .5rem;
+  border: 0;
+  border-radius: .3rem;
+  background: none;
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.quick-dice-more:hover { background: var(--hover); }
+.quick-dice-local { color: var(--muted); font-size: .78rem; }
 @media (pointer: coarse) {
-  .quick-dice-options button, .quick-dice-heading .icon-action { min-block-size: 2.5rem; }
-  .quick-dice-die-controls { grid-template-columns: 1.5rem 2.5rem 1.35rem 2.5rem minmax(2.5rem, 1fr); }
-  .quick-dice-die-controls .quick-dice-explosion { inline-size: 2.5rem; }
+  .quick-dice-heading .icon-action, .quick-dice-die-controls button { min-block-size: 2.5rem; min-inline-size: 2.5rem; }
+  .quick-dice-die-controls { grid-template-columns: minmax(0, 1fr) 4.8rem 2.5rem 1.6rem 2.5rem; }
+  .quick-dice-die-controls .quick-dice-range-toggle { min-block-size: 2.5rem; }
 }
+
+/* Light mode: crisp ink-on-paper instead of grey washes. The picked die is outlined in the accent with a faint fill,
+   and Roll is the one solid accent action. Dark mode keeps its own treatment above. */
+[data-color-mode='light'] .quick-dice-faces button[aria-pressed='true'] { background: none; color: var(--accent); }
+[data-color-mode='light'] .quick-dice-faces button[aria-pressed='true'] .quick-dice-shape path { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke-width: 2.2; }
+[data-color-mode='light'] .quick-dice-faces button[aria-pressed='true'] .quick-dice-shape text { font-weight: 900; }
+[data-color-mode='light'] .quick-dice-edge button { background: var(--paper); border-color: color-mix(in srgb, var(--edge) 45%, var(--rule)); color: var(--edge); }
+[data-color-mode='light'] .quick-dice-edge button:hover { background: color-mix(in srgb, var(--edge) 8%, var(--paper)); }
+[data-color-mode='light'] .quick-dice-edge button[aria-pressed='true'] { background: var(--edge); border-color: var(--edge); color: #fff; }
+[data-color-mode='light'] .quick-dice-roll { background: var(--accent); border-color: var(--accent); color: #fff; }
+[data-color-mode='light'] .quick-dice-roll:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
+[data-color-mode='light'] .quick-dice-roll:disabled { background: var(--hover); color: var(--disabledInk); border-color: var(--rule); }

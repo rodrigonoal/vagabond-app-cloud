@@ -62,7 +62,7 @@ export function PlayImbuedWeapon({ sheet, tracking, onChange, castingBlocker, ca
       <span className="play-imbue-icon" aria-hidden="true"><Sword size={15} /><Sparkles size={10} /></span>
       {spell ? t('Arma Imbuída', 'Imbued Weapon') : t('Imbuir contínuo', 'Continual Imbue')}
     </button>
-    {draft && <PlayDialog title={t('Imbuir contínuo', 'Continual Imbue')} open onClose={() => setDraft(undefined)} footer={<>
+    {draft && <PlayDialog title={t('Imbuir contínuo', 'Continual Imbue')} mechanic="magic" open onClose={() => setDraft(undefined)} footer={<>
       {spellId && <Button onClick={() => { record(); setDraft(undefined) }}>{t('Encerrar imbuimento', 'End Imbue')}</Button>}
       <Button variant="contained" disabled={!valid} onClick={() => {
         if (!valid) return
@@ -97,6 +97,7 @@ export function PlayDragonBreathButton({ tracking, onChange, clear = false, disa
 }) {
   const t = useT()
   const prepared = Boolean(tracking?.counters?.['dragon-breath'])
+  const BreathIcon = element ? damageTypes[elements[element]].icon : Wind
   const record = (next: boolean) => {
     const counters = { ...tracking?.counters }
     if (next) counters['dragon-breath'] = 1
@@ -112,7 +113,7 @@ export function PlayDragonBreathButton({ tracking, onChange, clear = false, disa
     title={prepared ? t('Exalar sopro', 'Exhale breath') : undefined}
     aria-description={prepared ? t('Ative para exalar o sopro.', 'Activate to exhale the breath.') : undefined}
     disabled={disabled} onClick={() => record(!prepared)}>
-    <Wind size={17} aria-hidden="true" />
+    <BreathIcon size={17} aria-hidden="true" />
     {prepared ? t('Sopro Preparado', 'Breath Ready') : t('Preparar sopro', 'Prepare breath')}
   </button>
 }

@@ -24,9 +24,15 @@ export function druidFormsAt(level: number) {
   return creatureProfiles.filter((profile) => eligibleCreature(profile, 'druid', limit))
 }
 
+/** Forms a caster can assume with Polymorph on self: Wild Shape raises the Beast HD limit for Druids. */
+export function polymorphFormsAt(level: number, druid: boolean) {
+  if (druid) return druidFormsAt(level)
+  return creatureProfiles.filter((profile) => eligibleCreature(profile, 'polymorph', level))
+}
+
 export function activeDruidForm(sheet: Character, tracking?: SheetTracking) {
   if (!tracking?.wildShape || !tracking.concentration?.includes('polymorph')
-    || !sheet.features.some(({ id }) => id === 'feral-shift')
     || !sheet.spells.some(({ entry }) => entry.id === 'polymorph')) return
-  return druidFormsAt(sheet.level).find(({ id }) => id === tracking.wildShape)
+  return polymorphFormsAt(sheet.level, sheet.features.some(({ id }) => id === 'feral-shift'))
+    .find(({ id }) => id === tracking.wildShape)
 }

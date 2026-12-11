@@ -8,6 +8,9 @@ import { SpellTitle, useSpellMarkers } from './SpellIndicators'
 import { SpellText } from './SpellText'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
+import { CatalogChooser } from './CatalogChooser'
+import { nightRpgPreview } from './night-rpg-preview'
+import { englishSpells } from '@vagabond/rulebook/magic-en'
 
 export function assignedSpellIds(state: Decisions, sheet: Character) {
   const secrets = sheet.perkSlots.flatMap(({ id }) => {
@@ -54,6 +57,22 @@ export function SpellPicker({ id, label, value, available, canRoll, onChange, de
     name: displayName(language, spell),
     indicators: <RuleMarkers markers={markersFor(spell)} tooltips={false} />,
   }))
+  const chosen = spells.find((spell) => spell.id === value)
+  if (nightRpgPreview) return <div id={id} className="spell-picker" data-selected-id={value}>
+    <CatalogChooser id={`${id}-input`} label={label} kind="spells" value={value}
+      randomLabel={t('Sortear feitiço', 'Randomize spell')} emptyText={t('Nenhum feitiço elegível', 'No eligible spells')}
+      randomChoices={choices.filter(canRoll).map(({ id }) => id)}
+      choices={choices.map((spell) => ({
+        id: spell.id, name: displayName(language, spell), markers: markersFor(spell),
+        preview: (english ? englishSpells[spell.id] ?? spell : spell).description,
+        keywords: [spell.name, spell.original, ...(spell.aliases ?? [])],
+        rules: <SpellText entry={spell} showDamage={false} />,
+      }))}
+      selected={summary ? <SpellDetails key={summary.entry.id} spell={summary} source={summarySource} inline />
+        : chosen && <details className="reference catalog-detail"><summary><SpellTitle entry={chosen} /></summary>
+          <div className="catalog-description"><SpellText entry={chosen} /></div></details>}
+      onChange={onChange} />
+  </div>
   return <div id={id} className="spell-picker" data-selected-id={value}>
     <RandomSelectField id={`${id}-input`} label={label} value={value} options={options} onChange={onChange} catalog
       blank={options.length ? undefined : t('Nenhum feitiço elegível', 'No eligible spells')}

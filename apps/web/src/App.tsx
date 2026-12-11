@@ -12,6 +12,7 @@ import Snackbar from '@mui/material/Snackbar'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, ClipboardList, Cloud, FolderOpen, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
 import { SiteHeader } from './sheet/SiteHeader'
+import { ThemeToggle } from './sheet/ThemeToggle'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { noWornClothing } from '@vagabond/domain/gear'
 import { startingPackLoadout } from '@vagabond/domain/gear-actions'
@@ -38,7 +39,7 @@ import type { ImportedCharacter } from '@vagabond/domain/backup'
 import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
-import { HelperText } from './sheet/HelperText'
+import { ClickOnlyHelp, HelperText } from './sheet/HelperText'
 import { ImportBackup } from './sheet/ImportBackup'
 import { focusIssue, Section } from './sheet/controls'
 import { LanguageContext, translate, useLanguage, useT } from './sheet/language'
@@ -54,6 +55,10 @@ import { RulesReference } from './sheet/RulesReference'
 import { catalogForPage, gmLibraryHref, gmLibraryRoute, referenceLabels, referencePages } from './sheet/reference-routes'
 import { CharacterHeader } from './sheet/CharacterHeader'
 import { EditorSummary } from './sheet/EditorSummary'
+import { speedIcons } from './sheet/speed-icons'
+import { SaveLabel, saveIcons } from './sheet/save-icons'
+import type { SaveId } from './sheet/save-icons'
+import type { SpeedScale } from './sheet/speed-icons'
 import type { SheetMode } from './sheet/CharacterHeader'
 import { PlayAlchemy, PlayAttributes, PlayMagic, PlaySkills, PlayTraits } from './sheet/PlayDetails'
 import { PlayDesktopGrid } from './sheet/PlayDesktopGrid'
@@ -461,22 +466,25 @@ function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetPro
     ...(play && hasActiveHarpyFlight(sheet, tracking?.concentration) ? [t('Voo', 'Fly')] : []),
   ]
   const perTurn = (name: string) => ({
-    name, value: distance(speed), unit: t('por turno', 'per turn'),
+    name, scale: 'turn' as const, value: distance(speed), unit: t('por turno', 'per turn'),
     squares: speed === null ? undefined : formatSquares(speed, english),
   })
-  const movement: { name: string; value: string; unit: string; squares?: string }[] = [
+  const movement: { name: string; scale: SpeedScale; value: string; unit: string; squares?: string }[] = [
     perTurn(t('Combate', 'Combat')),
     ...alternateModes.map(perTurn),
-    { name: t('Exploração', 'Crawl'), value: distance(crawl), unit: t('por cena', 'per scene'), squares: crawl === null ? undefined : formatSquares(crawl, english) },
-    { name: t('Viagem', 'Travel'), value: travel, unit: t('por jornada', 'per shift') },
+    { name: t('Exploração', 'Crawl'), scale: 'scene', value: distance(crawl), unit: t('por cena', 'per scene'), squares: crawl === null ? undefined : formatSquares(crawl, english) },
+    { name: t('Viagem', 'Travel'), scale: 'shift', value: travel, unit: t('por jornada', 'per shift') },
   ]
   const sizeNote = !shape && sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.')}</p>
   return <>
     {part !== 'saves' && <Section id={play ? 'velocidades-jogo' : 'velocidades'} title={t('Velocidades', 'Speeds')}>
       {shape ? <PlayBeastSpeeds shape={shape} tracking={tracking} blocked={blocked} /> : <dl className="speed-grid" data-extra-modes={alternateModes.length > 0 || undefined}>
-        {movement.map(({ name, value, unit, squares }) => <div key={name}>
-          <dt>{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
-        </div>)}
+        {movement.map(({ name, scale, value, unit, squares }) => {
+          const ScaleIcon = speedIcons[scale]
+          return <div key={name} data-scale={scale}>
+          <dt><ScaleIcon className="speed-icon" size={14} aria-hidden="true" />{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
+        </div>
+        })}
       </dl>}
       {(dazed || prone || fatigueNote) && <ul className="play-rule-notes" aria-label={t('Modificadores de movimento', 'Movement modifiers')}>
         {dazed && <li><strong>{statusRules.dazed[language].name}</strong> · {t('Mover exige uma Ação.', 'Moving requires an Action.')}</li>}
@@ -518,10 +526,10 @@ function SaveCards({ saves, showModifiers = true, failReflex }: {
       {showModifiers && modifiers.map((modifier) => <p key={modifier}>{t(modifier, saveModifierInEnglish(modifier))}</p>)}
     </>
     const helpId = `${descriptionId}-${id}`
-    return <div key={id}>
+    return <div key={id} data-save={id}>
       <HelperText toggle text={help}>
         <button type="button" className="tip-trigger" aria-describedby={helpId}>
-          <span>{t(name, englishName)}</span><strong>{id === 'reflex' && failReflex ? t('Falha', 'Fail') : difficulty ?? '—'}</strong>
+          {id in saveIcons ? <SaveLabel save={id as SaveId}>{t(name, englishName)}</SaveLabel> : <span>{t(name, englishName)}</span>}<strong>{id === 'reflex' && failReflex ? t('Falha', 'Fail') : difficulty ?? '—'}</strong>
         </button>
       </HelperText>
       <div id={helpId} hidden>{help}</div>
@@ -611,7 +619,7 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, calculatorB
     const sections = {
       ...baseSections, hex, 'hunter-mark': mark, 'wild-shape': wildShape, focus, virtuoso,
       spells: !desktop && !stacked && change && hasSpellStack ? <div className="play-spell-stack">
-        {hex}{wildShape}{magic}{focus}
+        {hex}{wildShape}{focus}{magic}
       </div> : magic,
       traits: !desktop && !stacked && change ? <div className="play-trait-stack">
         {!hasSpellStack && focus}{virtuoso}{mark}{traits}
@@ -637,13 +645,13 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, calculatorB
     </PlayHunterMark>
     return renderBoard({ focusAction, focus })
   }
-  return !stacked && change ? <><PlayConcentration {...props} change={change} blocker={effects.focusBlocker}
+  return <ClickOnlyHelp>{!stacked && change ? <><PlayConcentration {...props} change={change} blocker={effects.focusBlocker}
     request={focusRequest} onOpen={setFocusRequest} onClose={() => setFocusRequest(undefined)}>
     {renderActions}
   </PlayConcentration>
     {registeringCompanion && <PlayCreatureRegistration {...props} change={change} origin="companion"
       blocked={!!effects.focusBlocker} onClose={() => setRegisteringCompanion(false)} />}
-  </> : renderBoard()
+  </> : renderBoard()}</ClickOnlyHelp>
 }
 
 function ViewHeroSheet({ state, change, stacked, confirmResourceSteps, showLuckRest }: {
@@ -693,7 +701,7 @@ export default function App() {
   const t = translate(language)
   const english = language === 'en'
   const guideName = gm ? t('Guia do Mestre', 'GM Guide') : t('Guia do Jogador', 'Player Guide')
-  const aboutTitle = t('Sobre Vagabond', 'About Vagabond')
+  const aboutTitle = t('Sobre o Vagabond Codex', 'About Vagabond Codex')
   const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table')
     : gmLibrary ? t('Referência do Mestre', 'GM Reference')
     : solo ? t('Mesa Solo', 'Solo Table') : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
@@ -735,7 +743,7 @@ export default function App() {
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const [calculatorRequest, setCalculatorRequest] = useState<{ spellId: string }>()
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
-  const navWidth = gm ? (gmView || heroesVisible ? 74 : 66) : cloudAccount || deskAccess ? 57 : 46
+  const navWidth = gm ? (gmView || heroesVisible ? 74 : 66) : cloudAccount || deskAccess ? 57 : 50
   const compactMasthead = useMediaQuery(`(width < ${gm ? 56 : 46}rem)`)
   const stackedMasthead = useMediaQuery(`(width < ${navWidth}rem)`) && !compactMasthead
   useEffect(() => { if (!compactMasthead) setMenuOpen(false) }, [compactMasthead])
@@ -792,7 +800,7 @@ export default function App() {
   }, [gm, deskAccess, editing, gmView, gmReference, guide])
   useEffect(() => {
     document.documentElement.lang = english ? 'en' : 'pt-BR'
-    document.title = `Vagabond · ${title}`
+    document.title = `Vagabond Codex · ${title}`
   }, [english, title])
   useEffect(() => {
     if (previousView.current === page) return
@@ -961,10 +969,13 @@ export default function App() {
     if (field && mode === 'create') requestAnimationFrame(() => { focusIssue({ area: 'identidade', field }) })
     else document.getElementById('ficha')?.focus({ preventScroll: true })
   }
-  const errors = sheet.issues.filter(({ severity }) => severity === 'error')
+  // Spells come before abilities: some abilities depend on known spells, so the player meets them in that order.
+  const areaOrder: Issue['area'][] = ['identidade', 'atributos', 'treinos', 'magia', 'habilidades', 'alquimia', 'equipamento', 'progressao']
+  const byArea = (a: Issue, b: Issue) => areaOrder.indexOf(a.area) - areaOrder.indexOf(b.area)
+  const errors = sheet.issues.filter(({ severity }) => severity === 'error').sort(byArea)
   const pending = sheet.issues.filter((issue, index) => issue.severity === 'pending' && sheet.issues.findIndex(
     ({ area, severity }) => area === issue.area && severity === 'pending',
-  ) === index)
+  ) === index).sort(byArea)
   const errorCount = errors.length
   const pendingCount = pending.length
   const progress = sheet.ready ? t('Ficha completa', 'Sheet complete') : [
@@ -1023,6 +1034,7 @@ export default function App() {
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
+          <ThemeToggle label={t('Tema escuro', 'Dark mode')} />
           {(gmView || heroesVisible) && cloudAccount && <button className="button header-cloud" type="button"
             aria-haspopup="dialog" onClick={() => setCloudOpen(true)}>
             <Cloud size={17} aria-hidden="true" />{campaignLabel}
@@ -1104,7 +1116,13 @@ export default function App() {
           onClose={(_, reason) => { if (reason !== 'clickaway') dispatch('dismiss-removal-notice') }}
           sx={{ bottom: mode === 'play' ? 'calc(5rem + env(safe-area-inset-bottom))' : 'max(1rem, env(safe-area-inset-bottom))',
             maxWidth: 'min(38rem, calc(100% - 2rem))', mx: 'auto' }}>
-          <Alert severity="info" role="status" action={
+          <Alert severity="info" role="status" sx={{ '@media (max-width: 24rem)': {
+            px: 1, py: .5, alignItems: 'center',
+            '& .MuiAlert-icon': { marginInlineEnd: '6px', py: 0 },
+            '& .MuiAlert-message': { py: '3px', lineHeight: 1.28 },
+            '& .MuiAlert-action': { p: 0, paddingInlineStart: .5, m: 0 },
+            '& .MuiAlert-action button': { minHeight: 44, minWidth: 44, px: '5px' },
+          } }} action={
             <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
           }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>
         </Snackbar>}
@@ -1119,14 +1137,15 @@ export default function App() {
           : downloadError === 'size' ? t('A cópia passa de 1 MB. Reduza as anotações ou remova registros dispensáveis.',
             'The backup exceeds 1 MB. Shorten notes or remove records you no longer need.')
             : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Alert>}
-        {mode === 'create' ? <div className="editor-grid">
+        {mode === 'create' ? <div className="editor-grid" data-editing={state.tracking ? 'established' : 'new'}
+          data-current-area={(issueLinks.find(({ severity }) => severity === 'error') ?? issueLinks[0])?.area}>
           {narrowSheet && editorSummary}
           <div className={narrowSheet ? undefined : 'editor-column'}>
             <Identity {...props} sheet={sheet} selectClass={selectClass} />
             <Attributes {...props} />
             <Training {...props} />
-            <Abilities {...props} knownSheet={sheet} />
             <Magic {...props} knownSheet={sheet} />
+            <Abilities {...props} knownSheet={sheet} />
             <CreateProgress state={state} sheet={sheet} awaitingBase={awaitingBase}
               change={(progress) => props.change({ progress })} />
             <Alchemy {...props} />
@@ -1135,7 +1154,7 @@ export default function App() {
           {!narrowSheet && editorSummary}
         </div> : editing && <>
           <PlayBoard {...props} hasMagic={hasMagic} openCalculator={openCalculator} calculatorBlocker={calculatorBlocker} enableTransfiguration />
-          {hasMagic && <PlayDialog title={t('Calculadora de magia', 'Spell calculator')}
+          {hasMagic && <PlayDialog title={t('Calculadora de magia', 'Spell calculator')} mechanic="magic"
             open={calculatorActive} onClose={() => setCalculatorOpen(false)} wide keepMounted>
             <SpellDeliveryCalculator sheet={sheet} requestedSpell={calculatorRequest} currentMana={current.mana} maximumMana={current.maxMana}
               currentHp={current.hp} castMaxModifier={modifierTotal(state.tracking, 'cast-max')}
@@ -1163,17 +1182,26 @@ export default function App() {
     </main>}
     {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller key={cloudAccount} account={cloudAccount}
       heroId={editing && cloudHero && cloudHero.owner === cloudAccount ? cloudHero.record.id : undefined} />}
-    <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)} wide
-      footer={<div className="creation-confirm-actions">
-        <Button onClick={() => setConfirmCreation(false)}>{t('Continuar editando', 'Keep editing')}</Button>
-        <Button onClick={discardCreation}>{t('Descartar alterações', 'Discard changes')}</Button>
+    <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)}
+      className="creation-confirm-dialog" focusClose={false} describedBy="creation-confirm-description"
+      footer={<>
+        <Button autoFocus variant={backupReady ? 'outlined' : 'contained'} onClick={() => setConfirmCreation(false)}>
+          {t('Continuar editando', 'Keep editing')}
+        </Button>
         <Button variant="contained" disabled={!backupReady} onClick={saveCreation}>{t('Salvar e jogar', 'Save and play')}</Button>
-      </div>}>
-      <p>{t('Quer salvar as alterações antes de voltar a jogar?', 'Save your changes before returning to play?')}</p>
-      {!backupReady && <p className="warning">{t('Resolva as pendências da ficha para salvar as alterações.',
-        'Resolve the remaining choices before saving your changes.')}</p>}
-      {creationSaveError && <p className="warning" role="alert">{t('Não foi possível salvar neste navegador. Tente novamente.',
-        'Could not save in this browser. Try again.')}</p>}
+        <Button color="error" onClick={discardCreation}>{t('Descartar alterações', 'Discard changes')}</Button>
+      </>}>
+      <div id="creation-confirm-description">
+        {backupReady ? <p>{t('Salve as alterações antes de voltar a jogar ou descarte-as para retomar a ficha salva.',
+          'Save your changes before returning to play, or discard them to resume with the saved sheet.')}</p>
+          : <Alert severity="warning" role="note">
+            <strong>{t('A ficha ainda não pode ser salva', 'The sheet cannot be saved yet')}</strong>
+            <div>{t('Continue editando e resolva as pendências no Resumo da Ficha. Se descartar as alterações, você voltará à versão salva.',
+              'Keep editing and resolve the remaining issues in the Sheet Summary. Discarding changes returns you to the saved version.')}</div>
+          </Alert>}
+      </div>
+      {creationSaveError && <Alert severity="error">{t('Não foi possível salvar neste navegador. Tente novamente.',
+        'Could not save in this browser. Try again.')}</Alert>}
     </PlayDialog>
     {editing && <PlayDialog title={filesLabel} open={filesOpen} onClose={() => setFilesOpen(false)} className="sheet-files-dialog">
       <div className="sheet-files-actions">
@@ -1198,8 +1226,8 @@ export default function App() {
       <DialogContent>
         <p id="reset-draft-description">{t('A ficha salva será apagada deste navegador. Você voltará a uma ficha em branco.',
           'The saved sheet will be cleared from this browser. You will return to a blank sheet.')}</p>
-        {resetError && <p className="warning" role="alert">{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
-          'Could not clear the sheet saved in this browser. Try again.')}</p>}
+        {resetError && <Alert severity="error">{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
+          'Could not clear the sheet saved in this browser. Try again.')}</Alert>}
       </DialogContent>
       <DialogActions>
         <Button autoFocus onClick={() => setResetOpen(false)}>{t('Cancelar', 'Cancel')}</Button>

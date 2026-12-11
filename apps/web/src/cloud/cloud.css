@@ -21,10 +21,6 @@
   margin: .5rem auto;
 }
 
-.cloud-account-form > p {
-  margin: 0;
-}
-
 .cloud-account-actions, .heroes-draft-actions, .heroes-pagination {
   display: flex;
   align-items: center;
@@ -53,6 +49,17 @@
 .cloud-quiet-button:hover:not(:disabled) { background: var(--hover); border-color: var(--accent); }
 .cloud-quiet-button[aria-pressed='true'] { background: var(--selection); border-color: var(--accent); color: var(--accent); }
 .cloud-account-form .cloud-account-submit { margin-right: .25rem; }
+.cloud-account-form .cloud-account-submit:enabled {
+  color: var(--background);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.cloud-account-form .cloud-account-submit:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 90%, var(--ink));
+}
+.cloud-account-form .cloud-account-submit:enabled:active {
+  background: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
 .cloud-account-form .cloud-quiet-button { min-height: 2.75rem; }
 
 .heroes-page h1, .hero-card h2, .heroes-sign-in h2 { margin: 0; }

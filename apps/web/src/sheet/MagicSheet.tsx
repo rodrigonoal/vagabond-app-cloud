@@ -12,7 +12,9 @@ import type { SheetProps } from './PeopleSheet'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { assignedSpellIds, SpellDetails, SpellPicker } from './SpellPicker'
-import { alchemyKindName, FormulaText, FormulaTitle } from './FormulaText'
+import { alchemyKindName, FormulaDetails, FormulaText, FormulaTitle, useFormulaCatalogChoices } from './FormulaText'
+import { CatalogChooser } from './CatalogChooser'
+import { nightRpgPreview } from './night-rpg-preview'
 import { referencePages } from './reference-routes'
 
 const overlapOptions = [
@@ -140,6 +142,11 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
   })
   const options = sheet.eligible.map(formatFormula).sort((a, b) => a.name.localeCompare(b.name, english ? 'en' : 'pt-BR'))
   const chosen = new Set(state.formulas)
+  const formulaChoices = useFormulaCatalogChoices()
+  const select = (index: number, id: string) => change({ formulas: Array.from({ length: Math.max(state.formulas.length, index + 1) },
+    (_, slot) => slot === index ? id : state.formulas[slot] ?? '') })
+  // In the chooser each chosen formula already shows as its own row; the list keeps only formulas from other sources.
+  const knownFormulas = nightRpgPreview ? sheet.formulas.filter(({ id }) => !chosen.has(id)) : sheet.formulas
   return <EditorSection id="alquimia" issues={sheet.issues} title={t('Fórmulas alquímicas', 'Alchemical formulas')}
     lead={count ? `${count} ${t('escolhas restantes', 'choices remaining')}` : undefined}>
     <p id="formula-limit" className="quiet">{t('Valor máximo por fórmula', 'Maximum value per formula')} · {money(sheet.maxPrice, english)} · <a href={`#${referencePages.alchemy}`}>{t('Consultar alquimia', 'Browse alchemy')}</a></p>
@@ -150,17 +157,22 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
       const current = sheet.formulas.find(({ id }) => id === value)
       if (current && !available.some(({ id }) => id === value)) available.unshift(formatFormula(current))
       return <div className="formula-picker" id={`formula-${index}`} key={index} data-selected-id={value}>
-        <RandomSelectField id={`formula-${index}-input`} label={`${t('Fórmula', 'Formula')} ${index + 1}`}
+        {nightRpgPreview ? <CatalogChooser id={`formula-${index}-input`} label={`${t('Fórmula', 'Formula')} ${index + 1}`} kind="alchemy"
+          value={value} randomLabel={t('Sortear fórmula', 'Randomize formula')} emptyText={t('Nenhuma fórmula elegível', 'No eligible formulas')}
+          choices={formulaChoices([...sheet.eligible, ...(current && !sheet.eligible.includes(current) ? [current] : [])]
+            .filter(({ id }) => available.some((option) => option.id === id)))}
+          selected={current && <FormulaDetails key={current.id} entry={current} />}
+          onChange={(id) => select(index, id)} />
+        : <RandomSelectField id={`formula-${index}-input`} label={`${t('Fórmula', 'Formula')} ${index + 1}`}
           value={value} options={available} descriptionId="formula-limit" randomLabel={t('Sortear fórmula', 'Randomize formula')}
           blank={available.length ? undefined : t('Nenhuma fórmula elegível', 'No eligible formulas')}
-          onChange={(id) => change({ formulas: Array.from({ length: Math.max(state.formulas.length, index + 1) },
-            (_, slot) => slot === index ? id : state.formulas[slot] ?? '') })} />
+          onChange={(id) => select(index, id)} />}
       </div>
     })}</div>
-    {sheet.formulas.length > 0 && <>
+    {knownFormulas.length > 0 && <>
       <h3 className="known-spells-heading">{t('Fórmulas Conhecidas', 'Known Formulas')}</h3>
       <div className="text-blocks">
-        {sheet.formulas.map((entry) => <details key={entry.id}>
+        {knownFormulas.map((entry) => <details key={entry.id}>
           <summary><FormulaTitle entry={entry} /><small>{money(entry.price, english)}</small></summary>
           <FormulaText entry={entry} />
         </details>)}

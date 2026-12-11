@@ -175,8 +175,9 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 	);
 	await files.getByRole('button', { name: 'Fechar' }).click();
 	await expect(progress.getByRole('status')).toHaveText(
-		'3 seções a concluir',
+		'Próxima escolha · 3 seções a concluir',
 	);
+	await expect(progress.getByRole('link')).toHaveCount(1);
 	const nextChoice = progress.getByRole('link');
 	await expect(nextChoice).toBeInViewport();
 	await nextChoice.press('Enter');
@@ -186,11 +187,7 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 	).toHaveCount(0);
 	await expect(page.locator('.stat-grid')).toBeHidden();
 	await expect(page.locator('.sheet-mode').getByRole('button')).toHaveCount(0);
-	await progress.getByText('Outras pendências', { exact: true }).click();
-	await progress
-		.getByRole('link', { name: 'Escolha um conjunto de atributos.' })
-		.press('Enter');
-	await expect(page.locator('#array')).toBeFocused();
+	await page.locator('#array').focus();
 	await page.locator('#array').selectOption('2');
 	await expect(page.locator('.stat-grid')).toBeVisible();
 	await expect(page.locator('#might')).toBeEnabled();
@@ -296,7 +293,7 @@ test.describe('conjurador no celular', () => {
 			await document.fonts.ready;
 		});
 		await page.evaluate(() => window.scrollTo(0, 0));
-		const next = page.locator('.editor-summary .creation-progress > .field-issues a');
+		const next = page.locator('.editor-summary .creation-progress .field-issues a');
 		await expect(next).toBeInViewport({ ratio: 1 });
 		expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 		const choice = page.locator((await next.getAttribute('href'))!);

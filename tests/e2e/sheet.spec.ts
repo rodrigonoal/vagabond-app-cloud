@@ -283,15 +283,14 @@ test('limpa os treinos de Razão e de ancestralidade livre, inclusive escolhas s
 	await clear.click();
 	await expect(invalid).toHaveCount(0);
 	await expect(clear).toBeDisabled();
-	await expect(page.locator('#skill-training-count svg[fill="currentColor"]')).toHaveCount(3);
+	await expect(page.locator('#skill-training-count svg[fill="currentColor"]')).toHaveCount(5);
 	await page.reload();
-	await expect(page.locator('#skill-training-count')).toHaveText('0/3 Treinamentos escolhidos');
-	for (const skill of ['detect', 'arcana', 'ranged', 'brawl']) {
+	await expect(page.locator('#skill-training-count')).toHaveText('0/5 Treinamentos escolhidos');
+	for (const skill of ['detect', 'arcana', 'ranged', 'brawl', 'craft']) {
 		await expect(reasonTraining(page, skill)).not.toBeChecked();
 		await expect(reasonTraining(page, skill)).toBeEnabled();
 	}
-	await expect(page.locator('#class-train-0')).toHaveValue('craft');
-	for (const skill of ['finesse', 'craft']) {
+	for (const skill of ['finesse']) {
 		await expect(reasonTraining(page, skill)).toBeChecked();
 		await expect(reasonTraining(page, skill)).toBeDisabled();
 	}
@@ -414,9 +413,9 @@ test('agrupa as perícias por atributo e ordena pelo idioma em Jogar e Editar', 
 	const ranged = playList.getByRole('button', { name: /Pontaria/ });
 	await page.clock.install();
 	await ranged.hover();
-	await page.clock.runFor(200);
+	await page.clock.runFor(450);
 	await expect(tooltip).toHaveCount(0);
-	await page.clock.runFor(250);
+	await ranged.click();
 	await expect(tooltip.locator('strong')).toHaveText(['Testes', 'Pontaria', 'Imediato', 'Desvantagem']);
 	await expect(tooltip.getByRole('button')).toHaveCount(0);
 	await page.getByRole('button', { name: 'EN — English' }).click();
@@ -1177,21 +1176,25 @@ test('mudar a Razão ou a ancestralidade retira apenas os treinos incompatíveis
 }) => {
 	await base(page, 'human', 'jester', { scores: higherReason });
 	await page.locator('#potential').selectOption('reason');
+	await reasonTraining(page, 'craft').check();
+	await reasonTraining(page, 'medicine').check();
 	await reasonTraining(page, 'brawl').check();
-	await page.locator('#class-train-0').selectOption('craft');
 	await training(page, 'detect', 'arcana', 'ranged');
 	await page.locator('#potential').selectOption('dexterity');
-	await expect(page.locator('#skill-training-count')).toHaveText('3/3 Treinamentos escolhidos');
+	await expect(page.locator('#skill-training-count')).toHaveText('5/5 Treinamentos escolhidos');
 	await expect(reasonTraining(page, 'ranged')).not.toBeChecked();
 	await expect(page.getByRole('button', { name: /Retirar treino sem vaga/ })).toHaveCount(0);
 	await chooseCatalog(page, 'ancestry', 'elf');
-	await expect(page.locator('#skill-training-count')).toHaveText('2/3 Treinamentos escolhidos');
+	await expect(page.locator('#skill-training-count')).toHaveText('4/5 Treinamentos escolhidos');
 	await expect(reasonTraining(page, 'arcana')).toBeChecked();
 	await expect(reasonTraining(page, 'detect')).toBeChecked();
 	await expect(reasonTraining(page, 'detect')).toBeDisabled();
 	await expect(reasonTraining(page, 'brawl')).toBeChecked();
 	await expect(reasonTraining(page, 'brawl')).toBeEnabled();
-	await expect(page.locator('#class-train-0')).toHaveValue('craft');
+	for (const skill of ['craft', 'medicine']) {
+		await expect(reasonTraining(page, skill)).toBeChecked();
+		await expect(reasonTraining(page, skill)).toBeEnabled();
+	}
 });
 
 test('Guerreiro humano compra peças e resolve conflito de armas do kit no inventário', async ({

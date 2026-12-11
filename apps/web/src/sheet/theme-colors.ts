@@ -1,34 +1,48 @@
 export type ColorMode = 'light' | 'dark'
 
+export const colorModeKey = 'vagabond-color-mode'
+export const legacyGmColorModeKey = 'vagabond-gm-color-mode'
+
 const light = {
-  background: '#f2eee5', paper: '#fcf8ee', ink: '#2c251f', muted: '#605346',
-  evergreen: '#332b24', olive: '#4f6655', accent: '#834620', border: '#80705e', rule: '#d5c7b5',
-  panel: '#eee5d5', recess: '#f5eee2', warm: '#eccfb5', warning: '#853d23', error: '#8b3023',
-  cover: '#312820', coverInk: '#fff5e3', gold: '#dba779', focus: '#93451f',
-  input: '#fffbf2', action: '#332b24', actionInk: '#fcf8ee', elevation: '#fffcf6',
-  dialogHeader: '#eee3d2', selection: '#e9d8c4', hover: '#eee5d5', overlay: 'rgba(27, 21, 16, .55)',
-  disabledInk: '#74695c', disabledSurface: '#f5eee2', shadow: 'rgba(49, 40, 32, .19)',
-  success: '#396239', info: '#365575',
-  markerMagic: '#814e89', markerSocial: '#805908', markerFinesse: '#256e98',
-  markerAcid: '#42672f', markerShock: '#805908', markerFire: '#95451e',
-  markerPoison: '#7c4c84', markerHealing: '#396b49', markerMediumArmor: '#626262',
-  metricHp: '#893b35', metricMana: '#385887', metricStudy: '#695178',
+  background: '#e5e7e8', paper: '#eef0f1', ink: '#293b4b', secondary: '#465a6a', muted: '#4b5c6b',
+  evergreen: '#293b4b', olive: '#465e40', accent: '#435b71', border: '#6c7884', rule: '#cbd2d8',
+  panel: '#e3e8ec', recess: '#e0e4e7', warm: '#e0e6ea', warning: '#765517', error: '#963944',
+  cover: '#e9ecee', coverInk: '#293b4b', focus: '#385773',
+  input: '#e9edf0', action: '#d1dce4', actionInk: '#293f52', elevation: '#edf0f2',
+  dialogHeader: '#e0e6eb', selection: '#ccd7e0', hover: '#dce3e9', overlay: 'rgba(28, 41, 54, .52)',
+  disabledInk: '#596671', disabledSurface: '#dfe3e7', shadow: 'rgba(27, 43, 61, .15)',
+  success: '#386346', info: '#345d7e', mapSurface: '#dde4e8', mapGrid: '#738391',
+  markerMagic: '#753f91', markerSocial: '#755317', markerFinesse: '#315b94',
+  markerAcid: '#405f21', markerShock: '#6f5118', markerFire: '#973e2c',
+  markerPoison: '#813d68', markerHealing: '#205f56', markerMediumArmor: '#536474',
+  metricHp: '#923945', metricMana: '#315b94', metricStudy: '#753f91',
+  condIncapacitated: '#ad2a40', condBerserk: '#a83a22', condBurning: '#9c4a0d', condVulnerable: '#845406',
+  condProne: '#665b2e', condDazed: '#6b5c06', condSickened: '#486513', condInvisible: '#176a5d',
+  condSuffocating: '#19627f', condParalyzed: '#2c55aa', condRestrained: '#435b78', condFrightened: '#5547b8',
+  condUnconscious: '#5d5288', condConfused: '#753aa2', condCharmed: '#9e3572', condBlinded: '#525d67',
+  condFatigued: '#66553b',
 }
 
-// Warm neutrals separate reading surfaces, inset controls, and elevated panels.
-const dark: typeof light = {
-  background: '#191714', paper: '#23201d', ink: '#f4ebde', muted: '#c6baaa',
-  evergreen: '#f8eddd', olive: '#b9c697', accent: '#edb78f', border: '#948472', rule: '#51483e',
-  panel: '#332d26', recess: '#2b2621', warm: '#463226', warning: '#f4c184', error: '#ffaba0',
-  cover: '#3d342b', coverInk: '#faeddb', gold: '#dfb579', focus: '#ffd2a2',
-  input: '#1e1b18', action: '#e8b58c', actionInk: '#251a13', elevation: '#342e27',
-  dialogHeader: '#40362c', selection: '#4a3628', hover: '#3a3229', overlay: 'rgba(9, 7, 5, .72)',
-  disabledInk: '#a29687', disabledSurface: '#26221e', shadow: 'rgba(0, 0, 0, .48)',
-  success: '#b8cba0', info: '#a6cad7',
-  markerMagic: '#d7b4e7', markerSocial: '#e4bf87', markerFinesse: '#9dcde6',
-  markerAcid: '#c4d994', markerShock: '#f1cb79', markerFire: '#ffad8b',
-  markerPoison: '#c7b3db', markerHealing: '#a4cfb5', markerMediumArmor: '#b8b8b8',
-  metricHp: '#f2aaa1', metricMana: '#a6c5ed', metricStudy: '#d3b6ea',
+export type SheetPalette = typeof light
+
+const dark: SheetPalette = {
+  background: '#061522', paper: '#0c2030', ink: '#c5d3df', secondary: '#a8bbcc', muted: '#94aabd',
+  evergreen: '#c5d3df', olive: '#b3c09d', accent: '#a3b8ce', border: '#647a8f', rule: '#223949',
+  panel: '#132939', recess: '#091a28', warm: '#152b3c', warning: '#dec08b', error: '#e38d91',
+  cover: '#0a1a28', coverInk: '#c5d3df', focus: '#9db9d3',
+  input: '#091927', action: '#2b4155', actionInk: '#c5d3df', elevation: '#192f42',
+  dialogHeader: '#1d3447', selection: '#25384a', hover: '#182f42', overlay: 'rgba(3, 10, 18, .72)',
+  disabledInk: '#8398a9', disabledSurface: '#142634', shadow: 'rgba(2, 8, 15, .32)',
+  success: '#adcc95', info: '#98beda', mapSurface: '#102432', mapGrid: '#596f7f',
+  markerMagic: '#c39ade', markerSocial: '#dec08b', markerFinesse: '#92b2ea',
+  markerAcid: '#b5d58b', markerShock: '#debe81', markerFire: '#e69a83',
+  markerPoison: '#dca1c6', markerHealing: '#84cabc', markerMediumArmor: '#a5b7c7',
+  metricHp: '#e38d91', metricMana: '#92b2ea', metricStudy: '#c39ade',
+  condIncapacitated: '#ff7488', condBerserk: '#ff8d70', condBurning: '#ffa75a', condVulnerable: '#efb45c',
+  condProne: '#d3c084', condDazed: '#e8d66a', condSickened: '#c5e478', condInvisible: '#7fdbca',
+  condSuffocating: '#88cdea', condParalyzed: '#82aaff', condRestrained: '#9db2cf', condFrightened: '#aca4ff',
+  condUnconscious: '#bcb3df', condConfused: '#c792ea', condCharmed: '#f598c9', condBlinded: '#b7c2cc',
+  condFatigued: '#c2ad92',
 }
 
 export const paletteByMode = { light, dark }

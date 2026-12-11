@@ -1,0 +1,210 @@
+[data-odyssey] {
+  --odyssey-perks: #cabaff;
+  --odyssey-spells: #a4d5fb;
+  --odyssey-alchemy: #95dfcb;
+  --odyssey-hex: #e6b5ec;
+  --odyssey-header-strength: 17%;
+}
+[data-odyssey='surfaces'] {
+  --odyssey-header-strength: 26%;
+  --odyssey-body-strength: 9%;
+  --odyssey-action-strength: 28%;
+}
+[data-odyssey='bold'] {
+  --odyssey-perks: #d3baff;
+  --odyssey-spells: #97cff9;
+  --odyssey-alchemy: #9ce7cd;
+  --odyssey-hex: #e7b5ee;
+  --odyssey-header-strength: 42%;
+  --odyssey-body-strength: 14%;
+  --odyssey-action-strength: 33%;
+}
+
+[data-odyssey] .play-board:not([data-layout='solo']) {
+  #habilidades-jogo { --odyssey-tone: var(--odyssey-perks); }
+  :is(#magia-jogo, #forma-selvagem-jogo) { --odyssey-tone: var(--odyssey-spells); }
+  #alquimia-jogo { --odyssey-tone: var(--odyssey-alchemy); }
+  #maleficio-jogo { --odyssey-tone: var(--odyssey-hex); }
+  #marca-do-cacador-jogo { --odyssey-tone: var(--success); }
+  #concentracao-jogo {
+    --odyssey-tone: var(--metricStudy);
+    --odyssey-header-strength: 17%;
+  }
+  #virtuoso-jogo { --odyssey-tone: var(--odyssey-alchemy); }
+  #estados-jogo:has(.condition-chip:is([data-condition='incapacitated'], [data-condition='unconscious'])) {
+    --odyssey-tone: var(--metricHp);
+    --odyssey-header-strength: 17%;
+  }
+  #recursos-jogo {
+    --odyssey-tone: var(--accent);
+    --odyssey-header: var(--elevation);
+    --odyssey-heading-ink: var(--ink);
+  }
+
+  :is(#habilidades-jogo, #magia-jogo, #forma-selvagem-jogo, #alquimia-jogo, #maleficio-jogo, #marca-do-cacador-jogo,
+    #concentracao-jogo, #virtuoso-jogo, #recursos-jogo,
+    #estados-jogo:where(:has(.condition-chip:is([data-condition='incapacitated'], [data-condition='unconscious'])))) {
+    border-color: color-mix(in srgb, var(--odyssey-tone) 42%, var(--paper));
+
+    > .section-heading {
+      margin-inline: calc(-1 * var(--play-section-inset));
+      margin-block-start: calc(-1 * var(--play-section-inset));
+      padding-inline: var(--play-section-inset);
+      padding-block-start: var(--play-section-inset);
+      border-radius: .4rem .4rem 0 0;
+      border-color: color-mix(in srgb, var(--odyssey-tone) 45%, var(--paper));
+      background: var(--odyssey-header, color-mix(in srgb, var(--odyssey-tone) var(--odyssey-header-strength), var(--paper)));
+    }
+    > .section-heading h2 {
+      color: var(--odyssey-heading-ink, var(--odyssey-tone));
+    }
+    > .section-heading .icon-action {
+      color: var(--ink);
+    }
+    > .section-heading :is(.play-calculator-button, .play-condition-add, .icon-action):focus-visible {
+      outline-color: #e1f1fc;
+    }
+  }
+  :is(#habilidades-jogo, #magia-jogo, #alquimia-jogo, #maleficio-jogo, #virtuoso-jogo, #recursos-jogo, #estados-jogo)
+    > .section-heading :is(.play-calculator-button, .play-condition-add):not([data-active='true'], :disabled) {
+    border-color: var(--accent);
+  }
+  #recursos-jogo .play-metric:is(.metric-hp, .metric-mana, .metric-luck, .metric-armor) dd > span {
+    color: var(--ink);
+    font-weight: 800;
+  }
+
+  .play-saves .save-grid strong, :is(.play-attack-damage, .play-attack-checks) strong {
+    color: var(--ink);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .play-cast-limit > strong {
+    color: var(--metricMana);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+  [data-mechanical-delta] {
+    color: var(--delta-ink);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-mechanical-delta='benefit'] { --delta-ink: var(--success); }
+  [data-mechanical-delta='penalty'] { --delta-ink: var(--metricHp); }
+}
+
+[data-odyssey] .play-board:not([data-layout='solo']) .section-heading .play-calculator-button:disabled {
+  color: var(--disabledInk);
+  background: var(--disabledSurface);
+  font-weight: 600;
+  opacity: 1;
+}
+
+:is([data-odyssey='surfaces'], [data-odyssey='bold']) .play-board:not([data-layout='solo']) {
+  :is(#habilidades-jogo, #magia-jogo, #forma-selvagem-jogo, #alquimia-jogo, #maleficio-jogo, #marca-do-cacador-jogo,
+    #concentracao-jogo, #virtuoso-jogo, #recursos-jogo) {
+    background: color-mix(in srgb, var(--odyssey-tone) var(--odyssey-body-strength), var(--paper));
+  }
+  :is(#habilidades-jogo, #magia-jogo, #alquimia-jogo) .text-blocks > details {
+    background: var(--recess);
+    border-color: color-mix(in srgb, var(--odyssey-tone) 26%, var(--paper));
+  }
+  :is(#habilidades-jogo, #magia-jogo, #alquimia-jogo) .text-blocks > details > summary:hover {
+    background: color-mix(in srgb, var(--odyssey-tone) 15%, var(--recess));
+  }
+  :is(#maleficio-jogo, #marca-do-cacador-jogo, #concentracao-jogo, #virtuoso-jogo:has(> [role='status'])) {
+    box-shadow: inset 3px 0 var(--odyssey-tone);
+  }
+  .section-heading .play-calculator-button:is(.play-rage-button, .play-grab-button, .play-mark-button, .play-hex-button,
+    .play-focus-button, .play-craft-button):not([data-active='true'], :disabled) {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--play-action-tone) var(--odyssey-action-strength), var(--recess));
+
+    &:hover {
+      background: color-mix(in srgb, var(--play-action-tone) calc(var(--odyssey-action-strength) + 6%), var(--recess));
+    }
+    &:active {
+      box-shadow: inset 0 0 0 1px var(--play-action-tone);
+    }
+  }
+}
+
+[data-odyssey='bold'] .play-board:not([data-layout='solo']) {
+  #habilidades-jogo { --odyssey-header: #4c3861; }
+  :is(#magia-jogo, #forma-selvagem-jogo) { --odyssey-header: #294d66; }
+  :is(#alquimia-jogo, #virtuoso-jogo) { --odyssey-header: #245147; }
+  #maleficio-jogo { --odyssey-header: #553852; }
+  #marca-do-cacador-jogo { --odyssey-header: #3a4b2e; }
+  #concentracao-jogo { --odyssey-header: #463453; }
+  #estados-jogo { --odyssey-header: #4c2b36; }
+
+  :is(#maleficio-jogo, #marca-do-cacador-jogo, #concentracao-jogo) {
+    --odyssey-body-strength: 6%;
+  }
+  #habilidades-jogo > .section-heading {
+    box-shadow: inset 0 2px color-mix(in srgb, var(--odyssey-perks) 68%, var(--paper));
+  }
+  #recursos-jogo { --odyssey-header: var(--action); }
+  #recursos-jogo .play-metric:is(.metric-hp, .metric-mana, .metric-luck, .metric-armor) {
+    background: var(--panel);
+  }
+  #recursos-jogo .play-metric dd > span {
+    letter-spacing: -.025em;
+  }
+  .play-attack-damage {
+    color: var(--ink);
+    background: var(--elevation);
+    border-radius: .23rem;
+    box-shadow: inset 0 -1px var(--border);
+    text-align: center;
+  }
+  [data-mechanical-delta] {
+    border-radius: .2rem;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--delta-ink) 18%, var(--recess));
+    background: color-mix(in srgb, var(--delta-ink) 18%, var(--recess));
+  }
+}
+
+[data-odyssey] .gm-workspace {
+  .gm-desk .gm-inspector-heading {
+    background: var(--elevation);
+    border-block-end-color: var(--border);
+  }
+  .gm-inspector-name h3 {
+    color: var(--ink);
+    font-weight: 800;
+  }
+  .gm-desk .gm-enemy[data-selected='true'] {
+    box-shadow: inset 3px 0 var(--accent), inset 0 0 0 1px var(--accent);
+  }
+  .gm-inspector-resources .gm-hp output > strong {
+    color: var(--ink);
+    font-weight: 800;
+  }
+  :is(.gm-advice-facts, .gm-inspector-facts) dd {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+}
+
+:is([data-odyssey='surfaces'], [data-odyssey='bold']) .gm-workspace {
+  .gm-action-recommendation > h4 { color: var(--odyssey-spells); }
+  .gm-advice-action {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--odyssey-spells) var(--odyssey-action-strength), var(--recess));
+    box-shadow: inset 0 0 0 1px var(--border);
+    border-radius: .24rem;
+    padding-inline: .35rem;
+  }
+  .gm-advice-action:hover {
+    background: color-mix(in srgb, var(--odyssey-spells) calc(var(--odyssey-action-strength) + 6%), var(--recess));
+  }
+  .gm-tactical-advice[data-blocked] > .gm-advice-lead + small {
+    padding-inline: .4rem;
+    background: var(--panel);
+    color: var(--secondary);
+    font-weight: 700;
+    box-shadow: inset 2px 0 var(--accent);
+  }
+}

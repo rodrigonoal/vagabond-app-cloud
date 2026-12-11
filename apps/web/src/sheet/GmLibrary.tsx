@@ -56,7 +56,7 @@ export default function GmLibrary({ route }: { route: ReturnType<typeof gmLibrar
       id={gmLibraryPages[reference ?? 'bestiary']} tabIndex={-1} hidden={!reference}>
       <LibraryHeader title={t('Referência do Mestre', 'GM Reference')} icon={<Bookmark size={23} />} />
       <nav className="reference-nav" aria-label={t('Catálogos do mestre', 'GM catalogs')}>
-        {tabs.map(({ id, icon: Icon, label }) => <Button key={id} href={gmLibraryHref(id)} variant={category === id ? 'contained' : 'text'}
+        {tabs.map(({ id, icon: Icon, label }) => <Button key={id} href={gmLibraryHref(id)} disableElevation variant={category === id ? 'contained' : 'text'}
           aria-current={category === id ? 'page' : undefined} startIcon={<Icon size={16} aria-hidden="true" />}>{t(label[0], label[1])}</Button>)}
       </nav>
       {(category === 'bestiary' || visited.includes('bestiary')) && <GmBestiaryLibrary active={category === 'bestiary'} entry={category === 'bestiary' ? entry : undefined} close={close} />}

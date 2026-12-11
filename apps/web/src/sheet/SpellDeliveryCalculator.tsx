@@ -244,7 +244,7 @@ function DeliveryEstimate({ sheet, spellId, delivery, resources, account, heroId
       {!!quote?.prohibitingConditions.length && <p role="status" className="warning">
         {t('Um estado ativo impede a Conjuração.', 'An active condition prevents casting.')}
       </p>}
-      <button className="button spell-mana-edit" type="button" aria-haspopup="dialog"
+      <button className="button spell-mana-edit spell-cast-primary" type="button" aria-haspopup="dialog"
         disabled={!quote || quote.cast.exceedsLimit || quote.cast.exceedsPool || quote.prohibitingConditions.length > 0}
         onClick={() => setReview(true)}>{t('Conjurar', 'Cast')}</button>
       {review && quote && !quote.prohibitingConditions.length && <SpellCastReview sheet={sheet} spell={spell.entry} mode={mode} cost={quote.cast} delivery={delivery}

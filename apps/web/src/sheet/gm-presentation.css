@@ -55,7 +55,7 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   color: var(--ink);
-  background: var(--ground, #eae2d4);
+  background: var(--background);
   overflow: hidden;
 }
 .gm-public-viewport { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
@@ -77,14 +77,13 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: .25rem;
-  background: var(--paper, #f8f2e7);
-  outline: 1px solid var(--rule, #b6a48d);
-  box-shadow: 0 .45rem 1.5rem #281c131c;
+  background: var(--mapSurface);
+  outline: 1px solid var(--rule);
   user-select: none;
 }
 .gm-public-underlay, .gm-public-grid, .gm-public-marker { position: absolute; pointer-events: none; }
 .gm-public-underlay { max-width: none; }
-.gm-public-grid { inset: 0; color: var(--rule, #b6a48d); }
+.gm-public-grid { inset: 0; color: var(--mapGrid); }
 .gm-public-grid[data-hex='false'] {
   background-image: linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px);
   background-size: var(--gm-cell) var(--gm-cell);
@@ -95,8 +94,8 @@
   position: absolute;
   width: var(--gm-cell);
   height: var(--gm-cell);
-  background: #a777c25c;
-  box-shadow: inset 0 0 0 1px #744f8866;
+  background: color-mix(in srgb, var(--markerMagic) 20%, transparent);
+  box-shadow: inset 0 0 0 1px var(--markerMagic);
   pointer-events: none;
 }
 .gm-public-map [data-color='green'] { --gm-public-color: #376448; }
@@ -182,6 +181,8 @@
 .gm-public-controls button:hover:not(:disabled) { border-color: var(--rule); background: var(--recess); }
 .gm-public-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .gm-public-controls button:disabled { opacity: .46; cursor: default; }
+.gm-public-controls .theme-toggle[aria-pressed='true'] { background: var(--selection); }
+[data-color-mode='dark'] :is(.gm-public-controls, .gm-public-clocks, .gm-public-status) { box-shadow: none; }
 .gm-public-clocks {
   inset: .65rem auto auto .65rem;
   display: grid;

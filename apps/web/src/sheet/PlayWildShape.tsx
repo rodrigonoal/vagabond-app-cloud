@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import Button from '@mui/material/Button'
 import { PawPrint } from 'lucide-react'
 import { isPreparationDelivery, planConcentration } from '@vagabond/domain/concentration'
-import { druidFormsAt } from '@vagabond/domain/player-creatures'
+import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { modifierTotal, sheetConditionEffects, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
@@ -19,6 +19,11 @@ import { displayName, englishSkills, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
 import { RuleMarkers } from './RuleMarker'
+import { archetypeIcons } from './ClassIndicators'
+import { RollTrigger } from './RollTrigger'
+import { openQuickDice } from './QuickDiceRoller'
+import { attackDicePool } from '@vagabond/domain/quick-roll'
+import { speedIcons } from './speed-icons'
 
 const polymorph = 'polymorph'
 
@@ -28,12 +33,13 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
   const beastMarkers = useBeastMarkers()
   const field = useId()
   const [pending, setPending] = useState<string>()
-  if (!sheet.features.some(({ id }) => id === 'feral-shift') || !sheet.spells.some(({ entry }) => entry.id === polymorph)) return null
+  if (!sheet.spells.some(({ entry }) => entry.id === polymorph)) return null
+  const druid = sheet.features.some(({ id }) => id === 'feral-shift')
 
   const tracking = state.tracking
   const active = tracking?.concentration ?? []
   const blocker = sheetConditionEffects(sheet, tracking, shape).focusBlocker
-  const forms = druidFormsAt(sheet.level)
+  const forms = polymorphFormsAt(sheet.level, druid)
   const options = forms.map((profile) => {
     const markers = beastMarkers(profile.beast ?? profile)
     return {
@@ -57,7 +63,8 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
     setPending(undefined)
   }
 
-  return <Section id="forma-selvagem-jogo" title={t('Forma Selvagem', 'Wild Shape')}>
+  return <Section id="forma-selvagem-jogo" title={druid ? t('Forma Selvagem', 'Wild Shape') : t('Metamorfose', 'Polymorph')}
+    icon={<PawPrint size={20} aria-hidden="true" />} active={!!shape}>
     <SelectField id={field} label={label} labelContent={<span className="sr-only">{label}</span>}
       value={shape?.id ?? ''} options={options} catalog
       blank={shape ? t('Forma original', 'Original form') : t('Escolha uma fera', 'Choose a Beast')}
@@ -69,7 +76,8 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
         else record(id)
       }} />
     {blocker && <p className="quiet" role="status">{t('Um estado ativo impede a Concentração.', 'An active condition prevents Focus.')}</p>}
-    {choice && <PlayDialog title={t('Assumir forma', 'Assume form')} open onClose={() => setPending(undefined)} footer={
+    {shape && <PlayBeastRules shape={shape} sheet={sheet} kind="abilities" />}
+    {choice && <PlayDialog title={t('Assumir forma', 'Assume form')} mechanic="wild" open onClose={() => setPending(undefined)} footer={
       <Button variant="contained" disabled={!!blocker || !plan.next} onClick={() => record(choice.id)}>
         {t('Trocar concentração', 'Replace Focus')}
       </Button>
@@ -88,7 +96,7 @@ export function PlayBeastRules({ shape, kind, sheet }: {
   const entries = shape.beast ? shape.beast[kind].map((entry) => beastRuleText(entry[language]))
     : (creatureActions[shape.id]?.[kind] ?? []).map((entry) => entry[language])
   const casting = kind === 'actions' && sheet.skillList.find(({ id }) => id === sheet.heroClass?.casting?.skill)
-  const savagery = Math.floor(sheet.level / 4)
+  const savagery = sheet.features.some(({ id }) => id === 'feral-shift') ? Math.floor(sheet.level / 4) : 0
   if (kind === 'abilities' && !entries.length) return null
   if (kind === 'abilities') return <div className="play-beast-rules">
     <h3>{t('Habilidades da fera', 'Beast Abilities')}</h3>
@@ -109,11 +117,25 @@ export function PlayBeastRules({ shape, kind, sheet }: {
         const [title, qualifier] = name.split(/\s+\[([^\]]+)\]$/, 2)
         const rule = [qualifier, text].filter(Boolean).join(' · ')
         const simpleAttack = /^(Ataque corpo a corpo|Melee Attack|Ataque à distância|Ranged Attack) · (\d+(?: \(\d*d\d+!?\))?)\.?$/i.exec(rule)
+        const ranged = /^(Ataque à distância|Ranged Attack)\b/i.test(rule)
+        const attack = ranged || /^(Ataque corpo a corpo|Melee Attack)\b/i.test(rule)
+        const rollTitle = attack && t(`Abrir ${titleCase(title)} no rolador de dados`, `Open ${titleCase(title)} in the dice roller`)
+        const rollBeast = () => openQuickDice(attackDicePool(simpleAttack?.[2] ?? rule))
         return <li key={name}>
-          <h3><MechanicalText text={titleCase(title)} /></h3>
-          {simpleAttack && <strong className="play-attack-damage">{simpleAttack[2]}</strong>}
+          <h3><RollTrigger roll={rollTitle} onRoll={rollBeast}>
+            <span className="marked-title play-attack-title">
+              {attack && <span aria-hidden="true"><RuleMarkers full tooltips={false} markers={[ranged
+                ? { icon: archetypeIcons.ranged, tone: 'ranged', label: t('À distância', 'Ranged') }
+                : { icon: PawPrint, tone: 'exploration', label: t('Ataque da fera', 'Beast attack') }]} /></span>}
+              <span><MechanicalText interactive={!attack} text={titleCase(title)} /></span>
+            </span>
+          </RollTrigger></h3>
+          {simpleAttack && <strong className="play-attack-damage"><RollTrigger secondary roll={rollTitle} onRoll={rollBeast}>
+            {simpleAttack[2]}</RollTrigger></strong>}
           {casting && <div className="play-attack-checks" aria-label={t('Teste para Ações da fera', 'Beast Action Check')}>
-            {language === 'en' ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong>
+            <RollTrigger secondary roll={rollTitle} onRoll={rollBeast}>
+              {language === 'en' ? englishSkills[casting.id] : casting.name} <strong>{casting.difficulty ?? '—'}</strong>
+            </RollTrigger>
           </div>}
           {rule && <p className={simpleAttack ? 'play-attack-tags' : 'play-beast-action-text'}>
             <MechanicalText text={simpleAttack?.[1] ?? rule} />
@@ -145,14 +167,14 @@ export function PlayBeastSpeeds({ shape, tracking, blocked }: { shape: CreatureP
             const base = modes[mode]
             if (base === undefined) return []
             const adjusted = blocked ? 0 : Math.max(0, base + modifier)
-            return [<div key={mode}><dt>{labels[mode]}</dt>
+            return [<div key={mode} data-scale="turn"><dt><speedIcons.turn className="speed-icon" size={14} aria-hidden="true" />{labels[mode]}</dt>
               <dd><strong>{formatDistance(adjusted, english, true)}</strong><small>{t('por turno', 'per turn')} · {formatSquares(adjusted, english)}</small></dd>
             </div>]
           })}
           {landSpeed !== undefined && landSpeed > 0 && <>
-            <div><dt>{t('Exploração a pé', 'Crawl on foot')}</dt>
+            <div data-scale="scene"><dt><speedIcons.scene className="speed-icon" size={14} aria-hidden="true" />{t('Exploração a pé', 'Crawl on foot')}</dt>
               <dd><strong>{formatDistance(blocked ? 0 : landSpeed * 3, english, true)}</strong><small>{t('por cena', 'per scene')}</small></dd></div>
-            <div><dt>{t('Viagem a pé', 'Travel on foot')}</dt>
+            <div data-scale="shift"><dt><speedIcons.shift className="speed-icon" size={14} aria-hidden="true" />{t('Viagem a pé', 'Travel on foot')}</dt>
               <dd><strong>{formatTravelDistance(blocked ? 0 : Math.max(0, landSpeed + modifier) / feetPerSquare, english)}</strong><small>{t('por jornada', 'per shift')}</small></dd></div>
           </>}
         </dl>

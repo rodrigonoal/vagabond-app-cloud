@@ -60,7 +60,8 @@ export function PlayHex({ sheet, state, change, children }: SheetProps & {
     return { spellId, name: spell ? displayName(language, spell) : spellId, form: deliveryRules.find(({ id }) => id === delivery)?.name }
   }) ?? []
   const endHex = t('Encerrar Maldição', 'End Hex')
-  const panel = active && <Section id="maleficio-jogo" title={t('Maldição', 'Hex')} lead={<span className="play-heading-actions play-hex-actions">
+  const panel = active && <Section id="maleficio-jogo" title={t('Maldição', 'Hex')} icon={<Skull size={20} aria-hidden="true" />} active
+    lead={<span className="play-heading-actions play-hex-actions">
     {rancor && sheet.spells.length > 0 && <button className="play-condition-add" type="button" aria-haspopup="dialog"
       onClick={() => setDraft({ spellId: '', target: '', transfer: true })}>
       <ArrowRightLeft size={16} aria-hidden="true" />{t('Transferir Maldição', 'Transfer Hex')}
@@ -106,7 +107,7 @@ export function PlayHex({ sheet, state, change, children }: SheetProps & {
   </Section>
   return <>
     {children(action, panel)}
-    {draft && <PlayDialog title={dialogTitle} open onClose={() => setDraft(undefined)} footer={
+    {draft && <PlayDialog title={dialogTitle} mechanic="hex" open onClose={() => setDraft(undefined)} footer={
       <Button variant="contained" disabled={!nextHex} onClick={() => {
         if (!nextHex) return
         change({ tracking: { ...state.tracking, hex: nextHex } })

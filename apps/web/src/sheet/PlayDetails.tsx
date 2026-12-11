@@ -1,7 +1,9 @@
 import { useId, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
-import { BicepsFlexed, Calculator, CircleX, Coins, Eye, EyeOff, FlaskConical, PawPrint } from 'lucide-react'
+import { Ban, BicepsFlexed, Brain, Calculator, CircleX, Coins, Eye, EyeOff, FlaskConical, PawPrint } from 'lucide-react'
+import { statusRules } from '@vagabond/rulebook/status'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { traitText } from '@vagabond/rulebook/draconic'
 import { glossary } from '@vagabond/rulebook/glossary'
@@ -66,8 +68,13 @@ export function PlaySkills({ sheet, desktop, conditions }: { sheet: Character; d
     </li>)}
   </ul>
   return <Section id="pericias-jogo" title={t('Perícias', 'Skills')}>
-    {conditions.has('confused') && <p className="quiet">{t('Confuso: Desvantagem nos Testes de perícia.', 'Confused: Hinder on Checks.')}</p>}
-    {conditions.has('incapacitated') && <p className="quiet">{t('Incapacitado: falha automática em Testes de Força e Destreza.', 'Incapacitated: automatically fail Might and Dexterity Checks.')}</p>}
+    {(conditions.has('confused') || conditions.has('incapacitated')) && <ul className="play-rule-notes play-skill-notes"
+      aria-label={t('Modificadores de Perícia', 'Skill modifiers')}>
+      {conditions.has('confused') && <li data-condition="confused"><strong><Brain size={14} aria-hidden="true" />
+        {statusRules.confused[language].name}</strong> · {t('Desvantagem nos Testes de perícia.', 'Hinder on Checks.')}</li>}
+      {conditions.has('incapacitated') && <li data-condition="incapacitated"><strong><Ban size={14} aria-hidden="true" />
+        {statusRules.incapacitated[language].name}</strong> · {t('Falha automática em Testes de Força e Destreza.', 'Automatically fail Might and Dexterity Checks.')}</li>}
+    </ul>}
     {desktop ? <div className="play-skill-table">{list}</div> : <details className="reference play-skill-toggle">
       <summary>{t('Todas as perícias', 'All skills')}</summary>{list}
     </details>}
@@ -130,7 +137,7 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
   }
   const canTransfigure = change && sheet.heroClass?.id === 'alchemist'
   return sheet.formulas.length > 0 && <Section id="alquimia-jogo" title={t('Fórmulas alquímicas', 'Alchemical formulas')}
-    lead={canTransfigure && <button className="play-calculator-button" type="button" aria-haspopup="dialog" onClick={() => {
+    lead={canTransfigure && <button className="play-calculator-button play-craft-button" type="button" aria-haspopup="dialog" onClick={() => {
       setCreated(undefined)
       setSelected('')
     }}><FlaskConical size={17} aria-hidden="true" />{title}</button>}>
@@ -138,7 +145,7 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
     <div className="text-blocks">{sheet.formulas.map((entry) => <details key={entry.id}>
       <summary><FormulaTitle entry={entry} /></summary><FormulaText entry={entry} />
     </details>)}</div>
-    {canTransfigure && <PlayDialog title={title} open={selected !== undefined} onClose={() => setSelected(undefined)} footer={
+    {canTransfigure && <PlayDialog title={title} mechanic="craft" open={selected !== undefined} onClose={() => setSelected(undefined)} footer={
       <Button variant="contained" disabled={!plan?.patch} onClick={() => {
         if (!plan?.patch || !formula) return
         change(plan.patch)
@@ -151,7 +158,9 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
       }))} value={selected ?? ''} onChange={setSelected} />
       <p className="transfiguration-cost">{t('Custo em materiais', 'Material cost')} · <strong>{money(formulaMaterialCost, language === 'en')}</strong></p>
       <p>{t('Materiais e ingredientes na carga', 'Carried materials and ingredients')} · <strong>{money(materials, language === 'en')}</strong></p>
-      {plan?.error && <p className="warning" role="status">{errors[plan.error]}</p>}
+      <div role="status" aria-atomic="true">
+        {plan?.error && <Alert severity="error" role="none">{errors[plan.error]}</Alert>}
+      </div>
     </PlayDialog>}
   </Section>
 }
@@ -256,7 +265,7 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
       </button>}
     </span>}>
     {canTransmute && transmuted && <p role="status">{t(`${transmuted} adicionado ao inventário.`, `${transmuted} added to inventory.`)}</p>}
-    {shape && <PlayBeastRules shape={shape} sheet={sheet} kind="abilities" />}
+    {shape && !change && <PlayBeastRules shape={shape} sheet={sheet} kind="abilities" />}
     <TextBlocks entries={showHidden ? rows.map((row) => ({ ...row, hidden: false })) : rows} />
     {change && <PlayVisibilityDialog title={manageLabel} open={managePerks} onClose={() => setManagePerks(false)}
       items={rows} onToggle={(id) => {

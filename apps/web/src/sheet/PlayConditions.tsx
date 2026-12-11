@@ -1,10 +1,6 @@
 import { useRef, useState } from 'react'
 import Button from '@mui/material/Button'
-import {
-  Angry, ArrowDown, Ban, Brain, Eye, EyeOff, Flame, Ghost, HeartHandshake,
-  Link2, LockKeyhole, Moon, Plus, ShieldOff, Skull, Wind, X, Zap,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { addSheetConditions, sheetConditionEffects, sheetConditionIds } from '@vagabond/domain/sheet-tracking'
 import type { SheetConditionId } from '@vagabond/domain/sheet-tracking'
@@ -14,15 +10,7 @@ import { HelperText } from './HelperText'
 import { useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
-
-const visuals = {
-  berserk: [Angry, 'red'], blinded: [EyeOff, 'blue'], burning: [Flame, 'red'],
-  charmed: [HeartHandshake, 'violet'], confused: [Brain, 'violet'], dazed: [Zap, 'blue'],
-  frightened: [Ghost, 'violet'], incapacitated: [Ban, 'red'], invisible: [Eye, 'blue'],
-  paralyzed: [LockKeyhole, 'blue'], prone: [ArrowDown, 'blue'], restrained: [Link2, 'blue'],
-  sickened: [Skull, 'green'], suffocating: [Wind, 'red'], unconscious: [Moon, 'violet'],
-  vulnerable: [ShieldOff, 'red'],
-} satisfies Record<SheetConditionId, [LucideIcon, string]>
+import { conditionVisuals } from './condition-visuals'
 
 export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps, 'change'> & {
   change?: SheetProps['change']; shape?: CreatureProfile
@@ -74,8 +62,8 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
   }>
     {active.size > 0 && <ul className="play-condition-list">
       {[...active].map(([id, notes]) => {
-        const [Icon, tone] = visuals[id]
-        return <li key={id} data-tone={tone}>
+        const Icon = conditionVisuals[id]
+        return <li key={id} className="condition-chip" data-condition={id}>
           <HelperText text={<>
             <p>{statusRules[id][language].text}</p>
             {notes.size > 0 && <p>{[...notes].join(' · ')}</p>}
@@ -83,7 +71,7 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
               <p>{t('Efeito de outro estado. Remova o estado de origem para encerrar este efeito.', 'Caused by another condition. Remove the source condition to end this effect.')}</p>}
             {(id === 'burning' || id === 'suffocating') && <p>{manual[id]}</p>}
           </>} toggle>
-            <span className="play-condition-label" tabIndex={0}><Icon size={16} aria-hidden="true" />{name(id)}</span>
+            <button type="button" className="play-condition-label"><Icon size={16} aria-hidden="true" />{name(id)}</button>
           </HelperText>
           {change && recorded.some((entry) => entry.id === id) && <button type="button" onClick={() => remove(id)}
             aria-label={t(`Remover ${name(id)}`, `Remove ${name(id)}`)}><X size={16} aria-hidden="true" /></button>}
@@ -97,9 +85,9 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
     }>
       {available.length ? <div className="play-condition-options">
         {available.map((id) => {
-          const [Icon, tone] = visuals[id]
+          const Icon = conditionVisuals[id]
           const rule = statusRules[id][language]
-          return <label key={id} data-tone={tone}>
+          return <label key={id} data-condition={id}>
             <input type="checkbox" checked={selection?.includes(id) ?? false} aria-description={rule.text} onChange={(event) => {
               const checked = event.currentTarget.checked
               setSelection((prior) => checked ? [...(prior ?? []), id] : prior?.filter((value) => value !== id))

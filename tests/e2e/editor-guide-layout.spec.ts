@@ -14,7 +14,7 @@ test('mantém uma coluna de edição e atualiza o resumo de leitura ao lado', as
   const editor = page.locator('.editor-column')
   await expect(editor).toHaveCount(1)
   const sections = await editor.locator(':scope > section').evaluateAll((nodes) => nodes.map(({ id }) => id))
-  expect(sections.slice(0, 6)).toEqual(['identidade', 'atributos', 'treinos', 'habilidades', 'magia', 'progressao'])
+  expect(sections.slice(0, 6)).toEqual(['identidade', 'atributos', 'treinos', 'magia', 'habilidades', 'progressao'])
   expect(sections).toContain('equipamento')
   await expect(editor.getByRole('heading', { name: 'Avanços de nível' })).toBeVisible()
   const levelEdit = page.locator('.character-heading').getByRole('button', { name: 'Editar nível' })

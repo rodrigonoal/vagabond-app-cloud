@@ -1,6 +1,6 @@
-# Vagabond · Ficha de personagem
+# Vagabond Codex
 
-Ficha digital e referência independente para o **Vagabond Core Rulebook v3 Alpha 5**. A aplicação roda no navegador e guarda os dados do personagem localmente. **PT / EN** troca o idioma da interface, do Guia, das referências e da exportação.
+**Vagabond Codex** é uma ficha digital e referência independente, não oficial, para o RPG **Vagabond** de Taron Pounds (**Vagabond Core Rulebook v3 Alpha 5**). A aplicação roda no navegador e guarda os dados do personagem localmente. **PT / EN** troca o idioma da interface, do Guia, das referências e da exportação.
 
 A navegação fica na barra superior ou em uma faixa logo abaixo, conforme o espaço e os destinos disponíveis. Em telas estreitas, **Abrir menu** mostra um painel lateral sem deslocar a página. Ele fecha ao escolher um destino, pelo botão de fechar ou com **Esc**. No cabeçalho do personagem, **Arquivos da ficha** (**Arquivos** no celular) reúne importação, exportação e, quando disponível, **Resetar ficha**, que pede confirmação. Idioma e conta ficam na navegação do aplicativo.
 

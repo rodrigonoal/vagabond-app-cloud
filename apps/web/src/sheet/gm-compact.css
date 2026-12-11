@@ -87,7 +87,7 @@ body:has(.gm-workspace[data-compact]:not([hidden])) { padding-block-end: 0; }
   z-index: 2;
   inset: auto .2rem .2rem;
   inline-size: auto;
-  max-block-size: min(52dvh, 85%);
+  max-block-size: min(44dvh, 85%);
 }
 .gm-workspace[data-compact] .gm-participant-inspector[data-mobile-expanded] { inset-block-start: .2rem; max-block-size: none; }
 .gm-workspace[data-compact] .gm-board:has(.gm-map-scroll[data-targeting], .gm-map-region[data-picking]) .gm-participant-inspector { display: none; }

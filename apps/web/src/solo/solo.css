@@ -179,9 +179,9 @@
   bottom: .28rem;
   padding: .08rem .32rem;
   border-radius: .2rem;
-  background: #faf6ea;
-  color: #384338;
-  font-size: .73rem;
+  background: var(--paper);
+  color: var(--secondary);
+  font-size: .8rem;
 }
 .solo-map-path { pointer-events: none; }
 .solo-map-path line {
@@ -480,6 +480,13 @@
 .solo-pickpocket-decision .solo-luck-reroll > .button { border-color: var(--olive); color: var(--evergreen); }
 .solo-pickpocket-decision .solo-luck-reroll > .button:hover { background: var(--panel); }
 .solo-map-legend-line::before { content: ''; width: 1rem; height: 3px; border-radius: 2px; background: #185f60; }
+[data-color-mode='dark'] .solo-map-legend-position svg { color: var(--markerFire); }
+[data-color-mode='dark'] :is(.solo-map-legend-destination svg, .solo-map-pin-conditions) { color: var(--markerFinesse); }
+[data-color-mode='dark'] .solo-map-condition[data-terrain] svg { color: var(--warning); }
+[data-color-mode='dark'] .solo-map-condition[data-weather] svg { color: var(--info); }
+[data-color-mode='dark'] .solo-map-condition[data-collecting] svg { color: var(--markerHealing); }
+[data-color-mode='dark'] .solo-map-legend .solo-map-legend-collecting::before { border-color: var(--markerHealing); }
+[data-color-mode='dark'] .solo-map-legend-line::before { background: var(--info); }
 .solo-icemark-route-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .solo-icemark-route-line polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke: #fffcf0; stroke-width: 6px; }
 .solo-icemark-route-line polyline + polyline { stroke: #185f60; stroke-width: 2.7px; }
@@ -782,6 +789,22 @@
 .gm-cell-highlight[data-tone='reachable'] { background: #327c5b45; box-shadow: inset 0 0 0 1px #327c5b8c; }
 .gm-cell-highlight[data-tone='difficult'] { background: repeating-linear-gradient(45deg, #aa782448 0 2px, transparent 2px 6px); }
 .gm-cell-highlight[data-tone='wall'] { background: #433a32a0; box-shadow: inset 0 0 0 2px #433a32; }
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='spell-target'] {
+  background: color-mix(in srgb, var(--markerMagic) 25%, transparent);
+  box-shadow: inset 0 0 0 2px var(--markerMagic), inset 0 0 0 3px var(--recess);
+}
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='spell-eligible'] { box-shadow: inset 0 0 0 1px var(--markerMagic); }
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='reachable'] {
+  background: color-mix(in srgb, var(--markerHealing) 20%, transparent);
+  box-shadow: inset 0 0 0 1px var(--markerHealing);
+}
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='difficult'] {
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--warning) 52%, transparent) 0 2px, transparent 2px 6px);
+}
+[data-color-mode='dark'] .gm-cell-highlight[data-tone='wall'] {
+  background: var(--recess);
+  box-shadow: inset 0 0 0 2px var(--border);
+}
 .solo-tactical-map { min-width: 0; scroll-margin-top: calc(var(--solo-masthead, 3.75rem) + 8rem); }
 .solo-tactical-map .gm-map-actions > button[aria-pressed] { min-height: 2.75rem; padding: .32rem .65rem; border: 1px solid var(--border); border-radius: .28rem; text-decoration: none; }
 .solo-tactical-map .gm-map-actions > button[aria-pressed]:hover { background: var(--recess); }

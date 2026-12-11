@@ -16,6 +16,7 @@ import { GmFootprintBody } from './GmFootprintBody'
 import { GmHexLines } from './GmHexLines'
 import { markerIcons, initials } from './gm-marker-icons'
 import { translate, useLanguage, useT } from './language'
+import { ThemeToggle } from './ThemeToggle'
 import './gm-presentation.css'
 
 const requestEveryMs = 3_000
@@ -336,7 +337,7 @@ export default function GmPresentation({ id }: { id: string }) {
   const [fullScreenIssue, setFullScreenIssue] = useState(false)
   const root = useRef<HTMLElement>(null)
   useEffect(() => {
-    document.title = resolvedLanguage === 'en' ? 'Player map · Vagabond' : 'Mesa para jogadores · Vagabond'
+    document.title = resolvedLanguage === 'en' ? 'Player map · Vagabond Codex' : 'Mesa para jogadores · Vagabond Codex'
   }, [resolvedLanguage])
   const fullScreen = async () => {
     try {
@@ -367,6 +368,7 @@ export default function GmPresentation({ id }: { id: string }) {
           setZoom(1); setCenterRequest((value) => value + 1)
         }}><Focus size={18} aria-hidden="true" /></button>
       </>}
+      <ThemeToggle label={t('Tema escuro', 'Dark mode')} />
       <button type="button" aria-label={t('Alternar tela cheia', 'Toggle full screen')} onClick={() => void fullScreen()}>
         <Maximize size={18} aria-hidden="true" /></button>
     </div>

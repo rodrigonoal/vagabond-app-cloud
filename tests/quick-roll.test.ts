@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { quickDiceExplosionLimit, rollQuickDice } from '@vagabond/domain/quick-roll'
+import { attackDicePool, edgedTotal, quickDiceExplosionLimit, rollQuickDice } from '@vagabond/domain/quick-roll'
 
 describe('rolador de dados da ficha e da Mesa', () => {
   it('mantém cada face e suas explosões na ordem em que saíram', () => {
@@ -32,5 +32,24 @@ describe('rolador de dados da ficha e da Mesa', () => {
     const result = rollQuickDice([{ sides: 4, count: 1, explosion: { from: 1, to: 4 } }], () => 1)
     expect(result.groups[0].dice[0]).toHaveLength(quickDiceExplosionLimit + 1)
     expect(result.capped).toBe(true)
+  })
+
+  it('prepara o ataque com d20 e os dados de dano, somando Vantagem e Ataque Furtivo', () => {
+    expect(attackDicePool('d8')).toEqual([{ sides: 8, count: 1 }, { sides: 20, count: 1 }])
+    expect(attackDicePool('1')).toEqual([{ sides: 20, count: 1 }])
+    expect(attackDicePool('2d6!')).toEqual([{ sides: 6, count: 2, explosion: { from: 6, to: 6 } }, { sides: 20, count: 1 }])
+    expect(attackDicePool('d4', { favor: true, extra: [{ sides: 4, count: 2 }] })).toEqual([
+      { sides: 4, count: 3 }, { sides: 20, count: 1, edge: 'favor' },
+    ])
+  })
+
+  it('soma ou subtrai o d6 de Vantagem ou Desvantagem de cada d20', () => {
+    const draws = [11, 4, 9, 5]
+    const favored = rollQuickDice([{ sides: 20, count: 1, edge: 'favor' }], () => draws.shift()!)
+    expect(favored.groups[0]).toEqual({ sides: 20, dice: [[11]], edge: { kind: 'favor', faces: [4] } })
+    expect(edgedTotal(favored.groups[0].dice[0], favored.groups[0].edge, 0)).toBe(15)
+    const hindered = rollQuickDice([{ sides: 20, count: 1, edge: 'hinder' }], () => draws.shift()!)
+    expect(edgedTotal(hindered.groups[0].dice[0], hindered.groups[0].edge, 0)).toBe(4)
+    expect(rollQuickDice([{ sides: 6, count: 1, edge: 'favor' }], () => 3).groups[0]).not.toHaveProperty('edge')
   })
 })

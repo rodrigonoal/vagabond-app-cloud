@@ -264,6 +264,10 @@ test.describe('Mesa por toque', () => {
     const marker = await place(page, true)
     await marker.tap()
     await expect(inspector(page)).toBeInViewport()
+    const map = page.locator('.gm-map-scroll')
+    const mapBounds = (await map.boundingBox())!
+    const compactInspector = (await inspector(page).boundingBox())!
+    expect(compactInspector.y - mapBounds.y).toBeGreaterThan(mapBounds.height * .38)
     const reduce = button(inspector(page), 'Reduzir PV em 1')
     await expect(reduce).toBeInViewport()
     const bounds = (await reduce.boundingBox())!
@@ -274,7 +278,6 @@ test.describe('Mesa por toque', () => {
     await button(inspector(page), 'Fechar inspetor').tap()
     const zoom = button(page, 'Aumentar zoom')
     for (let step = 0; step < 4; step++) await zoom.tap()
-    const map = page.locator('.gm-map-scroll')
     const camera = () => map.evaluate((element) => [element.scrollLeft, element.scrollTop, element.clientWidth, element.clientHeight,
       element.querySelector('.gm-grid')!.getBoundingClientRect().width])
     await map.evaluate((element) => element.scrollTo(32, 24))
@@ -282,6 +285,7 @@ test.describe('Mesa por toque', () => {
     expect(before[0]).toBeGreaterThan(0)
     await button(page, 'Inspetor').tap()
     await button(inspector(page), 'Ampliar inspetor').tap()
+    expect((await inspector(page).boundingBox())!.height).toBeGreaterThan(compactInspector.height)
     await button(inspector(page), 'Recolher inspetor').tap()
     await button(inspector(page), 'Fechar inspetor').tap()
     expect(await camera()).toEqual(before)

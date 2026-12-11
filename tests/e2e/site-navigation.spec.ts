@@ -10,7 +10,7 @@ for (const gm of [false, true]) {
     test.slow()
     if (gm) {
       await enableGmAccount(context)
-      await page.addInitScript(() => localStorage.setItem('vagabond-gm-color-mode', 'dark'))
+      await page.addInitScript(() => localStorage.setItem('vagabond-color-mode', 'dark'))
     } else {
       const choices = advancedPlayClass('wizard', 4)
       await page.addInitScript((choices) => localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices })), choices)
@@ -63,7 +63,7 @@ for (const gm of [false, true]) {
         await expect(toggle).toBeFocused()
       } else {
         expect(new Set(layout.map(({ y }) => y)).size).toBe(1)
-        const stacked = gm && width === 1024
+        const stacked = gm ? width === 1024 : width === 768
         const top = await page.locator('.masthead .brand').boundingBox()
         expect(top).not.toBeNull()
         expect(layout[0].y > (top?.y ?? 0) + (top?.height ?? 0)).toBe(stacked)

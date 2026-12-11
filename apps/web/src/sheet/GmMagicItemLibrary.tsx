@@ -89,7 +89,7 @@ export function GmMagicItemLibrary({ active, entry, close }: { active: boolean; 
     {results.filter(({ entries }) => entries.length > 0).map(({ title, entries }) => <section key={title}>
       <h2>{title}</h2>
       <ul className="reference-grid" aria-label={title}>
-        {entries.map((item) => <ReferenceCard key={item.id} kind="bestiary" title={displayName(language, item)}
+        {entries.map((item) => <ReferenceCard key={item.id} kind="bestiary" catalog="magic-items" title={displayName(language, item)}
           preview={item.text[language]} metadata={'traits' in item ? item.traits.map((trait) => traitLabels[trait][column]).join(' · ') : undefined}
           actionLabel={t('Ver detalhes de', 'View details for')} open={() => openGmLibraryEntry(gmLibraryHref('magicItems', item.id))} />)}
       </ul>

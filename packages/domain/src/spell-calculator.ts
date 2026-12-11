@@ -138,6 +138,11 @@ export function spellDamageExplodesOnOne(sheet: Pick<Character, 'countPerk'>) {
   return sheet.countPerk('vehement-magic') > 0
 }
 
+/** Base spell damage die before upcasting: Sorcerers roll d8 from level 4. */
+export function spellDamageSides(sheet: Pick<Character, 'heroClass' | 'level'>) {
+  return sheet.heroClass?.id === 'sorcerer' && sheet.level >= 4 ? 8 : 6
+}
+
 export function estimateSpell(sheet: Character, draft: SpellEstimate, resources: CastingResources = {}) {
   const {
     spellId, delivery, mode, deliverySteps = 0, lineWidthSteps = 0, lineHeightSteps = 0, imbueTargets = 1,
@@ -204,7 +209,7 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
     || damage && !nonnegativeInteger(1 + damageSteps)) return
   const prohibitingConditions = (['berserk', 'incapacitated', 'paralyzed', 'unconscious'] as const)
     .filter((id) => resources.conditionIds?.includes(id))
-  const baseDamageSides = isSorcerer && sheet.level >= 4 ? 8 : 6
+  const baseDamageSides = spellDamageSides(sheet)
   const damageSides = spellId === 'missile' && mode !== 'damage' ? baseDamageSides - 2 : baseDamageSides
   return {
     prep, cast, maximumMana, currentMana, size, width, height,

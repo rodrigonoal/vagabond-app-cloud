@@ -47,7 +47,7 @@ export function SpellCastReview({ sheet, spell, mode, cost, delivery, active, fo
     && (!raise || hexTarget !== undefined || !bodies.length || !!raised)
   const heading = t('Conjurar', 'Cast')
 
-  return <PlayDialog title={`${heading} · ${displayName(language, spell)}`} open wide onClose={onClose} footer={
+  return <PlayDialog title={`${heading} · ${displayName(language, spell)}`} mechanic="magic" open wide onClose={onClose} footer={
     <Button variant="contained" disabled={!canRecord} onClick={() => {
       if (!canRecord) return
       onRecord({

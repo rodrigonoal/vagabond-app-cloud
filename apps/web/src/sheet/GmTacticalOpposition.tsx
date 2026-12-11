@@ -40,7 +40,7 @@ export function GmEnemyAdvice({ encounter, enemy, actions, targets, onConsult }:
       'Statblock priority if it can legally move into range.')
       : t('A sugestão depende do procedimento e da situação na mesa.', 'This suggestion depends on the procedure and the situation at the table.')
   const caveat = t('Confirme visibilidade, cobertura, audição e demais requisitos.', 'Confirm visibility, cover, hearing and other requirements.')
-  return <div className="gm-tactical-advice">
+  return <div className="gm-tactical-advice" data-blocked={inactive || undefined}>
     <div className="gm-advice-lead">
       {!inactive && active && <button type="button" className="text-button gm-advice-action" onClick={() => onConsult(active.id)}>
         {active.names[lang]} <ChevronRight size={14} aria-hidden="true" /></button>}

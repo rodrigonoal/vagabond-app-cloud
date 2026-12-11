@@ -347,6 +347,8 @@ test('mantém a altura da loja com muitas, poucas ou nenhuma opção', async ({ 
 
 test('compra cinco punhados de ingredientes em Editar', async ({ page }) => {
   await base(page, 'dwarf', 'rogue')
+  const balance = page.locator('#balance')
+  await expect(balance).toHaveText('2 o 85 p')
   const shop = await openCreationShop(page)
   await shop.getByRole('searchbox').fill('ingredientes')
   const row = shopItem(shop, 'ingredients')
@@ -360,7 +362,7 @@ test('compra cinco punhados de ingredientes em Editar', async ({ page }) => {
   await expect(shop.getByRole('status')).toContainText('Compra registrada')
   await shop.getByRole('button', { name: 'Concluir' }).click()
   await expect(page.locator('#compras').getByRole('button', { name: 'Loja' })).toBeFocused()
-  await expect(page.locator('#balance')).toHaveText('2 o 50 p')
+  await expect(balance).toHaveText('2 o 35 p')
   const lot = page.locator('[id="buy-ingredients:1000"]')
   await expect(lot.locator('summary')).toContainText('0 esp.')
   await lot.locator('summary').click()

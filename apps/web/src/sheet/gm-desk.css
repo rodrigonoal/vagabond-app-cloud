@@ -69,6 +69,14 @@
   font-size: 1.15rem;
 }
 .gm-inspector-heading h2 svg { color: var(--accent); flex: none; }
+.gm-desk .gm-participant-inspector { background: var(--elevation); }
+.gm-workspace:not([data-compact]) .gm-desk .gm-participant-inspector { background: var(--paper); }
+.gm-workspace:not([data-compact]) .gm-desk .gm-inspector-heading { background: var(--panel); }
+.gm-desk .gm-map-scroll { background: var(--background); }
+.gm-desk .gm-avatar {
+  color: color-mix(in oklab, var(--marker-tone, var(--muted)) 40%, var(--ink));
+  background: color-mix(in srgb, var(--marker-tone, var(--muted)) 38%, var(--recess));
+}
 .gm-inspector-name { flex: 1; min-inline-size: 0; }
 .gm-inspector-name h3 { font-size: 1.25rem; line-height: 1.2; }
 .gm-inspector-name p { margin: .15rem 0 0; font-size: .88rem; }
@@ -101,14 +109,6 @@
 .gm-roster-xp + button.gm-presence:hover { background: var(--hover); color: var(--accent); }
 .gm-desk .gm-hero-mana :is(span, output) { color: var(--metricMana); }
 .gm-desk .gm-hp-track span { background: var(--metricHp); }
-.gm-desk .gm-tags .text-button { color: inherit; }
-[data-color-mode='dark'] .gm-desk .gm-tags li[data-condition='burning'] { --gm-status-tone: var(--error); }
-[data-color-mode='dark'] .gm-desk .gm-tags li[data-condition='sickened'] { --gm-status-tone: var(--success); }
-[data-color-mode='dark'] .gm-desk .gm-tags li[data-condition='frightened'] { --gm-status-tone: var(--markerMagic); }
-[data-color-mode='dark'] .gm-desk .gm-tags li:is([data-condition='burning'], [data-condition='sickened'], [data-condition='frightened']) {
-  color: var(--gm-status-tone);
-  background: color-mix(in srgb, var(--gm-status-tone) 15%, var(--recess));
-}
 .gm-action-flag { min-inline-size: 2rem; padding-inline: .25rem; }
 .gm-action-flag[aria-pressed='true'] { background: var(--selection); border-color: var(--accent); }
 .gm-roster-group { min-inline-size: 0; }

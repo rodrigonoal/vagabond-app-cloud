@@ -31,11 +31,11 @@ section, [id] { scroll-margin-top: 6rem; }
 .skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 20; padding: .6rem 1rem; background: var(--paper); clip-path: inset(50%); }
 .skip-link:focus { clip-path: none; }
 
-.masthead { position: sticky; top: 0; z-index: 5; color: var(--coverInk); background: var(--cover); border-bottom: 3px solid var(--gold); }
+.masthead { position: sticky; top: 0; z-index: 5; color: var(--coverInk); background: var(--cover); border-bottom: 1px solid var(--rule); }
 .masthead-inner { width: min(76rem, calc(100% - 3rem)); min-height: 4.65rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .brand { display: flex; align-items: center; gap: .8rem; }
-.brand-mark { display: grid; place-items: center; width: 2.45rem; height: 2.45rem; flex: none; border: 1px solid var(--gold); color: var(--gold); font: 1.65rem var(--serif); transform: rotate(-8deg); }
-.brand strong { display: block; font: 1.65rem/.95 var(--serif); letter-spacing: .01em; }
+.brand-mark { display: block; width: 2.45rem; height: 2.45rem; flex: none; color: var(--accent); }
+.brand strong { display: block; font: 1.65rem/.95 var(--serif); letter-spacing: .01em; white-space: nowrap; }
 .brand small { display: block; color: var(--coverInk); margin-top: .35rem; letter-spacing: .035em; }
 .header-actions { display: flex; align-items: center; gap: .75rem; }
 .main-nav { display: flex; align-items: center; gap: clamp(.35rem, 1.4vw, 1rem); }
@@ -43,7 +43,7 @@ section, [id] { scroll-margin-top: 6rem; }
 .language-switch { display: inline-flex; gap: .1rem; padding: .21rem; border: 1px solid var(--border); border-radius: .35rem; }
 .language-switch button { background: transparent; color: var(--coverInk); border: 0; border-radius: .2rem; min-width: 2.35rem; min-height: 2.125rem; font-size: .81rem; font-weight: 700; }
 .language-switch button[aria-pressed='true'] { background: var(--warm); color: var(--evergreen); }
-.button { min-height: 2.65rem; padding: .52rem .9rem; border: 1px solid var(--action); border-radius: .28rem; background: var(--action); color: var(--actionInk); font-weight: 650; }
+.button { min-height: 2.65rem; padding: .52rem .9rem; border: 1px solid var(--border); border-radius: .28rem; background: var(--action); color: var(--actionInk); font-weight: 650; }
 .button:hover:not(:disabled) { background: color-mix(in srgb, var(--action) 92%, var(--actionInk)); }
 .button:disabled { border-color: var(--rule); background: var(--disabledSurface); color: var(--disabledInk); }
 
@@ -150,7 +150,7 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .text-blocks > details > .field { width: auto; }
 .reference > .rule-table { margin: .2rem .72rem .72rem; }
 .text-blocks > details > button { margin: .2rem .72rem .6rem; }
-.hint { color: var(--ink); background: var(--warm); padding: .55rem .65rem; border-left: 2px solid var(--gold); margin-block: .7rem; font-size: .94rem; }
+.hint { color: var(--ink); background: var(--warm); padding: .55rem .65rem; border-left: 2px solid var(--border); margin-block: .7rem; font-size: .94rem; }
 .field-issues { display: flex; flex-wrap: wrap; column-gap: 1.5rem; row-gap: .22rem; padding-left: 1.1rem; margin: .85rem 0 0; color: var(--muted); font-size: .875rem; }
 .field-issues .error { color: var(--error); }
 .text-button { padding: .32rem .12rem; border: 0; color: var(--accent); background: transparent; text-align: left; text-decoration: underline; text-underline-offset: .18em; font-weight: 650; justify-self: start; }
@@ -199,9 +199,9 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
   cursor: pointer;
 }
 .inventory-equip-check span { font-size: .69rem; color: var(--muted); }
-.inventory-equip-check input { margin: 0; width: 1rem; height: 1rem; accent-color: var(--action); cursor: inherit; }
+.inventory-equip-check input { margin: 0; width: 1rem; height: 1rem; cursor: inherit; }
 .inventory-equip-check:has(input:disabled) { cursor: not-allowed; }
-.inventory-relic-bond { padding: 0; border: 0; background: transparent; color: var(--gold); }
+.inventory-relic-bond { padding: 0; border: 0; background: transparent; color: var(--markerSocial); }
 .inventory-relic-bond svg { flex: none; }
 .inventory-equip-cell:has(.inventory-relic-bond) { flex-wrap: wrap; justify-content: flex-end; max-inline-size: 10rem; }
 .casting-equipment { display: grid; gap: .45rem; margin-top: 1rem; }
@@ -211,7 +211,8 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .starting-pack:has(+ .casting-equipment) { margin-bottom: .5rem; }
 .starting-pack + .casting-equipment { margin-top: 0; }
 .check-field { display: flex; align-items: center; gap: .55rem; }
-.check-field input { width: 1.05rem; height: 1.05rem; accent-color: var(--action); }
+.check-field input { width: 1.05rem; height: 1.05rem; }
+input:is([type='checkbox'], [type='radio'], [type='range']) { accent-color: var(--accent); }
 .plain-list { margin: .5rem 0; padding-left: 1.2rem; }
 .attack-table-scroll { margin-top: .9rem; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: .24rem; }
 .attack-table { width: 100%; min-width: 33rem; border-collapse: collapse; text-align: left; font-size: .88rem; }
@@ -225,11 +226,16 @@ footer { color: var(--muted); font-size: .88rem; display: flex; justify-content:
 
 .reference-search { max-width: 34rem; }
 .reference-empty { margin: .65rem 0 1rem; }
+/* Reference catalogs: cards at least ~320px wide and never more than four per row; each column shares the
+   container width, so the count follows the available space rather than the viewport. Rows share one card height. */
 .reference-grid {
+  --reference-columns: 4;
+  --reference-gap: .9rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  align-items: start;
-  gap: .9rem;
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 20rem),
+    (100% - (var(--reference-columns) - 1) * var(--reference-gap)) / var(--reference-columns)), 1fr));
+  align-items: stretch;
+  gap: var(--reference-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -243,7 +249,7 @@ footer { color: var(--muted); font-size: .88rem; display: flex; justify-content:
 .reference-title-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: .42rem .65rem; }
 .reference-card-title { color: var(--evergreen); font: 400 1.35rem/1.15 var(--serif); }
 .reference-requirements { margin-top: .6rem; padding-top: .55rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; }
-.reference-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2lh; overflow: hidden; color: var(--muted); }
+.reference-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; min-height: 2lh; overflow: hidden; color: var(--muted); }
 
 @media (max-width: 56rem) {
   .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -253,7 +259,7 @@ footer { color: var(--muted); font-size: .88rem; display: flex; justify-content:
   body { min-width: 0; }
   section, [id] { scroll-margin-top: 7rem; }
   .brand { gap: .45rem; }
-  .brand-mark { width: 1.8rem; height: 1.8rem; font-size: 1.3rem; }
+  .brand-mark { width: 1.8rem; height: 1.8rem; }
   .brand strong { font-size: 1.45rem; }
   .brand small { display: none; }
   .status { margin-top: 0; }
@@ -274,3 +280,23 @@ footer { color: var(--muted); font-size: .88rem; display: flex; justify-content:
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-grid { gap: .55rem; }
 }
+
+/* Scrollbars: one slim, theme-aware style for every scroll container, built from the surface tokens so both themes
+   (and the GM and Solo screens) match. Native scrolling, keyboard and wheel behaviour are untouched. */
+:root {
+  --scroll-thumb: color-mix(in srgb, var(--border) 62%, transparent);
+  --scroll-thumb-hover: var(--border);
+}
+/* Firefox (no ::-webkit-scrollbar): the standard properties. Elsewhere they would disable the pseudo-elements below. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+}
+::-webkit-scrollbar { inline-size: 8px; block-size: 8px; width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; inline-size: 0; block-size: 0; }
+::-webkit-scrollbar-thumb {
+  border: 1px solid transparent; border-radius: 999px; background-clip: padding-box; background-color: var(--scroll-thumb);
+}
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-hover); }
+/* Dialog and menu bodies reserve the gutter so content does not shift when a scrollbar appears. */
+.MuiDialogContent-root, .MuiMenu-paper, .MuiPopover-paper { scrollbar-gutter: stable; }

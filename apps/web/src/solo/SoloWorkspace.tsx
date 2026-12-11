@@ -1792,7 +1792,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
     </>}
     {rewardOpen && campaign && state && <CampaignRewards key={campaign.id} campaign={campaign} state={state} heroes={heroes}
       recipients={recipients} close={() => setRewardOpen(false)} save={postRewards} />}
-    {toDelete && <PlayDialog title={t('Excluir campanha', 'Delete campaign')} open onClose={() => setDeleting(undefined)}>
+    {toDelete && <PlayDialog title={t('Excluir campanha', 'Delete campaign')} critical open onClose={() => setDeleting(undefined)}>
       <div className="solo-delete-confirm">
         <p>{t('Excluir permanentemente', 'Permanently delete')} <strong>{toDelete.name}</strong>?</p>
         <p>{t('As fichas da Companhia continuarão disponíveis. Exporte a campanha aqui se quiser guardar uma cópia.',

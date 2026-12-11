@@ -1,11 +1,15 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
-import { ChevronDown, Eye, EyeOff } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, Sparkles, Swords } from 'lucide-react'
 import { spellById } from '@vagabond/domain/abilities'
 import { elements } from '@vagabond/rulebook/character-rules'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { equipmentRules, startingPacks, commonPackItems, weaponProperties, startingPackName } from '@vagabond/rulebook/gear'
+import type { StartingPack } from '@vagabond/rulebook/gear'
+import { CatalogChooser } from './CatalogChooser'
+import { ThumbsUp } from 'lucide-react'
+import { nightRpgPreview } from './night-rpg-preview'
 import { equipmentRulesEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems, alchemyUseRules } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
@@ -15,7 +19,7 @@ import { defaultPurchaseMaterialValue, itemById, itemKey, metalById, organicMaul
 import type { GearAttack } from '@vagabond/domain/gear'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { spellDamageExplodesOnOne } from '@vagabond/domain/spell-calculator'
+import { spellDamageExplodesOnOne, spellDamageSides } from '@vagabond/domain/spell-calculator'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { money } from '@vagabond/domain/choices'
 import { handLoadout } from '@vagabond/domain/gear-actions'
@@ -27,8 +31,12 @@ import { EquipmentReference as ItemText } from './EquipmentReference'
 import { InventoryShop } from './InventoryShop'
 import { InventoryEquipRepairs, InventoryItemGroups, InventoryItemRow } from './InventoryEquipControls'
 import { MechanicalText } from './MechanicalText'
-import { usePackMarkers } from './PackIndicators'
+import { usePackMarkers, weaponArchetype } from './PackIndicators'
 import { damageTypes, RuleMarkers } from './RuleMarker'
+import type { RuleMarker } from './RuleMarker'
+import { RollTrigger } from './RollTrigger'
+import { openQuickDice } from './QuickDiceRoller'
+import { attackDicePool } from '@vagabond/domain/quick-roll'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import { formatDistance } from '@vagabond/domain/distance'
 import { continualImbueFeature, PlayDragonBreathButton } from './PlayAttackAbilities'
@@ -36,9 +44,37 @@ import { PlayBeastRules } from './PlayWildShape'
 import { PlayVisibilityDialog } from './PlayVisibilityDialog'
 import { HelperText } from './HelperText'
 import { alchemyDescription } from './FormulaText'
+import { archetypeIcons } from './ClassIndicators'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 
 const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
+function PackContents({ entry, hint }: { entry: StartingPack; hint?: string }) {
+  const language = useLanguage()
+  const english = language === 'en'
+  const t = useT()
+  return <article className="catalog-description">
+    {hint && <p className="quiet">{hint}</p>}
+    <p>{t('Saldo antes de compras avulsas', 'Wealth before individual purchases')} · {money(entry.balance, english)}</p>
+    <ul className="plain-list">{[...entry.items, ...commonPackItems].map(({ id, quantity, materialValue }, index) => {
+      const item = itemById.get(id)
+      return <li key={`${id}-${index}`}>{quantity} × {item ? displayName(language, item) : id}
+        {materialValue !== undefined && ` (${money(materialValue, english)} ${t('cada', 'each')} · ${money(quantity * materialValue, english)} ${t('no total', 'total')})`}</li>
+    })}</ul>
+    <p className="quiet">{t('Trocar de pacote substitui os itens e o saldo iniciais e remonta o equipamento em mãos. As compras avulsas permanecem na ficha.', 'Changing packs replaces the starting items and balance and rebuilds the hand loadout. Individual purchases stay on the sheet.')}</p>
+  </article>
+}
+
+function PackDetails({ entry, gender, markers, hint }: { entry: StartingPack; gender: SheetProps['state']['gender']; markers: RuleMarker[]; hint?: string }) {
+  const english = useLanguage() === 'en'
+  return <details className="reference catalog-detail" key={entry.id}>
+    <summary><span className="marked-title">
+      <span>{startingPackName(entry, gender, english)}</span>
+      <RuleMarkers markers={markers} />
+    </span></summary>
+    <PackContents entry={entry} hint={hint} />
+  </details>
+}
+
 export function Gear({ state, sheet, change }: SheetProps) {
   const language = useLanguage()
   const english = language === 'en'
@@ -72,25 +108,30 @@ export function Gear({ state, sheet, change }: SheetProps) {
       {t('Vestir mochila da carga', 'Wear carried backpack')}
     </Button>}
     <div id="pack" className="starting-pack" data-selected-id={state.pack}>
-      <SelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')}
+      {nightRpgPreview ? <CatalogChooser id="pack-input" label={t('Pacote inicial', 'Starting pack')} kind="alchemy" catalog="packs"
+        value={state.pack ?? ''} randomLabel={t('Sortear pacote (d66)', 'Roll pack (d66)')} clearLabel={t('Nenhum', 'None')}
+        randomChoices={startingPacks.filter(({ roll }) => roll).map(({ id }) => id)}
+        choices={startingPacks.map((entry) => {
+          const contents = [...entry.items, ...commonPackItems].map(({ id }) => itemById.get(id)).filter((item) => item !== undefined)
+          return {
+            id: entry.id, name: startingPackName(entry, state.gender, english),
+            markers: packHint(entry.id) ? [...markersFor(entry), { icon: ThumbsUp, tone: 'class-suggested', label: t('Recomendados para a classe', 'Suggested for class') }] : markersFor(entry),
+            preview: entry.items.length ? entry.items.map(({ id, quantity }) => {
+              const item = itemById.get(id)
+              return `${quantity > 1 ? `${quantity} × ` : ''}${item ? displayName(language, item) : id}`
+            }).join(', ') : t('Só o equipamento comum e mais dinheiro para compras avulsas.', 'Only the common gear and more money for individual purchases.'),
+            keywords: [entry.name, entry.original, ...contents.map((item) => displayName(language, item))],
+            metadata: <span className="catalog-chooser-meta">{money(entry.balance, english)}{packHint(entry.id) && <strong> · {packHint(entry.id)}</strong>}</span>,
+            rules: <PackContents entry={entry} hint={packHint(entry.id)} />,
+          }
+        })}
+        selected={pack && <p className="catalog-chooser-row"><strong>{startingPackName(pack, state.gender, english)}</strong>
+          <small>{money(pack.balance, english)}</small></p>}
+        onChange={(id) => change({ pack: id || undefined })} />
+      : <><SelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')}
         value={state.pack} options={packOptions} blank={t('Nenhum', 'None')} onChange={(id) => change({ pack: id })} catalog
         roll={{ dice: 'd66', option: (result) => startingPacks.find(({ roll }) => roll === String(result))?.id }} />
-      {pack && <details className="reference catalog-detail" key={pack.id}>
-        <summary><span className="marked-title">
-          <span>{startingPackName(pack, state.gender, english)}</span>
-          <RuleMarkers markers={markersFor(pack)} />
-        </span></summary>
-        <article className="catalog-description">
-          {packHint(pack.id) && <p className="quiet">{packHint(pack.id)}</p>}
-          <p>{t('Saldo antes de compras avulsas', 'Wealth before individual purchases')} · {money(pack.balance, english)}</p>
-          <ul className="plain-list">{[...pack.items, ...commonPackItems].map(({ id, quantity, materialValue }, index) => {
-            const item = itemById.get(id)
-            return <li key={`${id}-${index}`}>{quantity} × {item ? displayName(language, item) : id}
-              {materialValue !== undefined && ` (${money(materialValue, english)} ${t('cada', 'each')} · ${money(quantity * materialValue, english)} ${t('no total', 'total')})`}</li>
-          })}</ul>
-          <p className="quiet">{t('Trocar de pacote substitui os itens e o saldo iniciais e remonta o equipamento em mãos. As compras avulsas permanecem na ficha.', 'Changing packs replaces the starting items and balance and rebuilds the hand loadout. Individual purchases stay on the sheet.')}</p>
-        </article>
-      </details>}
+      {pack && <PackDetails entry={pack} gender={state.gender} markers={markersFor(pack)} hint={packHint(pack.id)} />}</>}
     </div>
     {gear.castingEquipment && <CastingEquipment sheet={sheet} change={change} showStatus focusPurchase={focusOffer &&
       <Button className="casting-focus-buy" type="button" variant="outlined" size="small" onClick={() => change(focusOffer.patch)}>
@@ -228,6 +269,16 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const breathRange = t(`Cone de ${formatDistance(15, false)}`, '15 ft cone')
   const breathElement = sheet.draconicElement && elements[sheet.draconicElement]
   const breathMarker = breathElement && { ...damageTypes[breathElement], label: `${t('Dano', 'Damage')}: ${t(breathElement, damageTypes[breathElement].name)}` }
+  // In Play the breath can only be rolled once prepared; rolling it spends the preparation.
+  const breathPrepared = Boolean(tracking?.counters?.['dragon-breath'])
+  const breathLocked = Boolean(play && onTrackingChange && !breathPrepared)
+  const latestTracking = useRef(tracking)
+  useEffect(() => { latestTracking.current = tracking }, [tracking])
+  const rollBreath = () => openQuickDice(attackDicePool('2d6!'), onTrackingChange && (() => {
+    const counters = { ...latestTracking.current?.counters }
+    delete counters['dragon-breath']
+    onTrackingChange({ ...latestTracking.current, counters })
+  }))
   const [breathSave] = (play ? trackedStatistics(sheet, tracking).saves : sheet.saves)
     .filter(({ id }) => id === 'endure' || id === 'will')
     .sort((a, b) => (a.difficulty ?? Number.MAX_SAFE_INTEGER) - (b.difficulty ?? Number.MAX_SAFE_INTEGER))
@@ -264,6 +315,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const classCastingSkill = sheet.heroClass?.casting?.skill
   const casting = sheet.skillList.find(({ id }) => id === classCastingSkill)
   const castTitle = t('Conjurar', 'Cast')
+  const rollLabel = (name: string) => t(`Abrir ${name} no rolador de dados`, `Open ${name} in the dice roller`)
   const explosiveDamage = spellDamageExplodesOnOne(sheet)
   const explosiveHealing = sheet.countPerk('assured-healer') > 0
   const radiantHealing = sheet.features.some(({ id }) => id === 'radiant-healer')
@@ -277,12 +329,16 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   ]
   const castCheck = ({ id, name, difficulty }: Pick<typeof sheet.skillList[number], 'id' | 'name' | 'difficulty'>) =>
     <div key={id}>{english ? englishSkills[id] : name} <strong>{difficulty ?? '—'}</strong></div>
+  const castDamage = `d${spellDamageSides(sheet)}`
+  const classDamage = sheet.spells.some(({ entry, casts }) => entry.damageBase && casts.some(({ id }) => id === classCastingSkill))
   const castProfiles = [
-    ...(casting ? [{ id: 'class', name: castTitle, checks: [castCheck(casting)], notes: castNotes() }] : []),
+    ...(casting ? [{ id: 'class', name: castTitle, checks: [castCheck(casting)], notes: castNotes(),
+      damage: classDamage ? castDamage : undefined }] : []),
     ...sheet.spells.flatMap(({ entry, casts }) => {
       const alternatives = new Map(casts.filter(({ id }) => id !== classCastingSkill).map((cast) => [cast.id, cast]))
       return alternatives.size ? [{
         id: entry.id, name: `${castTitle} ${displayName(language, entry)}`, checks: [...alternatives.values()].map(castCheck), notes: castNotes(entry),
+        damage: entry.damageBase ? castDamage : undefined,
       }] : []
     }),
   ]
@@ -306,14 +362,17 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
       {t('Valor · Vantagem nos Testes de ataque e Conjuração do grupo nesta rodada.',
         'Valor · The party has Favor on Attack and Cast Checks this Round.')}
     </p>}
-    {(play || sheet.heroClass?.id === 'jester') && sheet.sneakAttackDice && <p className="quiet play-attack-tags">
-      {t('Ataque Furtivo', 'Sneak Attack')} · +{sheet.sneakAttackDice}d4{sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') && '!'}
-      {' · '}{t(`ignora ${sheet.sneakAttackDice} de Armadura`, `ignores ${sheet.sneakAttackDice} Armor`)}
-      {play && ` · ${t('Primeiro acerto do turno com Vantagem usando arma de Acuidade, Afiada ou à distância.',
-        'First hit on each Turn with Favor using a Finesse, Keen, or ranged weapon.')}`}
-      {play && sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') && ` ${t('Todos os dados de dano desse ataque podem explodir.',
-        'All damage dice for that attack can explode.')}`}
-    </p>}
+    {play && sheet.sneakAttackDice && <div className="play-attack-modifier" data-tone="offense">
+      <p className="play-attack-modifier-lead">
+        <Swords size={15} aria-hidden="true" />
+        <strong>{t('Ataque Furtivo', 'Sneak Attack')}</strong> · <span data-mechanical-delta="benefit">+{sheet.sneakAttackDice}d4{sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') && '!'}</span>
+        {' · '}{t(`ignora ${sheet.sneakAttackDice} de Armadura`, `ignores ${sheet.sneakAttackDice} Armor`)}
+      </p>
+      {play && <p className="play-attack-modifier-rule">{t('Primeiro acerto do turno com Vantagem usando arma de Acuidade, Afiada ou à distância.',
+        'First hit on each Turn with Favor using a Finesse, Keen, or ranged weapon.')}
+        {sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') && ` ${t('Todos os dados de dano desse ataque podem explodir.',
+          'All damage dice for that attack can explode.')}`}</p>}
+    </div>}
     {play ? <ul className="play-attacks" aria-label={t('Ataques disponíveis', 'Available attacks')}>
       {attacks.filter(({ id }) => visible(id)).map((attack) => {
         const imbued = imbuedWeapon === attack.id ? imbuedSpell : undefined
@@ -332,14 +391,36 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         const critical = `${t('Crítico', 'Critical')} ${attack.critic}${extraDie !== undefined
           ? ` + ${extraDie === 1 ? '1' : `d${extraDie}`}` : ''}`
         const extendedRange = attack.rangeFeet !== rangeLimits.close
-        return <li key={attack.id}>
-          <h3>{name}</h3>
-          <span className="play-attack-damage"><strong>{attack.damage}</strong></span>
-          <div className="play-attack-checks">
+        const archetype = weaponArchetype(attack.skills)
+        const archetypeName = archetype && (english ? englishSkills[archetype] : attack.skills.find(({ id }) => id === archetype)?.name)
+        // Mirrors the rule text above: Finesse, Keen or ranged weapons can deliver Sneak Attack.
+        const sneakEligible = play && !!sheet.sneakAttackDice && (archetype === 'finesse' || archetype === 'ranged'
+          || attack.skills.some(({ id }) => id === 'finesse') || attack.properties.some(({ id, active }) => id === 'keen' && active))
+        const sneakLabel = t('Pode usar Ataque Furtivo', 'Can deliver Sneak Attack')
+        const sneakDice = sheet.sneakAttackDice ? [{ sides: 4 as const, count: sheet.sneakAttackDice,
+          explodes: sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') }] : []
+        return <li key={attack.id} data-imbued={imbued || focusedSpells.length > 0 || undefined}>
+          <h3><RollTrigger roll={play && rollLabel(name)} onRoll={() => openQuickDice(attackDicePool(attack.damage))}>
+            <span className="marked-title play-attack-title">
+              {archetype && <span aria-hidden="true"><RuleMarkers full tooltips={false} markers={[{ icon: archetypeIcons[archetype], tone: archetype,
+                label: archetypeName ?? archetype }]} /></span>}
+              <span>{name}</span>
+            </span>
+          </RollTrigger></h3>
+          <span className="play-attack-damage"><RollTrigger secondary roll={play && rollLabel(name)}
+            onRoll={() => openQuickDice(attackDicePool(attack.damage))}><strong>{attack.damage}</strong></RollTrigger></span>
+          <div className="play-attack-checks"><RollTrigger secondary roll={play && rollLabel(name)}
+            onRoll={() => openQuickDice(attackDicePool(attack.damage))}>
             <AttackChecks attack={attack} compact />
-          </div>
+          </RollTrigger></div>
           {expandAttack(attack.id, name)}
           <div className="play-attack-tags">
+            {sneakEligible && <button type="button" className="play-attack-sneak" title={sneakLabel}
+              aria-label={t(`Preparar Ataque Furtivo com ${name}: d20 com Vantagem e dano furtivo`,
+                `Prepare Sneak Attack with ${name}: d20 with Favor and sneak damage`)}
+              onClick={() => openQuickDice(attackDicePool(attack.damage, { favor: true, extra: sneakDice }))}>
+              <Swords size={13} aria-hidden="true" />{t('Furtivo', 'Sneak')} +{sheet.sneakAttackDice}d4
+            </button>}
             <span>{critical}</span>
             {attack.properties.filter(({ id, active }) => id !== 'vicious' && !(id === 'keen' && active && attack.critic < 20)).map(({ id, active }) => <span key={id}>
               {properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}
@@ -348,13 +429,15 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             {attack.ritualDagger && <span>{t('Relíquia · Foco', 'Relic · Trinket')}{attack.ritualDagger.bound && ` · ${t('Lealdade', 'Loyalty')}`}</span>}
             {oil && <span>{t('Revestida', 'Coated')} · {displayName(language, oil)}</span>}
             {attack.alternativeDamage && <span>{t('Dano alternativo', 'Alternate damage')}: {attack.alternativeDamage}</span>}
-            {focusedSpells.map(({ spell }) => <span key={spell.id} role="status">
-              {t('Imbuída', 'Imbued')}: {displayName(language, spell)}
+            {focusedSpells.map(({ spell }) => <span key={spell.id} role="status" className="play-attack-imbue">
+              <Sparkles size={13} aria-hidden="true" />{t('Imbuída', 'Imbued')}: {displayName(language, spell)}
             </span>)}
-            {imbued && <span role="status">{t('Imbuída (contínua)', 'Imbued (continual)')}: {displayName(language, imbued)}</span>}
+            {imbued && <span role="status" className="play-attack-imbue">
+              <Sparkles size={13} aria-hidden="true" />{t('Imbuída (contínua)', 'Imbued (continual)')}: {displayName(language, imbued)}
+            </span>}
           </div>
           {rangedCritical && <p className="play-attack-tags quiet">
-            {t('Crítico de Pontaria', 'Ranged critical')} · +{badMedicine} {t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
+            {t('Crítico de Pontaria', 'Ranged critical')} · <span data-mechanical-delta="benefit">+{badMedicine}</span>{' '}{t(badMedicine === 1 ? 'dado' : 'dados', badMedicine === 1 ? 'die' : 'dice')}
             {sheet.level >= 6 && ` · ${t('Dados Explosivos', 'Exploding Dice')}`}</p>}
           <div className="play-attack-details" id={detailsId(attack.id)} hidden={!expanded.includes(attack.id)}>
             <p>{range}{attack.grip && <> · {attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</>}</p>
@@ -385,12 +468,16 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           </div>
         </li>
       })}
-      {naturalName && visible('natural-breath') && <li>
-        <h3><span className="marked-title play-breath-title"><span>{naturalName}</span>
-          {breathMarker && <RuleMarkers markers={[breathMarker]} />}
+      {naturalName && (visible('natural-breath') || breathPrepared) && <li className="play-breath-attack" data-locked={breathLocked || undefined}
+        aria-description={breathLocked ? t('Prepare o sopro em Habilidades para usá-lo.', 'Prepare the breath in Perks to use it.') : undefined}>
+        <h3><span className="marked-title play-breath-title">
+          {breathMarker && <RuleMarkers markers={[breathMarker]} full />}
+          <RollTrigger roll={play && !breathLocked && rollLabel(naturalName)} onRoll={rollBreath}><span>{naturalName}</span></RollTrigger>
         </span></h3>
-        <span className="play-attack-damage"><strong>2d6!</strong></span>
-        <div className="play-attack-checks">{breathCheck}</div>
+        <span className="play-attack-damage"><RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)}
+          onRoll={rollBreath}><strong>2d6!</strong></RollTrigger></span>
+        <div className="play-attack-checks"><RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)}
+          onRoll={rollBreath}>{breathCheck}</RollTrigger></div>
         {onTrackingChange && expandAttack('natural-breath', naturalName)}
         <p className="play-attack-tags">{breathRange}</p>
         {onTrackingChange && <div className="play-attack-details" id={detailsId('natural-breath')} hidden={!expanded.includes('natural-breath')}>
@@ -400,14 +487,24 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           <PlayDragonBreathButton tracking={tracking} onChange={onTrackingChange} clear />
         </div>}
       </li>}
-      {castProfiles.filter(({ id }) => visible(`cast-${id}`)).map(({ id, name, checks, notes }, index) => <li className="play-attack-magic" key={id}>
+      {castProfiles.filter(({ id }) => visible(`cast-${id}`)).map(({ id, name, checks, notes, damage }, index) => <li className="play-attack-magic" key={id}
+        data-damage={damage ? true : undefined}>
         <div className="play-cast-title">
-          <h3>{name}</h3>
+          <h3><RollTrigger roll={rollLabel(name)} onRoll={() => openQuickDice(attackDicePool(damage ?? ''))}>
+            <span className="marked-title play-attack-title">
+              <span aria-hidden="true"><RuleMarkers full tooltips={false}
+                markers={[{ icon: archetypeIcons.magic, tone: 'magic', label: t('Conjuração', 'Casting') }]} /></span>
+              <span>{name}</span>
+            </span>
+          </RollTrigger></h3>
           {index === 0 && castingWarning && <HelperText text={castingWarning} toggle>
             <button type="button" className="play-cast-warning" aria-label={t('Aviso de Conjuração', 'Casting warning')}>*</button>
           </HelperText>}
         </div>
-        <div className="play-attack-checks play-magic-checks">{checks}</div>
+        {damage && <span className="play-attack-damage"><RollTrigger secondary roll={rollLabel(name)}
+          onRoll={() => openQuickDice(attackDicePool(damage))}><strong>{damage}</strong></RollTrigger></span>}
+        <div className="play-attack-checks play-magic-checks"><RollTrigger secondary roll={rollLabel(name)}
+          onRoll={() => openQuickDice(attackDicePool(damage ?? ''))}>{checks}</RollTrigger></div>
         {notes.length > 0 && <div className="play-attack-tags">{notes.map((note) => <span key={note}>{note}</span>)}</div>}
       </li>)}
     </ul> : <div className="attack-table-scroll">
@@ -439,9 +536,9 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             <th scope="row">{displayName(language, sheet.natural)}<small>{breathRange}</small></th>
             <td>2d6!</td><td>{breathCheck}</td>
           </tr>}
-          {castProfiles.map(({ id, name, checks }) => <tr key={id}>
+          {castProfiles.map(({ id, name, checks, damage }) => <tr key={id}>
             <th scope="row">{name}</th>
-            <td>—</td><td>{checks}</td>
+            <td>{damage ?? '—'}</td><td>{checks}</td>
           </tr>)}
         </tbody>
       </table>

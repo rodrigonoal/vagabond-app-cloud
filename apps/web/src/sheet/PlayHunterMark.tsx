@@ -30,7 +30,7 @@ export function PlayHunterMark({ sheet, state, change, incapacitated, children }
     disabled={incapacitated} onClick={() => setDraft(mark ?? '')}>
     <Crosshair size={16} aria-hidden="true" />{t('Marcar alvo', 'Mark target')}
   </button>
-  const panel = mark && <Section id="marca-do-cacador-jogo" title={title} lead={
+  const panel = mark && <Section id="marca-do-cacador-jogo" title={title} icon={<Crosshair size={20} aria-hidden="true" />} active lead={
     <button type="button" className="icon-action" aria-label={remove} title={remove} onClick={() => {
       trigger.current?.focus()
       record()
@@ -60,7 +60,7 @@ export function PlayHunterMark({ sheet, state, change, incapacitated, children }
   </Section>
   return <>
     {children(action, panel)}
-    {draft !== undefined && <PlayDialog title={title} open onClose={() => setDraft(undefined)} footer={
+    {draft !== undefined && <PlayDialog title={title} mechanic="mark" open onClose={() => setDraft(undefined)} footer={
       <Button variant="contained" disabled={incapacitated || !target} onClick={() => {
         if (incapacitated || !target) return
         record(target)

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import Alert from '@mui/material/Alert'
 import type { AccountIdentity } from '@vagabond/contracts/api'
 import { useT } from '../sheet/language'
 import { cloud, CloudError } from './api'
@@ -15,11 +16,11 @@ export default function AccountForms({ account, onLogin, onClose }: {
   const [mode, setMode] = useState<Mode>(account ? 'change' : 'login')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<{ severity: 'success' | 'warning'; message: string }>()
   const [loginUsername, setLoginUsername] = useState('')
 
   const switchMode = (next: Mode) => {
-    setError(''); setNotice(''); setMode(next)
+    setError(''); setNotice(undefined); setMode(next)
   }
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -29,17 +30,17 @@ export default function AccountForms({ account, onLogin, onClose }: {
     const username = String(fields.get('username') ?? '')
     const password = String(fields.get('password') ?? '')
     let accountCreated = false
-    setError(''); setNotice(''); setBusy(true)
+    setError(''); setNotice(undefined); setBusy(true)
     try {
       if (mode === 'recover') {
         await cloud('/auth/reset-password', { method: 'POST', data: { token: String(fields.get('code') ?? '').trim(), newPassword: password } })
         setMode('login')
-        setNotice(t('Senha redefinida. Entre com a nova senha.', 'Password reset. Sign in with the new password.'))
+        setNotice({ severity: 'success', message: t('Senha redefinida. Entre com a nova senha.', 'Password reset. Sign in with the new password.') })
       } else if (mode === 'change' && account) {
         await cloud('/auth/change-password', {
           method: 'POST', account: account.id, data: { currentPassword: fields.get('currentPassword'), newPassword: password },
         })
-        setNotice(t('Senha atualizada. As outras sessões foram encerradas.', 'Password updated. Other sessions were signed out.'))
+        setNotice({ severity: 'success', message: t('Senha atualizada. As outras sessões foram encerradas.', 'Password updated. Other sessions were signed out.') })
       } else {
         if (mode === 'register') {
           await cloud('/auth/register', { method: 'POST', data: { username, password, invitation: String(fields.get('code') ?? '').trim() } })
@@ -55,10 +56,10 @@ export default function AccountForms({ account, onLogin, onClose }: {
       if (mode === 'register' && (accountCreated || temporarilyUnavailable)) {
         setLoginUsername(username)
         setMode('login')
-        setNotice(accountCreated
+        setNotice({ severity: accountCreated ? 'success' : 'warning', message: accountCreated
           ? t('Conta criada. Entre com o usuário e a senha escolhidos.', 'Account created. Sign in with the username and password you chose.')
           : t('A conexão caiu durante o cadastro. Tente entrar com o usuário e a senha que escolheu.',
-            'The connection failed during registration. Try signing in with the username and password you chose.'))
+            'The connection failed during registration. Try signing in with the username and password you chose.') })
         if (!(failure instanceof CloudError && failure.status === 429)) return
       }
       setError(failure instanceof CloudError && failure.status === 429
@@ -72,8 +73,8 @@ export default function AccountForms({ account, onLogin, onClose }: {
   }
 
   return <form className="cloud-account-form" key={mode} onSubmit={(event) => void submit(event)}>
-    {notice && <p role="status">{notice}</p>}
-    {error && <p role="alert">{error}</p>}
+    {notice && <Alert severity={notice.severity} role="status">{notice.message}</Alert>}
+    {error && <Alert severity="error">{error}</Alert>}
     {(mode === 'login' || mode === 'register') && <label className="field">{t('Usuário', 'Username')}
       <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={32}
         defaultValue={mode === 'login' ? loginUsername : undefined}

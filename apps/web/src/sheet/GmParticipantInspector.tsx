@@ -7,14 +7,14 @@ import { useT } from './language'
 export const gmParticipantInspectorId = 'gm-participant-inspector'
 export type GmInspectorView = 'tactical' | 'profile' | 'manage'
 
-export function GmInspectorIdentity({ avatar, name, subtitle, status }: {
-  avatar: ReactNode; name: string; subtitle?: string; status: ReactNode
+export function GmInspectorIdentity({ avatar, name, subtitle, status, hostile }: {
+  avatar: ReactNode; name: string; subtitle?: string; status: ReactNode; hostile?: boolean
 }) {
   return <div className="gm-inspector-identity">
     {avatar}
     <div className="gm-inspector-name">
       <h3>{name}</h3>
-      {subtitle && <p className="quiet">{subtitle}</p>}
+      {subtitle && <p className="quiet" data-hostile={hostile || undefined}>{subtitle}</p>}
     </div>
     <div className="gm-roster-card-status">{status}</div>
   </div>

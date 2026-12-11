@@ -17,22 +17,24 @@ export function EditorSummary({ sheet, tracking, compact, progress, issues, chil
   const { armor } = trackedStatistics(sheet, tracking)
   const resources = [
     { id: 'hp', label: t('PV', 'HP'), value: current.hp, limit: current.maxHp, Icon: Heart },
+    ...(current.mana === null ? [] : [{ id: 'mana', label: 'Mana', value: current.mana, limit: current.maxMana, Icon: Sparkles }]),
     { id: 'armor', label: t('Armadura', 'Armor'), value: armor, Icon: Shield },
     { id: 'luck', label: t('Sorte', 'Luck'), value: current.luck, limit: sheet.luck, Icon: Clover },
-    ...(current.mana === null ? [] : [{ id: 'mana', label: 'Mana', value: current.mana, limit: current.maxMana, Icon: Sparkles }]),
   ]
 
-  const singlePending = issues.length === 1 && issues[0].severity === 'pending' ? issues[0] : undefined
+  // Only the next outstanding decision is shown; genuine errors take precedence over ordinary pending choices.
+  const next = issues.find(({ severity }) => severity === 'error') ?? issues[0]
   const freeAncestryTraining = sheet.ancestry?.trainingsChoice === true
-  const progressReport = <div className="creation-progress">
-    <p id="creation-status" className={singlePending ? 'sr-only' : `status ${sheet.ready ? 'ready' : issues[0]?.severity === 'error' ? 'has-errors' : ''}`} role="status">
-      {sheet.ready && <Check size={16} aria-hidden="true" />}{singlePending?.text ?? progress}
-    </p>
-    <FieldIssues issues={issues.slice(0, 1)} freeAncestryTraining={freeAncestryTraining} />
-    {issues.length > 1 && <details className="creation-more-issues">
-      <summary>{t('Outras pendências', 'Other remaining choices')}</summary>
-      <FieldIssues issues={issues.slice(1)} freeAncestryTraining={freeAncestryTraining} />
-    </details>}
+  const progressReport = <div className="creation-progress" data-state={sheet.ready ? 'ready' : next?.severity ?? 'pending'}>
+    {sheet.ready || !next
+      ? <p id="creation-status" className="status ready" role="status"><Check size={16} aria-hidden="true" />{t('Ficha completa', 'Sheet complete')}</p>
+      : <>
+        <p id="creation-status" className="creation-next-label" role="status">
+          {next.severity === 'error' ? t('Corrija', 'Fix') : t('Próxima escolha', 'Next choice')}
+          <span className="sr-only"> · {progress}</span>
+        </p>
+        <div id="creation-next"><FieldIssues issues={[next]} freeAncestryTraining={freeAncestryTraining} /></div>
+      </>}
   </div>
   const contents = <div className="editor-summary-body" tabIndex={compact ? undefined : 0}
     role={compact ? undefined : 'region'} aria-label={compact ? undefined : t('Dados da ficha', 'Sheet details')}>
@@ -40,7 +42,7 @@ export function EditorSummary({ sheet, tracking, compact, progress, issues, chil
     <section aria-labelledby="editor-summary-resources">
       <h3 id="editor-summary-resources">{t('Recursos', 'Resources')}</h3>
       <dl className="editor-summary-metrics">
-        {resources.map(({ id, label, value, limit, Icon }) => <div key={id}>
+        {resources.map(({ id, label, value, limit, Icon }) => <div key={id} data-resource={id}>
           <dt><Icon size={15} aria-hidden="true" />{label}</dt>
           <dd><strong>{value ?? '—'}</strong>{limit != null && <small> / {limit}</small>}</dd>
         </div>)}

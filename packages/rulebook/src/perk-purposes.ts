@@ -1,31 +1,33 @@
 // Classify talents and traits by their main mechanical effect.
+// General perks follow the Alpha 5 iconography matrix.
 const perksByPurpose = {
   defense: [
-    'abjurer', 'cat-like-reflexes', 'fallaway-reverse', 'mithridatism', 'panache', 'patience',
-    'perfect-parry', 'protector', 'provoker', 'selfless', 'shieldmaster', 'situational-awareness', 'sixth-sense',
+    'abjurer', 'archaeologist', 'cat-like-reflexes', 'fallaway-reverse', 'mithridatism', 'panache', 'patience',
+    'perfect-parry', 'protector', 'selfless', 'shieldmaster', 'situational-awareness', 'sixth-sense',
   ],
   offense: [
-    'akimbo-trigger', 'ambusher', 'animal-companion', 'beat-rush', 'bravado', 'bully', 'cardistry',
-    'conjurer', 'corpse-exploder', 'covering-fire', 'cross-counter', 'cryptozoologist', 'drunken-master',
-    'dusted-knuckle', 'heavy-arms', 'infesting-burst', 'instant-weapon', 'knife-juggler', 'marksmanship',
-    'mesmer', 'mounted-combatant', 'poisoner', 'quick-draw', 'reanimator', 'ricochet', 'salbenist',
-    'sentinel', 'sharpshooter', 'snareroot-trapper', 'steady-aim', 'strategist', 'vehement-magic', 'vituperation',
+    'akimbo-trigger', 'ambusher', 'beat-rush', 'bravado', 'briar-healer', 'bully', 'cardistry', 'corpse-exploder',
+    'covering-fire', 'cross-counter', 'cryptozoologist', 'drunken-master', 'dusted-knuckle', 'heavy-arms',
+    'infesting-burst', 'instant-weapon', 'knife-juggler', 'limit-break', 'marksmanship', 'mesmer',
+    'mounted-combatant', 'poisoner', 'provoker', 'quick-draw', 'ricochet', 'salbenist', 'sentinel', 'sharpshooter',
+    'snareroot-trapper', 'steady-aim', 'strategist', 'ungarmax', 'vehement-magic', 'vituperation',
   ],
   support: [
-    'assured-healer', 'briar-healer', 'endless-stamina', 'favors-the-bold', 'grim-harvest', 'inspiring-presence',
-    'master-chef', 'medic', 'necromancer', 'quality-assurance', 'rally', 'sage', 'second-wind',
-    'unfailing-guidance', 'ungarmax',
+    'assured-healer', 'endless-stamina', 'favors-the-bold', 'grim-harvest', 'inspiring-presence', 'master-chef',
+    'medic', 'necromancer', 'quality-assurance', 'rally', 'sage', 'second-wind', 'unfailing-guidance',
   ],
   utility: [
-    'arcane-artisan', 'archaeologist', 'athame', 'bookworm', 'celestial-illuminator', 'climber', 'deft-hands',
-    'diplomat', 'esoteric-recall', 'extrovert', 'familiar', 'fluid-motion', 'gish', 'harmonic-resonance',
-    'heightened-cognition', 'heightened-intellect', 'heightened-magnetism', 'ice-knife', 'impersonator',
-    'infravision', 'limit-break', 'master-artisan', 'master-breaker', 'medium', 'natural-instinct',
-    'pack-mule', 'peerless-athlete', 'resourceful', 'ritualist', 'scout', 'shapechanger', 'silver-tongued',
+    'animal-companion', 'arcane-artisan', 'athame', 'bookworm', 'celestial-illuminator', 'climber', 'conjurer',
+    'deft-hands', 'diplomat', 'esoteric-recall', 'extrovert', 'familiar', 'fluid-motion', 'gish',
+    'harmonic-resonance', 'heightened-cognition', 'heightened-intellect', 'heightened-magnetism', 'ice-knife',
+    'impersonator', 'infravision', 'master-artisan', 'master-breaker', 'medium', 'natural-instinct', 'pack-mule',
+    'peerless-athlete', 'reanimator', 'resourceful', 'ritualist', 'scout', 'shapechanger', 'silver-tongued',
     'skirmisher', 'storm-raiser', 'swimmer', 'telepath', 'transvection', 'treads-lightly', 'vigilance',
     'wander-the-wooded', 'water-walker', 'witchsight',
   ],
-  advancement: ['advancement', 'magical-secret', 'new-training', 'secret-of-mana', 'tough'],
+  advancement: [
+    'advancement', 'magical-secret', 'new-training', 'secret-of-mana', 'tough',
+  ],
 } as const
 
 export type PerkPurpose = keyof typeof perksByPurpose

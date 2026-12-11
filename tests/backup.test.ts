@@ -3,7 +3,7 @@ import sampleV1 from '../docs/example-hazel.json'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
-import { druidFormsAt } from '@vagabond/domain/player-creatures'
+import { druidFormsAt, polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { serializeSheet } from '../apps/web/src/export/sheet'
 import { advancedPlayClass } from './fixtures/class-play'
 import { buyer } from './fixtures/purchases'
@@ -45,6 +45,14 @@ describe('cópias JSON de personagens', () => {
 
     expect(JSON.parse(raw).recursos.feiticosEmConcentracao).toBeUndefined()
     expect(readCharacterBackup(raw)).toMatchObject({ backup: { state: { tracking: { concentration: ['ability-telepath'] } } } })
+  })
+
+  it('limita Metamorfose sobre si ao nível fora da Forma Selvagem', () => {
+    const forms = polymorphFormsAt(4, false)
+    expect(forms.length).toBeGreaterThan(0)
+    expect(forms.every(({ hd }) => hd <= 4)).toBe(true)
+    expect(polymorphFormsAt(4, false).map(({ id }) => id)).not.toContain('bear')
+    expect(polymorphFormsAt(4, true).map(({ id }) => id)).toContain('bear')
   })
 
   it('inclui Selvageria no limite de DV e restaura Forma Selvagem ligada a Metamorfose', () => {

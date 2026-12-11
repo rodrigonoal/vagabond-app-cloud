@@ -12,6 +12,7 @@ import { elementName } from '@vagabond/rulebook/draconic'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { beastStatText } from './beast-display'
 import { HelperText } from './HelperText'
+import { conditionVisuals } from './condition-visuals'
 import { displayName, useLanguage, useT } from './language'
 import type { Language } from './language'
 
@@ -35,13 +36,19 @@ export function saveModifierInEnglish(text: string) {
 
 type SaveNotes = Map<string, { label?: string; text: ReactNode }>
 
+function SaveDelta({ children, benefit }: { children: ReactNode; benefit: boolean }) {
+  return <span data-mechanical-delta={benefit ? 'benefit' : 'penalty'}>{children}</span>
+}
+
 function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, language: Language, t: ReturnType<typeof useT>): SaveNotes {
   const notes: SaveNotes = new Map()
   const scavenger = sheet.saveConditions.find(({ id }) => id === 'scavenger')
   for (const { id, penalty, modifiers } of sheet.saves) {
     const [pt, en] = saveNames[id]
     const label = t(pt, en)
-    if (penalty > 0) notes.set(`armor-${id}`, { label, text: t(`Penalidade da armadura +${penalty}`, `Armor penalty +${penalty}`) })
+    if (penalty > 0) notes.set(`armor-${id}`, { label, text: <>
+      {t('Penalidade da armadura', 'Armor penalty')}{' '}<SaveDelta benefit={false}>+{penalty}</SaveDelta>
+    </> })
     for (const modifier of modifiers) {
       if (modifier === holyDiverSaves.bless.pt) continue
       notes.set(`${id}-${modifier}`, { label, text: t(modifier, saveModifierInEnglish(modifier)) })
@@ -70,7 +77,8 @@ function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, lan
   }
   if (sheet.gear.rageDamageReduction) notes.set('rage-damage-reduction', {
     label: t('Redução de dano', 'Damage reduction'),
-    text: t(`−${sheet.gear.rageDamageReduction} por dado recebido · Fúria`, `−${sheet.gear.rageDamageReduction} per incoming damage die · Rage`),
+    text: <><SaveDelta benefit>−{sheet.gear.rageDamageReduction}</SaveDelta>{' '}
+      {t('por dado recebido · Fúria', 'per incoming damage die · Rage')}</>,
   })
   if (reduction) {
     const spell = reduction.spellId ? spellById.get(reduction.spellId) : undefined
@@ -78,7 +86,7 @@ function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, lan
     const spellName = spell && displayName(language, spell)
     const label = damage ? t(damage, damageTypes[damage].name) : spellName
     if (label) notes.set('ancestry-damage-reduction', {
-      label: t('Redução de dano', 'Damage reduction'), text: <>−{reduction.amount} · {spellName && damage
+      label: t('Redução de dano', 'Damage reduction'), text: <><SaveDelta benefit>−{reduction.amount}</SaveDelta> · {spellName && damage
         ? <HelperText toggle text={t(`Apenas contra dano de ${spellName}.`, `Only against damage from ${spellName}.`)}>
           <button type="button" className="mechanic-help">{label}</button>
         </HelperText> : label}</>,
@@ -126,8 +134,10 @@ export function PlaySaveModifiers({ sheet, tracking, shape }: { sheet: Character
     if (!amount && !note.trim()) continue
     const signed = amount > 0 ? `−${amount}` : `+${-amount}`
     const [pt, en] = saveNames[kind]
-    notes.set(`tracked-${index}`, { label: t(pt, en),
-      text: [amount ? t(`Dificuldade ${signed}`, `Difficulty ${signed}`) : '', note.trim()].filter(Boolean).join(' · ') })
+    notes.set(`tracked-${index}`, { label: t(pt, en), text: <>
+      {amount !== 0 && <>{t('Dificuldade', 'Difficulty')}{' '}<SaveDelta benefit={amount > 0}>{signed}</SaveDelta></>}
+      {amount !== 0 && note.trim() && ' · '}{note.trim()}
+    </> })
   }
   const { active } = sheetConditionEffects(sheet, tracking, shape)
   if (active.has('confused')) notes.set('confused', { label: statusRules.confused[language].name, text: statusRules.confused[language].text })
@@ -151,6 +161,11 @@ export function PlaySaveModifiers({ sheet, tracking, shape }: { sheet: Character
   })
 
   return notes.size > 0 && <ul className="play-rule-notes" aria-label={t('Modificadores de Resistência', 'Save modifiers')}>
-    {[...notes].map(([id, { label, text }]) => <li key={id}>{label && <><strong>{label}</strong> · </>}{text}</li>)}
+    {[...notes].map(([id, { label, text }]) => {
+      const Icon = id in conditionVisuals ? conditionVisuals[id as keyof typeof conditionVisuals] : undefined
+      return <li key={id} data-condition={Icon ? id : undefined}>
+        {label && <><strong>{Icon && <Icon size={14} aria-hidden="true" />}{label}</strong> · </>}{text}
+      </li>
+    })}
   </ul>
 }

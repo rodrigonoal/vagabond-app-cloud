@@ -69,7 +69,8 @@ export function PlayConcentration({ sheet, state, change, blocker, children, req
       disabled={!!blocker || !candidates.length} onClick={() => onOpen({ kind: 'ability' })}>
       <Sparkles size={16} aria-hidden="true" />{t('Concentrar', 'Focus')}
     </button>
-  const entries = active.length > 0 && <Section id="concentracao-jogo" title={t('Concentração', 'Focus')}>
+  const entries = active.length > 0 && <Section id="concentracao-jogo" title={t('Concentração', 'Focus')} active
+    icon={<Sparkles size={20} aria-hidden="true" />}>
       <ul className="play-condition-list">{active.map((id) => {
         const option = concentrationEntry(id)
         const damage = option?.kind === 'spell' ? option.entry.damageBase : null
@@ -78,7 +79,8 @@ export function PlayConcentration({ sheet, state, change, blocker, children, req
         const linkLabel = t(`Vincular arma a ${focusLabel(language, id)}`, `Link a weapon to ${focusLabel(language, id)}`)
         return <li key={id} data-tone={marker ? marker.tone : 'violet'}>
           <span className="play-condition-label">
-            {marker && damage && <RuleMarkers markers={[{ ...marker, label: `${t('Dano', 'Damage')}: ${t(damage, marker.name)}` }]} />}
+            {marker && damage ? <RuleMarkers markers={[{ ...marker, label: `${t('Dano', 'Damage')}: ${t(damage, marker.name)}` }]} />
+              : <Sparkles size={16} aria-hidden="true" />}
             {[focusLabel(language, id), deliveryName(id), weaponName(id)].filter(Boolean).join(' · ')}
           </span>
           {canLinkWeapon && <button type="button" aria-label={linkLabel} title={linkLabel} aria-haspopup="dialog" disabled={!!blocker}
@@ -134,7 +136,7 @@ function ConcentrationEditor({ sheet, state, change, blocker, request, choices, 
     : (language === 'en' ? choice.entry.englishText ?? englishPeopleText[`${choice.entry.page}:${choice.entry.original}`] ?? choice.entry.text : choice.entry.text))
   const title = preparation ? t('Vincular arma imbuída', 'Link imbued weapon') : t('Concentrar', 'Focus')
   const next = !blocker && (!preparation || imbueTarget) ? plan?.next : undefined
-  return <PlayDialog title={title} open onClose={onClose} footer={
+  return <PlayDialog title={title} mechanic="focus" open onClose={onClose} footer={
       <Button variant="contained" disabled={!next} onClick={() => {
         if (!next) return
         change({ tracking: trackConcentration(state.tracking, next, choice?.kind === 'spell'

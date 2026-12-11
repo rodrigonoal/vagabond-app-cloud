@@ -23,7 +23,7 @@ export function ReferenceCategoryHeader({ catalog }: { catalog: ReferenceCatalog
     <nav className="reference-nav" aria-label={t('Catálogos de regras', 'Rules catalogs')}>
       {referenceCatalogs.map((page) => {
         const Icon = icons[page]
-        return <Button key={page} component="a" href={`#${referencePages[page]}`}
+        return <Button key={page} component="a" href={`#${referencePages[page]}`} disableElevation data-catalog={page}
           variant={catalog === page ? 'contained' : 'text'} aria-current={catalog === page ? 'page' : undefined}
           startIcon={<Icon size={16} aria-hidden="true" />}>
           {t(...referenceLabels[page])}
@@ -44,7 +44,7 @@ function CompactCategoryHeader({ catalog }: { catalog: ReferenceCatalog }) {
   const Icon = icons[catalog]
   const label = t('Categorias', 'Categories')
 
-  return <header className="library-header reference-category-header">
+  return <header className="library-header reference-category-header" data-catalog={catalog}>
     <h1 aria-labelledby={`${id}-title`}>
       <button type="button" className="reference-category-trigger" aria-haspopup="menu" aria-expanded={open}
         aria-controls={open ? `${id}-menu` : undefined} aria-labelledby={`${id}-label ${id}-title`}
@@ -60,7 +60,7 @@ function CompactCategoryHeader({ catalog }: { catalog: ReferenceCatalog }) {
       {referenceCatalogs.map((page) => {
         const Icon = icons[page]
         const selected = catalog === page
-        return <MenuItem key={page} component="a" href={`#${referencePages[page]}`} selected={selected}
+        return <MenuItem key={page} component="a" href={`#${referencePages[page]}`} selected={selected} data-catalog={page}
           aria-current={selected ? 'page' : undefined} onClick={close}>
           <Icon size={18} aria-hidden="true" />
           <span>{t(...referenceLabels[page])}</span>

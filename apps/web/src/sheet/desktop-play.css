@@ -36,7 +36,7 @@
 .play-layout-panel[data-drop-edge='after']::after { inset-block-end: -.36rem; }
 .play-desktop-columns > .play-column[data-drop-empty]::after { inset-block-start: 0; }
 .play-layout-reset { grid-column: 1 / -1; justify-self: start; }
-.character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .sheet-section { padding: .75rem; }
+.character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .sheet-section { --play-section-inset: .75rem; }
 .character-sheet :is(.play-board:not([data-layout='mobile']), .editor-column) .section-heading {
   margin-bottom: .48rem;
   padding-bottom: .35rem;

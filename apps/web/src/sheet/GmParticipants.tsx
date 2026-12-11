@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound } from 'lucide-react'
+import { Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
 import type { Page } from '@vagabond/contracts/api'
 import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
@@ -30,6 +30,8 @@ import { initials, markerIcons } from './gm-marker-icons'
 import { HelperText } from './HelperText'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
+import { SaveLabel } from './save-icons'
+import { conditionVisuals } from './condition-visuals'
 
 export const colorNames = { green: ['Verde', 'Green'], red: ['Vermelho', 'Red'], blue: ['Azul', 'Blue'], purple: ['Roxo', 'Purple'],
   amber: ['Âmbar', 'Amber'], ink: ['Grafite', 'Charcoal'], teal: ['Verde-petróleo', 'Teal'], rose: ['Rosa-escuro', 'Dark rose'],
@@ -122,10 +124,17 @@ export function GmConditions({ values, change, add, immune }: {
   const language = useLanguage()
   return <>
     {values.length > 0 && <ul className="gm-tags" aria-label={t('Estados ativos', 'Active conditions')}>
-      {values.map((condition) => <li key={condition} data-condition={condition}>
-        <HelperText text={statusRules[condition][language].text} toggle><button className="gm-condition-name" type="button">{statusRules[condition][language].name}</button></HelperText>
-        <button type="button" className="text-button" aria-label={t(`Retirar ${statusRules[condition].pt.name}`, `Remove ${statusRules[condition].en.name}`)}
-          onClick={() => change(values.filter((item) => item !== condition))}>×</button></li>)}
+      {values.map((condition) => {
+        const Icon = conditionVisuals[condition]
+        const { name, text } = statusRules[condition][language]
+        return <li key={condition} className="condition-chip" data-condition={condition}>
+          <HelperText text={text} toggle>
+            <button className="gm-condition-name" type="button"><Icon size={15} aria-hidden="true" />{name}</button>
+          </HelperText>
+          <button type="button" className="gm-condition-remove" aria-label={t(`Retirar ${name}`, `Remove ${name}`)}
+            onClick={() => change(values.filter((item) => item !== condition))}><X size={15} aria-hidden="true" /></button>
+        </li>
+      })}
     </ul>}
     {add && <GmConditionPicker values={values} change={change} immune={immune} />}
   </>
@@ -422,7 +431,9 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
       {showProfile && (Object.values(hero.saves).some((value) => value != null) || hero.speed != null || journeySpeed) &&
         <GmInspectorGroup title={t('Resistências e velocidades', 'Saves and speeds')}>
           <GmInspectorFacts items={[
-            [t('Fortitude', 'Endure'), hero.saves.fortitude], [t('Reflexo', 'Reflex'), hero.saves.reflex], [t('Vontade', 'Will'), hero.saves.will],
+            [<SaveLabel save="endure">{t('Fortitude', 'Endure')}</SaveLabel>, hero.saves.fortitude],
+            [<SaveLabel save="reflex">{t('Reflexo', 'Reflex')}</SaveLabel>, hero.saves.reflex],
+            [<SaveLabel save="will">{t('Vontade', 'Will')}</SaveLabel>, hero.saves.will],
           ]} />
           <GmInspectorFacts items={[
             [t('Em combate', 'In combat'), hero.speed !== null ? distance(hero.speed, 'm') : null],
@@ -471,7 +482,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   const taken = (hero: { id: string }) => heroes.some(({ cloudHeroId }) => cloudHeroId === hero.id)
   const libraryOptions = sources?.library.filter((hero) => !taken(hero)) ?? []
   const sharedOptions = sources?.shared.filter((hero) => !taken(hero) && !libraryOptions.some((item) => item.id === hero.id)) ?? []
-  return <section className="gm-panel" aria-labelledby="gm-heroes-heading">
+  return <section className="gm-panel" aria-labelledby="gm-heroes-heading" data-roster="hero">
     {readingHero && <PlayDialog title={readingHero.name} open onClose={() => setReadingHero(undefined)} wide
       className="gm-refined-dialog gm-linked-sheet-dialog">
       {loadedSheet === 'unavailable' ? <p role="status">{t('Ficha indisponível para esta conta.', 'This character sheet is unavailable to this account.')}</p>
@@ -537,7 +548,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     {integrated && inspectorOpen && participant && participantDetails(inspectorHost, heroDetails(participant), `hero-${participant.id}`)}
     {heroes.some(({ archived }) => archived) && <button type="button" className="text-button gm-archive" aria-pressed={showArchived}
       onClick={() => setShowArchived(!showArchived)}><Archive size={14} aria-hidden="true" /> {t('Arquivados', 'Archived')}</button>}
-    {confirm && <PlayDialog title={t('Excluir protagonista', 'Delete hero')} open className="gm-refined-dialog" onClose={() => setConfirm(undefined)} footer={
+    {confirm && <PlayDialog title={t('Excluir protagonista', 'Delete hero')} critical open className="gm-refined-dialog" onClose={() => setConfirm(undefined)} footer={
       <button type="button" className="button" onClick={() => {
         remove(confirm.id)
         if (xpOpen === confirm.id) setXpOpen(undefined)

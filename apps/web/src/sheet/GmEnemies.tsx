@@ -289,7 +289,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     </button>
     return <div key={enemy.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={<GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name}
+        <GmInspectorIdentity avatar={<GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name} hostile={!npc}
           subtitle={[npc ? t('NPC ou aliado', 'NPC or ally') : t('Inimigo', 'Enemy'), enemy.group].filter(Boolean).join(' · ')}
           status={<>
             <GmPresence placed={hasMarker} onSelect={tactical ? () => onPlace(enemy.id) : undefined} />
@@ -344,7 +344,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       </>}
     </div>
   }
-  return <section className="gm-panel" aria-labelledby={heading}>
+  return <section className="gm-panel" aria-labelledby={heading} data-roster={npc ? 'ally' : 'enemy'}>
     <div className="gm-panel-heading"><h2 id={heading}><Users size={18} aria-hidden="true" />{npc ? t('NPCs e aliados', 'NPCs and allies') : t('Inimigos', 'Enemies')}</h2>
       <button className="gm-button gm-add-participant" type="button" disabled={full} onClick={() => setDialog('custom')}
         aria-label={npc ? 'NPC' : t('Novo', 'New')} title={npc ? t('Adicionar NPC', 'Add NPC') : t('Adicionar inimigo', 'Add enemy')}>

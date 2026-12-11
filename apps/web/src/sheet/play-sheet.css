@@ -22,7 +22,19 @@
 .creation-levels { display: grid; gap: .35rem; margin-block-start: .65rem; }
 .creation-levels > details > summary small { color: var(--muted); font-weight: 500; }
 .creation-level-fields { padding: .2rem .72rem .72rem; }
-.creation-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+.creation-confirm-dialog .MuiDialog-paper.MuiDialog-paperFullWidth {
+  width: calc(100% - 1.5rem);
+  max-width: 37.5rem;
+  margin: .75rem;
+}
+.creation-confirm-dialog .MuiDialogContent-root > .MuiAlert-root { margin-block-start: .7rem; }
+.creation-confirm-dialog .MuiDialogActions-root { justify-content: flex-start; flex-wrap: wrap; gap: .45rem; padding: .8rem clamp(.8rem, 3vw, 1.35rem); }
+.creation-confirm-dialog .MuiDialogActions-root > button { margin: 0; }
+.creation-confirm-dialog .MuiDialogActions-root > button:last-child { margin-inline-start: auto; }
+@media (max-width: 32rem) {
+  .creation-confirm-dialog .MuiDialogActions-root { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .creation-confirm-dialog .MuiDialogActions-root > button:last-child { margin-inline-start: 0; }
+}
 .advance-form .text-blocks > details > summary {
   box-sizing: border-box;
   min-height: 2.75rem;
@@ -70,8 +82,9 @@
 .play-column > #inventario-jogo { grid-area: inventory; }
 .play-column > #alquimia-jogo, .play-board[data-magic='false'] .play-column > #pericias-jogo { grid-column: 1 / -1; }
 .character-sheet :is(.play-board, .editor-column) .sheet-section {
+  --play-section-inset: clamp(.65rem, 2vw, 1rem);
   margin: 0;
-  padding: clamp(.65rem, 2vw, 1rem);
+  padding: var(--play-section-inset);
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: .45rem;
@@ -147,8 +160,8 @@
   display: flex;
   align-items: center;
   gap: .32rem;
-  color: var(--muted);
-  font-size: .83rem;
+  color: var(--ink);
+  font-size: .925rem;
   font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
@@ -161,17 +174,19 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.play-metric .resource-cap { color: var(--muted); font-size: .62em; white-space: nowrap; }
+.play-metric .resource-cap { color: var(--secondary); font-size: .72em; white-space: nowrap; }
 .play-metric-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem; margin-top: .3rem; }
 .play-metric-steps button {
   display: grid; place-items: center; min-height: 1.75rem; padding: 0; border: 1px solid var(--border);
   border-radius: .22rem; background: var(--paper); color: var(--metric-accent);
 }
 .play-metric-steps button:enabled:hover { background: var(--panel); }
-.play-metric-steps button:disabled { border-style: dashed; color: var(--muted); opacity: .6; }
+.play-metric-steps button:disabled { border-style: dashed; color: var(--disabledInk); background: var(--disabledSurface); }
+.play-metric { border-inline-color: transparent; border-block-start-color: transparent; }
+.play-metric dd { color: var(--metric-accent); }
 .play-metric-help {
   min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit;
-  text-align: start; text-decoration: underline dotted; text-underline-offset: .18em;
+  text-align: start; cursor: help;
 }
 @media (pointer: coarse) {
   .play-metric-steps button { min-height: 2.25rem; }
@@ -191,10 +206,27 @@
 }
 .play-condition-add:hover { background: var(--hover); }
 .play-condition-list { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0; padding: 0; list-style: none; }
-:is(.play-condition-list, .play-condition-options) [data-tone='red'] { --condition-color: var(--metricHp); }
-:is(.play-condition-list, .play-condition-options) [data-tone='blue'] { --condition-color: var(--metricMana); }
-:is(.play-condition-list, .play-condition-options) [data-tone='violet'] { --condition-color: var(--metricStudy); }
-:is(.play-condition-list, .play-condition-options) [data-tone='green'] { --condition-color: var(--success); }
+.play-condition-list > li[data-tone='red'] { --condition-color: var(--metricHp); }
+.play-condition-list > li[data-tone='blue'] { --condition-color: var(--metricMana); }
+.play-condition-list > li[data-tone='violet'] { --condition-color: var(--metricStudy); }
+.play-condition-list > li[data-tone='green'] { --condition-color: var(--success); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='berserk'] { --condition-color: var(--condBerserk); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='blinded'] { --condition-color: var(--condBlinded); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='burning'] { --condition-color: var(--condBurning); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='charmed'] { --condition-color: var(--condCharmed); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='confused'] { --condition-color: var(--condConfused); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='dazed'] { --condition-color: var(--condDazed); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='fatigued'] { --condition-color: var(--condFatigued); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='frightened'] { --condition-color: var(--condFrightened); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='incapacitated'] { --condition-color: var(--condIncapacitated); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='invisible'] { --condition-color: var(--condInvisible); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='paralyzed'] { --condition-color: var(--condParalyzed); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='prone'] { --condition-color: var(--condProne); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='restrained'] { --condition-color: var(--condRestrained); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='sickened'] { --condition-color: var(--condSickened); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='suffocating'] { --condition-color: var(--condSuffocating); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='unconscious'] { --condition-color: var(--condUnconscious); }
+:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='vulnerable'] { --condition-color: var(--condVulnerable); }
 .play-condition-list [data-tone='acid'] { --condition-color: var(--markerAcid); }
 .play-condition-list [data-tone='shock'] { --condition-color: var(--markerShock); }
 .play-condition-list [data-tone='blunt'] { --condition-color: var(--muted); }
@@ -202,33 +234,40 @@
 .play-condition-list [data-tone='cold'] { --condition-color: var(--markerFinesse); }
 .play-condition-list [data-tone='magic'] { --condition-color: var(--markerMagic); }
 .play-condition-list [data-tone='poison'] { --condition-color: var(--markerPoison); }
-.play-condition-list > li {
+:is(.condition-chip, .play-condition-list > li) {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  min-height: 2.75rem;
   border: 1px solid color-mix(in srgb, var(--condition-color) 55%, var(--paper));
   border-radius: 2rem;
   background: color-mix(in srgb, var(--condition-color) 12%, var(--paper));
+  color: var(--condition-color);
+  font-weight: 700;
+}
+.play-condition-list > li {
+  min-height: 2.75rem;
   color: var(--ink);
   font-size: .93rem;
-  font-weight: 700;
 }
 .play-condition-label { display: inline-flex; align-items: center; gap: .38rem; padding: .3rem .65rem; overflow-wrap: anywhere; }
 .play-condition-label svg, .play-condition-options svg { color: var(--condition-color); flex: none; }
-.play-condition-list button {
+.play-condition-list > li.condition-chip { color: var(--condition-color); }
+.play-condition-list > li > button {
+  min-height: 2.625rem;
+  min-width: 0;
+  color: var(--condition-color);
+  border: 0;
+  border-radius: 2rem;
+  background: transparent;
+}
+.play-condition-list > li > button:not(.play-condition-label) {
   flex: none;
   display: grid;
   place-items: center;
   min-width: 2.45rem;
-  min-height: 2.625rem;
   padding: 0;
-  color: var(--condition-color);
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
 }
-.play-condition-list button:hover { background: color-mix(in srgb, var(--condition-color) 12%, transparent); }
+.play-condition-list button:hover { background: color-mix(in srgb, var(--condition-color) 8%, transparent); }
 .play-condition-list button:focus-visible { outline-offset: -3px; }
 .play-effect-target {
   display: grid;
@@ -242,7 +281,7 @@
 }
 #marca-do-cacador-jogo { --play-effect-tone: var(--success); }
 .play-effect-rules { font-size: .85rem; }
-.play-effect-target .quiet { font-size: .85rem; font-weight: 600; }
+.play-effect-target .quiet { font-size: .85rem; font-weight: 700; color: var(--play-effect-tone, var(--metricStudy)); }
 .play-hex-active { margin: 0 0 .5rem; font-size: .85rem; }
 .play-hex-actions { margin-inline-start: auto; }
 .play-creature-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
@@ -331,7 +370,7 @@
 .speed-grid dt { font-size: .83rem; font-weight: 650; color: var(--muted); overflow-wrap: anywhere; }
 .speed-grid dd { display: flex; flex-direction: column; margin: 0; }
 .speed-grid strong { font-size: clamp(1.05rem, 3.6vw, 1.38rem); line-height: 1.16; }
-.speed-grid small, .speed-condition { color: var(--muted); font-size: .84rem; }
+.speed-grid small, .speed-condition { color: var(--secondary); font-size: .9rem; overflow-wrap: anywhere; }
 
 .play-attacks { container-type: inline-size; }
 .play-attacks > li {
@@ -344,7 +383,7 @@
 }
 .play-attacks > li + li { border-block-start: 1px solid var(--rule); }
 .play-attacks > li h3 { font: 650 1rem/1.2 var(--sans); overflow-wrap: anywhere; }
-.play-breath-title { flex-wrap: wrap; }
+.play-breath-title { flex-wrap: nowrap; align-items: flex-start; > .rule-markers { margin-block-start: .15rem; } }
 .play-attacks > li > :is(h3, .play-cast-title) { grid-area: 1 / 1; }
 .play-cast-title { display: flex; align-items: baseline; gap: .2rem; min-width: 0; }
 .play-cast-warning {
@@ -382,6 +421,7 @@
 .play-attack-details > p { margin: 0; }
 .play-attack-details > :not(:first-child) { margin-block-start: .3rem; }
 .play-attacks > .play-attack-magic .play-attack-checks { grid-column: 2 / 4; }
+.play-attacks > .play-attack-magic[data-damage] .play-attack-checks { grid-column: 3; }
 .play-attacks > :not(.play-attack-magic) + .play-attack-magic { margin-block-start: .2rem; }
 .play-item-visibility { list-style: none; margin: 0; padding: 0; }
 .play-item-visibility li {
@@ -392,12 +432,17 @@
   padding-block: .2rem;
 }
 .play-item-visibility li + li { border-block-start: 1px solid var(--rule); }
+.play-item-visibility li[data-hidden] > span { color: var(--muted); }
+.play-item-visibility .play-visibility-toggle { color: var(--ink); }
+.play-item-visibility li[data-hidden] .play-visibility-toggle { color: var(--muted); }
 @container (max-width: 22rem) {
   .play-attacks > li { grid-template-columns: minmax(0, 1fr) 3.65rem 2rem; }
   .play-attack-expand { grid-column: 3; grid-row: 1 / span 2; }
   .play-attacks > li .play-attack-checks { grid-area: 2 / 1 / auto / 3; text-align: start; }
+  .play-attacks > .play-attack-magic[data-damage] .play-attack-checks { grid-column: 2 / 4; }
 }
 .play-own-attacks, .play-beast-movement + .play-beast-movement { margin-block-start: .55rem; }
+#forma-selvagem-jogo .play-beast-rules { margin-block-start: .7rem; }
 .play-own-attack-controls { display: flex; justify-content: flex-end; color: var(--muted); font-size: .85rem; }
 .play-beast-rules dd { margin-inline-start: 0; }
 .play-beast-rules dl { margin-block: .35rem; }
@@ -418,10 +463,14 @@
 .play-calculator-button svg { flex: none; }
 .play-calculator-button:hover { background: var(--panel); }
 :is(.play-rage-button, .play-grab-button) { --play-action-tone: var(--metricHp); }
+.play-mark-button { --play-action-tone: var(--success); }
+:is(.play-focus-button, .play-hex-button) { --play-action-tone: var(--metricStudy); }
+.play-craft-button { --play-action-tone: var(--markerHealing); }
 .play-breath-button[data-tone='acid'] { --play-action-tone: var(--markerAcid); }
 .play-breath-button[data-tone='cold'] { --play-action-tone: var(--markerFinesse); }
 .play-breath-button[data-tone='fire'] { --play-action-tone: var(--markerFire); }
 .play-breath-button[data-tone='shock'] { --play-action-tone: var(--markerShock); }
+.play-calculator-button:not([data-active='true'], :disabled) > svg { color: var(--play-action-tone, currentColor); }
 .play-magic-calculator:disabled,
 .play-heading-actions :is(.play-rage-button, .play-breath-button, .play-focus-button, .play-mark-button, .play-grab-button):disabled {
   background: var(--recess); border-style: dashed; color: var(--muted); opacity: .65; cursor: not-allowed;
@@ -442,8 +491,8 @@
 .play-recovery-actions > button { justify-content: center; text-align: center; }
 #magia-jogo .section-heading > span,
 #habilidades-jogo .section-heading > span:has(.play-rage-button) { max-width: none; }
-#habilidades-jogo .section-heading:has(.play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
-#habilidades-jogo .section-heading > span:has(.play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { max-width: 100%; margin-inline-start: auto; }
+#habilidades-jogo .section-heading:has(.play-rage-button, .play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
+#habilidades-jogo .section-heading > span:has(.play-rage-button, .play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { max-width: 100%; margin-inline-start: auto; }
 .play-ritual-options { display: grid; gap: .5rem; }
 .play-spell-actions { flex-wrap: nowrap; font-size: .86rem; }
 #magia-jogo > .section-heading:has(.play-hex-button, .play-imbue-button) { flex-wrap: wrap; }
@@ -571,3 +620,30 @@
   .character-sheet .play-board #combate .section-heading > span:not(:has(button)),
   .play-attack-load { display: none; }
 }
+
+
+/* Conditional attack modifiers and imbued effects. */
+.play-attack-modifier { margin: 0 0 .5rem; font-size: .88rem; }
+.play-attack-modifier p { margin: 0; }
+.play-attack-sneak, .play-attack-imbue { display: inline-flex; align-items: center; gap: .22rem; }
+/* Attack titles and the Sneak Attack tag prefill the dice roller. */
+.play-attack-roll, button.play-attack-sneak {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+button.play-attack-sneak { min-height: 1.5rem; padding-inline: .35rem; }
+.play-attack-roll { display: block; max-width: 100%; }
+:is(.play-attack-damage, .play-attack-checks) > .play-attack-roll { width: 100%; text-align: inherit; }
+.play-attack-roll:hover .play-attack-title > span:last-child,
+.play-breath-title .play-attack-roll:hover > span { text-decoration: underline dotted; text-underline-offset: .2em; }
+:is(.play-attack-roll, button.play-attack-sneak):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: .2rem; }
+
+
+/* Dragon breath stays visible but inert until it is prepared in Perks. */
+.play-breath-attack[data-locked] { opacity: .5; }

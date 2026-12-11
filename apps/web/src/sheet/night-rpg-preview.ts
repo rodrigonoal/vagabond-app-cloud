@@ -1,0 +1,5 @@
+import { getOdysseyCandidate } from './odyssey-preview'
+
+/** Development-only: section identity icons belong to the Night RPG preview and stay out of the product markup. */
+export const nightRpgPreview = import.meta.env?.DEV && typeof window !== 'undefined'
+  && (getOdysseyCandidate(window.location.search) ?? document.documentElement.dataset.odysseyDefault) === 'night'

@@ -9,6 +9,10 @@ import type { Language } from './language'
 import { perkRequirementText } from './perk-text'
 import type { RuleMarker } from './RuleMarker'
 import { RuleMarkers } from './RuleMarker'
+import { englishPeopleText } from '@vagabond/rulebook/people-en'
+import type { CatalogChoice } from './CatalogChooser'
+import { MechanicalParagraphs } from './MechanicalText'
+import { BookPages } from './BookPages'
 
 export const homebrewMarker = { icon: FlaskConical, tone: 'homebrew', label: 'Homebrew', iconOnly: true } satisfies RuleMarker
 
@@ -29,7 +33,7 @@ export function usePerkPurposeMarkers() {
   } satisfies Record<PerkPurpose, RuleMarker>
   return (entry: Feature): RuleMarker[] => {
     const purpose = purposeOfPerk(entry.id)
-    return purpose ? [purposes[purpose]] : []
+    return purpose ? [{ ...purposes[purpose], lead: true as const }] : []
   }
 }
 
@@ -67,6 +71,23 @@ export function PerkRequirements({ entry, slot }: { entry: Perk; slot?: Requirem
       </span>
     })}
   </span>
+}
+
+/** Perks as catalog choices, reusing the Reference text, purpose markers, prerequisites and book pages. */
+export function usePerkCatalogChoices() {
+  const language = useLanguage()
+  const markersFor = usePerkPurposeMarkers()
+  return (entries: Perk[], slot?: RequirementSlot, reasonsFor?: (entry: Perk) => string[]): CatalogChoice[] => entries.map((entry) => {
+    const text = language === 'en' ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text
+    const reasons = reasonsFor?.(entry) ?? []
+    return {
+      id: entry.id, name: displayName(language, entry), markers: markersFor(entry), preview: text,
+      keywords: [entry.name, entry.original],
+      prerequisites: perkRequirementsForSlot(entry, slot).length > 0 ? <PerkRequirements entry={entry} slot={slot} /> : undefined,
+      unavailable: reasons.length ? reasons.join(' ') : undefined,
+      rules: <><MechanicalParagraphs text={text} />{!entry.homebrew && <BookPages pages={[entry.page]} />}</>,
+    }
+  })
 }
 
 export function perkSelectOptions(entries: Perk[], language: Language, slot?: RequirementSlot, unavailable: Perk[] = []) {

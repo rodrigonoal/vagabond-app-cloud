@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Check, Dices, Minus, Plus } from 'lucide-react'
+import {
+  Activity, Backpack, Check, Dices, FlaskConical, Footprints, Gauge, IdCard, Minus, NotebookPen, Plus,
+  ShieldHalf, Sparkles, Star, Swords, TrendingUp, Users, Zap,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Select from '@mui/material/Select'
@@ -11,6 +15,7 @@ import type { DiceExpression } from '@vagabond/rulebook/roll-dice'
 import { useT } from './language'
 import { MechanicalParagraphs } from './MechanicalText'
 import { HelperText } from './HelperText'
+import { nightRpgPreview } from './night-rpg-preview'
 import { usePlayPanelGrip } from './PlayDesktopGrid'
 
 export type Option = { id: string; name: string; hint?: string; indicators?: ReactNode; titleIndicators?: ReactNode; disabled?: boolean }
@@ -54,9 +59,9 @@ export function RollButton({ label, dice, onRoll, describe, disabled, draw }: {
 }
 
 export function SelectField({ id, label, labelContent, value, options, onChange, blank, disabled = false, descriptionId, roll,
-  catalog = false, hideUnavailableOption = false }: {
+  catalog = false, hideUnavailableOption = false, menuMaxHeight }: {
   id: string; label: string; labelContent?: ReactNode; value: string; options: Option[]; onChange: (value: string) => void; blank?: string;
-  disabled?: boolean; descriptionId?: string; roll?: OptionRoll; catalog?: boolean; hideUnavailableOption?: boolean
+  disabled?: boolean; descriptionId?: string; roll?: OptionRoll; catalog?: boolean; hideUnavailableOption?: boolean; menuMaxHeight?: string
 }) {
   const invalidValue = value && !options.some((option) => option.id === value)
   const t = useT()
@@ -70,6 +75,7 @@ export function SelectField({ id, label, labelContent, value, options, onChange,
     <Select id={id} labelId={`${id}-label`} className="select-with-indicators" size="small" displayEmpty
       value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} aria-describedby={descriptionId}
       SelectDisplayProps={catalog ? { 'aria-labelledby': `${id}-label` } : undefined}
+      MenuProps={menuMaxHeight ? { slotProps: { paper: { sx: { maxHeight: menuMaxHeight } } } } : undefined}
       renderValue={(selected) => choices.find(({ id }) => id === selected)?.name}>
       {choices.map((option) => <MenuItem key={option.id} value={option.id} data-option-id={option.id}
         disabled={option.disabled} data-unavailable={option.disabled || undefined}>
@@ -167,16 +173,30 @@ export function QuantityField({ id, label, value, min, max, step = 1, onChange, 
   </div>
 }
 
-export function Section({ id, title, icon, lead, children, complete }: {
+// Neutral identity icons for permanent sections; contextual sections pass their own semantic icon.
+const sectionIcons: Record<string, LucideIcon> = {
+  'recursos-jogo': Gauge, 'estados-jogo': Activity, combate: Swords, 'inventario-jogo': Backpack,
+  'velocidades-jogo': Footprints, velocidades: Footprints, 'resistencias-jogo': ShieldHalf, recursos: ShieldHalf,
+  'pericias-jogo': Star, 'habilidades-jogo': Zap, habilidades: Zap, 'magia-jogo': Sparkles, magia: Sparkles,
+  'alquimia-jogo': FlaskConical, alquimia: FlaskConical, 'criaturas-jogo': Users, 'notas-heroi': NotebookPen,
+  identidade: IdCard, atributos: Dices, treinos: Star, equipamento: Backpack, progressao: TrendingUp,
+}
+
+export function Section({ id, title, icon, lead, children, complete, active }: {
   id: string; title: string; icon?: ReactNode; lead?: ReactNode; children: ReactNode; complete?: boolean
+  /** Reflects an already-tracked effect (for example, an active form) so the section can be styled as active. */
+  active?: boolean
 }) {
   const t = useT()
   const grip = usePlayPanelGrip(id)
   const completionId = complete ? `${id}-complete` : undefined
-  return <Paper component="section" elevation={0} className="sheet-section" id={id} aria-labelledby={`${id}-heading`}>
+  const DefaultIcon = sectionIcons[id]
+  const headingIcon = nightRpgPreview ? icon ?? (DefaultIcon && <DefaultIcon className="section-icon" size={19} aria-hidden="true" />) : undefined
+  return <Paper component="section" elevation={0} className="sheet-section" id={id} aria-labelledby={`${id}-heading`}
+    data-active-effect={active || undefined} data-complete={complete}>
     <div className="section-heading">
       <h2 id={`${id}-heading`} aria-describedby={completionId} {...grip}>
-        {icon}{titleCase(title)}{complete && <Check size={17} className="section-complete" aria-hidden="true" />}
+        {headingIcon}{titleCase(title)}{complete && <Check size={17} className="section-complete" aria-hidden="true" />}
       </h2>
       {lead && <span className="quiet">{lead}</span>}
       {completionId && <span className="sr-only" id={completionId}>{t('Seção concluída', 'Section complete')}</span>}
@@ -211,7 +231,7 @@ export function SectionJump({ label, links }: { label: string; links: readonly (
   </label>
 }
 
-const isReasonTrainingField = ({ field, area }: Pick<Issue, 'field' | 'area'>) => area === 'treinos' && /^train-\d+$/.test(field)
+const isReasonTrainingField = ({ field, area }: Pick<Issue, 'field' | 'area'>) => area === 'treinos' && /^(class-)?train-\d+$/.test(field)
 const isAncestryTrainingField = ({ field, area }: Pick<Issue, 'field' | 'area'>) => area === 'treinos' && field === 'ancestryTraining'
 
 export function FieldIssues({ issues, freeAncestryTraining }: { issues: Issue[]; freeAncestryTraining: boolean }) {

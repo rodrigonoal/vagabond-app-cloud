@@ -202,7 +202,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   }] : []
 
   const content: Content[] = [
-    { columns: [{ text: 'VAGABOND', style: 'wordmark' }, { text: t('Ficha de personagem', 'Character sheet'), style: 'kicker', alignment: 'right', margin: [0, 7, 0, 0] }] },
+    { columns: [{ text: 'VAGABOND CODEX', style: 'wordmark' }, { text: t('Ficha de personagem', 'Character sheet'), style: 'kicker', alignment: 'right', margin: [0, 7, 0, 0] }] },
     ruleWithDiamond(),
     { text: name, style: 'title' },
     { columns: [
@@ -297,7 +297,7 @@ export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
 
   return {
     pageSize: 'A4', pageMargins: [margin, 35, margin, 39], language: sheet.idioma,
-    info: { title: `${name} · Vagabond`, subject: t('Ficha De Personagem', 'Character Sheet') },
+    info: { title: `${name} · Vagabond Codex`, subject: t('Ficha De Personagem', 'Character Sheet') },
     defaultStyle: { fontSize: 9.5, color: ink },
     styles: {
       wordmark: { font: 'Grenze', fontSize: 25, color: accent, characterSpacing: 1.8, lineHeight: 0.9 },

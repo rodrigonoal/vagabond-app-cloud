@@ -27,7 +27,7 @@ test('padroniza a moldura e o título da Ficha, do Guia, da Referência e do Sob
     const styles = []
     const heights = []
     for (const [route, title] of [
-      ['ficha', 'Novo personagem'], ['guia', 'Guia do Jogador'], ['referencia', 'Feitiços'], ['sobre', 'Sobre Vagabond'],
+      ['ficha', 'Novo personagem'], ['guia', 'Guia do Jogador'], ['referencia', 'Feitiços'], ['sobre', 'Sobre o Vagabond Codex'],
     ]) {
       await page.goto('/#' + route)
       const heading = page.getByRole('heading', { name: title, level: 1, exact: true })
@@ -53,7 +53,8 @@ for (const profile of profiles) {
     for (const theme of ['light', 'dark'] as const) {
       test(`cabeçalho alinhado para ${profile.id} · ${width} px · ${theme}`, async ({ page }, info) => {
         await page.setViewportSize({ width, height: 900 })
-        await page.addInitScript(({ state, portrait }) => {
+        await page.addInitScript(({ state, portrait, theme }) => {
+          localStorage.setItem('vagabond-color-mode', theme)
           localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: state }))
           if (portrait) {
             const canvas = document.createElement('canvas')
@@ -70,13 +71,8 @@ for (const profile of profiles) {
               source: { url, width: 64, height: 64 }, frame: { zoom: 1, x: 0, y: 0 }, preview: url,
             }))
           }
-        }, { state: profile.state, portrait: profile.portrait })
+        }, { state: profile.state, portrait: profile.portrait, theme })
         await page.goto('/#ficha')
-        if (theme === 'dark') {
-          // The player route defaults to light. Apply the app's dark palette to validate the shared component.
-          const colors = Object.entries(paletteByMode.dark).map(([name, value]) => `--${name}: ${value} !important`)
-          await page.addStyleTag({ content: `:root { color-scheme: dark !important; color: var(--ink); background: var(--background) !important; ${colors.join(';')} } body { background: var(--background) !important; color: var(--ink) !important; }` })
-        }
         await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
         await expect(page.locator('body')).toHaveCSS('background-color', await page.evaluate((color) => {
           const sample = document.createElement('span')
