@@ -97,12 +97,11 @@ const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
 const GmLibrary = lazy(() => import('./sheet/GmLibrary'))
 const GmGuide = lazy(() => import('./sheet/GmGuideLibrary'))
-const SoloWorkspace = import.meta.env.VITE_SOLO_ENABLED === 'false' ? undefined : lazy(() => import('./solo/SoloWorkspace'))
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
   if (hash === 'gm' || gmLibraryRoute(hash)) return hash
-  if (hash === 'herois' || hash === 'solo' && SoloWorkspace) return hash
+  if (hash === 'herois') return hash
   if (hash === 'sobre') return 'sobre'
   if (hash === 'guia' || hash.startsWith('guia-')) return 'guia'
   const catalog = catalogForPage(hash)
@@ -691,7 +690,6 @@ export default function App() {
   const previousView = useRef(page)
   const guide = page === 'guia' || gm && legacyGmGuide
   const about = page === 'sobre'
-  const solo = page === 'solo'
   const reference = catalogForPage(page)
   const editing = page === 'ficha'
   const heroesVisible = page === 'herois'
@@ -704,7 +702,7 @@ export default function App() {
   const aboutTitle = t('Sobre o Vagabond Codex', 'About Vagabond Codex')
   const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table')
     : gmLibrary ? t('Referência do Mestre', 'GM Reference')
-    : solo ? t('Mesa Solo', 'Solo Table') : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
+    : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
   const [loaded] = useState(loadDraft)
   const [draftIssue, setDraftIssue] = useState(loaded.issue)
   const preserveDraft = draftIssue === 'version' || draftIssue === 'unreadable'
@@ -1061,20 +1059,6 @@ export default function App() {
     </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
-    {solo && SoloWorkspace && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a Mesa Solo…', 'Loading the Solo Table…')}</p>}>
-      <SoloWorkspace renderSheet={(entry, change) => <ViewHeroSheet state={entry} change={change} stacked confirmResourceSteps showLuckRest />}
-        localSheet={!cloudHero && !preserveDraft && !createBaseline ? {
-          state, change: props.change, xp: xp => dispatch({ xp }), advance: (level, choices) => dispatch({ advance: { level, choices } }),
-          saveLinkedDraft: (previous, updated) => {
-            const current = loadDraft()
-            if (current.issue || JSON.stringify(current.state) !== JSON.stringify(previous) || !writeDraft(updated)) return false
-            lastDraft.current = updated
-            dispatch({ import: updated })
-            setSaved(true)
-            return true
-          },
-        } : undefined} />
-    </Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
         account={gm || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
