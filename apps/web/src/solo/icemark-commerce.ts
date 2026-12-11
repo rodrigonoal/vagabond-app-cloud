@@ -43,14 +43,14 @@ const runeDustDescription: Text = ['Componente para fabricar uma runa em um temp
 const blackMarket = [
   [10, ['Pé de cabra', 'Crowbar'], ['Ajuda a forçar portas, baús e tampas pesadas.', 'Helps force open doors, chests and heavy lids.'], 12, [{ id: 'crowbar', quantity: 1 }]],
   [20, ['Armadilha de caça', 'Hunter’s Trap'], ['Armadilha de uso único. Pode ajudar em Sobrevivência durante uma caçada.', 'Single-use trap. It can help a Survival Check when hunting.'], 5, [{ id: 'hunting-trap', quantity: 1 }]],
-  [30, ['Gazuas × 5', 'Lockpicks × 5'], ['Abra fechaduras com Finesse. Uma falha pode quebrar a gazua.', 'Open locks with Finesse. A failure may break the lockpick.'], 3, [{ id: 'lockpick', quantity: 5 }]],
+  [30, ['Gazuas × 5', 'Lockpicks × 5'], ['Abra fechaduras com Acuidade. Uma falha pode quebrar a gazua.', 'Open locks with Finesse. A failure may break the lockpick.'], 3, [{ id: 'lockpick', quantity: 5 }]],
   [40, ['Corda com gancho', 'Rope and hook'], ['Ajuda a escalar e a atravessar vãos.', 'Helps with climbing and crossing gaps.'], 4, [{ id: 'rope', quantity: 1 }, { id: 'grappling-hook', quantity: 1 }]],
-  [50, ['Ferramentas de ladrão', 'Thieves’ Tools'], ['Vantagem em Finesse ao abrir fechaduras.', 'Favor on Finesse Checks to pick locks.'], 20],
-  [60, ['Kit para desarmar armadilhas', 'Trap Disarming Kit'], ['Vantagem em Finesse ao desarmar armadilhas.', 'Favor on Finesse Checks to disarm traps.'], 24],
+  [50, ['Ferramentas de ladrão', 'Thieves’ Tools'], ['Vantagem em Acuidade ao abrir fechaduras.', 'Favor on Finesse Checks to pick locks.'], 20],
+  [60, ['Kit para desarmar armadilhas', 'Trap Disarming Kit'], ['Vantagem em Acuidade ao desarmar armadilhas.', 'Favor on Finesse Checks to disarm traps.'], 24],
   [65, ['Manto de ladrão', 'Thief’s Cloak'], ['Vantagem em Furtividade ao tentar passar despercebido.', 'Favor on Sneak Checks when trying to go unnoticed.'], 15],
   [75, ['Pó rúnico', 'Rune dust'], runeDustDescription, 10],
-  [85, ['Gazua avançada', 'Advanced Lockpick'], ['Vantagem em Finesse ao abrir a fechadura. Perca a gazua se falhar.', 'Favor on Finesse Checks to pick the lock. Lose the lockpick on a failure.'], 6],
-  [90, ['Luvas de ladrão', 'Thief’s Gloves'], ['Vantagem em Finesse ao furtar bolsos.', 'Favor on Finesse Checks for pickpocketing.'], 20],
+  [85, ['Gazua avançada', 'Advanced Lockpick'], ['Vantagem em Acuidade ao abrir a fechadura. Perca a gazua se falhar.', 'Favor on Finesse Checks to pick the lock. Lose the lockpick on a failure.'], 6],
+  [90, ['Luvas de ladrão', 'Thief’s Gloves'], ['Vantagem em Acuidade ao furtar bolsos.', 'Favor on Finesse Checks for pickpocketing.'], 20],
   [99, ['Dados viciados', 'Loaded Dice'], ['Em jogo, você pode trocar a ordem dos dados. Role d6 depois de usá-los. Com 1 ou 2, perca os dados e a aposta e sofra d10 de dano.', 'You may swap the order of the dice when gambling. Roll d6 after use. On 1 or 2, lose the dice and stake and take d10 damage.'], 20],
 ] as const satisfies readonly (readonly [number, Text, Text, number, (readonly { id: string; quantity: number }[])?])[]
 

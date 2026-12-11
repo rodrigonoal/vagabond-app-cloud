@@ -2,7 +2,19 @@
 
 O levantamento usa o PDF colorido fornecido pelo usuário. A primeira página mede 1190,640 × 1683,840 pt e tem a origem no canto superior esquerdo. A comparação por redução das duas imagens confirmou correlação 0,9980 com o WebP usado na Mesa. O mapa original já inclui a grade hexagonal e os endereços impressos. O procedimento de direção da p. 231 é consistente com hexágonos de topo plano. [Dados calibrados e pontos de controle](icemark-calibration.json)
 
-A Mesa usa uma renderização de 4.961 × 7.016 px a 300 dpi do PDF colorido. A imagem, a grade, os contornos, as rotas e os cliques usam a proporção da página calibrada. Nas prévias, a imagem e a grade vivem no mesmo SVG e recebem o mesmo recorte. Jogar e Mundo exibem Icemark mesmo quando a campanha usa locais gerados sem endereço oficial. Nessas campanhas, as conexões aparecem em **Rotas esquemáticas**, abaixo do mapa.
+A Mesa usa uma renderização de 4.961 × 7.016 px a 300 dpi do PDF colorido. A imagem, a grade, os contornos, as rotas e os cliques usam a proporção da página calibrada. Nas prévias, a imagem e a grade vivem no mesmo SVG e recebem o mesmo recorte.
+
+## Mapa de campanha
+
+Jogar, Mundo e o mapa ampliado renderizam a mesma cena SVG em pontos da página. A seleção do hexágono acompanha a campanha ao trocar de aba. A imagem, as rotas da Jornada, a posição da companhia, os destinos, as descobertas e os hexágonos visitados usam as coordenadas impressas.
+
+Em **Jogar**, a prévia aproxima a companhia e os quatro primeiros passos da rota restante. O próximo hexágono aparece com realce e endereço. No mapa ampliado, **Ver rota** enquadra o trajeto inteiro a partir da posição atual.
+
+Em uma campanha antiga, abra **Mundo → Posicionar campanha em Icemark**. O formulário exige um endereço impresso distinto para cada local, inclusive o assentamento inicial e o local da missão. A confirmação registra todas as posições de uma vez. A próxima viagem usa a grade de Icemark. O diário conserva as entradas anteriores e os locais posicionados conservam as visitas e áreas exploradas.
+
+O mapa ampliado oferece **Calibração da grade** em desenvolvimento. A sobreposição mostra as bordas, os centros, os endereços, a origem 01:01 e as dimensões medidas. As células das colunas pares nos extremos norte e sul terminam no recorte horizontal da arte em y = 34,92 pt e y = 1674,12 pt. Seus centros e endereços continuam disponíveis.
+
+A conferência do PDF fornecido mediu 15.744 arestas em 16 regiões e nas três orientações. O maior deslocamento médio por região e orientação foi de 0,086 pixel a 300 dpi. As capturas de verificação cobrem a página inteira a 100%, o centro, os quatro cantos e as quatro bordas a 1.200%, além da vista móvel e de uma rota de campanha a 600%.
 
 ## Calibração e controles
 

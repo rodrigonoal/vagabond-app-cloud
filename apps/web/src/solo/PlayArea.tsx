@@ -50,7 +50,8 @@ import type { Command, EncounterEnding, Outcome, SoloState } from './engine'
 import { isConsecratableWeapon } from './hero-attack'
 import type { AttackSelection, WeaponOption } from './hero-attack'
 import { CampaignCompanyOverview, CampaignExploration, MissionBrief } from './CampaignPanels'
-import { RegionalMap, routeTo } from './CampaignMap'
+import { RegionalMap } from './CampaignMap'
+import { legacyTravelDestination } from './engine'
 import { CheckDice, ForestCheckContext, MistCheckContext, VapourCheckContext } from './CheckDice'
 import { banditChallengeHere, banditRetreatReady, banditWithdrawalOptions, bridgeBlockadeHere, encounterAllies, forestGuides, hasWildernessConflictBattle, isBanditChallenge, isUlrokTrial, ulrokTrialWon, requiresOpeningSurprise, soloDragonColor, tacticalCompany, vapoursHinderHero, wildernessAlly, reviewsWildernessVictory } from './engine'
 import { RecruitOffer } from './RecruitOffer'
@@ -184,7 +185,7 @@ const actionHints: Partial<Record<ProcedureId, Text>> = {
   woodcut: ['Teste Sobrevivência com um machado de lenhador na carga.', 'Make a Survival Check with a carried Lumber Axe.'],
   mine: ['Teste Sobrevivência com uma picareta na carga.', 'Make a Survival Check with a carried pickaxe.'],
   settle: ['Descobrir onde começa a jornada.', 'Discover where the journey begins.'],
-  pickpocket: ['Uma Jornada e até três testes de Finesse.', 'One Shift and up to three Finesse checks.'],
+  pickpocket: ['Uma Jornada e até três testes de Acuidade.', 'One Shift and up to three Finesse checks.'],
   treatBleeding: ['Usar Medicina e bandagem ou Folha de Chama Doce.', 'Use Medicine and a bandage or a Sweetflame Leaf.'],
   waitDetention: ['Passar o tempo até a soltura de um integrante.', 'Wait until a member is released.'],
   surveySettlement: ['Descobrir os estabelecimentos e quais serviços estão disponíveis.', 'Discover the establishments and available services.'],
@@ -323,7 +324,7 @@ export function PlayArea({ state, heroes, send, saveTactical, acceptRecruit, sta
     }) : neighbors
   const destinations = choices.filter(place => (!state.travel || state.travel.target === place.id) && !settlementEntryClosed(state, place.id))
   const escortDestination = lostChildEscorts(state).at(-1)?.destination
-  const suggestedDestination = state.geographicHome ? state.travel?.target ?? escortDestination ?? goal ?? treantSite ?? merchantCamps[0] ?? wolfDestinations[0] : routeTo(state, goal)[1]
+  const suggestedDestination = state.geographicHome ? state.travel?.target ?? escortDestination ?? goal ?? treantSite ?? merchantCamps[0] ?? wolfDestinations[0] : legacyTravelDestination(state, goal)
   const selectedDestination = destinations.some(place => place.id === destination) ? destination
     : destinations.find(place => place.id === suggestedDestination)?.id ?? (state.geographicHome ? '' : destinations[0]?.id ?? '')
   const route = state.geographicHome ? geographicRoute(state, selectedDestination) : undefined
@@ -417,7 +418,7 @@ export function PlayArea({ state, heroes, send, saveTactical, acceptRecruit, sta
     else { focusRoute.current = true; setDestination(id); setSetup('travel'); onPlanDestination?.(id) }
   }
   const map = (state.inside || pending?.survey) && place?.dungeon ? <DungeonMap place={place} state={state} /> : <RegionalMap state={state} selected={setup === 'travel' ? selectedDestination : undefined}
-    blocked={travelBlocked}
+    blocked={travelBlocked} onPlace={onWorld}
     action={state.current && !party.length && !pending && !state.inside && !waitingForRelease &&
       <button type="button" className="text-button" onClick={onCompany}>{t('Vincular ficha para viajar', 'Link a sheet to travel')}</button>}
     onTravel={canTravel ? planTravelTo : undefined} />
@@ -630,6 +631,11 @@ export function PlayArea({ state, heroes, send, saveTactical, acceptRecruit, sta
               <button type="button" className="button" onClick={() => { if (setup === 'travel') onPlanDestination?.(); setSetup(undefined) }}>{t('Voltar às ações', 'Back to actions')}</button>
             </div>
           </form> : <div className="solo-action-list">
+            {!state.current && <button type="button" className="button solo-action-tile" data-recommended="true" aria-label={t('Começar em Icemark', 'Start in Icemark')} onClick={onWorld}>
+              <Compass size={17} aria-hidden="true" />
+              <span><strong>{t('Começar em Icemark', 'Start in Icemark')}</strong><small>{t('Escolher um assentamento no mapa.', 'Choose a settlement on the map.')}</small></span>
+              <ChevronRight className="solo-action-chevron" size={16} aria-hidden="true" />
+            </button>}
             {actions.filter(action => action !== 'failure' && action !== 'abandon'
               && (action !== 'pickpocket' || heroes.some(hero => (hero.hp ?? 0) > 0 && hero.finesse != null && canPickpocket(state, hero.id))) && (party.length || action !== 'travel' && action !== 'prepare'))
               .sort((a, b) => Number(b === suggested) - Number(a === suggested) || Number(b === 'travel') - Number(a === 'travel')).map(action => {
@@ -660,18 +666,13 @@ export function PlayArea({ state, heroes, send, saveTactical, acceptRecruit, sta
                     : gathering?.action === action ? gathering.hint : actionHints[action]
               const service = atSettlement && (state.geographicHome && action === 'contact' && !place.settlement?.establishments.includes('plaza')
                 ? settlementServices.recruit : settlementServices[action])
-              return <button key={action} type="button" className="button solo-action-tile" data-recommended={action === suggested}
+              return <button key={action} type="button" className="button solo-action-tile" data-recommended={!!state.current && action === suggested}
                 aria-label={title} aria-description={hint && localize(hint)} onClick={() => sendStart(action)}>
                 <Icon size={17} aria-hidden="true" />
                 <span><strong>{title}</strong>{service ? <small>{localize(service)}</small> : hint && <small>{localize(hint)}</small>}</span>
                 <ChevronRight className="solo-action-chevron" size={16} aria-hidden="true" />
               </button>
             })}
-            {!state.current && <button type="button" className="button solo-action-tile" aria-label={t('Começar em Icemark', 'Start in Icemark')} onClick={onWorld}>
-              <Compass size={17} aria-hidden="true" />
-              <span><strong>{t('Começar em Icemark', 'Start in Icemark')}</strong><small>{t('Escolher um assentamento no mapa.', 'Choose a settlement on the map.')}</small></span>
-              <ChevronRight className="solo-action-chevron" size={16} aria-hidden="true" />
-            </button>}
             {canShop && <button type="button" className="button solo-action-tile"
               aria-label={t('Mercado', 'Market')} aria-haspopup={onMarket ? 'dialog' : undefined} onClick={onMarket ?? onCompany}>
               <Store size={17} aria-hidden="true" />

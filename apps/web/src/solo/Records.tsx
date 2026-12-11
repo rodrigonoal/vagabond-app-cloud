@@ -8,8 +8,10 @@ import { rollPercentile } from './icemark-missions'
 import { surveyResults } from './DungeonPassages'
 import { MissionBrief, WeatherSummary } from './CampaignPanels'
 import { RegionalMap } from './CampaignMap'
-import { IcemarkMap } from './IcemarkMap'
-import { icemarkOrigins } from './icemark-world'
+import { IcemarkMap, useSelectedIcemarkHex } from './IcemarkMap'
+import { icemarkHexLabel, readIcemarkHex } from './icemark-geometry'
+import { canPlaceCampaign, canPlaceLocation } from './icemark-placement'
+import { icemarkLocationHex, icemarkLocationId, icemarkOrigins } from './icemark-world'
 import { enemyRealmName, mainOrder, mainReputation, mainTitles } from './icemark-missions'
 import { icemarkArtifacts } from './icemark-world'
 import { structureNames } from './icemark-settlements'
@@ -23,7 +25,7 @@ import { wolfMenaceDestination, wolfMenaceName, wolfMenaceReward } from './icema
 import { merchantRaidName } from './icemark-merchant-raid'
 import { krakuulMaxHp } from './icemark-krakuul'
 import { animalCompanion } from './icemark-animal-companions'
-import { calendar, canRemoveMember, encounterEndings, epicCompleted, krakuulWaitsOutside, locationFor, mainStage, occupiedByDragons, outcomeLabels, routeDestinations } from './engine'
+import { calendar, canRemoveMember, encounterEndings, epicCompleted, geographicRoute, krakuulWaitsOutside, locationFor, mainStage, occupiedByDragons, outcomeLabels, routeDestinations } from './engine'
 import type { Command, SoloState } from './engine'
 import type { HeroLink } from './PlayArea'
 import { isLocalSheetLink } from './library'
@@ -177,6 +179,61 @@ export function Missions({ state }: { state: SoloState }) {
   </section>
 }
 
+function IcemarkPlacementForm({ state, send }: { state: SoloState; send: Send }) {
+  const t = useT()
+  const selected = useSelectedIcemarkHex()
+  const picked = selected && icemarkHexLabel(selected)
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+  const [refused, setRefused] = useState(false)
+  const entries = state.locations.map(place => {
+    const value = values[place.id] ?? ''
+    const hex = readIcemarkHex(value)
+    const id = hex && icemarkLocationId(hex)
+    return { place, value, id }
+  })
+  const counts = new Map<string, number>()
+  for (const { id } of entries) if (id) counts.set(id, (counts.get(id) ?? 0) + 1)
+  const issues = entries.map(({ place, value, id }) => !value ? undefined
+    : !id ? t('Use uma coordenada impressa.', 'Use a printed coordinate.')
+      : (counts.get(id) ?? 0) > 1 ? t('Este hexágono já foi atribuído.', 'This hex is already assigned.')
+        : !canPlaceLocation(place, id) ? t('O local cartografado é de outro tipo.', 'The mapped location is a different type.') : undefined)
+  const setCoordinate = (id: string, value: string) => {
+    setRefused(false)
+    setValues(previous => ({ ...previous, [id]: value }))
+  }
+  return <details className="solo-card solo-icemark-placement">
+    <summary>{t('Posicionar campanha em Icemark', 'Place campaign in Icemark')}</summary>
+    {!canPlaceCampaign(state)
+      ? <p>{t('Conclua a ação ou viagem em andamento e volte à superfície para posicionar a campanha.',
+        'Finish the current action or journey and return to the surface to place the campaign.')}</p>
+      : <form onSubmit={async event => {
+        event.preventDefault()
+        if (saving || issues.some(Boolean) || entries.some(({ id }) => !id)) return
+        setSaving(true)
+        const saved = await send({ type: 'placeIcemark', placements: entries.map(({ place, id }) => ({ location: place.id, hex: id! })) })
+        if (!saved) setRefused(true)
+        setSaving(false)
+      }}>
+        <p>{t('Escolha um hexágono para cada local, digitando o endereço ou selecionando no mapa. Ao salvar, as viagens passam a seguir a grade impressa.',
+          'Choose one hex for each location by entering its address or selecting it on the map. After saving, journeys follow the printed grid.')}</p>
+        {entries.map(({ place, value }, index) => <div className="solo-placement-location" key={place.id}>
+          <label className="field">{t(...place.name)}
+            <input value={value} placeholder="36:30" maxLength={8} required aria-invalid={!!issues[index] || undefined}
+              onChange={event => setCoordinate(place.id, event.currentTarget.value)} />
+          </label>
+          {picked && <button className="button" type="button" onClick={() => setCoordinate(place.id, picked)}>
+            {t('Usar', 'Use')} {picked}</button>}
+          {issues[index] && <small className="warning">{issues[index]}</small>}
+        </div>)}
+        {refused && <p className="warning" role="alert">{t('As posições não foram salvas. Confira a campanha e tente novamente.',
+          'The placements were not saved. Check the campaign and try again.')}</p>}
+        <button className="button solo-primary" type="submit" disabled={saving || issues.some(Boolean) || entries.some(({ id }) => !id)}>
+          {t('Salvar posições', 'Save placements')}</button>
+      </form>}
+  </details>
+}
+
 export function World({ state, send, onTravel, onPlay, plannedDestination }: {
   state: SoloState; send: Send; onTravel?: (id: string) => void; onPlay: () => void; plannedDestination?: string
 }) {
@@ -186,7 +243,9 @@ export function World({ state, send, onTravel, onPlay, plannedDestination }: {
   const [segments, setSegments] = useState(4)
   const [origin, setOrigin] = useState(icemarkOrigins[0]!.id)
   const [inspected, setInspected] = useState(state.current)
-  const place = locationFor(state, inspected)
+  const selectedHex = useSelectedIcemarkHex()
+  const geographicInspection = selectedHex ? icemarkLocationId(selectedHex) : state.current
+  const place = locationFor(state, state.geographicHome ? geographicInspection : inspected)
   const occupied = occupiedByDragons(state, place?.id)?.witnessedAt !== undefined
   const knownOpponents = [
     ...knownIceguard(state.namedIceguards).map(person => ({ ...person, roleLabel: t(person.role[0], person.role[1]) + ' · ' + t('Guarda do Gelo', 'Iceguard') })),
@@ -195,22 +254,30 @@ export function World({ state, send, onTravel, onPlay, plannedDestination }: {
   const regions = new Map(state.missions.flatMap(mission => mission.kind === 'infestation' ? [[mission.destination, mission.objectiveDone] as const] : []))
   const patrons = Object.values(state.patrons ?? {}).sort((left, right) => right.lastSeen - left.lastSeen)
   const canTravelTo = onTravel && place && (!state.travel || state.travel.target === place.id)
-    && routeDestinations(state).some(neighbor => neighbor.id === place.id)
+    && (state.geographicHome ? geographicRoute(state, place.id).length > 1
+      : routeDestinations(state).some(neighbor => neighbor.id === place.id))
   const start = !state.current && !state.pending ? async (site: string) => {
     if (await send({ type: 'startIcemark', site, urbanSettlements: true })) onPlay()
   } : undefined
-  const showInspector = !!(start || place || state.weather.length)
+  const needsPlacement = !!state.current && !state.geographicHome
+  const showInspector = !!(start || place || needsPlacement || state.weather.length)
   return <section className="solo-panel" aria-labelledby="solo-world-heading">
     <h2 id="solo-world-heading">{t('Mundo', 'World')}</h2>
     <div className="solo-world-overview" data-inspector={showInspector}>
       <div className="solo-world-route">
         <h3>{t('Mapa de Icemark', 'Map of Icemark')}</h3>
         {!state.current ? <IcemarkMap overview onStart={start} />
-          : <RegionalMap state={state} selected={plannedDestination} onTravel={onTravel} onInspect={setInspected} inspected={inspected}
+          : <RegionalMap state={state} selected={plannedDestination} onTravel={onTravel} overview
             action={!onTravel && <button className="text-button" type="button" onClick={onPlay}>
               {t('Ver próxima ação em Jogar', 'See next action in Play')}</button>} />}
       </div>
       {showInspector && <aside className="solo-world-inspector" aria-label={t('Informações do local', 'Location information')}>
+        {needsPlacement && <IcemarkPlacementForm state={state} send={send} />}
+        {needsPlacement && <label className="field">{t('Locais da campanha', 'Campaign locations')}
+          <select value={inspected ?? ''} onChange={event => setInspected(event.currentTarget.value)}>
+            {state.locations.map(location => <option value={location.id} key={location.id}>{t(...location.name)}</option>)}
+          </select>
+        </label>}
         {start && <div className="solo-card solo-start">
           <h3>{t('Começar em Icemark', 'Start in Icemark')}</h3>
           <label className="field">{t('Assentamento inicial', 'Starting settlement')}
@@ -223,6 +290,7 @@ export function World({ state, send, onTravel, onPlay, plannedDestination }: {
         </div>}
         {place && <div className="solo-card">
           <h3>{t(...place.name)}</h3>
+          {place.placed && <p className="quiet">{icemarkHexLabel(icemarkLocationHex(place.id)!)}</p>}
           <p>{t(...place.description)}</p>
           <p className="quiet">{place.id === state.current ? t('Local atual', 'Current location')
             : place.visited ? t('Visitado', 'Visited') : t('Por visitar', 'Unvisited')}</p>
@@ -248,10 +316,10 @@ export function World({ state, send, onTravel, onPlay, plannedDestination }: {
           <span>{location.id === state.current ? t('Local atual', 'Current location')
             : location.visited ? t('Visitado', 'Visited') : t('Por visitar', 'Unvisited')}</span>
         </div>
-        <p>{t(...location.description)}</p>
+        <p>{location.placed && icemarkHexLabel(icemarkLocationHex(location.id)!) + ' · '}{t(...location.description)}</p>
         {occupiedByDragons(state, location.id)?.witnessedAt !== undefined && <p className="warning">{t(...dragonOccupationTitle)}</p>}
         {regions.has(location.id) && <p>{regions.get(location.id) ? t('Região libertada', 'Region cleared') : t('Região ocupada', 'Occupied region')}</p>}
-        <p className="quiet">{t('Conexões', 'Connections')} · {routeDestinations(state, location.id).map(place => t(...place.name)).join(' · ') || '—'}</p>
+        {state.geographicHome && <p className="quiet">{t('Conexões', 'Connections')} · {routeDestinations(state, location.id).map(place => t(...place.name)).join(' · ') || '—'}</p>}
         {location.hazardous && <p className="quiet">{t('Terreno perigoso · metade do avanço', 'Hazardous terrain · half progress')}</p>}
         {state.geographicHome && onTravel && location.id !== state.current && (!state.travel || state.travel.target === location.id) &&
           <button type="button" className="text-button" onClick={() => onTravel(location.id)}>{t('Viajar até', 'Travel to')} {t(...location.name)}</button>}
@@ -325,7 +393,9 @@ export function Journal({ state, send, heroes }: { state: SoloState; send: Send;
     const { entry } = record
     if (view === 'mechanical' && entry.editable || view === 'story' && entry.id === 'countdown') continue
     const day = calendar(entry.at, english).split(' · ')[0]!
-    const place = entry.place ? t(...entry.place) : t('Local ainda desconhecido', 'Location still unknown')
+    const site = icemarkLocationHex(entry.site)
+    const name = entry.place ? t(...entry.place) : t('Local ainda desconhecido', 'Location still unknown')
+    const place = site && !name.endsWith(icemarkHexLabel(site)) ? name + ' · ' + icemarkHexLabel(site) : name
     const groups = days.get(day) ?? []
     const previous = groups.at(-1)
     if (previous?.session === entry.session && previous.place === place) previous.events.push(record)
@@ -563,7 +633,7 @@ export function Journal({ state, send, heroes }: { state: SoloState; send: Send;
           : entry.mawRolls?.length ? 'd10 · ' + entry.mawRolls.join(', ') : entry.chamberRolls?.length ? 'd10 · ' + entry.chamberRolls.join(', ') : entry.percentile !== undefined ? 'd100 · ' + entry.percentile : entry.faces && (entry.settlementDice ? 'd' + entry.settlementDice : entry.faces.length + (entry.lootDie ? 'd' + entry.lootDie : entry.id === 'dungeonContractSpoils' || entry.id === 'iceTrollSpoils' || entry.id === 'ulrokSpoils' || entry.id === 'stonesSpoils' || entry.id === 'justiceOffer' ? 'd10' : 'd6')) + ' · ' + entry.faces.join(' + ') + (entry.code !== undefined ? ' → ' + entry.code : ''),
           entry.check ? (entry.check.spell ? t('Conjuração', 'Casting') + ' · ' + challengeSpellName(entry.check.spell, english)
             : entry.check.skill ? challengeSkillName(entry.check.skill, english)
-            : entry.check.kind === 'sneak' ? t('Furtividade', 'Sneak') : (entry.check.kind === 'lockpick' || entry.check.kind === 'disarm') ? t('Finesse', 'Finesse') : (entry.check.kind === 'fugitiveDetect' || entry.check.kind === 'settlementSearch') ? t('Detecção', 'Detect') : entry.check.kind === 'settlementInfluence' ? t('Influência', 'Influence') : (entry.check.kind === 'survival' || entry.check.kind === 'ulrokTracks' || entry.check.kind === 'hunting' || entry.check.kind === 'foraging' || entry.check.kind === 'woodcutting' || entry.check.kind === 'mining' || entry.check.kind === 'dungeonRest' || entry.check.kind === 'herdCare') ? t('Sobrevivência', 'Survival') : t('Teste', 'Check'))
+            : entry.check.kind === 'sneak' ? t('Furtividade', 'Sneak') : (entry.check.kind === 'lockpick' || entry.check.kind === 'disarm') ? t('Acuidade', 'Finesse') : (entry.check.kind === 'fugitiveDetect' || entry.check.kind === 'settlementSearch') ? t('Detecção', 'Detect') : entry.check.kind === 'settlementInfluence' ? t('Influência', 'Influence') : (entry.check.kind === 'survival' || entry.check.kind === 'ulrokTracks' || entry.check.kind === 'hunting' || entry.check.kind === 'foraging' || entry.check.kind === 'woodcutting' || entry.check.kind === 'mining' || entry.check.kind === 'dungeonRest' || entry.check.kind === 'herdCare') ? t('Sobrevivência', 'Survival') : t('Teste', 'Check'))
             + ' · ' + (entry.check.automatic ? t('Êxito automático · Abraço da floresta', 'Automatic success · Forest’s Embrace')
               : (entry.check.adjustment ? entry.check.d20 + (entry.check.adjustment < 0 ? ' − ' : ' + ') + Math.abs(entry.check.adjustment) + ' = ' : '') + checkTotal(entry.check))
             : entry.result !== undefined && t('Teste', 'Check') + ' · ' + entry.result,

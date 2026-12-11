@@ -27,7 +27,7 @@ export function collectFeyCharm(choices: Decisions, english: boolean) {
   const stock = sheet.gear.customItems.find(item => item.note.startsWith(feyCharmMarker))
   const item = planCustomInventoryChange(choices, sheet, { id: stock?.id, slots: 0, name: feyCharmName[english ? 1 : 0],
     note: feyCharmMarker + (english ? 'While carried, Sneak and covert Finesse Check difficulty in Solo decreases by 1.'
-      : 'Na carga, reduz em 1 a dificuldade de Furtividade e dos testes de Finesse de subterfúgio na Mesa Solo.'),
+      : 'Na carga, reduz em 1 a dificuldade de Furtividade e dos testes de Acuidade de subterfúgio na Mesa Solo.'),
     quantity: (stock?.quantity ?? 0) + 1, carried: (stock?.carried ?? 0) + 1 })
   if (!item.error) return { ...choices, ...item.patch }
 }

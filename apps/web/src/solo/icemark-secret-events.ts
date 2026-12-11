@@ -2,7 +2,7 @@ import type { Text } from './catalog'
 
 // Icemark T47, pp. 515–519. Resolve the specific choice with Vagabond's own tests and sheet resources.
 const events: readonly Text[] = [
-  ['Um cofre de metal resiste à força. Podem tentar Finesse com gazua e Desvantagem pelo mecanismo difícil. Uma falha avança a Tensão. Em êxito, há um Brinco da Imortalidade com três usos. Quando o portador morrer, um uso pode mantê-lo vivo com 5 PV.',
+  ['Um cofre de metal resiste à força. Podem tentar Acuidade com gazua e Desvantagem pelo mecanismo difícil. Uma falha avança a Tensão. Em êxito, há um Brinco da Imortalidade com três usos. Quando o portador morrer, um uso pode mantê-lo vivo com 5 PV.',
     'A metal strongbox resists force. You can try Finesse with a lockpick and Hinder for the complex mechanism. Failure increases Tension. Success reveals an Earring of Immortality with three uses. When the wearer would die, one use can leave them alive with 5 HP.'],
   ['Um alquimista acuado ergue um frasco. Podem recuar, tentar Influência para tranquilizá-lo ou atacá-lo. Se o convencerem, ele entrega uma poção de uma dose que reanima um integrante fora de ação com 5 PV. Se o atacarem, o frasco causa d6 de dano a cada integrante.',
     'A cornered alchemist raises a flask. Withdraw, attempt Influence to reassure him, or attack. Convincing him earns a single-dose potion that revives one incapacitated company member with 5 HP. If attacked, his flask deals d6 damage to each member.'],
@@ -18,7 +18,7 @@ const events: readonly Text[] = [
     'Someone sleeps in an alcove. Leave quietly or wake them. If woken, roll d6. On 1–2, they flee screaming and Tension rises one segment. On 3–6, they give a warning and remove one filled Tension segment, if any.'],
   ['Uma árvore cresce através do teto. Cada integrante feérico que decidir tocá-la recupera todos os PV.',
     'A tree grows through the ceiling. Each Fey member who chooses to touch it recovers all HP.'],
-  ['Um clique denuncia uma armadilha. Escolham quem tenta desarmá-la com Finesse. Em êxito, ela é desativada. Em falha, avancem a Tensão e rolem d10 na T48 para definir a armadilha.',
+  ['Um clique denuncia uma armadilha. Escolham quem tenta desarmá-la com Acuidade. Em êxito, ela é desativada. Em falha, avancem a Tensão e rolem d10 na T48 para definir a armadilha.',
     'A click reveals a trap. Choose someone to disarm it with Finesse. On success, it is disabled. On failure, increase Tension and roll d10 on T48 to determine the trap.'],
   ['Uma fonte corre sob pinturas antigas. Quem beber recupera todos os PV e remove Enjoo causado por veneno, Sangramento e Fadiga.',
     'A spring flows beneath old paintings. Anyone who drinks recovers all HP and clears poison-induced Sickened, Bleeding, and Fatigue.'],
@@ -30,7 +30,7 @@ const events: readonly Text[] = [
     'A still pool reflects the round room. Anyone who kneels and studies the reflection clears all Fatigue.'],
   ['Um poço raso tem um balde preso à corda. Se a companhia beber, role d6. Em 1–5, a água recupera todos os PV e remove Fadiga e condições negativas de quem bebeu. Em 6, quem bebeu fica Enjoado pelo veneno.',
     'A shallow well has a bucket on a rope. If the company drinks, roll d6. On 1–5, the water restores all HP and clears Fatigue and harmful conditions for those who drank. On 6, the drinkers are Sickened by the poison.'],
-  ['Um baú de ferro congelado pode ser aberto com Finesse. Em êxito, role d10 e dobre o resultado em pratas. Em falha, o baú se destrói e quem fez o teste sofre d6 de dano.',
+  ['Um baú de ferro congelado pode ser aberto com Acuidade. Em êxito, role d10 e dobre o resultado em pratas. Em falha, o baú se destrói e quem fez o teste sofre d6 de dano.',
     'A frozen iron chest can be opened with Finesse. On success, roll d10 and double it in silver. On failure, the chest is destroyed and the tester takes d6 damage.'],
   ['Um nicho guarda Botas do Viajante. Quem as calçar recebe mais 2 m de Velocidade. Registrem o item e o portador.',
     'An alcove holds Journeyman Boots. Their wearer gains 5 ft of Speed. Record the item and wearer.'],

@@ -21,7 +21,7 @@ const situations: readonly Text[] = [
   ['Há avisos de perigo nas paredes. A próxima entrada deve ser furtiva.', 'Warnings cover the walls. Make the next entry stealthily.'],
   ['A sala desaba enquanto vocês atravessam. Cada integrante testa Reflexos ou sofre d6 de dano.', 'The chamber collapses during the crossing. Each member makes a Reflex Save or takes d6 damage.'],
   ['A sala é um abrigo defensável. Você pode descansar ou acampar sem teste de furtividade.', 'The room is defensible. You may rest or camp without a Sneak Check.'],
-  ['Há um baú trancado. Cada tentativa de Finesse para abri-lo consome uma gazua.', 'A locked chest is here. Each Finesse attempt to open it uses one lockpick.'],
+  ['Há um baú trancado. Cada tentativa de Acuidade para abri-lo consome uma gazua.', 'A locked chest is here. Each Finesse attempt to open it uses one lockpick.'],
   ['As pedras se deslocam. Escolha um integrante para testar Reflexos. Se falhar, sofre d3 de dano.', 'The stones shift. Choose a member to make a Reflex Save. On a failure, take d3 damage.'],
   ['Há d6 cogumelos luminosos. Você pode recolhê-los para iluminar. Comer um recupera 1 PV e pede d6. No 1, aplique a condição de veneno compatível na ficha.', 'There are d6 glowing mushrooms. Harvest them for light, or eat one to recover 1 HP and roll d6. On 1, apply the compatible poison condition on the sheet.'],
   ['A sala está cheia de vítimas mutiladas. Registre uma Cena adicional de choque e resolva o desgaste pela Fadiga da ficha.', 'The room is full of mutilated victims. Record an additional Scene of shock and resolve the strain as sheet Fatigue.'],
@@ -40,7 +40,7 @@ const situations: readonly Text[] = [
   ['Gritos ensurdecedores atravessam a pedra. Cada integrante testa Vontade ou sofre d3 de dano.', 'Deafening screams pierce the stone. Each member makes a Will Save or takes d3 damage.'],
   ['Uma rajada apaga todas as tochas acesas. Revise as fontes de luz disponíveis.', 'A gust extinguishes every lit torch. Review your available light sources.'],
   ['Um lobo ferido está acorrentado. Você pode oferecer uma ração e tentar acalmá-lo com uma abordagem adequada à ficha.', 'A wounded wolf is chained here. You may offer one ration and try to calm it with a suitable approach from the sheet.'],
-  ['Uma pessoa acorrentada pede ajuda. Você pode gastar uma gazua e testar Finesse para soltá-la.', 'A chained person asks for help. You may spend a lockpick and make a Finesse Check to free them.'],
+  ['Uma pessoa acorrentada pede ajuda. Você pode gastar uma gazua e testar Acuidade para soltá-la.', 'A chained person asks for help. You may spend a lockpick and make a Finesse Check to free them.'],
   ['A pintura mostra uma porta onde hoje só há parede. Um êxito em Detecção revela uma saída secreta emperrada.', 'A painting shows a door where there is now only wall. A successful Detect Check reveals a stuck secret exit.'],
   ['Há passos além da parede. Teste Detecção. Em êxito, a companhia se antecipa a um encontro na próxima sala e tem Vantagem nos primeiros ataques.',
     'Footsteps sound behind the wall. Make a Detect Check. On success, the company gets the jump on an encounter in the next room and has Favor on its first attacks.'],
@@ -62,7 +62,7 @@ const situations: readonly Text[] = [
   ['A sala é um abrigo defensável. Você pode descansar ou acampar sem teste de furtividade.', 'The room is defensible. You may rest or camp without a Sneak Check.'],
   ['Uma borda estreita contorna um abismo. Com corda, todos podem se amarrar e atravessar em segurança. Sem ela, decida se vale arriscar a travessia.',
     'A narrow ledge skirts an abyss. With rope, everyone can tie together and cross safely. Without it, decide whether the crossing is worth the risk.'],
-  ['Uma armadilha bloqueia a passagem. Teste Finesse para desativá-la. Em falha, revele o efeito na T48 e avance Tensão.',
+  ['Uma armadilha bloqueia a passagem. Teste Acuidade para desativá-la. Em falha, revele o efeito na T48 e avance Tensão.',
     'A trap blocks the way. Make a Finesse Check to disarm it. On a failure, reveal its effect on T48 and advance Tension.'],
 ]
 

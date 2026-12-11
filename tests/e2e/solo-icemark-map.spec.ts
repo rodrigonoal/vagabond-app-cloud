@@ -7,18 +7,22 @@ async function openMap(page: Page) {
   await page.getByRole('button', { name: 'Ampliar mapa', exact: true }).click({ timeout: 20_000 })
   const dialog = page.getByRole('dialog', { name: 'Mapa de Icemark' })
   const image = dialog.getByRole('img', { name: /Mapa colorido de Icemark/ })
-  await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBe(4961)
-  await image.evaluate(node => (node as HTMLImageElement).decode())
+  await expect(image).toBeVisible()
+  await image.evaluate(async node => {
+    const artwork = new Image()
+    artwork.src = (node as SVGImageElement).href.baseVal
+    await artwork.decode()
+  })
   return dialog
 }
 
 for (const isPreview of [false, true]) test(`a grade ${isPreview ? 'da prévia' : 'do mapa ampliado'} coincide com as bordas impressas em dezesseis regiões`, async ({ page }) => {
-  const map = isPreview ? page.getByRole('button', { name: 'Ampliar mapa', exact: true }) : await openMap(page)
+  const map = isPreview ? page.getByRole('button', { name: 'Abrir mapa de Icemark', exact: true }) : await openMap(page)
   if (isPreview) await page.goto('/#solo')
   const accuracy = await map.locator('.solo-icemark-grid').evaluate(async (path, stepSize) => {
     const svg = (path as SVGPathElement).ownerSVGElement!
-    const image = svg.parentElement!.querySelector('img') ?? new Image()
-    if (!image.src) image.src = svg.querySelector('image')!.href.baseVal
+    const image = new Image()
+    image.src = svg.querySelector('image')!.href.baseVal
     await image.decode()
     const { width: pageWidth, height: pageHeight } = svg.viewBox.baseVal
     const { naturalWidth: width, naturalHeight: height } = image
@@ -99,6 +103,16 @@ for (const viewport of [{ width: 1916, height: 940 }, { width: 390, height: 844 
     const fit = dialog.getByRole('button', { name: 'Ajustar mapa à janela' })
     const zoom = dialog.getByRole('button', { name: 'Aumentar zoom' })
     const mapViewport = dialog.locator('.solo-map-viewport')
+    const canvas = dialog.locator('.solo-icemark-canvas')
+    const selected = dialog.locator('.solo-icemark-hex[data-selected="true"]')
+    const clickHex = async (address: string) => {
+      const pointer = await canvas.evaluate((svg, point) => {
+        const screen = new DOMPoint(point.x, point.y).matrixTransform((svg as SVGSVGElement).getScreenCTM()!)
+        return { x: screen.x, y: screen.y }
+      }, icemarkCenter(readIcemarkHex(address)!))
+      await page.mouse.click(pointer.x, pointer.y)
+      await expect(selected).toHaveAttribute('data-hex', address)
+    }
     const assertFits = async () => {
       const overflow = await mapViewport.evaluate(node => ({
         horizontal: node.scrollWidth - node.clientWidth, vertical: node.scrollHeight - node.clientHeight,
@@ -112,31 +126,25 @@ for (const viewport of [{ width: 1916, height: 940 }, { width: 390, height: 844 
         const svg = (path as SVGPathElement).ownerSVGElement!
         const matrix = svg.getScreenCTM()!
         const page = svg.viewBox.baseVal
-        const image = svg.parentElement!.querySelector('img')!.getBoundingClientRect()
+        const image = svg.querySelector('image')!.getBoundingClientRect()
         const start = new DOMPoint(0, 0).matrixTransform(matrix)
         const end = new DOMPoint(page.width, page.height).matrixTransform(matrix)
         return Math.max(Math.abs(start.x - image.left), Math.abs(start.y - image.top),
           Math.abs(end.x - image.right), Math.abs(end.y - image.bottom))
       })
       expect(error, `${scale}%`).toBeLessThan(.1)
+      await clickHex(scale === 100 ? '34:41' : '34:42')
       if (scale < 1200) await zoom.click()
     }
     const coordinate = dialog.getByLabel('Coordenada', { exact: true })
     const locate = dialog.getByRole('button', { name: 'Localizar hexágono' })
-    const canvas = dialog.locator('.solo-icemark-canvas')
-    const selected = dialog.locator('.solo-icemark-hex[data-selected="true"]')
     for (const address of ['01:01', '02:81', '36:30', '63:80', '64:01', '64:81']) {
       await coordinate.fill(address)
       await locate.click()
       await expect(selected).toHaveAttribute('data-hex', address)
       const current = readIcemarkHex(address)!
       const neighbor = { ...current, row: current.row === 1 ? 2 : current.row - 1 }
-      const { x, y } = icemarkCenter(neighbor)
-      const probe = { x: x / icemarkPageSize.width, y: y / icemarkPageSize.height }
-      const box = await canvas.boundingBox()
-      const pointer = { x: box!.x + probe.x * box!.width, y: box!.y + probe.y * box!.height }
-      await page.mouse.click(pointer.x, pointer.y)
-      await expect(selected).toHaveAttribute('data-hex', icemarkHexLabel(neighbor))
+      await clickHex(icemarkHexLabel(neighbor))
     }
     const frame = (await mapViewport.boundingBox())!
     const before = await mapViewport.evaluate(node => ({ left: node.scrollLeft, top: node.scrollTop }))
@@ -148,6 +156,10 @@ for (const viewport of [{ width: 1916, height: 940 }, { width: 390, height: 844 
     await expect.poll(() => mapViewport.evaluate(node => ({ left: node.scrollLeft, top: node.scrollTop })))
       .toEqual({ left: before.left - 60, top: before.top - 40 })
     await expect(selected).toHaveAttribute('data-hex', selectedBefore!)
+    await page.mouse.down()
+    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2, { steps: 6 })
+    await page.mouse.up()
+    await expect.poll(() => mapViewport.evaluate(node => ({ left: node.scrollLeft, top: node.scrollTop }))).toEqual(before)
     await dialog.getByRole('checkbox', { name: 'Mostrar mapa original' }).uncheck()
     await expect(image).toBeHidden()
     await expect(grid).toBeVisible()
@@ -190,4 +202,30 @@ test.describe('mapa de Icemark com toque', () => {
     await tap(address)
     await expect(coordinate).toHaveValue('36:30')
   })
+})
+
+test('registra evidências da grade calibrada em toda a página e em detalhe', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 980 })
+  const dialog = await openMap(page)
+  const viewport = dialog.locator('.solo-map-viewport')
+  const coordinate = dialog.getByLabel('Coordenada', { exact: true })
+  const zoom = dialog.getByRole('button', { name: 'Aumentar zoom' })
+  await dialog.getByRole('checkbox', { name: 'Calibração da grade' }).check()
+  await expect(dialog.locator('[data-calibration-hex]')).toHaveCount(5152)
+  await expect(dialog.locator('[data-grid-origin]')).toBeAttached()
+  await viewport.screenshot({ path: testInfo.outputPath('01-full-page-100.png') })
+  for (let step = 0; step < 6; step++) await zoom.click()
+  for (const [region, address] of [
+    ['center', '32:41'], ['northwest', '01:01'], ['north', '32:01'], ['northeast', '64:01'], ['east', '64:40'],
+    ['southeast', '64:81'], ['south', '32:81'], ['southwest', '01:80'], ['west', '01:40'],
+  ]) {
+    await coordinate.fill(address!)
+    await dialog.getByRole('button', { name: 'Localizar hexágono' }).click()
+    await expect(dialog.locator('.solo-icemark-hex[data-selected]')).toHaveAttribute('data-hex', address!)
+    await viewport.screenshot({ path: testInfo.outputPath(`02-${region}-1200.png`) })
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await coordinate.fill('36:30')
+  await dialog.getByRole('button', { name: 'Localizar hexágono' }).click()
+  await viewport.screenshot({ path: testInfo.outputPath('03-mobile-1200.png') })
 })

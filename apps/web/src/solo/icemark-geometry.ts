@@ -6,7 +6,13 @@ export type MapPoint = { x: number; y: number }
 export const icemarkPageSize = calibration.source.pageSizePt
 export const icemarkRasterSize = calibration.source.raster
 export const icemarkHexKilometers = calibration.scale.approximateKilometersPerHex
+export const icemarkPrintedRows = calibration.grid.printedRowsPt
 const { columnPitchPt, rowPitchPt, firstCenterPt, columns, oddColumnRows, evenColumnRows } = calibration.grid
+export const icemarkMeasurements = {
+  origin: { x: firstCenterPt[0]!, y: firstCenterPt[1]! },
+  width: 4 * columnPitchPt / 3, height: rowPitchPt, columnPitchPt, rowPitchPt,
+  evenColumnRowOffset: calibration.grid.evenColumnRowOffset,
+}
 
 function containsHex({ column, row }: IcemarkHex) {
   return Number.isInteger(column) && Number.isInteger(row) && column >= 1 && column <= columns
@@ -36,7 +42,7 @@ export function icemarkCenter({ column, row }: IcemarkHex): MapPoint {
 }
 
 export function icemarkHexAt({ x, y }: MapPoint) {
-  if (x < 0 || x > icemarkPageSize.width || y < 0 || y > icemarkPageSize.height) return
+  if (x < 0 || x > icemarkPageSize.width || y < icemarkPrintedRows.top || y > icemarkPrintedRows.bottom) return
   const columnHint = 1 + Math.round((x - firstCenterPt[0]!) / columnPitchPt)
   for (const column of [columnHint, columnHint - 1, columnHint + 1]) {
     const row = 1 + Math.round((y - firstCenterPt[1]!) / rowPitchPt - rowOffset(column))
@@ -87,16 +93,6 @@ export const icemarkGridPath = (() => {
   }
   return path.join('')
 })()
-
-export function icemarkHighlight(hex: IcemarkHex) {
-  const { x, y } = icemarkCenter(hex)
-  return {
-    left: (x - 2 * columnPitchPt / 3) / icemarkPageSize.width * 100 + '%',
-    top: (y - rowPitchPt / 2) / icemarkPageSize.height * 100 + '%',
-    width: 4 * columnPitchPt / 3 / icemarkPageSize.width * 100 + '%',
-    height: rowPitchPt / icemarkPageSize.height * 100 + '%',
-  }
-}
 
 export function icemarkNeighbors({ column, row }: IcemarkHex) {
   const diagonal = column % 2 ? 1 : -1

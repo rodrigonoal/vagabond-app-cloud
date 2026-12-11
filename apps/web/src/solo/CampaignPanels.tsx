@@ -49,9 +49,10 @@ export function MissionBrief({ mission, state, expanded = false }: { mission: Mi
   const label = (value: Text) => t(...value)
   if (mission.kind) return <RegionalMissionBrief mission={mission} state={state} expanded={expanded} />
   const assignment = assignments[mission.assignment]!
-  const place = locationFor(state, mission.id)
+  const destination = mission.destination ?? mission.id
+  const place = locationFor(state, destination)
   const issuer = locationFor(state, missionHub(state))
-  const searching = mission.status === 'active' && !mission.objectiveDone && state.current === mission.id && !!place?.dungeon?.special
+  const searching = mission.status === 'active' && !mission.objectiveDone && state.current === destination && !!place?.dungeon?.special
   const canInvestigate = searching && fieldObjectiveAt(state, mission)
   const steps = [
     { text: t('Chegar ao local da missão', 'Reach the mission site'), status: place?.visited ? 'done' : 'active' },

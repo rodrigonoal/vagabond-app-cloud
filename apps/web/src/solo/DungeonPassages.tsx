@@ -108,9 +108,9 @@ export function LockpickProcedure({ state, heroes, headingId, send, rerollLuck }
     {!pending.check && <p>{t('Use uma gazua da carga em uma das mãos. Se a tentativa falhar, ela pode quebrar e o ruído aumenta a Tensão.',
       'Hold a carried lockpick in one hand. On a failure it can break, and the noise increases Tension.')}</p>}
     {actors.length || pending.check
-      ? <CheckDice kind="lockpick" actors={actors} roll={pending.check} label={t('Rolar Finesse', 'Roll Finesse')}
+      ? <CheckDice kind="lockpick" actors={actors} roll={pending.check} label={t('Rolar Acuidade', 'Roll Finesse')}
         physical onRoll={roll => send({ type: 'checkRoll', roll })} />
-      : <p>{t('Vincule uma ficha apta a testar Finesse com uma gazua na carga.', 'Link a character who can make a Finesse Check and is carrying a lockpick.')}</p>}
+      : <p>{t('Vincule uma ficha apta a testar Acuidade com uma gazua na carga.', 'Link a character who can make a Finesse Check and is carrying a lockpick.')}</p>}
     <LuckReroll state={state} heroes={heroes} reroll={rerollLuck} />
     {!pending.luckReroll && plan && <div className="solo-review">
       {plan.detail && <p>{t(...plan.detail)}</p>}

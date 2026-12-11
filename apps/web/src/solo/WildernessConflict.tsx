@@ -188,7 +188,7 @@ export function WildernessConflict({ state, heroes, send, reroll }: {
             'Both Skraeth’khar offer the dagger in thanks. Beating the attack difficulty by 4 or more leaves a susceptible target Sickened by poison.')}
         </p>}
         {transfer.kind === 'equipment' && transfer.item === skulkrinTotem.id && <p>
-          {t('Na carga, reduz em 1 a dificuldade de Furtividade e de Finesse para furtar, abrir fechaduras e desarmar armadilhas.',
+          {t('Na carga, reduz em 1 a dificuldade de Furtividade e de Acuidade para furtar, abrir fechaduras e desarmar armadilhas.',
             'While carried, lowers Sneak difficulty and Finesse difficulty for theft, lockpicking, and disarming traps by 1.')}
         </p>}
         {transfer.kind === 'equipment' && transfer.item === vengefulHelmet.id && <p>

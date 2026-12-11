@@ -75,7 +75,7 @@ import type { CombatEffect } from './opposition'
 import { createRecruit, hireReceipt, payJoiningFee } from './recruits'
 import type { AcceptRecruit } from './RecruitOffer'
 import { Company, Journal, Missions, World, downloadJson, heroDownload } from './Records'
-import { IcemarkMap } from './IcemarkMap'
+import { IcemarkMap, IcemarkMapSelection } from './IcemarkMap'
 import { addHeroFile, append, copyCampaign, createCampaign, deleteCampaign, draftLink, emptyLibrary, exportCampaign, importCampaign,
   encodeLibrary, isLocalSheetLink, localSheetLink, maxSoloBytes, readLibrary, replay, storageKey, writeLibrary } from './library'
 import type { CampaignRecord, Library, StoredLibrary } from './library'
@@ -2691,7 +2691,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         || command.type === 'burnEnemyTurn' || command.type === 'burnHeroTurn' || command.type === 'burnHeroApply' || command.type === 'merchantDeal' || command.type === 'npcResolve' || command.type === 'npcTrade' || command.type === 'roadMarketSale' || command.type === 'roadMarketQuote' || command.type === 'fieldDispatch' || command.type === 'lostChild' || command.type === 'treantRequest' || command.type === 'siteArrival' || command.type === 'settlementChoice' || command.type === 'settlementBail' || command.type === 'focusDrop' || command.type === 'xryBet' || command.type === 'weaponCargo' || command.type === 'relicCustody' || command.type === 'mediationTerms' || command.type === 'plunderCargo'
         || command.type === 'confirm' && !!state && (state.pending?.id === 'xry' || (hasTerritorialEncounter(state.pending) || isBanditChallenge(state)) && state.pending?.resolution?.ending === 'escape' || !!state.pending?.mistLoot?.hero || state.pending?.id === 'dragonBattle' && !!state.pending.dragonLoot?.hero || activeMission(state)?.kind === 'weaponBlessing' || activeMission(state)?.kind === 'palacePlunder' && state.pending?.id === 'success'
           || state.pending?.id === 'forage' && state.pending.face === 7 && usesForagingSickle(state)))
-    if (result && command.type === 'begin' && command.id === 'travel') setRouteRequest(undefined)
+    if (result && (command.type === 'placeIcemark' || command.type === 'begin' && command.id === 'travel')) setRouteRequest(undefined)
     if (result && command.type === 'combatUse') {
       await send({ type: 'combatUseApply', key: command.key })
     }
@@ -3389,7 +3389,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         'The local campaign library could not be read. The browser preserved the original data.')
       : t('O armazenamento local está indisponível.', 'Local storage is unavailable.')}</p>}
     {warning && <p className="warning" role="alert">{warning}</p>}
-    {campaign && state && <>
+    {campaign && state && <IcemarkMapSelection key={campaign.id}>
       <div className="solo-navigation">
       <nav className="solo-tabs" aria-label={t('Áreas da Mesa Solo', 'Solo Table areas')}>
         {tabs.map(([id, pt, en, Icon]) => <button key={id} type="button" className="button" aria-pressed={tab === id}
@@ -3441,7 +3441,7 @@ export default function SoloWorkspace({ renderSheet, localSheet }: {
         onTravel={!state.pending && available(state).includes('travel') && heroes.some(hero => state.party.includes(hero.id) && (hero.hp ?? 0) > 0 && (hero.speed ?? 0) > 0)
           ? destination => { setRouteRequest({ campaign: campaign.id, destination }); setTab('play') } : undefined} />}
       {tab === 'journal' && <Journal key={campaign.id} state={state} send={send} heroes={heroes} />}
-    </>}
+    </IcemarkMapSelection>}
     {rewardOpen && campaign && <CampaignRewards key={campaign.id} shares={rewardShares} heroes={rewardHeroes}
       close={() => setRewardOpen(false)} inspectHero={id => { setRewardOpen(false); inspectHero(id) }} />}
     {toDelete && <PlayDialog title={t('Excluir campanha', 'Delete campaign')} open onClose={() => setDeleting(undefined)}>
