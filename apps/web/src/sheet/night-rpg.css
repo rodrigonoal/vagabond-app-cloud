@@ -62,7 +62,7 @@
    1. SECTION CONTAINERS AND HEADERS
    Consumers: every <Section>/<EditorSection> in Play and Edit (permanent and contextual).
    Canonical: neutral card, flush tonal header band, neutral identity icon.
-   Variants: [data-active-effect] (dynamic mechanics, takes --night-tone), [data-complete] (Edit: warm edge while choices are pending, green when complete).
+   Variants: [data-active-effect] (dynamic mechanics, takes --night-tone), [data-complete] (green edge for completed creation sections).
    ════════════════════════════════════════════════════════════════════════════ */
 [data-night-rpg] :is(.play-board, .editor-column) .sheet-section {
   border-color: var(--rule);
@@ -80,8 +80,7 @@
 [data-night-rpg] .section-heading h2 { gap: .5rem; color: var(--ink); }
 [data-night-rpg] .section-icon { flex: none; color: var(--muted); stroke-width: 2.1; }
 [data-night-rpg] .editor-column .section-heading .section-complete { display: none; }
-/* Section states in Edit: completed = quiet green edge; current (first pending) = warm edge and lifted surface;
-   later pending = neutral, slightly receded title. Only one section is highlighted at a time. */
+/* Keep the current section's title at full contrast while later pending titles recede. */
 [data-night-rpg] .editor-column .sheet-section[data-complete='true'] { border-inline-start: 3px solid color-mix(in srgb, var(--success) 75%, transparent); }
 [data-night-rpg][data-color-mode='light'] .editor-column .sheet-section[data-complete='true'] { border-inline-start-color: var(--success); }
 [data-night-rpg] .editor-column .sheet-section[data-complete='false'] > .section-heading h2 { color: color-mix(in srgb, var(--ink) 78%, var(--secondary)); }
@@ -89,20 +88,7 @@
   [data-current-area='identidade'] #identidade, [data-current-area='atributos'] #atributos, [data-current-area='treinos'] #treinos,
   [data-current-area='habilidades'] #habilidades, [data-current-area='magia'] #magia, [data-current-area='alquimia'] #alquimia,
   [data-current-area='equipamento'] #equipamento, [data-current-area='progressao'] #progressao
-).sheet-section {
-  border-color: color-mix(in srgb, var(--warning) 35%, var(--border));
-  border-inline-start: 3px solid var(--warning);
-  background: color-mix(in srgb, var(--warning) 3%, var(--paper));
-  box-shadow: 0 .3rem 1.1rem color-mix(in srgb, var(--shadow) 70%, transparent);
-  > .section-heading h2 { color: var(--ink); }
-}
-
-/* Dark: the section that needs attention keeps the card surface; only its warm leading edge signals it. */
-[data-night-rpg]:not([data-color-mode='light']) :is(
-  [data-current-area='identidade'] #identidade, [data-current-area='atributos'] #atributos, [data-current-area='treinos'] #treinos,
-  [data-current-area='habilidades'] #habilidades, [data-current-area='magia'] #magia, [data-current-area='alquimia'] #alquimia,
-  [data-current-area='equipamento'] #equipamento, [data-current-area='progressao'] #progressao
-).sheet-section { background: var(--paper); border-color: var(--rule); border-inline-start-color: var(--warning); box-shadow: 0 1px 2px var(--shadow); }
+).sheet-section > .section-heading h2 { color: var(--ink); }
 
 [data-night-rpg] .play-board {
   #maleficio-jogo { --night-tone: var(--mech-hex); }
@@ -743,8 +729,7 @@
   }
 }
 
-/* Editing an established character is review, not a guided walk: no completion edges and no receding sections.
-   The current-section highlight still appears if an edit leaves something outstanding. */
+/* Hide completion accents and keep headings at full contrast for established characters. */
 [data-night-rpg] .editor-grid[data-editing='established'] .editor-column .sheet-section[data-complete='true'] { border-inline-start-color: transparent; }
 [data-night-rpg] .editor-grid[data-editing='established'] .editor-column .sheet-section[data-complete='false'] > .section-heading h2 { color: var(--ink); }
 
