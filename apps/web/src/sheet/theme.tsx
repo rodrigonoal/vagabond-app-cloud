@@ -4,7 +4,7 @@ import CssBaseline from '@mui/material/CssBaseline'
 import GlobalStyles from '@mui/material/GlobalStyles'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { paletteByMode } from './theme-colors'
-import type { ColorMode, SheetPalette } from './theme-colors'
+import type { ColorMode, SheetPalette, ThemePreference } from './theme-colors'
 
 const typeface = '"Source Sans 3", "Segoe UI", system-ui, sans-serif'
 function globalColors(palette: SheetPalette) {
@@ -98,18 +98,19 @@ function makeTheme(mode: ColorMode, c: SheetPalette) {
   })
 }
 
-export function SheetTheme({ children, mode = 'light', palette = paletteByMode[mode] }: {
-  children: ReactNode; mode?: ColorMode; palette?: SheetPalette
+export function SheetTheme({ children, mode = 'light', preference = mode, palette = paletteByMode[mode] }: {
+  children: ReactNode; mode?: ColorMode; preference?: ThemePreference; palette?: SheetPalette
 }) {
   const theme = useMemo(() => makeTheme(mode, palette), [mode, palette])
   const colors = useMemo(() => globalColors(palette), [palette])
   useLayoutEffect(() => {
     document.documentElement.dataset.colorMode = mode
+    document.documentElement.dataset.sheetTheme = preference
     document.documentElement.style.backgroundColor = palette.background
     document.documentElement.style.colorScheme = mode
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palette.background)
     document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', mode)
-  }, [mode, palette])
+  }, [mode, palette, preference])
   return <ThemeProvider theme={theme}>
     <CssBaseline />
     <GlobalStyles styles={{ ':root': { ...colors, colorScheme: mode, background: palette.background } }} />

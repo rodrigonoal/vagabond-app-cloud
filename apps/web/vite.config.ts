@@ -5,6 +5,7 @@ import { errorResponse } from '@vagabond/server/http'
 import { serveRequest } from '@vagabond/server/node-http'
 import { colorModeKey, legacyGmColorModeKey, paletteByMode } from './src/sheet/theme-colors'
 import { neutralOwlPalettes, neutralOwlParam } from './src/sheet/neutral-owl-preview'
+import { herbariumPalette, herbariumPreviewPalette } from './src/sheet/herbarium'
 import { nightRpgLightPalette, nightRpgPalette } from './src/sheet/odyssey-preview'
 
 export default defineConfig(({ mode, command }) => ({
@@ -17,7 +18,7 @@ export default defineConfig(({ mode, command }) => ({
       tag: 'script',
       injectTo: 'head',
       children: `(() => {
-        let mode = 'light';
+        let preference = 'light';
         const query = new URLSearchParams(location.search);
         // Night RPG is the product theme. Development servers on other ports keep the previews opt-in.
         const localOdyssey = ${command === 'serve' && !server?.config.env.VITE_LOCAL_ODYSSEY_PORT ? 'false' : command === 'serve'
@@ -26,8 +27,9 @@ export default defineConfig(({ mode, command }) => ({
         if (localOdyssey) document.documentElement.dataset.odysseyDefault = 'night';
         try {
           const saved = localStorage.getItem('${colorModeKey}') ?? localStorage.getItem('${legacyGmColorModeKey}');
-          if (saved !== null) mode = saved === 'dark' ? 'dark' : 'light';
+          if (saved === 'dark' || saved === 'herbarium') preference = saved;
         } catch { /* Storage can be blocked; keep the default mode. */ }
+        const mode = preference === 'dark' ? 'dark' : 'light';
         let canvas = ${JSON.stringify({ light: paletteByMode.light.background, dark: paletteByMode.dark.background })}[mode];
         if (localOdyssey && !location.hash.startsWith('#gm-apresentacao')) canvas = mode === 'dark' ? '${nightRpgPalette.background}' : '${nightRpgLightPalette.background}';
         ${command === 'serve' ? `
@@ -35,6 +37,15 @@ export default defineConfig(({ mode, command }) => ({
           const candidate = new URLSearchParams(location.search).get('${neutralOwlParam}');
           canvas = candidates.find(([name]) => name === candidate)?.[1][mode] ?? canvas;
         ` : ''}
+        if (preference === 'herbarium') {
+          canvas = '${herbariumPalette.background}';
+          ${command === 'serve' ? `
+            const previews = ${JSON.stringify(Object.fromEntries(['parchment', 'earth'].map(name =>
+              [name, herbariumPreviewPalette('?herbarium=' + name).background])))};
+            if (Object.hasOwn(previews, query.get('herbarium'))) canvas = previews[query.get('herbarium')];
+          ` : ''}
+        }
+        document.documentElement.dataset.sheetTheme = preference;
         document.documentElement.dataset.colorMode = mode;
         document.documentElement.style.colorScheme = mode;
         document.documentElement.style.backgroundColor = canvas;

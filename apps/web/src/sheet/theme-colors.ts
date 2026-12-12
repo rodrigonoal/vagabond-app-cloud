@@ -1,4 +1,5 @@
 export type ColorMode = 'light' | 'dark'
+export type ThemePreference = ColorMode | 'herbarium'
 
 export const colorModeKey = 'vagabond-color-mode'
 export const legacyGmColorModeKey = 'vagabond-gm-color-mode'

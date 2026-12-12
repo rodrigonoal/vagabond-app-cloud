@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog'
 import { expectSheetExport, openSheetFiles } from './export'
 import { enableGmAccount } from './account-navigation'
+import { herbariumPalette } from '../../apps/web/src/sheet/herbarium'
 import { paletteByMode } from '../../apps/web/src/sheet/theme-colors'
 
 test('mantém o tema claro por padrão e sincroniza a escolha da ficha em outra aba', async ({ context, page }) => {
@@ -16,6 +17,8 @@ test('mantém o tema claro por padrão e sincroniza a escolha da ficha em outra 
   const dark = theme.getByRole('button', { name: 'Tema escuro', exact: true })
   await expect(light).toHaveAttribute('aria-pressed', 'true')
   await expect(dark).toHaveAttribute('aria-pressed', 'false')
+  const herbarium = theme.getByRole('button', { name: 'Tema Herbarium' })
+  await expect(herbarium).toHaveAttribute('aria-pressed', 'false')
   const other = await context.newPage()
   await other.goto('/#referencia')
   await expect(other.getByRole('heading', { name: 'Feitiços', level: 1 })).toBeVisible()
@@ -32,6 +35,13 @@ test('mantém o tema claro por padrão e sincroniza a escolha da ficha em outra 
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await page.getByRole('button', { name: 'Light mode', exact: true }).click()
   await expect(other.locator('html')).toHaveCSS('color-scheme', 'light')
+  await page.getByRole('button', { name: 'Herbarium mode', exact: true }).press('Enter')
+  await expect(other.locator('html')).toHaveAttribute('data-sheet-theme', 'herbarium')
+  await page.reload()
+  await expect(herbarium).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', herbariumPalette.background)
+  await light.click()
+  await expect(other.locator('html')).toHaveAttribute('data-sheet-theme', 'light')
   await page.reload()
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
 })
@@ -60,19 +70,22 @@ test('alternância no menu móvel persiste na Referência, na Mesa e na apresent
   await dark.click()
   await expect(dark).toHaveAttribute('aria-pressed', 'true')
   await expect(dark).toBeFocused()
-  for (const option of [light, dark]) {
+  const herbarium = drawer.getByRole('button', { name: 'Tema Herbarium' })
+  for (const option of [light, dark, herbarium]) {
     const box = (await option.boundingBox())!
     expect(box.height).toBeGreaterThanOrEqual(44)
     expect(box.width).toBeGreaterThanOrEqual(44)
   }
+  await herbarium.click()
+  await expect(herbarium).toHaveAttribute('aria-pressed', 'true')
   await drawer.getByRole('link', { name: 'Referência', exact: true }).click()
   await expect(drawer).toBeHidden()
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await expect(page.locator('html')).toHaveAttribute('data-sheet-theme', 'herbarium')
   await page.goto('/#gm-apresentacao/00112233445566778899aabb')
-  const presentationToggle = page.getByRole('button', { name: 'Tema escuro', exact: true })
+  const presentationToggle = page.getByRole('button', { name: 'Tema Herbarium', exact: true })
   await expect(presentationToggle).toHaveAttribute('aria-pressed', 'true')
-  const darkBackground = await page.locator('html').evaluate(root => getComputedStyle(root).backgroundColor)
-  await expect(page.locator('.gm-presentation')).toHaveCSS('background-color', darkBackground)
+  const selectedBackground = await page.locator('html').evaluate(root => getComputedStyle(root).backgroundColor)
+  await expect(page.locator('.gm-presentation')).toHaveCSS('background-color', selectedBackground)
   await page.getByRole('button', { name: 'Tema claro', exact: true }).click()
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
 })
@@ -135,3 +148,14 @@ for (const [layout, width, height] of [['desktop', 1440, 940], ['mobile', 390, 8
     await page.screenshot({ path: `docs/ui-review/${reviewCycle}-${layout}-light.png`, animations: 'disabled' })
   })
 }
+
+test('pinta Herbarium antes de montar a interface', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vagabond-color-mode', 'herbarium'))
+  await page.route(/\/(?:src\/main\.tsx|assets\/index-[^/]+\.js)(?:\?.*)?$/, route => route.abort())
+  await page.goto('/')
+  await expect(page.locator('.masthead')).toHaveCount(0)
+  await expect(page.locator('html')).toHaveAttribute('data-sheet-theme', 'herbarium')
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(201, 193, 179)')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', herbariumPalette.background)
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'light')
+})

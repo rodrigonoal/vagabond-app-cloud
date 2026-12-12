@@ -10,6 +10,7 @@ import './index.css'
 import './sheet/redesign.css'
 import './sheet/night-rpg.css'
 import { SheetTheme } from './sheet/theme'
+import { herbariumPalette, herbariumPreviewPalette } from './sheet/herbarium'
 import { gmPresentationId } from '@vagabond/domain/gm-presentation-route'
 import { colorMode, subscribeColorMode } from './sheet/color-mode'
 import { isNeutralOwlCandidate, neutralOwlCandidates, neutralOwlPalettes, neutralOwlParam } from './sheet/neutral-owl-preview'
@@ -37,18 +38,22 @@ const subscribeHash = (change: () => void) => {
 
 function LocalApplication({ App = DeferredApp, failed }: { App?: ComponentType; failed?: boolean }) {
   const route = useSyncExternalStore(subscribeHash, hash)
-  const mode = useSyncExternalStore(subscribeColorMode, colorMode)
+  const preference = useSyncExternalStore(subscribeColorMode, colorMode)
+  const mode = preference === 'dark' ? 'dark' : 'light'
   const [candidate, setCandidate] = useState<NeutralOwlCandidate | null>(() => {
     if (!import.meta.env.DEV) return null
     const value = new URLSearchParams(window.location.search).get(neutralOwlParam)
     return isNeutralOwlCandidate(value) ? value : null
   })
   const presentation = gmPresentationId(route)
-  const odysseyActive = odyssey && odyssey !== 'baseline'
-    && (mode === 'dark' || odyssey === 'night') && !showComponents && !isPresentationRoute(route) ? odyssey : null
-  const palette = odysseyActive ? odysseyActive === 'night' ? mode === 'dark' ? nightRpgPalette : nightRpgLightPalette : odysseyPalette
+  const activeCandidate = preference === 'herbarium' ? 'night' : odyssey
+  const odysseyActive = activeCandidate && activeCandidate !== 'baseline'
+    && (mode === 'dark' || activeCandidate === 'night') && !showComponents && !isPresentationRoute(route) ? activeCandidate : null
+  const palette = preference === 'herbarium'
+    ? import.meta.env.DEV ? herbariumPreviewPalette(location.search) : herbariumPalette
+    : odysseyActive ? odysseyActive === 'night' ? mode === 'dark' ? nightRpgPalette : nightRpgLightPalette : odysseyPalette
     : import.meta.env.DEV && !odyssey && candidate ? neutralOwlPalettes[candidate][mode] : undefined
-  return <SheetTheme mode={mode} palette={palette}>
+  return <SheetTheme mode={mode} preference={preference} palette={palette}>
     {showComponents && Showcase ? <Suspense fallback={null}><Showcase /></Suspense>
       : presentation ? <Suspense fallback={<main className="gm-view-status" role="status">Carregando apresentação…</main>}>
       <GmPresentation id={presentation} />

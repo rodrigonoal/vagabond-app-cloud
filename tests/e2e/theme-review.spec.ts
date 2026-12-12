@@ -16,13 +16,15 @@ const wizard: Decisions = {
   tracking: { hp: 4, mana: 1, luck: 4, fatigue: 1, currency: 100_000, counters: { study: 2 } },
 }
 
-async function openThemedSheet(page: Page, choices?: Decisions) {
-  await page.addInitScript((draft) => {
+async function openThemedSheet(page: Page, choices?: Decisions, theme: 'light' | 'herbarium' = 'light') {
+  await page.addInitScript(({ draft, theme }) => {
+    if (theme === 'herbarium') localStorage.setItem('vagabond-color-mode', theme)
     if (draft && !localStorage.getItem('vagabond-character-draft')) {
       localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: draft }))
     }
-  }, choices)
+  }, { draft: choices, theme })
   await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-sheet-theme', theme)
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
 }
 
@@ -69,10 +71,12 @@ const layouts = [
   { width: 320, height: 800, touch: true },
 ]
 
-for (const mode of ['light', 'dark'] as const) test(`mantém a leitura, o foco e os controles da referência em ${mode}`, async ({ page }) => {
+for (const mode of ['light', 'dark', 'herbarium'] as const) test(`mantém a leitura, o foco e os controles da referência em ${mode}`, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#referencia')
   if (mode === 'dark') await page.getByRole('button', { name: 'Tema escuro', exact: true }).press('Enter')
+
+  if (mode === 'herbarium') await page.getByRole('button', { name: 'Tema Herbarium', exact: true }).press('Enter')
 
   const search = page.getByRole('searchbox', { name: 'Buscar feitiços' })
   await expectContrast(search, 'borderTopColor')
@@ -95,7 +99,7 @@ for (const mode of ['light', 'dark'] as const) test(`mantém a leitura, o foco e
   await expectContrast(dialog.getByRole('heading', { level: 2 }).first())
 })
 
-for (const mode of ['light', 'dark'] as const) test(`anuncia e mantém legível o erro de acesso em ${mode}`, async ({ page }) => {
+for (const mode of ['light', 'dark', 'herbarium'] as const) test(`anuncia e mantém legível o erro de acesso em ${mode}`, async ({ page }) => {
   await page.addInitScript((mode) => localStorage.setItem('vagabond-color-mode', mode), mode)
   await page.route('**/api/v1/auth/**', (route) => {
     const path = new URL(route.request().url()).pathname
@@ -120,12 +124,12 @@ for (const mode of ['light', 'dark'] as const) test(`anuncia e mantém legível 
   await expect(submit).toBeEnabled()
 })
 
-for (const { width, height, touch } of layouts) {
-  test.describe(`revisão clara a ${width} px`, () => {
+for (const mode of ['light', 'herbarium'] as const) for (const { width, height, touch } of layouts) {
+  test.describe(`revisão em ${mode} a ${width} px`, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', actionTimeout: 8000 })
 
     test('ficha de criação, listas de seleção, exportação e confirmação', async ({ page }, info) => {
-      await openThemedSheet(page, buyer)
+      await openThemedSheet(page, buyer, mode)
       await expectContrast(page.locator('#creation-status'))
       await capture(page, info, 'criacao')
 
@@ -177,7 +181,7 @@ for (const { width, height, touch } of layouts) {
     })
 
     test('jogo, recursos, descrições, progressão, calculadora e loja', async ({ page }, info) => {
-      await openThemedSheet(page, wizard)
+      await openThemedSheet(page, wizard, mode)
       await expect(page.locator('.character-heading-play')).toBeVisible()
       await expectContrast(page.locator('.metric-mana dd'))
       await expectContrast(page.locator('.speed-grid dt').first())
@@ -286,6 +290,11 @@ for (const { width, height, touch } of layouts) {
       await capture(page, info, 'loja-sem-resultados')
       await shop.getByRole('button', { name: 'Concluir' }).click()
       await expect(shop).toBeHidden()
+      await page.getByRole('button', { name: 'Rolador de dados', exact: true }).click()
+      const roller = page.getByRole('dialog', { name: 'Rolar dados' })
+      await expectContrast(roller.getByRole('button', { name: 'Rolar dados' }))
+      await capture(page, info, 'rolador')
+      await page.keyboard.press('Escape')
 
       await page.evaluate((choices) => {
         localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
@@ -299,7 +308,7 @@ for (const { width, height, touch } of layouts) {
     })
 
     test('guia, seis catálogos, filtros, ajuda de regras e página sobre', async ({ page }, info) => {
-      await openThemedSheet(page)
+      await openThemedSheet(page, undefined, mode)
       const go = async (name: string) => {
         if (touch) await page.getByRole('button', { name: /^(Abrir menu|Open menu)$/ }).click()
         const navigation = page.getByRole('navigation', { name: /^(Navegação principal|Main navigation)$/ })

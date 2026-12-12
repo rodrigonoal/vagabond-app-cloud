@@ -1,18 +1,18 @@
 import { colorModeKey, legacyGmColorModeKey } from './theme-colors'
-import type { ColorMode } from './theme-colors'
+import type { ThemePreference } from './theme-colors'
 
 const changed = 'vagabond-color-mode-change'
-let memory: ColorMode | undefined
+let memory: ThemePreference | undefined
 
-function colorMode(): ColorMode {
+function colorMode(): ThemePreference {
   if (memory) return memory
   try {
     const saved = localStorage.getItem(colorModeKey) ?? localStorage.getItem(legacyGmColorModeKey)
-    return saved === 'dark' ? 'dark' : 'light'
+    return saved === 'dark' || saved === 'herbarium' ? saved : 'light'
   } catch { return 'light' }
 }
 
-export function setColorMode(mode: ColorMode) {
+export function setColorMode(mode: ThemePreference) {
   if (mode === colorMode()) return
   try { localStorage.setItem(colorModeKey, mode); memory = undefined }
   catch (error) {

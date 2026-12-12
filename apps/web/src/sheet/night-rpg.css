@@ -820,6 +820,15 @@
   --c-armor: #4D5E6B;
   --c-fatigue: #6D583C;
 }
+[data-night-rpg][data-sheet-theme='herbarium'] {
+  --c-might: var(--metricHp);
+  --c-mana: var(--metricMana);
+  --c-reason: var(--metricStudy);
+  --c-luck: #34590e;
+  --c-fatigue: #5f4c33;
+  --skill-open: #59646b;
+  --skill-divider: var(--rule);
+}
 [data-night-rpg], [data-night-rpg][data-color-mode='light'] {
   --res-hp: var(--c-might);
   --res-mana: var(--c-mana);
