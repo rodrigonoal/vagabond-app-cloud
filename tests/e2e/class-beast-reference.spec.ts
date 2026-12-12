@@ -1,6 +1,6 @@
 import { expectChoice, selectChoice, withSelectionOptions } from './selection'
 import { expect, test } from '@playwright/test';
-import { openCatalog, openCreationShop, shopItem } from './catalog';
+import { catalogEntry, catalogTrigger, inspectCatalogEntry, openCatalog, openCreationShop, shopItem } from './catalog';
 
 test.describe('seletores por toque', () => {
 	test.use({
@@ -16,38 +16,26 @@ test.describe('seletores por toque', () => {
 		const editableFocus = page.locator(
 			'input:focus, textarea:focus, [contenteditable=true]:focus',
 		);
-		const ancestry = page.getByRole('combobox', {
-			name: 'Ancestralidade',
-			exact: true,
-		});
+		const ancestry = catalogTrigger(page, 'ancestry');
 		await ancestry.tap();
 		await expect(editableFocus).toHaveCount(0);
-		await page.getByRole('option', { name: /^Draconato/ }).tap();
+		await catalogEntry(page.getByRole('dialog', { name: 'Ancestralidade' }), 'draken').locator('.reference-card-choose').tap();
 		await expect(ancestry).toHaveText('Draconato');
-		await expect(
-			page.getByRole('combobox', { name: 'Elemento dracônico' }),
-		).toBeVisible();
+		await expect(page.getByRole('combobox', { name: 'Elemento dracônico' })).toBeVisible();
 
-		const heroClass = page.getByRole('combobox', {
-			name: 'Classe',
-			exact: true,
-		});
+		const heroClass = catalogTrigger(page, 'heroClass');
 		await heroClass.tap();
 		await expect(editableFocus).toHaveCount(0);
-		await page.getByRole('option', { name: /^Druida/ }).tap();
+		await catalogEntry(page.getByRole('dialog', { name: 'Classe' }), 'druid').locator('.reference-card-choose').tap();
 		await expect(heroClass).toHaveText('Druida');
-		await expect(
-			page.getByRole('combobox', { name: 'Pacote inicial', exact: true }),
-		).toHaveClass(/MuiSelect-select/);
+		await expect(catalogTrigger(page, 'pack')).toBeVisible();
 
-		const difficulty = page
-			.locator('#class-help')
-			.getByRole('img', { name: 'Dificuldade de jogar · 3 de 5' });
+		const druid = await inspectCatalogEntry(page, 'heroClass', 'druid');
+		const difficulty = druid.getByRole('img', { name: 'Dificuldade de jogar · 3 de 5' });
 		await difficulty.tap();
-		await expect(page.getByRole('tooltip')).toHaveText(
-			'Dificuldade de jogar',
-		);
+		await expect(page.getByRole('tooltip')).toHaveText('Dificuldade de jogar');
 		await difficulty.tap();
+		await page.keyboard.press('Escape');
 
 		const shop = await openCreationShop(page);
 		await expect(shop.getByRole('searchbox')).toBeVisible();
@@ -91,55 +79,23 @@ test('coloca equipamento antes de combate e identifica o estilo das classes ao e
 		page.getByRole('navigation', { name: 'Seções da ficha' }),
 	).toHaveCount(0);
 
-	await openCatalog(page, 'heroClass');
-	const fighter = page
-		.getByRole('option')
-		.and(page.locator('[data-option-id="fighter"]'));
-	await expect(
-		fighter.getByRole('img', { name: 'Treino em Armas Brancas' }),
-	).toBeVisible();
-	await expect(
-		fighter.getByRole('img', { name: 'Treino em Pontaria' }),
-	).toBeVisible();
-	await expect(fighter.getByRole('img').nth(0)).toHaveAccessibleName(
-		'Treino em Armas Brancas',
-	);
-	await expect(fighter.getByRole('img').nth(1)).toHaveAccessibleName(
-		'Treino em Pontaria',
-	);
-	await expect(fighter.getByRole('img', { name: 'Conjurador' })).toHaveCount(
-		0,
-	);
-	const difficulty = fighter.getByRole('img', {
-		name: 'Dificuldade de jogar · 1 de 5',
-	});
-	await expect(
-		fighter.getByText('Dificuldade de jogar', { exact: false }),
-	).toHaveCount(0);
+	const classes = await openCatalog(page, 'heroClass');
+	const fighter = catalogEntry(classes, 'fighter');
+	const fighterCategories = fighter.locator('.reference-card-read').getByRole('img');
+	await expect(fighterCategories.nth(0)).toHaveAccessibleName('Treino em Armas Brancas');
+	await expect(fighterCategories.nth(1)).toHaveAccessibleName('Treino em Pontaria');
+	await expect(fighterCategories.filter({ hasText: 'Conjurador' })).toHaveCount(0);
+	const difficulty = fighter.getByRole('img', { name: 'Dificuldade de jogar · 1 de 5' });
 	await expect(difficulty).not.toHaveAttribute('title');
-	const rogue = page.locator('[data-option-id="rogue"]').getByRole('img');
+	const rogue = catalogEntry(classes, 'rogue').locator('.reference-card-read').getByRole('img');
 	await expect(rogue.nth(0)).toHaveAccessibleName('Treino em Acuidade');
 	await expect(rogue.nth(1)).toHaveAccessibleName('Treino em Pontaria');
-	await expect(
-		page
-			.locator('[data-option-id="alchemist"]')
-			.getByRole('img', { name: 'Treino em Ofício' }),
-	).toBeVisible();
-	await expect(
-		page
-			.locator('[data-option-id="pugilist"]')
-			.getByRole('img', { name: 'Treino em Briga' }),
-	).toBeVisible();
-	const druid = page
-		.getByRole('option')
-		.and(page.locator('[data-option-id="druid"]'));
+	await expect(catalogEntry(classes, 'alchemist').getByRole('img', { name: 'Treino em Ofício' })).toBeVisible();
+	await expect(catalogEntry(classes, 'pugilist').getByRole('img', { name: 'Treino em Briga' })).toBeVisible();
+	const druid = catalogEntry(classes, 'druid');
 	await expect(druid.getByRole('img', { name: 'Conjurador' })).toBeVisible();
-	await druid.click();
-	await expect(
-		page
-			.locator('#class-help')
-			.getByRole('img', { name: 'Dificuldade de jogar · 3 de 5' }),
-	).toBeVisible();
+	await druid.locator('.reference-card-choose').click();
+	await expect(catalogTrigger(page, 'heroClass')).toHaveText('Druida');
 });
 
 test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
@@ -151,12 +107,11 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 		.filter({
 			has: page.getByRole('heading', { name: 'Vanguarda', exact: true }),
 		});
-	await expect(vanguard.getByRole('img').nth(0)).toHaveAccessibleName(
-		'Treino em Armas Brancas',
-	);
-	await expect(vanguard.getByRole('img').nth(1)).toHaveAccessibleName(
-		'Treino em Briga',
-	);
+	await vanguard.getByRole('button', { name: 'Ver classe Vanguarda' }).click();
+	const vanguardDetail = page.getByRole('dialog', { name: 'Vanguarda' });
+	await expect(vanguardDetail.locator('.reference-detail-markers')).toContainText('Treino em Armas Brancas');
+	await expect(vanguardDetail.locator('.reference-detail-markers')).toContainText('Treino em Briga');
+	await page.keyboard.press('Escape');
 	const wizard = cards
 		.getByRole('listitem')
 		.filter({
@@ -169,18 +124,11 @@ test('consulta a progressão de classe sem mudar a ficha', async ({ page }) => {
 		'help',
 	);
 	await expect(page.getByRole('tooltip')).toHaveText('Dificuldade de jogar');
-	await expect(wizard.getByRole('img').nth(0)).toHaveAccessibleName(
-		'Conjurador',
-	);
-	await expect(wizard.getByRole('img').nth(1)).toHaveAccessibleName(
-		'Treino em Ofício',
-	);
-	await expect(
-		cards
-			.getByRole('listitem')
-			.filter({ hasText: 'Druida' })
-			.getByRole('img', { name: 'Conjurador' }),
-	).toBeVisible();
+	await wizard.getByRole('button', { name: 'Ver classe Mago' }).click();
+	const wizardDetail = page.getByRole('dialog', { name: 'Mago' });
+	await expect(wizardDetail.locator('.reference-detail-markers')).toContainText('Conjurador');
+	await expect(wizardDetail.locator('.reference-detail-markers')).toContainText('Treino em Ofício');
+	await page.keyboard.press('Escape');
 	await cards.getByRole('button', { name: 'Ver classe Druida' }).click();
 	const detail = page.getByRole('dialog', { name: 'Druida' });
 	await expect(
@@ -243,32 +191,17 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	const hitDice = page.getByRole('combobox', { name: 'Dados de Vida' });
 	await expectChoice(hitDice, '');
 	const cards = page.getByRole('list', { name: 'Bestiário', exact: true });
-	const markers = (name: string) =>
-		cards
-			.getByRole('listitem')
-			.filter({ has: page.getByRole('heading', { name, exact: true }) })
-			.getByRole('img');
-	const owl = markers('Coruja');
-	await expect(owl.nth(0)).toHaveAccessibleName('Voo · 24 m');
-	await expect(owl.nth(1)).toHaveAccessibleName('Visão no escuro');
-	await expect(owl.nth(2)).toHaveAccessibleName('Ágil');
-	await expect(owl).toHaveCount(3);
-	await expect(markers('Almiraj').filter({ has: page.locator('svg.lucide-rabbit') })).toHaveAccessibleName('Ágil');
-	await expect(markers('Cavalo de Montaria').filter({ has: page.locator('svg.lucide-rabbit') })).toHaveCount(0);
-	await expect(markers('Enguia Elétrica').nth(0)).toHaveAccessibleName(
-		'Natação · 12 m',
-	);
-	await expect(
-		page.getByRole('button', { name: 'Ver ficha de Coruja' }),
-	).toHaveAccessibleDescription(/Voo · 24 m.*Visão no escuro/);
-	await expect(markers('Naja').first()).toHaveAccessibleName(
-		'Ataque venenoso',
-	);
-	await expect(
-		markers('Morcego').and(
-			page.getByRole('img', { name: 'Ataque venenoso' }),
-		),
-	).toHaveCount(0);
+	const expectMarkers = async (name: string, labels: string[]) => {
+		await cards.getByRole('button', { name: 'Ver ficha de ' + name, exact: true }).click();
+		const detail = page.getByRole('dialog', { name, exact: true });
+		const markers = detail.locator('.reference-detail-markers');
+		for (const label of labels) await expect(markers.getByText(label, { exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+	};
+	await expectMarkers('Coruja', ['Voo · 24 m', 'Visão no escuro', 'Ágil']);
+	await expectMarkers('Almiraj', ['Ágil']);
+	await expectMarkers('Enguia Elétrica', ['Natação · 12 m']);
+	await expectMarkers('Naja', ['Ataque venenoso']);
 	const mastodon = page.getByRole('button', {
 		name: 'Ver ficha de Mastodonte',
 	});
@@ -304,20 +237,10 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	await expect(
 		cards.getByRole('heading', { name: 'Aranha Gigante', exact: true }),
 	).toHaveCount(0);
-	await expect(markers('Cavalo de Montaria').nth(1)).toHaveAccessibleName(
-		'Porte de montaria para um ser Médio',
-	);
-	await expect(markers('Lobo')).toHaveCount(1);
-	await expect(markers('Lobo').first()).toHaveAccessibleName('Caça em grupo');
+	await expectMarkers('Cavalo de Montaria', ['Porte de montaria para um ser Médio']);
+	await expectMarkers('Lobo', ['Caça em grupo']);
 	await selectChoice(hitDice, '3');
-	const crocodile = markers('Crocodilo');
-	await expect(crocodile.nth(0)).toHaveAccessibleName('Natação · 12 m');
-	await expect(crocodile.nth(1)).toHaveAccessibleName(
-		'Pode deixar o alvo Contido',
-	);
-	await expect(crocodile.nth(2)).toHaveAccessibleName(
-		'Porte de montaria para um ser Médio',
-	);
+	await expectMarkers('Crocodilo', ['Natação · 12 m', 'Pode deixar o alvo Contido', 'Porte de montaria para um ser Médio']);
 	await beastSearch.fill('montaria');
 	await expect(
 		cards.getByRole('heading', {
@@ -334,15 +257,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 			exact: true,
 		}),
 	).toHaveCount(0);
-	const spider = markers('Aranha Gigante');
-	await expect(spider.nth(0)).toHaveAccessibleName(
-		'Escalada e aderência · 14 m',
-	);
-	await expect(spider.nth(1)).toHaveAccessibleName('Teias');
-	await expect(spider.nth(2)).toHaveAccessibleName('Ataque venenoso');
-	await expect(spider.nth(3)).toHaveAccessibleName(
-		'Porte de montaria para um ser Médio',
-	);
+	await expectMarkers('Aranha Gigante', ['Escalada e aderência · 14 m', 'Teias', 'Ataque venenoso', 'Porte de montaria para um ser Médio']);
 	expect(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= window.innerWidth,

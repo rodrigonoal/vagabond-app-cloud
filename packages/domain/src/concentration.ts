@@ -61,12 +61,19 @@ export function spellConcentrationLimit(sheet: Character) {
   return sheet.heroClass?.id === 'wizard' ? 1 + Math.floor((sheet.level + 2) / 4) : 1
 }
 
+export const isSpellFocus = (id: string) => concentrationEntry(id)?.kind === 'spell'
+
 export function planConcentration(sheet: Character, active: readonly string[], id: string) {
   if (concentrationBlocker(sheet, id)) return { next: undefined, replaces: false }
   if (active.includes(id)) return { next: active, replaces: false }
   const limit = spellConcentrationLimit(sheet)
-  const canCombine = limit > 1 && concentrationEntry(id)?.kind === 'spell'
-    && active.every((entry) => concentrationEntry(entry)?.kind === 'spell')
-  if (canCombine && active.length >= limit) return { next: undefined, replaces: false }
-  return { next: canCombine ? [...active, id] : [id], replaces: !canCombine && active.length > 0 }
+  if (limit === 1) return { next: [id], replaces: active.length > 0 }
+
+  if (isSpellFocus(id)) {
+    if (active.filter(isSpellFocus).length >= limit) return { next: undefined, replaces: false }
+    return { next: [...active, id], replaces: false }
+  }
+
+  const spells = active.filter(isSpellFocus)
+  return { next: [...spells, id], replaces: spells.length !== active.length }
 }

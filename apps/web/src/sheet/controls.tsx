@@ -13,7 +13,6 @@ import type { DiceExpression } from '@vagabond/rulebook/roll-dice'
 import { useT } from './language'
 import { MechanicalParagraphs } from './MechanicalText'
 import { HelperText } from './HelperText'
-import { nightRpgPreview } from './night-rpg-preview'
 import { usePlayPanelGrip } from './PlayDesktopGrid'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 
@@ -158,7 +157,7 @@ export function Section({ id, title, icon, lead, children, complete, active }: {
   const grip = usePlayPanelGrip(id)
   const completionId = complete ? `${id}-complete` : undefined
   const DefaultIcon = sectionIcons[id]
-  const headingIcon = nightRpgPreview ? icon ?? (DefaultIcon && <DefaultIcon className="section-icon" size={19} aria-hidden="true" />) : undefined
+  const headingIcon = icon ?? (DefaultIcon && <DefaultIcon className="section-icon" size={19} aria-hidden="true" />)
   return <Paper component="section" elevation={0} className="sheet-section" id={id} aria-labelledby={`${id}-heading`}
     data-active-effect={active || undefined} data-complete={complete}>
     <div className="section-heading">
@@ -178,8 +177,8 @@ export function EditorSection({ issues, blocked, ...props }: Omit<ComponentProps
   return <Section {...props} complete={!blocked && !issues.some(({ area }) => area === props.id)} />
 }
 
-export function SectionJump({ label, links, updateLocation = true }: {
-  label: string; links: readonly (readonly string[])[]; updateLocation?: boolean
+export function SectionJump({ label, links, updateLocation = true, renderLink }: {
+  label: string; links: readonly (readonly string[])[]; updateLocation?: boolean; renderLink?: (id: string, label: string) => ReactNode
 }) {
   return <ChoiceField className="field section-jump" label={<span className="sr-only">{label}</span>}>
     <Selection value="" onChange={(id) => {
@@ -193,7 +192,7 @@ export function SectionJump({ label, links, updateLocation = true }: {
       section.scrollIntoView()
     }}>
       <ChoiceOption value="" disabled>{label}…</ChoiceOption>
-      {links.map(([id, name]) => <ChoiceOption key={id} value={id}>{name}</ChoiceOption>)}
+      {links.map(([id, name]) => <ChoiceOption key={id} value={id} label={name}>{renderLink?.(id, name) ?? name}</ChoiceOption>)}
     </Selection>
   </ChoiceField>
 }

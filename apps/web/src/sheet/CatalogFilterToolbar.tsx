@@ -5,7 +5,7 @@ import { useT } from './language'
 import type { RuleMarker } from './RuleMarker'
 import { RuleMarkers } from './RuleMarker'
 
-export type FilterGroupOptions = { id: string; label: string; options: { marker: RuleMarker; count: number }[] }
+type FilterGroupOptions = { id: string; label: string; options: { marker: RuleMarker; count: number }[] }
 
 /** Inside a labelled group the shared wording ("Dano: ", "Treino em") is redundant; the filter still matches the full label. */
 const shortLabel = (label: string) => label.replace(/^(Dano|Damage): |^Treino em | training$/i, '')

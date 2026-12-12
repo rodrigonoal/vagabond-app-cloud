@@ -1,10 +1,7 @@
 import { BowArrow, FlaskRound, HandFist, Sparkles, Sword } from 'lucide-react'
 import type { HeroClass } from '@vagabond/rulebook/people'
-import { classHelp } from '@vagabond/rulebook/people-help'
 import { useLanguage, useT } from './language'
 import { classIdentityMarker, Dagger } from './identity-icons'
-import { nightRpgPreview } from './night-rpg-preview'
-import { RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { HelperText } from './HelperText'
 
@@ -16,7 +13,7 @@ export function useClassMarkers() {
   const language = useLanguage()
   return (entry: HeroClass) => {
     const { casting, trainings } = entry
-    const identity = nightRpgPreview && classIdentityMarker(entry, language)
+    const identity = classIdentityMarker(entry, language)
     const markers: RuleMarker[] = identity ? [identity] : []
     if (trainings.includes('melee')) markers.push({ icon: archetypeIcons.melee, tone: 'melee', label: t('Treino em Armas Brancas', 'Melee training') })
     if (trainings.includes('finesse')) markers.push({ icon: archetypeIcons.finesse, tone: 'finesse', label: t('Treino em Acuidade', 'Finesse training') })
@@ -36,12 +33,4 @@ export function Complexity({ value }: { value: number }) {
       {[1, 2, 3, 4, 5].map((step) => <span key={step} data-filled={step <= value} />)}
     </span>
   </span></HelperText>
-}
-
-export function ClassIndicators({ entry }: { entry: HeroClass }) {
-  const markersFor = useClassMarkers()
-  return <span className="class-indicators">
-    <RuleMarkers markers={markersFor(entry)} />
-    <Complexity value={classHelp[entry.id].complexity} />
-  </span>
 }

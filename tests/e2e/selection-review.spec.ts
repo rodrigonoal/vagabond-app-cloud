@@ -5,7 +5,7 @@ import { closeNavigation } from './account-navigation'
 import { expectChoice, selectChoice, selectionOptions } from './selection'
 
 const reviewDir = process.env.VAGABOND_SELECTION_REVIEW
-const route = '/?odyssey=night#ficha'
+const route = '/#ficha'
 
 async function capture(page: Page, name: string) {
   if (reviewDir) await page.screenshot({ path: join(reviewDir, `${name}.png`), animations: 'disabled' })
@@ -81,26 +81,21 @@ for (const { layout, width, height, touch, english, mode } of [
       await calculator.click()
       const dialog = page.getByRole('dialog', { name: localized('Calculadora de Magia', 'Spell Calculator') })
       await dialog.getByRole('checkbox', { name: localized('Incluir feitiços do Arquimago', 'Include Archwizard spells') }).check()
-      const search = dialog.getByRole('combobox', { name: localized('Feitiço', 'Spell'), exact: true })
-      if (touch) await search.tap()
-      else await search.click()
-      const listbox = page.getByRole('listbox')
-      await expect(listbox).toBeVisible()
-      expect(await listbox.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true)
+      const search = dialog.getByRole('searchbox', { name: localized('Buscar feitiços', 'Search spells') })
+      const list = dialog.locator('.casting-spell-list')
+      await expect(list.getByRole('button')).toHaveCount(5)
+      await expect(dialog.getByRole('button', { name: localized('Próximos feitiços', 'Next spells') })).toBeVisible()
       if (layout === 'tablet') await capture(page, 'tablet-dark-long-list')
       if (layout === 'mobile') await page.setViewportSize({ width, height: 430 })
       await search.fill(localized('congelar', 'freeze'))
-      const match = page.getByRole('option').and(page.locator('[data-option-id="freeze"]'))
+      const match = list.locator('[data-spell-id=freeze]')
       await expect(match).toBeVisible()
       await expect(match.locator('.rule-markers svg')).not.toHaveCount(0)
-      const viewport = page.viewportSize()!
-      const box = (await listbox.boundingBox())!
-      expect(box.x).toBeGreaterThanOrEqual(0)
-      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
       await capture(page, `${layout}-${mode}-search-dialog`)
-      await search.press('ArrowDown')
-      await search.press('Enter')
-      await expectChoice(search, 'freeze')
+      await search.press('Tab')
+      await expect(match).toBeFocused()
+      await match.press('Enter')
+      await expect(match).toHaveAttribute('aria-pressed', 'true')
       await expect(dialog).toBeVisible()
     })
   })

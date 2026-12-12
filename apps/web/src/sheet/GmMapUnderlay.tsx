@@ -13,7 +13,7 @@ const formats = ['image/png', 'image/jpeg', 'image/webp']
 const maxFileSize = 20 * 1024 * 1024
 const arrows: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 
-export const mapCells = (value: number) => `calc(var(--gm-cell) * ${value})`
+const mapCells = (value: number) => `calc(var(--gm-cell) * ${value})`
 const scaled = (length: number, scale: number) => length * scale / 100
 
 async function encodeInWorker(request: MapPreviewRequest, signal: AbortSignal) {

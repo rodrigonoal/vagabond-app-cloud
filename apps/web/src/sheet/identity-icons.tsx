@@ -36,7 +36,7 @@ export const Dagger = createLucideIcon('Dagger', [
 ])
 
 /** One identity glyph per class, distinct from every ancestry symbol. Jester is an app extension outside the matrix. */
-export const classIdentityIcons: Partial<Record<string, LucideIcon>> = {
+const classIdentityIcons: Partial<Record<string, LucideIcon>> = {
   alchemist: FlaskConical, barbarian: Axe, bard: Music, dancer: Dancer, druid: TreePine, fighter: Swords,
   gunslinger: Flintlock, hunter: Crosshair, luminary: Sun, magus: ArcaneSword, merchant: HandCoins, pugilist: HandFist,
   revelator: Flag, rogue: Dagger, sorcerer: LoaderPinwheel, vanguard: Castle, witch: MoonStar, wizard: BookMarked,
@@ -56,12 +56,12 @@ export function classIdentityMarker(entry: HeroClass, language: Language): RuleM
   return icon && { icon, tone: 'class-identity', color: classColors[entry.id], label: displayName(language, entry), lead: true }
 }
 
-export const functionCategoryIcons: Record<FunctionCategory, LucideIcon> = {
+const functionCategoryIcons: Record<FunctionCategory, LucideIcon> = {
   destruction: Bomb, control: Link, protection: ShieldHalf, restoration: HeartPulse, enhancement: ChevronsUp,
   utility: Hand, transformation: Shapes, influence: VenetianMask, creation: CircleDotDashed, mobility: Route,
 }
 
-export const functionCategoryNames: Record<FunctionCategory, readonly [string, string]> = {
+const functionCategoryNames: Record<FunctionCategory, readonly [string, string]> = {
   destruction: ['Destruição', 'Destruction'], control: ['Controle', 'Control'], protection: ['Proteção', 'Protection'],
   restoration: ['Restauração', 'Restoration'], enhancement: ['Fortalecimento', 'Enhancement'],
   utility: ['Utilidade e manipulação', 'Utility & Manipulation'], transformation: ['Transformação', 'Transformation'],

@@ -88,6 +88,7 @@ export function spellForCalculator(sheet: Character, id: string) {
 export function castingOptions(sheet: Character, spellId: string, delivery: DeliveryId, mode: SpellMode) {
   const spell = spellForCalculator(sheet, spellId)
   const delayed = delivery === 'imbue' || delivery === 'glyph'
+  const damage = !!spell?.entry.damageBase && (mode !== 'effect' || spellId === 'missile')
   const { level, heroClass } = sheet
   const isWizard = heroClass?.id === 'wizard'
   const isRevelator = heroClass?.id === 'revelator'
@@ -103,7 +104,9 @@ export function castingOptions(sheet: Character, spellId: string, delivery: Deli
   return {
     spell,
     delayed,
-    damage: Boolean(spell?.entry.damageBase && (mode !== 'effect' || spellId === 'missile')),
+    damage,
+    // Damage amplification is a separate purchase from enlarging a delivery or adding targets (Alpha 5, p. 91).
+    damageUpcast: damage && canUpcast,
     deliveryUpcast: canUpcast ? deliveryIncrement[delivery] : undefined,
     effect,
     isSorcerer,
@@ -134,6 +137,8 @@ function price({ base, deliveryUpcast, discount, damage, effect, both, limit, ma
   }
 }
 
+export const tempoSpeedFeet = (upcast: number) => 5 * (1 + upcast)
+
 export function spellDamageExplodesOnOne(sheet: Pick<Character, 'countPerk'>) {
   return sheet.countPerk('vehement-magic') > 0
 }
@@ -159,7 +164,7 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
     || mode !== 'effect' && !damage
     || deliverySteps > 0 && !choices.deliveryUpcast
     || (lineWidthSteps > 0 || lineHeightSteps > 0) && (delivery !== 'line' || !choices.deliveryUpcast)
-    || damageSteps > 0 && (!damage || spell.archwizard)
+    || damageSteps > 0 && !choices.damageUpcast
     || effectSteps > 0 && effect !== 'linear' && effect !== 'push' && effect !== 'enchant'
     || pushDistanceSteps > 0 && effect !== 'push'
     || enchantedItems.some((count) => count > 0)
@@ -218,6 +223,7 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
     damageDice: damage ? {
       count: 1 + damageSteps,
       sides: damageSides,
+      ...(sheet.gear.relicSpellDamage && { bonus: sheet.gear.relicSpellDamage }),
       explodesOnOne: spellDamageExplodesOnOne(sheet),
     } : undefined,
     wardReaction: wardReaction ? { mana: wardReaction, missingMana: Math.max(0, wardReaction - currentMana) } : undefined,

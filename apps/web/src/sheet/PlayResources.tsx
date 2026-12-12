@@ -66,7 +66,10 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
         return <div key={id} className={`play-metric metric-${id}`} data-editable={editable && confirmSteps || undefined}>
           <dt><Icon size={16} aria-hidden="true" />{id === 'fatigue' && !confirmSteps
             ? <HelperText text={fatigueHelp} toggle><button type="button" className="play-metric-help">{label}</button></HelperText>
-            : label}</dt>
+            : id === 'armor' && tracking?.localSpellEffects?.ward?.target === 'self'
+              ? <HelperText text={t('Escudo Arcano · +1 de Armadura', 'Ward · +1 Armor')} toggle>
+                <button type="button" className="play-metric-help">{label}</button>
+              </HelperText> : label}</dt>
           <dd>
             <span id={valueId} aria-live={editable && !confirmSteps ? 'polite' : undefined}>{value ?? '—'}{limit != null && <> <span className="resource-cap">/ {limit}</span></>}</span>
             {editable && confirmSteps && <button type="button" className="play-metric-edit" aria-haspopup="dialog" aria-describedby={valueId}
@@ -124,8 +127,8 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
   </Section>
 }
 
-export function ResourceEditor({ title, initial, limit, hint, onClose, onSave, confirmSteps }: {
-  title: string; initial: number; limit?: number; hint?: string; confirmSteps?: boolean; onClose: () => void; onSave: (value: number) => void
+export function ResourceEditor({ title, initial, limit, hint, onClose, onSave, confirmSteps, inline }: {
+  title: string; initial: number; limit?: number; hint?: string; confirmSteps?: boolean; inline?: boolean; onClose: () => void; onSave: (value: number) => void
 }) {
   const t = useT()
   const [value, setValue] = useState(String(initial))
@@ -134,8 +137,7 @@ export function ResourceEditor({ title, initial, limit, hint, onClose, onSave, c
   const maximum = limit ?? Number.MAX_SAFE_INTEGER
   const valid = (next: number) => Number.isSafeInteger(next) && next >= 0 && next <= Math.max(initial, maximum)
   const canSave = value !== '' && valid(amount) && amount !== initial
-  return <PlayDialog title={title} open onClose={onClose}>
-    <form className="play-resource-form" noValidate onSubmit={(event) => {
+  const form = <form className="play-resource-form" noValidate onSubmit={(event) => {
       event.preventDefault()
       if (canSave) {
         onSave(amount)
@@ -152,5 +154,5 @@ export function ResourceEditor({ title, initial, limit, hint, onClose, onSave, c
       {hint && <p className="quiet">{hint}</p>}
       <Button type="submit" variant="contained" disabled={!canSave}>{t('Salvar', 'Save')}</Button>
     </form>
-  </PlayDialog>
+  return inline ? form : <PlayDialog title={title} open onClose={onClose}>{form}</PlayDialog>
 }

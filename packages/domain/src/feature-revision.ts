@@ -23,7 +23,7 @@ const levelNumber = (value: unknown): value is number => natural(value) && value
 const perkValue = (value: unknown): value is PerkDecision => isRecord(value) && token(value.id)
   && (value.variant === undefined || token(value.variant)) && (value.skill === undefined || token(value.skill))
 
-export const isPerkLocation = (location: FeatureLocation) => location.kind === 'perk' || location.kind === 'advance-style'
+const isPerkLocation = (location: FeatureLocation) => location.kind === 'perk' || location.kind === 'advance-style'
 
 function isLocation(value: unknown): value is FeatureLocation {
   if (!isRecord(value)) return false

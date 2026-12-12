@@ -9,6 +9,7 @@ import { contains } from './controls'
 import { useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { GuideStart } from './GuideStart'
+import { GuideRuleText, guideChapterStyle } from './GuidePresentation'
 import { PlayerGuide } from './PlayerGuide'
 import { followGmLibraryEntry, gmLibraryHref, gmLibraryPages } from './reference-routes'
 
@@ -26,7 +27,7 @@ function Topic({ topic, open }: { topic: GmGuideTopic; open: boolean }) {
   return <details className="reference guide-topic" id={`${gmLibraryPages.guide}/${topic.id}`} open={open}>
     <summary>{titleCase(topic.title[index], index === 1)}</summary>
     <div className="guide-text">
-      {topic.paragraphs.map((paragraph, line) => <p key={line}><MechanicalText text={paragraph[index]} /></p>)}
+      {topic.paragraphs.map((paragraph, line) => <GuideRuleText key={line} paragraph={paragraph[index]} english={index === 1} />)}
       {staticContent.map((table) => <table className="rule-table" key={table.id}>
         <caption>{table.title[index]}</caption>
         <thead><tr><th scope="col">{t('Consulta', 'Reference')}</th></tr></thead>
@@ -35,7 +36,7 @@ function Topic({ topic, open }: { topic: GmGuideTopic; open: boolean }) {
       {(linked.length > 0 || external.length > 0) && <ul className="gm-library-links">
         {linked.map((table) => <li key={table.id}><a href={gmLibraryHref('tables', table.id)} onClick={followGmLibraryEntry}>{titleCase(table.title[index], index === 1)} · {table.mode === 'cards'
           ? t('Baralho', 'Deck') : table.dice}</a></li>)}
-        {external.map(({ href, label }) => <li key={href}><a href={href}>{label[index]}</a></li>)}
+        {external.map(({ href, label }) => <li key={href}><a href={href} style={guideChapterStyle(href.slice(1))}>{label[index]}</a></li>)}
       </ul>}
       <BookPages pages={topic.pages} />
     </div>
@@ -67,7 +68,6 @@ export default function GmGuideLibrary({ hidden, entry }: { hidden: boolean; ent
       const id = `${gmLibraryPages.guide}/${section.id}`
       const title = titleCase(section.title[index], index === 1)
       return [{ id, title, count: topics.length, body: <>
-        <h2 id={`${id}-heading`}>{title}</h2>
         <div className="guide-topics">{topics.map((topic) => <Topic key={topic.id} topic={topic} open={words.length > 0 || entry === topic.id} />)}</div>
       </> }]
     }),

@@ -7,7 +7,6 @@ import { englishDamageBases } from '@vagabond/rulebook/locale'
 import type { DamageBase } from '@vagabond/rulebook/magic'
 import { HelperText } from './HelperText'
 import { markerIcons } from './gm-marker-icons'
-import { nightRpgPreview } from './night-rpg-preview'
 import { displayName } from './language'
 import type { Language } from './language'
 
@@ -34,11 +33,10 @@ export function ancestryMarker(entry: Ancestry, language: Language): RuleMarker 
 }
 
 /**
- * In the Night preview, lists and cards show only the entry's leading identity icon; the other markers stay in the
- * opened details. `full` keeps every marker (details, filters, attack-type icons).
+ * Cards lead with the identity icon. Details, filters and attack rows can display all markers with `full`.
  */
 export function RuleMarkers({ markers: all, id, tooltips = true, full = false }: { markers: RuleMarker[]; id?: string; tooltips?: boolean; full?: boolean }) {
-  const markers = nightRpgPreview && !full ? all.filter(({ lead }) => lead) : all
+  const markers = !full ? all.filter(({ lead }) => lead) : all
   if (!markers.length) return null
   return <span className="rule-markers" id={id}>
     {markers.map(({ icon: Icon, tone, label, amount, iconOnly, color, lead }) => {

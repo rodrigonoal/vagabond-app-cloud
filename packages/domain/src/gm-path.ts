@@ -2,7 +2,7 @@ import { feetPerSquare, metersPerSquare } from './distance'
 import type { GmPoint } from './gm-grid'
 import type { GmFootprintLayout } from './gm-footprint'
 
-export type GmMovementCell = { blocked?: boolean; difficult?: boolean; occupied?: boolean }
+type GmMovementCell = { blocked?: boolean; difficult?: boolean; occupied?: boolean }
 type InspectCell = (point: GmPoint) => GmMovementCell
 type Footprint = GmFootprintLayout
 
@@ -62,7 +62,7 @@ export function gmFormatMovementGrid(feet: number, english: boolean) {
   return gmFormatMovement(feet, english) + ' · ' + (english ? en : pt).format(cells) + ' ' + label
 }
 
-export function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from) {
+function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from) {
   if (!Number.isSafeInteger(from.x) || !Number.isSafeInteger(from.y) ||
       !Number.isSafeInteger(to.x) || !Number.isSafeInteger(to.y)) {
     throw new RangeError('Movement requires integer grid anchors.')

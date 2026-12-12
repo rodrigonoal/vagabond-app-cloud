@@ -221,7 +221,7 @@ async function run(browserName: keyof typeof browserTypes) {
       rows.push({ browserName, ...profile, role, area, screenshot, ...state })
     }
     try {
-      await page.goto(`${origin}/?odyssey=night#ficha`)
+      await page.goto(`${origin}/#ficha`)
       await page.locator('html[data-night-rpg]').waitFor({ state: 'attached' })
       if (role !== 'guest') {
         await page.locator(`a[href="#${role === 'gm' ? 'gm' : 'herois'}"]`).first().waitFor({ state: 'attached' })

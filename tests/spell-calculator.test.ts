@@ -36,6 +36,25 @@ describe('estimativa de magia · Core Rulebook v3 Alpha 5', () => {
     expect(quote?.prep?.total).toBe(prep)
   })
 
+  it.each(['touch', 'remote'] as const)('p. 91 · amplifica dano com %s independentemente da entrega', (delivery) => {
+    const damage = { ...burn, delivery, mode: 'damage' } as const
+    const resources = { currentMana: 0 }
+    expect(estimateSpell(wizard, damage, resources)).toMatchObject({
+      damageDice: { count: 1, sides: 6 },
+      cast: { base: 0, total: 0, damage: 0, missingMana: 0 },
+    })
+    expect(estimateSpell(wizard, { ...damage, damageSteps: 1 }, resources)).toMatchObject({
+      damageDice: { count: 2, sides: 6 },
+      cast: { base: 0, total: 1, damage: 1, missingMana: 1 },
+    })
+    expect(estimateSpell(wizard, { ...damage, damageSteps: 1, deliverySteps: 1 })).toEqual(
+      delivery === 'touch' ? undefined : expect.objectContaining({
+        size: 2, damageDice: expect.objectContaining({ count: 2 }), cast: expect.objectContaining({ total: 2, deliveryUpcast: 1 }),
+      }),
+    )
+    expect(estimateSpell(wizard, { ...damage, spellId: 'ward', damageSteps: 1 })).toBeUndefined()
+  })
+
   it('p. 91 · compõe os três custos do exemplo de Esfera de 15 pés', () => {
     const hero = caster('wizard', 5)
     const snapshot = { currentMana: 4, maximumMana: 20 }

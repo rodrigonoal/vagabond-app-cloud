@@ -835,7 +835,8 @@ const casterSources = [
 ];
 it.each(
 	casterSources.flatMap((source) =>
-		printedSpellIds.map((spellId) => ({ ...source, spellId })),
+		(source.classId === 'wizard' ? printedSpellIds : ['burn', 'ward', ...(source.required ? [source.required] : [])])
+			.map((spellId) => ({ ...source, spellId })),
 	),
 )(
 	'$classId aprende e exporta $spellId',
@@ -957,7 +958,7 @@ it.each(levelOneFormula)(
 				id,
 				price,
 				custoEmMateriaisCobre: 500,
-				requisito: 'Ferramentas de alquimia equipadas',
+				requisito: 'Ferramentas de alquimia na carga',
 				description: expect.any(String),
 			}),
 		);

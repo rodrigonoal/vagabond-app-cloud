@@ -483,7 +483,7 @@ export const playerGuide: Category[] = [
 				[19, 29, 83],
 				[
 					'A fabricação comum segue Ofício e custa materiais no valor de pelo menos metade do item, com ferramentas ou ambiente adequados.',
-					`No nível 1, um alquimista escolhe 4 fórmulas diferentes de valor até 50 pratas cada. Para fabricar uma delas, gasta só 5 pratas em materiais e precisa de ferramentas de alquimia equipadas. ${titleCase(classFeatureTitles.catalyze)} permite fabricar itens alquímicos com a Ação Usar, sem gastar uma Jornada na atividade.`,
+					`No nível 1, o alquimista começa com 4 fórmulas diferentes e aprende mais uma a cada 3 níveis. Cada fórmula pode valer até 50 pratas por nível do personagem. Para fabricar uma fórmula conhecida, gasta 5 pratas em materiais e precisa de ferramentas de alquimia na carga. ${titleCase(classFeatureTitles.catalyze)} permite fabricar itens alquímicos com a Ação Usar, sem gastar uma Jornada na atividade.`,
 				],
 			),
 		],
@@ -530,7 +530,7 @@ export const playerGuide: Category[] = [
 		title: 'Habilidades de classe e criaturas',
 		topics: [
 			topic('forma-druidica', 'Metamorfose e formas do Druida', [37, 97], [
-				'Metamorfose transforma o alvo numa Fera com Dados de Vida de até o nível de quem Conjura. O alvo conserva seus PV e usa a Velocidade, a Armadura, os sentidos, as defesas e as Ações da Fera. O Druida aumenta o limite de Dados de Vida com Selvageria nos níveis 2, 6 e 10.',
+				'Metamorfose transforma o alvo numa Fera com Dados de Vida de até o nível de quem Conjura. O alvo conserva seus PV e usa a Velocidade, a Armadura, os sentidos, as defesas e as Ações da Fera. Selvageria aumenta em 1 o nível efetivo do Druida para Metamorfose a partir do nível 4, e em 2 a partir do nível 8.',
 				`Com ${titleCase(classFeatureTitles['feral-shift'])}, o Druida pode usar uma Ação da Fera ao Conjurar Metamorfose sobre si. Por Soltar a Fera, a partir do nível 6, pode dar duração contínua à Conjuração quando for seu único alvo.`,
 			], 'Polymorph Savagery Feral Shift Beast Mode'),
 			topic('servos', 'Invocações, familiares e companheiros', [64, 68, 97], [

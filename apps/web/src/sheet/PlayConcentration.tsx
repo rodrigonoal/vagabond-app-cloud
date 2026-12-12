@@ -1,17 +1,18 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
-import { Sparkles, Sword, X } from 'lucide-react'
-import { concentrationEntry, concentrationOptions, planConcentration } from '@vagabond/domain/concentration'
+import { Play, Sparkles, Sword, X } from 'lucide-react'
+import { concentrationEntry, concentrationOptions, isSpellFocus, planConcentration, spellConcentrationLimit } from '@vagabond/domain/concentration'
 import { summonFocus } from '@vagabond/domain/play-creatures'
 import { deliveries } from '@vagabond/rulebook/magic'
 import { englishDeliveries, englishSpells } from '@vagabond/rulebook/magic-en'
-import { imbueTargetMaxLength, trackConcentration } from '@vagabond/domain/sheet-tracking'
+import { imbueTargetMaxLength, localSpellIds, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { ImbueTarget, SheetConditionId } from '@vagabond/domain/sheet-tracking'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { Section, SelectField } from './controls'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
+import { spellItemTargetName } from './spell-targets'
 import { PlayDialog } from './PlayDialog'
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import type { SheetProps } from './PeopleSheet'
@@ -29,10 +30,10 @@ const inventoryWeaponName = (language: ReturnType<typeof useLanguage>, { item, m
   [displayName(language, item), metal && displayName(language, metal)].filter(Boolean).join(' · ')
 type CharacterGearLine = SheetProps['sheet']['gear']['lines'][number]
 
-export function PlayConcentration({ sheet, state, change, blocker, children, request, onOpen, onClose }: SheetProps & {
+export function PlayConcentration({ sheet, state, change, blocker, children, request, onOpen, onClose, onActivate }: SheetProps & {
   blocker?: SheetConditionId
   children: (action: ReactNode, entries: ReactNode) => ReactNode
-  request?: FocusRequest; onOpen: (request: FocusRequest) => void; onClose: () => void
+  request?: FocusRequest; onActivate?: (id: string, delivery: 'glyph' | 'imbue' | 'snareroot') => void; onOpen: (request: FocusRequest) => void; onClose: () => void
 }) {
   const t = useT()
   const language = useLanguage()
@@ -64,25 +65,46 @@ export function PlayConcentration({ sheet, state, change, blocker, children, req
     return line ? `${inventoryWeaponName(language, line)}${line.quantity > 1 ? ` (${target.copy})` : ''}`
       : t('Arma fora do inventário', 'Weapon no longer in inventory')
   }
+  const localTargetName = (id: string) => {
+    const localId = localSpellIds.find((entry) => entry === id)
+    if (!localId) return
+    const effect = state.tracking?.localSpellEffects?.[localId]
+    if (!effect?.sustained) return
+    if (effect.target === 'self') return t('Em mim', 'On myself')
+    return spellItemTargetName(sheet, language, effect.target)
+  }
   const focusAction = abilities.length > 0 &&
     <button ref={trigger} type="button" className="play-calculator-button play-focus-button" aria-haspopup="dialog"
       disabled={!!blocker || !candidates.length} onClick={() => onOpen({ kind: 'ability' })}>
       <Sparkles size={16} aria-hidden="true" />{t('Concentrar', 'Focus')}
     </button>
-  const entries = active.length > 0 && <Section id="concentracao-jogo" title={t('Concentração', 'Focus')} active
-    icon={<Sparkles size={20} aria-hidden="true" />}>
+  const spellLimit = spellConcentrationLimit(sheet)
+  const spellCount = active.filter(isSpellFocus).length
+  const snareroot = state.tracking?.snarerootGlyph && !!sheet.countPerk('snareroot-trapper')
+  const entries = (active.length > 0 || snareroot) && <Section id="concentracao-jogo" title={t('Concentração', 'Focus')} active
+    icon={<Sparkles size={20} aria-hidden="true" />}
+    lead={spellLimit > 1 && <span className="play-focus-count"
+      aria-label={t(`${spellCount} de ${spellLimit} feitiços em concentração`, `${spellCount} of ${spellLimit} spells in Focus`)}>
+      {spellCount}/{spellLimit}
+    </span>}>
       <ul className="play-condition-list">{active.map((id) => {
         const option = concentrationEntry(id)
         const damage = option?.kind === 'spell' ? option.entry.damageBase : null
         const marker = damage && damageTypes[damage]
         const canLinkWeapon = state.tracking?.concentrationDeliveries?.[id] === 'imbue' && options.some((option) => option.id === id)
+        const delivery = state.tracking?.concentrationDeliveries?.[id]
+        const canActivate = delivery === 'glyph' || delivery === 'imbue' && !!state.tracking?.concentrationImbueTargets?.[id]
         const linkLabel = t(`Vincular arma a ${focusLabel(language, id)}`, `Link a weapon to ${focusLabel(language, id)}`)
         return <li key={id} data-tone={marker ? marker.tone : 'violet'}>
           <span className="play-condition-label">
             {marker && damage ? <RuleMarkers markers={[{ ...marker, label: `${t('Dano', 'Damage')}: ${t(damage, marker.name)}` }]} />
               : <Sparkles size={16} aria-hidden="true" />}
-            {[focusLabel(language, id), deliveryName(id), weaponName(id)].filter(Boolean).join(' · ')}
+            {[focusLabel(language, id), deliveryName(id), weaponName(id), localTargetName(id)].filter(Boolean).join(' · ')}
           </span>
+          {canActivate && onActivate && (delivery === 'glyph' || delivery === 'imbue') && <button type="button" aria-haspopup="dialog"
+            aria-label={t(`Acionar ${focusLabel(language, id)}`, `Trigger ${focusLabel(language, id)}`)} onClick={() => onActivate(id, delivery)}>
+            <Play size={16} aria-hidden="true" />
+          </button>}
           {canLinkWeapon && <button type="button" aria-label={linkLabel} title={linkLabel} aria-haspopup="dialog" disabled={!!blocker}
             onClick={() => onOpen({ kind: 'preparation', spellId: id })}><Sword size={16} aria-hidden="true" /></button>}
           <button type="button" aria-label={t(`Encerrar concentração em ${focusLabel(language, id)}`, `End Focus on ${focusLabel(language, id)}`)} onClick={() => {
@@ -90,7 +112,15 @@ export function PlayConcentration({ sheet, state, change, blocker, children, req
             change({ tracking: trackConcentration(state.tracking, active.filter((entry) => entry !== id)) })
           }}><X size={16} aria-hidden="true" /></button>
         </li>
-      })}</ul>
+      })}{snareroot && <li data-tone="violet">
+        <span className="play-condition-label"><Sparkles size={16} aria-hidden="true" />
+          {t('Armadilha de Raízes · Glifo', 'Snareroot Trapper · Glyph')}
+        </span>
+        {onActivate && <button type="button" aria-haspopup="dialog" aria-label={t('Acionar Armadilha de Raízes', 'Trigger Snareroot Trapper')}
+          onClick={() => onActivate('sprout', 'snareroot')}><Play size={16} aria-hidden="true" /></button>}
+        <button type="button" aria-label={t('Encerrar Armadilha de Raízes', 'End Snareroot Trapper')}
+          onClick={() => change({ tracking: { ...state.tracking, snarerootGlyph: undefined } })}><X size={16} aria-hidden="true" /></button>
+      </li>}</ul>
     </Section>
   return <>
     {children(focusAction, entries)}
@@ -167,7 +197,7 @@ function ConcentrationEditor({ sheet, state, change, blocker, request, choices, 
       {rules && <p className="quiet"><MechanicalText text={rules} /></p>}
       {choice && !preparation && <p className="quiet">
         {t('Registre a concentração após ativar a habilidade.', 'Record Focus after activating the ability.')}</p>}
-      {replace && <p role="status">{t('Isso encerra a concentração anterior.', 'This ends your previous Focus.')}</p>}
+      {replace && <p role="status">{t('Isso substitui a concentração anterior desse tipo.', 'This replaces your previous Focus of that type.')}</p>}
       {full && <p role="status">{t('Encerre a concentração em um feitiço antes de adicionar outro.',
         'End Focus on a spell before adding another.')}</p>}
     </PlayDialog>

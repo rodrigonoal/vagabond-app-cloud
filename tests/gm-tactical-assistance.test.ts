@@ -49,10 +49,13 @@ describe('assistência tática Vagabond', () => {
     'mantém a perícia ancestral de $ancestry/$spell com $heroClass após exportar a mesa', ({ ancestry, spell, slot, heroClass }) => {
       const { table } = encounterFixture()
       const base = advancedPlayClass(heroClass, 1)
-      const sheet = deriveCharacter({ ...base, ancestry,
-        ...(ancestry === 'elf' ? { elfSkill: 'craft', ancestryTraining: 'finesse', trainings: { 0: 'brawl', 1: 'craft' } }
-          : { ancestryCastSkill: 'brawl' }),
-        spells: { ...(slot && { [slot]: spell }), ...(heroClass === 'druid' && { 'class-1': 'babble' }) } })
+      const elven = ancestry === 'elf'
+      const decisions = { ...base, ancestry,
+        ...(elven && { ancestryTraining: 'finesse' as const, trainings: { 0: 'brawl' as const, 1: 'craft' as const } }),
+        spells: { ...(slot && { [slot]: spell }), ...(heroClass === 'druid' && { 'class-1': 'babble' }) } }
+      const defaults = deriveCharacter(decisions)
+      expect(elven ? defaults.elfSkill : defaults.ancestryCastSkill).toBe(heroClass === 'druid' ? 'survival' : undefined)
+      const sheet = deriveCharacter({ ...decisions, ...(elven ? { elfSkill: 'craft' } : { ancestryCastSkill: 'brawl' }) })
       table.heroes = [{ ...hero, combat: gmHeroCombat(sheet) }]
       const [copy] = readGmBackup(gmBackup(table))!.heroes
       const action = gmHeroActions(copy, 'touch').find(({ id }) => id === `spell-${spell}`)

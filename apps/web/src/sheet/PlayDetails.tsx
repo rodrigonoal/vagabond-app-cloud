@@ -2,20 +2,23 @@ import { useId, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
-import { Ban, BicepsFlexed, Brain, Calculator, CircleX, Coins, Eye, EyeOff, FlaskConical, PawPrint } from 'lucide-react'
+import { Ban, BicepsFlexed, BookOpen, Brain, Calculator, CircleX, Coins, Eye, EyeOff, FlaskConical, PawPrint } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { traitText } from '@vagabond/rulebook/draconic'
 import { glossary } from '@vagabond/rulebook/glossary'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
+import { potencyBonus } from '@vagabond/domain/attack-dice'
 import { spellById } from '@vagabond/domain/abilities'
 import type { Character } from '@vagabond/domain/character'
-import { beingTypes, money, skills, stats } from '@vagabond/domain/choices'
+import { beingTypes, coin, money, skills, stats } from '@vagabond/domain/choices'
 import type { Skill } from '@vagabond/domain/choices'
+import { carriedCraftMaterials } from '@vagabond/domain/crafting'
 import { emptyHands, equipInHand } from '@vagabond/domain/gear-actions'
 import { creaturePerks, raiseSpell } from '@vagabond/domain/play-creatures'
-import { formulaMaterialCost, planTransfiguration } from '@vagabond/domain/sheet-inventory'
-import type { SheetConditionId } from '@vagabond/domain/sheet-tracking'
+import { craftManaValue, formulaMaterialCost, hasAlchemyTools, planTransfiguration } from '@vagabond/domain/sheet-inventory'
+import { currentResources, endTemporarySpells, spendStudiedDie } from '@vagabond/domain/sheet-tracking'
+import type { SheetConditionId, SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { MerchantTransmutation } from './MerchantTransmutation'
 import { Section, SelectField, TextBlocks } from './controls'
 import { HelperText } from './HelperText'
@@ -29,6 +32,8 @@ import { usePlayPanelGrip } from './PlayDesktopGrid'
 import { PlayDragonBreathButton } from './PlayAttackAbilities'
 import { PlayRageButton } from './PlayRage'
 import { PlayBeastRules } from './PlayWildShape'
+import { selfCastSpells } from './spell-targets'
+import { SpellPicker } from './SpellPicker'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
 import { displayName, englishSkills, englishStats, localizedSkillList, useLanguage, useT } from './language'
@@ -81,34 +86,72 @@ export function PlaySkills({ sheet, desktop, conditions }: { sheet: Character; d
   </Section>
 }
 
-export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, imbueAction, hexAction }: {
-  sheet: Character; castMax: number | null; openCalculator?: (spellId?: string) => void; calculatorBlocker?: string
+export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, imbueAction, hexAction, tracking, onTrackingChange }: {
+  sheet: Character; castMax: number | null; openCalculator?: (spellId?: string, self?: boolean) => void; calculatorBlocker?: string
   imbueAction?: ReactNode; hexAction?: ReactNode
+  tracking?: SheetTracking; onTrackingChange?: (tracking: SheetTracking) => void
 }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
+  const pickerId = useId()
+  const [study, setStudy] = useState<string>()
+  const supplemental = tracking?.lastSupplementalCast
+  const supplementalSpell = supplemental && spellById.get(supplemental.extra)
+  const pageMaster = sheet.heroClass?.id === 'wizard' && !!onTrackingChange
+  const available = ({ id }: { id: string }) => !sheet.spells.some(({ entry }) => entry.id === id)
+  const learn = () => {
+    if (!study || !available({ id: study }) || !pageMaster || !spellById.has(study)) return
+    const payment = spendStudiedDie(tracking)
+    if (!payment) return
+    onTrackingChange?.({ ...payment, temporarySpells: [...payment.temporarySpells ?? [], study] })
+    setStudy(undefined)
+  }
   return <Section id="magia-jogo" title={t('Feitiços', 'Spells')} lead={(openCalculator || imbueAction || hexAction) &&
     <span className="play-heading-actions play-spell-actions">
+      {imbueAction}
+      {hexAction}
+      {pageMaster && (tracking?.counters?.study ?? 0) > 0 && <button className="play-calculator-button" type="button"
+        aria-haspopup="dialog" onClick={() => setStudy('')}><BookOpen size={16} aria-hidden="true" />
+        {t('Estudar feitiço', 'Study a spell')}
+      </button>}
       {openCalculator && <button className="play-calculator-button play-magic-calculator" type="button" aria-haspopup="dialog"
         disabled={!!calculatorBlocker} title={calculatorBlocker}
         aria-label={t('Abrir calculadora de magia', 'Open spell calculator')} onClick={() => openCalculator()}>
         <Calculator size={17} aria-hidden="true" />{t('Calculadora', 'Calculator')}
       </button>}
-      {imbueAction}
-      {hexAction}
     </span>
   }>
     {castMax !== null && <p className="play-cast-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{castMax}</strong></p>}
     {sheet.countPerk('gish') > 0 && <p className="play-cast-limit">
       {t('Armas servem como Focos de Conjuração.', 'Weapons can serve as Casting Trinkets.')}
     </p>}
+    {pageMaster && !!tracking?.temporarySpells?.length && <button type="button" className="text-button"
+      onClick={() => onTrackingChange?.(endTemporarySpells(tracking))}>
+      {t('Encerrar feitiços da Jornada', 'End Shift spells')}
+    </button>}
+    {study !== undefined && <PlayDialog title={t('Mestre dos Grimórios', 'Page Master')} open onClose={() => setStudy(undefined)} footer={
+      <Button variant="contained" disabled={!study} onClick={learn}>{t('Gastar 1 Dado de Estudo', 'Spend 1 Studied Die')}</Button>
+    }>
+      <SpellPicker id={pickerId} label={t('Feitiço para esta Jornada', 'Spell for this Shift')} value={study}
+        available={available} canRoll={() => false} onChange={setStudy} />
+    </PlayDialog>}
     <div className="text-blocks known-spells">{sheet.spells.map(({ entry, source, casts, temporary, ancestryDeliveryDiscount }) => <details key={entry.id}>
       <summary><SpellTitle entry={entry} /><small>{temporary ? t('Até o fim da Jornada', 'Until the end of the Shift') : english ? englishSource(source) : source}</small></summary>
       <SpellText entry={entry} />
-      {entry.id === raiseSpell && openCalculator && <button type="button" className="play-calculator-button play-magic-calculator" aria-haspopup="dialog"
-        disabled={!!calculatorBlocker} title={calculatorBlocker}
-        onClick={() => openCalculator(raiseSpell)}>{t('Conjurar e registrar mortos', 'Cast and record raised dead')}</button>}
+      {supplemental?.primary === entry.id && supplementalSpell && <p className="quiet">
+        {t('Última Disciplina Extracurricular', 'Last Extracurricular effect')} · {displayName(language, supplementalSpell)}
+      </p>}
+      {openCalculator && <span className="play-heading-actions play-spell-row-actions">
+        <button type="button" className="play-calculator-button" aria-haspopup="dialog"
+          disabled={!!calculatorBlocker} title={calculatorBlocker} onClick={() => openCalculator(entry.id)}>
+          {entry.id === raiseSpell ? t('Conjurar e registrar mortos', 'Cast and record raised dead') : t('Conjurar', 'Cast')}
+        </button>
+        {selfCastSpells.has(entry.id) && <button type="button" className="play-calculator-button" aria-haspopup="dialog"
+          disabled={!!calculatorBlocker} title={calculatorBlocker} onClick={() => openCalculator(entry.id, true)}>
+          {t('Conjurar em mim', 'Cast on myself')}
+        </button>}
+      </span>}
       {Boolean(ancestryDeliveryDiscount) && <p className="quiet">
         {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
       </p>}
@@ -125,25 +168,32 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
   const field = useId()
   const [selected, setSelected] = useState<string>()
   const [created, setCreated] = useState<string>()
+  const [useMana, setUseMana] = useState(false)
+  const canSubstitute = sheet.countPerk('arcane-artisan') > 0 && (currentResources(sheet, state.tracking).mana ?? 0) > 0
+  const manaContribution = canSubstitute && useMana ? 1 : 0
   const title = t('Fabricar', 'Craft')
   const formula = sheet.formulas.find(({ id }) => id === selected)
-  const materials = sheet.gear.lines.reduce((total, line) => total + (line.carriedMaterials ?? 0), 0)
-  const plan = formula && planTransfiguration(state, sheet, formula.id)
+  const materials = carriedCraftMaterials(sheet)
+  const plan = formula && planTransfiguration(state, sheet, formula.id, manaContribution)
   const errors = {
     invalid: t('Selecione uma fórmula conhecida.', 'Select a known formula.'),
+    tools: t('Tenha ferramentas de alquimia na carga.', 'Carry Alchemy Tools to craft.'),
+    mana: t('Mana insuficiente ou indisponível para fabricar.', 'Not enough available Mana to craft.'),
     materials: t('Materiais insuficientes na carga.', 'Not enough Materials in your carried gear.'),
     capacity: t('Espaços insuficientes na carga.', 'Not enough carrying slots.'),
     'unknown-load': t('Não foi possível calcular a carga para esta fabricação.', 'Could not calculate the load for this craft.'),
   }
-  const canTransfigure = change && sheet.heroClass?.id === 'alchemist'
+  const canTransfigure = change && sheet.heroClass?.id === 'alchemist' && hasAlchemyTools(sheet)
+    && materials + (canSubstitute ? craftManaValue : 0) >= formulaMaterialCost
   return sheet.formulas.length > 0 && <Section id="alquimia-jogo" title={t('Fórmulas alquímicas', 'Alchemical formulas')}
     lead={canTransfigure && <button className="play-calculator-button play-craft-button" type="button" aria-haspopup="dialog" onClick={() => {
       setCreated(undefined)
+      setUseMana(false)
       setSelected('')
     }}><FlaskConical size={17} aria-hidden="true" />{title}</button>}>
     {created && <p role="status">{t(`${created} adicionado ao inventário.`, `${created} added to inventory.`)}</p>}
     <div className="text-blocks">{sheet.formulas.map((entry) => <details key={entry.id}>
-      <summary><FormulaTitle entry={entry} /></summary><FormulaText entry={entry} />
+      <summary><FormulaTitle entry={entry} /></summary><FormulaText entry={entry} potency={potencyBonus(sheet.heroClass?.id, sheet.level)} />
     </details>)}</div>
     {canTransfigure && <PlayDialog title={title} mechanic="craft" open={selected !== undefined} onClose={() => setSelected(undefined)} footer={
       <Button variant="contained" disabled={!plan?.patch} onClick={() => {
@@ -157,6 +207,13 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
         id: entry.id, name: displayName(language, entry),
       }))} value={selected ?? ''} onChange={setSelected} />
       <p className="transfiguration-cost">{t('Custo em materiais', 'Material cost')} · <strong>{money(formulaMaterialCost, language === 'en')}</strong></p>
+      {formula && canSubstitute && <label className="check-field">
+        <input type="checkbox" checked={useMana} onChange={(event) => setUseMana(event.currentTarget.checked)} />
+        {t('Substituir 5 pratas em materiais por 1 Mana', 'Replace 5 silver in Materials with 1 Mana')}
+      </label>}
+      {formula && manaContribution > 0 && <p className="quiet">
+        {t('Materiais a gastar', 'Materials to spend')} · {money(formulaMaterialCost - 5 * coin.silver, language === 'en')} + 1 Mana
+      </p>}
       <p>{t('Materiais e ingredientes na carga', 'Carried materials and ingredients')} · <strong>{money(materials, language === 'en')}</strong></p>
       <div role="status" aria-atomic="true">
         {plan?.error && <Alert severity="error" role="none">{errors[plan.error]}</Alert>}

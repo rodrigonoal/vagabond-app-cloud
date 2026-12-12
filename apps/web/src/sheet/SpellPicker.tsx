@@ -2,14 +2,11 @@ import { spells } from '@vagabond/rulebook/magic'
 import type { Spell } from '@vagabond/rulebook/magic'
 import type { Character } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
-import { RandomSelectField } from './controls'
-import { RuleMarkers } from './RuleMarker'
 import { SpellTitle, useSpellMarkers } from './SpellIndicators'
 import { SpellText } from './SpellText'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { CatalogChooser } from './CatalogChooser'
-import { nightRpgPreview } from './night-rpg-preview'
 import { englishSpells } from '@vagabond/rulebook/magic-en'
 
 export function assignedSpellIds(state: Decisions, sheet: Character) {
@@ -22,13 +19,13 @@ export function assignedSpellIds(state: Decisions, sheet: Character) {
 
 type LearnedSpell = Character['spells'][number]
 
-export function SpellDetails({ spell, source, inline = false }: {
-  spell: LearnedSpell; source?: string; inline?: boolean
+export function SpellDetails({ spell, source }: {
+  spell: LearnedSpell; source?: string
 }) {
-  return <details className={inline ? 'reference catalog-detail' : undefined}>
+  return <details>
     <summary><SpellTitle entry={spell.entry} />{source && <small>{source}</small>}</summary>
-    <div className={inline ? 'catalog-description' : undefined}>
-      <SpellText entry={spell.entry} showDamage={!inline} />
+    <div>
+      <SpellText entry={spell.entry} />
       <SpellDiscounts spell={spell} />
     </div>
   </details>
@@ -46,10 +43,10 @@ function SpellDiscounts({ spell }: { spell: LearnedSpell }) {
   </>
 }
 
-export function SpellPicker({ id, label, value, available, canRoll, onChange, descriptionId, summary, summarySource }: {
+export function SpellPicker({ id, label, value, available, canRoll, onChange, summary, summarySource, inline }: {
   id: string; label: string; value: string; available: (spell: Spell) => boolean;
-  canRoll: (spell: Spell) => boolean; onChange: (id: string) => void; descriptionId?: string
-  summary?: LearnedSpell; summarySource?: string
+  canRoll: (spell: Spell) => boolean; onChange: (id: string) => void
+  summary?: LearnedSpell; summarySource?: string; inline?: boolean
 }) {
   const language = useLanguage()
   const english = language === 'en'
@@ -57,13 +54,8 @@ export function SpellPicker({ id, label, value, available, canRoll, onChange, de
   const markersFor = useSpellMarkers()
   const choices = spells.filter((spell) => spell.id === value || available(spell))
     .sort((a, b) => displayName(language, a).localeCompare(displayName(language, b), english ? 'en' : 'pt-BR'))
-  const options = choices.map((spell) => ({
-    id: spell.id,
-    name: displayName(language, spell),
-    indicators: <RuleMarkers markers={markersFor(spell)} tooltips={false} />,
-  }))
-  if (nightRpgPreview) return <div id={id} className="spell-picker" data-selected-id={value}>
-    <CatalogChooser id={`${id}-input`} label={label} kind="spells" value={value}
+  return <div id={id} className="spell-picker" data-selected-id={value}>
+    <CatalogChooser id={`${id}-input`} label={label} kind="spells" value={value} inline={inline}
       randomLabel={t('Sortear feitiço', 'Randomize spell')} emptyText={t('Nenhum feitiço elegível', 'No eligible spells')}
       randomChoices={choices.filter(canRoll).map(({ id }) => id)}
       choices={choices.map((spell) => ({
@@ -75,12 +67,5 @@ export function SpellPicker({ id, label, value, available, canRoll, onChange, de
       }))}
       selectedMetadata={summarySource}
       onChange={onChange} />
-  </div>
-  return <div id={id} className="spell-picker" data-selected-id={value}>
-    <RandomSelectField id={`${id}-input`} label={label} value={value} options={options} onChange={onChange} catalog
-      blank={options.length ? undefined : t('Nenhum feitiço elegível', 'No eligible spells')}
-      descriptionId={descriptionId} randomLabel={t('Sortear feitiço', 'Randomize spell')}
-      randomChoices={choices.filter(canRoll).map(({ id }) => id)} />
-    {summary && <SpellDetails key={summary.entry.id} spell={summary} source={summarySource} inline />}
   </div>
 }

@@ -19,7 +19,7 @@ export type GmActionRange = { feet: number | null; area?: AreaTool; size?: numbe
 export type GmTacticalAction = { id: string; names: [string, string]; range?: GmActionRange; kind: 'melee' | 'ranged' | 'cast' | 'combo' | 'other';
   detail?: [string, string]; notes?: [string, string][]; header?: string; procedure?: string; save?: GmSave; recharge?: string
   attackBonus?: number; alwaysHits?: boolean }
-export const gmManualAction: GmTacticalAction = { id: 'manual', names: ['Ação livre', 'Manual action'], kind: 'other' }
+const gmManualAction: GmTacticalAction = { id: 'manual', names: ['Ação livre', 'Manual action'], kind: 'other' }
 const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 
 function spellRange(delivery: DeliveryId): GmActionRange | undefined {

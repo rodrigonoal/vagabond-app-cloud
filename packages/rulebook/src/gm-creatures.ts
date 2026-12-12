@@ -7,7 +7,7 @@ import actionData from './gm-creature-actions.json' with { type: 'json' }
 // along with Morale. The source page carries the full action and ability descriptions.
 type Action = [name: string, type: string, damage: string]
 const actions = actionData as unknown as Record<string, [morale: number | null, actions: Action[]]>
-export type GmCreature = CreatureProfile & {
+type GmCreature = CreatureProfile & {
   morale: number | null; armor: number | null; attacks: Action[]
   source?: 'icemark'; fortified?: number
   referenceText?: { pt: string[]; en: string[] }

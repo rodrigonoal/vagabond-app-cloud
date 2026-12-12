@@ -1,6 +1,5 @@
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { creatureTypeMarker } from './identity-icons'
-import { nightRpgPreview } from './night-rpg-preview'
 import { useMemo, useState } from 'react'
 import { Crown, Feather, Search, Shield } from 'lucide-react'
 import { creatureDamage, creatureMovement, creatureStatNames, creatureZones, gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
@@ -13,7 +12,7 @@ import { nimbleMarker } from './BeastIndicators'
 import { BookPages } from './BookPages'
 import { fold } from './controls'
 import { CreatureOverview } from './CreatureOverview'
-import { creatureType } from './CreatureReference'
+import { CreatureMeasures, creatureType } from './CreatureReference'
 import { GmLibraryPanel } from './GmLibraryPanel'
 import { matchesHomebrew, useHomebrewOptions } from './HomebrewFilter'
 import { displayName, useLanguage, useT } from './language'
@@ -99,8 +98,8 @@ function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
     <dl className="reference-facts">
       <div><dt>{t('Tipo', 'Type')}</dt><dd>{creatureType(profile.type, english)}</dd></div>
       <div><dt>{t('Tamanho', 'Size')}</dt><dd>{beastSize(profile.size, english)}</dd></div>
-      {profile.stats.HD && <div><dt>{t('Dados de Vida', 'Hit Dice')}</dt><dd>{profile.stats.HD.split(' ')[0]}</dd></div>}
-      {hp !== null && <div><dt>{t('Pontos de Vida', 'Hit Points')}</dt><dd>{hp}</dd></div>}
+      {profile.stats.HD && <div><dt>{t('Dados de Vida', 'Hit Dice')}</dt><dd className="reference-measure" data-value="hd">{profile.stats.HD.split(' ')[0]}</dd></div>}
+      {hp !== null && <div><dt>{t('Pontos de Vida', 'Hit Points')}</dt><dd className="reference-measure" data-value="hp">{hp}</dd></div>}
       {threat && <div><dt>{t('Nível de Ameaça', 'Threat Level')}</dt><dd>{threat}</dd></div>}
       {Object.entries(profile.stats).filter(([key]) => key !== 'HD' && key !== 'HP').map(([key, value]) => <div key={key} data-wide={value.length > 38 || undefined}>
         <dt>{english ? key : creatureStatNames[key] ?? key}</dt><dd>{statText(key, value, english)}</dd>
@@ -221,21 +220,21 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
     </div>
     {results.length > 0 ? <ul className="reference-grid" aria-label={t('Criaturas', 'Creatures')}>
       {results.map((profile) => {
-        const type = nightRpgPreview && creatureTypeMarker(profile.type, creatureType(profile.type, english))
+        const type = creatureTypeMarker(profile.type, creatureType(profile.type, english))
         const markers: RuleMarker[] = type ? [type] : []
         if (profile.boss) markers.push({ icon: Crown, tone: 'melee', label: traits.boss[english ? 1 : 0] })
         if (profile.moves.some((move) => move === 'Fly')) markers.push({ icon: Feather, tone: 'exploration', label: t('Voo', 'Flight') })
         if (profile.stats.Immune || profile.stats['Status Immunities']) markers.push({ icon: Shield, tone: 'magic', label: t('Imunidades', 'Immunities') })
         if (isNimble(profile)) markers.push(nimbleMarker(t))
-        const metadata = [profile.hd === null ? '' : `${profile.stats.HD?.split(' ')[0] ?? profile.hd} ${t('DV', 'HD')}`,
-          profile.hp === null ? t('PV variáveis', 'Variable HP') : `${profile.hp} ${t('PV', 'HP')}`,
-          profile.threat && `${t('NA', 'TL')} ${english ? profile.threat : profile.threat.replaceAll('.', ',')}`].filter(Boolean).join(' · ')
+        const metadata = <CreatureMeasures hd={profile.hd === null ? undefined : profile.stats.HD?.split(' ')[0] ?? profile.hd}
+          hp={profile.hp ?? undefined} variableHp={profile.hp === null}
+          extra={profile.threat ? t('NA', 'TL') + ' ' + (english ? profile.threat : profile.threat.replaceAll('.', ',')) : undefined} />
         return <ReferenceCard key={profile.id} title={displayName(language, profile)} kind="bestiary" markers={markers} metadata={metadata}
           preview={`${creatureType(profile.type, english)} · ${beastSize(profile.size, english)}`}
           open={() => openGmLibraryEntry(gmLibraryHref('bestiary', profile.id))} />
       })}
     </ul> : <p>{t('Nenhuma criatura corresponde aos filtros atuais.', 'No creatures match the current filters.')}</p>}
-    <GmLibraryPanel title={chosen && displayName(language, chosen)} close={close}>
+    <GmLibraryPanel catalog="bestiary" title={chosen && displayName(language, chosen)} close={close}>
       {chosen && <ProfileReader profile={chosen} />}
     </GmLibraryPanel>
   </section>

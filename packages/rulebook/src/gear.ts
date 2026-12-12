@@ -1,7 +1,8 @@
+import type { RelicPowerValue } from './relic-powers';
 import { glossary } from './glossary';
 import type { CharacterGender } from './character-rules';
 
-export type WeaponSkill = 'brawl' | 'finesse' | 'melee' | 'ranged';
+type WeaponSkill = 'brawl' | 'finesse' | 'melee' | 'ranged';
 export type WeaponProperty =
 	| 'cleave'
 	| 'defense'
@@ -43,6 +44,7 @@ export interface GearItem {
 	backpack?: boolean;
 	focus?: boolean;
 	relic?: true;
+	relicProperties?: RelicPowerValue[];
 	deck?: boolean;
 	consumable?: true;
 	transport?: number;
@@ -71,7 +73,7 @@ export interface Metal {
 	description?: string;
 }
 
-export interface PackItem {
+interface PackItem {
 	id: string;
 	quantity: number;
 	materialValue?: number;
@@ -88,7 +90,7 @@ export interface StartingPack {
 }
 
 export const coinValues = { gold: 10_000, silver: 100, copper: 1 } as const;
-export const supplyPortionValue = coinValues.gold / 10;
+const supplyPortionValue = coinValues.gold / 10;
 export const ingredientHandfulValue = supplyPortionValue;
 export const startingWealth = 3 * coinValues.gold;
 export const inventoryRules = {

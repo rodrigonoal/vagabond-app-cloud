@@ -157,7 +157,7 @@ export function Selection({ id, name, value, defaultValue, onChange, children, s
     </> : <Select<string>
       id={inputId} labelId={labelId} fullWidth size="small" displayEmpty
       open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)}
-      value={current && !current.hidden ? current.value : ''} name={name} disabled={disabled} required={required}
+      value={current?.value ?? ''} name={name} disabled={disabled} required={required}
       IconComponent={(props) => <ChevronDown {...props} size={16} aria-hidden="true" />}
       SelectDisplayProps={{ ...accessibility, ...{ 'data-choice-value': current?.value ?? '' } }}
       MenuProps={{ disableScrollLock: true, marginThreshold: 8,
@@ -167,6 +167,7 @@ export function Selection({ id, name, value, defaultValue, onChange, children, s
         if (entry) update(entry)
       }}
       renderValue={() => <span className="choice-trigger-label">{triggerLabel}</span>}>
+      {current?.hidden && <MenuItem value={current.value} disabled sx={{ display: 'none' }}>{current.label}</MenuItem>}
       {available.map((entry) => <MenuItem key={entry.value} value={entry.value} data-option-id={entry.value} data-option-label={entry.label}
           disabled={entry.disabled} data-unavailable={entry.disabled || undefined}>
           <OptionBody entry={entry} checked={entry.value === selected} />

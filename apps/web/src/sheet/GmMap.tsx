@@ -74,7 +74,7 @@ const mapTools = ['move', 'pan', 'ruler', 'aura', 'cone', 'line', 'cube', 'spher
 const toolIcons = { move: Move, pan: Hand, ruler: Ruler, aura: Circle, cone: Triangle, line: Minus, cube: Box, sphere: CircleDot, glyph: Gem }
 export type GmMapHandle = { editSelected: () => void; rotateSelected: (turn: -1 | 1) => void }
 type MapTool = typeof mapTools[number]
-export type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' }
+type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' }
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement, onPlace, cancelPlacement, onHeroAppearance, onInspect, onCameraChange, onAreaPreview,
   movementCells, onMeasureDestination, rangeCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,

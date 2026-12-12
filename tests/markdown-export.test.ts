@@ -90,7 +90,7 @@ describe('Markdown export', () => {
 		);
 		expect(markdown).toContain('## Alchemical Formulas');
 		expect(markdown).toContain('### Acid, Basic');
-		expect(markdown).toContain('**Requirement** · Equipped Alchemy Tools');
+		expect(markdown).toContain('**Requirement** · Carried Alchemy Tools');
 	});
 
 	it('exports manual records, gear notes and GM-approved gear without altering user copy', () => {

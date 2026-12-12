@@ -78,6 +78,22 @@ it('registers only server-generated ordered rolls, safely replays duplicates and
   }
 })
 
+it('preserves ordered contextual modifiers and explosion ranges in signed-in dice receipts', async () => {
+  const pool = [
+    { sides: 6, count: 1, explosion: { from: 5, to: 6 }, damage: { fixed: 1, perDie: 2 } },
+    { sides: 6, count: 2, damage: { fixed: 0, perDie: 0 } },
+    { sides: 20, count: 1 },
+  ]
+  const key = randomUUID()
+  const response = await roll({ pool }, player, key)
+  expect(response.status).toBe(200)
+  const receipt: DiceRollReceipt = await response.json()
+  expect(receipt.result.groups.map(({ sides, damage }) => ({ sides, damage })))
+    .toEqual(pool.map(({ sides, damage }) => ({ sides, damage })))
+  expect(await (await roll({ pool }, player, key)).json()).toEqual(receipt)
+  await db.query('delete from private.dice_rolls where user_id = $1 and id = $2', [player, key])
+})
+
 it('lets the admin filter reviews, withholds expired rolls and physically removes them', async () => {
   const key = randomUUID()
   expect((await roll({ pool: [{ sides: 4, count: 1 }] }, other, key)).status).toBe(200)

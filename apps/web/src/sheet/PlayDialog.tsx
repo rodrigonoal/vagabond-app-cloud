@@ -12,9 +12,9 @@ import { X } from 'lucide-react'
 import { useLanguage, useT } from './language'
 import { ClickOnlyHelp } from './HelperText'
 
-export function PlayDialog({ title, open, onClose, wide, keepMounted, footer, children, className, focusClose = true, describedBy, mechanic, critical }: {
+export function PlayDialog({ title, open, onClose, wide, keepMounted, footer, children, className, focusClose = true, describedBy, mechanic, critical, onEscape }: {
   title: string; open: boolean; onClose: () => void; wide?: boolean; keepMounted?: boolean; children: ReactNode; footer?: ReactNode; className?: string
-  focusClose?: boolean; describedBy?: string
+  focusClose?: boolean; describedBy?: string; onEscape?: () => void
   /** Mechanic this dialog controls, so it can share that mechanic's visual identity. */
   mechanic?: 'magic' | 'hex' | 'mark' | 'focus' | 'craft' | 'wild' | 'virtuoso'
   /** Destructive or irreversible confirmations get a localized critical treatment. */
@@ -26,7 +26,7 @@ export function PlayDialog({ title, open, onClose, wide, keepMounted, footer, ch
   const compact = useMediaQuery(gmCompactQuery)
   const fullScreen = compact && !!wide
   const viewportStyle = useDialogViewport(compact && open)
-  return <Dialog open={open} onClose={onClose} aria-labelledby={titleId} aria-describedby={describedBy}
+  return <Dialog open={open} onClose={(_, reason) => (reason === 'escapeKeyDown' && onEscape ? onEscape : onClose)()} aria-labelledby={titleId} aria-describedby={describedBy}
     fullScreen={fullScreen} fullWidth maxWidth={wide ? 'sm' : 'xs'} keepMounted={keepMounted}
     style={viewportStyle} data-compact={compact || undefined}
     className={className ? `play-dialog ${className}` : 'play-dialog'} data-mechanic={mechanic} data-critical={critical || undefined}>

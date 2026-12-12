@@ -1,4 +1,4 @@
-import { expectChoice, selectChoice } from './selection'
+import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import type { Decisions } from '@vagabond/domain/choices'
@@ -6,6 +6,7 @@ import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 import { switchNavigationLanguage } from './account-navigation'
 import { chooseReferenceCategory } from './reference-navigation'
+import { catalogEntry, catalogTrigger } from './catalog'
 
 const wizard: Decisions = {
   ...advancedPlayClass('wizard', 3),
@@ -129,19 +130,19 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(page.locator('#creation-status'))
       await capture(page, info, 'criacao')
 
-      const classSelect = page.locator('#heroClass')
-      await classSelect.focus()
+      const classSelect = catalogTrigger(page, 'heroClass')
+      await expect(classSelect).toHaveAttribute('aria-haspopup', 'dialog')
       await classSelect.press('Enter')
-      await expect(classSelect).toHaveAttribute('aria-expanded', 'true')
-      const options = page.getByRole('listbox')
-      await expectContrast(options.getByRole('option', { selected: true }))
+      const options = page.getByRole('dialog', { name: 'Classe', exact: true })
+      const current = catalogEntry(options, buyer.heroClass)
+      await expect(current).toHaveAttribute('data-selected', 'true')
+      await expectContrast(current.getByText('Escolha atual', { exact: true }))
       await capture(page, info, 'catalogo-aberto')
       await page.keyboard.press('Escape')
       await expect(options).toBeHidden()
       await expect(classSelect).toBeFocused()
-      const focusRing = page.locator('.select-with-indicators').filter({ has: classSelect }).locator('fieldset')
-      await expect(focusRing).toHaveCSS('border-top-width', '2px')
-      await expectContrast(focusRing, 'borderTopColor')
+      await expect(classSelect).toHaveCSS('outline-style', 'solid')
+      await expectContrast(classSelect, 'outlineColor')
 
       await page.locator('#compras').getByRole('button', { name: 'Loja', exact: true }).click()
       const gear = page.getByRole('dialog', { name: 'Loja', exact: true })
@@ -235,27 +236,31 @@ for (const { width, height, touch } of layouts) {
       await capture(page, info, 'feitico-expandido')
 
       await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-      const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
-      await selectChoice(calculator.getByRole('combobox', { name: 'Feitiço' }), 'freeze')
-      const delivery = calculator.getByRole('combobox', { name: 'Forma de Entrega' })
-      await selectChoice(delivery, 'line')
+      const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
+      await calculator.locator('[data-spell-id=freeze]').click()
+      await calculator.locator('[data-delivery-id=line]').click()
       await expect(calculator.getByText('12 m × 2 m × 4 m', { exact: true })).toBeVisible()
-      await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega' }), 'cone')
+      await calculator.locator('[data-delivery-id=cone]').click()
       await expect(calculator.getByText('6 m · 3 quadrados', { exact: true })).toBeVisible()
       const warning = calculator.getByRole('alert')
       await expect(warning).toContainText('Mana disponível')
       await expectContrast(warning)
       await capture(page, info, 'calculadora-com-aviso')
       await calculator.getByText('Descrição do feitiço', { exact: true }).click()
-      await expect(calculator.locator('.spell-text')).toContainText('4 metros')
+      await expect(page.locator('.casting-rule-view .spell-text')).toContainText('4 metros')
+      await page.getByRole('button', { name: 'Voltar à configuração' }).click()
       await calculator.getByRole('button', { name: 'Ajustar Mana' }).click()
-      await page.getByRole('dialog', { name: 'Mana', exact: true }).getByRole('button', { name: 'Diminuir · Valor' }).click()
-      await page.getByRole('dialog', { name: 'Mana', exact: true }).getByRole('button', { name: 'Fechar', exact: true }).click()
-      await expect(calculator.locator('.spell-calculator-pool')).toContainText('0 / 12')
-      await expectChoice(delivery, 'cone')
-      await calculator.getByText('Diagrama da entrega base', { exact: true }).click()
-      await expect(calculator.getByRole('img', { name: 'A área se abre à frente do conjurador.' })).toBeVisible()
+      await page.getByRole('dialog', { name: 'Ajustar Mana', exact: true }).getByRole('button', { name: 'Diminuir · Valor' }).click()
+      await page.getByRole('button', { name: 'Voltar à configuração', exact: true }).click()
+      await expect(calculator.locator('.casting-pool')).toContainText('0 / 12')
+      await expect(calculator.locator('[data-delivery-id=cone]')).toHaveAttribute('aria-pressed', 'true')
+      await calculator.getByText('Diagrama da entrega', { exact: true }).click()
+      await expect(page.getByRole('img', { name: 'A área se abre à frente do conjurador.' })).toBeVisible()
       await page.keyboard.press('Escape')
+      await expect(calculator).toBeVisible()
+      await expect(page.locator('.casting-rule-view')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(calculator).toBeHidden()
 
       const inventory = page.locator('#equipamento-jogo')
       await inventory.locator(':scope > summary').click()

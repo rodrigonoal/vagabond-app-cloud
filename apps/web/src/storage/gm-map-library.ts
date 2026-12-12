@@ -1,37 +1,7 @@
 import { decodeGmArchive, gmArchiveImageIds, gmLimits, gmStoredTable, gmStorageKey } from '@vagabond/domain/gm-table'
 import type { GmMapAsset, GmTable, GmUnderlay } from '@vagabond/domain/gm-table'
 import type { GmOriginal } from './gm-originals'
-
-const database = 'vagabond-gm-images'
-const imageStore = 'images'
-let opening: Promise<IDBDatabase> | undefined
-
-function openImages(): Promise<IDBDatabase> {
-  if (opening) return opening
-  opening = new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(database, 1)
-    request.onerror = () => reject(request.error)
-    request.onblocked = () => reject(new Error('Map storage is blocked'))
-    request.onupgradeneeded = () => request.result.createObjectStore(imageStore)
-    request.onsuccess = () => {
-      const db = request.result
-      db.onversionchange = () => { db.close(); opening = undefined }
-      resolve(db)
-    }
-  }).catch((error: unknown) => { opening = undefined; throw error })
-  return opening
-}
-
-async function imageTransaction(mode: IDBTransactionMode, work: (store: IDBObjectStore) => void) {
-  const db = await openImages()
-  return new Promise<void>((resolve, reject) => {
-    const transaction = db.transaction(imageStore, mode)
-    transaction.oncomplete = () => resolve()
-    transaction.onabort = () => reject(transaction.error ?? new Error('Map storage transaction aborted'))
-    try { work(transaction.objectStore(imageStore)) }
-    catch (error) { transaction.abort(); reject(error) }
-  })
-}
+import { imageTransaction, originalScopeKey } from './gm-image-store'
 
 export async function readGmStoredTable(archive: unknown) {
   const ids = gmArchiveImageIds(archive)
@@ -45,7 +15,6 @@ export async function readGmStoredTable(archive: unknown) {
   return decodeGmArchive(archive, images)
 }
 
-const originalScopeKey = (scope: string) => 'original:' + scope + ':'
 const originalKey = (scope: string, assetId: string) => originalScopeKey(scope) + assetId + ':'
 
 export async function readGmOriginals(assetIds: readonly string[], scope = 'local') {
@@ -64,11 +33,6 @@ export async function clearGmOriginals(originals: readonly GmOriginal[], scope: 
   await imageTransaction('readwrite', (store) => {
     for (const original of originals) store.delete(originalKey(scope, original.assetId) + original.id)
   })
-}
-
-export async function clearGmOriginalDrafts(scope: string) {
-  const prefix = originalScopeKey(scope)
-  await imageTransaction('readwrite', (store) => { store.delete(IDBKeyRange.bound(prefix, prefix + '\uffff')) })
 }
 
 export async function saveGmImageAssets(assets: readonly GmMapAsset[], originals: readonly GmOriginal[] = [], scope = 'local') {

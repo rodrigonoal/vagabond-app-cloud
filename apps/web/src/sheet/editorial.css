@@ -1,0 +1,155 @@
+/* Chapter identity uses the character sheet and catalog palette. */
+#guia.guide-page { width: min(86rem, var(--page-width)); }
+
+.guide-chapter-icon {
+  flex: none;
+  color: color-mix(in srgb, var(--guide-chapter-tone, var(--accent)) 79%, var(--ink));
+}
+
+.guide-page .guide-index p { color: var(--ink); }
+.guide-page .guide-index a,
+.guide-jump-option,
+.guide-start a,
+.lookup-detail-heading h3,
+.reference-lookup-results button > strong {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: .45rem;
+}
+
+.guide-page .guide-index a { display: flex; padding-block: .43rem; }
+.gm-guide .guide-topic > summary { gap: .45rem; justify-content: flex-start; align-items: center; }
+.guide-page .guide-index a:is([aria-current], :hover, :focus-visible) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--guide-chapter-tone, var(--accent)) 10%, var(--paper));
+  border-color: var(--guide-chapter-tone, var(--accent));
+}
+.guide-index a .guide-chapter-icon,
+.guide-jump-option .guide-chapter-icon,
+.guide-start .guide-chapter-icon { inline-size: 1rem; block-size: 1rem; margin-block-start: .12em; }
+
+.guide-start a,
+.guide-text a {
+  color: color-mix(in srgb, var(--guide-chapter-tone, var(--accent)) 67%, var(--ink));
+}
+
+.guide-category .guide-chapter-heading {
+  display: flex;
+  align-items: baseline;
+  gap: .55rem;
+  padding-block: 0 .25rem;
+  color: color-mix(in srgb, var(--guide-chapter-tone, var(--ink)) 62%, var(--ink));
+}
+.guide-chapter-heading .guide-chapter-icon { align-self: center; inline-size: 1.15rem; block-size: 1.15rem; }
+
+.guide-page .guide-topics { overflow: clip; }
+.guide-page .guide-topic + .guide-topic { border-top-color: color-mix(in srgb, var(--rule) 75%, var(--paper)); }
+.guide-page .guide-topic > summary {
+  font: 600 1.16rem/1.3 var(--serif);
+  color: var(--ink);
+}
+.guide-page .guide-topic > summary:is(:hover, :focus-visible) { background: var(--hover); }
+.guide-page .guide-topic[open] > summary {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--guide-chapter-tone, var(--accent)) 10%, var(--paper));
+  box-shadow: inset 3px 0 color-mix(in srgb, var(--guide-chapter-tone, var(--accent)) 75%, var(--rule));
+}
+
+.guide-page .guide-text { gap: .9rem; line-height: 1.63; }
+.guide-page .guide-text > :is(p, .guide-rule, ul, .mechanics) { max-inline-size: 76ch; }
+.guide-rule + .guide-rule { border: 0; padding-block-start: 0; }
+.guide-rule > :is(h3, h4) {
+  display: flex;
+  align-items: baseline;
+  gap: .38rem;
+  margin: 0 0 .24rem;
+  color: var(--ink);
+  font: 730 .98rem/1.35 var(--sans);
+}
+.guide-rule > :is(h3, h4) > svg { align-self: center; flex: none; color: var(--editorial-rule-tone, var(--guide-chapter-tone, var(--accent))); }
+.guide-rule > p + p { margin-block-start: .55em; }
+
+.guide-rule[data-editorial-kind='formula'] {
+  --editorial-rule-tone: var(--save-reflex, var(--accent));
+  font-variant-numeric: tabular-nums;
+}
+.guide-rule[data-editorial-kind='exception'] { --editorial-rule-tone: var(--res-fatigue, var(--muted)); }
+.guide-rule[data-editorial-kind='example'] { --editorial-rule-tone: var(--guide-chapter-tone, var(--accent)); }
+.guide-rule[data-editorial-kind='procedure'] > ul { padding-inline-start: 1.45rem; }
+.guide-rule:is([data-editorial-kind='formula'], [data-editorial-kind='exception'], [data-editorial-kind='example']) {
+  padding: .58rem .75rem;
+  border-inline-start: 2px solid color-mix(in srgb, var(--editorial-rule-tone) 56%, var(--rule));
+  background: color-mix(in srgb, var(--editorial-rule-tone) 7%, var(--paper));
+  border-radius: .2rem;
+}
+.guide-rule[data-editorial-kind='example'] > :is(h3, h4) { font-style: italic; }
+
+.guide-text :is(.guide-table, .rule-table) { width: 100%; max-width: none; overflow-wrap: anywhere; }
+:is(.guide-text, .reference-dialog) table { font-variant-numeric: tabular-nums; }
+.guide-text :is(.guide-table, .rule-table) thead,
+.reference-dialog[data-editorial-catalog] table thead {
+  background: color-mix(in srgb, var(--guide-chapter-tone, var(--reference-tone, var(--accent))) 9%, var(--paper));
+  color: var(--ink);
+}
+.guide-diagram-key .guide-area-key {
+  border-color: var(--mech-magic, var(--accent));
+  background: color-mix(in srgb, var(--mech-magic, var(--accent)) 18%, var(--paper));
+}
+.guide-delivery-title > span { color: color-mix(in srgb, var(--res-mana, var(--metricMana)) 76%, var(--ink)); }
+
+.reference-source-icon { display: none; }
+:is(.guide-text, .reference-dialog, .catalog-chooser-rules, .reference-lookup) .reference-source {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: .32rem;
+  color: var(--secondary, var(--muted));
+}
+:is(.guide-text, .reference-dialog, .catalog-chooser-rules, .reference-lookup) .reference-source-icon { display: inline-block; flex: none; }
+
+:is(.guide-text, .reference-dialog, .catalog-chooser-rules, .reference-lookup) [data-rule-value] {
+  color: color-mix(in srgb, var(--value-tone, var(--ink)) 72%, var(--ink));
+}
+[data-rule-value='benefit'] { --value-tone: var(--success); }
+[data-rule-value='penalty'] { --value-tone: var(--metricHp); }
+[data-rule-value='mana'] { --value-tone: var(--res-mana, var(--metricMana)); }
+[data-rule-value='hp'] { --value-tone: var(--res-hp, var(--metricHp)); }
+[data-rule-value='luck'] { --value-tone: var(--res-luck, var(--success)); }
+
+:is(.reference-card, .reference-dialog, .catalog-chooser-body) .perk-requirement-chip {
+  --requirement-tone: var(--ink);
+  border-color: color-mix(in srgb, var(--requirement-tone) 25%, var(--rule));
+  background: color-mix(in srgb, var(--requirement-tone) 7%, var(--paper));
+  color: color-mix(in srgb, var(--requirement-tone) 80%, var(--ink));
+}
+.perk-requirement-chip[data-stat='might'] { --requirement-tone: var(--c-might, var(--metricHp)); }
+.perk-requirement-chip[data-stat='dexterity'] { --requirement-tone: var(--c-dexterity, var(--markerFinesse)); }
+.perk-requirement-chip[data-stat='awareness'] { --requirement-tone: var(--c-awareness, var(--markerHealing)); }
+.perk-requirement-chip[data-stat='reason'] { --requirement-tone: var(--c-reason, var(--metricStudy)); }
+.perk-requirement-chip[data-stat='presence'] { --requirement-tone: var(--c-presence, var(--markerSocial)); }
+.perk-requirement-chip[data-stat='luck'] { --requirement-tone: var(--c-luck, var(--success)); }
+.perk-requirement-chip[data-requirement='training'] { --requirement-tone: var(--train-granted, var(--markerSocial)); }
+.perk-requirement-chip:is([data-requirement='spell'], [data-requirement='object-spell']) { --requirement-tone: var(--mech-magic, var(--markerMagic)); }
+
+.reference-measure { font-weight: 700; font-variant-numeric: tabular-nums; }
+.reference-measure[data-value='hd'] { color: var(--secondary, var(--muted)); }
+.reference-measure[data-value='hp'] { color: color-mix(in srgb, var(--res-hp, var(--metricHp)) 78%, var(--ink)); }
+.reference-measure[data-value='cost'] { color: var(--ink); }
+.reference-card[data-catalog='spells'] > .reference-metadata { margin-block-start: auto; padding-block-start: .35rem; }
+
+[data-editorial-catalog='spells'] { --reference-tone: var(--cat-spells, var(--markerMagic)); }
+[data-editorial-catalog='perks'] { --reference-tone: var(--cat-perks, var(--markerHealing)); }
+[data-editorial-catalog='classes'] { --reference-tone: var(--cat-classes, var(--metricHp)); }
+[data-editorial-catalog='ancestries'] { --reference-tone: var(--cat-ancestries, var(--markerSocial)); }
+[data-editorial-catalog='alchemy'] { --reference-tone: var(--cat-alchemy, var(--success)); }
+[data-editorial-catalog='bestiary'] { --reference-tone: var(--cat-bestiary, var(--metricHp)); }
+[data-editorial-catalog='magic-items'] { --reference-tone: var(--cat-magic-items, var(--markerMagic)); }
+[data-editorial-catalog='tables'] { --reference-tone: var(--cat-tables, var(--secondary)); }
+
+.reference-dialog[data-editorial-catalog] .reference-dialog-title h2 {
+  color: color-mix(in srgb, var(--reference-tone, var(--ink)) 53%, var(--ink));
+}
+.reference-dialog[data-editorial-catalog] .reference-entry > p,
+.reference-dialog[data-editorial-catalog] .spell-text > p { max-inline-size: 76ch; }
+.reference-dialog .reference-abilities dt,
+.catalog-chooser-rules .reference-abilities dt { font-weight: 720; }

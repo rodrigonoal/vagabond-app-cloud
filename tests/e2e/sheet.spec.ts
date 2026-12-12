@@ -2,7 +2,7 @@ import { expectChoice, selectChoice, withSelectionOptions } from './selection'
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { buyCreationItem as buy, chooseCatalog, openCatalog, openCreationShop, reasonTraining, shopItem } from './catalog';
+import { buyCreationItem as buy, catalogEntry, catalogTrigger, chooseCatalog, inspectCatalogEntry, openCatalog, openCreationShop, reasonTraining, shopItem } from './catalog';
 import { downloadCharacter, openSheetFiles } from './export';
 import { buyer } from '../fixtures/purchases';
 import { switchNavigationLanguage } from './account-navigation';
@@ -85,17 +85,16 @@ const equip = (page: Page, item: string, hand?: 'esquerda' | 'direita') => page.
 	name: `Equipar · ${item}${hand ? ` · Mão ${hand}` : ''}`, exact: true,
 });
 
-test('ordena classes e pacotes pelo nome exibido, com o pacote Básico primeiro', async ({ page }) => {
+test('ordena classes e pacotes pelo nome exibido e identifica o pacote Básico nos dois idiomas', async ({ page }) => {
 	for (const [locale, basic] of [['pt-BR', 'Básico'], ['en', 'Basic']]) {
 		if (locale === 'en') await page.getByRole('button', { name: 'EN — English' }).click();
 		for (const id of ['heroClass', 'pack']) {
 			const menu = await openCatalog(page, id);
-			const options = menu.locator('[data-option-id]:not([data-option-id=""])');
-			const names = await options.locator('.catalog-option > strong').allTextContents();
+			const options = menu.locator('[data-choice-id]');
+			const names = await options.getByRole('heading', { level: 2 }).allTextContents();
 			expect(names.length).toBeGreaterThan(1);
 			if (id === 'pack') {
-				await expect(options.first()).toHaveAttribute('data-option-id', 'basic');
-				expect(names.shift()).toBe(basic);
+				await expect(catalogEntry(menu, 'basic').getByRole('heading')).toHaveText(basic);
 			}
 			expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, locale)));
 			await page.keyboard.press('Escape');
@@ -105,19 +104,18 @@ test('ordena classes e pacotes pelo nome exibido, com o pacote Básico primeiro'
 });
 
 test('começa com o pacote Básico e guarda a escolha de não usar pacote', async ({ page }) => {
-	const pack = page.getByRole('combobox', { name: 'Pacote inicial', exact: true });
+	const pack = catalogTrigger(page, 'pack');
 	const backpack = page.getByRole('checkbox', { name: 'Equipar · Mochila', exact: true });
-	await expect(pack).toHaveText('Básico');
+	await expect(pack.getByText('Básico', { exact: true })).toBeVisible();
 	await expect(backpack).toBeChecked();
 	await expect(page.locator('#balance')).toHaveText('2 o 85 p');
 
-	const menu = await openCatalog(page, 'pack');
-	await menu.getByRole('option', { name: 'Nenhum', exact: true }).click();
-	await expect(pack).toHaveText('Nenhum');
+	await chooseCatalog(page, 'pack', '');
+	await expect(pack).toContainText('Escolher pacote inicial');
 	await expect(backpack).toHaveCount(0);
 	await expect(page.locator('#balance')).toHaveText('3 o');
 	await page.reload();
-	await expect(pack).toHaveText('Nenhum');
+	await expect(pack).toContainText('Escolher pacote inicial');
 	await expect(backpack).toHaveCount(0);
 });
 
@@ -196,15 +194,14 @@ test('edita treinos de Razão pela tabela sem alterar os concedidos', async ({ p
 	const count = page.locator('#skill-training-count');
 	const filledSlots = count.locator('svg[fill="currentColor"]');
 	const spentSlots = count.locator('svg[fill="none"]');
-	const freeTrainingColor = 'rgb(150, 57, 68)';
-	const grantedTrainingColor = 'rgb(117, 83, 23)';
+	const freeTrainingColor = 'rgb(56, 118, 139)';
+	const grantedTrainingColor = 'rgb(152, 118, 53)';
 	const detect = reasonTraining(page, 'detect');
 	const medicine = reasonTraining(page, 'medicine');
 	const brawl = reasonTraining(page, 'brawl');
 	await expect(tables.locator('thead').first().getByRole('columnheader')).toHaveText(['Perícia', 'Efetiva']);
-	for (const heading of await tables.locator('thead').all()) {
-		await expect(heading).toHaveCSS('clip-path', 'inset(50%)');
-	}
+	await expect(tables.locator('thead').first()).toHaveCSS('clip-path', 'none');
+	await expect(tables.locator('thead').last()).toHaveCSS('clip-path', 'inset(50%)');
 	await expect(count).toHaveText('0/2 Treinamentos escolhidos');
 	await expect(filledSlots).toHaveCount(2);
 	await expect(filledSlots.first()).toHaveCSS('fill', freeTrainingColor);
@@ -214,7 +211,7 @@ test('edita treinos de Razão pela tabela sem alterar os concedidos', async ({ p
 		await expect(reasonTraining(page, skill)).toBeDisabled();
 		const star = tables.locator(`input[value="${skill}"] + svg`);
 		await expect(star).toHaveCSS('fill', grantedTrainingColor);
-		await expect(star).toHaveCSS('stroke', freeTrainingColor);
+		await expect(star).toHaveCSS('stroke', grantedTrainingColor);
 	}
 	const rows = tables.locator('tbody tr');
 	const names = rows.locator('.skill-training-option strong');
@@ -481,7 +478,7 @@ test('avisa quando a Conjuração exige trocar o equipamento em mãos', async ({
 	await expect(dagger).not.toBeChecked();
 	await dagger.check();
 	await expect(blocked).toBeVisible();
-	const pack = page.locator('#pack > details > summary');
+	const pack = catalogTrigger(page, 'pack');
 	const firstItem = page.locator('#wielding .inventory-item-row > details > summary').first();
 	const position = async () => {
 		const [above, warning, below] = await Promise.all([pack.boundingBox(), blocked.boundingBox(), firstItem.boundingBox()]);
@@ -711,7 +708,7 @@ test('Elfo Guerreiro exporta em português e inglês preservando as decisões', 
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	await expect(page.getByRole('heading', { name: 'Identity' })).toBeVisible();
 	await expect(
-		page.getByRole('combobox', { name: 'Ancestry', exact: true }),
+		catalogTrigger(page, 'ancestry'),
 	).toHaveText('Elf');
 	const en = (await exportData(page)).data;
 	expect(en.idioma).toBe('en');
@@ -819,7 +816,7 @@ test('Draconato registra escamas, Resistência escolhida e o sopro de energia', 
 	await base(page, 'draken', 'vanguard');
 	await training(page, 'detect', 'arcana');
 	const perk = page.locator('#perk-initial');
-	await expect(perk.getByRole('combobox')).toBeVisible();
+	await expect(catalogTrigger(page, 'perk-initial')).toBeVisible();
 	await expect(perk).toHaveAttribute('data-selected-id', '');
 	await pick(page, 'perk-initial', 'new-training');
 	await selectChoice(page.locator('#variant-initial'), 'survival');
@@ -925,11 +922,11 @@ test('as vagas de Guerreiro e Bruxa não mostram avisos de pré-requisito no for
 }) => {
 	await base(page, 'human', 'fighter');
 	const abilities = page.locator('#habilidades');
-	await expect(abilities.getByRole('combobox', { name: 'Habilidade de Aptidão' })).toBeVisible();
+	await expect(catalogTrigger(page, 'perk-ancestry')).toBeVisible();
 	await expect(abilities.getByText('Treinamento: Briga ou Acuidade ou Armas Brancas ou Pontaria', { exact: true })).toHaveCount(0);
 	await expect(abilities.getByText('A vaga dispensa os demais pré-requisitos.')).toHaveCount(0);
 	const fighterOptions = await openCatalog(page, 'perk-class-fighter');
-	await expect(fighterOptions.locator('[data-option-id="climber"]')).toHaveCount(0);
+	await expect(fighterOptions.locator('[data-choice-id="climber"]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 
 	await chooseCatalog(page, 'heroClass', 'witch');
@@ -940,11 +937,11 @@ test('as vagas de Guerreiro e Bruxa não mostram avisos de pré-requisito no for
 		slot.getByRole('button', { name: /Consultar indisponíveis/ }),
 	).toHaveCount(0);
 	const options = await openCatalog(page, 'perk-class-witch');
-	await expect(options.locator('[data-option-id="climber"]')).toHaveCount(0);
-	await options.locator('[data-option-id="familiar"]').click();
+	await expect(options.locator('[data-choice-id="climber"]')).toHaveCount(0);
+	await options.locator('[data-choice-id="familiar"]').locator('.reference-card-choose').click();
 	await expect(slot).toHaveAttribute('data-selected-id', 'familiar');
-	await slot.locator('summary').click();
-	await expect(slot.getByText(/Treino em Arcanismo ou Misticismo/)).toBeVisible();
+	const familiar = await inspectCatalogEntry(page, 'perk-class-witch', 'familiar');
+	await expect(familiar.getByText(/Treino em Arcanismo ou Misticismo/).first()).toBeVisible();
 });
 
 test('a decisão da mesa continua acessível antes de selecionar Arma instantânea', async ({
@@ -953,14 +950,14 @@ test('a decisão da mesa continua acessível antes de selecionar Arma instantân
 	await base(page, 'draken', 'wizard', { element: 'fire' });
 	await pick(page, 'spell-class-1', 'aqua');
 	const talents = await openCatalog(page, 'perk-initial');
-	const instant = talents.locator('[data-option-id="instant-weapon"]');
+	const instant = talents.locator('[data-choice-id="instant-weapon"]');
 	await expect(instant).toBeVisible();
-	await expect(instant).toBeDisabled();
+	await expect(instant).toHaveAttribute('data-unavailable', 'true');
+	await expect(instant.locator('.reference-card-choose')).toHaveCount(0);
 	await expect(instant).toContainText('Feitiço que crie objetos');
 	await expect(instant).not.toContainText('Ainda indisponível para este personagem');
-	await expect(instant.locator('.catalog-option')).toHaveCSS('filter', 'grayscale(1)');
-	const availability = await talents.locator('[data-option-id]:not([data-option-id=""])').evaluateAll(
-		(options) => options.map((option) => option.getAttribute('aria-disabled') === 'true'),
+	const availability = await talents.locator('[data-choice-id]:not([data-choice-id=""])').evaluateAll(
+		(options) => options.map((option) => option.getAttribute('data-unavailable') === 'true'),
 	);
 	expect(availability[0]).toBe(false);
 	expect(availability.at(-1)).toBe(true);
@@ -970,9 +967,8 @@ test('a decisão da mesa continua acessível antes de selecionar Arma instantân
 		.getByText('Arma Instantânea · Decisão da Mesa', { exact: true })
 		.click();
 	await selectChoice(page.locator('#object-spell-aqua'), 'confirmed');
-	const availableInstant = (await openCatalog(page, 'perk-initial')).locator('[data-option-id="instant-weapon"]');
-	await expect(availableInstant).toBeEnabled();
-	await expect(availableInstant.locator('.catalog-option')).toHaveCSS('filter', 'none');
+	const availableInstant = catalogEntry(await openCatalog(page, 'perk-initial'), 'instant-weapon');
+	await expect(availableInstant.locator('.reference-card-choose')).toBeEnabled();
 	await page.keyboard.press('Escape');
 	await pick(page, 'perk-initial', 'instant-weapon');
 });
@@ -984,11 +980,13 @@ test('Goblin Alquimista consulta um item caro e escolhe quatro fórmulas elegív
 	await training(page, 'detect', 'melee');
 	await pick(page, 'perk-initial', 'new-training');
 	await selectChoice(page.locator('#variant-initial'), 'survival');
-	const formula = page.locator('#formula-0').getByRole('combobox');
-	await withSelectionOptions(formula, (options) => expect(options.and(options.page().locator("[data-option-id=\"acid-green-slime\"]"))).toHaveCount(0));
+	const formula = page.locator('#formula-0');
+	await expect(catalogEntry(await openCatalog(page, 'formula-0'), 'acid-green-slime')).toHaveCount(0);
+	await page.keyboard.press('Escape');
 	await pick(page, 'formula-2', 'oil-basic');
-	await expectChoice(formula, '');
-	await withSelectionOptions(formula, (options) => expect(options.and(options.page().locator("[data-option-id=\"oil-basic\"]"))).toHaveCount(0));
+	await expect(formula).toHaveAttribute('data-selected-id', '');
+	await expect(catalogEntry(await openCatalog(page, 'formula-0'), 'oil-basic')).toHaveCount(0);
+	await page.keyboard.press('Escape');
 	await page.getByRole('link', { name: 'Consultar alquimia' }).click();
 	await page
 		.getByRole('searchbox', { name: 'Buscar itens alquímicos' })
@@ -1004,15 +1002,15 @@ test('Goblin Alquimista consulta um item caro e escolhe quatro fórmulas elegív
 	).toContainText('5 o');
 	await page.keyboard.press('Escape');
 	await page.goBack();
-	await expectChoice(page.locator('#formula-2').getByRole('combobox'), 'oil-basic');
+	await expect(page.locator('#formula-2')).toHaveAttribute('data-selected-id', 'oil-basic');
 	await pick(page, 'formula-0', 'acid-basic');
 	await pick(page, 'formula-1', 'acid-oxidizing');
 	await pick(page, 'formula-3', 'oil-anointing');
 	await expect(
 		page
 			.locator('#alquimia')
-			.getByRole('img', { name: 'Dano: Ácido · d6', exact: true }),
-	).toHaveCount(2);
+			.getByRole('img', { name: 'Destruição', exact: true }),
+	).toHaveCount(3);
 	const { data } = await exportData(page);
 	expect(data.alquimia.formulas).toHaveLength(4);
 	expect(data.escolhas.formulas).toEqual([
@@ -1028,7 +1026,7 @@ test('Goblin Alquimista consulta um item caro e escolhe quatro fórmulas elegív
 	await page.locator('#alquimia-jogo').scrollIntoViewIfNeeded();
 	await expect(page.locator('#alquimia-jogo')).toBeInViewport();
 	const oil = (name: string) => page.locator('#alquimia-jogo summary').filter({ hasText: name });
-	await expect(oil('Óleo Básico').getByRole('img', { name: 'Dano da condição: Fogo · Cd4', exact: true })).toBeVisible();
+	await expect(oil('Óleo Básico').getByRole('img', { name: 'Destruição', exact: true })).toBeVisible();
 	await expect(oil('Óleo de Unção').getByRole('img', { name: 'Fortalecimento', exact: true })).toBeVisible();
 });
 
@@ -1081,28 +1079,25 @@ test('exibe pré-requisitos de talentos e símbolos de feitiços na ficha', asyn
 	await page.setViewportSize({ width: 360, height: 800 });
 	await base(page, 'draken', 'wizard', { element: 'fire' });
 	const talents = await openCatalog(page, 'perk-initial');
-	const ritualist = talents.locator('[data-option-id="ritualist"]');
+	const ritualist = talents.locator('[data-choice-id="ritualist"]');
 	await expect(ritualist.getByRole('img', { name: 'Utilidade' })).toBeVisible();
 	await expect(ritualist.getByRole('img')).toHaveCount(1);
 	await expect(ritualist.locator('.perk-requirement-chip')).toHaveText('Treino em Arcanismo ou Misticismo');
-	await ritualist.click();
-	const perk = page.locator('#perk-initial');
-	await expect(perk.getByRole('combobox')).toHaveText('Ritualista');
-	await expect(perk.getByRole('combobox').getByRole('img')).toHaveCount(0);
-	const summary = perk.locator('summary').filter({ hasText: 'Ritualista' });
-	await expect(summary.getByRole('img', { name: 'Utilidade' })).toBeVisible();
-	await summary.click();
-	await expect(perk.getByText('Pré-requisitos', { exact: true })).toBeVisible();
+	await ritualist.locator('.reference-card-choose').click();
+	const perk = catalogTrigger(page, 'perk-initial');
+	await expect(perk).toContainText('Ritualista');
+	await expect(perk.getByRole('img', { name: 'Utilidade' })).toBeVisible();
+	const ritual = await inspectCatalogEntry(page, 'perk-initial', 'ritualist');
+	await expect(ritual.getByText('Treino em Arcanismo ou Misticismo', { exact: true })).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	const spells = await openCatalog(page, 'spell-class-1');
-	const zap = spells.locator('[data-option-id="zap"]');
+	const zap = catalogEntry(spells, 'zap');
 	await expect(zap.getByRole('img', { name: 'Dano: Choque' })).toBeVisible();
-	await zap.click();
-	const spell = page.locator('#spell-class-1').getByRole('combobox');
-	await expect(spell).toHaveText('Relâmpago');
-	await expect(spell.getByRole('img')).toHaveCount(0);
-	await expect(page.locator('#spell-class-1 summary').filter({ hasText: 'Relâmpago' })
-		.getByRole('img', { name: 'Dano: Choque' })).toBeVisible();
+	await zap.locator('.reference-card-choose').click();
+	const spell = catalogTrigger(page, 'spell-class-1');
+	await expect(spell).toContainText('Relâmpago');
+	await expect(spell.getByRole('img', { name: 'Controle' })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
@@ -1112,7 +1107,7 @@ test('Cavaleiro Arcano exige um feitiço com base de dano', async ({ page }) => 
 	await pick(page, 'perk-initial', 'pack-mule');
 	await pick(page, 'spell-class-1', 'ward');
 	const remainingSpells = await openCatalog(page, 'spell-class-2');
-	await expect(remainingSpells.locator('[data-option-id="guide"]')).toHaveCount(0);
+	await expect(remainingSpells.locator('[data-choice-id="guide"]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expectExportAvailability(page, false);
 	await expect(page.locator('#damage-base')).toBeVisible();
@@ -1134,13 +1129,14 @@ test('a vaga de classe preserva a escolha explícita e exclui o feitiço já con
 	const slot = page.locator('#spell-class-2');
 	await expect(slot).toHaveAttribute('data-selected-id', '');
 	const choices = await openCatalog(page, 'spell-class-2');
-	await expect(choices.locator('[data-option-id="ward"]')).toHaveCount(0);
+	await expect(choices.locator('[data-choice-id="ward"]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expectExportAvailability(page, false);
 	await pick(page, 'spell-class-2', 'burn');
-	await expect(slot.getByRole('combobox').getByRole('img')).toHaveCount(0);
-	await expect(slot.locator('summary').filter({ hasText: 'Combustão' })
-		.getByRole('img', { name: 'Dano: Fogo' })).toBeVisible();
+	await expect(catalogTrigger(page, 'spell-class-2').getByRole('img', { name: 'Destruição' })).toBeVisible();
+	const burn = await inspectCatalogEntry(page, 'spell-class-2', 'burn');
+	await expect(burn.locator('.reference-detail-markers')).toContainText('Dano: Fogo');
+	await page.keyboard.press('Escape');
 	await expect(slot.getByRole('status')).toHaveCount(0);
 	await expectExportAvailability(page, true);
 });
@@ -1155,12 +1151,12 @@ test('Afinidade mágica e Segredo arcano pedem escolhas próprias sem repetir fe
 	const secret = page.locator('#perk-spell-initial');
 	await expect(elf).toHaveAttribute('data-selected-id', '');
 	const elvenChoices = await openCatalog(page, 'spell-elf');
-	await expect(elvenChoices.locator('[data-option-id="bless"]')).toHaveCount(0);
+	await expect(elvenChoices.locator('[data-choice-id="bless"]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await pick(page, 'spell-elf', 'ward');
 	await expect(secret).toHaveAttribute('data-selected-id', '');
 	const secretChoices = await openCatalog(page, 'perk-spell-initial');
-	await expect(secretChoices.locator('[data-option-id="bless"], [data-option-id="ward"]')).toHaveCount(0);
+	await expect(secretChoices.locator('[data-choice-id="bless"], [data-choice-id="ward"]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await pick(page, 'perk-spell-initial', 'burn');
 	await expect(page.locator('#spell-class-1')).toHaveAttribute('data-selected-id', 'bless');
@@ -1211,7 +1207,8 @@ test('Guerreiro humano compra peças e resolve conflito de armas do kit no inven
 	await pick(page, 'perk-ancestry', 'new-training');
 	await selectChoice(page.locator('#variant-ancestry'), 'medicine');
 	await pick(page, 'perk-class-fighter', 'heavy-arms');
-	await pick(page, 'pack', '');
+	await chooseCatalog(page, 'pack', '');
+	await expect(catalogTrigger(page, 'pack')).toContainText('Escolher pacote inicial');
 	const starting = (await exportData(page)).data;
 	expect(starting.inventario.riqueza.cobre).toBe(30000);
 	expect(starting.inventario.espacos.maximo).toBe(16);

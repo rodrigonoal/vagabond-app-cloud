@@ -1,5 +1,4 @@
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
-import { nightRpgPreview } from './night-rpg-preview'
 import { creatureTypeMarker } from './identity-icons'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -34,11 +33,11 @@ import { contains } from './controls'
 import { displayName, englishSkills, englishStats, useLanguage, useT } from './language'
 import { MechanicalParagraphs } from './MechanicalText'
 import { perkRequirementText } from './perk-text'
-import { SpellText } from './SpellText'
+import { SpellDamage, SpellText } from './SpellText'
 import { useSpellEffectLabels, useSpellMarkers } from './SpellIndicators'
 import { ReferenceCategoryHeader } from './ReferenceCategoryHeader'
 import { distanceText } from '@vagabond/domain/distance'
-import { alchemyDescription, alchemyKindName, FormulaText, useFormulaMarkers } from './FormulaText'
+import { FormulaMetadata, alchemyDescription, alchemyKindName, FormulaText, useFormulaMarkers } from './FormulaText'
 import { ancestryMarker, damageTypes, RuleMarkers, spellbookPreviewMarker } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { ClassReference } from './ClassReference'
@@ -47,7 +46,7 @@ import { beastSize, beastStatText } from './BeastReference'
 import { useBeastMarkers } from './BeastIndicators'
 import { homebrewMarker, isSpellRequirement, PerkRequirements, usePerkPurposeMarkers } from './PerkIndicators'
 import { AncestryReference } from './AdditionalReferences'
-import { CreatureReference, creatureType, creatureUses } from './CreatureReference'
+import { CreatureMeasures, CreatureReference, creatureType, creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
 import { BookPages } from './BookPages'
 import { matchesHomebrew, useHomebrewOptions } from './HomebrewFilter'
@@ -157,7 +156,7 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, pr
       aria-label={`${actionLabel ?? action} ${title}`}
       aria-describedby={descriptionIds}
       onClick={() => open(markers)}><BookOpen size={17} aria-hidden="true" /></button>}
-    {origin && <span className="reference-card-origin"><RuleMarkers markers={[origin]} /></span>}
+    {origin && <span className="reference-card-origin"><RuleMarkers markers={[origin]} full /></span>}
   </Card>
 }
 
@@ -286,7 +285,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const hitDiceOptions = [...new Set(bestiaryProfiles.map(({ hd }) => hd))].sort((a, b) => a - b)
   const creatureCandidates = bestiaryProfiles
     .map((entry) => {
-      const type = nightRpgPreview && creatureTypeMarker(entry.type, creatureType(entry.type, english))
+      const type = creatureTypeMarker(entry.type, creatureType(entry.type, english))
       const markers = beastMarkersFor(entry.beast ?? entry)
       return { entry, markers: type ? [type, ...markers] : markers }
     })
@@ -406,22 +405,22 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       {spellResults.map((entry) => {
         const spell = english ? englishSpells[entry.id] ?? entry : entry
         const title = displayName(language, entry)
-        return <ReferenceCard key={entry.id} title={title} preview={spell.description} kind="spells" markers={spellMarkersFor(entry)}
+        return <ReferenceCard key={entry.id} title={title} preview={spell.description} kind="spells" markers={spellMarkersFor(entry)} metadata={entry.damageBase && <SpellDamage entry={entry} />}
           open={(markers) => setDetail({ title, markers, content: <SpellText entry={entry} showDamage={false} /> })} />
       })}
       {perkResults.map(({ entry, name, requirements, description }) => <ReferenceCard key={entry.id} title={name} preview={description} kind="perks"
         markers={perkMarkersFor(entry)}
         prerequisites={entry.requires.length > 0 ? <PerkRequirements entry={entry} /> : undefined}
         origin={entry.homebrew ? homebrewMarker : undefined}
-        open={() => setDetail({ title: name, markers: entry.homebrew ? [homebrewMarker] : [], content: <>
+        open={(markers) => setDetail({ title: name, markers: entry.homebrew ? [...markers, homebrewMarker] : markers, content: <>
           <MechanicalParagraphs text={description} />
           {requirements.length > 0 && <p className="reference-requirements">
             <strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}
           </p>}
           {!entry.homebrew && <BookPages pages={[entry.page]} />}
         </> })} />)}
-      {alchemyResults.map(({ entry, name, metadata, description }) => <ReferenceCard key={entry.id} title={name} preview={description}
-        kind="alchemy" markers={markersFor(entry)} metadata={metadata} open={(markers) => setDetail({ title: name, markers, content: <FormulaText entry={entry} /> })} />)}
+      {alchemyResults.map(({ entry, name, description }) => <ReferenceCard key={entry.id} title={name} preview={description}
+        kind="alchemy" markers={markersFor(entry)} metadata={<FormulaMetadata entry={entry} />} open={(markers) => setDetail({ title: name, markers, content: <FormulaText entry={entry} /> })} />)}
       {classResults.map(({ entry, title, preview }) =>
         <ReferenceCard key={entry.id} title={title} preview={preview} kind="classes" markers={entry.spellbookPreview ? [...classMarkersFor(entry), spellbookPreviewMarker] : classMarkersFor(entry)}
           metadata={<Complexity value={classHelp[entry.id].complexity} />}
@@ -431,7 +430,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         const title = displayName(language, entry)
         const preview = `${creatureType(entry.type, english)} · ${beastSize(entry.size, english)}`
         return <ReferenceCard key={entry.id} title={title} kind={catalog} preview={preview} markers={markers}
-          metadata={`${entry.hd} ${t('DV', 'HD')} · ${entry.hp} ${t('PV', 'HP')}`}
+          metadata={<CreatureMeasures hd={entry.hd} hp={entry.hp} />}
           open={(markers) => setDetail({ title, markers, content: <CreatureReference profile={entry} use={creatureUse} /> })} />
       })}
       {ancestryResults.map(({ entry, title, preview }) => {
@@ -443,7 +442,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       })}
     </ul>}
     <Dialog open={Boolean(detail)} fullScreen={fullScreen} aria-labelledby={detailTitle} style={readerViewport}
-      className="reference-dialog" onClose={() => setDetail(undefined)}>
+      className="reference-dialog" data-editorial-catalog={catalog} onClose={() => setDetail(undefined)}>
       <DialogTitle component="div" id={`${detailTitle}-header`} className="reference-dialog-title">
         <h2 id={detailTitle}>{detail?.title}</h2>
         <button className="icon-action" type="button" aria-label={t('Fechar descrição', 'Close description')}

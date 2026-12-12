@@ -1,17 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { SpellDeliveryCalculator } from '../apps/web/src/sheet/SpellDeliveryCalculator'
 import { LanguageContext } from '../apps/web/src/sheet/language'
 import { buyer } from './fixtures/purchases'
+import { advancedPlayClass } from './fixtures/class-play'
 
 afterEach(cleanup)
 
-function openOptions(trigger: HTMLElement) {
-  fireEvent.mouseDown(trigger, { button: 0 })
-  return within(screen.getByRole('listbox'))
-}
 
 const sheet = deriveCharacter({
   ...buyer,
@@ -27,40 +24,60 @@ describe('calculadora de magia na ficha', () => {
       <SpellDeliveryCalculator sheet={sheet} {...snapshot} />
     </LanguageContext.Provider>
     const view = render(calculator('pt'))
-    fireEvent.click(openOptions(view.getByLabelText('Feitiço')).getByRole('option', { name: /Congelar/ }))
-    fireEvent.click(openOptions(view.getByLabelText('Forma de Entrega')).getByRole('option', { name: /Cone/ }))
-    expect(view.getByRole('status').textContent).toContain('2 Mana')
-    expect(view.queryByText('Excede o limite por Conjuração.')).toBeNull()
+    fireEvent.click(view.getByRole('button', { name: /Congelar$/ }))
+    fireEvent.click(view.getByRole('button', { name: /Cone/ }))
+    expect(view.container.querySelector('.casting-total strong')?.textContent).toContain('2 Mana')
+    expect(view.getByText('Excede o limite por Conjuração.').className).toBe('casting-step-limit')
     expect(view.getByRole('alert').textContent).toBe('Excede a Mana disponível.')
-    fireEvent.change(view.getByRole('spinbutton', { name: /comprimento/i }), { target: { value: 1 } })
-    expect(view.getByRole('alert').textContent).toBe('Excede o limite por Conjuração.')
-    expect(view.getByRole('status').textContent).toContain('4 Mana')
+    expect(view.getByRole('button', { name: /Aumentar.*comprimento/i }).hasAttribute('disabled')).toBe(true)
+    expect(view.getByLabelText('Comprimento').textContent).toBe('6 m')
 
     view.rerender(calculator('en'))
-    expect(view.getByRole('combobox', { name: 'Spell', exact: true }).getAttribute('data-choice-value')).toBe('freeze')
-    expect(view.getByRole('combobox', { name: 'Delivery', exact: true }).getAttribute('data-choice-value')).toBe('cone')
-    expect(view.getByRole('status').textContent).toContain('4 Mana')
-    expect(view.getByRole('alert').textContent).toBe('Exceeds the casting limit.')
+    expect(view.getByRole('button', { name: /Freeze$/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(view.getByRole('button', { name: /Cone/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(view.container.querySelector('.casting-total strong')?.textContent).toContain('2 Mana')
+    expect(view.getByRole('alert').textContent).toBe('Exceeds available Mana.')
     expect(view.queryByText('Spell rules')).toBeNull()
     expect(snapshot).toEqual({ currentMana: 1, maximumMana: 4, currentHp: 4 })
     expect(view.queryByRole('button', { name: /confirm|roll|cast the spell|spend Mana/i })).toBeNull()
   })
 
+  it('preserva a ampliação de raio entre Aura e Esfera e reinicia a medida ao mudar de formato', () => {
+    const view = render(<SpellDeliveryCalculator sheet={sheet} />)
+    fireEvent.click(view.getByRole('button', { name: /Congelar$/ }))
+    const choose = (name: string) => fireEvent.click(view.getByRole('button', { name: new RegExp('^' + name) }))
+    choose('Aura')
+    fireEvent.click(view.getByRole('button', { name: /Aumentar.*Raio/i }))
+    choose('Esfera')
+    expect(view.container.querySelector('.casting-total strong')?.textContent).toBe('3 Mana')
+    choose('Cone')
+    expect(view.getByRole('button', { name: /Aumentar.*Comprimento/i }).hasAttribute('disabled')).toBe(true)
+    expect(view.container.querySelector('.casting-total strong')?.textContent).toBe('2 Mana')
+  })
+
+  it('mostra o custo real do próximo passo da Linha e bloqueia acima do limite', () => {
+    const hero = deriveCharacter(advancedPlayClass('wizard', 3))
+    const view = render(<SpellDeliveryCalculator sheet={hero} currentMana={6} />)
+    fireEvent.click(view.getByRole('button', { name: /Combustão$/ }))
+    fireEvent.click(view.getByRole('button', { name: /^Linha/ }))
+    const width = view.container.querySelector('[data-casting-field=width]')
+    expect(view.getByLabelText('Largura').textContent).toBe('2 m')
+    expect(width?.querySelector('small')?.textContent).toBe('4 m · +2 Mana')
+    fireEvent.click(view.getByRole('button', { name: /Aumentar.*Largura/i }))
+    expect(view.getByLabelText('Largura').textContent).toBe('4 m')
+    expect(view.container.querySelector('.casting-total strong')?.textContent).toBe('4 Mana')
+    expect(view.getByRole('button', { name: /Aumentar.*Largura/i }).hasAttribute('disabled')).toBe(true)
+  })
+
   it('ordena as Formas de Entrega por custo e não permite registrar preparo se não puder concentrar', () => {
     const view = render(<SpellDeliveryCalculator sheet={sheet} currentMana={0} conditionIds={['dazed']}
       onRecordCast={() => { throw new Error('Não deveria registrar Concentração') }} />)
-    fireEvent.click(openOptions(view.getByLabelText('Feitiço')).getByRole('option', { name: /Congelar/ }))
-    const delivery = view.getByRole('combobox', { name: 'Forma de Entrega' })
-    expect(delivery.getAttribute('aria-disabled')).not.toBe('true')
-    const menu = openOptions(delivery)
-    const options = menu.getAllByRole('option').slice(1).map((option) =>
-      [option.getAttribute('data-option-label'), option.querySelector('small')?.textContent].join(' · '))
-    expect(options).toEqual([
-      'Imbuir · 0 Mana', 'Glifo · 0 Mana', 'Remota · 0 Mana', 'Toque · 0 Mana',
-      'Cubo · 1 Mana', 'Aura · 2 Mana', 'Cone · 2 Mana', 'Linha · 2 Mana', 'Esfera · 2 Mana',
-    ])
-    fireEvent.click(menu.getByRole('option', { name: /Glifo/ }))
+    fireEvent.click(view.getByRole('button', { name: /Congelar$/ }))
+    const buttons = Array.from(view.container.querySelectorAll('[data-delivery-id]'))
+    expect(buttons.map((button) => button.querySelector('small')?.textContent))
+      .toEqual(['0 Mana', '0 Mana', '0 Mana', '1 Mana', '2 Mana', '2 Mana', '2 Mana', '2 Mana', '2 Mana'])
+    fireEvent.click(view.getByRole('button', { name: /Glifo/ }))
     expect(view.getByRole('button', { name: 'Conjurar' }).hasAttribute('disabled')).toBe(true)
-    expect(view.queryByRole('spinbutton')).toBeNull()
+    expect(view.container.querySelector('.casting-stepper')).toBeNull()
   })
 })

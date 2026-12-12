@@ -102,7 +102,7 @@ export function makeIdentity(
   })
 }
 
-export type Identity = ReturnType<typeof makeIdentity>
+type Identity = ReturnType<typeof makeIdentity>
 
 const instances = new Map<string, { auth: Identity; pool: pg.Pool }>()
 

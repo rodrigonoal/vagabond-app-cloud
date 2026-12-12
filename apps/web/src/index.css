@@ -78,7 +78,6 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .dice-button:disabled svg { color: inherit; }
 .rolled-suggestion { color: var(--muted); font-weight: 650; }
 .suggestion-controls { margin-block: .65rem; }
-.ancestry-option-details { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
 .catalog-description { padding: .55rem .75rem .75rem; }
 .catalog-description p + p { margin-top: .45rem; }
 .catalog-detail { margin-top: .3rem; }
@@ -90,7 +89,6 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .quantity-stepper > button:disabled { color: var(--disabledInk); background: var(--disabledSurface); border-style: dashed; }
 .quantity-stepper > input { appearance: textfield; padding-inline: .25rem; text-align: center; }
 .quantity-stepper > input::-webkit-inner-spin-button, .quantity-stepper > input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-.identity-extra { margin-top: 1rem; }
 .choice-description { margin-top: .55rem; padding: .5rem .65rem; background: var(--panel); border-left: 2px solid var(--olive); font-size: .9rem; }
 .class-difficulty { display: inline-flex; align-items: center; }
 .complexity-scale { display: inline-flex; gap: .22rem; }
@@ -200,6 +198,10 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .casting-equipment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
 .casting-equipment-actions p { margin: 0; }
 .casting-equipment-actions .casting-focus-buy { font-size: inherit; }
+@media (max-width: 42rem) {
+  .casting-equipment-actions { column-gap: .35rem; }
+  .casting-equipment-actions .casting-focus-buy { padding-inline: .4rem; }
+}
 .starting-pack:has(+ .casting-equipment) { margin-bottom: .5rem; }
 .starting-pack + .casting-equipment { margin-top: 0; }
 .check-field { display: flex; align-items: center; gap: .55rem; }

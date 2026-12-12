@@ -131,9 +131,7 @@ function jesterBorrowedFeatures(state: Decisions, level: number, preview?: Level
 		const donor = fromClass.find(({ id }) => id === (finale === 'climax' ? 'bard' : 'rogue'));
 		const inherited = classFeaturesAt(donor, 10).find(({ original }) =>
 			original === (finale === 'climax' ? 'Climax' : finale === 'lethal-weapon' ? 'Lethal Weapon' : undefined));
-		if (inherited) acquired.push(finale === 'lethal-weapon'
-      ? { ...inherited, level: 10, text: 'Os dados do Ataque furtivo podem explodir.', englishText: 'Your Sneak Attack dice can explode.' }
-      : { ...inherited, level: 10 });
+		if (inherited) acquired.push({ ...inherited, level: 10 });
 	}
 	return acquired;
 }
@@ -146,17 +144,18 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 	const gear = deriveGear(state, abilities, addIssue, legacyPackLots);
 	const { ancestry, heroClass, attributes, bonuses, countPerk, level } = abilities;
 	const { might, dexterity, awareness, reason, presence, luck } = attributes;
-	const hp = maxHpForLevel(might, level, countPerk('tough'));
+	const baseHp = maxHpForLevel(might, level, countPerk('tough'));
+	const hp = baseHp === null && !gear.relicMinHp ? null : Math.max(baseHp ?? 0, gear.relicMinHp);
 	const speedBase = baseMovement(dexterity);
 	const speedBonus =
-		(ancestry?.speedBonusFeet ?? 0) + 5 * (countPerk('skirmisher') + countPerk('treads-lightly')
+		(ancestry?.speedBonusFeet ?? 0) + gear.relicSpeed + 5 * (countPerk('skirmisher') + countPerk('treads-lightly')
 			+ (heroClass?.id === 'barbarian' || heroClass?.id === 'hunter' ? Math.floor((level + 2) / 4) : 0));
 	const speed =
 		speedBase === null || gear.restrained === null
 			? null
 			: gear.restrained
 				? 0
-				: speedBase + speedBonus;
+				: Math.max(speedBase + speedBonus, gear.relicMinSpeed);
 	const crawl = speedBase === null ? null : speedBase * 3;
 	const travel = speed === null ? null : speed / 5;
 	const draconicElement =
@@ -309,7 +308,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 			: [];
 	const holyDiver = heroClass?.id === 'revelator' && level >= 10;
 	const blessing = holyDiver ? [holyDiverSaves.bless.pt] : [];
-	const saves = [
+	const baseSaves = [
 		{
 			id: 'endure' as const,
 			...save(
@@ -362,7 +361,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 	const inheritedDamage = reduction === 'innate-spell'
 		? spellById.get(abilities.innateSpell ?? '')?.damageBase : reduction;
 	const damageReduction = inheritedDamage ? { damage: inheritedDamage, amount: Math.ceil(level / 2) } : undefined;
-	const senses = ancestry?.darksight || countPerk('infravision')
+	const senses = ancestry?.darksight || countPerk('infravision') || gear.relicDarksight
 		? [
 				{
 					name: 'Visão no escuro',
@@ -407,7 +406,9 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 			bonuses: bonuses[id] ?? [],
 		})),
 		skillList: skillsList,
-		saves,
+		saves: gear.relicProtection ? baseSaves.map((entry) => ({ ...entry,
+			difficulty: entry.difficulty === null ? null : entry.difficulty - gear.relicProtection,
+		})) : baseSaves,
 		saveConditions,
 		weaknesses,
 		hp,

@@ -9,7 +9,6 @@ import { gmFacings } from './gm-facing'
 import type { GmFacing } from './gm-facing'
 import { gmValidFootprint } from './gm-footprint'
 import type { GmFootprintDefinition } from './gm-footprint'
-import { gmFootprintHasCell } from './gm-grid'
 import { gmMovementModes } from './gm-speed'
 import { gmDruidDamageTypes, gmDruidProfile } from './gm-druid'
 import type { GmMovementMode } from './gm-speed'
@@ -39,7 +38,7 @@ export function gmHeroAppearance(classId?: string, ancestryId?: string): Pick<Gm
 
 export type GmCondition = keyof typeof statusRules
 export type GmCounter = { id: number; name: string; value: number; max?: number }
-export type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean; showEffects?: boolean }
+type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean; showEffects?: boolean }
 export const gmOverlayTools = ['aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 export type GmOverlay = {
   id: number; tool: typeof gmOverlayTools[number]; origin: { x: number; y: number }; end?: { x: number; y: number }
@@ -267,15 +266,6 @@ export function canPlaceToken(encounter: Pick<GmEncounterState, 'columns' | 'row
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < encounter.columns && y < encounter.rows
 }
 
-export function firstOpenSquare(encounter: GmEncounter) {
-  for (let y = 0; y < encounter.rows; y++) {
-    for (let x = 0; x < encounter.columns; x++) {
-      if (!encounter.tokens.some((token) => gmFootprintHasCell(token, { x, y }, encounter.grid?.mode === 'hex'))) return { x, y }
-    }
-  }
-  return { x: 0, y: 0 }
-}
-
 export function moveGmToken(encounter: GmEncounter, id: number, x: number, y: number) {
   const token = encounter.tokens.find((item) => item.id === id)
   if (!token || token.x === x && token.y === y || !canPlaceToken(encounter, x, y) ||
@@ -487,7 +477,7 @@ function encounterState(value: unknown): value is GmEncounterState {
     optional(value.acted, (acted) => record(acted) && linkedIds(acted.heroIds, heroIds) && linkedIds(acted.enemyIds, enemies.map(({ id }) => id))) &&
     optional(value.tacticalOff, bool) && optional(value.moraleRecords, morale) && record(time) && gmRounds.every((unit) => integer(time[unit]))
 }
-export const isGmEncounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
+const isGmEncounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
   optional(value.notes, (item) => text(item, gmLimits.notes)) &&
   (value.prepared === undefined || encounterState(value.prepared)) && encounterState(value)
 const heroXp = (value: unknown): value is GmHeroXp => record(value) && id(value.id) && Array.isArray(value.answers) &&

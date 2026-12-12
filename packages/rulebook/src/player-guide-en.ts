@@ -196,7 +196,7 @@ const topics: Record<string, TopicCopy> = {
   ]),
   'fabricar-alquimia': topic('Crafting and Learning Formulae', [
     'Ordinary crafting follows Craft rules and costs Materials worth at least half the Item’s Value, with suitable tools or a workspace.',
-    'At Level 1, an Alchemist chooses 4 different Formulae each worth at most 50 silver. Making a known Formula costs only 5 silver in Materials and requires equipped Alchemy Tools. Catalyze lets you Craft Alchemical Items with the Use Action without spending a Shift on the Activity.',
+    'An Alchemist chooses 4 different Formulae at Level 1 and learns one more every 3 Levels. Each Formula may be worth up to 50 silver per character Level. Making a known Formula costs 5 silver in Materials and requires carrying Alchemy Tools. Catalyze lets you Craft Alchemical Items with the Use Action without spending a Shift on the Activity.',
   ]),
   experiencia: topic('Earning XP or Following Destiny', [
     rule('Session XP', 'At the end of the session, the party marks 1 XP for each yes.', [
@@ -223,7 +223,7 @@ const topics: Record<string, TopicCopy> = {
     'A consumable Relic is spent when used. A Fabled Relic is unique and cannot be Combined. Combining Relics requires items of the same type, keeps any Bond requirement, and uses the highest bonus instead of adding them. A cursed Bond may require removing the curse first.',
   ]),
   'forma-druidica': topic('Polymorph and Druid Beast Forms', [
-    'Polymorph changes the Target into a Beast with Hit Dice no higher than the caster’s level. The Target keeps its own HP and uses the Beast’s Speed, Armor, senses, defenses and Actions. Druid Savagery raises the Hit Dice limit at levels 2, 6 and 10.',
+    'Polymorph changes the Target into a Beast with Hit Dice no higher than the caster’s level. The Target keeps its own HP and uses the Beast’s Speed, Armor, senses, defenses and Actions. Savagery raises the Druid’s effective Level for Polymorph by 1 from Level 4 and by 2 from Level 8.',
     'Feral Shift lets a Druid take an Action of the Beast when Casting Polymorph on themself. From level 6, Beast Mode allows a continual duration when the Druid is the only Target of the Casting.',
   ]),
   servos: topic('Summons, Familiars and Animal Companions', [

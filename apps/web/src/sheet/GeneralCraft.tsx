@@ -1,0 +1,72 @@
+import { useRef, useState } from 'react'
+import { Hammer } from 'lucide-react'
+import Button from '@mui/material/Button'
+import { carriedCraftMaterials, craftRequirements, planCraft } from '@vagabond/domain/crafting'
+import { craftManaValue } from '@vagabond/domain/sheet-inventory'
+import { money } from '@vagabond/domain/choices'
+import { metals } from '@vagabond/rulebook/gear'
+import type { GearItem } from '@vagabond/rulebook/gear'
+import { Selection, ChoiceOption, ChoiceField } from './Selection'
+import { PlayDialog } from './PlayDialog'
+import { displayName, useLanguage, useT } from './language'
+import type { SheetProps } from './PeopleSheet'
+
+export function GeneralCraft({ state, sheet, change, items }: SheetProps & { items: GearItem[] }) {
+  const t = useT()
+  const language = useLanguage()
+  const [open, setOpen] = useState(false)
+  const [id, setId] = useState('')
+  const [quantity, setQuantity] = useState(1)
+  const [metal, setMetal] = useState('')
+  const [facilities, setFacilities] = useState(false)
+  const [prerequisites, setPrerequisites] = useState(false)
+  const [mana, setMana] = useState(0)
+  const recorded = useRef(false)
+  const carried = carriedCraftMaterials(sheet)
+  const selected = items.find((item) => item.id === id)
+  const variants = selected?.metal === true ? metals.filter(({ id }) => {
+    const cost = craftRequirements(state, sheet, { id: selected.id, quantity: 1, metal: id })
+    return !!cost && cost.materials - cost.maxContribution * craftManaValue <= carried
+  }) : []
+  const choice = { id, quantity, metal: metal || undefined }
+  const requirements = selected && craftRequirements(state, sheet, choice)
+  const materialCost = requirements && requirements.materials - Math.max(0, Math.min(Math.trunc(mana), requirements.maxContribution)) * craftManaValue
+  const plan = open && selected ? planCraft(state, sheet, { choice, facilities, prerequisites, mana }) : undefined
+  return <>
+    <button className="inventory-shop-trigger" type="button" aria-haspopup="dialog" onClick={() => {
+      recorded.current = false; setFacilities(false); setPrerequisites(false); setOpen(true)
+    }}><Hammer size={16} aria-hidden="true" />{t('Fabricar', 'Craft')}</button>
+    {open && <PlayDialog open title={t('Fabricar equipamento', 'Craft equipment')} onClose={() => setOpen(false)}
+      footer={<Button variant="contained" disabled={!plan?.patch} onClick={() => {
+        if (!plan?.patch || recorded.current) return
+        recorded.current = true
+        change(plan.patch)
+        setOpen(false)
+      }}>{t('Registrar fabricação concluída', 'Record completed craft')}</Button>}>
+      <p className="quiet">{t('Materiais na carga', 'Carried materials')} · <strong>{money(carried, language === 'en')}</strong></p>
+      <ChoiceField label={t('Item', 'Item')}>
+        <Selection searchable value={selected?.id ?? ''} onChange={(value) => { setId(value); setMana(0); setMetal(''); setPrerequisites(false) }}>
+          <ChoiceOption value="">{t('Escolher item', 'Choose item')}</ChoiceOption>
+          {items.map((item) => <ChoiceOption key={item.id} value={item.id}>{displayName(language, item)}</ChoiceOption>)}
+        </Selection>
+      </ChoiceField>
+      {selected && <label className="field">{t('Quantidade', 'Quantity')}<input type="number" value={quantity || ''} min={1}
+        onChange={(event) => { setQuantity(event.target.valueAsNumber || 0); setMana(0) }} /></label>}
+      {variants.length > 0 && <ChoiceField label={t('Material', 'Material')}><Selection value={metal} onChange={(value) => { setMetal(value); setMana(0) }}>
+        <ChoiceOption value="">{t('Material padrão', 'Standard material')}</ChoiceOption>
+        {variants.map((entry) => <ChoiceOption key={entry.id} value={entry.id}>{displayName(language, entry)}</ChoiceOption>)}
+      </Selection></ChoiceField>}
+      {requirements && <>
+        <p>{t('Materiais', 'Materials')} · <strong>{money(materialCost ?? 0, language === 'en')}</strong>
+          {requirements.shifts != null && <> · {requirements.shifts} {t('Jornada(s)', 'Shift(s)')}{requirements.relic && t(' de referência', ' as a reference')}</>}</p>
+        {requirements.maxContribution > 0 && <label className="field">{t('Mana de Artesão Arcano', 'Arcane Artisan Mana')}<input type="number" min={0}
+          max={requirements.maxContribution} value={mana} onChange={(event) => setMana(event.target.valueAsNumber || 0)} /></label>}
+        <label className="check-field"><input type="checkbox" checked={facilities} onChange={(event) => setFacilities(event.target.checked)} />
+          {t('Usei as ferramentas ou a oficina apropriadas', 'I used the appropriate tools or workspace')}</label>
+        {requirements.relic && <label className="check-field"><input type="checkbox" checked={prerequisites} onChange={(event) => setPrerequisites(event.target.checked)} />
+          {t('Cumpri o tempo e os requisitos especiais acordados', 'I met the agreed time and special requirements')}</label>}
+        {materialCost !== undefined && materialCost > carried && <p className="warning" role="status">{t('Materiais insuficientes na carga.', 'Not enough carried materials.')}</p>}
+      </>}
+    </PlayDialog>}
+  </>
+}

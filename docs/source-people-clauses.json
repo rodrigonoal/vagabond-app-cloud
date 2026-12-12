@@ -144,8 +144,8 @@
 		"one size larger|Grappling and Shoving"
 	],
 	"29:alchemy": [
-		"quatro fórmulas|valor de até 50 pratas cada|5 pratas em materiais|ferramentas de alquimia equipadas",
-		"Choose 4 Alchemical Items|no higher than (your Level × 50s)|5s of Materials|Alchemy Tools equipped"
+		"quatro fórmulas|valor de até 50 pratas por nível do personagem|a cada 3 níveis|5 pratas em materiais|ferramentas de alquimia na carga",
+		"Choose 4 Alchemical Items|worth up to (your Level × 50s)|every 3 Levels|5s of Materials|Alchemy Tools in your carried inventory"
 	],
 	"29:catalyze": [
 		"ganha a habilidade Mãos rápidas|fabricar itens alquímicos com a ação Usar|não conta como passar uma Jornada",

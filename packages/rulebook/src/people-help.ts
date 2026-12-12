@@ -5,31 +5,6 @@ import type { Ancestry, HeroClass } from './people'
 type Description = { pt: string; en: string; page: number }
 type ClassHelp = Description & { complexity: 1 | 2 | 3 | 4 | 5 }
 
-// Short descriptions for character creation. Full ancestry descriptions are kept in the catalog.
-export const ancestryHelp: Record<string, Description> = {
-  human: { page: 23, pt: 'O humano é versátil e pode escolher uma habilidade, um treinamento e um atributo para aumentar.', en: 'An adaptable human can choose a perk, a skill training, and a stat to increase.' },
-  dwarf: { page: 24, pt: 'O anão é robusto, enxerga no escuro e lida melhor com medo, enjoo e empurrões.', en: 'The sturdy dwarf sees in darkness and is better at resisting fear, sickness, and shoves.' },
-  elf: { page: 24, pt: 'O elfo é um feérico observador com visão aguçada e afinidade natural com a magia.', en: 'The observant elf is a fae with keen eyesight and a natural affinity for magic.' },
-  halfling: { page: 25, pt: 'Originário das colinas, o hobbit é destemido, reage com agilidade e recupera um ponto extra de Sorte ao descansar.', en: 'A fearless folk of the hills, halflings react nimbly and regain an extra point of Luck when they rest.' },
-  draken: { page: 25, pt: 'Parente dos dragões, o draconato tem escamas protetoras e resiste ao mesmo elemento que exala com o Sopro.', en: 'Kin to dragons, the draken has protective scales and resists the same element as its breath attack.' },
-  goblin: { page: 26, pt: 'Engenhoso e afeito ao caos, o goblin enxerga no escuro, esquiva-se com agilidade e resiste melhor ao enjoo.', en: 'Inventive and fond of chaos, the goblin sees in darkness, dodges nimbly, and better resists sickness.' },
-  orc: { page: 26, pt: 'Criptídeo noturno de aparência variada, o orc enxerga no escuro e conta como maior ao agarrar ou empurrar.', en: 'A night-dwelling cryptid of varied appearance, the orc sees in darkness and counts as larger when grappling or shoving.' },
-  'water-kindled': { page: 0, pt: 'Ondinos nadam, respiram tanto no ar como na água e gastam menos Mana para Conjurar Hidrocinese.', en: 'Water Kindled swim, breathe in air and underwater, and use less Mana to Cast Aqua.' },
-  'flame-kindled': { page: 0, pt: 'Ifrites resistem cada vez melhor às chamas e gastam menos Mana para Conjurar o feitiço Combustão.', en: 'Flame Kindled grow more resistant to fire as they level up and use less Mana to Cast Burn.' },
-  'frost-kindled': { page: 0, pt: 'Boreais resistem melhor ao frio a cada avanço de nível e gastam menos Mana para Conjurar Congelar.', en: 'Frost Kindled grow more resistant to cold as they level up and use less Mana to Cast Freeze.' },
-  'spark-kindled': { page: 0, pt: 'Raijin resistem a choques cada vez mais intensos e gastam menos Mana para Conjurar Relâmpago.', en: 'Spark Kindled withstand stronger shocks as they gain levels and use less Mana to Cast Zap.' },
-  'acid-kindled': { page: 0, pt: 'Slimes passam por espaços apertados ou ocupados por outros seres e reduzem o dano de ácido que sofrem.', en: 'Acid Kindled slip through tight or occupied spaces and take less damage from acid.' },
-  'air-kindled': { page: 0, pt: 'Silfos levitam enquanto não estiverem Incapacitados e Conjuram Brisa com desconto no custo de Mana.', en: 'Air Kindled remain under Levitate unless Incapacitated and use less Mana to Cast Gust.' },
-  lepus: { page: 0, pt: 'Povo-coelho de saltos longos e movimentos rápidos, o lepus corre ainda mais depressa no começo do combate.', en: 'Swift rabbitfolk with long leaps, Lepus move even faster in the opening round of combat.' },
-  kobold: { page: 0, pt: 'O kobold enxerga no escuro, fabrica armadilhas com poucos materiais e se vale dos aliados próximos aos alvos.', en: 'Kobolds see in the dark, make traps from little material, and strike at enemies near their allies.' },
-  harpy: { page: 0, pt: 'A harpia pode alçar voo com os braços livres e pouca carga, e usa a própria voz como foco para Conjurar.', en: 'Harpies can take flight with free arms and a light load, and use their voice as a Casting Trinket.' },
-  grimalkin: { page: 0, pt: 'De traços felinos e ligações com o povo feérico, o grimalkin escala com as garras e enxerga no escuro.', en: 'Catlike folk with ties to the fae, Grimalkin climb with their claws and see in the dark.' },
-  golem: { page: 0, pt: 'Feito de madeira, metal ou pedra, o golem tem um corpo resistente que dispensa ar e é imune a veneno.', en: 'Made of wood, metal, or stone, golems have sturdy bodies that need no air and are immune to poison.' },
-  fiend: { page: 0, pt: 'Infernais enxergam no escuro, escolhem um feitiço da sua linhagem e resistem ao dano que ele causa.', en: 'Fiends see in the dark, choose a spell from their infernal lineage, and resist the damage it deals.' },
-  changeling: { page: 0, pt: 'O dúplice é um feérico versado em Influência que assume a aparência de outro humanoide enquanto se concentra.', en: 'Changelings are fae trained in Influence and can take on a humanlike appearance while Focusing.' },
-  centaur: { page: 0, pt: 'O centauro é veloz, leva mais equipamento e pode carregar no dorso seres do seu tamanho ou menores.', en: 'Swift centaurs carry extra gear and can serve as mounts for beings their size or smaller.' },
-}
-
 export const classHelp: Record<string, ClassHelp> = {
   alchemist: { page: 29, complexity: 4, pt: 'O alquimista atua à distância, fabricando e usando preparados para causar dano ou resolver problemas.', en: 'The alchemist works from range, crafting and using mixtures to deal damage and solve problems.' },
   barbarian: { page: 31, complexity: 2, pt: 'O bárbaro luta na linha de frente e entra em Fúria para bater mais forte e resistir melhor com pouca ou nenhuma armadura.', en: 'The barbarian fights on the front line, raging to hit harder and take less damage in light armor or no armor.' },
@@ -52,24 +27,8 @@ export const classHelp: Record<string, ClassHelp> = {
   wizard: { page: 63, complexity: 3, pt: 'O mago Conjura de uma posição segura, explora fraquezas inimigas e pode aprender um feitiço temporário ao estudar.', en: 'The wizard Casts from safety, exploits enemy weaknesses, and can study to learn a temporary spell.' },
 }
 
-const feminineAncestryHelp: Record<string, string> = {
-  human: 'A humana é versátil e pode escolher uma habilidade, um treinamento e um atributo para aumentar.',
-  dwarf: 'A anã é robusta, enxerga no escuro e lida melhor com medo, enjoo e empurrões.',
-  elf: 'A elfa é uma feérica observadora com visão aguçada e afinidade natural para a magia.',
-  halfling: 'Originária das colinas, a hobbit é destemida, reage com agilidade e recupera um ponto extra de Sorte ao descansar.',
-  draken: 'Parente dos dragões, a draconata tem escamas protetoras e resiste ao mesmo elemento que exala com o Sopro.',
-  goblin: 'Engenhosa e afeita ao caos, a goblin enxerga no escuro, esquiva-se com agilidade e resiste melhor ao enjoo.',
-  orc: 'Criptídea noturna de aparência variada, a orc enxerga no escuro e conta como maior ao agarrar ou empurrar.',
-}
-
-export function summarizeAncestry(id: string, gender: CharacterGender | undefined, english: boolean) {
-  const help = ancestryHelp[id]
-  if (!help) return ''
-  return english ? help.en : gender === 'feminine' ? feminineAncestryHelp[id] ?? help.pt : help.pt
-}
-
 export function describeAncestry(entry: Ancestry, english: boolean) {
-  return entry.description?.[english ? 'en' : 'pt'] ?? summarizeAncestry(entry.id, undefined, english)
+  return entry.description[english ? 'en' : 'pt']
 }
 
 export function describeClass(entry: HeroClass, gender: CharacterGender | undefined, english: boolean) {

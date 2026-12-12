@@ -146,7 +146,7 @@ export function GmTableLibrary({ active, entry, close }: { active: boolean; entr
         metadata={`${gmTableCategories[table.category][index]} · ${table.mode === 'cards' ? t('Baralho', 'Deck') : table.dice}`}
         actionLabel={t('Abrir tabela', 'Open table')} open={() => openGmLibraryEntry(gmLibraryHref('tables', table.id))} />)}
     </ul> : <p>{t('Nenhuma tabela corresponde aos filtros atuais.', 'No tables match the current filters.')}</p>}
-    <GmLibraryPanel title={selected && titleCase(selected.title[index])} close={close}>
+    <GmLibraryPanel catalog="tables" title={selected && titleCase(selected.title[index])} close={close}>
       {selected && <TableReader table={selected} draft={rolls[selected.id] ?? emptyDraft}
         change={(draft) => setRolls((current) => ({ ...current, [selected.id]: draft }))} />}
     </GmLibraryPanel>

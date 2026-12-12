@@ -10,7 +10,7 @@ export function trackedStatistics(sheet: Character, tracking?: SheetTracking) {
       : save
   })
   return {
-    armor: Math.max(0, sheet.gear.armorRating + modifierTotal(tracking, 'armor')),
+    armor: sheet.gear.armorRating < 0 ? sheet.gear.armorRating : Math.max(0, sheet.gear.armorRating + modifierTotal(tracking, 'armor')),
     speed: sheet.speed === null ? null : Math.max(0, sheet.speed + modifierTotal(tracking, 'speed')),
     castMax: sheet.castMax === null ? null : Math.max(0, sheet.castMax + modifierTotal(tracking, 'cast-max')),
     saves,

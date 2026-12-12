@@ -6,7 +6,7 @@ A hospedagem usa um projeto Vercel com recursos estáticos do Vite e um handler 
 | --- | --- |
 | `apps/web` | React, CSS, edição e cálculos interativos, drivers de armazenamento local e cliente da API |
 | `packages/domain` | Derivação, progressão, magia, inventário, Mesa do Mestre, geometria e validação de backups |
-| `packages/rulebook` | Catálogos TypeScript/JSON canônicos, identificadores estáveis, referências Alpha 4 e traduções |
+| `packages/rulebook` | Catálogos TypeScript/JSON canônicos, identificadores estáveis, referências Alpha 5 e traduções |
 | `packages/contracts` | Tipos REST usados nos dois lados |
 | `packages/server` | Regras de API, validação, Better Auth, acesso a dados e autorização |
 | `api/index.ts` | Entrada de Functions para `/api/v1` |
@@ -14,18 +14,7 @@ A hospedagem usa um projeto Vercel com recursos estáticos do Vite e um handler 
 
 ## Desenvolvimento
 
-Use Node.js 24 e npm. `npm ci` instala todos os workspaces. `npm start` serve o React e a API na mesma origem. Sem variáveis Supabase, é possível usar a ficha e a Mesa locais e testar as APIs públicas.
-
-```sh
-npm ci
-npm start
-npm run typecheck
-npm test
-npx playwright install chromium
-npm run test:e2e
-npm run build
-npm run preview
-```
+O [README](../../README.md#desenvolvimento) reúne a instalação e os comandos de desenvolvimento e verificação. Sem variáveis Supabase, a ficha e a Mesa locais continuam disponíveis junto das APIs públicas.
 
 O preview do Vite serve a compilação estática em `apps/web/dist`. Para testar a API local junto da interface, use `npm start`. Playwright sobe sua própria instância, com porta configurável por `VAGABOND_E2E_PORT`. Os testes de integração usam Better Auth e PostgreSQL isolado via PGlite. O transporte até o PostgREST e os objetos do Storage é simulado.
 

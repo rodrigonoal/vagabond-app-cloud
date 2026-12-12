@@ -11,7 +11,7 @@ export const desktopPlayColumns = {
 } as const
 
 export type PlayPanelId = typeof desktopPlayColumns.wide[number][number]
-export type DesktopPlaySize = keyof typeof desktopPlayColumns
+type DesktopPlaySize = keyof typeof desktopPlayColumns
 export type PlayColumns = readonly (readonly PlayPanelId[])[]
 export type PlayLayout = Partial<Record<DesktopPlaySize, PlayColumns>>
 

@@ -147,5 +147,26 @@ const rows: PowerRow[] = [
     'The Bound Being cannot be surprised and wakes if foes are Near.'],
 ]
 
+const relicBonusIds = ['armor-bonus', 'protection-bonus', 'trinket-bonus', 'weapon-bonus'] as const
+export type RelicPowerValue = { id: string; value: number }
+
 export const relicPowers = rows.map(([id, name, original, page, gold, pt, en]) =>
-  ({ id, name, original, pages: [page], gold, text: { pt, en } }))
+  ({ id, name, original, pages: [page], gold, goldPerRank: id === 'holding' ? gold?.[0] : undefined, text: { pt, en } }))
+
+const curseRanks = (id: string) => id === 'vulnerability-curse' || id === 'weakness-curse' ? 3 : 0
+export const gradedRelicPowers = relicPowers.filter(({ id, gold, goldPerRank }) => goldPerRank || (gold?.length ?? curseRanks(id)) > 1 || id === 'store-spell')
+export const relicPowerIsBonus = (id: string) => relicBonusIds.some((bonus) => bonus === id)
+export const relicPowerById = new Map(relicPowers.map((power) => [power.id, power]))
+
+export function validRelicPowerValue(property: RelicPowerValue) {
+  const power = relicPowerById.get(property.id)
+  const ranks = property.id === 'store-spell' ? 1 : power?.goldPerRank ? Math.floor(Number.MAX_SAFE_INTEGER / power.goldPerRank) : power?.gold?.length ?? curseRanks(property.id)
+  return Number.isSafeInteger(property.value) && property.value >= 1 && property.value <= ranks
+}
+
+/** Unknown, special and unpriced costs are deliberately not zero. */
+export function relicPowerGold(property: RelicPowerValue) {
+  const power = relicPowerById.get(property.id)
+  if (!power || !validRelicPowerValue(property)) return undefined
+  return power.goldPerRank ? property.value * power.goldPerRank : power.gold?.[property.value - 1]
+}

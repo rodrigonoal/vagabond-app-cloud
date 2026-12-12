@@ -4,13 +4,6 @@ export type { CharacterGender, Skill, Stat } from '@vagabond/rulebook/character-
 import type { JesterPath, ProgressState } from './progress'
 import type { SheetTracking } from './sheet-tracking'
 
-export const damageKindNames = {
-  other: ['Outro', 'Other'], acid: ['Ácido', 'Acid'], blunt: ['Contusão', 'Blunt'], cold: ['Frio', 'Cold'], fire: ['Fogo', 'Fire'],
-  piercing: ['Perfuração', 'Piercing'], poison: ['Veneno', 'Poison'], shock: ['Choque', 'Shock'], slashing: ['Corte', 'Slashing'],
-} as const
-export type DamageKind = keyof typeof damageKindNames
-export const damageKinds = Object.keys(damageKindNames) as DamageKind[]
-export const isDamageKind = (value: unknown): value is DamageKind => typeof value === 'string' && Object.hasOwn(damageKindNames, value)
 export const beingTypes = {
   artificial: 'Artificial', beast: 'Fera', cryptid: 'Criptídeo', fae: 'Feérico',
   humanlike: 'Humanoide', outer: 'Extraplanar', primordial: 'Primordial', undead: 'Morto-vivo',
@@ -22,7 +15,7 @@ export type PerkDecision = { id: string; variant?: string; skill?: Skill }
 export type Purchase = { id: string; quantity: number; metal?: string; materialValue?: number }
 export type Grip = '1h' | '2h'
 export type Hand = 'left' | 'right'
-export type EquippedWeapon = { item: string; copy: number; grip: Grip; hand?: Hand }
+type EquippedWeapon = { item: string; copy: number; grip: Grip; hand?: Hand }
 
 export type Decisions = {
   name: string

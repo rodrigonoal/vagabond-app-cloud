@@ -100,7 +100,7 @@ function ruleWithDiamond(): Content {
   ] }
 }
 
-export function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
+function sheetPdfDefinition(sheet: SheetPayload): TDocumentDefinitions {
   const english = sheet.idioma === 'en'
   const t = (pt: string, en: string) => english ? en : pt
   const { identidade, recursos, inventario, movimento, combate, magia, alquimia, habilidades } = sheet

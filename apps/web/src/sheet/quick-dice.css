@@ -161,7 +161,6 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 .quick-dice-roll:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 56%, var(--elevation)); }
 .quick-dice-roll:disabled { background: color-mix(in srgb, var(--accent) 16%, var(--elevation)); color: color-mix(in srgb, var(--ink) 55%, transparent); border-color: transparent; }
 .quick-dice-roll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.quick-dice-embedded .quick-dice-roll { min-block-size: 2.75rem; }
 
 /* Results tray: every die is a chip whose value is the focal point. */
 .quick-dice-result:empty { display: none; }
@@ -246,3 +245,11 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 [data-color-mode='light'] .quick-dice-roll { background: var(--accent); border-color: var(--accent); color: #fff; }
 [data-color-mode='light'] .quick-dice-roll:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
 [data-color-mode='light'] .quick-dice-roll:disabled { background: var(--hover); color: var(--disabledInk); border-color: var(--rule); }
+.quick-dice-embedded {
+  display: grid;
+  border: 1px solid var(--rule);
+  border-radius: .6rem;
+  background: var(--elevation);
+}
+.quick-dice-embedded .quick-dice-options { overflow: visible; }
+.quick-dice-embedded .quick-dice-result { padding-block: .35rem; }

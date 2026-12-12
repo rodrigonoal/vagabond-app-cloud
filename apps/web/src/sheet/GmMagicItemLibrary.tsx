@@ -95,7 +95,7 @@ export function GmMagicItemLibrary({ active, entry, close }: { active: boolean; 
       </ul>
     </section>)}
     {!count && <p>{t('Nenhum item ou encantamento encontrado.', 'No items or enchantments found.')}</p>}
-    <GmLibraryPanel title={selected && displayName(language, selected)} close={close}>
+    <GmLibraryPanel catalog="magic-items" title={selected && displayName(language, selected)} close={close}>
       {selected && <MagicItemReader item={selected} />}
     </GmLibraryPanel>
   </section>

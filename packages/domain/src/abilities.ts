@@ -15,7 +15,7 @@ export const perkById = new Map(perks.map((perk) => [perk.id, perk]))
 export const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 
 export type PerkSlot = { id: string; label: string; mode: 'normal' | 'fighter' | 'hunter' | 'witch'; grantedChoices?: readonly string[] }
-export type SpellSlot = { id: string; label: string; source: string; skill?: Skill; allowed?: readonly string[] }
+type SpellSlot = { id: string; label: string; source: string; skill?: Skill; allowed?: readonly string[] }
 type KnownSpell = { entry: Spell; source: string; choiceSlot?: string; skill?: Skill; options?: Skill[]; discount?: number; extra?: { source: string; skill: Skill; discount: number }; secretSource?: string; temporary?: boolean; innate?: true; ancestryDeliveryDiscount?: number }
 type PerkInstance = { entry: Perk; source: string; slot: string; decision?: PerkDecision }
 type Mod = { amount: number; source: string }
@@ -26,7 +26,7 @@ type Facts = {
   rulings?: Decisions['rulings']
 }
 
-export const perkSlotTrainings = {
+const perkSlotTrainings = {
   fighter: ['brawl', 'finesse', 'melee', 'ranged'],
   hunter: ['survival'],
   witch: ['mysticism'],

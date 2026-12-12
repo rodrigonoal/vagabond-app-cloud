@@ -18,10 +18,11 @@ type AttackTracking = {
 export const continualImbueFeature = (sheet: Character) =>
   sheet.features.find(({ id }) => id === 'enspell' || id === 'nimbus')?.id
 
-export function PlayImbuedWeapon({ sheet, tracking, onChange, castingBlocker, cannotCast }: AttackTracking & {
+export function PlayImbuedWeapon({ sheet, tracking, onChange, castingBlocker, cannotCast, onActivate }: AttackTracking & {
   sheet: Character
   castingBlocker?: string
   cannotCast: boolean
+  onActivate?: (spellId: string) => void
 }) {
   const t = useT()
   const language = useLanguage()
@@ -63,6 +64,9 @@ export function PlayImbuedWeapon({ sheet, tracking, onChange, castingBlocker, ca
       {spell ? t('Arma Imbuída', 'Imbued Weapon') : t('Imbuir contínuo', 'Continual Imbue')}
     </button>
     {draft && <PlayDialog title={t('Imbuir contínuo', 'Continual Imbue')} mechanic="magic" open onClose={() => setDraft(undefined)} footer={<>
+      {spellId && equipped && onActivate && <Button disabled={cannotCast} onClick={() => { setDraft(undefined); onActivate(spellId) }}>
+        {t('Acionar imbuimento', 'Trigger Imbue')}
+      </Button>}
       {spellId && <Button onClick={() => { record(); setDraft(undefined) }}>{t('Encerrar imbuimento', 'End Imbue')}</Button>}
       <Button variant="contained" disabled={!valid} onClick={() => {
         if (!valid) return

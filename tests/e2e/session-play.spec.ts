@@ -6,7 +6,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { switchNavigationLanguage } from './account-navigation'
-import { chooseCatalog, reasonTraining } from './catalog'
+import { inspectCatalogEntry, chooseCatalog, reasonTraining } from './catalog'
 import { downloadCharacter } from './export'
 import { consultPerks } from './perk-visibility'
 
@@ -131,9 +131,9 @@ test('Forma Selvagem transforma as seções de Jogar e preserva recursos, estado
   const openCalculator = page.getByRole('button', { name: 'Abrir calculadora de magia' })
   await expect(openCalculator).toBeEnabled()
   await openCalculator.click()
-  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
-  await selectChoice(calculator.getByRole('combobox', { name: 'Feitiço', exact: true }), 'burn')
-  await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega' }), 'touch')
+  const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
+  await calculator.locator('[data-spell-id=burn]').click()
+  await calculator.locator('[data-delivery-id=touch]').click()
   await calculator.getByRole('button', { name: 'Conjurar', exact: true }).click()
   const cast = page.getByRole('dialog', { name: /Conjurar · Combustão/i })
   await cast.getByRole('button', { name: 'Resolver sem rolar' }).click()
@@ -158,7 +158,7 @@ test('Metamorfose abre o catálogo de feras e filtra pelos Dados de Vida', async
   await page.addInitScript((choices) => {
     localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
   }, { ...hero, spells: { ...hero.spells, 'class-1': 'polymorph' } })
-  await page.goto('/?odyssey=night#ficha')
+  await page.goto('/#ficha')
 
   const section = page.getByRole('region', { name: 'Metamorfose', exact: true })
   const trigger = section.locator('.catalog-chooser-trigger')
@@ -173,9 +173,56 @@ test('Metamorfose abre o catálogo de feras e filtra pelos Dados de Vida', async
   await expect(picker.locator('.catalog-detail').getByRole('heading', { name: 'Lobo', exact: true })).toBeVisible()
   await picker.locator('.catalog-detail').getByRole('button', { name: 'Escolher Lobo' }).click()
   await expect(trigger).toHaveText('Lobo')
+  await expect(section.locator('.play-shape-size')).toHaveCount(0)
+  await expect(page.locator('#velocidades-jogo')).not.toContainText('Tamanho')
+  await expect(section).not.toContainText('Selvageria')
   await trigger.click()
   await expect(wolf).toHaveAttribute('data-selected', 'true')
 })
+
+for (const width of [1440, 320]) {
+  test(`Forma Selvagem em ${width} px mantém o tamanho junto à forma e aplica Selvageria nos ataques`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const hero = advancedPlayClass('druid', 7)
+    await page.addInitScript((choices) => {
+      localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+    }, {
+      ...hero,
+      tracking: { ...hero.tracking, concentration: ['polymorph'], wildShape: 'bear' },
+    })
+    await page.goto('/#ficha')
+
+    const section = page.getByRole('region', { name: 'Forma Selvagem', exact: true })
+    const trigger = section.locator('.catalog-chooser-trigger')
+    const speeds = page.locator('#velocidades-jogo')
+    const saves = page.locator('#resistencias-jogo')
+    const actions = page.locator('#combate')
+    const picker = page.getByRole('dialog', { name: /^Forma da fera$/i })
+    const choose = async (id: string) => {
+      await trigger.click()
+      await picker.locator('[data-choice-id="' + id + '"] .reference-card-choose').click()
+    }
+
+    await expect(trigger).toHaveText('Urso')
+    await expect(section.locator('.play-shape-size')).toHaveCount(0)
+    await expect(speeds).not.toContainText('Médio')
+    await expect(saves).not.toContainText('Tamanho')
+    await expect(actions.getByText('Selvageria · Relíquia').first()).toBeVisible()
+    await expect(actions.locator('.play-attack-damage').first()).toContainText('+ 1')
+    await expect(section.getByText('Selvageria', { exact: true })).toHaveCount(0)
+
+    await choose('wolf-dire')
+    await expect(section.locator('.section-heading .play-shape-size')).toContainText('Grande')
+    await expect(speeds).not.toContainText('Grande')
+    await choose('dog')
+    await expect(section.locator('.section-heading .play-shape-size')).toContainText('Pequeno ou médio')
+    const walk = speeds.locator('[data-scale=turn]')
+    await expect(walk.locator('dd')).toHaveCount(2)
+    await expect(walk.locator('dd').first()).toContainText('12 m')
+    await expect(walk.locator('dd').last()).toContainText('16 m')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  })
+}
 
 test('o Sopro do Dragão só rola depois de preparado e o preparo é gasto ao rolar', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -224,12 +271,18 @@ test('registra a Marca do Caçador e prepara o Sopro do Dragão sem alterar o da
   await expect(breath.locator('.play-attack-checks')).toHaveText('Vontade 11')
   await expect(breath.getByText(/^Cone de/)).toBeVisible()
   await expect(attacks.getByRole('button', { name: /^(Preparar sopro|Sopro Preparado)$/ })).toHaveCount(0)
-  const daggerDamage = attacks.getByRole('listitem').filter({
+  const daggerRow = attacks.getByRole('listitem').filter({
     has: page.getByRole('heading', { name: 'Adaga', exact: true }),
-  }).locator('.play-attack-damage')
+  })
+  const daggerDamage = daggerRow.locator('.play-attack-damage')
   const baseDamage = await daggerDamage.innerText()
+  const baseCritical = await daggerRow.getByText(/^Crítico/).innerText()
+  const attackMark = attacks.locator('.play-attack-modifier[data-tone="mark"]')
+  const markedProperty = daggerRow.locator('.play-attack-mark')
   const mark = page.getByRole('dialog', { name: 'Marca do Caçador' })
   await expect(markPanel).toHaveCount(0)
+  await expect(attackMark).toHaveCount(0)
+  await expect(markedProperty).toHaveCount(0)
   await expect(attacks.getByRole('button', { name: 'Marcar alvo' })).toHaveCount(0)
   await markTarget.click()
   await expect(mark.getByRole('button', { name: 'Confirmar alvo' })).toBeDisabled()
@@ -239,7 +292,7 @@ test('registra a Marca do Caçador e prepara o Sopro do Dragão sem alterar o da
   await page.reload()
   await expect(markPanel).toContainText('Alvo marcado')
   await expect(markPanel).toContainText('Sentinela')
-  await expect(markPanel.locator('.play-effect-target')).toHaveCSS('border-inline-start-color', await themeColor(markPanel, 'success'))
+  await expect(markPanel.locator('.play-effect-target')).toHaveCSS('border-inline-start-color', await themeColor(markPanel, 'mech-mark'))
   await expect(page.locator('#marca-do-cacador-jogo + #habilidades-jogo')).toBeVisible()
   const markRules = markPanel.locator('details')
   const markSummary = markRules.getByText('Efeitos da Marca', { exact: true })
@@ -252,7 +305,10 @@ test('registra a Marca do Caçador e prepara o Sopro do Dragão sem alterar o da
   await expect(markRules.getByRole('listitem').last()).toContainText('role 2d20 e use o maior')
   await markSummary.click()
   await expect(markRules.getByRole('list')).toBeHidden()
-  await expect(attacks).not.toContainText('Sentinela')
+  await expect(attackMark).toContainText('Marca do Caçador · Sentinela')
+  await expect(markedProperty).toHaveText('Contra a Marca · Brutal')
+  await expect(daggerRow.getByText(/^Crítico/)).toHaveText(baseCritical)
+  await expect(breath.locator('.play-attack-mark')).toHaveCount(0)
   await expect(page.locator('#concentracao-jogo')).toHaveCount(0)
   await expect(exhale).toHaveAccessibleDescription('Ative para exalar o sopro.')
   await expect(exhale).toHaveAttribute('data-tone', 'acid')
@@ -274,6 +330,8 @@ test('registra a Marca do Caçador e prepara o Sopro do Dragão sem alterar o da
   await mark.getByRole('button', { name: 'Confirmar alvo' }).click()
   await expect(markPanel).toContainText('Guarda')
   await expect(markPanel).not.toContainText('Sentinela')
+  await expect(attackMark).toContainText('Guarda')
+  await expect(attackMark).not.toContainText('Sentinela')
   await exhale.click()
   await expect(breath).not.toContainText('Sopro exalado')
   await expect(exhale).toHaveCount(0)
@@ -307,6 +365,8 @@ test('registra a Marca do Caçador e prepara o Sopro do Dragão sem alterar o da
   await markPanel.getByRole('button', { name: 'Remover marca' }).click()
   await expect(markPanel).toHaveCount(0)
   await expect(markTarget).toBeFocused()
+  await expect(attackMark).toHaveCount(0)
+  await expect(markedProperty).toHaveCount(0)
   await page.reload()
   await expect(markPanel).toHaveCount(0)
 })
@@ -328,7 +388,7 @@ test('vincula o Imbuir à arma certa e exibe Ataque Furtivo no Ladino', async ({
   const details = dagger.getByRole('button', { name: 'Detalhes de Adaga' })
   const register = actions.getByRole('button', { name: 'Imbuir contínuo', exact: true })
   const change = actions.getByRole('button', { name: 'Arma Imbuída', exact: true })
-  await expect(actions.getByRole('button', { name: 'Abrir calculadora de magia' })).toBeVisible()
+  await expect(actions.getByRole('button').last()).toHaveAccessibleName('Abrir calculadora de magia')
   await expect(register).toBeVisible()
   await details.click()
   await expect(dagger.getByRole('button', { name: /imbuir/i })).toHaveCount(0)
@@ -339,7 +399,7 @@ test('vincula o Imbuir à arma certa e exibe Ataque Furtivo no Ladino', async ({
   await imbue.getByRole('button', { name: 'Confirmar imbuimento' }).click()
   await page.reload()
   await expect(dagger.getByRole('status')).toHaveText('Imbuída (contínua): Combustão')
-  await expect(dagger.getByRole('status')).toHaveCSS('font-weight', '400')
+  await expect(dagger.getByRole('status')).toHaveCSS('font-weight', '700')
   await expect(page.locator('#concentracao-jogo')).toContainText('Escudo Arcano')
   await expect(page.locator('#concentracao-jogo')).not.toContainText('Combustão')
   await expect(page.locator('#play-mana-value')).toHaveText('2 / 2')
@@ -384,6 +444,7 @@ test('o Paladino gerencia Imbuir contínuo ao lado da Calculadora no celular', a
   })
   await page.goto('/#ficha')
   const actions = page.locator('#magia-jogo .play-spell-actions')
+  await expect(actions.getByRole('button').last()).toHaveAccessibleName('Abrir calculadora de magia')
   const button = actions.getByRole('button', { name: 'Imbuir contínuo', exact: true })
   const dialog = page.getByRole('dialog', { name: /^Imbuir contínuo$/i })
   const confirm = dialog.getByRole('button', { name: 'Confirmar imbuimento' })
@@ -754,7 +815,10 @@ test('ativa e encerra Fúria no cabeçalho de Habilidades e atualiza os ataques'
   const breath = header.getByRole('button', { name: 'Preparar sopro', exact: true })
   const eye = header.getByRole('button', { name: 'Gerenciar habilidades' })
   const conditions = page.locator('#estados-jogo')
-  const dagger = page.locator('#combate').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Adaga', exact: true }) }).locator('.play-attack-damage')
+  const attacks = page.locator('#combate')
+  const attackHeading = attacks.locator('.section-heading')
+  const idleAttacks = await attackHeading.evaluate((header) => getComputedStyle(header).backgroundColor)
+  const dagger = attacks.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Adaga', exact: true }) }).locator('.play-attack-damage')
   await expect(page.getByRole('region', { name: 'Fúria', exact: true })).toHaveCount(0)
   await expect(rage).toBeVisible()
   await expect(header.getByRole('button', { name: 'Agarrar Inimigo', exact: true })).toHaveCount(0)
@@ -776,6 +840,8 @@ test('ativa e encerra Fúria no cabeçalho de Habilidades e atualiza os ataques'
   await expect(dagger).toHaveText('d4')
   await expect(conditions).toContainText('Amedrontado')
   await rage.click()
+  await expect(attacks).toHaveAttribute('data-active-effect', 'true')
+  await expect(attackHeading).not.toHaveCSS('background-color', idleAttacks)
   await expect(conditions).toContainText('Em Fúria')
   await expect(conditions).not.toContainText('Amedrontado')
   await conditions.getByRole('button', { name: 'Adicionar estados' }).click()
@@ -785,12 +851,15 @@ test('ativa e encerra Fúria no cabeçalho de Habilidades e atualiza os ataques'
   await expect(page.locator('.play-saves')).toContainText('−1 por dado recebido · Fúria')
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking.concentration)).toEqual([])
   await page.reload()
+  await expect(attacks).toHaveAttribute('data-active-effect', 'true')
   await expect(dagger).toHaveText('d6')
   await expect(endRage).toHaveAccessibleDescription('Ative para encerrar a Fúria.')
-  await expect(endRage).toHaveCSS('background-color', await themeColor(endRage, 'metricHp'))
+  await expect(endRage).toHaveCSS('background-color', await themeColor(endRage, 'mech-rage'))
   await expect(endRage).not.toBeFocused()
   await expect(endRage).not.toHaveCSS('background-color', inactiveBackground)
   await endRage.click()
+  await expect(attacks).not.toHaveAttribute('data-active-effect', 'true')
+  await expect(attackHeading).toHaveCSS('background-color', idleAttacks)
   await page.mouse.move(0, 0)
   await expect(rage).toHaveCSS('background-color', inactiveBackground)
   await expect(conditions).not.toContainText('Em Fúria')
@@ -826,12 +895,12 @@ test('empunha a Marreta Orgânica com Brutamontes e larga sem reempunhar arma', 
   await expect(header.getByRole('button').filter({ hasText: /Agarrar Inimigo|Entrar em Fúria/ }))
     .toHaveText(['Agarrar Inimigo', 'Entrar em Fúria'])
   await expect(grab.locator('svg.lucide-biceps-flexed')).toBeVisible()
-  await expect(grab).toHaveCSS('background-color', await themeColor(grab, 'paper'))
+  await expect(grab).toHaveAttribute('data-active', 'false')
   await expect(javelin.locator('.play-attack-tags').getByText('Crítico 20', { exact: true })).toBeVisible()
   await grab.click()
   await page.mouse.move(0, 0)
   await expect(release).toBeVisible()
-  await expect(release).toHaveCSS('background-color', await themeColor(release, 'metricHp'))
+  await expect(release).toHaveCSS('background-color', await themeColor(release, 'mech-brawl'))
   await expect(javelin).toHaveCount(0)
   await expect(unarmed).toHaveCount(0)
   await expect(load).toHaveText('2/2 mãos · 0/3 espaços')
@@ -913,7 +982,7 @@ test('Inconsciente encerra Fúria e bloqueia Sopro sem alargar a falha automáti
   await prepare.click()
   await page.mouse.move(0, 0)
   await expect(exhale).toHaveAttribute('data-tone', 'fire')
-  await expect(endRage).toHaveCSS('background-color', await themeColor(endRage, 'metricHp'))
+  await expect(endRage).toHaveCSS('background-color', await themeColor(endRage, 'mech-rage'))
   await expect(exhale).toHaveCSS('background-color', await themeColor(exhale, 'markerFire'))
   await addStates.click()
   await picker.getByRole('checkbox', { name: 'Inconsciente', exact: true }).check()
@@ -987,13 +1056,13 @@ for (const width of [390, 1280]) test(`o Mercador combina itens diferentes pelo 
   await expect(periscope).toHaveAttribute('aria-pressed', 'true')
   await expect(dialog.getByText('Custa 1 Sorte')).toBeVisible()
   const filters = result.getByRole('button', { name: /^Filtrar por categoria/ })
-  const categoryPicker = page.getByRole('dialog', { name: 'Filtrar por categoria' })
-  const weapons = categoryPicker.getByRole('checkbox', { name: 'Armas', exact: true })
-  const gear = categoryPicker.getByRole('checkbox', { name: 'Equipamentos', exact: true })
+  const categoryPicker = page.getByRole('menu', { name: 'Filtrar por categoria' })
+  const weapons = categoryPicker.getByRole('menuitemcheckbox', { name: 'Armas', exact: true })
+  const gear = categoryPicker.getByRole('menuitemcheckbox', { name: 'Equipamentos', exact: true })
   const dagger = result.getByRole('button', { name: 'Escolher · Adaga', exact: true })
   await filters.click()
-  await weapons.check()
-  await categoryPicker.getByRole('button', { name: 'Concluir' }).click()
+  await weapons.click()
+  await categoryPicker.getByRole('menuitem', { name: 'Concluir' }).click()
   await expect(filters).toHaveAccessibleName('Filtrar por categoria (1)')
   await expect(periscope).toHaveCount(0)
   await expect(result.getByText('Nenhum resultado encontrado.')).toBeVisible()
@@ -1001,16 +1070,16 @@ for (const width of [390, 1280]) test(`o Mercador combina itens diferentes pelo 
   await search.clear()
   await expect(dagger).toBeVisible()
   await filters.click()
-  await expect(weapons).toBeChecked()
-  await gear.check()
+  await expect(weapons).toHaveAttribute('aria-checked', 'true')
+  await gear.click()
   await gear.press('Escape')
   await expect(filters).toBeFocused()
   await expect(dagger).toBeVisible()
   await expect(periscope).toHaveAttribute('aria-pressed', 'true')
   await filters.click()
-  await weapons.uncheck()
-  await gear.uncheck()
-  await categoryPicker.getByRole('button', { name: 'Concluir' }).click()
+  await weapons.click()
+  await gear.click()
+  await categoryPicker.getByRole('menuitem', { name: 'Concluir' }).click()
   await expect(filters).toHaveAccessibleName('Filtrar por categoria')
   await search.fill('luneta')
   await expect(first).toHaveAttribute('aria-pressed', 'false')
@@ -1066,7 +1135,7 @@ test('exibe zero espaços abaixo de um ouro em materiais e fabrica sem cobrar mo
     const key = 'vagabond-character-draft'
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
   }, {
-    ...hero, tracking: { ...hero.tracking, currency: 900, inventory: [
+    ...hero, purchases: [{ id: 'alchemy-tools', quantity: 1 }], tracking: { ...hero.tracking, currency: 900, inventory: [
       { id: 'materials', materialValue: 500, quantity: 1 },
     ] },
   })
@@ -1091,14 +1160,11 @@ test('exibe zero espaços abaixo de um ouro em materiais e fabrica sem cobrar mo
   await selectChoice(dialog.getByRole('combobox', { name: 'Fórmula' }), 'acid-basic')
   await confirm.click()
   await expect(card.getByRole('status')).toContainText('adicionado ao inventário')
+  await expect(trigger).toHaveCount(0)
   await page.reload()
   await expect(page.locator('#inventario-jogo')).toContainText(/ácido básico/i)
-  await trigger.click()
-  await selectChoice(dialog.getByRole('combobox', { name: 'Fórmula' }), 'acid-basic')
-  const reason = dialog.getByRole('status')
-  await expect(reason).toHaveText('Materiais insuficientes na carga.')
-  await expect(reason.locator('.MuiAlert-icon')).toBeVisible()
-  await expect(confirm).toBeDisabled()
+  await expect(card.getByText('Ácido Básico', { exact: true })).toBeVisible()
+  await expect(trigger).toHaveCount(0)
   const tracking = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking)
   expect(tracking.currency).toBe(900)
   expect(tracking.inventory).toEqual([{ id: 'acid-basic', quantity: 1 }])
@@ -1206,7 +1272,7 @@ test('concentra em habilidades pelo cabeçalho sem listar feitiços', async ({ p
   }
   const dialog = page.getByRole('dialog', { name: 'Concentrar', exact: true })
   const picker = dialog.getByRole('combobox', { name: 'Em que você vai concentrar?' })
-  await expect(page.getByRole('heading', { name: 'Estados', exact: true }).locator('svg')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Estados', exact: true }).locator('svg.lucide-sparkles')).toHaveCount(0)
   await open.click()
   await withSelectionOptions(picker, (options) => expect(options).toHaveCount(3))
   await withSelectionOptions(picker, (options) => expect(options.and(options.page().locator("[data-option-id=\"ability-telepath\"]"))).toHaveCount(1))
@@ -1223,22 +1289,26 @@ test('concentra em habilidades pelo cabeçalho sem listar feitiços', async ({ p
   await page.reload()
   await expect(card).toContainText('Telepata')
   await spells.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
-  await selectChoice(calculator.getByRole('combobox', { name: 'Feitiço', exact: true }), 'burn')
-  await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega' }), 'glyph')
+  const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
+  await calculator.locator('[data-spell-id=burn]').click()
+  await calculator.locator('[data-delivery-id=glyph]').click()
   await calculator.getByRole('button', { name: 'Conjurar', exact: true }).click()
-  await expect(card).not.toContainText('Telepata')
+  await expect(card).toContainText('Telepata')
+  await expect(card).toContainText('1/2')
   const fire = card.getByRole('listitem').filter({ hasText: 'Combustão · Glifo' })
   await expect(fire).toHaveAttribute('data-tone', 'fire')
-  await expect(fire.getByRole('img', { name: 'Dano: Fogo' })).toBeVisible()
+  await expect(fire.getByRole('button', { name: 'Acionar Combustão', exact: true })).toBeVisible()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking))
-    .toMatchObject({ mana: 4, hp: 4, concentration: ['burn'], concentrationDeliveries: { burn: 'glyph' } })
+    .toMatchObject({ mana: 4, hp: 4, concentration: ['ability-telepath', 'burn'], concentrationDeliveries: { burn: 'glyph' } })
   await open.click()
   await selectChoice(picker, 'ability-witchsight')
   await dialog.getByRole('button', { name: 'Trocar concentração' }).click()
   await expect(card).toContainText('Visão Verdadeira')
-  await expect(card).not.toContainText('Combustão')
+  await expect(card).not.toContainText('Telepata')
+  await expect(card).toContainText('Combustão · Glifo')
   await card.getByRole('button', { name: /Encerrar concentração em Visão Verdadeira/i }).click()
+  await expect(card).toContainText('Combustão · Glifo')
+  await card.getByRole('button', { name: 'Encerrar concentração em Combustão' }).click()
   await expect(card).toHaveCount(0)
   await expect(open).toBeFocused()
 })
@@ -1259,10 +1329,15 @@ test('vincula o preparo Imbuir a uma cópia específica ou a uma arma descrita',
 
   await expect(page.getByRole('button', { name: 'Concentrar', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
-  await selectChoice(calculator.getByRole('combobox', { name: 'Feitiço', exact: true }), 'burn')
-  await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega' }), 'imbue')
-  await calculator.getByRole('button', { name: 'Conjurar', exact: true }).click()
+  const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
+  await calculator.locator('[data-spell-id=burn]').click()
+  await calculator.locator('[data-delivery-id=imbue]').click()
+  await calculator.getByRole('button', { name: 'Preparar', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
+  await expect(calculator.getByRole('button', { name: 'Acionar preparo', exact: true })).toBeDisabled()
+  await expect(calculator.getByRole('alert')).toContainText('Vincule uma arma')
+  await calculator.getByRole('button', { name: 'Fechar' }).click()
   await link.click()
   await expect(confirm).toBeDisabled()
   await selectChoice(target, { label: 'Adaga' })
@@ -1303,13 +1378,14 @@ for (const heroClass of ['wizard', 'magus'] as const) {
     const dagger = page.locator('#combate').getByRole('listitem').filter({ has: page.getByRole('heading', { name: /^Adaga/ }) })
     const focus = page.locator('#concentracao-jogo')
     const open = page.getByRole('button', { name: 'Abrir calculadora de magia' })
-    const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
-    const cast = calculator.getByRole('button', { name: 'Conjurar', exact: true })
+    const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
+    const cast = calculator.getByRole('button', { name: 'Preparar', exact: true })
     await open.click()
-    await selectChoice(calculator.getByRole('combobox', { name: 'Feitiço', exact: true }), 'burn')
-    await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega' }), 'imbue')
+    await calculator.locator('[data-spell-id=burn]').click()
+    await calculator.locator('[data-delivery-id=imbue]').click()
+    await expect(calculator.getByRole('button', { name: 'Registrar preparo manual' })).toBeDisabled()
     await expect(cast).toBeDisabled()
-    await expect(calculator.getByRole('status')).toHaveText('Um Estado impede a Concentração.')
+    await expect(calculator.getByRole('alert')).toHaveText('Um Estado impede a Concentração.')
     await page.keyboard.press('Escape')
     await expect(focus).toHaveCount(0)
     await states.getByRole('button', { name: 'Remover Atordoado' }).click()
@@ -1495,10 +1571,10 @@ test('mantém regras operacionais e recolhe efeitos duplicados na ficha de um B�
   await expect(redundant).toHaveCount(0)
 
   await edit.click()
-  const identity = page.locator('#identidade .identity-extra')
-  await identity.locator(':scope > summary').click()
+  const identity = await inspectCatalogEntry(page, 'ancestry', 'flame-kindled')
   await expect(identity.getByText('Afinidade com o Fogo', { exact: true })).toBeVisible()
   await expect(identity.getByText('Forma Flamejante', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
   await page.goto('/#referencia-ancestralidades')
   await page.getByRole('button', { name: 'Ver ancestralidade Ifrite' }).click()
   const reference = page.getByRole('dialog').getByRole('article')
@@ -1517,7 +1593,7 @@ test('bloqueia a calculadora com mãos ocupadas sem Foco e libera ao equipá-lo 
   const warning = row.getByRole('button', { name: 'Aviso de Conjuração' })
   const tooltip = page.getByRole('tooltip')
   const open = page.getByRole('button', { name: 'Abrir calculadora de magia' })
-  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+  const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
   const reason = 'Para Conjurar, libere as duas mãos ou segure um Foco válido.'
   await expect(open).toBeDisabled()
   await expect(open).toHaveAccessibleDescription(reason)
@@ -1559,7 +1635,7 @@ test('a Harpia abre a calculadora mesmo com as duas mãos ocupadas', async ({ pa
   await expect(page.locator('#combate')).toContainText('2/2 mãos')
   await expect(page.getByRole('button', { name: 'Aviso de Conjuração' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-  await expect(page.getByRole('dialog', { name: 'Calculadora de Magia' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: /Calculadora de magia/i })).toBeVisible()
 })
 
 test('mostra só Conjurações distintas da classe e identifica o tipo da redução infernal em Jogar', async ({ page }) => {
@@ -1641,89 +1717,83 @@ test('mostra que a cura do Clérigo explode no 1 ou no máximo sem marcar dano',
   await expect(tags).toHaveText('Healing dice explode on a 1 or the highest result')
 })
 
-const ancestralSpells = [
-  { ancestry: 'elf', choice: 'elf', spell: 'aqua', title: 'Hidrocinese' },
-  { ancestry: 'harpy', spell: 'charm', title: 'Enfeitiçar' },
-  { ancestry: 'fiend', choice: 'ancestry', spell: 'gas', title: 'Gás Tóxico', resistance: 'Veneno' },
-  { ancestry: 'fiend', choice: 'ancestry', spell: 'frostburn', title: 'Fogo Frio', resistance: 'Frio' },
-  { ancestry: 'fiend', choice: 'ancestry', spell: 'burn', title: 'Combustão', resistance: 'Fogo' },
-  { ancestry: 'water-kindled', spell: 'aqua', title: 'Hidrocinese' },
-  { ancestry: 'flame-kindled', spell: 'burn', title: 'Combustão', resistance: 'Fogo' },
-  { ancestry: 'frost-kindled', spell: 'freeze', title: 'Congelar', resistance: 'Frio' },
-  { ancestry: 'spark-kindled', spell: 'zap', title: 'Relâmpago', resistance: 'Choque' },
-  { ancestry: 'acid-kindled', spell: 'goop', title: 'Gosma', resistance: 'Ácido' },
-  { ancestry: 'air-kindled', spell: 'gust', title: 'Brisa' },
+// The exhaustive ancestry × source matrix lives in gm-tactical-assistance.test.ts.
+const ancestralCastingWorkflows: { ancestry: string; choice?: string; spell: string; title: string;
+  resistance?: string; heroClass: 'druid' | 'barbarian' }[] = [
+  { ancestry: 'elf', choice: 'elf', spell: 'aqua', title: 'Hidrocinese', heroClass: 'druid' },
+  { ancestry: 'elf', choice: 'elf', spell: 'aqua', title: 'Hidrocinese', heroClass: 'barbarian' },
+  { ancestry: 'harpy', spell: 'charm', title: 'Enfeitiçar', heroClass: 'barbarian' },
+  { ancestry: 'fiend', choice: 'ancestry', spell: 'burn', title: 'Combustão', resistance: 'Fogo', heroClass: 'druid' },
+  { ancestry: 'frost-kindled', spell: 'freeze', title: 'Congelar', resistance: 'Frio', heroClass: 'barbarian' },
 ]
 
-for (const { ancestry, choice, spell, title, resistance } of ancestralSpells) {
-  for (const heroClass of ['druid', 'barbarian'] as const) {
-    test(`valida a Conjuração ancestral no resumo e em Jogar: ${ancestry} · ${title} · ${heroClass}`, async ({ page }) => {
-      const hero = advancedPlayClass(heroClass, 1)
-      const isCaster = heroClass === 'druid'
-      const elf = ancestry === 'elf'
-      await page.addInitScript((choices) => {
-        const key = 'vagabond-character-draft'
-        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
-      }, {
-        ...hero, spells: isCaster ? { 'class-1': 'babble' } : {},
-        trainings: elf ? { 0: 'brawl', 1: 'craft' } : hero.trainings,
-      })
-      await page.goto('/#ficha')
-
-      const edit = page.getByRole('button', { name: 'Editar', exact: true })
-      const saveAndPlay = async () => {
-        await page.locator('.sheet-mode').getByRole('button', { name: /^(Jogar|Salvar e jogar)$/ }).click()
-        await page.getByRole('dialog').getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
-      }
-      await edit.click()
-      await chooseCatalog(page, 'ancestry', ancestry)
-      if (elf) await reasonTraining(page, 'finesse').check()
-      if (choice) await chooseCatalog(page, `spell-${choice}`, spell)
-      const skill = page.locator(elf ? '#elfSkill' : '#ancestryCastSkill')
-      await expectChoice(skill, isCaster ? 'survival' : '')
-      await selectChoice(skill, elf ? 'craft' : 'brawl')
-
-      const namedCast = `Conjurar ${title}`
-      const headings = isCaster ? ['Conjurar', namedCast] : [namedCast]
-      const expectedCheck = elf ? 'Ofício 14' : 'Briga 12'
-      const summary = page.locator('.editor-summary')
-      const summaryHeadings = summary.getByRole('rowheader', { name: /^Conjurar(?: |$)/ })
-      await expect(summaryHeadings).toHaveText(headings)
-      const summaryCast = summary.getByRole('row').filter({
-        has: page.getByRole('rowheader', { name: namedCast, exact: true }),
-      })
-      await expect(summaryCast).toContainText(expectedCheck)
-      await saveAndPlay()
-
-      const casting = page.locator('#combate .play-attack-magic')
-      await expect(casting.getByRole('heading')).toHaveText(headings)
-      await expect(casting.last().locator('.play-magic-checks')).toHaveText(expectedCheck)
-      if (isCaster) await expect(casting.first().locator('.play-magic-checks')).toHaveText('Sobrevivência 8')
-      const spellSummary = page.locator('#magia-jogo summary').filter({ has: page.getByText(title, { exact: true }) })
-      await expect(spellSummary).toHaveCount(1)
-      if (resistance) {
-        const saves = page.getByRole('list', { name: 'Modificadores de Resistência' })
-        await expect(saves.getByRole('listitem').filter({ hasText: 'Redução de dano' })).toHaveText(`Redução de dano · −1 · ${resistance}`)
-      }
-
-      await page.setViewportSize({ width: 360, height: 800 })
-      await page.reload()
-      await expect(casting.getByRole('heading')).toHaveText(headings)
-      await expect(casting.last().locator('.play-magic-checks')).toHaveText(expectedCheck)
-      if (isCaster) {
-        await edit.click()
-        const randomSkill = page.getByRole('button', { name: 'Sortear perícia', exact: true })
-        await expect(randomSkill).toHaveText('')
-        await randomSkill.click()
-        await expectChoice(skill, 'survival')
-        await summary.locator(':scope > details > summary').click()
-        await expect(summaryHeadings).toHaveText(['Conjurar'])
-        await saveAndPlay()
-        await expect(casting.getByRole('heading')).toHaveText(['Conjurar'])
-        await expect(spellSummary).toBeVisible()
-      }
+for (const { ancestry, choice, spell, title, resistance, heroClass } of ancestralCastingWorkflows) {
+  test(`valida a Conjuração ancestral no resumo e em Jogar: ${ancestry} · ${title} · ${heroClass}`, async ({ page }) => {
+    const hero = advancedPlayClass(heroClass, 1)
+    const isCaster = heroClass === 'druid'
+    const elf = ancestry === 'elf'
+    await page.addInitScript((choices) => {
+      const key = 'vagabond-character-draft'
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+    }, {
+      ...hero, spells: isCaster ? { 'class-1': 'babble' } : {},
+      trainings: elf ? { 0: 'brawl', 1: 'craft' } : hero.trainings,
     })
-  }
+    await page.goto('/#ficha')
+
+    const edit = page.getByRole('button', { name: 'Editar', exact: true })
+    const saveAndPlay = async () => {
+      await page.locator('.sheet-mode').getByRole('button', { name: /^(Jogar|Salvar e jogar)$/ }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Salvar e jogar', exact: true }).click()
+    }
+    await edit.click()
+    await chooseCatalog(page, 'ancestry', ancestry)
+    if (elf) await reasonTraining(page, 'finesse').check()
+    if (choice) await chooseCatalog(page, `spell-${choice}`, spell)
+    const skill = page.locator(elf ? '#elfSkill' : '#ancestryCastSkill')
+    await expectChoice(skill, isCaster ? 'survival' : '')
+    await selectChoice(skill, elf ? 'craft' : 'brawl')
+
+    const namedCast = `Conjurar ${title}`
+    const headings = isCaster ? ['Conjurar', namedCast] : [namedCast]
+    const expectedCheck = elf ? 'Ofício 14' : 'Briga 12'
+    const summary = page.locator('.editor-summary')
+    const summaryHeadings = summary.getByRole('rowheader', { name: /^Conjurar(?: |$)/ })
+    await expect(summaryHeadings).toHaveText(headings)
+    const summaryCast = summary.getByRole('row').filter({
+      has: page.getByRole('rowheader', { name: namedCast, exact: true }),
+    })
+    await expect(summaryCast).toContainText(expectedCheck)
+    await saveAndPlay()
+
+    const casting = page.locator('#combate .play-attack-magic')
+    await expect(casting.getByRole('heading')).toHaveText(headings)
+    await expect(casting.last().locator('.play-magic-checks')).toHaveText(expectedCheck)
+    if (isCaster) await expect(casting.first().locator('.play-magic-checks')).toHaveText('Sobrevivência 8')
+    const spellSummary = page.locator('#magia-jogo summary').filter({ has: page.getByText(title, { exact: true }) })
+    await expect(spellSummary).toHaveCount(1)
+    if (resistance) {
+      const saves = page.getByRole('list', { name: 'Modificadores de Resistência' })
+      await expect(saves.getByRole('listitem').filter({ hasText: 'Redução de dano' })).toHaveText(`Redução de dano · −1 · ${resistance}`)
+    }
+
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.reload()
+    await expect(casting.getByRole('heading')).toHaveText(headings)
+    await expect(casting.last().locator('.play-magic-checks')).toHaveText(expectedCheck)
+    if (isCaster) {
+      await edit.click()
+      const randomSkill = page.getByRole('button', { name: 'Sortear perícia', exact: true })
+      await expect(randomSkill).toHaveText('')
+      await randomSkill.click()
+      await expectChoice(skill, 'survival')
+      await summary.locator(':scope > details > summary').click()
+      await expect(summaryHeadings).toHaveText(['Conjurar'])
+      await saveAndPlay()
+      await expect(casting.getByRole('heading')).toHaveText(['Conjurar'])
+      await expect(spellSummary).toBeVisible()
+    }
+  })
 }
 
 test('lembra a exceção de alcance do Atirador de Facas sem uma arma equipada', async ({ page }) => {
@@ -2042,7 +2112,7 @@ test('ajusta os cinco recursos sem ultrapassar os limites e conserva os valores 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-  await expect(page.getByRole('dialog', { name: 'Calculadora de Magia' })).toContainText('1 / 8')
+  await expect(page.getByRole('dialog', { name: /Calculadora de magia/i })).toContainText('1 / 8')
   await page.keyboard.press('Escape')
   await page.reload()
   await expect(value('hp')).toHaveText('0 / 23')

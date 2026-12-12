@@ -6,7 +6,6 @@ import { ancestries, classes, perks } from '@vagabond/rulebook/people'
 import { creatureProfiles } from '@vagabond/rulebook/creature-profiles'
 import { characterName } from '@vagabond/rulebook/character-names'
 import { describeClass } from '@vagabond/rulebook/people-help'
-import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { equipment } from '@vagabond/rulebook/gear'
 import { alchemyItems, spells } from '@vagabond/rulebook/magic'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
@@ -21,24 +20,25 @@ import { ClassReference } from './ClassReference'
 import { CreatureReference, creatureUses } from './CreatureReference'
 import { EquipmentReference } from './EquipmentReference'
 import { FormulaText } from './FormulaText'
-import { MechanicalParagraphs, MechanicalText } from './MechanicalText'
+import { MechanicalParagraphs } from './MechanicalText'
 import { RelicDetailTable } from './RelicDetailTable'
 import { HomebrewPerkMarker } from './PerkIndicators'
 import { SpellText } from './SpellText'
 import { displayName, useLanguage, useT } from './language'
 import type { Language } from './language'
+import { GuideChapterIcon, GuideRuleText, guideChapterStyle } from './GuidePresentation'
 
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
 const termsOf = (value: string) => fold(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 
-export type LookupEntry = { id: string; title: string; category: string; keywords: string; content: () => ReactNode }
+export type LookupEntry = { id: string; title: string; category: string; chapter?: string; keywords: string; content: () => ReactNode }
 type NamedEntry = { id: string; name: string; original?: string; aliases?: readonly string[] }
 
 function lookupEntries(language: Language, gender: CharacterGender, includePlayerCreatures: boolean): LookupEntry[] {
   const english = language === 'en'
   const label = (pt: string, en: string) => english ? en : pt
-  const named = (entry: NamedEntry, category: string, content: () => ReactNode, extra?: string) => ({
-    id: `${category}:${entry.id}`, title: displayName(language, entry), category, content,
+  const named = (entry: NamedEntry, category: string, content: () => ReactNode, extra?: string, chapter?: string) => ({
+    id: `${category}:${entry.id}`, title: displayName(language, entry), category, content, chapter,
     keywords: termsOf([entry.name, entry.original, ...(entry.aliases ?? []), extra].join(' ')).join(' '),
   })
   const formulas = new Set(alchemyItems.map(({ id }) => id))
@@ -68,17 +68,13 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
       const [pt, en] = creatureUses[use]
       return [named(entry, label(pt, en), () => <CreatureReference profile={entry} use={use} />, entry.type)]
     }),
-    ...playerGuide.flatMap(({ title: category, topics }) => topics.map((topic) => {
+    ...playerGuide.flatMap(({ id: categoryId, title: category, topics }) => topics.map((topic) => {
       const original = englishTopics.get(topic.id)!
       const displayed = english ? original : topic
       return named({ id: topic.id, name: topic.title, original: original.title }, label('Guia', 'Guide'), () => <>
-        {displayed.paragraphs.map((paragraph, index) => typeof paragraph === 'string'
-          ? <MechanicalParagraphs key={index} text={paragraph} />
-          : <section key={index}><h4>{titleCase(paragraph.heading, english)}</h4><MechanicalParagraphs text={paragraph.text} />
-            {paragraph.items && <ul>{paragraph.items.map((text) => <li key={text}><MechanicalText text={text} /></li>)}</ul>}
-          </section>)}
+        {displayed.paragraphs.map((paragraph, index) => <GuideRuleText key={index} paragraph={paragraph} english={english} compact />)}
         <BookPages pages={topic.pages} />
-      </>, [category, topic.keywords, original.keywords, ...topic.text, ...original.text].join(' '))
+      </>, [category, topic.keywords, original.keywords, ...topic.text, ...original.text].join(' '), 'guia-' + categoryId)
     })),
   ]
 }
@@ -111,8 +107,8 @@ export default function ReferenceLookup({ gender = 'masculine', extra, initialQu
     <Button onClick={() => { setReadingId(undefined); requestAnimationFrame(() => search.current?.focus()) }}>
       {t('Voltar à busca', 'Back to search')}
     </Button>
-    <div className="lookup-detail-heading">
-      <h3 ref={heading} tabIndex={-1}>{reading.title}</h3>
+    <div className="lookup-detail-heading" style={reading.chapter ? guideChapterStyle(reading.chapter) : undefined}>
+      <h3 ref={heading} tabIndex={-1}>{reading.chapter && <GuideChapterIcon id={reading.chapter} />}{reading.title}</h3>
       {favorites && extra?.some(({ id }) => id === reading.id) && <button className="icon-action" type="button"
         aria-label={t('Favoritar consulta', 'Favorite reference')} aria-pressed={favorites.ids.includes(reading.id)}
         disabled={!favorites.ids.includes(reading.id) && favorites.ids.length >= favorites.limit} onClick={() => favorites.toggle(reading.id)}>
@@ -133,7 +129,7 @@ export default function ReferenceLookup({ gender = 'masculine', extra, initialQu
         : t('Nenhum resultado encontrado.', 'No results found.')}</p>}
     {results.length > 0 && <ul className="reference-lookup-results">{results.slice(0, 20).map((entry) =>
       <li key={entry.id}><button type="button" onClick={() => { setReadingId(entry.id); requestAnimationFrame(() => heading.current?.focus()) }}>
-        <strong>{entry.title}</strong><span>{entry.category}</span>
+        <strong style={entry.chapter ? guideChapterStyle(entry.chapter) : undefined}>{entry.chapter && <GuideChapterIcon id={entry.chapter} />}{entry.title}</strong><span>{entry.category}</span>
       </button></li>)}</ul>}
   </div>
 }

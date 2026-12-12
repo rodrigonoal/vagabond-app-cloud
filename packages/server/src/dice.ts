@@ -7,26 +7,43 @@ import { authenticate, mutationClient } from './supabase'
 import type { SupabaseEnvironment } from './supabase'
 
 function validatePool(value: unknown): QuickDieConfig[] {
-  if (!Array.isArray(value) || !value.length || value.length > quickDiceFaces.length) {
+  if (!Array.isArray(value) || !value.length || value.length > quickDiceFaces.length + 4) {
     throw new ApiError('INVALID_DATA', 'Provide at least one group of supported dice.')
   }
   const seen = new Set<number>()
+  const totalBySide = new Map<number, number>()
   return value.map((raw) => {
-    const config = exactObject(raw, ['sides', 'count', 'explosion', 'edge'])
+    const config = exactObject(raw, ['sides', 'count', 'explosion', 'edge', 'damage', 'countdown'])
     const sides = integer(config.sides, 3, 66, 'sides') as QuickDiceFace
-    if (!quickDiceFaces.includes(sides) || seen.has(sides)) throw new ApiError('INVALID_DATA', 'Invalid or duplicate die type.')
-    seen.add(sides)
-    const count = integer(config.count, 1, quickDiceCountLimit, 'count')
+    if (!quickDiceFaces.includes(sides) || config.damage === undefined && seen.has(sides)) {
+      throw new ApiError('INVALID_DATA', 'Invalid or duplicate die type.')
+    }
+    const rawDamage = config.damage === undefined ? undefined : exactObject(config.damage, ['fixed', 'perDie', 'healing', 'armorIgnored'])
+    if (rawDamage && (sides >= 20 || config.edge !== undefined || rawDamage.healing !== undefined && rawDamage.healing !== true)) throw new ApiError('INVALID_DATA', 'Invalid contextual damage group.')
+    const damage = rawDamage ? { fixed: integer(rawDamage.fixed, -1000, 1000, 'damage.fixed'),
+      perDie: integer(rawDamage.perDie, -1000, 1000, 'damage.perDie'), ...(rawDamage.healing === true && { healing: true as const }),
+      ...(rawDamage.armorIgnored !== undefined && { armorIgnored: integer(rawDamage.armorIgnored, 1, 1000, 'damage.armorIgnored') }) } : undefined
+    if (!damage) seen.add(sides)
+    const count = integer(config.count, damage ? 0 : 1, quickDiceCountLimit, 'count')
+    const total = (totalBySide.get(sides) ?? 0) + count
+    if (total > quickDiceCountLimit || count === 0 && (config.explosion !== undefined || damage?.perDie !== 0)) {
+      throw new ApiError('INVALID_DATA', 'Invalid number of dice in a damage group.')
+    }
+    totalBySide.set(sides, total)
     if (config.edge !== undefined && (sides !== 20 || (config.edge !== 'favor' && config.edge !== 'hinder'))) {
       throw new ApiError('INVALID_DATA', 'Only a d20 can roll with Favor or Hinder.')
     }
-    const edge = config.edge === undefined ? {} : { edge: config.edge as QuickDiceEdge }
-    if (config.explosion === undefined) return { sides, count, ...edge }
+    const edge = { ...(config.edge !== undefined && { edge: config.edge as QuickDiceEdge }), ...(damage && { damage }) }
+    if (config.countdown !== undefined && (config.countdown !== true || ![4, 6, 8, 10, 12].includes(sides) || !count)) {
+      throw new ApiError('INVALID_DATA', 'Invalid countdown die.')
+    }
+    const countdown = config.countdown === true ? { countdown: true as const } : {}
+    if (config.explosion === undefined) return { sides, count, ...edge, ...countdown }
     if (sides === 66) throw new ApiError('INVALID_DATA', 'A d66 does not explode.')
     const range = exactObject(config.explosion, ['from', 'to'])
     const from = integer(range.from, 1, sides, 'explosion.from')
     const to = integer(range.to, from, sides, 'explosion.to')
-    return { sides, count, explosion: { from, to }, ...edge }
+    return { sides, count, explosion: { from, to }, ...edge, ...countdown }
   })
 }
 

@@ -5,7 +5,7 @@ import type { Decisions } from '@vagabond/domain/choices'
 import { planHex } from '@vagabond/domain/hex'
 import { planRaisedGroup, raiseSpell, recordRaisedGroup, summonFocus } from '@vagabond/domain/play-creatures'
 import { planCustomInventoryChange, planInventoryChange, planInventoryPurchase, planMerchantTransmutation, planTransfiguration, transmutationValue } from '@vagabond/domain/sheet-inventory'
-import { addSheetConditions, currentResources, migrateLegacyTracking, modifierTotal, planSheetRecovery, readSheetTracking, sheetConditionEffects, trackConcentration } from '@vagabond/domain/sheet-tracking'
+import { addSheetConditions, currentResources, endLocalSpell, migrateLegacyTracking, modifierTotal, planSheetRecovery, readSheetTracking, sheetConditionEffects, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import { advancedPlayClass } from './fixtures/class-play'
 import { buyer } from './fixtures/purchases'
 
@@ -365,10 +365,26 @@ describe('Ficha manual · Alpha 4', () => {
     },
   )
 
+  it('persiste Escudo Arcano e (Des)Acelerar, com ajustes independentes e término explícito', () => {
+    const tracking = readSheetTracking({ concentration: ['ward'], localSpellEffects: {
+      ward: { target: 'self', sustained: true }, tempo: { target: 'self', speedFeet: -10, minute: true },
+    }, modifiers: [{ kind: 'armor', amount: 2, note: 'outro efeito' }] })
+    expect(tracking?.localSpellEffects?.tempo).toEqual({ target: 'self', speedFeet: -10, minute: true })
+    expect(modifierTotal(tracking, 'speed')).toBe(-10)
+    expect(modifierTotal(tracking, 'armor')).toBe(3)
+    const noFocus = trackConcentration(tracking, [])
+    expect(modifierTotal(noFocus, 'armor')).toBe(2)
+    expect(modifierTotal(noFocus, 'speed')).toBe(-10)
+    expect(modifierTotal(endLocalSpell(noFocus, 'tempo'), 'speed')).toBe(0)
+    expect(readSheetTracking({ localSpellEffects: { tempo: { target: 'self', speedFeet: 3 } } })?.localSpellEffects).toBeUndefined()
+  })
+
   it('fabrica gastando ingredientes carregados e preserva o punhado parcial', () => {
     const hero = advancedPlayClass('alchemist', 1)
     const state = { ...hero, stored: { 'ingredients:1000': 1 },
-      purchases: [{ id: 'ingredients', materialValue: 1_000, quantity: 2 }] }
+      purchases: [{ id: 'ingredients', materialValue: 1_000, quantity: 2 }, { id: 'alchemy-tools', quantity: 1 }] }
+    expect(planTransfiguration({ ...state, stored: { ...state.stored, 'alchemy-tools': 1 } },
+      deriveCharacter({ ...state, stored: { ...state.stored, 'alchemy-tools': 1 } }), 'acid-basic')).toEqual({ error: 'tools' })
     const result = planTransfiguration(state, deriveCharacter(state), 'acid-basic')
     expect(result.patch).toBeDefined()
     const sheet = deriveCharacter({ ...state, ...result.patch })
@@ -410,6 +426,7 @@ describe('Ficha manual · Alpha 4', () => {
     const state: Decisions = {
       ...hero, stored: { 'materials:300': 1 },
       tracking: { ...hero.tracking, currency: 700, inventory: [
+        { id: 'alchemy-tools', quantity: 1 },
         { id: 'materials', materialValue: 300, quantity: 2 },
         { id: 'materials', materialValue: 400, quantity: 1 },
         { id: 'acid-basic', quantity: 1 },

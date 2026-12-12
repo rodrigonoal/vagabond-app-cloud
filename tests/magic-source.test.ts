@@ -773,26 +773,6 @@ const bySpell = new Map(spells.map((entry) => [entry.id, entry]));
 const byAlchemy = new Map(alchemyItems.map((entry) => [entry.id, entry]));
 const hasPlaceholder = /\bTODO\b|\bTBD\b|[Pp]laceholder|[Ll]orem ipsum/;
 
-it.each(alchemyRows)('compra %s somente com saldo suficiente', (id, price) => {
-	const state = { ...buyer, purchases: [{ id, quantity: 1 }] };
-	const result = deriveCharacter(state);
-	expect(result.gear.balance).toBe(30000 - price);
-	if (price > 30000)
-		expect(() => serializeSheet(state)).toThrow('pendências');
-	else {
-		expect(result.issues).toEqual([]);
-		expect(
-			JSON.parse(serializeSheet(state)).inventario.itens,
-		).toContainEqual(
-			expect.objectContaining({
-				id,
-				pagoCobre: price,
-				uso: expect.any(String),
-			}),
-		);
-	}
-});
-
 describe('inventário independente de feitiços da Alpha 5', () => {
 	it('coincide com os 60 feitiços do índice e das descrições', () => {
 		expect(spells.filter(({ homebrew }) => !homebrew).map(({ id }) => id).sort()).toEqual(
@@ -1137,11 +1117,11 @@ describe('itens alquímicos e fórmulas', () => {
 			referenceEligible.map(([id]) => id).sort(),
 		);
 		expect(alchemyRules.join(' ')).toMatch(
-			/4 fórmulas diferentes.*5 pratas de materiais e ferramentas de alquimia equipadas/,
+			/4 fórmulas diferentes.*50 pratas por nível do personagem.*5 pratas de materiais e ferramentas de alquimia na carga/,
 		);
 	});
 
-	it.each(alchemyRows)('%s custa %i cobres e ocupa 1 Espaço', (id, price) => {
+	it.each(alchemyRows)('%s confere o preço de %i cobres, a compra e o perfil exportado', (id, price) => {
 		const entry = byAlchemy.get(id);
 		expect(entry).toMatchObject({
 			price,
@@ -1153,6 +1133,17 @@ describe('itens alquímicos e fórmulas', () => {
 		expect(entry?.description).not.toMatch(
 			/Damage Base|Target|Spell|Round|upcast/i,
 		);
+		const state = { ...buyer, purchases: [{ id, quantity: 1 }] };
+		const sheet = deriveCharacter(state);
+		expect(sheet.gear.balance).toBe(30000 - price);
+		if (price > 30000) {
+			expect(() => serializeSheet(state)).toThrow('pendências');
+		} else {
+			expect(sheet.issues).toEqual([]);
+			expect(JSON.parse(serializeSheet(state)).inventario.itens).toContainEqual(
+				expect.objectContaining({ id, pagoCobre: price, uso: expect.any(String) }),
+			);
+		}
 	});
 
 	it('confronta o conjunto das descrições com as 86 linhas da tabela', () => {
@@ -1284,7 +1275,7 @@ describe('itens alquímicos e fórmulas', () => {
 			],
 			[
 				alchemyRules.join(' '),
-				'pelo menos metade do valor|ferramentas ou ambiente adequado|18–17: 1 prata|16–15: 20 pratas|14–13: 50 pratas|12–11: 2 ouros e 50 pratas|10–9: 5 ouros|8–7: 7 ouros e 50 pratas|6: 10 ouros|não precisam ser consecutivas|mesma Jornada até o limite total|4 fórmulas diferentes|50 pratas cada|5 pratas de materiais e ferramentas de alquimia equipadas|Catálise|Ação Usar|não conta como gastar uma Jornada',
+				'pelo menos metade do valor|ferramentas ou ambiente adequado|18–17: 1 prata|16–15: 20 pratas|14–13: 50 pratas|12–11: 2 ouros e 50 pratas|10–9: 5 ouros|8–7: 7 ouros e 50 pratas|6: 10 ouros|não precisam ser consecutivas|mesma Jornada até o limite total|4 fórmulas diferentes|50 pratas por nível do personagem|5 pratas de materiais e ferramentas de alquimia na carga|Catálise|Ação Usar|não conta como gastar uma Jornada',
 			],
 			[
 				englishAlchemyRules.join(' '),

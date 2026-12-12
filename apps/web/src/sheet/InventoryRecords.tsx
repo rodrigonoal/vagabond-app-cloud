@@ -7,6 +7,8 @@ import { gripNames, rangeNames } from '@vagabond/domain/gear'
 import { kilometersPerTravelUnit } from '@vagabond/domain/distance'
 import { customAmmoKinds, customArmorKinds, customGearKinds, customWeaponDice, customWeaponSkills } from '@vagabond/domain/custom-gear'
 import type { CustomGear, CustomGearKind } from '@vagabond/domain/custom-gear'
+import { gradedRelicPowers, relicPowerById, relicPowerIsBonus } from '@vagabond/rulebook/relic-powers'
+import type { RelicPowerValue } from '@vagabond/rulebook/relic-powers'
 import { metals, weaponProperties } from '@vagabond/rulebook/gear'
 import { weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import type { CustomInventoryChange } from '@vagabond/domain/sheet-inventory'
@@ -57,6 +59,7 @@ export function InventoryCustomItemForm({ save, saving }: {
   const language = useLanguage()
   const english = language === 'en'
   const [kind, setKind] = useState<CustomGearKind>('gear')
+  const [relicProperties, setRelicProperties] = useState<RelicPowerValue[]>([])
   const [fixedDamage, setFixedDamage] = useState(false)
   const [materialChoice, setMaterialChoice] = useState('')
   const [invalid, setInvalid] = useState(false)
@@ -105,16 +108,17 @@ export function InventoryCustomItemForm({ save, saving }: {
       profile = { kind, price, transport: Number(data.get('transport')),
         travelSpeed: data.get('travel-speed') === '' ? undefined : Number(data.get('travel-speed')) / kilometersPerTravelUnit }
     } else profile = { kind, price, ...(data.has('consumable') && { consumable: true }) }
+    if (relicProperties.length) profile.relicProperties = relicProperties
     setInvalid(false)
     const saved = await save({ name: String(data.get('name')), quantity, carried: data.has('stored') ? 0 : quantity,
       slots: kind === 'transport' ? 0 : Number(data.get('slots')), note: String(data.get('note')), profile })
-    if (saved) { form.reset(); setKind('gear'); setFixedDamage(false); setMaterialChoice('') }
+    if (saved) { form.reset(); setKind('gear'); setFixedDamage(false); setMaterialChoice(''); setRelicProperties([]) }
   }
   return <form onSubmit={submit} className="inventory-record-form inventory-custom-form">
     <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={120} /></label>
     <ChoiceField className="field" label={t('Tipo de item', 'Item type')}><Selection name="kind" value={kind} onChange={(selectedValue) => {
       const next = customGearKinds.find((id) => id === selectedValue)
-      if (next) { setKind(next); setFixedDamage(false); setMaterialChoice(''); setInvalid(false) }
+      if (next) { setKind(next); setFixedDamage(false); setMaterialChoice(''); setRelicProperties([]); setInvalid(false) }
     }}>{customGearKinds.map((id) => <ChoiceOption key={id} value={id}>{labels[id]}</ChoiceOption>)}</Selection></ChoiceField>
     <div className="inventory-record-quantity">
       <label className="field">{t('Quantidade', 'Quantity')}<input name="quantity" type="number" min={1} step={1} required defaultValue={1} /></label>
@@ -192,6 +196,37 @@ export function InventoryCustomItemForm({ save, saving }: {
     {(kind === 'gear' || kind === 'alchemy') && <label className="check-field">
       <input name="consumable" type="checkbox" />{t('Consumível', 'Consumable')}
     </label>}
+    {(materials || ['clothing', 'backpack', 'focus', 'instrument', 'deck'].includes(kind)) && <details className="reference">
+      <summary>{t('Poderes de Relíquia', 'Relic powers')}</summary>
+      {relicProperties.map(({ id, value }) => {
+        const power = relicPowerById.get(id)!
+        return <div key={id} className="inventory-record-quantity">
+          {power.goldPerRank ? <label className="field">{displayName(language, power)}
+            <input type="number" min={1} step={1} value={value} onChange={(event) => {
+              const rank = event.currentTarget.valueAsNumber
+              if (Number.isSafeInteger(rank) && rank >= 1) setRelicProperties((prior) =>
+                prior.map((row) => row.id === id ? { id, value: rank } : row))
+            }} />
+          </label> : <ChoiceField label={displayName(language, power)}><Selection value={value} onChange={(next) =>
+            setRelicProperties((prior) => prior.map((row) => row.id === id ? { id, value: Number(next) } : row))}>
+            {(power.gold ?? (id === 'store-spell' ? [0] : [0, 0, 0])).map((_, index) => <ChoiceOption key={index} value={index + 1}>
+              {relicPowerIsBonus(id) ? `+${index + 1}` : t(`Grau ${index + 1}`, `Rank ${index + 1}`)}
+            </ChoiceOption>)}
+          </Selection></ChoiceField>}
+          <button type="button" className="text-button" onClick={() => setRelicProperties((prior) => prior.filter((row) => row.id !== id))}>
+            {t('Remover', 'Remove')}
+          </button>
+        </div>
+      })}
+      <ChoiceField label={t('Adicionar poder', 'Add power')}><Selection value="" onChange={(id) => {
+        if (id) setRelicProperties((prior) => [...prior, { id, value: 1 }])
+      }}>
+        <ChoiceOption value="">{t('Escolher poder', 'Choose power')}</ChoiceOption>
+        {gradedRelicPowers.filter(({ id }) => !relicProperties.some((row) => row.id === id)
+          && (id !== 'weapon-bonus' || kind === 'weapon') && (id !== 'trinket-bonus' || kind === 'focus' || kind === 'weapon' || kind === 'deck'))
+          .map((power) => <ChoiceOption key={power.id} value={power.id}>{displayName(language, power)}</ChoiceOption>)}
+      </Selection></ChoiceField>
+    </details>}
     {kind !== 'transport' && <label className="check-field"><input name="stored" type="checkbox" />{t('Guardar fora da carga', 'Store outside carried gear')}</label>}
     <label className="field">{t('Anotação', 'Note')}<textarea name="note" rows={2} maxLength={1000} /></label>
     {invalid && <p className="warning" role="alert">{t('Confira o perfil do item. Uma arma precisa de pelo menos uma perícia.', 'Check the item profile. A weapon needs at least one skill.')}</p>}

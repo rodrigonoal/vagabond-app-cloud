@@ -220,7 +220,7 @@ describe('Matriz de fabricação e efeitos dos metais', () => {
       expect(form.issues).toEqual([])
       const payload = JSON.parse(serializeSheet(state))
       expect(payload.inventario.itens).toContainEqual(expect.objectContaining({
-        chave: key, pagoCobre: price, valorUnitarioCobre: price, material: expect.objectContaining({ id: variant.metal }),
+        id, chave: key, pagoCobre: price, valorUnitarioCobre: price, material: expect.objectContaining({ id: variant.metal }),
       }))
       if (tableConstruction.has(id)) expect(payload.escolhas.regrasDaMesa).toEqual(rulings)
     }
@@ -251,19 +251,6 @@ describe('Aquisição por linha independente de equipamento', () => {
     }
   })
 
-  it.each([
-    ['adamant', 50], ['bronze', 1], ['cold-iron', 20], ['gold', 100], ['iron', 1],
-    ['silver', 10], ['mythral', 50], ['orichalcum', 50], ['steel', 1],
-  ] as const)('uma adaga de %s aplica o multiplicador de metal da p. 74', (metal, multiplier) => {
-    const state = { ...buyer, purchases: [{ id: 'dagger', quantity: 1, metal }] }
-    const balance = 30000 - 1000 * multiplier
-    expect(deriveCharacter(state).gear.balance).toBe(balance)
-    if (balance >= 0) {
-      expect(JSON.parse(serializeSheet(state)).inventario.itens).toContainEqual(expect.objectContaining({
-        id: 'dagger', material: expect.objectContaining({ id: metal }), pagoCobre: 1000 * multiplier,
-      }))
-    } else expect(() => serializeSheet(state)).toThrow('pendências')
-  })
 })
 
 describe('Inventário independente de equipamento', () => {

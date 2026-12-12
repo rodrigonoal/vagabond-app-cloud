@@ -7,7 +7,7 @@ import type { GmSize } from './gm-table'
 export const gmFootprintFamilies: readonly GmFootprintFamily[] = ['compact', 'bulky', 'elongated', 'broad', 'simple']
 const legacyArchetypes = ['biped', 'quadruped', 'long', 'serpentine', 'amorphous', 'winged'] as const
 const gmFootprintArchetypes = [...gmFootprintFamilies, ...legacyArchetypes, 'custom'] as const
-export type GmFootprintArchetype = typeof gmFootprintArchetypes[number]
+type GmFootprintArchetype = typeof gmFootprintArchetypes[number]
 export type GmFootprintDefinition = { archetype: GmFootprintArchetype; count: number; cells: GmPoint[] }
 export type GmFootprintLayout = { width?: number; height?: number; footprint?: GmFootprintDefinition }
 
@@ -43,7 +43,7 @@ export function gmValidFootprint(value: unknown, width: number, height: number, 
   return outside + count === (width + 2) * (height + 2)
 }
 
-export function gmDefinedFootprint(archetype: GmFootprintArchetype, cells: readonly GmPoint[]) {
+function gmDefinedFootprint(archetype: GmFootprintArchetype, cells: readonly GmPoint[]) {
   const x = Math.min(...cells.map((cell) => cell.x))
   const y = Math.min(...cells.map((cell) => cell.y))
   const width = Math.max(...cells.map((cell) => cell.x)) - x + 1

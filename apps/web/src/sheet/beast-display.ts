@@ -52,6 +52,9 @@ export function beastAttackDamage(rule: string) {
   return /·\s*\d+(?:\/\d+)?\s*\(([^)]+)\)/.exec(rule)?.[1] ?? ''
 }
 
+const printedDamage = String.raw`\d+(?:/\d+)?(?:\s*\([^)]+\))?`
+const damageAtStart = new RegExp(`^(${printedDamage})(?=[.,\\s]|$)`)
+const statedDamage = new RegExp(String.raw`\b(?:causa(?:m)?|deals?)\s+(${printedDamage})(?=[.,\s]|$)`, 'i')
 const attackKinds = /^(Ataque corpo a corpo|Melee Attack|Ataque à distância|Ranged Attack)\b,?\s*/i
 
 /**
@@ -64,11 +67,22 @@ export function parseBeastAttack(rule: string) {
   const [head, ...rest] = rule.split(' · ')
   const body = rest.join(' · ')
   const qualifiers = head.slice(kind[0].length).split(/,\s*/).filter(Boolean)
-  const damage = /^(\d+(?:\/\d+)?)(?:\s*\(([^)]+)\))?(?=[.,\s]|$)/.exec(body)
-  const effect = (damage ? body.slice(damage[0].length) : body).replace(/^\s*(?:[.,]|(?:e|and)\b)\s*/i, '').trim()
+  const damage = damageAtStart.exec(body)?.[1]
+  const effect = (damage ? body.slice(damage.length) : body).replace(/^\s*(?:[.,]|(?:e|and)\b)\s*/i, '').trim()
   return {
     ranged: /^(Ataque à distância|Ranged Attack)/i.test(kind[1]), qualifiers,
-    damage: damage ? damage[2] ?? damage[1] : undefined,
+    damage: damage?.match(/\(([^)]+)\)/)?.[1] ?? damage,
     effect: effect && effect[0].toLocaleUpperCase() + effect.slice(1),
   }
+}
+
+/** Display the damage explicitly listed by other creature actions, including magical attacks. */
+export function creatureActionDamage(rule: string) {
+  const [lead, rest = ''] = rule.split(' · ', 2)
+  const afterLead = damageAtStart.exec(rest)?.[1]
+  if (afterLead && /\b(?:Ataque|Attack|Conjuração|Cast|Disparo)\b/i.test(lead)) {
+    return { damage: afterLead, lead }
+  }
+  const stated = statedDamage.exec(rule)
+  if (stated) return { damage: stated[1], lead: rule.slice(0, stated.index).trim().replace(/\.$/, '') }
 }

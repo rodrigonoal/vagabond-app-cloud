@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog'
 import { expectSheetExport, openSheetFiles } from './export'
 import { enableGmAccount } from './account-navigation'
-import { paletteByMode } from '../../apps/web/src/sheet/theme-colors'
+import { nightRpgLightPalette, nightRpgPalette, paletteByMode } from '../../apps/web/src/sheet/theme-colors'
 
 test('mantém o tema claro por padrão e sincroniza a escolha da ficha em outra aba', async ({ context, page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -24,7 +24,7 @@ test('mantém o tema claro por padrão e sincroniza a escolha da ficha em outra 
   await expect(dark).toHaveAttribute('aria-pressed', 'true')
   await expect(light).toHaveAttribute('aria-pressed', 'false')
   await expect(other.locator('html')).toHaveCSS('color-scheme', 'dark')
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', paletteByMode.dark.background)
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', nightRpgPalette.background)
   await page.reload()
   await expect(dark).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'EN — English', exact: true }).click()
@@ -42,7 +42,7 @@ test('aplica a preferência antes do JavaScript da aplicação e aceita a config
   await page.goto('/')
   await expect(page.locator('.masthead')).toHaveCount(0)
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', paletteByMode.dark.background)
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', nightRpgPalette.background)
   await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark')
 })
 
@@ -71,7 +71,14 @@ test('alternância no menu móvel persiste na Referência, na Mesa e na apresent
   await page.goto('/#gm-apresentacao/00112233445566778899aabb')
   const presentationToggle = page.getByRole('button', { name: 'Tema escuro', exact: true })
   await expect(presentationToggle).toHaveAttribute('aria-pressed', 'true')
-  const darkBackground = await page.locator('html').evaluate(root => getComputedStyle(root).backgroundColor)
+  const darkBackground = await page.evaluate((color) => {
+    const probe = document.createElement('span')
+    probe.style.color = color
+    document.body.append(probe)
+    const computed = getComputedStyle(probe).color
+    probe.remove()
+    return computed
+  }, paletteByMode.dark.background)
   await expect(page.locator('.gm-presentation')).toHaveCSS('background-color', darkBackground)
   await page.getByRole('button', { name: 'Tema claro', exact: true }).click()
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
@@ -98,7 +105,7 @@ test('mostra o foco do teclado nos botões do diálogo', async ({ page }) => {
     const color = getComputedStyle(probe).color
     probe.remove()
     return color
-  }, paletteByMode.light.focus)
+  }, nightRpgLightPalette.focus)
   await expect(confirm).toHaveCSS('outline-color', focusColor)
   await page.keyboard.press('Shift+Tab')
   await expect(cancel).toHaveCSS('outline-width', '2px')

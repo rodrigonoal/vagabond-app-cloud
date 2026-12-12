@@ -28,11 +28,17 @@ function showSheet(initial: Partial<Decisions>, isEnglish = false) {
   return render(<TestSheet />)
 }
 
-function openPicker(container: HTMLElement, id: string) {
+function field(container: HTMLElement, id: string) {
   const element = container.querySelector<HTMLElement>(`#${id}`)
-  if (!element) throw new Error(`Missing picker ${id}`)
-  const picker = within(element)
-  return { picker, input: picker.getByRole('combobox') }
+  if (!element) throw new Error('Missing picker ' + id)
+  return element
+}
+
+function openPicker(view: ReturnType<typeof render>, id: string) {
+  const trigger = field(view.container, id).querySelector<HTMLElement>('button[aria-haspopup="dialog"]')
+  if (!trigger) throw new Error('Missing catalog trigger ' + id)
+  fireEvent.click(trigger)
+  return within(view.getByRole('dialog'))
 }
 
 describe('escolhas de magia e fórmulas na ficha', () => {
@@ -48,17 +54,15 @@ describe('escolhas de magia e fórmulas na ficha', () => {
 
   it('permite consultar feitiço conhecido, mas impede duplicar uma escolha comum', () => {
     const view = showSheet({ heroClass: 'wizard', spells: { 'class-1': 'animate' } })
-    const { input } = openPicker(view.container, 'spell-class-2')
-    const knownSpell = view.getByText('Animar Objetos', { selector: 'summary strong' }).closest<HTMLDetailsElement>('details')
-    expect(knownSpell).not.toBeNull()
-    knownSpell!.open = true
-    expect(knownSpell!.textContent).toContain('Armadura de Objetos: 0 para frágeis')
-    expect(view.container.querySelector('#spell-class-2')?.getAttribute('data-selected-id')).toBe('')
+    const knownSpell = openPicker(view, 'spell-class-1')
+    fireEvent.click(knownSpell.getByRole('button', { name: 'Ler regras de Animar Objetos' }))
+    expect(knownSpell.getByRole('article').textContent).toContain('Armadura de Objetos: 0 para frágeis')
+    fireEvent.click(knownSpell.getByRole('button', { name: 'Fechar' }))
+    expect(field(view.container, 'spell-class-2').dataset.selectedId).toBe('')
 
-    fireEvent.mouseDown(input, { button: 0 })
-    const menu = within(view.getByRole('listbox'))
-    expect(menu.queryByRole('option', { name: /^Animar/ })).toBeNull()
-    fireEvent.click(menu.getByRole('option', { name: /^Reviver/ }))
+    const menu = openPicker(view, 'spell-class-2')
+    expect(menu.queryByRole('heading', { name: 'Animar Objetos' })).toBeNull()
+    fireEvent.click(menu.getByRole('button', { name: 'Escolher Reviver' }))
     const { magia } = JSON.parse(view.getByTestId('export-preview').textContent ?? '{}')
     expect(magia.feiticos).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'animate', name: 'Animar Objetos' }),
@@ -68,37 +72,33 @@ describe('escolhas de magia e fórmulas na ficha', () => {
 
   it('apresenta a escolha redundante de um feitiço élfico obrigatório para decisão da mesa', () => {
     const view = showSheet({ ancestry: 'elf', heroClass: 'druid' })
-    const { input } = openPicker(view.container, 'spell-elf')
-    fireEvent.mouseDown(input, { button: 0 })
-    fireEvent.click(within(view.getByRole('listbox')).getByRole('option', { name: /^Metamorfose/ }))
+    const menu = openPicker(view, 'spell-elf')
+    fireEvent.click(menu.getByRole('button', { name: 'Escolher Metamorfose' }))
     expect(view.getByLabelText('Substituição de feitiço · decisão da mesa')).toBeTruthy()
   })
 
   it('seleciona uma fórmula elegível por vaga, sem duplicatas ou deslocar outras escolhas', () => {
     const view = showSheet({ heroClass: 'alchemist' }, true)
-    const { picker, input } = openPicker(view.container, 'formula-0')
-    const later = openPicker(view.container, 'formula-2')
-    fireEvent.mouseDown(later.input, { button: 0 })
-    fireEvent.click(view.getByRole('option', { name: /^Acid, Basic/ }))
-    expect(input.getAttribute('data-choice-value')).toBe('')
-    fireEvent.mouseDown(input, { button: 0 })
-    const menu = view.getByRole('listbox')
-    expect(menu.hasAttribute('aria-multiselectable')).toBe(false)
-    expect(within(menu).queryByRole('option', { name: /^Acid, Basic/ })).toBeNull()
-    expect(within(menu).queryByRole('option', { name: /^Potion, Invulnerability III/ })).toBeNull()
-    fireEvent.keyDown(menu, { key: 'Escape' })
-    fireEvent.click(picker.getByRole('button', { name: 'Randomize formula' }))
-    const randomized = input.getAttribute('data-choice-value')
-    expect(randomized).toBeTruthy()
-    expect(randomized).not.toBe('acid-basic')
-    fireEvent.mouseDown(input, { button: 0 })
-    expect(view.queryByRole('option', { name: /^Potion, Invulnerability III/ })).toBeNull()
-    fireEvent.click(view.getByRole('option', { name: 'Select', exact: true }))
-    expect(later.input.getAttribute('data-choice-value')).toBe('acid-basic')
+    const first = field(view.container, 'formula-0')
+    const later = field(view.container, 'formula-2')
+    fireEvent.click(openPicker(view, 'formula-2').getByRole('button', { name: 'Choose Acid, Basic' }))
+    expect(first.dataset.selectedId).toBe('')
+    const menu = openPicker(view, 'formula-0')
+    expect(menu.queryByRole('heading', { name: 'Acid, Basic' })).toBeNull()
+    expect(menu.queryByRole('heading', { name: 'Potion, Invulnerability III' })).toBeNull()
+    fireEvent.click(menu.getByRole('button', { name: 'Close' }))
+    fireEvent.click(within(first).getByRole('button', { name: 'Randomize formula' }))
+    expect(first.dataset.selectedId).toBeTruthy()
+    expect(first.dataset.selectedId).not.toBe('acid-basic')
+    const reopened = openPicker(view, 'formula-0')
+    expect(reopened.queryByRole('heading', { name: 'Potion, Invulnerability III' })).toBeNull()
+    expect(reopened.getAllByText('Current choice').length).toBeGreaterThan(0)
+    expect(later.dataset.selectedId).toBe('acid-basic')
     const { alquimia } = JSON.parse(view.getByTestId('export-preview').textContent ?? '{}')
-    expect(alquimia.formulas).toEqual([
+    expect(alquimia.formulas).toHaveLength(2)
+    expect(alquimia.formulas).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'acid-basic', name: 'Acid, Basic', price: 5000, custoEmMateriaisCobre: 500, kind: 'Acid' }),
-    ])
+    ]))
     expect(alquimia.formulas[0]).not.toHaveProperty('page')
     expect(alquimia.formulas[0]).not.toHaveProperty('original')
   })

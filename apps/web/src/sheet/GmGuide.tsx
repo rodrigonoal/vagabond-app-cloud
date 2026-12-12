@@ -4,15 +4,18 @@ import { creatureVariants, gmEncounterCreatures } from '@vagabond/rulebook/gm-cr
 import type { GmEncounterCreature } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import type { GmRule, GmRuleTable } from '@vagabond/rulebook/gm-rules'
+import { gmGuideSections } from '@vagabond/rulebook/gm-guide-content'
 import { BookPages } from './BookPages'
 import { creatureType } from './CreatureReference'
 import { GmCreatureActions, GmSummonerHpField, GmVariantSelect } from './GmEnemies'
 import { LibraryHeader } from './LibraryHeader'
-import { MechanicalText } from './MechanicalText'
+import { GuideChapterIcon, GuideRuleText, guideChapterStyle } from './GuidePresentation'
 import ReferenceLookup from './ReferenceLookup'
 import type { LookupEntry } from './ReferenceLookup'
 import { displayName, useLanguage, useT } from './language'
 
+const chapterByRule = new Map(gmGuideSections.flatMap(({ id, topics }) =>
+  topics.map((topic) => [topic.id, 'gm-guia/' + id])))
 const tableById = new Map(gmRuleTables.map((table) => [table.id, table]))
 type AddCreature = (id: string, name: string, variant: number, summonerHp?: number) => void
 const gmKeywords: Record<string, string> = {
@@ -56,7 +59,7 @@ function GmTableReader({ table }: { table: GmRuleTable }) {
 function RuleText({ rule }: { rule: GmRule }) {
   const language = useLanguage() === 'en' ? 1 : 0
   return <div className="gm-rule-text">
-    {rule.paragraphs.map((paragraph, index) => <p key={index}><MechanicalText text={paragraph[language]} /></p>)}
+    {rule.paragraphs.map((paragraph, index) => <GuideRuleText key={index} paragraph={paragraph[language]} english={language === 1} compact />)}
     <BookPages pages={rule.pages} />
     {rule.tables?.map((id) => <GmTableReader key={id} table={tableById.get(id)!} />)}
   </div>
@@ -95,7 +98,7 @@ export function GmLookup({ addCreature, initialQuery, initialEntry, notice, auto
   const index = language === 'en' ? 1 : 0
   const entries = useMemo<LookupEntry[]>(() => [
     ...gmRules.map((rule) => ({
-      id: rule.id, title: rule.title[index], category: t('Guia do Mestre', 'GM guide'),
+      id: rule.id, title: rule.title[index], category: t('Guia do Mestre', 'GM guide'), chapter: chapterByRule.get(rule.id),
       keywords: `${rule.title.join(' ')} ${gmKeywords[rule.id] ?? ''} ${rule.paragraphs.flat().join(' ')}`,
       content: () => <RuleText rule={rule} />,
     })),
@@ -119,14 +122,14 @@ export function GmLookup({ addCreature, initialQuery, initialEntry, notice, auto
 export function GmGuide({ addCreature, notice }: { addCreature: AddCreature; notice: string }) {
   const t = useT()
   const language = useLanguage() === 'en' ? 1 : 0
-  return <main className="library-page gm-guide" id="gm-guia" tabIndex={-1}>
+  return <main className="library-page gm-guide guide-page" id="gm-guia" tabIndex={-1}>
     <LibraryHeader title={t('Guia do Mestre', 'GM Guide')} icon={<BookOpen size={23} />} />
     <section className="gm-panel" aria-label={t('Busca nas regras e no Bestiário', 'Search rules and bestiary')}>
       <GmLookup addCreature={addCreature} notice={notice} autoFocus={false} />
     </section>
     <div className="gm-guide-topics">
-      {gmRules.map((rule) => <details className="reference guide-topic" key={rule.id}>
-        <summary>{rule.title[language]}</summary><div className="guide-text"><RuleText rule={rule} /></div>
+      {gmRules.map((rule) => <details className="reference guide-topic" key={rule.id} style={guideChapterStyle(chapterByRule.get(rule.id) ?? '')}>
+        <summary><GuideChapterIcon id={chapterByRule.get(rule.id) ?? ''} />{rule.title[language]}</summary><div className="guide-text"><RuleText rule={rule} /></div>
       </details>)}
     </div>
   </main>

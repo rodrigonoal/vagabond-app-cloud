@@ -8,7 +8,7 @@ import { enableGmAccount } from './account-navigation'
 import { chooseCatalog, shopItem } from './catalog'
 import { downloadCharacter, openSheetFiles } from './export'
 
-const sheetRoute = '/?odyssey=night#ficha'
+const sheetRoute = '/#ficha'
 const longName = 'Aurélia das Sete Pontes do Vale da Centelha'
 
 test.use({ viewport: { width: 320, height: 600 }, hasTouch: true, isMobile: true })
@@ -207,7 +207,7 @@ test('switches between the GM map, participant roster, inspector and session too
   await page.addInitScript(({ key, archive }) => localStorage.setItem(key, archive), {
     key: gmStorageKey, archive: gmBackup(presentationFixture().table),
   })
-  await page.goto('/?odyssey=night#gm')
+  await page.goto('/#gm')
   const workspace = page.locator('#gm[data-compact]')
   await workspace.waitFor({ state: 'visible' })
   const map = workspace.locator('.gm-map-scroll')
@@ -255,10 +255,10 @@ test('switches between the GM map, participant roster, inspector and session too
 test('casts a spell and buys and equips an item from the mobile Play sheet', async ({ page }) => {
   await openSheet(page)
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).tap()
-  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
-  await expect(calculator.getByRole('combobox', { name: 'Forma de Entrega' })).toBeDisabled()
-  await selectChoice(calculator.getByRole('combobox', { name: 'Feitiço', exact: true }), 'burn')
-  await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega', exact: true }), 'cone')
+  const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
+  await expect(calculator.locator('[data-delivery-id=touch]')).toHaveAttribute('aria-pressed', 'true')
+  await calculator.locator('[data-spell-id=burn]').click()
+  await calculator.locator('[data-delivery-id=cone]').click()
   await calculator.getByRole('button', { name: 'Conjurar', exact: true }).tap()
   const review = page.getByRole('dialog', { name: /^Conjurar ·/i })
   await review.getByRole('button', { name: 'Resolver sem rolar' }).tap()

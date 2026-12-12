@@ -7,7 +7,7 @@ export const initialDraft: Decisions = { ...initialDecisions, pack: 'basic', bac
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-export type DraftIssue = 'unreadable' | 'version' | 'unavailable'
+type DraftIssue = 'unreadable' | 'version' | 'unavailable'
 
 export function loadDraft(): { state: Decisions; issue?: DraftIssue } {
   let contents: string | null

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import classReference from '@vagabond/rulebook/class-reference.json'
 import { classes, perks } from '@vagabond/rulebook/people'
 import { advanceLevel, confirmAdvance } from '@vagabond/domain/advance'
+import { planConcentration } from '@vagabond/domain/concentration'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { readCharacterBackup } from '@vagabond/domain/backup'
 import { coin } from '@vagabond/domain/choices'
@@ -12,6 +13,18 @@ import type { LevelChoices } from '@vagabond/domain/progress'
 import { buyer } from './fixtures/purchases'
 import { advancedPlayClass } from './fixtures/class-play'
 import { serializeSheet } from '../apps/web/src/export/sheet'
+
+it('Mente múltipla mantém uma habilidade além das vagas de feitiço', () => {
+  const wizard = deriveCharacter(advancedPlayClass('wizard', 2))
+  const ability = 'ability-telepath'
+  expect(planConcentration(wizard, [ability], 'bless')).toEqual({ next: [ability, 'bless'], replaces: false })
+  expect(planConcentration(wizard, ['bless', 'fade'], ability)).toEqual({ next: ['bless', 'fade', ability], replaces: false })
+  expect(planConcentration(wizard, ['bless', 'fade', ability], 'enchant')).toEqual({ next: undefined, replaces: false })
+  expect(planConcentration(wizard, ['bless', 'fade', ability], 'ability-witchsight'))
+    .toEqual({ next: ['bless', 'fade', 'ability-witchsight'], replaces: true })
+  const wizardBefore = deriveCharacter(advancedPlayClass('wizard', 1))
+  expect(planConcentration(wizardBefore, [ability], 'bless')).toEqual({ next: ['bless'], replaces: true })
+})
 
 it('preserva os dois caminhos e o Grande Final do Arlequim em fichas importadas', () => {
   const jester: Decisions = { ...advancedPlayClass('vanguard', 10), name: 'Feste',

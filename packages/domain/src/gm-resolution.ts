@@ -1,3 +1,4 @@
+import { shieldmasterDefenseBonus } from './attack-dice'
 import { gmSpellDamageType } from './gm-hero-combat'
 import { statusRules } from '@vagabond/rulebook/status'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -13,8 +14,8 @@ import type { GmCondition, GmDruidForm, GmEffectTiming, GmEncounter, GmEnemy, Gm
 import { quickDiceCountLimit, quickDiceFaces } from './quick-roll'
 import type { QuickDieConfig } from './quick-roll'
 
-export type GmOutcome = typeof gmOutcomes[number]
-export type GmResolutionTarget = { type: 'hero' | 'creature' | 'marker'; id: number; name: string }
+type GmOutcome = typeof gmOutcomes[number]
+type GmResolutionTarget = { type: 'hero' | 'creature' | 'marker'; id: number; name: string }
 export type GmResolutionDraft = {
   key: string; action: string; target?: GmResolutionTarget; defense: typeof gmDefenses[number]
   outcome?: GmOutcome; roll?: number; difficulty?: number; modifier: number; usedLuck?: boolean; guardCrit?: number
@@ -130,7 +131,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const damageDefense = druidDefense && { ...druidDefense, immune: druidDefense.immune || ancestryImmune,
     reduction: druidDefense.reduction + ancestryReduction }
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
-    ? Math.ceil((hero.level ?? 1) / 4) : 0
+    ? shieldmasterDefenseBonus(hero.level ?? 1) : 0
   const reduction = guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster
   const damage = due && damageDefense?.immune && !damageDefense.weak ? 0
     : due && damageDefense?.weak && draft.weakRoll === undefined ? undefined

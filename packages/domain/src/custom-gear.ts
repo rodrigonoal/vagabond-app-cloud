@@ -1,3 +1,5 @@
+import { validRelicPowerValue } from '@vagabond/rulebook/relic-powers'
+import type { RelicPowerValue } from '@vagabond/rulebook/relic-powers'
 import { metals, weaponProperties } from '@vagabond/rulebook/gear'
 import type { AmmoKind, GearItem, WeaponProfile } from '@vagabond/rulebook/gear'
 import type { CustomInventoryItem } from './sheet-tracking'
@@ -8,7 +10,7 @@ export const customAmmoKinds = ['arrows', 'bolts', 'bullets', 'shells', 'sling-s
 export const customArmorKinds = ['light', 'medium', 'heavy'] as const
 export const customWeaponDice = [3, 4, 6, 8, 10, 12] as const
 export type CustomGearKind = typeof customGearKinds[number]
-export type CustomGear = { price: number | null; material?: string; materialName?: string; consumable?: true } & (
+export type CustomGear = { price: number | null; material?: string; materialName?: string; consumable?: true; relicProperties?: RelicPowerValue[] } & (
   { kind: 'weapon'; weapon: WeaponProfile } |
   { kind: 'armor'; armor: NonNullable<GearItem['armor']>; weight: typeof customArmorKinds[number] } |
   { kind: 'ammunition'; ammunition: { kind: AmmoKind; container: boolean } } |
@@ -25,6 +27,15 @@ const list = <T>(options: readonly T[], value: unknown): value is T[] =>
 export function isCustomGear(value: unknown): value is CustomGear {
   if (!record(value) || !oneOf(customGearKinds, value.kind) || !(value.price === null || natural(value.price))) return false
   if (value.consumable !== undefined && (value.consumable !== true || value.kind !== 'gear' && value.kind !== 'alchemy')) return false
+  if (value.relicProperties !== undefined) {
+    if (!Array.isArray(value.relicProperties) || value.relicProperties.length > 20) return false
+    const ids = new Set<string>()
+    for (const property of value.relicProperties) {
+      if (!record(property) || typeof property.id !== 'string' || !natural(property.value)
+        || !validRelicPowerValue({ id: property.id, value: property.value }) || ids.has(property.id)) return false
+      ids.add(property.id)
+    }
+  }
   if (value.material !== undefined || value.materialName !== undefined) {
     if (value.kind !== 'weapon' && value.kind !== 'armor') return false
     if (value.materialName !== undefined) {
@@ -64,6 +75,7 @@ export function customGearItem(item: CustomInventoryItem & { profile: CustomGear
     id: customGearId(item.id), name: item.name, original: item.name, page: 0,
     category: categories[profile.kind] ?? 'Equipamentos',
     price: profile.price, slots: item.slots, description: item.note, materialName: profile.materialName, consumable: profile.consumable,
+    ...(profile.relicProperties?.length && { relic: true as const, relicProperties: profile.relicProperties }),
     ...(profile.kind === 'weapon' && { weapon: profile.weapon }),
     ...(profile.kind === 'armor' && { armor: profile.armor, armorWeight: profile.weight }),
     ...(profile.kind === 'clothing' && { clothing: true }),

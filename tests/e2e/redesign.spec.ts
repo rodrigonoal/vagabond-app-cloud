@@ -2,7 +2,7 @@ import { expectChoice, selectChoice } from './selection'
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog';
+import { buyCreationItem, catalogTrigger, chooseCatalog, inspectCatalogEntry, reasonTraining } from './catalog';
 import { downloadCharacter, openSheetFiles } from './export';
 import { openNavigation } from './account-navigation';
 
@@ -132,7 +132,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await page.setViewportSize({ width: 1280, height: 800 });
 
 	await page.getByRole('button', { name: 'Editar', exact: true }).click();
-	await expect(page.locator('#identidade').getByText('Noturno', { exact: true })).toHaveCount(1);
+	await expect(page.locator('#habilidades').getByText('Noturno', { exact: true })).toHaveCount(1);
 	await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel');
 	await expect(reasonTraining(page, 'detect')).toBeChecked();
 	await expect(page.locator('#perk-initial')).toHaveAttribute(
@@ -217,7 +217,6 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
     await chooseCatalog(page, 'perk-initial', 'pack-mule');
     await chooseCatalog(page, 'perk-ancestry', 'pack-mule');
     await chooseCatalog(page, 'spell-class-1', 'burn');
-	await chooseCatalog(page, 'pack', '');
 	await page.reload();
 	const name = page.getByRole('textbox', { name: 'Nome do personagem' });
 	const reset = page.getByRole('button', {
@@ -225,8 +224,8 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 		exact: true,
 	});
 	await expect(name).toHaveValue('Hazel');
-	await expect(page.locator('#ancestry')).toHaveText('Humano');
-	await expect(page.locator('#heroClass')).toHaveText('Druida');
+	await expect(catalogTrigger(page, 'ancestry')).toHaveText('Humano');
+	await expect(catalogTrigger(page, 'heroClass')).toHaveText('Druida');
 	const files = await openSheetFiles(page);
 	await reset.scrollIntoViewIfNeeded();
 	await expect(reset).toBeInViewport();
@@ -257,11 +256,11 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await expect(page.locator('.sheet-mode').getByRole('button')).toHaveCount(0);
 	await expect(reset).toHaveCount(0);
 	await expect(name).toHaveValue('');
-	await expect(page.locator('#pack-input')).toHaveText('Básico');
+	await expect(catalogTrigger(page, 'pack').getByText('Básico', { exact: true })).toBeVisible();
 	await page.reload();
 	await expect(name).toHaveValue('');
-	await expect(page.locator('#ancestry')).toHaveText('Selecione');
-	await expect(page.locator('#heroClass')).toHaveText('Selecione');
+	await expect(catalogTrigger(page, 'ancestry')).toContainText('Escolher ancestralidade');
+	await expect(catalogTrigger(page, 'heroClass')).toContainText('Escolher classe');
 	await expectChoice(page.locator('#array'), '');
 	const saved = await page.evaluate(() => localStorage.getItem('vagabond-character-draft'));
 	expect(saved).toBeNull();
@@ -314,12 +313,9 @@ test.describe('conjurador no celular', () => {
 		await chooseCatalog(page, 'spell-class-1', 'ward');
 		await chooseCatalog(page, 'spell-class-2', 'burn');
 		await chooseCatalog(page, 'spell-elf', 'guide');
-		const creationSpell = page
-			.locator('#magia .spell-title')
-			.filter({ hasText: 'Combustão' });
-		await expect(
-			creationSpell.getByRole('img', { name: 'Dano: Fogo' }),
-		).toBeVisible();
+		const creationSpell = await inspectCatalogEntry(page, 'spell-class-2', 'burn');
+		await expect(creationSpell.locator('.reference-detail-markers')).toContainText('Dano: Fogo');
+		await page.keyboard.press('Escape');
 		const files = await openSheetFiles(page);
 		await expect(
 			page.getByRole('button', { name: /^Exportar ficha/ }),
@@ -375,7 +371,7 @@ test.describe('conjurador no celular', () => {
 		await expect(
 			classSpell
 				.locator('.spell-title')
-				.getByRole('img', { name: 'Dano: Fogo' }),
+				.getByRole('img', { name: 'Destruição' }),
 		).toBeVisible();
 		await classSpell.locator('summary').click();
 		await elvenSpell.locator('summary').click();
@@ -478,7 +474,7 @@ test('realça o atributo atribuído e respeita a preferência por movimento redu
 			await new Promise<void>((resolve) =>
 				requestAnimationFrame(() => resolve()),
 			);
-			return element.closest('label')!.getAnimations().length;
+			return element.closest('.field')!.getAnimations().length;
 		});
 		expect(animated).toBe(reducedMotion === 'reduce' ? 0 : 1);
 	}

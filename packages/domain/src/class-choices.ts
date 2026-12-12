@@ -11,8 +11,8 @@ import type { FeatureLocation, FeatureRevision, FeatureValue, ResearchMethod } f
 import { initialProgress } from './progress'
 import type { LevelChoices } from './progress'
 
-export type ClassChoiceChange = { method: ResearchMethod; location: FeatureLocation; before: FeatureValue; after: FeatureValue }
-export type ClassChoiceSource = { location: FeatureLocation; current: FeatureValue; perk?: PerkSlot }
+type ClassChoiceChange = { method: ResearchMethod; location: FeatureLocation; before: FeatureValue; after: FeatureValue }
+type ClassChoiceSource = { location: FeatureLocation; current: FeatureValue; perk?: PerkSlot }
 type ClassChoiceOption = { entry: Spell | AlchemyItem | Perk; variants: string[] }
 
 const isFormula = ({ kind }: FeatureLocation) => kind === 'formula' || kind === 'advance-formula'

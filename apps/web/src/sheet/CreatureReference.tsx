@@ -28,6 +28,18 @@ export function creatureType(type: string, english: boolean) {
   return english ? type : type.replace(typePattern, (part) => typeNames[part] ?? part)
 }
 
+export function CreatureMeasures({ hd, hp, variableHp, extra }: { hd?: number | string; hp?: number | string; variableHp?: boolean; extra?: string }) {
+  const t = useT()
+  const measures = [
+    hd !== undefined && <span key="hd" className="reference-measure" data-value="hd">{hd} {t('DV', 'HD')}</span>,
+    (hp !== undefined || variableHp) && <span key="hp" className="reference-measure" data-value="hp">
+      {variableHp ? t('PV variáveis', 'Variable HP') : <>{hp} {t('PV', 'HP')}</>}
+    </span>,
+    extra && <span key="extra">{extra}</span>,
+  ].filter(Boolean)
+  return <span>{measures.map((measure, index) => <span key={index}>{index > 0 && ' · '}{measure}</span>)}</span>
+}
+
 export function CreatureReference({ profile, use }: { profile: CreatureProfile; use?: BestiaryUse }) {
   const t = useT()
   const language = useLanguage()

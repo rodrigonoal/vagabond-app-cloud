@@ -19,7 +19,7 @@ export const englishPeopleText: Readonly<Record<string, string>> = {
   "26:Scavenger": "You have Favor on Saves against being Sickened.",
   "26:Beefy": "Choose either Bully or Pack Mule. This ancestry grant waives the chosen perk’s prerequisites.",
   "26:Hulking": "You count as one size larger for the purposes of Grappling and Shoving.",
-  "29:Alchemy": "Choose 4 Alchemical Items with a value no higher than (your Level × 50s). You only need 5s of Materials and Alchemy Tools equipped to Craft them.",
+  "29:Alchemy": "Choose 4 Alchemical Items worth up to (your Level × 50s) each. Learn one further formula every 3 Levels. Crafting a known formula requires 5s of Materials and Alchemy Tools in your carried inventory.",
   "29:Catalyze": "You gain the Deft Hands Perk, and can Craft Alchemical Items with the Use Action. Crafting with this Action does not count as spending a Shift on the Activity.",
   "31:Rage": "You can become Berserk when you attack an Enemy or take damage.\n\nWhile Berserk, increase your weapon damage dice by one size. With light armor or no armor, reduce damage taken by 1 per damage die.\n\nRage ends if you finish your turn without attacking an Enemy or taking damage since your last turn.",
   "31:Wrath": "You gain the Limit Break Perk (p. 66) and can use it at any point while you are Berserk. Further, Fatigue doesn't prevent you from taking the Rush Action or using Limit Break.",

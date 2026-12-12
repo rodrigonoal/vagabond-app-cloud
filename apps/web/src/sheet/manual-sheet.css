@@ -157,3 +157,7 @@
   .inventory-shop-dialog .MuiDialogContent-root { display: block; }
   .inventory-shop-dialog .inventory-shop-list { overflow: visible; }
 }
+.inventory-item-effect { display: inline-flex; align-items: center; gap: .2rem; margin-inline-start: .4rem; color: var(--mech-magic); font-size: .8rem; }
+.inventory-item-effect:has(.lucide-droplet) { color: var(--metricFatigue); }
+.inventory-item-effect svg { flex: none; }
+.inventory-coating-rule p { margin-block: .35rem; }

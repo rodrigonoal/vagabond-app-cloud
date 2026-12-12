@@ -4,7 +4,7 @@ Vagabond Core Rulebook v3 Alpha 4. As referências abaixo usam a paginação imp
 
 ## Conjuntos comparados
 
-O inventário independente em [tests/gear-source.test.ts](../tests/gear-source.test.ts) registra as entradas por identidade, preço em cobre e espaços. As armas registram também tipo, propriedades, alcance, empunhadura e dano. Os pacotes registram o código da tabela, o saldo, os itens, suas quantidades e lotes de materiais. O conjunto esperado foi transcrito das tabelas e é comparado nos dois sentidos com [src/catalog/gear.ts](../src/catalog/gear.ts).
+O inventário independente em [tests/gear-source.test.ts](../tests/gear-source.test.ts) registra as entradas por identidade, preço em cobre e espaços. As armas registram também tipo, propriedades, alcance, empunhadura e dano. Os pacotes registram o código da tabela, o saldo, os itens, suas quantidades e lotes de materiais. O conjunto esperado foi transcrito das tabelas e é comparado nos dois sentidos com [Catálogo de equipamento](../packages/rulebook/src/gear.ts).
 
 | Grupo | Registros reconciliados | Fonte |
 |---|---:|---|

@@ -35,7 +35,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Duration is continual.",
   },
   aqua: {
-    description: "Create or destroy water in one of the following ways: • Empties or fills the space (requires a Cast Check if occupied by a Being). You choose if it remains or dries up after the duration. • Pushes a Small Target or an unsecured Item of 2 or fewer Slots up to 5'.\n\nAny created water remains after the duration. The book gives both a choice about whether water dries and a statement that all created water remains. Agree with the table which clause to use.",
+    description: "Create or destroy water in one of the following ways: • Empties or fills the space (requires a Cast Check if occupied by a Being). Created water remains permanently unless you choose to dry it up when the effect ends. • Pushes a Small Target or an unsecured Item of 2 or fewer Slots up to 5'.",
     damageBase: null,
     duration: ordinaryDuration,
     upcast: "Either the Targetable size increases by one or the distance pushed increases by 5' per Mana spent to upcast.",

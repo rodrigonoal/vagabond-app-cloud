@@ -4,7 +4,7 @@ import Button from '@mui/material/Button'
 import { ChevronUp, PencilLine } from 'lucide-react'
 import type { Perk } from '@vagabond/rulebook/people'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
-import { perkById, perkRequirementsForSlot } from '@vagabond/domain/abilities'
+import { perkById } from '@vagabond/domain/abilities'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Character } from '@vagabond/domain/character'
 import { beingTypes, money } from '@vagabond/domain/choices'
@@ -18,10 +18,9 @@ import { displayName, useLanguage, useT } from './language'
 import { skillOptions, statOptions } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
 import { SpellPicker } from './SpellPicker'
-import { PerkPurposeIcons, perkSelectOptions, usePerkCatalogChoices } from './PerkIndicators'
-import { perkRequirementText, perkSourceText } from './perk-text'
+import { PerkPurposeIcons, usePerkCatalogChoices } from './PerkIndicators'
+import { perkSourceText } from './perk-text'
 import { CatalogChooser } from './CatalogChooser'
-import { nightRpgPreview } from './night-rpg-preview'
 import { useFormulaCatalogChoices } from './FormulaText'
 import { alchemyItems } from '@vagabond/rulebook/magic'
 
@@ -203,15 +202,11 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
       value={choices.spell ?? ''} available={({ id }) => options.spellOptions.some((entry) => entry.id === id)}
       canRoll={({ id }) => options.spellOptions.some((entry) => entry.id === id)} onChange={(id) => update({ spell: id || undefined })}
       summary={preview.spells.find(({ choiceSlot }) => choiceSlot === `level-${level}`)} />}
-    {(!!preview.formulaOptions?.length || choices.formula) && (nightRpgPreview
-      ? <CatalogChooser id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')} kind="alchemy" value={choices.formula ?? ''}
+    {(!!preview.formulaOptions?.length || choices.formula) && (<CatalogChooser id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')} kind="alchemy" value={choices.formula ?? ''}
         randomLabel={t('Sortear fórmula', 'Randomize formula')} emptyText={t('Nenhuma fórmula elegível', 'No eligible formulas')}
         choices={formulaChoices(chosenFormula && !preview.formulaOptions?.includes(chosenFormula)
           ? [chosenFormula, ...(preview.formulaOptions ?? [])] : preview.formulaOptions ?? [])}
         selectedMetadata={chosenFormula && money(chosenFormula.price, english)}
-        onChange={(id) => update({ formula: id || undefined })} />
-      : <SelectField id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')}
-        value={choices.formula ?? ''} options={(preview.formulaOptions ?? []).map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: money(entry.price, english) }))}
         onChange={(id) => update({ formula: id || undefined })} />)}
     {perkFields.map(({ field, options: perks, unavailable }) => <LevelPerk key={field} prefix={prefix} field={field} label={advancePerkLabels[field]}
       perks={perks} unavailable={unavailable} value={choices[field]} preview={preview} change={(value) => update({ [field]: value })} />)}
@@ -259,31 +254,20 @@ function LevelPerk({ prefix, field, label, perks, unavailable, value, preview, c
   const entry = value && perkById.get(value.id)
   const slot = `level-${preview.level}${field === 'fightingStyle' ? '-fighter' : ''}`
   const perkSlot = field === 'fightingStyle' ? { mode: 'fighter' as const } : undefined
-  const options = perkSelectOptions(perks, language, perkSlot, unavailable)
   const perkChoices = usePerkCatalogChoices()
-  const requirements = entry && perkRequirementsForSlot(entry, perkSlot).map((rule) => perkRequirementText(rule, language))
   const variants = entry?.choice === 'attribute' ? statOptions(english).filter(({ id }) => id === value?.variant || (preview.attributes[id] ?? 7) < 7)
     : entry?.choice === 'training' ? skillOptions(english).filter(({ id }) => id === value?.variant || !preview.trainings.has(id))
       : entry?.choice === 'being-type' ? Object.entries(beingTypes).filter(([id]) => !preview.perks.some((perk) =>
         perk.slot !== slot && perk.entry.id === entry.id && perk.decision?.variant === id))
         .map(([id, name]) => ({ id, name: t(name, `${id[0].toUpperCase()}${id.slice(1)}`) })) : []
   const selectVariant = (variant: string) => { if (value) change({ ...value, variant: variant || undefined }) }
-  const details = entry && <TextBlocks entries={[{
-    id: entry.id, name: displayName(language, entry),
-    indicator: <PerkPurposeIcons entry={entry} source />,
-    text: english ? entry.englishText ?? englishPeopleText[`${entry.page}:${entry.original}`] ?? entry.text : entry.text,
-    related: !!requirements?.length && <p className="quiet"><strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}</p>,
-  }]} />
   const reasonSlot = { id: slot, label: '', mode: perkSlot?.mode ?? 'normal' as const }
   const catalogUnavailable = entry && !perks.includes(entry) && !unavailable.includes(entry) ? [...unavailable, entry] : unavailable
   return <div className="advance-perk">
-    {nightRpgPreview ? <CatalogChooser id={`${prefix}-${field}`} label={label} kind="perks" value={value?.id ?? ''}
+    <CatalogChooser id={`${prefix}-${field}`} label={label} kind="perks" value={value?.id ?? ''}
       randomLabel={t('Sortear habilidade', 'Randomize perk')} emptyText={t('Nenhuma habilidade elegível', 'No eligible perks')}
       choices={perkChoices([...perks, ...catalogUnavailable], perkSlot, (item) => catalogUnavailable.includes(item) ? preview.perkReasons(item, reasonSlot) : [])}
       onChange={(id) => change(id ? { id } : undefined)} />
-    : <><SelectField id={`${prefix}-${field}`} label={label} value={value?.id ?? ''} options={options} catalog menuMaxHeight="42dvh"
-      onChange={(id) => change(id ? { id } : undefined)} />
-    {details}</>}
     {entry?.choice === 'spell' ? <SpellPicker id={`${prefix}-${field}-variant`} label={t('Feitiço da habilidade', 'Perk spell')}
       value={value?.variant ?? ''} available={({ id }) => !preview.spells.some(({ entry }) => entry.id === id)}
       canRoll={() => true} onChange={selectVariant} summary={preview.spells.find(({ choiceSlot }) => choiceSlot === `perk-${slot}`)} />

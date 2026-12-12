@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test('ajusta as categorias de feitiço ao dano selecionado e à busca', async ({ page }) => {
-  await page.goto('/?odyssey=night#ficha')
+  await page.goto('/#ficha')
   await page.locator('#ancestry .catalog-chooser-trigger').click()
   await page.locator('[data-choice-id="human"] .reference-card-choose').click()
   await page.locator('#heroClass .catalog-chooser-trigger').click()
@@ -46,7 +46,7 @@ test('ajusta as categorias de feitiço ao dano selecionado e à busca', async ({
 })
 
 test('limita os filtros de ancestralidade nos dois sentidos', async ({ page }) => {
-  await page.goto('/?odyssey=night#ficha')
+  await page.goto('/#ficha')
   await page.locator('#ancestry .catalog-chooser-trigger').click()
   const dialog = page.getByRole('dialog', { name: 'Ancestralidade', exact: true })
   const menu = page.getByRole('menu')
@@ -73,7 +73,7 @@ test('limita os filtros de ancestralidade nos dois sentidos', async ({ page }) =
 })
 
 test('mostra Defeitos como categoria do Golem e como ícone da suscetibilidade', async ({ page }) => {
-  await page.goto('/?odyssey=night#ficha')
+  await page.goto('/#ficha')
   await page.locator('#ancestry .catalog-chooser-trigger').click()
   const dialog = page.getByRole('dialog', { name: 'Ancestralidade', exact: true })
   await dialog.getByRole('button', { name: 'Traços', exact: true }).click()
@@ -89,7 +89,7 @@ test('mostra Defeitos como categoria do Golem e como ícone da suscetibilidade',
 })
 
 test('exibe ícones de função, de propósito e de identidade com recomendações de pacote', async ({ page }) => {
-  await page.goto('/?odyssey=night#ficha')
+  await page.goto('/#ficha')
   await page.locator('#ancestry .catalog-chooser-trigger').click()
   await page.locator('[data-choice-id="human"] .reference-card-choose').click()
   await page.locator('#heroClass .catalog-chooser-trigger').click()

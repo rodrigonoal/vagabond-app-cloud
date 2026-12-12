@@ -2,7 +2,7 @@ import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { buyCreationItem, chooseCatalog, openCatalog, openCreationShop, reasonTraining, shopItem } from './catalog'
+import { buyCreationItem, catalogEntry, catalogTrigger, chooseCatalog, inspectCatalogEntry, openCatalog, openCreationShop, reasonTraining, shopItem } from './catalog'
 import { downloadCharacter, expectSheetExport } from './export'
 import { buyer } from '../fixtures/purchases'
 
@@ -33,7 +33,7 @@ test('preserva a escolha élfica aplicável após mudar a classe e o parecer de 
   await selectChoice(page.locator('#spell-overlap'), 'elf-replacement')
   await pick(page, 'spell-elf-replacement', 'burn')
   await expect(page.locator('#spell-elf > details')).toHaveCount(0)
-  await expect(page.locator('#spell-elf-replacement > details summary')).toContainText('Combustão')
+  await expect(catalogTrigger(page, 'spell-elf-replacement')).toContainText('Combustão')
   await expect(page.locator('#magia .known-spells > details summary')).toContainText('Metamorfose')
   await expectSheetExport(page)
 
@@ -54,7 +54,7 @@ test('refaz a concessão de classe mantendo feitiços escolhidos e expondo vagas
   await pick(page, 'spell-elf', 'polymorph')
   await selectChoice(page.locator('#spell-overlap'), 'class-replacement')
   await pick(page, 'spell-class-replacement', 'burn')
-  await expect(page.locator('#spell-elf > details summary')).toContainText('Metamorfose')
+  await expect(catalogTrigger(page, 'spell-elf')).toContainText('Metamorfose')
   await expect(page.locator('#magia .known-spells')).toHaveCount(0)
 
   await chooseCatalog(page, 'heroClass', 'wizard')
@@ -88,17 +88,17 @@ test('mantém o feitiço conhecido ao ganhar a concessão obrigatória e libera 
   await expect(page.locator('#spell-class-1')).toHaveAttribute('data-selected-id', 'burn')
   await expect(page.locator('#magia .known-spells > details')).toHaveCount(1)
   await expect(page.locator('.known-spells')).toContainText('Metamorfose')
-  await expect(page.locator('#spell-class-1 > details summary')).toContainText('Combustão')
+  await expect(catalogTrigger(page, 'spell-class-1')).toContainText('Combustão')
   await expect(page.locator('.creation-progress .field-issues .error a[href^="#spell-"]')).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: /escolhas retiradas/i })).toContainText('Escudo Arcano')
   await page.getByRole('button', { name: 'Desfazer' }).press('Enter')
   await expect(page.locator('#heroClass')).toBeFocused()
-  await expect(page.locator('#heroClass')).toHaveText('Mago')
+  await expect(catalogTrigger(page, 'heroClass')).toHaveText('Mago')
   await expect(page.locator('#spell-class-1')).toHaveAttribute('data-selected-id', 'polymorph')
   await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')
   await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeDisabled()
   await page.reload()
-  await expect(page.locator('#heroClass')).toHaveText('Mago')
+  await expect(catalogTrigger(page, 'heroClass')).toHaveText('Mago')
   await expect(page.locator('#spell-class-3')).toHaveAttribute('data-selected-id', 'ward')
 })
 
@@ -229,7 +229,7 @@ test('troca o pacote inicial diretamente pelo seletor', async ({ page }) => {
   await expect(pack.getByRole('searchbox', { includeHidden: true })).toHaveCount(0)
   await expect(pack).toHaveAttribute('data-selected-id', 'noble')
   const menu = await openCatalog(page, 'pack')
-  const labelsFor = (id: string) => menu.locator(`[data-option-id="${id}"]`).getByRole('img')
+  const labelsFor = (id: string) => catalogEntry(menu, id).locator('.reference-card-read').getByRole('img')
     .evaluateAll((icons) => icons.map((icon) => icon.getAttribute('aria-label')))
   expect(await labelsFor('knight')).toEqual(['Armas Brancas', 'Escudo', 'Armadura pesada'])
   expect(await labelsFor('sentinel')).toEqual(['Escudo', 'Armadura pesada'])
@@ -238,71 +238,80 @@ test('troca o pacote inicial diretamente pelo seletor', async ({ page }) => {
   expect(await labelsFor('fortune-teller')).toEqual(['Armas de Acuidade', 'Foco de Conjuração', 'Armadura leve', 'Baralho'])
   expect(await labelsFor('mage')).toEqual(['Foco de Conjuração', 'Ferramentas ou materiais de Ofício'])
   expect(await labelsFor('cook')).toEqual(['Ferramentas ou materiais de Ofício'])
-  const iconFor = (id: string, label: string) => menu.locator(`[data-option-id="${id}"]`).getByRole('img', { name: label })
+  const iconFor = (id: string, label: string) => catalogEntry(menu, id).locator('.reference-card-read').getByRole('img', { name: label })
   await expect(iconFor('courtesan', 'Kit de maquiagem').locator('svg.lucide-drama')).toBeVisible()
   await expect(iconFor('spy', 'Kit de maquiagem').locator('svg.lucide-drama')).toBeVisible()
   for (const pack of ['fortune-teller', 'hermit', 'charlatan', 'conman']) {
     await expect(iconFor(pack, 'Baralho').locator('svg.lucide-card-deck')).toBeVisible()
   }
   await expect(iconFor('cook', 'Baralho')).toHaveCount(0)
-  const colorOf = (id: string, label: string) => iconFor(id, label).evaluate((icon) => getComputedStyle(icon).color)
-  expect(await colorOf('courtesan', 'Kit de maquiagem')).toBe(await colorOf('fortune-teller', 'Foco de Conjuração'))
+  const themedColor = (token: string) => menu.evaluate((dialog, token) => {
+    const sample = document.createElement('span')
+    sample.style.color = 'var(' + token + ')'
+    dialog.append(sample)
+    const color = getComputedStyle(sample).color
+    sample.remove()
+    return color
+  }, token)
+  await expect(iconFor('courtesan', 'Kit de maquiagem')).toHaveCSS('color', await themedColor('--markerMagic'))
+  await expect(iconFor('fortune-teller', 'Foco de Conjuração')).toHaveCSS('color', await themedColor('--c-reason'))
   await expect(menu.locator('svg.lucide-shirt')).toHaveCount(await menu.getByRole('img', { name: /Armadura / }).count())
-  expect(await colorOf('sentinel', 'Armadura pesada')).toBe(await colorOf('sentinel', 'Escudo'))
-  expect(await colorOf('watchman', 'Armadura média')).toBe('rgb(83, 100, 116)')
-  expect(await colorOf('fortune-teller', 'Armadura leve')).toBe('rgb(70, 94, 64)')
-  await menu.locator('[data-option-id="astronomer"]').click()
+  await expect(iconFor('sentinel', 'Armadura pesada')).toHaveCSS('color', await themedColor('--markerFinesse'))
+  await expect(iconFor('sentinel', 'Escudo')).toHaveCSS('color', await themedColor('--markerFinesse'))
+  await expect(iconFor('watchman', 'Armadura média')).toHaveCSS('color', await themedColor('--markerMediumArmor'))
+  await expect(iconFor('fortune-teller', 'Armadura leve')).toHaveCSS('color', await themedColor('--olive'))
+  await menu.locator('[data-choice-id="astronomer"]').locator('.reference-card-choose').click()
   await expect(pack).toHaveAttribute('data-selected-id', 'astronomer')
-  await expect(pack.getByRole('combobox')).toHaveText('Astrônomo')
-  await expect(pack.getByRole('combobox').getByRole('img')).toHaveCount(0)
-  await expect(pack.locator('summary').getByRole('img', { name: 'Foco de Conjuração' })).toBeVisible()
-  await pick(page, 'pack', 'courtesan')
-  await expect(pack.getByRole('combobox').getByRole('img')).toHaveCount(0)
-  await expect(pack.locator('summary').getByRole('img', { name: 'Kit de maquiagem' })).toBeVisible()
-  await pick(page, 'pack', 'hermit')
-  await expect(pack.getByRole('combobox').getByRole('img')).toHaveCount(0)
-  await expect(pack.locator('summary').getByRole('img', { name: 'Baralho' })).toBeVisible()
+  await expect(catalogTrigger(page, 'pack').getByText('Astrônomo', { exact: true })).toBeVisible()
+  await expect(catalogTrigger(page, 'pack').locator('.reference-marker-pack-identity')).toBeVisible()
+  for (const [id, label] of [['astronomer', 'Foco de Conjuração'], ['courtesan', 'Kit de maquiagem'], ['hermit', 'Baralho']]) {
+    const chosen = await inspectCatalogEntry(page, 'pack', id)
+    await expect(chosen.locator('.reference-detail-markers')).toContainText(label)
+    await page.keyboard.press('Escape')
+  }
   for (const [id, contents] of [
     ['alchemist', /10 × Materiais de Fabricação \(10 p cada · 1 o no total\)/i],
     ['cook', /10 × Ingredientes de Cozinha \(10 p cada · 1 o no total\)/i],
   ] as const) {
     await pick(page, 'pack', id)
-    const details = pack.locator('details').first()
-    if (!await details.evaluate((element) => element.hasAttribute('open'))) await details.locator('summary').click()
+    const details = await inspectCatalogEntry(page, 'pack', id)
     await expect(details.getByText(contents)).toBeVisible()
+    await page.keyboard.press('Escape')
   }
 })
 
 test('adapta os ícones de armas do pacote aos atributos e treinamentos da ficha', async ({ page }) => {
   await base(page, 'dwarf', 'wizard')
   await pick(page, 'pack', 'conman')
-  const pack = page.locator('#pack')
-  const combobox = pack.getByRole('combobox')
-  const summary = pack.locator('summary').first()
   const melee = 'Armas Brancas'
   const finesse = 'Armas de Acuidade'
   const brawl = 'Armas de Briga'
-  await expect(combobox.getByRole('img')).toHaveCount(0)
-  await expect(summary.getByRole('img', { name: finesse })).toBeVisible()
-  await expect(summary.getByRole('img', { name: melee })).toHaveCount(0)
+  const markers = async () => (await inspectCatalogEntry(page, 'pack', 'conman')).locator('.reference-detail-markers')
+  let summary = await markers()
+  await expect(summary).toContainText(finesse)
+  await expect(summary).not.toContainText(melee)
+  await page.keyboard.press('Escape')
 
   await reasonTraining(page, 'melee').check()
-  await expect(summary.getByRole('img', { name: melee })).toBeVisible()
-  await expect(summary.getByRole('img', { name: finesse })).toHaveCount(0)
+  summary = await markers()
+  await expect(summary).toContainText(melee)
+  await expect(summary).not.toContainText(finesse)
+  await page.keyboard.press('Escape')
 
   await reasonTraining(page, 'brawl').check()
   await pick(page, 'pack', 'monk')
-  await expect(combobox.getByRole('img')).toHaveCount(0)
-  await expect(summary.getByRole('img', { name: melee })).toBeVisible()
-  await expect(summary.getByRole('img', { name: brawl })).toBeVisible()
-  await expect(summary.getByRole('img', { name: finesse })).toHaveCount(0)
+  const monk = (await inspectCatalogEntry(page, 'pack', 'monk')).locator('.reference-detail-markers')
+  await expect(monk).toContainText(melee)
+  await expect(monk).toContainText(brawl)
+  await expect(monk).not.toContainText(finesse)
+  await page.keyboard.press('Escape')
 
   await selectChoice(page.locator('#reason'), '')
   await selectChoice(page.locator('#might'), '3')
   await selectChoice(page.locator('#reason'), '4')
   await reasonTraining(page, 'brawl').check()
   const menu = await openCatalog(page, 'pack')
-  const option = (id: string) => menu.locator(`[data-option-id="${id}"]`)
+  const option = (id: string) => catalogEntry(menu, id).locator('.reference-card-read')
   await expect(option('conman').getByRole('img', { name: finesse })).toBeVisible()
   await expect(option('conman').getByRole('img', { name: melee })).toHaveCount(0)
   await expect(option('monk').getByRole('img', { name: brawl })).toBeVisible()

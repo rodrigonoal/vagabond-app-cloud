@@ -76,7 +76,7 @@ function filterGroup(kind: ReferenceCatalog, catalog: string | undefined, { tone
  * the full rules on demand and an explicit Choose action. The field displays the current choice and reopens the catalog.
  * The dialog keeps a fixed size; searching and filtering only change the results region, which is the part that scrolls.
  */
-export function CatalogChooser({ id, label, kind, catalog, value, choices, onChange, selectedMetadata, randomChoices, draw, randomLabel, disabled, emptyText, clearLabel, prompt, showLabel = true, resetOnChoose = false }: {
+export function CatalogChooser({ id, label, kind, catalog, value, choices, onChange, selectedMetadata, randomChoices, draw, randomLabel, disabled, emptyText, clearLabel, prompt, showLabel = true, resetOnChoose = false, inline = false }: {
   id: string; label: string; kind: ReferenceCatalog; catalog?: string; value: string; choices: CatalogChoice[]
   onChange: (id: string) => void
   selectedMetadata?: string
@@ -86,6 +86,7 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   randomLabel?: string; disabled?: boolean; emptyText?: string; prompt?: string; showLabel?: boolean; resetOnChoose?: boolean
   /** When choosing nothing is valid, the chosen entry can be removed with this action. */
   clearLabel?: string
+  inline?: boolean
 }) {
   const t = useT()
   const language = useLanguage()
@@ -95,7 +96,8 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   const [inspectedId, setInspectedId] = useState<string>()
   const compact = useMediaQuery(gmCompactQuery)
   // Wide screens compare options side by side; narrower ones open the details in place of the list.
-  const split = useMediaQuery(splitQuery)
+  const wide = useMediaQuery(splitQuery)
+  const split = !inline && wide
   const results = useRef<HTMLDivElement>(null)
   const returnTo = useRef<{ id: string; scroll: number }>(undefined)
   const current = choices.find((choice) => choice.id === value)
@@ -169,6 +171,31 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   }
   const chooseLabel = t(`Escolher ${label.toLocaleLowerCase('pt-BR')}`, `Choose ${label.toLocaleLowerCase('en')}`)
 
+  const content = <div className="catalog-chooser-body" data-editorial-catalog={catalog ?? kind} data-split={split || undefined}>
+        <div className="catalog-chooser-browse" hidden={Boolean(reading)}>
+          <div className="catalog-chooser-tools">
+            <p className="sr-only" id={`${id}-hint`}>{t('Clique numa opção para ler as regras antes de escolher.', 'Click an option to read its rules before choosing.')}</p>
+            <CatalogFilterToolbar id={id} query={query} onQuery={setQuery} collapsible={compact}
+              groups={groups.map(({ group, chips }) => ({ id: group, label: groupLabels[group], options: chips }))}
+              filters={filters} onFilters={setFilters} shown={visible.length} total={choices.length} />
+          </div>
+          <div className="catalog-chooser-results" ref={results}>
+            {visible.length ? <ul className="reference-grid catalog-chooser-grid" aria-label={label}>
+              {visible.map((choice) => <ReferenceCard key={choice.id} kind={kind} catalog={catalog} title={choice.name} preview={choice.preview}
+                markers={choice.markers} prerequisites={choice.prerequisites} metadata={choice.metadata}
+                actionLabel={t('Ler regras de', 'Read rules for')} open={() => read(choice)}
+                select={{ id: choice.id, onSelect: () => choose(choice.id), selected: choice.id === value, unavailable: choice.unavailable,
+                  inspected: split && choice.id === inspectedId, detailsId: split ? `${id}-detail` : undefined }} />)}
+            </ul> : <div className="catalog-chooser-none">
+              <p>{t('Nenhuma opção nesta busca.', 'No matching options.')}</p>
+            </div>}
+          </div>
+        </div>
+        {(split || reading) && <CatalogDetail id={`${id}-detail`} choice={split ? inspected : reading} current={value}
+          onChoose={choose} onBack={split ? undefined : () => setInspectedId(undefined)} />}
+      </div>
+  if (inline) return <div className="catalog-chooser-inline">{content}</div>
+
   return <div className="catalog-chooser" id={`${id}-chooser`} data-chosen={current ? true : undefined}>
     <div className={showLabel || current && clearLabel ? 'catalog-chooser-head' : 'sr-only'}>
       <span className="catalog-chooser-label" id={`${id}-label`}>{label}</span>
@@ -200,29 +227,7 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
         aria-label={randomLabel} title={randomLabel} onClick={roll}><Dices size={17} aria-hidden="true" /></button>}
     </div>
     {open && <PlayDialog title={label} open wide onClose={close} className="catalog-chooser-dialog" describedBy={`${id}-hint`}>
-      <div className="catalog-chooser-body" data-split={split || undefined}>
-        <div className="catalog-chooser-browse" hidden={Boolean(reading)}>
-          <div className="catalog-chooser-tools">
-            <p className="sr-only" id={`${id}-hint`}>{t('Clique numa opção para ler as regras antes de escolher.', 'Click an option to read its rules before choosing.')}</p>
-            <CatalogFilterToolbar id={id} query={query} onQuery={setQuery} collapsible={compact}
-              groups={groups.map(({ group, chips }) => ({ id: group, label: groupLabels[group], options: chips }))}
-              filters={filters} onFilters={setFilters} shown={visible.length} total={choices.length} />
-          </div>
-          <div className="catalog-chooser-results" ref={results}>
-            {visible.length ? <ul className="reference-grid catalog-chooser-grid" aria-label={label}>
-              {visible.map((choice) => <ReferenceCard key={choice.id} kind={kind} catalog={catalog} title={choice.name} preview={choice.preview}
-                markers={choice.markers} prerequisites={choice.prerequisites} metadata={choice.metadata}
-                actionLabel={t('Ler regras de', 'Read rules for')} open={() => read(choice)}
-                select={{ id: choice.id, onSelect: () => choose(choice.id), selected: choice.id === value, unavailable: choice.unavailable,
-                  inspected: split && choice.id === inspectedId, detailsId: split ? `${id}-detail` : undefined }} />)}
-            </ul> : <div className="catalog-chooser-none">
-              <p>{t('Nenhuma opção nesta busca.', 'No matching options.')}</p>
-            </div>}
-          </div>
-        </div>
-        {(split || reading) && <CatalogDetail id={`${id}-detail`} choice={split ? inspected : reading} current={value}
-          onChoose={choose} onBack={split ? undefined : () => setInspectedId(undefined)} />}
-      </div>
+      {content}
     </PlayDialog>}
   </div>
 }

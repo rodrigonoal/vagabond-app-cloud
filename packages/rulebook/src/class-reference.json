@@ -11,7 +11,7 @@
         "levels": [
           1
         ],
-        "en": "Choose 4 Alchemical Items (p. 84) with a value no higher than (your Level × 50s). You only need 5s of Materials and Alchemy Tools equipped to Craft them. You learn to Craft 1 other Alchemical Item this way every 3 Levels hereafter."
+        "en": "Choose 4 Alchemical Items (p. 84) worth up to (your Level × 50s) each. Crafting a known formula requires 5s of Materials and Alchemy Tools in your carried inventory. Learn one further formula every 3 Levels."
       },
       {
         "name": "Catalyze",
@@ -916,9 +916,9 @@
         "levels": [
           10
         ],
-        "en": "Beings you revive are revived at 4 Fatigue if their Fatigue was previously higher, and don't gain Fatigue from your Life Spell. 1 5 6 6 11 Life (p. 96) fails against a target with 5 Fatigue. The book does not specify whether this feature overrides that restriction.",
+        "en": "Your Life Spell can revive a Being with 5 Fatigue. Beings you revive return with 4 Fatigue if they had more than 4, and gain no Fatigue from your Life Spell.",
         "title": "Doador de vida",
-        "pt": "Se um Ser que você reviver tinha mais de 4 pontos de Fadiga, ele volta com 4. O seu feitiço Reviver não acrescenta Fadiga. A descrição de Reviver (p. 96) impede Conjurar sobre um alvo com 5 de Fadiga. O livro não informa se esta habilidade suspende essa restrição."
+        "pt": "Se um Ser que você reviver tinha mais de 4 pontos de Fadiga, ele volta com 4. O seu feitiço Reviver não acrescenta Fadiga. Seu Reviver pode afetar inclusive um alvo com 5 de Fadiga."
       }
     ],
     "progression": [
@@ -1389,9 +1389,9 @@
         "levels": [
           10
         ],
-        "en": "You and Weapons you wield are under the effects of the Bless and Exalt Spells. 3 6 7 6 12 Alpha 5 refers to Exalt here but has no official description of that spell.",
+        "en": "You and Weapons you wield are under the effects of the Bless Spell.",
         "title": "Graça divina",
-        "pt": "Você e as armas que empunhar ficam sob os efeitos de Bênção e Exaltar. O Alpha 5 cita Exaltar nesta habilidade, mas não traz uma descrição oficial do feitiço."
+        "pt": "Você e as armas que empunhar ficam sob os efeitos de Bênção."
       }
     ],
     "progression": [

@@ -6,14 +6,14 @@ import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { useBeastMarkers } from './BeastIndicators'
 import { beastSize, beastStatText } from './beast-display'
 import { CatalogChooser } from './CatalogChooser'
-import { CreatureReference, creatureType } from './CreatureReference'
+import { CreatureMeasures, CreatureReference, creatureType } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
 import { creatureTypeMarker } from './identity-icons'
 import { displayName, useLanguage, useT } from './language'
 
-export function CreaturePicker({ label, prompt, showLabel, profiles, use, value, disabled, onChange, resetOnChoose }: {
+export function CreaturePicker({ label, prompt, showLabel, profiles, use, value, disabled, onChange, resetOnChoose, inline }: {
   label: string; prompt?: string; showLabel?: boolean; profiles: readonly CreatureProfile[]
-  use?: BestiaryUse; value: string; disabled?: boolean; resetOnChoose?: boolean; onChange: (id: string) => void
+  use?: BestiaryUse; value: string; disabled?: boolean; resetOnChoose?: boolean; inline?: boolean; onChange: (id: string) => void
 }) {
   const id = useId()
   const t = useT()
@@ -21,7 +21,7 @@ export function CreaturePicker({ label, prompt, showLabel, profiles, use, value,
   const english = language === 'en'
   const beastMarkers = useBeastMarkers()
   return <CatalogChooser id={id} label={label} prompt={prompt} showLabel={showLabel} kind="bestiary" value={value}
-    disabled={disabled} resetOnChoose={resetOnChoose} onChange={onChange} choices={profiles.map((profile) => {
+    disabled={disabled} inline={inline} resetOnChoose={resetOnChoose} onChange={onChange} choices={profiles.map((profile) => {
       const type = creatureType(profile.type, english)
       const size = beastSize(profile.size, english)
       const hitDice = t(profile.hd + ' DV', profile.hd + ' HD')
@@ -32,7 +32,7 @@ export function CreaturePicker({ label, prompt, showLabel, profiles, use, value,
       return {
         id: profile.id, name: displayName(language, profile),
         preview: overview || profile.beast?.description[language] || [type, size].join(' · '),
-        metadata: [hitDice, type, size].join(' · '),
+        metadata: <CreatureMeasures hd={profile.hd} extra={[type, size].join(' · ')} />,
         markers: [identity, { icon: Dices, tone: 'hit-dice', label: hitDice }, ...traits],
         keywords: [profile.name, profile.original, type, size,
           ...Object.values(profile.stats).map((fact) => beastStatText(fact, english)),

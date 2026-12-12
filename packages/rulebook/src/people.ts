@@ -10,7 +10,7 @@ import {
 	traitTitles,
 } from './editorial-names';
 
-export type StatId =
+type StatId =
 	| 'might'
 	| 'dexterity'
 	| 'awareness'
@@ -55,7 +55,7 @@ export interface Ancestry {
 	trainingsChoice?: true | readonly string[];
 	perkGrantChoices?: readonly string[];
 	spellbookPreview?: true;
-	description?: { pt: string; en: string };
+	description: { pt: string; en: string };
 	speedBonusFeet?: number;
 	armorBonus?: number;
 	slotsBonus?: number;
@@ -115,7 +115,7 @@ const ancestry = (
 	original: string,
 	type: string,
 	texts: Text[],
-	options: Omit<Ancestry, 'id' | 'name' | 'original' | 'page' | 'type' | 'size' | 'features'> = {},
+	options: Omit<Ancestry, 'id' | 'name' | 'original' | 'page' | 'type' | 'size' | 'features'>,
 ): Ancestry => ({
 	id,
 	name,
@@ -138,7 +138,7 @@ const previewAncestry = (
 ) => ancestry(0, id, name, original, type, texts, { ...options, spellbookPreview: true });
 const kindled = (
 	id: string, name: string, original: string, element: string, englishElement: string,
-	spell: keyof typeof spellTitles, englishSpell: string, body: Text[], options: Parameters<typeof ancestry>[6] = {},
+	spell: keyof typeof spellTitles, englishSpell: string, body: Text[], options: Omit<Parameters<typeof ancestry>[6], 'description'> = {},
 ) => previewAncestry(id, name, original, 'Primordial', [
 		['affinity-' + id, 'Afinidade ' + element, englishElement + ' Affinity',
 			`Você conhece o feitiço ${titleCase(spellTitles[spell])} e pode Conjurá-lo com uma perícia de sua escolha e desconto de 1 Mana na Forma de Entrega.`,
@@ -489,7 +489,7 @@ export const classes: HeroClass[] = [
 				'alchemy',
 				'Alquimia',
 				'Alchemy',
-				'Escolha quatro fórmulas de itens alquímicos com valor de até 50 pratas cada. Para fabricar qualquer uma delas, você precisa apenas de 5 pratas em materiais e de ferramentas de alquimia equipadas.',
+				'Escolha quatro fórmulas de itens alquímicos com valor de até 50 pratas por nível do personagem. Aprenda mais uma a cada 3 níveis. Para fabricar uma fórmula conhecida, basta gastar 5 pratas em materiais e ter ferramentas de alquimia na carga.',
 			],
 			[
 				'catalyze',

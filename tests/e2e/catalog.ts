@@ -19,25 +19,43 @@ export async function buyCreationItem(page: Page, id: string, query?: string) {
   await shop.getByRole('button', { name: 'Concluir' }).click()
 }
 
+const catalogDialog = (page: Page) => page.locator('.catalog-chooser-dialog').getByRole('dialog')
+
+export const catalogTrigger = (page: Page, id: string) =>
+  page.locator(`#${id}-chooser .catalog-chooser-trigger, #${id}-input-chooser .catalog-chooser-trigger`)
+
 export async function openCatalog(page: Page, id: string) {
-  const field = page.locator(`#${id}[role="combobox"], #${id}-input[role="combobox"]`)
-  await field.click()
-  await expect(field).toHaveAttribute('aria-expanded', 'true')
-  return page.getByRole('listbox')
+  await catalogTrigger(page, id).click()
+  const dialog = catalogDialog(page)
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+export const catalogEntry = (catalog: Locator, id: string) => catalog.locator(`[data-choice-id=${JSON.stringify(id)}]`)
+
+export async function inspectCatalogEntry(page: Page, field: string, option: string) {
+  const dialog = await openCatalog(page, field)
+  await catalogEntry(dialog, option).locator('.reference-card-read').click()
+  return dialog.locator('.catalog-detail')
 }
 
 export async function chooseCatalog(page: Page, id: string, option: string, query?: string) {
-  const target = page.locator(`#${id}[role="combobox"], #${id}-input[role="combobox"], #${id} .catalog-chooser-trigger`)
-  await target.waitFor()
-  if (await target.getAttribute('aria-haspopup') === 'dialog') {
-    await target.click()
-    const dialog = page.locator('.catalog-chooser-dialog').getByRole('dialog')
-    if (query !== undefined) await dialog.getByRole('searchbox').fill(query)
-    await dialog.locator(`[data-choice-id=${JSON.stringify(option)}] .reference-card-choose`).click()
-    await expect(dialog).toBeHidden()
-  } else await selectChoice(target, option)
-}
-
-export async function chooseCatalogName(page: Page, id: string, name: string) {
-  await selectChoice(page.locator(`#${id}[role="combobox"], #${id}-input[role="combobox"]`), { label: name })
+  const trigger = catalogTrigger(page, id)
+  const field = page.locator(`#${id}[role="combobox"], #${id}-input[role="combobox"]`)
+  await trigger.or(field).waitFor()
+  if (!await trigger.count()) {
+    await selectChoice(field, option)
+    return
+  }
+  if (!option) {
+    const clear = trigger.locator('xpath=../..').locator('.catalog-chooser-clear')
+    if (await clear.count()) await clear.click()
+    return
+  }
+  const dialog = await openCatalog(page, id)
+  if (query !== undefined) await dialog.getByRole('searchbox').fill(query)
+  const card = catalogEntry(dialog, option)
+  if (await card.getAttribute('data-selected') === 'true') await page.keyboard.press('Escape')
+  else await card.locator('.reference-card-choose').click()
+  await expect(dialog).toBeHidden()
 }

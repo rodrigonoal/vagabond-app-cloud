@@ -1,0 +1,132 @@
+.card-drawer[data-alongside] {
+  --utility-offset: calc(var(--quick-dice-button) + .4rem);
+  right: calc(max(var(--quick-dice-edge), env(safe-area-inset-right)) + var(--utility-offset));
+}
+.card-drawer[data-alongside] .quick-dice-panel { right: calc(-1 * var(--utility-offset)); }
+.card-drawer-quantity, .card-drawer-quantity > div { display: flex; align-items: center; gap: .3rem; }
+.card-drawer-quantity { justify-content: space-between; font-size: .9rem; }
+.card-drawer-quantity output { min-inline-size: 1.5rem; text-align: center; font-weight: 750; }
+.card-drawer-quantity .icon-action { min-block-size: 2rem; min-inline-size: 2rem; }
+.card-drawer .quiet { margin: 0; font-size: .85rem; }
+
+.card-drawer-stock { color: var(--secondary); }
+.card-deck-back { flex: none; inline-size: 2.45rem; color: var(--accent); }
+.card-deck-back-face { fill: var(--selection); }
+.card-drawer-stock small {
+  display: block;
+  line-height: 1.15;
+  font-size: .73rem;
+  font-weight: 650;
+}
+.card-drawer-stock strong { color: var(--ink); font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+.card-drawer-results { display: flex; flex-wrap: wrap; gap: .34rem; list-style: none; padding: 0; margin: 0; }
+.card-drawer-recent .card-drawer-results { justify-content: center; }
+.drawn-card {
+  --face-surface: color-mix(in srgb, var(--face-ink, var(--ink)) 5%, var(--input));
+  --face-size: 3.15rem;
+  display: grid;
+  position: relative;
+  inline-size: var(--face-size);
+  aspect-ratio: 5 / 7;
+  align-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--face-ink, var(--ink)) 43%, var(--border));
+  border-radius: .24rem;
+  background: var(--face-surface);
+  color: var(--face-ink, var(--ink));
+  font-variant-numeric: tabular-nums;
+}
+.drawn-card:is([data-face='major'], [data-face='minor']) {
+  --face-size: 4.3rem;
+  box-shadow: inset 0 0 0 .14rem var(--face-surface),
+    inset 0 0 0 .19rem color-mix(in srgb, var(--face-ink, var(--ink)) 34%, var(--rule));
+  grid-template-rows: 1fr minmax(1.7em, auto);
+  padding: .8rem .22rem .32rem;
+  align-items: center;
+}
+.drawn-card-corner {
+  position: absolute;
+  inset-block-start: .19rem;
+  inset-inline-start: .27rem;
+  display: grid;
+  justify-items: center;
+  font-size: .72rem;
+  font-weight: 750;
+  line-height: .96;
+}
+.drawn-card-corner small { font-size: .64rem; color: inherit; }
+.drawn-card-corner:nth-child(3) {
+  inset-block: auto .19rem;
+  inset-inline: auto .27rem;
+  transform: rotate(180deg);
+}
+.drawn-card:not([data-face='playing']) .drawn-card-corner {
+  inset-block-start: .28rem;
+  inset-inline-start: .35rem;
+  font-size: .62rem;
+}
+.drawn-card:not([data-face='playing']) .drawn-card-corner:nth-child(3) { display: none; }
+.drawn-card-symbol { display: grid; place-items: center; font-size: 1.78rem; line-height: 1; }
+.drawn-card-symbol svg { inline-size: 1.3rem; block-size: 1.3rem; }
+.drawn-card-name {
+  font: 600 .65rem/1.05 var(--serif);
+  text-align: center;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.card-drawer-results[data-compact] .drawn-card { --face-size: 2.35rem; }
+.card-drawer-results[data-compact] .drawn-card:not([data-face='playing']) { --face-size: 3.55rem; }
+.card-drawer-results[data-compact] .drawn-card-symbol { font-size: 1.25rem; }
+.card-drawer-results[data-compact] .drawn-card-symbol svg { inline-size: 1rem; block-size: 1rem; }
+.card-drawer-results[data-compact] .drawn-card-name { font-size: .59rem; }
+.card-drawer :is(.card-drawer-history, .card-drawer-recent details) > summary {
+  cursor: pointer;
+  color: var(--secondary);
+  font-size: .83rem;
+  font-weight: 650;
+  padding-block: .22rem;
+}
+.card-drawer :is(.card-drawer-history, .card-drawer-recent details)[open] > summary { margin-block-end: .3rem; }
+.card-drawer-recent details { margin-block-start: .3rem; }
+@media (pointer: coarse) {
+  .card-drawer-quantity .icon-action, .card-drawer .quick-dice-heading .icon-action { min-block-size: 44px; min-inline-size: 44px; }
+}
+.card-drawer-copy { display: flex; align-items: center; justify-content: space-between; gap: .35rem; font-size: .85rem; }
+.card-drawer-copy input { inline-size: 4.5rem; min-block-size: 2rem; }
+@media (pointer: coarse) { .card-drawer-copy input { min-block-size: 44px; } }
+
+/* Playing suits keep two reds and two near-black inks. */
+.drawn-card[data-suit='spades'] { --face-ink: light-dark(#252f45, #d6e0f6); }
+.drawn-card[data-suit='hearts'] { --face-ink: light-dark(#9e2445, #ff91ac); }
+.drawn-card[data-suit='clubs'] { --face-ink: light-dark(#294339, #acd3bf); }
+.drawn-card[data-suit='diamonds'] { --face-ink: light-dark(#a03921, #ffab8c); }
+
+.drawn-card[data-suit='wands'] { --face-ink: light-dark(#8f3a15, #f8ab70); }
+.drawn-card[data-suit='cups'] { --face-ink: light-dark(#195e82, #8bd1f4); }
+.drawn-card[data-suit='swords'] { --face-ink: light-dark(#4e5878, #b8c5eb); }
+.drawn-card[data-suit='pentacles'] { --face-ink: light-dark(#626018, #d9d27f); }
+
+/* Major Arcana follow the order and names in the deck catalog. */
+.drawn-card[data-card-id='major-0'] { --face-ink: light-dark(#396b36, #a5d689); } /* The Fool */
+.drawn-card[data-card-id='major-1'] { --face-ink: light-dark(#712575, #e5a0ea); } /* The Magician */
+.drawn-card[data-card-id='major-2'] { --face-ink: light-dark(#373977, #afaff3); } /* The High Priestess */
+.drawn-card[data-card-id='major-3'] { --face-ink: light-dark(#8d3f60, #eeb1c5); } /* The Empress */
+.drawn-card[data-card-id='major-4'] { --face-ink: light-dark(#8d3035, #f29594); } /* The Emperor */
+.drawn-card[data-card-id='major-5'] { --face-ink: light-dark(#74531e, #d9b677); } /* The Hierophant */
+.drawn-card[data-card-id='major-6'] { --face-ink: light-dark(#a02a53, #ff93b9); } /* The Lovers */
+.drawn-card[data-card-id='major-7'] { --face-ink: light-dark(#25549b, #97bbfa); } /* The Chariot */
+.drawn-card[data-card-id='major-8'] { --face-ink: light-dark(#925015, #ecb370); } /* Strength */
+.drawn-card[data-card-id='major-9'] { --face-ink: light-dark(#575c39, #c0c99a); } /* The Hermit */
+.drawn-card[data-card-id='major-10'] { --face-ink: light-dark(#6f3b8f, #d3a7f2); } /* Wheel of Fortune */
+.drawn-card[data-card-id='major-11'] { --face-ink: light-dark(#386364, #9bcfd1); } /* Justice */
+.drawn-card[data-card-id='major-12'] { --face-ink: light-dark(#236769, #7ad8d0); } /* The Hanged Man */
+.drawn-card[data-card-id='major-13'] { --face-ink: light-dark(#443e54, #c6b8d5); } /* Death */
+.drawn-card[data-card-id='major-14'] { --face-ink: light-dark(#316b56, #98d7b6); } /* Temperance */
+.drawn-card[data-card-id='major-15'] { --face-ink: light-dark(#822139, #e98ca8); } /* The Devil */
+.drawn-card[data-card-id='major-16'] { --face-ink: light-dark(#a0432c, #ff9a76); } /* The Tower */
+.drawn-card[data-card-id='major-17'] { --face-ink: light-dark(#246b90, #8dd8ff); } /* The Star */
+.drawn-card[data-card-id='major-18'] { --face-ink: light-dark(#555380, #c3bbef); } /* The Moon */
+.drawn-card[data-card-id='major-19'] { --face-ink: light-dark(#805c0a, #ffcf65); } /* The Sun */
+.drawn-card[data-card-id='major-20'] { --face-ink: light-dark(#835331, #e4ad8e); } /* Judgement */
+.drawn-card[data-card-id='major-21'] { --face-ink: light-dark(#246444, #8bd3a6); } /* The World */

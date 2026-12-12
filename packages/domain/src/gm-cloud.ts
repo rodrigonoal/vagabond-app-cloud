@@ -2,10 +2,10 @@ import { decodeGmArchive, gmLimits, mapGmUnderlays } from './gm-table'
 import type { GmEncounter, GmSession, GmTable, GmUnderlay } from './gm-table'
 
 type DeskImage = { id: string; name: string }
-export type DeskHeader = Omit<GmTable, 'sessions' | 'mapLibrary'> & { sessionIds: number[]; mapLibrary?: DeskImage[] }
-export type DeskSession = Omit<GmSession, 'encounters'> & { encounterIds: number[] }
+type DeskHeader = Omit<GmTable, 'sessions' | 'mapLibrary'> & { sessionIds: number[]; mapLibrary?: DeskImage[] }
+type DeskSession = Omit<GmSession, 'encounters'> & { encounterIds: number[] }
 type StoredLayer = Omit<GmUnderlay, 'src' | 'assetId'> & { assetId: string }
-export type DeskEncounter = Omit<GmEncounter, 'underlay' | 'prepared'> & {
+type DeskEncounter = Omit<GmEncounter, 'underlay' | 'prepared'> & {
   underlay?: StoredLayer
   prepared?: Omit<NonNullable<GmEncounter['prepared']>, 'underlay'> & { underlay?: StoredLayer }
 }

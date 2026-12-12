@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import Button from '@mui/material/Button'
-import { Plus, X } from 'lucide-react'
+import { Plus, Sparkles, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
-import { addSheetConditions, sheetConditionEffects, sheetConditionIds } from '@vagabond/domain/sheet-tracking'
+import { addSheetConditions, endLocalSpell, sheetConditionEffects, sheetConditionIds } from '@vagabond/domain/sheet-tracking'
 import type { SheetConditionId } from '@vagabond/domain/sheet-tracking'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { Section } from './controls'
@@ -10,6 +10,7 @@ import { HelperText } from './HelperText'
 import { useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
+import { spellItemTargetName } from './spell-targets'
 import { conditionVisuals } from './condition-visuals'
 
 export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps, 'change'> & {
@@ -22,10 +23,25 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
   const [pendingNotes, setPendingNotes] = useState<Partial<Record<SheetConditionId, string>>>({})
   const recorded = state.tracking?.conditions ?? []
   const effects = sheetConditionEffects(sheet, state.tracking, shape)
+  const localSpells = state.tracking?.localSpellEffects
+  const invisibleSpell = localSpells?.fade?.target === 'self'
+  const briefEffects = (['bless', 'enchant', 'ward', 'tempo'] as const).flatMap((id) => {
+    const effect = localSpells?.[id]
+    if (!effect || effect.sustained) return []
+    const { target } = effect
+    if (target === 'self') return [{ id, target: t('Em mim', 'On myself'), minute: effect.minute }]
+    const label = spellItemTargetName(sheet, language, target)
+    return label ? [{ id, target: label, minute: undefined }] : []
+  })
   const active = new Map([...effects.active].map((id) => [id, new Set<string>()]))
   for (const { id, note } of recorded) {
     if (note.trim()) active.get(id)?.add(note.trim())
   }
+  if (invisibleSpell) active.get('invisible')?.add(localSpells?.fade?.sustained
+    ? t('Invisibilidade · encerre ao atacar, conjurar ou quando o Cd4 acabar.',
+      'Fade · end this when you attack, cast, or the Cd4 runs out.')
+    : t('Invisibilidade · até o fim da rodada ou até atacar ou conjurar.',
+      'Fade · until the end of the Round or until you attack or cast.'))
   if (!shape && sheet.gear.restrained) active.get('restrained')?.add(t('A armadura exige mais Força.', 'The armor requires more Might.'))
   const name = (id: SheetConditionId) => statusRules[id][language].name
   const noteFields = {
@@ -51,7 +67,8 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
   }
   const remove = (id: SheetConditionId) => {
     addButton.current?.focus()
-    change?.({ tracking: { ...state.tracking, conditions: recorded.filter((entry) => entry.id !== id) } })
+    change?.({ tracking: id === 'invisible' && invisibleSpell ? endLocalSpell(state.tracking, 'fade')
+      : { ...state.tracking, conditions: recorded.filter((entry) => entry.id !== id) } })
   }
 
   return <Section id="estados-jogo" title={t('Estados', 'Conditions')} lead={change &&
@@ -60,7 +77,7 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
       <Plus size={16} aria-hidden="true" />{t('Adicionar', 'Add')}
     </button>
   }>
-    {active.size > 0 && <ul className="play-condition-list">
+    {(active.size > 0 || briefEffects.length > 0) && <ul className="play-condition-list">
       {[...active].map(([id, notes]) => {
         const Icon = conditionVisuals[id]
         return <li key={id} className="condition-chip" data-condition={id}>
@@ -73,8 +90,19 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
           </>} toggle>
             <button type="button" className="play-condition-label"><Icon size={16} aria-hidden="true" />{name(id)}</button>
           </HelperText>
-          {change && recorded.some((entry) => entry.id === id) && <button type="button" onClick={() => remove(id)}
+          {change && (recorded.some((entry) => entry.id === id) || id === 'invisible' && invisibleSpell) && <button type="button" onClick={() => remove(id)}
             aria-label={t(`Remover ${name(id)}`, `Remove ${name(id)}`)}><X size={16} aria-hidden="true" /></button>}
+        </li>
+      })}
+      {briefEffects.map(({ id, target, minute }) => {
+        const label = { bless: t('Bênção', 'Bless'), enchant: t('Encantar', 'Enchant'),
+          ward: t('Escudo Arcano', 'Ward'), tempo: t('(Des)Acelerar', 'Tempo'), }[id]
+        return <li key={id} data-tone="violet">
+          <span className="play-condition-label"><Sparkles size={16} aria-hidden="true" />
+            {label} · {target} · {minute ? t('1 minuto', '1 Minute') : t('Até o fim da rodada', 'Until the end of the Round')}
+          </span>
+          {change && <button type="button" onClick={() => change({ tracking: endLocalSpell(state.tracking, id) })}
+            aria-label={t(`Encerrar ${label}`, `End ${label}`)}><X size={16} aria-hidden="true" /></button>}
         </li>
       })}
     </ul>}

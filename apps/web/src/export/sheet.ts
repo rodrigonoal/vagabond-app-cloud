@@ -22,7 +22,7 @@ import { exportMagic } from './magic'
 import { formatSheetMarkdown } from './markdown'
 import { trackingFacts } from './tracking'
 
-export function publicEntry<T extends { page: number; original: string; aliases?: readonly string[] }>(entry: T) {
+function publicEntry<T extends { page: number; original: string; aliases?: readonly string[] }>(entry: T) {
   const { page: _page, original: _original, aliases: _aliases, ...rest } = entry
   return rest
 }

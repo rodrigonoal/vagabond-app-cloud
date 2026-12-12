@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { nameInLanguage } from '@vagabond/rulebook/editorial-names'
 import { alchemyItems, spells } from '@vagabond/rulebook/magic'
 import { perks } from '@vagabond/rulebook/people'
-import { chooseCatalog } from './catalog'
+import { catalogTrigger, chooseCatalog } from './catalog'
 import { switchNavigationLanguage } from './account-navigation'
 import { chooseReferenceCategory } from './reference-navigation'
 
@@ -48,11 +48,12 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await expect(list.getByText('Sem base de dano', { exact: true })).toHaveCount(0)
   for (const [title, type] of [['Aderir', 'Ácido'], ['Congelar', 'Frio']]) {
     const card = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
-    await expect(card.locator('.reference-title-line').getByRole('img', { name: `Dano: ${type}` })).toBeVisible()
+    await card.getByRole('button').click()
+    await expect(page.getByRole('dialog').locator('.reference-detail-markers')).toContainText('Dano: ' + type)
+    await page.keyboard.press('Escape')
   }
   const bless = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Bênção', exact: true }) })
   await expect(bless.locator('.reference-title-line').getByRole('img', { name: 'Fortalecimento' })).toBeVisible()
-  await expect(bless.locator('.reference-title-line').getByRole('img', { name: 'Utilidade' })).toBeVisible()
   const freeze = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Congelar', exact: true }) })
   await freeze.getByRole('button', { name: 'Ler feitiço Congelar' }).click()
   const freezePanel = page.getByRole('dialog', { name: 'Congelar' })
@@ -65,8 +66,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await expect(main.getByRole('status')).toHaveText('Nenhum resultado encontrado.')
   await search.fill('BURN')
   const burn = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Combustão', exact: true }) })
-  await expect(burn.getByRole('img', { name: 'Dano: Fogo' })).toBeVisible()
-  await expect(burn.locator('.reference-title-line').getByRole('img', { name: 'Enfraquecimento' })).toBeVisible()
+  await expect(burn.locator('.reference-title-line').getByRole('img', { name: 'Destruição' })).toBeVisible()
   await search.fill('Queimar')
   await expect(burn).toHaveCount(1)
   await expect(list.getByRole('heading', { name: 'Queimar', exact: true })).toHaveCount(0)
@@ -76,7 +76,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await page.keyboard.press('Enter')
   const spellPanel = page.getByRole('dialog', { name: 'Combustão' })
   await expect(spellPanel).toBeVisible()
-  await expect(spellPanel.getByRole('img', { name: 'Dano: Fogo' })).toHaveCount(0)
+  await expect(spellPanel.locator('.reference-detail-markers')).toContainText('Dano: Fogo')
   await expect(spellPanel).toContainText('Duração')
   await expect(spellPanel).toContainText('Crítico')
   await spellPanel.getByRole('button', { name: 'Concentração', exact: true }).first().click()
@@ -150,7 +150,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await page.getByRole('link', { name: 'Ficha', exact: true }).click()
   await expect(page.getByRole('main')).toBeFocused()
   await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel')
-  await expect(page.getByRole('combobox', { name: 'Classe', exact: true })).toHaveText('Ladino')
+  await expect(catalogTrigger(page, 'heroClass')).toHaveText('Ladino')
   expect(errors).toEqual([])
 })
 
@@ -232,15 +232,29 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   const card = (name: string) => cards.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) })
-  await expect(card('Fogo Alquímico').getByRole('img', { name: 'Dano: Fogo · d6', exact: true })).toHaveText('d6')
-  await expect(card('Azoto Frígido').getByRole('img', { name: 'Dano: Frio · d6', exact: true })).toBeVisible()
-  await expect(card('Cápsula Elétrica').getByRole('img', { name: 'Dano: Choque · d6', exact: true })).toBeVisible()
-  await expect(card('Veneno Básico').getByRole('img', { name: 'Dano da condição: Veneno · Cd4', exact: true })).toBeVisible()
-  await expect(card('Poção de Cura I').getByRole('img', { name: 'Recupera PV', exact: true })).toBeVisible()
-  await expect(card('Poção de Mana I').getByRole('img', { name: 'Recupera Mana', exact: true })).toBeVisible()
-  await expect(card('Poção de Resistência a Fogo').getByRole('img', { name: 'Proteção', exact: true })).toBeVisible()
-  await expect(card('Bolsa de Piche').getByRole('img', { name: /Dano/ })).toHaveCount(0)
-  await expect(card('Bolsa de Piche').getByRole('img', { name: 'Enfraquecimento', exact: true })).toBeVisible()
+  for (const [title, type] of [['Fogo Alquímico', 'Fogo'], ['Azoto Frígido', 'Frio'], ['Cápsula Elétrica', 'Choque']]) {
+    await card(title).getByRole('button').click()
+    const detail = page.getByRole('dialog', { name: title, exact: true })
+    await expect(detail.locator('.reference-detail-markers')).toContainText('Dano: ' + type + ' · d6')
+    await page.keyboard.press('Escape')
+  }
+  await card('Veneno Básico').getByRole('button').click()
+  const poison = page.getByRole('dialog', { name: 'Veneno Básico' })
+  await expect(poison.locator('.reference-detail-markers')).toContainText('Dano da condição: Veneno · Cd4')
+  await page.keyboard.press('Escape')
+  for (const [title, marker, rule] of [
+    ['Poção de Cura I', 'Restauração', 'Recupere d6 + 1 PV'],
+    ['Poção de Mana I', 'Restauração', 'Recupere d6 + 1 Mana'],
+    ['Poção de Resistência a Fogo', 'Proteção', 'reduz dano de fogo recebido em 1 por dado de dano'],
+    ['Bolsa de Piche', 'Controle', 'Agarra os alvos'],
+  ]) {
+    await expect(card(title).getByRole('img', { name: marker, exact: true })).toBeVisible()
+    await card(title).getByRole('button').click()
+    const detail = page.getByRole('dialog', { name: title, exact: true })
+    await expect(detail).toContainText(rule)
+    if (title === 'Bolsa de Piche') await expect(detail.locator('.reference-detail-markers')).not.toContainText('Dano:')
+    await page.keyboard.press('Escape')
+  }
 
   const filters = main.getByRole('button', { name: 'Filtros', exact: true })
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
@@ -260,7 +274,7 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await search.fill('acido desfolhante')
   await expect(cards.getByRole('listitem')).toHaveCount(1)
   const read = cards.getByRole('button', { name: 'Ler item alquímico Ácido Desfolhante' })
-  await expect(read).toHaveAccessibleDescription(/Dano: Ácido · d6/)
+  await expect(read).toHaveAccessibleDescription(/Destruição/)
   await read.click()
   const panel = page.getByRole('dialog', { name: 'Ácido Desfolhante' })
   await expect(panel.getByText('Dano: Ácido · d6', { exact: true })).toBeVisible()
@@ -273,8 +287,8 @@ test('consulta o catálogo alquímico com filtros e abre o texto completo no cel
   await chooseReferenceCategory(page, 'Alquimia')
   await expect(search).toHaveValue('acido desfolhante')
   await switchNavigationLanguage(page)
-  await expect(main.getByRole('button', { name: 'Read alchemical item Acid, Defoliator' })).toBeVisible()
-  await expect(main.getByRole('img', { name: 'Damage: Acid · d6', exact: true })).toBeVisible()
+  await main.getByRole('button', { name: 'Read alchemical item Acid, Defoliator' }).click()
+  await expect(page.getByRole('dialog', { name: 'Acid, Defoliator' }).locator('.reference-detail-markers')).toContainText('Damage: Acid · d6')
 })
 
 test('exibe apenas origens com resultados e preserva as buscas e a navegação', async ({ page }) => {

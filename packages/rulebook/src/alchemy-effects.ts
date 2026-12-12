@@ -20,6 +20,11 @@ export const alchemyDamage: Partial<Record<string, AlchemyDamage>> = {
   'poison-deadly-nightshade': sickeningPoison,
 }
 
+export const alchemyHealing: Partial<Record<string, string>> = {
+  'potion-healing-i': 'd6 + 1', 'potion-healing-ii': '2d6 + 2', 'potion-healing-iii': '3d6 + 3',
+  'potion-regeneration-i': 'Cd4', 'potion-regeneration-ii': 'Cd6', 'potion-regeneration-iii': 'Cd8',
+}
+
 const alchemyByEffect = {
   healing: [
     'potion-healing-i', 'potion-healing-ii', 'potion-healing-iii',
@@ -45,7 +50,7 @@ const alchemyByEffect = {
   ],
 } as const
 
-export type AlchemyEffect = keyof typeof alchemyByEffect | 'utility'
+type AlchemyEffect = keyof typeof alchemyByEffect | 'utility'
 
 const effectByItem = new Map<string, AlchemyEffect>(Object.entries(alchemyByEffect).flatMap(([effect, ids]) =>
   ids.map((id) => [id, effect as AlchemyEffect] as const)))

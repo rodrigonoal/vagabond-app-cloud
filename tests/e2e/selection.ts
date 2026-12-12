@@ -25,6 +25,7 @@ export async function selectChoice(trigger: Locator, choice: Choice) {
     : typeof choice !== 'string' && choice.label !== undefined
       ? options.and(trigger.page().locator(`[data-option-label=${JSON.stringify(choice.label)}]`))
       : options.nth(typeof choice === 'string' ? 0 : choice.index ?? 0)
+  await option.scrollIntoViewIfNeeded()
   await option.click()
   await expect(option).toBeHidden()
 }

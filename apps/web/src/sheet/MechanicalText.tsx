@@ -62,6 +62,16 @@ const highlightPatterns = {
   en: patternFor(help.en.keys(), [...terms.en, 'Reason', 'Will', 'Close', 'Near', 'Far', 'Casting Skill'], 'giu'),
 }
 
+function ruleValue(text: string) {
+  if (text === glossary.rolls.favor || text === 'Favor') return 'benefit'
+  if (text === glossary.rolls.hinder || text === 'Hinder') return 'penalty'
+  if (!/\d/.test(text)) return undefined
+  if (/\bMana$/.test(text)) return 'mana'
+  if (/\b(?:PV|HP)$/.test(text)) return 'hp'
+  if (/\b(?:Sorte|Luck)$/.test(text)) return 'luck'
+  return undefined
+}
+
 export function MechanicalText({ text, interactive = true }: { text: string; interactive?: boolean }) {
   const language = useLanguage()
   const pattern = (interactive ? patterns : highlightPatterns)[language]
@@ -74,8 +84,8 @@ export function MechanicalText({ text, interactive = true }: { text: string; int
         ? <HelperText key={index} toggle text={<>
           {topic.text.map((paragraph) => <p key={paragraph}>{distanceText(paragraph, language === 'en')}</p>)}
           <BookPages pages={topic.pages} />
-        </>}><button type="button" className="mechanic-help">{part}</button></HelperText>
-        : <strong className="mechanic-key" key={index}>{part}</strong>
+        </>}><button type="button" className="mechanic-help" data-rule-value={ruleValue(part)}>{part}</button></HelperText>
+        : <strong className="mechanic-key" data-rule-value={ruleValue(part)} key={index}>{part}</strong>
     })}
   </>
 }

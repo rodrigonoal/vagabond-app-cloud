@@ -7,7 +7,6 @@ import { damageTypes, RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { categoryOfSpell } from '@vagabond/rulebook/function-categories'
 import { functionCategoryMarker } from './identity-icons'
-import { nightRpgPreview } from './night-rpg-preview'
 
 const effectIcons = { buff: ArrowUp, debuff: ArrowDown, utility: Compass }
 
@@ -25,7 +24,7 @@ export function useSpellMarkers() {
   const labels = useSpellEffectLabels()
   const english = useLanguage() === 'en'
   return ({ id, damageBase }: Spell) => {
-    const category = nightRpgPreview && categoryOfSpell(id)
+    const category = categoryOfSpell(id)
     const markers: RuleMarker[] = category ? [functionCategoryMarker(category, english)] : []
     if (damageBase) {
       const style = damageTypes[damageBase]

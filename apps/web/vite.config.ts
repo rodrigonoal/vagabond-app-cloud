@@ -3,38 +3,27 @@ import { defineConfig, loadEnv } from 'vite'
 import { fileURLToPath } from 'node:url'
 import { errorResponse } from '@vagabond/server/http'
 import { serveRequest } from '@vagabond/server/node-http'
-import { colorModeKey, legacyGmColorModeKey, paletteByMode } from './src/sheet/theme-colors'
-import { neutralOwlPalettes, neutralOwlParam } from './src/sheet/neutral-owl-preview'
-import { nightRpgLightPalette, nightRpgPalette } from './src/sheet/odyssey-preview'
+import { colorModeKey, legacyGmColorModeKey, nightRpgLightPalette, nightRpgPalette, paletteByMode } from './src/sheet/theme-colors'
 
-export default defineConfig(({ mode, command }) => ({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [react(), {
     name: 'vagabond-initial-color-mode',
-    transformIndexHtml: (html, { server }) => ({
-      html: html.replaceAll('__VAGABOND_CANVAS__', paletteByMode.light.background),
+    transformIndexHtml: (html) => ({
+      html: html.replaceAll('__VAGABOND_CANVAS__', nightRpgLightPalette.background),
       tags: [{
       tag: 'script',
       injectTo: 'head',
       children: `(() => {
         let mode = 'light';
-        const query = new URLSearchParams(location.search);
-        // Night RPG is the product theme. Development servers on other ports keep the previews opt-in.
-        const localOdyssey = ${command === 'serve' && !server?.config.env.VITE_LOCAL_ODYSSEY_PORT ? 'false' : command === 'serve'
-          ? `location.port === ${JSON.stringify(server?.config.env.VITE_LOCAL_ODYSSEY_PORT)}` : 'true'}
-          && !['odyssey', '${neutralOwlParam}', 'owl-surfaces', 'neutral-owl-components'].some(name => query.has(name));
-        if (localOdyssey) document.documentElement.dataset.odysseyDefault = 'night';
         try {
           const saved = localStorage.getItem('${colorModeKey}') ?? localStorage.getItem('${legacyGmColorModeKey}');
           if (saved !== null) mode = saved === 'dark' ? 'dark' : 'light';
         } catch { /* Storage can be blocked; keep the default mode. */ }
-        let canvas = ${JSON.stringify({ light: paletteByMode.light.background, dark: paletteByMode.dark.background })}[mode];
-        if (localOdyssey && !location.hash.startsWith('#gm-apresentacao')) canvas = mode === 'dark' ? '${nightRpgPalette.background}' : '${nightRpgLightPalette.background}';
-        ${command === 'serve' ? `
-          const candidates = ${JSON.stringify(Object.entries(neutralOwlPalettes).map(([name, p]) => [name, { light: p.light.background, dark: p.dark.background }]))};
-          const candidate = new URLSearchParams(location.search).get('${neutralOwlParam}');
-          canvas = candidates.find(([name]) => name === candidate)?.[1][mode] ?? canvas;
-        ` : ''}
+        const colors = location.hash.startsWith('#gm-apresentacao')
+          ? ${JSON.stringify({ light: paletteByMode.light.background, dark: paletteByMode.dark.background })}
+          : ${JSON.stringify({ light: nightRpgLightPalette.background, dark: nightRpgPalette.background })};
+        const canvas = colors[mode];
         document.documentElement.dataset.colorMode = mode;
         document.documentElement.style.colorScheme = mode;
         document.documentElement.style.backgroundColor = canvas;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attackDicePool, edgedTotal, quickDiceExplosionLimit, rollQuickDice } from '@vagabond/domain/quick-roll'
+import { attackDicePool, contextualDamageTotal, edgedTotal, quickDiceExplosionLimit, rollQuickDice, structuredAttackPool } from '@vagabond/domain/quick-roll'
 import { beastAttackDamage, parseBeastAttack } from '../apps/web/src/sheet/beast-display'
 
 describe('rolador de dados da ficha e da Mesa', () => {
@@ -13,6 +13,26 @@ describe('rolador de dados da ficha e da Mesa', () => {
       groups: [{ sides: 6, dice: [[5, 6, 2], [1]] }, { sides: 20, dice: [[16]] }],
       capped: false,
     })
+  })
+
+  it.each([[6, 5], [8, 7]])('respeita o intervalo de Campeão em d%i', (die, explosionFrom) => {
+    const pool = structuredAttackPool({ base: die, die: true, explosionFrom, bonus: 2, bonusPerDie: 1 })
+    const faces = [explosionFrom, die, 1, 18]
+    const result = rollQuickDice(pool, () => faces.shift()!)
+    expect(result.groups[0].dice).toEqual([[explosionFrom, die, 1]])
+    expect(contextualDamageTotal(result)).toBe(explosionFrom + die + 1 + 3 + 2)
+    expect(result.groups[1].dice).toEqual([[18]])
+  })
+
+  it('preserva modificadores e intervalos próprios para grupos de dano com o mesmo dado', () => {
+    const pool = structuredAttackPool({ base: 6, die: true, explosionFrom: 5 }, {
+      extra: [{ base: 6, die: true, count: 2, exploding: true, bonus: 1 }],
+    })
+    const faces = [5, 2, 5, 6, 3, 12]
+    const result = rollQuickDice(pool, () => faces.shift()!)
+    expect(result.groups.map(({ dice }) => dice)).toEqual([[[5, 2]], [[5], [6, 3]], [[12]]])
+    expect(contextualDamageTotal(result)).toBe(22)
+    expect(contextualDamageTotal(rollQuickDice(structuredAttackPool({ base: 3, die: false, bonus: 2 }, { check: false })))).toBe(5)
   })
 
   it('preserva as 36 combinações equiprováveis de dezenas e unidades do d66', () => {

@@ -10,4 +10,3 @@ export type RuleEntry = {
   pages: readonly number[]
   data: unknown
 }
-export type RuleSummary = Omit<RuleEntry, 'data'>

@@ -94,8 +94,8 @@ describe('Referência do jogador no Alpha 5', () => {
   it('pp. 19 e 29 expõem o custo comum e a exceção de Catálise', () => {
     const text = guideText('fabricar-alquimia')
     expect(text).toMatch(/pelo menos metade do item.*ferramentas ou ambiente adequados/i)
-    expect(text).toMatch(/nível 1.*4 fórmulas diferentes.*até 50 pratas cada/i)
-    expect(text).toMatch(/5 pratas em materiais.*ferramentas de alquimia equipadas/i)
+    expect(text).toMatch(/nível 1.*4 fórmulas diferentes.*a cada 3 níveis.*até 50 pratas por nível/i)
+    expect(text).toMatch(/5 pratas em materiais.*ferramentas de alquimia na carga/i)
     expect(text).toMatch(/Catálise.*ação Usar.*sem gastar uma Jornada/i)
   })
 

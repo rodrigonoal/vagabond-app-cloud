@@ -2,6 +2,8 @@ import { useId, useState } from 'react'
 import Button from '@mui/material/Button'
 import { perkById } from '@vagabond/domain/abilities'
 import { money } from '@vagabond/domain/choices'
+import { clearWeaponOil } from '@vagabond/domain/sheet-tracking'
+import { spellItemTargetName } from './spell-targets'
 import { ritualOilIds } from '@vagabond/domain/gear'
 import { creaturePerks } from '@vagabond/domain/play-creatures'
 import { arcaneScrapYield, planArcaneScrapping, planRitualDagger } from '@vagabond/domain/sheet-inventory'
@@ -37,7 +39,7 @@ export function PlayRituals({ state, sheet, change, summonBlocked, incapacitated
   const close = () => setSelected(undefined)
   const props = { state, sheet, change, close }
   return <>
-    <button className="play-calculator-button play-creature-heading-button" type="button" aria-haspopup="dialog"
+    <button className="play-calculator-button play-creature-heading-button play-ritual-button" type="button" aria-haspopup="dialog"
       disabled={incapacitated} onClick={() => setSelected(options.length === 1 ? options[0].id : 'choose')}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="10.5" />
@@ -78,7 +80,7 @@ function EquipmentRitual({ state, sheet, change, close, title, kind }: RitualPro
   const canCoat = currentOil && oils.some(({ key }) => key === currentOil.oil.id)
   const setCoated = (active: boolean) => {
     if (!currentOil || active && !canCoat) return
-    change({ tracking: { ...state.tracking, oilRitual: {
+    change({ tracking: { ...clearWeaponOil(state.tracking, currentOil.item, currentOil.copy), oilRitual: {
       item: currentOil.item, copy: currentOil.copy, oil: currentOil.oil.id, ...(active && { coated: true }),
     } } })
     close()
@@ -86,6 +88,7 @@ function EquipmentRitual({ state, sheet, change, close, title, kind }: RitualPro
   const options = (lines: typeof gear.lines) => lines.map(({ key, item, metal }) => ({
     id: key, name: [displayName(language, item), metal && displayName(language, metal)].filter(Boolean).join(' · '),
   }))
+  const currentWeaponName = currentOil && spellItemTargetName(sheet, language, currentOil)
   const missing = dagger ? !ritualDagger && !weaponLines.length : !weaponLines.length || !oils.length
   const daggerPlan = dagger && hasCopy ? planRitualDagger(sheet, weapon, selectedCopy) : undefined
   return <PlayDialog title={title} open onClose={close} footer={<>
@@ -106,6 +109,7 @@ function EquipmentRitual({ state, sheet, change, close, title, kind }: RitualPro
       : t('Você precisa de uma arma e um óleo na carga.', 'You need a carried weapon and oil.')}</p>}
     {currentOil && <p role="status">
       {currentOil.coated ? t('Revestimento ativo', 'Active coating') : t('Óleo do ritual', 'Ritual oil')} · {displayName(language, currentOil.oil)}
+      {currentWeaponName && ` · ${currentWeaponName}`}
     </p>}
     {dagger && ritualDagger && <p><strong>{t('Atual', 'Current')}</strong> · {displayName(language, ritualDagger.item)}
       {ritualDagger.line.metal && ` · ${displayName(language, ritualDagger.line.metal)}`}

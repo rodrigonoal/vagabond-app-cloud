@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import Alert from '@mui/material/Alert'
@@ -12,15 +12,13 @@ import type { Decisions } from '@vagabond/domain/choices'
 import { advanceLevel } from '@vagabond/domain/advance'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { useT } from '../sheet/language'
-import { clearGmOriginalDrafts } from '../storage/gm-map-library'
+import { clearGmOriginalDrafts } from '../storage/gm-image-store'
 import { deleteAccountCampaignDrafts } from './campaign-draft'
-import CampaignLibrary from './CampaignLibrary'
 import AccountForms from './AccountForms'
 import HeroCard, { heroIdentity } from './HeroCards'
 import type { HeroOperation, LibraryHero } from './HeroCards'
 import { HeroSharingDialog } from './HeroSharingDialog'
 import { HeroPortrait } from './HeroPortrait'
-import HeroPortraitEditor from './HeroPortraitEditor'
 import { cacheCloudPortrait, clearAccountPortraits, portraitJpegPrefix } from './portrait-draft'
 import type { PortraitDraft } from './portrait-draft'
 import { useLanguage } from '../sheet/language'
@@ -28,6 +26,9 @@ import type { CampaignConnection } from './campaign-desk'
 import { CloudError, cloud, cloudSessionCheck } from './api'
 import { clearCloudHeroDrafts, cloudHeroDraft, removeCloudHeroDraft } from './hero-draft'
 import type { CloudHero } from './hero-draft'
+
+const CampaignLibrary = lazy(() => import('./CampaignLibrary'))
+const HeroPortraitEditor = lazy(() => import('./HeroPortraitEditor'))
 
 type Config = { enabled: boolean }
 type CloudSave = { key: string; state: Decisions; id?: string; revision?: number; path: string; method: string; data: unknown; portrait?: PortraitDraft }
@@ -476,15 +477,19 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       {notice && <p className="quiet" role="status">{notice}</p>}
       {!session && connection}
       {accountActions}
-      {owner && <CampaignLibrary key={owner + ':' + gmAllowed} account={owner} active={campaign}
-        onOpen={onOpenCampaign} onLeave={onLeaveCampaign} canManage={gmAllowed} />}
+      {owner && campaignsOpen && <Suspense fallback={<p role="status">{t('Carregando campanhas…', 'Loading campaigns…')}</p>}>
+        <CampaignLibrary key={owner + ':' + gmAllowed} account={owner} active={campaign}
+          onOpen={onOpenCampaign} onLeave={onLeaveCampaign} canManage={gmAllowed} />
+      </Suspense>}
     </PlayDialog>
     {session && <PlayDialog title={t('Trocar senha', 'Change password')} open={changingPassword} onClose={() => setChangingPassword(false)}>
       <AccountForms key={session.id} account={session} onLogin={signedIn} onClose={() => setChangingPassword(false)} />
     </PlayDialog>}
-    {owner && portraitTarget && <HeroPortraitEditor key={owner + ':' + portraitTarget.id} hero={portraitTarget} close={onCloseSheetPortrait}
-      target={{ kind: 'cloud', owner, onSaved: (version) => onPortraitChange(portraitTarget.id, version, owner),
-        onConflict: () => void refreshPortrait(portraitTarget, owner) }} />}
+    {owner && portraitTarget && <Suspense fallback={null}>
+      <HeroPortraitEditor key={owner + ':' + portraitTarget.id} hero={portraitTarget} close={onCloseSheetPortrait}
+        target={{ kind: 'cloud', owner, onSaved: (version) => onPortraitChange(portraitTarget.id, version, owner),
+          onConflict: () => void refreshPortrait(portraitTarget, owner) }} />
+    </Suspense>}
     {heroesVisible && <main id="herois" className={`library-page heroes-page${inspected ? ' character-sheet' : ''}`} tabIndex={-1} aria-labelledby="heroes-heading">
       {inspected && <button className="cloud-quiet-button heroes-back" type="button" onClick={() => {
         setInspection(undefined)

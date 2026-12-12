@@ -1,5 +1,4 @@
 import type { Decisions } from '@vagabond/domain/choices'
-import type { LevelChoices } from '@vagabond/domain/progress'
 import type { schemaVersion, rulesetVersion, legacyRulesetVersion } from '@vagabond/domain/backup'
 
 export const heroPortraitSize = 384
@@ -26,7 +25,4 @@ export type HeroRecord = HeroSummary & {
   schemaVersion: typeof schemaVersion
   estado: Decisions
 }
-export type HeroInput = Pick<HeroRecord, 'estado'>
-export type HeroUpdate = HeroInput & { revision: number }
-export type HeroLevelUp = { revision: number; level: number; choices: LevelChoices; method?: 'manual' | 'configured' }
 export type HeroBackup = Pick<HeroRecord, 'schemaVersion' | 'rulesetVersion' | 'estado'>

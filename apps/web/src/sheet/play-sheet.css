@@ -313,17 +313,84 @@
   display: grid; gap: .35rem; padding: .55rem .65rem; border: 1px solid var(--rule);
   border-radius: .3rem; background: var(--recess); min-width: 0;
 }
-.play-creature-top, .play-creature-hp, .play-creature-actions {
+.play-creature-card[data-origin='familiar'] {
+  --familiar-tone: var(--mech-focus, var(--markerMagic));
+  border-color: color-mix(in srgb, var(--familiar-tone) 42%, var(--rule));
+}
+.play-creature-card[data-origin='familiar'] .play-creature-top h3 {
+  color: color-mix(in srgb, var(--familiar-tone) 78%, var(--ink));
+}
+.play-creature-top, .play-creature-actions {
   display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
 }
 .play-creature-top { justify-content: space-between; overflow-wrap: anywhere; }
-.play-creature-top h3, .play-creature-facts { margin: 0; }
+.play-creature-card > .play-creature-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.play-creature-top h3 { margin: 0; }
 .play-creature-top h3 { font-size: 1rem; }
-.play-creature-hp { flex-wrap: nowrap; }
+.play-creature-hp.play-metric-steps {
+  --metric-accent: var(--metricHp);
+  display: flex; align-items: center; gap: .3rem; margin: 0;
+}
+.play-creature-hp > button { min-inline-size: 1.75rem; }
+.play-creature-hp > button:disabled { border-color: var(--rule); }
+@media (pointer: coarse) {
+  .play-creature-hp > button { min-inline-size: 44px; min-block-size: 44px; }
+}
 .play-creature-hp strong { white-space: nowrap; color: var(--metricHp); }
-.play-creature-card details > summary { cursor: pointer; }
+.play-creature-facts {
+  display: flex; flex-wrap: wrap; gap: .18rem .55rem; margin: 0; font-size: .8rem;
+}
+.play-creature-facts > div {
+  display: inline-flex; flex-wrap: wrap; gap: .1rem .28rem; max-inline-size: 100%;
+}
+.play-creature-facts dt { color: var(--secondary); }
+.play-creature-facts dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.play-creature-attacks { display: grid; margin: 0; padding: 0; list-style: none; }
+.play-creature-attacks > li + li { border-block-start: 1px solid var(--rule); }
+.play-creature-attack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .08rem .4rem;
+  padding: .2rem 0;
+  font-size: .83rem;
+  overflow-wrap: anywhere;
+}
+summary.play-creature-attack { cursor: pointer; list-style: none; grid-template-columns: minmax(0, 1fr) auto 1rem; }
+summary.play-creature-attack::-webkit-details-marker { display: none; }
+summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color: var(--muted); }
+.play-creature-attacks details[open] > summary > svg { transform: rotate(180deg); }
+.play-creature-attack .play-attack-tags { font-size: .73rem; }
+.play-creature-damage {
+  grid-area: 1 / 2;
+  padding-inline: .24rem;
+  border: 1px solid var(--rule);
+  border-radius: .24rem;
+  font-weight: 720;
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.play-creature-card > .text-blocks { gap: 0; }
+.play-board .play-creature-card > .text-blocks > details {
+  border: 0; border-block-start: 1px solid var(--rule); border-radius: 0; background: transparent;
+}
+.play-creature-card > .text-blocks > details > summary { padding-block: .24rem; font-size: .83rem; }
+.play-creature-card > .text-blocks > details > summary::after { top: .56rem; }
+.play-creature-card > .text-blocks > details[open] > summary::after { top: .72rem; }
+.play-creature-card > .play-creature-reference {
+  margin: 0; min-inline-size: 0; border: 0; border-block-start: 1px solid var(--rule); border-radius: 0; background: transparent;
+}
+.play-creature-reference > summary { padding: .32rem 1.45rem .25rem 0; font-size: .8rem; cursor: pointer; }
+.play-creature-reference > summary::after { top: .61rem; }
+.play-creature-reference[open] > summary::after { top: .77rem; }
+.play-creature-reference-body { display: grid; gap: .4rem; padding: .12rem 0 0; }
+.play-creature-other-actions { display: grid; gap: .3rem; margin: 0; font-size: .83rem; }
+.play-creature-other-actions dt { font-weight: 700; }
+.play-creature-other-actions dd, .play-creature-other-actions p { margin: 0; }
+.play-creature-remove { color: var(--muted); font-size: .8rem; }
+.play-raised-group { display: grid; gap: .4rem; }
 :is(.play-creature-list, .play-raised-group) + .play-raised-group { margin-top: .6rem; }
-.play-raised-group > p, .play-raised-picker > p { margin: 0 0 .35rem; }
+.play-raised-picker > p { margin: 0 0 .35rem; }
 .play-raised-picker { display: grid; gap: .35rem; min-width: 0; }
 .play-condition-options { display: grid; gap: .4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .play-condition-options label {
@@ -463,12 +530,16 @@
   .play-attacks > li .play-attack-checks { grid-area: 2 / 1 / auto / 3; text-align: start; }
   .play-attacks > .play-attack-magic[data-damage] .play-attack-checks { grid-column: 2 / 4; }
 }
-.play-own-attacks, .play-beast-movement + .play-beast-movement { margin-block-start: .55rem; }
-#forma-selvagem-jogo .play-beast-rules { margin-block-start: .7rem; }
+.play-own-attacks { margin-block-start: .55rem; }
+#forma-selvagem-jogo .play-beast-rules { margin-block-start: .55rem; }
+.play-beast-rules > h3 { margin: 0 0 .25rem; font: 700 .84rem/1.2 var(--sans); }
+.play-shape-size { font-size: .8rem; white-space: nowrap; }
+.play-speed-variant { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .35rem; }
+.speed-grid .play-speed-variant small { font-size: .75rem; }
+.speed-grid dd[data-size-variant] + dd { margin-block-start: .35rem; padding-block-start: .28rem; border-block-start: 1px solid var(--rule); }
 .play-own-attack-controls { display: flex; justify-content: flex-end; color: var(--muted); font-size: .85rem; }
 .play-beast-rules dd { margin-inline-start: 0; }
 .play-beast-rules dl { margin-block: .35rem; }
-.play-beast-movement .speed-grid,
 .speed-grid[data-extra-modes] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
 .play-calculator-button {
   display: inline-flex;
@@ -486,6 +557,15 @@
 .play-calculator-button:hover { background: var(--panel); }
 :is(.play-rage-button, .play-grab-button) { --play-action-tone: var(--metricHp); }
 .play-mark-button { --play-action-tone: var(--success); }
+.play-ritual-button { --play-action-tone: var(--markerMagic); }
+:root:not([data-night-rpg]) .play-board .play-ritual-button:not(:disabled) {
+  color: color-mix(in srgb, var(--play-action-tone) 80%, var(--ink));
+  background: color-mix(in srgb, var(--play-action-tone) 12%, var(--paper));
+  border-color: color-mix(in srgb, var(--play-action-tone) 58%, var(--paper));
+}
+:root:not([data-night-rpg]) .play-board .play-ritual-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--play-action-tone) 20%, var(--paper));
+}
 :is(.play-focus-button, .play-hex-button) { --play-action-tone: var(--metricStudy); }
 .play-craft-button { --play-action-tone: var(--markerHealing); }
 .play-breath-button[data-tone='acid'] { --play-action-tone: var(--markerAcid); }
@@ -644,9 +724,48 @@
 
 
 /* Conditional attack modifiers and imbued effects. */
-.play-attack-modifier { margin: 0 0 .5rem; font-size: .88rem; }
+:root:not([data-night-rpg]) .play-board #combate[data-active-effect] {
+  border-color: color-mix(in srgb, var(--metricHp) 42%, var(--rule));
+  background: color-mix(in srgb, var(--metricHp) 7%, var(--paper));
+}
+:root:not([data-night-rpg]) .play-board #combate[data-active-effect] > .section-heading {
+  background: color-mix(in srgb, var(--metricHp) 22%, var(--paper));
+}
+:root:not([data-night-rpg]) .play-board #combate[data-active-effect] h2 { color: var(--metricHp); }
+:root:not([data-night-rpg]) .play-attack-modifier[data-tone='mark'] {
+  padding: .38rem .55rem;
+  border-inline-start: 3px solid var(--success);
+  border-radius: .25rem;
+  background: color-mix(in srgb, var(--success) 8%, var(--paper));
+}
+:root:not([data-night-rpg]) .play-attack-modifier[data-tone='mark'] :is(strong, svg) { color: var(--success); }
+:root:not([data-night-rpg]) .play-attack-modifier[data-tone='mark'] svg { margin-inline-end: .3rem; vertical-align: -.12rem; }
+:root:not([data-night-rpg]) .play-attack-mark {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, var(--paper));
+  padding-inline: .35rem;
+  border-radius: .2rem;
+}
+.play-attack-modifier { margin: 0 0 .5rem; font-size: .88rem; overflow-wrap: anywhere; }
 .play-attack-modifier p { margin: 0; }
-.play-attack-sneak, .play-attack-imbue { display: inline-flex; align-items: center; gap: .22rem; }
+.play-focus-count { margin-inline-start: auto; font-size: .85rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.play-athame-icon { flex: none; color: var(--mech-magic); }
+.play-attacks > li[data-coated] {
+  border-inline-start: 3px solid var(--metricFatigue);
+  padding-inline-start: .45rem;
+}
+.play-attack-coating {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+  font-size: .86rem;
+}
+.play-attack-coating > svg { flex: none; color: var(--metricFatigue); align-self: center; }
+.play-attack-coating p { margin: 0; min-width: 0; }
+.play-attack-coating button { margin-inline-start: auto; flex: none; }
+.play-spell-row-actions { justify-content: flex-start; flex-wrap: wrap; }
+.play-attack-sneak, .play-attack-imbue, .play-attack-mark { display: inline-flex; align-items: center; gap: .22rem; }
 /* Attack titles and the Sneak Attack tag prefill the dice roller. */
 .play-attack-roll, button.play-attack-sneak {
   margin: 0;

@@ -1,5 +1,5 @@
 export type Translation = readonly [pt: string, en: string]
-export type GmTableRow = { first: number; last: number; result: Translation }
+type GmTableRow = { first: number; last: number; result: Translation }
 export type GmRuleTable = {
   id: string; title: Translation; page: number; dice?: string; rows: GmTableRow[]
 }

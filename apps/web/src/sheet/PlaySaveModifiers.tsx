@@ -90,7 +90,9 @@ function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, lan
   if (sheet.gear.attacks.some(({ properties }) => properties.some(({ id, active }) => id === 'defense' && active))) {
     notes.set('defense', { label: t('Defesa', 'Defense'),
       text: t('Pode fazer um Teste de ataque no lugar de Reflexo. Em êxito, reduza o dano pelo maior dado das armas equipadas com Defesa.',
-        'You can make an attack Check instead of a Reflex Save. On a pass, reduce damage by the highest die roll among equipped Defense weapons.') })
+        'You can make an attack Check instead of a Reflex Save. On a pass, reduce damage by the highest die roll among equipped Defense weapons.')
+        + (sheet.gear.defenseBonus ? t(` Mestre do Escudo: +${sheet.gear.defenseBonus} à redução.`,
+          `Shieldmaster: +${sheet.gear.defenseBonus} to the reduction.`) : '') })
   }
   for (const { entry, text } of situationalSaveReminders(sheet)) {
     notes.set(entry.id, { label: displayName(language, entry), text: t(...text) })
@@ -118,6 +120,9 @@ export function PlaySaveModifiers({ sheet, tracking, shape }: { sheet: Character
     const tempest = Math.floor((sheet.level + 2) / 4)
     if (tempest > 0) notes.set('tempest-within', { label: t('Tempestade interior', 'Tempest Within'),
       text: t(`−${tempest} de dano de Frio, Fogo e Choque.`, `−${tempest} Cold, Fire, and Shock damage.`) })
+  }
+  if (tracking?.localSpellEffects?.bless?.target === 'self') {
+    notes.set('bless', { label: t('Bênção', 'Bless'), text: t('+d4 em Testes de Resistência.', '+d4 on Saves.') })
   }
   for (const [index, { kind, amount, note }] of (tracking?.modifiers ?? []).entries()) {
     if (kind !== 'endure' && kind !== 'reflex' && kind !== 'will') continue

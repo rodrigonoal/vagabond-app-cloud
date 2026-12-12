@@ -5,7 +5,7 @@ import Button from '@mui/material/Button'
 import { Plus, Store } from 'lucide-react'
 import { metals } from '@vagabond/rulebook/gear'
 import { money } from '@vagabond/domain/choices'
-import { defaultPurchaseMaterialValue, itemCatalog, itemKey, metalById, outsideInventory, purchasePrice, valuedSupplySlots } from '@vagabond/domain/gear'
+import { defaultPurchaseMaterialValue, itemCatalog, unmeasuredRelics, itemKey, metalById, outsideInventory, purchasePrice, valuedSupplySlots } from '@vagabond/domain/gear'
 import { planCustomInventoryChange, planInventoryPurchase, planInventoryReceipt, planStartingInventoryPurchase } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { contains, QuantityField, SelectField } from './controls'
@@ -31,7 +31,7 @@ export function InventoryShop(props: SheetProps & { creation?: boolean; receive?
   </>
 }
 
-export function InventoryShopCatalog({ state, sheet, change, close, title, shopper, creation = false, receive = false }: Omit<SheetProps, 'change'> & {
+function InventoryShopCatalog({ state, sheet, change, close, title, shopper, creation = false, receive = false }: Omit<SheetProps, 'change'> & {
   change: (patch: Parameters<SheetProps['change']>[0]) => void | Promise<boolean>
   close: () => void; title?: string; shopper?: ReactNode; creation?: boolean; receive?: boolean
 }) {
@@ -51,7 +51,7 @@ export function InventoryShopCatalog({ state, sheet, change, close, title, shopp
   const currency = creation ? sheet.gear.balance : currentResources(sheet, state.tracking).currency
   const categoryLabels = shopCategories(t)
   const words = query.trim().split(/\s+/).filter(Boolean)
-  const items = itemCatalog.filter((item) => (creation || !item.service) && (!category || category === shopCategory(item))
+  const items = (receive ? [...itemCatalog, ...unmeasuredRelics] : itemCatalog).filter((item) => (creation || !item.service) && (!category || category === shopCategory(item))
     && words.every((word) => contains(`${item.name} ${item.original} ${displayName(language, item)}`, word))
     && (!affordable || item.id === expanded || (item.id === 'materials' ? 1 : purchasePrice({ id: item.id, quantity: 1 }, state.rulings) ?? Infinity) <= currency))
     .sort((a, b) => displayName(language, a).localeCompare(displayName(language, b), language))

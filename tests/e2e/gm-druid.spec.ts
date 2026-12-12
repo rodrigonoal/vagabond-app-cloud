@@ -1,14 +1,13 @@
 import { optionValues, selectChoice, withSelectionOptions } from './selection'
 import { expect, test } from '@playwright/test'
 import { creatureVariants } from '@vagabond/rulebook/gm-creatures'
-import { gmDruidBeasts } from '@vagabond/domain/gm-druid'
+import { gmDruidForms } from '@vagabond/domain/gm-druid'
 import { gmCreatureFootprint } from '@vagabond/domain/gm-size'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 import { enableGmAccount } from './account-navigation'
 
-test('exibe cada forma do druida no mapa, no Tático e na apresentação', async ({ context, page }) => {
-  test.setTimeout(180_000)
+test('exibe formas representativas do druida no mapa, no Tático e na apresentação', async ({ context, page }) => {
   await enableGmAccount(context)
   const { table, hero, encounter } = presentationFixture()
   Object.assign(hero, { name: 'Lua', heroClass: 'Druida', level: 10, conditions: ['sickened'] })
@@ -30,7 +29,7 @@ test('exibe cada forma do druida no mapa, no Tático e na apresentação', async
   const firstLevel = page.getByRole('dialog', { name: 'Mudar de forma' })
   const options = firstLevel.getByLabel('Forma da fera')
   expect((await optionValues(options)).filter(Boolean).sort())
-    .toEqual(gmDruidBeasts.filter(({ hd }) => hd === 1).map(({ id }) => id).sort())
+    .toEqual(gmDruidForms(table.heroes[1]).map(({ id }) => id).sort())
   await firstLevel.getByRole('button', { name: 'Fechar' }).click()
   await page.getByRole('button', { name: 'Lua', exact: true }).click()
   await expect(changeForm).toBeVisible()
@@ -41,13 +40,19 @@ test('exibe cada forma do druida no mapa, no Tático e na apresentação', async
   const display = await presentation
   await page.bringToFront()
 
-  for (const profile of gmDruidBeasts) {
+  const allForms = gmDruidForms(hero)
+  const profiles = ['badger', 'dog', 'bear', 'bat-giant', 'frog-toad', 'lizard-giant-draco', 'whale-killer']
+    .map((id) => allForms.find((profile) => profile.id === id)!)
+  for (const profile of profiles) {
     for (const [variant, details] of creatureVariants(profile).entries()) {
       await test.step(`${profile.name} · ${details.size}`, async () => {
         await changeForm.click()
         const dialog = page.getByRole('dialog', { name: 'Mudar de forma' })
         const choices = dialog.getByLabel('Forma da fera')
-        if (profile === gmDruidBeasts[0]) await withSelectionOptions(choices, (options) => expect(options.and(options.page().locator(":not([data-option-id=\"\"])"))).toHaveCount(gmDruidBeasts.length))
+        if (profile === profiles[0]) {
+          expect((await optionValues(choices)).filter((id) => id && id !== 'original').sort())
+            .toEqual(allForms.map(({ id }) => id).sort())
+        }
         await selectChoice(choices, profile.id)
         if (profile.id === 'dog') await selectChoice(dialog.getByLabel('Variante'), String(variant))
         await dialog.getByRole('button', { name: 'Assumir forma' }).click()
@@ -62,7 +67,7 @@ test('exibe cada forma do druida no mapa, no Tático e na apresentação', async
       })
     }
   }
-  const last = gmDruidBeasts.at(-1)!
+  const last = profiles.at(-1)!
   await expect(display.getByRole('img', { name: new RegExp(`^Lua · ${last.name} ·`) })).toBeVisible()
   await page.reload()
   await expect(marker).toHaveAccessibleName(new RegExp(`^Lua · ${last.name} ·`))

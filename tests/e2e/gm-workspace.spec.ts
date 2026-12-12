@@ -491,7 +491,8 @@ test('registra XP na lista de protagonistas por sessão sem alterar a ficha', as
   await nameEncounter(page, 'Noite')
   await expect(total('Nilo')).toHaveText('1 XP')
   const sessionSelect = page.getByRole('combobox', { name: 'Sessão', exact: true })
-  const firstSession = await sessionSelect.inputValue()
+  const firstSession = await sessionSelect.getAttribute('data-choice-value') ?? ''
+  expect(firstSession).toMatch(/^\d+$/)
   await page.locator('.gm-toolbar').getByText('Sessões', { exact: true }).click()
   await page.getByRole('button', { name: 'Nova sessão', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'Nova Sessão' })

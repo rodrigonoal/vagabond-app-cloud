@@ -70,7 +70,7 @@ export function exportMagic(sheet: Character, english: boolean) {
         ...(english ? { kind: enKind && enKind.name, description: englishAlchemyItems[formula.id] } : {}),
         valor: money(formula.price, english),
         custoEmMateriaisCobre: 500,
-        requisito: english ? 'Equipped Alchemy Tools' : 'Ferramentas de alquimia equipadas',
+        requisito: english ? 'Carried Alchemy Tools' : 'Ferramentas de alquimia na carga',
         uso: formula.kind ? english ? enKind && enKind.description : alchemyItemUse[formula.kind] : undefined,
       }
     }),

@@ -1,5 +1,6 @@
 import { expectChoice, selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
+import { inspectCatalogEntry } from './catalog'
 import { buyer } from '../fixtures/purchases'
 import { enableGmAccount } from './account-navigation'
 import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
@@ -115,7 +116,7 @@ test('rola dados autenticados e mostra só o resultado mais recente sem alterar 
 test.describe('rolador no celular', () => {
   test.use({ viewport: { width: 320, height: 740 }, hasTouch: true, isMobile: true })
 
-  test('mostra o rolador só na ficha de jogo e centraliza o marcador Homebrew na edição', async ({ page }) => {
+  test('mostra o rolador só na ficha de jogo e identifica Homebrew nas regras da escolha', async ({ page }) => {
     await page.addInitScript((choices) => {
       if (!localStorage.getItem('vagabond-character-draft')) {
         localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
@@ -124,13 +125,10 @@ test.describe('rolador no celular', () => {
     await page.goto('/')
     const launcher = page.getByRole('button', { name: 'Rolador de dados' })
     await expect(launcher).toHaveCount(0)
-    const title = page.locator('#perk-initial summary .marked-title').filter({ hasText: 'Instinto Natural' })
-    await expect(title.getByRole('img', { name: 'Homebrew' })).toBeVisible()
-    const centerOffset = await title.evaluate((element) => {
-      const [text, icon] = Array.from(element.children, (child) => child.getBoundingClientRect())
-      return Math.abs(text.y + text.height / 2 - icon.y - icon.height / 2)
-    })
-    expect(centerOffset).toBeLessThan(1)
+    const perk = await inspectCatalogEntry(page, 'perk-initial', 'natural-instinct')
+    await expect(perk.getByRole('img', { name: 'Homebrew' })).toBeVisible()
+    await expect(perk.getByRole('heading', { name: 'Instinto Natural' })).toBeVisible()
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Jogar', exact: true }).tap()
     await launcher.tap()
     const panel = page.getByRole('dialog', { name: 'Rolar dados', exact: true })

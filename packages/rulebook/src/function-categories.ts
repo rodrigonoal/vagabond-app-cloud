@@ -1,6 +1,6 @@
 // Presentation and search tags shared by spells and alchemical items (Alpha 5 iconography matrix).
 // They never replace damage bases, item types or any mechanical metadata.
-export const functionCategories = [
+const functionCategories = [
   'destruction', 'control', 'protection', 'restoration', 'enhancement',
   'utility', 'transformation', 'influence', 'creation', 'mobility',
 ] as const

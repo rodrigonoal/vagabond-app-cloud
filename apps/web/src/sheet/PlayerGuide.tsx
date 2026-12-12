@@ -13,14 +13,14 @@ import { distanceText } from '@vagabond/domain/distance'
 import { useLanguage, useT } from './language'
 import { HelperText } from './HelperText'
 import { GuideStart } from './GuideStart'
-import { MechanicalParagraphs, MechanicalText } from './MechanicalText'
+import { GuideChapterHeading, GuideChapterIcon, GuideRuleText, guideChapterStyle } from './GuidePresentation'
 const guideSearch = (catalog: typeof playerGuide, english: boolean) => new Map(catalog.flatMap(({ title, topics }) => topics.map((topic) => {
   const headings = topic.paragraphs.flatMap((paragraph) => typeof paragraph === 'string' ? [] : [paragraph.heading])
   return [topic.id, distanceText([title, topic.title, topic.keywords, ...headings, ...topic.text].join(' '), english)]
 })))
 let searchIndex: { pt: ReturnType<typeof guideSearch>; en: ReturnType<typeof guideSearch> } | undefined
 
-export type GuideExtension = {
+type GuideExtension = {
   start: ReactNode
   categories: { id: string; title: string; count: number; body: ReactNode }[]
 }
@@ -64,8 +64,7 @@ export const PlayerGuide = memo(function PlayerGuide({ hidden, extend }: {
   const currentCategory = links.some(([id]) => id === activeCategory) ? activeCategory : links[0]?.[0]
   const categories = [
     ...results.map(({ id, title, topics }) => ({
-      id: `guia-${id}`, body: <>
-        <h2 id={`guia-${id}-heading`}>{title}</h2>
+      id: `guia-${id}`, title, body: <>
         <div className="guide-topics">
           {topics.map(({ id, title, paragraphs, pages }) => <details className="reference guide-topic" key={`${id}-${searching}`} open={searching}>
             <summary>{titleCase(title, english)}</summary>
@@ -74,14 +73,8 @@ export const PlayerGuide = memo(function PlayerGuide({ hidden, extend }: {
               {id === 'deslocar' && <BaseSpeeds />}
               {id === 'alvos' && <CombatRanges />}
               {id === 'entrega' && <SpellDeliveries />}
-              {(id === 'entrega' ? paragraphs.slice(deliveries.length) : paragraphs).map((paragraph, index) => (
-                typeof paragraph === 'string' ? <MechanicalParagraphs key={index} text={paragraph} />
-                  : <div className="guide-rule" key={index}>
-                    <h3>{titleCase(paragraph.heading, english)}</h3>
-                    <MechanicalParagraphs text={paragraph.text} />
-                    {paragraph.items && <ul>{paragraph.items.map((item) => <li key={item}><MechanicalText text={item} /></li>)}</ul>}
-                  </div>
-              ))}
+              {(id === 'entrega' ? paragraphs.slice(deliveries.length) : paragraphs).map((paragraph, index) =>
+                <GuideRuleText key={index} paragraph={paragraph} english={english} />)}
               <BookPages pages={pages} />
             </div>
           </details>)}
@@ -95,7 +88,7 @@ export const PlayerGuide = memo(function PlayerGuide({ hidden, extend }: {
     <div className="guide-grid">
       {links.length > 0 && <nav className="guide-index" aria-label={t('Categorias do guia', 'Guide categories')}>
         <p><List size={17} aria-hidden="true" /> {t('Categorias', 'Categories')}</p>
-        {links.map(([id, title]) => <a key={id} href={`#${id}`} aria-current={id === currentCategory ? 'location' : undefined}>{title}</a>)}
+        {links.map(([id, title]) => <a key={id} style={guideChapterStyle(id)} href={`#${id}`} aria-current={id === currentCategory ? 'location' : undefined}><GuideChapterIcon id={id} />{title}</a>)}
       </nav>}
       <div className="guide-reading">
         <div className="guide-tools">
@@ -113,7 +106,8 @@ export const PlayerGuide = memo(function PlayerGuide({ hidden, extend }: {
               <X size={18} aria-hidden="true" />
             </button></HelperText>}
           </div>
-          {links.length > 0 && <SectionJump label={t('Ir para categoria', 'Jump to category')} links={links} />}
+          {links.length > 0 && <SectionJump label={t('Ir para categoria', 'Jump to category')} links={links}
+            renderLink={(id, title) => <span className="guide-jump-option" style={guideChapterStyle(id)}><GuideChapterIcon id={id} />{title}</span>} />}
           <p className="guide-results" role="status">
             {searching && (count === 0 ? t('Nenhuma regra encontrada.', 'No rules found.')
               : `${count} ${count === 1 ? t('tópico encontrado', 'topic found') : t('tópicos encontrados', 'topics found')}`)}
@@ -130,8 +124,8 @@ export const PlayerGuide = memo(function PlayerGuide({ hidden, extend }: {
           ]} />
           {extra?.start}
         </>}
-        {categories.map(({ id, body }) => <section key={id} id={id} className="guide-category" aria-labelledby={`${id}-heading`}
-          onFocus={() => setActiveCategory(id)}>{body}</section>)}
+        {categories.map(({ id, title, body }) => <section key={id} id={id} className="guide-category" style={guideChapterStyle(id)} aria-labelledby={`${id}-heading`}
+          onFocus={() => setActiveCategory(id)}><GuideChapterHeading id={id} title={title} />{body}</section>)}
       </div>
     </div>
   </main>

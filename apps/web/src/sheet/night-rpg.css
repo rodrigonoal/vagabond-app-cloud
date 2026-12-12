@@ -1,4 +1,4 @@
-/* Night Owl RPG — development preview. Single source of truth per component family; see numbered sections.
+/* Sheet, reference and GM palettes.
    Permanent structure stays neutral; mechanics, resources and conditions carry colour. */
 [data-night-rpg] {
   --mech-rage: #ff7f8a;
@@ -91,6 +91,7 @@
 ).sheet-section > .section-heading h2 { color: var(--ink); }
 
 [data-night-rpg] .play-board {
+  #combate { --night-tone: var(--mech-rage); }
   #maleficio-jogo { --night-tone: var(--mech-hex); }
   #marca-do-cacador-jogo { --night-tone: var(--mech-mark); }
   #concentracao-jogo { --night-tone: var(--mech-focus); }
@@ -100,17 +101,36 @@
 }
 [data-night-rpg] .play-board .sheet-section[data-active-effect] {
   --play-effect-tone: var(--night-tone);
+  --play-effect-surface: color-mix(in srgb, var(--night-tone) 10%, var(--paper));
+  --play-effect-control: color-mix(in srgb, var(--night-tone) 15%, var(--paper));
+  --play-effect-hover: color-mix(in srgb, var(--night-tone) 20%, var(--paper));
+  --play-effect-border: color-mix(in srgb, var(--night-tone) 32%, var(--rule));
   border-color: color-mix(in srgb, var(--night-tone) 42%, var(--paper));
   background: color-mix(in srgb, var(--night-tone) 7%, var(--paper));
 
   > .section-heading {
     padding-block-end: calc(var(--play-section-inset) * .65);
     border-bottom-color: color-mix(in srgb, var(--night-tone) 40%, var(--paper));
-    background: color-mix(in srgb, var(--night-tone) 27%, var(--paper));
+    background: color-mix(in srgb, var(--night-tone) 22%, var(--paper));
   }
   > .section-heading h2 { color: color-mix(in srgb, var(--night-tone) var(--tone-title-strength), var(--tone-lift)); }
   > .section-heading h2 > svg { color: var(--night-tone); }
   > .section-heading .icon-action { color: var(--ink); }
+  :is(.catalog-chooser-trigger, .play-calculator-button, .choice-control) {
+    background: var(--play-effect-control);
+    border-color: var(--play-effect-border);
+    color: var(--ink);
+  }
+  :is(.catalog-chooser-trigger, .play-calculator-button):hover:not(:disabled) {
+    background: var(--play-effect-hover);
+    border-color: var(--night-tone);
+  }
+  .text-blocks > details {
+    background: var(--play-effect-control);
+    border-color: var(--play-effect-border);
+    &[open] { background: var(--play-effect-surface); }
+    > summary:hover { background: var(--play-effect-hover); }
+  }
   .play-effect-target {
     border-inline-start-color: var(--night-tone);
     background: color-mix(in srgb, var(--night-tone) 11%, var(--paper));
@@ -229,12 +249,12 @@
   .play-mark-button { --play-action-tone: var(--mech-mark); }
   .play-focus-button { --play-action-tone: var(--mech-focus); }
   .play-craft-button { --play-action-tone: var(--mech-craft); }
-  .play-imbue-button { --play-action-tone: var(--mech-magic); }
+  :is(.play-imbue-button, .play-ritual-button) { --play-action-tone: var(--mech-magic); }
   .play-virtuoso-button { --play-action-tone: var(--mech-virtuoso); }
   .play-breath-button:not([data-tone]) { --play-action-tone: var(--mech-draconic); }
 }
 [data-night-rpg] .play-board :is(.play-rage-button, .play-grab-button, .play-hex-button, .play-mark-button, .play-focus-button,
-  .play-craft-button, .play-imbue-button, .play-virtuoso-button, .play-breath-button) {
+  .play-craft-button, .play-imbue-button, .play-ritual-button, .play-virtuoso-button, .play-breath-button) {
   &:not([data-active='true'], :disabled) {
     color: color-mix(in srgb, var(--play-action-tone) 80%, var(--ink));
     background: color-mix(in srgb, var(--play-action-tone) 12%, var(--paper));
@@ -324,7 +344,7 @@
   row-gap: .1rem;
 
   > strong { grid-column: 1; }
-  > .rule-markers, > .class-indicators { grid-column: 2; justify-self: start; gap: .4rem; }
+  > .rule-markers { grid-column: 2; justify-self: start; gap: .4rem; }
   > small { grid-column: 1 / -1; color: var(--secondary); }
 }
 [data-night-rpg] .catalog-option .reference-marker svg { width: 16px; height: 16px; }
@@ -449,12 +469,40 @@
   background: color-mix(in srgb, var(--modifier-tone) 8%, var(--paper));
   line-height: 1.35;
 }
+[data-night-rpg] .play-attack-modifier[data-tone='mark'] { --modifier-tone: var(--mech-mark); }
+[data-night-rpg] .play-attack-modifier[data-tone='sneak'] { --modifier-tone: var(--save-reflex); }
+[data-night-rpg] .play-attack-modifier[data-tone='deadeye'] { --modifier-tone: var(--c-awareness); }
+[data-night-rpg] .play-attack-deadeye {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: .35rem;
+  button.icon-action {
+    min-block-size: 1.75rem;
+    min-inline-size: 1.75rem;
+    border: 1px solid color-mix(in srgb, var(--modifier-tone) 45%, var(--paper));
+    border-radius: .28rem;
+    background: var(--paper);
+    color: var(--modifier-tone);
+    font-size: 1.05rem;
+    &:hover:not(:disabled) { background: color-mix(in srgb, var(--modifier-tone) 17%, var(--paper)); }
+    &:disabled { cursor: default; opacity: .48; }
+  }
+}
+[data-night-rpg] .play-attack-deadeye-reset { justify-self: end; }
+[data-night-rpg] .play-attack-deadeye-controls { display: inline-flex; align-items: center; gap: .12rem; }
+[data-night-rpg] .play-attack-deadeye output {
+  min-inline-size: 2rem;
+  color: var(--modifier-tone);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
 [data-night-rpg] .play-attack-modifier-lead { color: var(--ink); }
 [data-night-rpg] .play-attack-modifier-lead > svg { margin-inline-end: .3rem; vertical-align: -.12rem; color: var(--modifier-tone); }
 [data-night-rpg] .play-attack-modifier-lead > strong { color: color-mix(in srgb, var(--modifier-tone) 70%, var(--ink)); }
 [data-night-rpg] .play-attack-modifier-rule { color: var(--secondary); }
 /* Inline effect tags share one anatomy; each takes its mechanic's tone. */
-[data-night-rpg] :is(.play-attack-sneak, .play-attack-imbue) {
+[data-night-rpg] :is(.play-attack-sneak, .play-attack-imbue, .play-attack-mark) {
   padding: 0 .35rem;
   border-radius: .2rem;
   color: color-mix(in srgb, var(--tag-tone) 78%, var(--ink));
@@ -462,8 +510,9 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-[data-night-rpg] .play-attack-sneak { --tag-tone: var(--mech-rage); }
+[data-night-rpg] .play-attack-sneak { --tag-tone: var(--save-reflex); }
 [data-night-rpg] .play-attack-imbue { --tag-tone: var(--mech-magic); }
+[data-night-rpg] .play-attack-mark { --tag-tone: var(--mech-mark); }
 [data-night-rpg] button.play-attack-sneak {
   border: 1px solid color-mix(in srgb, var(--tag-tone) 35%, transparent);
   &:hover { background: color-mix(in srgb, var(--tag-tone) 22%, var(--paper)); }
@@ -650,50 +699,6 @@
 }
 [data-night-rpg] .attribute-budget > [data-used] { border-color: transparent; background: transparent; color: color-mix(in srgb, var(--muted) 60%, transparent); text-decoration: line-through; }
 
-[data-night-rpg] .guide-page {
-  .guide-index { background: var(--paper); border-color: var(--rule); }
-  .guide-index p { color: var(--guide-accent); letter-spacing: .02em; }
-  .guide-index a { color: var(--secondary); border-inline-start-width: 3px; }
-  .guide-index a:is(:hover, :focus-visible) { color: var(--ink); background: var(--hover); border-color: var(--border); }
-  .guide-index a[aria-current] { color: var(--ink); background: color-mix(in srgb, var(--guide-accent) 14%, var(--paper)); border-color: var(--guide-accent); }
-  .guide-start {
-    background: color-mix(in srgb, var(--guide-accent) 7%, var(--paper));
-    border-color: color-mix(in srgb, var(--guide-accent) 32%, var(--paper));
-    border-inline-start: 3px solid var(--guide-accent);
-  }
-  .guide-start a { color: color-mix(in srgb, var(--guide-accent) 70%, var(--ink)); }
-  .guide-start p { color: var(--secondary); }
-  .guide-category h2 { color: var(--ink); padding-bottom: .3rem; border-bottom: 1px solid var(--rule); }
-  .guide-category:target h2 { color: var(--guide-accent); }
-  .guide-topics { background: var(--paper); border-color: var(--rule); overflow: hidden; }
-  .guide-topic > summary { font-family: var(--serif); font-size: 1.18rem; font-weight: 600; color: var(--ink); }
-  .guide-topic > summary:is(:hover, :focus-visible) { color: var(--ink); background: var(--hover); }
-  .guide-topic[open] { background: var(--recess); }
-  .guide-topic[open] > summary { color: var(--ink); background: color-mix(in srgb, var(--guide-accent) 10%, var(--paper)); box-shadow: inset 3px 0 var(--guide-accent); }
-  .guide-text { color: var(--ink); line-height: 1.62; }
-  .guide-text > :is(p, .guide-rule) { max-width: 70ch; }
-  .guide-rule h3 { color: color-mix(in srgb, var(--guide-accent) 72%, var(--ink)); font-size: .82rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-  .guide-text strong { color: var(--ink); }
-  .guide-table thead { background: color-mix(in srgb, var(--guide-accent) 12%, var(--paper)); color: var(--ink); }
-  .guide-results { color: var(--secondary); }
-}
-
-[data-night-rpg] .spell-calculator-pool {
-  padding: .45rem .65rem;
-  border-radius: .3rem;
-  background: color-mix(in srgb, var(--mech-focus) 10%, var(--recess));
-  border: 1px solid color-mix(in srgb, var(--mech-focus) 28%, var(--rule));
-  strong { color: var(--res-mana); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
-}
-[data-night-rpg] .spell-calculator-cost {
-  padding: .5rem .7rem;
-  border-radius: .3rem;
-  background: var(--recess);
-  border: 1px solid color-mix(in srgb, var(--mech-focus) 35%, var(--rule));
-  :is(dd, strong) { color: var(--ink); font-variant-numeric: tabular-nums; }
-}
-[data-night-rpg] .calculator-spell-description { background: transparent; border-color: color-mix(in srgb, var(--rule) 80%, var(--paper)); }
-[data-night-rpg] .calculator-spell-description > summary { color: var(--secondary); font-weight: 650; }
 
 /* Resistances: a restrained semantic foreground on the label and icon; the number stays neutral and readable. */
 [data-night-rpg] :is(.save-grid, .gm-inspector-facts) {
@@ -808,7 +813,7 @@
   --c-fatigue: #C5AD92;
 }
 [data-night-rpg][data-color-mode='light'] {
-  --c-might: #A72E3A;
+  --c-might: #9F2935;
   --c-dexterity: #495D77;
   --c-awareness: #1C655E;
   --c-presence: #8D4074;

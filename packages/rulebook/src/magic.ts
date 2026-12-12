@@ -110,7 +110,7 @@ export const spells: Spell[] = [
 		"Água",
 		93,
 		null,
-		"Crie ou destrua água. Encha de água ou esvazie o espaço da Entrega. Se um Ser ocupar a área, faça um Teste de Conjuração. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços. O livro diz que você escolhe se a água permanece ou seca ao fim do efeito, mas também afirma que toda água criada permanece. Combine com a mesa qual cláusula usar.",
+		"Crie ou destrua água. Encha de água ou esvazie o espaço da Entrega. Se um Ser ocupar a área, faça um Teste de Conjuração. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços. A água criada permanece permanentemente, a menos que você escolha secá-la ao fim do efeito.",
 		{
 			upcast: "Por ponto de Mana gasto, aumente em uma categoria o tamanho de alvo elegível ou em 5 pés a distância do empurrão.",
 		},
@@ -923,7 +923,7 @@ export const alchemyUseRules = [
 export const alchemyRules = [
 	...alchemyUseRules,
 	'Normalmente, fabricar custa materiais no valor de pelo menos metade do valor do Item e exige ferramentas ou ambiente adequado. Valor que você pode fabricar por Jornada, pela dificuldade de Ofício: 18–17: 1 prata, 16–15: 20 pratas, 14–13: 50 pratas, 12–11: 2 ouros e 50 pratas, 10–9: 5 ouros, 8–7: 7 ouros e 50 pratas, 6: 10 ouros. Você pode repartir o trabalho em Jornadas que não precisam ser consecutivas ou fazer vários Itens na mesma Jornada até o limite total de valor.',
-	`Alquimia de nível 1 ensina 4 fórmulas diferentes com valor de até 50 pratas cada. Para fabricar uma fórmula conhecida, bastam 5 pratas de materiais e ferramentas de alquimia equipadas. ${titleCase(classFeatureTitles.catalyze)} permite fabricar Itens alquímicos com a Ação Usar. Fabricar com uma Ação não conta como gastar uma Jornada na atividade.`,
+	`Alquimia ensina 4 fórmulas diferentes no nível 1 e mais uma a cada 3 níveis. O valor máximo é de 50 pratas por nível do personagem. Para fabricar uma fórmula conhecida, bastam 5 pratas de materiais e ferramentas de alquimia na carga. ${titleCase(classFeatureTitles.catalyze)} permite fabricar Itens alquímicos com a Ação Usar. Fabricar com uma Ação não conta como gastar uma Jornada na atividade.`,
 ];
 
 export const alchemyItems: AlchemyItem[] = [

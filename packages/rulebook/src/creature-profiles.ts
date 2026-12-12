@@ -3,7 +3,7 @@ import type { Beast } from './beasts'
 import summonProfiles from './summon-profiles.json' with { type: 'json' }
 
 export type CreatureUse = 'summon' | 'familiar' | 'companion' | 'druid' | 'polymorph' | 'raise'
-export type CreatureStats = {
+type CreatureStats = {
   Speed?: string; Senses?: string; Armor?: string; Immune?: string; Weak?: string; 'Status Immunities'?: string
 }
 

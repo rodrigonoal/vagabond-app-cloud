@@ -4,16 +4,16 @@ import type { PerkDecision, Skill, Stat } from './choices'
 import { isFeatureRevision } from './feature-revision'
 import type { FeatureRevision } from './feature-revision'
 
-export const xpPaces = ['quick', 'normal', 'epic', 'saga'] as const
-export type XpPace = typeof xpPaces[number]
-export type LevelingMethod = XpPace | 'custom' | 'destiny'
+const xpPaces = ['quick', 'normal', 'epic', 'saga'] as const
+type XpPace = typeof xpPaces[number]
+type LevelingMethod = XpPace | 'custom' | 'destiny'
 
-export const destinyMilestones = 9
+const destinyMilestones = 9
 export const supportedLevel = 10
 export const jesterPaths = ['virtuoso', 'sneak-attack'] as const
 export type JesterPath = typeof jesterPaths[number]
 export const jesterFinales = ['climax', 'lethal-weapon'] as const
-export type JesterFinale = typeof jesterFinales[number]
+type JesterFinale = typeof jesterFinales[number]
 
 export type LevelChoices = {
   stat?: Stat
@@ -44,7 +44,7 @@ export function resizeCreationProgress(progress: ProgressState, level: number): 
   }
 }
 
-export type ProgressAction = { type: 'method'; method?: LevelingMethod }
+type ProgressAction = { type: 'method'; method?: LevelingMethod }
   | { type: 'xp'; total: number }
   | { type: 'target'; total?: number }
   | { type: 'milestones'; total: number }
@@ -92,7 +92,7 @@ export function advanceCost(state: ProgressState, nextLevel: number) {
   return positive(cost) && state.xp >= cost ? cost : null
 }
 
-export function spentMilestones(state: ProgressState) {
+function spentMilestones(state: ProgressState) {
   return (state.advances ?? []).filter(({ method }) => method === 'destiny').length
 }
 
