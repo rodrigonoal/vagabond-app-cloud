@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
 import { gmFootprintCenter, gmFormatMovement, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
@@ -33,14 +34,14 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
   return <GmInspectorSection className="gm-movement-panel" open={manage || !!measurement}
     title={manage ? t('Ajustes de movimento', 'Movement overrides') : t('Movimento', 'Movement')}
     meta={!manage ? [speed, chosen && speedsLabel[chosen]].filter(Boolean).join(' · ') : undefined}>
-      {!manage && modes.length > 0 && <label className="field">{t('Tipo de movimento', 'Movement type')}
-        <select value={chosen} disabled={!token || prone} onChange={(event) => {
-          const movementMode = event.currentTarget.value as GmMovementMode
+      {!manage && modes.length > 0 && <ChoiceField className="field" label={t('Tipo de movimento', 'Movement type')}>
+        <Selection value={chosen} disabled={!token || prone} onChange={(selectedValue) => {
+          const movementMode = selectedValue as GmMovementMode
           patch((marker) => ({ ...marker, movementMode }))
         }}>
-          {modes.map((mode) => <option key={mode} value={mode}>{speedsLabel[mode]} · {distance(speeds[mode]!)}</option>)}
-        </select>
-      </label>}
+          {modes.map((mode) => <ChoiceOption key={mode} value={mode}>{speedsLabel[mode]} · {distance(speeds[mode]!)}</ChoiceOption>)}
+        </Selection>
+      </ChoiceField>}
       {!manage && prone && <small>{t('Caído: rastejar custa o dobro de Velocidade.', 'Prone: crawling costs twice the Speed.')}{' '}
         {t('Custo para levantar', 'Cost to stand')} · {distance(movement.standCost)}</small>}
       {!manage && movement.fatigueBlocksRush && <small>{t('A Fadiga impede Correr.', 'Fatigue prevents Rush.')}</small>}
@@ -72,9 +73,9 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
               return { ...marker, speeds }
             })
           }}>
-            <label className="field">{t('Deslocamento', 'Movement mode')}<select name="mode">
-              {gmMovementModes.map((mode) => <option key={mode} value={mode}>{speedsLabel[mode]}</option>)}
-            </select></label>
+            <ChoiceField className="field" label={t('Deslocamento', 'Movement mode')}><Selection name="mode">
+              {gmMovementModes.map((mode) => <ChoiceOption key={mode} value={mode}>{speedsLabel[mode]}</ChoiceOption>)}
+            </Selection></ChoiceField>
             <label className="field">{t('Velocidade em metros', 'Speed in feet')}
               <input name="speed" type="number" min="0" max={gmLimits.number / unit} step="any"
                 placeholder={t('Vazio para usar a ficha ou o perfil', 'Empty to use sheet or profile')} />
@@ -90,11 +91,11 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
           {t('Restante', 'Remaining')} · {distance(Math.max(0, remaining ?? 0))}</output>
         {((remaining ?? 0) < 0 || movement.unable && tracker.spent > 0) &&
           <small className="warning" role="status">{t('Limite de movimento excedido.', 'Movement limit exceeded.')}</small>}
-        {manage && <label className="field">{t('Classificar movimento no mapa', 'Classify map movement')}
-          <select value={tracker.displacement} onChange={(event) => track({ displacement: event.currentTarget.value as GmMovementLog['displacement'] })}>
-            {gmDisplacements.map((kind) => <option key={kind} value={kind}>{displacement[kind]}</option>)}
-          </select>
-        </label>}
+        {manage && <ChoiceField className="field" label={t('Classificar movimento no mapa', 'Classify map movement')}>
+          <Selection value={tracker.displacement} onChange={(selectedValue) => track({ displacement: selectedValue as GmMovementLog['displacement'] })}>
+            {gmDisplacements.map((kind) => <ChoiceOption key={kind} value={kind}>{displacement[kind]}</ChoiceOption>)}
+          </Selection>
+        </ChoiceField>}
         {manage && dazed && <label><input type="checkbox" checked={!!tracker.dazedAction} onChange={(event) => track({ dazedAction: event.currentTarget.checked })} />
           {' '}{t('Ação de movimento declarada', 'Movement Action declared')}</label>}
         {manage && <GmInspectorSection title={t('Corrigir trajeto e orçamento', 'Correct path and allowance')}>

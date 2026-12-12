@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import { PawPrint } from 'lucide-react'
 import { creatureVariants } from '@vagabond/rulebook/gm-creatures'
@@ -68,17 +69,17 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
         if (applied) setDialog(false)
         else setError(true)
       }}>
-        <label className="field">{t('Forma da fera', 'Beast form')}<select value={profileId} onChange={(event) => {
-          setProfileId(event.currentTarget.value)
+        <ChoiceField className="field" label={t('Forma da fera', 'Beast form')}><Selection searchable value={profileId} onChange={(selectedValue) => {
+          setProfileId(selectedValue)
           setVariant(0)
           setError(false)
         }} required>
-          <option value="">{t('Escolha uma fera', 'Choose a Beast')}</option>
-          {shape && <option value="original">{t('Forma original', 'Original form')}</option>}
-          {catalog.map((profile) => <option key={profile.id} value={profile.id}>
+          <ChoiceOption value="">{t('Escolha uma fera', 'Choose a Beast')}</ChoiceOption>
+          {shape && <ChoiceOption value="original">{t('Forma original', 'Original form')}</ChoiceOption>}
+          {catalog.map((profile) => <ChoiceOption key={profile.id} value={profile.id}>
             {t(profile.name, profile.original)} · {profile.hd} {t('DV', 'HD')}
-          </option>)}
-        </select></label>
+          </ChoiceOption>)}
+        </Selection></ChoiceField>
         <small className="quiet">{t(`Até ${maxBeastHitDice(level) + (force ? 0 : upcast)} DV no nível ${level}.`, `Up to ${maxBeastHitDice(level) + (force ? 0 : upcast)} HD at level ${level}.`)}</small>
         {!force && !original && <label className="field">{t('Mana gasta na Amplificação', 'Mana spent on Upcast')}
           <input type="number" min={0} step={1} value={upcast} onChange={(event) => {
@@ -86,11 +87,11 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
             if (Number.isSafeInteger(amount) && amount >= 0) setUpcast(amount)
           }} />
         </label>}
-        {variants.length > 1 && <label className="field">{t('Variante', 'Variant')}
-          <select value={variant} onChange={(event) => setVariant(Number(event.currentTarget.value))}>
-            {variants.map(({ size }, index) => <option key={size} value={index}>{beastSize(size, english)}</option>)}
-          </select>
-        </label>}
+        {variants.length > 1 && <ChoiceField className="field" label={t('Variante', 'Variant')}>
+          <Selection value={variant} onChange={(selectedValue) => setVariant(Number(selectedValue))}>
+            {variants.map(({ size }, index) => <ChoiceOption key={size} value={index}>{beastSize(size, english)}</ChoiceOption>)}
+          </Selection>
+        </ChoiceField>}
         {!original && <label><input type="checkbox" name="own-actions" defaultChecked={form?.ownActions} />
           {t('Manter as Ações e os feitiços compatíveis com a forma', 'Keep Actions and spells compatible with the form')}</label>}
         {!original && features.beastMode && !force && <label><input type="checkbox" name="continual" defaultChecked={form?.continual} />

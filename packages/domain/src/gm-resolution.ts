@@ -1,3 +1,4 @@
+import { gmSpellDamageType } from './gm-hero-combat'
 import { statusRules } from '@vagabond/rulebook/status'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import type { GmSave, GmTacticalAction } from './gm-action-range'
@@ -118,14 +119,14 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
       : difficulty != null && score !== undefined ? score >= difficulty ? 'pass' : 'fail' : undefined)
   const half = !guard && rules.half && (outcome === 'pass' || outcome === 'critical' && !rules.avoidOnCrit)
   const due = !!outcome && (guard || outcome === 'fail' || half)
-  const damageType = draft.damageType ?? rules.damageType
+  const damageType = draft.damageType ?? rules.damageType ?? gmSpellDamageType(draft.damageSpell)
   const druidDefense = hero && gmDruidDamageDefense(hero, target.form, damageType, !!draft.relicDamage)
   const ancestry = target.form ? undefined : hero?.combat
   const ancestryImmune = !!damageType && !!ancestry?.damageImmunities?.includes(damageType)
   const ancestryHalf = !!damageType && ancestry?.halfDamageType === damageType
   const inherited = ancestry?.damageReduction
-  const ancestryReduction = inherited && (inherited.spellId ? inherited.spellId === draft.damageSpell
-    : inherited.type === damageType) ? inherited.amount : 0
+  const inheritedType = inherited?.type ?? gmSpellDamageType(inherited?.spellId)
+  const ancestryReduction = inherited && damageType && inheritedType === damageType ? inherited.amount : 0
   const damageDefense = druidDefense && { ...druidDefense, immune: druidDefense.immune || ancestryImmune,
     reduction: druidDefense.reduction + ancestryReduction }
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
@@ -141,7 +142,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const selected = draft.condition === 'none' ? undefined : draft.condition ?? inferred
   const immunity = selected && gmRecipientImmune(target, selected)
   return { difficulty, score, outcome, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
-    immunity, hints, rules, damageDefense, druidReduction: druidDefense?.reduction, ancestryReduction, ancestryHalf, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
+    immunity, hints, rules, damageType, damageDefense, druidReduction: druidDefense?.reduction, ancestryReduction, ancestryHalf, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
       && !!rules.secondary && draft.secondary === undefined && draft.condition === undefined }
 }
 

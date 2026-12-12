@@ -9,7 +9,6 @@ import { englishPeopleNames } from '@vagabond/rulebook/character-names'
 import { englishCoreRules, englishSkillDescriptions, englishElements, englishSkills, englishStats, englishDamageBases, englishTypes } from '@vagabond/rulebook/locale'
 import { statusRules } from '@vagabond/rulebook/status'
 import { coreRules, deriveCharacter } from '@vagabond/domain/character'
-import { spellById } from '@vagabond/domain/abilities'
 import { concentrationEntry } from '@vagabond/domain/concentration'
 import { attackCrit } from '@vagabond/domain/gear'
 import { beingTypes, money, skills, stats } from '@vagabond/domain/choices'
@@ -103,7 +102,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     ? [english ? 'Half damage from ' + englishElements[state.resistance] + '.' : 'Metade do dano de ' + sheet.resistance.toLocaleLowerCase('pt-BR') + '.'] : []
   const reduction = sheet.damageReduction
   if (reduction) {
-    const source = reduction.damage ? damageName(reduction.damage) : shownName(spellById.get(reduction.spellId))
+    const source = damageName(reduction.damage)
     resistanceNotes.push(english ? 'Reduce damage from ' + source + ' by ' + reduction.amount + '.'
       : 'Reduza em ' + reduction.amount + ' o dano de ' + source + '.')
   }

@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowDown, ArrowUp, Clock3, Minus, PencilLine, Plus } from 'lucide-react'
@@ -104,9 +105,9 @@ export function GmClocks({ clocks, general, encounter = [], edit }: {
         <button className="button" type="submit" form={formId}>{t('Salvar', 'Save')}</button></>}>
       <form className="gm-form" id={formId} onSubmit={submit}>
         <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={gmLimits.name} defaultValue={current?.name} /></label>
-        {!current && <label className="field">{t('Escopo', 'Scope')}<select name="scope" defaultValue={dialog.scope}>
-          {scopes.map((scope) => <option key={scope} value={scope} disabled={groups[scope].length >= gmLimits.clocks}>{labels[scope]}</option>)}
-        </select></label>}
+        {!current && <ChoiceField className="field" label={t('Escopo', 'Scope')}><Selection name="scope" defaultValue={dialog.scope}>
+          {scopes.map((scope) => <ChoiceOption key={scope} value={scope} disabled={groups[scope].length >= gmLimits.clocks}>{labels[scope]}</ChoiceOption>)}
+        </Selection></ChoiceField>}
         <label className="field">{t('Segmentos', 'Segments')}<input name="segments" required type="number" min="1"
           max={gmLimits.segments} defaultValue={current?.segments ?? 6} /></label>
         <label className="check-field"><input name="public" type="checkbox" defaultChecked={current?.public} />

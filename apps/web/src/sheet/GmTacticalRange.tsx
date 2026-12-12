@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { formatGridDistance } from '@vagabond/domain/distance'
 import { gmActionDistance, gmSpellDeliveries } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
@@ -46,16 +47,16 @@ export function GmTacticalRange({ actions, action, actor, targets, nameOf, deliv
   </div>
   return <div className="gm-action-range" data-locked={locked || undefined}>
       {locked && action ? <strong>{action.names[lang]}</strong> :
-      <label className="field">{t('Ação para consultar', 'Action to inspect')}<select value={action?.id ?? ''}
-        onChange={(event) => selectAction(event.currentTarget.value)}>
-        <option value="">{t('Escolha uma Ação', 'Choose an Action')}</option>
-        {actions.map(({ id, names }) => <option key={id} value={id}>{names[lang]}</option>)}
-      </select></label>}
-      {action?.id.startsWith('spell-') && <label className="field">{t('Método de entrega', 'Delivery method')}
-        <select value={delivery} onChange={(event) => selectDelivery(event.currentTarget.value as DeliveryId)}>
-          {deliveryIds.map((id) => <option key={id} value={id}>{english ? id[0].toUpperCase() + id.slice(1) : gmSpellDeliveries.find((row) => row.id === id)?.name}</option>)}
-        </select>
-      </label>}
+      <ChoiceField className="field" label={t('Ação para consultar', 'Action to inspect')}><Selection value={action?.id ?? ''}
+        onChange={(selectedValue) => selectAction(selectedValue)}>
+        <ChoiceOption value="">{t('Escolha uma Ação', 'Choose an Action')}</ChoiceOption>
+        {actions.map(({ id, names }) => <ChoiceOption key={id} value={id}>{names[lang]}</ChoiceOption>)}
+      </Selection></ChoiceField>}
+      {action?.id.startsWith('spell-') && <ChoiceField className="field" label={t('Método de entrega', 'Delivery method')}>
+        <Selection value={delivery} onChange={(selectedValue) => selectDelivery(selectedValue as DeliveryId)}>
+          {deliveryIds.map((id) => <ChoiceOption key={id} value={id}>{english ? id[0].toUpperCase() + id.slice(1) : gmSpellDeliveries.find((row) => row.id === id)?.name}</ChoiceOption>)}
+        </Selection>
+      </ChoiceField>}
       {!locked && facts}
       {(locked && facts || action?.detail?.[lang] || action?.notes?.length || (action && affecting.length > 0) || actor && range && !blocked) &&
       <GmInspectorSection title={t('Regras e alcance atual', 'Rules and current range')}>

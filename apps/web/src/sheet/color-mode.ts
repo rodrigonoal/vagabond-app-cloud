@@ -6,15 +6,14 @@ let memory: ColorMode | undefined
 
 function colorMode(): ColorMode {
   if (memory) return memory
-  const defaultMode = document.documentElement.dataset.odysseyDefault ? 'dark' : 'light'
   try {
     const saved = localStorage.getItem(colorModeKey) ?? localStorage.getItem(legacyGmColorModeKey)
-    return saved === null ? defaultMode : saved === 'dark' ? 'dark' : 'light'
-  } catch { return defaultMode }
+    return saved === 'dark' ? 'dark' : 'light'
+  } catch { return 'light' }
 }
 
-export function toggleColorMode() {
-  const mode = colorMode() === 'dark' ? 'light' : 'dark'
+export function setColorMode(mode: ColorMode) {
+  if (mode === colorMode()) return
   try { localStorage.setItem(colorModeKey, mode); memory = undefined }
   catch (error) {
     memory = mode

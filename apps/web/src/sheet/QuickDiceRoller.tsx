@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import { ArrowDown, ArrowUp, Dice5, Dices, Flame, Minus, Plus, RotateCcw, X } from 'lucide-react'
@@ -149,24 +150,24 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
                   onClick={() => changeDie(sides, { count: count + 1, explosion, edge })}><Plus size={15} aria-hidden="true" /></button>
               </div>
               {explosion && editingRange === sides && <div className="quick-dice-range">
-                <label>{t('Explode de', 'Explodes from')}
-                  <select value={explosion.from} aria-label={t(`d${sides} explode de`, `d${sides} explodes from`)}
-                    onChange={(event) => {
-                      const from = Number(event.currentTarget.value)
+                <ChoiceField label={t('Explode de', 'Explodes from')}>
+                  <Selection value={explosion.from} aria-label={t(`d${sides} explode de`, `d${sides} explodes from`)}
+                    onChange={(selectedValue) => {
+                      const from = Number(selectedValue)
                       changeDie(sides, { count, edge, explosion: { from, to: Math.max(from, explosion.to) } })
                     }}>
-                    {Array.from({ length: sides }, (_, index) => <option key={index + 1}>{index + 1}</option>)}
-                  </select>
-                </label>
-                <label>{t('até', 'to')}
-                  <select value={explosion.to} aria-label={t(`d${sides} explode até`, `d${sides} explodes to`)}
-                    onChange={(event) => {
-                      const to = Number(event.currentTarget.value)
+                    {Array.from({ length: sides }, (_, index) => <ChoiceOption key={index + 1}>{index + 1}</ChoiceOption>)}
+                  </Selection>
+                </ChoiceField>
+                <ChoiceField label={t('até', 'to')}>
+                  <Selection value={explosion.to} aria-label={t(`d${sides} explode até`, `d${sides} explodes to`)}
+                    onChange={(selectedValue) => {
+                      const to = Number(selectedValue)
                       changeDie(sides, { count, edge, explosion: { from: Math.min(to, explosion.from), to } })
                     }}>
-                    {Array.from({ length: sides }, (_, index) => <option key={index + 1}>{index + 1}</option>)}
-                  </select>
-                </label>
+                    {Array.from({ length: sides }, (_, index) => <ChoiceOption key={index + 1}>{index + 1}</ChoiceOption>)}
+                  </Selection>
+                </ChoiceField>
               </div>}
             </div>)}
             {d20 && <div className="quick-dice-edge" role="group" aria-label={t('Vantagem ou Desvantagem no d20', 'Favor or Hinder on the d20')}>
@@ -191,12 +192,14 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
         </footer>
   </>
   if (embedded) return <div className="quick-dice-embedded">{controls}</div>
-  return <ClickAwayListener onClickAway={() => setOpen(false)}>
+  return <ClickAwayListener mouseEvent="onMouseDown" onClickAway={() => setOpen(false)}>
     <div className="quick-dice" onKeyDown={(event) => {
       if (!open || event.key !== 'Escape') return
       event.stopPropagation()
       close()
     }} onBlur={(event) => {
+      // The dice settings belong to this panel even when their listbox is portalled.
+      if (event.relatedTarget?.closest('.choice-popup, .MuiPopover-root:has(.choice-popup)')) return
       if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
     }}>
       <button ref={launcher} type="button" className="quick-dice-launcher" aria-label={t('Rolador de dados', 'Dice roller')}

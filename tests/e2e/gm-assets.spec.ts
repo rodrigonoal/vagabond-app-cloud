@@ -1,3 +1,4 @@
+import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
@@ -116,7 +117,7 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
     await dialog(clean).getByLabel('Arquivo JSON da mesa').setInputFiles({ name: 'mesa.json', mimeType: 'application/json', buffer: file })
     await action(clean, 'Substituir mesa').click()
     await expect(clean.locator('.gm-grid img')).toBeVisible()
-    await clean.getByRole('combobox', { name: 'Encontro', exact: true }).selectOption({ label: 'Sala 5' })
+    await selectChoice(clean.getByRole('combobox', { name: 'Encontro', exact: true }), { label: 'Sala 5' })
     await expect(clean.locator('.gm-grid')).toHaveAttribute('data-grid-hidden', 'true')
     await expect(clean.locator('.gm-grid img')).toHaveAttribute('style', /\* 16\.44/)
     await action(clean, 'Imagem de fundo').click()
@@ -127,7 +128,7 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
     await closeSessionTools(clean)
 
     const encounters = clean.getByRole('combobox', { name: 'Encontro', exact: true })
-    await encounters.selectOption({ label: 'Sala 1' })
+    await selectChoice(encounters, { label: 'Sala 1' })
     await action(clean, 'Imagem de fundo').click()
     await action(clean, 'Remover imagem').click()
     await action(clean, 'Aplicar remoção').click()
@@ -140,7 +141,7 @@ test('mantém cinco mapas em IndexedDB, reutiliza por referência e restaura cal
     await expect(dialog(clean).getByText('Nenhum mapa encontrado.')).toBeVisible()
     await action(clean, 'Cancelar').click()
     await clean.reload()
-    await encounters.selectOption({ label: 'Sala 2' })
+    await selectChoice(encounters, { label: 'Sala 2' })
     await expect(clean.locator('.gm-grid img')).toBeVisible()
   } finally { await context.close() }
 })

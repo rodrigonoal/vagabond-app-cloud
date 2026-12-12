@@ -1,3 +1,5 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
+import type { SelectionFocus } from './Selection'
 import type { Ref } from 'react'
 import { gmActionConsequences, gmCombatValue, gmIsAttack, gmMatchingRecipient, gmRecipientKey, gmResistanceHints, gmResolutionPreview } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
@@ -12,15 +14,14 @@ import { weaponProperties } from '@vagabond/rulebook/gear'
 import { weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { openQuickDice } from './QuickDiceRoller'
 import { MechanicalText } from './MechanicalText'
-import { spellById } from '@vagabond/domain/abilities'
-import { displayName, useLanguage, useT } from './language'
+import { useLanguage, useT } from './language'
 
 export function GmTacticalResolution({ enemy, actions, recipients, update, confirm, markActed, acted, flanked, targetRef, picking, pickTarget, chooseTarget, outsideRange }: {
   enemy: GmEnemy; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
   update: (apply: (draft?: GmResolutionDraft) => GmResolutionDraft | undefined) => void
   confirm: (draft: GmResolutionDraft, action: GmTacticalAction) => void; markActed: () => void; acted: boolean
   flanked: (target: GmToken) => boolean
-  targetRef?: Ref<HTMLSelectElement>; picking: boolean; pickTarget: () => void
+  targetRef?: Ref<SelectionFocus>; picking: boolean; pickTarget: () => void
   chooseTarget: (target?: GmResolutionRecipient) => void
   outsideRange: boolean
 }) {
@@ -39,9 +40,8 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const rules = gmActionConsequences(pendingAction)
   const hero = target?.type === 'hero' ? target.participant as GmHero | undefined : undefined
   const ancestry = target?.form ? undefined : hero?.combat
-  const reductionSpell = ancestry?.damageReduction?.spellId && spellById.get(ancestry.damageReduction.spellId)
   const typeMatters = !!target?.form || !!hero && gmDruidFeatures(hero).tempest > 0
-    || !!ancestry?.damageImmunities?.length || !!ancestry?.damageReduction?.type || !!ancestry?.halfDamageType
+    || !!ancestry?.damageImmunities?.length || !!ancestry?.damageReduction || !!ancestry?.halfDamageType
   const recordDamage = !!review?.outcome && (review.damage === undefined || draft?.rawDamage !== undefined)
   const guards = target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
   const hints = gmResistanceHints(enemy, target, pendingAction, draft?.defense === 'save' ? pendingAction?.save : undefined)
@@ -71,14 +71,13 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
       {!draft && receipt && !acted && <button className="gm-button" type="button" onClick={markActed}>{t('Marcar Ação realizada', 'Mark Action taken')}</button>}
       {draft && <>
         <div className="gm-resolution-target">
-        <label className="field"><span className="sr-only">{t('Alvo', 'Target')}</span>
-          <select ref={targetRef} aria-label={t('Alvo escolhido pelo mestre', 'GM’s chosen target')}
-            value={target ? gmRecipientKey(target) : ''} onChange={(event) =>
-            chooseTarget(recipients.find((recipient) => gmRecipientKey(recipient) === event.currentTarget.value))}>
-            <option value="">{t('Escolha um alvo', 'Choose a target')}</option>
-            {recipients.map((recipient) => <option key={gmRecipientKey(recipient)} value={gmRecipientKey(recipient)}>{recipient.name}</option>)}
-          </select>
-        </label>
+        <ChoiceField className="field" label={<span className="sr-only">{t('Alvo', 'Target')}</span>}>
+          <Selection ref={targetRef} aria-label={t('Alvo escolhido pelo mestre', 'GM’s chosen target')}
+            value={target ? gmRecipientKey(target) : ''} onChange={(selectedValue) => chooseTarget(recipients.find((recipient) => gmRecipientKey(recipient) === selectedValue))}>
+            <ChoiceOption value="">{t('Escolha um alvo', 'Choose a target')}</ChoiceOption>
+            {recipients.map((recipient) => <ChoiceOption key={gmRecipientKey(recipient)} value={gmRecipientKey(recipient)}>{recipient.name}</ChoiceOption>)}
+          </Selection>
+        </ChoiceField>
         {recipients.some(({ token }) => token) && <button type="button" className="gm-button" aria-pressed={picking} onClick={pickTarget}>
           {picking ? t('Cancelar seleção', 'Cancel selection') : t('Visar no mapa', 'Target on map')}</button>}
         </div>
@@ -90,22 +89,22 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
             <strong>{saveNames[pendingAction.save]} · {review?.difficulty ?? t('dificuldade em aberto', 'difficulty unknown')}</strong>
           </div>}
           <div className="gm-resolution-result">
-          <label className="field"><span className="sr-only">{t('Resultado do jogador', 'Player result')}</span>
-            <select aria-label={t('Resultado informado pelo jogador', 'Player-reported outcome')}
-              value={draft.outcome ?? ''} onChange={(event) => patch({ outcome: outcome(event.currentTarget.value) })}>
-              <option value="">{t('Calcular pelo d20', 'Calculate from d20')}</option>
-              {gmOutcomes.map((id) => <option key={id} value={id}>{outcomeNames[id]}</option>)}
-            </select>
-          </label>
+          <ChoiceField className="field" label={<span className="sr-only">{t('Resultado do jogador', 'Player result')}</span>}>
+            <Selection aria-label={t('Resultado informado pelo jogador', 'Player-reported outcome')}
+              value={draft.outcome ?? ''} onChange={(selectedValue) => patch({ outcome: outcome(selectedValue) })}>
+              <ChoiceOption value="">{t('Calcular pelo d20', 'Calculate from d20')}</ChoiceOption>
+              {gmOutcomes.map((id) => <ChoiceOption key={id} value={id}>{outcomeNames[id]}</ChoiceOption>)}
+            </Selection>
+          </ChoiceField>
           {!draft.outcome && !(draft.defense === 'save' && pendingAction?.alwaysHits) && numberField(t('Valor d20 informado', 'Reported d20 face'), 'roll', { min: 1, max: 20, short: 'd20' })}
           </div>
           {rules.secondary && (review?.outcome === 'fail' || draft.defense === 'guard' && (review?.damage ?? 0) > 0) && <>
-            <label className="field">{t('Resultado secundário', 'Secondary outcome')} · {saveNames[rules.secondary]}
-              <select value={draft.secondary ?? ''} onChange={(event) => patch({ secondary: outcome(event.currentTarget.value) })}>
-                <option value="">{t('Aguardando resultado', 'Awaiting outcome')}</option>
-                {gmOutcomes.map((id) => <option key={id} value={id}>{outcomeNames[id]}</option>)}
-              </select>
-            </label>
+            <ChoiceField className="field" label={<>{t('Resultado secundário', 'Secondary outcome')} · {saveNames[rules.secondary]}</>}>
+              <Selection value={draft.secondary ?? ''} onChange={(selectedValue) => patch({ secondary: outcome(selectedValue) })}>
+                <ChoiceOption value="">{t('Aguardando resultado', 'Awaiting outcome')}</ChoiceOption>
+                {gmOutcomes.map((id) => <ChoiceOption key={id} value={id}>{outcomeNames[id]}</ChoiceOption>)}
+              </Selection>
+            </ChoiceField>
             {(target.participant as GmHero | undefined)?.saves?.[rules.secondary] != null && <small>
               {t('Dificuldade', 'Difficulty')} · {(target.participant as GmHero).saves[rules.secondary]}
             </small>}
@@ -119,21 +118,21 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
           </div>}
           <GmInspectorSection title={t('Ajustes da resolução', 'Resolution adjustments')}>
           <div className="gm-resolution-options">
-          <label className="field">{t('Defesa declarada', 'Reported defense')}
-            <select value={draft.defense} onChange={(event) => patch({ defense: gmDefenses.find((value) => value === event.currentTarget.value) ?? 'save',
+          <ChoiceField className="field" label={t('Defesa declarada', 'Reported defense')}>
+            <Selection value={draft.defense} onChange={(selectedValue) => patch({ defense: gmDefenses.find((value) => value === selectedValue) ?? 'save',
               difficulty: undefined, guardCrit: undefined })}>
-              {gmDefenses.map((defense) => <option key={defense} value={defense}>{defenseNames[defense]}</option>)}
-            </select>
-          </label>
-          {draft.defense === 'guard' && guards && guards.length > 0 && <label className="field">{t('Arma de defesa', 'Defense weapon')}
-            <select value="" onChange={(event) => {
-              const weapon = event.currentTarget.value === '' ? undefined : guards[Number(event.currentTarget.value)]
+              {gmDefenses.map((defense) => <ChoiceOption key={defense} value={defense}>{defenseNames[defense]}</ChoiceOption>)}
+            </Selection>
+          </ChoiceField>
+          {draft.defense === 'guard' && guards && guards.length > 0 && <ChoiceField className="field" label={t('Arma de defesa', 'Defense weapon')}>
+            <Selection value="" onChange={(selectedValue) => {
+              const weapon = selectedValue === '' ? undefined : guards[Number(selectedValue)]
               patch({ difficulty: weapon?.defense, guardCrit: weapon?.crit })
             }}>
-              <option value="">{t('Use a dificuldade declarada', 'Use the reported difficulty')}</option>
-              {guards.map((guard, index) => <option key={index} value={index}>{guard.names[lang]} · {guard.defense} · {guard.damage}</option>)}
-            </select>
-          </label>}
+              <ChoiceOption value="">{t('Use a dificuldade declarada', 'Use the reported difficulty')}</ChoiceOption>
+              {guards.map((guard, index) => <ChoiceOption key={index} value={index}>{guard.names[lang]} · {guard.defense} · {guard.damage}</ChoiceOption>)}
+            </Selection>
+          </ChoiceField>}
           {draft.defense === 'guard' && <small><MechanicalText text={lang === 1 ? weaponPropertiesEn.defense.description : weaponProperties.defense.description} /></small>}
           {hints.unable && draft.defense === 'save' && <small className="warning">{t('Os estados atuais determinam falha em Reflexo.', 'Current conditions cause Reflex to fail.')}</small>}
           {draft.defense === 'save' && (hints.ward || hints.exposed || hints.enemyExposed) && <small>
@@ -151,13 +150,12 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
             {' '}{t('Jogador informou uso de Sorte', 'Player reported using Luck')}</label>
             <h4>{t('Dano e efeitos', 'Damage and effects')}</h4>
             {typeMatters && <>
-              <label className="field">{t('Tipo de dano', 'Damage type')}
-                <select value={draft.damageType ?? rules.damageType ?? ''} onChange={(event) =>
-                  patch({ damageType: gmDruidDamageTypes.find((type) => type === event.currentTarget.value), weakRoll: undefined })}>
-                  <option value="">{t('Use o tipo indicado na Ação', 'Use the type shown in the Action')}</option>
-                  {gmDruidDamageTypes.map((type) => <option key={type} value={type}>{beastStatText(type[0].toUpperCase() + type.slice(1), locale === 'en')}</option>)}
-                </select>
-              </label>
+              <ChoiceField className="field" label={t('Tipo de dano', 'Damage type')}>
+                <Selection value={review?.damageType ?? ''} onChange={(selectedValue) => patch({ damageType: gmDruidDamageTypes.find((type) => type === selectedValue), damageSpell: undefined, weakRoll: undefined })}>
+                  <ChoiceOption value="">{t('Use o tipo indicado na Ação', 'Use the type shown in the Action')}</ChoiceOption>
+                  {gmDruidDamageTypes.map((type) => <ChoiceOption key={type} value={type}>{beastStatText(type[0].toUpperCase() + type.slice(1), locale === 'en')}</ChoiceOption>)}
+                </Selection>
+              </ChoiceField>
               {target.form && <label><input type="checkbox" checked={!!draft.relicDamage}
                 onChange={(event) => patch({ relicDamage: event.currentTarget.checked })} />
                 {t('O dano vem de uma relíquia', 'Damage is from a Relic')}</label>}
@@ -167,13 +165,6 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
                 {numberField(t('Resultado do dado adicional', 'Extra damage die result'), 'weakRoll', { min: 1 })}
               </>}
             </>}
-            {reductionSpell && <label className="field">{t('Feitiço que causou o dano', 'Spell that caused the damage')}
-              <select value={draft.damageSpell === reductionSpell.id ? reductionSpell.id : ''} onChange={(event) =>
-                patch({ damageSpell: event.currentTarget.value || undefined })}>
-                <option value="">{t('Outro efeito', 'Other effect')}</option>
-                <option value={reductionSpell.id}>{displayName(locale, reductionSpell)}</option>
-              </select>
-            </label>}
             {review?.damageDefense?.immune && !review.damageDefense.weak && <small>
               {target.form ? t('A forma é imune a este dano.', 'The form is immune to this damage.')
                 : t('A ancestralidade é imune a este dano.', 'The ancestry is immune to this damage.')}
@@ -197,16 +188,16 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
               {numberField(t('Redução adicional', 'Additional reduction'), 'reduction')}
             </div>
             {numberField(t('Ajuste de dano final', 'Final damage override'), 'damage', { placeholder: String(review?.damage ?? '—') })}
-            <label className="field">{t('Estado confirmado', 'Confirmed condition')}
-              <select value={draft.condition ?? ''} onChange={(event) => {
-                const value = event.currentTarget.value as GmResolutionDraft['condition']
+            <ChoiceField className="field" label={t('Estado confirmado', 'Confirmed condition')}>
+              <Selection value={draft.condition ?? ''} onChange={(selectedValue) => {
+                const value = selectedValue as GmResolutionDraft['condition']
                 patch({ condition: value || undefined })
               }}>
-                <option value="">{t('Conforme o procedimento', 'From the procedure')}</option>
-                <option value="none">{t('Nenhum estado', 'No condition')}</option>
-                {Object.entries(statusRules).map(([id, status]) => <option key={id} value={id}>{status[locale].name}</option>)}
-              </select>
-            </label>
+                <ChoiceOption value="">{t('Conforme o procedimento', 'From the procedure')}</ChoiceOption>
+                <ChoiceOption value="none">{t('Nenhum estado', 'No condition')}</ChoiceOption>
+                {Object.entries(statusRules).map(([id, status]) => <ChoiceOption key={id} value={id}>{status[locale].name}</ChoiceOption>)}
+              </Selection>
+            </ChoiceField>
             {review?.immunity && <small>{t('O perfil indica imunidade a esse estado.', 'The profile indicates immunity to this condition.')}</small>}
             <label className="field">{t('Consequências especiais', 'Special consequences')}
               <textarea rows={2} maxLength={gmLimits.description} value={draft.special} onChange={(event) => patch({ special: event.currentTarget.value })} />

@@ -19,14 +19,11 @@ export default defineConfig(({ mode, command }) => ({
       children: `(() => {
         let mode = 'light';
         const query = new URLSearchParams(location.search);
-        // Night RPG is the product theme (dark by default). Development servers on other ports keep the previews opt-in.
+        // Night RPG is the product theme. Development servers on other ports keep the previews opt-in.
         const localOdyssey = ${command === 'serve' && !server?.config.env.VITE_LOCAL_ODYSSEY_PORT ? 'false' : command === 'serve'
           ? `location.port === ${JSON.stringify(server?.config.env.VITE_LOCAL_ODYSSEY_PORT)}` : 'true'}
           && !['odyssey', '${neutralOwlParam}', 'owl-surfaces', 'neutral-owl-components'].some(name => query.has(name));
-        if (localOdyssey) {
-          document.documentElement.dataset.odysseyDefault = 'night';
-          mode = 'dark';
-        }
+        if (localOdyssey) document.documentElement.dataset.odysseyDefault = 'night';
         try {
           const saved = localStorage.getItem('${colorModeKey}') ?? localStorage.getItem('${legacyGmColorModeKey}');
           if (saved !== null) mode = saved === 'dark' ? 'dark' : 'light';

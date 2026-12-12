@@ -4,7 +4,6 @@ import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import LinearProgress from '@mui/material/LinearProgress'
-import MenuItem from '@mui/material/MenuItem'
 import Radio from '@mui/material/Radio'
 import RadioGroup from '@mui/material/RadioGroup'
 import Snackbar from '@mui/material/Snackbar'
@@ -15,6 +14,8 @@ import Tooltip from '@mui/material/Tooltip'
 import { PlayDialog } from './PlayDialog'
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import { ThemeToggle } from './ThemeToggle'
+import { LanguageContext } from './language'
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import './play-sheet.css'
 
 export default function NeutralOwlShowcase() {
@@ -26,7 +27,7 @@ export default function NeutralOwlShowcase() {
     style={{ maxWidth: '75rem', marginInline: 'auto', padding: '1rem max(1rem, 3vw) 6rem' }}>
     <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBlockEnd: '1rem' }}>
       <h1>Neutral Owl · Component showcase</h1>
-      <ThemeToggle label="Dark mode" />
+      <LanguageContext.Provider value="en"><ThemeToggle /></LanguageContext.Provider>
     </header>
     <div className="reference-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 22rem), 1fr))', gap: '1rem' }}>
       <section className="reference-card">
@@ -48,9 +49,9 @@ export default function NeutralOwlShowcase() {
         <div style={{ display: 'grid', gap: '.7rem', marginTop: '.6rem' }}>
           <TextField label="Character name" placeholder="Enter a name" slotProps={{ inputLabel: { shrink: true } }} />
           <TextField label="Level" defaultValue="0" error helperText="Choose a level above zero." />
-          <TextField select label="Class" defaultValue="wizard">
-            <MenuItem value="wizard">Wizard</MenuItem><MenuItem value="vanguard">Vanguard</MenuItem>
-          </TextField>
+          <ChoiceField label="Class"><Selection defaultValue="wizard">
+            <ChoiceOption value="wizard">Wizard</ChoiceOption><ChoiceOption value="vanguard">Vanguard</ChoiceOption>
+          </Selection></ChoiceField>
           <FormControlLabel control={<Checkbox defaultChecked />} label="Trained" />
           <RadioGroup row defaultValue="known" aria-label="Spell state">
             <FormControlLabel value="known" control={<Radio />} label="Known" />

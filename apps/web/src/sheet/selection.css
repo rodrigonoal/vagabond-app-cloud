@@ -1,0 +1,123 @@
+.choice-control {
+  --choice-min-height: max(var(--choice-height, 2.75rem), var(--choice-touch-height, 0px));
+  min-inline-size: 0;
+  inline-size: 100%;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.choice-control .MuiOutlinedInput-root {
+  min-block-size: var(--choice-min-height);
+  border-radius: .24rem;
+  font: inherit;
+}
+.choice-control .MuiSelect-select[role='combobox'] {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--choice-min-height);
+  padding: var(--choice-block-padding, .3rem) 2rem var(--choice-block-padding, .3rem) var(--choice-padding, .65rem);
+}
+.choice-control .MuiSelect-icon {
+  inset-inline-end: .65rem;
+  color: var(--muted);
+}
+.choice-control .MuiOutlinedInput-root:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.choice-trigger-label {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.choice-trigger-label:has(svg) { display: flex; align-items: center; gap: .4rem; }
+.choice-trigger-label svg { flex: none; }
+.choice-control .MuiAutocomplete-inputRoot { padding-block: .16rem; padding-inline-start: var(--choice-padding, .65rem); }
+.choice-control .MuiAutocomplete-inputRoot .MuiAutocomplete-input { padding-inline-start: 0; }
+.choice-control .MuiAutocomplete-popupIndicator { color: var(--muted); }
+.choice-control .MuiAutocomplete-clearIndicator { display: none; }
+
+.choice-popup.MuiPaper-root,
+.choice-popup .MuiAutocomplete-paper {
+  max-inline-size: calc(100vw - 16px);
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  background: var(--elevation);
+  color: var(--ink);
+}
+.choice-popup.MuiPaper-root {
+  max-height: min(var(--choice-limit, 24rem), calc(var(--choice-viewport, 100dvh) - 16px));
+}
+.choice-popup :is(.MuiMenu-list, .MuiAutocomplete-listbox) { padding: .25rem 0; }
+.choice-popup .MuiAutocomplete-listbox {
+  max-height: min(var(--choice-limit, 24rem), 48dvh, calc(var(--choice-viewport, 100dvh) - 60px));
+  scrollbar-gutter: stable;
+}
+.choice-popup :is(.MuiMenuItem-root, .MuiAutocomplete-option) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1rem;
+  gap: .65rem;
+  min-block-size: 2rem;
+  padding: .28rem .65rem;
+  white-space: normal;
+  font: 600 .92rem/1.35 var(--sans, system-ui);
+}
+.choice-option-content {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.choice-option-content > svg { flex: none; }
+.choice-check { color: var(--accent); }
+.choice-popup :is(.MuiMenuItem-root, .MuiAutocomplete-option)[aria-selected='true'] {
+  background: var(--selection);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.choice-popup :is(.MuiMenuItem-root, .MuiAutocomplete-option):is(:hover, .Mui-focused) { background: var(--hover); }
+.choice-popup :is(.MuiMenuItem-root, .MuiAutocomplete-option):active { background: var(--selection); }
+.choice-popup :is(.MuiMenuItem-root, .MuiAutocomplete-option).Mui-focusVisible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.choice-popup [data-unavailable] { opacity: 1; color: var(--disabledInk); }
+.choice-popup [data-unavailable] .catalog-option { filter: grayscale(1); }
+.choice-popup [data-unavailable] .catalog-option :is(.reference-marker, .perk-requirement-chip) { color: inherit; }
+.choice-popup .choice-group {
+  padding: .35rem .65rem .15rem;
+  color: var(--muted);
+  background: var(--elevation);
+  font: 700 .8rem/1.4 var(--sans, system-ui);
+}
+.choice-group-options { margin: 0; padding: 0; list-style: none; }
+.choice-popup .MuiAutocomplete-noOptions { color: var(--muted); font-size: .92rem; }
+.choice-popup .catalog-option { display: grid; min-inline-size: 0; gap: .18rem; padding-block: .14rem; }
+.choice-popup .catalog-option > small { color: var(--muted); }
+.choice-popup .choice-filter-option { grid-template-columns: 1.05rem minmax(0, 1fr) auto; gap: .45rem; }
+.choice-filter-check {
+  display: grid;
+  place-items: center;
+  block-size: 1.05rem;
+  border: 1px solid var(--muted);
+  border-radius: .2rem;
+}
+.choice-filter-option[aria-checked='true'] .choice-filter-check { background: var(--accent); color: var(--on-tone, var(--actionInk)); }
+.choice-filter-label { display: flex; align-items: center; gap: .45rem; }
+.choice-filter-count { font-variant-numeric: tabular-nums; color: var(--muted); }
+.choice-popup .choice-filter-done { display: flex; justify-content: flex-end; color: var(--accent); border-block-start: 1px solid var(--rule); }
+.condition-choice-icon { color: var(--condition-color, var(--accent)); }
+.choice-swatch {
+  inline-size: .9rem;
+  block-size: .9rem;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--marker-tone, var(--accent));
+}
+
+@media (pointer: coarse) {
+  .choice-control { --choice-touch-height: 2.75rem; }
+  .choice-popup :is(.MuiMenuItem-root, .MuiAutocomplete-option) { min-block-size: 44px; }
+}

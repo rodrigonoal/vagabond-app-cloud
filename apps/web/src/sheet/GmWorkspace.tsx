@@ -1,3 +1,5 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
+import type { SelectionFocus } from './Selection'
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
 import Alert from '@mui/material/Alert'
@@ -511,7 +513,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   <main className="gm-workspace" id="gm" tabIndex={-1} ref={workspace} data-compact={compact || undefined}
     hidden={view !== 'gm'} onKeyDown={(event) => {
     if (event.defaultPrevented || event.altKey || !(event.target instanceof HTMLElement) ||
-      event.target.closest('input,textarea,select,[contenteditable="true"],[role="dialog"]')) return
+      event.target.closest('input,textarea,[role="combobox"],[role="listbox"],[contenteditable="true"],[role="dialog"]')) return
     if (compact && tableToolsOpen && event.key === 'Escape') {
       event.preventDefault()
       setTableToolsOpen(false)
@@ -565,12 +567,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       : t('O navegador não conseguiu salvar a mesa. Baixe um backup antes de sair.', 'The browser could not save the table. Download a backup before leaving.')}</p>}
     <div className="gm-toolbar">
       <div className="gm-session-control">
-        <label className="field">{t('Sessão', 'Session')}<select value={session.id} onChange={(event) => {
-          const id = Number(event.currentTarget.value)
+        <ChoiceField className="field" label={t('Sessão', 'Session')}><Selection searchable={table.sessions.length > 12} value={session.id} onChange={(selectedValue) => {
+          const id = Number(selectedValue)
           edit((table) => ({ ...table, activeSession: id }))
         }}>
-          {table.sessions.map(({ id, name }) => <option key={id} value={id}>{name || t(`Sessão ${id}`, `Session ${id}`)}</option>)}
-        </select></label>
+          {table.sessions.map(({ id, name }) => <ChoiceOption key={id} value={id}>{name || t(`Sessão ${id}`, `Session ${id}`)}</ChoiceOption>)}
+        </Selection></ChoiceField>
         <details ref={sessionMenu} className="gm-toolbar-menu"><summary aria-label={t('Sessões', 'Sessions')}>
           <span>{t('Sessões', 'Sessions')}</span><Ellipsis size={17} className="gm-compact-menu-icon" aria-hidden="true" />
         </summary><div>
@@ -581,12 +583,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         </div></details>
       </div>
       <div className="gm-session-control">
-        <label className="field">{t('Encontro', 'Encounter')}<select value={encounter.id} onChange={(event) => {
-          const id = Number(event.currentTarget.value)
+        <ChoiceField className="field" label={t('Encontro', 'Encounter')}><Selection searchable={session.encounters.length > 12} value={encounter.id} onChange={(selectedValue) => {
+          const id = Number(selectedValue)
           editSession((session) => ({ ...session, activeEncounter: id }))
         }}>
-          {session.encounters.map(({ id, name }) => <option key={id} value={id}>{name || t(`Encontro ${id}`, `Encounter ${id}`)}</option>)}
-        </select></label>
+          {session.encounters.map(({ id, name }) => <ChoiceOption key={id} value={id}>{name || t(`Encontro ${id}`, `Encounter ${id}`)}</ChoiceOption>)}
+        </Selection></ChoiceField>
         <details ref={encounterMenu} className="gm-toolbar-menu"><summary aria-label={t('Encontros', 'Encounters')}>
           <span>{t('Encontros', 'Encounters')}</span><Ellipsis size={17} className="gm-compact-menu-icon" aria-hidden="true" />
         </summary><div>
@@ -831,7 +833,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
   const mapControls = useRef<GmMapHandle>(null)
   const roster = useRef<HTMLDivElement>(null)
   const inspectorTrigger = useRef<HTMLElement>(undefined)
-  const resolutionTarget = useRef<HTMLSelectElement>(null)
+  const resolutionTarget = useRef<SelectionFocus>(null)
   const marker = selected?.type === 'marker' ? selected.id : selected && linkedToken(encounter, selected)?.id
   const selectedToken = encounter.tokens.find(({ id }) => id === marker)
   const selectedHero = selected?.type === 'hero' ? heroes.find(({ id }) => id === selected.id) : undefined

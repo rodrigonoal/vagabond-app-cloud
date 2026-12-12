@@ -28,11 +28,14 @@ export function creatureType(type: string, english: boolean) {
   return english ? type : type.replace(typePattern, (part) => typeNames[part] ?? part)
 }
 
-export function CreatureReference({ profile, use }: { profile: CreatureProfile; use: BestiaryUse }) {
+export function CreatureReference({ profile, use }: { profile: CreatureProfile; use?: BestiaryUse }) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
-  if (profile.beast) return <BeastReference beast={profile.beast} form={use === 'druid'} familiar={use === 'familiar'} />
+  if (profile.beast) {
+    const beast = { ...profile.beast, size: profile.size, hp: String(profile.hp) }
+    return <BeastReference beast={beast} form={use === 'druid'} familiar={use === 'familiar'} />
+  }
   const facts = [
     [t('Dados de Vida', 'Hit Dice'), profile.hd],
     [t('Tamanho', 'Size'), beastSize(profile.size, english)],

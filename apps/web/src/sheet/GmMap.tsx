@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent, Ref } from 'react'
 import Menu from '@mui/material/Menu'
@@ -701,7 +702,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       return
     }
     const target = event.target as HTMLElement
-    if (event.defaultPrevented || target.closest('input, textarea, select, [contenteditable], [role="menu"], [role="dialog"]')) return
+    if (event.defaultPrevented || target.closest('input, textarea, [role="combobox"], [role="listbox"], [contenteditable], [role="menu"], [role="dialog"]')) return
     if (event.key === 'Escape') {
       if (placement) cancelPlacement()
       else if (moving) setMovingArea(undefined)
@@ -1065,11 +1066,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     </div>
     {!compact && savedAreas}
     {(sizedParticipants || active) && <div className="gm-marker-tools">{active && <>
-      {activeStack.length > 1 && <label className="field">{t('Marcadores no quadrado', 'Markers on this square')}
-        <select value={active.id} onChange={(event) => choose(Number(event.currentTarget.value))}>
-          {activeStack.map((token) => <option key={token.id} value={token.id}>{tokenName(token)}</option>)}
-        </select>
-      </label>}
+      {activeStack.length > 1 && <ChoiceField className="field" label={t('Marcadores no quadrado', 'Markers on this square')}>
+        <Selection value={active.id} onChange={(selectedValue) => choose(Number(selectedValue))}>
+          {activeStack.map((token) => <ChoiceOption key={token.id} value={token.id}>{tokenName(token)}</ChoiceOption>)}
+        </Selection>
+      </ChoiceField>}
       <strong>{tokenName(active)}</strong>
       <span className="quiet">{active.x + 1}, {active.y + 1}</span>
       {!hex && active.kind !== 'object' && <>
@@ -1119,45 +1120,49 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       footer={<button className="button" type="submit" form={formId} disabled={editor.pattern !== undefined && !patternLayout}>{t('Salvar', 'Save')}</button>}>
       <form className="gm-form" id={formId} onSubmit={saveMarker}>
         {!editor.publicOnly && <>
-        {availableEnemies.length > 0 && !editor.token && <label className="field">{t('Vincular a uma criatura', 'Link to a creature')}
-          <select value={editor.draft.enemyId ?? ''} onChange={(event) => {
-            const enemyId = Number(event.currentTarget.value) || undefined
+        {availableEnemies.length > 0 && !editor.token && <ChoiceField className="field" label={t('Vincular a uma criatura', 'Link to a creature')}>
+          <Selection searchable value={editor.draft.enemyId ?? ''} onChange={(selectedValue) => {
+            const enemyId = Number(selectedValue) || undefined
             const creature = enemyId === undefined ? undefined : enemiesById.get(enemyId)
             const footprint = sizedParticipants && !hex ? gmCreatureFootprint(creature) : undefined
             updateFootprint(creature ? { enemyId, kind: creature.kind ?? 'enemy', color: creature.color ?? 'red', symbol: creature.symbol ?? 'skull',
               width: footprint?.width ?? 1, height: footprint?.height ?? 1, footprint: footprint?.footprint, facing: footprint?.facing }
               : { enemyId: undefined, kind: 'object', color: 'amber', symbol: 'box', width: 1, height: 1, footprint: undefined, facing: undefined })
           }}>
-            <option value="">{t('Sem vínculo', 'Unlinked')}</option>
-            {availableEnemies.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>}
+            <ChoiceOption value="">{t('Sem vínculo', 'Unlinked')}</ChoiceOption>
+            {availableEnemies.map(({ id, name }) => <ChoiceOption key={id} value={id}>{name}</ChoiceOption>)}
+          </Selection>
+        </ChoiceField>}
         {!editor.draft.enemyId && !editor.draft.heroId && <label className="field">{t('Nome', 'Name')}<input required maxLength={gmLimits.name}
           value={editor.draft.name} onChange={(event) => editDraft({ name: event.currentTarget.value })} /></label>}
         <div className="gm-fields">
-          {!editor.draft.heroId && !editor.draft.enemyId && <label className="field">{t('Tipo', 'Type')}<select value={editor.draft.kind}
-            onChange={(event) => {
-              const kind = event.currentTarget.value as GmToken['kind']
+          {!editor.draft.heroId && !editor.draft.enemyId && <ChoiceField className="field" label={t('Tipo', 'Type')}><Selection value={editor.draft.kind}
+            onChange={(selectedValue) => {
+              const kind = selectedValue as GmToken['kind']
               if (kind === 'object') updateFootprint({ kind, footprint: undefined })
               else editDraft({ kind })
             }}>
-            {tokenKinds.map((kind) => <option key={kind} value={kind}>{kinds[kind][language]}</option>)}
-          </select></label>}
-          <label className="field">{t('Símbolo', 'Symbol')}<select value={editor.draft.symbol}
-            onChange={(event) => editDraft({ symbol: event.currentTarget.value as GmToken['symbol'] })}>
-            {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbols[symbol][language]}</option>)}
-          </select></label>
-          <label className="field">{t('Cor', 'Color')}<select value={editor.draft.color}
-            onChange={(event) => editDraft({ color: event.currentTarget.value as GmToken['color'] })}>
-            {tokenColors.map((color) => <option key={color} value={color}>{colors[color][language]}</option>)}
-          </select></label>
-          {!editor.draft.footprint && editor.pattern === undefined && <label className="field">{t('Formato', 'Outline')}<select value={editor.draft.shape ?? ''}
-            onChange={(event) => editDraft({ shape: (event.currentTarget.value || undefined) as GmToken['shape'] })}>
-            <option value="">{t('Da categoria', 'Category default')}</option>
-            <option value="circle">{t('Círculo', 'Circle')}</option>
-            <option value="square">{t('Quadrado', 'Square')}</option>
-            <option value="diamond">{t('Losango', 'Diamond')}</option>
-          </select></label>}
+            {tokenKinds.map((kind) => <ChoiceOption key={kind} value={kind}>{kinds[kind][language]}</ChoiceOption>)}
+          </Selection></ChoiceField>}
+          <ChoiceField className="field" label={t('Símbolo', 'Symbol')}><Selection value={editor.draft.symbol}
+            onChange={(selectedValue) => editDraft({ symbol: selectedValue as GmToken['symbol'] })}>
+            {tokenSymbols.map((symbol) => {
+              const Icon = icons[symbol]
+              return <ChoiceOption key={symbol} value={symbol} icon={Icon && <Icon size={16} aria-hidden="true" />}>{symbols[symbol][language]}</ChoiceOption>
+            })}
+          </Selection></ChoiceField>
+          <ChoiceField className="field" label={t('Cor', 'Color')}><Selection value={editor.draft.color}
+            onChange={(selectedValue) => editDraft({ color: selectedValue as GmToken['color'] })}>
+            {tokenColors.map((color) => <ChoiceOption key={color} value={color}
+              icon={<span className="choice-swatch" data-color={color} aria-hidden="true" />}>{colors[color][language]}</ChoiceOption>)}
+          </Selection></ChoiceField>
+          {!editor.draft.footprint && editor.pattern === undefined && <ChoiceField className="field" label={t('Formato', 'Outline')}><Selection value={editor.draft.shape ?? ''}
+            onChange={(selectedValue) => editDraft({ shape: (selectedValue || undefined) as GmToken['shape'] })}>
+            <ChoiceOption value="">{t('Da categoria', 'Category default')}</ChoiceOption>
+            <ChoiceOption value="circle">{t('Círculo', 'Circle')}</ChoiceOption>
+            <ChoiceOption value="square">{t('Quadrado', 'Square')}</ChoiceOption>
+            <ChoiceOption value="diamond">{t('Losango', 'Diamond')}</ChoiceOption>
+          </Selection></ChoiceField>}
         </div>
         {(!hex || editor.draft.kind === 'object') && editor.pattern === undefined && <div className="gm-fields">
           {(['width', 'height'] as const).map((dimension) => <label className="field" key={dimension}>{dimension === 'width' ? t('Largura em células', 'Width in cells') : t('Altura em células', 'Height in cells')}
@@ -1165,17 +1170,17 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               onChange={(event) => updateFootprint({ [dimension]: Number(event.currentTarget.value) || 1, footprint: undefined })} /></label>)}
         </div>}
         {sizedParticipants && editor.draft.kind !== 'object' && !hex && <>
-          <label className="field">{t('Categoria de tamanho', 'Size category')}<select value={editor.draft.size ?? ''} onChange={(event) => {
-            const size = gmSizes.find((size) => size === event.currentTarget.value)
+          <ChoiceField className="field" label={t('Categoria de tamanho', 'Size category')}><Selection value={editor.draft.size ?? ''} onChange={(selectedValue) => {
+            const size = gmSizes.find((size) => size === selectedValue)
             const suggestion: GmSizedFootprint | undefined = size ? gmSizeFootprint(size) : gmCreatureFootprint(enemiesById.get(editor.draft.enemyId ?? -1))
             updateFootprint({ size, ...suggestion, footprint: suggestion?.footprint, facing: suggestion?.facing })
           }}>
-            <option value="">{t('Do perfil ou da ocupação', 'From profile or footprint')}</option>
-            {gmSizes.map((size) => <option value={size} key={size}>{beastSize(size[0].toUpperCase() + size.slice(1), english)}</option>)}
-          </select></label>
-          <label className="field">{t('Silhueta da ocupação', 'Footprint silhouette')}
-            <select value={editor.pattern !== undefined ? 'custom' : editor.draft.footprint?.archetype ?? ''} onChange={(event) => {
-              const value = event.currentTarget.value
+            <ChoiceOption value="">{t('Do perfil ou da ocupação', 'From profile or footprint')}</ChoiceOption>
+            {gmSizes.map((size) => <ChoiceOption value={size} key={size}>{beastSize(size[0].toUpperCase() + size.slice(1), english)}</ChoiceOption>)}
+          </Selection></ChoiceField>
+          <ChoiceField className="field" label={t('Silhueta da ocupação', 'Footprint silhouette')}>
+            <Selection value={editor.pattern !== undefined ? 'custom' : editor.draft.footprint?.archetype ?? ''} onChange={(selectedValue) => {
+              const value = selectedValue
               const family = gmFootprintFamilies.find((family) => family === value)
               const count = draftFootprintCount ?? 1
               if (value === 'custom') updateFootprint({}, gmPrintFootprint(draftLayout ?? editor.draft))
@@ -1189,14 +1194,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
                 else setMessage(t('Essa quantidade de células não cabe em um retângulo da grade.', 'This cell count does not fit a grid rectangle.'))
               }
             }}>
-              <option value="">{t('Retangular', 'Rectangular')}</option>
+              <ChoiceOption value="">{t('Retangular', 'Rectangular')}</ChoiceOption>
               {editor.draft.footprint && editor.draft.footprint.archetype !== 'custom' &&
                 !gmFootprintFamilies.some((family) => family === editor.draft.footprint?.archetype) &&
-                <option value={editor.draft.footprint.archetype}>{t('Forma salva', 'Saved shape')}</option>}
-              {gmFootprintFamilies.map((family) => <option value={family} key={family}>{archetypeNames[family][language]}</option>)}
-              <option value="custom">{t('Personalizada', 'Custom')}</option>
-            </select>
-          </label>
+                <ChoiceOption value={editor.draft.footprint.archetype}>{t('Forma salva', 'Saved shape')}</ChoiceOption>}
+              {gmFootprintFamilies.map((family) => <ChoiceOption value={family} key={family}>{archetypeNames[family][language]}</ChoiceOption>)}
+              <ChoiceOption value="custom">{t('Personalizada', 'Custom')}</ChoiceOption>
+            </Selection>
+          </ChoiceField>
           {editor.pattern !== undefined && <>
             <label className="field gm-footprint-pattern">{t('Células da silhueta', 'Silhouette cells')}
               <textarea rows={Math.min(7, Math.max(3, editor.pattern.split('\n').length))} maxLength={gmLimits.maxGrid * (gmLimits.maxGrid + 2)}
@@ -1213,14 +1218,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               facing={editor.draft.facing ?? gmTokenFacing(draftLayout)} />
           </div>}
           <small>{t(`${draftFootprintCount} células ocupadas`, `${draftFootprintCount} occupied cells`)}</small>
-          <label className="field">{t('Lado no combate', 'Combat side')}<select value={editor.draft.side ?? ''} onChange={(event) => {
-            editDraft({ side: gmSides.find((side) => side === event.currentTarget.value) })
+          <ChoiceField className="field" label={t('Lado no combate', 'Combat side')}><Selection value={editor.draft.side ?? ''} onChange={(selectedValue) => {
+            editDraft({ side: gmSides.find((side) => side === selectedValue) })
           }}>
-            <option value="">{t('Da categoria do marcador', 'Marker category default')}</option>
-            <option value="party">{t('Aliado dos protagonistas', 'Party ally')}</option>
-            <option value="opposition">{t('Oposição', 'Opposition')}</option>
-            <option value="neutral">{t('Neutro', 'Neutral')}</option>
-          </select></label>
+            <ChoiceOption value="">{t('Da categoria do marcador', 'Marker category default')}</ChoiceOption>
+            <ChoiceOption value="party">{t('Aliado dos protagonistas', 'Party ally')}</ChoiceOption>
+            <ChoiceOption value="opposition">{t('Oposição', 'Opposition')}</ChoiceOption>
+            <ChoiceOption value="neutral">{t('Neutro', 'Neutral')}</ChoiceOption>
+          </Selection></ChoiceField>
           <label className="gm-map-check"><input type="checkbox" checked={!!editor.draft.allowPassage} onChange={(event) => {
             editDraft({ allowPassage: event.currentTarget.checked })
           }} />{t('Permite passagem pelo espaço', 'Allows passage through its space')}</label>
@@ -1232,19 +1237,19 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             {t('Girar ocupação', 'Rotate footprint')}</button>}
         </>}
         {message && <p className="warning" role="alert">{message}</p>}
-        {editor.draft.kind === 'object' && !hex && <label className="field">{t('Terreno tático', 'Tactical terrain')}
-          <select value={editor.draft.terrain ?? (editor.draft.symbol === 'wall' ? 'wall' : '')} onChange={(event) => {
-            const value = event.currentTarget.value
+        {editor.draft.kind === 'object' && !hex && <ChoiceField className="field" label={t('Terreno tático', 'Tactical terrain')}>
+          <Selection value={editor.draft.terrain ?? (editor.draft.symbol === 'wall' ? 'wall' : '')} onChange={(selectedValue) => {
+            const value = selectedValue
             editDraft({ terrain: gmTerrainTypes.find((type) => type === value) })
           }}>
-            <option value="">{t('Marcador comum', 'Ordinary marker')}</option>
-            <option value="wall">{t('Barreira', 'Barrier')}</option>
-            <option value="difficult">{t('Terreno difícil', 'Difficult terrain')}</option>
-            <option value="magical">{t('Terreno difícil mágico', 'Magical difficult terrain')}</option>
-            <option value="climb">{t('Superfície para escalar', 'Climbable surface')}</option>
-            <option value="water">{t('Líquido acima da meia altura', 'Liquid above half height')}</option>
-          </select>
-        </label>}
+            <ChoiceOption value="">{t('Marcador comum', 'Ordinary marker')}</ChoiceOption>
+            <ChoiceOption value="wall">{t('Barreira', 'Barrier')}</ChoiceOption>
+            <ChoiceOption value="difficult">{t('Terreno difícil', 'Difficult terrain')}</ChoiceOption>
+            <ChoiceOption value="magical">{t('Terreno difícil mágico', 'Magical difficult terrain')}</ChoiceOption>
+            <ChoiceOption value="climb">{t('Superfície para escalar', 'Climbable surface')}</ChoiceOption>
+            <ChoiceOption value="water">{t('Líquido acima da meia altura', 'Liquid above half height')}</ChoiceOption>
+          </Selection>
+        </ChoiceField>}
         <label className="field">{t('Nota privada do mapa', 'Private map note')}<textarea rows={2} maxLength={gmLimits.description}
           value={editor.draft.notes ?? ''} onChange={(event) => editDraft({ notes: event.currentTarget.value })} /></label>
         </>}
@@ -1258,12 +1263,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     {resizing && <PlayDialog title={t('Tamanho da grade', 'Grid size')} className="gm-refined-dialog" open onClose={() => { setResizing(false); setMessage('') }}
       footer={<button className="button" type="submit" form={`${formId}-size`}>{t('Salvar', 'Save')}</button>}>
       <form className="gm-fields" onSubmit={resize} id={`${formId}-size`}>
-        <label className="field gm-grid-type">{t('Tipo de mapa', 'Map type')}
-          <select value={gridMode} onChange={(event) => setGridMode(event.currentTarget.value === 'hex' ? 'hex' : 'square')}>
-            <option value="square">{t('Combate · Quadrados', 'Combat · Squares')}</option>
-            <option value="hex">{t('Jornada · Hexágonos', 'Travel · Hexes')}</option>
-          </select>
-        </label>
+        <ChoiceField className="field gm-grid-type" label={t('Tipo de mapa', 'Map type')}>
+          <Selection value={gridMode} onChange={(selectedValue) => setGridMode(selectedValue === 'hex' ? 'hex' : 'square')}>
+            <ChoiceOption value="square">{t('Combate · Quadrados', 'Combat · Squares')}</ChoiceOption>
+            <ChoiceOption value="hex">{t('Jornada · Hexágonos', 'Travel · Hexes')}</ChoiceOption>
+          </Selection>
+        </ChoiceField>
         <label className="field">{t('Colunas', 'Columns')}<input required type="number" name="columns"
           min={gmLimits.minGrid} max={gmLimits.maxGrid} defaultValue={encounter.columns} /></label>
         <label className="field">{t('Linhas', 'Rows')}<input required type="number" name="rows"

@@ -1,3 +1,4 @@
+import { expectChoice, selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { PresentationMessage } from '@vagabond/domain/gm-presentation'
 import { gmBackup, gmStorageKey, placeParticipant } from '@vagabond/domain/gm-table'
@@ -106,7 +107,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await page.getByRole('checkbox', { name: 'Nomes públicos' }).check()
   await page.getByText('Apresentação', { exact: true }).click()
   const encounter = page.getByRole('combobox', { name: 'Encontro', exact: true })
-  await encounter.selectOption('2')
+  await selectChoice(encounter, '2')
   await expect(display.getByRole('img', { name: 'Vera no pátio · 4/8 PV', exact: true })).toBeVisible()
   await expect(display.getByRole('img', { name: /^Homem de sobretudo/ })).toHaveCount(0)
   await expect(display.locator('output[aria-label="Zoom"]')).toHaveText('125%')
@@ -123,8 +124,8 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await open.click()
   const restored = await reopened
   await expect(restored.getByRole('img', { name: 'Vera no pátio · 4/8 PV', exact: true })).toBeVisible()
-  await expect(encounter).toHaveValue('2')
-  await encounter.selectOption('1')
+  await expectChoice(encounter, '2')
+  await selectChoice(encounter, '1')
   await expect(restored.locator('.gm-public-underlay')).toBeVisible()
   await restored.reload()
   await expect(restored.locator('.gm-public-underlay')).toBeVisible()

@@ -1,3 +1,4 @@
+import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
@@ -10,8 +11,8 @@ const scores = { might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, l
 async function base(page: Page, ancestry: string, heroClass: string) {
   await chooseCatalog(page, 'ancestry', ancestry)
   await chooseCatalog(page, 'heroClass', heroClass)
-  await page.locator('#array').selectOption('2')
-  for (const [stat, score] of Object.entries(scores)) await page.locator(`#${stat}`).selectOption(String(score))
+  await selectChoice(page.locator('#array'), '2')
+  for (const [stat, score] of Object.entries(scores)) await selectChoice(page.locator(`#${stat}`), String(score))
 }
 
 async function pick(page: Page, id: string, value: string) {
@@ -29,7 +30,7 @@ test('preserva a escolha élfica aplicável após mudar a classe e o parecer de 
   await pick(page, 'perk-initial', 'pack-mule')
   await pick(page, 'spell-class-1', 'ward')
   await pick(page, 'spell-elf', 'polymorph')
-  await page.locator('#spell-overlap').selectOption('elf-replacement')
+  await selectChoice(page.locator('#spell-overlap'), 'elf-replacement')
   await pick(page, 'spell-elf-replacement', 'burn')
   await expect(page.locator('#spell-elf > details')).toHaveCount(0)
   await expect(page.locator('#spell-elf-replacement > details summary')).toContainText('Combustão')
@@ -40,7 +41,7 @@ test('preserva a escolha élfica aplicável após mudar a classe e o parecer de 
   await expect(page.locator('#spell-elf')).toHaveAttribute('data-selected-id', 'burn')
   await expect(page.locator('#spell-overlap')).toHaveCount(0)
   await expect(page.locator('#spell-class-1')).toHaveCount(0)
-  await page.locator('#elfSkill').selectOption('arcana')
+  await selectChoice(page.locator('#elfSkill'), 'arcana')
   const download = await downloadCharacter(page)
   const data = JSON.parse(await readFile(await download.path(), 'utf8'))
   expect(data.magia.feiticos.map(({ id }: { id: string }) => id)).toEqual(['burn'])
@@ -51,7 +52,7 @@ test('refaz a concessão de classe mantendo feitiços escolhidos e expondo vagas
   await base(page, 'elf', 'druid')
   await pick(page, 'spell-class-1', 'ward')
   await pick(page, 'spell-elf', 'polymorph')
-  await page.locator('#spell-overlap').selectOption('class-replacement')
+  await selectChoice(page.locator('#spell-overlap'), 'class-replacement')
   await pick(page, 'spell-class-replacement', 'burn')
   await expect(page.locator('#spell-elf > details summary')).toContainText('Metamorfose')
   await expect(page.locator('#magia .known-spells')).toHaveCount(0)
@@ -143,7 +144,7 @@ test('mostra avisos repetidos no rodapé sem mover a ficha e expira o mais recen
   const select = page.getByLabel('Nível do personagem')
   const setLevel = async (value: string) => {
     await level.click()
-    await select.selectOption(value)
+    await selectChoice(select, value)
     await expect(select).toBeHidden()
   }
   const notice = page.getByRole('status').filter({ hasText: 'níveis acima do selecionado' })
@@ -202,10 +203,10 @@ test('reabre o talento de avanço ao perder um treino de classe, sem desfazer o 
 
 test('retira a habilidade que perde o requisito de atributo e conserva seu treino', async ({ page }) => {
   await base(page, 'human', 'vanguard')
-  await page.locator('#potential').selectOption('awareness')
+  await selectChoice(page.locator('#potential'), 'awareness')
   await reasonTraining(page, 'detect').check()
   await pick(page, 'perk-initial', 'situational-awareness')
-  await page.locator('#potential').selectOption('reason')
+  await selectChoice(page.locator('#potential'), 'reason')
   await expect(page.locator('#perk-initial')).toHaveAttribute('data-selected-id', '')
   await expect(reasonTraining(page, 'detect')).toBeChecked()
   await expect(page.locator('#skill-training-count')).toHaveText('1/3 Treinamentos escolhidos')
@@ -248,8 +249,8 @@ test('troca o pacote inicial diretamente pelo seletor', async ({ page }) => {
   expect(await colorOf('courtesan', 'Kit de maquiagem')).toBe(await colorOf('fortune-teller', 'Foco de Conjuração'))
   await expect(menu.locator('svg.lucide-shirt')).toHaveCount(await menu.getByRole('img', { name: /Armadura / }).count())
   expect(await colorOf('sentinel', 'Armadura pesada')).toBe(await colorOf('sentinel', 'Escudo'))
-  expect(await colorOf('watchman', 'Armadura média')).toBe('rgb(98, 98, 98)')
-  expect(await colorOf('fortune-teller', 'Armadura leve')).toBe('rgb(131, 70, 32)')
+  expect(await colorOf('watchman', 'Armadura média')).toBe('rgb(83, 100, 116)')
+  expect(await colorOf('fortune-teller', 'Armadura leve')).toBe('rgb(70, 94, 64)')
   await menu.locator('[data-option-id="astronomer"]').click()
   await expect(pack).toHaveAttribute('data-selected-id', 'astronomer')
   await expect(pack.getByRole('combobox')).toHaveText('Astrônomo')
@@ -296,9 +297,10 @@ test('adapta os ícones de armas do pacote aos atributos e treinamentos da ficha
   await expect(summary.getByRole('img', { name: brawl })).toBeVisible()
   await expect(summary.getByRole('img', { name: finesse })).toHaveCount(0)
 
-  await page.locator('#reason').selectOption('')
-  await page.locator('#might').selectOption('3')
-  await page.locator('#reason').selectOption('4')
+  await selectChoice(page.locator('#reason'), '')
+  await selectChoice(page.locator('#might'), '3')
+  await selectChoice(page.locator('#reason'), '4')
+  await reasonTraining(page, 'brawl').check()
   const menu = await openCatalog(page, 'pack')
   const option = (id: string) => menu.locator(`[data-option-id="${id}"]`)
   await expect(option('conman').getByRole('img', { name: finesse })).toBeVisible()
@@ -375,6 +377,7 @@ test('compra e retira baldes de 5 cobres sem confirmar o preço', async ({ page 
   await reasonTraining(page, 'detect').check()
   await reasonTraining(page, 'survival').check()
   await pick(page, 'perk-initial', 'ambusher')
+  await expect(page.locator('#balance')).toHaveText('2 o 85 p')
   const shop = await openCreationShop(page)
   const row = shopItem(shop, 'bucket')
   await row.getByRole('button', { expanded: false }).click()
@@ -385,7 +388,7 @@ test('compra e retira baldes de 5 cobres sem confirmar o preço', async ({ page 
   await row.getByRole('button', { name: /^Comprar/ }).click()
   await shop.getByRole('button', { name: 'Concluir' }).click()
   await expectSheetExport(page)
-  await expect(page.locator('#balance')).toHaveText('2 o 99 p 90 c')
+  await expect(page.locator('#balance')).toHaveText('2 o 84 p 90 c')
   const bucket = page.locator('#buy-bucket')
   const summary = bucket.locator('summary').first()
   await expect(summary).toContainText('2 × Balde')
@@ -394,5 +397,5 @@ test('compra e retira baldes de 5 cobres sem confirmar o preço', async ({ page 
   await bucket.getByRole('button', { name: 'Remover compra inteira' }).click()
   await expect(bucket).toHaveCount(0)
   await expectSheetExport(page)
-  await expect(page.locator('#balance')).toHaveText('3 o')
+  await expect(page.locator('#balance')).toHaveText('2 o 85 p')
 })

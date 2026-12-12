@@ -10,11 +10,15 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-width: 20rem; line-height: 1.55; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button, select, summary { cursor: pointer; }
-input, select, textarea { width: 100%; min-width: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+button, summary, a[href], select,
+input:is([type='checkbox'], [type='radio'], [type='button'], [type='submit'], [type='reset']),
+[role]:is([role='button'], [role='link'], [role='menuitem'], [role='menuitemcheckbox'], [role='option'], [role='tab']):not([aria-disabled='true']) {
+  cursor: pointer;
+}
+input, textarea { width: 100%; min-width: 0; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
-button:disabled, select:disabled { cursor: not-allowed; }
+button:disabled { cursor: not-allowed; }
 a { color: inherit; text-underline-offset: .18em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 h1, h2, h3, h4, p, dl, dd { margin: 0; }
@@ -40,9 +44,6 @@ section, [id] { scroll-margin-top: 6rem; }
 .header-actions { display: flex; align-items: center; gap: .75rem; }
 .main-nav { display: flex; align-items: center; gap: clamp(.35rem, 1.4vw, 1rem); }
 .main-nav a { padding: .5rem .65rem; border-radius: .25rem; text-decoration: none; font-size: .94rem; white-space: nowrap; }
-.language-switch { display: inline-flex; gap: .1rem; padding: .21rem; border: 1px solid var(--border); border-radius: .35rem; }
-.language-switch button { background: transparent; color: var(--coverInk); border: 0; border-radius: .2rem; min-width: 2.35rem; min-height: 2.125rem; font-size: .81rem; font-weight: 700; }
-.language-switch button[aria-pressed='true'] { background: var(--warm); color: var(--evergreen); }
 .button { min-height: 2.65rem; padding: .52rem .9rem; border: 1px solid var(--border); border-radius: .28rem; background: var(--action); color: var(--actionInk); font-weight: 650; }
 .button:hover:not(:disabled) { background: color-mix(in srgb, var(--action) 92%, var(--actionInk)); }
 .button:disabled { border-color: var(--rule); background: var(--disabledSurface); color: var(--disabledInk); }
@@ -63,30 +64,21 @@ h1 { color: var(--evergreen); font: 400 clamp(2.1rem, 4.05vw, 3.65rem)/1.02 var(
 h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--evergreen); }
 .field { display: grid; gap: .35rem; align-content: start; width: 100%; font-size: .91rem; font-weight: 650; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.1rem; }
-.field > input, .field > select, .field > textarea, .quantity-stepper > :is(input, button) { border: 1px solid var(--border); border-radius: .24rem; background: var(--input); min-height: 2.75rem; padding: .55rem .65rem; font-size: 1rem; font-weight: 400; }
-.field > select { appearance: none; padding-right: 1.7rem; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - .87rem) center, calc(100% - .56rem) center; background-size: .32rem .32rem; background-repeat: no-repeat; }
-.field > :is(input, select, textarea):disabled { color: var(--disabledInk); background-color: var(--disabledSurface); border-style: dashed; }
+.field > input, .field > textarea, .quantity-stepper > :is(input, button) { border: 1px solid var(--border); border-radius: .24rem; background: var(--input); min-height: 2.75rem; padding: .55rem .65rem; font-size: 1rem; font-weight: 400; }
+.field > :is(input, textarea):disabled { color: var(--disabledInk); background-color: var(--disabledSurface); border-style: dashed; }
 .field textarea { resize: vertical; }
 .rollable-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .45rem; }
 .rollable-field > .field { min-width: 0; }
 .dice-control { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
 .dice-button { display: inline-flex; gap: .3rem; align-items: center; min-height: 2.75rem; padding: .3rem .56rem; border: 1px solid var(--border); border-radius: .24rem; background: var(--recess); color: var(--evergreen); font-size: .9rem; font-weight: 650; }
+.dice-button[data-icon-only] { min-inline-size: 2.75rem; justify-content: center; padding-inline: .35rem; }
 .dice-button svg { color: var(--accent); flex: none; }
 .dice-button:hover:not(:disabled) { background: var(--hover); }
 .dice-button:disabled { color: var(--disabledInk); background: var(--disabledSurface); border-style: dashed; }
 .dice-button:disabled svg { color: inherit; }
 .rolled-suggestion { color: var(--muted); font-weight: 650; }
 .suggestion-controls { margin-block: .65rem; }
-.field .select-with-indicators { border-radius: .24rem; }
-.select-with-indicators .MuiSelect-select { padding-block: .55rem; padding-left: .65rem; }
-.catalog-option { display: grid; gap: .18rem; padding-block: .18rem; }
-.MuiMenuItem-root.Mui-disabled[data-unavailable] { opacity: 1; color: var(--disabledInk); }
-.MuiMenuItem-root[data-unavailable] .catalog-option { filter: grayscale(1); }
-.MuiMenuItem-root[data-unavailable] .catalog-option :is(.reference-marker, .perk-requirement-chip) { color: inherit; }
-.MuiMenuItem-root:not([data-unavailable]) + .MuiMenuItem-root[data-unavailable] { border-block-start: 1px solid var(--rule); }
 .ancestry-option-details { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
-.filterable-select { display: grid; gap: .4rem; }
-.catalog-search > summary { width: fit-content; min-height: 2.75rem; align-content: center; }
 .catalog-description { padding: .55rem .75rem .75rem; }
 .catalog-description p + p { margin-top: .45rem; }
 .catalog-detail { margin-top: .3rem; }
@@ -108,7 +100,7 @@ h2 { font: 400 clamp(1.4rem, 2.7vw, 1.9rem)/1.08 var(--serif); color: var(--ever
 .stat-cell { min-width: 0; display: grid; grid-template-rows: auto 1fr; gap: .3rem; padding: .7rem .45rem .45rem; background: var(--panel); border: 1px solid var(--rule); border-radius: .25rem; text-align: center; }
 .stat-cell > strong { display: block; font: 400 2.1rem/.9 var(--serif); color: var(--evergreen); }
 .stat-cell .field { grid-template-rows: 1fr auto; font-size: .875rem; }
-.stat-cell select { min-height: 2.2rem; font-size: .875rem; }
+.stat-cell .choice-control { --choice-height: 2.2rem; --choice-padding: .52rem; font-size: .875rem; }
 .resource-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.3rem), 1fr)); gap: .55rem; }
 .resource-grid > div { background: var(--panel); border-left: 2px solid var(--olive); padding: .58rem .7rem; }
 .resource-grid dt { font-size: .875rem; color: var(--muted); }

@@ -66,15 +66,6 @@ export function useFormulaCatalogChoices() {
   }))
 }
 
-/** The chosen formula as a compact Play-style row with its full text on demand. */
-export function FormulaDetails({ entry }: { entry: AlchemyItem }) {
-  const english = useLanguage() === 'en'
-  return <details className="reference catalog-detail">
-    <summary><FormulaTitle entry={entry} /><small>{money(entry.price, english)}</small></summary>
-    <div className="catalog-description"><FormulaText entry={entry} /></div>
-  </details>
-}
-
 export function FormulaTitle({ entry }: { entry: AlchemyItem }) {
   const language = useLanguage()
   const markersFor = useFormulaMarkers()

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { buyer } from '../fixtures/purchases'
 import { downloadCharacter } from './export'
+import { switchNavigationLanguage } from './account-navigation'
 
 test.use({ viewport: { width: 320, height: 800 }, hasTouch: true, isMobile: true })
 
@@ -29,7 +30,7 @@ test('conserva os feitiços e as trocas de escolhas já salvas no rascunho', asy
   await expect(spells.getByText('Encantar', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: /Trocas? de escolhas/ })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'EN — English' }).tap()
+  await switchNavigationLanguage(page)
   await expect(spells.getByText('Enchant', { exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Choice changes', exact: true })).toHaveCount(0)
   const download = await downloadCharacter(page)

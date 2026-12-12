@@ -1,7 +1,7 @@
 import { glossary } from '@vagabond/rulebook/glossary';
 import { perkTitles } from '@vagabond/rulebook/editorial-names';
 import { alchemyItems } from '@vagabond/rulebook/magic';
-import { deriveAbilities } from './abilities';
+import { deriveAbilities, spellById } from './abilities';
 import { baseMovement, deriveGear } from './gear';
 import { check, elements, skillIds, skills, statIds, stats } from './choices';
 import type { Decisions, Issue, IssueReporter, Stat } from './choices';
@@ -359,10 +359,9 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 		? ['blinded', 'paralyzed', 'sickened'] as const : [];
 	const reduction = ancestry?.damageReduction;
 	const damageImmunities = ancestry?.damageImmunities ?? [];
-	const reductionAmount = Math.ceil(level / 2);
-	const damageReduction = reduction === 'innate-spell'
-		? abilities.innateSpell ? { spellId: abilities.innateSpell, amount: reductionAmount } : undefined
-		: reduction ? { damage: reduction, amount: reductionAmount } : undefined;
+	const inheritedDamage = reduction === 'innate-spell'
+		? spellById.get(abilities.innateSpell ?? '')?.damageBase : reduction;
+	const damageReduction = inheritedDamage ? { damage: inheritedDamage, amount: Math.ceil(level / 2) } : undefined;
 	const senses = ancestry?.darksight || countPerk('infravision')
 		? [
 				{

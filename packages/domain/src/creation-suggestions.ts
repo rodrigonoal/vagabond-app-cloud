@@ -39,20 +39,34 @@ function shuffle<T>(values: readonly T[], random: () => number) {
   return shuffled
 }
 
-export function assignClassAttributes(values: readonly number[], heroClass: HeroClass, potential: Decisions['potential'], random: () => number) {
-  const primary = keyAttributeGroups[heroClass.id].flatMap((group) => shuffle(group, random))
-  const order = [...primary, ...shuffle(statIds.filter((stat) => !primary.includes(stat)), random)]
-  const available = [...values].sort((a, b) => b - a)
-  return Object.fromEntries(order.map((stat) => {
+export function attributeScoreSlots(values: readonly number[], base: Decisions['base']) {
+  const assigned = statIds.map((stat) => base[stat])
+  return values.map((value) => {
+    const index = assigned.indexOf(value)
+    if (index === -1) return value
+    assigned.splice(index, 1)
+    return null
+  })
+}
+
+export function assignClassAttributes(values: readonly number[], heroClass: HeroClass, potential: Decisions['potential'],
+  random: () => number, assigned: Decisions['base'] = {}) {
+  const open = statIds.filter((stat) => assigned[stat] === undefined)
+  const primary = keyAttributeGroups[heroClass.id].flatMap((group) => shuffle(group.filter((stat) => open.includes(stat)), random))
+  const order = [...primary, ...shuffle(open.filter((stat) => !primary.includes(stat)), random)]
+  const available = attributeScoreSlots(values, assigned).filter((value) => value !== null).sort((a, b) => b - a)
+  const base = { ...assigned }
+  for (const stat of order) {
     const index = stat === potential ? available.findIndex((value) => value < 7) : 0
     const [value] = available.splice(index < 0 ? 0 : index, 1)
-    return [stat, value]
-  })) as Record<Stat, number>
+    if (value !== undefined) base[stat] = value
+  }
+  return base as Record<Stat, number>
 }
 
 export function suggestAttributes(values: readonly number[], heroClass: HeroClass,
-  { ancestry, potential }: Pick<Decisions, 'ancestry' | 'potential'>, random: () => number) {
-  const base = assignClassAttributes(values, heroClass, potential, random)
+  { ancestry, potential, base: assigned }: Pick<Decisions, 'ancestry' | 'potential'> & { base?: Decisions['base'] }, random: () => number) {
+  const base = assignClassAttributes(values, heroClass, potential, random, assigned)
   if (ancestry !== 'human' || potential) return { base }
 
   const candidates = [...keyAttributeGroups[heroClass.id], statIds]

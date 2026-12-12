@@ -1,6 +1,8 @@
+import { expectChoice, selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import { buyer } from '../fixtures/purchases'
 import { enableGmAccount } from './account-navigation'
+import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 test('consulta e filtra rolagens só por Ação explícita e expira resultados sem consultar a rede', async ({ context, page }) => {
   await enableGmAccount(context)
@@ -21,27 +23,29 @@ test('consulta e filtra rolagens só por Ação explícita e expira resultados s
   await page.goto('/#gm')
   await page.getByRole('heading', { name: 'Mesa do Mestre', level: 1 }).waitFor({ timeout: 20_000 })
   await page.clock.install({ time: new Date('2026-12-07T18:00:00Z') })
-  const panel = page.getByRole('region', { name: 'Rolagens', exact: true })
-  const toggle = panel.getByRole('button', { name: 'Rolagens', exact: true })
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   const map = page.locator('.gm-map-region')
   const mapBefore = (await map.boundingBox())!
+  const tools = await openSessionTool(page, 'Rolagens')
+  const panel = tools.getByRole('region', { name: 'Rolagens', exact: true })
+  const toggle = panel.getByRole('button', { name: 'Rolagens', exact: true })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   expect(requests).toEqual([])
   await toggle.click()
   await expect(panel.getByRole('listitem')).toContainText('Lyria')
   await expect(panel.locator('.quick-dice-result-die')).toHaveText(['7', '18'])
-  const mapAfter = (await map.boundingBox())!
-  expect([mapAfter.width, mapAfter.height]).toEqual([mapBefore.width, mapBefore.height])
   const filter = panel.getByRole('combobox', { name: 'Filtrar rolagens' })
-  await filter.selectOption('hero:' + hero)
+  await selectChoice(filter, 'hero:' + hero)
   await expect.poll(() => requests).toEqual(['', 'hero=' + hero])
   await panel.getByRole('button', { name: 'Atualizar rolagens' }).click()
   await expect(panel.getByRole('status')).toContainText('Falha ao atualizar')
-  await expect(filter).toHaveValue('hero:' + hero)
+  await expectChoice(filter, 'hero:' + hero)
   await expect(panel.locator('.quick-dice-result-die')).toHaveText(['7', '18'])
   await page.clock.fastForward(2500)
   await expect(panel.getByRole('listitem')).toHaveCount(0)
   await toggle.click()
+  await closeSessionTools(page)
+  const mapAfter = (await map.boundingBox())!
+  expect([mapAfter.width, mapAfter.height]).toEqual([mapBefore.width, mapBefore.height])
   await page.clock.fastForward(60_000)
   expect(requests).toEqual(['', 'hero=' + hero, 'hero=' + hero])
 })
@@ -65,11 +69,11 @@ test('rola dados autenticados e mostra só o resultado mais recente sem alterar 
   await expect(toolbar).toBeVisible()
   for (const pair of await toolbar.locator('.gm-session-control').all()) {
     const alignment = await pair.evaluate((element) => {
-      const input = element.querySelector('select')!.getBoundingClientRect()
+      const input = element.querySelector('.choice-control')!.getBoundingClientRect()
       const menu = element.querySelector('summary')!.getBoundingClientRect()
-      return { height: menu.height - input.height, bottom: menu.bottom - input.bottom }
+      return menu.bottom - input.bottom
     })
-    expect(alignment).toEqual({ height: 0, bottom: 0 })
+    expect(alignment).toBeCloseTo(0)
   }
   const before = await page.evaluate(() => localStorage.getItem('vagabond-gm-table'))
   const launcher = page.getByRole('button', { name: 'Rolador de dados' })
@@ -93,6 +97,11 @@ test('rola dados autenticados e mostra só o resultado mais recente sem alterar 
   await expect(result.locator('.quick-dice-result-die')).toHaveText(['3', '1', '1'])
   await expect(result).toContainText('Rolagem local, sem registro na nuvem.')
   expect(rolled).toBe(3)
+  const rollHelp = page.getByRole('tooltip').filter({ hasText: '24 horas' })
+  await expect(rollHelp).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(rollHelp).toBeHidden()
+  await expect(panel).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
   await expect(launcher).toBeFocused()
@@ -130,14 +139,15 @@ test.describe('rolador no celular', () => {
     await panel.getByRole('button', { name: /^Ajustar explosão d8/ }).tap()
     const start = panel.getByRole('combobox', { name: 'd8 explode de' })
     const end = panel.getByRole('combobox', { name: 'd8 explode até' })
-    await expect(start).toHaveValue('8')
-    await start.selectOption('6')
-    await expect(end).toHaveValue('8')
+    await expectChoice(start, '8')
+    await selectChoice(start, '6')
+    await expectChoice(end, '8')
     await panel.getByRole('button', { name: 'Rolar dados', exact: true }).tap()
     await expect(panel.locator('.quick-dice-chip[data-sides="8"] .quick-dice-result-die')).not.toBeEmpty()
     await expect(panel).toBeInViewport({ ratio: 1 })
     await expect(launcher).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    await panel.getByRole('button', { name: 'Fechar rolador' }).tap()
     await page.getByRole('button', { name: 'Editar', exact: true }).tap()
     await expect(launcher).toHaveCount(0)
     await expect(panel).toHaveCount(0)

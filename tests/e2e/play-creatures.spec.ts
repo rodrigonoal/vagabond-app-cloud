@@ -1,5 +1,6 @@
+import { expectChoice, selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advancedPlayClass } from '../fixtures/class-play'
 
@@ -9,6 +10,16 @@ async function openSheet(page: Page, choices: Decisions) {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices: fixture }))
   }, choices)
   await page.goto('/#ficha')
+}
+
+function creatureCatalog(page: Page) {
+  return page.getByRole('dialog').and(page.locator('.catalog-chooser-dialog [role="dialog"]'))
+}
+
+async function chooseCreature(page: Page, field: Locator, id: string) {
+  await field.locator('.catalog-chooser-trigger').click()
+  await creatureCatalog(page).locator('[data-choice-id="' + id + '"] .reference-card-choose').click()
+  await expect(creatureCatalog(page)).toBeHidden()
 }
 
 test('registra um companheiro e preserva os PV ajustados na ficha móvel', async ({ page }) => {
@@ -22,8 +33,7 @@ test('registra um companheiro e preserva os PV ajustados na ficha móvel', async
   const register = perks.locator('.section-heading').getByRole('button', { name: 'Companheiro Animal' })
   await register.click()
   const dialog = page.getByRole('dialog', { name: 'Registrar companheiro' })
-  await dialog.getByRole('combobox', { name: 'Criatura', exact: true }).click()
-  await page.locator('[data-option-id="rat-giant"]').click()
+  await chooseCreature(page, dialog, 'rat-giant')
   await dialog.getByRole('textbox', { name: 'Nome (opcional)' }).fill('Faísca')
   await dialog.getByRole('button', { name: 'Registrar companheiro' }).click()
   await expect(creatures).toContainText('Sobrevivência')
@@ -45,8 +55,7 @@ test('invoca com Mana e preserva a escolha e os usos após encerrar a Concentra�
   await expect(page.getByRole('button', { name: 'Concentrar', exact: true })).toHaveCount(0)
   await invoke.click()
   const dialog = page.getByRole('dialog', { name: 'Invocar criatura' })
-  await dialog.getByRole('combobox', { name: 'Criatura', exact: true }).click()
-  await page.locator('[data-option-id="rat-giant"]').click()
+  await chooseCreature(page, dialog, 'rat-giant')
   await dialog.getByRole('button', { name: 'Guardar escolha do ritual' }).click()
   await expect(creatures).toHaveCount(0)
   await invoke.click()
@@ -86,9 +95,11 @@ test('invoca Familiar pelo cabeçalho móvel sem gastar Mana ou ocupar Concentra
     await invoke.click()
     await expect(picker.getByRole('button', { name: 'Invocador', exact: true })).toBeVisible()
     await picker.getByRole('button', { name: 'Familiar', exact: true }).click()
-    await dialog.getByRole('combobox', { name: 'Criatura', exact: true }).click()
-    await expect(page.locator('[data-option-id="dog-medium"], [data-option-id="wolf"]')).toHaveCount(0)
-    await page.locator(`[data-option-id="${profileId}"]`).click()
+    await dialog.locator('.catalog-chooser-trigger').click()
+    const catalog = creatureCatalog(page)
+    await expect(catalog.locator('[data-choice-id="dog-medium"], [data-choice-id="wolf"]')).toHaveCount(0)
+    await catalog.locator('[data-choice-id="' + profileId + '"] .reference-card-choose').click()
+    await expect(catalog).toBeHidden()
     await dialog.getByRole('textbox', { name: 'Nome (opcional)' }).fill(name)
     await dialog.getByRole('button', { name: 'Invocar familiar', exact: true }).click()
     await expect(creatures.getByRole('heading', { name, exact: true })).toBeVisible()
@@ -112,8 +123,7 @@ test('o ritual de Reanimador não usa Concentração e um novo corpo substitui o
   const creatures = page.getByRole('region', { name: 'Criaturas', exact: true })
   for (const [profileId, name] of [['rat', 'Primeiro'], ['rat-giant', 'Segundo']]) {
     await register.click()
-    await dialog.getByRole('combobox', { name: 'Criatura', exact: true }).click()
-    await page.locator(`[data-option-id="${profileId}"]`).click()
+    await chooseCreature(page, dialog, profileId)
     await dialog.getByRole('textbox', { name: 'Nome (opcional)' }).fill(name)
     await dialog.getByRole('button', { name: 'Registrar Reanimador' }).click()
     await expect(creatures.getByRole('heading', { name, exact: true })).toBeVisible()
@@ -243,7 +253,7 @@ test('desmonta o objeto escolhido e registra os materiais recuperados', async ({
   const dialog = page.getByRole('dialog', { name: /artífice arcano/i })
   const items = dialog.getByRole('combobox', { name: 'Objeto' })
   await expect(items.getByRole('option', { name: /estaca de madeira/i })).toHaveCount(0)
-  await items.selectOption('dagger')
+  await selectChoice(items, 'dagger')
   await expect(dialog).toContainText('Materiais recuperados · 5 p')
   await dialog.getByRole('button', { name: 'Destruir 1 unidade' }).click()
   await expect(page.locator('#combate').getByRole('heading', { name: 'Adaga' })).toHaveCount(0)
@@ -269,18 +279,18 @@ test('registra o grupo no Feitiço, explode só o Zumbi e limpa o restante ao pe
   await inventory.locator(':scope > summary').click()
   await inventory.getByRole('checkbox', { name: 'Equipar · Adaga · Mão esquerda' }).uncheck()
   await open.click()
-  await expect(calculator.getByRole('combobox', { name: 'Feitiço', exact: true })).toHaveValue('raise')
-  await calculator.getByRole('combobox', { name: 'Forma de Entrega' }).selectOption('cone')
+  await expectChoice(calculator.getByRole('combobox', { name: 'Feitiço', exact: true }), 'raise')
+  await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega' }), 'cone')
   await calculator.getByRole('button', { name: 'Conjurar', exact: true }).click()
   const review = page.getByRole('dialog', { name: /^Conjurar ·/ })
   await review.getByRole('button', { name: 'Resolver sem rolar' }).click()
   await review.getByRole('radio', { name: 'Funcionou' }).check()
   await review.getByRole('checkbox', { name: 'Concentrar', exact: true }).check()
-  for (const id of ['wolf', 'rat']) {
-    await review.getByRole('combobox', { name: 'Corpo', exact: true }).click()
-    await page.locator(`[data-option-id="${id}"]`).click()
-    await review.getByRole('button', { name: 'Adicionar corpo', exact: true }).click()
-  }
+  await chooseCreature(page, review, 'wolf')
+  await expect(review).toContainText('2/3')
+  await review.locator('.catalog-chooser-trigger').click()
+  await expect(creatureCatalog(page).locator('[data-choice-id="wolf"]')).toHaveCount(0)
+  await creatureCatalog(page).locator('[data-choice-id="rat"] .reference-card-choose').click()
   await expect(review).toContainText('3/3')
   await expect(review.getByRole('button', { name: 'Adicionar corpo' })).toHaveCount(0)
   await review.getByRole('checkbox', { name: 'Erguer como Zumbi explosivo' }).first().check()

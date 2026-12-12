@@ -75,7 +75,7 @@
   background: var(--background);
 }
 .play-section-navigation .section-jump { margin: 0; }
-.play-section-navigation select { min-block-size: 44px; font-size: 1rem; }
+.play-section-navigation .choice-control { --choice-height: 2.75rem; }
 .play-board[data-layout='mobile'] .play-metric-steps button { min-block-size: 44px; }
 .play-board[data-layout='mobile'] .section-heading:has(.play-heading-actions) { flex-wrap: wrap; }
 .play-board[data-layout='mobile'] .section-heading > span:has(.play-heading-actions) {
@@ -210,7 +210,7 @@
 .play-metric dd { color: var(--metric-accent); }
 .play-metric-help {
   min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit;
-  text-align: start; cursor: help;
+  text-align: start;
 }
 @media (pointer: coarse) {
   .play-metric-steps button { min-height: 2.25rem; }
@@ -234,23 +234,23 @@
 .play-condition-list > li[data-tone='blue'] { --condition-color: var(--metricMana); }
 .play-condition-list > li[data-tone='violet'] { --condition-color: var(--metricStudy); }
 .play-condition-list > li[data-tone='green'] { --condition-color: var(--success); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='berserk'] { --condition-color: var(--condBerserk); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='blinded'] { --condition-color: var(--condBlinded); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='burning'] { --condition-color: var(--condBurning); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='charmed'] { --condition-color: var(--condCharmed); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='confused'] { --condition-color: var(--condConfused); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='dazed'] { --condition-color: var(--condDazed); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='fatigued'] { --condition-color: var(--condFatigued); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='frightened'] { --condition-color: var(--condFrightened); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='incapacitated'] { --condition-color: var(--condIncapacitated); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='invisible'] { --condition-color: var(--condInvisible); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='paralyzed'] { --condition-color: var(--condParalyzed); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='prone'] { --condition-color: var(--condProne); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='restrained'] { --condition-color: var(--condRestrained); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='sickened'] { --condition-color: var(--condSickened); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='suffocating'] { --condition-color: var(--condSuffocating); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='unconscious'] { --condition-color: var(--condUnconscious); }
-:is(.condition-chip, .play-condition-options > label, .play-rule-notes > li)[data-condition='vulnerable'] { --condition-color: var(--condVulnerable); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='berserk'] { --condition-color: var(--condBerserk); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='blinded'] { --condition-color: var(--condBlinded); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='burning'] { --condition-color: var(--condBurning); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='charmed'] { --condition-color: var(--condCharmed); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='confused'] { --condition-color: var(--condConfused); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='dazed'] { --condition-color: var(--condDazed); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='fatigued'] { --condition-color: var(--condFatigued); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='frightened'] { --condition-color: var(--condFrightened); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='incapacitated'] { --condition-color: var(--condIncapacitated); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='invisible'] { --condition-color: var(--condInvisible); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='paralyzed'] { --condition-color: var(--condParalyzed); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='prone'] { --condition-color: var(--condProne); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='restrained'] { --condition-color: var(--condRestrained); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='sickened'] { --condition-color: var(--condSickened); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='suffocating'] { --condition-color: var(--condSuffocating); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='unconscious'] { --condition-color: var(--condUnconscious); }
+:is(.condition-chip, .condition-choice-icon, .play-condition-options > label, .play-rule-notes > li)[data-condition='vulnerable'] { --condition-color: var(--condVulnerable); }
 .play-condition-list [data-tone='acid'] { --condition-color: var(--markerAcid); }
 .play-condition-list [data-tone='shock'] { --condition-color: var(--markerShock); }
 .play-condition-list [data-tone='blunt'] { --condition-color: var(--muted); }
@@ -313,7 +313,7 @@
   display: grid; gap: .35rem; padding: .55rem .65rem; border: 1px solid var(--rule);
   border-radius: .3rem; background: var(--recess); min-width: 0;
 }
-.play-creature-top, .play-creature-hp, .play-creature-actions, .play-raised-add {
+.play-creature-top, .play-creature-hp, .play-creature-actions {
   display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
 }
 .play-creature-top { justify-content: space-between; overflow-wrap: anywhere; }
@@ -325,8 +325,6 @@
 :is(.play-creature-list, .play-raised-group) + .play-raised-group { margin-top: .6rem; }
 .play-raised-group > p, .play-raised-picker > p { margin: 0 0 .35rem; }
 .play-raised-picker { display: grid; gap: .35rem; min-width: 0; }
-.play-raised-add { align-items: end; }
-.play-raised-add > .field { flex: 1 1 10rem; min-width: 0; }
 .play-condition-options { display: grid; gap: .4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .play-condition-options label {
   display: flex;
@@ -580,7 +578,7 @@
   .play-dialog-heading h2 { min-inline-size: 0; overflow-wrap: anywhere; }
   .MuiDialogActions-root { flex-wrap: wrap; gap: .25rem; }
   .MuiDialogContent-root { overscroll-behavior: contain; }
-  .MuiDialogContent-root :is(input:not([type='checkbox'], [type='radio']), select, textarea) { font-size: 1rem; }
+  .MuiDialogContent-root :is(input:not([type='checkbox'], [type='radio']), textarea) { font-size: 1rem; }
 }
 .play-dialog .play-dialog-heading {
   display: flex;
@@ -605,9 +603,6 @@
 .merchant-catalog-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .45rem; }
 .merchant-category-trigger { gap: .25rem; min-block-size: 2.75rem; min-inline-size: 2.75rem; }
 .merchant-category-trigger[data-filtered] { background: var(--selection); color: var(--accent); }
-.merchant-category-picker.MuiPaper-root { display: grid; padding: .65rem .8rem; color: var(--ink); background: var(--paper); }
-.merchant-category-picker .check-field { min-block-size: 2.35rem; cursor: pointer; }
-.merchant-category-picker .MuiButton-root { justify-self: end; margin-block-start: .25rem; }
 .merchant-exchange .inventory-shop-list { flex: 1; }
 .merchant-exchange .inventory-shop-list > li[data-selected] { background: var(--selection); }
 .merchant-item-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem .35rem; }

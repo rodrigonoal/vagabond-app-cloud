@@ -1,3 +1,4 @@
+import { selectChoice } from './selection'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
@@ -337,7 +338,7 @@ test('copies a cloud hero into the GM encounter without synchronizing later chan
   const roster = page.getByRole('region', { name: 'Protagonistas' })
   await roster.getByRole('button', { name: 'Protagonista', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'Novo Protagonista' })
-  await form.getByLabel('Copiar dados de uma ficha').selectOption(id)
+  await selectChoice(form.getByLabel('Copiar dados de uma ficha'), id)
   await expect(form.getByLabel('Nome', { exact: true })).toHaveValue(name)
   await form.getByRole('button', { name: 'Salvar', exact: true }).click()
   const token = roster.getByRole('article', { name, exact: true })

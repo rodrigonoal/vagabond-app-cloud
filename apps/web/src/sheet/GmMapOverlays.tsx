@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { gmLimits, tokenColors } from '@vagabond/domain/gm-table'
@@ -94,14 +95,15 @@ export function GmAreaEditor({ initial, columns, rows, close, save }: {
       <label className="field">{t('Nome', 'Name')}<input required maxLength={gmLimits.name} value={area.name}
         onChange={(event) => patch({ name: event.currentTarget.value })} /></label>
       <div className="gm-fields">
-        <label className="field">{t('Forma', 'Shape')}<select value={area.tool}
-          onChange={(event) => patch({ tool: event.currentTarget.value as GmAreaTool })}>
-          {gmAreaTools.map((tool) => <option key={tool} value={tool}>{areaNames[tool][language]}</option>)}
-        </select></label>
-        <label className="field">{t('Cor', 'Color')}<select value={area.color}
-          onChange={(event) => patch({ color: event.currentTarget.value as GmOverlay['color'] })}>
-          {tokenColors.map((color) => <option key={color} value={color}>{colorNames[color][language]}</option>)}
-        </select></label>
+        <ChoiceField className="field" label={t('Forma', 'Shape')}><Selection value={area.tool}
+          onChange={(selectedValue) => patch({ tool: selectedValue as GmAreaTool })}>
+          {gmAreaTools.map((tool) => <ChoiceOption key={tool} value={tool}>{areaNames[tool][language]}</ChoiceOption>)}
+        </Selection></ChoiceField>
+        <ChoiceField className="field" label={t('Cor', 'Color')}><Selection value={area.color}
+          onChange={(selectedValue) => patch({ color: selectedValue as GmOverlay['color'] })}>
+          {tokenColors.map((color) => <ChoiceOption key={color} value={color}
+            icon={<span className="choice-swatch" data-color={color} aria-hidden="true" />}>{colorNames[color][language]}</ChoiceOption>)}
+        </Selection></ChoiceField>
       </div>
       <label className="field">{t('Opacidade', 'Opacity')} · {Math.round(area.opacity * 100)}%
         <input type="range" min="0" max="100" step="1" value={Math.round(area.opacity * 100)}

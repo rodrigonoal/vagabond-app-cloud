@@ -55,7 +55,7 @@ export function EditorSummary({ sheet, tracking, compact, progress, issues, chil
     {compact ? <>
       {progressReport}
       <details className="reference editor-summary-toggle">
-        <summary id="editor-summary-title">{title}</summary>
+        <summary><h2 id="editor-summary-title">{title}</h2></summary>
         {contents}
       </details>
     </> : <>

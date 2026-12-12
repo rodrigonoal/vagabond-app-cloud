@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useState } from 'react'
 import { Dices, Search } from 'lucide-react'
 import { gmRandomTableById, gmRandomTables, gmTableCategories } from '@vagabond/rulebook/gm-random-tables'
@@ -57,14 +58,14 @@ function TableReader({ table, draft, change }: { table: GmRandomTable; draft: Ta
     <p>{table.description[index]}</p>
     {table.instructions && <p><MechanicalText text={table.instructions[index]} /></p>}
     <div className="gm-library-roll-fields">
-      {table.mode === 'pool' && <label className="field">{t('Quantidade de d6', 'Number of d6s')}
-        <select value={draft.settings.count} onChange={(event) => updateSettings({ count: Number(event.currentTarget.value) })}>
-          {Array.from({ length: 7 }, (_, index) => <option key={index} value={index + 1}>{index + 1}</option>)}
-        </select></label>}
-      {table.mode === 'presence' && <label className="field">{t('Bônus de Carisma', 'Presence bonus')}
-        <select value={draft.settings.presence} onChange={(event) => updateSettings({ presence: Number(event.currentTarget.value) })}>
-          {Array.from({ length: 8 }, (_, presence) => <option key={presence} value={presence}>{presence ? `+${presence}` : '0'}</option>)}
-        </select></label>}
+      {table.mode === 'pool' && <ChoiceField className="field" label={t('Quantidade de d6', 'Number of d6s')}>
+        <Selection value={draft.settings.count} onChange={(selectedValue) => updateSettings({ count: Number(selectedValue) })}>
+          {Array.from({ length: 7 }, (_, index) => <ChoiceOption key={index} value={index + 1}>{index + 1}</ChoiceOption>)}
+        </Selection></ChoiceField>}
+      {table.mode === 'presence' && <ChoiceField className="field" label={t('Bônus de Carisma', 'Presence bonus')}>
+        <Selection value={draft.settings.presence} onChange={(selectedValue) => updateSettings({ presence: Number(selectedValue) })}>
+          {Array.from({ length: 8 }, (_, presence) => <ChoiceOption key={presence} value={presence}>{presence ? `+${presence}` : '0'}</ChoiceOption>)}
+        </Selection></ChoiceField>}
       {table.mode === 'highest' && <label className="gm-library-check"><input type="checkbox" checked={draft.settings.highest}
         onChange={(event) => updateSettings({ highest: event.currentTarget.checked })} />{t('Metade dos PV ou menos', 'Half HP or below')}</label>}
       <label className="field">{table.mode === 'cards' ? t('Número da carta física', 'Physical card number') : t(`Resultado informado · ${label}`, `Entered result · ${label}`)}
@@ -133,9 +134,9 @@ export function GmTableLibrary({ active, entry, close }: { active: boolean; entr
         blank={t('Qualquer expressão', 'Any expression')} options={optionsFor('dice', [
           ...diceFilters.map((id) => ({ id, name: id })), { id: 'cards', name: t('Baralho', 'Deck') },
         ])} />
-      <label className="field">{t('Ordenação', 'Order')}<select value={descending ? 'desc' : 'asc'} onChange={(event) => setDescending(event.target.value === 'desc')}>
-        <option value="asc">A–Z</option><option value="desc">Z–A</option>
-      </select></label>
+      <ChoiceField className="field" label={t('Ordenação', 'Order')}><Selection value={descending ? 'desc' : 'asc'} onChange={(selectedValue) => setDescending(selectedValue === 'desc')}>
+        <ChoiceOption value="asc">A–Z</ChoiceOption><ChoiceOption value="desc">Z–A</ChoiceOption>
+      </Selection></ChoiceField>
     </div>
     <div className="gm-library-count"><p className="quiet" role="status">{t(`${results.length} de ${gmRandomTables.length} tabelas`, `${results.length} of ${gmRandomTables.length} tables`)}</p>
       {filters && <button className="text-button" type="button" onClick={() => { setQuery(''); setCategory(''); setDice(''); setDescending(false) }}>{t('Limpar filtros', 'Clear filters')}</button>}

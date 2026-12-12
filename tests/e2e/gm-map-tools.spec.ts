@@ -1,9 +1,11 @@
+import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 
 import { enableGmAccount } from './account-navigation'
+import { openCompactMapTools } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -32,7 +34,7 @@ const addMarker = async (page: Page, name: string, width = 1) => {
   const form = page.getByRole('dialog', { name: /Novo Marcador/i })
   await form.getByLabel('Nome', { exact: true }).fill(name)
   if (width > 1) {
-    await form.getByLabel('Símbolo').selectOption('wall')
+    await selectChoice(form.getByLabel('Símbolo'), 'wall')
     await form.getByLabel('Largura em células').fill(String(width))
   }
   await form.getByRole('button', { name: 'Salvar', exact: true }).click()
@@ -303,7 +305,7 @@ test('desfaz a aparência e a nota do protagonista em uma Ação', async ({ page
   await hero.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Editar marcador' }).click()
   const form = page.getByRole('dialog', { name: /Editar Marcador/i })
-  await form.getByRole('combobox', { name: 'Cor', exact: true }).selectOption('purple')
+  await selectChoice(form.getByRole('combobox', { name: 'Cor', exact: true }), 'purple')
   await form.getByLabel('Nota privada do mapa').fill('Ponto de encontro.')
   await form.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(hero).toHaveAttribute('data-color', 'purple')
@@ -322,7 +324,9 @@ test.describe('mapa por toque', () => {
   test.use({ hasTouch: true, isMobile: true })
 
   test('usa pinça em Deslocar sem alterar as coordenadas do marcador', async ({ page, context }) => {
+    await openCompactMapTools(page)
     await addMarker(page, 'Entrada')
+    await openCompactMapTools(page)
     await tool(page, 'Deslocar vista').click()
     await page.getByRole('button', { name: 'Restaurar zoom' }).click()
     await viewport(page).scrollIntoViewIfNeeded()

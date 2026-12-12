@@ -168,7 +168,7 @@
 }
 .gm-public-controls { inset-block-end: .65rem; inset-inline-end: .65rem; display: flex; align-items: center; gap: .2rem; }
 .gm-public-controls output { min-width: 3.1ch; text-align: center; font-variant-numeric: tabular-nums; }
-.gm-public-controls button {
+.gm-public-controls > button {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -178,10 +178,9 @@
   background: transparent;
   cursor: pointer;
 }
-.gm-public-controls button:hover:not(:disabled) { border-color: var(--rule); background: var(--recess); }
-.gm-public-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.gm-public-controls button:disabled { opacity: .46; cursor: default; }
-.gm-public-controls .theme-toggle[aria-pressed='true'] { background: var(--selection); }
+.gm-public-controls > button:hover:not(:disabled) { border-color: var(--rule); background: var(--recess); }
+.gm-public-controls > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gm-public-controls > button:disabled { opacity: .46; cursor: default; }
 [data-color-mode='dark'] :is(.gm-public-controls, .gm-public-clocks, .gm-public-status) { box-shadow: none; }
 .gm-public-clocks {
   inset: .65rem auto auto .65rem;

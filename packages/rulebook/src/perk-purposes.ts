@@ -28,6 +28,7 @@ const perksByPurpose = {
   advancement: [
     'advancement', 'magical-secret', 'new-training', 'secret-of-mana', 'tough',
   ],
+  flaw: [],
 } as const
 
 export type PerkPurpose = keyof typeof perksByPurpose
@@ -49,6 +50,7 @@ const ancestryTraitsByPurpose = {
     'ascendancy', 'beefy', 'beguiler', 'dwarf-tough', 'enthralling-song', 'naturally-attuned',
     'one-with-nature', 'strong-potential',
   ],
+  flaw: ['antimagic-susceptible'],
 } satisfies Record<PerkPurpose, string[]>
 
 const classFeaturesByPurpose = {
@@ -86,6 +88,7 @@ const classFeaturesByPurpose = {
     'spellcaster', 'survivalist', 'theurgy', 'well-versed', 'witch-grudge-bearer', 'wizard-archwizard',
     'wizard-manifold-mind',
   ],
+  flaw: [],
 } satisfies Record<PerkPurpose, string[]>
 
 const purposes = Object.keys(perksByPurpose) as PerkPurpose[]

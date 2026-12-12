@@ -95,6 +95,12 @@
   .gm-workspace .gm-desk-sidebar { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; }
   .gm-workspace .gm-participant-inspector { flex: 1; min-block-size: 0; align-self: stretch; }
   .gm-workspace .gm-inspector-body { overflow-y: auto; min-block-size: 0; overscroll-behavior: contain; }
+  .gm-workspace .gm-inspector-body .gm-resolution-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    background: var(--paper);
+  }
   .gm-workspace .gm-desk-stage,
   .gm-workspace .gm-map-region {
     min-block-size: 0;

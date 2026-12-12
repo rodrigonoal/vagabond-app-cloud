@@ -1,8 +1,10 @@
+import { expectChoice, optionValues, selectChoice } from './selection'
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { ancestries as ancestryCatalog } from '@vagabond/rulebook/people';
 import { skillIds } from '@vagabond/rulebook/character-rules';
+import { advancedPlayClass } from '../fixtures/class-play';
 import {
 	chooseCatalog,
 	chooseCatalogName,
@@ -118,14 +120,16 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
     await page.goto('/')
     await chooseCatalog(page, 'ancestry', 'elf')
     await chooseCatalog(page, 'heroClass', 'luminary')
-    await page.locator('#array').selectOption('7')
-    await expect(page.locator('#array option:checked')).toHaveText('7 / 7 / 3 / 3 / 2 / 2')
-    await expect(page.locator('#might')).toHaveValue('')
-    await expect(page.locator('#awareness')).toHaveValue('')
+    await selectChoice(page.locator('#array'), '7')
+    await expect(page.locator("#array")).toHaveText('7 / 7 / 3 / 3 / 2 / 2')
+    await expectChoice(page.locator('#might'), '')
+    await expectChoice(page.locator('#awareness'), '')
     await expect(page.locator('#skill-training-table input:checked:not(:disabled)')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Distribuir atributos' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Distribuir valores livres' })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Preencher treinos livres' })).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeDisabled()
+    const play = page.locator('.sheet-mode button[aria-describedby="creation-next"]')
+    await expect(play).toBeDisabled()
+    await expect(page.locator('#creation-next')).toBeVisible()
     await page.getByText('Conjuração, Concentração e Formas de Entrega', { exact: true }).click()
     const castingHelp = page.locator('.casting-guidance')
     await castingHelp.getByRole('button', { name: 'Foco', exact: true }).first().click()
@@ -150,17 +154,17 @@ test('rola Draconato na tabela d24 e sorteia a Resistência separadamente', asyn
     await page.getByRole('button', { name: 'Rolar d24 · Ancestralidade' }).click()
     await expect(page.locator('#ancestry')).toHaveText('Draconato')
     const element = page.getByRole('combobox', { name: 'Elemento dracônico' })
-    await expect(element).toHaveValue('')
+    await expectChoice(element, '')
     await setDice(page, 4, [4])
     await page.getByRole('button', { name: 'Rolar d4 · Elemento dracônico' }).click()
-    await expect(element).toHaveValue('shock')
+    await expectChoice(element, 'shock')
     const identity = page.locator('#identidade .identity-extra')
     await identity.locator(':scope > summary').click()
     await expect(identity.locator('.text-blocks > details > summary')).toHaveText([
         'Sopro do Dragão', 'Escamas', 'Resistência Dracônica',
     ])
     await page.getByRole('button', { name: 'EN — English', exact: true }).click()
-    await expect(page.getByRole('combobox', { name: 'Draconic element' }).locator('option:checked')).toHaveText('Shock')
+    await expect(page.getByRole('combobox', { name: 'Draconic element' })).toHaveText('Shock')
 })
 
 test('oferece Básico antes de Alquimista, com apenas o equipamento comum', async ({ page }) => {
@@ -185,31 +189,44 @@ test('mostra e devolve valores repetidos no cabeçalho de Atributos', async ({ p
     const slots = page.locator('#atributos .attribute-budget > span')
     const clear = page.getByRole('button', { name: 'Limpar atributos' })
     await expect(slots).toHaveCount(0)
-    await page.locator('#array').selectOption('2')
+    await selectChoice(page.locator('#array'), '2')
     await expect(slots).toHaveText(['6', '6', '4', '4', '3', '3'])
     await setDice(page, 8, [8])
     await page.getByRole('button', { name: 'Rolar d8 · Valores' }).click()
     await expect(slots).toHaveText(['7', '7', '3', '3', '2', '2'])
-    await page.locator('#might').selectOption('7')
+    await selectChoice(page.locator('#might'), '7')
     await expect(slots).toHaveText(['—', '7', '3', '3', '2', '2'])
-    await page.locator('#dexterity').selectOption('7')
+    await selectChoice(page.locator('#dexterity'), '7')
     await expect(slots).toHaveText(['—', '—', '3', '3', '2', '2'])
-    await page.locator('#might').selectOption('')
+    // A repeat of the same d8 result also starts with every score unassigned.
+    await setDice(page, 8, [8])
+    await page.getByRole('button', { name: 'Rolar d8 · Valores' }).click()
+    await expectChoice(page.locator('#array'), '7')
+    await expectChoice(page.locator('#might'), '')
+    await expectChoice(page.locator('#dexterity'), '')
+    await expect(slots).toHaveText(['7', '7', '3', '3', '2', '2'])
+    await selectChoice(page.locator('#might'), '7')
+    await selectChoice(page.locator('#dexterity'), '7')
+    await selectChoice(page.locator('#might'), '')
     await expect(slots).toHaveText(['—', '7', '3', '3', '2', '2'])
-    await page.locator('#awareness').selectOption('3')
-    await page.locator('#array').selectOption('2')
-    await expect(page.locator('#dexterity')).toHaveValue('')
-    await expect(page.locator('#awareness')).toHaveValue('3')
+    await selectChoice(page.locator('#awareness'), '3')
+    await selectChoice(page.locator('#array'), '2')
+    await expectChoice(page.locator('#dexterity'), '')
+    await expectChoice(page.locator('#awareness'), '3')
     await expect(page.getByText(/Escolhas retiradas após a alteração/)).toHaveCount(0)
-    await page.locator('#array').selectOption('7')
+    await selectChoice(page.locator('#array'), '7')
     await chooseCatalog(page, 'heroClass', 'barbarian')
-    await page.getByRole('button', { name: 'Distribuir atributos' }).click()
+    const distribute = page.getByRole('button', { name: 'Distribuir valores livres' })
+    await distribute.click()
+    await expectChoice(page.locator('#awareness'), '3')
     await expect(slots).toHaveText(['—', '—', '—', '—', '—', '—'])
+    await expect(distribute).toBeDisabled()
     await clear.click()
     await expect(clear).toBeDisabled()
-    await expect(page.locator('#array')).toHaveValue('7')
-    await expect(page.locator('#might')).toHaveValue('')
-    await expect(page.locator('#dexterity')).toHaveValue('')
+    await expect(distribute).toBeEnabled()
+    await expectChoice(page.locator('#array'), '7')
+    await expectChoice(page.locator('#might'), '')
+    await expectChoice(page.locator('#dexterity'), '')
     await expect(slots).toHaveText(['7', '7', '3', '3', '2', '2'])
 })
 
@@ -217,20 +234,24 @@ test('distribui o bônus humano junto dos atributos sem substituir a escolha man
     await page.goto('/')
     await chooseCatalog(page, 'ancestry', 'human')
     await chooseCatalog(page, 'heroClass', 'barbarian')
-    await page.locator('#array').selectOption('2')
+    await selectChoice(page.locator('#array'), '2')
 
-    const distribute = page.getByRole('button', { name: 'Distribuir atributos' })
+    const distribute = page.getByRole('button', { name: 'Distribuir valores livres' })
     const potential = page.locator('#potential')
     await distribute.click()
-    await expect(potential).toHaveValue('might')
-    await expect(page.locator('#might')).toHaveValue('6')
+    await expectChoice(potential, 'might')
+    await expectChoice(page.locator('#might'), '6')
     await expect(page.locator('.stat-cell:has(#might) > strong')).toHaveText('Total 7')
     await page.reload()
-    await expect(potential).toHaveValue('might')
+    await expectChoice(potential, 'might')
+    await expect(distribute).toBeDisabled()
 
-    await potential.selectOption('reason')
+    await selectChoice(page.locator('#might'), '')
+    await selectChoice(potential, 'reason')
     await distribute.click()
-    await expect(potential).toHaveValue('reason')
+    await expectChoice(potential, 'reason')
+    await expectChoice(page.locator('#might'), '6')
+    await expect(distribute).toBeDisabled()
 })
 
 test('rola classe, valores e pacote na criação e preenche somente treinos livres', async ({ page }) => {
@@ -242,12 +263,12 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     await expect(page.locator('#heroClass')).toHaveText('Clérigo')
     await setDice(page, 8, [8])
     await page.getByRole('button', { name: 'Rolar d8 · Valores' }).click()
-    await expect(page.locator('#array')).toHaveValue('7')
-    await expect(page.locator('#awareness')).toHaveValue('')
-    await page.getByRole('button', { name: 'Distribuir atributos' }).click()
-    await expect(page.locator('#awareness')).toHaveValue('7')
-    const values = await page.locator('#atributos .stat-cell select').evaluateAll((fields) =>
-      fields.map((field) => Number((field as HTMLSelectElement).value)).sort((a, b) => b - a))
+    await expectChoice(page.locator('#array'), '7')
+    await expectChoice(page.locator('#awareness'), '')
+    await page.getByRole('button', { name: 'Distribuir valores livres' }).click()
+    await expectChoice(page.locator('#awareness'), '7')
+    const values = await page.locator('#atributos .stat-cell [role="combobox"]').evaluateAll((fields) =>
+      fields.map((field) => Number(field.getAttribute('data-choice-value'))).sort((a, b) => b - a))
     expect(values).toEqual([7, 7, 3, 3, 2, 2])
     const medicine = reasonTraining(page, 'medicine')
     await medicine.check()
@@ -267,7 +288,7 @@ test('rola classe, valores e pacote na criação e preenche somente treinos livr
     const eyes = perks.locator('summary').filter({ hasText: 'Visão Aguçada' })
     await expect(eyes.locator('small')).toHaveText('Elfo')
     await eyes.click()
-    await expect(perks.getByText(/testes de Detecção baseados na visão/)).toBeVisible()
+    await expect(perks.getByText(/testes de Detecção baseados na visão/i)).toBeVisible()
     const affinity = perks.locator('summary').filter({ hasText: 'Afinidade Mágica' })
     await expect(affinity.locator('small')).toHaveText('Elfo')
     await affinity.click()
@@ -289,8 +310,8 @@ test('sorteia talentos e feitiços elegíveis sem repetir o que já foi escolhid
     await page.goto('/')
     await chooseCatalog(page, 'ancestry', 'elf')
     await chooseCatalog(page, 'heroClass', 'magus')
-    await page.locator('#array').selectOption('2')
-    await page.getByRole('button', { name: 'Distribuir atributos' }).click()
+    await selectChoice(page.locator('#array'), '2')
+    await page.getByRole('button', { name: 'Distribuir valores livres' }).click()
     const perk = page.locator('#perk-initial')
     const options = await openCatalog(page, 'perk-initial')
     const eligible = await options.locator('[data-option-id]:not([data-option-id=""])').evaluateAll((entries) =>
@@ -350,7 +371,16 @@ test('separa as habilidades e os treinamentos por origem no resumo de Identidade
     expect((await ancestry.boundingBox())!.y).toBeCloseTo((await classGroup.boundingBox())!.y)
     await expect(classGroup.locator(entries).filter({ hasText: 'Dilacerar' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Editar nível', exact: true }).click()
-    await page.getByRole('dialog', { name: 'Editar nível' }).getByLabel('Nível do personagem').selectOption('4')
+    await selectChoice(page.getByRole('dialog', { name: 'Editar nível' }).getByLabel('Nível do personagem'), '4')
+    await expect(page.getByRole('button', { name: 'Editar nível', exact: true })).toHaveText('Nível 4')
+    await expect(classGroup.locator(entries).filter({ hasText: 'Dilacerar' })).toHaveCount(0)
+    await page.evaluate((choices) => {
+        localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices }))
+    }, { ...advancedPlayClass('barbarian', 4), ancestry: 'harpy', ancestryCastSkill: 'performance', tracking: undefined })
+    await page.reload()
+    const edit = page.getByRole('button', { name: 'Editar', exact: true })
+    if (await edit.getAttribute('aria-pressed') === 'false') await edit.click()
+    await identity.locator(':scope > summary').click()
     await expect(classGroup.locator(entries).filter({ hasText: 'Dilacerar' })).toContainText('Nível 4')
 
     await chooseCatalog(page, 'ancestry', 'dwarf')
@@ -375,19 +405,19 @@ test('o elfo pode escolher qualquer perícia para a Conjuração ancestral, mesm
     await page.goto('/')
     await chooseCatalog(page, 'ancestry', 'elf')
     await chooseCatalog(page, 'heroClass', 'fighter')
-    await page.locator('#array').selectOption('2')
-    await page.locator('#awareness').selectOption('6')
-    await page.locator('#reason').selectOption('4')
+    await selectChoice(page.locator('#array'), '2')
+    await selectChoice(page.locator('#awareness'), '6')
+    await selectChoice(page.locator('#reason'), '4')
     const elfSkill = page.getByRole('combobox', { name: 'Perícia de Conjuração', exact: true })
     await expect(page.getByRole('combobox', { name: 'Feitiço de Afinidade mágica', exact: true })).toBeVisible()
-    await expect(elfSkill).toHaveValue('')
-    expect(await elfSkill.locator('option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value).sort())).toEqual(
+    await expectChoice(elfSkill, '')
+    expect((await optionValues(elfSkill)).sort()).toEqual(
         ['', ...skillIds].sort(),
     )
     await setDice(page, 2, [1])
     await page.getByRole('button', { name: 'Sortear perícia', exact: true }).click()
-    await expect(elfSkill).toHaveValue('detect')
-    await elfSkill.selectOption('finesse')
+    await expectChoice(elfSkill, 'detect')
+    await selectChoice(elfSkill, 'finesse')
     await reasonTraining(page, 'finesse').check()
     await chooseCatalog(page, 'spell-elf', 'guide')
     const summaryToggle = page.locator('.editor-summary > details > summary')
@@ -401,10 +431,10 @@ test('o elfo pode escolher qualquer perícia para a Conjuração ancestral, mesm
     await expect(castRow).toHaveCount(0)
     await expect(elfCast).toContainText('Acuidade')
     await chooseCatalog(page, 'heroClass', 'wizard')
-    await expect(elfSkill).toHaveValue('finesse')
-    await elfSkill.selectOption('craft')
+    await expectChoice(elfSkill, 'finesse')
+    await selectChoice(elfSkill, 'craft')
     await page.reload()
-    await expect(elfSkill).toHaveValue('craft')
+    await expectChoice(elfSkill, 'craft')
     if (await summaryToggle.isVisible()) await summaryToggle.click()
     await expect(castRow).toContainText('Arcanismo 12')
     await expect(elfCast).toContainText('Ofício')
@@ -425,33 +455,33 @@ test('sorteia a Conjuração ancestral pela menor dificuldade ou usa a perícia 
     await expect(fixedSpell).toContainText('Afinidade ancestral: 1 Mana de desconto')
     const skill = page.getByRole('combobox', { name: 'Perícia de Conjuração ancestral' })
     const roll = page.getByRole('button', { name: 'Sortear perícia', exact: true })
-    await expect(skill).toHaveValue('')
+    await expectChoice(skill, '')
     await expect(roll).toBeDisabled()
     await chooseCatalog(page, 'heroClass', 'barbarian')
-    await expect(skill).toHaveValue('')
-    await page.locator('#array').selectOption('7')
-    await page.locator('#might').selectOption('3')
-    await page.locator('#dexterity').selectOption('7')
-    await page.locator('#awareness').selectOption('3')
-    await page.locator('#reason').selectOption('2')
-    await page.locator('#presence').selectOption('2')
+    await expectChoice(skill, '')
+    await selectChoice(page.locator('#array'), '7')
+    await selectChoice(page.locator('#might'), '3')
+    await selectChoice(page.locator('#dexterity'), '7')
+    await selectChoice(page.locator('#awareness'), '3')
+    await selectChoice(page.locator('#reason'), '2')
+    await selectChoice(page.locator('#presence'), '2')
     await setDice(page, 2, [1])
     await roll.click()
-    await expect(skill).toHaveValue('finesse')
+    await expectChoice(skill, 'finesse')
     await setDice(page, 2, [2])
     await roll.click()
-    await expect(skill).toHaveValue('sneak')
+    await expectChoice(skill, 'sneak')
     await reasonTraining(page, 'finesse').check()
     await roll.click()
-    await expect(skill).toHaveValue('finesse')
-    await skill.selectOption('')
+    await expectChoice(skill, 'finesse')
+    await selectChoice(skill, '')
     await chooseCatalog(page, 'heroClass', 'sorcerer')
-    await expect(skill).toHaveValue('influence')
-    await skill.selectOption('sneak')
+    await expectChoice(skill, 'influence')
+    await selectChoice(skill, 'sneak')
     await roll.click()
-    await expect(skill).toHaveValue('influence')
+    await expectChoice(skill, 'influence')
     await chooseCatalog(page, 'heroClass', 'wizard')
-    await expect(skill).toHaveValue('arcana')
+    await expectChoice(skill, 'arcana')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
@@ -543,7 +573,7 @@ test('mantém os nomes editoriais e as chaves estáveis no JSON em português', 
 	await page.goto('/');
 	await chooseCatalog(page, 'ancestry', 'halfling');
 	await chooseCatalog(page, 'heroClass', 'magus');
-	await page.locator('#array').selectOption('2');
+	await selectChoice(page.locator('#array'), '2');
 	const scores = {
 		might: 4,
 		dexterity: 6,
@@ -553,7 +583,7 @@ test('mantém os nomes editoriais e as chaves estáveis no JSON em português', 
 		luck: 4,
 	};
 	for (const [stat, score] of Object.entries(scores))
-		await page.locator(`#${stat}`).selectOption(String(score));
+		await selectChoice(page.locator(`#${stat}`), String(score));
 	await reasonTraining(page, 'detect').check();
 	await reasonTraining(page, 'brawl').check();
 	for (const [id, value] of [
@@ -633,7 +663,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await chooseCatalog(page, 'ancestry', 'dwarf');
 	await chooseCatalog(page, 'heroClass', 'rogue');
 	await page.getByLabel('Nome do personagem').fill('Hazel');
-	await page.locator('#array').selectOption('2');
+	await selectChoice(page.locator('#array'), '2');
 	const scores = {
 		might: 4,
 		dexterity: 6,
@@ -643,7 +673,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 		luck: 4,
 	};
 	for (const [stat, score] of Object.entries(scores))
-		await page.locator(`#${stat}`).selectOption(String(score));
+		await selectChoice(page.locator(`#${stat}`), String(score));
 	await reasonTraining(page, 'detect').check();
 	await reasonTraining(page, 'survival').check();
 	await chooseCatalog(page, 'perk-initial', 'ambusher');
@@ -701,11 +731,8 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 		name: 'Ir para categoria',
 	});
 	await expect(categories).toBeVisible();
-	const firstCategory = await categories
-		.locator('option:not(:disabled)')
-		.first()
-		.getAttribute('value');
-	await categories.selectOption(firstCategory!);
+	const [firstCategory] = await optionValues(categories, true);
+	await selectChoice(categories, firstCategory!);
 	await expect(guide.locator(`#${firstCategory} h2`)).toBeFocused();
 	await expect(page.locator('.main-nav a[href="#guia"]')).toHaveAttribute('aria-current', 'page');
 	await expect(page.getByRole('button', { name: 'Arquivos da ficha', exact: true })).toHaveCount(0);

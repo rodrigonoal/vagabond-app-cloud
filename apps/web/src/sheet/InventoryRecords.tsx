@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import Button from '@mui/material/Button'
@@ -111,10 +112,10 @@ export function InventoryCustomItemForm({ save, saving }: {
   }
   return <form onSubmit={submit} className="inventory-record-form inventory-custom-form">
     <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={120} /></label>
-    <label className="field">{t('Tipo de item', 'Item type')}<select name="kind" value={kind} onChange={(event) => {
-      const next = customGearKinds.find((id) => id === event.currentTarget.value)
+    <ChoiceField className="field" label={t('Tipo de item', 'Item type')}><Selection name="kind" value={kind} onChange={(selectedValue) => {
+      const next = customGearKinds.find((id) => id === selectedValue)
       if (next) { setKind(next); setFixedDamage(false); setMaterialChoice(''); setInvalid(false) }
-    }}>{customGearKinds.map((id) => <option key={id} value={id}>{labels[id]}</option>)}</select></label>
+    }}>{customGearKinds.map((id) => <ChoiceOption key={id} value={id}>{labels[id]}</ChoiceOption>)}</Selection></ChoiceField>
     <div className="inventory-record-quantity">
       <label className="field">{t('Quantidade', 'Quantity')}<input name="quantity" type="number" min={1} step={1} required defaultValue={1} /></label>
       {kind !== 'transport' && <label className="field">{t('Espaços por unidade', 'Slots per unit')}<input name="slots" type="number" min={0} step={1} required defaultValue={1} /></label>}
@@ -126,12 +127,12 @@ export function InventoryCustomItemForm({ save, saving }: {
       </label>)}</div>
       <small>{t('Informe o valor final do item. Em branco, o preço fica desconhecido.', 'Enter the item’s final value. Leave blank if the price is unknown.')}</small>
     </fieldset>
-    {materials && <label className="field">{t('Material', 'Material')}<select name="material" value={materialChoice}
-      onChange={(event) => setMaterialChoice(event.currentTarget.value)}>
-      <option value="">{t('Padrão / sem modificadores', 'Standard / no modifiers')}</option>
-      {metals.map((metal) => <option key={metal.id} value={metal.id}>{displayName(language, metal)}</option>)}
-      <option value="other">{t('Outro material', 'Other material')}</option>
-    </select></label>}
+    {materials && <ChoiceField className="field" label={t('Material', 'Material')}><Selection name="material" value={materialChoice}
+      onChange={(selectedValue) => setMaterialChoice(selectedValue)}>
+      <ChoiceOption value="">{t('Padrão / sem modificadores', 'Standard / no modifiers')}</ChoiceOption>
+      {metals.map((metal) => <ChoiceOption key={metal.id} value={metal.id}>{displayName(language, metal)}</ChoiceOption>)}
+      <ChoiceOption value="other">{t('Outro material', 'Other material')}</ChoiceOption>
+    </Selection></ChoiceField>}
     {materials && materialChoice === 'other' && <label className="field">{t('Nome do material', 'Material name')}
       <input name="material-name" required maxLength={80} />
     </label>}
@@ -143,20 +144,23 @@ export function InventoryCustomItemForm({ save, saving }: {
         </label>)}</div>
       </fieldset>
       <div className="inventory-record-quantity">
-        <label className="field">{t('Empunhadura', 'Grip')}<select name="grip">
-          {(['1h', '2h', 'versatile'] as const).map((id) => <option key={id} value={id}>{english ? grips[id] : gripNames[id]}</option>)}
-        </select></label>
-        <label className="field">{t('Alcance', 'Range')}<select name="range">
-          {(['close', 'near', 'far'] as const).map((id) => <option key={id} value={id}>{english ? ranges[id] : rangeNames[id]}</option>)}
-        </select></label>
-        <label className="field">{t('Formato do dano', 'Damage format')}<select value={fixedDamage ? 'fixed' : 'die'}
-          onChange={(event) => setFixedDamage(event.currentTarget.value === 'fixed')}>
-          <option value="die">{t('Dado', 'Die')}</option><option value="fixed">{t('Fixo', 'Fixed')}</option>
-        </select></label>
-        <label className="field">{t('Dano base', 'Base damage')}{fixedDamage
-          ? <input name="damage" type="number" min={0} step={1} required defaultValue={1} />
-          : <select name="damage" defaultValue={6}>{customWeaponDice.map((sides) => <option key={sides} value={sides}>d{sides}</option>)}</select>}
-        </label>
+        <ChoiceField className="field" label={t('Empunhadura', 'Grip')}><Selection name="grip">
+          {(['1h', '2h', 'versatile'] as const).map((id) => <ChoiceOption key={id} value={id}>{english ? grips[id] : gripNames[id]}</ChoiceOption>)}
+        </Selection></ChoiceField>
+        <ChoiceField className="field" label={t('Alcance', 'Range')}><Selection name="range">
+          {(['close', 'near', 'far'] as const).map((id) => <ChoiceOption key={id} value={id}>{english ? ranges[id] : rangeNames[id]}</ChoiceOption>)}
+        </Selection></ChoiceField>
+        <ChoiceField className="field" label={t('Formato do dano', 'Damage format')}><Selection value={fixedDamage ? 'fixed' : 'die'}
+          onChange={(selectedValue) => setFixedDamage(selectedValue === 'fixed')}>
+          <ChoiceOption value="die">{t('Dado', 'Die')}</ChoiceOption><ChoiceOption value="fixed">{t('Fixo', 'Fixed')}</ChoiceOption>
+        </Selection></ChoiceField>
+        {fixedDamage ? <label className="field">{t('Dano base', 'Base damage')}
+          <input name="damage" type="number" min={0} step={1} required defaultValue={1} />
+        </label> : <ChoiceField label={t('Dano base', 'Base damage')}>
+          <Selection name="damage" defaultValue={6}>
+            {customWeaponDice.map((sides) => <ChoiceOption key={sides} value={sides}>d{sides}</ChoiceOption>)}
+          </Selection>
+        </ChoiceField>}
       </div>
       <fieldset>
         <legend>{t('Propriedades da arma', 'Weapon properties')}</legend>
@@ -165,17 +169,17 @@ export function InventoryCustomItemForm({ save, saving }: {
         </label>)}</div>
       </fieldset>
     </>}
-    {(kind === 'weapon' || kind === 'ammunition') && <label className="field">{t('Tipo de munição', 'Ammunition type')}
-      <select name="ammo" key={kind}>
-        {kind === 'weapon' && <option value="">{t('Nenhuma', 'None')}</option>}
-        {customAmmoKinds.map((id) => <option key={id} value={id}>{ammo[id]}</option>)}
-      </select>
-    </label>}
+    {(kind === 'weapon' || kind === 'ammunition') && <ChoiceField className="field" label={t('Tipo de munição', 'Ammunition type')}>
+      <Selection name="ammo" key={kind}>
+        {kind === 'weapon' && <ChoiceOption value="">{t('Nenhuma', 'None')}</ChoiceOption>}
+        {customAmmoKinds.map((id) => <ChoiceOption key={id} value={id}>{ammo[id]}</ChoiceOption>)}
+      </Selection>
+    </ChoiceField>}
     {kind === 'ammunition' && <label className="check-field"><input name="container" type="checkbox" />{t('Recipiente de munição', 'Ammunition container')}</label>}
     {kind === 'armor' && <>
-      <label className="field">{t('Categoria da armadura', 'Armor category')}<select name="weight">
-        {customArmorKinds.map((id) => <option key={id} value={id}>{weights[id]}</option>)}
-      </select></label>
+      <ChoiceField className="field" label={t('Categoria da armadura', 'Armor category')}><Selection name="weight">
+        {customArmorKinds.map((id) => <ChoiceOption key={id} value={id}>{weights[id]}</ChoiceOption>)}
+      </Selection></ChoiceField>
       <div className="inventory-record-quantity">
         <label className="field">{t('Valor de Armadura', 'Armor rating')}<input name="armor" type="number" min={0} step={1} required defaultValue={1} /></label>
         <label className="field">{t('Força requerida', 'Required Might')}<input name="might" type="number" min={0} step={1} required defaultValue={0} /></label>

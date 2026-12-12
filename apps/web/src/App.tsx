@@ -50,7 +50,6 @@ import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet
 import type { SheetProps } from './sheet/PeopleSheet'
 import { Alchemy, Magic } from './sheet/MagicSheet'
 import { castingEquipmentWarning, Combat, Gear } from './sheet/GearSheet'
-import { elementName } from '@vagabond/rulebook/draconic'
 import { About } from './sheet/About'
 import { PlayerGuide } from './sheet/PlayerGuide'
 import { RulesReference } from './sheet/RulesReference'
@@ -476,7 +475,6 @@ function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetPro
     { name: t('Exploração', 'Crawl'), scale: 'scene', value: distance(crawl), unit: t('por cena', 'per scene'), squares: crawl === null ? undefined : formatSquares(crawl, english) },
     { name: t('Viagem', 'Travel'), scale: 'shift', value: travel, unit: t('por jornada', 'per shift') },
   ]
-  const sizeNote = !shape && sheet.effectiveSize && <p>{t('Grande para Agarrar e Empurrar.', 'Large for Grappling and Shoving.')}</p>
   return <>
     {part !== 'saves' && <Section id={play ? 'velocidades-jogo' : 'velocidades'} title={t('Velocidades', 'Speeds')}>
       {shape ? <PlayBeastSpeeds shape={shape} tracking={tracking} blocked={blocked} /> : <dl className="speed-grid" data-extra-modes={alternateModes.length > 0 || undefined}>
@@ -496,20 +494,12 @@ function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetPro
         {fatigueNote && <li><strong>{t('Fadiga', 'Fatigue')}</strong> · {t('Não pode Correr.', 'You cannot Rush.')}</li>}
       </ul>}
       {!play && sheet.gear.restrained && <p className="quiet speed-condition">{t('Contido', 'Restrained')}</p>}
-      {!play && sizeNote && <div className="text-blocks secondary-facts">
-        {sizeNote}
-      </div>}
     </Section>}
     {part !== 'speeds' && <Section id={play ? 'resistencias-jogo' : 'recursos'} title={t('Resistências', 'Saves')}>
       <SaveCards saves={shape ? saves.map((save) => ({ ...save,
         difficulty: save.difficulty === null ? null : save.difficulty - save.penalty,
       })) : saves} showModifiers={!play} failReflex={effects?.active.has('incapacitated')} />
-      {play ? <PlaySaveModifiers sheet={sheet} tracking={tracking} shape={shape} /> : <div className="text-blocks secondary-facts">
-        {sheet.draconicElement && <p>{t(`${traitTitles['draconic-resilience']} · metade do dano de`, 'Draconic Resilience · half damage from')} {elementName(sheet.draconicElement, english)}.</p>}
-        {sheet.weaknesses.map((weakness) => <p key={weakness.id}>{t(weakness.pt, weakness.en)}</p>)}
-        {sheet.saveConditions.map((condition) => <p key={condition.id}>{t(condition.pt, condition.en)}</p>)}
-        {sheet.immunities.length > 0 && <p>{t('Imunidades', 'Immunities')} · {sheet.immunities.map((id) => statusRules[id][language].name).join(', ')}</p>}
-      </div>}
+      <PlaySaveModifiers sheet={sheet} tracking={tracking} shape={shape} />
     </Section>}
   </>
 }
@@ -1053,11 +1043,11 @@ export default function App() {
           </>}
       </>}
       preferences={<div className="header-actions" role="group" aria-label={t('Preferências e conta', 'Preferences and account')}>
-          <div className="language-switch" role="group" aria-label={t('Idioma', 'Language')}>
+          <div className="preference-switch" role="group" aria-label={t('Idioma', 'Language')}>
             <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
             <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
           </div>
-          <ThemeToggle label={t('Tema escuro', 'Dark mode')} />
+          <ThemeToggle />
           {(gmView || heroesVisible) && cloudAccount && <button className="button header-cloud" type="button"
             aria-haspopup="dialog" onClick={(event) => {
               if (compactMasthead) event.currentTarget.focus({ preventScroll: true })
@@ -1155,7 +1145,7 @@ export default function App() {
         {mode === 'create' ? <div className="editor-grid" data-editing={state.tracking ? 'established' : 'new'}
           data-current-area={(issueLinks.find(({ severity }) => severity === 'error') ?? issueLinks[0])?.area}>
           {narrowSheet && editorSummary}
-          <div className={narrowSheet ? undefined : 'editor-column'}>
+          <div className="editor-column" data-layout={narrowSheet ? 'mobile' : undefined}>
             <Identity {...props} sheet={sheet} selectClass={selectClass} />
             <Attributes {...props} />
             <Training {...props} />

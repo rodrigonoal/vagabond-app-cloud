@@ -1,3 +1,4 @@
+import { spellById } from './abilities'
 import type { Character } from './character'
 import { preferredAttackSkill } from './gear'
 import type { DamageBase } from '@vagabond/rulebook/magic'
@@ -14,6 +15,11 @@ import { holyDiverSaves } from './class-modifiers'
 
 const gmDamageType: Record<DamageBase, GmDruidDamageType> = {
   Ácido: 'acid', Choque: 'shock', Contusão: 'blunt', Fogo: 'fire', Frio: 'cold', Magia: 'magic', Veneno: 'poison',
+}
+
+export function gmSpellDamageType(spellId: string | undefined) {
+  const damage = spellId && spellById.get(spellId)?.damageBase
+  return damage ? gmDamageType[damage] : undefined
 }
 
 type GmCastCheck = { names: [string, string]; difficulty: number }
@@ -69,9 +75,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
   if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
   if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
   const reduction = sheet.damageReduction
-  const damageReduction = reduction?.damage
-    ? { type: gmDamageType[reduction.damage], amount: reduction.amount }
-    : reduction?.spellId ? { spellId: reduction.spellId, amount: reduction.amount } : undefined
+  const damageReduction = reduction && { type: gmDamageType[reduction.damage], amount: reduction.amount }
   const spellCasting: GmHeroCombat['spellCasting'] = sheet.spells.map(({ entry, casts, ancestryDeliveryDiscount, temporary }) => ({
     id: entry.id,
     checks: casts.map(({ id, name, difficulty, discount }) => ({ names: [name, englishSkills[id]], difficulty, discount })),

@@ -1,3 +1,4 @@
+import { expectChoice, selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import type { Decisions } from '@vagabond/domain/choices'
@@ -205,7 +206,7 @@ for (const { width, height, touch } of layouts) {
       await page.keyboard.press('Escape')
       await page.getByRole('button', { name: 'Nível 3', exact: true }).click()
       const advance = page.getByRole('dialog', { name: 'Avançar para o Nível 4' })
-      await advance.getByRole('combobox', { name: 'Atributo a aumentar' }).selectOption('might')
+      await selectChoice(advance.getByRole('combobox', { name: 'Atributo a aumentar' }), 'might')
       const confirm = advance.getByRole('button', { name: 'Confirmar avanço' })
       await expect(confirm).toBeEnabled()
       await expectContrast(confirm)
@@ -235,11 +236,11 @@ for (const { width, height, touch } of layouts) {
 
       await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
       const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
-      await calculator.getByRole('combobox', { name: 'Feitiço' }).selectOption('freeze')
+      await selectChoice(calculator.getByRole('combobox', { name: 'Feitiço' }), 'freeze')
       const delivery = calculator.getByRole('combobox', { name: 'Forma de Entrega' })
-      await delivery.selectOption('line')
+      await selectChoice(delivery, 'line')
       await expect(calculator.getByText('12 m × 2 m × 4 m', { exact: true })).toBeVisible()
-      await calculator.getByRole('combobox', { name: 'Forma de Entrega' }).selectOption('cone')
+      await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega' }), 'cone')
       await expect(calculator.getByText('6 m · 3 quadrados', { exact: true })).toBeVisible()
       const warning = calculator.getByRole('alert')
       await expect(warning).toContainText('Mana disponível')
@@ -251,7 +252,7 @@ for (const { width, height, touch } of layouts) {
       await page.getByRole('dialog', { name: 'Mana', exact: true }).getByRole('button', { name: 'Diminuir · Valor' }).click()
       await page.getByRole('dialog', { name: 'Mana', exact: true }).getByRole('button', { name: 'Fechar', exact: true }).click()
       await expect(calculator.locator('.spell-calculator-pool')).toContainText('0 / 12')
-      await expect(delivery).toHaveValue('cone')
+      await expectChoice(delivery, 'cone')
       await calculator.getByText('Diagrama da entrega base', { exact: true }).click()
       await expect(calculator.getByRole('img', { name: 'A área se abre à frente do conjurador.' })).toBeVisible()
       await page.keyboard.press('Escape')
@@ -373,7 +374,7 @@ for (const { width, height, touch } of layouts) {
       const filters = reference.getByRole('button', { name: 'Filtros', exact: true })
       if (await filters.isVisible()) await filters.click()
       const damage = reference.getByRole('combobox', { name: 'Tipo de dano' })
-      await damage.selectOption('Frio')
+      await selectChoice(damage, 'Frio')
       await expectContrast(damage)
       await expectContrast(reference.getByRole('button', { name: 'Limpar filtros' }))
       await capture(page, info, 'referencia-filtros')

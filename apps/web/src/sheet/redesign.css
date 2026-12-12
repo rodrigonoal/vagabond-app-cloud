@@ -85,34 +85,37 @@
   .main-nav a[aria-current='page']:hover:not(:active) { background: color-mix(in srgb, var(--selection), var(--hover)); }
 }
 .main-nav a:active { background: color-mix(in srgb, var(--accent) 25%, var(--paper)); }
-.language-switch { border-color: var(--rule); padding: .12rem; }
-.language-switch button { color: var(--ink); min-width: 1.85rem; min-height: 2rem; }
-.language-switch button:hover { background: var(--hover); }
-.language-switch button[aria-pressed='true'] { background: var(--selection); color: var(--ink); box-shadow: inset 0 -2px var(--accent); }
+.preference-switch {
+  display: inline-flex;
+  gap: .1rem;
+  padding: .12rem;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+}
+.preference-switch > button {
+  display: grid;
+  place-items: center;
+  padding: 0 .25rem;
+  min-inline-size: 1.85rem;
+  min-block-size: 2rem;
+  background: transparent;
+  border: 0;
+  border-radius: .2rem;
+  color: var(--ink);
+  font-size: .81rem;
+  font-weight: 700;
+}
+.preference-switch > button:hover { background: var(--hover); }
+.preference-switch > button[aria-pressed='true'] {
+  background: var(--selection);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.preference-switch > button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .header-actions {
   display: flex;
   align-items: center;
   gap: .45rem;
 }
-.theme-toggle {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: .4rem;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding: .2rem .45rem;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: .32rem;
-  color: var(--ink);
-}
-.theme-toggle > span { display: none; }
-.theme-toggle[aria-pressed='true'] { background: var(--selection); box-shadow: inset 0 -2px var(--accent); color: var(--accent); }
-.theme-toggle:is(:hover, :active) { background: var(--hover); border-color: var(--border); }
-.theme-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.site-drawer .theme-toggle > span { display: inline; }
-.site-drawer .theme-toggle { border-color: var(--rule); font-weight: 650; }
 .header-cloud {
   display: inline-flex;
   justify-content: center;
@@ -131,7 +134,7 @@
 .header-cloud:hover:not(:disabled, :active) { background: var(--hover); border-color: var(--accent); }
 .header-cloud:active:not(:disabled) { background: var(--selection); border-color: var(--accent); }
 @media (pointer: coarse) {
-  .masthead :is(.header-cloud, .language-switch button) {
+  :is(.masthead .header-cloud, .preference-switch > button) {
     min-inline-size: 44px;
     min-block-size: 44px;
   }
@@ -333,7 +336,7 @@
 .backup-preview dd { overflow-wrap: anywhere; }
 .draft-warning { margin-block: .6rem; }
 .export-pending { margin: 0 0 .75rem; font-size: .9rem; }
-:is(.character-sheet, .library-page) :is(button:disabled, select:disabled) {
+:is(.character-sheet, .library-page) button:disabled {
   border: 1px dashed var(--border);
   background-color: var(--recess);
   color: var(--muted);
@@ -474,10 +477,9 @@
 .character-sheet .stat-grid { gap: .6rem; margin: .65rem 0 .45rem; }
 .character-sheet .stat-cell { background: var(--paper); border: 1px solid var(--rule); border-top-color: var(--border); }
 .character-sheet .stat-cell > strong { font: 700 2.15rem/.98 var(--sans); }
-.character-sheet .stat-cell select { padding: .32rem 1.3rem .32rem .52rem; }
 .character-sheet .stat-unit { font-family: var(--sans); }
 .stat-cell .field, .field { grid-template-columns: minmax(0, 1fr); }
-.field > input, .field > select, .field > textarea, .quantity-stepper > :is(input, button) { box-sizing: border-box; }
+.field > input, .field > textarea, .quantity-stepper > :is(input, button) { box-sizing: border-box; }
 
 .play-inventory-warning { margin-inline: .72rem; }
 .play-carried-count { display: block; }
@@ -753,6 +755,12 @@
   padding: .8rem 2.9rem .9rem .95rem;
   border: 1px solid var(--rule);
 }
+.reference-grid .reference-card:has(> .reference-card-difficulty) { display: flex; flex-direction: column; }
+.reference-grid .reference-card > .reference-card-difficulty {
+  margin-block-start: auto;
+  padding-block-start: .45rem;
+  align-self: flex-start;
+}
 .reference-grid .reference-card:hover { border-color: var(--border); background: var(--hover); }
 .reference-card .reference-card-title {
   min-width: 0;
@@ -779,6 +787,7 @@
 .reference-marker-perk-support { color: var(--markerHealing); }
 .reference-marker-perk-utility { color: var(--markerSocial); }
 .reference-marker-perk-advancement { color: var(--markerMagic); }
+.reference-marker-perk-flaw { color: var(--error); }
 .reference-marker-shield, .reference-marker-heavy-armor { color: var(--markerFinesse); }
 .reference-marker-light-armor { color: var(--olive); }
 .reference-marker-medium-armor { color: var(--markerMediumArmor); }
@@ -894,6 +903,7 @@
   .editor-grid { display: block; }
   .editor-summary { margin-bottom: 1rem; padding: 0; border: 0; background: transparent; }
   .editor-summary-toggle { margin: 0; }
+  .editor-summary-toggle > summary h2 { display: inline; margin: 0; font: inherit; }
   .editor-summary-body { padding: 0 .72rem .85rem; }
   .play-saves .save-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .play-saves .save-grid .tip-trigger { flex-wrap: wrap; justify-content: space-between; gap: .1rem; padding: .42rem .5rem; }
@@ -927,7 +937,7 @@
   .editor-grid #treinos > .section-heading { flex-wrap: wrap; }
   .editor-grid #treinos > .section-heading > span { max-inline-size: 100%; margin-inline-start: auto; }
   .character-sheet .stat-cell .field { font-size: .95rem; }
-  .character-sheet .stat-cell select { min-height: 2.75rem; font-size: 1rem; }
+  .stat-cell .choice-control { --choice-height: 2.75rem; font-size: 1rem; }
   .play-inventory-weapons { display: block; margin: .15rem .72rem .25rem; font-size: .9rem; }
   .library-page { margin-top: .75rem; }
   .library-mark { width: 2.35rem; height: 2.35rem; }

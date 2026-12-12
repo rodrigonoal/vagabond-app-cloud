@@ -1,14 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
-import { ChevronDown, Eye, EyeOff, Sparkles, Swords } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, Sparkles, Swords, ThumbsUp } from 'lucide-react'
 import { spellById } from '@vagabond/domain/abilities'
 import { elements } from '@vagabond/rulebook/character-rules'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { equipmentRules, startingPacks, commonPackItems, weaponProperties, startingPackName } from '@vagabond/rulebook/gear'
 import type { StartingPack } from '@vagabond/rulebook/gear'
 import { CatalogChooser } from './CatalogChooser'
-import { ThumbsUp } from 'lucide-react'
 import { nightRpgPreview } from './night-rpg-preview'
 import { equipmentRulesEn, weaponPropertiesEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems, alchemyUseRules } from '@vagabond/rulebook/magic'
@@ -31,7 +30,7 @@ import { EquipmentReference as ItemText } from './EquipmentReference'
 import { InventoryShop } from './InventoryShop'
 import { InventoryEquipRepairs, InventoryItemGroups, InventoryItemRow } from './InventoryEquipControls'
 import { MechanicalText } from './MechanicalText'
-import { CardDeck, usePackMarkers, weaponArchetype } from './PackIndicators'
+import { CardDeck, packIdentityMarker, usePackMarkers, weaponArchetype } from './PackIndicators'
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { RollTrigger } from './RollTrigger'
@@ -114,20 +113,25 @@ export function Gear({ state, sheet, change }: SheetProps) {
         randomChoices={startingPacks.filter(({ roll }) => roll).map(({ id }) => id)}
         choices={startingPacks.map((entry) => {
           const contents = [...entry.items, ...commonPackItems].map(({ id }) => itemById.get(id)).filter((item) => item !== undefined)
+          const name = startingPackName(entry, state.gender, english)
+          const recommendation = packHint(entry.id)
+          const markers = [packIdentityMarker(entry.id, name), ...markersFor(entry)]
+          if (recommendation) markers.push({ icon: ThumbsUp, tone: 'class-suggested', label: recommendation })
           return {
-            id: entry.id, name: startingPackName(entry, state.gender, english),
-            markers: packHint(entry.id) ? [...markersFor(entry), { icon: ThumbsUp, tone: 'class-suggested', label: t('Recomendados para a classe', 'Suggested for class') }] : markersFor(entry),
+            id: entry.id, name, markers,
             preview: entry.items.length ? entry.items.map(({ id, quantity }) => {
               const item = itemById.get(id)
               return `${quantity > 1 ? `${quantity} × ` : ''}${item ? displayName(language, item) : id}`
             }).join(', ') : t('Só o equipamento comum e mais dinheiro para compras avulsas.', 'Only the common gear and more money for individual purchases.'),
             keywords: [entry.name, entry.original, ...contents.map((item) => displayName(language, item))],
-            metadata: <span className="catalog-chooser-meta">{money(entry.balance, english)}{packHint(entry.id) && <strong> · {packHint(entry.id)}</strong>}</span>,
-            rules: <PackContents entry={entry} hint={packHint(entry.id)} />,
+            metadata: <span className="catalog-chooser-meta">
+              <span>{money(entry.balance, english)}</span>
+              {recommendation && <span className="catalog-pack-recommended"><ThumbsUp size={13} aria-hidden="true" />{recommendation}</span>}
+            </span>,
+            rules: <PackContents entry={entry} />,
           }
         })}
-        selected={pack && <p className="catalog-chooser-row"><strong>{startingPackName(pack, state.gender, english)}</strong>
-          <small>{money(pack.balance, english)}</small></p>}
+        selectedMetadata={pack && money(pack.balance, english)}
         onChange={(id) => change({ pack: id || undefined })} />
       : <><SelectField id="pack-input" label={t('Pacote inicial', 'Starting pack')}
         value={state.pack} options={packOptions} blank={t('Nenhum', 'None')} onChange={(id) => change({ pack: id })} catalog

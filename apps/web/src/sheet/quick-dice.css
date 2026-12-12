@@ -104,15 +104,8 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 [data-color-mode='light'] .quick-dice-die-controls .quick-dice-explosion[aria-pressed='true'] { --flame: #c2570c; }
 .quick-dice-die-controls .quick-dice-explosion[aria-pressed='true'] svg { fill: currentColor; }
 .quick-dice-range { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem .5rem; padding-block: .05rem .2rem; color: var(--muted); font-size: .8rem; }
-.quick-dice-range label { display: flex; align-items: center; gap: .3rem; }
-.quick-dice-range select {
-  min-block-size: 1.8rem;
-  inline-size: auto;
-  padding: 0 .3rem;
-  border: 1px solid var(--border);
-  border-radius: .25rem;
-  background: var(--input);
-}
+.quick-dice-range > div { display: flex; align-items: center; gap: .3rem; }
+.quick-dice-range .choice-control { --choice-height: 1.8rem; --choice-padding: .35rem; inline-size: auto; font-size: .85rem; }
 
 .quick-dice-die-controls .quick-dice-range-toggle {
   min-inline-size: 0;

@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from '../sheet/Selection'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import Alert from '@mui/material/Alert'
@@ -165,11 +166,11 @@ function CampaignParticipants({ account, campaign, canManage }: { account: strin
       {(canManage && campaign.role !== 'player' || mine.some((item) => item.id === hero.id)) && <button type="button" className="button" disabled={pending}
         onClick={() => void update('/heroes/' + hero.id, 'DELETE')}>{t('Desvincular', 'Unlink')}</button>}
     </li>)}</ul>
-    <label className="field">{t('Vincular meu herói', 'Link my hero')}<select value={heroId}
-      onChange={(event) => setHeroId(event.currentTarget.value)}>
-      <option value="">{t('Escolha uma ficha', 'Choose a hero')}</option>
-      {mine.map((hero) => <option value={hero.id} key={hero.id}>{hero.name}</option>)}
-    </select></label>
+    <ChoiceField className="field" label={t('Vincular meu herói', 'Link my hero')}><Selection searchable value={heroId}
+      onChange={(selectedValue) => setHeroId(selectedValue)}>
+      <ChoiceOption value="">{t('Escolha uma ficha', 'Choose a hero')}</ChoiceOption>
+      {mine.map((hero) => <ChoiceOption value={hero.id} key={hero.id}>{hero.name}</ChoiceOption>)}
+    </Selection></ChoiceField>
     <button className="button" type="button" disabled={!heroId || pending} onClick={() => void update('/heroes', 'POST', { heroId })}>
       {t('Vincular ficha', 'Link hero')}
     </button>
@@ -177,19 +178,19 @@ function CampaignParticipants({ account, campaign, canManage }: { account: strin
       <label className="field">{t('Usuário ou ID da conta', 'Username or account ID')}
         <input value={accountName} onChange={(event) => setAccountName(event.currentTarget.value)} maxLength={36} autoCapitalize="none" spellCheck={false} />
       </label>
-      <label className="field">{t('Papel na campanha', 'Campaign role')}<select value={role}
-        onChange={(event) => setRole(event.currentTarget.value === 'gm' ? 'gm' : 'player')}>
-        <option value="player">{t('Jogador', 'Player')}</option><option value="gm">{t('Mestre', 'GM')}</option>
-      </select></label>
+      <ChoiceField className="field" label={t('Papel na campanha', 'Campaign role')}><Selection value={role}
+        onChange={(selectedValue) => setRole(selectedValue === 'gm' ? 'gm' : 'player')}>
+        <ChoiceOption value="player">{t('Jogador', 'Player')}</ChoiceOption><ChoiceOption value="gm">{t('Mestre', 'GM')}</ChoiceOption>
+      </Selection></ChoiceField>
       <button className="button" type="button" disabled={!validMember || pending}
         onClick={() => void update('/members', 'POST', { ...(memberIsUuid ? { userId: memberName } : { username: memberName }), role })}>
         {t('Adicionar conta', 'Add account')}</button>
       <ul>{members.map((entry) => <li key={entry.userId}>
         <span>{entry.username ?? entry.userId}</span>
-        <select aria-label={t('Papel da conta', 'Account role')} value={entry.role} disabled={pending}
-          onChange={(event) => void update('/members/' + entry.userId, 'PATCH', { role: event.currentTarget.value })}>
-          <option value="player">{t('Jogador', 'Player')}</option><option value="gm">{t('Mestre', 'GM')}</option>
-        </select>
+        <Selection aria-label={t('Papel da conta', 'Account role')} value={entry.role} disabled={pending}
+          onChange={(selectedValue) => void update('/members/' + entry.userId, 'PATCH', { role: selectedValue })}>
+          <ChoiceOption value="player">{t('Jogador', 'Player')}</ChoiceOption><ChoiceOption value="gm">{t('Mestre', 'GM')}</ChoiceOption>
+        </Selection>
         <button type="button" className="button" disabled={pending} onClick={() => void update('/members/' + entry.userId, 'DELETE')}>{t('Remover', 'Remove')}</button>
       </li>)}</ul>
     </>}

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import Button from '@mui/material/Button'
-import Popover from '@mui/material/Popover'
+import { ChoiceFilterMenu, ChoiceFilterOption } from './ChoiceFilterMenu'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -129,26 +129,21 @@ export function MerchantTransmutation({ state, sheet, change, close, complete }:
           </label>
           <button type="button" className="icon-action merchant-category-trigger"
             aria-label={categories.length ? `${categoryLabel} (${categories.length})` : categoryLabel}
-            title={categoryLabel} aria-haspopup="dialog" aria-expanded={!!categoryAnchor}
+            title={categoryLabel} aria-haspopup="menu" aria-expanded={!!categoryAnchor}
             aria-controls={categoryAnchor ? `${field}-categories` : undefined} data-filtered={categories.length > 0 || undefined}
             onClick={(event) => setCategoryAnchor(event.currentTarget)}>
             <Menu size={20} aria-hidden="true" />
             {categories.length > 0 && <span aria-hidden="true">{categories.length}</span>}
           </button>
         </div>
-        <Popover open={!!categoryAnchor} anchorEl={categoryAnchor} onClose={() => setCategoryAnchor(null)}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-          slotProps={{ paper: { id: `${field}-categories`, role: 'dialog', 'aria-label': categoryLabel, className: 'merchant-category-picker' } }}>
-          <strong>{t('Categorias', 'Categories')}</strong>
-          {Object.entries(shopCategories(t)).map(([id, label]) => <label key={id} className="check-field">
-            <input type="checkbox" checked={categories.includes(id)} onChange={(event) => {
-              const { checked } = event.target
-              setCategories((current) => checked ? [...current, id] : current.filter((entry) => entry !== id))
-            }} />{label}
-          </label>)}
-          <small>{t('Sem marcações, aparecem todas.', 'With none checked, all categories are shown.')}</small>
-          <Button size="small" onClick={() => setCategoryAnchor(null)}>{t('Concluir', 'Done')}</Button>
-        </Popover>
+        <ChoiceFilterMenu id={`${field}-categories`} label={categoryLabel} anchor={categoryAnchor}
+          doneLabel={t('Concluir', 'Done')} onClose={() => setCategoryAnchor(null)}>
+          {Object.entries(shopCategories(t)).map(([id, label]) => <ChoiceFilterOption key={id}
+            checked={categories.includes(id)}
+            onClick={() => setCategories((current) => current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id])}>
+            {label}
+          </ChoiceFilterOption>)}
+        </ChoiceFilterMenu>
         {shownOptions.length ? <ul className="inventory-shop-list">
           {shownOptions.map(({ id, name, hint }) => <li key={id} data-selected={result?.id === id || undefined}>
             <div className="merchant-item-row">

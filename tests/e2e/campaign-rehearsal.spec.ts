@@ -1,3 +1,4 @@
+import { selectChoice } from './selection'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
@@ -19,6 +20,7 @@ import { presentationFixture } from '../fixtures/gm-presentation'
 import { serveVercelArtifact } from '../fixtures/vercel-artifact'
 import example from '../../docs/example-hazel.json' with { type: 'json' }
 import { openLogin } from './account-navigation'
+import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 const isolatedUserIds = {
   owner: '00000000-0000-4000-8000-000000000001',
@@ -425,9 +427,9 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     const active = currentGmSession(restored)
     const sessionSelect = gmPage.getByRole('combobox', { name: 'Sessão', exact: true })
     for (const session of restored.sessions) {
-      await sessionSelect.selectOption(String(session.id))
+      await selectChoice(sessionSelect, String(session.id))
       for (const encounter of session.encounters) {
-        await gmPage.getByRole('combobox', { name: 'Encontro', exact: true }).selectOption(String(encounter.id))
+        await selectChoice(gmPage.getByRole('combobox', { name: 'Encontro', exact: true }), String(encounter.id))
         const underlay = gmPage.locator('.gm-grid img.gm-map-underlay')
         if (encounter.underlay) {
           await expect(underlay).toBeVisible()
@@ -440,12 +442,14 @@ test('rehearses a legacy campaign restore through the browser, API, database and
       }
     }
 
-    await sessionSelect.selectOption(String(active.id))
+    await selectChoice(sessionSelect, String(active.id))
     const encounter = currentGmEncounter(active)
-    await gmPage.getByRole('combobox', { name: 'Encontro', exact: true }).selectOption(String(encounter.id))
+    await selectChoice(gmPage.getByRole('combobox', { name: 'Encontro', exact: true }), String(encounter.id))
     const note = 'Retomada em outro navegador'
+    await openSessionTool(gmPage, 'Notas')
     if (hostedUrl) await gmPage.context().setOffline(true)
-    await gmPage.getByLabel('Anotações da sessão').fill(note)
+    await gmPage.getByLabel('Anotações da sessão').fill(note, { timeout: 10_000 })
+    await closeSessionTools(gmPage)
     if (hostedUrl) {
       await expect(gmPage.getByRole('status').filter({ hasText: 'Falha ao salvar na nuvem.' })).toBeVisible()
       const beforeRetry = await (await call('owner', path + '/desk')).json() as CampaignDesk
@@ -460,7 +464,7 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     const projected = active.encounters.map((entry) => ({ entry, tokens: projectGmScene({ encounter: entry, heroes: restored.heroes },
       initialGmPresentationSettings, 'pt').tokens.length }))
     const publicMap = projected.find(({ tokens }) => tokens > 0) ?? projected[0]
-    await gmPage.getByRole('combobox', { name: 'Encontro', exact: true }).selectOption(String(publicMap.entry.id))
+    await selectChoice(gmPage.getByRole('combobox', { name: 'Encontro', exact: true }), String(publicMap.entry.id))
     const presentationOpened = gmPage.context().waitForEvent('page')
     await gmPage.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()
     const presentation = await presentationOpened
@@ -486,13 +490,14 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     const currentHp = Number((await resources.locator('#play-hp-value').innerText()).split('/')[0])
     const change = currentHp > 0 ? -1 : 1
     await resources.getByRole('button', { name: (change < 0 ? 'Diminuir' : 'Aumentar') + ' · Pontos de Vida', exact: true }).click()
+    await playerPage.getByRole('button', { name: 'Salvar alterações na nuvem', exact: true }).click()
     await expect.poll(async () => {
       const saved = await (await call('player', '/heroes/' + hero.id)).json() as HeroRecord
       return saved.estado.tracking?.hp
     }).toBe(currentHp + change)
     const portraitPath = '/heroes/' + hero.id + '/portrait'
     const portraitFile = Buffer.from(presentationFixture().encounter.underlay!.src.split(',')[1], 'base64')
-    await expect(playerPage.getByRole('button', { name: 'Adicionar retrato', exact: true })).toHaveCount(0)
+    await expect(playerPage.getByRole('button', { name: 'Adicionar retrato', exact: true })).toBeVisible()
     await playerPage.getByRole('button', { name: 'Editar', exact: true }).click()
     await playerPage.getByRole('button', { name: 'Adicionar retrato', exact: true }).click()
     const portrait = playerPage.getByRole('dialog', { name: /^Retrato do personagem$/i })
@@ -502,7 +507,7 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     await expect(portrait).toHaveCount(0)
     await playerPage.getByRole('button', { name: 'Jogar', exact: true }).click()
     await expect(playerPage.locator('.character-portrait-display img')).toBeVisible()
-    await expect(playerPage.getByRole('button', { name: 'Editar retrato', exact: true })).toHaveCount(0)
+    await expect(playerPage.getByRole('button', { name: 'Editar retrato', exact: true })).toBeVisible()
     await playerPage.getByRole('link', { name: 'Heróis', exact: true }).click()
     const image = heroes.getByRole('listitem').filter({ hasText: hero.name }).locator('.hero-portrait img')
     await expect(image).toBeVisible()

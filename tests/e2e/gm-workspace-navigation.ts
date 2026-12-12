@@ -16,3 +16,8 @@ export async function openSessionTool(page: Page, name = 'Relógios') {
 export async function closeSessionTools(page: Page) {
   await page.getByRole('dialog', { name: /Ferramentas da Sessão/i }).getByRole('button', { name: 'Fechar', exact: true }).click()
 }
+
+export async function openCompactMapTools(page: Page) {
+  const tools = page.getByRole('button', { name: 'Ferramentas do mapa', exact: true })
+  if (await tools.getAttribute('aria-expanded') === 'false') await tools.tap()
+}

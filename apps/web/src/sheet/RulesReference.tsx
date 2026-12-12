@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { nightRpgPreview } from './night-rpg-preview'
 import { creatureTypeMarker } from './identity-icons'
 import { useEffect, useId, useState } from 'react'
@@ -112,6 +113,7 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, pr
   const t = useT()
   const english = useLanguage() === 'en'
   const markerId = useId()
+  const categoryId = useId()
   const metadataId = useId()
   const prerequisitesId = useId()
   const action = {
@@ -122,16 +124,21 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, pr
     bestiary: t('Ver ficha de', 'View stat block for'),
     ancestries: t('Ver ancestralidade', 'View ancestry'),
   }[kind]
+  const titleMarkers = select ? markers.filter(({ lead }) => lead) : markers
+  const categories = select ? markers.filter(({ lead, tone }) => !lead && tone !== 'class-suggested')
+    .map((marker) => ({ ...marker, amount: undefined })) : []
+  const descriptionIds = [titleMarkers.length && markerId, categories.length && categoryId, metadata && metadataId,
+    prerequisites && prerequisitesId].filter(Boolean).join(' ') || undefined
   return <Card component="li" variant="outlined" className="reference-card" data-catalog={catalog ?? kind}
     data-selectable={select ? true : undefined} data-selected={select?.selected || undefined} data-unavailable={select?.unavailable ? true : undefined}
     data-choice-id={select?.id} data-inspected={select?.inspected || undefined}>
     <div className="reference-title-line">
       <h2 className="reference-card-title">{title}</h2>
-      <RuleMarkers markers={markers} id={markerId} />
+      <RuleMarkers markers={titleMarkers} id={markerId} />
     </div>
     {prerequisites && <div className="reference-card-prerequisites" id={prerequisitesId}>{prerequisites}</div>}
     <p className="reference-preview">{distanceText(preview, english)}</p>
-    {metadata && <div className="reference-metadata" id={metadataId}>{metadata}</div>}
+    {metadata && <div className={kind === 'classes' && !select ? 'reference-metadata reference-card-difficulty' : 'reference-metadata'} id={metadataId}>{metadata}</div>}
     {select ? <>
       {select.unavailable && <p className="reference-card-unavailable"><Lock size={13} aria-hidden="true" /><strong>{t('Requer', 'Requires')}</strong> {select.unavailable}</p>}
       {/* Inspecting and choosing are separate, explicit actions in the editor. */}
@@ -139,15 +146,16 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, pr
         {/* The read action stretches over the whole card, so clicking the card inspects it without choosing it. */}
         <button type="button" className="reference-card-read" aria-label={`${actionLabel ?? action} ${title}`}
           aria-current={select.inspected || undefined} aria-controls={select.detailsId}
-          aria-describedby={[markers.length && markerId, metadata && metadataId, prerequisites && prerequisitesId].filter(Boolean).join(' ') || undefined}
-          onClick={() => open(markers)}><BookOpen size={16} aria-hidden="true" />{t('Regras', 'Rules')}</button>
+          aria-describedby={descriptionIds} onClick={() => open(markers)}>
+          <RuleMarkers markers={categories} id={categoryId} full />
+        </button>
         {select.selected ? <span className="reference-card-current"><Check size={15} aria-hidden="true" />{t('Escolha atual', 'Current choice')}</span>
           : !select.unavailable && <button type="button" className="reference-card-choose" onClick={select.onSelect}
             aria-label={`${t('Escolher', 'Choose')} ${title}`}>{t('Escolher', 'Choose')}</button>}
       </div>
     </> : <button className="reference-card-action" type="button" aria-haspopup="dialog"
       aria-label={`${actionLabel ?? action} ${title}`}
-      aria-describedby={[markers.length && markerId, metadata && metadataId, prerequisites && prerequisitesId].filter(Boolean).join(' ') || undefined}
+      aria-describedby={descriptionIds}
       onClick={() => open(markers)}><BookOpen size={17} aria-hidden="true" /></button>}
     {origin && <span className="reference-card-origin"><RuleMarkers markers={[origin]} /></span>}
   </Card>
@@ -328,7 +336,9 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         {catalog === 'spells' ? <>
           <ReferenceFilter id="reference-damage" label={t('Tipo de dano', 'Damage type')} value={spellFilters.damage}
             blank={t('Todos os tipos', 'All damage types')} options={spellOptions('damage', [
-              ...sortOptions(Object.entries(damageTypes).map(([id, { name }]) => ({ id, name: t(id, name) }))),
+              ...sortOptions(Object.entries(damageTypes).map(([id, { name, icon, tone }]) => ({
+                id, name: t(id, name), titleIndicators: <RuleMarkers markers={[{ icon, tone, label: t(id, name) }]} tooltips={false} full />,
+              }))),
               { id: 'none', name: t('Sem dano direto', 'No direct damage') },
             ])} onChange={(damage) => setSpellFilters({ ...spellFilters, damage })} />
           <ReferenceFilter id="reference-effect" label={t('Efeito do feitiço', 'Spell effect')} value={spellFilters.effect}
@@ -360,19 +370,18 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
             blank={t('Qualquer valor', 'Any price')} options={alchemyOptions('maxPrice', alchemyPriceLimits.map((price) => ({ id: String(price), name: money(price, english) })))}
             onChange={(maxPrice) => setAlchemyFilters({ ...alchemyFilters, maxPrice })} />
         </> : catalog === 'bestiary' && <>
-          <label className="field" htmlFor="reference-creature-use">
-            <span>{t('Consultar', 'Browse')}</span>
-            <select id="reference-creature-use" value={creatureUse} aria-describedby={creatureUseHelp} onChange={(event) => {
-              setCreatureUse(event.target.value as BestiaryUse)
+          <ChoiceField className="field" label={t('Consultar', 'Browse')}>
+            <Selection id="reference-creature-use" value={creatureUse} aria-describedby={creatureUseHelp} onChange={(selectedValue) => {
+              setCreatureUse(selectedValue as BestiaryUse)
               setHitDice('')
               setQueries({ ...queries, bestiary: '' })
             }}>
               {Object.entries(creatureUses)
                 .filter(([use]) => use === creatureUse || creatureProfiles.some((entry) =>
                   matchesHomebrew(entry, homebrew) && eligibleBestiaryCreature(entry, use as BestiaryUse)))
-                .map(([use, [pt, en]]) => <option key={use} value={use}>{t(pt, en)}</option>)}
-            </select>
-          </label>
+                .map(([use, [pt, en]]) => <ChoiceOption key={use} value={use}>{t(pt, en)}</ChoiceOption>)}
+            </Selection>
+          </ChoiceField>
           {creatureUse !== 'familiar' && <ReferenceFilter id="reference-hit-dice" label={t('Dados de Vida', 'Hit Dice')}
             value={hitDice} blank={t('Qualquer DV', 'Any HD')} onChange={setHitDice}
             options={creatureOptions('hitDice', hitDiceOptions.map((hd) => ({ id: String(hd), name: String(hd) })))} />}

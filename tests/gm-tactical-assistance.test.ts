@@ -118,7 +118,7 @@ describe('assistência tática Vagabond', () => {
     expect(gmCreatureActions(ice)[0].names[1]).toBe('Bite')
   })
 
-  it('aplica imunidade, redução por tipo e redução do feitiço exato de uma ficha ancestral copiada', () => {
+  it('aplica imunidade e reduções ancestrais a todo dano do tipo correspondente', () => {
     const { table, encounter, actor } = encounterFixture()
     const action = gmCreatureActions(actor)[0]
     const draft = { ...newGmResolution(action, 'ancestry'), outcome: 'fail' as const, rawDamage: 7 }
@@ -138,7 +138,14 @@ describe('assistência tática Vagabond', () => {
     expect(gmResolutionPreview({ ...draft, damageType: 'fire' }, action, actor, flame)).toMatchObject({ damage: 4, ancestryReduction: 2 })
     expect(gmResolutionPreview({ ...draft, damageType: 'cold' }, action, actor, flame).damage).toBe(6)
     const fiend = target('fiend')
-    expect(gmResolutionPreview({ ...draft, damageType: 'fire', damageSpell: 'erupt' }, action, actor, fiend).damage).toBe(6)
+    expect(table.heroes[0].combat?.damageReduction).toEqual({ type: 'fire', amount: 2 })
+    expect(gmResolutionPreview({ ...draft, damageType: 'fire' }, action, actor, fiend).damage).toBe(4)
+    expect(gmResolutionPreview({ ...draft, damageType: 'fire', damageSpell: 'erupt' }, action, actor, fiend).damage).toBe(4)
+    expect(gmResolutionPreview({ ...draft, damageType: 'cold' }, action, actor, fiend).damage).toBe(6)
+    table.heroes[0].combat!.damageReduction = { spellId: 'burn', amount: 2 }
+    const restored = readGmBackup(gmBackup(table))!
+    const legacyFiend = gmResolutionRecipients(encounter, restored.heroes, actor.id)[0]
+    expect(gmResolutionPreview({ ...draft, damageType: 'fire' }, action, actor, legacyFiend).damage).toBe(4)
     expect(gmResolutionPreview({ ...draft, damageType: 'fire', damageSpell: 'burn' }, action, actor, fiend).damage).toBe(4)
     const draken = target('draken')
     expect(gmResolutionPreview({ ...draft, rawDamage: 8, damageType: 'fire' }, action, actor, draken)).toMatchObject({ damage: 3, ancestryHalf: true })

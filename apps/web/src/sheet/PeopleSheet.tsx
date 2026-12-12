@@ -12,7 +12,7 @@ import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import type { Character } from '@vagabond/domain/character'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { arrays, beingTypes, money, skillIds, skills, statIds, stats } from '@vagabond/domain/choices'
-import { keyAttributeGroups, suggestAttributes, suggestTrainings } from '@vagabond/domain/creation-suggestions'
+import { attributeScoreSlots, keyAttributeGroups, suggestAttributes, suggestTrainings } from '@vagabond/domain/creation-suggestions'
 import type { Decisions, Issue, PerkDecision, Skill, Stat } from '@vagabond/domain/choices'
 import { ancestryTrainingSkills, perkById, perkRequirementsForSlot } from '@vagabond/domain/abilities'
 import { jesterPaths } from '@vagabond/domain/progress'
@@ -133,9 +133,6 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
                 preview: describeAncestry(entry, english), keywords: [entry.name, entry.original],
                 metadata: english ? englishTypes[entry.type] ?? entry.type : entry.type, rules: <AncestryReference entry={entry} /> }
             })}
-            selected={ancestry && <p className="catalog-chooser-row"><span className="marked-title">
-              {selectedAncestryMarker && <RuleMarkers markers={[selectedAncestryMarker]} />}
-              <strong>{titleCase(characterName(ancestry, gender, english))}</strong></span></p>}
             onChange={(id) => change({ ancestry: id })} />
         </div> : <><SelectField id="ancestry" label={t('Ancestralidade', 'Ancestry')} value={state.ancestry}
           options={ancestries.map((entry) => {
@@ -158,7 +155,7 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
           <SelectField id="resistance" label={t('Elemento dracônico', 'Draconic element')} value={sheet.draconicElement}
             options={draconicElements.map((id) => ({ id, name: elementName(id, language === 'en') }))}
             onChange={(id) => change({ resistance: id as Decisions['resistance'] })}
-            roll={{ dice: 'd4', option: (result) => draconicElements[result - 1] }} />
+            roll={{ dice: 'd4', iconOnly: true, option: (result) => draconicElements[result - 1] }} />
         </div>}
       </div>
       <div>
@@ -169,9 +166,6 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
               markers: classMarkersFor(entry), preview: describeClass(entry, gender, english), keywords: [entry.name, entry.original],
               metadata: <Complexity value={classHelp[entry.id].complexity} />,
               rules: <ClassReference entry={entry} description={describeClass(entry, gender, english)} gender={gender} /> }))}
-            selected={heroClass && <p className="catalog-chooser-row"><span className="marked-title">
-              <RuleMarkers markers={classMarkersFor(heroClass)} />
-              <strong>{titleCase(characterName(heroClass, gender, english))}</strong></span></p>}
             onChange={selectClass} />
         </div> : <><SelectField id="heroClass" label={t('Classe', 'Class')} value={state.heroClass} options={classes.map((entry) => ({
           id: entry.id, name: titleCase(characterName(entry, gender, english)), indicators: <ClassIndicators entry={entry} />,
@@ -215,15 +209,13 @@ export function Attributes({ state, sheet, change }: SheetProps) {
   const priorities = heroClass && keyAttributeGroups[heroClass.id]?.flat()
   const className = heroClass && titleCase(characterName(heroClass, state.gender, english))
   const nameOf = (id: Stat) => (english ? englishStats : stats)[id]
-  const assigned = Object.values(state.base)
-  const hasAssignedScores = assigned.some((value) => value !== undefined)
-  const availableScores = array?.map((value) => {
-    const index = assigned.indexOf(value)
-    if (index === -1) return value
-    assigned.splice(index, 1)
-    return null
-  })
+  const hasAssignedScores = statIds.some((stat) => state.base[stat] !== undefined)
+  const availableScores = array && attributeScoreSlots(array, state.base)
   const remaining = availableScores?.filter((value) => value !== null) ?? []
+  const hasOpenScore = remaining.length > 0 && statIds.some((stat) => state.base[stat] === undefined)
+  const hasOpenPotential = state.ancestry === 'human' && !state.potential
+    && sheet.stats.some(({ base, value }) => base !== null && value !== null && base < 7)
+  const canDistribute = Boolean(array && heroClass) && (hasOpenScore || hasOpenPotential)
   const scoreStatus = `${remaining.length} ${remaining.length === 1 ? t('valor por distribuir', 'score to assign')
     : t('valores por distribuir', 'scores to assign')}${remaining.length ? `: ${remaining.join(', ')}` : ''}`
   return <EditorSection id="atributos" issues={sheet.issues} title={t('Atributos', 'Stats')} lead={availableScores && <span role="status">
@@ -235,12 +227,13 @@ export function Attributes({ state, sheet, change }: SheetProps) {
     <div className="attribute-toolbar" data-has-array={Boolean(array)}>
       <SelectField id="array" label={t('Valores', 'Scores')} value={state.array === null ? '' : String(state.array)}
         options={arrays.map((entries, index) => ({ id: String(index), name: entries.join(' / ') }))}
-        roll={{ dice: 'd8', option: (result) => String(result - 1) }}
+        roll={{ dice: 'd8', option: (result) => String(result - 1),
+          onSelect: (value) => change({ array: Number(value), base: {} }) }}
         onChange={(value) => change({ array: value === '' ? null : Number(value) })} />
-      <button className="dice-button" type="button" data-action="bulk" disabled={!array || !heroClass}
+      <button className="dice-button" type="button" data-action="bulk" disabled={!canDistribute}
         aria-describedby={array && !heroClass ? 'attribute-suggestion-status' : undefined} onClick={() => {
           if (array && heroClass) change(suggestAttributes(array, heroClass, state, Math.random))
-        }}><Dices aria-hidden="true" size={17} /> {t('Distribuir atributos', 'Assign stats')}</button>
+        }}><Dices aria-hidden="true" size={17} /> {t('Distribuir valores livres', 'Assign remaining scores')}</button>
       <button className="dice-button" type="button" data-action="clear" disabled={!hasAssignedScores} onClick={() => change({ base: {} })}>
         <Eraser size={17} aria-hidden="true" /> {t('Limpar atributos', 'Clear stats')}
       </button>
@@ -274,6 +267,7 @@ export function Training({ state, sheet, change }: SheetProps) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
+  const compactTraining = useMediaQuery('(max-width: 42rem)')
   const touchHelp = useMediaQuery('(max-width: 70rem) and (hover: none)')
   const count = sheet.trainingCount ?? 0
   const classTrainingSlots = Array.from({ length: sheet.heroClass?.extraTrainings ?? 0 }, (_, index) => index)
@@ -410,7 +404,7 @@ export function Training({ state, sheet, change }: SheetProps) {
     <div className="skill-training-columns" id="skill-training-table">
       {[rows.slice(0, midpoint), rows.slice(midpoint)].map((column, index) =>
         <table key={index} className="rule-table skill-training-table" aria-describedby="skill-training-count">
-          <thead className="sr-only"><tr><th scope="col">{t('Perícia', 'Skill')}</th><th scope="col">{t('Efetiva', 'Effective')}</th></tr></thead>
+          <thead className={compactTraining && index === 0 ? undefined : 'sr-only'}><tr><th scope="col">{t('Perícia', 'Skill')}</th><th scope="col">{t('Efetiva', 'Effective')}</th></tr></thead>
           <tbody>{column}</tbody>
         </table>)}
     </div>
@@ -491,7 +485,7 @@ export function Abilities({ state, sheet, knownSheet, change }: SheetProps & { k
         const unavailable: typeof perks[number][] = []
         for (const item of perks) {
           if (preview.perkReasons(item, slot).length === 0) eligible.push(item)
-          else if (!strict) unavailable.push(item)
+          else if (!strict || nightRpgPreview && item.id === decision?.id) unavailable.push(item)
         }
         const options = perkSelectOptions(eligible, language, slot, unavailable)
         const variantOptions = entry?.choice === 'attribute' ? statOptions(english)
@@ -507,7 +501,7 @@ export function Abilities({ state, sheet, knownSheet, change }: SheetProps & { k
               randomLabel={t('Sortear habilidade', 'Randomize perk')}
               emptyText={t('Nenhuma habilidade elegível', 'No eligible perks')}
               choices={perkChoices([...eligible, ...unavailable], slot, (item) => unavailable.includes(item) ? preview.perkReasons(item, slot) : [])}
-              selected={entry && <TextBlocks key={entry.id} entries={[perkDetails(entry, slot.id, perkRequirementsForSlot(entry, slot))]} />}
+              selectedMetadata={entry && slotSource(slot.id)}
               onChange={(id) => setPerk(slot.id, id ? { id } : undefined)} />
             : <><RandomSelectField id={`${fieldId}-input`} label={label} value={decision?.id ?? ''} options={options} catalog
               blank={eligible.length ? undefined : t('Nenhuma habilidade elegível', 'No eligible perks')}

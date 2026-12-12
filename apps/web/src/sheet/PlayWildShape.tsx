@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { PawPrint } from 'lucide-react'
 import { isPreparationDelivery, planConcentration } from '@vagabond/domain/concentration'
@@ -8,16 +8,16 @@ import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
 import { gmCreatureSpeeds, gmMovementModes } from '@vagabond/domain/gm-speed'
 import { beastAttackDamage, beastRuleText, beastSize, beastStatText, parseBeastAttack } from './beast-display'
-import { useBeastMarkers } from './BeastIndicators'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
 import type { Character } from '@vagabond/domain/character'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { MechanicalText } from './MechanicalText'
-import { Section, SelectField, TextBlocks } from './controls'
+import { Section, TextBlocks } from './controls'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
+import { CreaturePicker } from './CreaturePicker'
 import { RuleMarkers } from './RuleMarker'
 import { archetypeIcons } from './ClassIndicators'
 import { RollTrigger } from './RollTrigger'
@@ -30,8 +30,6 @@ const polymorph = 'polymorph'
 export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { shape?: CreatureProfile }) {
   const t = useT()
   const language = useLanguage()
-  const beastMarkers = useBeastMarkers()
-  const field = useId()
   const [pending, setPending] = useState<string>()
   if (!sheet.spells.some(({ entry }) => entry.id === polymorph)) return null
   const druid = sheet.features.some(({ id }) => id === 'feral-shift')
@@ -40,14 +38,6 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
   const active = tracking?.concentration ?? []
   const blocker = sheetConditionEffects(sheet, tracking, shape).focusBlocker
   const forms = polymorphFormsAt(sheet.level, druid)
-  const options = forms.map((profile) => {
-    const markers = beastMarkers(profile.beast ?? profile)
-    return {
-      id: profile.id, name: displayName(language, profile), hint: `${profile.hd} ${t('DV', 'HD')}`,
-      indicators: <RuleMarkers markers={markers.length ? markers : [{ icon: PawPrint, tone: 'exploration', label: t('Fera', 'Beast') }]}
-        tooltips={false} />,
-    }
-  }).sort((a, b) => a.name.localeCompare(b.name, language))
   const choice = forms.find(({ id }) => id === pending)
   const plan = planConcentration(sheet, active, polymorph)
   const label = t('Forma da fera', 'Beast form')
@@ -64,13 +54,14 @@ export function PlayWildShape({ sheet, state, change, shape }: SheetProps & { sh
   }
 
   return <Section id="forma-selvagem-jogo" title={druid ? t('Forma Selvagem', 'Wild Shape') : t('Metamorfose', 'Polymorph')}
-    icon={<PawPrint size={20} aria-hidden="true" />} active={!!shape}>
-    <SelectField id={field} label={label} labelContent={<span className="sr-only">{label}</span>}
-      value={shape?.id ?? ''} options={options} catalog
-      blank={shape ? t('Forma original', 'Original form') : t('Escolha uma fera', 'Choose a Beast')}
-      disabled={!shape && (!!blocker || !plan.next)}
+    icon={<PawPrint size={20} aria-hidden="true" />} active={!!shape}
+    lead={shape && <button type="button" className="play-calculator-button" onClick={revert}
+      aria-label={t('Voltar à forma original', 'Return to original form')}>
+      {t('Forma original', 'Original form')}
+    </button>}>
+    <CreaturePicker label={label} prompt={t('Escolher uma fera', 'Choose a Beast')} showLabel={false}
+      profiles={forms} use="druid" value={shape?.id ?? ''} disabled={!!blocker || !plan.next}
       onChange={(id) => {
-        if (!id && shape) return revert()
         if (blocker || !plan.next || !forms.some((form) => form.id === id)) return
         if (plan.replaces) setPending(id)
         else record(id)

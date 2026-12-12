@@ -66,6 +66,16 @@ it('sugere o bônus humano em outro atributo se os atributos-chave já estiverem
     expect(suggestion.base[suggestion.potential!]).toBeLessThan(7);
 });
 
+it('distribui apenas os valores livres e respeita a escolha do bônus humano', () => {
+    const fighter = classes.find(({ id }) => id === 'fighter')!;
+    const state = { ancestry: 'human', potential: 'awareness' as const, base: { might: 2, dexterity: 7, reason: 2 } };
+    const suggestion = suggestAttributes(arrays[7], fighter, state, () => 0.76);
+    expect(suggestion.base).toMatchObject({ ...state.base, awareness: 3 });
+    expect(Object.values(suggestion.base).sort((a, b) => b - a)).toEqual(arrays[7]);
+    expect(suggestion).not.toHaveProperty('potential');
+    expect(state.base).toEqual({ might: 2, dexterity: 7, reason: 2 });
+});
+
 const dwarf: Decisions = {
 	...initialDecisions,
 	ancestry: 'dwarf',

@@ -1,3 +1,4 @@
+import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
@@ -103,19 +104,19 @@ test('jumps to gameplay sections and keeps resource, condition and dice controls
   await openSheet(page)
   const jump = page.getByRole('combobox', { name: 'Ir para seção', exact: true })
   const spells = page.getByRole('heading', { name: 'Feitiços', exact: true })
-  await jump.selectOption('magia-jogo')
+  await selectChoice(jump, 'magia-jogo')
   await expect(spells).toBeFocused()
   expect(new URL(page.url()).hash).toBe('#ficha')
   expect((await spells.boundingBox())!.y).toBeGreaterThanOrEqual(100)
 
-  await jump.selectOption('recursos-jogo')
+  await selectChoice(jump, 'recursos-jogo')
   const increase = page.locator('.metric-hp').getByRole('button', { name: /^Aumentar/ })
   await expect(increase).toBeVisible()
   expect((await increase.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await increase.tap()
   await expect(page.locator('.metric-hp dd')).toContainText('5')
 
-  await jump.selectOption('estados-jogo')
+  await selectChoice(jump, 'estados-jogo')
   await page.getByRole('button', { name: 'Adicionar estados', exact: true }).tap()
   const conditions = page.getByRole('dialog', { name: 'Adicionar Estados' })
   await expect(conditions.getByRole('button', { name: 'Adicionar', exact: true })).toBeDisabled()
@@ -145,7 +146,14 @@ test('creates a playable character using the mobile catalogs and restores its ex
   await page.getByRole('textbox', { name: 'Nome do personagem' }).fill('Lia da Ponte')
   await expect(page.locator('#creation-next .field-issues a')).toHaveCount(1)
   const choose = async (field: string, value: string, inspect = false) => {
-    await page.locator(`#${field} :is(.catalog-chooser-empty, .catalog-chooser-change)`).tap()
+    const chooser = page.locator(`#${field}`)
+    const trigger = chooser.locator('.catalog-chooser-trigger')
+    const random = chooser.locator('.catalog-chooser-actions > [data-action="random"]')
+    await expect(random).toHaveText('')
+    const [fieldBox, randomBox] = await Promise.all([trigger.boundingBox(), random.boundingBox()])
+    expect(randomBox!.y).toBe(fieldBox!.y)
+    expect(randomBox!.x).toBeGreaterThanOrEqual(fieldBox!.x + fieldBox!.width)
+    await trigger.tap()
     const dialog = page.locator('.catalog-chooser-dialog').getByRole('dialog')
     const card = dialog.locator(`[data-choice-id="${value}"]`)
     if (inspect) {
@@ -154,12 +162,17 @@ test('creates a playable character using the mobile catalogs and restores its ex
       await dialog.locator('.catalog-chooser-confirm').tap()
     } else await card.locator('.reference-card-choose').tap()
     await expect(dialog).toBeHidden()
+    await expect(trigger).toHaveClass(/catalog-chooser-selected/)
+    await trigger.tap()
+    await expect(card).toHaveAttribute('data-selected', 'true')
+    await dialog.getByRole('button', { name: 'Fechar', exact: true }).tap()
+    await expect(dialog).toBeHidden()
   }
   await choose('ancestry', 'elf', true)
   await choose('heroClass', 'fighter', true)
   await chooseCatalog(page, 'array', '2')
   for (const [stat, score] of Object.entries({ might: 4, dexterity: 6, awareness: 6, reason: 3, presence: 3, luck: 4 })) {
-    await page.locator(`#${stat}`).selectOption(String(score))
+    await selectChoice(page.locator(`#${stat}`), String(score))
   }
   for (const skill of ['arcana', 'brawl', 'survival']) await page.locator(`#skill-training-table input[value="${skill}"]`).check()
   const trainingHelp = page.locator('#skill-training-table').getByRole('button', { name: 'Regras de Arcanismo' })
@@ -244,8 +257,8 @@ test('casts a spell and buys and equips an item from the mobile Play sheet', asy
   await page.getByRole('button', { name: 'Abrir calculadora de magia' }).tap()
   const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
   await expect(calculator.getByRole('combobox', { name: 'Forma de Entrega' })).toBeDisabled()
-  await calculator.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('burn')
-  await calculator.getByRole('combobox', { name: 'Forma de Entrega', exact: true }).selectOption('cone')
+  await selectChoice(calculator.getByRole('combobox', { name: 'Feitiço', exact: true }), 'burn')
+  await selectChoice(calculator.getByRole('combobox', { name: 'Forma de Entrega', exact: true }), 'cone')
   await calculator.getByRole('button', { name: 'Conjurar', exact: true }).tap()
   const review = page.getByRole('dialog', { name: /^Conjurar ·/i })
   await review.getByRole('button', { name: 'Resolver sem rolar' }).tap()

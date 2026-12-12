@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useMemo, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import { ChevronUp, PencilLine } from 'lucide-react'
@@ -21,7 +22,7 @@ import { PerkPurposeIcons, perkSelectOptions, usePerkCatalogChoices } from './Pe
 import { perkRequirementText, perkSourceText } from './perk-text'
 import { CatalogChooser } from './CatalogChooser'
 import { nightRpgPreview } from './night-rpg-preview'
-import { FormulaDetails, useFormulaCatalogChoices } from './FormulaText'
+import { useFormulaCatalogChoices } from './FormulaText'
 import { alchemyItems } from '@vagabond/rulebook/magic'
 
 const alchemyById = new Map(alchemyItems.map((item) => [item.id, item]))
@@ -96,12 +97,12 @@ export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate, onSet
     {dialog === 'xp' && <XpEditor xp={xp} close={close} save={onXp} />}
     {dialog === 'level' && (onSetCreationLevel ?
       <PlayDialog title={t('Editar nível', 'Edit level')} open onClose={close}>
-        <label className="field">{t('Nível do personagem', 'Character level')}
-          <select value={displayedLevel} onChange={(event) => {
-            onSetCreationLevel(Number(event.currentTarget.value))
+        <ChoiceField className="field" label={t('Nível do personagem', 'Character level')}>
+          <Selection value={displayedLevel} onChange={(selectedValue) => {
+            onSetCreationLevel(Number(selectedValue))
             close()
-          }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}</select>
-        </label>
+          }}>{integerOptions(1, supportedLevel).map(({ id, name }) => <ChoiceOption key={id} value={id}>{name}</ChoiceOption>)}</Selection>
+        </ChoiceField>
       </PlayDialog> : <AdvanceEditor state={state} sheet={sheet} close={close} gate={advanceGate} save={(choices) => {
       const next = sheet.level + 1
       onAdvance(next, choices)
@@ -205,8 +206,9 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
     {(!!preview.formulaOptions?.length || choices.formula) && (nightRpgPreview
       ? <CatalogChooser id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')} kind="alchemy" value={choices.formula ?? ''}
         randomLabel={t('Sortear fórmula', 'Randomize formula')} emptyText={t('Nenhuma fórmula elegível', 'No eligible formulas')}
-        choices={formulaChoices(preview.formulaOptions ?? [])}
-        selected={chosenFormula && <FormulaDetails key={chosenFormula.id} entry={chosenFormula} />}
+        choices={formulaChoices(chosenFormula && !preview.formulaOptions?.includes(chosenFormula)
+          ? [chosenFormula, ...(preview.formulaOptions ?? [])] : preview.formulaOptions ?? [])}
+        selectedMetadata={chosenFormula && money(chosenFormula.price, english)}
         onChange={(id) => update({ formula: id || undefined })} />
       : <SelectField id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')}
         value={choices.formula ?? ''} options={(preview.formulaOptions ?? []).map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: money(entry.price, english) }))}
@@ -273,11 +275,12 @@ function LevelPerk({ prefix, field, label, perks, unavailable, value, preview, c
     related: !!requirements?.length && <p className="quiet"><strong>{t('Pré-requisitos', 'Prerequisites')}</strong> · {requirements.join(' · ')}</p>,
   }]} />
   const reasonSlot = { id: slot, label: '', mode: perkSlot?.mode ?? 'normal' as const }
+  const catalogUnavailable = entry && !perks.includes(entry) && !unavailable.includes(entry) ? [...unavailable, entry] : unavailable
   return <div className="advance-perk">
     {nightRpgPreview ? <CatalogChooser id={`${prefix}-${field}`} label={label} kind="perks" value={value?.id ?? ''}
       randomLabel={t('Sortear habilidade', 'Randomize perk')} emptyText={t('Nenhuma habilidade elegível', 'No eligible perks')}
-      choices={perkChoices([...perks, ...unavailable], perkSlot, (item) => unavailable.includes(item) ? preview.perkReasons(item, reasonSlot) : [])}
-      selected={details} onChange={(id) => change(id ? { id } : undefined)} />
+      choices={perkChoices([...perks, ...catalogUnavailable], perkSlot, (item) => catalogUnavailable.includes(item) ? preview.perkReasons(item, reasonSlot) : [])}
+      onChange={(id) => change(id ? { id } : undefined)} />
     : <><SelectField id={`${prefix}-${field}`} label={label} value={value?.id ?? ''} options={options} catalog menuMaxHeight="42dvh"
       onChange={(id) => change(id ? { id } : undefined)} />
     {details}</>}

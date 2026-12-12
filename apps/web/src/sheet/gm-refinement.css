@@ -17,8 +17,8 @@
   margin: .02rem 0 0;
   padding: 0;
 }
-.gm-workspace :is(button, summary, select, input, textarea, [tabindex]):focus-visible,
-.gm-refined-dialog :is(button, summary, select, input, textarea):focus-visible {
+.gm-workspace :is(button, summary, input, textarea, [tabindex]):focus-visible,
+.gm-refined-dialog :is(button, summary, input, textarea):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -26,8 +26,8 @@
   min-inline-size: 0;
   gap: .24rem;
 }
-.gm-workspace .field > :is(select, input:not([type='file']), textarea),
-.gm-refined-dialog .field > :is(select, input:not([type='file']), textarea) {
+.gm-workspace .field > :is(input:not([type='file']), textarea),
+.gm-refined-dialog .field > :is(input:not([type='file']), textarea) {
   min-inline-size: 0;
   min-block-size: 2.45rem;
 }
@@ -49,11 +49,12 @@
 }
 .gm-workspace .gm-inspector-body .gm-enemy-detail { gap: .4rem; }
 .gm-inspector-body .gm-button { min-block-size: var(--gm-control-height); font-size: .875rem; }
-.gm-workspace .gm-inspector-body .field > :is(select, input:not([type='file'])) {
+.gm-workspace .gm-inspector-body .field > :is(input:not([type='file'])) {
   min-block-size: var(--gm-control-height);
   padding-block: .2rem;
   font-size: .9rem;
 }
+.gm-inspector-body .choice-control { --choice-height: 1.75rem; --choice-block-padding: .16rem; font-size: .9rem; }
 .gm-inspector-buttons { display: flex; flex-wrap: wrap; align-items: stretch; gap: .35rem; }
 .gm-inspector-buttons .gm-button { text-align: start; }
 .gm-inspector-buttons .gm-button:only-child { flex: 0 1 auto; }

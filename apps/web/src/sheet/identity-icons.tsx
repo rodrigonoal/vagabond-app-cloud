@@ -9,6 +9,7 @@ import type { FunctionCategory } from '@vagabond/rulebook/function-categories'
 import { displayName, useT } from './language'
 import type { Language } from './language'
 import type { RuleMarker } from './RuleMarker'
+import { usePerkPurposeMarkers } from './PerkIndicators'
 
 const Flintlock = createLucideIcon('Flintlock', [
   ['path', { d: 'M3 8h15l3-2v4l-3 1h-6l-1 2h-3l-1 6H3l1.5-7L3 11Z', key: 'body' }],
@@ -94,11 +95,11 @@ export function creatureTypeMarker(type: string, label: string): RuleMarker | un
 }
 
 /**
- * Filter markers for ancestries: traits that at least two ancestries share, read from the ancestry data
- * (innate casting, granted training, movement, darksight, resistances, armor, granted perks) plus the being type.
+ * Filter markers for ancestry traits and being types, read from the ancestry data.
  */
 export function useAncestryTraitMarkers() {
   const t = useT()
+  const purposeMarkers = usePerkPurposeMarkers()
   return (entry: Ancestry): RuleMarker[] => {
     const features = new Set(entry.features.map(({ id }) => id))
     const traits: [boolean, LucideIcon, string, string][] = [
@@ -113,6 +114,8 @@ export function useAncestryTraitMarkers() {
       ['perks' in entry || features.has('aptitude'), Zap, 'var(--c-awareness)', t('Habilidade extra', 'Extra perk')],
     ]
     const markers: RuleMarker[] = traits.filter(([has]) => has).map(([, icon, color, label]) => ({ icon, color, label, tone: 'ancestry-trait' }))
+    const flaw = entry.features.flatMap(purposeMarkers).find(({ tone }) => tone === 'perk-flaw')
+    if (flaw) markers.push({ ...flaw, lead: undefined })
     const primary = entry.type.split(/[ (]/)[0]
     const type = creatureTypeMarker(englishTypes[entry.type] ?? englishTypes[primary] ?? primary, t(primary, englishTypes[primary] ?? primary))
     if (type) markers.push({ ...type, tone: 'being-type', lead: undefined })

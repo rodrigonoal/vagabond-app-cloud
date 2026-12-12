@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './sheet/Selection'
 import { lazy, StrictMode, Suspense, useState, useSyncExternalStore } from 'react'
 import type { ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -60,23 +61,22 @@ function LocalApplication({ App = DeferredApp, failed }: { App?: ComponentType; 
       <Suspense fallback={null}><SurfacePreview /></Suspense>}
     {odysseyActive && OdysseyPreview &&
       <Suspense fallback={null}><OdysseyPreview candidate={odysseyActive} /></Suspense>}
-    {import.meta.env.DEV && candidate && !odyssey && <label data-neutral-owl-preview
+    {import.meta.env.DEV && candidate && !odyssey && <ChoiceField data-neutral-owl-preview
       style={{ position: 'fixed', insetInlineStart: '.65rem', insetBlockEnd: 'max(4rem, env(safe-area-inset-bottom))',
         zIndex: 7, display: 'flex', alignItems: 'center', gap: '.45rem', padding: '.25rem .4rem',
-        border: '1px solid var(--border)', borderRadius: '.3rem', background: 'var(--elevation)', fontSize: '.85rem' }}>
-      Neutral Owl · DEV
-      <select value={candidate} style={{ width: 'auto', minHeight: 44, background: 'var(--input)', border: '1px solid var(--border)' }}
-        onChange={(event) => {
-          const value = event.currentTarget.value
+        border: '1px solid var(--border)', borderRadius: '.3rem', background: 'var(--elevation)', fontSize: '.85rem' }} label={<>Neutral Owl · DEV</>}>
+      <Selection value={candidate} style={{ width: 'auto' }}
+        onChange={(selectedValue) => {
+          const value = selectedValue
           if (!isNeutralOwlCandidate(value)) return
           const url = new URL(window.location.href)
           url.searchParams.set(neutralOwlParam, value)
           window.history.replaceState(window.history.state, '', url)
           setCandidate(value)
         }}>
-        {neutralOwlCandidates.map((value, index) => <option key={value} value={value}>{['Base', 'Suave / Soft', 'Nítida / Clarity'][index]}</option>)}
-      </select>
-    </label>}
+        {neutralOwlCandidates.map((value, index) => <ChoiceOption key={value} value={value}>{['Base', 'Suave / Soft', 'Nítida / Clarity'][index]}</ChoiceOption>)}
+      </Selection>
+    </ChoiceField>}
   </SheetTheme>
 }
 

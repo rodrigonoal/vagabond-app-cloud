@@ -1,3 +1,4 @@
+import { optionValues, selectChoice, withSelectionOptions } from './selection'
 import { expect, test } from '@playwright/test'
 import { creatureVariants } from '@vagabond/rulebook/gm-creatures'
 import { gmDruidBeasts } from '@vagabond/domain/gm-druid'
@@ -27,8 +28,8 @@ test('exibe cada forma do druida no mapa, no Tático e na apresentação', async
   await page.getByRole('button', { name: 'Jana', exact: true }).click()
   await changeForm.click()
   const firstLevel = page.getByRole('dialog', { name: 'Mudar de forma' })
-  const options = firstLevel.getByLabel('Forma da fera').locator('option:not([value=""])')
-  expect((await options.evaluateAll((items) => items.map((item) => (item as HTMLOptionElement).value))).sort())
+  const options = firstLevel.getByLabel('Forma da fera')
+  expect((await optionValues(options)).filter(Boolean).sort())
     .toEqual(gmDruidBeasts.filter(({ hd }) => hd === 1).map(({ id }) => id).sort())
   await firstLevel.getByRole('button', { name: 'Fechar' }).click()
   await page.getByRole('button', { name: 'Lua', exact: true }).click()
@@ -46,9 +47,9 @@ test('exibe cada forma do druida no mapa, no Tático e na apresentação', async
         await changeForm.click()
         const dialog = page.getByRole('dialog', { name: 'Mudar de forma' })
         const choices = dialog.getByLabel('Forma da fera')
-        if (profile === gmDruidBeasts[0]) await expect(choices.locator('option:not([value=""])')).toHaveCount(gmDruidBeasts.length)
-        await choices.selectOption(profile.id)
-        if (profile.id === 'dog') await dialog.getByLabel('Variante').selectOption(String(variant))
+        if (profile === gmDruidBeasts[0]) await withSelectionOptions(choices, (options) => expect(options.and(options.page().locator(":not([data-option-id=\"\"])"))).toHaveCount(gmDruidBeasts.length))
+        await selectChoice(choices, profile.id)
+        if (profile.id === 'dog') await selectChoice(dialog.getByLabel('Variante'), String(variant))
         await dialog.getByRole('button', { name: 'Assumir forma' }).click()
         await expect(dialog).toBeHidden()
         await expect(marker).toHaveAccessibleName(new RegExp(`^Lua · ${profile.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ·`))
@@ -57,7 +58,7 @@ test('exibe cada forma do druida no mapa, no Tático e na apresentação', async
         else await expect(marker).not.toHaveAttribute('data-occupied', /./)
         await expect(panel.getByLabel('Pontos de vida')).toHaveText('4/8')
         await expect(panel.getByText('Armadura', { exact: true }).first().locator('..')).toContainText(String(profile.armor))
-        await expect(panel.getByLabel('Ação para consultar').locator('option[value^="beast-"]').first()).toHaveAttribute('value', /beast-/)
+        await withSelectionOptions(panel.getByLabel('Ação para consultar'), (options) => expect(options.and(options.page().locator("[data-option-id^=\"beast-\"]")).first()).toHaveAttribute('data-option-id', /beast-/))
       })
     }
   }
@@ -68,7 +69,7 @@ test('exibe cada forma do druida no mapa, no Tático e na apresentação', async
   await marker.click()
   await changeForm.click()
   const dialog = page.getByRole('dialog', { name: 'Mudar de forma' })
-  await dialog.getByLabel('Forma da fera').selectOption('original')
+  await selectChoice(dialog.getByLabel('Forma da fera'), 'original')
   await dialog.getByRole('button', { name: 'Voltar à forma original' }).click()
   await expect(marker).toHaveAccessibleName(/^Lua · \d/)
   await expect(panel.getByLabel('Pontos de vida')).toHaveText('4/8')

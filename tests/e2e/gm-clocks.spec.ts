@@ -1,3 +1,4 @@
+import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
@@ -18,7 +19,7 @@ test('mantém relógios por encontro e só divulga o relógio escolhido pelo mes
     await clockList.getByRole('button', { name: 'Relógio', exact: true }).click()
     const form = page.getByRole('dialog', { name: /Novo relógio/i })
     await form.getByLabel('Nome', { exact: true }).fill(name)
-    await form.getByRole('combobox', { name: 'Escopo', exact: true }).selectOption('encounter')
+    await selectChoice(form.getByRole('combobox', { name: 'Escopo', exact: true }), 'encounter')
     await form.getByLabel('Segmentos', { exact: true }).fill('2')
     await form.getByLabel('Consequência ao completar').fill('Reforços chegam pela janela oculta')
     if (reveal) await form.getByRole('checkbox', { name: 'Mostrar relógio aos jogadores' }).check()
@@ -53,7 +54,7 @@ test('mantém relógios por encontro e só divulga o relógio escolhido pelo mes
   await expect(display.getByRole('progressbar', { name: 'Patrulha · Cópia', exact: true })).toHaveCount(0)
 
   await closeSessionTools(page)
-  await page.getByRole('combobox', { name: 'Encontro', exact: true }).selectOption('2')
+  await selectChoice(page.getByRole('combobox', { name: 'Encontro', exact: true }), '2')
   await openSessionTool(page)
   await expect(clockList.getByRole('article', { name: 'Patrulha', exact: true })).toHaveCount(0)
   await expect(display.getByRole('progressbar', { name: 'Patrulha', exact: true })).toHaveCount(0)

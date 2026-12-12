@@ -1,3 +1,4 @@
+import { expectChoice, selectChoice, withSelectionOptions } from './selection'
 import { expect, test } from '@playwright/test';
 import { openCatalog, openCreationShop, shopItem } from './catalog';
 
@@ -238,11 +239,9 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 }) => {
 	await page.setViewportSize({ width: 360, height: 780 });
 	await page.goto('/#referencia-feras');
-	await expect(page.getByRole('combobox', { name: 'Consultar' })).toHaveValue(
-		'druid',
-	);
+	await expectChoice(page.getByRole('combobox', { name: 'Consultar' }), 'druid');
 	const hitDice = page.getByRole('combobox', { name: 'Dados de Vida' });
-	await expect(hitDice).toHaveValue('');
+	await expectChoice(hitDice, '');
 	const cards = page.getByRole('list', { name: 'Bestiário', exact: true });
 	const markers = (name: string) =>
 		cards
@@ -281,7 +280,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	await expect(
 		page.getByRole('button', { name: 'Ver ficha de Acólito' }),
 	).toHaveCount(0);
-	await hitDice.selectOption('2');
+	await selectChoice(hitDice, '2');
 	await expect(
 		cards.getByRole('heading', { name: 'Coruja', exact: true }),
 	).toHaveCount(0);
@@ -292,7 +291,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	await expect(page.getByRole('status')).toHaveText(
 		'Nenhum resultado encontrado.',
 	);
-	await hitDice.selectOption('');
+	await selectChoice(hitDice, '');
 	await expect(
 		cards.getByRole('heading', { name: 'Coruja', exact: true }),
 	).toBeVisible();
@@ -301,7 +300,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 		cards.getByRole('heading', { name: 'Naja', exact: true }),
 	).toBeVisible();
 	await beastSearch.fill('');
-	await hitDice.selectOption('2');
+	await selectChoice(hitDice, '2');
 	await expect(
 		cards.getByRole('heading', { name: 'Aranha Gigante', exact: true }),
 	).toHaveCount(0);
@@ -310,7 +309,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	);
 	await expect(markers('Lobo')).toHaveCount(1);
 	await expect(markers('Lobo').first()).toHaveAccessibleName('Caça em grupo');
-	await hitDice.selectOption('3');
+	await selectChoice(hitDice, '3');
 	const crocodile = markers('Crocodilo');
 	await expect(crocodile.nth(0)).toHaveAccessibleName('Natação · 12 m');
 	await expect(crocodile.nth(1)).toHaveAccessibleName(
@@ -328,7 +327,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	).toBeVisible();
 	await beastSearch.fill('');
 
-	await hitDice.selectOption('6');
+	await selectChoice(hitDice, '6');
 	await expect(
 		cards.getByRole('heading', {
 			name: 'Crocodilo',
@@ -350,8 +349,8 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 		),
 	).toBe(true);
 
-	await expect(hitDice.locator('option[value="13"]')).toHaveCount(0);
-	await hitDice.selectOption('12');
+	await withSelectionOptions(hitDice, (options) => expect(options.and(options.page().locator("[data-option-id=\"13\"]"))).toHaveCount(0));
+	await selectChoice(hitDice, '12');
 	await expect(mastodon).toHaveCount(0);
 	await expect(thunderfoot).toHaveCount(0);
 	await beastSearch.fill('lesma gigante');
@@ -360,7 +359,7 @@ test('consulta Metamorfose por DV e preserva os marcadores de feras', async ({
 	await expect(
 		detail.getByText(/Metamorfose a partir do nível/),
 	).toContainText('10');
-	await expect(detail.getByText(/Cuspir Ácido/i)).toBeVisible();
+	await expect(detail.locator('dt').filter({ hasText: /^Cuspir Ácido\b/i })).toBeVisible();
 	await expect(detail.getByText('12', { exact: true })).toBeVisible();
 	expect(
 		await page.evaluate(

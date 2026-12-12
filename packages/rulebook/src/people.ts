@@ -421,8 +421,8 @@ export const ancestries: Ancestry[] = [
 			`Escolha um feitiço entre ${titleCase(spellTitles.burn)}, ${titleCase(spellTitles.frostburn)} e ${titleCase(spellTitles.gas)}. Você o conhece e pode Conjurá-lo com uma perícia de sua escolha e desconto de 1 Mana na Forma de Entrega.`,
 			'You know either the Burn, Frostburn, or Gas Spell, and can Cast it with a Skill of your choice with a 1 Mana discount on its Delivery.'],
 		['devilish-resilience', 'Resistência diabólica', 'Devilish Resilience',
-			'Reduza o dano que sofrer do feitiço escolhido em Magia abissal pela metade do seu nível, arredondada para cima.',
-			'You reduce damage you take from the Spell chosen for Abyssal Magics by half your Level, rounded up.'],
+			'Reduza todo dano do mesmo tipo que o feitiço escolhido em Magia abissal pela metade do seu nível, arredondada para cima.',
+			'Reduce all damage you take of the same type as the Spell chosen for Abyssal Magics by half your Level, rounded up.'],
 	], { darksight: true, innateCasting: { spell: ['burn', 'frostburn', 'gas'], chooseSkill: true, deliveryDiscount: 1 },
 		damageReduction: 'innate-spell', description: {
 			pt: 'Descendem das criaturas do Inferno. A origem aparece em traços como chifres, pele de cor intensa ou cauda diabólica.',

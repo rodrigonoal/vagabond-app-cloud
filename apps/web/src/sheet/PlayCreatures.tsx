@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { Minus, Plus } from 'lucide-react'
@@ -11,11 +11,12 @@ import type { CreatureOrigin, PlayCreature, PlayCreatures, RaisedBody, RaisedGro
 import { currentResources, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
 import { beastRuleText, beastStatText, creatureStatLabels } from './beast-display'
-import { Section, SelectField } from './controls'
+import { Section } from './controls'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
+import { CreaturePicker } from './CreaturePicker'
 
 type Profile = NonNullable<ReturnType<typeof playCreatureProfiles.get>>
 
@@ -24,13 +25,8 @@ export function RaisedCreaturePicker({ level, explosive, bodies, onChange }: {
 }) {
   const t = useT()
   const language = useLanguage()
-  const field = useId()
-  const [profileId, setProfileId] = useState('')
   const spent = bodies.reduce((total, body) => total + (playCreatureProfiles.get(body.bodyId)?.hd ?? 0), 0)
   const profiles = profilesForCreature('raised', level - spent)
-  const options = profiles.map((profile) =>
-    ({ id: profile.id, name: displayName(language, profile), hint: `${profile.hd} ${t('DV', 'HD')}` }))
-    .sort((a, b) => a.name.localeCompare(b.name, language))
   return <fieldset className="play-raised-picker">
     <legend>{t('Registrar mortos despertos', 'Record raised dead')}</legend>
     <p className="quiet">{t('DV dos corpos', 'Corpse HD')} · <strong>{spent}/{level}</strong></p>
@@ -52,13 +48,8 @@ export function RaisedCreaturePicker({ level, explosive, bodies, onChange }: {
         </button>
       </div>
     })}
-    {options.length > 0 && <div className="play-raised-add">
-      <SelectField id={field} label={t('Corpo', 'Corpse')} value={profileId} options={options} catalog onChange={setProfileId} />
-      <button type="button" className="play-calculator-button" disabled={!profiles.some(({ id }) => id === profileId)} onClick={() => {
-        onChange([...bodies, { id: crypto.randomUUID(), bodyId: profileId, name: '' }])
-        setProfileId('')
-      }}><Plus size={16} aria-hidden="true" />{t('Adicionar corpo', 'Add corpse')}</button>
-    </div>}
+    {profiles.length > 0 && <CreaturePicker resetOnChoose label={t('Corpo', 'Corpse')} prompt={t('Adicionar corpo', 'Add corpse')}
+      profiles={profiles} value="" onChange={(bodyId) => onChange([...bodies, { id: crypto.randomUUID(), bodyId, name: '' }])} />}
     {spent === level && <p className="quiet">{t('Limite de DV atingido para esta Conjuração.', 'HD limit reached for this Casting.')}</p>}
   </fieldset>
 }
@@ -67,8 +58,6 @@ export function PlayCreatureRegistration({ origin, sheet, state, change, blocked
   origin: CreatureOrigin; blocked: boolean; onClose: () => void
 }) {
   const t = useT()
-  const language = useLanguage()
-  const field = useId()
   const saved = state.tracking?.creatures?.[origin]
   const [profileId, setProfileId] = useState(saved?.profileId ?? '')
   const [name, setName] = useState(saved?.name ?? '')
@@ -107,9 +96,8 @@ export function PlayCreatureRegistration({ origin, sheet, state, change, blocked
         'Choose the Being from the ritual. Summoning it starts Focus; keeping it costs 1 Mana each Turn.')
         : t('Registre o corpo após o ritual. Ele substitui o morto anterior e não ocupa Concentração.',
           'Record the corpse after the ritual. It replaces the previous undead and does not take up Focus.')}</p>
-    <SelectField id={field} label={t('Criatura', 'Creature')} value={profileId} onChange={setProfileId} catalog
-      options={profiles.map((entry) => ({ id: entry.id, name: displayName(language, entry), hint: `${entry.hd} ${t('DV', 'HD')}` }))
-        .sort((a, b) => a.name.localeCompare(b.name, language))} />
+    <CreaturePicker label={t('Criatura', 'Creature')} profiles={profiles} value={profileId} onChange={setProfileId}
+      use={origin === 'reanimated' ? undefined : origin} />
     <label className="field"><span>{t('Nome (opcional)', 'Name (optional)')}</span>
       <input value={name} maxLength={creatureNameLimit} onChange={(event) => setName(event.target.value)} />
     </label>

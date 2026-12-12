@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ChoiceFilterMenu, ChoiceFilterOption } from './ChoiceFilterMenu'
 import { useT } from './language'
 import type { RuleMarker } from './RuleMarker'
 import { RuleMarkers } from './RuleMarker'
@@ -33,7 +32,10 @@ export function CatalogFilterToolbar({ id, query, onQuery, groups, filters, onFi
   const statusRef = useRef<HTMLDivElement>(null)
   const refined = Boolean(query.trim()) || filters.length > 0
   const markers = new Map(groups.flatMap(({ options }) => options.map(({ marker }) => [marker.label, marker] as const)))
-  const toggle = (label: string) => onFilters(filters.includes(label) ? filters.filter((item) => item !== label) : [...filters, label])
+  const toggle = (label: string, count: number) => {
+    if (filters.includes(label)) onFilters(filters.filter((item) => item !== label))
+    else if (count > 0) onFilters([...filters, label])
+  }
   const remove = (label: string) => {
     const index = filters.indexOf(label)
     onFilters(filters.filter((item) => item !== label))
@@ -77,18 +79,12 @@ export function CatalogFilterToolbar({ id, query, onQuery, groups, filters, onFi
       </div>}
     </div>
     {/* Multi-select: choosing an option toggles it and keeps the menu open; Escape or a click outside closes it. */}
-    <Menu id={`${id}-menu`} open={Boolean(current)} anchorEl={current && anchors.current.get(current.id)} onClose={() => setOpen(undefined)}
-      className="catalog-filter-popup" slotProps={{ list: { 'aria-label': current?.label } }}>
-      {current?.options.map(({ marker, count }) => {
-        const checked = filters.includes(marker.label)
-        return <MenuItem key={marker.label} role="menuitemcheckbox" aria-checked={checked} onClick={() => toggle(marker.label)}>
-          <span className="catalog-filter-check" aria-hidden="true">{checked && <Check size={14} />}</span>
-          <FilterIcon marker={marker} />
-          <span className="catalog-filter-option">{shortLabel(marker.label)}</span>
-          <small className="catalog-filter-option-count">{count}</small>
-        </MenuItem>
-      })}
-    </Menu>
+    <ChoiceFilterMenu id={`${id}-menu`} label={current?.label} anchor={current && anchors.current.get(current.id)} onClose={() => setOpen(undefined)}>
+      {current?.options.map(({ marker, count }) => <ChoiceFilterOption key={marker.label} checked={filters.includes(marker.label)}
+        onClick={() => toggle(marker.label, count)} icon={<FilterIcon marker={marker} />} count={count}>
+        {shortLabel(marker.label)}
+      </ChoiceFilterOption>)}
+    </ChoiceFilterMenu>
     <div className="catalog-chooser-status" ref={statusRef}>
       {filters.length > 0 && <ul className="catalog-chooser-active" aria-label={t('Filtros ativos', 'Active filters')}>
         {filters.map((label) => {

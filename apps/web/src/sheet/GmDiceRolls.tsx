@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, Dice5, RefreshCw } from 'lucide-react'
 import { diceRetentionMs } from '@vagabond/contracts/dice'
@@ -107,23 +108,22 @@ export function GmDiceRolls({ account, campaignId }: { account: string; campaign
       </HelperText>
     </div>
     <div id={`${id}-body`} hidden={!open}>
-      <label className="field gm-dice-filter">
-        <span className="sr-only">{t('Filtrar rolagens', 'Filter dice rolls')}</span>
-        <select value={filter.value} onChange={(event) => {
-          const value = event.currentTarget.value
-          setFilter({ value, label: event.currentTarget.selectedOptions[0].text })
+      <ChoiceField className="field gm-dice-filter" label={<span className="sr-only">{t('Filtrar rolagens', 'Filter dice rolls')}</span>}>
+        <Selection searchable value={filter.value} onChange={(selectedValue, selectedLabel) => {
+          const value = selectedValue
+          setFilter({ value, label: selectedLabel })
           void load(value)
         }}>
-          <option value="">{t('Todas as rolagens autorizadas', 'All authorized rolls')}</option>
-          {keptOption && <option value={filter.value}>{filter.label}</option>}
-          {!!page?.players.length && <optgroup label={t('Jogadores', 'Players')}>
-            {page.players.map(({ id, name }) => <option key={id} value={`player:${id}`}>{name}</option>)}
-          </optgroup>}
-          {!!page?.heroes.length && <optgroup label={t('Heróis', 'Heroes')}>
-            {page.heroes.map(({ id, name }) => <option key={id} value={`hero:${id}`}>{name}</option>)}
-          </optgroup>}
-        </select>
-      </label>
+          <ChoiceOption value="">{t('Todas as rolagens autorizadas', 'All authorized rolls')}</ChoiceOption>
+          {keptOption && <ChoiceOption value={filter.value}>{filter.label}</ChoiceOption>}
+          {!!page?.players.length && <ChoiceGroup label={t('Jogadores', 'Players')}>
+            {page.players.map(({ id, name }) => <ChoiceOption key={id} value={`player:${id}`}>{name}</ChoiceOption>)}
+          </ChoiceGroup>}
+          {!!page?.heroes.length && <ChoiceGroup label={t('Heróis', 'Heroes')}>
+            {page.heroes.map(({ id, name }) => <ChoiceOption key={id} value={`hero:${id}`}>{name}</ChoiceOption>)}
+          </ChoiceGroup>}
+        </Selection>
+      </ChoiceField>
       {entries.length > 0 && <ol className="gm-dice-list" tabIndex={0} aria-label={t('Resultados das rolagens', 'Dice roll results')}>
         {entries.map((entry) => <li key={rowKey(entry)}>
           <div className="gm-dice-byline"><strong>{entry.username}</strong><time dateTime={entry.createdAt}>{time.format(new Date(entry.createdAt))}</time></div>

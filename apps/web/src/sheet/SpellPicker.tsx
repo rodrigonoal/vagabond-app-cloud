@@ -25,20 +25,25 @@ type LearnedSpell = Character['spells'][number]
 export function SpellDetails({ spell, source, inline = false }: {
   spell: LearnedSpell; source?: string; inline?: boolean
 }) {
-  const t = useT()
-  const { entry, ancestryDeliveryDiscount, casts } = spell
   return <details className={inline ? 'reference catalog-detail' : undefined}>
-    <summary><SpellTitle entry={entry} />{source && <small>{source}</small>}</summary>
+    <summary><SpellTitle entry={spell.entry} />{source && <small>{source}</small>}</summary>
     <div className={inline ? 'catalog-description' : undefined}>
-      <SpellText entry={entry} showDamage={!inline} />
-      {Boolean(ancestryDeliveryDiscount) && <p className="quiet">
-        {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
-      </p>}
-      {casts.some(({ discount }) => discount) && <p className="quiet">
-        <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} />
-      </p>}
+      <SpellText entry={spell.entry} showDamage={!inline} />
+      <SpellDiscounts spell={spell} />
     </div>
   </details>
+}
+
+function SpellDiscounts({ spell }: { spell: LearnedSpell }) {
+  const t = useT()
+  return <>
+    {Boolean(spell.ancestryDeliveryDiscount) && <p className="quiet">
+      {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
+    </p>}
+    {spell.casts.some(({ discount }) => discount) && <p className="quiet">
+      <MechanicalText text={t('1 Mana de desconto na Forma de Entrega, uma vez por rodada.', '1 Mana discount on Delivery, once per Round.')} />
+    </p>}
+  </>
 }
 
 export function SpellPicker({ id, label, value, available, canRoll, onChange, descriptionId, summary, summarySource }: {
@@ -57,7 +62,6 @@ export function SpellPicker({ id, label, value, available, canRoll, onChange, de
     name: displayName(language, spell),
     indicators: <RuleMarkers markers={markersFor(spell)} tooltips={false} />,
   }))
-  const chosen = spells.find((spell) => spell.id === value)
   if (nightRpgPreview) return <div id={id} className="spell-picker" data-selected-id={value}>
     <CatalogChooser id={`${id}-input`} label={label} kind="spells" value={value}
       randomLabel={t('Sortear feitiço', 'Randomize spell')} emptyText={t('Nenhum feitiço elegível', 'No eligible spells')}
@@ -66,11 +70,10 @@ export function SpellPicker({ id, label, value, available, canRoll, onChange, de
         id: spell.id, name: displayName(language, spell), markers: markersFor(spell),
         preview: (english ? englishSpells[spell.id] ?? spell : spell).description,
         keywords: [spell.name, spell.original, ...(spell.aliases ?? [])],
-        rules: <SpellText entry={spell} showDamage={false} />,
+        rules: <><SpellText entry={spell} showDamage={false} />
+          {summary?.entry.id === spell.id && <SpellDiscounts spell={summary} />}</>,
       }))}
-      selected={summary ? <SpellDetails key={summary.entry.id} spell={summary} source={summarySource} inline />
-        : chosen && <details className="reference catalog-detail"><summary><SpellTitle entry={chosen} /></summary>
-          <div className="catalog-description"><SpellText entry={chosen} /></div></details>}
+      selectedMetadata={summarySource}
       onChange={onChange} />
   </div>
   return <div id={id} className="spell-picker" data-selected-id={value}>

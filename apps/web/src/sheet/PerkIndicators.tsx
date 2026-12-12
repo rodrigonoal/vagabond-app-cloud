@@ -1,4 +1,4 @@
-import { ArrowUp, Cog, FlaskConical, HeartPlus, Shield, Swords } from 'lucide-react'
+import { ArrowUp, Cog, FlaskConical, HeartPlus, Shield, Swords, TriangleAlert } from 'lucide-react'
 import type { Feature, Perk } from '@vagabond/rulebook/people'
 import { purposeOfPerk } from '@vagabond/rulebook/perk-purposes'
 import type { PerkPurpose } from '@vagabond/rulebook/perk-purposes'
@@ -30,6 +30,7 @@ export function usePerkPurposeMarkers() {
     support: { icon: HeartPlus, tone: 'perk-support', label: t('Suporte', 'Support') },
     utility: { icon: Cog, tone: 'perk-utility', label: t('Utilidade', 'Utility') },
     advancement: { icon: ArrowUp, tone: 'perk-advancement', label: t('Avanço', 'Advancement') },
+    flaw: { icon: TriangleAlert, tone: 'perk-flaw', label: t('Defeitos', 'Flaws') },
   } satisfies Record<PerkPurpose, RuleMarker>
   return (entry: Feature): RuleMarker[] => {
     const purpose = purposeOfPerk(entry.id)

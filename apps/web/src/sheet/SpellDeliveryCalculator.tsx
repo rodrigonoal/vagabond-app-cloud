@@ -12,6 +12,8 @@ import { feetPerSquare, formatDistance, formatGridDistance } from '@vagabond/dom
 import { displayName, useLanguage, useT } from './language'
 import { ResourceEditor } from './PlayResources'
 import { SpellText } from './SpellText'
+import { useSpellMarkers } from './SpellIndicators'
+import { RuleMarkers } from './RuleMarker'
 import { DeliveryDiagram } from './DeliveryDiagram'
 import { SpellCastReview } from './SpellCastReview'
 import type { CastRecord } from './SpellCastReview'
@@ -26,6 +28,7 @@ type ImmediateDelivery = Exclude<DeliveryId, 'imbue' | 'glyph'>
 export function SpellDeliveryCalculator({ sheet, requestedSpell, onManaChange, account, heroId, concentration, hex, hasSustainedRaise, onRecordCast, ...resources }: Props) {
   const t = useT()
   const language = useLanguage()
+  const markersFor = useSpellMarkers()
   const [spellId, setSpell] = useState('')
   const [delivery, setDelivery] = useState<DeliveryId>()
   const [showUnknown, setShowUnknown] = useState(false)
@@ -47,6 +50,7 @@ export function SpellDeliveryCalculator({ sheet, requestedSpell, onManaChange, a
   const options = (showUnknown && archwizard ? spells : known).map((entry) => ({
     id: entry.id,
     name: displayName(language, entry),
+    titleIndicators: <RuleMarkers markers={markersFor(entry)} tooltips={false} />,
     hint: knownIds.has(entry.id) ? undefined : t('Arquimago', 'Archwizard'),
   })).sort((a, b) => a.name.localeCompare(b.name, language === 'en' ? 'en' : 'pt-BR'))
   const deliveryRules = language === 'en' ? englishDeliveries : deliveries
@@ -72,7 +76,7 @@ export function SpellDeliveryCalculator({ sheet, requestedSpell, onManaChange, a
         {t('Incluir feitiços do Arquimago', 'Include Archwizard spells')}
       </label>}
       <div className="spell-calculator-fields">
-        <SelectField id="calculator-spell" label={t('Feitiço', 'Spell')} value={spellId} options={options}
+        <SelectField id="calculator-spell" label={t('Feitiço', 'Spell')} value={spellId} options={options} searchable={showUnknown && archwizard}
           onChange={(id) => { setSpell(id); setDelivery(undefined) }} />
         <SelectField id="calculator-delivery" label={t('Forma de Entrega', 'Delivery')} value={delivery ?? ''}
           disabled={!selected} options={deliveryOptions} onChange={(id) => setDelivery(deliveryIds.find((entry) => entry === id))} />

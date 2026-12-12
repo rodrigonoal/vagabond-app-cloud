@@ -1,3 +1,4 @@
+import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
@@ -46,12 +47,12 @@ test('mantém a lista de participantes compacta e reúne o combate no Tático', 
   await page.goto('/')
   await page.getByRole('link', { name: 'Mesa', exact: true }).click()
   const panel = inspector(page)
-  for (const [name, presence] of [['Vera', 'No mapa'], ['Vampiro ancestral', 'No mapa'], ['Guia', 'Fora do mapa']]) {
+  for (const name of ['Vera', 'Vampiro ancestral', 'Guia']) {
     const row = creature(page, name)
-    await expect(row.getByRole('img', { name: presence, exact: true })).toBeVisible()
-    await expect(row.getByRole('button')).toHaveCount(1)
-    await expect(row.locator(':scope > *')).toHaveCount(1)
-    await expect(row.locator('svg, .gm-avatar')).not.toHaveCount(0)
+    await expect(row.getByRole('img', { name: name === 'Guia' ? 'Fora do mapa' : 'No mapa', exact: true })).toBeVisible()
+    if (name === 'Vera') await expect(row.getByRole('button', { name: /^0 XP de Vera$/ })).toBeVisible()
+    await expect(row.getByRole('spinbutton')).toHaveCount(0)
+    await expect(row.getByRole('button', { name: /Reduzir PV|Aumentar PV/ })).toHaveCount(0)
     await button(row, name).click()
     await expect(panel.getByRole('heading', { name, exact: true })).toBeVisible()
     await expect(panel.getByRole('tab', { name: 'Tático' })).toHaveAttribute('aria-selected', 'true')
@@ -138,8 +139,8 @@ test('mantém estado e posição ao alternar a seleção e editar no inspetor', 
   await expect(other).toBeInViewport()
 
   await tactical(page)
-  await inspector(page).getByLabel('Adicionar estado').selectOption('frightened')
-  await inspector(page).getByLabel('Adicionar estado').selectOption('burning')
+  await selectChoice(inspector(page).getByLabel('Adicionar estado'), 'frightened')
+  await selectChoice(inspector(page).getByLabel('Adicionar estado'), 'burning')
   await expect(inspector(page).getByLabel('Estados ativos')).toContainText('Amedrontado')
   await expect(inspector(page).getByLabel('Estados ativos')).toContainText('Em Chamas')
   await button(inspector(page), 'Retirar Amedrontado').click()

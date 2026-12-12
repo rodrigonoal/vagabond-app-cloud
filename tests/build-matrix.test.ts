@@ -166,7 +166,7 @@ const previewCases = [
 	{ id: 'harpy', spell: 'charm', castSkill: 'performance', voice: true, manual: 'harpy-flight' },
 	{ id: 'grimalkin', mode: 'Escalada', dark: true, perk: 'cat-like-reflexes' },
 	{ id: 'golem', armor: 1, immunity: 'Veneno', manual: 'false-life' },
-	{ id: 'fiend', spell: 'gas', castSkill: 'brawl', discount: 1, chosenSpell: true, dark: true },
+	{ id: 'fiend', spell: 'gas', castSkill: 'brawl', discount: 1, damage: 'Veneno', chosenSpell: true, dark: true },
 	{ id: 'changeling', trained: 'influence', manual: 'doppelgang' },
 	{ id: 'centaur', trainingChoice: 'medicine', slots: 2, speed: 5, manual: 'burden-bearer' },
 ] satisfies {
@@ -226,8 +226,7 @@ it.each(previewPairs)('$label mantém os traços, escolhas e ficha exportável e
 			expect(sheet.trainings.get(trained)?.filter((source) => source === sheet.ancestry?.name)).toHaveLength(1);
 		}
 		expect(sheet.damageImmunities).toEqual(ancestry.immunity ? [ancestry.immunity] : []);
-		expect(sheet.damageReduction).toEqual(ancestry.damage ? { damage: ancestry.damage, amount: Math.ceil(level / 2) }
-			: ancestry.chosenSpell ? { spellId: ancestry.spell, amount: Math.ceil(level / 2) } : undefined);
+		expect(sheet.damageReduction).toEqual(ancestry.damage ? { damage: ancestry.damage, amount: Math.ceil(level / 2) } : undefined);
 		if (ancestry.spell) {
 			const matching = sheet.spells.filter(({ entry }) => entry.id === ancestry.spell);
 			expect(matching).toHaveLength(1);
@@ -264,17 +263,18 @@ it.each(previewPairs)('$label mantém os traços, escolhas e ficha exportável e
 	}
 });
 
-it('valida as escolhas obrigatórias e restringe a afinidade infernal ao feitiço selecionado', () => {
+it('valida as escolhas obrigatórias e define a afinidade infernal pelo tipo do feitiço selecionado', () => {
 	const harpy = deriveCharacter({ ...initialDecisions, ancestry: 'harpy' });
 	expect(harpy.issues).toContainEqual(expect.objectContaining({ field: 'ancestryCastSkill', severity: 'pending' }));
 	const fiend = deriveCharacter({ ...initialDecisions, ancestry: 'fiend', spells: { ancestry: 'ward' } });
 	expect(fiend.issues).toContainEqual(expect.objectContaining({ field: 'spell-ancestry', severity: 'error' }));
 	const centaur = deriveCharacter({ ...initialDecisions, ancestry: 'centaur', ancestryTraining: 'arcana' });
 	expect(centaur.issues).toContainEqual(expect.objectContaining({ field: 'ancestryTraining', severity: 'error' }));
-	for (const spell of ['burn', 'frostburn', 'gas']) {
+	expect(fiend.damageReduction).toBeUndefined();
+	for (const [spell, damage] of [['burn', 'Fogo'], ['frostburn', 'Frio'], ['gas', 'Veneno']] as const) {
 		const sheet = deriveCharacter({ ...initialDecisions, ancestry: 'fiend', heroClass: 'wizard', ancestryCastSkill: 'medicine',
 			spells: { ancestry: spell, 'class-1': 'erupt' } });
-		expect(sheet.damageReduction).toEqual({ spellId: spell, amount: 1 });
+		expect(sheet.damageReduction).toEqual({ damage, amount: 1 });
 		expect(sheet.spells.find(({ entry }) => entry.id === spell)?.casts[0]?.id).toBe('medicine');
 		expect(estimateSpell(sheet, { spellId: spell, delivery: 'glyph', mode: 'effect' })).toMatchObject({ prep: { discount: 1 }, cast: { discount: 0 } });
 		expect(estimateSpell(sheet, { spellId: spell, delivery: 'imbue', mode: 'effect' })).toMatchObject({ prep: { discount: 0 }, cast: { discount: 1 } });

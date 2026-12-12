@@ -1,10 +1,28 @@
-import { createLucideIcon, Drama, Shield, Shirt } from 'lucide-react'
+import { Anchor, Anvil, Axe, Backpack, Binoculars, BookHeart, Castle, Cog, Coins, Compass, CookingPot, createLucideIcon,
+  Crosshair, Crown, Drama, EyeOff, Flame, FlaskConical, Flower, Footprints, HandCoins, HandFist, HeartPulse, Mountain,
+  Music, Orbit, Pickaxe, Route, ScrollText, Search, Shield, Shirt, Skull, Swords, Telescope, Tent, VenetianMask,
+  WandSparkles } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { StartingPack } from '@vagabond/rulebook/gear'
 import type { Character } from '@vagabond/domain/character'
 import { isCardDeck, itemById, lowestDifficulty } from '@vagabond/domain/gear'
 import { archetypeIcons } from './ClassIndicators'
+import { Dagger } from './identity-icons'
 import { useT } from './language'
 import type { RuleMarker } from './RuleMarker'
+
+const packIdentityIcons: Partial<Record<string, LucideIcon>> = {
+  basic: Backpack, alchemist: FlaskConical, assassin: Dagger, astronomer: Telescope, blacksmith: Anvil,
+  'bounty-hunter': Crosshair, brawler: HandFist, charlatan: VenetianMask, conman: HandCoins, cook: CookingPot,
+  courtesan: Flower, devout: BookHeart, entertainer: Drama, envoy: ScrollText, 'fortune-teller': Orbit, gladiator: Swords,
+  hermit: Tent, highwayman: Route, investigator: Search, knight: Castle, mage: WandSparkles, miner: Pickaxe, monk: Mountain,
+  musician: Music, noble: Crown, nomad: Compass, occultist: Skull, physician: HeartPulse, scout: Binoculars, seaman: Anchor,
+  sellsword: Coins, sentinel: Shield, spy: EyeOff, trapper: Footprints, tinker: Cog, warrior: Axe, watchman: Flame,
+}
+
+export function packIdentityMarker(id: string, label: string): RuleMarker {
+  return { icon: packIdentityIcons[id] ?? Backpack, tone: 'pack-identity', label, lead: true }
+}
 
 export const CardDeck = createLucideIcon('CardDeck', [
   ['path', { d: 'M5 18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10', key: 'back' }],

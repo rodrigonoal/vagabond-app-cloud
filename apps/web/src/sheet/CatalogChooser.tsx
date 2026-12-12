@@ -1,7 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { ArrowLeft, BookOpen, Check, Dices, Lock, Pencil, Search } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, Dices, Lock, Search } from 'lucide-react'
 import { CatalogFilterToolbar } from './CatalogFilterToolbar'
 import { contains } from './controls'
 import { gmCompactQuery } from './gm-compact'
@@ -11,6 +11,7 @@ import type { RuleMarker } from './RuleMarker'
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import { ReferenceCard, ReferenceDetailMarkers } from './RulesReference'
 import type { ReferenceCatalog } from './reference-routes'
+import './catalog-chooser.css'
 
 /** One catalog entry offered by an editor choice. Everything shown comes from the existing Reference data. */
 export type CatalogChoice = {
@@ -38,8 +39,8 @@ function catalogScrollRegion(results: HTMLElement) {
   return regions.find((region) => region && /^(auto|scroll)$/.test(getComputedStyle(region).overflowY)) ?? results
 }
 
-type FilterGroup = 'suggested' | 'identity' | 'traits' | 'type' | 'combat' | 'casting' | 'weapons' | 'protection' | 'gear' | 'damage' | 'effect' | 'other'
-const groupOrder: FilterGroup[] = ['suggested', 'identity', 'traits', 'type', 'combat', 'casting', 'weapons', 'protection', 'gear', 'damage', 'effect', 'other']
+type FilterGroup = 'suggested' | 'identity' | 'traits' | 'type' | 'combat' | 'casting' | 'weapons' | 'protection' | 'gear' | 'damage' | 'effect' | 'hit-dice' | 'other'
+const groupOrder: FilterGroup[] = ['suggested', 'identity', 'traits', 'type', 'combat', 'casting', 'weapons', 'protection', 'gear', 'damage', 'effect', 'hit-dice', 'other']
 /** Chips follow the book's canonical order where one exists (weapon skills, armor weights, damage types); others by frequency. */
 const toneOrder = ['melee', 'finesse', 'ranged', 'brawl', 'shield', 'light-armor', 'medium-armor', 'heavy-armor', 'magic', 'craft',
   'acid', 'blunt', 'cold', 'fire', 'shock', 'poison']
@@ -57,6 +58,11 @@ const rank = ({ tone }: RuleMarker) => {
 function filterGroup(kind: ReferenceCatalog, catalog: string | undefined, { tone, lead }: RuleMarker): FilterGroup {
   if (tone === 'class-suggested') return 'suggested'
   if (catalog === 'packs') return weaponTones.has(tone) ? 'weapons' : protectionTones.has(tone) ? 'protection' : 'gear'
+  if (kind === 'bestiary') {
+    if (tone === 'creature-type') return 'type'
+    if (tone === 'hit-dice') return 'hit-dice'
+    return 'traits'
+  }
   if (lead) return 'identity'
   if (kind === 'ancestries') return tone === 'being-type' ? 'type' : 'traits'
   if (kind === 'classes') return weaponTones.has(tone) ? 'combat' : 'casting'
@@ -67,19 +73,17 @@ function filterGroup(kind: ReferenceCatalog, catalog: string | undefined, { tone
 
 /**
  * Rich selection for mechanically complex choices: a searchable, filterable catalog of Reference cards with
- * the full rules on demand and an explicit Choose action. Once chosen, the entry is shown once, as a compact
- * row with its rules and a Change action, never as both a dropdown and a card.
+ * the full rules on demand and an explicit Choose action. The field displays the current choice and reopens the catalog.
  * The dialog keeps a fixed size; searching and filtering only change the results region, which is the part that scrolls.
  */
-export function CatalogChooser({ id, label, kind, catalog, value, choices, onChange, selected, randomChoices, draw, randomLabel, disabled, emptyText, clearLabel }: {
+export function CatalogChooser({ id, label, kind, catalog, value, choices, onChange, selectedMetadata, randomChoices, draw, randomLabel, disabled, emptyText, clearLabel, prompt, showLabel = true, resetOnChoose = false }: {
   id: string; label: string; kind: ReferenceCatalog; catalog?: string; value: string; choices: CatalogChoice[]
   onChange: (id: string) => void
-  /** The chosen entry rendered with the existing Play-style details row. */
-  selected?: ReactNode
+  selectedMetadata?: string
   randomChoices?: readonly string[]
   /** A book roll table (for example d24 ancestries) used instead of a uniform pick. */
   draw?: () => string | undefined
-  randomLabel: string; disabled?: boolean; emptyText?: string
+  randomLabel?: string; disabled?: boolean; emptyText?: string; prompt?: string; showLabel?: boolean; resetOnChoose?: boolean
   /** When choosing nothing is valid, the chosen entry can be removed with this action. */
   clearLabel?: string
 }) {
@@ -100,29 +104,37 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   const available = choices.filter(({ unavailable }) => !unavailable)
   const rollable = (randomChoices ?? available.map(({ id }) => id)).filter((choice) => choice !== value)
 
-  // Category filters are the canonical marker labels already attached to the entries (purpose, damage, effect…).
-  const groups = useMemo(() => {
-    const counts = new Map<string, { marker: RuleMarker; count: number }>()
-    for (const { markers } of choices) for (const marker of new Map(markers.map((entry) => [entry.label, entry])).values()) {
-      const entry = counts.get(marker.label)
-      counts.set(marker.label, { marker, count: (entry?.count ?? 0) + 1 })
-    }
-    const usable = [...counts.values()].filter(({ count }) => count > 1 && count < choices.length)
-      .sort((a, b) => rank(a.marker) - rank(b.marker) || b.count - a.count || a.marker.label.localeCompare(b.marker.label, language))
-    return groupOrder.map((group) => ({ group, chips: usable.filter(({ marker }) => filterGroup(kind, catalog, marker) === group) }))
-      .filter(({ chips }) => chips.length)
-  }, [choices, language, kind, catalog])
   const words = query.trim()
   const visible = choices.filter((choice) => (!words || contains([choice.name, choice.preview, ...(choice.keywords ?? []),
     ...choice.markers.map(({ label }) => label)].join(' '), words))
     && filters.every((filter) => choice.markers.some(({ label }) => label === filter)))
     .sort((a, b) => Number(Boolean(a.unavailable)) - Number(Boolean(b.unavailable)) || a.name.localeCompare(b.name, language))
 
+  const facets = new Map<string, { marker: RuleMarker; count: number }>()
+  for (const { markers } of visible) {
+    for (const marker of new Map(markers.map((entry) => [entry.label, entry])).values()) {
+      if (marker.tone === 'ancestry' || marker.tone === 'class-identity' || marker.tone === 'pack-identity') continue
+      facets.set(marker.label, { marker, count: (facets.get(marker.label)?.count ?? 0) + 1 })
+    }
+  }
+  // Keep active filters removable even when the search yields no results.
+  for (const filter of filters) {
+    if (facets.has(filter)) continue
+    const marker = choices.flatMap(({ markers }) => markers).find(({ label }) => label === filter)
+    if (marker) facets.set(filter, { marker, count: 0 })
+  }
+  const usable = [...facets.values()].filter(({ marker, count }) => count < choices.length || filters.includes(marker.label))
+    .sort((a, b) => rank(a.marker) - rank(b.marker) || (a.marker.tone === 'hit-dice' && b.marker.tone === 'hit-dice'
+      ? Number.parseInt(a.marker.label, 10) - Number.parseInt(b.marker.label, 10) : b.count - a.count) || a.marker.label.localeCompare(b.marker.label, language))
+  const groups = groupOrder.map((group) => ({ group, chips: usable.filter(({ marker }) => filterGroup(kind, catalog, marker) === group) }))
+    .filter(({ chips }) => chips.length)
+
   const groupLabels: Record<FilterGroup, string> = {
     suggested: t('Classe', 'Class'),
     identity: kind === 'perks' ? t('Propósito', 'Purpose') : kind === 'spells' || kind === 'alchemy' ? t('Função', 'Function') : t('Tipo', 'Type'),
     weapons: t('Armas', 'Weapons'), protection: t('Proteção', 'Protection'), gear: t('Equipamento especializado', 'Specialized gear'),
     damage: t('Dano', 'Damage'), effect: t('Efeito', 'Effect'), traits: t('Traços', 'Traits'), type: t('Tipo de ser', 'Being type'),
+    'hit-dice': t('Dados de Vida', 'Hit Dice'),
     combat: t('Treinos de combate', 'Combat training'), casting: t('Magia e ofício', 'Magic and craft'), other: t('Outros', 'Other'),
   }
 
@@ -135,10 +147,14 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
     results.current.querySelector<HTMLElement>(`[data-choice-id="${CSS.escape(id)}"] .reference-card-read`)?.focus({ preventScroll: true })
   }, [reading])
 
+  const close = () => { setOpen(false); setInspectedId(undefined); returnTo.current = undefined }
   const choose = (choice: string) => {
     onChange(choice)
-    setOpen(false)
-    setInspectedId(undefined)
+    if (resetOnChoose) {
+      setQuery('')
+      setFilters([])
+    }
+    close()
   }
   const read = (choice: CatalogChoice) => {
     if (!split && results.current) {
@@ -146,36 +162,43 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
     }
     setInspectedId(choice.id)
   }
-  const openDialog = () => { setInspectedId(split ? value || undefined : undefined); setOpen(true) }
-  const close = () => { setOpen(false); setInspectedId(undefined); returnTo.current = undefined }
   const roll = () => {
     const drawn = draw?.()
     if (drawn !== undefined) { if (drawn !== value) onChange(drawn); return }
     if (rollable.length) onChange(rollable[Math.floor(Math.random() * rollable.length)])
   }
-  const chooseLabel = current ? t('Trocar', 'Change') : t(`Escolher ${label.toLocaleLowerCase(language === 'en' ? 'en' : 'pt-BR')}`, `Choose ${label.toLocaleLowerCase('en')}`)
+  const chooseLabel = t(`Escolher ${label.toLocaleLowerCase('pt-BR')}`, `Choose ${label.toLocaleLowerCase('en')}`)
 
   return <div className="catalog-chooser" id={`${id}-chooser`} data-chosen={current ? true : undefined}>
-    <div className="catalog-chooser-head">
+    <div className={showLabel || current && clearLabel ? 'catalog-chooser-head' : 'sr-only'}>
       <span className="catalog-chooser-label" id={`${id}-label`}>{label}</span>
-      <div className="catalog-chooser-actions">
-        {current && clearLabel && <button type="button" className="text-button catalog-chooser-clear" disabled={disabled}
-          onClick={() => onChange('')}>{clearLabel}</button>}
-        {current && <button type="button" className="catalog-chooser-change" disabled={disabled} aria-haspopup="dialog"
-          aria-label={`${t('Trocar', 'Change')} · ${label}`} onClick={openDialog}>
-          <Pencil size={15} aria-hidden="true" />{t('Trocar', 'Change')}
-        </button>}
-        <button type="button" className="dice-button" data-action="random" disabled={disabled || (!draw && !rollable.length)}
-          aria-label={randomLabel} title={randomLabel} onClick={roll}><Dices size={17} aria-hidden="true" /></button>
-      </div>
+      {current && clearLabel && <button type="button" className="text-button catalog-chooser-clear" disabled={disabled}
+        onClick={() => onChange('')}>{clearLabel}</button>}
     </div>
-    {current ? <div className="catalog-chooser-selected" data-origin="player">{selected}</div>
-      : <button type="button" className="catalog-chooser-empty" disabled={disabled || !choices.length} aria-haspopup="dialog"
-        aria-describedby={`${id}-label`} onClick={openDialog}>
-        <Search size={17} aria-hidden="true" />
-        <span>{choices.length ? chooseLabel : emptyText ?? t('Nenhuma opção elegível', 'No eligible options')}</span>
-        {choices.length > 0 && <small>{t(`${available.length} disponíveis`, `${available.length} available`)}</small>}
-      </button>}
+    <div className="catalog-chooser-actions">
+      <button type="button" className={`catalog-chooser-trigger ${current ? 'catalog-chooser-selected' : 'catalog-chooser-empty'}`}
+        data-origin={current ? 'player' : undefined} disabled={disabled || !choices.length} aria-haspopup="dialog"
+        aria-label={current?.name} aria-describedby={current && selectedMetadata ? `${id}-label ${id}-metadata` : `${id}-label`}
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true })
+          setInspectedId(split ? current?.id : undefined)
+          setOpen(true)
+        }}>
+        {current ? <>
+          <span className="marked-title">
+            <RuleMarkers markers={current.markers.filter(({ lead }) => lead)} tooltips={false} />
+            <strong>{current.name}</strong>
+          </span>
+          {selectedMetadata && <small id={`${id}-metadata`}>{selectedMetadata}</small>}
+        </> : <>
+          <Search size={17} aria-hidden="true" />
+          <span>{choices.length ? prompt ?? chooseLabel : emptyText ?? t('Nenhuma opção elegível', 'No eligible options')}</span>
+          {choices.length > 0 && <small>{t(`${available.length} disponíveis`, `${available.length} available`)}</small>}
+        </>}
+      </button>
+      {randomLabel && <button type="button" className="dice-button" data-action="random" disabled={disabled || (!draw && !rollable.length)}
+        aria-label={randomLabel} title={randomLabel} onClick={roll}><Dices size={17} aria-hidden="true" /></button>}
+    </div>
     {open && <PlayDialog title={label} open wide onClose={close} className="catalog-chooser-dialog" describedBy={`${id}-hint`}>
       <div className="catalog-chooser-body" data-split={split || undefined}>
         <div className="catalog-chooser-browse" hidden={Boolean(reading)}>

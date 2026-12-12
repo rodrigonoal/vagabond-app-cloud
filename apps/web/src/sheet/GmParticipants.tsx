@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
@@ -63,14 +64,18 @@ export function GmAppearance({ entry, heroDefaults = false }: {
   const t = useT()
   const language = useLanguage() === 'en' ? 1 : 0
   return <>
-    <label className="field">{t('Cor', 'Color')}<select name="color" defaultValue={entry?.color ?? (heroDefaults ? '' : 'blue')}>
-      {heroDefaults && <option value="">{t('Da classe', 'From class')}</option>}
-      {tokenColors.map((color) => <option key={color} value={color}>{colorNames[color][language]}</option>)}
-    </select></label>
-    <label className="field">{t('Símbolo', 'Symbol')}<select name="symbol" defaultValue={entry?.symbol ?? (heroDefaults ? '' : 'initials')}>
-      {heroDefaults && <option value="">{t('Da ancestralidade', 'From ancestry')}</option>}
-      {tokenSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbolNames[symbol][language]}</option>)}
-    </select></label>
+    <ChoiceField className="field" label={t('Cor', 'Color')}><Selection name="color" defaultValue={entry?.color ?? (heroDefaults ? '' : 'blue')}>
+      {heroDefaults && <ChoiceOption value="">{t('Da classe', 'From class')}</ChoiceOption>}
+      {tokenColors.map((color) => <ChoiceOption key={color} value={color}
+        icon={<span className="choice-swatch" data-color={color} aria-hidden="true" />}>{colorNames[color][language]}</ChoiceOption>)}
+    </Selection></ChoiceField>
+    <ChoiceField className="field" label={t('Símbolo', 'Symbol')}><Selection name="symbol" defaultValue={entry?.symbol ?? (heroDefaults ? '' : 'initials')}>
+      {heroDefaults && <ChoiceOption value="">{t('Da ancestralidade', 'From ancestry')}</ChoiceOption>}
+      {tokenSymbols.map((symbol) => {
+        const Icon = markerIcons[symbol]
+        return <ChoiceOption key={symbol} value={symbol} icon={Icon && <Icon size={16} aria-hidden="true" />}>{symbolNames[symbol][language]}</ChoiceOption>
+      })}
+    </Selection></ChoiceField>
   </>
 }
 
@@ -146,14 +151,19 @@ function GmConditionPicker({ values, change, immune }: {
   const t = useT()
   const language = useLanguage()
   return <div className="field gm-inspector-condition-picker">
-      <select aria-label={t('Adicionar estado', 'Add condition')} value="" onChange={(event) => {
-        const condition = event.currentTarget.value as GmCondition
+      <Selection aria-label={t('Adicionar estado', 'Add condition')} value="" onChange={(selectedValue) => {
+        const condition = selectedValue as GmCondition
         if (condition && !values.includes(condition) && !immune?.includes(condition)) change([...values, condition])
       }}>
-        <option value="">{t('Adicionar estado', 'Add condition')}</option>
-        {(Object.keys(statusRules) as GmCondition[]).filter((condition) => !values.includes(condition) && !immune?.includes(condition)).map((condition) =>
-          <option key={condition} value={condition}>{statusRules[condition][language].name}</option>)}
-      </select>
+        <ChoiceOption value="">{t('Adicionar estado', 'Add condition')}</ChoiceOption>
+        {(Object.keys(statusRules) as GmCondition[]).filter((condition) => !values.includes(condition) && !immune?.includes(condition)).map((condition) => {
+          const Icon = conditionVisuals[condition]
+          return <ChoiceOption key={condition} value={condition}
+            icon={<Icon className="condition-choice-icon" data-condition={condition} size={16} aria-hidden="true" />}>
+            {statusRules[condition][language].name}
+          </ChoiceOption>
+        })}
+      </Selection>
   </div>
 }
 
@@ -559,17 +569,17 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     {draft && <PlayDialog title={dialog.id ? t('Editar protagonista', 'Edit hero') : t('Novo protagonista', 'New hero')} wide open className="gm-refined-dialog"
       onClose={close} footer={<button className="button" type="submit" form={formId} disabled={readingSheet}>{t('Salvar', 'Save')}</button>}>
       {adding && <div className="gm-import-hero">
-        {(account || listShared) && <label className="field">{t('Copiar dados de uma ficha', 'Copy stats from a sheet')}
-          <select value={draft.cloudHeroId ?? ''} disabled={loadingSources || readingSheet} onChange={(event) => void chooseCloudHero(event.currentTarget.value)}>
-            <option value="">{loadingSources || readingSheet ? t('Carregando…', 'Loading…') : t('Escolha uma ficha', 'Choose a sheet')}</option>
-            {libraryOptions.length > 0 && <optgroup label={t('Biblioteca na nuvem', 'Cloud library')}>
-              {libraryOptions.map((item) => <option key={item.id} value={item.id}>{item.name} · {t('Nv.', 'Lv.')} {item.level}</option>)}
-            </optgroup>}
-            {sharedOptions.length > 0 && <optgroup label={t('Fichas vinculadas à campanha', 'Sheets linked to the campaign')}>
-              {sharedOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </optgroup>}
-          </select>
-        </label>}
+        {(account || listShared) && <ChoiceField className="field" label={t('Copiar dados de uma ficha', 'Copy stats from a sheet')}>
+          <Selection searchable value={draft.cloudHeroId ?? ''} disabled={loadingSources || readingSheet} onChange={(selectedValue) => void chooseCloudHero(selectedValue)}>
+            <ChoiceOption value="">{loadingSources || readingSheet ? t('Carregando…', 'Loading…') : t('Escolha uma ficha', 'Choose a sheet')}</ChoiceOption>
+            {libraryOptions.length > 0 && <ChoiceGroup label={t('Biblioteca na nuvem', 'Cloud library')}>
+              {libraryOptions.map((item) => <ChoiceOption key={item.id} value={item.id}>{item.name} · {t('Nv.', 'Lv.')} {item.level}</ChoiceOption>)}
+            </ChoiceGroup>}
+            {sharedOptions.length > 0 && <ChoiceGroup label={t('Fichas vinculadas à campanha', 'Sheets linked to the campaign')}>
+              {sharedOptions.map((item) => <ChoiceOption key={item.id} value={item.id}>{item.name}</ChoiceOption>)}
+            </ChoiceGroup>}
+          </Selection>
+        </ChoiceField>}
         <button type="button" className="gm-button" onClick={fillFromDraft}>{t('Usar ficha local', 'Use local character')}</button>
         <details><summary>{t('Importar de um backup', 'Import from a backup')}</summary>
           <label className="field">{t('Selecionar ficha JSON', 'Select character JSON')}

@@ -1,0 +1,210 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   CATALOG CHOOSER
+   The same field opens the Reference cards before and after a choice.
+   ════════════════════════════════════════════════════════════════════════════ */
+.catalog-chooser { display: grid; gap: .35rem; }
+.catalog-chooser-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2rem; }
+.catalog-chooser-label { font-weight: 700; color: var(--ink); }
+.catalog-chooser-actions { display: flex; gap: .35rem; }
+.catalog-chooser-actions .dice-button {
+  min-inline-size: 2.75rem; min-block-size: 2.75rem; justify-content: center; padding: 0 .4rem;
+}
+.catalog-chooser-trigger {
+  display: flex; flex: 1 1 auto; align-items: center; gap: .55rem;
+  min-inline-size: 0; min-block-size: 3rem; padding: .5rem .8rem;
+  border: 1px solid var(--rule); border-radius: .45rem; background: var(--panel);
+  color: var(--ink); font: 700 .98rem/1.2 var(--sans); text-align: start;
+  > svg { color: var(--accent); flex: none; }
+  > span { min-inline-size: 0; overflow-wrap: anywhere; }
+  > small {
+    max-inline-size: 45%; margin-inline-start: auto; color: var(--muted); font-weight: 600;
+    text-align: end; overflow-wrap: anywhere;
+  }
+  &:hover:not(:disabled) { border-style: solid; background: color-mix(in srgb, var(--accent) 13%, var(--paper)); }
+  &:disabled { opacity: .6; }
+}
+.catalog-chooser-empty {
+  border-style: dashed; border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 7%, var(--input, var(--paper)));
+  > small { flex: none; white-space: nowrap; }
+}
+/* Dialog: a fixed-size catalog browser. Header, search, filters and status stay put; only the results and details scroll.
+   Wide screens add a detail panel beside the list (master-detail); narrower ones show the details in place of the list. */
+.catalog-chooser-dialog {
+  .MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
+    inline-size: min(62rem, calc(100vw - 2rem)); max-inline-size: none;
+    block-size: min(46rem, calc(100dvh - 3rem)); max-block-size: none; margin: 1.5rem;
+  }
+  .MuiDialog-paper:not(.MuiDialog-paperFullScreen):has(.catalog-chooser-body[data-split]) {
+    inline-size: min(86rem, calc(100vw - 3rem)); block-size: min(52rem, calc(100dvh - 3rem));
+  }
+  .MuiDialogContent-root { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; padding-block-end: 0; }
+}
+.catalog-chooser-body {
+  flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column;
+  &[data-split] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 31rem); gap: 1rem; }
+}
+.catalog-chooser-browse { display: flex; flex-direction: column; gap: .7rem; min-block-size: 0; &[hidden] { display: none; } }
+.catalog-chooser-tools { flex: none; display: grid; gap: .55rem; }
+/* Filter toolbar: search plus one compact multi-select menu per group; active filters live on the status line. */
+.catalog-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.catalog-chooser-search {
+  position: relative; flex: 1 1 16rem; min-inline-size: 0; margin: 0;
+  > svg { position: absolute; inset-inline-start: .7rem; inset-block-start: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+  input { inline-size: 100%; min-block-size: 2.5rem; padding-inline-start: 2.2rem; }
+}
+.catalog-filter-menus { display: flex; flex-wrap: wrap; gap: .35rem; &[hidden] { display: none; } }
+.catalog-filter-menu {
+  display: inline-flex; align-items: center; gap: .35rem; min-block-size: 2.5rem; padding: 0 .55rem 0 .75rem;
+  border: 0; border-radius: .4rem; background: var(--recess); color: var(--ink); font: 700 .85rem/1 var(--sans); white-space: nowrap;
+  > svg { color: var(--muted); transition: rotate .15s; }
+  &[aria-expanded='true'] > svg { rotate: 180deg; }
+  &:hover { background: var(--hover); }
+  &[data-active] { background: color-mix(in srgb, var(--focus) 16%, var(--recess)); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+.catalog-filter-count {
+  display: inline-grid; place-items: center; min-inline-size: 1.25rem; block-size: 1.25rem; padding: 0 .3rem;
+  border-radius: 999px; background: var(--focus); color: var(--on-tone, var(--coverInk)); font: 800 .72rem/1 var(--sans); font-variant-numeric: tabular-nums;
+}
+.catalog-filter-icon { display: inline-flex; .rule-markers { gap: 0; } svg { inline-size: 15px; block-size: 15px; } }
+/* Status line: active filters on the left (wrapping when many), count and reset on the right. */
+.catalog-chooser-status { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; min-block-size: 1.9rem; }
+.catalog-chooser-active { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; flex: 1 1 auto; min-inline-size: 0; }
+.catalog-chooser-active-chip {
+  display: inline-flex; align-items: center; gap: .3rem; block-size: 1.75rem; padding: 0 .4rem 0 .5rem;
+  border: 0; border-radius: 999px; background: color-mix(in srgb, var(--focus) 18%, var(--paper));
+  color: var(--ink); font: 700 .78rem/1 var(--sans); white-space: nowrap;
+  > svg:last-child { color: var(--secondary); }
+  &:hover { background: color-mix(in srgb, var(--focus) 28%, var(--paper)); > svg:last-child { color: var(--ink); } }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+.catalog-chooser-count { margin: 0 0 0 auto; color: var(--secondary); font: 650 .8rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+.catalog-chooser-reset { font-size: .82rem; &[data-idle] { visibility: hidden; } }
+.catalog-chooser-results {
+  flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+  margin-inline: -.25rem; padding: .25rem .25rem 1rem;
+}
+.catalog-chooser-none {
+  display: grid; justify-items: center; align-content: center; gap: .4rem; min-block-size: 100%;
+  color: var(--secondary); text-align: center; > p { margin: 0; }
+}
+.catalog-chooser-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); align-items: stretch; gap: .6rem;
+  margin: 0; padding: 0; list-style: none;
+}
+/* Keep category icons beside the choice action on the bottom edge. */
+.catalog-chooser-grid .reference-card {
+  display: flex; flex-direction: column; gap: .35rem; position: relative;
+  min-block-size: 0; padding: .7rem .8rem .6rem;
+  border: 1px solid var(--rule); border-radius: .45rem; background: var(--paper);
+  .reference-title-line { display: flex; align-items: center; gap: .4rem; padding: 0; }
+  .reference-card-title { font: 750 1.02rem/1.25 var(--sans); color: var(--ink); }
+  .reference-preview {
+    margin: 0; color: var(--ink); font-size: .88rem; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .reference-metadata { color: var(--secondary); font-size: .8rem; }
+  cursor: pointer;
+  &:hover { border-color: var(--border); }
+  /* Assigned choice: a green edge (matches "Escolha atual"). Inspected entry: the focus-blue frame tied to the detail panel. */
+  &[data-selected] { box-shadow: inset 3px 0 var(--success); }
+  &[data-inspected] { border-color: var(--focus); background: color-mix(in srgb, var(--focus) 9%, var(--paper)); box-shadow: 0 0 0 1px var(--focus); }
+  &[data-selected][data-inspected] { box-shadow: inset 3px 0 var(--success), 0 0 0 1px var(--focus); }
+  &:has(.reference-card-read:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  &[data-unavailable] { background: var(--recess); .reference-card-title, .reference-preview { opacity: .7; } }
+}
+.reference-card-select {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem;
+  margin-block-start: auto; padding-block-start: .45rem; border-block-start: 1px solid var(--rule);
+}
+.reference-card-read {
+  display: flex; align-items: center; min-block-size: 2rem; padding: 0;
+  border: 0; background: none;
+  > .rule-markers { flex-wrap: wrap; flex: 0 1 auto; position: relative; z-index: 1; }
+  &:focus-visible { outline: none; }
+  /* Stretched hit area: the whole card inspects; Choose sits above it. */
+  &::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+}
+.reference-card-choose {
+  position: relative; z-index: 1;
+  min-block-size: 2rem; padding: 0 .85rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 65%, var(--border)); border-radius: .35rem;
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper)); color: var(--ink); font: 750 .84rem/1 var(--sans);
+  &:hover { background: color-mix(in srgb, var(--accent) 22%, var(--paper)); border-color: var(--accent); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+.reference-card-current { display: inline-flex; align-items: center; gap: .25rem; color: var(--success); font: 700 .82rem/1 var(--sans); }
+.reference-card-unavailable {
+  margin: 0; color: var(--secondary); font-size: .8rem; text-align: start;
+  > svg { vertical-align: -.1rem; margin-inline-end: .25rem; color: var(--muted); } > strong { color: var(--ink); }
+}
+/* Detail: identity header, characteristics and full rules scroll inside; one contextual Choose action pinned below. */
+[data-split] > .catalog-detail { padding: .9rem 1rem 0; margin-block-end: 1rem; border-radius: .55rem; background: var(--recess); }
+.catalog-detail {
+  display: flex; flex-direction: column; min-block-size: 0; gap: .6rem;
+  &[data-empty] { align-items: center; justify-content: center; text-align: center; color: var(--secondary); padding: 2rem; > svg { color: var(--muted); } > p { margin: 0; max-inline-size: 20rem; } }
+  &:not([data-split] > *) { flex: 1 1 auto; }
+}
+.catalog-detail-head { display: flex; align-items: center; gap: .7rem; }
+.catalog-detail-icon { display: inline-flex; flex: none; .rule-markers { gap: 0; } }
+.catalog-detail-heading {
+  display: grid; gap: .2rem; min-inline-size: 0;
+  > h3 { margin: 0; font: 800 1.3rem/1.2 var(--serif, var(--sans)); color: var(--ink); }
+}
+.catalog-detail-state {
+  display: inline-flex; align-items: center; gap: .3rem; color: var(--secondary); font: 700 .78rem/1 var(--sans);
+}
+[data-assigned] .catalog-detail-state { color: var(--success); }
+.catalog-detail-body {
+  flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: .6rem;
+  padding-inline-end: .25rem;
+  .reference-detail-markers { margin: 0; }
+}
+.catalog-detail-actions {
+  flex: none; display: flex; justify-content: flex-end; align-items: center; gap: .5rem;
+  padding-block: .65rem .8rem; border-block-start: 1px solid var(--rule);
+  > .catalog-chooser-confirm { flex: 1 1 auto; max-inline-size: 24rem; }
+}
+.catalog-chooser-back { align-self: start; display: inline-flex; align-items: center; gap: .3rem; }
+.catalog-chooser-confirm {
+  min-block-size: 2.75rem; padding: 0 1rem;
+  border: 1px solid var(--accent); border-radius: .35rem;
+  background: var(--accent); color: var(--on-tone, var(--coverInk)); font: 750 .9rem/1 var(--sans);
+  &:hover { background: color-mix(in srgb, var(--accent) 86%, var(--tone-lift, var(--paper))); }
+}
+@media (max-width: 44rem) {
+  .catalog-chooser-trigger { gap: .45rem; padding-inline: .6rem; }
+  .catalog-chooser-clear { min-block-size: 44px; }
+  .catalog-chooser-grid { grid-template-columns: 1fr; }
+  .catalog-chooser-search { flex-basis: 100%; }
+}
+/* Keep the filters and cards in one scroll region on handhelds. Details retain their own pinned choice action. */
+.catalog-chooser-dialog[data-compact] {
+  .catalog-chooser-browse {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: -.25rem;
+    padding: .15rem .25rem .7rem;
+  }
+  .catalog-chooser-results { flex: none; overflow: visible; margin: 0; padding: 0; }
+  .catalog-filter-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; }
+  .catalog-chooser-search input { min-block-size: 44px; font-size: 1rem; }
+  .catalog-filter-menus { grid-column: 1 / -1; }
+  :is(.catalog-filter-menu, .catalog-chooser-back, .catalog-chooser-active-chip, .catalog-chooser-reset:not([data-idle])) {
+    min-block-size: 44px;
+  }
+  .catalog-filter-disclosure[aria-expanded='true'] > svg { rotate: none; }
+  .catalog-chooser-reset[data-idle] { display: none; }
+  .catalog-chooser-count { margin-inline-start: 0; }
+  .catalog-chooser-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr)); }
+  :is(.reference-card-read, .reference-card-choose) { min-block-size: 44px; }
+}
+/* Keep existing short desktop windows scrollable, including the side-by-side chooser. */
+@media (max-height: 32rem) {
+  .catalog-chooser-dialog:not([data-compact]) {
+    .MuiDialogContent-root { overflow-y: auto; }
+    :is(.catalog-chooser-results, .catalog-detail-body) { flex: none; overflow: visible; }
+  }
+}

@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { creatureTypeMarker } from './identity-icons'
 import { nightRpgPreview } from './night-rpg-preview'
 import { useMemo, useState } from 'react'
@@ -186,12 +187,12 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
         blank={t('Qualquer tamanho', 'Any size')} options={optionsFor('size', sizes.map((id) => ({ id, name: beastSize(id, english) })))} />
       <ReferenceFilter id="gm-bestiary-homebrew" label={t('Origem', 'Source')} value={filters.homebrew} onChange={(value) => patch('homebrew', value)}
         blank={t('Todo o conteúdo', 'All content')} options={optionsFor('homebrew', homebrewOptions)} />
-      <label className="field">{t('Ordenar por', 'Sort by')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}>
-        <option value="name">{t('Nome', 'Name')}</option>{numberKeys.map((key) => <option value={key} key={key}>{names[key]}</option>)}
-      </select></label>
-      <label className="field">{t('Ordem', 'Order')}<select value={descending ? 'desc' : 'asc'} onChange={(event) => setDescending(event.target.value === 'desc')}>
-        <option value="asc">{t('Crescente', 'Ascending')}</option><option value="desc">{t('Decrescente', 'Descending')}</option>
-      </select></label>
+      <ChoiceField className="field" label={t('Ordenar por', 'Sort by')}><Selection value={sort} onChange={(selectedValue) => setSort(selectedValue as typeof sort)}>
+        <ChoiceOption value="name">{t('Nome', 'Name')}</ChoiceOption>{numberKeys.map((key) => <ChoiceOption value={key} key={key}>{names[key]}</ChoiceOption>)}
+      </Selection></ChoiceField>
+      <ChoiceField className="field" label={t('Ordem', 'Order')}><Selection value={descending ? 'desc' : 'asc'} onChange={(selectedValue) => setDescending(selectedValue === 'desc')}>
+        <ChoiceOption value="asc">{t('Crescente', 'Ascending')}</ChoiceOption><ChoiceOption value="desc">{t('Decrescente', 'Descending')}</ChoiceOption>
+      </Selection></ChoiceField>
     </div>
     {(availableRanges.length > 0 || advancedOptions.some(({ options }) => options.length > 0)) &&
     <details className="reference gm-library-filters" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>

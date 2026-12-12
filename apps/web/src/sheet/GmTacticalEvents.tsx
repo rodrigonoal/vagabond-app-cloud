@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import { Dices, Plus } from 'lucide-react'
 import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
@@ -255,27 +256,27 @@ export function GmTacticalEvents<T extends GmHero | GmEnemy>({ participant, chan
       }}>
         <label className="field">{t('Nome do efeito', 'Effect name')}<input name="name" required={!linked} maxLength={gmLimits.name} /></label>
         <div className="gm-fields">
-          <label className="field">{t('Quando conferir', 'When to check')}<select name="timing">
-            {gmEffectTimings.map((timing) => <option key={timing} value={timing}>{timingNames[timing]}</option>)}
-          </select></label>
-          <label className="field">{t('Como termina', 'How it ends')}<select value={duration} onChange={(event) => setDuration(event.currentTarget.value)}>
-            <option value="manual">{t('Encerramento manual', 'End manually')}</option>
-            <option value="intervals">{t('Após um número de intervalos', 'After a set number of intervals')}</option>
-            <option value="die">{t('Dado regressivo', 'Countdown Die')}</option>
-          </select></label>
+          <ChoiceField className="field" label={t('Quando conferir', 'When to check')}><Selection name="timing">
+            {gmEffectTimings.map((timing) => <ChoiceOption key={timing} value={timing}>{timingNames[timing]}</ChoiceOption>)}
+          </Selection></ChoiceField>
+          <ChoiceField className="field" label={t('Como termina', 'How it ends')}><Selection value={duration} onChange={(selectedValue) => setDuration(selectedValue)}>
+            <ChoiceOption value="manual">{t('Encerramento manual', 'End manually')}</ChoiceOption>
+            <ChoiceOption value="intervals">{t('Após um número de intervalos', 'After a set number of intervals')}</ChoiceOption>
+            <ChoiceOption value="die">{t('Dado regressivo', 'Countdown Die')}</ChoiceOption>
+          </Selection></ChoiceField>
         </div>
         {duration === 'intervals' && <label className="field">{t('Intervalos restantes', 'Intervals remaining')}
           <input name="remaining" type="number" min="1" max={gmLimits.number} defaultValue="1" required /></label>}
-        {duration === 'die' && <label className="field">{t('Dado regressivo', 'Countdown Die')}<select name="die" defaultValue="6">
-          {gmCountdownFaces.map((die) => <option key={die} value={die}>Cd{die}</option>)}
-        </select></label>}
+        {duration === 'die' && <ChoiceField className="field" label={t('Dado regressivo', 'Countdown Die')}><Selection name="die" defaultValue="6">
+          {gmCountdownFaces.map((die) => <ChoiceOption key={die} value={die}>Cd{die}</ChoiceOption>)}
+        </Selection></ChoiceField>}
         {participant.conditions.length > 0 && <>
-          <label className="field">{t('Estado associado', 'Associated condition')}
-            <select value={condition} onChange={(event) => setCondition(event.currentTarget.value)}>
-              <option value="">{t('Nenhum', 'None')}</option>
-              {participant.conditions.map((id) => <option key={id} value={id}>{statusRules[id][language].name}</option>)}
-            </select>
-          </label>
+          <ChoiceField className="field" label={t('Estado associado', 'Associated condition')}>
+            <Selection value={condition} onChange={(selectedValue) => setCondition(selectedValue)}>
+              <ChoiceOption value="">{t('Nenhum', 'None')}</ChoiceOption>
+              {participant.conditions.map((id) => <ChoiceOption key={id} value={id}>{statusRules[id][language].name}</ChoiceOption>)}
+            </Selection>
+          </ChoiceField>
           {linked && <label><input name="endsCondition" type="checkbox" /> {t('Encerrar também o estado associado', 'End the associated condition as well')}</label>}
         </>}
       </form>

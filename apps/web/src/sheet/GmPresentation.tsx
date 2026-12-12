@@ -368,7 +368,7 @@ export default function GmPresentation({ id }: { id: string }) {
           setZoom(1); setCenterRequest((value) => value + 1)
         }}><Focus size={18} aria-hidden="true" /></button>
       </>}
-      <ThemeToggle label={t('Tema escuro', 'Dark mode')} />
+      <ThemeToggle />
       <button type="button" aria-label={t('Alternar tela cheia', 'Toggle full screen')} onClick={() => void fullScreen()}>
         <Maximize size={18} aria-hidden="true" /></button>
     </div>

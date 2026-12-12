@@ -90,7 +90,7 @@
   padding: .6rem 0 .1rem;
   border: 0;
 }
-.gm-inspector-body :is(.field, .field > :is(input, select)) { min-inline-size: 0; }
+.gm-inspector-body :is(.field, .field > :is(input, .choice-control)) { min-inline-size: 0; }
 .gm-desk .gm-enemy { padding: .3rem .4rem; }
 .gm-desk .gm-enemy[data-defeated='true'] {
   border-inline-start: 3px double var(--accent);

@@ -1,3 +1,4 @@
+import { expectChoice, selectChoice } from './selection'
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -24,9 +25,9 @@ async function build(
 	await page.getByLabel('Nome do personagem').fill(name);
 	await chooseCatalog(page, 'ancestry', ancestry);
 	await chooseCatalog(page, 'heroClass', heroClass);
-	await page.locator('#array').selectOption('2');
+	await selectChoice(page.locator('#array'), '2');
 	for (const [id, value] of Object.entries(scores))
-		await page.locator(`#${id}`).selectOption(String(value));
+		await selectChoice(page.locator(`#${id}`), String(value));
 }
 
 async function exportSheet(page: Page) {
@@ -47,9 +48,11 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await page.evaluate(() => window.scrollTo(0, 0));
 	const attributes = page.locator('.stat-cell');
 	await expect(attributes).toHaveCount(6);
-	for (const attribute of await attributes.all())
+	for (const attribute of await attributes.all()) {
+		await attribute.scrollIntoViewIfNeeded();
 		await expect(attribute).toBeInViewport({ ratio: 1 });
-	await expect(page.locator('.character-monogram')).toHaveText('H');
+	}
+	await expect(page.locator('.character-heading .hero-portrait')).toHaveText('H');
 	await expect(
 		page.locator('.character-heading img, input[type="file"]'),
 	).toHaveCount(0);
@@ -83,15 +86,14 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 		.getByRole('listitem')
 		.filter({ hasText: 'Adaga' });
 	await expect(dagger).toContainText('Acuidade 8');
-	const thrown = dagger.getByRole('button', { name: 'Arremessável', exact: true });
-	await thrown.hover();
-	await expect(page.getByRole('tooltip')).toContainText(/arremessar a arma/);
-	await page.keyboard.press('Escape');
-	await expect(page.getByRole('tooltip')).toHaveCount(0);
-	const sharp = dagger.getByRole('button', { name: 'Afiada', exact: true });
-	await sharp.focus();
-	await expect(page.getByRole('tooltip')).toContainText(/crítico/);
-	await page.keyboard.press('Escape');
+	const attackDetails = dagger.getByRole('button', { name: 'Detalhes de Adaga', exact: true });
+	await attackDetails.press('Enter');
+	await expect(attackDetails).toHaveAttribute('aria-expanded', 'true');
+	const propertyRules = dagger.locator('.play-attack-details');
+	await expect(propertyRules.getByText(/arremessar a arma/i)).toBeVisible();
+	await expect(propertyRules.getByText(/crítico/i)).toBeVisible();
+	await attackDetails.press('Enter');
+	await expect(propertyRules).toBeHidden();
 	await expect(page.getByText('Regras dos ataques', { exact: true })).toHaveCount(0);
 	await expect(dagger).not.toContainText('Armas Brancas');
 	await expect(
@@ -120,6 +122,8 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	).toBe(768);
 	const mobileInventory = page.locator('#equipamento-jogo');
 	const inventorySummary = mobileInventory.locator(':scope > summary');
+	await expect(mobileInventory).toHaveAttribute('open', '');
+	await inventorySummary.press('Enter');
 	await expect(mobileInventory).not.toHaveAttribute('open', '');
 	await inventorySummary.press('Enter');
 	await expect(mobileInventory).toHaveAttribute('open', '');
@@ -136,7 +140,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 		'ambusher',
 	);
 	await page.reload();
-	await expect(page.locator('.character-monogram')).toHaveCount(0);
+	await expect(page.locator('.character-heading .hero-portrait')).toHaveText('H');
 	await expect(page.getByRole('heading', { name: 'Hazel', exact: true })).toBeVisible();
 	expect(JSON.parse(await exportSheet(page))).toEqual(enteredPlay);
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();
@@ -146,7 +150,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 
 test('atualiza as estrelas de treino ao alterar a classe', async ({ page }) => {
     await build(page, 'Hazel', 'draken', 'rogue');
-    await page.locator('#resistance').selectOption('acid');
+    await selectChoice(page.locator('#resistance'), 'acid');
     await reasonTraining(page, 'detect').check();
     await reasonTraining(page, 'brawl').check();
     await chooseCatalog(page, 'perk-initial', 'pack-mule');
@@ -188,7 +192,7 @@ test('mostra o próximo passo e os contadores no celular', async ({ page }) => {
 	await expect(page.locator('.stat-grid')).toBeHidden();
 	await expect(page.locator('.sheet-mode').getByRole('button')).toHaveCount(0);
 	await page.locator('#array').focus();
-	await page.locator('#array').selectOption('2');
+	await selectChoice(page.locator('#array'), '2');
 	await expect(page.locator('.stat-grid')).toBeVisible();
 	await expect(page.locator('#might')).toBeEnabled();
 
@@ -206,7 +210,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	test.slow();
 	await page.setViewportSize({ width: 320, height: 740 });
 	await build(page, 'Hazel', 'human', 'druid');
-    await page.locator('#potential').selectOption('might');
+    await selectChoice(page.locator('#potential'), 'might');
     await reasonTraining(page, 'medicine').check();
     await reasonTraining(page, 'detect').check();
     await reasonTraining(page, 'brawl').check();
@@ -258,7 +262,7 @@ test('apaga a ficha depois de confirmar o reset em Jogar', async ({
 	await expect(name).toHaveValue('');
 	await expect(page.locator('#ancestry')).toHaveText('Selecione');
 	await expect(page.locator('#heroClass')).toHaveText('Selecione');
-	await expect(page.locator('#array')).toHaveValue('');
+	await expectChoice(page.locator('#array'), '');
 	const saved = await page.evaluate(() => localStorage.getItem('vagabond-character-draft'));
 	expect(saved).toBeNull();
 });
@@ -465,10 +469,10 @@ test('realça o atributo atribuído e respeita a preferência por movimento redu
 	for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 		await page.emulateMedia({ reducedMotion });
 		await page.goto('/');
-		await page.locator('#array').selectOption('2');
+		await selectChoice(page.locator('#array'), '2');
 		const might = page.locator('#might');
-		await might.selectOption('');
-		await might.selectOption('4');
+		await selectChoice(might, '');
+		await selectChoice(might, '4');
 		// Let the post-render effect run before reading the animation on the field.
 		const animated = await might.evaluate(async (element) => {
 			await new Promise<void>((resolve) =>

@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from '../sheet/Selection'
 import { useEffect, useState } from 'react'
 import Button from '@mui/material/Button'
 import type { HeroGmShare, HeroSummary } from '@vagabond/contracts/heroes'
@@ -46,12 +47,12 @@ export function HeroSharingDialog({ account, hero, close }: { account: string; h
       event.preventDefault()
       void change(selected, true)
     }}>
-      <label className="field">{t('Conta de mestre', 'GM account')}
-        <select value={selected} onChange={(event) => setSelected(event.target.value)} disabled={pending}>
-          <option value="">{t('Selecione uma conta', 'Select an account')}</option>
-          {available.map(({ id, username }) => <option key={id} value={id}>@{username}</option>)}
-        </select>
-      </label>
+      <ChoiceField className="field" label={t('Conta de mestre', 'GM account')}>
+        <Selection searchable value={selected} onChange={(selectedValue) => setSelected(selectedValue)} disabled={pending}>
+          <ChoiceOption value="">{t('Selecione uma conta', 'Select an account')}</ChoiceOption>
+          {available.map(({ id, username }) => <ChoiceOption key={id} value={id}>@{username}</ChoiceOption>)}
+        </Selection>
+      </ChoiceField>
       <Button type="submit" variant="contained" disabled={!selected || pending}>{t('Compartilhar', 'Share')}</Button>
     </form>}
     {accounts?.length === 0 && <p>{t('Nenhuma conta de mestre disponível.', 'No GM accounts are available.')}</p>}

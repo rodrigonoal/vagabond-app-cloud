@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { spellById } from '@vagabond/domain/abilities'
 import { damageTypes } from './RuleMarker'
 import { traitTitles } from '@vagabond/rulebook/editorial-names'
 import { situationalSaveReminders } from '@vagabond/domain/save-reminders'
@@ -11,7 +10,6 @@ import { sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { elementName } from '@vagabond/rulebook/draconic'
 import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import { beastStatText } from './beast-display'
-import { HelperText } from './HelperText'
 import { conditionVisuals } from './condition-visuals'
 import { displayName, useLanguage, useT } from './language'
 import type { Language } from './language'
@@ -80,18 +78,10 @@ function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, lan
     text: <><SaveDelta benefit>−{sheet.gear.rageDamageReduction}</SaveDelta>{' '}
       {t('por dado recebido · Fúria', 'per incoming damage die · Rage')}</>,
   })
-  if (reduction) {
-    const spell = reduction.spellId ? spellById.get(reduction.spellId) : undefined
-    const damage = reduction.damage ?? spell?.damageBase
-    const spellName = spell && displayName(language, spell)
-    const label = damage ? t(damage, damageTypes[damage].name) : spellName
-    if (label) notes.set('ancestry-damage-reduction', {
-      label: t('Redução de dano', 'Damage reduction'), text: <><SaveDelta benefit>−{reduction.amount}</SaveDelta> · {spellName && damage
-        ? <HelperText toggle text={t(`Apenas contra dano de ${spellName}.`, `Only against damage from ${spellName}.`)}>
-          <button type="button" className="mechanic-help">{label}</button>
-        </HelperText> : label}</>,
-    })
-  }
+  if (reduction) notes.set('ancestry-damage-reduction', {
+    label: t('Redução de dano', 'Damage reduction'),
+    text: <><SaveDelta benefit>−{reduction.amount}</SaveDelta> · {t(reduction.damage, damageTypes[reduction.damage].name)}</>,
+  })
   if (sheet.draconicElement) notes.set('draconic-resilience', {
     label: t(traitTitles['draconic-resilience'], 'Draconic Resilience'),
     text: `${t('Metade do dano de', 'Half damage from')} ${elementName(sheet.draconicElement, language === 'en')}, ${t('arredondada para baixo', 'rounded down')}.`,

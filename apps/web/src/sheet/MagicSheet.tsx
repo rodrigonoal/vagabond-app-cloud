@@ -12,7 +12,7 @@ import type { SheetProps } from './PeopleSheet'
 import { displayName, useLanguage, useT } from './language'
 import { MechanicalText } from './MechanicalText'
 import { assignedSpellIds, SpellDetails, SpellPicker } from './SpellPicker'
-import { alchemyKindName, FormulaDetails, FormulaText, FormulaTitle, useFormulaCatalogChoices } from './FormulaText'
+import { alchemyKindName, FormulaText, FormulaTitle, useFormulaCatalogChoices } from './FormulaText'
 import { CatalogChooser } from './CatalogChooser'
 import { nightRpgPreview } from './night-rpg-preview'
 import { referencePages } from './reference-routes'
@@ -62,12 +62,12 @@ export function Magic({ state, sheet, knownSheet, change }: SheetProps & { known
     title={t('Feitiços', 'Spells')} lead={slotsLeft ? `${slotsLeft} ${t('escolhas restantes', 'choices remaining')}` : undefined}>
     {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
     {state.ancestry === 'elf' && <RandomSelectField id="elfSkill" label={t('Perícia de Conjuração', 'Casting skill')}
-      value={sheet.elfSkill ?? ''} options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
+      value={sheet.elfSkill ?? ''} options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat iconOnly
       blank={useClassSkill}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
     {sheet.ancestry?.innateCasting?.chooseSkill && <RandomSelectField id="ancestryCastSkill"
       label={t('Perícia de Conjuração ancestral', 'Ancestry casting skill')} value={sheet.ancestryCastSkill ?? ''}
-      options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat
+      options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat iconOnly
       blank={useClassSkill}
       onChange={(id) => change({ ancestryCastSkill: id ? id as Skill : undefined })} />}
     <div className="choice-list">{sheet.spellSlots.map(({ id, label, allowed, source }) => {
@@ -161,7 +161,7 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
           value={value} randomLabel={t('Sortear fórmula', 'Randomize formula')} emptyText={t('Nenhuma fórmula elegível', 'No eligible formulas')}
           choices={formulaChoices([...sheet.eligible, ...(current && !sheet.eligible.includes(current) ? [current] : [])]
             .filter(({ id }) => available.some((option) => option.id === id)))}
-          selected={current && <FormulaDetails key={current.id} entry={current} />}
+          selectedMetadata={current && money(current.price, english)}
           onChange={(id) => select(index, id)} />
         : <RandomSelectField id={`formula-${index}-input`} label={`${t('Fórmula', 'Formula')} ${index + 1}`}
           value={value} options={available} descriptionId="formula-limit" randomLabel={t('Sortear fórmula', 'Randomize formula')}

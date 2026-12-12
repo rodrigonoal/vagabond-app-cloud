@@ -1,3 +1,4 @@
+import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { memo, useId, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -154,11 +155,11 @@ export function GmVariantSelect({ profile, value, onChange }: { profile: GmEncou
   const english = useLanguage() === 'en'
   const variants = creatureVariants(profile)
   if (variants.length < 2) return null
-  return <label className="field">{t('Variante', 'Variant')}
-    <select value={value} onChange={(event) => onChange(Number(event.currentTarget.value))}>
-      {variants.map(({ size, hp }, index) => <option value={index} key={size}>{beastSize(size, english)} · {hp} {t('PV', 'HP')}</option>)}
-    </select>
-  </label>
+  return <ChoiceField className="field" label={t('Variante', 'Variant')}>
+    <Selection value={value} onChange={(selectedValue) => onChange(Number(selectedValue))}>
+      {variants.map(({ size, hp }, index) => <ChoiceOption value={index} key={size}>{beastSize(size, english)} · {hp} {t('PV', 'HP')}</ChoiceOption>)}
+    </Selection>
+  </ChoiceField>
 }
 
 export function GmSummonerHpField() {
@@ -393,19 +394,19 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
           setQuery(event.currentTarget.value); setProfileId(''); setShown(20)
         }} /></label>
         <div className="gm-fields" hidden={compact && !!profile}>
-          <label className="field">{t('Consultar', 'Use')}<select value={profileUse} onChange={(event) => { setProfileUse(event.currentTarget.value as BestiaryUse | ''); setProfileId(''); setShown(20) }}>
-            <option value="">{t('Todas as criaturas', 'All creatures')}</option>
-            {Object.entries(creatureUses).map(([value, name]) => <option value={value} key={value}>{name[language === 'en' ? 1 : 0]}</option>)}
-          </select></label>
-          <label className="field">{t('Tipo', 'Type')}<select value={profileType} onChange={(event) => { setProfileType(event.currentTarget.value); setProfileId(''); setShown(20) }}>
-            <option value="">{t('Qualquer tipo', 'Any type')}</option>
+          <ChoiceField className="field" label={t('Consultar', 'Use')}><Selection value={profileUse} onChange={(selectedValue) => { setProfileUse(selectedValue as BestiaryUse | ''); setProfileId(''); setShown(20) }}>
+            <ChoiceOption value="">{t('Todas as criaturas', 'All creatures')}</ChoiceOption>
+            {Object.entries(creatureUses).map(([value, name]) => <ChoiceOption value={value} key={value}>{name[language === 'en' ? 1 : 0]}</ChoiceOption>)}
+          </Selection></ChoiceField>
+          <ChoiceField className="field" label={t('Tipo', 'Type')}><Selection value={profileType} onChange={(selectedValue) => { setProfileType(selectedValue); setProfileId(''); setShown(20) }}>
+            <ChoiceOption value="">{t('Qualquer tipo', 'Any type')}</ChoiceOption>
             {[['Artificial', 'Artificial'], ['Beast', 'Fera'], ['Cryptid', 'Criptídeo'], ['Fae', 'Feérico'], ['Humanlike', 'Humanoide'], ['Outer', 'Extraplanar'], ['Primordial', 'Primordial'], ['Undead', 'Morto-vivo']]
-              .map(([value, name]) => <option value={value} key={value}>{language === 'en' ? value : name}</option>)}
-          </select></label>
-          <label className="field">{t('Dados de Vida', 'Hit Dice')}<select value={hd} onChange={(event) => { setHd(event.currentTarget.value); setProfileId(''); setShown(20) }}>
-            <option value="">{t('Qualquer DV', 'Any HD')}</option>
-            {hitDiceOptions.map((value) => <option key={value}>{value}</option>)}
-          </select></label>
+              .map(([value, name]) => <ChoiceOption value={value} key={value}>{language === 'en' ? value : name}</ChoiceOption>)}
+          </Selection></ChoiceField>
+          <ChoiceField className="field" label={t('Dados de Vida', 'Hit Dice')}><Selection value={hd} onChange={(selectedValue) => { setHd(selectedValue); setProfileId(''); setShown(20) }}>
+            <ChoiceOption value="">{t('Qualquer DV', 'Any HD')}</ChoiceOption>
+            {hitDiceOptions.map((value) => <ChoiceOption key={value}>{value}</ChoiceOption>)}
+          </Selection></ChoiceField>
         </div>
         <div className="gm-bestiary-browser">
           <section className="gm-bestiary-picker" hidden={compact && !!profile} aria-label={t('Resultados da busca', 'Search results')}>
