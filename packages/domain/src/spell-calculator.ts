@@ -85,6 +85,15 @@ export function spellForCalculator(sheet: Character, id: string) {
   if (entry) return { entry, casts: [], archwizard: true, temporary: false, ancestryDeliveryDiscount: undefined }
 }
 
+function castingDeliveryBenefits(delivery: DeliveryId, classId: string | undefined, level: number, resonant: boolean, snareroot: boolean) {
+  return {
+    sculpt: classId === 'wizard' ? Math.floor(level / 4) : 0,
+    aura: classId === 'revelator' && delivery === 'aura' ? 1 + Math.floor(level / 4) : 0,
+    resonance: resonant && (delivery === 'aura' || delivery === 'cone'),
+    snareroot: snareroot && delivery === 'glyph',
+  }
+}
+
 export function castingOptions(sheet: Character, spellId: string, delivery: DeliveryId, mode: SpellMode) {
   const spell = spellForCalculator(sheet, spellId)
   const delayed = delivery === 'imbue' || delivery === 'glyph'
@@ -112,11 +121,9 @@ export function castingOptions(sheet: Character, spellId: string, delivery: Deli
     isSorcerer,
     ancestryDeliveryDiscount: spell?.ancestryDeliveryDiscount ?? 0,
     elven: spell?.casts.some(({ discount }) => Boolean(discount)) ?? false,
-    sculpt: isWizard ? Math.floor(level / 4) : 0,
-    aura: isRevelator && delivery === 'aura' ? 1 + Math.floor(level / 4) : 0,
-    resonance: sheet.countPerk('harmonic-resonance') > 0 && !!focus && isMusicalInstrument(focus)
-      && (delivery === 'aura' || delivery === 'cone') && mode === 'effect',
-    snareroot: delivery === 'glyph' && spellId === 'sprout' && sheet.countPerk('snareroot-trapper') > 0,
+    ...castingDeliveryBenefits(delivery, heroClass?.id, level,
+      mode === 'effect' && sheet.countPerk('harmonic-resonance') > 0 && !!focus && isMusicalInstrument(focus),
+      spellId === 'sprout' && sheet.countPerk('snareroot-trapper') > 0),
     surge: isMagus && delivery === 'imbue' ? Math.floor(level / 4) : 0,
     quickening: isSorcerer && level >= 2 ? Math.floor((level - 2) / 4) : undefined,
     imbueContinuously: delivery === 'imbue' && (isMagus || isRevelator),
@@ -135,6 +142,43 @@ function price({ base, deliveryUpcast, discount, damage, effect, both, limit, ma
     missingMana: Math.max(0, mana - currentMana),
     missingHp: Math.max(0, hp - currentHp),
   }
+}
+
+function deliveryPricing(delivery: DeliveryId, steps: number, widthSteps: number, heightSteps: number,
+  { sculpt, aura, resonance, elven, ancestry, snareroot }: {
+    sculpt: number; aura: number; resonance: boolean; elven: boolean; ancestry: number; snareroot: boolean
+  }) {
+  const deliveryRule = deliveryById.get(delivery)
+  if (!deliveryRule) return
+  const base = deliveryRule.cost
+  const raw = (base + steps * (deliveryIncrement[delivery]?.cost ?? 0)) * 2 ** (widthSteps + heightSteps)
+  if (!nonnegativeInteger(raw)) return
+  const expanded = raw - base
+  const sharedDiscount = Number(elven) + ancestry
+  return { base, expanded, sharedDiscount,
+    directDiscount: Math.min(raw, Math.min(expanded, sculpt) + aura + Number(resonance) + sharedDiscount),
+    prepDiscount: Math.min(base, snareroot ? base : sharedDiscount) }
+}
+
+/** Effect-only delivery quote. Full spell payment and resolution remain on the character sheet. */
+export function spellAreaQuote(delivery: DeliveryId, steps: number, widthSteps: number, heightSteps: number, caster: {
+  classId?: string; level: number; resonant: boolean; elven: boolean; ancestry: number; snareroot: boolean
+  limit?: number; mana?: number; maximumMana?: number
+}) {
+  const line = delivery === 'line'
+  if (![steps, widthSteps, heightSteps].every(nonnegativeInteger) || (!line && (widthSteps || heightSteps))
+    || (steps > 0 && !deliveryIncrement[delivery])) return
+  const quote = deliveryPricing(delivery, steps, widthSteps, heightSteps, {
+    ...castingDeliveryBenefits(delivery, caster.classId, caster.level, caster.resonant, caster.snareroot),
+    elven: caster.elven, ancestry: caster.ancestry,
+  })
+  if (!quote) return
+  const preparation = delivery === 'glyph'
+  const mana = preparation ? quote.base - quote.prepDiscount : quote.base + quote.expanded - quote.directDiscount
+  return { ...spellDeliveryDimensions(delivery, steps, widthSteps, heightSteps), mana, preparation,
+    exceedsLimit: caster.limit !== undefined && mana > caster.limit,
+    exceedsPool: caster.maximumMana !== undefined && mana > caster.maximumMana,
+    missingMana: caster.mana !== undefined && mana > caster.mana }
 }
 
 export const tempoSpeedFeet = (upcast: number) => 5 * (1 + upcast)
@@ -185,16 +229,16 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
   const currentHp = resources.currentHp ?? sheet.hp ?? 0
   if (![limits.normal, limits.firstCast, maximumMana, currentMana, currentHp].every(nonnegativeInteger)) return
 
-  const rawDelivery = (deliveryRule.cost + deliverySteps * (choices.deliveryUpcast?.cost ?? 0)) * 2 ** (lineWidthSteps + lineHeightSteps)
-  if (!nonnegativeInteger(rawDelivery)) return
-  const expandedDelivery = rawDelivery - deliveryRule.cost
-  const sculpt = Math.min(expandedDelivery, choices.sculpt)
-  const minusElven = Number(Boolean(draft.elvenDiscount))
-  const directDiscount = Math.min(rawDelivery, sculpt + choices.aura + Number(choices.resonance) + minusElven + choices.ancestryDeliveryDiscount)
+  const deliveryPrice = deliveryPricing(delivery, deliverySteps, lineWidthSteps, lineHeightSteps, {
+    sculpt: choices.sculpt, aura: choices.aura, resonance: choices.resonance, elven: !!draft.elvenDiscount,
+    ancestry: choices.ancestryDeliveryDiscount, snareroot: !!draft.snareroot,
+  })
+  if (!deliveryPrice) return
+  const { expanded: expandedDelivery, directDiscount, sharedDiscount, prepDiscount } = deliveryPrice
   const payment = { maximumMana, currentMana, currentHp }
   const prep = delayed ? price({
     ...payment, base: deliveryRule.cost, deliveryUpcast: 0, damage: 0, effect: 0, both: 0,
-    discount: Math.min(deliveryRule.cost, draft.snareroot ? deliveryRule.cost : minusElven + choices.ancestryDeliveryDiscount),
+    discount: prepDiscount,
     hp: prepHpPayment, limit: limits.firstCast,
   }) : undefined
   const effectCost = effectSteps + pushDistanceSteps
@@ -203,7 +247,7 @@ export function estimateSpell(sheet: Character, draft: SpellEstimate, resources:
   const cast = price({
     ...payment, base: castBase, deliveryUpcast: delayed ? 0 : expandedDelivery,
     discount: delayed
-      ? Math.min(castBase + damageSteps + effectCost + both, Math.min(castBase, minusElven + choices.ancestryDeliveryDiscount) + (draft.arcaneSurge ? choices.surge : 0))
+      ? Math.min(castBase + damageSteps + effectCost + both, Math.min(castBase, sharedDiscount) + (draft.arcaneSurge ? choices.surge : 0))
       : directDiscount,
     damage: damageSteps, effect: effectCost, both, hp: hpPayment, limit: delayed ? limits.normal : limits.firstCast,
   })

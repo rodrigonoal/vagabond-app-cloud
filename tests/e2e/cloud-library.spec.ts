@@ -122,6 +122,7 @@ test('opens the authorized campaign table and reviews scoping without directory 
     if (url.pathname === '/api/v1/auth/get-session') return route.fulfill({ json: { user: account } })
     if (url.pathname === '/api/v1/account/hero-directory') return route.fulfill({ json: { canReadAllHeroes: false } })
     if (url.pathname === '/api/v1/campaigns') return route.fulfill({ json: { items: [campaign, playerCampaign], total: 2, limit: 100, offset: 0 } })
+    if (url.pathname === '/api/v1/live/campaigns/' + campaignId) return route.fulfill({ json: { heroes: [] } })
     if (url.pathname === '/api/v1/campaigns/' + campaignId + '/desk') {
       return route.fulfill({ json: { campaign, desk: splitCloudDesk(initialGmTable()) } satisfies CampaignDesk })
     }
@@ -132,7 +133,7 @@ test('opens the authorized campaign table and reviews scoping without directory 
     return route.fulfill({ json: { items: [], total: 0, limit: 30, offset: 0 } })
   })
   await page.goto('/#herois')
-  await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toHaveAttribute('href', '#mesa')
   await page.getByRole('button', { name: 'Campanhas na nuvem' }).click()
   await expect(page.getByRole('button', { name: 'Abrir mesa' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Abrir mesa' }).click()

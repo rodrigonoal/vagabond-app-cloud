@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import type { RecordedAdvance } from '@vagabond/domain/progress'
-import { estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
+import { estimateSpell, spellAreaQuote, spellForCalculator } from '@vagabond/domain/spell-calculator'
 import type { DeliveryId, SpellEstimate } from '@vagabond/domain/spell-calculator'
 import { buyer } from './fixtures/purchases'
 
@@ -34,6 +34,22 @@ describe('estimativa de magia · Core Rulebook v3 Alpha 5', () => {
     const quote = estimateSpell(wizard, { ...burn, delivery })
     expect(quote?.cast.total).toBe(cast)
     expect(quote?.prep?.total).toBe(prep)
+  })
+
+  it.each([
+    ['aura', 2, 0, 0], ['cone', 3, 0, 0], ['cube', 2, 0, 0],
+    ['glyph', 0, 0, 0], ['line', 1, 1, 1], ['sphere', 1, 0, 0],
+  ] as const)('reutiliza a entrega %s na prévia tática, incluindo o preço', (delivery, steps, width, height) => {
+    const sheet = caster('wizard', 4)
+    const resources = { currentMana: 1, maximumMana: 8 }
+    const estimate = estimateSpell(sheet, { ...burn, delivery, deliverySteps: steps, lineWidthSteps: width, lineHeightSteps: height }, resources)!
+    const quote = spellAreaQuote(delivery, steps, width, height, {
+      classId: 'wizard', level: sheet.level, resonant: false, elven: false, ancestry: 0, snareroot: false,
+      mana: resources.currentMana, maximumMana: resources.maximumMana, limit: sheet.castMax!,
+    })
+    const price = (estimate.prep ?? estimate.cast)!
+    expect(quote).toEqual({ size: estimate.size, width: estimate.width, height: estimate.height, mana: price.mana,
+      preparation: !!estimate.prep, exceedsLimit: price.exceedsLimit, exceedsPool: price.exceedsPool, missingMana: price.missingMana > 0 })
   })
 
   it.each(['touch', 'remote'] as const)('p. 91 · amplifica dano com %s independentemente da entrega', (delivery) => {

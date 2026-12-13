@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gmCenterAnchor, gmDestinationCell, gmDragWaypoints, gmFootprintCenter, gmFootprintMovementDistance, gmFormatMovement, gmMovementFits, gmMovementOverlay,
+import { gmCenterAnchor, gmDestinationCell, gmDirectMovement, gmDragWaypoints, gmFootprintCenter, gmFootprintMovementDistance, gmFormatMovement, gmMovementFits, gmMovementOverlay,
   gmReachableMovement, gmTraceMovement } from '@vagabond/domain/gm-path'
 import { gmTokenFacing, gmTurnToken } from '@vagabond/domain/gm-facing'
 import { gmFootprintDistance } from '@vagabond/domain/gm-grid'
@@ -16,7 +16,8 @@ describe('geometria compartilhada do deslocamento', () => {
   })
 
   it('alcança seis quadrados retos ou quatro diagonais e inclui deslocamentos oblíquos euclidianos', () => {
-    const cells = gmReachableMovement(start, 15, 15, budget, () => ({}))
+    const cells = gmReachableMovement(start, 15, 15, budget)
+    expect(cells).toEqual(gmReachableMovement(start, 15, 15, budget, () => ({})))
     expect(cells).toContainEqual({ x: 8, y: 2, cost: 30 })
     expect(cells).toContainEqual({ x: 6, y: 6, cost: Math.hypot(4, 4) * 5 })
     expect(cells).toContainEqual({ x: 7, y: 5, cost: Math.hypot(5, 3) * 5 })
@@ -42,6 +43,15 @@ describe('geometria compartilhada do deslocamento', () => {
     expect(traced).toEqual([{ x: 4, y: 2 }])
     expect(gmTraceMovement(start, traced, { x: 4, y: 4 }).cost).toBe(20)
     expect(gmDragWaypoints([{ x: 2.5, y: 2.5 }, { x: 3.4, y: 2.95 }, { x: 4.5, y: 3.5 }])).toEqual([])
+  })
+
+  it('projeta o custo direto para uma peça longa e desconta o dobro ao rastejar', () => {
+    const from = { x: 2, y: 2, width: 3, height: 1 }
+    const to = { x: 3, y: 3 }
+    const { distance } = gmTraceMovement(from, [], to)
+    expect(gmDirectMovement(from, to, false, 10)).toEqual({ distance, cost: distance, remaining: 10 - distance, allowed: true })
+    expect(gmDirectMovement(from, to, true, 10)).toEqual({ distance, cost: distance * 2, remaining: 0, allowed: false })
+    expect(gmDirectMovement(from, to).remaining).toBeUndefined()
   })
 
   it('preenche o raio euclidiano a partir da casa ocupada mais próxima e limita o desenho ao mapa', () => {

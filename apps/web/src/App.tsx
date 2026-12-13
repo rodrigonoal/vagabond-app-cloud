@@ -33,7 +33,7 @@ import { statusRules } from '@vagabond/rulebook/status'
 import { currentResources, fatiguePreventsRush, modifierTotal, planSheetRecovery, reconcileSheetConditions, sheetConditionEffects, spendStudiedDie, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
-import { hasActiveHarpyFlight } from '@vagabond/domain/concentration'
+import { hasCombatFlight } from '@vagabond/domain/concentration'
 import { activeDruidForm } from '@vagabond/domain/player-creatures'
 import { recordRaisedGroup } from '@vagabond/domain/play-creatures'
 import { desktopPlayColumns } from '@vagabond/domain/play-layout'
@@ -95,6 +95,7 @@ import type { PortraitDraft } from './cloud/portrait-draft'
 import type { GmWorkspaceHandle } from './sheet/GmWorkspace'
 import type { CampaignConnection } from './cloud/campaign-desk'
 import type { CloudHero } from './cloud/hero-draft'
+import type { LiveSheetContext, LiveTableMemory } from './sheet/LivePlayerTable'
 import type { AccountAccess } from './cloud/CloudLibrary'
 import './sheet/play-sheet.css'
 import './sheet/desktop-play.css'
@@ -102,12 +103,13 @@ import './sheet/desktop-play.css'
 const CloudLibrary = lazy(() => import('./cloud/CloudLibrary'))
 const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
+const LivePlayerTable = lazy(() => import('./sheet/LivePlayerTable'))
 const GmLibrary = lazy(() => import('./sheet/GmLibrary'))
 const GmGuide = lazy(() => import('./sheet/GmGuideLibrary'))
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
-  if (hash === 'gm' || gmLibraryRoute(hash)) return hash
+  if (hash === 'gm' || gmLibraryRoute(hash) || /^mesa(?:\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/i.test(hash)) return hash
   if (hash === 'herois') return hash
   if (hash === 'sobre') return 'sobre'
   if (hash === 'guia' || hash.startsWith('guia-')) return 'guia'
@@ -476,7 +478,7 @@ function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetPro
   const alternateModes = [
     ...sheet.modes.flatMap(({ name }) => name === 'Escalada' ? [t('Escalada', 'Climb')]
       : name === 'Natação' ? [t('Natação', 'Swim')] : []),
-    ...(play && (hasActiveHarpyFlight(sheet, tracking?.concentration) || sheet.gear.relicFly) ? [t('Voo', 'Fly')] : []),
+    ...(play && hasCombatFlight(sheet, tracking?.concentration) ? [t('Voo', 'Fly')] : []),
     ...(play && sheet.gear.relicClimb && !sheet.modes.some(({ name }) => name === 'Escalada') ? [t('Escalada', 'Climb')] : []),
   ]
   const potion = potionModifiers(tracking)
@@ -728,6 +730,20 @@ export default function App() {
   const editing = page === 'ficha'
   const heroesVisible = page === 'herois'
   const gmView = page === 'gm' ? page : undefined
+  const playerTable = page === 'mesa' || page.startsWith('mesa/')
+  const tableMemory = useRef<LiveTableMemory>({ views: new Map() })
+  const tableContext = useRef<LiveSheetContext>(undefined)
+  const receiveTableContext = useCallback((context: LiveSheetContext | undefined) => { tableContext.current = context }, [])
+  const [tableSheet, setTableSheet] = useState<{ id: string; account: string; signal: AbortSignal; done: (opened: boolean) => void }>()
+  const [tableSheetMessage, setTableSheetMessage] = useState<string>()
+  const tableSheetRequest = useRef<AbortController>(undefined)
+  useEffect(() => {
+    if (playerTable && tableSheet?.account === cloudAccount) return
+    tableSheetRequest.current?.abort()
+    tableSheetRequest.current = undefined
+    setTableSheet(undefined)
+    setTableSheetMessage(undefined)
+  }, [playerTable, cloudAccount, tableSheet?.account])
   const gmLibrary = legacyGmGuide ? undefined : gmLibraryRoute(page)
   const gmReference = !!gmLibrary
   const t = translate(language)
@@ -735,6 +751,7 @@ export default function App() {
   const guideName = gm ? t('Guia do Mestre', 'GM Guide') : t('Guia do Jogador', 'Player Guide')
   const aboutTitle = t('Sobre o Vagabond Codex', 'About Vagabond Codex')
   const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table')
+    : playerTable ? t('Mesa', 'Table')
     : gmLibrary ? t('Referência do Mestre', 'GM Reference')
     : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
   const [loaded] = useState(loadDraft)
@@ -1055,12 +1072,32 @@ export default function App() {
     <Combat state={state} sheet={sheet} />
   </EditorSummary>
   return <LanguageContext.Provider value={language}>
-    <a className="skip-link" href={gmLibrary ? gmLibraryHref(gmLibrary.category) : `#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
+    <a className="skip-link" href={gmLibrary ? gmLibraryHref(gmLibrary.category) : playerTable ? '#mesa' : `#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
     <SiteHeader compact={compactMasthead} stacked={stackedMasthead} open={menuOpen} onOpenChange={setMenuOpen}
       links={<>
-          <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
-          {deskAccess && <a href="#gm" aria-current={gmView === 'gm' ? 'page' : undefined}>
-            <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
+          <a href="#ficha" aria-current={editing ? 'page' : undefined} onClick={(event) => {
+            if (!playerTable || !cloudAccount || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            const context = tableContext.current
+            if (context && !context.hasCharacters) return
+            event.preventDefault()
+            if (tableSheetRequest.current) return
+            if (!context?.heroId) {
+              setTableSheetMessage(context ? t('Selecione um peão associado à sua ficha.', 'Select a pawn linked to your sheet.')
+                : t('Aguarde a mesa carregar.', 'Wait for the table to load.'))
+              return
+            }
+            const request = new AbortController()
+            tableSheetRequest.current = request
+            setTableSheetMessage(t('Abrindo ficha…', 'Opening sheet…'))
+            setTableSheet({ id: context.heroId, account: cloudAccount, signal: request.signal, done: (opened) => {
+              if (request.signal.aborted) return
+              tableSheetRequest.current = undefined
+              setTableSheet(undefined)
+              setTableSheetMessage(opened ? undefined : t('Ficha indisponível. Confira o peão selecionado.', 'Sheet unavailable. Check the selected pawn.'))
+            } })
+          }}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
+          {(deskAccess || cloudAccount) && <a href={deskAccess ? '#gm' : '#mesa'} aria-current={gmView || playerTable ? 'page' : undefined}>
+            <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'Table')}
           </a>}
           <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{guideName}</a>
           <a href={`#${reference ? page : referencePages.spells}`} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
@@ -1100,7 +1137,7 @@ export default function App() {
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
       campaign={activeCampaign} onOpenCampaign={openCampaign} onLeaveCampaign={leaveCampaign}
-      active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} canCopyDraft={!createBaseline}
+      active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} canCopyDraft={!createBaseline} tableHero={tableSheet}
       onOpenHero={showCloudHero} onLeaveHero={leaveCloudHero} onSaveHero={saveCloudHero} /></Suspense>
     {editing && !cloudHero && portraitEditorId === portraitHero.id && <Suspense fallback={null}>
       <HeroPortraitEditor hero={portraitHero} close={() => setPortraitEditorId(undefined)}
@@ -1111,6 +1148,8 @@ export default function App() {
     </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
+    {playerTable && <Suspense fallback={null}><LivePlayerTable key={cloudAccount} account={cloudAccount} requestedRoom={page.split('/')[1]}
+      memory={tableMemory.current} onSheetContext={receiveTableContext} sheetMessage={tableSheetMessage} /></Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
         account={gm || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}

@@ -4,7 +4,7 @@ import { gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import type { GmCondition, GmDruidForm, GmEncounterState, GmEnemy, GmHero, GmMovementLog, GmToken } from './gm-table'
 import { gmOpposingTokens, gmTokenSize } from './gm-size'
-import { gmFootprintCenter, gmReachableMovement, gmTraceMovement } from './gm-path'
+import { gmDirectMovement, gmFootprintCenter, gmMovementFits, gmReachableMovement, gmTraceMovement } from './gm-path'
 import { gmCreatureSpeeds, gmMovementModes } from './gm-speed'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
 import { fatiguePreventsRush } from './sheet-tracking'
@@ -26,7 +26,8 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   }
   const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue
-  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian')
+  const perks = hero?.combat?.perks ?? []
+  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian' || perks.includes('endless-stamina'))
   const unable = (hero ?? enemy)?.hp === 0 || (fatigue ?? 0) >= 5 || gmImmobile(conditions) || conditions.includes('restrained')
   const prone = conditions.includes('prone')
   const modes = gmMovementModes.filter((mode) => speeds[mode] !== undefined)
@@ -35,21 +36,27 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
     : prone ? (speeds.walk ?? 0) : speeds[chosen]
   const movementMode = prone ? 'walk' : chosen
   const tracking = token?.movement?.enabled ? token.movement : undefined
-  const remaining = effective === undefined ? undefined : unable ? 0 : effective + (tracking?.extra ?? 0) - (tracking?.spent ?? 0)
-  const perks = hero?.combat?.perks ?? []
-  return { speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
+  const allowance = effective === undefined ? undefined : effective + (unable ? 0 : (tracking?.extra ?? 0) + (tracking?.rush ?? 0))
+  const remaining = allowance === undefined ? undefined : unable ? 0 : allowance - (tracking?.spent ?? 0)
+  const dazed = conditions.includes('dazed')
+  const rushBlocked = unable || prone || dazed || fatigueBlocksRush || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad
+  const canDeclareRush = !!hero || !!enemy && token?.creatureRush === true
+  return { speeds, modes, chosen, movementMode, effective, allowance, prone, unable, dazed, remaining,
     treadsLightly: perks.includes('treads-lightly'),
-    passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush,
-    rushBlocked: unable || prone || fatigueBlocksRush || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad,
+    passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush, rushBlocked,
+    rush: !rushBlocked && canDeclareRush && effective !== undefined && effective > 0 ? effective : undefined,
+    rushDeclared: token?.movement?.rush,
     standCost: perks.includes('cat-like-reflexes') ? 5 : 10,
   }
 }
 
 type Movement = ReturnType<typeof gmParticipantMovement>
-const overlaps = (marker: GmToken, token: GmToken, point: GmPoint) =>
+type MovementFootprint = Pick<GmToken, 'x' | 'y' | 'width' | 'height' | 'footprint'> & { id: string | number }
+type MovementTerrain = MovementFootprint & Pick<GmToken, 'terrain' | 'symbol'>
+const overlaps = (marker: MovementFootprint, token: MovementFootprint, point: GmPoint) =>
   marker.id !== token.id && gmFootprintsOverlap(marker, { ...token, ...point })
 
-export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: GmPoint, { movementMode, treadsLightly }: Pick<Movement, 'movementMode' | 'treadsLightly'>) {
+export function gmTerrainAt(terrain: readonly MovementTerrain[], token: MovementFootprint, point: GmPoint, { movementMode, treadsLightly }: TerrainRules) {
   const intersecting = terrain.filter((marker) => overlaps(marker, token, point))
   const wall = intersecting.some((marker) => marker.terrain === 'wall' || marker.symbol === 'wall' && !marker.terrain)
   const difficult = movementMode !== 'fly' && movementMode !== 'glide' && intersecting.some(({ terrain }) =>
@@ -58,7 +65,29 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
   return { wall, difficult }
 }
 
-const terrainMarkers = (board: GmEncounterState) => board.tokens.filter((token) => token.kind === 'object' && (token.terrain || token.symbol === 'wall'))
+type TerrainRules = { movementMode?: Movement['movementMode']; treadsLightly?: boolean }
+type LiveMovementRules = TerrainRules & { prone?: boolean; remaining?: number }
+
+export const gmMovementTerrain = <T extends MovementTerrain & { kind: string }>(tokens: readonly T[]) =>
+  tokens.filter((token) => token.kind === 'object' && (token.terrain || token.symbol === 'wall'))
+
+// A Live Table drop declares one straight leg. Players can declare turns with separate drops.
+export function gmLiveMovementLeg(token: MovementFootprint, point: GmPoint, rules: LiveMovementRules,
+  terrain: readonly MovementTerrain[]) {
+  const { remaining, prone, movementMode } = rules
+  if (remaining === undefined || !terrain.length) {
+    return { ...gmDirectMovement(token, point, prone, remaining), blocked: false }
+  }
+  const { distance, cost: base } = gmTraceMovement(token, [], point, (anchor) => {
+    const { difficult, wall } = gmTerrainAt(terrain, token, anchor, rules)
+    return { difficult, blocked: wall && movementMode !== 'phase' }
+  })
+  const blocked = distance > 0 && (!Number.isFinite(base) || gmTerrainAt(terrain, token, point, rules).wall)
+  const cost = blocked ? distance : base * (prone ? 2 : 1)
+  return { distance, blocked, cost, remaining: Math.max(0, remaining - cost), allowed: !blocked && gmMovementFits(cost, remaining) }
+}
+
+const terrainMarkers = (board: GmEncounterState) => gmMovementTerrain(board.tokens)
 
 // These costs describe the registered map only. Unrecorded features can change any result.
 export function gmMovementCells(board: GmEncounterState, token: GmToken, movement: Movement, heroes: readonly GmHero[] = []) {
@@ -96,8 +125,30 @@ export function gmRecordManualMove(board: GmEncounterState, token: GmToken, poin
   const terrain = terrainMarkers(board)
   const { distance, cost } = gmTraceMovement(token, via, point,
     (point) => ({ difficult: gmTerrainAt(terrain, token, point, rules).difficult }))
-  if (!distance) return moved
-  return { ...moved, movement: { ...movement,
-    traveled: movement.traveled + distance,
-    spent: movement.spent + cost * (rules.prone ? 2 : 1) } }
+  return spendMovement(moved, movement, distance, cost * (rules.prone ? 2 : 1))
+}
+
+function spendMovement(token: GmToken, log: GmMovementLog, distance: number, cost: number): GmToken {
+  if (!distance) return token
+  return { ...token, movement: { ...log, traveled: log.traveled + distance, spent: log.spent + cost } }
+}
+
+export function gmMoveTrackedPawn(token: GmToken, point: GmPoint, rules: Movement, terrain: readonly MovementTerrain[] = []): GmToken | undefined {
+  const moved = { ...token, ...point }
+  if (!token.movement?.enabled) return moved
+  if (rules.remaining === undefined) return
+  const { distance, cost, allowed } = gmLiveMovementLeg(token, point, { ...rules, remaining: Math.max(0, rules.remaining) }, terrain)
+  if (!allowed) return
+  return spendMovement(moved, token.movement, distance, cost)
+}
+
+export function gmDeclareRush(token: GmToken, { rush }: Movement): GmMovementLog | undefined {
+  const log = token.movement
+  if (!log?.enabled || log.rush !== undefined || rush === undefined) return
+  // Keep the declared amount when another mode, Speed or form is chosen.
+  return { ...log, rush }
+}
+
+export function gmResetMovement(token: GmToken): GmMovementLog {
+  return { ...newGmMovement(token), displacement: token.movement?.displacement ?? 'tactical' }
 }

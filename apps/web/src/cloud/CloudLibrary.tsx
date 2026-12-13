@@ -57,6 +57,7 @@ type Props = {
   state: Decisions
   saveReady: boolean
   canCopyDraft: boolean
+  tableHero?: { id: string; account: string; signal: AbortSignal; done: (opened: boolean) => void }
   onOpenHero: (hero: CloudHero, state: Decisions, editingBaseline?: Decisions) => void
   onLeaveHero: (keepDraft?: boolean) => void
   onSaveHero: (hero: CloudHero, snapshot: Decisions) => void
@@ -64,7 +65,7 @@ type Props = {
 
 export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisible, campaign, onOpenCampaign, onLeaveCampaign,
   onClose, accountDialog, closeAccountDialog, onSessionChange, sheetSaveSlot, sheetSyncSlot, playSaveRequest, renderHero, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
-  localPortrait, active, state, saveReady, canCopyDraft, onOpenHero, onLeaveHero, onSaveHero }: Props) {
+  localPortrait, active, state, saveReady, canCopyDraft, tableHero, onOpenHero, onLeaveHero, onSaveHero }: Props) {
   const t = useT()
   const english = useLanguage() === 'en'
   const [config, setConfig] = useState<Config>()
@@ -287,14 +288,19 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
     if (owner && saveReady && !recoveringDraft && status !== 'conflict' && (!active || changed)) void save()
   })
 
-  const openHero = async (id: string, discard = false) => {
-    if (!owner || writing.current) return
-    if (active && changed && !discard && !window.confirm(t('Abrir outra ficha? As alterações locais ficam guardadas neste navegador.',
+  const openHero = async (id: string, discard = false, fromTable?: Props['tableHero']) => {
+    if (!owner || writing.current) { fromTable?.done(false); return }
+    if (!fromTable && active && changed && !discard && !window.confirm(t('Abrir outra ficha? As alterações locais ficam guardadas neste navegador.',
       'Open another hero? Local changes stay in this browser.'))) return
     setBusy(true)
     try {
-      const record = await cloud<HeroRecord>('/heroes/' + id, { account: owner })
-      if (principal.current !== owner) return
+      const record = await cloud<HeroRecord>('/heroes/' + id, { account: owner, signal: fromTable?.signal })
+      if (principal.current !== owner || fromTable?.signal.aborted) return
+      if (fromTable && active?.record.id === id && active.owner === owner) {
+        location.hash = 'ficha'
+        fromTable.done(true)
+        return
+      }
       const hero = { owner, record }
       const cached = cloudHeroDraft(hero)
       if (discard) {
@@ -310,10 +316,16 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       setNotice('')
       setStatus(draftRevision !== undefined ? 'conflict' : 'saved')
       location.hash = 'ficha'
+      fromTable?.done(true)
     } catch {
-      if (principal.current === owner) setStatus('error')
+      if (fromTable?.signal.aborted) return
+      if (fromTable) fromTable.done(false)
+      else if (principal.current === owner) setStatus('error')
     } finally { setBusy(false) }
   }
+  useEffect(() => {
+    if (tableHero && !tableHero.signal.aborted && owner === tableHero.account) void openHero(tableHero.id, false, tableHero)
+  }, [tableHero, owner])
 
   const inspectHero = async (item: LibraryHero) => {
     if (!owner || !directoryAllowed || writing.current) return

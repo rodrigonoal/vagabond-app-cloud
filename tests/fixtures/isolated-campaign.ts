@@ -10,7 +10,42 @@ export const isolatedCampaignEnvironment = {
   SUPABASE_URL: 'https://isolated-campaign.invalid', SUPABASE_SECRET_KEY: 'sb_secret_fake',
 }
 
-export async function initializeCampaignDatabase(db: PGlite, users: readonly string[], beforeIdentitySwitch?: () => Promise<void>) {
+type FixtureSql = {
+  exec: (sql: string) => Promise<unknown>
+  query: <T = Record<string, unknown>>(sql: string, values?: unknown[]) => Promise<{ rows: T[] }>
+}
+export type CampaignTestDatabase = FixtureSql & {
+  transaction: <T>(run: (connection: FixtureSql) => Promise<T>) => Promise<T>
+  close: () => Promise<void>
+}
+
+export function nativeCampaignDatabase(connectionString: string): CampaignTestDatabase {
+  const address = new URL(connectionString)
+  if (address.protocol !== 'postgresql:' || address.hostname !== '127.0.0.1' || address.search ||
+    !/^\/vagabond_live_test_[a-z\d_]+$/.test(address.pathname)) throw new Error('Use a disposable loopback Live Table test database.')
+  const pool = new pg.Pool({ connectionString, max: 12, statement_timeout: 15_000 })
+  const sql = (connection: pg.Pool | pg.PoolClient): FixtureSql => ({
+    exec: (text) => connection.query(text),
+    query: async <T>(text: string, values?: unknown[]) => ({ rows: (await connection.query(text, values)).rows as T[] }),
+  })
+  return {
+    ...sql(pool), close: () => pool.end(),
+    transaction: async (run) => {
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const result = await run(sql(client))
+        await client.query('COMMIT')
+        return result
+      } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally { client.release() }
+    },
+  }
+}
+
+export async function initializeCampaignDatabase(db: FixtureSql, users: readonly string[], beforeIdentitySwitch?: () => Promise<void>) {
   await db.exec(`
     create role anon;
     create role authenticated;
@@ -32,10 +67,10 @@ export async function initializeCampaignDatabase(db: PGlite, users: readonly str
   await db.query('insert into private.account_ids (id) select unnest($1::uuid[]) on conflict do nothing', [users])
 }
 
-export async function startIsolatedIdentity(db: PGlite, users: readonly string[], origin = 'http://localhost') {
-  const socket = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1', maxConnections: 10 })
-  await socket.start()
-  const connectionString = 'postgresql://postgres:postgres@' + socket.getServerConn() + '/postgres'
+export async function startIsolatedIdentity(db: PGlite | string, users: readonly string[], origin = 'http://localhost') {
+  const socket = typeof db === 'string' ? undefined : new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1', maxConnections: 10 })
+  await socket?.start()
+  const connectionString = typeof db === 'string' ? db : 'postgresql://postgres:postgres@' + socket!.getServerConn() + '/postgres'
   const secret = randomBytes(48).toString('base64url')
   const settings = { connectionString, secret, origin, hosted: false }
   const pool = new pg.Pool({ connectionString, max: 1 })
@@ -63,15 +98,16 @@ export async function startIsolatedIdentity(db: PGlite, users: readonly string[]
       cookies,
       credentials,
       environment: { ...isolatedCampaignEnvironment, DATABASE_URL: connectionString, BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: secret },
-      close: async () => { await pool.end(); await socket.stop() },
+      close: async () => { await pool.end(); await socket?.stop() },
     }
   } catch (error) {
-    await pool.end(); await socket.stop()
+    await pool.end(); await socket?.stop()
     throw error
   }
 }
 
 const rpcArguments = new Map([
+  ['live_table_command', ['p_user', 'p_campaign', 'p_id', 'p_action', 'p_input']],
   ['stage_campaign_desk_chunk', ['p_user', 'p_campaign', 'p_upload', 'p_revision', 'p_index', 'p_total', 'p_body']],
   ['read_campaign_desk_upload', ['p_user', 'p_campaign', 'p_upload', 'p_revision']],
   ['apply_campaign_mutation', ['p_user', 'p_action', 'p_campaign', 'p_revision', 'p_request', 'p_fingerprint', 'p_payload']],
@@ -90,7 +126,7 @@ const rpcArguments = new Map([
   ['claim_campaign_image_cleanup', ['p_user', 'p_campaign', 'p_hash', 'p_expired']],
 ])
 
-export async function queryCampaignDatabase(db: PGlite, request: Request,
+export async function queryCampaignDatabase(db: CampaignTestDatabase, request: Request,
   beforeRpc?: (name: string) => Promise<void>) {
   const { origin, pathname, searchParams } = new URL(request.url)
   assert.equal(origin, isolatedCampaignEnvironment.SUPABASE_URL)
@@ -103,7 +139,7 @@ export async function queryCampaignDatabase(db: PGlite, request: Request,
     await connection.exec('set local role service_role')
     if (rpc) {
       const input = await request.json() as Record<string, unknown>
-      const args = rpc.map((key) => ['p_payload', 'p_summary', 'p_configuration', 'p_results'].includes(key) ? JSON.stringify(input[key]) : input[key])
+      const args = rpc.map((key) => ['p_payload', 'p_summary', 'p_configuration', 'p_results', 'p_input'].includes(key) ? JSON.stringify(input[key]) : input[key])
       const params = rpc.map((_, index) => '$' + (index + 1)).join(', ')
       const { rows } = await connection.query<{ result: unknown }>('select public.' + name + '(' + params + ') as result', args)
       return Response.json(rows[0].result)
@@ -135,8 +171,19 @@ export async function queryCampaignDatabase(db: PGlite, request: Request,
   })
 }
 
-export function isolatedCampaignStorage() {
+export type CampaignObjectStore = {
+  get: (key: string) => Promise<Blob | undefined>
+  put: (key: string, file: Blob) => Promise<void>
+  delete: (key: string) => Promise<boolean>
+}
+
+export function isolatedCampaignStorage(backing?: CampaignObjectStore) {
   const objects = new Map<string, Blob>()
+  const store = backing ?? {
+    get: async (key: string) => objects.get(key),
+    put: async (key: string, file: Blob) => { objects.set(key, file) },
+    delete: async (key: string) => objects.delete(key),
+  }
   const uploads = new Map<string, string>()
   const downloads = new Map<string, string>()
   const signedObjects = '/storage/v1/object/'
@@ -155,10 +202,10 @@ export function isolatedCampaignStorage() {
         uploads.set(signed, key)
         return Response.json({ url: '/object/upload/sign/' + key + '?token=' + signed })
       }
-      if (request.method === 'PUT' && uploads.get(ticket) === key && !objects.has(key)) {
+      if (request.method === 'PUT' && uploads.get(ticket) === key && !await store.get(key)) {
         const file = (await request.formData()).get('')
         if (!(file instanceof Blob)) return Response.json({ message: 'Missing file' }, { status: 400 })
-        objects.set(key, file)
+        await store.put(key, file)
         return Response.json({ Key: key })
       }
       return Response.json({ message: 'Invalid ticket or object already exists' }, { status: 409 })
@@ -168,24 +215,25 @@ export function isolatedCampaignStorage() {
       if (request.method === 'POST' && service) {
         const { paths, expiresIn } = await request.json() as { paths: string[]; expiresIn: number }
         assert.equal(expiresIn, 120)
-        return Response.json(paths.map((path) => {
-          assert.ok(objects.has(key + '/' + path))
+        return Response.json(await Promise.all(paths.map(async (path) => {
+          assert.ok(await store.get(key + '/' + path))
           const signed = crypto.randomUUID()
           downloads.set(signed, key + '/' + path)
           return { path, signedURL: '/object/sign/' + key + '/' + path + '?token=' + signed }
-        }))
+        })))
       }
       if (downloads.get(ticket) === key) {
-        const file = objects.get(key)
+        const file = await store.get(key)
         return file ? new Response(file) : absent()
       }
     }
     if (request.method === 'DELETE' && service) {
       const { prefixes } = await request.json() as { prefixes: string[] }
-      return Response.json(prefixes.filter((path) => objects.delete(objectPath + '/' + path)).map((name) => ({ name })))
+      const removed = await Promise.all(prefixes.map(async (name) => await store.delete(objectPath + '/' + name) ? [{ name }] : []))
+      return Response.json(removed.flat())
     }
     if (request.method === 'GET' && service) {
-      const file = objects.get(objectPath)
+      const file = await store.get(objectPath)
       return file ? new Response(file) : absent()
     }
     return absent()

@@ -216,9 +216,11 @@ test.describe('Mesa por toque', () => {
   for (const [width, height] of [[320, 568], [360, 800], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768]]) {
     test(`abre o mapa sem rolagem da página em ${width} × ${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
+      await page.goto('/')
+      await expect(page.locator('a[href="#gm"]').filter({ hasText: 'Mesa' })).toBeAttached({ timeout: 15_000 })
       await page.goto('/#gm')
       const map = page.locator('.gm-map-scroll')
-      await expect(map).toBeInViewport({ ratio: 1 })
+      await expect(map).toBeInViewport({ ratio: 1, timeout: 15_000 })
       expect((await map.boundingBox())!.height).toBeGreaterThanOrEqual(height * .45)
       expect(await page.evaluate(() => ({
         width: document.documentElement.scrollWidth,

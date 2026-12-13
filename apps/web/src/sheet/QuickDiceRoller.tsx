@@ -24,8 +24,8 @@ export function openQuickDice(pool: readonly QuickDieConfig[], onRolled?: (resul
   window.setTimeout(() => window.dispatchEvent(new CustomEvent<Prefill>(prefillEvent, { detail: { pool, onRolled } })), 0)
 }
 
-export function QuickDiceRoller({ account, heroId, embedded }: {
-  account?: string; heroId?: string
+export function QuickDiceRoller({ account, heroId, attribution, embedded }: {
+  account?: string; heroId?: string; attribution?: string
   embedded?: { initialPool: readonly QuickDieConfig[]; onRollState: (rolling: boolean) => void }
 }) {
   const t = useT()
@@ -203,6 +203,7 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
           </div>}
           {results}
         </div>
+        {attribution && <p className="quick-dice-attribution">{attribution}</p>}
         <footer className="quick-dice-footer">
           {account ? <HelperText interactive={false} text={t(
             'Rolagens feitas com a conta conectada ficam disponíveis por 24 horas para consulta autorizada.',
@@ -222,9 +223,10 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
       event.stopPropagation()
       close()
     }} onBlur={(event) => {
-      // The dice settings belong to this panel even when their listbox is portalled.
-      if (event.relatedTarget?.closest('.choice-popup, .MuiPopover-root:has(.choice-popup)')) return
-      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+      const target = event.relatedTarget
+      if (!target || target.closest('.choice-popup, .MuiPopover-root:has(.choice-popup)')) return
+      // WebKit can focus the enclosing sheet when tapping a button inside the roller.
+      if (!event.currentTarget.contains(target) && !target.contains(event.currentTarget)) setOpen(false)
     }}>
       <button ref={launcher} type="button" className="quick-dice-launcher" aria-label={t('Rolador de dados', 'Dice roller')}
         aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}

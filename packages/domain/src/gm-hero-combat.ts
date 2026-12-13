@@ -1,6 +1,7 @@
 import { spellById } from './abilities'
+import { hasCombatFlight } from './concentration'
 import type { Character } from './character'
-import { preferredAttackSkill } from './gear'
+import { isMusicalInstrument, preferredAttackSkill } from './gear'
 import type { DamageBase } from '@vagabond/rulebook/magic'
 import type { GmDruidDamageType } from './gm-druid'
 import type { GmCondition, GmMovementMode } from './gm-table'
@@ -29,7 +30,8 @@ export type GmHeroCombat = {
   classId?: string
   castCheck?: GmCastCheck
   attacks: { names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
-    defense?: number; crit?: number; notes?: [string, string][] }[]
+    defense?: number; crit?: number; skill?: { names: [string, string]; difficulty: number | null }; notes?: [string, string][] }[]
+  delivery?: { limit: number | null; resonant: boolean; ready: boolean }
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
     deliveryDiscount?: number; temporary?: boolean }[]
@@ -61,9 +63,12 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
   const attacks: GmHeroCombat['attacks'] = sheet.gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes }) => {
     const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
     const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
+    const skill = preferredAttackSkill(skills)
+    const check = skill && sheet.skillList.find(({ id }) => id === skill.id)
     return { names, range: rangeFeet, thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
       ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
-      defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
+      ...(check && { skill: { names: [check.name, englishSkills[check.id]] as [string, string], difficulty: skill!.difficulty } }),
+      defense: properties.some(({ id, active }) => id === 'defense' && active) ? skill?.difficulty ?? undefined : undefined }
   })
   if (sheet.natural) attacks.push({ names: [sheet.natural.name, 'Breath Attack'], range: 15, damage: '2d6!', cone: true })
   const equipment: NonNullable<GmHeroCombat['equipment']> = sheet.gear.lines.filter(({ quantity }) => quantity > 0)
@@ -72,7 +77,8 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
       quantity,
     }))
   const modes: GmMovementMode[] = []
-  if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
+  if (hasCombatFlight(sheet, tracking?.concentration)) modes.push('fly')
+  if (sheet.gear.relicClimb || sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
   if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
   const reduction = sheet.damageReduction
   const damageReduction = reduction && { type: gmDamageType[reduction.damage], amount: reduction.amount }
@@ -91,7 +97,10 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
   for (const { entry, text } of situationalSaveReminders(sheet)) {
     saveNotes.push([`${entry.name} · ${text[0]}`, `${entry.original} · ${text[1]}`])
   }
-  return { classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+  const focus = sheet.gear.castingEquipment?.focus?.item
+  const delivery = { limit: trackedStatistics(sheet, tracking).castMax, ready: sheet.gear.castingEquipment?.ready !== false,
+    resonant: !!focus && isMusicalInstrument(focus) && sheet.countPerk('harmonic-resonance') > 0 }
+  return { classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, modes, luck, delivery, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     immunities: sheet.immunities, damageReduction, halfDamageType: sheet.draconicElement || undefined,
     ...(sheet.damageImmunities.length && { damageImmunities: sheet.damageImmunities.map((damage) => gmDamageType[damage]) }),

@@ -11,8 +11,10 @@ import { GmInspectorFacts, GmInspectorSection } from './GmParticipantInspector'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
 
+export type GmFormSave = 'saved' | 'review' | 'invalid' | 'failed' | 'busy'
+
 export function GmDruidPanel({ hero, form, canUseForce, update }: {
-  hero: GmHero; form?: GmDruidForm; canUseForce: boolean; update: (choice?: GmDruidChoice, force?: boolean) => boolean
+  hero: GmHero; form?: GmDruidForm; canUseForce: boolean; update: (choice?: GmDruidChoice, force?: boolean) => Promise<GmFormSave>
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -21,7 +23,8 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
   const [profileId, setProfileId] = useState('')
   const [variant, setVariant] = useState(0)
   const [upcast, setUpcast] = useState(0)
-  const [error, setError] = useState(false)
+  const [result, setResult] = useState<GmFormSave>()
+  const [saving, setSaving] = useState(false)
   const level = gmDruidLevel(hero)
   const features = gmDruidFeatures(hero)
   const shape = gmDruidProfile(form)
@@ -31,14 +34,14 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
   const variants = choice ? creatureVariants(choice) : []
   const name = shape && t(shape.profile.name, shape.profile.original)
   const title = t('Mudar de forma', 'Change form')
-  const original = profileId === 'original' && !!shape
+  const original = profileId === 'original'
   return <>
     <div className="gm-druid-form-row">
       <button className="gm-button" type="button" disabled={hero.hp === 0 && !force && !shape} onClick={() => {
         setProfileId(form?.profileId ?? '')
         setVariant(form?.variant ?? 0)
         setUpcast(Math.max(0, (shape?.profile.hd ?? 0) - maxBeastHitDice(level)))
-        setError(false)
+        setResult(undefined)
         setDialog(true)
       }}><PawPrint size={15} aria-hidden="true" />{title}</button>
       {name && <small className="quiet">{name}</small>}
@@ -56,23 +59,29 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
         {' '}{features.savagery > 0 && t(`Selvageria +${features.savagery} por ataque.`, `Savagery +${features.savagery} per attack.`)}</p>
       <GmCreatureActions profileId={shape.profile.id} />
     </GmInspectorSection>}
-    {dialog && <PlayDialog title={title} className="gm-refined-dialog" open onClose={() => setDialog(false)}
-      footer={<button className="button" type="submit" form={formId} disabled={!original && (!choice || hero.hp === 0 && !force)}>
-        {original ? t('Voltar à forma original', 'Return to original form') : t('Assumir forma', 'Assume form')}
+    {dialog && <PlayDialog title={title} className="gm-refined-dialog" open onClose={() => { if (!saving) setDialog(false) }}
+      footer={<button className="button" type="submit" form={formId} disabled={saving || !original && (!choice || hero.hp === 0 && !force)}>
+        {saving ? t('Salvando…', 'Saving…') : result === 'review' ? t('Reaplicar forma', 'Reapply form')
+          : original ? t('Voltar à forma original', 'Return to original form') : t('Assumir forma', 'Assume form')}
       </button>}>
-      <form className="gm-form" id={formId} onSubmit={(event) => {
+      <form className="gm-form" id={formId} onSubmit={async (event) => {
         event.preventDefault()
-        if (!original && !choice) return
+        if (saving || !original && !choice) return
         const fields = new FormData(event.currentTarget)
-        const applied = original ? update()
-          : update({ profileId, variant, upcast: force ? 0 : upcast, ownActions: fields.has('own-actions'), continual: fields.has('continual') }, force)
-        if (applied) setDialog(false)
-        else setError(true)
+        setSaving(true)
+        try {
+          const applied = await (original ? update()
+            : update({ profileId, variant, upcast: force ? 0 : upcast, ownActions: fields.has('own-actions'), continual: fields.has('continual') }, force))
+          if (applied === 'saved') setDialog(false)
+          else setResult(applied)
+        } catch { setResult('failed') }
+        finally { setSaving(false) }
       }}>
+        <fieldset className="gm-form gm-druid-fields" disabled={saving}>
         <ChoiceField className="field" label={t('Forma da fera', 'Beast form')}><Selection searchable value={profileId} onChange={(selectedValue) => {
           setProfileId(selectedValue)
           setVariant(0)
-          setError(false)
+          setResult(undefined)
         }} required>
           <ChoiceOption value="">{t('Escolha uma fera', 'Choose a Beast')}</ChoiceOption>
           {shape && <ChoiceOption value="original">{t('Forma original', 'Original form')}</ChoiceOption>}
@@ -98,7 +107,12 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
           {t('Duração contínua ao Conjurar só sobre si', 'Continual duration when casting on yourself alone')}</label>}
         {!original && (force ? <p>{t('Força da natureza recupera os PV da fera até o seu máximo, uma vez por jornada.', 'Force of Nature restores the Beast’s HP up to your maximum, once per Shift.')}</p>
           : <p>{t('Conserva seus PV. Ao Conjurar sobre si, o druida pode realizar uma Ação da fera.', 'Keep your HP. When casting on yourself, you may take one Action of the Beast.')}</p>)}
-        {error && <p className="warning" role="alert">{t('Não foi possível aplicar a forma. Confira o espaço no mapa e os PV.', 'Could not apply the form. Check map space and HP.')}</p>}
+        </fieldset>
+        {result && result !== 'saved' && <p className="warning" role="status">{result === 'review'
+          ? t('O encontro foi atualizado. Confira a posição e reaplique a forma.', 'The encounter changed. Check the position and reapply the form.')
+          : result === 'busy' ? t('Aguarde o salvamento da mesa.', 'Wait for the table to save.')
+          : result === 'failed' ? t('A forma ainda não foi confirmada. Tente novamente.', 'The form is awaiting confirmation. Try again.')
+          : t('Não foi possível aplicar a forma. Confira o espaço no mapa e os PV.', 'Could not apply the form. Check map space and HP.')}</p>}
       </form>
     </PlayDialog>}
   </>

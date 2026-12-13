@@ -5,7 +5,7 @@ import { gmHeroCombat } from '@vagabond/domain/gm-hero-combat'
 import { gmCreatureActions, gmHeroActions, gmInGeometricRange } from '@vagabond/domain/gm-action-range'
 import { gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
 import { gmIcemarkProfiles, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
-import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-movement'
+import { gmDeclareRush, gmLiveMovementLeg, gmMovementCells, gmMoveTrackedPawn, gmParticipantMovement, gmResetMovement, newGmMovement } from '@vagabond/domain/gm-movement'
 import { gmCreatureSpeeds } from '@vagabond/domain/gm-speed'
 import { gmComboParts, gmEnemyAdvice, gmEnemyZone, gmOppositionTargets } from '@vagabond/domain/gm-opposition'
 import { gmActionConsequences, gmApplyResolution, gmMatchingRecipient, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
@@ -65,6 +65,20 @@ describe('assistência tática Vagabond', () => {
         expect(action?.notes?.some(([pt]) => pt.includes('entrega: −1 Mana'))).toBe(true)
       }
     })
+
+  it('leva o Voo de Harpia ativo para a Mesa quando as regras da ficha permitem', () => {
+    const choices = { ...advancedPlayClass('barbarian', 1), ancestry: 'harpy', ancestryCastSkill: 'performance',
+      resistance: '', perks: {}, purchases: [{ id: 'dagger', quantity: 5 }] } as const
+    const base = { ...choices, purchases: [...choices.purchases] }
+    const tracking = { ...base.tracking, concentration: ['ability-harpy-flight'] }
+    const free = deriveCharacter(base)
+    const handsOccupied = deriveCharacter({ ...base, weapons: [{ item: 'dagger', copy: 1, grip: '1h' }] })
+    expect(gmHeroCombat(free).modes).not.toContain('fly')
+    expect(gmHeroCombat(free, tracking).modes).toContain('fly')
+    expect(gmHeroCombat(handsOccupied, tracking).modes).not.toContain('fly')
+    expect(gmParticipantMovement({ ...token(1, 0, 0, 'hero'), movementMode: 'fly' },
+      { ...hero, combat: gmHeroCombat(free, tracking) }).chosen).toBe('fly')
+  })
 
   it('mantém Conjuração de classe, magia temporária e cópias antigas sem inventar testes', () => {
     const sheet = deriveCharacter({ ...initialDecisions, ancestry: 'fiend', heroClass: 'wizard', spells: { ancestry: 'gas' },
@@ -258,6 +272,48 @@ describe('assistência tática Vagabond', () => {
     expect(gmParticipantMovement(undefined, { ...hero, combat }).rushBlocked).toBe(false)
     expect(gmParticipantMovement(undefined, { ...hero, combat: { ...combat, rushBlockedByLoad: true } }).rushBlocked).toBe(true)
     expect(gmParticipantMovement(undefined, { ...hero, combat, conditions: ['prone'] }).rushBlocked).toBe(true)
+  })
+
+  it('cobra o terreno publicado por modalidade e pegada em um trecho da Mesa ao Vivo', () => {
+    const mover = { ...token(1, 0, 0, 'hero'), width: 2 }
+    const difficult: GmToken = { ...token(2, 3, 0, 'object'), terrain: 'difficult' }
+    const wall: GmToken = { ...token(3, 5, 0, 'object'), terrain: 'wall' }
+    const landing = { x: 3, y: 0 }
+    const walking = { movementMode: 'walk' as const, remaining: 30 }
+    expect(gmLiveMovementLeg(mover, landing, walking, [difficult])).toMatchObject({ distance: 15, cost: expect.closeTo(25), remaining: expect.closeTo(5), allowed: true })
+    expect(gmLiveMovementLeg(mover, landing, { ...walking, prone: true }, [difficult])).toMatchObject({ cost: expect.closeTo(50), allowed: false })
+    expect(gmLiveMovementLeg(mover, landing, { ...walking, treadsLightly: true }, [difficult]).cost).toBe(15)
+    expect(gmLiveMovementLeg(mover, landing, { ...walking, movementMode: 'glide' }, [difficult]).cost).toBe(15)
+    expect(gmLiveMovementLeg(mover, landing, { ...walking, movementMode: 'swim' }, [{ ...difficult, terrain: 'water' }]).cost).toBe(15)
+    expect(gmLiveMovementLeg(mover, { x: 4, y: 0 }, walking, [wall]).blocked).toBe(true)
+    expect(gmLiveMovementLeg(mover, { x: 4, y: 0 }, { movementMode: 'phase', remaining: 35 }, [wall]).blocked).toBe(true)
+    expect(gmLiveMovementLeg(mover, { x: 6, y: 0 }, { movementMode: 'phase', remaining: 35 }, [wall])).toMatchObject({ allowed: true, cost: 30 })
+    expect(gmLiveMovementLeg(mover, { x: 4, y: 0 }, {}, [wall]).allowed).toBe(true)
+  })
+
+  it('preserva o gasto e a velocidade declarada ao alternar entre modalidades e movimento livre', () => {
+    const { encounter, actor } = encounterFixture('bat-giant')
+    const pawn = { ...encounter.tokens[1], x: 1, y: 1, speeds: { walk: 40, fly: 30 } }
+    const runner = { ...hero, conditions: [], combat: { ...hero.combat!, fatigue: 3, perks: ['endless-stamina', 'beat-rush'] } }
+    const rules = (marker: GmToken) => gmParticipantMovement(marker, runner)
+    const tracked = { ...pawn, movement: newGmMovement(pawn) }
+    const partial = gmMoveTrackedPawn(tracked, { x: 5, y: 1 }, rules(tracked))!
+    const declared = { ...partial, movement: gmDeclareRush(partial, rules(partial))! }
+    expect(declared.movement).toMatchObject({ rush: 40, spent: 20, extra: 0 })
+    expect(rules(declared)).toMatchObject({ allowance: 80, remaining: 60 })
+    expect(gmDeclareRush(declared, rules(declared))).toBeUndefined()
+    const free = { ...declared, movementMode: 'fly' as const, movement: { ...declared.movement, enabled: false } }
+    const movedFree = gmMoveTrackedPawn(free, { x: 6, y: 1 }, rules(free))!
+    const resumed = { ...movedFree, movement: { ...movedFree.movement!, enabled: true } }
+    expect(rules(resumed)).toMatchObject({ effective: 30, allowance: 70, remaining: 50, rushDeclared: 40 })
+    expect(rules({ ...resumed, movement: gmResetMovement(resumed) })).toMatchObject({ allowance: 30, remaining: 30, rush: 30 })
+    expect(gmParticipantMovement(tracked, { ...runner, conditions: ['dazed'] }).rush).toBeUndefined()
+    expect(gmParticipantMovement(tracked, { ...runner, combat: { ...runner.combat, perks: [] } }).rush).toBeUndefined()
+    expect(gmParticipantMovement(tracked, undefined, actor).rush).toBeUndefined()
+    expect(gmParticipantMovement({ ...tracked, creatureRush: true, speeds: undefined, movementMode: 'fly' }, undefined,
+      { ...actor, conditions: [] }).rush).toBe(60)
+    const form = { heroId: runner.id, profileId: 'lizard-giant-draco', variant: 0 }
+    expect(gmParticipantMovement({ ...tracked, movementMode: 'glide' }, runner, undefined, form).rush).toBe(70)
   })
 
   it('calcula o ataque inevitável do Ceifador sem uma Resistência', () => {

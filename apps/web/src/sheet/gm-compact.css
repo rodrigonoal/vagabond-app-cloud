@@ -150,5 +150,6 @@ body:has(.gm-workspace[data-compact]:not([hidden])) .quick-dice {
     inline-size: min(22%, 8rem);
   }
   .gm-workspace[data-compact] .gm-desk-controls .gm-button { white-space: normal; }
-  .gm-workspace[data-compact] .gm-map-footer { font-size: .78rem; }
+  .gm-workspace[data-compact] .gm-map-panel:not([data-expanded='true']) { padding-block: .15rem; }
+  .gm-workspace[data-compact] .gm-map-footer { font-size: .78rem; margin-block-start: 0; }
 }

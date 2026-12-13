@@ -13,9 +13,11 @@ import type { EncounterEdit, GmAreaGeometry, GmHero, GmLink, GmMapAsset, GmTable
 import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmOriginals, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../storage/gm-map-library'
 import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/gm-originals'
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
+import { restoreCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
+import { rebaseGmLivePawns } from '@vagabond/domain/gm-live-rebase'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmPresentationCamera } from '@vagabond/domain/gm-presentation'
-import { gmImmobile, gmParticipantMovement } from '@vagabond/domain/gm-movement'
+import { gmImmobile, gmMovementTerrain, gmParticipantMovement, gmTerrainAt } from '@vagabond/domain/gm-movement'
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -24,6 +26,7 @@ import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/
 import { gmApplyDruidForm, gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmParticipantFootprint, gmPlaceSizedParticipant, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmCanUseForceOfNature, gmDruidLevel, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { GmDruidPanel } from './GmDruidPanel'
+import type { GmFormSave } from './GmDruidPanel'
 import type { GmDruidChoice } from '@vagabond/domain/gm-table'
 import { gmFootprintFamilies, gmGenerateFootprint, gmPrintFootprint } from '@vagabond/domain/gm-footprint'
 import { gmCenterAnchor, gmFootprintCenter, gmMovementOverlay } from '@vagabond/domain/gm-path'
@@ -52,6 +55,7 @@ import { beastSize } from './BeastReference'
 import { GmEnemyAdvice } from './GmTacticalOpposition'
 import { gmActionField } from './gm-map-geometry'
 import { GmPresentationControls, useGmPresentation } from './GmPresentation'
+import { LiveGmControls } from './LiveGmControls'
 import { GmCounters } from './GmCounters'
 import { GmDiceRolls } from './GmDiceRolls'
 import { HelperText } from './HelperText'
@@ -150,6 +154,8 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const sessionMenu = useRef<HTMLDetailsElement>(null)
   const { table, preserveInvalid } = state
   const persistedTable = useRef<GmTable>(cloud?.initialTable)
+  const draftRevision = useRef(cloud?.draft?.revision ?? cloud?.revision())
+  const [liveEditing, setLiveEditing] = useState(false)
   const [sync, setSync] = useState<'saved' | 'saving' | 'failed' | 'conflict' | 'quota' | 'maps-unavailable'>(cloud?.recovery ?? 'saved')
   const recoveringDraft = sync === 'conflict' || sync === 'maps-unavailable'
   const [reopeningCloud, setReopeningCloud] = useState(false)
@@ -166,7 +172,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   latestTable.current = table
   useImperativeHandle(ref, () => ({
     cachePendingDraft: () => {
-      if (cloud && latestTable.current !== persistedTable.current) void cloud.cache(latestTable.current).catch(() => undefined)
+      if (cloud && latestTable.current !== persistedTable.current) void cloud.cache(latestTable.current, draftRevision.current).catch(() => undefined)
     },
   }), [cloud])
   const session = currentGmSession(table)
@@ -194,6 +200,14 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const editEncounter = useCallback<EncounterEdit>((apply, undoable, label = t('Alteração do encontro', 'Encounter change')) =>
     edit((table) => patchGmEncounter(table, session.id, encounter.id, apply), undoable ? encounterScope : undefined, label),
   [edit, session.id, encounter.id, encounterScope, t])
+  const prepareLiveEncounter = () => {
+    if (encounter.tokens.every(({ instanceId }) => !!instanceId) && (encounter.overlays ?? []).every(({ instanceId }) => !!instanceId)) return
+    editEncounter((item) => ({
+      ...item,
+      tokens: item.tokens.map((token) => token.instanceId ? token : { ...token, instanceId: crypto.randomUUID() }),
+      overlays: item.overlays?.map((area) => area.instanceId ? area : { ...area, instanceId: crypto.randomUUID() }),
+    }))
+  }
   const defaultMapName = (index: number) => t(`Mapa ${index}`, `Map ${index}`)
   const imageQuotaMessage = t('O envio excede o limite de armazenamento de imagens. Consulte Campanhas › Imagens para liberar espaço.',
     'This upload exceeds the image storage limit. Open Campaigns › Images to free up space.')
@@ -265,27 +279,63 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       setSaved(true)
     } catch { setSaved(false) }
   }, [cloud, table, preserveInvalid, state.reading])
+  const receiveCloudTable = useCallback((base: GmTable, saved: Awaited<ReturnType<CampaignConnection['save']>>) => {
+    const current = latestTable.current
+    persistedTable.current = saved.table
+    let next = current === base ? saved.table : current
+    if (current !== base && saved.pawnsChanged) {
+      const rebased = rebaseGmLivePawns(splitCloudDesk(base), splitCloudDesk(current), splitCloudDesk(saved.table))
+      const restored = rebased && restoreCloudDesk(rebased.desk, new Map(current.mapLibrary?.map(({ id, src }) => [id, src])))
+      if (!restored) {
+        setSync('conflict')
+        void cloud?.cache(current, draftRevision.current).catch(() => undefined)
+        return
+      }
+      next = restored
+    }
+    if (next !== current) {
+      latestTable.current = next
+      // Encounter undo entries can contain entire old token arrays.
+      dispatch({ change: () => next, clear: saved.pawnsChanged })
+    }
+    draftRevision.current = cloud?.revision()
+    if (next === saved.table) void cloud?.clearCache().catch(() => undefined)
+    else void cloud?.cache(next, draftRevision.current).catch(() => undefined)
+    setSync('saved')
+  }, [cloud])
+
+  const readLiveMotion = useCallback(async (signal: AbortSignal) => {
+    const base = latestTable.current
+    if (!cloud || base !== persistedTable.current) throw new Error('Pending GM edits')
+    try {
+      const result = await cloud.refreshLive(base, signal)
+      if (result && !signal.aborted && cloudMounted.current) receiveCloudTable(base, result)
+    } catch (error) {
+      if (!signal.aborted && cloudMounted.current && error instanceof CloudError && error.status === 409 && !error.details) {
+        setSync('conflict')
+      }
+      throw error
+    }
+  }, [cloud, receiveCloudTable])
+
   useEffect(() => {
     if (!cloud || table === persistedTable.current || sync !== 'saved') return
     const timer = window.setTimeout(() => {
       setSync('saving')
-      void cloud.save(table).then(() => {
+      void cloud.save(table).then((saved) => {
         if (!cloudMounted.current) return
-        persistedTable.current = table
-        if (latestTable.current === table) void cloud.clearCache().catch(() => undefined)
-        else void cloud.cache(latestTable.current).catch(() => undefined)
-        setSync('saved')
+        receiveCloudTable(table, saved)
       }).catch((error: unknown) => {
         if (cloudMounted.current) {
           setSync(isCampaignImageQuota(error) ? 'quota' : error instanceof CloudError && error.status === 409 ? 'conflict' : 'failed')
         }
       })
-    }, 1400)
+    }, liveEditing ? 350 : 1400)
     return () => window.clearTimeout(timer)
-  }, [cloud, sync, table])
+  }, [cloud, sync, table, receiveCloudTable, liveEditing])
   useEffect(() => {
     if (!cloud || table === persistedTable.current) return
-    const cache = window.setTimeout(() => { void cloud.cache(table).catch(() => undefined) }, 350)
+    const cache = window.setTimeout(() => { void cloud.cache(table, draftRevision.current).catch(() => undefined) }, 350)
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
     window.addEventListener('beforeunload', warn)
     return () => { window.clearTimeout(cache); window.removeEventListener('beforeunload', warn) }
@@ -358,7 +408,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     setReopeningCloud(true)
     setNotice('')
     try {
-      if (resumeDraft) await cloud.cache(draft).catch(() => undefined)
+      if (resumeDraft) await cloud.cache(draft, draftRevision.current).catch(() => undefined)
       const connection = await cloud.reload(request.signal, resumeDraft ? draft : undefined)
       if (request.signal.aborted) return
       if (draft !== latestTable.current) {
@@ -628,15 +678,52 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     {cloud && <div className="gm-notice" role="status">
       {syncSeverity ? <Alert severity={syncSeverity} role="none">{syncStatus}</Alert> : syncStatus}
     </div>}
+    {view === 'gm' && cloud && <LiveGmControls connection={cloud} encounter={encounter} session={session.id} sessionName={session.name} heroes={table.heroes}
+      ready={sync === 'saved' && table === persistedTable.current} prepareEncounter={prepareLiveEncounter}
+      onRemoteMotion={readLiveMotion} onLiveEditing={setLiveEditing}
+      goToEncounter={(sessionId, encounterId) => edit((table) => {
+        if (!table.sessions.some((item) => item.id === sessionId && item.encounters.some(({ id }) => id === encounterId))) return table
+        return { ...table, activeSession: sessionId, sessions: table.sessions.map((item) =>
+          item.id === sessionId ? { ...item, activeEncounter: encounterId } : item) }
+      })} />}
     <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
         sessionXp={{ answers: session.xpAnswers,
           change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
         canUseForce={(hero) => gmCanUseForceOfNature(hero, session)}
-        changeDruidForm={(hero, choice, force) => {
+        changeDruidForm={async (hero, choice, force) => {
           const apply = (current: GmTable) => gmApplyDruidForm(current, session.id, encounter.id, hero.id, choice, force)
-          if (apply(table) === table) return false
-          edit(apply, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
-          return true
+          const base = latestTable.current
+          const candidate = apply(base)
+          if (candidate === base) return 'invalid'
+          if (!cloud || !liveEditing) {
+            edit(apply, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
+            return 'saved'
+          }
+          if (sync !== 'saved' || base !== persistedTable.current) return 'busy'
+          const before = currentGmEncounter(currentGmSession(base))
+          const after = currentGmEncounter(currentGmSession(candidate))
+          const pawn = before.tokens.find(({ heroId }) => heroId === hero.id)
+          const transformed = after.tokens.find(({ heroId }) => heroId === hero.id)
+          if (pawn && transformed) {
+            const terrain = gmMovementTerrain(before.tokens)
+            if (gmTerrainAt(terrain, transformed, transformed, {}).wall && !gmTerrainAt(terrain, pawn, pawn, {}).wall) return 'invalid'
+          }
+          setSync('saving')
+          try {
+            const saved = await cloud.save(candidate, true)
+            if (cloudMounted.current) receiveCloudTable(base, saved)
+            return 'saved'
+          } catch (error) {
+            if (error instanceof CloudError && error.status === 409 && latestTable.current === base) {
+              try {
+                const remote = await cloud.refreshDesk(base)
+                if (cloudMounted.current) receiveCloudTable(base, remote)
+                return 'review'
+              } catch { /* Leave the intent in the dialog while the connection recovers. */ }
+            }
+            if (cloudMounted.current) setSync('saved')
+            return 'failed'
+          }
         }}
         confirmResolution={(enemyId, draft, action) => edit((table) =>
           gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action), encounterScope, t('Resolução de Ação', 'Action resolution'))}
@@ -833,7 +920,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
   account?: string
   renderHeroSheet?: (hero: HeroRecord) => ReactNode
   canUseForce: (hero: GmHero) => boolean
-  changeDruidForm: (hero: GmHero, choice?: GmDruidChoice, force?: boolean) => boolean
+  changeDruidForm: (hero: GmHero, choice?: GmDruidChoice, force?: boolean) => Promise<GmFormSave>
   onHeroTokenChange: (id: number, appearance: Pick<GmToken, 'color' | 'symbol'>, apply: Parameters<EncounterEdit>[0]) => void
 }) {
   const t = useT()
@@ -1079,7 +1166,10 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
             const attending = placement.type === 'hero' && !current.heroIds.includes(placement.id)
               ? { ...current, heroIds: [...current.heroIds, placement.id] } : current
             const placed = gmPlaceSizedParticipant(attending, placement, { x, y }, pendingHero)
-            return placed === attending ? current : placed
+            if (placed === attending) return current
+            const tokens = [...placed.tokens]
+            const marker = tokens.pop()!
+            return { ...placed, tokens: [...tokens, { ...marker, instanceId: crypto.randomUUID() }] }
           }, true, t('Posicionamento no mapa', 'Map placement'))
           setPlacement(undefined)
         }} onHeroAppearance={onHeroTokenChange}
@@ -1174,9 +1264,9 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
         inspectorView={inspectorView} markerControls={markerControls}
         profilePreview={selectedHero && <GmHeroProfile hero={selectedHero} actions={gmHeroActions(selectedHero, delivery)} />}
         formControl={selectedHero && gmDruidLevel(selectedHero) > 0 && encounter.heroIds.includes(selectedHero.id)
-          ? <GmDruidPanel key={selectedHero.id} hero={selectedHero} form={form} canUseForce={canUseForce(selectedHero)} update={(choice, force) => {
-            const changed = changeDruidForm(selectedHero, choice, force)
-            if (changed) { setActionChoice(undefined); setAreaAim(undefined); setMeasurement(undefined) }
+          ? <GmDruidPanel key={selectedHero.id} hero={selectedHero} form={form} canUseForce={canUseForce(selectedHero)} update={async (choice, force) => {
+            const changed = await changeDruidForm(selectedHero, choice, force)
+            if (changed === 'saved') { setActionChoice(undefined); setAreaAim(undefined); setMeasurement(undefined) }
             return changed
           }} /> : undefined}
         select={(id) => {

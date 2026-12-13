@@ -13,6 +13,7 @@
   "scripts": {
     "start": "npm run start --workspace @vagabond/web --",
     "dev": "npm start --",
+    "dev:live": "tsx scripts/live-table-local.ts",
     "build": "npm run typecheck && npm run build:api && npm run build --workspace @vagabond/web",
     "typecheck": "tsc --pretty false",
     "test": "vitest run --exclude \"tests/e2e/**\"",

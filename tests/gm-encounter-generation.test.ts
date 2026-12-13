@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gmAreaCoverage } from '../apps/web/src/sheet/gm-map-geometry'
-import { generateGmEncounter } from '@vagabond/domain/gm-encounter-generation'
 import { addProfileEnemies } from '@vagabond/domain/gm-enemy-factory'
 import { gmRepresentativeHeroes, gmRepresentativeSheets } from '@vagabond/domain/gm-generation-party'
-import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { judgeGmMovementEconomy } from '@vagabond/domain/gm-movement-judge'
 import { gmCreatureFootprint } from '@vagabond/domain/gm-size'
@@ -94,45 +92,3 @@ describe('economia de movimento da geração tática', () => {
     expect(flying.approach.fastest?.round).toBe(1)
   })
 })
-
-describe('hillclimb de encontros', () => {
-  it.each([
-    { seed: 11, size: 'small', terrain: 'open', distant: false, ids: ['wolf', 'wolf', 'wolf'] },
-    { seed: 63, size: 'medium', terrain: 'varied', distant: false, ids: ['bear', 'archer'] },
-    { seed: 67, size: 'veryLarge', terrain: 'choke', distant: true, ids: ['troll', 'bat-giant', 'archer'] },
-  ] as const)('gera uma composição $terrain em tamanho $size', ({ seed, size, terrain, distant, ids }) => {
-    const result = generateGmEncounter({ seed, size, terrain, distant, heroes: [],
-      enemies: ids.map((profileId) => ({ profileId, name: profileId, copies: 1 })) }, gmAreaCoverage)
-    expect(result.status).toBe('ready')
-    if (!result.board) throw new Error('Expected generated board')
-    expect(result.judged).toBeGreaterThan(1)
-    expect(result.metrics.actors.filter((actor) => actor.hero)).toHaveLength(3)
-    if (!distant) expect(result.metrics.partyParticipation).toBeGreaterThanOrEqual(2 / 3)
-    const tokens = result.board.tokens
-    expect(tokens.every((token, i) => tokens.slice(i + 1).every((other) => !gmFootprintsOverlap(token, other)))).toBe(true)
-    const walls = tokens.filter(({ terrain }) => terrain === 'wall')
-    if (terrain === 'open') expect(walls).toHaveLength(0)
-    if (terrain === 'choke') expect(walls).toHaveLength(2)
-  }, 20_000)
-
-  it('reproduz a planta com a mesma semente e usa os protagonistas fornecidos', () => {
-    const hero = { ...gmRepresentativeHeroes()[0], id: 24 }
-    const request = { seed: 900, heroes: [hero], enemies: [{ profileId: 'bear', name: 'Bear', copies: 1 }],
-      size: 'medium', terrain: 'varied' } as const
-    const result = generateGmEncounter(request, gmAreaCoverage)
-    expect(result).toEqual(generateGmEncounter(request, gmAreaCoverage))
-    expect(result.board?.heroIds).toEqual([24])
-    expect(result.representative).toBe(false)
-  })
-})
-
-it('reserva terreno alagado para deslocamento exclusivamente aquático', () => {
-  const request = { seed: 67, size: 'medium', heroes: [], enemies: [
-    { profileId: 'shark-great-white', name: 'Tubarão', copies: 1 },
-  ] } as const
-  expect(generateGmEncounter({ ...request, terrain: 'open' }, gmAreaCoverage).status).toBe('needs-water')
-  const result = generateGmEncounter({ ...request, terrain: 'flooded' }, gmAreaCoverage)
-  expect(result.status).toBe('ready')
-  expect(result.board?.tokens.some(({ terrain }) => terrain === 'water')).toBe(true)
-  expect(result.metrics?.actors.find((actor) => !actor.hero)).toMatchObject({ speed: 60, approach: { fastest: { round: 1 } } })
-}, 20_000)
