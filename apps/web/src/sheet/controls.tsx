@@ -181,15 +181,17 @@ export function SectionJump({ label, links, updateLocation = true, renderLink }:
   label: string; links: readonly (readonly string[])[]; updateLocation?: boolean; renderLink?: (id: string, label: string) => ReactNode
 }) {
   return <ChoiceField className="field section-jump" label={<span className="sr-only">{label}</span>}>
-    <Selection value="" onChange={(id) => {
+    <Selection value="" instantMenu={!updateLocation} onChange={(id) => {
       const section = document.getElementById(id)
       if (!id || !section) return
       if (section instanceof HTMLDetailsElement) section.open = true
       const target = section.querySelector<HTMLElement>('h2, :scope > summary') ?? section
       if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1
       if (updateLocation) window.location.hash = id
-      requestAnimationFrame(() => target.focus({ preventScroll: true }))
-      section.scrollIntoView()
+      requestAnimationFrame(() => {
+        target.focus({ preventScroll: true })
+        section.scrollIntoView()
+      })
     }}>
       <ChoiceOption value="" disabled>{label}…</ChoiceOption>
       {links.map(([id, name]) => <ChoiceOption key={id} value={id} label={name}>{renderLink?.(id, name) ?? name}</ChoiceOption>)}

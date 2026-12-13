@@ -557,13 +557,14 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-calculator-button:hover { background: var(--panel); }
 :is(.play-rage-button, .play-grab-button) { --play-action-tone: var(--metricHp); }
 .play-mark-button { --play-action-tone: var(--success); }
+.play-magic-calculator { --play-action-tone: var(--metricMana); }
 .play-ritual-button { --play-action-tone: var(--markerMagic); }
-:root:not([data-night-rpg]) .play-board .play-ritual-button:not(:disabled) {
+:root:not([data-night-rpg]) .play-board :is(.play-magic-calculator, .play-ritual-button):not(:disabled) {
   color: color-mix(in srgb, var(--play-action-tone) 80%, var(--ink));
   background: color-mix(in srgb, var(--play-action-tone) 12%, var(--paper));
   border-color: color-mix(in srgb, var(--play-action-tone) 58%, var(--paper));
 }
-:root:not([data-night-rpg]) .play-board .play-ritual-button:hover:not(:disabled) {
+:root:not([data-night-rpg]) .play-board :is(.play-magic-calculator, .play-ritual-button):hover:not(:disabled) {
   background: color-mix(in srgb, var(--play-action-tone) 20%, var(--paper));
 }
 :is(.play-focus-button, .play-hex-button) { --play-action-tone: var(--metricStudy); }
@@ -696,6 +697,32 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .merchant-summary p { margin: 0; }
 .merchant-summary small { display: block; }
 .play-resource-form { display: grid; gap: .75rem; }
+.play-resource-changes, .play-hand-equipment { margin-block: .65rem; }
+.play-hand-equipment { list-style: none; padding: 0; }
+.play-resource-changes > div, .play-hand-equipment > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding-block: .4rem;
+}
+.play-resource-changes > div + div, .play-hand-equipment > li + li { border-top: 1px solid var(--rule); }
+.play-resource-changes dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.play-metric dt:has(.play-metric-help) { display: flex; }
+.play-metric dt:has(.play-metric-help) svg { margin-inline-end: 0; }
+.play-board #combate > .section-heading > span:has(.play-heading-actions) { max-inline-size: 64%; }
+.play-board #combate .play-attack-load { font-size: inherit; white-space: normal; }
+.play-skill-list > li > .play-skill-help {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  grid-column: 1 / -1;
+  gap: .35rem;
+}
+.play-skill-list > li > .play-skill-help .skill-difficulty { padding-top: 0; }
+.play-condition-source { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-block: .45rem; }
+.play-condition-source .field { flex: 1 1 12rem; }
 .play-resource-form .quantity-field { justify-self: center; }
 .play-resource-form .quantity-stepper { grid-template-columns: 2.85rem minmax(0, 1fr) 2.85rem; width: 100%; }
 .play-resource-form .quantity-stepper :is(input, button) { min-height: 3rem; }
@@ -764,7 +791,6 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-attack-coating > svg { flex: none; color: var(--metricFatigue); align-self: center; }
 .play-attack-coating p { margin: 0; min-width: 0; }
 .play-attack-coating button { margin-inline-start: auto; flex: none; }
-.play-spell-row-actions { justify-content: flex-start; flex-wrap: wrap; }
 .play-attack-sneak, .play-attack-imbue, .play-attack-mark { display: inline-flex; align-items: center; gap: .22rem; }
 /* Attack titles and the Sneak Attack tag prefill the dice roller. */
 .play-attack-roll, button.play-attack-sneak {
@@ -793,3 +819,10 @@ button.play-attack-sneak { min-height: 1.5rem; padding-inline: .35rem; }
   background: var(--recess);
 }
 .play-board[data-layout='mobile'] .play-breath-status { display: inline; }
+.play-guide-sections .MuiDialogContent-root > details { margin-block: .35rem; }
+.play-guide-sections .guide-text { gap: 0; padding-block: 0 .55rem; }
+.play-guide-sections .guide-text > .reference-source { margin: .45rem .5rem 0; }
+.play-guide-rule + .play-guide-rule { border-top: 1px solid var(--rule); }
+.play-guide-rule > summary { cursor: pointer; box-sizing: border-box; min-block-size: 2.75rem; padding: .55rem .5rem; font-weight: 650; }
+.play-guide-rule > div { max-inline-size: 64ch; padding: 0 .5rem .5rem; }
+.play-guide-rule > div > p:first-child, .play-guide-rule .guide-rule > p:first-child { margin-block-start: 0; }

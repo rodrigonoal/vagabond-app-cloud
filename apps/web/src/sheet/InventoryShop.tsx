@@ -18,12 +18,15 @@ import { PlayDialog } from './PlayDialog'
 import { shopCategories, shopCategory } from './shop-categories'
 import { SupplyLotField, supplyLotValue } from './SupplyLotField'
 
-export function InventoryShop(props: SheetProps & { creation?: boolean; receive?: boolean }) {
+export function InventoryShop(props: Omit<SheetProps, 'change'> & {
+  change: (patch: Partial<SheetProps['state']>) => void | boolean | Promise<boolean>
+  creation?: boolean; receive?: boolean; stock?: readonly string[]; label?: string
+}) {
   const t = useT()
   const [open, setOpen] = useState(false)
   return <>
     <button className="inventory-shop-trigger" type="button" aria-haspopup="dialog"
-      aria-label={props.receive ? t('+ Item', '+ Item') : undefined} onClick={() => setOpen(true)}>
+      aria-label={props.label ?? (props.receive ? t('+ Item', '+ Item') : undefined)} onClick={() => setOpen(true)}>
       {props.receive ? <><Plus size={16} aria-hidden="true" />{t('Item', 'Item')}</>
         : <><Store size={16} aria-hidden="true" />{t('Loja', 'Shop')}</>}
     </button>
@@ -31,9 +34,9 @@ export function InventoryShop(props: SheetProps & { creation?: boolean; receive?
   </>
 }
 
-function InventoryShopCatalog({ state, sheet, change, close, title, shopper, creation = false, receive = false }: Omit<SheetProps, 'change'> & {
-  change: (patch: Parameters<SheetProps['change']>[0]) => void | Promise<boolean>
-  close: () => void; title?: string; shopper?: ReactNode; creation?: boolean; receive?: boolean
+function InventoryShopCatalog({ state, sheet, change, close, title, shopper, creation = false, receive = false, stock }: Omit<SheetProps, 'change'> & {
+  change: (patch: Parameters<SheetProps['change']>[0]) => void | boolean | Promise<boolean>
+  close: () => void; title?: string; shopper?: ReactNode; creation?: boolean; receive?: boolean; stock?: readonly string[]
 }) {
   const t = useT()
   const language = useLanguage()
@@ -51,7 +54,10 @@ function InventoryShopCatalog({ state, sheet, change, close, title, shopper, cre
   const currency = creation ? sheet.gear.balance : currentResources(sheet, state.tracking).currency
   const categoryLabels = shopCategories(t)
   const words = query.trim().split(/\s+/).filter(Boolean)
-  const items = (receive ? [...itemCatalog, ...unmeasuredRelics] : itemCatalog).filter((item) => (creation || !item.service) && (!category || category === shopCategory(item))
+  const catalog = receive ? [...itemCatalog, ...unmeasuredRelics] : itemCatalog
+  const availableItems = stock ? catalog.filter(({ id }) => stock.includes(id)) : catalog
+  const stockedCategories = stock ? new Set<string>(availableItems.map(shopCategory)) : undefined
+  const items = availableItems.filter((item) => (creation || !item.service) && (!category || category === shopCategory(item))
     && words.every((word) => contains(`${item.name} ${item.original} ${displayName(language, item)}`, word))
     && (!affordable || item.id === expanded || (item.id === 'materials' ? 1 : purchasePrice({ id: item.id, quantity: 1 }, state.rulings) ?? Infinity) <= currency))
     .sort((a, b) => displayName(language, a).localeCompare(displayName(language, b), language))
@@ -103,8 +109,10 @@ function InventoryShopCatalog({ state, sheet, change, close, title, shopper, cre
         setFeedback(null)
       }} /></label>}
       <div className="inventory-shop-filters" role="group" aria-label={receive ? t('Categorias de itens', 'Item categories') : t('Categorias da loja', 'Shop categories')}>
-        {Object.entries({ '': t('Todos', 'All'), ...categoryLabels, ...(receive && { custom: t('Personalizado', 'Custom') }) }).map(([id, label]) => <button key={id}
-          type="button" aria-pressed={id === category} onClick={() => { setCategory(id); setFeedback(null) }}>{label}</button>)}
+        {Object.entries({ '': t('Todos', 'All'), ...categoryLabels, ...(receive && { custom: t('Personalizado', 'Custom') }) })
+          .filter(([id]) => !stockedCategories || !id || stockedCategories.has(id) || id === 'custom')
+          .map(([id, label]) => <button key={id} type="button" aria-pressed={id === category}
+            onClick={() => { setCategory(id); setFeedback(null) }}>{label}</button>)}
       </div>
       {creation && <label className="check-field"><input type="checkbox" checked={affordable}
         onChange={(event) => { setAffordable(event.target.checked); setFeedback(null) }} />{t('Apenas dentro do saldo', 'Within budget only')}</label>}

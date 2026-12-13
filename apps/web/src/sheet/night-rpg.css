@@ -249,11 +249,12 @@
   .play-mark-button { --play-action-tone: var(--mech-mark); }
   .play-focus-button { --play-action-tone: var(--mech-focus); }
   .play-craft-button { --play-action-tone: var(--mech-craft); }
+  .play-magic-calculator { --play-action-tone: var(--res-mana); }
   :is(.play-imbue-button, .play-ritual-button) { --play-action-tone: var(--mech-magic); }
   .play-virtuoso-button { --play-action-tone: var(--mech-virtuoso); }
   .play-breath-button:not([data-tone]) { --play-action-tone: var(--mech-draconic); }
 }
-[data-night-rpg] .play-board :is(.play-rage-button, .play-grab-button, .play-hex-button, .play-mark-button, .play-focus-button,
+[data-night-rpg] .play-board :is(.play-magic-calculator, .play-rage-button, .play-grab-button, .play-hex-button, .play-mark-button, .play-focus-button,
   .play-craft-button, .play-imbue-button, .play-ritual-button, .play-virtuoso-button, .play-breath-button) {
   &:not([data-active='true'], :disabled) {
     color: color-mix(in srgb, var(--play-action-tone) 80%, var(--ink));

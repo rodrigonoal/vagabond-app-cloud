@@ -25,6 +25,7 @@ import { PlayDialog } from './PlayDialog'
 import { weaponOilEffect } from './FormulaText'
 import { EquipmentReference } from './EquipmentReference'
 import { InventoryEquipRepairs, InventoryItemGroups, InventoryItemRow } from './InventoryEquipControls'
+import { PlayGuideTopics } from './PlayGuideTopics'
 import { InventoryShop } from './InventoryShop'
 import { InventoryBalanceEditor } from './InventoryRecords'
 import { displayName, useLanguage, useT } from './language'
@@ -71,6 +72,7 @@ export function ManualInventory({ state, sheet, change, desktop, castItem, captu
   const t = useT()
   const language = useLanguage()
   const { gear } = sheet
+  const { capacityParts } = gear
   const craftItems = change ? availableCatalogCrafts(state, sheet) : []
   const { currency } = currentResources(sheet, state.tracking)
   const load = `${gear.occupied?.toLocaleString(language, { maximumFractionDigits: 4 }) ?? '—'}/${gear.capacity ?? '—'} ${t('espaços', 'slots')}`
@@ -115,6 +117,13 @@ export function ManualInventory({ state, sheet, change, desktop, castItem, captu
     <details className="reference manual-panel" id="equipamento-jogo">
       <summary><span>{t('Equipamento', 'Equipment')}</span>{!desktop && <small>{load}</small>}</summary>
       <div className="manual-body">
+        <p className="quiet">{t('Carga', 'Load')} · {load} · {t('Base com Força', 'Base with Might')} {gear.capacityBase ?? '—'}
+          {!!capacityParts.packMuleSlots && <> · {t('Burro de Carga', 'Pack Mule')} +{capacityParts.packMuleSlots}</>}
+          {!!capacityParts.classSlots && sheet.heroClass && <> · {displayName(language, sheet.heroClass)} +{capacityParts.classSlots}</>}
+          {!!capacityParts.ancestrySlots && sheet.ancestry && <> · {displayName(language, sheet.ancestry)} +{capacityParts.ancestrySlots}</>}
+          {!!capacityParts.backpackSlots && <> · {t('Mochila', 'Backpack')} +{capacityParts.backpackSlots}</>}
+          {!!capacityParts.carryingBonus && <> · {t('Relíquia', 'Relic')} +{capacityParts.carryingBonus}</>}</p>
+        <PlayGuideTopics label={t('Equipar, carregar e fabricar', 'Equip, carry and craft')} topics={['equipar', 'carga', 'oficio']} />
         {change && craftItems.length > 0 && <GeneralCraft state={state} sheet={sheet} change={change} items={craftItems} />}
 
         {change && state.tracking?.activePotions?.filter((id) => !gear.lines.some(({ item, quantity }) => item.id === id && quantity > 0)).map((id) =>

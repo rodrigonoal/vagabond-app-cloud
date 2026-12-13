@@ -53,10 +53,10 @@ const attributeEffects = {
     'Sets your Luck pool. Spend one Luck to gain Favor or reroll a die from an unresolved Check.'],
 } as const satisfies Record<Stat, readonly [string, string]>
 
-export function AttributeHint({ stat, name }: { stat: Stat; name: string }) {
+export function AttributeHint({ stat, name, detail }: { stat: Stat; name: string; detail?: React.ReactNode }) {
   const t = useT()
   const [pt, en] = attributeEffects[stat]
-  return <HelperText text={<MechanicalText interactive={false} text={t(pt, en)} />} interactive={false} hoverDelay={ruleHintHoverDelay}>
+  return <HelperText text={<><MechanicalText interactive={false} text={t(pt, en)} />{detail}</>} interactive={false} hoverDelay={ruleHintHoverDelay}>
     <span className="attribute-hint" tabIndex={0}>{name}</span>
   </HelperText>
 }

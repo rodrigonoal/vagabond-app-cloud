@@ -135,7 +135,7 @@ function XpEditor({ xp, close, save }: { xp: number; close: () => void; save: (v
   </PlayDialog>
 }
 
-function AdvanceEditor({ state, sheet, close, save, gate }: {
+export function AdvanceEditor({ state, sheet, close, save, gate }: {
   state: Decisions; sheet: Character; close: () => void; save: (choices: LevelChoices) => void
   gate?: { allowed: boolean; explanation: string }
 }) {

@@ -3,8 +3,8 @@ import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { itemCastingSource, storedCastingKind, updateEquipmentState } from '@vagabond/domain/relic-equipment'
 import type { ItemCastingSource, StoredCasting } from '@vagabond/domain/relic-equipment'
 import { ancestries } from '@vagabond/rulebook/people'
-import { traitTitles } from '@vagabond/rulebook/editorial-names'
-import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
+import { perkTitles, traitTitles } from '@vagabond/rulebook/editorial-names'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
@@ -28,9 +28,9 @@ import { sameFeatureValue } from '@vagabond/domain/feature-revision'
 import { initialProgress, recordProgress, resizeCreationProgress } from '@vagabond/domain/progress'
 import type { LevelChoices } from '@vagabond/domain/progress'
 import { ancestryTrainingSkills, perkById, spellById } from '@vagabond/domain/abilities'
-import { arrays, statIds } from '@vagabond/domain/choices'
+import { arrays, statIds, stats } from '@vagabond/domain/choices'
 import { statusRules } from '@vagabond/rulebook/status'
-import { currentResources, fatiguePreventsRush, modifierTotal, planSheetRecovery, reconcileSheetConditions, sheetConditionEffects, spendStudiedDie, trackConcentration } from '@vagabond/domain/sheet-tracking'
+import { currentResources, fatiguePreventsRush, modifierTotal, planSheetRecovery, reconcileSheetConditions, sheetConditionEffects, spendStudiedDie, tapResourcePatch, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { hasActiveHarpyFlight } from '@vagabond/domain/concentration'
@@ -48,7 +48,7 @@ import { ExportActions } from './sheet/ExportActions'
 import { ClickOnlyHelp, HelperText } from './sheet/HelperText'
 import { ImportBackup } from './sheet/ImportBackup'
 import { focusIssue, Section, SectionJump } from './sheet/controls'
-import { LanguageContext, translate, useLanguage, useT } from './sheet/language'
+import { LanguageContext, displayName, englishStats, translate, useLanguage, useT } from './sheet/language'
 import type { Language } from './sheet/language'
 import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet/PeopleSheet'
 import type { SheetProps } from './sheet/PeopleSheet'
@@ -56,6 +56,8 @@ import { Alchemy, Magic } from './sheet/MagicSheet'
 import { castingEquipmentWarning, Combat, Gear } from './sheet/GearSheet'
 import { About } from './sheet/About'
 import { PlayerGuide } from './sheet/PlayerGuide'
+import { PlayGuideTopics } from './sheet/PlayGuideTopics'
+import { PlayCapabilityNotes } from './sheet/PlayCapabilityNotes'
 import { RulesReference } from './sheet/RulesReference'
 import { catalogForPage, gmLibraryHref, gmLibraryRoute, referenceLabels, referencePages } from './sheet/reference-routes'
 import { CharacterHeader } from './sheet/CharacterHeader'
@@ -492,12 +494,33 @@ function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetPro
     { name: t('Viagem', 'Travel'), scale: 'shift', value: travel, unit: t('por jornada', 'per shift') },
   ]
   return <>
-    {part !== 'saves' && <Section id={play ? 'velocidades-jogo' : 'velocidades'} title={t('Velocidades', 'Speeds')}>
+    {part !== 'saves' && <Section id={play ? 'velocidades-jogo' : 'velocidades'} title={t('Velocidades', 'Speeds')}
+      lead={play && <PlayGuideTopics label={t('Explorar e viajar', 'Explore and travel')} topics={['investigar', 'viajar', 'atividades']} sections={{
+        investigar: { title: t('Exploração', 'Exploration') },
+        viajar: { title: t('Viagem', 'Travel') },
+        atividades: { title: t('Coleta e caça', 'Foraging and hunting'), rules: [t('Coletar', 'Forage'), t('Caçar', 'Hunt'), t('Outras atividades', 'Other activities')] },
+      }} />}>
       {shape ? <PlayBeastSpeeds shape={shape} tracking={tracking} blocked={blocked} /> : <dl className="speed-grid" data-extra-modes={alternateModes.length > 0 || undefined}>
         {movement.map(({ name, scale, value, unit, squares }) => {
           const ScaleIcon = speedIcons[scale]
           return <div key={name} data-scale={scale}>
-          <dt><ScaleIcon className="speed-icon" size={14} aria-hidden="true" />{name}</dt><dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
+          <dt><ScaleIcon className="speed-icon" size={14} aria-hidden="true" />{play ? <HelperText toggle text={<>
+            <p>{value} · {unit}</p>
+            <p>{t('Velocidade base', 'Base Speed')} · {distance(sheet.speedBase)}</p>
+            {scale !== 'scene' && (sheet.speedBonus !== 0 || trackedSpeed !== sheet.speed) && <ul className="play-context-notes">
+              {!!sheet.speedParts.ancestry && sheet.ancestry && <li>{displayName(language, sheet.ancestry)} · +{distance(sheet.speedParts.ancestry)}</li>}
+              {!!sheet.speedParts.class && sheet.heroClass && <li>{displayName(language, sheet.heroClass)} · +{distance(sheet.speedParts.class)}</li>}
+              {!!sheet.speedParts.relic && <li>{t('Relíquia', 'Relic')} · +{distance(sheet.speedParts.relic)}</li>}
+              {!!sheet.speedParts.skirmisher && <li>{t(perkTitles.skirmisher, 'Skirmisher')} · +{distance(sheet.speedParts.skirmisher)}</li>}
+              {!!sheet.speedParts.treadsLightly && <li>{t(perkTitles['treads-lightly'], 'Treads Lightly')} · +{distance(sheet.speedParts.treadsLightly)}</li>}
+              {trackedSpeed !== sheet.speed && <li>{t('Velocidade da ficha → com efeitos', 'Sheet Speed → with effects')} · {distance(sheet.speed)} → {distance(trackedSpeed)}</li>}
+            </ul>}
+            {blocked && <p>{t('O estado atual impede mover.', 'The current state prevents movement.')}</p>}
+            {scale === 'turn' && <p>{t('Saltar usa metade da Velocidade. Correr concede um Movimento extra se permitido.',
+              'Jump uses half Speed. Rush grants an extra Move when allowed.')}</p>}
+            <PlayCapabilityNotes sheet={sheet} surface="movement" />
+          </>}><button type="button" className="play-metric-help">{name}</button></HelperText> : name}</dt>
+          <dd><strong>{value}</strong><small>{unit}</small>{squares && <small>{squares}</small>}</dd>
         </div>
         })}
       </dl>}
@@ -528,10 +551,21 @@ function SaveCards({ saves, showModifiers = true, failReflex }: {
 }) {
   const t = useT()
   const descriptionId = useId()
-  return <div className="save-grid">{saves.map(({ id, name, difficulty, penalty, text, modifiers }) => {
+  return <div className="save-grid">{saves.map(({ id, name, difficulty, penalty, text, modifiers, base, attributes }) => {
     const englishName = { endure: 'Endure', reflex: 'Reflex', will: 'Will' }[id] ?? name
+    const specialRoll = modifiers.find((modifier) => modifier.startsWith('Role dois d20'))
+    const failed = id === 'reflex' && failReflex
     const help = <>
+      {!showModifiers && failed && <p><strong>{t('Falha automática.', 'Automatic failure.')}</strong></p>}
+      {!showModifiers && !failed && specialRoll && <p><strong>{t(specialRoll, saveModifierInEnglish(specialRoll))}</strong></p>}
       <p>{t(text, id === 'endure' ? 'Withstand poisons, extreme temperatures and other physical harm.' : id === 'reflex' ? 'Evade attacks, explosions and sudden traps.' : 'Resist charms, terror and mental control.')}</p>
+      {!showModifiers && base !== null && <p>{t('Dificuldade base', 'Base difficulty')} · {base}
+        {difficulty !== base && ` → ${difficulty}`}{' · '}{attributes.map((attribute) => {
+          const key = statIds.find((stat) => stats[stat] === attribute)
+          return key ? t(attribute, englishStats[key]) : attribute
+        }).join(' + ')}</p>}
+      {!showModifiers && modifiers.filter((modifier) => modifier !== specialRoll).map((modifier) =>
+        <p key={modifier}>{t(modifier, saveModifierInEnglish(modifier))}</p>)}
       {showModifiers && penalty > 0 && <p>{t('Penalidade da armadura', 'Armor penalty')} +{penalty}</p>}
       {showModifiers && modifiers.map((modifier) => <p key={modifier}>{t(modifier, saveModifierInEnglish(modifier))}</p>)}
     </>
@@ -566,9 +600,28 @@ const playTitleIds: Record<PlayPanelId, string> = {
   'wild-shape': 'forma-selvagem-jogo', focus: 'concentracao-jogo', virtuoso: 'virtuoso-jogo',
 }
 
+function PlaySectionNavigation({ links }: { links: [string, string][] }) {
+  const t = useT()
+  const nav = useRef<HTMLElement>(null)
+  const [extraLinks, setExtraLinks] = useState<[string, string][]>([])
+  useLayoutEffect(() => {
+    const board = nav.current?.parentElement
+    const next = (['focus', 'wild-shape', 'creatures', 'hunter-mark', 'hex', 'virtuoso'] as const).flatMap((key) => {
+      const id = playTitleIds[key]
+      const title = board?.querySelector('#' + id + ' > .section-heading h2')?.textContent?.trim()
+      return title ? [[id, title] as [string, string]] : []
+    })
+    setExtraLinks((previous) => previous.length === next.length && previous.every(([id, title], index) =>
+      id === next[index][0] && title === next[index][1]) ? previous : next)
+  })
+  return <nav ref={nav} className="play-section-navigation" aria-label={t('Seções da ficha', 'Sheet sections')}>
+    <SectionJump label={t('Ir para seção', 'Jump to section')} links={[...links, ...extraLinks]} updateLocation={false} />
+  </nav>
+}
+
 function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, captureItem, calculatorBlocker, enableTransfiguration, stacked, confirmResourceSteps, showLuckRest }: Omit<SheetProps, 'change'> & {
   castItem?: (source: ItemCastingSource) => void; captureItem?: (target: ItemCastingSource['target']) => void
-  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: (spellId?: string, self?: boolean, activation?: 'glyph' | 'imbue' | 'snareroot') => void; calculatorBlocker?: string; enableTransfiguration?: boolean
+  hasMagic: boolean; change?: SheetProps['change']; openCalculator?: (spellId?: string, activation?: 'glyph' | 'imbue' | 'snareroot') => void; calculatorBlocker?: string; enableTransfiguration?: boolean
   stacked?: boolean; confirmResourceSteps?: boolean; showLuckRest?: boolean
 }) {
   const t = useT()
@@ -635,10 +688,13 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, c
   } = {}) => {
     const imbueAction = !stacked && change && <PlayImbuedWeapon sheet={sheet} tracking={state.tracking}
       castingBlocker={calculatorBlocker} cannotCast={incapacitated || effects.active.has('berserk')}
-      onActivate={openCalculator && ((id) => openCalculator(id, false, 'imbue'))}
+      onActivate={openCalculator && ((id) => openCalculator(id, 'imbue'))}
       onChange={(tracking) => change({ tracking })} />
     const magic = hasMagic && <PlayMagic sheet={sheet} castMax={trackedStatistics(sheet, state.tracking).castMax}
       openCalculator={openCalculator} calculatorBlocker={calculatorBlocker} imbueAction={imbueAction} hexAction={hexAction}
+      heldEquipment={change && { state, change }} conditionHelp={incapacitated
+        ? t('Incapacitado: não pode agir nem conjurar.', 'Incapacitated: cannot act or cast.')
+        : effects.active.has('berserk') ? t('Em Fúria: não pode conjurar.', 'Berserk: cannot cast.') : undefined}
       tracking={state.tracking} onTrackingChange={change && ((tracking) => change({ tracking }))} />
     const traits = <PlayTraits state={state} sheet={sheet} change={stacked ? undefined : change} shape={shape} hasRestReminder={hasRestReminder}
       action={(focusAction || markAction || !stacked && change) && <>{focusAction}{markAction}{!stacked && change && <PlayRituals {...props} change={change}
@@ -648,17 +704,15 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, c
     const virtuoso = !stacked && change && <PlayVirtuoso {...props} change={change} />
     const sections = {
       ...baseSections, hex, 'hunter-mark': mark, 'wild-shape': wildShape, focus, virtuoso,
-      spells: !desktop && !stacked && change && hasSpellStack ? <div className="play-spell-stack">
-        {hex}{wildShape}{focus}{magic}
+      spells: !desktop && !stacked && change && (hasSpellStack || wildShape) ? <div className="play-spell-stack">
+        {hex}{wildShape}{hasSpellStack && focus}{magic}
       </div> : magic,
       traits: !desktop && !stacked && change ? <div className="play-trait-stack">
         {!hasSpellStack && focus}{virtuoso}{mark}{traits}
       </div> : traits,
     }
     return <div className="play-board" data-magic={hasMagic} data-layout={layout}>
-      {layout === 'mobile' && change && <nav className="play-section-navigation" aria-label={t('Seções da ficha', 'Sheet sections')}>
-        <SectionJump label={t('Ir para seção', 'Jump to section')} links={sectionLinks} updateLocation={false} />
-      </nav>}
+      {layout === 'mobile' && change && <PlaySectionNavigation links={sectionLinks} />}
       {layout === 'solo' && <div className="solo-sheet-resources">{resources}</div>}
       {layout === 'wide' || layout === 'compact' ? <PlayDesktopGrid key={layout} panels={sections} titleIds={playTitleIds}
         columns={savedColumns ?? defaultColumns} onChange={change ? saveColumns : undefined}
@@ -679,7 +733,7 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, c
     return renderBoard({ focusAction, focus })
   }
   return <ClickOnlyHelp>{!stacked && change ? <><PlayConcentration {...props} change={change} blocker={effects.focusBlocker}
-    request={focusRequest} onActivate={openCalculator && ((id, delivery) => openCalculator(id, false, delivery))} onOpen={setFocusRequest} onClose={() => setFocusRequest(undefined)}>
+    request={focusRequest} onActivate={openCalculator} onOpen={setFocusRequest} onClose={() => setFocusRequest(undefined)}>
     {renderActions}
   </PlayConcentration>
     {registeringCompanion && <PlayCreatureRegistration {...props} change={change} origin="companion"
@@ -775,7 +829,7 @@ export default function App() {
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const [equipmentCast, setEquipmentCast] = useState<ItemCastingSource['target'] & { index?: number }>()
   const [captureTarget, setCaptureTarget] = useState<ItemCastingSource['target']>()
-  const [calculatorRequest, setCalculatorRequest] = useState<{ spellId: string; self?: boolean; activation?: 'glyph' | 'imbue' | 'snareroot' }>()
+  const [calculatorRequest, setCalculatorRequest] = useState<{ spellId: string; activation?: 'glyph' | 'imbue' | 'snareroot' }>()
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
   const compactViewport = useMediaQuery(gmCompactQuery)
   const navWidth = gm ? (gmView || heroesVisible ? 74 : 66) : cloudAccount || deskAccess ? 57 : 50
@@ -914,11 +968,11 @@ export default function App() {
     enterPlay()
   }
   const hasMagic = sheet.spells.length > 0 || (sheet.heroClass?.id === 'wizard' && sheet.level >= 10)
-  const openCalculator = (spellId?: string, self?: boolean, activation?: 'glyph' | 'imbue' | 'snareroot') => {
+  const openCalculator = (spellId?: string, activation?: 'glyph' | 'imbue' | 'snareroot') => {
     if (calculatorBlocker && !activation) return
     setEquipmentCast(undefined)
     setCaptureTarget(undefined)
-    setCalculatorRequest(spellId ? { spellId, self, activation } : undefined)
+    setCalculatorRequest(spellId ? { spellId, activation } : undefined)
     setCalculatorOpen(true)
   }
   const showCloudHero = useCallback((hero: CloudHero, value: Decisions, editingBaseline?: Decisions) => {
@@ -1266,9 +1320,7 @@ export default function App() {
                   ...(raised && { creatures: recordRaisedGroup(tracking?.creatures, raised) }),
                   ...(beasts && { creatures: recordRaisedGroup(tracking?.creatures, beasts, 'beasts') }),
                   ...(cost?.mana && current.mana != null && { mana: current.mana - cost.mana }),
-                  ...(cost?.hp && current.hp != null && {
-                    hp: current.hp - cost.hp, castingHpSpent: (state.tracking?.castingHpSpent ?? 0) + cost.hp,
-                  }),
+                  ...(cost?.hp && current.hp != null && tapResourcePatch(current.hp, state.tracking, cost.hp)),
                 } })
                 setCalculatorOpen(false)
               } : undefined}

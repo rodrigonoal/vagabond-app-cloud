@@ -6,6 +6,7 @@ import { planRelicBond } from '@vagabond/domain/sheet-inventory'
 import { relicBondLimit } from '@vagabond/domain/sheet-tracking'
 import { displayName, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
+import { PlayDialog } from './PlayDialog'
 
 type Line = SheetProps['sheet']['gear']['inventoryLines'][number]
 
@@ -55,7 +56,28 @@ export function InventoryEquipRepairs({ state, sheet, change }: SheetProps) {
   </>
 }
 
-function InventoryEquipControls({ state, sheet, change, line }: SheetProps & { line: Line }) {
+export function PlayHandEquipment({ state, sheet, change, close, reason }: SheetProps & { close: () => void; reason?: string }) {
+  const t = useT()
+  const language = useLanguage()
+  const { gear } = sheet
+  const loadout = handLoadout(state, gear)
+  const lines = gear.inventoryLines.filter(({ key, carried }) => carried > 0 &&
+    (handChoices(gear, emptyHands, 'left', key).length > 0 || handIds.some((hand) => handItemMatches(gear, loadout[hand], key))))
+  return <PlayDialog title={t('Equipamento em mãos', 'Held equipment')} open onClose={close}>
+    {reason && <p className="warning">{reason}</p>}
+    <p>{t('Trocar as armas equipadas usa uma Ação ou abre mão do Movimento.',
+      'Swap equipped weapons by using an Action or skipping your Move.')}</p>
+    <ul className="play-hand-equipment">{lines.map((line) => <li key={line.key}>
+      <span>{displayName(language, line.item)}{line.metal && ' · ' + displayName(language, line.metal)}</span>
+      <InventoryEquipControls {...{ state, sheet, change, line }} handsOnly />
+    </li>)}</ul>
+    {gear.hands > 0 && <button className="text-button" type="button" onClick={() => change(equipInHand(emptyHands, 'left'))}>
+      {t('Liberar as duas mãos', 'Free both hands')}
+    </button>}
+  </PlayDialog>
+}
+
+function InventoryEquipControls({ state, sheet, change, line, handsOnly }: SheetProps & { line: Line; handsOnly?: boolean }) {
   const t = useT()
   const language = useLanguage()
   const { gear } = sheet
@@ -70,7 +92,7 @@ function InventoryEquipControls({ state, sheet, change, line }: SheetProps & { l
   const canEquip = !worn && carried > 0 && (handChoices(gear, emptyHands, 'left', key).length > 0
     || handIds.some((hand) => handItemMatches(gear, loadout[hand], key)))
   const bound = new Set(line.relic?.bound ? [1] : gear.boundRelics.filter(({ item }) => item === key).map(({ copy }) => copy))
-  const bondCopies = item.relic && line.quantity > 0
+  const bondCopies = !handsOnly && item.relic && line.quantity > 0
     ? new Set([...Array.from({ length: Math.min(Math.max(1, carried), relicBondLimit) }, (_, index) => index + 1), ...bound])
     : undefined
   if (!worn && !canEquip && !bondCopies) return null
@@ -89,7 +111,7 @@ function InventoryEquipControls({ state, sheet, change, line }: SheetProps & { l
         {copyLabel && <span aria-hidden="true">{copy}</span>}
       </button>
     })}
-    {worn && <label className="inventory-equip-check" title={label}>
+    {!handsOnly && worn && <label className="inventory-equip-check" title={label}>
       <input type="checkbox" aria-label={label} checked={worn.active} onChange={(event) => change({
         [worn.field]: event.target.checked ? key : worn.field === 'clothing' ? noWornClothing : '',
       })} />

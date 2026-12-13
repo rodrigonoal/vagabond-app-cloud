@@ -17,8 +17,8 @@ async function openSheet(page: Page, choices: Decisions, theme = 'light') {
 const tracking = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking)
 
 async function calculator(page: Page, spell: string, delivery = 'touch') {
-  await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+  await page.locator('#magia-jogo').getByRole('button', { name: 'Conjurar', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Conjurar', exact: true })
   await dialog.locator('[data-spell-id=' + spell + ']').click()
   await dialog.locator('[data-delivery-id=' + delivery + ']').click()
   return dialog
@@ -82,7 +82,7 @@ test('Glifo desconta Mana no preparo real e consome o glifo somente ao confirmar
   await expect.poll(async () => (await tracking(page)).mana).toBe(2)
   const trigger = page.getByRole('button', { name: /^Acionar Combustão$/ })
   await trigger.click()
-  dialog = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+  dialog = page.getByRole('dialog', { name: 'Conjurar', exact: true })
   await expect(dialog.getByRole('status')).toContainText('0 Mana')
   await resolve(page, 'Acionar')
   await confirm(page)
@@ -152,7 +152,7 @@ test('Armadilha de Raízes preserva a Concentração e pode ser encerrada antes 
   const end = page.getByRole('button', { name: 'Encerrar Armadilha de Raízes' })
   await expect(end).toBeVisible()
   await page.getByRole('button', { name: 'Acionar Armadilha de Raízes' }).click()
-  dialog = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+  dialog = page.getByRole('dialog', { name: 'Conjurar', exact: true })
   await expect(dialog.getByRole('button', { name: 'Acionar', exact: true })).toBeEnabled()
   await dialog.getByRole('button', { name: 'Fechar' }).click()
   await end.click()
@@ -267,8 +267,8 @@ test('Life-Giver applies only to the eligible English-language casting review', 
   }
   await useEnglish()
   const reviewForLife = async () => {
-    await page.getByRole('button', { name: 'Open spell calculator' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Spell Calculator' })
+    await page.locator('#magia-jogo').getByRole('button', { name: 'Cast', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Cast', exact: true })
     await dialog.getByRole('searchbox', { name: 'Search spells' }).fill('Life')
     await dialog.locator('[data-spell-id=life]').click()
     await dialog.locator('[data-delivery-id=touch]').click()

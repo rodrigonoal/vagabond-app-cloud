@@ -11,7 +11,10 @@ import { PlayDialog } from './PlayDialog'
 import { displayName, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 
-export function GeneralCraft({ state, sheet, change, items }: SheetProps & { items: GearItem[] }) {
+export function GeneralCraft({ state, sheet, change, items, schedule }: Omit<SheetProps, 'change'> & {
+  change: SheetProps['change']; items: GearItem[]
+  schedule?: (patch: Partial<SheetProps['state']>, shifts: number) => boolean
+}) {
   const t = useT()
   const language = useLanguage()
   const [open, setOpen] = useState(false)
@@ -21,6 +24,7 @@ export function GeneralCraft({ state, sheet, change, items }: SheetProps & { ite
   const [facilities, setFacilities] = useState(false)
   const [prerequisites, setPrerequisites] = useState(false)
   const [mana, setMana] = useState(0)
+  const [saveError, setSaveError] = useState(false)
   const recorded = useRef(false)
   const carried = carriedCraftMaterials(sheet)
   const selected = items.find((item) => item.id === id)
@@ -31,18 +35,26 @@ export function GeneralCraft({ state, sheet, change, items }: SheetProps & { ite
   const choice = { id, quantity, metal: metal || undefined }
   const requirements = selected && craftRequirements(state, sheet, choice)
   const materialCost = requirements && requirements.materials - Math.max(0, Math.min(Math.trunc(mana), requirements.maxContribution)) * craftManaValue
-  const plan = open && selected ? planCraft(state, sheet, { choice, facilities, prerequisites, mana }) : undefined
+  const plan = open && selected ? planCraft(state, sheet, { choice, facilities: !!schedule || facilities, prerequisites, mana }) : undefined
+  const shifts = requirements?.shifts
+  const ready = !!plan?.patch && (!schedule || !!shifts && !requirements?.relic)
   return <>
     <button className="inventory-shop-trigger" type="button" aria-haspopup="dialog" onClick={() => {
-      recorded.current = false; setFacilities(false); setPrerequisites(false); setOpen(true)
+      recorded.current = false; setFacilities(false); setPrerequisites(false); setSaveError(false); setOpen(true)
     }}><Hammer size={16} aria-hidden="true" />{t('Fabricar', 'Craft')}</button>
     {open && <PlayDialog open title={t('Fabricar equipamento', 'Craft equipment')} onClose={() => setOpen(false)}
-      footer={<Button variant="contained" disabled={!plan?.patch} onClick={() => {
-        if (!plan?.patch || recorded.current) return
+      footer={<Button variant="contained" disabled={!ready} onClick={() => {
+        if (!ready || !plan?.patch || recorded.current) return
         recorded.current = true
-        change(plan.patch)
+        if (schedule && shifts) {
+          if (!schedule(plan.patch, shifts)) {
+            recorded.current = false
+            setSaveError(true)
+            return
+          }
+        } else change(plan.patch)
         setOpen(false)
-      }}>{t('Registrar fabricação concluída', 'Record completed craft')}</Button>}>
+      }}>{schedule ? t('Fabricar', 'Craft') : t('Registrar fabricação concluída', 'Record completed craft')}</Button>}>
       <p className="quiet">{t('Materiais na carga', 'Carried materials')} · <strong>{money(carried, language === 'en')}</strong></p>
       <ChoiceField label={t('Item', 'Item')}>
         <Selection searchable value={selected?.id ?? ''} onChange={(value) => { setId(value); setMana(0); setMetal(''); setPrerequisites(false) }}>
@@ -61,12 +73,13 @@ export function GeneralCraft({ state, sheet, change, items }: SheetProps & { ite
           {requirements.shifts != null && <> · {requirements.shifts} {t('Jornada(s)', 'Shift(s)')}{requirements.relic && t(' de referência', ' as a reference')}</>}</p>
         {requirements.maxContribution > 0 && <label className="field">{t('Mana de Artesão Arcano', 'Arcane Artisan Mana')}<input type="number" min={0}
           max={requirements.maxContribution} value={mana} onChange={(event) => setMana(event.target.valueAsNumber || 0)} /></label>}
-        <label className="check-field"><input type="checkbox" checked={facilities} onChange={(event) => setFacilities(event.target.checked)} />
-          {t('Usei as ferramentas ou a oficina apropriadas', 'I used the appropriate tools or workspace')}</label>
+        {!schedule && <label className="check-field"><input type="checkbox" checked={facilities} onChange={(event) => setFacilities(event.target.checked)} />
+          {t('Usei as ferramentas ou a oficina apropriadas', 'I used the appropriate tools or workspace')}</label>}
         {requirements.relic && <label className="check-field"><input type="checkbox" checked={prerequisites} onChange={(event) => setPrerequisites(event.target.checked)} />
           {t('Cumpri o tempo e os requisitos especiais acordados', 'I met the agreed time and special requirements')}</label>}
         {materialCost !== undefined && materialCost > carried && <p className="warning" role="status">{t('Materiais insuficientes na carga.', 'Not enough carried materials.')}</p>}
       </>}
+      {saveError && <p className="warning" role="alert">{t('A fabricação não foi salva.', 'The craft was not saved.')}</p>}
     </PlayDialog>}
   </>
 }

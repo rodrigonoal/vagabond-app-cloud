@@ -17,6 +17,7 @@ export function About({ title }: { title: string }) {
       <p className="about-app">{t(
         'O Vagabond Codex é uma ficha de personagem e referência independentes, feitas por fãs, para o RPG Vagabond. Não é um produto oficial nem é afiliado ao autor ou à editora do jogo.',
         'Vagabond Codex is an independent, fan-made character sheet and reference for the Vagabond RPG. It is not an official product and is not affiliated with the game’s author or publisher.')}</p>
+      <p><a href="./liga-ruinosa/index.html">{t('Preparar um grupo para a Liga Ruinosa', 'Prepare a party for Ruinous League')}</a></p>
       <p>{t('Vagabond é um RPG de mesa de fantasia pulp criado por', 'Vagabond is a pulp fantasy tabletop RPG by')}{' '}
         <strong>Taron “Indestructoboy” Pounds</strong>.{' '}
         {t('Inspirado em histórias de espada e feitiçaria, o jogo traz combates rápidos, vilões megalomaníacos e masmorras cheias de surpresas e tesouros. As regras básicas são fáceis de aprender, e há espaço para criar um herói que jogue do seu jeito.',

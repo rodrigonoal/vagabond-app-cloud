@@ -9,7 +9,11 @@ import type { BackupFailure, ImportedCharacter } from '@vagabond/domain/backup'
 import { useLanguage, useT } from './language'
 import { PlayDialog } from './PlayDialog'
 
-export function ImportBackup({ replace, onImport }: { replace: boolean; onImport: (backup: ImportedCharacter) => boolean }) {
+export function ImportBackup({ replace, onImport, validate }: {
+  replace: boolean
+  onImport: (backup: ImportedCharacter) => boolean
+  validate?: (backup: ImportedCharacter) => string | undefined
+}) {
   const t = useT()
   const english = useLanguage() === 'en'
   const [open, setOpen] = useState(false)
@@ -30,6 +34,7 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
     storage: t('O navegador não conseguiu salvar a nova ficha. Libere o armazenamento local e tente de novo.', 'The browser could not save the new sheet. Enable local storage and try again.'),
   }
   const title = t('Importar ficha', 'Import sheet')
+  const validation = selected ? validate?.(selected) : undefined
   const changeFile = async (file: File | undefined) => {
     const active = ++request.current
     setFilename(file?.name ?? '')
@@ -63,7 +68,7 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
     setError(undefined)
   }
   const confirm = () => {
-    if (!selected) return
+    if (!selected || validation) return
     if (onImport(selected)) close()
     else setError('storage')
   }
@@ -74,7 +79,7 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
       startIcon={<Upload size={17} aria-hidden="true" />}>{title}</Button>
     <PlayDialog title={title} open={open} onClose={close} className="sheet-import-dialog" footer={<>
       <Button onClick={close}>{t('Cancelar', 'Cancel')}</Button>
-      <Button variant="contained" disabled={!selected || loading} onClick={confirm}>
+      <Button variant="contained" disabled={!selected || loading || !!validation} onClick={confirm}>
         {replace ? t('Substituir ficha', 'Replace sheet') : t('Confirmar importação', 'Confirm import')}
       </Button>
     </>}>
@@ -91,6 +96,7 @@ export function ImportBackup({ replace, onImport }: { replace: boolean; onImport
         </div>
         {loading && <p role="status">{t('Lendo a ficha…', 'Reading the sheet…')}</p>}
         {error && <Alert severity="error">{errors[error]}</Alert>}
+        {validation && <Alert severity="warning">{validation}</Alert>}
         {selected?.retiredHomebrew && <Alert severity="info">
           {t('As escolhas personalizadas retiradas do catálogo foram limpas nesta cópia.',
             'Retired custom choices were cleared from this copy.')}

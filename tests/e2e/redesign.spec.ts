@@ -90,8 +90,9 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 	await attackDetails.press('Enter');
 	await expect(attackDetails).toHaveAttribute('aria-expanded', 'true');
 	const propertyRules = dagger.locator('.play-attack-details');
+	await expect(propertyRules.getByText('Como resolver', { exact: true })).toHaveCount(0);
 	await expect(propertyRules.getByText(/arremessar a arma/i)).toBeVisible();
-	await expect(propertyRules.getByText(/crítico/i)).toBeVisible();
+	await expect(propertyRules.getByText(/^Afiada.*crítico/i)).toBeVisible();
 	await attackDetails.press('Enter');
 	await expect(propertyRules).toBeHidden();
 	await expect(page.getByText('Regras dos ataques', { exact: true })).toHaveCount(0);

@@ -485,6 +485,10 @@ export function currentResources(sheet: Pick<Character, 'hp' | 'mana' | 'luck' |
 
 export const fatiguePreventsRush = (fatigue = 0, ignoresFatigue = false) => fatigue >= 3 && !ignoresFatigue
 
+export function tapResourcePatch(currentHp: number, tracking: SheetTracking | undefined, cost: number) {
+  return { hp: currentHp - cost, castingHpSpent: (tracking?.castingHpSpent ?? 0) + cost }
+}
+
 export function luckAfterRest(sheet: Pick<Character, 'luck' | 'ancestry' | 'heroClass' | 'level'>) {
   if (sheet.luck === null) return null
   const extra = sheet.heroClass?.id === 'rogue' ? Math.floor(sheet.level / 4)

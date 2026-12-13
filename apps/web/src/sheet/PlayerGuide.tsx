@@ -14,9 +14,13 @@ import { useLanguage, useT } from './language'
 import { HelperText } from './HelperText'
 import { GuideStart } from './GuideStart'
 import { GuideChapterHeading, GuideChapterIcon, GuideRuleText, guideChapterStyle } from './GuidePresentation'
+const taskSynonyms: Record<string, string> = {
+  atividades: 'forragear forrageio forage hunting downtime',
+  pericias: 'interrogar interrogate',
+}
 const guideSearch = (catalog: typeof playerGuide, english: boolean) => new Map(catalog.flatMap(({ title, topics }) => topics.map((topic) => {
   const headings = topic.paragraphs.flatMap((paragraph) => typeof paragraph === 'string' ? [] : [paragraph.heading])
-  return [topic.id, distanceText([title, topic.title, topic.keywords, ...headings, ...topic.text].join(' '), english)]
+  return [topic.id, distanceText([title, topic.title, topic.keywords, taskSynonyms[topic.id], ...headings, ...topic.text].join(' '), english)]
 })))
 let searchIndex: { pt: ReturnType<typeof guideSearch>; en: ReturnType<typeof guideSearch> } | undefined
 

@@ -235,8 +235,8 @@ for (const { width, height, touch } of layouts) {
       await expectContrast(page.locator('#magia-jogo details[open] .mechanics').first())
       await capture(page, info, 'feitico-expandido')
 
-      await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-      const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
+      await page.locator('#magia-jogo').getByRole('button', { name: 'Conjurar', exact: true }).click()
+      const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
       await calculator.locator('[data-spell-id=freeze]').click()
       await calculator.locator('[data-delivery-id=line]').click()
       await expect(calculator.getByText('12 m × 2 m × 4 m', { exact: true })).toBeVisible()

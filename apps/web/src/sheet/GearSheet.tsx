@@ -33,7 +33,7 @@ import { englishSource } from './PeopleSheet'
 import type { SheetProps } from './PeopleSheet'
 import { EquipmentReference as ItemText } from './EquipmentReference'
 import { InventoryShop } from './InventoryShop'
-import { InventoryEquipRepairs, InventoryItemGroups, InventoryItemRow } from './InventoryEquipControls'
+import { InventoryEquipRepairs, InventoryItemGroups, InventoryItemRow, PlayHandEquipment } from './InventoryEquipControls'
 import { MechanicalText } from './MechanicalText'
 import { CardDeck, packIdentityMarker, usePackMarkers, weaponArchetype } from './PackIndicators'
 import { damageTypes, RuleMarkers } from './RuleMarker'
@@ -250,6 +250,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const t = useT()
   const [usingItem, setUsingItem] = useState<string>()
   const [manageAttacks, setManageAttacks] = useState(false)
+  const [changeHands, setChangeHands] = useState(false)
   const hidden = new Set(onHiddenAttacksChange ? hiddenAttacks : [])
   const visible = (id: string) => !hidden.has(id)
   const detailsPrefix = useId()
@@ -355,11 +356,14 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   ]
   const hiddenCount = managedAttacks.filter(({ id }) => hidden.has(id)).length
   const manageLabel = t('Gerenciar ataques', 'Manage attacks')
-  const ownLead = play && onHiddenAttacksChange && managedAttacks.length > 0
-    ? <span className="play-heading-actions"><span className="play-attack-load">{load}</span>
-      <button type="button" className="icon-action" aria-haspopup="dialog" aria-label={manageLabel} title={manageLabel}
+  const ownLead = play
+    ? <span className="play-heading-actions">{onEquipmentChange
+      ? <button type="button" className="text-button play-attack-load" aria-haspopup="dialog"
+        aria-label={t('Trocar equipamento em mãos', 'Switch held equipment')} onClick={() => setChangeHands(true)}>{load}</button>
+      : <span className="play-attack-load">{load}</span>}
+      {onHiddenAttacksChange && managedAttacks.length > 0 && <button type="button" className="icon-action" aria-haspopup="dialog" aria-label={manageLabel} title={manageLabel}
         onClick={() => setManageAttacks(true)}>{hiddenCount ? <><EyeOff size={16} aria-hidden="true" /> <small>{hiddenCount}</small></>
-          : <Eye size={16} aria-hidden="true" />}</button>
+          : <Eye size={16} aria-hidden="true" />}</button>}
     </span> : load
   const updateDeadeye = (delta: number) => {
     if (gear.deadeye === undefined) return
@@ -627,6 +631,8 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   </>
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')}
     lead={shape ? displayName(language, shape) : ownLead} active={raging}>
+    {changeHands && onEquipmentChange && <PlayHandEquipment state={state} sheet={sheet} change={onEquipmentChange}
+      close={() => setChangeHands(false)} />}
     {conditions?.has('incapacitated') ? <p className="quiet play-attack-tags">
       {t('Incapacitado: não pode atacar nem agir.', 'Incapacitated: cannot attack or use Actions.')}</p> : <>
       {(conditions?.has('vulnerable') || conditions?.has('confused')) && <p className="quiet play-attack-tags">

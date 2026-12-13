@@ -1,8 +1,8 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
-import { Ban, BicepsFlexed, BookOpen, Brain, Calculator, CircleX, Coins, Eye, EyeOff, FlaskConical, PawPrint } from 'lucide-react'
+import { Ban, BicepsFlexed, BookOpen, Brain, CircleHelp, CircleX, Coins, Eye, EyeOff, FlaskConical, PawPrint, Sparkles } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { traitText } from '@vagabond/rulebook/draconic'
@@ -15,12 +15,12 @@ import { beingTypes, coin, money, skills, stats } from '@vagabond/domain/choices
 import type { Skill } from '@vagabond/domain/choices'
 import { carriedCraftMaterials } from '@vagabond/domain/crafting'
 import { emptyHands, equipInHand } from '@vagabond/domain/gear-actions'
-import { creaturePerks, raiseSpell } from '@vagabond/domain/play-creatures'
+import { creaturePerks } from '@vagabond/domain/play-creatures'
 import { craftManaValue, formulaMaterialCost, hasAlchemyTools, planTransfiguration } from '@vagabond/domain/sheet-inventory'
 import { currentResources, endTemporarySpells, spendStudiedDie } from '@vagabond/domain/sheet-tracking'
 import type { SheetConditionId, SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { MerchantTransmutation } from './MerchantTransmutation'
-import { Section, SelectField, TextBlocks } from './controls'
+import { focusIssue, Section, SelectField, TextBlocks } from './controls'
 import { HelperText } from './HelperText'
 import { MechanicalText } from './MechanicalText'
 import { FormulaText, FormulaTitle } from './FormulaText'
@@ -32,7 +32,6 @@ import { usePlayPanelGrip } from './PlayDesktopGrid'
 import { PlayDragonBreathButton } from './PlayAttackAbilities'
 import { PlayRageButton } from './PlayRage'
 import { PlayBeastRules } from './PlayWildShape'
-import { selfCastSpells } from './spell-targets'
 import { SpellPicker } from './SpellPicker'
 import { SpellText } from './SpellText'
 import { SpellTitle } from './SpellIndicators'
@@ -44,6 +43,8 @@ import { AttributeHint, ruleHintHoverDelay, SkillLabel, skillHelpText } from './
 import { playTalentVisibility } from './perk-play-visibility'
 import type { PlayTalentVisibility } from './perk-play-visibility'
 import { perkAcquisition, perkSourceText } from './perk-text'
+import { PlayHandEquipment } from './InventoryEquipControls'
+import { PlayCapabilityNotes } from './PlayCapabilityNotes'
 
 const perkCreatureUse = { conjurer: 'summon', familiar: 'familiar', 'animal-companion': 'companion' } as const
 
@@ -56,20 +57,26 @@ export function PlaySkills({ sheet, desktop, conditions }: { sheet: Character; d
   const list = <ul className="play-skill-list" style={{ '--skill-column-rows': Math.ceil(sortedSkills.length / 2) } as CSSProperties}>
     {sortedSkills.map((skill) => <li key={skill.id}>
       <HelperText toggle interactive={false} hoverDelay={ruleHintHoverDelay} text={<>
+        {conditions.has('incapacitated') && (skill.stat === 'might' || skill.stat === 'dexterity') && <p><strong>{automaticFailure}</strong></p>}
         <p><MechanicalText interactive={false} text={skillHelpText(language, skill.id, skill.text)} /></p>
+        {skill.base !== null && <p>{t('Atributo', 'Stat')} · {(english ? englishStats : stats)[skill.stat]} {sheet.attributes[skill.stat]}
+          {' · '}{skill.trained ? t('Treinada', 'Trained') : t('Sem treino', 'Untrained')}
+          {skill.trained && ` · ${skill.base} → ${skill.difficulty}`}</p>}
+        {conditions.has('confused') && <p>{t('Confuso · Desvantagem no Teste.', 'Confused · Hinder on the Check.')}</p>}
         {skill.socialCrit !== undefined && <p><MechanicalText interactive={false} text={t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} /> · {skill.socialCrit}+</p>}
         {skill.id === 'craft' && <p><MechanicalText interactive={false} text={t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} /> · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}</p>}
         {skill.sources.length > 0 && <small className="quiet">{skill.sources.map((source) => english ? englishSource(source) : source).join(' · ')}</small>}
+        <PlayCapabilityNotes sheet={sheet} surface={skill.id} />
         <BookPages pages={[20, 21]} />
       </>}>
         <button type="button" className="play-skill-help">
           <SkillLabel name={skill.name} stat={skill.stat} trained={skill.trained} emphasized />
+          <span className="skill-difficulty">{conditions.has('incapacitated') && (skill.stat === 'might' || skill.stat === 'dexterity')
+            ? <span className="skill-failure" role="img" title={automaticFailure} aria-label={automaticFailure}>
+              <CircleX size={16} aria-hidden="true" />
+            </span> : skill.difficulty ?? '—'}</span>
         </button>
       </HelperText>
-      <span className="skill-difficulty">{conditions.has('incapacitated') && (skill.stat === 'might' || skill.stat === 'dexterity')
-        ? <span className="skill-failure" role="img" title={automaticFailure} aria-label={automaticFailure}>
-          <CircleX size={16} aria-hidden="true" />
-        </span> : skill.difficulty ?? '—'}</span>
     </li>)}
   </ul>
   return <Section id="pericias-jogo" title={t('Perícias', 'Skills')}>
@@ -86,16 +93,20 @@ export function PlaySkills({ sheet, desktop, conditions }: { sheet: Character; d
   </Section>
 }
 
-export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, imbueAction, hexAction, tracking, onTrackingChange }: {
-  sheet: Character; castMax: number | null; openCalculator?: (spellId?: string, self?: boolean) => void; calculatorBlocker?: string
+export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, heldEquipment, conditionHelp, imbueAction, hexAction, tracking, onTrackingChange }: {
+  sheet: Character; castMax: number | null; openCalculator?: () => void; calculatorBlocker?: string
   imbueAction?: ReactNode; hexAction?: ReactNode
+  heldEquipment?: { state: SheetProps['state']; change: SheetProps['change'] }
+  conditionHelp?: string
   tracking?: SheetTracking; onTrackingChange?: (tracking: SheetTracking) => void
 }) {
   const language = useLanguage()
   const t = useT()
   const english = language === 'en'
   const pickerId = useId()
+  const calculator = useRef<HTMLButtonElement>(null)
   const [study, setStudy] = useState<string>()
+  const [remedy, setRemedy] = useState<string>()
   const supplemental = tracking?.lastSupplementalCast
   const supplementalSpell = supplemental && spellById.get(supplemental.extra)
   const pageMaster = sheet.heroClass?.id === 'wizard' && !!onTrackingChange
@@ -115,14 +126,33 @@ export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, i
         aria-haspopup="dialog" onClick={() => setStudy('')}><BookOpen size={16} aria-hidden="true" />
         {t('Estudar feitiço', 'Study a spell')}
       </button>}
-      {openCalculator && <button className="play-calculator-button play-magic-calculator" type="button" aria-haspopup="dialog"
+      {calculatorBlocker && heldEquipment && <button type="button" className="icon-action" aria-haspopup="dialog"
+        aria-label={t('Por que não posso conjurar?', 'Why is casting blocked?')}
+        onClick={() => setRemedy(calculatorBlocker)}>
+        <CircleHelp size={17} aria-hidden="true" />
+      </button>}
+      {openCalculator && <button ref={calculator} className="play-calculator-button play-magic-calculator" type="button" aria-haspopup="dialog"
         disabled={!!calculatorBlocker} title={calculatorBlocker}
-        aria-label={t('Abrir calculadora de magia', 'Open spell calculator')} onClick={() => openCalculator()}>
-        <Calculator size={17} aria-hidden="true" />{t('Calculadora', 'Calculator')}
+        onClick={() => openCalculator()}>
+        <Sparkles size={17} aria-hidden="true" />{t('Conjurar', 'Cast')}
       </button>}
     </span>
   }>
-    {castMax !== null && <p className="play-cast-limit">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{castMax}</strong></p>}
+    {conditionHelp && <p className="quiet">{conditionHelp}{' '}
+      <button type="button" className="text-button" onClick={() => focusIssue({ area: 'habilidades', field: 'estados-jogo-heading' })}>
+        {t('Ver Estados', 'Review Conditions')}
+      </button>
+    </p>}
+    {remedy && heldEquipment && <PlayHandEquipment {...heldEquipment} sheet={sheet} reason={calculatorBlocker ? remedy : undefined} close={() => {
+      setRemedy(undefined)
+      if (!calculatorBlocker) requestAnimationFrame(() => calculator.current?.focus({ preventScroll: true }))
+    }} />}
+    {castMax !== null && <p className="play-cast-limit"><HelperText toggle text={<>
+      <p>{t('O custo deve caber neste limite e na Mana disponível.',
+        'The cost must fit within this limit and your available Mana.')}</p>
+      <p>{t('Limite da ficha', 'Sheet limit')} · {sheet.castMax ?? '—'}{castMax !== sheet.castMax && ` → ${castMax}`}</p>
+      {sheet.countPerk('secret-of-mana') > 0 && <p>{t('Inclui Segredo da Mana.', 'Includes Secret of Mana.')}</p>}
+    </>}><button type="button" className="play-metric-help">{t(glossary.casting.castMax, 'Max Mana per Spell')} <strong>{castMax}</strong></button></HelperText></p>}
     {sheet.countPerk('gish') > 0 && <p className="play-cast-limit">
       {t('Armas servem como Focos de Conjuração.', 'Weapons can serve as Casting Trinkets.')}
     </p>}
@@ -142,16 +172,6 @@ export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, i
       {supplemental?.primary === entry.id && supplementalSpell && <p className="quiet">
         {t('Última Disciplina Extracurricular', 'Last Extracurricular effect')} · {displayName(language, supplementalSpell)}
       </p>}
-      {openCalculator && <span className="play-heading-actions play-spell-row-actions">
-        <button type="button" className="play-calculator-button" aria-haspopup="dialog"
-          disabled={!!calculatorBlocker} title={calculatorBlocker} onClick={() => openCalculator(entry.id)}>
-          {entry.id === raiseSpell ? t('Conjurar e registrar mortos', 'Cast and record raised dead') : t('Conjurar', 'Cast')}
-        </button>
-        {selfCastSpells.has(entry.id) && <button type="button" className="play-calculator-button" aria-haspopup="dialog"
-          disabled={!!calculatorBlocker} title={calculatorBlocker} onClick={() => openCalculator(entry.id, true)}>
-          {t('Conjurar em mim', 'Cast on myself')}
-        </button>}
-      </span>}
       {Boolean(ancestryDeliveryDiscount) && <p className="quiet">
         {t('Afinidade ancestral: 1 Mana de desconto na Forma de Entrega.', 'Ancestry affinity: 1 Mana discount on Delivery.')}
       </p>}
@@ -357,7 +377,10 @@ export function PlayAttributes({ sheet }: { sheet: Character }) {
   const grip = usePlayPanelGrip('atributos-jogo')
   return <details id="atributos-jogo" className="sheet-section reference play-attributes">
     <summary><h2 {...grip}>{t('Atributos', 'Stats')}</h2></summary>
-    <dl className="play-stats">{sheet.stats.map(({ id, name, value }) =>
-      <div key={id}><dt><AttributeHint stat={id} name={english ? englishStats[id] : name} /></dt><dd>{value ?? '—'}</dd></div>)}</dl>
+    <dl className="play-stats">{sheet.stats.map(({ id, name, value, base, bonuses }) =>
+      <div key={id}><dt><AttributeHint stat={id} name={english ? englishStats[id] : name} detail={<>
+        <p>{t('Base', 'Base')} · {base ?? '—'}</p>
+        {bonuses.map(({ source, amount }, index) => <p key={index}>{english ? englishSource(source) : source} · +{amount}</p>)}
+      </>} /></dt><dd>{value ?? '—'}</dd></div>)}</dl>
   </details>
 }

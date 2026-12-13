@@ -70,7 +70,7 @@ for (const { layout, width, height, touch, english, mode } of [
       }, advancedPlayClass('wizard', 10))
       await page.reload()
       await setEnglish()
-      const calculator = page.getByRole('button', { name: localized('Abrir calculadora de magia', 'Open spell calculator') })
+      const calculator = page.locator('#magia-jogo').getByRole('button', { name: localized('Conjurar', 'Cast'), exact: true })
       if (touch) {
         const jump = page.getByRole('combobox', { name: localized('Ir para seção', 'Jump to section'), exact: true })
         const jumpOptions = await selectionOptions(jump)
@@ -79,7 +79,7 @@ for (const { layout, width, height, touch, english, mode } of [
         await page.keyboard.press('Escape')
       }
       await calculator.click()
-      const dialog = page.getByRole('dialog', { name: localized('Calculadora de Magia', 'Spell Calculator') })
+      const dialog = page.getByRole('dialog', { name: localized('Conjurar', 'Cast'), exact: true })
       await dialog.getByRole('checkbox', { name: localized('Incluir feitiços do Arquimago', 'Include Archwizard spells') }).check()
       const search = dialog.getByRole('searchbox', { name: localized('Buscar feitiços', 'Search spells') })
       const list = dialog.locator('.casting-spell-list')

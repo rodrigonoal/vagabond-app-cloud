@@ -29,8 +29,8 @@ const tracking = (page: Page) => page.evaluate(() => JSON.parse(localStorage.get
 for (const width of [1440, 390]) {
   test('Encantar · ' + width + ' px', async ({ page }, info) => {
     await openHero(page, width, width === 1440 ? 'light' : 'dark')
-    await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-    const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+    await page.locator('#magia-jogo').getByRole('button', { name: 'Conjurar', exact: true }).click()
+    const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
     await calculator.locator('[data-spell-id=enchant]').click()
     await calculator.getByRole('combobox', { name: 'Equipamento' }).click()
     await page.getByRole('option', { name: /espada longa/i }).click()
@@ -82,8 +82,8 @@ for (const width of [1440, 390]) {
 test('Míssil Mágico só pede Teste de Conjuração em Dano', async ({ page }) => {
   await openHero(page, 1440)
   for (const mode of ['effect', 'damage', 'both']) {
-    await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-    const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+    await page.locator('#magia-jogo').getByRole('button', { name: 'Conjurar', exact: true }).click()
+    const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
     await calculator.locator('[data-spell-id=missile]').click()
     await calculator.locator('[data-casting-mode=' + mode + ']').click()
     await calculator.getByRole('button', { name: 'Conjurar', exact: true }).click()
@@ -97,8 +97,8 @@ test('Míssil Mágico só pede Teste de Conjuração em Dano', async ({ page }) 
 test('descarta Encantar cancelado ou falho e mantém a resolução externa disponível', async ({ page }) => {
   await openHero(page, 1440)
   async function selectEnchant(withLocalTarget: boolean) {
-    await page.getByRole('button', { name: 'Abrir calculadora de magia' }).click()
-    const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+    await page.locator('#magia-jogo').getByRole('button', { name: 'Conjurar', exact: true }).click()
+    const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
     await calculator.locator('[data-spell-id=enchant]').click()
     if (withLocalTarget) {
       await calculator.getByRole('combobox', { name: 'Equipamento' }).click()
@@ -138,7 +138,7 @@ test('uma varinha usa suas próprias cargas e a cura só consome após confirma�
   const wand = inventory.locator('details.manual-entry-details').filter({ has: page.getByText(/^1 × Varinha de Projéteis$/i) }).first()
   await wand.locator('summary').first().click()
   await wand.getByRole('button', { name: 'Conjurar com o item' }).click()
-  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+  const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
   await expect(calculator.getByText('Cargas disponíveis')).toBeVisible()
   await capture(page, info, 'varinha')
   await calculator.locator('[data-casting-mode=both]').click()
@@ -157,7 +157,7 @@ test('pergaminho preserva a Entrega inscrita e consome a cópia sem Teste ou Man
   const scroll = inventory.locator('details.manual-entry-details').filter({ has: page.getByText(/^1 × Pergaminho de Feitiço$/i) }).first()
   await scroll.locator('summary').first().click()
   await scroll.getByRole('button', { name: 'Registrar inscrição' }).click()
-  const calculator = page.getByRole('dialog', { name: 'Calculadora de Magia' })
+  const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
   await calculator.getByRole('searchbox', { name: 'Buscar feitiços' }).fill('Míssil')
   await calculator.locator('[data-spell-id=missile]').click()
   await calculator.locator('[data-casting-mode=both]').click()

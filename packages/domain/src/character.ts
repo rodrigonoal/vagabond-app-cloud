@@ -144,12 +144,18 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 	const gear = deriveGear(state, abilities, addIssue, legacyPackLots);
 	const { ancestry, heroClass, attributes, bonuses, countPerk, level } = abilities;
 	const { might, dexterity, awareness, reason, presence, luck } = attributes;
+	const abilityHp = maxHpForLevel(might, level, 0);
 	const baseHp = maxHpForLevel(might, level, countPerk('tough'));
 	const hp = baseHp === null && !gear.relicMinHp ? null : Math.max(baseHp ?? 0, gear.relicMinHp);
 	const speedBase = baseMovement(dexterity);
-	const speedBonus =
-		(ancestry?.speedBonusFeet ?? 0) + gear.relicSpeed + 5 * (countPerk('skirmisher') + countPerk('treads-lightly')
-			+ (heroClass?.id === 'barbarian' || heroClass?.id === 'hunter' ? Math.floor((level + 2) / 4) : 0));
+	const speedParts = {
+		ancestry: ancestry?.speedBonusFeet ?? 0,
+		relic: gear.relicSpeed,
+		skirmisher: 5 * countPerk('skirmisher'),
+		treadsLightly: 5 * countPerk('treads-lightly'),
+		class: heroClass?.id === 'barbarian' || heroClass?.id === 'hunter' ? 5 * Math.floor((level + 2) / 4) : 0,
+	};
+	const speedBonus = speedParts.ancestry + speedParts.relic + speedParts.skirmisher + speedParts.treadsLightly + speedParts.class;
 	const speed =
 		speedBase === null || gear.restrained === null
 			? null
@@ -412,9 +418,11 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 		saveConditions,
 		weaknesses,
 		hp,
+		hpParts: { ability: abilityHp, tough: baseHp !== null && abilityHp !== null ? baseHp - abilityHp : 0 },
 		luck: luck ?? null,
 		speedBase,
 		speedBonus,
+		speedParts,
 		speed,
 		crawl,
 		travel,

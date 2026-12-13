@@ -56,10 +56,10 @@ function OptionBody({ entry, checked }: { entry: Entry; checked: boolean }) {
 }
 
 export function Selection({ id, name, value, defaultValue, onChange, children, searchable = false, menuMaxHeight, disabled,
-  required, className, style, ref, 'aria-label': ariaLabel, 'aria-describedby': describedBy }: Pick<AriaAttributes, 'aria-label' | 'aria-describedby'> & {
+  required, className, style, ref, instantMenu, 'aria-label': ariaLabel, 'aria-describedby': describedBy }: Pick<AriaAttributes, 'aria-label' | 'aria-describedby'> & {
   id?: string; name?: string; value?: string | number; defaultValue?: string | number
   onChange?: (value: string, label: string) => void; children: ReactNode; disabled?: boolean; required?: boolean
-  searchable?: boolean; menuMaxHeight?: string; className?: string; style?: CSSProperties; ref?: Ref<SelectionFocus>
+  searchable?: boolean; menuMaxHeight?: string; className?: string; style?: CSSProperties; ref?: Ref<SelectionFocus>; instantMenu?: boolean
 }) {
   const t = useT()
   const generatedId = useId()
@@ -160,7 +160,7 @@ export function Selection({ id, name, value, defaultValue, onChange, children, s
       value={current?.value ?? ''} name={name} disabled={disabled} required={required}
       IconComponent={(props) => <ChevronDown {...props} size={16} aria-hidden="true" />}
       SelectDisplayProps={{ ...accessibility, ...{ 'data-choice-value': current?.value ?? '' } }}
-      MenuProps={{ disableScrollLock: true, marginThreshold: 8,
+      MenuProps={{ disableScrollLock: true, marginThreshold: 8, ...(instantMenu && { transitionDuration: 0 }),
         slotProps: { paper: { className: 'choice-popup', style: menuStyle } } }}
       onChange={(event) => {
         const entry = available.find((option) => option.value === event.target.value)

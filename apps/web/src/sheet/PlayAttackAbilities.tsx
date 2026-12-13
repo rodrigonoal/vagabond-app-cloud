@@ -85,7 +85,7 @@ export function PlayImbuedWeapon({ sheet, tracking, onChange, castingBlocker, ca
         'You can maintain one continual Imbue on your weapon without using Focus. Recording does not spend Mana or trigger the spell.')}</p>
       <p className="quiet">{feature === 'enspell'
         ? t('Para trocar o feitiço, abra mão do Movimento.', 'Skip your Move to change the spell.')
-        : t('Seu desconto na Entrega Aura é aplicado na Calculadora.', 'Your Aura Delivery discount is applied in the Calculator.')}</p>
+        : t('Seu desconto é aplicado à Entrega Aura.', 'Your discount applies to Aura Delivery.')}</p>
       {(!weapons.length || !spellOptions.length) && <p className="quiet">{t('Empunhe uma arma e tenha um feitiço conhecido para registrar.',
         'Wield a weapon and have a known spell to record.')}</p>}
       <SelectField id={`${field}-weapon`} label={t('Arma', 'Weapon')} value={draft.weapon} options={weapons} disabled={!weapons.length}

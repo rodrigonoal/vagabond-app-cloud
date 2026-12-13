@@ -28,7 +28,7 @@ type Cost = NonNullable<ReturnType<typeof estimateSpell>>['cast']
 export type CastRecord = { usedStored?: { item: string; copy: number; index: number }; itemCharges?: { item: string; copy: number; cost: number }; cost?: Pick<Cost, 'mana' | 'hp'>; focus?: { active: readonly string[]; spellId: string; delivery: DeliveryId }; hex?: ActiveHex; raised?: RaisedGroup; beasts?: RaisedGroup
   snarerootGlyph?: true; triggeredGlyph?: { spellId: string; snareroot: boolean }; supplemental?: { primary: string; extra: string }; localTarget?: { id: LocalSpellId } & LocalSpellEffect; polymorph?: PolymorphEffect & { form: string } }
 
-export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, chargePayment, noCastingCheck, damageDice, delivery, active, focusBlocked, hex, account, heroId, raiseLevel, hasSustainedRaise, localTarget, targetLabel, polymorphUpcast, extracurricular, activation, skill, footer, onRecord, view, onView }: {
+export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, chargePayment, noCastingCheck, damageDice, delivery, active, focusBlocked, hex, account, heroId, raiseLevel, hasSustainedRaise, localTarget, targetLabel, polymorphUpcast, extracurricular, activation, skill, footer, onRecord, view, onView, tapPreview }: {
   sheet: Character; spell: Spell; mode: SpellMode; cost: Cost; delivery: DeliveryId; active: readonly string[]
   forcePayment?: boolean; chargePayment?: boolean; noCastingCheck?: boolean
   damageDice?: NonNullable<ReturnType<typeof estimateSpell>>['damageDice']
@@ -44,6 +44,7 @@ export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, charge
   account?: string; heroId?: string; footer: HTMLElement | null; onRecord: (record: CastRecord) => void
   view: CastReviewView; onView: (view: CastReviewView, trigger?: HTMLButtonElement) => void
   skill?: { id: Skill; name: string; difficulty: number | null }
+  tapPreview?: { before: { hp: number | null; maxHp: number | null }; after: { hp: number | null; maxHp: number | null } }
 }) {
   const t = useT()
   const language = useLanguage()
@@ -141,6 +142,10 @@ export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, charge
               <input type="checkbox" checked={(pay || !!activation || !!forcePayment) && canPay} disabled={!canPay || !!activation || forcePayment} onChange={(event) => setPay(event.target.checked)} />
               {t('Gastar', 'Spend')} {payLabel}
             </label>
+            {tapPreview && canPay && (pay || activation || forcePayment) && <p className="quiet">
+              {t('Drenagem Vital · PV atuais / máximos', 'Tap · Current / maximum HP')} · {tapPreview.before.hp}/{tapPreview.before.maxHp}
+              {' → '}{tapPreview.after.hp}/{tapPreview.after.maxHp}
+            </p>}
             {!canPay && <p className="warning">{t('Recursos insuficientes para registrar o custo na ficha.',
               'Not enough resources to record the cost on the sheet.')}</p>}
           </>}

@@ -7,7 +7,8 @@ import type { Character } from '@vagabond/domain/character'
 import { lowestDifficulty } from '@vagabond/domain/gear'
 import { effectivePolymorphLevel } from '@vagabond/domain/player-creatures'
 import { isPreparationDelivery, planConcentration } from '@vagabond/domain/concentration'
-import { localSpellIds } from '@vagabond/domain/sheet-tracking'
+import { currentResources, localSpellIds, tapResourcePatch } from '@vagabond/domain/sheet-tracking'
+import { statusRules } from '@vagabond/rulebook/status'
 import type { LocalSpellTarget, SheetTracking } from '@vagabond/domain/sheet-tracking'
 import type { ActiveHex } from '@vagabond/domain/hex'
 import { castingOptions, estimateSpell, spellDeliveryDimensions, spellForCalculator, tempoSpeedFeet } from '@vagabond/domain/spell-calculator'
@@ -35,7 +36,7 @@ import type { CastRecord, CastReviewView } from './SpellCastReview'
 import './spell-calculator.css'
 
 type Props = CastingResources & {
-  sheet: Character; requestedSpell?: { spellId: string; self?: boolean; activation?: 'glyph' | 'imbue' | 'snareroot' }
+  sheet: Character; requestedSpell?: { spellId: string; activation?: 'glyph' | 'imbue' | 'snareroot' }
   itemSource?: ItemCastingSource
   capture?: { target: OwnedImbueTarget; kind: 'staff' | 'ring' | 'scroll' | 'reserve'; limit: number; onStore: (casting: StoredCasting) => void }
   dialog?: { open: boolean; onClose: () => void }
@@ -160,14 +161,14 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
   }, [review, dialog?.open])
   useEffect(() => {
     if (requestedSpell) {
-      setDraft((prior) => configure(sheet, requestedSpell.self || requestedSpell.activation || itemSource ? initial : prior, {
+      setDraft((prior) => configure(sheet, requestedSpell.activation || itemSource ? initial : prior, {
         spellId: requestedSpell.spellId,
         ...(requestedSpell.activation && { delivery: requestedSpell.activation === 'snareroot' ? 'glyph' : requestedSpell.activation }),
       }))
       setPayWithCharges(true)
       setDeliveryEvent(requestedSpell.activation ? 'activate' : 'manual')
       setSnareroot(requestedSpell.activation === 'snareroot')
-      setTarget(requestedSpell.self ? selfTarget : '')
+      setTarget('')
       setTargetCopy('1')
       setEnchantPowers([])
       setEnchantTargets([])
@@ -279,6 +280,10 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
         : cost.missingHp ? t('Excede os PV disponíveis.', 'Exceeds available HP.') : undefined
   const invalidPowers = effect === 'enchant' && enchantItem && !validEnchantPowers(enchantItem, enchantPowers, number('effect'), canFocusEnchant)
   const minimumEnchant = enchantManaRequired(enchantPowers)
+  const castConditionReason = quote?.prohibitingConditions.length
+    ? quote.prohibitingConditions.map((id) => statusRules[id][language].name).join(', ') + ' · '
+      + t('Impede a Conjuração.', 'Prevents casting.')
+    : undefined
   const captureInvalid = capture && quote && quote.cast.mana > capture.limit
   const focusRestriction = useSnareroot ? undefined : focusBlocked
     ? t('Um Estado impede a Concentração.', 'A Condition prevents Focus.')
@@ -290,14 +295,13 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
     : preparing ? useSnareroot && standaloneGlyph ? t('Encerre o glifo de Armadilha de Raízes antes de registrar outro.', 'End the Snareroot Trapper glyph before recording another.')
       : focusRestriction || (actualPrep && (!quote?.prep ? t('Confira os valores.', 'Check the values.')
         : !quote.handsReady ? t('Libere as mãos ou empunhe um Foco para conjurar.', 'Free your hands or hold a Trinket to cast.')
-          : quote.prohibitingConditions.length ? t('Um estado ativo impede a Conjuração.', 'An active condition prevents casting.') : costRestriction(quote.prep)) || undefined)
+          : castConditionReason ?? costRestriction(quote.prep)) || undefined)
       : activating && !canActivate ? imbue
         ? t('Vincule uma arma ao preparo em Concentração.', 'Link a weapon to the preparation in Focus.')
         : t('Prepare e vincule a Entrega primeiro.', 'Prepare and link the Delivery first.')
       : !quote ? t('Confira os valores e use números inteiros não negativos.', 'Check the values and use nonnegative whole numbers.')
         : !itemSource && !activating && !quote.handsReady ? t('Libere as mãos ou empunhe um Foco para conjurar.', 'Free your hands or hold a Trinket to cast.')
-          : quote.prohibitingConditions.length ? t('Um estado ativo impede a Conjuração.', 'An active condition prevents casting.')
-            : costRestriction(quote.cast)
+          : castConditionReason ?? costRestriction(quote.cast)
   const baseLimit = Math.max(0, (sheet.castMax ?? 0) + (resources.castMaxModifier ?? 0))
   const limit = quote?.cast.limit ?? baseLimit
   const select = (patch: Partial<Pick<Draft, 'spellId' | 'delivery' | 'mode'>>) => {
@@ -680,11 +684,15 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
   </div>
 
   const resolving = open && review && quote && spell && onRecordCast
+  const beforeTap = quote?.cast.hp ? currentResources(baseSheet, tracking) : undefined
+  const afterTap = beforeTap?.hp != null && quote?.cast.hp
+    ? currentResources(baseSheet, { ...tracking, ...tapResourcePatch(beforeTap.hp, tracking, quote.cast.hp) }) : undefined
   const resolution = resolving && <SpellCastReview sheet={sheet} spell={spell.entry} mode={mode}
     cost={fixed ? { ...quote.cast, mana: 0, hp: 0 } : quote.cast} noCastingCheck={itemSource?.kind === 'scroll'} forcePayment={chargePayment !== undefined} chargePayment={chargePayment !== undefined} damageDice={quote.damageDice && fixed?.damageSides
       ? { ...quote.damageDice, sides: fixed.damageSides, bonus: fixed.damageBonus } : quote.damageDice} delivery={delivery} extracurricular={choices.extracurricular && (tracking?.counters?.study ?? 0) > 0}
     activation={activating && delayed ? { delivery, snareroot: standaloneGlyph && (!preparedHere || snareroot) } : undefined} polymorphUpcast={spellId === 'polymorph' && spellTarget === 'self' ? quote.cast.effect : undefined} raiseLevel={sheet.level + quote.cast.effect} hasSustainedRaise={hasSustainedRaise}
     focusBlocked={focusBlocked} active={concentration} hex={hex} account={account} heroId={heroId}
+    tapPreview={beforeTap && afterTap ? { before: beforeTap, after: afterTap } : undefined}
     targetLabel={targetLabel} localTarget={localSpell && spellTarget ? { id: localSpell, target: spellTarget,
       ...(localSpell === 'enchant' && { relicPowers: enchantPowers, relicMana: number('effect'), additionalItems: otherEnchantItems }),
       ...(itemSource && { viaItem: true }),
@@ -728,7 +736,7 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
   </div>
   const browsingCatalog = view === 'powers' || reviewDetail && (reviewView === 'form' || reviewView === 'creatures' || reviewView === 'extra')
   return dialog ? <PlayDialog title={reviewDetail ? detailTitle : resolving ? t('Conjurar · ', 'Cast · ') + displayName(language, spell.entry)
-    : subviewTitle ?? t('Calculadora de Magia', 'Spell Calculator')} mechanic="magic"
+    : subviewTitle ?? t('Conjurar', 'Cast')} mechanic="magic"
     open={open} onClose={dialog.onClose} onEscape={reviewDetail ? () => updateReviewView('review') : view !== 'configuration' ? backToConfiguration : undefined}
     wide keepMounted className={browsingCatalog ? 'spell-calculator-dialog casting-catalog-dialog' : 'spell-calculator-dialog'} footer={actions}>{content}</PlayDialog>
     : <>{content}{actions}</>

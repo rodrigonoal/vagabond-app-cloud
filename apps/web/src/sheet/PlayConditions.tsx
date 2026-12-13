@@ -21,6 +21,7 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
   const addButton = useRef<HTMLButtonElement>(null)
   const [selection, setSelection] = useState<SheetConditionId[]>()
   const [pendingNotes, setPendingNotes] = useState<Partial<Record<SheetConditionId, string>>>({})
+  const [sourceEdit, setSourceEdit] = useState<{ id: SheetConditionId; notes: string[] }>()
   const recorded = state.tracking?.conditions ?? []
   const effects = sheetConditionEffects(sheet, state.tracking, shape)
   const localSpells = state.tracking?.localSpellEffects
@@ -58,17 +59,29 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
     !active.has(id) && !effects.immune.has(id) && !(id === 'berserk' && active.has('incapacitated')))
     .sort((left, right) => name(left).localeCompare(name(right), language))
   const close = () => { setSelection(undefined); setPendingNotes({}) }
+  const newConditions = (selection ?? []).filter((id) => available.includes(id)).map((id) => ({ id, note: pendingNotes[id]?.trim() ?? '' }))
+  const application = newConditions.length ? addSheetConditions(sheet, state.tracking, newConditions) : undefined
+  const endsFocus = application && state.tracking?.concentration?.some((id) => !application.concentration?.includes(id))
+  const edit = (id: SheetConditionId) => setSourceEdit({ id, notes: recorded.filter((entry) => entry.id === id).map(({ note }) => note) })
   const add = () => {
-    const newConditions = (selection ?? []).filter((id) => available.includes(id)).map((id) => ({ id, note: pendingNotes[id]?.trim() ?? '' }))
-    if (newConditions.length) {
-      change?.({ tracking: addSheetConditions(sheet, state.tracking, newConditions) })
-    }
+    if (application) change?.({ tracking: application })
     close()
   }
   const remove = (id: SheetConditionId) => {
     addButton.current?.focus()
     change?.({ tracking: id === 'invisible' && invisibleSpell ? endLocalSpell(state.tracking, 'fade')
       : { ...state.tracking, conditions: recorded.filter((entry) => entry.id !== id) } })
+  }
+  const saveSources = () => {
+    if (!sourceEdit) return
+    const { id, notes } = sourceEdit
+    const sources = notes.map((note) => ({ id, note }))
+    const first = recorded.findIndex((entry) => entry.id === id)
+    if (first < 0) return setSourceEdit(undefined)
+    if (!sources.length) addButton.current?.focus()
+    change?.({ tracking: { ...state.tracking, conditions: recorded.flatMap((entry, index) =>
+      entry.id !== id ? [entry] : index === first ? sources : []) } })
+    setSourceEdit(undefined)
   }
 
   return <Section id="estados-jogo" title={t('Estados', 'Conditions')} lead={change &&
@@ -81,7 +94,10 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
       {[...active].map(([id, notes]) => {
         const Icon = conditionVisuals[id]
         return <li key={id} className="condition-chip" data-condition={id}>
-          <HelperText text={<>
+          {change && recorded.some((entry) => entry.id === id) ? <button type="button" className="play-condition-label"
+            aria-haspopup="dialog" onClick={() => edit(id)}>
+            <Icon size={16} aria-hidden="true" />{name(id)}
+          </button> : <HelperText text={<>
             <p>{statusRules[id][language].text}</p>
             {notes.size > 0 && <p>{[...notes].join(' · ')}</p>}
             {!recorded.some((entry) => entry.id === id) && !notes.size &&
@@ -89,8 +105,9 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
             {(id === 'burning' || id === 'suffocating') && <p>{manual[id]}</p>}
           </>} toggle>
             <button type="button" className="play-condition-label"><Icon size={16} aria-hidden="true" />{name(id)}</button>
-          </HelperText>
-          {change && (recorded.some((entry) => entry.id === id) || id === 'invisible' && invisibleSpell) && <button type="button" onClick={() => remove(id)}
+          </HelperText>}
+          {change && (recorded.some((entry) => entry.id === id) || id === 'invisible' && invisibleSpell) && <button type="button"
+            onClick={() => recorded.filter((entry) => entry.id === id).length > 1 ? edit(id) : remove(id)}
             aria-label={t(`Remover ${name(id)}`, `Remove ${name(id)}`)}><X size={16} aria-hidden="true" /></button>}
         </li>
       })}
@@ -106,8 +123,30 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
         </li>
       })}
     </ul>}
-    {active.has('burning') && <p className="quiet">{manual.burning}</p>}
     {active.has('suffocating') && <p className="quiet">{manual.suffocating}</p>}
+    {sourceEdit && <PlayDialog title={name(sourceEdit.id)} open onClose={() => setSourceEdit(undefined)} footer={<>
+      <Button onClick={() => setSourceEdit(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+      <Button variant="contained" onClick={saveSources}>{t('Salvar fontes', 'Save sources')}</Button>
+    </>}>
+      <p>{statusRules[sourceEdit.id][language].text}</p>
+      {sourceEdit.id === 'burning' && <p>{manual.burning}</p>}
+      {sourceEdit.id === 'invisible' && invisibleSpell && <p>{t('Invisibilidade da magia é registrada separadamente.',
+        'Invisibility from the spell is recorded separately.')}</p>}
+      {sourceEdit.notes.map((note, index) => <div key={index} className="play-condition-source">
+        <label className="field">{t('Fonte', 'Source')} {index + 1}
+          <input value={note} maxLength={1000} onChange={(event) => {
+            const value = event.currentTarget.value
+            setSourceEdit((prior) => prior && { ...prior, notes: prior.notes.map((old, i) => i === index ? value : old) })
+          }} />
+        </label>
+        <button type="button" className="text-button" onClick={() => setSourceEdit((prior) =>
+          prior && { ...prior, notes: prior.notes.filter((_, i) => i !== index) })}>
+          {t('Retirar fonte', 'Remove source')} {index + 1}
+        </button>
+      </div>)}
+      <button type="button" className="text-button" onClick={() => setSourceEdit((prior) =>
+        prior && { ...prior, notes: [...prior.notes, ''] })}>{t('Adicionar fonte', 'Add source')}</button>
+    </PlayDialog>}
     <PlayDialog title={t('Adicionar estados', 'Add conditions')} open={selection !== undefined} onClose={close} footer={
       <Button variant="contained" onClick={add} disabled={!selection?.length}>{t('Adicionar', 'Add')}</Button>
     }>
@@ -133,6 +172,7 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
           setPendingNotes((prior) => ({ ...prior, [id]: value }))
         }} />
       </label>)}
+      {endsFocus && <p className="warning" role="status">{t('Isso encerra a Concentração registrada.', 'This ends recorded Focus.')}</p>}
     </PlayDialog>
   </Section>
 }

@@ -309,7 +309,9 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   const might = abilities.attributes.might
   const classSlots = (abilities.heroClass?.slotsBonus ?? 0) * (abilities.heroClass?.id === 'merchant' ? 1 + Math.floor((abilities.level - 1) / 3) : 1)
-  const slotBonus = 2 * abilities.countPerk('pack-mule') + classSlots + (abilities.ancestry?.slotsBonus ?? 0)
+  const packMuleSlots = 2 * abilities.countPerk('pack-mule')
+  const ancestrySlots = abilities.ancestry?.slotsBonus ?? 0
+  const slotBonus = packMuleSlots + classSlots + ancestrySlots
   const capacityBase = might === undefined ? null : inventoryRules.baseSlots + might
 
   const canLearnSpells = abilities.spellSlots.length > 0 || abilities.spells.length > 0
@@ -468,8 +470,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }
   const carryingBonus = Math.max(0, ...equippedInstances.map(({ line, copy }) =>
     internalContainer(line.item) ? 0 : powerValue(line, 'holding', copy)))
-  const capacity = capacityBase === null ? null : capacityBase + slotBonus
-    + (wornBackpack ? inventoryRules.backpackPrintedCapacity : 0) + carryingBonus
+  const backpackSlots = wornBackpack ? inventoryRules.backpackPrintedCapacity : 0
+  const capacity = capacityBase === null ? null : capacityBase + slotBonus + backpackSlots + carryingBonus
   if (capacity !== null && total > capacity) issue('equipamento', 'capacity', 'Alivie o inventário para respeitar o limite de espaços.', 'error')
   const armor = wornArmor?.item.armor
   const goldArmor = wornArmor?.metal?.id === 'gold' && armor
@@ -477,8 +479,9 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const curse = Math.max(bestPower('vulnerability-curse'), ...boundRelics.flatMap(({ item, copy }) =>
     lines.get(item)?.item.id === 'armor-of-vulnerability' ? [equipmentState.get(item + '-' + copy)?.curseRank ?? 0] : []))
   const robeArmor = !armor && accessories.get('body')?.line.item.id === 'robe-of-the-archmagi' && hasBound('robe-of-the-archmagi') ? 2 : 0
-  const armorRating = curse ? -curse : (goldArmor?.remaining ?? armor?.rating ?? robeArmor) + (wornArmor?.metal?.armor ?? 0)
-    + (abilities.ancestry?.armorBonus ?? 0) + bestPower('armor-bonus')
+  const armorParts = { equipped: goldArmor?.remaining ?? armor?.rating ?? robeArmor, metal: wornArmor?.metal?.armor ?? 0,
+    ancestry: abilities.ancestry?.armorBonus ?? 0, relic: bestPower('armor-bonus'), curse }
+  const armorRating = curse ? -curse : armorParts.equipped + armorParts.metal + armorParts.ancestry + armorParts.relic
   const armorPenalty = Math.max(0, (wornArmor?.equippedSlots ?? 0) - abilities.countPerk('skirmisher'))
   const restrained = armor && might === undefined && armor.might > 2 ? null : Boolean(armor && might !== undefined && might < armor.might)
   const akimbo = abilities.countPerk('akimbo-trigger') > 0 && equipped.length === 2
@@ -543,7 +546,9 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     if (piercing) notes.push({ id: 'piercing', pt: 'Ignora ' + piercing + ' de Armadura.', en: 'Ignores ' + piercing + ' Armor.' })
     if (silvered) notes.push(anointed ? { id: 'silver', pt: 'O óleo de unção deixa a arma Prateada.', en: 'Oil of Anointing makes the weapon Silvered.' }
       : { id: 'silver', pt: 'Castigo Sagrado deixa a arma Prateada.', en: 'Smite makes the weapon Silvered.' })
-    const crit = Math.max(1, attack.critic - Number(keen) - (ranged ? (deadeye ?? 0) + Number(Boolean(sharpshooter)) : 0))
+    const criticalParts = { ...attack.criticalParts, aceKeen: Number(keen),
+      deadeye: ranged ? deadeye ?? 0 : 0, sharpshooter: Number(ranged && Boolean(sharpshooter)) }
+    const crit = Math.max(1, attack.critic - criticalParts.aceKeen - criticalParts.deadeye - criticalParts.sharpshooter)
     const bonusDie = attack.properties.some(({ id, active }) => id === 'vicious' && active)
     const criticalDamage: DamageRoll | undefined = ranged && grit > 0 ? {
       ...damage,
@@ -551,7 +556,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       bonus: (damage.bonus ?? 0) + grit + Number(bonusDie && !damage.die && !damage.steps),
       exploding: true,
     } : undefined
-    return { ...attack, damage: damageRollText(damage), mechanics: { ...attack.mechanics, damage }, notes,
+    return { ...attack, damage: damageRollText(damage), mechanics: { ...attack.mechanics, damage }, notes, criticalParts,
       goldDie: initial.countdown ? gold ?? damageDie(initial).sides : undefined, piercing, critic: crit, criticalDamage, badMedicineMargin: ranged ? badMedicineMargin : undefined }
   }
   const defenseBonus = abilities.countPerk('shieldmaster') && attacks.some(({ properties }) =>
@@ -563,7 +568,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   }] : [])
   return {
     pack, balance, lines: sortedLines, inventoryLines, customItems,
-    capacity, capacityBase, slotBonus, occupied: unknownOccupancy ? null : total, wornArmor, wornArmorCopy, wornBackpack, wornClothing,
+    capacity, capacityBase, slotBonus, capacityParts: { packMuleSlots, classSlots, ancestrySlots, backpackSlots, carryingBonus }, armorParts,
+    occupied: unknownOccupancy ? null : total, wornArmor, wornArmorCopy, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
     relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
     attacks: attacks.map(updateAttack), throwableAttacks: throwableAttacks.map(updateAttack),
@@ -616,6 +622,8 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : rangeLimits[profile.range] * (active.includes('long') ? 2 : 1)
   const attackSkills: readonly Skill[] = ritualCraft ? [...profile.skills, 'craft'] : profile.skills
+  const criticalParts = { keen: Number(active.includes('keen')),
+    valor: abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0 }
   return {
     id, name: ritualDagger?.item.name ?? name, ...(ritualDagger && { ritualDagger: { bound: ritualDagger.bound } }),
     damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,
@@ -624,7 +632,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     },
     range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],
     rangeFeet: maximumRange, closeHindered,
-    critic: 20 - Number(active.includes('keen')) - (abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0),
+    critic: 20 - criticalParts.keen - criticalParts.valor, criticalParts,
     criticEffect: attackCrit.pt,
     properties: [...properties].map((id) => ({ id, ...weaponProperties[id], active: active.includes(id) })),
     skills: attackSkills.map((id) => ({ id, name: skills[id].name, trained: abilities.trainings.has(id),

@@ -254,8 +254,8 @@ test('switches between the GM map, participant roster, inspector and session too
 
 test('casts a spell and buys and equips an item from the mobile Play sheet', async ({ page }) => {
   await openSheet(page)
-  await page.getByRole('button', { name: 'Abrir calculadora de magia' }).tap()
-  const calculator = page.getByRole('dialog', { name: /Calculadora de magia/i })
+  await page.locator('#magia-jogo').getByRole('button', { name: 'Conjurar', exact: true }).tap()
+  const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
   await expect(calculator.locator('[data-delivery-id=touch]')).toHaveAttribute('aria-pressed', 'true')
   await calculator.locator('[data-spell-id=burn]').click()
   await calculator.locator('[data-delivery-id=cone]').click()

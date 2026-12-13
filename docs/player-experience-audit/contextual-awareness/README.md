@@ -2,6 +2,8 @@
 
 Follow-up player audit · `full-stack-preview` · `f64fa85` · 13 December 2026
 
+See the [implementation report](implementation/README.md) for the Play sheet changes and measured before-and-after results.
+
 The sheet already calculates much of what a player needs. The main gap is seeing **which options apply to this character, why a value changed, and what the player must tell the GM** at the moment of use. Put those explanations inside the existing attack, skill, save, speed, equipment, recovery and casting surfaces. Use the Guide for full procedures and keep the sheet turn- and time-agnostic.
 
 The two most consequential findings from the first audit now have different dispositions. Crossing into Fatigue 5 can still erase the player’s prior HP when an accidental change is reversed. That is a correction problem. Breather already describes the once-per-Shift limit, and the player is responsible for observing it. Improve the confirmation’s wording and preview. The ability to confirm a second application remains intentional.
