@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Vagabond Codex contextual sheet proposals</title>
+  <style>
+    :root {
+      font: 16px/1.45 system-ui, sans-serif;
+      color: #173144;
+      background: #e6eaed;
+      --panel: #f5f7f8;
+      --header: #dce4e8;
+      --rule: #a7b6bf;
+      --strong: #294858;
+      --accent: #244b63;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(94%, 68rem); margin: 2rem auto; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.15; }
+    h1 { margin: 0 0 .45rem; font-size: clamp(1.7rem, 3vw, 2.45rem); }
+    h2 { font-size: 1.45rem; margin: 0; }
+    p { margin: 0; }
+    a { color: #163f5d; text-underline-offset: .15em; }
+    a:focus-visible, summary:focus-visible { outline: 2px solid #163f5d; outline-offset: -2px; }
+    .lead { color: var(--strong); margin-bottom: 1.45rem; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 1.25rem; align-items: start; }
+    .panel { border: 1px solid var(--rule); border-radius: .5rem; overflow: hidden; background: var(--panel); box-shadow: 0 2px 3px #152b3912; }
+    .panel > header { background: var(--header); border-bottom: 1px solid var(--rule); padding: .8rem 1rem; }
+    .body { padding: .75rem 1rem; }
+    .skill { padding: .65rem 0; border-top: 1px solid #c8d3d9; }
+    .skill:first-child, .skill:first-of-type { border-top: 0; }
+    details.skill { padding: 0; border: 1px solid var(--rule); border-radius: .34rem; background: #e8eff3; }
+    details.skill + .skill { border-top: 0; }
+    summary { cursor: pointer; }
+    .skill-name,
+    summary.skill-name { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; }
+    summary.skill-name { padding: .65rem .75rem; min-height: 44px; }
+    summary.skill-name::marker, summary.skill-name::-webkit-details-marker { display: none; content: ""; }
+    summary.skill-name::after { content: "⌄"; font-size: 1rem; }
+    details[open] > summary.skill-name::after { transform: rotate(180deg); }
+    .skill-name b { margin-inline-start: auto; }
+    .skill-name small { color: var(--strong); margin-inline-end: .3rem; }
+    .detail { border-top: 1px solid var(--rule); padding: .75rem; }
+    .detail p + p { margin-top: .35rem; }
+    .detail a { display: inline-flex; align-items: center; min-height: 44px; }
+    .changes { margin: .8rem 0 0; background: #e8eff3; border: 1px solid var(--rule); border-radius: .34rem; padding: 0 .65rem; }
+    .changes div { display: flex; justify-content: space-between; gap: .6rem; padding: .55rem 0; }
+    .changes div + div { border-top: 1px solid #c1cdd5; }
+    .changes dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .panel footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: .65rem 1rem; border-top: 1px solid var(--rule); }
+    .sample-action { display: inline-flex; align-items: center; min-height: 44px; padding: .4rem .8rem; border: 1px solid var(--strong); border-radius: .3rem; font-size: .9rem; font-weight: 700; }
+    .primary { color: white; background: var(--accent); }
+    .note { margin: .55rem .1rem 1rem; color: var(--strong); font-size: .89rem; }
+    #breather { scroll-margin-block: .8rem; }
+    @media (max-width: 46rem) {
+      main { width: auto; margin: 1.15rem .85rem; }
+      .layout { grid-template-columns: 1fr; gap: .8rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Contextual sheet proposals</h1>
+    <p class="lead">Play sheet excerpts · design review</p>
+    <div class="layout">
+      <div>
+        <section class="panel" aria-labelledby="skills-heading">
+          <header><h2 id="skills-heading">Skills</h2></header>
+          <div class="body">
+            <div class="skill"><p class="skill-name"><span><small>[DEX]</small> Finesse</span><b>14</b></p></div>
+            <details class="skill" open>
+              <summary class="skill-name"><span><small>[AWA]</small> Detect</span><b>14</b></summary>
+              <div class="detail">
+                <p><strong>Roll d20 and meet or beat 14.</strong></p>
+                <p>20 − 6 Awareness · untrained</p>
+                <p>Notice danger and avoid surprise.</p>
+                <a href="README.md#3-general-combat-and-noncombat-capabilities">Searching and handling traps</a>
+              </div>
+            </details>
+            <div class="skill"><p class="skill-name"><span><small>[AWA]</small> Survival · trained</span><b>8</b></p></div>
+          </div>
+        </section>
+        <p class="note">Select the skill row to reveal the roll, difficulty source and one related rule.</p>
+      </div>
+      <div id="breather">
+        <section class="panel" aria-labelledby="breather-heading">
+          <header><h2 id="breather-heading">Breather</h2></header>
+          <div class="body">
+            <p><strong>Once per Shift.</strong> Confirm that you ate and drank during this Scene.</p>
+            <dl class="changes">
+              <div><dt>HP · Might</dt><dd>3 → 9</dd></div>
+              <div><dt>Luck · Knack</dt><dd>0 → 1</dd></div>
+            </dl>
+          </div>
+          <footer aria-label="Illustrative confirmation controls">
+            <span class="sample-action">Cancel</span>
+            <span class="sample-action primary">Confirm Breather</span>
+          </footer>
+        </section>
+        <p class="note">The existing confirmation shows only changes for this character. The player confirms whether the restriction is met.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

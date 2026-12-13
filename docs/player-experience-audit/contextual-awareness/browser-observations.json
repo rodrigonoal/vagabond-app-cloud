@@ -1,0 +1,156 @@
+[
+  {
+    "width": 1440,
+    "jumpOptions": [],
+    "skillLine": "[PER]\nDetecção\n14",
+    "skillText": "Perceber perigos e evitar ser surpreendido.\n\npágs. 20, 21",
+    "saveText": "Evite ataques, explosões, armadilhas e efeitos súbitos.",
+    "blockerDescription": "Para Conjurar, libere as duas mãos ou segure um Foco válido.",
+    "blockerTooltip": "Para Conjurar, libere as duas mãos ou segure um Foco válido.",
+    "manageText": "Gerenciar Habilidades\nConjuração Arcana\nMestre dos Grimórios\nRato de Biblioteca\nBurro de Carga\nEscamas\nResistência Dracônica\nSopro do Dragão\nConsultar todas na ficha",
+    "queries": {
+      "forragear": {
+        "count": "Nenhuma regra encontrada.",
+        "topics": []
+      },
+      "interrogar": {
+        "count": "Nenhuma regra encontrada.",
+        "topics": []
+      },
+      "procurar armadilhas": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Investigar, Abrir Portas e Lidar com Armadilhas"
+        ]
+      },
+      "estudar": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Estudo e Dados de Estudo"
+        ]
+      },
+      "viajar": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Navegação, Ritmo e Limite de Viagem"
+        ]
+      },
+      "craft": {
+        "count": "4 tópicos encontrados",
+        "topics": [
+          "Perícias",
+          "Improvisar e Usar Munição",
+          "Fabricar, Desmontar e Construir",
+          "Fabricar e Aprender Fórmulas"
+        ]
+      },
+      "downtime": {
+        "count": "6 tópicos encontrados",
+        "topics": [
+          "Tempo e Rituais",
+          "Investigar, Abrir Portas e Lidar com Armadilhas",
+          "Navegação, Ritmo e Limite de Viagem",
+          "Fabricar, Desmontar e Construir",
+          "Estudo e Dados de Estudo",
+          "Coletar, Caçar e Outras Atividades"
+        ]
+      },
+      "negotiate": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Perícias"
+        ]
+      },
+      "improvised weapon": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Improvisar e Usar Munição"
+        ]
+      }
+    },
+    "inspectPreservedDraft": true
+  },
+  {
+    "width": 390,
+    "jumpOptions": [
+      "Ir para seção…",
+      "Recursos",
+      "Estados",
+      "Ataques",
+      "Feitiços",
+      "Habilidades",
+      "Velocidades",
+      "Resistências",
+      "Perícias",
+      "Inventário",
+      "Atributos"
+    ],
+    "skillLine": "[PER]\nDetecção\n14",
+    "skillText": "Perceber perigos e evitar ser surpreendido.\n\npágs. 20, 21",
+    "saveText": "Evite ataques, explosões, armadilhas e efeitos súbitos.",
+    "blockerDescription": "Para Conjurar, libere as duas mãos ou segure um Foco válido.",
+    "blockerTooltip": "Para Conjurar, libere as duas mãos ou segure um Foco válido.",
+    "manageText": "Gerenciar Habilidades\nConjuração Arcana\nMestre dos Grimórios\nRato de Biblioteca\nBurro de Carga\nEscamas\nResistência Dracônica\nSopro do Dragão\nConsultar todas na ficha",
+    "queries": {
+      "forragear": {
+        "count": "Nenhuma regra encontrada.",
+        "topics": []
+      },
+      "interrogar": {
+        "count": "Nenhuma regra encontrada.",
+        "topics": []
+      },
+      "procurar armadilhas": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Investigar, Abrir Portas e Lidar com Armadilhas"
+        ]
+      },
+      "estudar": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Estudo e Dados de Estudo"
+        ]
+      },
+      "viajar": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Navegação, Ritmo e Limite de Viagem"
+        ]
+      },
+      "craft": {
+        "count": "4 tópicos encontrados",
+        "topics": [
+          "Perícias",
+          "Improvisar e Usar Munição",
+          "Fabricar, Desmontar e Construir",
+          "Fabricar e Aprender Fórmulas"
+        ]
+      },
+      "downtime": {
+        "count": "6 tópicos encontrados",
+        "topics": [
+          "Tempo e Rituais",
+          "Investigar, Abrir Portas e Lidar com Armadilhas",
+          "Navegação, Ritmo e Limite de Viagem",
+          "Fabricar, Desmontar e Construir",
+          "Estudo e Dados de Estudo",
+          "Coletar, Caçar e Outras Atividades"
+        ]
+      },
+      "negotiate": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Perícias"
+        ]
+      },
+      "improvised weapon": {
+        "count": "1 tópico encontrado",
+        "topics": [
+          "Improvisar e Usar Munição"
+        ]
+      }
+    },
+    "inspectPreservedDraft": true
+  }
+]
