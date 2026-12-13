@@ -136,7 +136,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [mapLabels, setMapLabels] = useState(labelPreferences)
   const [tool, setTool] = useState<MapTool>('move')
   const [zoom, setZoom] = useState(1)
-  const [availableWidth, setAvailableWidth] = useState(500)
+  const [{ width: availableWidth, height: availableHeight }, setViewportSize] = useState({ width: 500, height: 300 })
   const [expanded, setExpanded] = useState(false)
   const compact = useMediaQuery(gmCompactQuery) && sizedParticipants
   const [mapToolsOpen, setMapToolsOpen] = useState(false)
@@ -217,7 +217,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   useLayoutEffect(() => {
     const target = viewport.current
     if (!target) return
-    const measure = () => setAvailableWidth(target.clientWidth)
+    const measure = () => {
+      const width = target.clientWidth
+      const height = target.clientHeight
+      if (width && height) setViewportSize((previous) =>
+        previous.width === width && previous.height === height ? previous : { width, height })
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(target)
@@ -541,7 +546,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     onAreaPreview(completeArea)
     return () => onAreaPreview()
   }, [completeArea, onAreaPreview])
-  const baseCell = Math.max(28, availableWidth / size.width)
+  const baseCell = previewOnly
+    ? Math.max(1, Math.min((availableWidth - 4) / size.width, (availableHeight - 4) / size.height))
+    : Math.max(28, availableWidth / size.width)
   const cellSize = baseCell * zoom
   const camera = () => {
     const target = viewport.current
@@ -592,6 +599,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   useEffect(() => {
     const target = viewport.current
     if (!target) return
+    if (previewOnly) return
     const wheel = (event: WheelEvent) => {
       if (!event.deltaY || event.ctrlKey || event.metaKey || event.shiftKey) return
       event.preventDefault()
@@ -601,7 +609,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     }
     target.addEventListener('wheel', wheel, { passive: false })
     return () => target.removeEventListener('wheel', wheel)
-  }, [zoom])
+  }, [zoom, previewOnly])
   useLayoutEffect(() => () => {
     if (cameraFrame.current !== undefined) cancelAnimationFrame(cameraFrame.current)
     cameraFrame.current = undefined
@@ -734,8 +742,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       return
     }
     const target = event.target as HTMLElement
-    if (event.defaultPrevented || target.closest('input, textarea, [role="combobox"], [role="listbox"], [contenteditable], [role="menu"], [role="dialog"]')) return
+    if (event.defaultPrevented || target.closest('input, textarea, [role="combobox"], [role="listbox"], [contenteditable], [role="menu"]')) return
+    const dialog = target.closest('[role="dialog"]')
+    if (dialog && (!previewOnly || !dialog.contains(event.currentTarget))) return
     if (event.key === 'Escape') {
+      if (previewOnly) return
       if (placement) cancelPlacement()
       else if (moving) setMovingArea(undefined)
       else if (preview || marquee) { drag.current = undefined; selectionBox.current = undefined; setPreview(undefined); setMarquee(undefined) }
@@ -751,7 +762,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const key = event.key.toLowerCase()
     if (key === 'm') changeTool('move')
     else if (key === 'p') { changeTool('pan'); viewport.current?.focus({ preventScroll: true }) }
-    else if (key === 'r') { changeTool('ruler'); requestAnimationFrame(() => grid.current?.focus({ preventScroll: true })) }
+    else if (key === 'r' && !previewOnly) { changeTool('ruler'); requestAnimationFrame(() => grid.current?.focus({ preventScroll: true })) }
     else if (key === 'f') center()
     else if (key === '0') zoomTo(1)
     else if (key === '+' || key === '=') adjustZoom(1)
@@ -841,13 +852,17 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               else { changeTool('move'); setInspectMode(true) }
             }}><Search size={16} aria-hidden="true" /></button>
         </HelperText>}
-        {sizedParticipants && cameraControls}
+        {previewOnly && <HelperText text={label.pan}>
+          <button type="button" className="gm-button" aria-label={label.pan} aria-pressed={tool === 'pan'}
+            onClick={() => changeTool(tool === 'pan' ? 'move' : 'pan')}><Hand size={16} aria-hidden="true" /></button>
+        </HelperText>}
+        {(previewOnly || sizedParticipants) && cameraControls}
         {!previewOnly && compact && <button type="button" className="gm-button gm-map-tools-toggle" ref={mapToolsToggle}
           aria-label={t('Ferramentas do mapa', 'Map tools')} aria-expanded={mapToolsOpen} aria-controls="gm-map-tool-panel"
           onClick={() => setMapToolsOpen(!mapToolsOpen)}><Ellipsis size={18} aria-hidden="true" /></button>}
       </div>
     </div>
-    {previewOnly ? <div className="gm-map-navigation">{cameraControls}</div> : <div className="gm-map-navigation" id={compact ? 'gm-map-tool-panel' : undefined} hidden={compact && !mapToolsOpen}>
+    {!previewOnly && <div className="gm-map-navigation" id={compact ? 'gm-map-tool-panel' : undefined} hidden={compact && !mapToolsOpen}>
     {compact && <div className="gm-map-setup">{setupControls}</div>}
     {compact && labelOptions}
     {compact && savedAreas}
@@ -903,7 +918,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </>}
       <output><GmAreaDimensions tool={areaTool} steps={areaSteps} widthSteps={lineWidth} heightSteps={lineHeight} /></output>
     </div>}
-    <p className="gm-map-help" id={helpId} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{(inspectMode || previewOnly) ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
+    <p className="gm-map-help" id={helpId} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{(inspectMode || previewOnly && tool !== 'pan') ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
       : targeting ? t('Escolha o alvo no mapa.', 'Choose the target on the map.')
       : moving ? t(`Escolha o destino de ${moving.name}.`, `Choose a destination for ${moving.name}.`)
       : placement ? hex ? t(`Escolha o hex de ${placement}.`, `Choose a hex for ${placement}.`) : t(`Escolha o quadrado de ${placement}.`, `Choose a square for ${placement}.`)

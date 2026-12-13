@@ -1,11 +1,161 @@
-.gm-generation, .gm-generation-settings, .gm-generation-preview { display: grid; gap: .75rem; min-width: 0; }
-.gm-generation-settings, .gm-generation-party { min-width: 0; border: 1px solid var(--rule); border-radius: .4rem; }
-.gm-generation-party, .gm-generation-settings-row, .gm-generation-creature, .gm-generation-regenerate { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
-.gm-generation-settings-row .field, .gm-generation-creature .field { flex: 1 1 9rem; }
-.gm-generation-settings-row > small { flex: 1 1 100%; }
-.gm-generation-settings > .gm-button { justify-self: start; }
-.gm-generation-roster { display: grid; gap: .2rem; }
-.gm-generation-disclosure > summary { cursor: pointer; font-weight: 600; }
-.gm-generation-disclosure[open] > summary { margin-bottom: .5rem; }
-.gm-tactical-builder .MuiDialog-paper { max-width: min(58rem, calc(100vw - 2rem)); }
-.gm-generation-preview .gm-map-panel { margin: 0; min-width: 0; }
+.gm-tactical-builder .MuiDialog-paper {
+  max-inline-size: min(46rem, calc(100vw - 2rem));
+}
+.gm-tactical-builder-preview .MuiDialog-paper {
+  max-inline-size: min(68rem, calc(100vw - 2rem));
+}
+.gm-tactical-builder .MuiDialogContent-root {
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: clamp(.85rem, 3vw, 1.4rem);
+}
+.gm-tactical-builder .MuiDialogActions-root { flex-shrink: 0; }
+.gm-generation-settings, .gm-generation-preview {
+  display: grid;
+  gap: .85rem;
+  min-inline-size: 0;
+}
+.gm-generation-settings[hidden], .gm-generation-preview[hidden] { display: none; }
+.gm-generation-section {
+  display: grid;
+  gap: .7rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: .55rem .85rem .8rem;
+  border: 1px solid var(--rule);
+  border-radius: .45rem;
+}
+.gm-generation-section legend { padding-inline: .35rem; font-weight: 700; }
+.gm-generation-fields, .gm-generation-creature, .gm-generation-map-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: .65rem;
+}
+.gm-generation-fields:empty { display: none; }
+.gm-generation-creature { grid-template-columns: minmax(0, 2fr) minmax(4.5rem, .75fr) minmax(0, 1fr) auto; }
+.gm-generation-creature > button { justify-self: start; }
+.gm-generation-manual, .gm-generation-result, .gm-generation-result-group {
+  display: grid;
+  gap: .6rem;
+  min-inline-size: 0;
+}
+.gm-generation-manual > button { justify-self: start; }
+.gm-generation-segments {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: stretch;
+  min-inline-size: 0;
+  text-align: center;
+}
+.gm-generation-segments label > span {
+  display: grid;
+  align-content: center;
+  block-size: 100%;
+  min-block-size: 2.4rem;
+  padding: .3rem;
+  line-height: 1.2;
+}
+.gm-generation-exclusions { grid-column: 1 / -1; }
+.gm-generation-exclusions, .gm-generation-actions, .gm-generation-regenerate, .gm-generation-party-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+.gm-generation-disclosure > summary {
+  padding: .45rem .15rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+.gm-generation-disclosure[open] > summary { margin-block-end: .3rem; }
+.gm-generation-budget-note { margin: 0 0 .6rem; font-size: .9rem; }
+.gm-generation-reproducibility { margin-inline: .85rem; }
+.gm-generation-seed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .6rem;
+}
+.gm-generation-party {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .25rem .8rem;
+}
+.gm-generation-party > label { min-inline-size: 0; overflow-wrap: anywhere; }
+.gm-generation-footer { display: grid; width: 100%; gap: .45rem; }
+.gm-generation-feedback, .gm-generation-notice { margin: 0; overflow-wrap: anywhere; }
+.gm-generation-feedback { font-size: .9rem; }
+.gm-generation-notice {
+  padding: .65rem .8rem;
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+  background: var(--recess);
+}
+.gm-generation-actions { justify-content: flex-end; }
+.gm-generation-actions > button { min-block-size: 2.55rem; }
+.gm-generation-preview-layout, .gm-generation-map {
+  display: grid;
+  align-items: start;
+  gap: .8rem;
+  min-inline-size: 0;
+}
+.gm-generation-map-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.gm-generation-map-controls > :first-child { align-self: center; }
+.gm-generation-map .gm-map-panel { margin: 0; min-inline-size: 0; }
+.gm-generation-map .gm-map-scroll {
+  min-height: 0;
+  block-size: clamp(12rem, 47dvh, 29rem);
+  scrollbar-gutter: auto;
+}
+.gm-generation-result {
+  align-content: start;
+  border: 1px solid var(--rule);
+  border-radius: .45rem;
+  padding: .8rem;
+}
+.gm-generation-result-group { gap: .35rem; }
+.gm-generation-result-group + * {
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: .65rem;
+}
+.gm-generation-result h4 { margin: 0; }
+.gm-generation-hp { color: var(--accent); }
+.gm-generation-enemies { margin: 0; padding: 0; list-style: none; }
+.gm-generation-enemies li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-block: .2rem;
+  gap: .45rem;
+}
+.gm-generation-enemies li > span { overflow-wrap: anywhere; }
+.gm-generation-enemies li > small { white-space: nowrap; }
+
+@media (min-width: 62rem) {
+  .gm-generation-preview-layout:has(.gm-generation-map) {
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  }
+  .gm-generation-map { grid-column: 1; }
+}
+.gm-tactical-builder[data-compact] .MuiDialog-paper {
+  inline-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+}
+@media (min-width: 62rem) and (max-height: 46rem) {
+  .gm-generation-map .gm-map-scroll { block-size: clamp(11rem, 37dvh, 29rem); }
+}
+@media (max-width: 37rem) {
+  .gm-generation-creature { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .gm-generation-map-controls { grid-template-columns: minmax(0, 1fr); }
+  .gm-generation-actions > button { flex: 1 1 9rem; }
+}
+@media (max-width: 26rem) {
+  .gm-generation-section { padding-inline: .65rem; }
+  .gm-generation-segments { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); }
+  .gm-generation-fields { grid-template-columns: minmax(0, 1fr); }
+  .gm-generation-map .gm-map-scroll { block-size: clamp(12rem, 34dvh, 21rem); }
+}

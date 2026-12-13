@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
 import { buildGmGeometry, gmEnvironments, gmLayoutDimensions, judgeGmEnvironment } from '@vagabond/domain/gm-encounter-layout'
 import { composeGmEnemies } from '@vagabond/domain/gm-enemy-composition'
+import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { gmFootprintCells, gmFootprintHasCell } from '@vagabond/domain/gm-grid'
+import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-movement'
+import { gmFootprintCenter } from '@vagabond/domain/gm-path'
 import { gmMapElementRules, gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
 import { newEncounter } from '@vagabond/domain/gm-table'
@@ -28,6 +31,27 @@ describe('preparação tática', () => {
     expect(draft.metrics?.partyParticipation).toBeGreaterThanOrEqual(2 / 3)
   })
 
+  it.each(['west', 'east', 'north', 'south'] as const)('volta os dois lados para o grupo oposto com chegada %s', (arrival) => {
+    const draft = generateGmTacticalDraft({ ...request, layout: { ...request.layout, arrival } }, gmAreaCoverage)
+    const heroes = draft.board!.tokens.filter(({ kind }) => kind === 'hero')
+    const enemies = draft.board!.tokens.filter(({ kind }) => kind === 'enemy')
+    expect(heroes.length).toBeGreaterThan(0)
+    expect(enemies.length).toBeGreaterThan(0)
+    const directions = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] } as const
+    for (const [allies, opponents] of [[heroes, enemies], [enemies, heroes]]) {
+      const centers = opponents.map((token) => gmFootprintCenter(token))
+      for (const token of allies) {
+        expect(token.facing).toBeDefined()
+        const [x, y] = directions[token.facing!]
+        const origin = gmFootprintCenter(token)
+        const dx = centers.reduce((sum, center) => sum + center.x - origin.x, 0)
+        const dy = centers.reduce((sum, center) => sum + center.y - origin.y, 0)
+        expect(x * dx + y * dy).toBeGreaterThan(0)
+        expect(x * dx + y * dy).toBe(Math.max(Math.abs(dx), Math.abs(dy)))
+      }
+    }
+  })
+
   it('usa metadados de composição, limite máximo, criatura obrigatória e exclusões', () => {
     const result = composeGmEnemies({ budget: 60, family: 'canids', habitat: 'outdoor', required: 'wolf',
       excluded: ['wolf-dire'], pattern: 'pack', min: 3, max: 6 }, 21, false)
@@ -50,11 +74,33 @@ describe('preparação tática', () => {
     expect(draft.diagnostics?.waterRatio).toBeLessThan(1)
   })
 
+  it('mede o alcance na planta inundada com o mesmo custo exibido pela sobreposição', () => {
+    const heroes = gmRepresentativeHeroes()
+    const draft = generateGmTacticalDraft({ ...request, heroes, seed: 67, layout: { environment: 'flooded' },
+      composition: undefined, manual: [{ profileId: 'shark-great-white', copies: 1, variant: 0 }] }, gmAreaCoverage)
+    const board = draft.board!
+    const dry = { ...board, tokens: board.tokens.filter(({ terrain }) => terrain !== 'water') }
+    const hero = heroes[0]
+    const pawn = board.tokens.find(({ heroId }) => heroId === hero.id)!
+    const reachable = gmMovementCells(board, pawn, gmParticipantMovement(pawn, hero), heroes)
+    const dryReachable = gmMovementCells(dry, pawn, gmParticipantMovement(pawn, hero), heroes)
+    expect(reachable.length).toBeGreaterThan(0)
+    expect(reachable.length).toBeLessThan(dryReachable.length)
+    expect(draft.metrics?.actors.find(({ tokenId }) => tokenId === pawn.id)?.reachable)
+      .toEqual(reachable.map(({ x, y }) => ({ x, y })))
+
+    const shark = board.tokens.find(({ kind }) => kind === 'enemy')!
+    const movement = gmParticipantMovement(shark, undefined, board.enemies[0])
+    expect(movement.movementMode).toBe('swim')
+    expect(gmMovementCells(board, shark, movement, heroes)).toEqual(gmMovementCells(dry, shark, movement, heroes))
+  })
+
   it('regenera a posição sem mudar os obstáculos nem os elementos preservados', () => {
     const draft = generateGmTacticalDraft(request, gmAreaCoverage)
     const board = draft.board!
-    const keep = board.tokens.find(({ kind }) => kind === 'hero')!
-    const after = generateGmTacticalDraft({ ...request, regenerate: 'positions', source: board, locked: [keep.id], revision: 1 }, gmAreaCoverage)
+    const keep = { ...board.tokens.find(({ kind }) => kind === 'hero')!, facing: 'north' as const }
+    const source = { ...board, tokens: board.tokens.map((token) => token.id === keep.id ? keep : token) }
+    const after = generateGmTacticalDraft({ ...request, regenerate: 'positions', source, locked: [keep.id], revision: 1 }, gmAreaCoverage)
     expect(after.board?.tokens.find(({ id }) => id === keep.id)).toEqual(keep)
     expect(after.board?.tokens.filter(({ kind }) => kind === 'object')).toEqual(board.tokens.filter(({ kind }) => kind === 'object'))
     expect(after.board?.enemies).toEqual(board.enemies)

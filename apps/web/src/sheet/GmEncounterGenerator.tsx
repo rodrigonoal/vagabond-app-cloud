@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { creatureEncounterHp, creatureVariants, gmEncounterCreatureById, gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
 import { gmCompositionFamilies, gmCompositionLimit } from '@vagabond/domain/gm-enemy-composition'
 import type { GmCompositionRequest, GmCreatureOrder } from '@vagabond/domain/gm-enemy-composition'
@@ -11,6 +10,7 @@ import { gmLimits } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmHero, GmToken } from '@vagabond/domain/gm-table'
 import type { GmTacticalDraftRequest, GmTacticalDraftResult } from '@vagabond/domain/gm-tactical-draft'
 import { cloud } from '../cloud/api'
+import { GmAvatar, heroLabel } from './GmParticipants'
 import { GmMap } from './GmMap'
 import { PlayDialog } from './PlayDialog'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
@@ -32,7 +32,7 @@ const environments = {
 const auto = ['Automático', 'Automatic'] as const
 const sizes = { small: ['Pequeno', 'Small'], medium: ['Médio', 'Medium'], large: ['Grande', 'Large'], veryLarge: ['Muito grande', 'Very large'] } as const
 const distances = { auto, close: ['Perto', 'Close start'], standard: ['Padrão', 'Standard'], distant: ['Distante', 'Distant'] } as const
-const modes = { full: ['Encontro completo', 'Full encounter'], geometry: ['Só geometria', 'Geometry only'], enemies: ['Só inimigos', 'Creatures only'] } as const
+const modes = { full: ['Encontro completo', 'Full encounter'], geometry: ['Só mapa', 'Map only'], enemies: ['Só inimigos', 'Creatures only'] } as const
 const shapes = { auto, rectangle: ['Retângulo', 'Rectangle'], square: ['Quadrado', 'Square'], long: ['Alongado', 'Elongated'],
   l: ['Em L', 'L-shaped'], t: ['Em T', 'T-shaped'], u: ['Em U', 'U-shaped'], cross: ['Cruciforme', 'Cruciform'],
   octagon: ['Octogonal', 'Octagonal'], irregular: ['Irregular', 'Irregular'], alcoves: ['Alcovas', 'Alcoves'],
@@ -52,6 +52,28 @@ const habitats = { interior: ['Interior', 'Interior'], outdoor: ['Exterior', 'Ou
   aquatic: ['Aquático', 'Aquatic'] } as const
 const layers = { obstacles: ['Obstáculos', 'Obstacles'], terrain: ['Terreno', 'Terrain'], positions: ['Posições', 'Positions'],
   composition: ['Composição', 'Composition'] } as const
+
+const compositionModes = { budget: ['Por orçamento de PV', 'By HP budget'], manual: ['Seleção manual', 'Manual selection'] } as const
+const familyLabels = Object.fromEntries(gmCompositionFamilies.map((family) => [family, [family, family] as const]))
+
+function Segments<T extends string>({ label, value, onChange, labels }: {
+  label: string; value: T; onChange: (choice: T) => void; labels: Record<T, readonly [string, string]>
+}) {
+  const language = useLanguage()
+  const id = useId()
+  return <div className="gender-choice gm-generation-segments" role="radiogroup" aria-label={label}>
+    {(Object.keys(labels) as T[]).map((choice) => <label key={choice}>
+      <input type="radio" name={id} value={choice} className="sr-only" checked={value === choice} onChange={() => onChange(choice)} />
+      <span>{labels[choice][language === 'en' ? 1 : 0]}</span>
+    </label>)}
+  </div>
+}
+
+function EnemyList({ board }: { board: GmEncounter }) {
+  const t = useT()
+  return <ul className="gm-generation-enemies">{board.enemies.map(({ id, name, maxHp }) =>
+    <li key={id}><span>{name}</span><small>{maxHp} {t('PV', 'HP')}</small></li>)}</ul>
+}
 
 const creatures = gmEncounterCreatures.filter((profile) => creatureEncounterHp(profile, 0) !== undefined)
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
@@ -110,17 +132,29 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
   const [generatedFrom, setGeneratedFrom] = useState<string>()
   const [copiedMap, setCopiedMap] = useState(false)
   const configuration = JSON.stringify([size, seed, distance, mode, layout, roster, composition, budgetMode, useExisting, [...party]])
-  const [result, setResult] = useState<GmTacticalDraftResult | 'error'>()
+  const [result, setResult] = useState<GmTacticalDraftResult>()
   const [running, setRunning] = useState(false)
   const [revision, setRevision] = useState(0)
   const [locked, setLocked] = useState<Set<number>>(() => new Set())
   const [reference, setReference] = useState<number>()
   const [referenceMode, setReferenceMode] = useState<GmToken['movementMode']>()
-  const settings = useRef<HTMLDetailsElement>(null)
+  const formId = useId()
+  const [step, setStep] = useState<'settings' | 'preview'>('settings')
+  const settingsHeading = useRef<HTMLHeadingElement>(null)
+  const previewHeading = useRef<HTMLHeadingElement>(null)
+  const lastStep = useRef(step)
+  useLayoutEffect(() => {
+    if (lastStep.current === step) return
+    lastStep.current = step
+    const heading = step === 'settings' ? settingsHeading.current : previewHeading.current
+    heading?.closest('.MuiDialogContent-root')?.scrollTo({ top: 0 })
+    heading?.focus({ preventScroll: true })
+  }, [step])
+  useEffect(() => setFailure(undefined), [configuration])
   const pending = useRef<AbortController>(undefined)
   useEffect(() => () => pending.current?.abort(), [])
   const selectedHeroes = useMemo(() => heroes.filter(({ id }) => party.has(id)), [heroes, party])
-  const preview = result && result !== 'error' && 'board' in result && result.board ? result : undefined
+  const preview = result && 'board' in result && result.board ? result : undefined
   const simulated = useMemo(() => preview?.representative ? gmRepresentativeHeroes() : selectedHeroes,
     [preview?.representative, selectedHeroes])
   const outOfDate = !!preview && generatedFrom !== configuration
@@ -136,8 +170,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
   const change = (patch: Partial<GmLayoutControls>) => setLayout((current) => ({ ...current, ...patch }))
   const changeComposition = (patch: Partial<GmCompositionRequest>) => setComposition((current) => ({ ...current, ...patch }))
   const creatureTotal = roster.reduce((sum, { copies }) => sum + copies, 0)
-  const generate = async (event?: FormEvent<HTMLFormElement>, regenerate?: GmTacticalDraftRequest['regenerate']) => {
-    event?.preventDefault()
+  const generate = async (regenerate?: GmTacticalDraftRequest['regenerate']) => {
     if (pending.current || seed === undefined) return
     const job = new AbortController()
     pending.current = job
@@ -162,7 +195,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
           ?? draft.board.tokens.find(({ kind }) => kind === 'hero') ?? draft.board.tokens.find(({ kind }) => kind === 'enemy')
         setReference(pawn?.id)
         setReferenceMode(undefined)
-        settings.current?.removeAttribute('open')
+        setStep('preview')
       } else setFailure(draft)
     } catch {
       if (!job.signal.aborted) setFailure('error')
@@ -186,153 +219,244 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
   const changeOrder = (index: number, patch: Partial<GmCreatureOrder>) =>
     setRoster((orders) => orders.map((order, i) => i === index ? { ...order, ...patch } : order))
 
-  return <PlayDialog title={t('Gerar encontro tático', 'Generate tactical encounter')} className="gm-refined-dialog gm-tactical-builder"
-    open wide onClose={onClose} footer={preview?.status === 'ready' &&
-      <button className="button" disabled={!name.trim() || running || outOfDate} type="button" onClick={publish}>
-        {t('Criar novo encontro', 'Create new encounter')}</button>}>
-    <div className="gm-generation" aria-busy={running}>
-      <form onSubmit={generate}>
-        <details ref={settings} className="gm-generation-disclosure" open>
-          <summary>{t('Configuração da geração', 'Generation settings')}</summary>
-          <fieldset className="gm-generation-settings" disabled={running}>
-            <div className="gm-generation-settings-row">
-              <Options label={t('Gerar', 'Generate')} labels={modes} value={mode} onChange={setMode} />
-              {mode !== 'geometry' && <Options label={t('Composição', 'Composition')} labels={{ budget: ['Por orçamento de PV', 'By HP budget'],
-                manual: ['Manual', 'Manual'] }} value={budgetMode ? 'budget' : 'manual'}
-                onChange={(value) => setBudgetMode(value === 'budget')} />}
-              <NumberOption label={t('Semente', 'Seed')} value={seed} min={0} max={0xffffffff} onChange={setSeed} />
-            </div>
-            <div className="gm-generation-settings-row">
-              <Options label={t('Ambiente', 'Environment')} labels={environments} value={layout.environment} onChange={(environment) => change({ environment })} />
-              {mode !== 'enemies' && <Options label={t('Tamanho', 'Size')} labels={sizes} value={size} onChange={setSize} />}
-              {mode !== 'enemies' && <Options label={t('Distância inicial', 'Starting distance')} labels={distances} value={distance} onChange={setDistance} />}
-            </div>
-            {mode !== 'geometry' && (budgetMode ?
-              <div className="gm-generation-settings-row">
-                <NumberOption label={t('Orçamento máximo de PV', 'Maximum HP budget')} value={composition.budget} min={1} max={gmLimits.number}
-                  onChange={(budget) => changeComposition({ budget: budget ?? 0 })} />
-                <Options label={t('Arquétipo', 'Archetype')} labels={patterns} value={composition.pattern}
-                  onChange={(pattern) => changeComposition({ pattern })} />
-                <small>{t('PV limita a composição. A dificuldade depende do encontro.', 'HP limits composition. Difficulty depends on the encounter.')}</small>
-              </div> : <>
-                {roster.map((row, i) => <div key={i} className="gm-generation-creature">
-                  <CreatureChoice label={t('Criatura', 'Creature')} value={row.profileId}
-                    onChange={(profileId) => changeOrder(i, { profileId, variant: 0 })} />
-                  {creatureVariants(gmEncounterCreatureById.get(row.profileId)!).length > 1 &&
-                    <ChoiceField label={t('Variante', 'Variant')} className="field"><Selection value={row.variant}
-                      onChange={(id) => changeOrder(i, { variant: Number(id) })}>
-                      {creatureVariants(gmEncounterCreatureById.get(row.profileId)!).map((entry, variant) =>
-                        <ChoiceOption key={variant} value={variant}>{entry.size} · {entry.hp} {t('PV', 'HP')}</ChoiceOption>)}
-                    </Selection></ChoiceField>}
-                  <NumberOption label={t('Quantidade', 'Quantity')} value={row.copies || undefined}
-                    min={1} max={gmCompositionLimit} onChange={(copies) => changeOrder(i, { copies: copies ?? 0 })} />
-                  {roster.length > 1 && <button className="gm-button" type="button" onClick={() => setRoster((rows) => rows.filter((_, n) => n !== i))}>
-                    {t('Retirar', 'Remove')}</button>}
-                </div>)}
-                <button className="gm-button" type="button" disabled={creatureTotal >= gmCompositionLimit || roster.length >= gmCompositionLimit}
-                  onClick={() => setRoster((rows) => [...rows, { profileId: 'archer', copies: 1, variant: 0 }])}>
-                  {t('Adicionar criatura', 'Add creature')}</button>
-              </>)}
-            <label><input type="checkbox" checked={useExisting} onChange={(event) => setUseExisting(event.currentTarget.checked)} />
-              {' '}{t('Copiar o mapa atual para o novo encontro', 'Copy the current map into the new encounter')}</label>
-            <details>
-              <summary>{t('Configurações adicionais', 'Additional settings')}</summary>
-              <div className="gm-generation-settings-row">
-                <Options label={t('Formato', 'Shape')} labels={shapes} value={layout.shape ?? 'auto'} onChange={(shape) => change({ shape })} />
-                <NumberOption label={t('Seções', 'Sections')} value={layout.sections} min={1} max={5} placeholder={t(...auto)} onChange={(sections) => change({ sections })} />
-                <Options label={t('Obstáculos', 'Obstacles')} labels={density} value={layout.obstacles ?? 'auto'} onChange={(obstacles) => change({ obstacles })} />
-                <Options label={t('Terreno especial', 'Special terrain')} labels={density} value={layout.terrainDensity ?? 'auto'} onChange={(terrainDensity) => change({ terrainDensity })} />
-                <Options label={t('Tipo de terreno', 'Terrain type')} labels={terrain} value={layout.terrainType ?? 'auto'} onChange={(terrainType) => change({ terrainType })} />
-                <Options label={t('Paredes externas', 'Outer walls')} labels={walls} value={layout.outerWalls ?? 'auto'} onChange={(outerWalls) => change({ outerWalls })} />
-                <NumberOption label={t('Entradas', 'Entrances')} value={layout.entrances} min={0} max={6} placeholder={t(...auto)} onChange={(entrances) => change({ entrances })} />
-                <Options label={t('Distribuição de barreiras', 'Barrier distribution')} labels={barriers} value={layout.barriers ?? 'auto'} onChange={(barriers) => change({ barriers })} />
-                <Options label={t('Formação dos inimigos', 'Enemy formation')} labels={formations} value={layout.formation ?? 'auto'} onChange={(formation) => change({ formation })} />
-                <Options label={t('Chegada dos protagonistas', 'Hero arrival')} labels={arrivals} value={layout.arrival ?? 'auto'} onChange={(arrival) => change({ arrival })} />
-              </div>
-              {budgetMode && mode !== 'geometry' && <div className="gm-generation-settings-row">
-                <Options label={t('Família', 'Family')} value={composition.family} optional={t(...auto)}
-                  labels={Object.fromEntries(gmCompositionFamilies.map((family) => [family, [family, family]]))}
-                  onChange={(family) => changeComposition({ family: family || undefined })} />
-                <Options label={t('Habitat', 'Habitat')} value={composition.habitat} labels={habitats} optional={t(...auto)}
-                  onChange={(habitat) => changeComposition({ habitat: habitat || undefined })} />
-                <CreatureChoice label={t('Criatura obrigatória', 'Required creature')} value={composition.required} optional={t('Nenhuma', 'None')}
-                  onChange={(required) => changeComposition({ required: required || undefined })} />
-                <CreatureChoice label={t('Excluir criatura', 'Exclude creature')} optional={t('Selecionar', 'Select')} onChange={(id) => {
-                  const excluded = [...new Set([...(composition.excluded ?? []), id])].filter(Boolean).slice(0, gmCompositionLimit)
-                  changeComposition({ excluded })
-                }} />
-                {composition.excluded?.map((id) => <button key={id} className="gm-button" type="button" onClick={() =>
+  const invalidSetup = seed === undefined ? t('Informe uma semente.', 'Enter a seed.')
+    : mode !== 'geometry' && budgetMode && composition.budget < 1 ? t('Informe um orçamento de pelo menos 1 PV.', 'Enter a budget of at least 1 HP.')
+      : mode !== 'geometry' && !budgetMode && (!creatureTotal || creatureTotal > gmCompositionLimit || roster.some(({ copies }) => copies < 1))
+        ? t(`Informe quantidades entre 1 e ${gmCompositionLimit} no total.`, `Enter quantities totaling between 1 and ${gmCompositionLimit}.`)
+        : undefined
+  const error = failure === 'error' ? t('Não foi possível gerar a prévia. Tente novamente.', 'Could not generate the preview. Try again.')
+    : failure?.status === 'conflicting-constraints' ? t('A mesma criatura está marcada como obrigatória e excluída.', 'The same creature is required and excluded.')
+    : failure?.status === 'no-composition' ? t('Ajuste o orçamento ou os filtros para encontrar uma composição.', 'Adjust the budget or filters to find a composition.')
+    : failure?.status === 'needs-water' ? t('A composição exige uma região aquática. Ajuste o ambiente ou o terreno.', 'The composition needs an aquatic region. Adjust the environment or terrain.')
+    : failure?.status === 'square-required' ? t('Escolha um mapa de grade quadrada para gerar a planta.', 'Choose a square-grid map to generate a layout.')
+    : failure ? t('Nenhuma planta respeitou estas restrições. Ajuste a geometria ou a composição.', 'No layout satisfies these constraints. Adjust the geometry or composition.')
+    : undefined
+  const shownRegenerations = preview && (Object.keys(layers) as (keyof typeof layers)[]).filter((layer) =>
+    (preview.diagnostics || layer === 'composition') &&
+    (mode === 'full' || mode === 'geometry' && (layer === 'obstacles' || layer === 'terrain') || mode === 'enemies' && layer === 'composition'))
+  const referenceParty = !selectedHeroes.some(({ archived, hp }) => !archived && hp !== 0)
+    && !(useExisting && source.tokens.some(({ heroId }) => heroId !== undefined))
+
+  return <PlayDialog title={t('Gerar encontro tático', 'Generate tactical encounter')}
+    className={`gm-refined-dialog gm-tactical-builder${step === 'preview' ? ' gm-tactical-builder-preview' : ''}`}
+    open wide onClose={onClose} footer={<div className="gm-generation-footer">
+      {running ? <p className="gm-generation-feedback" role="status">{t('Gerando prévia…', 'Generating preview…')}</p>
+        : error ? <p className="gm-generation-feedback warning" role="alert">{error}</p>
+          : step === 'settings' && invalidSetup ? <p className="gm-generation-feedback" role="status">{invalidSetup}</p> : null}
+      <div className="gm-generation-actions">
+        {step === 'settings' ? <>
+          {preview && <button className="gm-button" type="button" disabled={running} onClick={() => setStep('preview')}>
+            {t('Ver última prévia', 'View last preview')}</button>}
+          <button className="button" type="submit" form={formId} disabled={running || !!invalidSetup}>
+            {t('Gerar prévia', 'Generate preview')}</button>
+        </> : <>
+          <button className="gm-button" type="button" disabled={running} onClick={() => setStep('settings')}>
+            {t('Ajustar configuração', 'Edit settings')}</button>
+          {preview?.status === 'ready' && <button className="button" disabled={!name.trim() || running || outOfDate}
+            type="button" onClick={publish}>{t('Criar novo encontro', 'Create new encounter')}</button>}
+        </>}
+      </div>
+    </div>}>
+    <form id={formId} className="gm-generation-settings" hidden={step !== 'settings'} aria-busy={running}
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!invalidSetup) void generate()
+      }} onInvalidCapture={(event) => {
+        const details = (event.target as HTMLElement).closest('details')
+        if (details) details.open = true
+      }}>
+      <h3 ref={settingsHeading} tabIndex={-1} className="sr-only">{t('Configuração da geração', 'Generation settings')}</h3>
+      <fieldset className="gm-generation-section gm-generation-mode" disabled={running}>
+        <legend>{t('O que gerar', 'What to generate')}</legend>
+        <Segments label={t('Modo de geração', 'Generation mode')} labels={modes} value={mode} onChange={setMode} />
+      </fieldset>
+
+      {mode !== 'geometry' && <fieldset className="gm-generation-section" disabled={running}>
+        <legend>{t('Inimigos', 'Enemies')}</legend>
+        <Segments label={t('Composição', 'Composition')} labels={compositionModes} value={budgetMode ? 'budget' : 'manual'}
+          onChange={(value) => setBudgetMode(value === 'budget')} />
+        {budgetMode ? <div className="gm-generation-fields">
+          <NumberOption label={t('Orçamento máximo de PV', 'Maximum HP budget')} value={composition.budget} min={1} max={gmLimits.number}
+            onChange={(budget) => changeComposition({ budget: budget ?? 0 })} />
+          <Options label={t('Arquétipo', 'Archetype')} labels={patterns} value={composition.pattern}
+            onChange={(pattern) => changeComposition({ pattern })} />
+        </div> : <div className="gm-generation-manual">
+          {roster.map((row, i) => <div key={i} className="gm-generation-creature">
+            <CreatureChoice label={t('Criatura', 'Creature')} value={row.profileId}
+              onChange={(profileId) => changeOrder(i, { profileId, variant: 0 })} />
+            <NumberOption label={t('Quantidade', 'Quantity')} value={row.copies || undefined}
+              min={1} max={gmCompositionLimit} onChange={(copies) => changeOrder(i, { copies: copies ?? 0 })} />
+            {creatureVariants(gmEncounterCreatureById.get(row.profileId)!).length > 1 &&
+              <ChoiceField label={t('Variante', 'Variant')} className="field"><Selection value={row.variant}
+                onChange={(id) => changeOrder(i, { variant: Number(id) })}>
+                {creatureVariants(gmEncounterCreatureById.get(row.profileId)!).map((entry, variant) =>
+                  <ChoiceOption key={variant} value={variant}>{entry.size} · {entry.hp} {t('PV', 'HP')}</ChoiceOption>)}
+              </Selection></ChoiceField>}
+            {roster.length > 1 && <button className="gm-button" type="button"
+              onClick={() => setRoster((rows) => rows.filter((_, n) => n !== i))}>{t('Retirar', 'Remove')}</button>}
+          </div>)}
+          <button className="gm-button" type="button" disabled={creatureTotal >= gmCompositionLimit || roster.length >= gmCompositionLimit}
+            onClick={() => setRoster((rows) => [...rows, { profileId: 'archer', copies: 1, variant: 0 }])}>
+            {t('Adicionar criatura', 'Add creature')}</button>
+        </div>}
+        {(budgetMode || mode === 'full') && <details className="gm-generation-disclosure">
+          <summary>{budgetMode ? mode === 'full' ? t('Filtros e formação', 'Filters and formation') : t('Filtros da composição', 'Composition filters')
+            : t('Formação dos inimigos', 'Enemy formation')}</summary>
+          {budgetMode && <p className="gm-generation-budget-note">{t('O orçamento limita os PV. A dificuldade depende do encontro.',
+            'The budget caps HP. Difficulty depends on the encounter.')}</p>}
+          <div className="gm-generation-fields">
+            {budgetMode && <>
+              <Options label={t('Família', 'Family')} value={composition.family} optional={t(...auto)}
+                labels={familyLabels} onChange={(family) => changeComposition({ family: family || undefined })} />
+              <Options label={t('Habitat', 'Habitat')} value={composition.habitat} labels={habitats} optional={t(...auto)}
+                onChange={(habitat) => changeComposition({ habitat: habitat || undefined })} />
+              <CreatureChoice label={t('Criatura obrigatória', 'Required creature')} value={composition.required} optional={t('Nenhuma', 'None')}
+                onChange={(required) => changeComposition({ required: required || undefined })} />
+              <CreatureChoice label={t('Excluir criatura', 'Exclude creature')} optional={t('Selecionar', 'Select')} onChange={(id) => {
+                const excluded = [...new Set([...(composition.excluded ?? []), id])].filter(Boolean).slice(0, gmCompositionLimit)
+                changeComposition({ excluded })
+              }} />
+              {!!composition.excluded?.length && <div className="gm-generation-exclusions">
+                {composition.excluded.map((id) => <button key={id} className="gm-button" type="button" onClick={() =>
                   changeComposition({ excluded: composition.excluded?.filter((item) => item !== id) })}>
                   {t('Reincluir', 'Include again')} · {displayName(language, gmEncounterCreatureById.get(id)!)}</button>)}
-                <NumberOption label={t('Mínimo de criaturas', 'Minimum creatures')} value={composition.min}
-                  min={1} max={gmCompositionLimit} placeholder={t(...auto)} onChange={(min) => changeComposition({ min })} />
-                <NumberOption label={t('Máximo de criaturas', 'Maximum creatures')} value={composition.max}
-                  min={1} max={gmCompositionLimit} placeholder={t(...auto)} onChange={(max) => changeComposition({ max })} />
               </div>}
-              {mode === 'full' && heroes.length > 0 && <fieldset className="gm-generation-party"><legend>{t('Protagonistas', 'Heroes')}</legend>
-                {heroes.map(({ id, name }) => <label key={id}><input type="checkbox" checked={party.has(id)}
-                  disabled={!party.has(id) && party.size >= partyLimit} onChange={(event) => {
-                    const next = new Set(party)
-                    if (event.currentTarget.checked) next.add(id)
-                    else next.delete(id)
-                    setParty(next)
-                  }} /> {name}</label>)}
-              </fieldset>}
-              {mode === 'full' && party.size === 0 && <small>{t('Três fichas de referência calibram o espaço e indicam posições iniciais.',
-                'Three reference characters calibrate the space and mark starting positions.')}</small>}
-            </details>
-            <div className="gm-generation-settings-row">
-              <button type="button" className="gm-button" onClick={() => setSeed(randomSeed())}>{t('Nova semente', 'New seed')}</button>
-              <button type="submit" className="button" disabled={seed === undefined || mode !== 'geometry' &&
-                (budgetMode ? composition.budget < 1 : !creatureTotal || creatureTotal > gmCompositionLimit || roster.some(({ copies }) => copies < 1))}>
-                {t('Gerar prévia', 'Generate preview')}</button>
-            </div>
-          </fieldset>
-        </details>
-      </form>
-      {running && <p role="status">{t('O servidor está avaliando plantas e composições…', 'The server is evaluating layouts and compositions…')}</p>}
-      {failure && <p role="alert">{failure === 'error' ? t('Falha ao consultar o gerador. Confira os parâmetros e tente novamente.', 'The generator request failed. Check the settings and retry.')
-        : failure.status === 'needs-water' ? t('A composição exige uma região aquática.', 'The composition needs an aquatic region.')
-        : failure.status === 'no-composition' || failure.status === 'conflicting-constraints'
-          ? t('O orçamento e as restrições não permitem uma composição compatível.', 'The budget and filters allow no compatible composition.')
-          : failure.status === 'square-required' ? t('O gerador tático utiliza grade quadrada.', 'The tactical generator uses a square grid.')
-          : t('Nenhuma planta respeitou estas restrições.', 'No layout satisfies these constraints.')}</p>}
-      {preview && board && <section className="gm-generation-preview" aria-label={t('Prévia tática', 'Tactical preview')}>
-        {outOfDate && <p role="status">{t('Configuração alterada. Gere uma prévia ou regenere uma camada para aplicar os ajustes.',
-          'Settings changed. Generate a preview or regenerate a layer to apply the adjustments.')}</p>}
-        {preview.status === 'review' && <p role="alert">{t('A planta ainda precisa de outra configuração de mobilidade.', 'The layout needs a different mobility setup.')}</p>}
-        {board.enemies.length > 0 && <div className="gm-generation-roster">
-          <strong>{preview.used}{preview.budget !== undefined ? ` / ${preview.budget}` : ''} {t('PV utilizados', 'HP used')}</strong>
-          <span>{board.enemies.map(({ name }) => name).join(' · ')}</span>
-          {preview.archetype && preview.archetype in patterns && <small>{t(patterns[preview.archetype as keyof typeof patterns][0], patterns[preview.archetype as keyof typeof patterns][1])}</small>}
+              <NumberOption label={t('Mínimo de criaturas', 'Minimum creatures')} value={composition.min}
+                min={1} max={gmCompositionLimit} placeholder={t(...auto)} onChange={(min) => changeComposition({ min })} />
+              <NumberOption label={t('Máximo de criaturas', 'Maximum creatures')} value={composition.max}
+                min={1} max={gmCompositionLimit} placeholder={t(...auto)} onChange={(max) => changeComposition({ max })} />
+            </>}
+            {mode === 'full' && <Options label={t('Formação dos inimigos', 'Enemy formation')} labels={formations}
+              value={layout.formation ?? 'auto'} onChange={(formation) => change({ formation })} />}
+          </div>
+        </details>}
+      </fieldset>}
+
+      <fieldset className="gm-generation-section" disabled={running}>
+        <legend>{t('Mapa', 'Map')}</legend>
+        <div className="gm-generation-fields">
+          <Options label={t('Ambiente', 'Environment')} labels={environments}
+            value={layout.environment} onChange={(environment) => change({ environment })} />
+          {mode === 'full' && <Options label={t('Distância inicial', 'Starting distance')} labels={distances}
+            value={distance} onChange={setDistance} />}
+        </div>
+        {mode !== 'enemies' && !useExisting && <div className="field">
+          <span>{t('Tamanho', 'Size')}</span>
+          <Segments label={t('Tamanho', 'Size')} labels={sizes} value={size} onChange={setSize} />
         </div>}
-        {(preview.diagnostics || copiedMap) && <>
-          <div className="gm-generation-settings-row">
+        <label className="gm-generation-copy"><input type="checkbox" checked={useExisting} onChange={(event) => setUseExisting(event.currentTarget.checked)} />
+          {t('Copiar o mapa atual para o novo encontro', 'Copy the current map into the new encounter')}</label>
+        {mode !== 'enemies' && <details className="gm-generation-disclosure">
+          <summary>{t('Geometria e terreno', 'Geometry and terrain')}</summary>
+          <div className="gm-generation-fields">
+            <Options label={t('Formato', 'Shape')} labels={shapes} value={layout.shape ?? 'auto'} onChange={(shape) => change({ shape })} />
+            <NumberOption label={t('Seções', 'Sections')} value={layout.sections} min={1} max={5} placeholder={t(...auto)}
+              onChange={(sections) => change({ sections })} />
+            <Options label={t('Paredes externas', 'Outer walls')} labels={walls} value={layout.outerWalls ?? 'auto'}
+              onChange={(outerWalls) => change({ outerWalls })} />
+            <NumberOption label={t('Entradas', 'Entrances')} value={layout.entrances} min={0} max={6} placeholder={t(...auto)}
+              onChange={(entrances) => change({ entrances })} />
+            <Options label={t('Obstáculos', 'Obstacles')} labels={density} value={layout.obstacles ?? 'auto'}
+              onChange={(obstacles) => change({ obstacles })} />
+            <Options label={t('Distribuição de barreiras', 'Barrier distribution')} labels={barriers} value={layout.barriers ?? 'auto'}
+              onChange={(barriers) => change({ barriers })} />
+            <Options label={t('Terreno especial', 'Special terrain')} labels={density} value={layout.terrainDensity ?? 'auto'}
+              onChange={(terrainDensity) => change({ terrainDensity })} />
+            <Options label={t('Tipo de terreno', 'Terrain type')} labels={terrain} value={layout.terrainType ?? 'auto'}
+              onChange={(terrainType) => change({ terrainType })} />
+            <Options label={t('Chegada dos protagonistas', 'Hero arrival')} labels={arrivals}
+              value={layout.arrival ?? 'auto'} onChange={(arrival) => change({ arrival })} />
+          </div>
+        </details>}
+      </fieldset>
+
+      {mode === 'full' && <fieldset className="gm-generation-section" disabled={running}>
+        <legend>{t('Protagonistas', 'Heroes')}</legend>
+        <div className="gm-generation-party-heading">
+          <span>{selectedHeroes.length === 1 ? t('1 selecionado', '1 selected') : t(`${selectedHeroes.length} selecionados`, `${selectedHeroes.length} selected`)}</span>
+          {referenceParty && <small>{t('3 protagonistas de referência', '3 reference heroes')}</small>}
+          {!selectedHeroes.length && !referenceParty && <small>{t('Posições atuais preservadas', 'Current positions preserved')}</small>}
+        </div>
+        {!!heroes.length && <div className="gm-generation-party">{heroes.map((hero) =>
+          <label key={hero.id}>
+            <input type="checkbox" checked={party.has(hero.id)} disabled={!party.has(hero.id) && party.size >= partyLimit}
+              onChange={(event) => {
+                const next = new Set(party)
+                if (event.currentTarget.checked) next.add(hero.id)
+                else next.delete(hero.id)
+                setParty(next)
+              }} />
+            <GmAvatar {...hero} /><span>{heroLabel(hero, heroes)}</span>
+          </label>)}</div>}
+      </fieldset>}
+
+      <fieldset className="gm-generation-section gm-generation-reproducibility" disabled={running}>
+        <details className="gm-generation-disclosure">
+          <summary>{t('Semente e reprodução', 'Seed and reproducibility')}</summary>
+          <div className="gm-generation-seed">
+            <NumberOption label={t('Semente', 'Seed')} value={seed} min={0} max={0xffffffff} onChange={setSeed} />
+            <button type="button" className="gm-button" onClick={() => setSeed(randomSeed())}>{t('Nova semente', 'New seed')}</button>
+          </div>
+        </details>
+      </fieldset>
+    </form>
+
+    {preview && board && <section className="gm-generation-preview" aria-label={t('Prévia tática', 'Tactical preview')}
+      hidden={step !== 'preview'} aria-busy={running}>
+      <h3 ref={previewHeading} tabIndex={-1} className="sr-only">{t('Prévia tática', 'Tactical preview')}</h3>
+      {outOfDate && <p className="gm-generation-notice" role="status">{t('A configuração mudou. Gere uma nova prévia ou regenere a camada ajustada.',
+        'Settings changed. Generate a new preview or regenerate the layer you adjusted.')}</p>}
+      {preview.status === 'review' && <p className="gm-generation-notice warning" role="alert">{t(
+        'Revise a mobilidade. Ajuste o mapa ou regenere as posições antes de criar o encontro.',
+        'Review mobility. Adjust the map or regenerate positions before creating the encounter.')}</p>}
+      <div className="gm-generation-preview-layout">
+        {(preview.diagnostics || copiedMap) && <div className="gm-generation-map">
+          <div className="gm-generation-map-controls">
             <span>{board.columns} × {board.rows} · {copiedMap || !preview.diagnostics ? t('Mapa existente', 'Existing map')
               : t(shapes[preview.diagnostics.shape][0], shapes[preview.diagnostics.shape][1])}</span>
-            {!!board.tokens.some(({ kind }) => kind !== 'object') && <ChoiceField className="field" label={t('Sobreposição de movimento', 'Movement overlay')}>
-              <Selection value={reference ?? ''} onChange={(id) => { setReference(id ? Number(id) : undefined); setReferenceMode(undefined) }}>
-                <ChoiceOption value="">{t('Ocultar', 'Hide')}</ChoiceOption>
-                {board.tokens.filter(({ kind }) => kind !== 'object').map(({ id, name }) => <ChoiceOption key={id} value={id}>{name}</ChoiceOption>)}
-              </Selection>
-            </ChoiceField>}
+            {!!board.tokens.some(({ kind }) => kind !== 'object') &&
+              <ChoiceField className="field" label={t('Sobreposição de movimento', 'Movement overlay')}>
+                <Selection value={reference ?? ''} disabled={running} onChange={(id) => {
+                  setReference(id ? Number(id) : undefined); setReferenceMode(undefined)
+                }}>
+                  <ChoiceOption value="">{t('Ocultar', 'Hide')}</ChoiceOption>
+                  {board.tokens.filter(({ kind }) => kind !== 'object').map(({ id, name }) => <ChoiceOption key={id} value={id}>{name}</ChoiceOption>)}
+                </Selection>
+              </ChoiceField>}
           </div>
           <GmMap key={`${board.columns}:${board.rows}`} encounter={board} heroes={simulated} previewOnly
-            selected={reference} movementCells={movementArea} onInspectionMode={setReferenceMode} onLock={toggleLock} locked={({ id }) => locked.has(id)}
+            selected={reference} movementCells={movementArea} onInspectionMode={setReferenceMode}
+            onLock={running ? undefined : toggleLock} locked={({ id }) => locked.has(id)}
             edit={() => undefined} onSelect={() => undefined} onPlace={() => undefined} cancelPlacement={() => undefined}
             onHeroAppearance={() => undefined} saveUnderlay={() => false} />
-          <small>{locked.size} {locked.size === 1 ? t('elemento preservado', 'preserved element') : t('elementos preservados', 'preserved elements')}</small>
-        </>}
-        <div className="gm-generation-regenerate">
-          {Object.entries(layers).map(([layer, label]) => (preview.diagnostics || layer === 'composition') &&
-            (mode === 'full' || mode === 'geometry' && ['obstacles', 'terrain'].includes(layer) || mode === 'enemies' && layer === 'composition') &&
-            <button type="button" className="gm-button" disabled={running} key={layer}
-              onClick={() => void generate(undefined, layer as GmTacticalDraftRequest['regenerate'])}>
-              {t('Regenerar', 'Regenerate')} · {t(label[0], label[1])}</button>)}
-        </div>
-        {preview.status === 'ready' && <label className="field">{t('Nome do novo encontro', 'New encounter name')}
-          <input value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={gmLimits.name} /></label>}
-      </section>}
-    </div>
+        </div>}
+        <aside className="gm-generation-result" aria-label={t('Resultado', 'Result')}>
+          {!!board.enemies.length && <section className="gm-generation-result-group">
+            <h4>{t('Inimigos', 'Enemies')}</h4>
+            <strong className="gm-generation-hp">{preview.used}{preview.budget !== undefined ? ` / ${preview.budget}` : ''} {t('PV utilizados', 'HP used')}</strong>
+            {preview.budget !== undefined && preview.used < preview.budget &&
+              <small>{t(`${preview.budget - preview.used} PV do orçamento disponíveis`, `${preview.budget - preview.used} HP of the budget unused`)}</small>}
+            {preview.archetype && preview.archetype in patterns &&
+              <small>{t(patterns[preview.archetype as keyof typeof patterns][0], patterns[preview.archetype as keyof typeof patterns][1])}</small>}
+            {board.enemies.length > 6 ? <details className="gm-generation-disclosure">
+              <summary>{t(`Ver ${board.enemies.length} inimigos`, `View ${board.enemies.length} enemies`)}</summary>
+              <EnemyList board={board} />
+            </details> : <EnemyList board={board} />}
+          </section>}
+          {!!shownRegenerations?.length && <section className="gm-generation-result-group">
+            <h4>{t('Regenerar', 'Regenerate')}</h4>
+            {!!(preview.diagnostics || copiedMap) && <small>{locked.size} {locked.size === 1
+              ? t('elemento preservado', 'preserved element') : t('elementos preservados', 'preserved elements')}</small>}
+            <div className="gm-generation-regenerate">
+              {shownRegenerations.map((layer) => <button key={layer} type="button" className="gm-button" disabled={running || !!invalidSetup}
+                aria-label={`${t('Regenerar', 'Regenerate')} · ${t(layers[layer][0], layers[layer][1])}`}
+                onClick={() => void generate(layer)}>{t(layers[layer][0], layers[layer][1])}</button>)}
+            </div>
+          </section>}
+          {preview.status === 'ready' && <label className="field">{t('Nome do novo encontro', 'New encounter name')}
+            <input value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={gmLimits.name} /></label>}
+        </aside>
+      </div>
+    </section>}
   </PlayDialog>
 }

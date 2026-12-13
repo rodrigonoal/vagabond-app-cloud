@@ -50,7 +50,7 @@ export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escud
   droplet: ['Gota', 'Droplet'], cloud: ['Nuvem', 'Cloud'], rabbit: ['Coelho', 'Rabbit'], cat: ['Gato', 'Cat'],
   'brick-wall': ['Muro de tijolos', 'Brick wall'], masks: ['Máscaras', 'Masks'], horseshoe: ['Ferradura', 'Horseshoe'],
 } as const satisfies Record<GmHero['symbol'], readonly [string, string]>
-export const heroLabel = (hero: GmHero, roster: GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
+export const heroLabel = (hero: GmHero, roster: readonly GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
   ? `${hero.name} · #${hero.id}` : hero.name
 
 export function GmAvatar({ name, color, symbol }: { name: string; color: GmHero['color']; symbol: GmHero['symbol'] }) {

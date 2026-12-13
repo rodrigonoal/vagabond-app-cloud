@@ -597,7 +597,11 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           <button type="button" className="gm-button" disabled={!canCreateEncounter}
             onClick={() => { encounterMenu.current?.removeAttribute('open'); setNameDialog('encounter') }}>{t('Novo encontro', 'New encounter')}</button>
           <button type="button" className="gm-button" disabled={!canCreateEncounter}
-            onClick={() => { encounterMenu.current?.removeAttribute('open'); setGenerateEncounter(true) }}>
+            onClick={() => {
+              encounterMenu.current?.querySelector('summary')?.focus()
+              encounterMenu.current?.removeAttribute('open')
+              setGenerateEncounter(true)
+            }}>
             {t('Gerar encontro tático', 'Generate tactical encounter')}</button>
           <button type="button" className="gm-button"
             onClick={() => { encounterMenu.current?.removeAttribute('open'); setNameDialog('rename-encounter') }}>{t('Renomear encontro', 'Rename encounter')}</button>
