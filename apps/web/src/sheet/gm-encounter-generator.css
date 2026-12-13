@@ -1,0 +1,14 @@
+.gm-generation, .gm-generation-settings, .gm-generation-preview { display: grid; gap: .75rem; }
+.gm-generation-settings, .gm-generation-party { min-width: 0; border: 1px solid var(--rule); border-radius: .4rem; }
+.gm-generation-party, .gm-generation-settings-row, .gm-generation-creature { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
+.gm-generation-settings-row .field, .gm-generation-creature .field { flex: 1 1 8rem; }
+.gm-generation-settings > .gm-button { justify-self: start; }
+.gm-generation-map-scroll { overflow: auto; max-height: 23rem; padding: 2px; }
+.gm-generation-map { min-width: 0; min-height: 0; margin: 0; }
+.gm-generation-map .gm-marker { touch-action: auto; }
+.gm-grid .gm-marker[data-kind='object'][data-terrain='water'] { z-index: 0; opacity: .38; }
+.gm-generation-map .gm-marker[data-selected='true'] { z-index: 3; outline: 2px solid var(--accent); }
+.gm-generation-preview p { margin: 0; }
+.gm-generation-disclosure > summary { cursor: pointer; font-weight: 600; }
+.gm-generation-disclosure[open] > summary { margin-bottom: .5rem; }
+.gm-generation-map .gm-tactical-cell[data-tactical='movement'] { background: color-mix(in srgb, var(--markerHealing) 26%, transparent); }

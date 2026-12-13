@@ -10,7 +10,7 @@ export async function encodeMapPreview({ file, maxDataLength }: MapPreviewReques
   const image = await createImageBitmap(file)
   try {
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('Canvas unavailable')
+    if (!context || !('drawImage' in context)) throw new Error('Canvas unavailable')
     let reduction = Math.min(1, maxImageSide / Math.max(image.width, image.height))
     for (;;) {
       signal?.throwIfAborted()

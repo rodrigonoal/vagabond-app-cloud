@@ -46,9 +46,15 @@ export function gmComboParts(action: GmTacticalAction, actions: readonly GmTacti
   }).filter((option) => option.length > 0)
 }
 
-function targetRequirement(action: GmTacticalAction, target: GmPotentialTarget) {
+export function gmEnemyActionCanTarget(action: GmTacticalAction, conditions: readonly GmCondition[]) {
   const required = /\ban? (Paralyzed|Prone|Restrained|Unconscious|Frightened|Sickened) (?:Enemy|Being|Target)\b/i.exec(action.header ?? '')?.[1]
-  return !required || target.conditions.includes(required.toLowerCase() as GmCondition)
+  return !required || conditions.includes(required.toLowerCase() as GmCondition)
+}
+
+export function gmEnemyActionAvailable(enemy: GmEnemy, action: GmTacticalAction) {
+  return action.id !== 'manual' && !enemy.recharges?.some((entry) => entry.action === action.id) &&
+    (!enemy.conditions.includes('berserk') || action.kind === 'melee' || action.kind === 'ranged' || action.kind === 'combo'
+      || /\bAttack\b/i.test(action.header ?? ''))
 }
 
 type Advice = {
@@ -59,9 +65,7 @@ export function gmEnemyAdvice(encounter: GmEncounter, enemy: GmEnemy, targets: G
   if (enemy.hp === 0 || gmImmobile(enemy.conditions)) return
   const actor = linkedToken(encounter, { type: 'creature', id: enemy.id })
   if (actor && gmTokenSide(actor) !== 'opposition') return
-  const available = actions.filter((action) => action.id !== 'manual' && !enemy.recharges?.some((entry) => entry.action === action.id) &&
-    (!enemy.conditions.includes('berserk') || action.kind === 'melee' || action.kind === 'ranged' || action.kind === 'combo'
-      || /\bAttack\b/i.test(action.header ?? '')))
+  const available = actions.filter((action) => gmEnemyActionAvailable(enemy, action))
   let approach: GmToken[] | undefined
   const positions = () => {
     if (approach) return approach
@@ -74,7 +78,7 @@ export function gmEnemyAdvice(encounter: GmEncounter, enemy: GmEnemy, targets: G
     return approach
   }
   const assess = (action: GmTacticalAction): Advice | undefined => {
-    const candidates = targets.filter((target) => (!actor || !target.token || gmOpposingTokens(actor, target.token)) && targetRequirement(action, target))
+    const candidates = targets.filter((target) => (!actor || !target.token || gmOpposingTokens(actor, target.token)) && gmEnemyActionCanTarget(action, target.conditions))
     const range = action.range
     if (!actor || !range || encounter.grid?.mode === 'hex') return { action, timing: 'manual', targets: candidates }
     const needsPlacement = range.centered === 'chosen' || range.area === 'cone' || range.area === 'line'

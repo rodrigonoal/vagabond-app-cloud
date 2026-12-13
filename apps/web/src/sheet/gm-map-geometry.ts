@@ -38,7 +38,7 @@ export function gmAreaBounds({ tool, origin, end, steps, widthSteps, heightSteps
   return { ...point, width: footprint, height: footprint }
 }
 
-function gmAreaCoverage(area: GmArea): ((cell: GmPoint) => boolean) | undefined {
+export function gmAreaCoverage(area: GmArea): ((cell: GmPoint) => boolean) | undefined {
   const bounds = gmAreaBounds(area)
   if (!bounds) return
   const { x, y, width, height, angle, forward, cubes } = bounds

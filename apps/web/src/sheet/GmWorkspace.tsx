@@ -31,6 +31,7 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { GmClocks } from './GmClocks'
 import { addProfileEnemies, GmCreatureActions, GmEnemies } from './GmEnemies'
+import { GmEncounterGenerator } from './GmEncounterGenerator'
 import { GmGuide, GmLookup } from './GmGuide'
 import { GmMap } from './GmMap'
 import type { GmMapHandle } from './GmMap'
@@ -137,6 +138,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const formId = useId()
   const [nameDialog, setNameDialog] = useState<'session' | 'rename-session' | 'encounter' | 'rename-encounter'>()
   const [notice, setNotice] = useState('')
+  const [generateEncounter, setGenerateEncounter] = useState(false)
   const [confirmEncounter, setConfirmEncounter] = useState<'restore' | 'delete'>()
   const [notesScope, setNotesScope] = useState<'session' | 'encounter' | 'general'>('session')
   const [sessionTool, setSessionTool] = useState<'clocks' | 'counters' | 'notes' | 'rolls' | 'reference'>('clocks')
@@ -594,6 +596,9 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         </summary><div>
           <button type="button" className="gm-button" disabled={!canCreateEncounter}
             onClick={() => { encounterMenu.current?.removeAttribute('open'); setNameDialog('encounter') }}>{t('Novo encontro', 'New encounter')}</button>
+          <button type="button" className="gm-button" disabled={!canCreateEncounter}
+            onClick={() => { encounterMenu.current?.removeAttribute('open'); setGenerateEncounter(true) }}>
+            {t('Gerar encontro tático', 'Generate tactical encounter')}</button>
           <button type="button" className="gm-button"
             onClick={() => { encounterMenu.current?.removeAttribute('open'); setNameDialog('rename-encounter') }}>{t('Renomear encontro', 'Rename encounter')}</button>
           <button type="button" className="gm-button" onClick={() => {
@@ -709,6 +714,17 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         </section>}
         </div>
         </>} />
+    {generateEncounter && <GmEncounterGenerator heroes={table.heroes.filter((hero) =>
+      !hero.archived && hero.hp !== 0 && (!encounter.heroIds.length || encounter.heroIds.includes(hero.id)))}
+      onClose={() => setGenerateEncounter(false)} onCreate={(board) => {
+        editSession((current) => {
+          if (current.encounters.length >= gmLimits.encounters || current.nextEncounterId >= Number.MAX_SAFE_INTEGER) return current
+          const id = current.nextEncounterId
+          return { ...current, nextEncounterId: id + 1, activeEncounter: id, encounters: [...current.encounters,
+            { ...board, id, prepared: encounterSnapshot(board) }] }
+        }, true, t('Geração de encontro', 'Encounter generation'))
+        setGenerateEncounter(false)
+      }} />}
     {confirmEncounter && <PlayDialog critical={confirmEncounter !== 'restore'} title={confirmEncounter === 'restore' ? t('Restaurar a preparação?', 'Restore preparation?') : t('Excluir o encontro?', 'Delete encounter?')}
       className="gm-refined-dialog"
       open onClose={() => setConfirmEncounter(undefined)} footer={<button className="button" type="button" onClick={() => {
