@@ -77,13 +77,13 @@ try {
       await action.click()
       const received = await response
       const elapsedToResponse = Date.now() - start
-      const { status, board, used } = await received.json()
+      const { status, board, used, usedTl } = await received.json()
       await dialog.locator('.gm-grid').waitFor()
       const elapsedToMap = Date.now() - start
 
       await shot('previa')
       results.push({ label, width, height, initial, preview: await inspect(), elapsedToResponse, elapsedToMap, status,
-        output: { used, columns: board?.columns, rows: board?.rows, tokens: board?.tokens?.length } })
+        output: { ...(phase === 'before' ? { used } : { usedTl }), columns: board?.columns, rows: board?.rows, tokens: board?.tokens?.length } })
       console.log(label, status, elapsedToMap)
     } finally { await page.close() }
   }

@@ -143,7 +143,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const selected = draft.condition === 'none' ? undefined : draft.condition ?? inferred
   const immunity = selected && gmRecipientImmune(target, selected)
   return { difficulty, score, outcome, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
-    immunity, hints, rules, damageType, damageDefense, druidReduction: druidDefense?.reduction, ancestryReduction, ancestryHalf, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
+    immunity, hints, rules, damageType, damageDefense, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak), druidReduction: druidDefense?.reduction, ancestryReduction, ancestryHalf, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
       && !!rules.secondary && draft.secondary === undefined && draft.condition === undefined }
 }
 

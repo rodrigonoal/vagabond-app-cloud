@@ -322,7 +322,7 @@ test('retoma o resultado informado pelos jogadores e aplica consequências em um
   await inspector.getByRole('button', { name: 'Visar no mapa', exact: true }).click()
   await page.locator('.gm-marker[data-token="10"]').click()
   await expectChoice(target, 'hero-10')
-  await selectChoice(inspector.getByLabel('Resultado informado pelo jogador'), 'fail')
+  await inspector.getByRole('button', { name: 'Fracasso', exact: true }).click()
   await inspector.getByText('Ajustes da resolução', { exact: true }).click()
   await inspector.getByLabel('Jogador informou uso de Sorte').check()
   await inspector.getByRole('button', { name: 'Abrir dados de dano' }).click()

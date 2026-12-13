@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
 import { gmEnvironments, gmEnvironmentPresets } from '@vagabond/domain/gm-encounter-layout'
+import { gmThreatUnits } from '@vagabond/rulebook/gm-threat'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
@@ -27,7 +28,8 @@ const validationSeeds = Array.from({ length: 800 }, (_, n) => validationBase + n
 const developmentSeeds = Array.from({ length: 200 }, (_, n) => 61000 + n)
 const amount = Number(process.argv[2] ?? 1000)
 const output = process.argv[3] ?? 'test-results-tactical-corpus'
-const seeds = [...developmentSeeds, ...validationSeeds].slice(0, amount)
+const seeds = (process.env.VAGABOND_TACTICAL_VALIDATION_ONLY === '1' ? validationSeeds
+  : [...developmentSeeds, ...validationSeeds]).slice(0, amount)
 const records: Record<string, unknown>[] = []
 const samples: { seed: number; environment: string; score: number; fixture: ReturnType<typeof generateGmTacticalDraft> }[] = []
 const phaseMs: Record<string, number[]> = {}
@@ -62,7 +64,7 @@ for (const [i, seed] of seeds.entries()) {
       ...i % 19 === 2 && { shape: 'u' },
       ...i % 23 === 3 && { shape: 'square' },
     },
-    ...(i % 4 === 0 ? { composition: { budget: [18, 30, 42, 60, 84][i % 5], pattern: i % 12 === 0 ? 'solo' : 'auto' } } : { manual }),
+    ...(i % 4 === 0 ? { composition: { budgetTl: [.2, 1.8, 3.6, 6, 8.4][i % 5], pattern: i % 12 === 0 ? 'solo' : 'auto' } } : { manual }),
   }
   const times: Record<string, number> = {}
   let candidates = 0
@@ -80,9 +82,10 @@ for (const [i, seed] of seeds.entries()) {
   const composition = board?.enemies.map(({ profileId, variant }) => [profileId, variant]).sort().map((row) => row.join(':')).join(',')
   if (composition) comp.add(composition)
   const errors: string[] = []
+  if (board && fixture.budgetTl !== undefined && (fixture.usedTl === null ||
+    gmThreatUnits(fixture.usedTl)! > gmThreatUnits(fixture.budgetTl)!)) errors.push('over TL budget')
   if (fixture.status === 'ready' && board) {
     if (!isGmEncounter(board)) errors.push('invalid saved encounter')
-    if (fixture.budget !== undefined && fixture.used > fixture.budget) errors.push('over budget')
     const solids = board.tokens.filter((token) => ['wall', 'barrier', 'obstacle'].includes(gmMapSemantic(token)))
     const water = board.tokens.filter((token) => token.terrain === 'water')
     const pawns = board.tokens.filter(({ kind }) => kind !== 'object')
@@ -102,7 +105,7 @@ for (const [i, seed] of seeds.entries()) {
   const signature = board && JSON.stringify([board.columns, board.rows,
     board.tokens.filter(({ kind }) => kind === 'object').map(({ x, y, width, height, terrain, mapRole }) => [x, y, width, height, terrain, mapRole])])
   records.push({ seed, phase: seed < 80000 ? 'development' : 'validation', environment, size: request.size, distance: request.distance,
-    party: i % parties.length, composition, status: fixture.status, candidates, viable, dimensions: board && [board.columns, board.rows],
+    party: i % parties.length, composition, budgetTl: fixture.budgetTl, usedTl: fixture.usedTl, status: fixture.status, candidates, viable, dimensions: board && [board.columns, board.rows],
     score: diagnostics?.score, shape: diagnostics?.shape, formation: diagnostics?.formation, water: diagnostics?.waterRatio,
     scenery: board?.tokens.filter(({ kind }) => kind === 'object').length, obstacles: diagnostics?.obstacles,
     participation: metrics?.partyParticipation, rush: metrics?.rushFrequency, signature, errors,

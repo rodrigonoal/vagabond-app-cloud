@@ -1,5 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { creatureEncounterHp, creatureVariants, gmEncounterCreatureById, gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
+import { gmCreatureThreatUnits, gmThreatUnits } from '@vagabond/rulebook/gm-threat'
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmCompositionFamilies, gmCompositionLimit } from '@vagabond/domain/gm-enemy-composition'
 import type { GmCompositionRequest, GmCreatureOrder } from '@vagabond/domain/gm-enemy-composition'
 import type { GmLayoutControls } from '@vagabond/domain/gm-encounter-layout'
@@ -53,7 +55,7 @@ const habitats = { interior: ['Interior', 'Interior'], outdoor: ['Exterior', 'Ou
 const layers = { obstacles: ['Obstáculos', 'Obstacles'], terrain: ['Terreno', 'Terrain'], positions: ['Posições', 'Positions'],
   composition: ['Composição', 'Composition'] } as const
 
-const compositionModes = { budget: ['Por orçamento de PV', 'By HP budget'], manual: ['Seleção manual', 'Manual selection'] } as const
+const compositionModes = { budget: ['Por orçamento de TL', 'By TL budget'], manual: ['Seleção manual', 'Manual selection'] } as const
 const familyLabels = Object.fromEntries(gmCompositionFamilies.map((family) => [family, [family, family] as const]))
 
 function Segments<T extends string>({ label, value, onChange, labels }: {
@@ -69,10 +71,20 @@ function Segments<T extends string>({ label, value, onChange, labels }: {
   </div>
 }
 
+function displayThreat(units: number, language: string) {
+  return new Intl.NumberFormat(language === 'en' ? 'en' : 'pt-BR', { maximumFractionDigits: 1 }).format(units / 10)
+}
+
+function creatureThreat(profileId: string, variant: number, language: string) {
+  const units = gmCreatureThreatUnits(profileId, variant)
+  return units === undefined ? '— TL' : displayThreat(units, language) + ' TL'
+}
+
 function EnemyList({ board }: { board: GmEncounter }) {
   const t = useT()
-  return <ul className="gm-generation-enemies">{board.enemies.map(({ id, name, maxHp }) =>
-    <li key={id}><span>{name}</span><small>{maxHp} {t('PV', 'HP')}</small></li>)}</ul>
+  const language = useLanguage()
+  return <ul className="gm-generation-enemies">{board.enemies.map(({ id, name, maxHp, profileId, variant }) =>
+    <li key={id}><span>{name}</span><small>{maxHp} {t('PV', 'HP')} · {creatureThreat(profileId ?? '', variant ?? 0, language)}</small></li>)}</ul>
 }
 
 const creatures = gmEncounterCreatures.filter((profile) => creatureEncounterHp(profile, 0) !== undefined)
@@ -97,7 +109,8 @@ function CreatureChoice({ label, value, onChange, optional }: {
   const language = useLanguage()
   return <ChoiceField className="field" label={label}><Selection searchable value={value ?? ''} onChange={onChange}>
     {optional && <ChoiceOption value="">{optional}</ChoiceOption>}
-    {creatures.map((profile) => <ChoiceOption key={profile.id} value={profile.id}>{displayName(language, profile)}</ChoiceOption>)}
+    {creatures.map((profile) => <ChoiceOption key={profile.id} value={profile.id}>{displayName(language, profile)} · {creatureVariants(profile).map((_, variant) => creatureThreat(profile.id, variant, language))
+      .filter((value, index, values) => values.indexOf(value) === index).join(' / ')}</ChoiceOption>)}
   </Selection></ChoiceField>
 }
 
@@ -125,13 +138,15 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
   const [layout, setLayout] = useState<GmLayoutControls>({ environment: 'room' })
   const [useExisting, setUseExisting] = useState(false)
   const [budgetMode, setBudgetMode] = useState(true)
-  const [composition, setComposition] = useState<GmCompositionRequest>({ budget: 36, pattern: 'auto' })
+  const [composition, setComposition] = useState<Omit<GmCompositionRequest, 'budgetTl'>>({ pattern: 'auto' })
+  const [budgetText, setBudgetText] = useState('3')
+  const budgetUnits = gmThreatUnits(budgetText)
   const [seed, setSeed] = useState<number | undefined>(randomSeed)
   const [name, setName] = useState(t('Encontro gerado', 'Generated encounter'))
   const [failure, setFailure] = useState<GmTacticalDraftResult | 'error'>()
   const [generatedFrom, setGeneratedFrom] = useState<string>()
   const [copiedMap, setCopiedMap] = useState(false)
-  const configuration = JSON.stringify([size, seed, distance, mode, layout, roster, composition, budgetMode, useExisting, [...party]])
+  const configuration = JSON.stringify([size, seed, distance, mode, layout, roster, composition, budgetText, budgetMode, useExisting, [...party]])
   const [result, setResult] = useState<GmTacticalDraftResult>()
   const [running, setRunning] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -168,7 +183,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     return gmMovementCells(board, actor, gmParticipantMovement({ ...actor, movementMode: referenceMode ?? actor.movementMode }, hero, enemy, gmHeroForm(board, actor.heroId)), simulated)
   }, [board, simulated, reference, referenceMode])
   const change = (patch: Partial<GmLayoutControls>) => setLayout((current) => ({ ...current, ...patch }))
-  const changeComposition = (patch: Partial<GmCompositionRequest>) => setComposition((current) => ({ ...current, ...patch }))
+  const changeComposition = (patch: Partial<Omit<GmCompositionRequest, 'budgetTl'>>) => setComposition((current) => ({ ...current, ...patch }))
   const creatureTotal = roster.reduce((sum, { copies }) => sum + copies, 0)
   const generate = async (regenerate?: GmTacticalDraftRequest['regenerate']) => {
     if (pending.current || seed === undefined) return
@@ -183,7 +198,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
       const draft = await cloud<GmTacticalDraftResult>('/tactics/generate', { method: 'POST', signal: job.signal, data: {
         seed, size, distance, mode, layout, heroes: selectedHeroes, locale: language, useExisting, source: snapshot, regenerate,
         revision: iteration, locked: regenerate ? [...locked] : [],
-        ...(mode === 'geometry' ? {} : budgetMode ? { composition } : { manual: roster }),
+        ...(mode === 'geometry' ? {} : budgetMode ? { composition: { ...composition, budgetTl: budgetUnits! / 10 } } : { manual: roster }),
       } satisfies GmTacticalDraftRequest })
       if ('board' in draft && draft.board) {
         setResult(draft)
@@ -220,12 +235,15 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     setRoster((orders) => orders.map((order, i) => i === index ? { ...order, ...patch } : order))
 
   const invalidSetup = seed === undefined ? t('Informe uma semente.', 'Enter a seed.')
-    : mode !== 'geometry' && budgetMode && composition.budget < 1 ? t('Informe um orçamento de pelo menos 1 PV.', 'Enter a budget of at least 1 HP.')
+    : mode !== 'geometry' && budgetMode && (budgetUnits === undefined || budgetUnits < 1 || budgetUnits > gmLimits.number * 10) ?
+      t('Informe um orçamento de TL positivo com até uma casa decimal.', 'Enter a positive TL budget with up to one decimal place.')
       : mode !== 'geometry' && !budgetMode && (!creatureTotal || creatureTotal > gmCompositionLimit || roster.some(({ copies }) => copies < 1))
         ? t(`Informe quantidades entre 1 e ${gmCompositionLimit} no total.`, `Enter quantities totaling between 1 and ${gmCompositionLimit}.`)
         : undefined
   const error = failure === 'error' ? t('Não foi possível gerar a prévia. Tente novamente.', 'Could not generate the preview. Try again.')
     : failure?.status === 'conflicting-constraints' ? t('A mesma criatura está marcada como obrigatória e excluída.', 'The same creature is required and excluded.')
+    : failure?.status === 'unknown-preserved-threat' ? t('Uma criatura preservada não tem TL registrado. Use seleção manual ou retire a preservação para regerar.',
+      'A preserved creature has no recorded TL. Use manual selection or unpin it to regenerate.')
     : failure?.status === 'no-composition' ? t('Ajuste o orçamento ou os filtros para encontrar uma composição.', 'Adjust the budget or filters to find a composition.')
     : failure?.status === 'needs-water' ? t('A composição exige uma região aquática. Ajuste o ambiente ou o terreno.', 'The composition needs an aquatic region. Adjust the environment or terrain.')
     : failure?.status === 'square-required' ? t('Escolha um mapa de grade quadrada para gerar a planta.', 'Choose a square-grid map to generate a layout.')
@@ -276,8 +294,9 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         <Segments label={t('Composição', 'Composition')} labels={compositionModes} value={budgetMode ? 'budget' : 'manual'}
           onChange={(value) => setBudgetMode(value === 'budget')} />
         {budgetMode ? <div className="gm-generation-fields">
-          <NumberOption label={t('Orçamento máximo de PV', 'Maximum HP budget')} value={composition.budget} min={1} max={gmLimits.number}
-            onChange={(budget) => changeComposition({ budget: budget ?? 0 })} />
+          <label className="field">{t('Orçamento máximo de ameaça (TL)', 'Maximum Threat Level budget (TL)')}
+            <input inputMode="decimal" value={budgetText} onChange={(event) => setBudgetText(event.currentTarget.value)} />
+          </label>
           <Options label={t('Arquétipo', 'Archetype')} labels={patterns} value={composition.pattern}
             onChange={(pattern) => changeComposition({ pattern })} />
         </div> : <div className="gm-generation-manual">
@@ -290,8 +309,10 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
               <ChoiceField label={t('Variante', 'Variant')} className="field"><Selection value={row.variant}
                 onChange={(id) => changeOrder(i, { variant: Number(id) })}>
                 {creatureVariants(gmEncounterCreatureById.get(row.profileId)!).map((entry, variant) =>
-                  <ChoiceOption key={variant} value={variant}>{entry.size} · {entry.hp} {t('PV', 'HP')}</ChoiceOption>)}
+                  <ChoiceOption key={variant} value={variant}>{entry.size} · {entry.hp} {t('PV', 'HP')} · {creatureThreat(row.profileId, variant, language)}</ChoiceOption>)}
               </Selection></ChoiceField>}
+            {gmReferenceProfileById.get(row.profileId)?.stats['# Appearing'] &&
+              <small className="gm-generation-number-appearing">{t('Quantidade encontrada', 'Number appearing')} · {gmReferenceProfileById.get(row.profileId)!.stats['# Appearing']}</small>}
             {roster.length > 1 && <button className="gm-button" type="button"
               onClick={() => setRoster((rows) => rows.filter((_, n) => n !== i))}>{t('Retirar', 'Remove')}</button>}
           </div>)}
@@ -302,8 +323,8 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         {(budgetMode || mode === 'full') && <details className="gm-generation-disclosure">
           <summary>{budgetMode ? mode === 'full' ? t('Filtros e formação', 'Filters and formation') : t('Filtros da composição', 'Composition filters')
             : t('Formação dos inimigos', 'Enemy formation')}</summary>
-          {budgetMode && <p className="gm-generation-budget-note">{t('O orçamento limita os PV. A dificuldade depende do encontro.',
-            'The budget caps HP. Difficulty depends on the encounter.')}</p>}
+          {budgetMode && <p className="gm-generation-budget-note">{t('O orçamento limita a soma de TL. O terreno e as possibilidades do encontro também importam.',
+            'The budget caps total TL. Terrain and options within the encounter also matter.')}</p>}
           <div className="gm-generation-fields">
             {budgetMode && <>
               <Options label={t('Família', 'Family')} value={composition.family} optional={t(...auto)}
@@ -374,6 +395,8 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         <legend>{t('Protagonistas', 'Heroes')}</legend>
         <div className="gm-generation-party-heading">
           <span>{selectedHeroes.length === 1 ? t('1 selecionado', '1 selected') : t(`${selectedHeroes.length} selecionados`, `${selectedHeroes.length} selected`)}</span>
+          {selectedHeroes.some(({ level }) => level != null) && <small>{t('Soma dos níveis conhecidos', 'Sum of known levels')} ·
+            {' '}{selectedHeroes.reduce((total, { level }) => total + (level ?? 0), 0)}</small>}
           {referenceParty && <small>{t('3 protagonistas de referência', '3 reference heroes')}</small>}
           {!selectedHeroes.length && !referenceParty && <small>{t('Posições atuais preservadas', 'Current positions preserved')}</small>}
         </div>
@@ -433,9 +456,14 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         <aside className="gm-generation-result" aria-label={t('Resultado', 'Result')}>
           {!!board.enemies.length && <section className="gm-generation-result-group">
             <h4>{t('Inimigos', 'Enemies')}</h4>
-            <strong className="gm-generation-hp">{preview.used}{preview.budget !== undefined ? ` / ${preview.budget}` : ''} {t('PV utilizados', 'HP used')}</strong>
-            {preview.budget !== undefined && preview.used < preview.budget &&
-              <small>{t(`${preview.budget - preview.used} PV do orçamento disponíveis`, `${preview.budget - preview.used} HP of the budget unused`)}</small>}
+            <strong className="gm-generation-hp">{t('TL efetivo', 'Effective TL')} ·
+              {' '}{preview.usedTl === null ? t('indisponível', 'unavailable') : displayThreat(gmThreatUnits(preview.usedTl)!, language)}</strong>
+            <small>{board.enemies.length} {t('criaturas', 'creatures')}</small>
+            {preview.budgetTl !== undefined && <>
+              <small>{t('TL máximo solicitado', 'Requested maximum TL')} · {displayThreat(gmThreatUnits(preview.budgetTl)!, language)}</small>
+              {preview.usedTl !== null && <small>{t('TL restante', 'Remaining TL')} ·
+                {' '}{displayThreat(gmThreatUnits(preview.budgetTl)! - gmThreatUnits(preview.usedTl)!, language)}</small>}
+            </>}
             {preview.archetype && preview.archetype in patterns &&
               <small>{t(patterns[preview.archetype as keyof typeof patterns][0], patterns[preview.archetype as keyof typeof patterns][1])}</small>}
             {board.enemies.length > 6 ? <details className="gm-generation-disclosure">

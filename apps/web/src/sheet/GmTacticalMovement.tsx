@@ -31,9 +31,11 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
   const origin = token && (tracker?.enabled ? tracker.center ?? gmFootprintCenter(tracker.origin, token) : gmFootprintCenter(token))
   const measured = measurement?.point && origin && gmMovementDistance(origin, measurement.point)
   const speed = effective === undefined ? t('Sem velocidade definida', 'Speed unspecified') : gmFormatMovement(effective, english)
+  const movementSummary = tracker?.enabled && remaining !== undefined && effective !== undefined
+    ? t('Restante', 'Remaining') + ' ' + gmFormatMovement(Math.max(0, remaining), english) + ' / ' + speed : speed
   return <GmInspectorSection className="gm-movement-panel" open={manage || !!measurement}
     title={manage ? t('Ajustes de movimento', 'Movement overrides') : t('Movimento', 'Movement')}
-    meta={!manage ? [speed, chosen && speedsLabel[chosen]].filter(Boolean).join(' · ') : undefined}>
+    meta={!manage ? [movementSummary, movement.movementMode && speedsLabel[movement.movementMode]].filter(Boolean).join(' · ') : undefined}>
       {!manage && modes.length > 0 && <ChoiceField className="field" label={t('Tipo de movimento', 'Movement type')}>
         <Selection value={chosen} disabled={!token || prone} onChange={(selectedValue) => {
           const movementMode = selectedValue as GmMovementMode

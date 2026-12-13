@@ -61,14 +61,13 @@
   padding-block-end: .35rem;
   border-block-end: 1px solid var(--rule);
 }
-.gm-inspector-heading h2 {
-  display: flex;
-  align-items: center;
+.gm-inspector-heading .gm-workspace-tabs {
+  flex: 1;
+  min-inline-size: 0;
   margin: 0;
-  gap: .4rem;
-  font-size: 1.15rem;
 }
-.gm-inspector-heading h2 svg { color: var(--accent); flex: none; }
+.gm-inspector-heading .gm-workspace-tabs .gm-button { padding-inline: .35rem; }
+.gm-inspector-heading .icon-action { flex: none; }
 .gm-desk .gm-participant-inspector { background: var(--elevation); }
 .gm-workspace:not([data-compact]) .gm-desk .gm-participant-inspector { background: var(--paper); }
 .gm-workspace:not([data-compact]) .gm-desk .gm-inspector-heading { background: var(--panel); }

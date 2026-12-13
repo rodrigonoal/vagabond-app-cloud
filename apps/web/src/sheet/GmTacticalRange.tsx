@@ -4,7 +4,7 @@ import { gmActionDistance, gmSpellDeliveries } from '@vagabond/domain/gm-action-
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
 import { gmFormatMovementGrid } from '@vagabond/domain/gm-path'
-import type { GmHero, GmToken } from '@vagabond/domain/gm-table'
+import type { GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
 import type { GmCondition } from '@vagabond/domain/gm-table'
 import { deliveryIds } from '@vagabond/domain/spell-calculator'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
@@ -24,11 +24,11 @@ const spellCatalog = new Map(spells.map((spell) => [spell.id, spell]))
 const weaponCatalog = new Map(equipment.filter(({ weapon }) => weapon).map(({ original, weapon }) => [original, weapon!]))
 
 export function GmTacticalRange({ actions, action, actor, targets, nameOf, delivery, selectAction, selectDelivery, aiming, aim,
-  conditions, blocked, locked, showTest = true, aimOutOfRange, areaShared, toggleSharedArea }: {
+  conditions, blocked, recharging, locked, showTest = true, aimOutOfRange, areaShared, toggleSharedArea }: {
   actions: readonly GmTacticalAction[]; action?: GmTacticalAction; actor?: GmToken; targets: readonly GmToken[]
   nameOf: (target: GmToken) => string; delivery: DeliveryId; selectAction: (id: string) => void
   selectDelivery: (id: DeliveryId) => void; aiming: boolean; aim: () => void
-  conditions: readonly GmCondition[]; blocked: boolean; locked?: boolean; showTest?: boolean; aimOutOfRange?: boolean
+  conditions: readonly GmCondition[]; blocked: boolean; recharging?: GmEnemy['recharges']; locked?: boolean; showTest?: boolean; aimOutOfRange?: boolean
   areaShared: boolean; toggleSharedArea?: () => void
 }) {
   const t = useT()
@@ -50,8 +50,11 @@ export function GmTacticalRange({ actions, action, actor, targets, nameOf, deliv
       <ChoiceField className="field" label={t('Ação para consultar', 'Action to inspect')}><Selection value={action?.id ?? ''}
         onChange={(selectedValue) => selectAction(selectedValue)}>
         <ChoiceOption value="">{t('Escolha uma Ação', 'Choose an Action')}</ChoiceOption>
-        {actions.map(({ id, names }) => <ChoiceOption key={id} value={id}>{names[lang]}</ChoiceOption>)}
+        {actions.map(({ id, names }) => <ChoiceOption key={id} value={id}>{names[lang]}
+          {recharging?.some(({ action }) => action === id) && ' · ' + t('Em recarga', 'Recharging')}</ChoiceOption>)}
       </Selection></ChoiceField>}
+      {action && recharging?.some((entry) => entry.action === action.id) &&
+        <small className="warning">{t('Em recarga. Consulte o registro em Recargas.', 'Recharging. See the record in Recharges.')}</small>}
       {action?.id.startsWith('spell-') && <ChoiceField className="field" label={t('Método de entrega', 'Delivery method')}>
         <Selection value={delivery} onChange={(selectedValue) => selectDelivery(selectedValue as DeliveryId)}>
           {deliveryIds.map((id) => <ChoiceOption key={id} value={id}>{english ? id[0].toUpperCase() + id.slice(1) : gmSpellDeliveries.find((row) => row.id === id)?.name}</ChoiceOption>)}

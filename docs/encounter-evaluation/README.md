@@ -1,6 +1,8 @@
 # Preparação tática e leitura do mapa
 
-Na **Mesa do Mestre → Encontros → Gerar encontro tático**, escolha o ambiente e informe um orçamento máximo de PV ou selecione criaturas do Bestiário. A semente e os parâmetros reproduzem a proposta. O orçamento soma os PV impressos das variantes escolhidas. Arquétipo, família, habitat, criatura obrigatória, exclusões e quantidade restringem a composição.
+Os resultados numéricos históricos abaixo antecedem a troca para TL e descrevem o antigo corpus de PV. Consulte o [relatório de combate e TL](../combat-ux/README.md) para a validação atual.
+
+Na **Mesa do Mestre → Encontros → Gerar encontro tático**, escolha o ambiente e informe um orçamento máximo de ameaça (TL) ou selecione criaturas do Bestiário. A semente e os parâmetros reproduzem a proposta. O orçamento soma o TL impresso das variantes escolhidas. Arquétipo, família, habitat, criatura obrigatória, exclusões e quantidade restringem a composição.
 
 A prévia usa o mapa da Mesa do Mestre. Você pode criar a planta, acrescentar só uma lista de inimigos a uma cópia do mapa atual ou gerar o encontro completo. **Regenerar** troca uma camada por vez. No inspetor da prévia, **Preservar na geração** mantém o elemento selecionado. **Criar novo encontro** salva uma preparação restaurável em um encontro editável.
 

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from 'react'
-import { ChevronRight, Maximize2, Minimize2, ScanFace, X } from 'lucide-react'
+import { ChevronRight, Maximize2, Minimize2, X } from 'lucide-react'
 import { useT } from './language'
 
 export const gmParticipantInspectorId = 'gm-participant-inspector'
@@ -91,7 +91,9 @@ export function GmParticipantInspector({ open, onClose, hostRef, view, changeVie
     data-mobile-expanded={expanded || undefined} tabIndex={-1}
     aria-labelledby="gm-participant-inspector-heading">
     <header className="gm-inspector-heading">
-      <h2 id="gm-participant-inspector-heading"><ScanFace size={17} aria-hidden="true" />{t('Participante selecionado', 'Selected participant')}</h2>
+      <h2 className="sr-only" id="gm-participant-inspector-heading">{t('Participante selecionado', 'Selected participant')}</h2>
+      <GmTabs id={gmParticipantInspectorId} label={t('Área do participante', 'Participant view')} value={view} onChange={changeView}
+        tabs={[[ 'tactical', t('Tático', 'Tactical')], ['profile', t('Perfil', 'Profile')], ['manage', t('Gerenciar', 'Manage')]]} />
       <button type="button" className="icon-action gm-inspector-expand" aria-expanded={expanded}
         aria-controls={`${gmParticipantInspectorId}-panel`}
         aria-label={expanded ? t('Recolher inspetor', 'Collapse inspector') : t('Ampliar inspetor', 'Expand inspector')}
@@ -102,8 +104,6 @@ export function GmParticipantInspector({ open, onClose, hostRef, view, changeVie
         <X size={18} aria-hidden="true" />
       </button>
     </header>
-    <GmTabs id={gmParticipantInspectorId} label={t('Área do participante', 'Participant view')} value={view} onChange={changeView}
-      tabs={[[ 'tactical', t('Tático', 'Tactical')], ['profile', t('Perfil', 'Profile')], ['manage', t('Gerenciar', 'Manage')]]} />
     <div ref={body} className="gm-inspector-body" role="tabpanel" id={`${gmParticipantInspectorId}-panel`}
       aria-labelledby={`${gmParticipantInspectorId}-tab-${view}`}>
       <div ref={hostRef} />

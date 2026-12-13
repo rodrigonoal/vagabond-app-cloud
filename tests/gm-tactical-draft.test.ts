@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { creatureEncounterHp, gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { gmCreatureThreatUnits, gmThreatUnits } from '@vagabond/rulebook/gm-threat'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
 import { buildGmGeometry, gmEnvironments, gmLayoutDimensions, judgeGmEnvironment } from '@vagabond/domain/gm-encounter-layout'
 import { composeGmEnemies } from '@vagabond/domain/gm-enemy-composition'
@@ -16,7 +18,7 @@ import { handleRequest } from '@vagabond/server/router'
 
 const request: GmTacticalDraftRequest = {
   seed: 63, heroes: [], size: 'medium', distance: 'standard', mode: 'full', layout: { environment: 'room' },
-  composition: { budget: 36, pattern: 'auto' }, locale: 'pt',
+  composition: { budgetTl: 3.6, pattern: 'auto' }, locale: 'pt',
 }
 const wall: GmToken = { id: 1, name: 'Privado', x: 2, y: 1, width: 1, height: 3, terrain: 'wall', mapRole: 'barrier',
   symbol: 'wall', color: 'ink', kind: 'object', publication: { visible: true } }
@@ -26,8 +28,11 @@ describe('preparação tática', () => {
     const draft = generateGmTacticalDraft(request, gmAreaCoverage)
     expect(draft).toEqual(generateGmTacticalDraft(request, gmAreaCoverage))
     expect(draft.status).toBe('ready')
-    expect(draft.used).toBeLessThanOrEqual(36)
-    expect(draft.used).toBe(draft.board?.enemies.reduce((sum, enemy) => sum + enemy.maxHp, 0))
+    expect(draft.usedTl).toBeLessThanOrEqual(3.6)
+    expect(gmThreatUnits(draft.usedTl)).toBe(draft.board?.enemies.reduce((sum, enemy) => sum + gmCreatureThreatUnits(enemy.profileId, enemy.variant)!, 0))
+    for (const enemy of draft.board!.enemies) {
+      expect(enemy.maxHp).toBe(creatureEncounterHp(gmEncounterCreatureById.get(enemy.profileId!)!, enemy.variant ?? 0))
+    }
     expect(draft.metrics?.partyParticipation).toBeGreaterThanOrEqual(2 / 3)
   })
 
@@ -53,15 +58,48 @@ describe('preparação tática', () => {
   })
 
   it('usa metadados de composição, limite máximo, criatura obrigatória e exclusões', () => {
-    const result = composeGmEnemies({ budget: 60, family: 'canids', habitat: 'outdoor', required: 'wolf',
+    const result = composeGmEnemies({ budgetTl: 6, family: 'canids', habitat: 'outdoor', required: 'wolf',
       excluded: ['wolf-dire'], pattern: 'pack', min: 3, max: 6 }, 21, false)
     expect(result.status).toBe('ready')
     expect(result.orders).toEqual([{ profileId: 'wolf', variant: 0, copies: expect.any(Number) }])
     expect(result.orders?.[0].copies).toBeGreaterThanOrEqual(3)
     expect(result.orders?.[0].copies).toBeLessThanOrEqual(6)
-    expect(result.used).toBeLessThanOrEqual(60)
-    expect(composeGmEnemies({ budget: 2, pattern: 'solo', required: 'troll' }, 21, false).status).toBe('no-composition')
-    expect(composeGmEnemies({ budget: 60, pattern: 'auto', required: 'wolf', excluded: ['wolf'] }, 21, false).status).toBe('conflicting-constraints')
+    expect(result.usedTl).toBeLessThanOrEqual(6)
+    expect(composeGmEnemies({ budgetTl: 2, pattern: 'solo', required: 'troll' }, 21, false).status).toBe('no-composition')
+    expect(composeGmEnemies({ budgetTl: 6, pattern: 'auto', required: 'wolf', excluded: ['wolf'] }, 21, false).status).toBe('conflicting-constraints')
+  })
+
+  it('soma TL fracionário, distingue variantes e recusa um orçamento insuficiente', () => {
+    expect(gmCreatureThreatUnits('dog', 0)).toBe(2)
+    expect(gmCreatureThreatUnits('dog', 1)).toBe(5)
+    expect(gmCreatureThreatUnits('grim-reaper')).toBeUndefined()
+    expect(gmThreatUnits('0,0')).toBe(0)
+    expect(gmThreatUnits('0,11')).toBeUndefined()
+    const exact = (id: string, count: number, budgetTl: number) => composeGmEnemies({
+      budgetTl, pattern: 'uniform', min: count, max: count, required: id,
+    }, 63, false)
+    expect(exact('badger', 5, 3)).toMatchObject({ status: 'ready', usedTl: 3, orders: [{ profileId: 'badger', copies: 5 }] })
+    expect(exact('nymph', 3, .9)).toMatchObject({ status: 'ready', usedTl: .9, orders: [{ profileId: 'nymph', copies: 3 }] })
+    expect(composeGmEnemies({ budgetTl: 2, pattern: 'solo', required: 'ogre' }, 63, false).status).toBe('no-composition')
+    expect(composeGmEnemies({ budgetTl: .1, pattern: 'solo', required: 'centipede-giant' }, 63, false)).toMatchObject({
+      status: 'ready', usedTl: .1,
+    })
+    expect(composeGmEnemies({ budgetTl: .2, pattern: 'solo', required: 'dog' }, 63, false)).toMatchObject({
+      status: 'ready', usedTl: .2, orders: [{ profileId: 'dog', variant: 0 }],
+    })
+    expect(composeGmEnemies({ budgetTl: 100, pattern: 'solo', required: 'grim-reaper' }, 63, false).status).toBe('no-composition')
+  })
+
+  it('gera hordas e grupos mistos temáticos dentro do teto de TL', () => {
+    const horde = composeGmEnemies({ budgetTl: 3, min: 8, max: 10, pattern: 'horde', family: 'bats', excluded: ['bat-giant'] }, 17, false)
+    expect(horde).toMatchObject({ status: 'ready', usedTl: 2, orders: [{ profileId: 'bat', copies: 10 }] })
+    const request = { budgetTl: 2.3, pattern: 'mixed', family: 'bats', required: 'bat-giant', min: 4, max: 5 } as const
+    const mixed = composeGmEnemies(request, 63, false)
+    expect(mixed.status).toBe('ready')
+    expect(mixed.orders).toHaveLength(2)
+    expect(mixed.usedTl).toBeLessThanOrEqual(2.3)
+    expect(mixed).toEqual(composeGmEnemies(request, 63, false))
+    expect(composeGmEnemies({ ...request, budgetTl: .5 }, 63, false).status).toBe('no-composition')
   })
 
   it('posiciona uma criatura aquática inteiramente na sua região de água', () => {
@@ -160,8 +198,12 @@ describe('semântica e publicação', () => {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
     }))
     expect((await call({ ...request, seed: -1 })).status).toBe(422)
+    const legacy = await call({ ...request, composition: { budget: 36, pattern: 'auto' } })
+    expect(legacy.status).toBe(422)
+    expect(await legacy.text()).toContain('Supply a new Threat Level budget')
+    expect((await call({ ...request, composition: { budgetTl: .111, pattern: 'auto' } })).status).toBe(422)
     const response = await call(request)
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ status: 'ready', used: 36, diagnostics: { testedCandidates: 3 } })
+    expect(await response.json()).toMatchObject({ status: 'ready', budgetTl: 3.6, diagnostics: { testedCandidates: 3 } })
   })
 })

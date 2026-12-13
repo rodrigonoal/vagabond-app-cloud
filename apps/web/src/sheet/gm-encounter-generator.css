@@ -159,3 +159,5 @@
   .gm-generation-fields { grid-template-columns: minmax(0, 1fr); }
   .gm-generation-map .gm-map-scroll { block-size: clamp(12rem, 34dvh, 21rem); }
 }
+
+.gm-generation-number-appearing { grid-column: 1 / -1; order: 1; }

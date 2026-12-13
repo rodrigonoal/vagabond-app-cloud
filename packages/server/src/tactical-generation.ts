@@ -4,6 +4,7 @@ import { gmCompositionFamilies, gmCompositionLimit, gmCompositionPatterns, gmEnc
 import { gmLimits, isGmEncounter, isGmHero } from '@vagabond/domain/gm-table'
 import { generateGmTacticalDraft, gmDraftDistances, gmDraftModes, gmDraftPartyLimit, gmDraftSizes, gmRegenerationLayers } from '@vagabond/domain/gm-tactical-draft'
 import type { GmTacticalDraftRequest } from '@vagabond/domain/gm-tactical-draft'
+import { gmThreatUnits } from '@vagabond/rulebook/gm-threat'
 import { ApiError, exactObject, integer, json, methodNotAllowed, readJson } from './http'
 
 function oneOf<T extends string>(value: unknown, values: readonly T[], name: string, optional = false): T | undefined {
@@ -64,8 +65,12 @@ export function parseTacticalDraftRequest(value: unknown): GmTacticalDraftReques
     if (count > gmCompositionLimit) throw new ApiError('INVALID_DATA', 'Too many creatures.')
   }
   if (input.composition !== undefined) {
-    const rules = exactObject(input.composition, ['budget', 'pattern', 'min', 'max', 'family', 'habitat', 'required', 'excluded'])
-    integer(rules.budget, 1, gmLimits.number, 'HP budget')
+    if (typeof input.composition === 'object' && input.composition !== null && 'budget' in input.composition)
+      throw new ApiError('INVALID_DATA', 'This configuration used an HP budget. Supply a new Threat Level budget (budgetTl).')
+    const rules = exactObject(input.composition, ['budgetTl', 'pattern', 'min', 'max', 'family', 'habitat', 'required', 'excluded'])
+    const budget = gmThreatUnits(rules.budgetTl)
+    if (typeof rules.budgetTl !== 'number' || budget === undefined || budget < 1 || budget > gmLimits.number * 10)
+      throw new ApiError('INVALID_DATA', 'Invalid Threat Level budget.')
     oneOf(rules.pattern, gmCompositionPatterns, 'composition pattern')
     oneOf(rules.family, gmCompositionFamilies, 'creature family', true)
     oneOf(rules.habitat, gmEncounterHabitats, 'habitat', true)

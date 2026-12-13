@@ -35,6 +35,7 @@ import type { GmArea } from './gm-map-geometry'
 import { GmAreaDimensions, GmAreaEditor, GmAreaIncrement, GmSavedAreas } from './GmMapOverlays'
 import { GmMapArea } from './GmMapArea'
 import { GmMapInspector, GmMapLegend, gmAreaInspectionPoint, gmInspectableAreas, mapItemsAt, useGmMapInspection, useGmSemanticName } from './GmMapInspector'
+import { GmMapPortrait } from './GmMapPortrait'
 import { GmFootprintBody } from './GmFootprintBody'
 import { beastSize } from './BeastReference'
 import './gm-map-tools.css'
@@ -1042,6 +1043,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const markerWidth = hex && width === 1 ? .84 : width
           const markerHeight = (token.height ?? 1) * (hex ? hexRowStep : 1)
           const semantic = gmMapSemantic(token)
+          const portraitId = token.heroId === undefined ? undefined : heroesById.get(token.heroId)?.cloudHeroId
           const caption = semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
           const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
           const stack = token.id === active?.id ? activeStack : stacks.get(`${token.x},${token.y}`) ?? []
@@ -1126,6 +1128,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               {footprint
                 ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing}>{healthBar}</GmFootprintBody>
                 : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
+              {portraitId && <GmMapPortrait key={portraitId} id={portraitId} name={label} />}
               {caption && <span className="gm-marker-caption" aria-hidden="true">{label}</span>}
               {stack.length > 1 && <small className="gm-stack" aria-hidden="true">{stack.length}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}

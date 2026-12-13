@@ -989,11 +989,12 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
     edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) => {
       const draft = enemy.pendingResolution
       if (!draft || draft.target?.id === target?.id && draft.target?.type === target?.type) return enemy
-      return { ...enemy, pendingResolution: { ...draft,
+      const selectedAction = actions.find(({ id }) => id === draft.action)
+      if (!selectedAction) return enemy
+      return { ...enemy, pendingResolution: {
+        ...newGmResolution(selectedAction, draft.key),
         target: target && { id: target.id, name: target.name, type: target.type },
-        outcome: undefined, roll: undefined, secondary: undefined, difficulty: undefined, guardCrit: undefined, damage: undefined, armor: undefined,
-        condition: undefined, rawDamage: undefined, damageType: undefined, damageSpell: undefined, relicDamage: undefined, weakRoll: undefined,
-        reduction: 0, usedLuck: undefined, flankingBonus: undefined } }
+      } }
     }))
     setTargeting(false)
     if (targeting) {
@@ -1104,7 +1105,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
         }} />
     </div>
   const actionRange = actions.length > 0 && <GmTacticalRange key={`range-${participant}`} actions={actions} action={action} actor={tacticalMap ? selectedToken : undefined} targets={rangeTargets}
-        conditions={actingConditions} blocked={actionBlocked} locked={!!pendingAction} showTest={!currentTarget}
+        conditions={actingConditions} blocked={actionBlocked} recharging={selectedCreature?.recharges} locked={!!pendingAction} showTest={!currentTarget}
         aimOutOfRange={actionField?.aimOutOfRange}
         areaShared={!!sharedCells} toggleSharedArea={areaCells && rangeKey ? () => setAreaAim({
           id: rangeKey, point: aimPoint, aiming: !!areaTarget?.aiming, shared: !areaTarget?.shared,
@@ -1142,12 +1143,12 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
       }}
       markActed={() => markEnemyActed(selectedCreature.id)} acted={!!encounter.acted?.enemyIds.includes(selectedCreature.id)} />
   const tacticalPreview = <div className="gm-inspector-tactics">
+    {tacticalOverview}
     {(recommendation || actionRange || resolution) && <section className="gm-action-workflow" aria-label={t('Ação e resolução', 'Action and resolution')}>
       {recommendation}{actionRange}{resolution}
       {selectedCreature?.profileId && actions.every(({ id }) => id === 'manual') &&
         <GmCreatureActions profileId={selectedCreature.profileId} />}
     </section>}
-    {tacticalOverview}
   </div>
   return <GmDeskBoard inspectOpen={inspectorOpen} hasSelection={!!(selectedHero || selectedCreature || selectedToken)}
     toggleInspector={() => { if (inspectorOpen) closeInspector(); else setShowInspector(true) }}

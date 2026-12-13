@@ -1,4 +1,5 @@
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { gmCreatureThreatUnits, gmThreatUnits } from '@vagabond/rulebook/gm-threat'
 import { feetPerSquare } from './distance'
 import { composeGmEnemies, gmCompositionLimit } from './gm-enemy-composition'
 import type { GmCompositionRequest, GmCreatureOrder } from './gm-enemy-composition'
@@ -79,6 +80,16 @@ function transformScenery(spec: BoardSettings, tokens: GmToken[]) {
     const y = spec.mirrored ? spec.rows - token.y - height : token.y
     return spec.rotated ? { ...token, x: y, y: x, width: height, height: width } : { ...token, x, y }
   })
+}
+
+function totalThreat(enemies: GmEncounter['enemies']) {
+  let total = 0
+  for (const { profileId, variant } of enemies) {
+    const threat = gmCreatureThreatUnits(profileId, variant)
+    if (threat === undefined) return null
+    total += threat
+  }
+  return total
 }
 
 function sourceDraft(source: GmEncounter) {
@@ -289,12 +300,20 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   if (regenerate === 'positions') base = { ...base, tokens: base.tokens.filter((token) => token.kind === 'object' || locked.has(token.id)) }
   const habitat = gmEnvironmentPresets[request.layout.environment].habitat
   const wet = habitat === 'aquatic' || request.layout.terrainType === 'water' || !!source?.tokens.some((token) => token.terrain === 'water')
-  const keptHp = base.enemies.reduce((sum, enemy) => sum + enemy.maxHp, 0)
-  const composition = compositionChanges && request.composition ? measure('composition', () => composeGmEnemies({
-    ...request.composition!, budget: request.composition!.budget - keptHp,
-    min: Math.max(1, (request.composition!.min ?? 1) - base.enemies.length),
-    max: Math.min(gmCompositionLimit, (request.composition!.max ?? gmCompositionLimit) - base.enemies.length),
-    required: base.enemies.some(({ profileId }) => profileId === request.composition!.required) ? undefined : request.composition!.required,
+  const budgetTl = request.composition?.budgetTl
+  const budget = gmThreatUnits(budgetTl)
+  const keptThreat = totalThreat(base.enemies)
+  if (request.composition && (budget === undefined || budget < 1)) return { status: 'invalid-request' } as const
+  if (budget !== undefined && keptThreat === null) return { status: 'unknown-preserved-threat' } as const
+  if (budget !== undefined && keptThreat !== null && keptThreat > budget) return { status: 'no-composition' } as const
+  const constraints = compositionChanges ? request.composition : undefined
+  const remaining = budget !== undefined && keptThreat !== null ? budget - keptThreat : undefined
+  const preservedRequired = base.enemies.some(({ profileId }) => profileId === constraints?.required)
+  const composition = constraints && remaining !== undefined ? measure('composition', () => composeGmEnemies({
+    ...constraints, budgetTl: remaining / 10,
+    min: Math.max(1, (constraints.min ?? 1) - base.enemies.length),
+    max: Math.min(gmCompositionLimit, (constraints.max ?? gmCompositionLimit) - base.enemies.length),
+    required: preservedRequired ? undefined : constraints.required,
   }, bits(request.seed, regenerate === 'composition' ? revision : 0, 4), wet, habitat)) : undefined
   if (composition && composition.status !== 'ready') return { status: composition.status } as const
   const orders = compositionChanges ? composition?.orders ?? request.manual ?? [] : []
@@ -308,9 +327,9 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
     if (updated === base) return { status: 'invalid-roster' } as const
     base = updated
   }
-  const budget = request.composition?.budget
-  const used = base.enemies.reduce((sum, enemy) => sum + enemy.maxHp, 0)
-  if (request.mode === 'enemies') return { status: 'ready', board: base, representative: false, used, budget,
+  const threat = totalThreat(base.enemies)
+  const usedTl = threat === null ? null : threat / 10
+  if (request.mode === 'enemies') return { status: 'ready', board: base, representative: false, usedTl, budgetTl,
     archetype: composition?.pattern as string | undefined, metrics: undefined, diagnostics: undefined } as const
   if (request.mode === 'full') {
     const neededHeroes = new Set([...heroes.map(({ id }) => id), ...base.tokens.flatMap(({ heroId }) => heroId === undefined ? [] : [heroId])])
@@ -412,7 +431,7 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
     eligibleCandidates: candidates.length, connected: environment.connected, floors: environment.floors,
     waterRatio: environment.waterRatio, obstacles: environment.obstacles }
   return { status: accepted ? 'ready' : 'review', board, representative: representative && request.mode === 'full',
-    used, budget, metrics, diagnostics, archetype: composition?.pattern as string | undefined } as const
+    usedTl, budgetTl, metrics, diagnostics, archetype: composition?.pattern as string | undefined } as const
 }
 
 export type GmTacticalDraftResult = ReturnType<typeof generateGmTacticalDraft>
