@@ -1,0 +1,258 @@
+[
+  {
+    "seed": 41000,
+    "baselineMs": 104,
+    "currentMs": 195,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41001,
+    "baselineMs": 68,
+    "currentMs": 77,
+    "before": "ready",
+    "after": "ready",
+    "shape": "rectangle"
+  },
+  {
+    "seed": 41002,
+    "baselineMs": 49,
+    "currentMs": 73,
+    "before": "ready",
+    "after": "ready",
+    "shape": "connected"
+  },
+  {
+    "seed": 41003,
+    "baselineMs": 121,
+    "currentMs": 62,
+    "before": "ready",
+    "after": "ready",
+    "shape": "rectangle"
+  },
+  {
+    "seed": 41004,
+    "baselineMs": 148,
+    "currentMs": 129,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41005,
+    "baselineMs": 273,
+    "currentMs": 148,
+    "before": "ready",
+    "after": "ready",
+    "shape": "rectangle"
+  },
+  {
+    "seed": 41006,
+    "baselineMs": 240,
+    "currentMs": 138,
+    "before": "ready",
+    "after": "ready",
+    "shape": "connected"
+  },
+  {
+    "seed": 41007,
+    "baselineMs": 438,
+    "currentMs": 392,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41008,
+    "baselineMs": 38,
+    "currentMs": 57,
+    "before": "ready",
+    "after": "ready",
+    "shape": "square"
+  },
+  {
+    "seed": 41009,
+    "baselineMs": 41,
+    "currentMs": 31,
+    "before": "ready",
+    "after": "ready",
+    "shape": "rectangle"
+  },
+  {
+    "seed": 41010,
+    "baselineMs": 38,
+    "currentMs": 34,
+    "before": "ready",
+    "after": "ready",
+    "shape": "long"
+  },
+  {
+    "seed": 41011,
+    "baselineMs": 125,
+    "currentMs": 49,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41012,
+    "baselineMs": 154,
+    "currentMs": 125,
+    "before": "ready",
+    "after": "ready",
+    "shape": "rectangle"
+  },
+  {
+    "seed": 41013,
+    "baselineMs": 264,
+    "currentMs": 260,
+    "before": "ready",
+    "after": "ready",
+    "shape": "square"
+  },
+  {
+    "seed": 41014,
+    "baselineMs": 234,
+    "currentMs": 96,
+    "before": "ready",
+    "after": "ready",
+    "shape": "long"
+  },
+  {
+    "seed": 41015,
+    "baselineMs": 474,
+    "currentMs": 201,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41016,
+    "baselineMs": 32,
+    "currentMs": 54,
+    "before": "ready",
+    "after": "ready",
+    "shape": "square"
+  },
+  {
+    "seed": 41017,
+    "baselineMs": 51,
+    "currentMs": 38,
+    "before": "ready",
+    "after": "ready",
+    "shape": "square"
+  },
+  {
+    "seed": 41018,
+    "baselineMs": 43,
+    "currentMs": 24,
+    "before": "ready",
+    "after": "ready",
+    "shape": "connected"
+  },
+  {
+    "seed": 41019,
+    "baselineMs": 136,
+    "currentMs": 47,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41020,
+    "baselineMs": 155,
+    "currentMs": 122,
+    "before": "ready",
+    "after": "ready",
+    "shape": "square"
+  },
+  {
+    "seed": 41021,
+    "baselineMs": 224,
+    "currentMs": 113,
+    "before": "ready",
+    "after": "ready",
+    "shape": "rectangle"
+  },
+  {
+    "seed": 41022,
+    "baselineMs": 201,
+    "currentMs": 95,
+    "before": "ready",
+    "after": "ready",
+    "shape": "long"
+  },
+  {
+    "seed": 41023,
+    "baselineMs": 496,
+    "currentMs": 158,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41024,
+    "baselineMs": 34,
+    "currentMs": 35,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41025,
+    "baselineMs": 53,
+    "currentMs": 51,
+    "before": "ready",
+    "after": "ready",
+    "shape": "square"
+  },
+  {
+    "seed": 41026,
+    "baselineMs": 38,
+    "currentMs": 49,
+    "before": "ready",
+    "after": "ready",
+    "shape": "long"
+  },
+  {
+    "seed": 41027,
+    "baselineMs": 124,
+    "currentMs": 34,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41028,
+    "baselineMs": 167,
+    "currentMs": 147,
+    "before": "ready",
+    "after": "ready",
+    "shape": "open"
+  },
+  {
+    "seed": 41029,
+    "baselineMs": 302,
+    "currentMs": 161,
+    "before": "ready",
+    "after": "ready",
+    "shape": "rectangle"
+  },
+  {
+    "seed": 41030,
+    "baselineMs": 223,
+    "currentMs": 121,
+    "before": "ready",
+    "after": "ready",
+    "shape": "connected"
+  },
+  {
+    "seed": 41031,
+    "baselineMs": 488,
+    "currentMs": 228,
+    "before": "ready",
+    "after": "ready",
+    "shape": "octagon"
+  }
+]

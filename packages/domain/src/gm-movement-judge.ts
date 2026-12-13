@@ -256,7 +256,8 @@ function analyzeActor(board: GmEncounter, heroes: readonly GmHero[], token: GmTo
         purposes.forEach(([, qualifies], i) => { if (qualifies(seen)) grouped[i].cells.push(point) })
       }
     }
-    return grouped.filter(({ cells }) => cells.length > 0)
+    return grouped.filter(({ metric, cells }) => cells.length > 0 &&
+      (!openingOnly || metric === primary() || zone === 'Midline' && metric === melee))
   }
   const maximumSpeed = Math.max(0, ...Object.values(movement.state.speeds))
   const positionalMetrics = [sight, flank]

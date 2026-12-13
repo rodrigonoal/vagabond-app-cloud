@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Focus, Maximize, Minus, MonitorUp, Plus, Settings2 } from 'lucide-react'
+import { Focus, Maximize, Minus, MonitorUp, Plus, Search, Settings2 } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
-import { gmCellCenter, gmGridSize, hexRowStep } from '@vagabond/domain/gm-grid'
+import { gmCellAt, gmCellCenter, gmGridSize, hexRowStep } from '@vagabond/domain/gm-grid'
+import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmFacingLabel } from '@vagabond/domain/gm-facing'
 import {
   createGmPresentationId, gmPresentationChannel, gmPresentationHash, gmPresentationSettingsKey, initialGmPresentationSettings,
@@ -13,6 +14,7 @@ import type { GmPresentationCamera, GmPresentationSettings, GmPresentationSource
 import { gmMapCells as mapCells } from './gm-map-geometry'
 import { GmMapArea } from './GmMapArea'
 import { GmFootprintBody } from './GmFootprintBody'
+import { GmMapInspector, GmMapLegend, gmAreaInspectionPoint, gmInspectableAreas, mapItemsAt, useGmMapInspection, useGmSemanticName } from './GmMapInspector'
 import { GmHexLines } from './GmHexLines'
 import { markerIcons, initials } from './gm-marker-icons'
 import { translate, useLanguage, useT } from './language'
@@ -226,6 +228,10 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
   const viewport = useRef<HTMLDivElement>(null)
   const map = useRef<HTMLElement>(null)
   const pan = useRef<{ pointer: number; x: number; y: number; left: number; top: number }>(undefined)
+  const { inspection, setInspection } = useGmMapInspection()
+  const [inspectMode, setInspectMode] = useState(false)
+  const [inspectionCursor, setInspectionCursor] = useState({ x: 0, y: 0 })
+  const semanticName = useGmSemanticName()
   const [viewportSize, setViewportSize] = useState({ width: 800, height: 600 })
   const { columns, rows, visible, hex, color, opacity } = scene.grid
   const size = gmGridSize(columns, rows, hex)
@@ -255,9 +261,23 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
     if (surface && board) surface.scrollTo(board.offsetLeft + board.offsetWidth * centerX - surface.clientWidth / 2,
       board.offsetTop + board.offsetHeight * centerY - surface.clientHeight / 2)
   }, [cell, columns, rows, centerX, centerY, centerRequest])
-  return <div className="gm-public-viewport" ref={viewport} tabIndex={0} aria-label={t('Mapa dos jogadores', 'Player map')}
-    data-follow={Boolean(followed)} onPointerDown={(event) => {
-      if (followed || !event.isPrimary || event.button !== 0) return
+  return <><div className="gm-public-viewport" ref={viewport} tabIndex={0} aria-label={t('Mapa dos jogadores', 'Player map')}
+    data-follow={Boolean(followed)} data-public-inspecting={inspectMode || undefined} onKeyDown={(event) => {
+      if (!inspectMode) return
+      if (event.key === 'Escape') { setInspectMode(false); setInspection(undefined); return }
+      const dx = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft')
+      const dy = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp')
+      if (dx || dy) {
+        event.preventDefault()
+        setInspectionCursor((point) => ({ x: Math.min(columns - 1, Math.max(0, point.x + dx)),
+          y: Math.min(rows - 1, Math.max(0, point.y + dy)) }))
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        const point = inspectionCursor
+        setInspection({ point, id: mapItemsAt(scene.tokens, point, hex).at(-1)?.id })
+      }
+    }} onPointerDown={(event) => {
+      if (inspectMode || followed || !event.isPrimary || event.button !== 0) return
       const target = event.currentTarget
       if (target.scrollWidth === target.clientWidth && target.scrollHeight === target.clientHeight) return
       target.setPointerCapture(event.pointerId)
@@ -267,7 +287,20 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
       event.currentTarget.scrollTo(pan.current.left + pan.current.x - event.clientX, pan.current.top + pan.current.y - event.clientY)
     }} onLostPointerCapture={() => { pan.current = undefined }}>
     <div className="gm-public-stage">
-      <section ref={map} className="gm-public-map" style={{ '--gm-cell': `${cell}px`, width: mapCells(size.width), height: mapCells(size.height) } as CSSProperties}>
+      <section ref={map} className="gm-public-map" onClick={(event) => {
+        if (!inspectMode) return
+        const rect = event.currentTarget.getBoundingClientRect()
+        const point = gmCellAt({ x: (event.clientX - rect.left) / cell, y: (event.clientY - rect.top) / cell }, hex)
+        if (point.x < 0 || point.x >= columns || point.y < 0 || point.y >= rows) return
+        setInspectionCursor(point)
+        const found = mapItemsAt(scene.tokens, point, hex)
+        const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
+        setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
+      }} style={{ '--gm-cell': `${cell}px`, width: mapCells(size.width), height: mapCells(size.height) } as CSSProperties}>
+        {inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
+          left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
+          top: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5),
+        }} />}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: mapCells(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: mapCells(scene.background.height * scene.background.scale / 100),
@@ -282,8 +315,11 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           {scene.actionArea.map(({ x, y }) => <span key={`${x},${y}`} data-x={x} data-y={y}
             style={{ left: mapCells(x), top: mapCells(y) }} />)}
         </div>}
-        {scene.tokens.map(({ id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing, label, name, conditions, effects, health }) => {
-          const tokenName = name || t(`Marcador ${id}`, `Marker ${id}`)
+        {scene.tokens.map((token) => {
+          const { id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing,
+            label, name, conditions, effects, health } = token
+          const semantic = gmMapSemantic(token)
+          const tokenName = name || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
           const point = gmCellCenter({ x, y }, hex)
           const markerWidth = hex && width === 1 ? .84 : width
@@ -303,7 +339,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, ...effectLabels.map(({ text }) => text),
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
-            className="gm-public-marker" data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
+            className="gm-public-marker" data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
@@ -325,6 +361,24 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
       </section>
     </div>
   </div>
+  <div className="gm-public-inspection-dock">
+    <button type="button" className="gm-button" aria-pressed={inspectMode} onClick={() => {
+      setInspectMode(!inspectMode); if (inspectMode) setInspection(undefined)
+      viewport.current?.focus({ preventScroll: true })
+    }}><Search size={16} aria-hidden="true" />{t('Inspecionar mapa', 'Inspect map')}</button>
+    <GmMapLegend tokens={scene.tokens} geometry={scene.grid} publicView hasAreas={!!scene.overlays.length && !hex} openType={(type) => {
+      if (type === 'area' && scene.overlays.length) {
+        const first = scene.overlays[0]
+        const point = gmAreaInspectionPoint(first, scene.grid)
+        setInspection({ point, id: 'area:' + first.id })
+        return
+      }
+      const token = scene.tokens.find((item) => gmMapSemantic(item) === type)
+      setInspection({ point: token ?? { x: 0, y: 0 }, id: token?.id })
+    }} />
+    {inspection && <GmMapInspector tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
+      onClose={() => { setInspectMode(false); setInspection(undefined) }} publicView />}
+  </div></>
 }
 
 export default function GmPresentation({ id }: { id: string }) {

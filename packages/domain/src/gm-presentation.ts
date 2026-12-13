@@ -1,7 +1,8 @@
 import { statusRules } from '@vagabond/rulebook/status'
-import { defaultGmGrid, gmMarkerIsPublic, gmOverlayTools } from './gm-table'
+import { defaultGmGrid, gmMarkerIsPublic, gmOverlayTools, gmTerrainTypes, gmMapRoles } from './gm-table'
 import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverlay, GmTimedEffect, GmToken } from './gm-table'
 import type { GmPoint } from './gm-grid'
+import { gmMapPublishedSymbol, gmPublishedMapElement } from './gm-map-semantics'
 import { gmTokenFacing } from './gm-facing'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
 export { gmPresentationHash, gmPresentationId } from './gm-presentation-route'
@@ -23,7 +24,7 @@ export const initialGmPresentationSettings: GmPresentationSettings = {
   healthBars: true, overlays: true, followCamera: false,
 }
 
-type PublicToken = Pick<GmToken, 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
+export type PublicToken = Pick<GmToken, 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   kind: 'hero' | 'object' | 'marker'
   label: boolean
   name?: string
@@ -101,7 +102,8 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera, actionA
       id: token.id, x: token.x, y: token.y, width: token.width, height: token.height, kind, label, shape: token.shape,
       ...(token.footprint && { footprint: token.footprint, facing: gmTokenFacing(token) }),
       color: hero?.color ?? (kind === 'object' ? token.color : 'ink'),
-      symbol: shape ? 'paw' : hero?.symbol ?? (kind === 'object' && token.symbol !== 'initials' ? token.symbol : 'initials'),
+      symbol: shape ? 'paw' : hero?.symbol ?? (kind === 'object' ? gmMapPublishedSymbol(token) : 'initials'),
+      ...gmPublishedMapElement(token),
       ...(name && { name }),
       ...(settings.conditions && gmMarkerSharesConditions(token) && participant && { conditions: gmFormConditions(participant.conditions, form).slice() }),
       ...(effects?.length && { effects }),
@@ -175,7 +177,10 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   return value.type === 'scene' && record(value.scene) && record(value.scene.grid)
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
-    && Array.isArray(value.scene.tokens) && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)
+    && Array.isArray(value.scene.tokens) && value.scene.tokens.every((token) => record(token) &&
+      (token.terrain === undefined || token.kind === 'object' && gmTerrainTypes.some((type) => type === token.terrain)) &&
+      (token.mapRole === undefined || token.kind === 'object' && gmMapRoles.some((role) => role === token.mapRole)))
+    && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)
     && (value.scene.previewArea === undefined || areaGeometry(value.scene.previewArea))
     && (value.scene.actionArea === undefined || Array.isArray(value.scene.actionArea) && value.scene.actionArea.every(point))
 }

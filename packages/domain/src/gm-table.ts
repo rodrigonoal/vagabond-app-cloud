@@ -38,7 +38,7 @@ export function gmHeroAppearance(classId?: string, ancestryId?: string): Pick<Gm
 
 export type GmCondition = keyof typeof statusRules
 export type GmCounter = { id: number; name: string; value: number; max?: number }
-type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean; showEffects?: boolean }
+type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean; showEffects?: boolean; showTerrain?: boolean }
 export const gmOverlayTools = ['aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 export type GmOverlay = {
   id: number; tool: typeof gmOverlayTools[number]; origin: { x: number; y: number }; end?: { x: number; y: number }
@@ -88,6 +88,7 @@ export const gmSizes = ['small', 'medium', 'large', 'huge', 'giant', 'colossal']
 export type GmSize = typeof gmSizes[number]
 export const gmSides = ['party', 'opposition', 'neutral'] as const
 export const gmTerrainTypes = ['wall', 'difficult', 'magical', 'climb', 'water'] as const
+export const gmMapRoles = ['barrier', 'obstacle', 'opening', 'start'] as const
 export const gmOutcomes = ['pass', 'fail', 'critical'] as const
 export const gmDefenses = ['save', 'guard', 'manual'] as const
 export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
@@ -118,6 +119,7 @@ export type GmToken = {
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
   terrain?: typeof gmTerrainTypes[number]
+  mapRole?: typeof gmMapRoles[number]
   size?: GmSize
   side?: typeof gmSides[number]
   allowPassage?: boolean
@@ -385,7 +387,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
     new Set(items.map((entry) => entry.action)).size === items.length) &&
   optional(value.pendingResolution, (item) => resolution(item, false)) && optional(value.lastResolution, (item) => resolution(item, true)) &&
   optional(value.effects, effects) && optional(value.moraleLeader, bool)
-const hero = (value: unknown): value is GmHero => record(value) && id(value.id) && text(value.name) && !!value.name.trim() &&
+export const isGmHero = (value: unknown): value is GmHero => record(value) && id(value.id) && text(value.name) && !!value.name.trim() &&
   text(value.ancestry) && text(value.heroClass) && text(value.notes, gmLimits.description) && typeof value.archived === 'boolean' &&
   (value.maxHp === null ? value.hp === null : integer(value.maxHp) && integer(value.hp, 0, value.maxHp)) &&
   (value.maxMana == null ? value.mana == null : integer(value.maxMana) && integer(value.mana, 0, value.maxMana)) &&
@@ -400,7 +402,7 @@ const hero = (value: unknown): value is GmHero => record(value) && id(value.id) 
   optional(value.combat, combat) && optional(value.effects, effects) &&
   optional(value.forceOfNature, (use) => record(use) && id(use.sessionId) && integer(use.shift))
 const publication = (value: unknown): value is GmPublication => record(value) && optional(value.name, group) &&
-  [value.visible, value.showName, value.showHealth, value.showConditions, value.showEffects].every((item) => optional(item, bool))
+  [value.visible, value.showName, value.showHealth, value.showConditions, value.showEffects, value.showTerrain].every((item) => optional(item, bool))
 const movement = (value: unknown) => record(value) && record(value.origin) &&
   integer(value.origin.x, 0, gmLimits.maxGrid - 1) && integer(value.origin.y, 0, gmLimits.maxGrid - 1) &&
   optional(value.center, (center) => record(center) && [center.x, center.y].every((coordinate) =>
@@ -417,6 +419,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
   optional(value.terrain, (item) => contains(gmTerrainTypes, item)) &&
+  optional(value.mapRole, (item) => contains(gmMapRoles, item)) &&
   optional(value.size, (item) => contains(gmSizes, item)) && optional(value.side, (item) => contains(gmSides, item)) &&
   optional(value.allowPassage, bool) &&
   optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
@@ -477,7 +480,7 @@ function encounterState(value: unknown): value is GmEncounterState {
     optional(value.acted, (acted) => record(acted) && linkedIds(acted.heroIds, heroIds) && linkedIds(acted.enemyIds, enemies.map(({ id }) => id))) &&
     optional(value.tacticalOff, bool) && optional(value.moraleRecords, morale) && record(time) && gmRounds.every((unit) => integer(time[unit]))
 }
-const isGmEncounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
+export const isGmEncounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
   optional(value.notes, (item) => text(item, gmLimits.notes)) &&
   (value.prepared === undefined || encounterState(value.prepared)) && encounterState(value)
 const heroXp = (value: unknown): value is GmHeroXp => record(value) && id(value.id) && Array.isArray(value.answers) &&
@@ -559,7 +562,7 @@ export function decodeGmArchive(value: unknown, storedImages?: ReadonlyMap<strin
         record(area) ? { ...area, underlay: attach(area.underlay),
           prepared: record(area.prepared) ? { ...area.prepared, underlay: attach(area.prepared.underlay) } : area.prepared } : area) } : item)
     }
-    if (!rows(heroes, gmLimits.heroes, hero) || !rows(clocks, gmLimits.clocks, clock) || !text(notes, gmLimits.notes)) return
+    if (!rows(heroes, gmLimits.heroes, isGmHero) || !rows(clocks, gmLimits.clocks, clock) || !text(notes, gmLimits.notes)) return
     if (favorites !== undefined && (!Array.isArray(favorites) || favorites.length > gmLimits.favorites ||
       !favorites.every((item) => typeof item === 'string' && /^[a-z\d][a-z\d-]{0,119}$/i.test(item)) || new Set(favorites).size !== favorites.length)) return
     if (id(activeSession) && rows(sessions, gmLimits.sessions, session) && sessions.some(({ id }) => id === activeSession)) {

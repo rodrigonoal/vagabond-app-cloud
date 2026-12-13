@@ -714,7 +714,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         </section>}
         </div>
         </>} />
-    {generateEncounter && <GmEncounterGenerator heroes={table.heroes.filter((hero) =>
+    {generateEncounter && <GmEncounterGenerator source={encounter} heroes={table.heroes.filter((hero) =>
       !hero.archived && hero.hp !== 0 && (!encounter.heroIds.length || encounter.heroIds.includes(hero.id)))}
       onClose={() => setGenerateEncounter(false)} onCreate={(board) => {
         editSession((current) => {

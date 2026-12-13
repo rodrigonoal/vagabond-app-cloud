@@ -49,7 +49,7 @@ type Movement = ReturnType<typeof gmParticipantMovement>
 const overlaps = (marker: GmToken, token: GmToken, point: GmPoint) =>
   marker.id !== token.id && gmFootprintsOverlap(marker, { ...token, ...point })
 
-function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: GmPoint, { movementMode, treadsLightly }: Movement) {
+export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: GmPoint, { movementMode, treadsLightly }: Pick<Movement, 'movementMode' | 'treadsLightly'>) {
   const intersecting = terrain.filter((marker) => overlaps(marker, token, point))
   const wall = intersecting.some((marker) => marker.terrain === 'wall' || marker.symbol === 'wall' && !marker.terrain)
   const difficult = movementMode !== 'fly' && movementMode !== 'glide' && intersecting.some(({ terrain }) =>

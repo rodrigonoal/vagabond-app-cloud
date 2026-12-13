@@ -39,6 +39,9 @@ export async function handleRequest(request: Request, environment: SupabaseEnvir
     if (resource === 'dice' && parts.length === 1 && parts[0] === 'rolls') {
       return await (await import('./dice')).listDiceRolls(request, searchParams, environment)
     }
+    if (resource === 'tactics' && parts.length === 1 && parts[0] === 'generate') {
+      return await (await import('./tactical-generation')).tacticalGeneration(request)
+    }
     if (resource === 'rules') return (await import('./rules')).rules(request, parts, searchParams)
     if (resource === 'characters' && parts.length === 1) return await (await import('./mechanics')).characters(request, parts[0])
     if (resource === 'magic' && parts.length === 1 && parts[0] === 'calculate') return await (await import('./mechanics')).estimateMagic(request)
