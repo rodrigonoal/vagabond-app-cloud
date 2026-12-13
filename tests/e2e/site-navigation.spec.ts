@@ -42,7 +42,12 @@ for (const gm of [false, true]) {
       const english = index % 2 === 1
       await page.getByRole('button', { name: english ? 'EN — English' : 'PT — Português' }).click()
       await expect(navigation.locator('[aria-current=page]')).toHaveText(gm ? (english ? 'GM Reference' : 'Referência do Mestre') : (english ? 'Sheet' : 'Ficha'))
-      await expect(navigation.getByRole('link', { name: english ? 'GM Table' : 'Mesa', exact: true })).toHaveCount(gm ? 1 : 0)
+      const labels = gm
+        ? (english
+          ? ['Sheet', 'GM Table', 'GM Guide', 'Reference', 'GM Reference', 'Heroes', 'About']
+          : ['Ficha', 'Mesa', 'Guia do Mestre', 'Referência', 'Referência do Mestre', 'Heróis', 'Sobre'])
+        : (english ? ['Sheet', 'Player Guide', 'Reference', 'About'] : ['Ficha', 'Guia do Jogador', 'Referência', 'Sobre'])
+      await expect(navigation.getByRole('link')).toHaveText(labels)
       await expect((compact ? menu : page.locator('.masthead')).getByRole('button', { name: /Arquivos da ficha|Sheet files/ })).toHaveCount(0)
       const layout = await navigation.getByRole('link').evaluateAll((links) => links.map((link) => {
         const box = link.getBoundingClientRect()

@@ -1059,19 +1059,19 @@ export default function App() {
     <SiteHeader compact={compactMasthead} stacked={stackedMasthead} open={menuOpen} onOpenChange={setMenuOpen}
       links={<>
           <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
-          {cloudAccount && <a href="#herois" aria-current={heroesVisible ? 'page' : undefined}>
-            <UsersRound size={16} aria-hidden="true" />{t('Heróis', 'Heroes')}
-          </a>}
-          <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{guideName}</a>
-          <a href={`#${reference ? page : referencePages.spells}`} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
-          <a href="#sobre" aria-current={about ? 'page' : undefined}><Info size={16} aria-hidden="true" />{t('Sobre', 'About')}</a>
           {deskAccess && <a href="#gm" aria-current={gmView === 'gm' ? 'page' : undefined}>
             <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
           </a>}
+          <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{guideName}</a>
+          <a href={`#${reference ? page : referencePages.spells}`} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
           {gm && <>
             <a href={gmLibraryHref(gmLibrary?.category === 'tables' ? 'tables' : 'bestiary')}
               aria-current={gmLibrary && gmLibrary.category !== 'guide' ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência do Mestre', 'GM Reference')}</a>
           </>}
+          {cloudAccount && <a href="#herois" aria-current={heroesVisible ? 'page' : undefined}>
+            <UsersRound size={16} aria-hidden="true" />{t('Heróis', 'Heroes')}
+          </a>}
+          <a href="#sobre" aria-current={about ? 'page' : undefined}><Info size={16} aria-hidden="true" />{t('Sobre', 'About')}</a>
       </>}
       preferences={<div className="header-actions" role="group" aria-label={t('Preferências e conta', 'Preferences and account')}>
           <div className="preference-switch" role="group" aria-label={t('Idioma', 'Language')}>
