@@ -206,7 +206,7 @@
 [data-night-rpg] { --tile-strength: 13%; }
 [data-night-rpg][data-color-mode='light'] { --tile-strength: 12%; }
 [data-night-rpg] :is(.metric-hp, [data-resource='hp']) { --tile: var(--res-hp); }
-[data-night-rpg] :is(.metric-mana, [data-resource='mana']) { --tile: var(--res-mana); }
+[data-night-rpg] :is(.metric-mana, [data-resource='mana'], .play-magic-calculator) { --tile: var(--res-mana); }
 [data-night-rpg] :is(.metric-armor, [data-resource='armor']) { --tile: var(--res-armor); }
 [data-night-rpg] :is(.metric-luck, [data-resource='luck']) { --tile: var(--res-luck); }
 [data-night-rpg] .metric-fatigue { --tile: var(--res-fatigue); }
@@ -249,7 +249,7 @@
   .play-mark-button { --play-action-tone: var(--mech-mark); }
   .play-focus-button { --play-action-tone: var(--mech-focus); }
   .play-craft-button { --play-action-tone: var(--mech-craft); }
-  .play-magic-calculator { --play-action-tone: var(--res-mana); }
+  .play-magic-calculator { --play-action-tone: var(--tile); }
   :is(.play-imbue-button, .play-ritual-button) { --play-action-tone: var(--mech-magic); }
   .play-virtuoso-button { --play-action-tone: var(--mech-virtuoso); }
   .play-breath-button:not([data-tone]) { --play-action-tone: var(--mech-draconic); }
@@ -278,6 +278,10 @@
     opacity: 1;
     > svg { color: color-mix(in srgb, var(--play-action-tone, var(--disabledInk)) 55%, var(--disabledInk)); }
   }
+}
+[data-night-rpg] .play-board .play-magic-calculator:not([data-active='true'], :disabled) {
+  color: color-mix(in srgb, var(--tile) 78%, var(--ink));
+  background: color-mix(in srgb, var(--tile) var(--tile-strength), var(--recess));
 }
 /* MUI v9 emits .MuiButton-contained.MuiButton-colorPrimary (not .MuiButton-containedPrimary). */
 [data-night-rpg] .MuiButton-contained.MuiButton-colorPrimary:not(.Mui-disabled) { font-weight: 750; }
