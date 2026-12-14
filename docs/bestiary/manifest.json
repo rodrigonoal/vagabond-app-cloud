@@ -10937,11 +10937,16 @@
       "key": "amikuk",
       "anatomy": "aquatic beast"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      288,
+      253
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "amikuk"
     }
   },
   {
@@ -10967,14 +10972,19 @@
     "required": {
       "sheet": "fauna5",
       "slot": 8,
-      "key": "sea-serpent",
+      "key": "beisht-kione-dhoo",
       "anatomy": "dark-maned sea serpent"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      301,
+      268
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "beisht-kione-dhoo"
     }
   },
   {
@@ -11003,11 +11013,16 @@
       "key": "deep-one",
       "anatomy": "amphibious humanoid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      253,
+      270
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "deep-one"
     }
   },
   {
@@ -11036,11 +11051,16 @@
       "key": "demon-ray",
       "anatomy": "ray with wide fins"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      286,
+      230
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "demon-ray"
     }
   },
   {
@@ -11069,11 +11089,16 @@
       "key": "dobar-chu",
       "anatomy": "otter hound"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      315,
+      228
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "dobar-chu"
     }
   },
   {
@@ -11102,11 +11127,16 @@
       "key": "electric-eel",
       "anatomy": "electric eel"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      268,
+      235
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "electric-eel"
     }
   },
   {
@@ -11135,11 +11165,16 @@
       "key": "froghemoth",
       "anatomy": "tentacled frog"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      274,
+      252
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "froghemoth"
     }
   },
   {
@@ -11168,11 +11203,16 @@
       "key": "hippocampus",
       "anatomy": "fish-tailed horse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      270,
+      248
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "hippocampus"
     }
   },
   {
@@ -11201,11 +11241,16 @@
       "key": "kelpie",
       "anatomy": "aquatic horse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      276,
+      248
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "kelpie"
     }
   },
   {
@@ -11234,11 +11279,16 @@
       "key": "kraken",
       "anatomy": "many coiled tentacles with lightning markings"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      746,
+      535
+    ],
     "fit": {
-      "scale": 0.985
+      "scale": 0.985,
+      "key": "kraken"
     }
   },
   {
@@ -11267,11 +11317,16 @@
       "key": "mermaid",
       "anatomy": "fish-tailed humanoid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      276,
+      262
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "mermaid"
     }
   },
   {
@@ -11300,11 +11355,16 @@
       "key": "octopus-giant",
       "anatomy": "round mantle and eight flexible arms"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      622,
+      536
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "octopus-giant"
     }
   },
   {
@@ -11333,11 +11393,16 @@
       "key": "sea-lion",
       "anatomy": "lion forequarters with claws and a fish tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      578,
+      449
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "sea-lion"
     }
   },
   {
@@ -11366,11 +11431,16 @@
       "key": "sea-serpent",
       "anatomy": "very long marine serpent with dorsal spines and a fish tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      1512,
+      190
+    ],
     "fit": {
-      "scale": 0.995
+      "scale": 0.995,
+      "key": "sea-serpent"
     }
   },
   {
@@ -11399,11 +11469,16 @@
       "key": "shark-great-white",
       "anatomy": "broad triangular teeth and a slate dorsal fin"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      841,
+      381
+    ],
     "fit": {
-      "scale": 0.985
+      "scale": 0.985,
+      "key": "shark-great-white"
     }
   },
   {
@@ -11413,7 +11488,7 @@
     "family": "Beast",
     "batch": "waters",
     "description": "The megalodon is a massive shark with wide jaws lined with thick, serrated teeth.",
-    "anatomy": "massive ancient scarred shark and long tail",
+    "anatomy": "long-bodied prehistoric shark with scarred back, broad jaw and long crescent tail",
     "tactical": {
       "size": "giant",
       "width": 6,
@@ -11427,16 +11502,21 @@
       "anatomy": "toothed shark"
     },
     "required": {
-      "sheet": "ocean",
-      "slot": 2,
+      "sheet": "megalodon",
+      "slot": 1,
       "key": "shark-megalodon",
-      "anatomy": "massive ancient scarred shark and long tail"
+      "anatomy": "long-bodied prehistoric shark with scarred back, broad jaw and long crescent tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      2132,
+      694
+    ],
     "fit": {
-      "scale": 0.99
+      "scale": 0.99,
+      "key": "shark-megalodon"
     }
   },
   {
@@ -11465,11 +11545,16 @@
       "key": "skeljaskrimsli",
       "anatomy": "armored aquatic beast"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      280,
+      251
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "skeljaskrimsli"
     }
   },
   {
@@ -11498,11 +11583,16 @@
       "key": "thoom",
       "anatomy": "orange tentacled warrior with a cannon"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      570,
+      560
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "thoom"
     }
   },
   {
@@ -11531,11 +11621,16 @@
       "key": "thulhan",
       "anatomy": "tentacled face"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      278,
+      261
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "thulhan"
     }
   },
   {
@@ -11564,11 +11659,16 @@
       "key": "whale-blue",
       "anatomy": "long blue baleen whale with ventral grooves"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      979,
+      348
+    ],
     "fit": {
-      "scale": 0.985
+      "scale": 0.985,
+      "key": "whale-blue"
     }
   },
   {
@@ -11597,11 +11697,16 @@
       "key": "whale-killer",
       "anatomy": "black and white orca with a tall dorsal fin"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      891,
+      372
+    ],
     "fit": {
-      "scale": 0.985
+      "scale": 0.985,
+      "key": "whale-killer"
     }
   },
   {
@@ -11630,11 +11735,16 @@
       "key": "agnar",
       "anatomy": "otherworldly beast"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      273,
+      263
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "agnar"
     }
   },
   {
@@ -11663,11 +11773,16 @@
       "key": "cloaker",
       "anatomy": "winged cloak"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      290,
+      270
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "cloaker"
     }
   },
   {
@@ -11696,11 +11811,16 @@
       "key": "darkmantle",
       "anatomy": "squid-like ceiling ambusher"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      488,
+      470
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "darkmantle"
     }
   },
   {
@@ -11729,11 +11849,16 @@
       "key": "dimension-ripper",
       "anatomy": "rift creature"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      278,
+      256
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "dimension-ripper"
     }
   },
   {
@@ -11762,11 +11887,16 @@
       "key": "false-hydra",
       "anatomy": "pale long necks"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      306,
+      268
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "false-hydra"
     }
   },
   {
@@ -11795,12 +11925,17 @@
       "key": "floating-eye",
       "anatomy": "levitating central eye"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      277,
+      253
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "floating-eye"
     }
   },
   {
@@ -11829,11 +11964,16 @@
       "key": "gibbering-mouther",
       "anatomy": "many eyes and mouths"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      290,
+      247
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "gibbering-mouther"
     }
   },
   {
@@ -11862,11 +12002,16 @@
       "key": "ogler",
       "anatomy": "imperious floating monster with many eyes"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      481,
+      429
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "ogler"
     }
   },
   {
@@ -11895,11 +12040,16 @@
       "key": "piercer",
       "anatomy": "living stalactite"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      253,
+      253
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "piercer"
     }
   },
   {
@@ -11928,11 +12078,16 @@
       "key": "roper",
       "anatomy": "tentacled rock"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      287,
+      263
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "roper"
     }
   },
   {
@@ -11961,11 +12116,16 @@
       "key": "rumptifusel",
       "anatomy": "living fold of fur with grasping edges"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      519,
+      448
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "rumptifusel"
     }
   },
   {
@@ -11994,11 +12154,16 @@
       "key": "tarrasque",
       "anatomy": "four huge legs, heavy ridged shell, horns and a sweeping tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      817,
+      512
+    ],
     "fit": {
-      "scale": 0.995
+      "scale": 0.995,
+      "key": "tarrasque"
     }
   }
 ]

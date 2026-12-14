@@ -6,7 +6,15 @@ import registrations from './creature-fit.json'
 
 const fits: Record<string, ArtFit & { key?: string }> = registrations
 
-export default function CreatureSprite({ id, east, variant = 0 }: { id: string; east: boolean; variant?: number }) {
+export default function CreatureSprite({
+  id,
+  east,
+  variant = 0,
+}: {
+  id: string
+  east: boolean
+  variant?: number
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const canvas = ref.current

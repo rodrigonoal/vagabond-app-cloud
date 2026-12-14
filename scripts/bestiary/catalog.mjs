@@ -25,6 +25,7 @@ for (const [sheet, group] of Object.entries(inventory)) {
 for (const [id, s] of sources) if (s.key) plates.set(id, s)
 for (const [sheet, group] of Object.entries(replacements))
   group.forEach((row, i) => {
+    if (!row) return // superseded slot
     const [names, note] = row.split('|'),
       ids = names.split(' ')
     for (const id of ids) {
@@ -32,6 +33,16 @@ for (const [sheet, group] of Object.entries(replacements))
       plates.set(id, { sheet, slot: i + 1, key: ids[0], anatomy: note })
     }
   })
+// A shared plate can remain in use after its former namesake gets new art.
+// Give the surviving group its own file so extraction order cannot overwrite it.
+const renamed = new Map()
+for (const [id, source] of plates) {
+  const owner = plates.get(source.key)
+  if (owner?.sheet === source.sheet && owner.slot === source.slot) continue
+  const key = renamed.get(source.key) ?? id
+  renamed.set(source.key, key)
+  plates.set(id, { ...source, key })
+}
 export const asset = (key) => 'apps/web/public/miniatures/' + key + '.webp'
 const docs = 'docs/bestiary/'
 const detail = (id, variant = 0) => {
@@ -93,9 +104,9 @@ export async function register() {
       registration.key = plate.key
     }
     index[id] = registration
-    for(const [i,variant] of variants.entries()){
-      variant.fit=variant.size===size?registration:{...registration,scale:.95,y:0}
-      index[id+'/'+(i+1)]=variant.fit
+    for (const [i, variant] of variants.entries()) {
+      variant.fit = variant.size === size ? registration : { ...registration, scale: 0.95, y: 0 }
+      index[id + '/' + (i + 1)] = variant.fit
     }
     manifest.push({
       id,
