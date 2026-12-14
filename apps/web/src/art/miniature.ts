@@ -303,7 +303,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   } else if (!headOnly) {
     // Retain outlying anatomy when the armored torso replaces the jacket.
     if (tail && (armor >= 0 || p.both))
-      draw(tiles[outfit], cx + neckOffset + span * 0.115, 91, span, h, 0, 0.5, 1, false, (u,v) => u < 0.75 || (id==='kobold' && v>.76))
+      draw(tiles[outfit], cx + neckOffset + span * 0.115, 91, span, h, 0, 0.5, 1, false, (u,v) => u < 0.75 || (id==='kobold' && v>.76) || (id==='grimalkin' && v>.56))
     if (keepFeet && armor >= 0) draw(tiles[outfit], cx, 91, span, h, 0, 0.5, 1, false, (_, v) => v < 0.65)
     if (tail && armor < 0 && !p.both) draw(body, cx + neckOffset + span * 0.115, 91, span, h, 0, 0.5, 1)
     else
