@@ -313,6 +313,7 @@ describe('rodadas de combate da Liga Ruinosa', () => {
   })
 
   it('creates reachable paired doorways for the Elements rolls and preserves the generated room on return', () => {
+    const surfaces = new Set<string>()
     for (const seed of [43, 2720, 5377, 8235, 10784, 13315]) {
       const party = savedFrontierExploration(seed)
       const command = { kind: 'travel-room', hero: 1, door: 2 } as const
@@ -320,6 +321,8 @@ describe('rodadas de combate da Liga Ruinosa', () => {
       const saved = readExploration(JSON.parse(JSON.stringify(reached.exploration)), reached.heroes)!
       const room = saved.rooms.find(({ id }) => id === saved.current)!
       const hero = room.tokens.find(({ heroId }) => heroId === 1)!
+      expect(room.tokens.some(({ mapRole }) => mapRole === 'obstacle' || mapRole === 'barrier')).toBe(true)
+      for (const { terrain } of room.tokens) if (terrain && terrain !== 'wall') surfaces.add(terrain)
       const [from, to] = saved.passages[0]
       expect(from).toEqual({ room: 1, door: 2 })
       expect(room.tokens.filter(({ door }) => !!door).map(({ door }) => door)).toEqual(['open', 'locked', 'closed'])
@@ -335,7 +338,10 @@ describe('rodadas de combate da Liga Ruinosa', () => {
       expect(reentered.exploration?.rooms).toHaveLength(2)
       expect(reentered.exploration?.progress).toBe(saved.progress)
       expect(reentered.exploration?.passages).toEqual(saved.passages)
+      expect(reentered.exploration?.rooms[1].tokens.filter(({ heroId }) => heroId === undefined))
+        .toEqual(room.tokens.filter(({ heroId }) => heroId === undefined))
     }
+    expect(surfaces).toEqual(new Set(['difficult', 'water']))
     const doorRolls = [
       { seed: 5408, onward: [] }, { seed: 5409, onward: ['locked'] },
       { seed: 5424, onward: ['closed'] }, { seed: 5376, onward: ['closed'] },

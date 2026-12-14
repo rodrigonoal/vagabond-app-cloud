@@ -1,7 +1,7 @@
-import { nextGmId } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
+import type { GmEncounter } from '@vagabond/domain/gm-table'
 import type { FloorTrap } from './exploration-traps'
 import type { leagueDice } from './league-dice'
+import { placeLeagueRoomFeature } from './exploration-rooms'
 
 const hazards = [
   { save: 'reflex', die: 6, damageType: 'acid', gearLoss: true },
@@ -21,9 +21,10 @@ export function rollLeagueTrap(dice: ReturnType<typeof leagueDice>) {
 }
 
 export function placeLeagueRoomTrap(room: GmEncounter, dice: ReturnType<typeof leagueDice>) {
-  // All supported room shapes have open floor at the center.
-  const marker: GmToken = { id: nextGmId(room.tokens), name: 'Armadilha', x: Math.floor(room.columns / 2), y: Math.floor(room.rows / 2),
-    kind: 'object', symbol: 'zap', color: 'amber', publication: { visible: false } }
-  const trap: FloorTrap = { room: room.id, token: marker.id, hazard: rollLeagueTrap(dice) }
-  return { room: { ...room, tokens: [...room.tokens, marker] }, trap }
+  const hazard = rollLeagueTrap(dice)
+  const placed = placeLeagueRoomFeature(room,
+    { name: 'Armadilha', kind: 'object', symbol: 'zap', color: 'amber', publication: { visible: false } })
+  if (!placed) return
+  const trap: FloorTrap = { room: room.id, token: placed.token.id, hazard }
+  return { room: placed.encounter, trap }
 }

@@ -1,5 +1,6 @@
-import { buildGmGeometry, gmLayoutDimensions } from '@vagabond/domain/gm-encounter-layout'
+import { buildGmGeometry, gmLayoutDimensions, judgeGmEnvironment } from '@vagabond/domain/gm-encounter-layout'
 import type { GmLayoutControls } from '@vagabond/domain/gm-encounter-layout'
+import { gmSeededRandom } from '@vagabond/domain/gm-generation-random'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmLimits, newEncounter, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
@@ -8,15 +9,43 @@ import { leagueDice } from './league-dice'
 import { placeLeagueRoomTrap, rollLeagueRoomEvent } from './exploration-room-traps'
 
 // The two Elements dice select shape and outgoing doors independently.
-const shapes = ['cross', 'long', 'square', 'octagon', 'rectangle', 'rectangle'] as const
 const outgoing = [0, 1, 1, 1, 2, 2] as const
+const roomLayouts = [
+  [{ environment: 'columns', shape: 'cross', barriers: 'lanes' }, { environment: 'connectedCaves', shape: 'cross' }],
+  [{ environment: 'corridor', shape: 'long' }, { environment: 'corridor', shape: 'l' }, { environment: 'corridor', shape: 't' }],
+  [{ environment: 'columns', shape: 'square', barriers: 'lanes' }, { environment: 'room', shape: 'square', terrainType: 'water' }],
+  [{ environment: 'naturalChamber', shape: 'octagon' }, { environment: 'cave', shape: 'octagon', terrainType: 'water' }],
+  [{ environment: 'hall', shape: 'alcoves' }, { environment: 'columns', shape: 'rectangle', barriers: 'lanes' }],
+  [{ environment: 'connectedRooms', shape: 'connected', sections: 2 }, { environment: 'hall', shape: 'rectangle', terrainType: 'water' }],
+] as const satisfies readonly (readonly GmLayoutControls[])[]
+
+function buildLeagueRoom(shapeFace: number, exits: number, seed: number) {
+  const variants = roomLayouts[shapeFace - 1]
+  const detail = gmSeededRandom(seed ^ 0x74657272)
+  const chosen = variants[Math.floor(detail() * variants.length)]
+  const control: GmLayoutControls = { outerWalls: 'yes', entrances: 1 + exits, arrival: 'west',
+    obstacles: shapeFace === 2 ? 'few' : 'moderate', terrainDensity: 'few', ...chosen }
+  const dimensions = gmLayoutDimensions(control, 12, 8, 7, seed)
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const geometry = buildGmGeometry(dimensions, dimensions.shape, control, seed,
+      Math.floor(detail() * 0x1_0000_0000), Math.floor(detail() * 0x1_0000_0000), 1)
+    const dry = geometry.tiles.map((tile) => tile.terrain === 'water' ? { terrain: 'wall' as const } : tile)
+    const layout = judgeGmEnvironment(dimensions, dry, control.environment)
+    if (layout.connected && layout.obstacles) return { ...dimensions, tokens: geometry.tokens }
+  }
+  const clear = { ...control, obstacles: 'none' as const, terrainDensity: 'none' as const }
+  const geometry = buildGmGeometry(dimensions, dimensions.shape, clear, seed, seed, seed, 1)
+  if (judgeGmEnvironment(dimensions, geometry.tiles, control.environment).connected) return { ...dimensions, tokens: geometry.tokens }
+  const fallback = buildGmGeometry(dimensions, 'rectangle', clear, seed, seed, seed, 1)
+  return { ...dimensions, tokens: fallback.tokens }
+}
 
 export function leagueFrontier(exploration: Exploration, door: number) {
   return !exploration.conclusion && exploration.rooms.length < gmLimits.encounters
     && exploration.frontier?.some((end) => end.room === exploration.current && end.door === door)
 }
 
-export function placeLeagueRoomFeature(room: GmEncounter, feature: Pick<GmToken, 'name' | 'kind' | 'symbol' | 'color'>) {
+export function placeLeagueRoomFeature(room: GmEncounter, feature: Pick<GmToken, 'name' | 'kind' | 'symbol' | 'color' | 'publication'>) {
   if (room.tokens.length >= gmLimits.tokens) return
   const center = { x: Math.floor(room.columns / 2), y: Math.floor(room.rows / 2) }
   const occupied = new Set(room.tokens.flatMap((token) => gmFootprintCells(token)).map(({ x, y }) => y * room.columns + x))
@@ -39,15 +68,10 @@ export function discoverLeagueRoom(exploration: Exploration, door: number) {
   if (!leagueFrontier(exploration, door)) return
   const dice = leagueDice(exploration.random)
   const [[shapeFace], [doorFace]] = dice.roll([{ sides: 6, count: 2 }]).groups[0].dice
-  const shape = shapes[shapeFace - 1]
   const exits = outgoing[doorFace - 1]
-  const control: GmLayoutControls = { environment: shape === 'long' ? 'corridor' : 'room', shape,
-    outerWalls: 'yes', entrances: 1 + exits, obstacles: 'none', terrainDensity: 'none', arrival: 'west' }
   const random = dice.state
-  const dimensions = gmLayoutDimensions(control, 12, 8, 7, random)
-  const { columns, rows } = dimensions
+  const { columns, rows, tokens } = buildLeagueRoom(shapeFace, exits, random)
   const id = nextGmId(exploration.rooms)
-  const { tokens } = buildGmGeometry({ columns, rows }, shape, control, random, random, random, 1)
   const first = tokens.find(({ mapRole }) => mapRole === 'opening')
   if (!first) return
   const entrance: GmToken = { ...first, door: 'open' }
