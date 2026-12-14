@@ -249,7 +249,7 @@ function features(b: Brush, draw: Paint, a: Appearance, id:Origin, f:Pose['face'
   b.layer?.('detail')
   const cheek=(rows:string,colors:string[])=>b.stamp(f.cheekX-2,f.cheekY-2,rows,colors,false,allowed)
   if (a.detail === 'sparks')
-    b.stamp(x + 12, y - 11, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
+    b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
   if (a.detail === 'spots') cheek('..001/.0001/.001/..11/..111',[fixed[2],fixed[6]])
   if (a.detail === 'freckles') cheek('11..1/...1/..1/1...1',[fixed[0],fixed[5]])
   if (a.detail === 'scar') cheek('...10/..10/..10/.10/10',[fixed[5],fixed[19]])
