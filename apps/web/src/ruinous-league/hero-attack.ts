@@ -47,7 +47,7 @@ export type LeagueWeaponAttack = {
   flanked?: true
   valor?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
-  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
+  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { strike?: { hero: number; target: number; hit: boolean; immune: boolean }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
     imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
 }
@@ -332,6 +332,9 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
       heroIds: [...encounter.acted?.heroIds ?? [], hero.id], enemyIds: encounter.acted?.enemyIds ?? [],
     } },
     receipt: { hpLost: foe.hp - hp, defeated: hp === 0, ...(mark && { mark }), ...(state.request.ice && { ice: true }),
+      ...(!state.request.door && !state.request.ice && !state.request.web && {
+        strike: { hero: hero.id, target: foe.id, hit: passed, immune: !!defense.immune && !defense.weak },
+      }),
       ...(state.request.door && { door: true }), ...(state.request.web && { web: true }), ...(split && { split: foe.id }),
       ...(sneak && { sneak }), ...(thrown && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),
       ...(imbue && { imbue: { spell: imbue.spell, mana: imbue.cast.mana, passed: imbue.passed } }),

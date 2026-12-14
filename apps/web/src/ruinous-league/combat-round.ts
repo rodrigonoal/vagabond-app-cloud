@@ -469,13 +469,25 @@ export function leagueWithdrawal(state: LeagueBattle) {
   // Heroes leave in succession, so the first Hero out can clear the doorway for the others.
   const terrain = leagueCombatTerrain(encounter)
   const path = { ...terrain, tokens: terrain.tokens.filter(({ id }) => !party.has(id)) }
-  const exit = leagueExits(encounter).find((marker) => heroes.every((hero) => {
-    const token = linkedToken(encounter, { type: 'hero', id: hero.id })!
-    if (gmFootprintsOverlap(token, marker)) return true
-    if (gmActionDistance(token, marker) > rangeLimits.close) return false
-    return gmMovementCells(path, token, leagueParticipantMovement(encounter, token, hero), heroes)
-      .some((point) => gmFootprintsOverlap({ ...token, ...point }, marker))
-  }))
+  const exit = leagueExits(encounter).find((marker) => {
+    // At a narrow door the last Hero can queue behind a companion already at the exit.
+    const line = [marker]
+    const waiting = new Set(party.keys())
+    for (const front of line) {
+      for (const id of waiting) {
+        const token = party.get(id)!
+        if (gmActionDistance(token, front) > rangeLimits.close) continue
+        line.push(token)
+        waiting.delete(id)
+      }
+    }
+    return !waiting.size && heroes.every((hero) => {
+      const token = linkedToken(encounter, { type: 'hero', id: hero.id })!
+      return gmFootprintsOverlap(token, marker)
+        || gmMovementCells(path, token, leagueParticipantMovement(encounter, token, hero), heroes)
+          .some((point) => gmFootprintsOverlap({ ...token, ...point }, marker))
+    })
+  })
   return exit && { exit, heroes: heroes.map(({ id }) => id), tokens: encounter.tokens.map((token) => party.get(token.id) ?? token) }
 }
 

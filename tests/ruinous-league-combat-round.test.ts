@@ -1592,6 +1592,25 @@ describe('rodadas de combate da Liga Ruinosa', () => {
       lastSickness: { round: 1, hits: [{ hero: 1, damage: 1 }] } })
   })
 
+  it('lets five Heroes line up at a one-square entrance only when each can reach it', () => {
+    const { encounter, heroes } = fixture()
+    encounter.tokens[1].x = 10
+    encounter.tokens.push({ ...exit, x: 0 })
+    encounter.tokens[0].x = 0
+    for (const [index, [x, y]] of [[2, 1], [1, 0], [1, 2], [1, 1]].entries()) {
+      const id = index + 2
+      encounter.tokens.push({ ...encounter.tokens[0], id: id + 2, heroId: id, x, y })
+      encounter.heroIds.push(id)
+      heroes.push({ ...heroes[0], id })
+    }
+    const group = beginLeagueBattle(encounter, heroes, 15500)!
+    expect(advanceLeagueBattle(group, { kind: 'withdraw' })?.withdrawal?.exit).toBe(3)
+    const spent = advanceLeagueBattle(group, { kind: 'skip-move', hero: 2 })!
+    expect(advanceLeagueBattle(spent, { kind: 'withdraw' })).toBeUndefined()
+    const separated = advanceLeagueBattle(group, { kind: 'move', hero: 2, point: { x: 4, y: 1 }, mode: 'walk' })!
+    expect(advanceLeagueBattle(separated, { kind: 'withdraw' })).toBeUndefined()
+  })
+
   it('holds a group at the exit when opposition pursues and restores its choice after a pending Save', () => {
     const state = fixture()
     state.encounter.tokens.push(exit)

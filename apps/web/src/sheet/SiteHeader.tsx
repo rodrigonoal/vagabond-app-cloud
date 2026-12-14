@@ -8,8 +8,12 @@ import { BrandMark } from './BrandMark'
 
 const discoveryKey = 'vagabond-ruinous-league-discovered'
 
+// Earlier versions unlocked on a single click.
+const discoveryVersion = '2'
+const maxClickGapMs = 1000
+
 function discoveredLeague() {
-  try { return localStorage.getItem(discoveryKey) === '1' } catch { return false }
+  try { return localStorage.getItem(discoveryKey) === discoveryVersion } catch { return false }
 }
 
 function contentWidth(row: Element) {
@@ -28,6 +32,8 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
   const closeButton = useRef<HTMLButtonElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [needsStack, setNeedsStack] = useState(false)
+  const logo = useRef<HTMLButtonElement>(null)
+  const sequence = useRef({ count: 0, last: 0 })
   const [discovered, setDiscovered] = useState(discoveredLeague)
   const [justDiscovered, setJustDiscovered] = useState(false)
   useLayoutEffect(() => {
@@ -54,11 +60,23 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
     if (compact && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
       && event.target instanceof Element && event.target.closest('a[href]')) close()
   }
+  useLayoutEffect(() => {
+    if (discovered) return
+    const resetOutside = (event: Event) => {
+      if (event.target instanceof Node && !logo.current?.contains(event.target)) sequence.current.count = 0
+    }
+    document.addEventListener('click', resetOutside, true)
+    return () => document.removeEventListener('click', resetOutside, true)
+  }, [discovered])
   const discover = () => {
     if (discovered) return
+    const now = performance.now()
+    const { count, last } = sequence.current
+    sequence.current = { count: now - last > maxClickGapMs ? 1 : count + 1, last: now }
+    if (sequence.current.count < 6) return
     setDiscovered(true)
     setJustDiscovered(true)
-    try { localStorage.setItem(discoveryKey, '1') } catch { /* The link stays available in this tab. */ }
+    try { localStorage.setItem(discoveryKey, discoveryVersion) } catch { /* The link stays available in this tab. */ }
     if (compact) onOpenChange(true)
   }
   const brand = <><BrandMark className="brand-mark" /><strong>Vagabond Codex</strong></>
@@ -76,7 +94,7 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
     <header className="masthead">
       <div ref={inner} className="masthead-inner" data-compact={compact || undefined}
         data-stacked={!compact && (stacked || needsStack) || undefined}>
-        <button className="brand masthead-brand-trigger" type="button" onClick={discover}>{brand}</button>
+        <button ref={logo} className="brand masthead-brand-trigger" type="button" onClick={discover}>{brand}</button>
         {compact ? <button className="button masthead-toggle" type="button" aria-haspopup="dialog"
           aria-expanded={open} aria-controls="site-menu" aria-label={t('Abrir menu', 'Open menu')}
           onClick={(event) => {

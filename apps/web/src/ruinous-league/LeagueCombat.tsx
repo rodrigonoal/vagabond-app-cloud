@@ -549,7 +549,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const supply = ammo?.find(({ item }) => item.ammunition?.container) ?? ammo?.[0]
   const sourceKey = `${hero?.id}:${selectedWeapon?.id}`
   const source = sourceChoice?.key === sourceKey ? sourceChoice.value
-    : ammo && supply?.item.ammunition?.kind !== 'sling-stones' ? 'pierce' as const : 'blunt' as const
+    : ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weapon?.id.startsWith('dagger-') ? 'pierce' as const : 'blunt' as const
   const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
   const targets = battle.encounter.enemies.filter(({ id, hp }) => {
     const token = linkedToken(map, { type: 'creature', id })
@@ -640,6 +640,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     surprise: t('Surpresa', 'Surprise'), heroes: t('Turno dos heróis', 'Heroes’ turn'), enemies: t('Turno dos inimigos', 'Enemies’ turn'),
     victory: battle.contact?.passage ? t('Passagem pacífica', 'Peaceful passage') : t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
+  const strike = battle.lastAttack?.strike
   const mark = destination
   const cast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
   const aiming = !cast && !!hero && spellOpen && (heroTurn || actionWindow) && (isAreaDelivery(geometry.delivery) || !!geometry.water)
@@ -952,6 +953,12 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           : t(`Gelo · −${battle.lastAttack.hpLost} PV`, `Ice · −${battle.lastAttack.hpLost} HP`)}</p>}
         {battle.lastAttack?.web && <p className="quiet" role="status">{battle.lastAttack.defeated ? t('Teia rompida', 'Web broken')
           : t(`Teia · −${battle.lastAttack.hpLost} PV`, `Web · −${battle.lastAttack.hpLost} HP`)}</p>}
+        {strike && battle.lastAttack && <p className="quiet" role="status">
+          {heroes.find(({ id }) => id === strike.hero)?.name} → #{strike.target} · {!strike.hit ? t('Errou', 'Miss')
+            : battle.lastAttack.hpLost ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP')
+              : strike.immune ? t('Imune', 'Immune') : t('Acertou sem causar dano', 'Hit for no damage')}
+          {battle.lastAttack.defeated && t(' · Derrotado', ' · Defeated')}
+        </p>}
         {battle.lastAttack?.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
         {battle.lastAttack?.haymaker && <p className="quiet" role="status">{t('Golpe demolidor · Atordoado', 'Haymaker · Dazed')}</p>}
         {battle.lastAttack?.imbue && <p className="quiet" role="status">{t('Imbuimento', 'Imbue')} · {battle.lastAttack.imbue.mana} Mana ·

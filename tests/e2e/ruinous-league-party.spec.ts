@@ -3680,7 +3680,7 @@ async function enterLeagueDungeon(page: Page, seed: number, choices = { ...advan
   await page.addInitScript((draft) => localStorage.setItem('vagabond-character-draft', draft),
     JSON.stringify({ version: 3, choices }))
   await page.goto('/#ficha')
-  await page.getByRole('button', { name: 'Vagabond Codex', exact: true }).click()
+  await page.getByRole('button', { name: 'Vagabond Codex', exact: true }).click({ clickCount: 6 })
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Liga Ruinosa' }).click()
   await page.getByRole('button', { name: 'Copiar ficha atual' }).click()
   const road = page.getByRole('region', { name: /Rota até as ruínas|Na estrada|Exterior das ruínas/ })
@@ -3726,7 +3726,7 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   }
   await page.addInitScript(useClearRoadSeed)
   await page.goto('/#ficha')
-  await page.getByRole('button', { name: 'Vagabond Codex', exact: true }).click()
+  await page.getByRole('button', { name: 'Vagabond Codex', exact: true }).click({ clickCount: 6 })
   const nav = page.getByRole('navigation', { name: 'Navegação principal' })
   await nav.getByRole('link', { name: 'Liga Ruinosa' }).click()
   const picker = page.getByRole('dialog')
@@ -3953,6 +3953,18 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
     lastAttack: { hpLost: 1, defeated: false },
     encounter: { acted: { heroIds: [5, 3] }, enemies: [{ hp: 3 }, { hp: 4 }] },
   })
+  await roster.getByRole('button', { name: 'Selecionar Iara' }).click()
+  await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('dagger-1:throw')
+  await actions.getByRole('combobox', { name: 'Alvo', exact: true }).selectOption('1')
+  if (await actions.getByRole('button', { name: /Mover para mirar/ }).isVisible()) {
+    await actions.getByRole('button', { name: /Mover para mirar/ }).click()
+  }
+  await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
+  await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
+  await accept.click()
+  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  expect((await storedBattle()).lastAttack).toMatchObject({ hpLost: 0, mark: 'failed', thrown: { x: 10, y: 4 } })
+  await expect(page.getByText('Iara → #1 · Errou')).toBeVisible()
 })
 
 test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Liga', async ({ page, context }) => {
@@ -4925,6 +4937,14 @@ for (const width of [1440, 390]) {
     const leagueLink = nav.getByRole('link', { name: 'Liga Ruinosa', exact: true })
     const logo = page.getByRole('button', { name: 'Vagabond Codex', exact: true })
     await expect(leagueLink).toHaveCount(0)
+    await logo.click({ clickCount: 3 })
+    await page.locator('main').click({ position: { x: 1, y: 1 } })
+    await logo.click({ clickCount: 3 })
+    await expect(leagueLink).toHaveCount(0)
+    await page.waitForTimeout(1100)
+    if (width === 390) await logo.click({ clickCount: 5 })
+    else for (let i = 0; i < 5; i++) await logo.press('Enter')
+    await expect(page.locator('a[href*="liga-ruinosa"]')).toHaveCount(0)
     if (width === 390) await logo.click()
     else await logo.press('Enter')
     await expect(leagueLink).toBeVisible()
