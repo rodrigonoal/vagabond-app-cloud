@@ -4111,53 +4111,71 @@ test('encontra e recolhe uma besta de mão pela tabela d66 em uma partida nova',
   })
 })
 
-test('extrai o tesouro de uma sala da Liga e recebe XP em Llerirell', async ({ page, context }) => {
-  const { grid, road, saved } = await enterFirstGeneratedLeagueRoom(page, 1071)
-  await expect(page.getByRole('heading', { name: 'Área 2', exact: true })).toBeVisible()
-  const marker = grid.getByRole('button', { name: /^Recipiente ·/ })
-  const x = Number(await marker.getAttribute('data-x'))
-  const y = Number(await marker.getAttribute('data-y'))
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: (x - 0.5) * cell, y: (y + 0.5) * cell } })
-  await marker.click()
-  await page.getByRole('button', { name: 'Abrir recipiente' }).click()
-  const found = (await saved()).exploration.containers[0]
-  expect(found.items).toEqual([{ id: 'league-diamond', quantity: 1 }])
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+for (const { nextLevel, cost } of [{ nextLevel: 3, cost: 15 }, { nextLevel: 4, cost: 20 }]) {
+  test(`extrai tesouro da Liga e avança ao Nível ${nextLevel} em Llerirell`, async ({ page, context }) => {
+    const source = advancedPlayClass('vanguard', nextLevel - 1)
+    const choices = { ...source, name: 'Lia', progress: { ...source.progress!, method: 'normal' as const, xp: cost - 1 } }
+    const { grid, road, saved } = await enterFirstGeneratedLeagueRoom(page, 1071, undefined, choices)
+    await expect(page.getByRole('heading', { name: 'Área 2', exact: true })).toBeVisible()
+    const marker = grid.getByRole('button', { name: /^Recipiente ·/ })
+    const x = Number(await marker.getAttribute('data-x'))
+    const y = Number(await marker.getAttribute('data-y'))
+    const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+    await grid.click({ position: { x: (x - 0.5) * cell, y: (y + 0.5) * cell } })
     await marker.click()
-  }
-  await expect(page.getByRole('region', { name: 'Recipiente', exact: true }).getByRole('combobox', { name: 'Item' }))
-    .toContainText('Diamante')
-  await page.getByRole('button', { name: 'Recolher item' }).click()
-  expect((await saved()).expedition.marks).toContain('treasure')
-  const approach = async (id: number, dx: number, dy: number) => {
-    const door = grid.locator(`.gm-marker[data-token="${id}"]`)
-    const doorX = Number(await door.getAttribute('data-x'))
-    const doorY = Number(await door.getAttribute('data-y'))
-    const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-    await grid.click({ position: { x: (doorX + dx + 0.5) * size, y: (doorY + dy + 0.5) * size } })
-    await door.click()
-  }
-  const before = await saved()
-  const back = before.exploration.passages[0][1].door
-  await approach(back, 1, 0)
-  await page.getByRole('button', { name: 'Atravessar porta' }).click()
-  await expect(page.getByRole('heading', { name: 'Área 1', exact: true })).toBeVisible()
-  await approach(1, 0, -1)
-  await page.getByRole('button', { name: 'Sair para o exterior' }).click()
-  for (let shift = 0; shift < 2; shift++) {
-    await road.getByRole('button', { name: 'Voltar a Llerirell' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
-  }
-  await expect(page.getByRole('region', { name: 'Llerirell' })).toBeVisible()
-  const returned = await saved()
-  expect(returned.lastExpedition.marks).toContain('treasure')
-  expect(returned.heroes[0].choices.progress.xp).toBeGreaterThan(before.heroes[0].choices.progress.xp)
-})
+    await page.getByRole('button', { name: 'Abrir recipiente' }).click()
+    const found = (await saved()).exploration.containers[0]
+    expect(found.items).toEqual([{ id: 'league-diamond', quantity: 1 }])
+    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+      await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+      await context.setOffline(true)
+      expect((await page.reload())?.fromServiceWorker()).toBe(true)
+      await marker.click()
+    }
+    await expect(page.getByRole('region', { name: 'Recipiente', exact: true }).getByRole('combobox', { name: 'Item' }))
+      .toContainText('Diamante')
+    await page.getByRole('button', { name: 'Recolher item' }).click()
+    expect((await saved()).expedition.marks).toContain('treasure')
+    const approach = async (id: number, dx: number, dy: number) => {
+      const door = grid.locator(`.gm-marker[data-token="${id}"]`)
+      const doorX = Number(await door.getAttribute('data-x'))
+      const doorY = Number(await door.getAttribute('data-y'))
+      const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+      await grid.click({ position: { x: (doorX + dx + 0.5) * size, y: (doorY + dy + 0.5) * size } })
+      await door.click()
+    }
+    const before = await saved()
+    const back = before.exploration.passages[0][1].door
+    await approach(back, 1, 0)
+    await page.getByRole('button', { name: 'Atravessar porta' }).click()
+    await expect(page.getByRole('heading', { name: 'Área 1', exact: true })).toBeVisible()
+    await approach(1, 0, -1)
+    await page.getByRole('button', { name: 'Sair para o exterior' }).click()
+    for (let shift = 0; shift < 2; shift++) {
+      await road.getByRole('button', { name: 'Voltar a Llerirell' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+    }
+    await expect(page.getByRole('region', { name: 'Llerirell' })).toBeVisible()
+    const returned = await saved()
+    expect(returned.lastExpedition.marks).toEqual(['treasure'])
+    expect(returned.heroes[0].choices.progress.xp).toBe(cost)
+    await page.getByRole('button', { name: 'Avançar Lia' }).click()
+    const advancement = page.getByRole('dialog', { name: `Avançar para o Nível ${nextLevel}` })
+    await expect(advancement.getByRole('status')).toContainText(`${cost} XP. Disponível: ${cost} XP.`)
+    if (nextLevel === 3) await chooseCatalog(page, 'advance-perk', 'pack-mule')
+    else await selectChoice(advancement.getByRole('combobox', { name: 'Atributo a aumentar' }), 'might')
+    await advancement.getByRole('button', { name: 'Confirmar avanço' }).click()
+    const party = page.getByRole('list', { name: 'Heróis do grupo' })
+    await expect(party).toContainText(`Nível ${nextLevel}`)
+    await page.reload()
+    await expect(party).toContainText(`Nível ${nextLevel}`)
+    const progress = (await saved()).heroes[0].choices.progress
+    expect(progress.xp).toBe(0)
+    expect(progress.advances.at(-1).method).toBe('normal')
+    if (nextLevel === 4) await expect(page.getByRole('button', { name: 'Avançar Lia' })).toHaveCount(0)
+  })
+}
 
 test('abre uma partida local salva antes do relógio da cidade e permite acampar em viagem solo', async ({ page, context }) => {
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia', purchases: [{ id: 'rations', quantity: 1 }] }
