@@ -71,7 +71,7 @@ export const nativeSize = (_p: Portrait) => 96
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
 // rotated equipment solid and preserves nearest-neighbour pixel edges.
-function painter(brush: Brush, colors: string[], skip?:(x:number,y:number)=>boolean) {
+function painter(brush: Brush, colors: string[], skip?:(x:number,y:number,value:number)=>boolean) {
   return (
     tile: Tile,
     x: number,
@@ -102,7 +102,7 @@ function painter(brush: Brush, colors: string[], skip?:(x:number,y:number)=>bool
         if (a < 0 || b < 0 || a >= 1 || b >= 1 || mask?.(a, b)) continue
         const row = tile[Math.floor(b * tile.length)]
         const value = row[Math.floor((flip ? 1 - a : a) * row.length)]
-        if (colors[value] && !skip?.(i,j)) {
+        if (colors[value] && !skip?.(i,j,value)) {
           brush.index?.(value)
           brush.box(i, j, 1, 1, colors[value])
         }
@@ -285,7 +285,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     fire ? hair[2] : hair[1],
     fire ? fixed[16] : hair[2],
     ...(scales ?? palette.rose),
-  ],(i,j)=>bodyPass ? hideHand(i,j) : equipmentPass && behindFace(i,j))
+  ],(i,j,value)=>bodyPass ? hideHand(i,j,value) : equipmentPass && behindFace(i,j))
   const sex = feminine ? 4 : 0
   const head = sex + options.hair.indexOf(a.hair)
   const outfit = 8 + sex + collection.clothes.indexOf(a.outfit)
@@ -304,10 +304,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const tail = ['fiend', 'draken', 'kobold', 'grimalkin'].includes(id)
   const bird = id === 'harpy'
   const spanBody = bird ? 53 : horse ? 44 : tail ? span * 0.77 : w
-  const hideHand=(i:number,j:number)=>{
+  const hideHand=(i:number,j:number,value:number)=>{
+    if(id==='kobold'&&i>pose.far.x&&value>=55&&value<=57)return false
     const held=(hand:Hand)=>{
       const outer=(i-hand.x)*(hand===pose.near?-1:1)
-      const edge=tail||bird||horse?11:96
+      const edge=tail||bird||horse?7:96
       return outer>=-8*pose.reach && outer<=edge && j>=hand.y-8*pose.reach && j<hand.y+8*pose.reach
     }
     return (!!(p.both||p.right)&&held(pose.near)) || (!!(p.both||p.left)&&held(pose.far))
@@ -334,7 +335,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       draw(body, cx, 91 - h, 47, 45, 0, 0.5, 0, false, (_, v) => v > 0.64)
   } else if (!headOnly) {
     // Retain outlying anatomy when the armored torso replaces the jacket.
-    if (tail && (armor >= 0 || p.both))
+    if (tail && armor >= 0)
       draw(
         tiles[outfit],
         cx + neckOffset + span * 0.115,
@@ -348,7 +349,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         (u, v) => u < 0.75 || (id === 'kobold' && v > 0.76) || (id === 'grimalkin' && v > 0.56)
       )
     if (keepFeet && armor >= 0) draw(tiles[outfit], cx, 91, span, h, 0, 0.5, 1, false, (_, v) => v < 0.65)
-    if (tail && armor < 0 && !p.both) draw(body, cx + neckOffset + span * 0.115, 91, span, h, 0, 0.5, 1)
+    if (tail && armor < 0) draw(body, cx + neckOffset + span * 0.115, 91, span, h, 0, 0.5, 1)
     else
       draw(
         body,
