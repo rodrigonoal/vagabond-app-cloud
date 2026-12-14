@@ -886,6 +886,29 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(readExploration(settled.exploration, settled.heroes)).toBeUndefined()
   })
 
+  it('stabilizes the dungeon at the killing blow while remaining opposition continues to act', () => {
+    const party = savedProceduralFinaleExploration()
+    party.exploration!.generatedEncounters!.at(-1)!.finale!.profile = 'dungeonheart'
+    const reached = advanceExploration(party, { kind: 'travel-room', hero: 1, door: 2 })!
+    const battle = reached.battle!
+    const heart = battle.encounter.enemies[0]
+    const reinforcement = { ...heart, id: heart.id + 1, profileId: 'rust-monster', name: 'Rust Monster', hp: 22, maxHp: 22 }
+    const marker = battle.encounter.tokens.find(({ enemyId }) => enemyId === heart.id)!
+    const afterBlow = { ...battle, encounter: { ...battle.encounter, enemies: [{ ...heart, hp: 0 }, reinforcement],
+      tokens: [...battle.encounter.tokens, { ...marker, id: 100, enemyId: reinforcement.id, x: marker.x - 1 }] },
+    }
+    expect(heart).toMatchObject({ profileId: 'dungeonheart', hp: 45 })
+    const stabilized = saveExplorationBattle(reached, afterBlow)
+    expect(stabilized.battle?.encounter.enemies).toEqual([{ ...heart, hp: 0 }, reinforcement])
+    expect(stabilized.exploration?.conclusion).toEqual({
+      completedAt: reached.elapsedShifts, heroes: [{ name: 'Lia', fallen: false }],
+    })
+    expect(stabilized.expedition?.marks).toEqual(['boss', 'quest'])
+    expect(advanceExplorationClock(stabilized, 36)).toBe(stabilized)
+    expect(readExploration(JSON.parse(JSON.stringify(stabilized.exploration)), stabilized.heroes)).toBeDefined()
+    expect(saveExplorationBattle(stabilized, afterBlow)).toEqual(stabilized)
+  })
+
   it('opens a different layout after the dawn return from a collapse', () => {
     const party = enterExploration(savedDailyExploration())!
     party.exploration!.progress = 35

@@ -1631,6 +1631,7 @@ test('sorteia o confronto final e preserva a vitória na sala gerada offline', a
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
   await cast.getByRole('button', { name: 'Somar atributo ao dano' }).click()
   await cast.getByRole('button', { name: 'Aplicar Conjuração' }).click()
+  await expect(conclusion).toBeVisible()
   await page.getByRole('button', { name: 'Continuar exploração' }).click()
   await page.reload()
   await expect(conclusion).toBeVisible()
@@ -2021,7 +2022,7 @@ test('vence o confronto, estabiliza as ruínas e recebe o XP ao voltar offline',
   await page.reload()
   await page.getByRole('button', { name: 'Continuar exploração' }).click()
   await page.reload()
-  await expect(conclusion).toContainText('Lia · Sobreviveu ao confronto')
+  await expect(conclusion).toContainText('Lia · De pé quando as ruínas se estabilizaram')
   await conclusion.screenshot({ path: info.outputPath('conclusao-das-ruinas.png'), animations: 'disabled' })
   const won = await getSave()
   expect(won.expedition.marks).toEqual(['boss', 'quest'])
@@ -3798,6 +3799,61 @@ test('enfrenta os goblins sorteados numa expedição da Liga', async ({ page, co
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
   await expect(defense).toContainText('Arremessar adaga')
+})
+
+test('chega ao Dungeonheart pelo sorteio da masmorra em uma partida nova', async ({ page, context }) => {
+  const { saved } = await enterFirstGeneratedLeagueRoom(page, 5470, async () => {
+    const grid = page.locator('.gm-grid')
+    const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+    // Let the danger pool reach four dice through ordinary exploration Scenes.
+    for (let scene = 0; scene < 15; scene++) {
+      await grid.click({ position: { x: (scene % 2 === 0 ? 2.5 : 3.5) * cell, y: 3.5 * cell } })
+    }
+  })
+  await expect(page.getByText(/^Linha de energia · Na área/)).toBeVisible()
+  const arrived = await saved()
+  expect(arrived.exploration).toMatchObject({ progress: 18, lastEncounterRoll: { faces: [6, 5, 6, 1], result: 'encounter' } })
+  const [heart] = arrived.battle.encounter.enemies
+  expect(heart).toMatchObject({ profileId: 'dungeonheart', hp: 45 })
+  expect(arrived.exploration.finale).toEqual({ room: arrived.battle.encounter.id, enemy: heart.id })
+  await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+  await expect.poll(async () => (await saved()).battle.encounter.enemies).toMatchObject([
+    { profileId: 'dungeonheart', hp: 45 }, { profileId: 'rust-monster' },
+  ])
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    const battle = (await saved()).battle
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await expect(page.getByText(/^Linha de energia · Na área/)).toBeVisible()
+    expect((await saved()).battle).toEqual(battle)
+  }
+})
+
+test('ressuscita em Llerirell após o desabamento de uma partida nova', async ({ page, context }) => {
+  const { saved } = await enterLeagueDungeon(page, 5470)
+  const grid = page.locator('.gm-grid')
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  for (let scene = 0; scene < 35; scene++) {
+    await grid.click({ position: { x: (scene % 2 === 0 ? 2.5 : 3.5) * cell, y: 3.5 * cell } })
+  }
+  const collapse = page.getByRole('region', { name: 'Desabamento' })
+  await expect(collapse).toBeVisible()
+  expect((await saved()).exploration).toMatchObject({ progress: 36, collapse: { dawn: 4 } })
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  }
+  await collapse.getByRole('button', { name: 'Avançar até o amanhecer' }).click()
+  await expect(page.getByRole('region', { name: 'Llerirell' })).toContainText('Dia 2 · Jornada 1')
+  const revived = await saved()
+  expect(revived.heroes[0].fallen).toBeUndefined()
+  expect(revived.heroes[0].choices.tracking.hp).toBeGreaterThan(0)
+  expect(revived.heroes[0].choices.tracking.fatigue).toBe(0)
+  expect(revived.exploration).toMatchObject({ outside: true, collapse: { returned: true } })
 })
 
 test('extrai o tesouro de uma sala da Liga e recebe XP em Llerirell', async ({ page, context }) => {

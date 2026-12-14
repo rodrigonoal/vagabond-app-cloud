@@ -629,6 +629,22 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   return command.kind === 'door-accept' ? advanceExplorationScene(resolved, 1) : resolved
 }
 
+function recordDungeonConclusion(party: PartySave, battle: LeagueBattle): PartySave {
+  const { exploration } = party
+  const finale = exploration?.finale
+  if (!exploration || exploration.outside || exploration.collapse || exploration.conclusion || finale?.room !== battle.encounter.id) return party
+  const defeated = battle.encounter.enemies.find(({ id, hp }) => id === finale.enemy && hp === 0)
+  if (!defeated) return party
+  const rooms = exploration.rooms.map((room) => room.id !== finale.room ? room : {
+    ...room, enemies: room.enemies.map((enemy) => enemy.id === defeated.id ? defeated : enemy),
+  })
+  const heroes = party.heroes.map(({ id, choices, fallen }) => ({
+    name: (choices.name.trim() || `#${id}`).slice(0, gmLimits.name), fallen: !!fallen,
+  }))
+  const completed = { ...party, exploration: { ...exploration, rooms, conclusion: { completedAt: party.elapsedShifts, heroes } } }
+  return markExpedition(markExpedition(completed, 'boss'), 'quest')
+}
+
 export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): PartySave {
   const inside = party.exploration && !party.exploration.outside
   const heroes = inside ? battle.heroes.map((hero) => {
@@ -637,7 +653,7 @@ export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): P
     if (!wasStanding && battle.fallAfterTurn?.[hero.id] === undefined) return hero
     return { ...hero, dungeonDeathDawn: nextLeagueDawn(party.elapsedShifts) }
   }) : battle.heroes
-  const next = { ...party, battle: { ...battle, heroes }, heroes }
+  const next = recordDungeonConclusion({ ...party, battle: { ...battle, heroes }, heroes }, battle)
   const attempts = (battle.doorDamageAttempts ?? 0) - (party.battle?.doorDamageAttempts ?? 0)
   if (!party.exploration || attempts <= 0) return next
   const advanced = advanceExplorationClock(next, attempts)
@@ -678,17 +694,9 @@ export function settleExplorationBattle(party: PartySave, battle: LeagueBattle):
     if (originalStarts.has(token.id)) return { ...token, mapRole: 'start' }
     return token.door === 'open' && token.mapRole === 'start' ? { ...token, mapRole: 'opening' } : token
   }) }
-  const updated = { ...party, exploration: { ...updateExplorationEncounter(exploration, encounter, party.heroes), random: battle.random,
-    lastDoor: battle.lastDoor ?? exploration.lastDoor } }
-  const finale = exploration.finale
-  if (!exploration.conclusion && battle.phase === 'victory' && finale?.room === encounter.id
-    && encounter.enemies.some(({ id, hp }) => id === finale.enemy && hp === 0)) {
-    const heroes = party.heroes.map(({ id, choices, fallen }) => ({
-      name: (choices.name.trim() || `#${id}`).slice(0, gmLimits.name), fallen: !!fallen,
-    }))
-    const concluded = { ...updated, exploration: { ...updated.exploration, conclusion: { completedAt: party.elapsedShifts, heroes } } }
-    return markExpedition(markExpedition(concluded, 'boss'), 'quest')
-  }
+  const updated = recordDungeonConclusion({ ...party, exploration: {
+    ...updateExplorationEncounter(exploration, encounter, party.heroes), random: battle.random, lastDoor: battle.lastDoor ?? exploration.lastDoor,
+  } }, battle)
   if (battle.phase !== 'withdrawn') return updated
   const hero = party.heroes.find((member) => !!leagueCombatHero(member).hp)
   return hero && battle.withdrawal ? advanceExploration(updated, { kind: 'travel-room', hero: hero.id, door: battle.withdrawal.exit }) : undefined

@@ -122,7 +122,8 @@ export function RuinousLeague({ draft, title, offline }: {
       <h2 id="league-conclusion-heading">{t('Aventura concluída', 'Adventure complete')}</h2>
       <p>{t(`As ruínas se estabilizaram no dia ${completionDay}.`, `The ruins stabilized on day ${completionDay}.`)}</p>
       <ul>{conclusion.heroes.map(({ name, fallen }, index) => <li key={index}>
-        {name} · {fallen ? t('Caído ao final', 'Fallen at the end') : t('Sobreviveu ao confronto', 'Survived the confrontation')}
+        {name} · {fallen ? t('Caído quando as ruínas se estabilizaram', 'Fallen when the ruins stabilized')
+          : t('De pé quando as ruínas se estabilizaram', 'Standing when the ruins stabilized')}
       </li>)}</ul>
     </section>}
     {party?.battle && <Suspense fallback={<p role="status">{t('Carregando o combate…', 'Loading combat…')}</p>}>
