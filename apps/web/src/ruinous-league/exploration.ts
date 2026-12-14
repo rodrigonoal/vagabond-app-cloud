@@ -206,7 +206,7 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
   if (value.cycle !== undefined) {
     const cycle = value.cycle
     if (!value.entry || !record(cycle) || !integer(cycle.day, 1) || !Array.isArray(cycle.layouts)
-      || cycle.layouts.length < 2 || !cycle.layouts.every(validDungeonLayout)) return
+      || !readDungeonLayouts(cycle.layouts)) return
   }
   if (value.progress !== undefined && !integer(value.progress, 0, explorationClockLimit)) return
   if (value.collapse !== undefined) {
@@ -460,7 +460,7 @@ export function enterExploration(party: PartySave, startingLayouts?: DungeonLayo
     const layout = structuredClone(layouts[(day - 1) % layouts.length])
     const random = (seed ?? crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0
     exploration = startDungeonLayout(layout, random || 1)
-    if (layouts.length > 1) exploration.cycle = { day, layouts }
+    exploration.cycle = { day, layouts }
   }
   if (!exploration?.outside || !exploration.entry) return
   let entrance = exploration.entry

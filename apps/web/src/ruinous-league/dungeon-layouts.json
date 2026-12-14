@@ -1,0 +1,33 @@
+[
+  {
+    "entry": { "room": 1, "door": 1 },
+    "frontier": [{ "room": 1, "door": 2 }, { "room": 1, "door": 3 }, { "room": 1, "door": 4 }],
+    "passages": [],
+    "rooms": [
+      {
+        "id": 1,
+        "name": "",
+        "notes": "",
+        "columns": 6,
+        "rows": 6,
+        "time": { "round": 0, "scene": 0, "shift": 0 },
+        "heroIds": [],
+        "enemies": [],
+        "tokens": [
+          { "id": 1, "name": "Escada para o exterior", "x": 2, "y": 5, "kind": "object", "color": "ink", "symbol": "door", "door": "open", "mapRole": "opening" },
+          { "id": 2, "name": "", "x": 2, "y": 0, "kind": "object", "color": "ink", "symbol": "door", "door": "closed", "terrain": "wall", "doorDurability": { "hp": 8, "armor": 1 } },
+          { "id": 3, "name": "", "x": 5, "y": 2, "kind": "object", "color": "ink", "symbol": "door", "door": "closed", "terrain": "wall", "doorDurability": { "hp": 8, "armor": 1 } },
+          { "id": 4, "name": "", "x": 0, "y": 2, "kind": "object", "color": "ink", "symbol": "door", "door": "closed", "terrain": "wall", "doorDurability": { "hp": 8, "armor": 1 } },
+          { "id": 5, "name": "", "x": 0, "y": 0, "width": 2, "kind": "object", "color": "ink", "symbol": "wall", "terrain": "wall" },
+          { "id": 6, "name": "", "x": 3, "y": 0, "width": 3, "kind": "object", "color": "ink", "symbol": "wall", "terrain": "wall" },
+          { "id": 7, "name": "", "x": 0, "y": 5, "width": 2, "kind": "object", "color": "ink", "symbol": "wall", "terrain": "wall" },
+          { "id": 8, "name": "", "x": 3, "y": 5, "width": 3, "kind": "object", "color": "ink", "symbol": "wall", "terrain": "wall" },
+          { "id": 9, "name": "", "x": 0, "y": 1, "kind": "object", "color": "ink", "symbol": "wall", "terrain": "wall" },
+          { "id": 10, "name": "", "x": 0, "y": 3, "height": 2, "kind": "object", "color": "ink", "symbol": "wall", "terrain": "wall" },
+          { "id": 11, "name": "", "x": 5, "y": 1, "kind": "object", "color": "ink", "symbol": "wall", "terrain": "wall" },
+          { "id": 12, "name": "", "x": 5, "y": 3, "height": 2, "kind": "object", "color": "ink", "symbol": "wall", "terrain": "wall" }
+        ]
+      }
+    ]
+  }
+]
