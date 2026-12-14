@@ -69,6 +69,9 @@ export function batchOf(p) {
 }
 // The first word is the canonical art key. Suffixes after | are anatomy notes.
 export const replacements = {
+  ocean: ["shark-great-white|broad triangular teeth and a slate dorsal fin","shark-megalodon|massive ancient scarred shark and long tail","whale-blue|long blue baleen whale with ventral grooves","whale-killer|black and white orca with a tall dorsal fin"],
+  deep: ["ice-maw-ancient|heavy ice armor, crystal wings and broad jaws","sea-lion|lion forequarters with claws and a fish tail","thoom|orange tentacled warrior with a cannon","octopus-giant|round mantle and eight flexible arms"],
+  titans: ["wyvern|two taloned hind feet, bat wings and a scorpion sting","dragon-turtle|armored aquatic shell and draconic jaws","tarrasque|four huge legs, heavy ridged shell, horns and a sweeping tail","kraken|many coiled tentacles with lightning markings"],
   dragons: ["dragon-ancient|four-legged crimson dragon with crown horns and raised wings","dragon-elder|four-legged sapphire dragon with high wings and a curling tail","dragon-hatchling|round hatchling with wing buds","hydra|five serpentine necks, one body and four legs"],
   spirits: ["angel|golden hooded angel with wings and a flaming sword","efreeti|fire djinn with smoke tail and brass cuffs","dethbat|disembodied fanged head with bat wings as ears","imp|small winged devil with a barbed tail","pit-fiend|winged infernal brute with a burning mace and tail","zotz-demon|giant hell bat"],
   hybrids: ["achaierai|four stilt legs beneath a heavy hooked beak","agropelter|long-armed ape lifting a log","hippogriff|eagle talons, horse hooves and flowing tail","blink-dog|hound vanishing into blue light","chimera|lion, goat and dragon heads","ogler|imperious floating monster with many eyes"],

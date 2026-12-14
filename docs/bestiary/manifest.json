@@ -10214,11 +10214,16 @@
       "key": "amphiptere",
       "anatomy": "winged serpent"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      258,
+      220
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "amphiptere"
     }
   },
   {
@@ -10247,11 +10252,16 @@
       "key": "basilisk",
       "anatomy": "crested basilisk"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      302,
+      230
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "basilisk"
     }
   },
   {
@@ -10280,11 +10290,16 @@
       "key": "byakhee",
       "anatomy": "winged horror"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      275,
+      242
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "byakhee"
     }
   },
   {
@@ -10313,11 +10328,16 @@
       "key": "cockatrice",
       "anatomy": "reptilian rooster"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      248,
+      258
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "cockatrice"
     }
   },
   {
@@ -10346,11 +10366,16 @@
       "key": "couatl",
       "anatomy": "feathered serpent"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      253,
+      238
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "couatl"
     }
   },
   {
@@ -10379,11 +10404,16 @@
       "key": "dragon-ancient",
       "anatomy": "four-legged crimson dragon with crown horns and raised wings"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      589,
+      746
+    ],
     "fit": {
-      "scale": 0.99
+      "scale": 0.99,
+      "key": "dragon-ancient"
     }
   },
   {
@@ -10412,11 +10442,16 @@
       "key": "dragon-elder",
       "anatomy": "four-legged sapphire dragon with high wings and a curling tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      534,
+      734
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "dragon-elder"
     }
   },
   {
@@ -10445,11 +10480,16 @@
       "key": "dragon-hatchling",
       "anatomy": "round hatchling with wing buds"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      378,
+      371
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "dragon-hatchling"
     }
   },
   {
@@ -10459,7 +10499,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "A dragon turtle has a huge shell, strong claws, and formidable jaws. It exhales a blast of scalding steam.",
-    "anatomy": "Correction pending",
+    "anatomy": "armored aquatic shell and draconic jaws",
     "tactical": {
       "size": "colossal",
       "width": 6,
@@ -10472,12 +10512,22 @@
       "key": "dragon-turtle",
       "anatomy": "draconic turtle"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "titans",
+      "slot": 2,
+      "key": "dragon-turtle",
+      "anatomy": "armored aquatic shell and draconic jaws"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      741,
+      432
+    ],
     "fit": {
-      "scale": 0.985
+      "scale": 0.985,
+      "key": "dragon-turtle"
     }
   },
   {
@@ -10506,11 +10556,16 @@
       "key": "dragon-young",
       "anatomy": "young four-legged red dragon"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      289,
+      232
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "dragon-young"
     }
   },
   {
@@ -10539,11 +10594,16 @@
       "key": "drake",
       "anatomy": "small horned drake"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      259,
+      228
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "drake"
     }
   },
   {
@@ -10572,11 +10632,16 @@
       "key": "hydra",
       "anatomy": "five serpentine necks, one body and four legs"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      684,
+      583
+    ],
     "fit": {
-      "scale": 0.99
+      "scale": 0.99,
+      "key": "hydra"
     }
   },
   {
@@ -10605,11 +10670,16 @@
       "key": "ice-maw",
       "anatomy": "icy jaws"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      279,
+      240
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "ice-maw"
     }
   },
   {
@@ -10619,7 +10689,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "An old, heavily protected ice maw. It vanishes below the surface, then erupts with enough force to topple those around it and bites at close range.",
-    "anatomy": "icy jaws",
+    "anatomy": "heavy ice armor, crystal wings and broad jaws",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -10633,16 +10703,21 @@
       "anatomy": "icy jaws"
     },
     "required": {
-      "sheet": "fauna9",
-      "slot": 6,
-      "key": "ice-maw",
-      "anatomy": "icy jaws"
+      "sheet": "deep",
+      "slot": 1,
+      "key": "ice-maw-ancient",
+      "anatomy": "heavy ice armor, crystal wings and broad jaws"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      620,
+      508
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "ice-maw-ancient"
     }
   },
   {
@@ -10671,11 +10746,16 @@
       "key": "lindworm",
       "anatomy": "limbed serpent"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      271,
+      231
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "lindworm"
     }
   },
   {
@@ -10704,12 +10784,17 @@
       "key": "pseudodragon",
       "anatomy": "miniature dragon"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      260,
+      217
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "pseudodragon"
     }
   },
   {
@@ -10738,11 +10823,16 @@
       "key": "purple-worm",
       "anatomy": "segmented worm with round toothed maw and hooked tail sting"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      1489,
+      372
+    ],
     "fit": {
-      "scale": 0.99
+      "scale": 0.99,
+      "key": "purple-worm"
     }
   },
   {
@@ -10771,11 +10861,16 @@
       "key": "snallygaster",
       "anatomy": "winged cryptid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      300,
+      244
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "snallygaster"
     }
   },
   {
@@ -10785,7 +10880,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "A wyvern has teeth and claws, but the hooked stinger at the tip of its tail is what sets it apart.",
-    "anatomy": "Correction pending",
+    "anatomy": "two taloned hind feet, bat wings and a scorpion sting",
     "tactical": {
       "size": "huge",
       "width": 4,
@@ -10798,12 +10893,22 @@
       "key": "wyvern",
       "anatomy": "two-legged dragon"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "titans",
+      "slot": 1,
+      "key": "wyvern",
+      "anatomy": "two taloned hind feet, bat wings and a scorpion sting"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      752,
+      405
+    ],
     "fit": {
-      "scale": 0.985
+      "scale": 0.985,
+      "key": "wyvern"
     }
   },
   {
@@ -11110,7 +11215,7 @@
     "family": "Cryptid",
     "batch": "waters",
     "description": "A kraken reaches in many directions at once with its grasping tentacles. It can also loose bolts of lightning.",
-    "anatomy": "Correction pending",
+    "anatomy": "many coiled tentacles with lightning markings",
     "tactical": {
       "size": "colossal",
       "width": 5,
@@ -11123,10 +11228,15 @@
       "key": "octopus-giant",
       "anatomy": "eight tentacles"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "titans",
+      "slot": 4,
+      "key": "kraken",
+      "anatomy": "many coiled tentacles with lightning markings"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.985
     }
@@ -11170,8 +11280,8 @@
     "original": "Octopus, Giant",
     "family": "Beast",
     "batch": "waters",
-    "description": "Octopus, Giant — eight tentacles",
-    "anatomy": "eight tentacles",
+    "description": "Octopus, Giant — round mantle and eight flexible arms",
+    "anatomy": "round mantle and eight flexible arms",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -11185,10 +11295,10 @@
       "anatomy": "eight tentacles"
     },
     "required": {
-      "sheet": "fauna5",
+      "sheet": "deep",
       "slot": 4,
       "key": "octopus-giant",
-      "anatomy": "eight tentacles"
+      "anatomy": "round mantle and eight flexible arms"
     },
     "production": "generated",
     "integration": "pending",
@@ -11204,7 +11314,7 @@
     "family": "Cryptid (Beast)",
     "batch": "waters",
     "description": "A sea lion hunts in packs, knocking prey down with a pounce and following with claws and teeth. It can breathe in water or air.",
-    "anatomy": "aquatic lion",
+    "anatomy": "lion forequarters with claws and a fish tail",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -11218,10 +11328,10 @@
       "anatomy": "aquatic lion"
     },
     "required": {
-      "sheet": "fauna5",
-      "slot": 5,
+      "sheet": "deep",
+      "slot": 2,
       "key": "sea-lion",
-      "anatomy": "aquatic lion"
+      "anatomy": "lion forequarters with claws and a fish tail"
     },
     "production": "generated",
     "integration": "pending",
@@ -11270,7 +11380,7 @@
     "family": "Beast",
     "batch": "waters",
     "description": "A great white has a gray back and a pale belly. A crescent-shaped tail drives it forward, and its triangular teeth have serrated edges.",
-    "anatomy": "Correction pending",
+    "anatomy": "broad triangular teeth and a slate dorsal fin",
     "tactical": {
       "size": "huge",
       "width": 4,
@@ -11283,10 +11393,15 @@
       "key": "shark-great-white",
       "anatomy": "toothed shark"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "ocean",
+      "slot": 1,
+      "key": "shark-great-white",
+      "anatomy": "broad triangular teeth and a slate dorsal fin"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.985
     }
@@ -11298,7 +11413,7 @@
     "family": "Beast",
     "batch": "waters",
     "description": "The megalodon is a massive shark with wide jaws lined with thick, serrated teeth.",
-    "anatomy": "Correction pending",
+    "anatomy": "massive ancient scarred shark and long tail",
     "tactical": {
       "size": "giant",
       "width": 6,
@@ -11311,10 +11426,15 @@
       "key": "shark-great-white",
       "anatomy": "toothed shark"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "ocean",
+      "slot": 2,
+      "key": "shark-megalodon",
+      "anatomy": "massive ancient scarred shark and long tail"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.99
     }
@@ -11359,7 +11479,7 @@
     "family": "Outer (Beyonder)",
     "batch": "waters",
     "description": "A thoom breathes air and water. It brings its tentacles into play up close and fires a cannon from farther off.",
-    "anatomy": "aquatic horror",
+    "anatomy": "orange tentacled warrior with a cannon",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -11373,10 +11493,10 @@
       "anatomy": "aquatic horror"
     },
     "required": {
-      "sheet": "fauna5",
-      "slot": 12,
+      "sheet": "deep",
+      "slot": 3,
       "key": "thoom",
-      "anatomy": "aquatic horror"
+      "anatomy": "orange tentacled warrior with a cannon"
     },
     "production": "generated",
     "integration": "pending",
@@ -11425,7 +11545,7 @@
     "family": "Beast",
     "batch": "waters",
     "description": "A blue whale has a long body, mottled skin, and a small dorsal fin. When it feeds, its throat pleats expand to take in water, which it filters through its baleen.",
-    "anatomy": "Correction pending",
+    "anatomy": "long blue baleen whale with ventral grooves",
     "tactical": {
       "size": "colossal",
       "width": 7,
@@ -11438,10 +11558,15 @@
       "key": "whale-blue",
       "anatomy": "baleen whale"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "ocean",
+      "slot": 3,
+      "key": "whale-blue",
+      "anatomy": "long blue baleen whale with ventral grooves"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.985
     }
@@ -11453,7 +11578,7 @@
     "family": "Beast",
     "batch": "waters",
     "description": "An orca has a black back, a white underside, and pale patches near its eyes. Orcas travel in groups and use sound to stay in contact.",
-    "anatomy": "Correction pending",
+    "anatomy": "black and white orca with a tall dorsal fin",
     "tactical": {
       "size": "colossal",
       "width": 7,
@@ -11466,10 +11591,15 @@
       "key": "whale-killer",
       "anatomy": "black and white orca"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "ocean",
+      "slot": 4,
+      "key": "whale-killer",
+      "anatomy": "black and white orca with a tall dorsal fin"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.985
     }
@@ -11845,7 +11975,7 @@
     "family": "Cryptid",
     "batch": "monsters",
     "description": "Horns, a tail, and a broad carapace mark the tarrasque’s silhouette. This reptile can sleep for centuries before it wakes to feed again.",
-    "anatomy": "Correction pending",
+    "anatomy": "four huge legs, heavy ridged shell, horns and a sweeping tail",
     "tactical": {
       "size": "colossal",
       "width": 6,
@@ -11858,10 +11988,15 @@
       "key": "tarrasque",
       "anatomy": "armored monster"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "titans",
+      "slot": 3,
+      "key": "tarrasque",
+      "anatomy": "four huge legs, heavy ridged shell, horns and a sweeping tail"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.995
     }
