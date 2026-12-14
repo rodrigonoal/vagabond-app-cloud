@@ -165,7 +165,7 @@ function arms(draw: Paint, p: Portrait, l: number, r: number, y: number) {
     const forward=p.ancestry==='centaur'
     const angle = staff ? 1.07 : forward ? .86 : -.54
     const scale=Math.min(reach, staff ? 1 : .93)
-    const u = staff ? (l+r)/2-11 : forward ? 31 : Math.max(43,(l+r)/2-1),
+    const u = staff ? (l+r)/2-11 : forward ? 31 : p.ancestry==='air-kindled'?42:Math.max(43,(l+r)/2-1),
       v = Math.min(y + 6, 79)
     const offset = sword ? 12 : 19
     const dx = u + Math.sin(angle) * offset,
@@ -331,7 +331,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     features(b,draw,a,id,fit)
   }
   b.layer?.('equipment')
-  const gripCenter=cx+(armor<0?neckOffset:0)
+  const gripCenter=cx+(armor<0&&!p.both ? neckOffset:0)
   if (!headOnly) arms(draw, p, gripCenter - Math.round(0.39 * spanBody), gripCenter + Math.round(0.39 * spanBody), grip)
 }
 
