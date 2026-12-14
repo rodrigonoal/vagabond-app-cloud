@@ -12,7 +12,7 @@ import { gmLimits, isGmEncounter, isGmHero, isGmResolutionDraft, isGmResolutionR
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
-import { canResumeLeagueEnemyTurn } from './combat-round'
+import { canResumeLeagueEnemyTurn, parleyProfile } from './combat-round'
 import { validExpeditionStock } from './expedition-stock'
 import type { LeagueBattle } from './combat-round'
 import { leagueEscapeProfile } from './combat-restraints'
@@ -368,6 +368,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || encounter.tokens.some((token) => token.id === webSource && token.spiderWeb?.hero === Number(id))))
     || !optional(value.damagedGroups, (groups) => Array.isArray(groups) && new Set(groups).size === groups.length
       && groups.every((group) => typeof group === 'string' && enemyGroups.has(group)))
+    || !optional(value.contact, (contact) => record(contact) && Array.isArray(contact.faces) && contact.faces.length === 2
+      && contact.faces.every((face) => integer(face, 1, 6))
+      && (contact.speaker === undefined ? contact.bonus === undefined : heroId(contact.speaker) && integer(contact.bonus, 0, 20))
+      && optional(contact.passage, (flag) => flag === true && value.phase === 'victory'))
     || !optional(value.surrendered, (enemies) => Array.isArray(enemies) && new Set(enemies).size === enemies.length
       && enemies.every((id) => integer(id, 1) && neutralEnemies.has(id) && encounter.enemies.some((enemy) => enemy.id === id)))
     || !optional(value.checkMarks, combatMarks)
@@ -392,7 +396,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         heroId(id) && !encounter.acted?.heroIds.includes(id)) || !optional(pending.check, checkRoll)) return
   } else if (pending !== undefined) {
     if (!record(pending) || value.phase !== 'heroes' && value.phase !== 'enemies') return
-    if (pending.kind === 'escape') {
+    if (pending.kind === 'parley') {
+      if (!heroId(pending.hero) || !checkRoll(pending.check)
+        || !parleyProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero))?.heard) return
+    } else if (pending.kind === 'escape') {
       if (value.phase !== 'heroes' || !heroId(pending.hero) || pending.save !== 'fortitude' && pending.save !== 'reflex'
         || !checkRoll(pending.check) || !leagueEscapeProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero), pending.save)) return
     } else if (pending.kind === 'door-check') {

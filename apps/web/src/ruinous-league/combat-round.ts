@@ -41,7 +41,7 @@ import type { HandChange } from './hero-hands'
 import type { EnemyExchange } from './enemy-defense'
 import type { CombatAccomplishment } from './expedition-xp'
 import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, planLeaguePursuitMove } from './enemy-turn'
-import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueEquippedWeapons, leagueSecondWeapon, rerollLeagueWeaponDamage, rollLeagueWeaponCheck } from './hero-attack'
+import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueEquippedWeapons, leagueSecondWeapon, leagueShotBlock, rerollLeagueWeaponDamage, rollLeagueWeaponCheck } from './hero-attack'
 import type { AttackRequest, LeagueWeaponAttack, ThrownWeapon } from './hero-attack'
 import { acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
 import type { CastRequest, LeagueSpellCast, SpellReceipt } from './hero-spell'
@@ -62,6 +62,7 @@ import { advanceLeagueDoor } from './doors'
 import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
 
 type Pending =
+  | { kind: 'parley'; hero: number; check: QuickDiceResult }
   | { kind: 'surprise'; heroes: number[]; check?: QuickDiceResult }
   | { kind: 'escape'; hero: number; save: EscapeSave; check: QuickDiceResult }
   | { kind: 'weapon'; attack: LeagueWeaponAttack; resume?: EnemyExchange }
@@ -87,6 +88,7 @@ export type LeagueBattle = {
   secondWeapons?: Record<number, string>
   sneakUsed?: number[]
   thrownWeapons?: ThrownWeapon[]
+  contact?: { faces: number[]; speaker?: number; bonus?: number; passage?: true }
   hunterMarks?: Record<number, number>
   rageAttacks?: number[]
   rageDamage?: number[]
@@ -117,6 +119,9 @@ export type LeagueBattleCommand = EscapeCommand
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
   | ({ kind: 'hand-change'; cost: 'action' | 'move' } & HandChange)
   | { kind: 'resume-enemy-turn' }
+  | { kind: 'passage' }
+  | { kind: 'parley-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
+  | { kind: 'parley-accept'; hero: number; takeLuck?: true }
   | { kind: 'surprise-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
   | { kind: 'surprise-accept'; hero: number; takeLuck?: true }
   | { kind: 'move'; hero: number; point: GmPoint; mode: GmMovementMode }
@@ -229,6 +234,70 @@ export function beginLeagueBattle(encounter: GmEncounter, heroes: PartyHero[], r
   const ready = { ...opened, heroes: opened.heroes.map((hero) => restoreLeagueLeylineMana(opened.encounter, hero)) }
   const checks = heroes.filter((hero) => surprised.includes(hero.id) && surpriseProfile(hero)).map(({ id }) => id)
   return checks.length ? { ...ready, phase: 'surprise', pending: { kind: 'surprise', heroes: checks } } : ready
+}
+
+export function beginLeagueContact(state: LeagueBattle): LeagueBattle {
+  const opposition = state.encounter.enemies.filter((enemy) => enemy.hp && hostile(state.encounter, enemy))
+  if (state.contact || !opposition.length || !opposition.every(({ profileId }) =>
+    profileId && ['goblin', 'bugbear', 'ogre'].includes(profileId))) return state
+  const dice = leagueDice(state.random)
+  const faces = dice.roll([{ sides: 6, count: 2 }]).groups[0].dice.flat()
+  return { ...state, random: dice.state, contact: { faces } }
+}
+
+export function reactionTotal(contact: NonNullable<LeagueBattle['contact']>) {
+  return contact.faces[0] + contact.faces[1] + (contact.bonus ?? 0)
+}
+
+export function canPassPeacefully(state: LeagueBattle) {
+  return state.phase === 'heroes' && !state.pending && state.contact && reactionTotal(state.contact) >= 10
+    && (state.contact.speaker !== undefined || state.encounter.time.round === 1 && !state.encounter.acted?.heroIds.length)
+}
+
+export function parleyProfile(state: LeagueBattle, id: number) {
+  const { contact, encounter } = state
+  if (!contact || contact.speaker !== undefined || state.phase !== 'heroes' || encounter.acted?.heroIds.includes(id)
+    || encounter.time.round === 1 && (reactionTotal(contact) <= 3 || state.missedFirstTurn?.includes(id))) return
+  const hero = state.heroes.find((member) => member.id === id)
+  const actor = linkedToken(encounter, { type: 'hero', id })
+  if (!hero || !actor || hero.fallen) return
+  const sheet = deriveCharacter(hero.choices)
+  const { hp, luck } = currentResources(sheet, hero.choices.tracking)
+  const { active } = sheetConditionEffects(sheet, hero.choices.tracking)
+  const skill = sheet.skillList.find(({ id }) => id === 'influence')
+  if (!hp || skill?.difficulty == null || active.has('incapacitated') || active.has('unconscious')) return
+  const terrain = leagueCombatTerrain(encounter)
+  const heard = encounter.enemies.some((enemy) => {
+    const target = linkedToken(encounter, { type: 'creature', id: enemy.id })
+    return enemy.hp && hostile(encounter, enemy) && target && !leagueShotBlock(terrain, actor, target, rangeLimits.near)
+  })
+  return { hero, heard, difficulty: skill.difficulty, luck: luck ?? 0, edgeBalance: -Number(active.has('confused')),
+    presence: sheet.stats.find(({ id }) => id === 'presence')?.value ?? 0, critical: skill.socialCrit ?? 20 }
+}
+
+function resolveParley(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'parley-roll' | 'parley-accept' }>): LeagueBattle | undefined {
+  const { pending } = state
+  if (pending && (pending.kind !== 'parley' || pending.hero !== command.hero)) return
+  const profile = parleyProfile(state, command.hero)
+  if (!profile?.heard) return
+  const { hero } = profile
+  if (command.kind === 'parley-roll') {
+    const rolled = rollCombatCheck(hero, state.random, pending?.check, profile.edgeBalance, command.choice)
+    return rolled && { ...state, random: rolled.random, heroes: state.heroes.map((entry) => entry === hero ? rolled.hero : entry),
+      pending: { kind: 'parley', hero: hero.id, check: rolled.check } }
+  }
+  const group = pending?.check.groups[0]
+  if (!pending || !group || command.takeLuck && group.dice[0][0] < profile.critical) return
+  const speaker = command.takeLuck ? changeCombatLuck(hero, 1) : hero
+  if (!speaker) return
+  const passed = edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
+  const mark = checkAccomplishment(pending.check, passed)
+  const dice = leagueDice(state.random)
+  const faces = dice.roll([{ sides: 6, count: 2 }]).groups[0].dice.flat()
+  return { ...state, pending: undefined, heroes: state.heroes.map((entry) => entry === hero ? speaker : entry),
+    encounter: markActed(state.encounter, 'heroIds', hero.id), random: dice.state,
+    contact: { faces, speaker: hero.id, bonus: passed ? profile.presence : 0 },
+    ...(mark && { checkMarks: [...new Set([...state.checkMarks ?? [], mark])] }) }
 }
 
 export function surpriseProfile(hero: PartyHero) {
@@ -928,6 +997,14 @@ export function canResumeLeagueEnemyTurn(state: Pick<LeagueBattle, 'phase' | 'en
 }
 
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  if (command.kind === 'parley-roll' || command.kind === 'parley-accept') return resolveParley(state, command)
+  if (command.kind === 'passage') {
+    if (!state.contact || !canPassPeacefully(state)) return
+    const tokens = state.encounter.tokens.map((token) => token.enemyId !== undefined && gmTokenSide(token) === 'opposition'
+      ? { ...token, side: 'neutral' as const } : token)
+    return finishIfDecided({ ...state, contact: { ...state.contact, passage: true }, encounter: { ...state.encounter, tokens } })
+  }
+  if (state.contact?.speaker !== undefined && canPassPeacefully(state)) state = { ...state, contact: undefined }
   if (command.kind === 'resume-enemy-turn') {
     return canResumeLeagueEnemyTurn(state) ? advanceEnemies({ ...state, pending: undefined }) : undefined
   }

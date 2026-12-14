@@ -125,7 +125,17 @@ Ward grants willing Heroes +1 Armor through the end of the Round, including when
 
 The equipment rule in the player guide allows an attack with the other equipped weapon before the Turn ends. Both weapons must be equipped when the first attack is made. Each attack uses its own allowed Skill, target, roll, range and ammunition. A miss still leaves the second weapon available. Moving or selecting another Hero preserves the opportunity. The second weapon must remain equipped. Throwing the first copy of a pair preserves the remaining copy. In a held or immediate Action the player can use the second weapon or resume the enemy turn. This never refreshes an Action or Sneak Attack.
 
+## Encounters with the five Heroes
+
+The browser run with seed 12800 starts in Llerirell. Bento uses Dusted Knuckle, Nilo marks and shoots, Iara throws a dagger with Sneak Attack, Lia wards Bento and Cora spends Mana and maximum HP to Freeze the remaining group. Iara recovers the dagger, takes five gold and opens a lock. The next room tests negotiation and shooting around cover. This run has yet to return to Llerirell, advance the party or reach the Dungeonheart.
+
+Newly generated groups consisting of goblins, bugbears or ogres roll on the GM Reaction table. The digital ruling offers peaceful passage at 10 or higher before the party spends an Action. A violent group cannot be approached for parley in the first Round. A Hero within Near range and line of sight can spend one Action to negotiate once per encounter. A successful Influence Check adds Presence to a fresh 2d6 roll. Accepting passage leaves the creatures alive and neutral. The pending Check and reaction survive a reload. This procedure currently covers new rooms, excluding the finale, and does not model individual awareness.
+
+The GM map's flanking check uses proximity, size and living participants. A flanked foe counts as Vulnerable and takes two additional damage per successful weapon attack before Armor. This can give the Rogue the Favor required for Sneak Attack. Enemy strikes also check the current formation.
+
 ## Ranged attacks and invisibility
+
+Without an explicit target, a shooter starts with the first clear shot. An explicit blocked target stays selected. When possible, the controls offer another target and the least expensive reachable firing position for the selected target. Moving spends movement and leaves the attack for the player to confirm.
 
 The combat controls show the ammunition used by a shot. A compatible container supplies ordinary shots without counting them. Otherwise each shot consumes one carried unit, even on a miss. The damage selector starts at Pierce for ammunition other than sling stones and can be changed before rolling. Finesse can change the Skill used with a shortbow. The attack still uses ranged distance, Close Hinder and contact rules.
 

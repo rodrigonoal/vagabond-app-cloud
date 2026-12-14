@@ -1,3 +1,4 @@
+import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
@@ -33,7 +34,7 @@ import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
-  leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile } from './combat-round'
+  leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
@@ -56,6 +57,45 @@ import '../sheet/gm.css'
 const noop = () => {}
 const saveMap = () => false
 type Submit = (command: LeagueBattleCommand) => boolean
+
+const reactionRows = gmRuleTables.find(({ id }) => id === 'reacao')!.rows
+
+function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; actor?: number; submit: Submit }) {
+  const t = useT()
+  const { contact, pending } = battle
+  if (!contact || battle.phase !== 'heroes' || pending && pending.kind !== 'parley') return null
+  const total = reactionTotal(contact)
+  const row = reactionRows.find(({ first, last }) => first <= total && total <= last)
+  const id = pending?.hero ?? actor
+  const profile = id && parleyProfile(battle, id)
+  const check = pending?.check
+  const group = check?.groups[0]
+  const passage = canPassPeacefully(battle)
+  if (!row || !id || !profile && !passage && battle.encounter.time.round > 1) return null
+  return <section className="league-combat-controls" aria-label={t('Reação', 'Reaction')}>
+    <p>{contact.faces.join(' + ')}{!!contact.bonus && ' + ' + contact.bonus} = {total} · {t(...row.result)}</p>
+    {contact.speaker && !passage && <p>{t('Recusaram a passagem.', 'They refused passage.')}</p>}
+    {passage ? <Button variant="contained" onClick={() => submit({ kind: 'passage' })}>
+      {t('Aceitar passagem pacífica', 'Accept peaceful passage')}
+    </Button> : profile && (profile.heard ? <>
+      <p>{profile.hero.choices.name} · {t('Influência', 'Influence')} {profile.difficulty} · {t('Presença', 'Presence')} +{profile.presence}</p>
+      {check && <DiceResults result={check} />}
+      {group && <p role="status">{edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
+        ? t('Sucesso · some Presença à Reação', 'Success · add Presence to Reaction') : t('Falha · Reação sem bônus', 'Failure · no Reaction bonus')}</p>}
+      <div className="league-party-actions">
+        {group ? <>
+          <Button disabled={!profile.luck} onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+          {group.edge && <Button disabled={!profile.luck} onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'reroll-d6' })}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
+          {group.dice[0][0] >= profile.critical && <Button onClick={() => submit({ kind: 'parley-accept', hero: id, takeLuck: true })}>{t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}</Button>}
+          <Button variant="contained" onClick={() => submit({ kind: 'parley-accept', hero: id })}>{t('Confirmar Influência', 'Confirm Influence')}</Button>
+        </> : <>
+          <Button onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'roll' })}>{t('Negociar · 1 Ação', 'Parley · 1 Action')}</Button>
+          <Button disabled={!profile.luck} onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'favor' })}>{t('Negociar · 1 Ação + 1 Sorte', 'Parley · 1 Action + 1 Luck')}</Button>
+        </>}
+      </div>
+    </> : <p>{t('Para negociar, aproxime-se até Perto com linha de visão.', 'To parley, move within Near range with line of sight.')}</p>)}
+  </section>
+}
 
 function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
   const t = useT()
@@ -580,6 +620,13 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const reachable = reason && shotBlock && marker && request && hero && ammo && supply && targets.find((other) =>
     other.id !== target?.id && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id,
       request: { ...request, target: other.id, door: undefined, ice: undefined, web: undefined } }))
+  const firingPosition = heroTurn && hero && marker && request && target && !attackDoor && !attackSurface && shotBlock
+    && (ammo && supply || request.thrown) && (!battle.encounter.acted?.heroIds.includes(hero.id) || second || carriedAction)
+    && [...moves].sort((a, b) => a.cost - b.cost).find(({ x, y }) => {
+      if (!destination || leagueShotBlock(terrain, { ...marker, x, y }, destination, request.thrown ? null : weapon!.rangeFeet)) return false
+      const moved = advanceLeagueBattle(battle, { kind: 'move', hero: hero.id, point: { x, y }, mode })
+      return moved && advanceLeagueBattle(moved, { kind: 'weapon', hero: hero.id, request })
+    })
   const submit: Submit = (command) => {
     const next = advanceLeagueBattle(battle, command)
     if (!next || !save(next)) return false
@@ -591,7 +638,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   }
   const phase = {
     surprise: t('Surpresa', 'Surprise'), heroes: t('Turno dos heróis', 'Heroes’ turn'), enemies: t('Turno dos inimigos', 'Enemies’ turn'),
-    victory: t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
+    victory: battle.contact?.passage ? t('Passagem pacífica', 'Peaceful passage') : t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
   const mark = destination
   const cast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
@@ -620,7 +667,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   })
 
   return <section className="league-combat" aria-labelledby="league-combat-heading">
-    <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.encounter.name || t('Combate', 'Combat')}</h2>
+    <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
+      ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
     <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {phase}</p>
     {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
       {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
@@ -692,6 +740,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
             <span>{last.roll === undefined ? t('Liderança', 'Leadership') : `${last.roll} / ${last.target}`}</span>
           </li>)}
         </ul>}
+        <ContactControls battle={battle} actor={hero?.id} submit={submit} />
         <SurpriseControls battle={battle} submit={submit} />
         <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />
         {battle.lastEscape && <p role="status">{heroes.find(({ id }) => id === battle.lastEscape?.hero)?.name}
@@ -809,6 +858,9 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           {!second && draw && spare && advanceLeagueBattle(battle, draw) && <Button onClick={() => {
             if (submit(draw)) { setWeapon(''); setSkill('') }
           }}>{t('Equipar', 'Equip')} {displayName(language, spare.line.item)} · {t('abrir mão do Movimento', 'skip Move')}</Button>}
+          {firingPosition && target && <Button onClick={() => {
+            if (submit({ kind: 'move', hero: hero.id, point: { x: firingPosition.x, y: firingPosition.y }, mode })) setTarget(target.id)
+          }}>{t('Mover para mirar', 'Move to aim at')} #{target.id} · {gmFormatMovement(firingPosition.cost, english)}</Button>}
           {reachable && <Button onClick={() => { setSurface(undefined); setDoor(undefined); setTarget(reachable.id) }}>
             {t('Mirar', 'Aim at')} #{reachable.id} · {reachable.name}
           </Button>}

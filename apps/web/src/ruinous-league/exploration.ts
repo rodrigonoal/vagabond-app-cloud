@@ -9,7 +9,7 @@ import { gmTokenSide } from '@vagabond/domain/gm-size'
 import { canPlaceToken, gmHeroAppearance, gmLimits, isGmEncounter, linkedToken, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import type { LeagueBattle } from './combat-round'
-import { beginLeagueBattle } from './combat-round'
+import { beginLeagueBattle, beginLeagueContact } from './combat-round'
 import { checkRoll } from './combat-save'
 import { leagueCombatHero, standLeagueHero } from './combat-hero'
 import { advanceLeagueDoor, leagueDoorCanReach, leagueDoorProfile } from './doors'
@@ -533,8 +533,9 @@ function completeRoomArrival(party: PartySave, door: number): PartySave {
     return mark?.room === encounter.id && mark.day === (exploration.cycle?.day ?? 0)
       && encounter.enemies.some(({ id, hp }) => id === mark.enemy && hp > 0) ? [[hero.id, mark.enemy]] : []
   }))
-  const battle = started && (Object.keys(marks).length ? { ...started, hunterMarks: marks } : started)
-  return { ...party, exploration: { ...updateExplorationEncounter(completed, encounter, party.heroes), random,
+  const contact = started && generated?.result.result === 'encounter' && !generated.finale ? beginLeagueContact(started) : started
+  const battle = contact && (Object.keys(marks).length ? { ...contact, hunterMarks: marks } : contact)
+  return { ...party, exploration: { ...updateExplorationEncounter(completed, encounter, party.heroes), random: battle ? battle.random : random,
     lastEncounterRoll: generated?.result ?? roll?.result },
     ...(battle && { battle, heroes: battle.heroes }) }
 }

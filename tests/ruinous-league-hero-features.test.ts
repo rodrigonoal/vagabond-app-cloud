@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import { contextualDamageTotal } from '@vagabond/domain/quick-roll'
 import { deriveCharacter } from '@vagabond/domain/character'
-import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
+import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
+import { advanceLeagueBattle, beginLeagueBattle, beginLeagueContact, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
 import { advanceExploration, readExploration } from '../apps/web/src/ruinous-league/exploration'
 import { leagueVirtuoso } from '../apps/web/src/ruinous-league/hero-features'
@@ -45,6 +46,29 @@ describe('habilidades de herói da Liga Ruinosa', () => {
       lastEncounterRoll: { noise: true, faces: [expect.any(Number), expect.any(Number)] },
       lastDoor: { result: 'failed', noise: true, brokenPick: true } })
     expect(resolved.exploration?.rooms[0].tokens.find(({ id }) => id === 2)?.door).toBe('locked')
+  })
+
+  it('resolves parley once, preserving Luck, Influence and the living group through a reload', () => {
+    const initial = fixture(leagueReferenceParty()[4])
+    expect(beginLeagueContact(initial)).toBe(initial)
+    initial.encounter.enemies[0].profileId = 'goblin'
+    const contact = beginLeagueContact(initial)
+    expect(beginLeagueContact(contact)).toBe(contact)
+    const battle = { ...contact, contact: { faces: [3, 5] }, random: 15500 }
+    expect(advanceLeagueBattle(battle, { kind: 'passage' })).toBeUndefined()
+    const rolled = advanceLeagueBattle(battle, { kind: 'parley-roll', hero: 1, choice: 'favor' })!
+    const resumed = readLeagueBattle(JSON.parse(JSON.stringify(rolled)), rolled.heroes, () => rolled.heroes[0])!
+    expect(resumed.pending).toEqual(rolled.pending)
+    expect(advanceLeagueBattle(resumed, { kind: 'parley-roll', hero: 1, choice: 'roll' })).toBeUndefined()
+    const resolved = advanceLeagueBattle(resumed, { kind: 'parley-accept', hero: 1 })!
+    expect(resolved.contact).toMatchObject({ speaker: 1, bonus: 6 })
+    expect(advanceLeagueBattle(resolved, { kind: 'parley-roll', hero: 1, choice: 'roll' })).toBeUndefined()
+    const passed = advanceLeagueBattle(resolved, { kind: 'passage' })!
+    expect(passed.phase).toBe('victory')
+    expect(passed.encounter.tokens[1].side).toBe('neutral')
+    expect(passed.encounter.enemies[0].hp).toBe(40)
+    expect(passed.surrendered).toBeUndefined()
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(passed)), passed.heroes, () => passed.heroes[0])?.contact?.passage).toBe(true)
   })
 
   it('lets a nearby ally set up Sneak Attack and adds two damage once, until the ally moves away', () => {
