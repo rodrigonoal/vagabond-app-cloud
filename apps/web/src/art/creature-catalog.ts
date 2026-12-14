@@ -39,7 +39,7 @@ folk('kobold', 'kobold', {}, { right: 'spear' })
 folk('harpy', 'harpy', {})
 folk('imp chort', 'fiend', { hair: 'bare' })
 folk('pit-fiend', 'fiend', { fabric: 'coal' }, { right: 'spear', armor: 'heavy' })
-folk('brownie', 'halfling', { fabric: 'moss' })
+folk('brownie', 'halfling', { fabric: 'moss' }, { right: 'knife' })
 folk('doppelganger', 'changeling', {})
 folk('golem-stone stone-colossus living-statue-rock', 'golem', {})
 folk('golem-clay', 'golem', { skin: 'bronze' })
@@ -48,50 +48,125 @@ folk('golem-iron living-statue-iron', 'golem', { skin: 'stone' }, { armor: 'medi
 folk('golem-bone', 'golem', { skin: 'ice', eyes: 'rose' })
 folk('golem-flesh', 'golem', { skin: 'bronze', eyes: 'rose' })
 folk('animated-armor joust-guardian', 'golem', {}, { armor: 'heavy', right: 'sword' }, true)
-folk('archer scout', 'human', { fabric: 'moss', hair: 'sweep' }, { right: 'bow', both: true })
+folk('archer', 'human', { fabric: 'moss', hair: 'curls' }, { right: 'bow', both: true })
 folk(
-  'bandit brigand thug',
+  'scout',
   'human',
-  { hair: 'crest', dye: 'coal', fabric: 'umber', outfit: 'vest' },
+  { fabric: 'teal', outfit: 'vest', hair: 'buzz', dye: 'coal' },
+  { right: 'bow', both: true }
+)
+folk(
+  'bandit',
+  'human',
+  { hair: 'buzz', dye: 'coal', fabric: 'umber', outfit: 'vest', detail: 'scar' },
   { right: 'knife' }
 )
-folk('brawler berserker', 'human', { hair: 'bare', beard: 'full', outfit: 'vest' }, { right: 'axe' })
 folk(
-  'assassin spy',
+  'brigand',
   'human',
-  { fabric: 'coal', hair: 'sweep', dye: 'coal', outfit: 'mantle' },
+  { hair: 'curls', fabric: 'copper', beard: 'trim' },
+  { right: 'sword', armor: 'light' }
+)
+folk('thug', 'human', { hair: 'bare', fabric: 'coal', outfit: 'vest' }, { right: 'crossbow', both: true })
+folk(
+  'brawler',
+  'human',
+  { hair: 'bare', beard: 'trim', outfit: 'vest', detail: 'scar' },
+  { right: 'fist', left: 'fist' }
+)
+folk(
+  'berserker',
+  'human',
+  { hair: 'buzz', dye: 'copper', beard: 'full', outfit: 'vest', detail: 'paint' },
+  { right: 'axe', both: true }
+)
+folk(
+  'assassin',
+  'human',
+  { fabric: 'coal', hair: 'crop', dye: 'coal', outfit: 'coat' },
   { right: 'knife', left: 'knife' }
 )
-folk('guard watchman squire', 'human', { fabric: 'azure' }, { right: 'spear', armor: 'medium' }, true)
+folk('spy', 'human', { fabric: 'indigo', hair: 'curls', dye: 'pearl', outfit: 'court' }, { right: 'knife' })
+folk('guard', 'human', { fabric: 'azure' }, { right: 'spear', armor: 'medium' }, true)
 folk(
-  'knight commander veteran',
+  'watchman',
   'human',
-  { fabric: 'rose' },
-  { right: 'sword', left: 'shield', armor: 'heavy' },
+  { fabric: 'sun', beard: 'moustache' },
+  { right: 'spear', both: true, armor: 'light' },
   true
 )
+folk('squire', 'human', { fabric: 'rose', hair: 'curls' }, { right: 'crossbow', both: true, armor: 'medium' })
+folk('knight', 'human', { fabric: 'rose' }, { right: 'sword', both: true, armor: 'heavy' }, true)
 folk(
-  'gladiator sellsword bounty-hunter',
+  'commander',
   'human',
-  { skin: 'umber', hair: 'crest' },
-  { right: 'axe', armor: 'light' }
+  { fabric: 'sun', dye: 'pearl', beard: 'full' },
+  { right: 'hammer', both: true, armor: 'heavy' }
 )
-folk('noble trader', 'human', { hair: 'curls', dye: 'sun', outfit: 'court', fabric: 'plum' })
-folk('commoner', 'human', { outfit: 'vest', dye: 'umber' })
-folk('jester bard', 'human', { outfit: 'court', fabric: 'rose' }, { right: 'instrument' })
-folk('acolyte scholar', 'human', { outfit: 'robe', fabric: 'pearl' }, { left: 'focus' })
-folk('druid', 'human', { outfit: 'robe', fabric: 'moss', beard: 'full' }, { right: 'staff' })
-folk('apothecary', 'human', { outfit: 'vest', fabric: 'teal' }, { right: 'bottle' })
-folk('archmage', 'human', { beard: 'full', dye: 'pearl', outfit: 'robe', fabric: 'indigo' }, { right: 'staff' })
 folk(
-  'cultist necromancer',
+  'veteran',
   'human',
-  { skin: 'sand', hair: 'bare', outfit: 'robe', fabric: 'coal', detail: 'paint' },
+  { fabric: 'plum', beard: 'trim', detail: 'scar' },
+  { right: 'sword', left: 'shield', armor: 'heavy' }
+)
+folk('gladiator', 'human', { skin: 'umber', hair: 'buzz', detail: 'paint' }, { right: 'axe', armor: 'light' })
+folk(
+  'sellsword',
+  'human',
+  { hair: 'bare', beard: 'stubble', fabric: 'moss' },
+  { right: 'sword', left: 'shield', armor: 'medium' }
+)
+folk(
+  'bounty-hunter',
+  'human',
+  { skin: 'umber', hair: 'curls', outfit: 'coat', fabric: 'umber' },
+  { right: 'gun', both: true }
+)
+folk('noble', 'human', { hair: 'curls', dye: 'sun', outfit: 'court', fabric: 'plum' }, { right: 'sword' })
+folk('trader', 'human', { beard: 'moustache', outfit: 'court', fabric: 'copper', detail: 'jewel' })
+folk('commoner', 'human', { outfit: 'vest', dye: 'umber' })
+folk(
+  'jester',
+  'human',
+  { outfit: 'court', fabric: 'rose', dye: 'jade', hair: 'curls', detail: 'paint' },
+  { right: 'knife' }
+)
+folk(
+  'bard',
+  'human',
+  { outfit: 'court', fabric: 'teal', hair: 'curls', dye: 'copper' },
+  { right: 'instrument' }
+)
+folk('acolyte', 'human', { outfit: 'coat', fabric: 'pearl' }, { right: 'club', left: 'focus' })
+folk('scholar', 'human', { outfit: 'coat', beard: 'trim', fabric: 'indigo' }, { left: 'focus' })
+folk('druid', 'human', { outfit: 'coat', fabric: 'moss', beard: 'full' }, { right: 'staff' })
+folk('apothecary', 'human', { outfit: 'vest', fabric: 'teal' }, { right: 'bottle' })
+folk(
+  'archmage',
+  'human',
+  { hair: 'curls', beard: 'full', dye: 'pearl', outfit: 'court', fabric: 'indigo' },
   { right: 'staff' }
 )
-folk('mage-fire', 'human', { outfit: 'robe', fabric: 'copper', hair: 'crest' }, { right: 'staff' })
-folk('mage-frost', 'human', { outfit: 'robe', fabric: 'ice', dye: 'pearl' }, { right: 'staff' })
-folk('mage-shock', 'human', { outfit: 'robe', fabric: 'sun', hair: 'crest' }, { right: 'staff' })
+folk(
+  'cultist',
+  'human',
+  { hair: 'bare', outfit: 'coat', fabric: 'coal', detail: 'paint' },
+  { right: 'knife' }
+)
+folk(
+  'necromancer',
+  'human',
+  { hair: 'bare', outfit: 'court', fabric: 'coal', eyes: 'rose' },
+  { right: 'staff', left: 'focus' }
+)
+folk(
+  'mage-fire',
+  'human',
+  { outfit: 'coat', fabric: 'copper', hair: 'curls', dye: 'copper' },
+  { right: 'staff' }
+)
+folk('mage-frost', 'human', { outfit: 'coat', fabric: 'azure', dye: 'pearl' }, { right: 'staff' })
+folk('mage-shock', 'human', { outfit: 'coat', fabric: 'sun', hair: 'buzz', dye: 'sun' }, { right: 'staff' })
 folk('vampire', 'changeling', { outfit: 'mantle', fabric: 'rose', eyes: 'rose', dye: 'coal' })
 folk('efreeti', 'flame-kindled', { outfit: 'court' })
 folk('nymph', 'elf', { fabric: 'moss', outfit: 'robe' })

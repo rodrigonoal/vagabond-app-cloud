@@ -41,8 +41,11 @@
 .gm-grid .gm-marker[data-facing=north]:has(> .pixel-sprite)::after { top: -4px; }
 .gm-grid .gm-marker[data-facing=south]:has(> .pixel-sprite)::after { bottom: -3px; }
 .gm-grid .gm-marker:has(> .pixel-sprite) :is(.gm-footprint-front,.gm-marker-health) { z-index: 2; }
-.gm-workspace .gm-grid[data-dense] .gm-marker:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
-  inset: auto -1px -3px; width: auto; max-width: none; transform: none;
+.gm-grid .gm-marker[data-caption=true][data-silhouette] > .pixel-sprite {
+  --label-space: min(.85rem, calc(var(--gm-cell) * .26));
+}
+.gm-workspace .gm-grid[data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
+  inset: auto 0 0; width: max-content; max-width: 100%; margin-inline: auto; transform: none;
   padding: 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: clamp(.55rem,calc(var(--gm-cell) * .22),.78rem);
   border: 0; color: #fffaf0; background: #211a2ceb; line-height: 1.1;

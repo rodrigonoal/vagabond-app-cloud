@@ -1,0 +1,101 @@
+// Source positions are one-based in the manifest, in reading order.
+export const anatomy = {
+  newC: 'jointed skeleton|grey wolf with cream mane|green slime|young four-legged red dragon',
+  fauna1:
+    'long armored crocodilian|low crocodile|hairy spider|black widow with red marking|bat with spread wings|bat with burning wings|hooded cobra|coiled viper|squat frog|clinging gecko|crested basilisk|pincers and curved stinger|slug with feelers|segmented centipede|crab with pincers|raptorial forelegs',
+  fauna2:
+    'heavy bear|tusked boar|horned bull|antlered deer|trunk and tusks|shaggy mastodon with curled tusks|broad hippopotamus jaws|thick hide and nose horn|broad knuckle-walking ape|white fur and horns|striped badger|large feline|sabre-toothed cat|house cat|long-tailed rat|long-eared rabbit',
+  fauna3:
+    'saddled horse|barded horse|burning horse|single-horned horse|fish-tailed horse|aquatic horse|eagle and lion hybrid|horned rabbit|domestic hound|infernal hound|frost wolf|upright wolf|bone-crushing jaws|frost rat|long-bodied mustelid|upright rat',
+  fauna4:
+    'round owl|hunting hawk|chicken|flaming bird|reptilian rooster|flightless terror bird|long-legged avian monster|winged toothless pterosaur|large jaw and small forelimbs|small running raptor|long-necked sauropod|three horns and frill|armored monster|draconic turtle|many-headed reptile|armored land shark',
+  fauna5:
+    'toothed shark|baleen whale|black and white orca|eight tentacles|aquatic lion|ray with wide fins|electric eel|dark-maned sea serpent|fish-tailed humanoid|amphibious humanoid|tentacled face|aquatic horror|tentacled frog|aquatic beast|armored aquatic beast|otter hound',
+  fauna6:
+    'mandibles and antennae|striped winged bee|bombardier beetle|luminous fire beetle|tiger beetle|burrowing insect|rust-colored feelers|crab spider|winged bloodsucker|tentacled crawler|pale grub|toothed leech|cave crustacean|toothed worm|spider humanoid|flail-bearing snail',
+  fauna7:
+    'toothed chest|levitating central eye|animated heart|open flying tome|levitating blade|winged stone figure|small artificial being|skeletal snake|animated pot|straw dummy|living stalactite|tentacled rock|moving masonry|winged cloak|floating light|shadowy tendrils',
+  fauna8:
+    'spectral humanoid|wailing specter|hooded apparition|reaper with scythe|royal mummy|wrapped corpse|skeletal spellcaster|undead knight|burning skeleton|rotting dragon|animated hand|heap of corpses|walking corpse|bloated zombie|many eyes and mouths|pale long necks',
+  fauna9:
+    'wingless drake|winged serpent|feathered serpent|limbed serpent|miniature dragon|icy jaws|winged horror|two-legged dragon|three-headed hybrid|lion and scorpion hybrid|human-headed winged lion|owl and bear hybrid|winged stag|frost horns|spotted hybrid|tentacled feline',
+  fauna10:
+    'whirling air|living flame|coiling water|living stone|floating bubble|transparent cube|black sludge|grey ooze|blood ooze|ectoplasm|ochre jelly|magma body|violet fungus|yellow mold|tree giant|walking vegetation',
+  fauna11:
+    'serpentine branches|lure and roots|grasping vines|flower heads|mobile plant|tentacled scavenger|many-legged predator|gem beast|heavy head and long neck|camelid monster|horned beast|winged cryptid|otherworldly beast|rift creature|bat demon|owl demon',
+  fauna12:
+    'hairy goblinoid|long grasping arms|serpent hair|monstrous humanoid|serpent humanoid|reptilian biped|tiny winged faerie|goat legs and horns|bull-headed biped|woodland hag|sea hag|winged celestial|horned demon|heavy brute|gangly brute|towering humanoid',
+}
+export const batches = {
+  people: [],
+  kin: 'goblin gremlin hobgoblin orc kobold harpy brownie doppelganger nymph bugbear choker medusa nymit snakeman troglodyte pixie satyr minotaur ogre troll giant hag-green hag-grove hag-sea werewolf werewolf-dire wererat yeti'.split(
+    ' '
+  ),
+  beasts: [],
+  undead: [],
+  invertebrates:
+    'ankheg carcass-crawler cave-fisher flail-snail rhagodessa rot-grub rust-monster stirge ettercap carcolh vigzud'.split(
+      ' '
+    ),
+  growth: 'viper-tree wolf-in-sheep-s-clothing hydrangean triffid magmot mimic otyugh'.split(' '),
+  constructs: 'vortex invisible-stalker'.split(' '),
+  hybrids:
+    'achaierai agropelter almiraj aurumvorax blink-dog bulette carbuncle catoblepas chimera griffon hippogriff hodag jarjacha manticore owl-bear peryton questing-beast sphinx sphinx-archon unicorn warp-beast'.split(
+      ' '
+    ),
+  otherworld:
+    'angel brollachan chort dethbat efreeti firebat hellhound imp nightmare oni phoenix pit-fiend stolas-demon will-o-wisp zotz-demon'.split(
+      ' '
+    ),
+  wyrms: 'couatl byakhee ice-maw ice-maw-ancient'.split(' '),
+  waters:
+    'amikuk beisht-kione-dhoo deep-one demon-ray dobar-chu electric-eel froghemoth hippocampus kelpie kraken mermaid octopus-giant sea-lion sea-serpent shark-great-white shark-megalodon skeljaskrimsli thoom thulhan whale-blue whale-killer'.split(
+      ' '
+    ),
+  monsters: 'tarrasque'.split(' '),
+}
+export function batchOf(p) {
+  for (const [name, ids] of Object.entries(batches)) if (ids.includes(p.id)) return name
+  if (p.type === 'Humanlike') return 'people'
+  if (p.type === 'Beast')
+    return /ant-|bee-|beetle-|centipede|crab-|crayfish|leech|mantis|scorpion|slug|spider/.test(p.id)
+      ? 'invertebrates'
+      : 'beasts'
+  if (p.type.startsWith('Undead')) return 'undead'
+  if (p.type.startsWith('Artificial') || p.id.startsWith('elemental-')) return 'constructs'
+  if (p.type.startsWith('Primordial')) return 'growth'
+  if (p.type.includes('Wyrm')) return 'wyrms'
+  return 'monsters'
+}
+// The first word is the canonical art key. Suffixes after | are anatomy notes.
+export const replacements = {
+  reptiles: [
+    'alligator-crocodile-giant|heavy elongated ridged crocodile',
+    'alligator-crocodile|slim low crocodile',
+    'snake-giant-poisonous|extended venomous snake',
+    'snake-giant-constrictor|large muscular python',
+  ],
+}
+export const corrections =
+  'lizard-giant-draco quetzalcoatlus skeleton-giant shadow ghoul wight zombie-drowner church-grim zombie-dragon crayfish-giant slug-giant carcolh rhagodessa vigzud grasping-goo ooze-quicksilver viskyd golem-flesh golem-bone stone-colossus joust-guardian ripworm agropelter hippogriff blink-dog imp pit-fiend dethbat efreeti dragon-ancient dragon-elder dragon-hatchling wyvern dragon-turtle purple-worm kraken shark-megalodon shark-great-white whale-blue whale-killer sea-serpent tarrasque darkmantle rumptifusel roc'.split(
+    ' '
+  )
+export const fit = {
+  giant: [0.985, 0, 0.005],
+  harpy: [0.98],
+  gremlin: [0.81],
+  brownie: [0.83, 0, 0.055],
+  'ape-giant': [0.985, 0, 0.006],
+  'alligator-crocodile-giant': [0.99],
+  'alligator-crocodile': [0.98],
+  tarrasque: [0.995],
+  'sea-serpent': [0.995],
+  roc: [0.99],
+  'dragon-ancient': [0.99],
+  'dragon-elder': [0.98],
+  hydra: [0.99],
+  kraken: [0.985],
+  'purple-worm': [0.99],
+  'slug-giant': [0.99],
+  'shark-megalodon': [0.99],
+}

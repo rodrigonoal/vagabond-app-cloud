@@ -6,7 +6,7 @@ import type { Brush } from './pixels'
 export function creatureCanvas(id: string) {
   const figure = figures.get(id)
   if (!figure) return [32, 32]
-  return 'mask' in figure && figure.mask === 'crocodile' ? [96, 48] : [96, 96]
+  return [96, 96]
 }
 
 export function creature(brush: Brush, id: string) {
@@ -21,5 +21,5 @@ export function creature(brush: Brush, id: string) {
       })
     )
   } else if ('portrait' in figure) miniature(brush, figure.portrait, figure.helm)
-  else illustration(brush, figure.tile, figure.mask === 'crocodile')
+  else illustration(brush, figure.tile)
 }

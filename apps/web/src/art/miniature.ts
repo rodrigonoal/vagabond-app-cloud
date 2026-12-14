@@ -588,6 +588,6 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   if (!headOnly) arms(draw, p, pose, b)
 }
 
-export function illustration(b: Brush, tile: Tile, wide: boolean) {
-  painter(b, fixed)(tile, 48, wide ? 45 : 91, tile[0].length, wide ? 42 : tile.length, 0, 0.5, 1)
+export function illustration(b: Brush, tile: Tile) {
+  painter(b, fixed)(tile, 48, 91, tile[0].length, tile.length, 0, 0.5, 1)
 }
