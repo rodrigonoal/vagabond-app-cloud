@@ -47,7 +47,7 @@ type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'dazed' | 'paralyzed' } | { condition: 'burning'; die: 4 | 6 })
-export type SpellReceipt = { mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number }[];
+export type SpellReceipt = { mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; immune?: true }[];
   faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
@@ -404,7 +404,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   const moved = profile.push ? pushSpellTargets(state, impacts, profile.push) : undefined
   const iceDamage = impacts.flatMap(({ target, kind, hp, damage }) => kind === 'ice' && damage > 0
     ? [{ target, hpLost: Math.min(hp, damage), broken: damage >= hp }] : [])
-  const hits: SpellReceipt['damage'] = impacts.flatMap(({ target, kind, hp, damage, affected, immune }) => {
+  const hits: SpellReceipt['damage'] = impacts.flatMap(({ target, kind, hp, damage, affected, immune, reached }) => {
     if (kind === 'ice') return []
     const reduction = kind === 'hero' ? leagueWardReduction(successful.find((ward) => ward.target === target)?.reduction) : 0
     const hpLost = Math.min(hp, Math.max(0, damage - reduction))
@@ -420,7 +420,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
         conditions.push(condition === 'burning' ? { target, kind, condition, die: criticalEffect ? 6 : 4 } : { target, kind, condition })
       }
     }
-    return [{ target, hpLost, ...(kind === 'hero' && { kind }) }]
+    return [{ target, hpLost, ...(reached && immune && !affected && { immune: true as const }), ...(kind === 'hero' && { kind }) }]
   })
   const board = icePlan ? { ...state.encounter, tokens: icePlan.tokens } : moved?.encounter ?? state.encounter
   let encounter = hits.reduce((current, { target, hpLost, kind }) => kind === 'hero' ? current

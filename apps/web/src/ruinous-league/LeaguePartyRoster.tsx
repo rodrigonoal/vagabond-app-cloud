@@ -25,6 +25,8 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       const icons = [heroClass && classIdentityMarker(heroClass, language), ancestry && ancestryMarker(ancestry, language)]
       const status = turn?.(hero)
       const details: string[] = []
+      const spent = member?.choices.tracking?.castingHpSpent
+      if (spent) details.push(t(`−${spent} PV máximos até o Descanso`, `−${spent} maximum HP until Rest`))
       if (combat?.fatigue) details.push(t(`Fadiga ${combat.fatigue}`, `Fatigue ${combat.fatigue}`))
       if (combat?.luck != null) details.push(t(`Sorte ${combat.luck}`, `Luck ${combat.luck}`))
       const regeneration = member?.choices.tracking?.regenerationPotion

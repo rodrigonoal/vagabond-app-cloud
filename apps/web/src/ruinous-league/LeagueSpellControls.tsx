@@ -92,6 +92,11 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
   const wards = leagueBattleWards(battle)
   const wardedAllies = battle.heroes.filter(({ id }) => leagueWarded(wards, id, battle.encounter)).map(({ id }) => id)
   const profile = leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
+  const invalidAim = area && delivery !== 'aura' && !aim
+  const areaTargets = area && profile?.kind === 'damage' ? profile.targets.flatMap(({ id, kind }) => {
+    if (kind === 'hero') return battle.heroes.find((member) => member.id === id)?.choices.name || `#${id}`
+    return kind === 'enemy' && targets.some((enemy) => enemy.id === id) ? [`#${id}`] : []
+  }) : []
   const maxSteps = Math.min(18, Math.max(0, sheet.castMax ?? 0))
   const increments = (label: string, key: 'areaSteps' | 'lineWidthSteps' | 'lineHeightSteps') => <label className="field">{label}
     <select value={geometry[key] ?? 0} onChange={(event) => setGeometry({ ...geometry, [key]: Number(event.target.value) })}>
@@ -205,8 +210,13 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
       ? t('A Conjuração encerra a Concentração anterior.', 'Casting ends the previous Focus.')
       : t('Encerre uma Concentração para manter este feitiço.', 'Drop an active Focus before maintaining this spell.')}</p>}
     {water && !area && !geometry.aim && <p>{t('Selecione uma célula no mapa.', 'Select a map cell.')}</p>}
-    {area && delivery !== 'aura' && !aim && <p>{t('Selecione uma célula no mapa para orientar ou posicionar a área.',
-      'Select a map cell to aim or place the area.')}</p>}
+    {invalidAim && <p role="status">{!geometry.aim
+      ? t('Selecione uma célula no mapa para orientar ou posicionar a área.', 'Select a map cell to aim or place the area.')
+      : delivery === 'sphere' || delivery === 'cube'
+        ? t('Linha de visão bloqueada. Escolha um centro visível ou mova o conjurador.', 'Line of sight blocked. Choose a visible center or move the caster.')
+        : t('Escolha uma direção fora da posição do conjurador.', 'Aim away from the caster’s position.')}</p>}
+    {!!areaTargets.length && <p role="status">{t('Na área', 'In area')} · {areaTargets.join(', ')}</p>}
+    {!!profile?.cost.hp && <p className="warning">{t(`−${profile.cost.hp} PV máximos até o Descanso.`, `−${profile.cost.hp} maximum HP until Rest.`)}</p>}
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
     {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
@@ -228,7 +238,7 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
       {profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}</p>}
-    {!profile?.available && <p className="quiet">{t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
+    {!invalidAim && !profile?.available && <p className="quiet">{t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
     <Button className="league-cast-label" variant="outlined" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
       onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{t('Preparar Conjuração', 'Prepare Cast')}</Button>
   </details>

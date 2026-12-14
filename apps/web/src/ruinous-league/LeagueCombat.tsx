@@ -451,6 +451,9 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const [castPreview, setCastPreview] = useState({ iceSurface: false, waterAndDamage: false })
   const chooseHero = (id: number) => {
     setHero(id)
+    setTarget(undefined)
+    setSurface(undefined)
+    setDoor(undefined)
     setWeapon('')
     setSkill('')
     setMarkOnAttack(false)
@@ -512,12 +515,17 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     const token = linkedToken(map, { type: 'creature', id })
     return hp > 0 && token && gmTokenSide(token) === 'opposition'
   })
-  const target = targets.find(({ id }) => id === selectedTarget) ?? targets[0]
+  const terrain = leagueCombatTerrain(battle.encounter)
+  const marker = hero && linkedToken(battle.encounter, { type: 'hero', id: hero.id })
+  const target = targets.find(({ id }) => id === selectedTarget)
+    ?? (marker && weapon && (ammo || selectedWeapon?.thrown) ? targets.find(({ id }) => {
+      const token = linkedToken(map, { type: 'creature', id })
+      return token && !leagueShotBlock(terrain, marker, token, selectedWeapon?.thrown ? null : weapon.rangeFeet)
+    }) : undefined) ?? targets[0]
   const surfaces = map.tokens.filter(({ spellIce, spiderWeb }) => spellIce || spiderWeb)
   const attackSurface = surfaces.find(({ id }) => id === selectedSurface)
   const door = map.tokens.find(({ id, door }) => id === selectedDoor && door)
   const attackDoor = door?.doorDurability && door
-  const marker = hero && linkedToken(battle.encounter, { type: 'hero', id: hero.id })
   const movement = marker && leagueParticipantMovement(battle.encounter, marker, hero)
   const mode: GmMovementMode = movement && movement.movementMode || 'walk'
   const moves = useMemo(() => leagueBattleMoves(battle, hero?.id ?? 0, mode), [battle, hero?.id, mode])
@@ -529,7 +537,6 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const hasExit = heroTurn && leagueExits(battle.encounter).length > 0
   const readyToWithdraw = hasExit && leagueWithdrawal(battle)
   const attackTarget = attackDoor || attackSurface || target
-  const terrain = leagueCombatTerrain(battle.encounter)
   const destination = attackDoor || attackSurface || (target && linkedToken(map, { type: 'creature', id: target.id }))
   const shotBlock = marker && weapon && destination
     ? leagueShotBlock(attackDoor ? { ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== attackDoor.id) } : terrain,
@@ -901,7 +908,14 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           <DiceResults result={battle.lastPerformance.roll} />
         </section>}
         {battle.lastCast && <p className="quiet">{t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
+          {battle.lastCast.hp > 0 && t(` · −${battle.lastCast.hp} PV máximos até o Descanso`, ` · −${battle.lastCast.hp} maximum HP until Rest`)}
           {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}
+        {!!battle.lastCast?.damage.length && <p className="quiet" role="status">{battle.lastCast.damage.flatMap(({ target, kind, immune, hpLost }) => {
+          const label = kind === 'hero' ? heroes.find(({ id }) => id === target)?.name
+            : map.tokens.some(({ enemyId }) => enemyId === target) ? `#${target}` : undefined
+          if (!label) return []
+          return [label + ' · ' + (immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`))]
+        }).join(' / ')}</p>}
         {[...new Set([battle.lastAttack?.split, ...battle.lastCast?.splits ?? []])].flatMap((id) => {
           const jelly = battle.encounter.enemies.find((enemy) => enemy.id === id)
           return jelly ? [<p key={id} className="quiet" role="status">{jelly.name}{t(' se dividiu.', ' split in two.')}</p>] : []

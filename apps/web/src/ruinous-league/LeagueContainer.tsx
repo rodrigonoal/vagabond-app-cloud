@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
+import { deriveCharacter } from '@vagabond/domain/character'
 import { money } from '@vagabond/domain/choices'
 import { itemById, metalById } from '@vagabond/domain/gear'
 import type { GmToken } from '@vagabond/domain/gm-table'
@@ -40,6 +41,8 @@ export function LeagueContainer({ party, container, marker, hero, submit, openHe
   const validQuantity = item && Number.isSafeInteger(quantity) && quantity > 0 && quantity <= item.quantity
   const receipt = item && validQuantity && recipient
     ? planInventoryReceipt(recipient.hero.choices, recipient.sheet, { ...item, quantity }) : undefined
+  const projected = recipient && receipt && !receipt.error
+    ? deriveCharacter({ ...recipient.hero.choices, ...receipt.patch }).gear : undefined
   const error = receipt?.error === 'capacity' ? t('A carga do herói está cheia.', 'The Hero cannot carry this much.')
     : receipt?.error ? t('Não foi possível guardar este item na carga.', 'This item could not be added to the Hero’s inventory.') : undefined
   const empty = !container.coins && !container.items.length && !container.unresolved?.length
@@ -80,6 +83,8 @@ export function LeagueContainer({ party, container, marker, hero, submit, openHe
           <label className="field">{t('Quantidade', 'Quantity')}
             <input type="number" min={1} max={item.quantity} value={quantity || ''} onChange={(event) => setQuantity(Number(event.target.value))} />
           </label>
+          {recipient && <p className="quiet" role="status">{recipient.hero.choices.name} · {t('Carga', 'Load')} {recipient.sheet.gear.occupied ?? '—'}
+            {projected && projected.occupied !== recipient.sheet.gear.occupied && ` → ${projected.occupied ?? '—'}`} / {recipient.sheet.gear.capacity ?? '—'}</p>}
           {error && <p className="quiet" role="status">{error}</p>}
           <Button variant="contained" disabled={!receipt || !!receipt.error} onClick={() => {
             if (submit({ kind: 'container-item', hero, token: container.token, item: stockItemKey(item), quantity })) setQuantity(1)

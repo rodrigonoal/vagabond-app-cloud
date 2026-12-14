@@ -60,6 +60,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const revealed = revealedExplorationCells(exploration, board.encounter, party.heroes)
   const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
   const encounter = { ...board.encounter, tokens: board.encounter.tokens.flatMap((token): GmToken[] => {
+    if (token.enemyId !== undefined && board.encounter.enemies.some(({ id, hp }) => id === token.enemyId && hp === 0)) return []
     if (token.heroId === undefined && !gmFootprintCells(token).some(isRevealed)) return []
     if (token.publication?.visible !== false) {
       const loot = !token.name && explorationContainer(party, token.id)

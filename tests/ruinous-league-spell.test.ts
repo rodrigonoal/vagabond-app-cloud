@@ -992,7 +992,7 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(ignited.receipt).toMatchObject({ mana: 1, damage: [{ target: 4, hpLost: 0 }],
       conditions: [{ target: 4, condition: 'burning', die: 6 }] })
     const immune = castAgainst('amphiptere')
-    expect(immune.receipt?.damage).toEqual([{ target: 4, hpLost: 0 }])
+    expect(immune.receipt?.damage).toEqual([{ target: 4, hpLost: 0, immune: true }])
     expect(immune.receipt?.conditions).toBeUndefined()
   })
 

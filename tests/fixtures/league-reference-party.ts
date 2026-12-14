@@ -22,7 +22,7 @@ const heroes = [
     purchases: [{ id: 'trinket', quantity: 1 }, { id: 'mace', quantity: 1 }, { id: 'rations', quantity: 3 }],
     heldFocus: 'trinket' },
   { ...buyer, heroClass: 'sorcerer', name: 'Cora', base: caster, trainings: { 0: 'brawl', 1: 'detect' },
-    spells: { 'class-1': 'burn', 'class-2': 'fade', 'class-3': 'light', 'class-4': 'knock' },
+    spells: { 'class-1': 'burn', 'class-2': 'fade', 'class-3': 'freeze', 'class-4': 'knock' },
     purchases: [{ id: 'trinket', quantity: 1 }, { id: 'dagger', quantity: 1 }, { id: 'rations', quantity: 3 }],
     heldFocus: 'trinket' },
 ] satisfies Decisions[]
@@ -34,7 +34,7 @@ export function leagueReferenceParty(level: 1 | 2 | 3 | 4 = 1): Decisions[] {
       choices = confirmAdvance({ ...choices, progress: { ...choices.progress!, xp: xpToAdvance('normal', next)! } }, next, next === 3 ? {
         perk: { id: 'pack-mule' },
         ...(hero.heroClass === 'luminary' && { spell: 'mend' }),
-        ...(hero.heroClass === 'sorcerer' && { spell: 'zap' }),
+        ...(hero.heroClass === 'sorcerer' && { spell: 'light' }),
       } : { stat: next === 2 ? 'might' : 'luck' })
     }
     return choices

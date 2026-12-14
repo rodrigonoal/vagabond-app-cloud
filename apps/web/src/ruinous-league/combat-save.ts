@@ -152,6 +152,7 @@ function castLog(value: unknown) {
     && optional(value.mark, combatMark)
     && Array.isArray(value.damage) && value.damage.length <= 200
     && value.damage.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hpLost, 0)
+      && optional(hit.immune, (flag) => flag === true && hit.hpLost === 0)
       && optional(hit.kind, (kind) => kind === 'hero'))
     && optional(value.splits, (splits) => Array.isArray(splits) && splits.length > 0 && new Set(splits).size === splits.length
       && Array.isArray(value.damage) && splits.every((id) => integer(id, 1)
