@@ -32,11 +32,11 @@ exports[`reviewed recolor masks for centaur 1`] = `
 
 exports[`reviewed recolor masks for changeling 1`] = `
 {
-  "dye": "8f39b254638d5bbeb856",
+  "dye": "6b6391f0b5fa55770bf2",
   "eyes": "fb368ec056ac928d8cf1",
   "fabric": "41a2f028aa32940165e0",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "1d606c460f9e6be303a9",
+  "skin": "66a232c4a614603dbbdf",
 }
 `;
 
@@ -52,11 +52,11 @@ exports[`reviewed recolor masks for draken 1`] = `
 
 exports[`reviewed recolor masks for dwarf 1`] = `
 {
-  "dye": "f52715139ab96b536402",
+  "dye": "6d9d40ee49aeeab18b62",
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "70040c8b0170769dbd04",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "efe85d7c60ef7a58aef4",
+  "skin": "747450d2e4272911c959",
 }
 `;
 
@@ -142,11 +142,11 @@ exports[`reviewed recolor masks for grimalkin 1`] = `
 
 exports[`reviewed recolor masks for halfling 1`] = `
 {
-  "dye": "6243c6f39411e8128ade",
+  "dye": "0d960d752b3021e8587e",
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "92e1ff12a7900f069d67",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "4759da6238b4b318c305",
+  "skin": "111bb02df8f955e1db72",
 }
 `;
 

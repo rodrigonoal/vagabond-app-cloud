@@ -1,0 +1,170 @@
+[
+  {
+    "ancestry": "changeling",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "stone",
+      "hair": "sweep",
+      "dye": "pearl",
+      "eyes": "azure",
+      "beard": "none",
+      "detail": "plain",
+      "outfit": "mantle",
+      "fabric": "teal"
+    }
+  },
+  {
+    "ancestry": "centaur",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "honey",
+      "hair": "braids",
+      "dye": "pearl",
+      "eyes": "azure",
+      "beard": "none",
+      "detail": "plain",
+      "outfit": "mantle",
+      "fabric": "teal"
+    }
+  },
+  {
+    "ancestry": "dwarf",
+    "gender": "masculine",
+    "appearance": {
+      "skin": "honey",
+      "hair": "tied",
+      "dye": "pearl",
+      "eyes": "azure",
+      "beard": "full",
+      "detail": "plain",
+      "outfit": "mantle",
+      "fabric": "teal"
+    }
+  },
+  {
+    "ancestry": "elf",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "honey",
+      "hair": "tied",
+      "dye": "sun",
+      "eyes": "azure",
+      "beard": "none",
+      "detail": "rings",
+      "outfit": "mantle",
+      "fabric": "copper"
+    }
+  },
+  {
+    "ancestry": "harpy",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "honey",
+      "hair": "sweep",
+      "dye": "pearl",
+      "eyes": "azure",
+      "beard": "none",
+      "detail": "plain",
+      "outfit": "scarf",
+      "fabric": "copper"
+    }
+  },
+  {
+    "ancestry": "draken",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "sand",
+      "hair": "sweep",
+      "dye": "coal",
+      "eyes": "azure",
+      "beard": "none",
+      "detail": "plain",
+      "outfit": "vest",
+      "fabric": "teal"
+    }
+  },
+  {
+    "ancestry": "fiend",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "rose",
+      "hair": "tied",
+      "dye": "copper",
+      "eyes": "teal",
+      "beard": "none",
+      "detail": "plain",
+      "outfit": "court",
+      "fabric": "indigo"
+    }
+  },
+  {
+    "ancestry": "orc",
+    "gender": "masculine",
+    "appearance": {
+      "skin": "jade",
+      "hair": "crest",
+      "dye": "coal",
+      "eyes": "sun",
+      "beard": "none",
+      "detail": "rings",
+      "outfit": "hide",
+      "fabric": "copper"
+    }
+  },
+  {
+    "ancestry": "goblin",
+    "gender": "masculine",
+    "appearance": {
+      "skin": "moss",
+      "hair": "bare",
+      "dye": "coal",
+      "eyes": "sun",
+      "beard": "none",
+      "detail": "rings",
+      "outfit": "scarf",
+      "fabric": "plum"
+    }
+  },
+  {
+    "ancestry": "grimalkin",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "pearl",
+      "hair": "crop",
+      "dye": "pearl",
+      "eyes": "teal",
+      "beard": "none",
+      "detail": "rings",
+      "outfit": "scarf",
+      "fabric": "indigo"
+    }
+  },
+  {
+    "ancestry": "lepus",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "pearl",
+      "hair": "tuft",
+      "dye": "pearl",
+      "eyes": "teal",
+      "beard": "none",
+      "detail": "rings",
+      "outfit": "scarf",
+      "fabric": "rose"
+    }
+  },
+  {
+    "ancestry": "kobold",
+    "gender": "feminine",
+    "appearance": {
+      "skin": "bronze",
+      "hair": "horns",
+      "dye": "copper",
+      "eyes": "sun",
+      "beard": "none",
+      "detail": "rings",
+      "outfit": "tunic",
+      "fabric": "indigo"
+    }
+  }
+]
