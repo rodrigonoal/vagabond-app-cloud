@@ -3712,6 +3712,27 @@ test('rastreia e surpreende um encontro da Liga mesmo sem 1 no dado de perigo', 
   expect((await saved()).battle.heroes[0].choices.tracking.hp).toBe(battle.heroes[0].choices.tracking.hp)
 })
 
+test('enfrenta os goblins sorteados numa expedição da Liga', async ({ page, context }) => {
+  const { saved } = await enterFirstGeneratedLeagueRoom(page, 219)
+  await expect(page.getByText('Os inimigos estão surpresos e perdem o primeiro turno.')).toBeVisible()
+  const foes = (await saved()).battle.encounter.enemies
+  expect(foes).toMatchObject([{ profileId: 'goblin', goblinRole: 'warrior' }, { profileId: 'goblin', goblinRole: 'mage' }])
+  const endTurn = page.getByRole('button', { name: 'Encerrar turno dos heróis' })
+  await endTurn.click()
+  await expect(page.getByText('Rodada 2 · Turno dos heróis')).toBeVisible()
+  await endTurn.click()
+  const defense = page.getByRole('region', { name: 'Resistência pendente' })
+  await expect(defense).toContainText('Arremessar adaga')
+  expect((await saved()).battle.pending.exchange).toMatchObject({ enemyId: foes[0].id, queue: [{ action: 'creature-1' }] })
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  }
+  await expect(defense).toContainText('Arremessar adaga')
+})
+
 test('extrai o tesouro de uma sala da Liga e recebe XP em Llerirell', async ({ page, context }) => {
   const { grid, road, saved } = await enterFirstGeneratedLeagueRoom(page, 1071)
   await expect(page.getByRole('heading', { name: 'Área 2', exact: true })).toBeVisible()

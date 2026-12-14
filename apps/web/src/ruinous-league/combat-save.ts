@@ -307,6 +307,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   const skipped = value.skippedMoves
   if (missedFirstTurn !== undefined && (!Array.isArray(missedFirstTurn) || new Set(missedFirstTurn).size !== missedFirstTurn.length
     || !missedFirstTurn.every((id) => heroId(id) && (encounter.time.round > 1 || encounter.acted?.heroIds.includes(id) && skipped.includes(id))))) return
+  if (!optional(value.actedBeforeRound, (acted) => encounter.time.round > 1 && Array.isArray(acted)
+    && new Set(acted).size === acted.length && acted.every(heroId))) return
   if (holds !== undefined && (!Array.isArray(holds) || holds.length > ids.length || new Set(holds.map((hold) => record(hold) && hold.hero)).size !== holds.length
     || !holds.every((hold) => record(hold) && heroId(hold.hero) && holdKind(hold.kind)
       && integer(hold.round, 1, encounter.time.round) && integer(hold.expires, Math.max(hold.round, encounter.time.round), hold.round + 1)))) return

@@ -77,6 +77,7 @@ export type LeagueBattle = {
   withdrawal?: { exit: number; round: number; pursued: boolean }
   holds?: Hold[]
   missedFirstTurn?: number[]
+  actedBeforeRound?: number[]
   surprisedEnemies?: true
   fallAfterTurn?: Record<number, number>
   focus?: LeagueFocus
@@ -435,8 +436,12 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const recovery = withdrawn ? undefined : resolveLeagueLifeFocus(retainLeagueFocus(state.focus,
     afterDamage.map((hero) => leagueBattlePartyHero(afterTicks, hero))), afterDamage)
   const resolvedHeroes = recovery?.heroes ?? afterDamage
+  const priorActions = state.actedBeforeRound ?? (encounter.time.round > 1 ? encounter.heroIds : [])
+  const currentActions = encounter.acted?.heroIds.filter((id) =>
+    encounter.time.round > 1 || !state.missedFirstTurn?.includes(id)) ?? []
   const next: LeagueBattle = { ...state, phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [],
     pending: undefined,
+    ...(!withdrawn && { actedBeforeRound: [...new Set([...priorActions, ...currentActions])] }),
     lastBurn: hits.length ? { round, hits } : undefined,
     lastSickness: sickHits.length ? { round, hits: sickHits } : undefined,
     lastEscape: undefined,
@@ -968,7 +973,8 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
   const next = command.kind === 'save-roll' ? rollLeagueEnemySave(exchange, command.key, command.choice, defender, command.weapon)
     : command.kind === 'save-select' ? selectLeagueEnemySave(exchange, command.key, command.save)
     : command.kind === 'save-accept' ? acceptLeagueEnemySave(exchange, command.key, command.benefit, defender)
-    : command.kind === 'save-apply' ? applyLeagueEnemyStrike(exchange, command.key, wards.some(({ mana }) => mana > 0))
+    : command.kind === 'save-apply' ? applyLeagueEnemyStrike(exchange, command.key, wards.some(({ mana }) => mana > 0),
+      state.actedBeforeRound, state.missedFirstTurn)
     : command.kind === 'decline-reaction' && exchange.reaction === command.hero ? declineLeagueEnemyReaction(exchange, command.hero) : wardResponse
   if (!next) return
   const source = state.encounter.enemies.find(({ id }) => id === exchange.enemyId)

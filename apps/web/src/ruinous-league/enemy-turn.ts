@@ -90,6 +90,13 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
       origins.some((origin) => (range == null || gmActionCellDistance([origin], cell) <= range) && visible(origin, cell)))
   }
   const orderFrom = (position: Position) => distanceToParty(at(token, position), targets)
+  if (enemy.goblinRole === 'warrior') {
+    const melee = available.find(({ kind }) => kind === 'melee')
+    const thrown = available.findIndex(({ kind }) => kind === 'ranged')
+    if (melee && thrown > 0 && !targets.some((target) => canStrike(token, target, melee))) {
+      available.unshift(...available.splice(thrown, 1))
+    }
+  }
 
   for (const action of available) {
     const actionPositions = action.kind === 'cast' ? castingPositions : positions

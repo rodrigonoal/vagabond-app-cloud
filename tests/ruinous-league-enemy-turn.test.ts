@@ -21,6 +21,39 @@ function fixture(profileId: string, speed = 30) {
 }
 
 describe('oposição tática da Liga Ruinosa', () => {
+  it('resolves a skeleton attack with its listed weapon damage', () => {
+    const { board, enemy, hero } = fixture('skeleton')
+    const exchange = beginLeagueEnemyExchange(board, [hero], enemy.id, 21)!
+    const key = exchange.queue[0].key
+    const rolled = rollLeagueEnemySave(exchange, key, 'roll')!
+    const accepted = acceptLeagueEnemySave(rolled, key)!
+    const result = applyLeagueEnemyStrike(accepted, key)!
+    expect(result.last?.damage?.groups[0]).toMatchObject({ sides: 6, dice: [expect.any(Array)] })
+  })
+
+  it('adds a Bugbear damage die until the target takes its first Action', () => {
+    const { board, enemy, hero } = fixture('bugbear')
+    board.time = { ...board.time, round: 2 }
+    const exchange = beginLeagueEnemyExchange(board, [hero], enemy.id, 21)!
+    const key = exchange.queue[0].key
+    const rolled = rollLeagueEnemySave(exchange, key, 'roll')!
+    const accepted = acceptLeagueEnemySave(rolled, key)!
+    expect(applyLeagueEnemyStrike(accepted, key, false, [])?.last?.damage?.groups[0].dice).toHaveLength(2)
+    expect(applyLeagueEnemyStrike(accepted, key, false, [hero.id])?.last?.damage?.groups[0].dice).toHaveLength(1)
+  })
+
+  it('uses the Goblin Warrior dagger up close and throws it from Near', () => {
+    const { board, enemy, hero, target } = fixture('goblin')
+    enemy.goblinRole = 'warrior'
+    expect(planLeagueEnemyTurn(board, enemy, [hero])).toMatchObject({
+      kind: 'act', from: { cost: 0 }, gambit: { id: 'creature-1', kind: 'ranged' },
+    })
+    target.x = 2
+    expect(planLeagueEnemyTurn(board, enemy, [hero])).toMatchObject({
+      kind: 'act', from: { cost: 0 }, gambit: { id: 'creature-0', kind: 'melee' },
+    })
+  })
+
   it('moves out of antimagic to Cast and uses a physical attack if it cannot move and Cast', () => {
     const { board, enemy, hero, actor } = fixture('hodag')
     actor.x = 3

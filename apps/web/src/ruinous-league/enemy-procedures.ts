@@ -7,9 +7,14 @@ import type { GmEnemy } from '@vagabond/domain/gm-table'
 
 export function leagueEnemyActions(enemy?: GmEnemy) {
   const actions = gmCreatureActions(enemy)
-  return enemy?.split && enemy.profileId === 'ochre-jelly'
-    ? actions.map((action) => action.names[1] === 'Pseudopod' ? { ...action, procedure: '3 (d6)' } : action)
-    : actions
+  if (enemy?.split && enemy.profileId === 'ochre-jelly') {
+    return actions.map((action) => action.names[1] === 'Pseudopod' ? { ...action, procedure: '3 (d6)' } : action)
+  }
+  if (enemy?.profileId === 'skeleton') {
+    return actions.map((action) => action.names[1] === 'Weapon'
+      ? { ...action, procedure: action.procedure?.replace(/ or \(by Weapon\)$/i, '') } : action)
+  }
+  return actions
 }
 
 export type ComboFollowThrough = {
