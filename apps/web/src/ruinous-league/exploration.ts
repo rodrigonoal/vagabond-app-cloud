@@ -40,7 +40,7 @@ import type { RoomEncounterTable } from './exploration-room-encounters'
 import { placeLeagueRoomTrap, rollLeagueRoomEvent } from './exploration-room-traps'
 import { placeLeagueRoomWares, validRoomWaresTable } from './exploration-room-wares'
 import type { RoomWaresTable } from './exploration-room-wares'
-import { placeLeagueRoomContainer, validRoomContainerTable } from './exploration-room-containers'
+import { placeLeagueRoomContainer, placeLeagueSalvage, validRoomContainerTable } from './exploration-room-containers'
 import type { RoomContainerTable } from './exploration-room-containers'
 import { placeLeagueEnemy } from './enemy-placement'
 import { changeLeagueHand } from './hero-hands'
@@ -482,9 +482,14 @@ function completeRoomArrival(party: PartySave, door: number): PartySave {
   const contents = active.generatedContainers && total === 11
     ? placeLeagueRoomContainer(arrived, active.generatedContainers, dice) : undefined
   if (wares?.merchant) completed = { ...completed, merchants: [...completed.merchants ?? [], wares.merchant] }
-  const container = contents?.container ?? wares?.container
+  const room = contents?.encounter ?? wares?.encounter ?? (event ? event.room : generated?.encounter) ?? roll?.encounter ?? arrived
+  const ruinedContainer = contents?.container ?? wares?.container
+  const discoveries = active.rooms.filter(({ id }) => id !== active.entry?.room && active.visited.includes(id)).length
+  const salvage = stage === 'new' && active.generatedContainers === 'league' && discoveries % 3 === 1
+    && !ruinedContainer && !generated?.finale ? placeLeagueSalvage(room, leagueDice(dice.state ^ 0x6c6f6f74)) : undefined
+  const container = ruinedContainer ?? salvage?.container
   if (container) completed = { ...completed, containers: [...completed.containers ?? [], container] }
-  const encounter = contents?.encounter ?? wares?.encounter ?? (event ? event.room : generated?.encounter) ?? roll?.encounter ?? arrived
+  const encounter = salvage?.encounter ?? room
   const random = dice.state
   const battle = hasLeagueOpposition(encounter) && beginLeagueBattle({ ...encounter, tokens: encounter.tokens.map((token) => ({ ...token,
     mapRole: token.id === door ? 'start' : token.mapRole === 'start' ? undefined : token.mapRole })) }, party.heroes, random, [],

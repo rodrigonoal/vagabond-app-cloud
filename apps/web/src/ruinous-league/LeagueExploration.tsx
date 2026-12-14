@@ -49,7 +49,8 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
   const encounter = { ...board.encounter, tokens: board.encounter.tokens.flatMap((token): GmToken[] => {
     if (token.heroId === undefined && !gmFootprintCells(token).some(isRevealed)) return []
-    if (token.publication?.visible !== false) return [token]
+    if (token.publication?.visible !== false) return [!token.name && explorationContainer(party, token.id)
+      ? { ...token, name: t('Esconderijo', 'Cache') } : token]
     if (!token.door || token.terrain !== 'wall' || !exploration.searchables?.some(({ room, token: id }) =>
       room === exploration.current && id === token.id)) return []
     const { id, x, y, width, height, footprint } = token
@@ -67,11 +68,23 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const marker = active && encounter.tokens.find(({ heroId }) => heroId === active.id)
   const anchors = active ? searchAreaAnchors(party, active.id) : []
   const searchAnchor = search && anchors.find(({ x, y }) => x === search.x && y === search.y)
+  const suspicious = exploration.floorTraps?.filter(({ room, spent }) => room === exploration.current && !spent)
+    .map(({ token }) => board.encounter.tokens.find((marker) => marker.id === token))
+    .find((marker) => marker?.publication?.visible === false && isRevealed(marker))
+  const clue = suspicious && {
+    x: Math.min(suspicious.x - suspicious.x % 2, encounter.columns - 2),
+    y: Math.min(suspicious.y - suspicious.y % 2, encounter.rows - 2),
+  }
+  const clueReachable = clue && anchors.some(({ x, y }) => x === clue.x && y === clue.y)
   const pendingContainer = (exploration.trap?.floor ? undefined : exploration.trap?.token)
     ?? (exploration.check?.container ? exploration.check.door : undefined)
   const object = encounter.tokens.find(({ id }) => id === (pendingContainer ?? selected))
   const container = object && explorationContainer(party, object.id)
   const merchant = object && explorationMerchant(party, object.id)
+  const finds = encounter.tokens.filter(({ id }) => {
+    const stored = explorationContainer(party, id)
+    return !!explorationMerchant(party, id) || !!stored && (!stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
+  })
   const disarming = exploration.check?.disarm
   const disarmAvailable = container?.searched && container.trap?.disarm === 'lockpick'
   const gate = object?.door ? object
@@ -82,7 +95,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const submit = (command: ExplorationCommand) => {
     const updated = advanceExploration(party, command)
     if (!updated || !save(updated)) return false
-    if (command.kind === 'travel-room' || command.kind === 'explore-move' && container) setSelected(undefined)
+    if (command.kind === 'travel-room') setSelected(undefined)
     if (search) setSearch(undefined)
     if (pendingContainer !== undefined) {
       setSelected(pendingContainer)
@@ -109,7 +122,9 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
       <GmMap previewOnly encounter={encounter} heroes={heroes} edit={noop} saveUnderlay={saveMap}
         selected={marker?.id}
         onSelect={noop} onPlace={noop} cancelPlacement={noop} onHeroAppearance={noop} movementCells={search || exploration.tracking ? undefined : moves}
-        highlights={searchAnchor && searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))}
+        rangeTargets={object && new Set([object.id])}
+        highlights={searchAnchor ? searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))
+          : clue && searchArea(clue).filter(isRevealed).map((point) => ({ ...point, tone: 'trap-clue' }))}
         concealedCells={concealedCells}
         onPreviewCell={(point, token) => {
           if (pendingHero !== undefined || !isRevealed(point)) return true
@@ -128,7 +143,17 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
         }} />
       <div className="league-combat-side">
         {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
-        <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} />
+        {exploration.lastEncounterRoll?.result !== 'quiet' && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} />}
+        {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
+          <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
+            aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => setSelected(id)}>{name}</Button>)}</div>
+        </section>}
+        {clue && !search && !exploration.trap && <section className="league-combat-controls" aria-label={t('Pista no piso', 'Clue on the floor')}>
+          <p>{t('Algo parece fora do lugar no piso marcado.', 'Something looks out of place on the marked floor.')}</p>
+          {clueReachable ? <Button variant="outlined" disabled={pendingHero !== undefined}
+            onClick={() => setSearch(clue)}>{t('Investigar pista', 'Investigate clue')}</Button>
+            : <p>{t('Aproxime o herói para investigar.', 'Move the Hero closer to investigate.')}</p>}
+        </section>}
         {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
         <label className="field">{t('Herói', 'Hero')}
           <select value={active?.id ?? ''} disabled={pendingHero !== undefined} onChange={(event) => {

@@ -19,7 +19,7 @@
 .league-party h3, .league-party .league-hero-resources { margin: 0; }
 .league-party .league-hero-resources { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .league-party-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.ruinous-league .gm-cell-highlight[data-tone='search'] {
+.ruinous-league .gm-cell-highlight:is([data-tone='search'], [data-tone='trap-clue']) {
   position: absolute;
   width: var(--gm-cell);
   height: var(--gm-cell);
@@ -27,6 +27,10 @@
   box-shadow: inset 0 0 0 1px var(--res-mana);
   z-index: 1;
   pointer-events: none;
+}
+.ruinous-league .gm-cell-highlight[data-tone='trap-clue'] {
+  background: color-mix(in srgb, var(--metricFatigue, #c17d32) 24%, transparent);
+  box-shadow: inset 0 0 0 1px var(--metricFatigue, #c17d32);
 }
 .ruinous-league .league-delete { margin-block-start: 1rem; }
 .league-location {

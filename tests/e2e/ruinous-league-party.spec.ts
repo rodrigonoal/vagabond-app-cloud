@@ -3718,6 +3718,42 @@ test('retoma uma masmorra anterior às tabelas e encontra inimigos ao rastrear',
   expect(resumed.exploration.cycle.layouts[0].generatedEncounters).toHaveLength(11)
 })
 
+test('investiga uma pista de armadilha e recolhe um esconderijo na primeira sala', async ({ page, context }) => {
+  const { grid, saved } = await enterFirstGeneratedLeagueRoom(page, 5380)
+  const clue = page.getByRole('region', { name: 'Pista no piso' })
+  const finds = page.getByRole('region', { name: 'Achados da sala' })
+  await expect(clue).toBeVisible()
+  await expect(grid.locator('[data-tone="trap-clue"]')).toHaveCount(4)
+  await expect(grid.getByRole('button', { name: /Armadilha/ })).toHaveCount(0)
+  await expect(finds.getByRole('button', { name: 'Esconderijo' })).toBeVisible()
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  const move = (x: number, y: number) => grid.click({ position: { x: (x + .5) * cell, y: (y + .5) * cell } })
+  await move(7, 5)
+  await move(7, 6)
+  await clue.getByRole('button', { name: 'Investigar pista' }).click()
+  await page.getByRole('button', { name: 'Confirmar busca · 1 Cena' }).click()
+  await expect(page.getByText('Armadilhas encontradas · 1')).toBeVisible()
+  await expect(clue).toHaveCount(0)
+  await expect(grid.getByRole('button', { name: /Armadilha/ })).toBeVisible()
+  await move(7, 5)
+  await move(6, 5)
+  await finds.getByRole('button', { name: 'Esconderijo' }).click()
+  const cache = page.getByRole('region', { name: 'Esconderijo' })
+  await cache.getByRole('button', { name: 'Abrir recipiente' }).click()
+  const before = await saved()
+  await cache.getByRole('button', { name: /Recolher moedas/ }).click()
+  const after = await saved()
+  expect(after.heroes[0].choices.tracking.currency -
+    currentResources(deriveCharacter(before.heroes[0].choices), before.heroes[0].choices.tracking).currency).toBe(coin.gold)
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await expect(grid.getByRole('button', { name: /Armadilha/ })).toBeVisible()
+    await expect(finds.getByRole('button', { name: 'Esconderijo' })).toHaveCount(0)
+  }
+})
+
 test('consulta a ficha e libera uma mão para abrir a porta da masmorra', async ({ page, context }) => {
   const { saved } = await enterLeagueDungeon(page, 13, {
     ...advancedPlayClass('vanguard', 1), name: 'Lia',

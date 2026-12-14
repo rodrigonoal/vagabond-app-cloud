@@ -50,3 +50,10 @@ export function placeLeagueRoomContainer(room: GmEncounter, table: RoomContainer
     ...(ambush && { ambush }), ...(unresolved && { unresolved: [...unresolved] }) }
   return { encounter: placed.encounter, container }
 }
+
+export function placeLeagueSalvage(room: GmEncounter, dice: ReturnType<typeof leagueDice>) {
+  const placed = placeLeagueRoomFeature(room, { name: '', kind: 'object', symbol: 'box', color: 'copper' })
+  if (!placed) return
+  const container: ExplorationContainer = { room: room.id, token: placed.token.id, coins: sumTreasureDice(dice, 6) * coin.gold, items: [] }
+  return { encounter: placed.encounter, container }
+}
