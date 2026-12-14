@@ -160,9 +160,10 @@ function arms(draw: Paint, p: Portrait, l: number, r: number, y: number) {
     }
     const sword = item === 'sword',
       staff = item === 'staff' || item === 'spear'
-    const angle = staff ? 0.75 : 0.81
-    const u = (l+r)/2 - (staff ? 9 : 6),
-      v = Math.min(y + 5, staff ? 74 : 79)
+    const angle = staff ? 1.07 : -.54
+    const scale=Math.min(reach, staff ? 1 : .93)
+    const u = staff ? (l+r)/2-11 : Math.max(43,(l+r)/2-1),
+      v = Math.min(y + 6, 79)
     const offset = sword ? 12 : 19
     const dx = u + Math.sin(angle) * offset,
       dy = v - Math.cos(angle) * offset
@@ -172,8 +173,8 @@ function arms(draw: Paint, p: Portrait, l: number, r: number, y: number) {
       sword ? props[9] : tools[item][0],
       u,
       v,
-      (staff ? 21 : sword ? 34 : 37) * reach,
-      (staff ? 79 : 73) * reach,
+      (staff ? 21 : sword ? 29 : 32) * scale,
+      (staff ? 79 : 73) * scale,
       angle,
       0.5,
       staff ? 0.72 : 0.85
@@ -194,8 +195,9 @@ function arms(draw: Paint, p: Portrait, l: number, r: number, y: number) {
     const inset = Math.ceil((w / 2 + Math.sin(angle) * h * v) * reach) + 1
     const hand = Math.max(inset, Math.min(96-inset,shield ? x - 4 * side : x + side * 3))
     if (!shield) draw(props[sleeve], x - side * 4, y - 2, 21, 14, -side * 0.22, 0.5, 0.5, side === 1)
-    draw(tile, hand, y - 2, w * reach, h * reach, angle * side, flip ? 1 - u : u, v, flip)
-    if (!shield && item !== 'fist') fist(hand, y - 2, side === 1)
+    const handY=Math.min(y-2,94-Math.ceil((h*(1-v)+w*.5*Math.abs(Math.sin(angle)))*reach))
+    draw(tile, hand, handY, w * reach, h * reach, angle * side, flip ? 1 - u : u, v, flip)
+    if (!shield && item !== 'fist') fist(hand, handY, side === 1)
   }
 }
 
@@ -224,7 +226,7 @@ function features(b: Brush, draw: Paint, a: Appearance, id:Origin, head:Head) {
   if (a.detail === 'sparks')
     b.stamp(x + 12, y - 11, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
   if (a.detail === 'spots') b.stamp(x + 4, y, '..00..11/.0000.11/.0000/...11/..111', [fixed[2], fixed[6]])
-  if (a.detail === 'freckles') b.stamp(x + 3, y + 3, '11..1/1..11/..1', [fixed[0], fixed[5]])
+  if (a.detail === 'freckles') b.stamp(x + 3, y + 1, '11..1/1..11/..1', [fixed[0], fixed[5]])
   if (a.detail === 'scar') b.stamp(x + 5, y - 4, '....10/...10/..10/.10/.10/10/0', [fixed[5], fixed[19]])
   if (a.detail === 'paint') b.stamp(x + 3, y + 1, '11..11/111.11/.111.11/..11..1/..011', [fixed[0], fixed[10]])
   if (a.detail === 'jewel')
