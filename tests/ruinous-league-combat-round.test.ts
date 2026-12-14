@@ -14,7 +14,7 @@ import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
 import { rollLeagueReinforcement } from '../apps/web/src/ruinous-league/enemy-reinforcements'
 import { advancedPlayClass } from './fixtures/class-play'
-import { advanceExploration, enterExploration, readExploration, returnFromDungeonDefeat, saveExplorationBattle, settleExplorationBattle } from '../apps/web/src/ruinous-league/exploration'
+import { advanceExploration, enterExploration, readDungeonLayouts, readExploration, returnFromDungeonDefeat, saveExplorationBattle, settleExplorationBattle } from '../apps/web/src/ruinous-league/exploration'
 import { advanceExplorationClock, encounterDangerDice, returnFromCollapse } from '../apps/web/src/ruinous-league/exploration-clock'
 import { advanceTownTime } from '../apps/web/src/ruinous-league/town-time'
 import { savedAcidTrapExploration, savedArrivalTrapExploration, savedContainerExploration, savedDailyExploration, savedExploration, savedFinaleExploration, savedFloorTrapExploration, savedFogExploration, savedFrontierExploration, savedGasTrapExploration, savedMerchantExploration, savedPatrolExploration, savedPitfallExploration, savedProceduralEncounterExploration, savedProceduralEventExploration, savedProceduralFinaleExploration, savedProceduralTrapExploration, savedSearchExploration, savedTrappedContainerExploration } from './fixtures/league-exploration'
@@ -756,6 +756,24 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const returned = returnFromDungeonDefeat(resolved)!
     expect(returned).toMatchObject({ elapsedShifts: 4, distanceFromTown: 0, lastExpedition: { marks: ['failed'] } })
     expect(returned.heroes[0].fallen).toBeUndefined()
+  })
+
+  it('starts a new dungeon only from the ruins exterior with a validated packaged entrance', () => {
+    const { exploration, ...party } = savedDailyExploration()
+    const data = exploration!.cycle!.layouts
+    expect(readDungeonLayouts([{ ...data[0], entry: { room: 1, door: 999 } }])).toBeUndefined()
+    const layouts = readDungeonLayouts(data)!
+    const original = JSON.stringify(layouts)
+    expect(enterExploration(party)).toBeUndefined()
+    expect(enterExploration({ ...party, distanceFromTown: 7 }, layouts, 23)).toBeUndefined()
+    const entered = enterExploration(party, layouts, 23)!
+    expect(entered.exploration).toMatchObject({ visited: [1], cycle: { day: 1 }, random: 23 })
+    expect(entered.expedition?.startedAt).toBe(party.elapsedShifts)
+    expect(readExploration(JSON.parse(JSON.stringify(entered.exploration)), entered.heroes)).toEqual(entered.exploration)
+    const left = advanceExploration(entered, { kind: 'travel-room', hero: 1, door: data[0].entry.door })!
+    const again = enterExploration(left, layouts, 99)!
+    expect(again.exploration).toMatchObject({ visited: [1], scenes: 3, random: 23 })
+    expect(JSON.stringify(layouts)).toBe(original)
   })
 
   it('enters from the exterior and keeps the explored rooms when the party roster changes outside', () => {

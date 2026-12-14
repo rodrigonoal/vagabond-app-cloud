@@ -17,8 +17,11 @@ import { canForage, paceMultiplier, roadResult, startRoadComplication, startRoad
 import type { RoadPace } from './road-state'
 import { RoadResolution } from './RoadResolution'
 import { DiceResults } from '../sheet/DiceResults'
-import { dungeonWillReshape, enterExploration } from './exploration'
+import { dungeonWillReshape, enterExploration, readDungeonLayouts } from './exploration'
 import { leagueCombatHero } from './combat-hero'
+
+const packagedDungeons = import.meta.glob('./dungeon-layouts.json', { eager: true, import: 'default' })
+const startingLayouts = readDungeonLayouts(packagedDungeons['./dungeon-layouts.json'])
 
 export function LeagueRoad({ party, save }: { party: PartySave; save: (party: PartySave) => boolean }) {
   const t = useT()
@@ -38,6 +41,7 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
   const atTown = here === 0
   const atRuins = here === ruinsDistance
   const reshaped = atRuins && dungeonWillReshape(party)
+  const canEnter = atRuins && (party.exploration ? party.exploration.outside && (!party.exploration.collapse || reshaped) : !!startingLayouts)
   const heading = atTown ? t('Rota até as ruínas', 'Road to the ruins')
     : atRuins ? t('Exterior das ruínas', 'Ruins exterior') : t('Na estrada', 'On the road')
   const travelers = party.heroes.filter(({ dungeonDeathDawn }) => dungeonDeathDawn === undefined).map((hero) => {
@@ -99,10 +103,10 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
       <progress value={here} max={ruinsDistance} />
     </label>
     {!pending && <div className="league-party-actions">
-      {atRuins && party.exploration?.outside && (!party.exploration.collapse || reshaped) && <Button variant="contained"
+      {canEnter && <Button variant="contained"
         disabled={!party.heroes.some((hero) => !!leagueCombatHero(hero).hp)}
         onClick={() => {
-          const entered = enterExploration(party)
+          const entered = enterExploration(party, startingLayouts)
           if (!entered || !save(entered)) setError(true)
         }}>{t('Entrar nas ruínas', 'Enter the ruins')}</Button>}
       {!atRuins && <Button disabled={!allAble || !navigator} variant="outlined" startIcon={<Compass size={16} aria-hidden="true" />}

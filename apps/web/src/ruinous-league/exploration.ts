@@ -45,7 +45,7 @@ import { placeLeagueEnemy } from './enemy-placement'
 
 export type Passage = { room: number; door: number }
 type ExplorationCheck = DoorCheck & { container?: true; disarm?: true }
-type DungeonLayout = Pick<Exploration, 'rooms' | 'passages' | 'frontier' | 'generatedTrapEvents' | 'generatedEvents' | 'generatedEncounters'
+export type DungeonLayout = Pick<Exploration, 'rooms' | 'passages' | 'frontier' | 'generatedTrapEvents' | 'generatedEvents' | 'generatedEncounters'
   | 'generatedWares' | 'generatedContainers' | 'patrols' | 'respiteRooms' | 'containers' | 'merchants' | 'floorTraps' | 'searchables' | 'finale'>
   & { entry: Passage; revealOnSight?: true }
 export type Exploration = {
@@ -103,6 +103,10 @@ function validDungeonLayout(value: unknown): value is DungeonLayout {
     }
   }
   return reachable.size === layout.rooms.length
+}
+
+export function readDungeonLayouts(value: unknown): DungeonLayout[] | undefined {
+  return Array.isArray(value) && value.length > 0 && value.every(validDungeonLayout) ? value : undefined
 }
 
 export function readExploration(value: unknown, heroes: PartyHero[]): Exploration | undefined {
@@ -446,10 +450,19 @@ export function dungeonWillReshape(party: PartySave) {
   return !!exploration?.outside && !exploration.conclusion && !!exploration.cycle && exploration.cycle.day < leagueDate(party.elapsedShifts).day
 }
 
-export function enterExploration(party: PartySave): PartySave | undefined {
-  let exploration = party.exploration
-  if (!exploration?.outside || !exploration.entry || party.battle || party.road?.pending || party.distanceFromTown !== ruinsDistance
+export function enterExploration(party: PartySave, startingLayouts?: DungeonLayout[], seed?: number): PartySave | undefined {
+  if (party.battle || party.road?.pending || party.distanceFromTown !== ruinsDistance
     || !party.heroes.some((member) => !!leagueCombatHero(member).hp)) return
+  let exploration = party.exploration
+  if (!exploration && startingLayouts?.length) {
+    const day = leagueDate(party.elapsedShifts).day
+    const layouts = structuredClone(startingLayouts)
+    const layout = structuredClone(layouts[(day - 1) % layouts.length])
+    const random = (seed ?? crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0
+    exploration = startDungeonLayout(layout, random || 1)
+    if (layouts.length > 1) exploration.cycle = { day, layouts }
+  }
+  if (!exploration?.outside || !exploration.entry) return
   let entrance = exploration.entry
   const cycle = exploration.cycle
   if (cycle && dungeonWillReshape(party)) {
