@@ -1,3 +1,5 @@
+import { normalizeAppearance } from '@vagabond/domain/appearance'
+import { savedGmTable } from './gm-workspace-navigation'
 import { selectChoice } from './selection'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -316,7 +318,8 @@ test('copies a cloud hero into the GM encounter without synchronizing later chan
   const backup = readCharacterBackup(JSON.stringify(example))
   if (!('backup' in backup)) throw new Error('Invalid hero fixture')
   const name = 'Protagonista da nuvem'
-  const estado = { ...backup.backup.state, name, tracking: { ...backup.backup.state.tracking, hp: 4 } }
+  const appearance = normalizeAppearance(backup.backup.state,{dye:'jade',outfit:'court'})
+  const estado = { ...backup.backup.state, name, appearance, tracking: { ...backup.backup.state.tracking, hp: 4 } }
   const source: HeroRecord = {
     id, name, revision: 1, level: 1, ancestry: estado.ancestry, heroClass: estado.heroClass,
     estado, schemaVersion, rulesetVersion, createdAt: '', updatedAt: '', deletedAt: null, portraitVersion: null,
@@ -348,6 +351,7 @@ test('copies a cloud hero into the GM encounter without synchronizing later chan
   await expect(inspector.getByLabel('Pontos de vida')).toHaveText(/^3\//)
   expect(writes).toEqual([])
 
+  expect((await savedGmTable(page)).heroes[0].combat?.sprite?.appearance).toEqual(appearance)
   source.name = 'Novo nome da ficha'
   source.estado.name = source.name
   source.estado.tracking.hp = 5

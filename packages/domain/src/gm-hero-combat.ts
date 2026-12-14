@@ -26,6 +26,7 @@ type GmCastCheck = { names: [string, string]; difficulty: number }
 type GmCombatRule = { names: [string, string]; text: [string, string] }
 
 export type GmHeroCombat = {
+  sprite?: Character['sprite']
   classId?: string
   castCheck?: GmCastCheck
   attacks: { names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
@@ -92,7 +93,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
   for (const { entry, text } of situationalSaveReminders(sheet)) {
     saveNotes.push([`${entry.name} · ${text[0]}`, `${entry.original} · ${text[1]}`])
   }
-  return { classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+  return { sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     immunities: sheet.immunities, damageReduction, halfDamageType: sheet.draconicElement || undefined,
     ...(sheet.gear.rageDamageReduction && { rageReduction: 1 as const }),

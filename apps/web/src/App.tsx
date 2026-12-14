@@ -1,3 +1,4 @@
+import { normalizeAppearance } from '@vagabond/domain/appearance'
 import { potionModifiers } from '@vagabond/domain/item-use'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { itemCastingSource, storedCastingKind, updateEquipmentState } from '@vagabond/domain/relic-equipment'
@@ -193,6 +194,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   const removed: Editor['removed'] = []
   const mention = (pt: string, en: string) => removed.push({ pt, en })
   const ancestryChanged = state.ancestry !== previous.ancestry
+  if (state.appearance && (ancestryChanged || state.gender !== previous.gender)) state.appearance = normalizeAppearance(state)
   const classChanged = state.heroClass !== previous.heroClass
   if (previous.heroClass === 'jester' && state.heroClass !== 'jester') {
     delete state.jesterPath

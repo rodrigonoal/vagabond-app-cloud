@@ -51,7 +51,7 @@ function sameJson(left: unknown, right: unknown): boolean {
 export function validateBackupChoices(raw: unknown) {
   if (!backupObject(raw) || !isBoundedJson(raw) || Object.keys(initialDecisions).some((key) => key !== 'gender' && !Object.hasOwn(raw, key))) return
   const state = decodeDraftChoices(raw, 2)
-  if (!state || !Object.keys(raw).every((key) => (Object.hasOwn(initialDecisions, key) || optionalFields.includes(key))
+  if (!state || !Object.keys(raw).every((key) => key === 'appearance' || (Object.hasOwn(initialDecisions, key) || optionalFields.includes(key))
     && sameJson(raw[key], state[key as keyof Decisions]))) return
   if ((state.progress?.advances?.length ?? 0) > 100) return
   return state

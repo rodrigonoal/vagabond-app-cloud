@@ -100,8 +100,8 @@ function matchesCreatureFilters(entry: (typeof creatureProfiles)[number], { home
   return matchesHomebrew(entry, homebrew) && (!hitDice || entry.hd === Number(hitDice))
 }
 
-export function ReferenceCard({ title, preview, kind, markers = [], metadata, prerequisites, open, actionLabel, origin, catalog, select }: {
-  title: string; preview: string; kind: ReferenceCatalog;
+export function ReferenceCard({ illustration, title, preview, kind, markers = [], metadata, prerequisites, open, actionLabel, origin, catalog, select }: {
+  illustration?: ReactNode; title: string; preview: string; kind: ReferenceCatalog;
   markers?: RuleMarker[]; metadata?: ReactNode; prerequisites?: ReactNode
   open: (markers: RuleMarker[]) => void; actionLabel?: string; origin?: RuleMarker
   /** Visual catalog identity when it differs from `kind` (for example, GM tables reuse the bestiary reader). */
@@ -132,7 +132,7 @@ export function ReferenceCard({ title, preview, kind, markers = [], metadata, pr
     data-selectable={select ? true : undefined} data-selected={select?.selected || undefined} data-unavailable={select?.unavailable ? true : undefined}
     data-choice-id={select?.id} data-inspected={select?.inspected || undefined}>
     <div className="reference-title-line">
-      <h2 className="reference-card-title">{title}</h2>
+      <h2 className="reference-card-title">{illustration}{title}</h2>
       <RuleMarkers markers={titleMarkers} id={markerId} />
     </div>
     {prerequisites && <div className="reference-card-prerequisites" id={prerequisitesId}>{prerequisites}</div>}

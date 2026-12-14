@@ -1,3 +1,5 @@
+import { legacyIdentity } from '@vagabond/domain/appearance'
+import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
@@ -413,7 +415,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     </button>
     return <div key={hero.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={<GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />}
+        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} /> : <Sprite portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />}
           name={heroLabel(hero, heroes)} subtitle={identity} status={<>
             <GmPresence placed={placed} onSelect={tactical ? () => place({ type: 'hero', id: hero.id }) : undefined} />
             {tactical && present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false}

@@ -20,6 +20,7 @@ type EquippedWeapon = { item: string; copy: number; grip: Grip; hand?: Hand }
 export type Decisions = {
   name: string
   gender?: CharacterGender
+  appearance?: import('./appearance').Appearance
   notes: string
   ancestry: string
   heroClass: string

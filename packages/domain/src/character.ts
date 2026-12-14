@@ -1,3 +1,4 @@
+import { characterSprite } from './sprite'
 import { glossary } from '@vagabond/rulebook/glossary';
 import { perkTitles } from '@vagabond/rulebook/editorial-names';
 import { alchemyItems } from '@vagabond/rulebook/magic';
@@ -393,6 +394,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 	return {
 		...abilities,
 		gear,
+		sprite: characterSprite(state, gear),
 		issues,
 		ready: issues.length === 0,
 		traits,

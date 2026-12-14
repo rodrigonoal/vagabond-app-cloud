@@ -1,3 +1,4 @@
+import { normalizeAppearance } from './appearance'
 import { classes } from '@vagabond/rulebook/people'
 import { deriveCharacter } from './character'
 import { arrays, initialDecisions, skillIds } from './choices'
@@ -91,6 +92,7 @@ export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | un
     && (choices.ritualDagger === undefined || (record(choices.ritualDagger) && weaponRef(choices.ritualDagger)
       && (choices.ritualDagger.bound === undefined || choices.ritualDagger.bound === true)))
   if (!valid) return
+  if (fields.appearance !== undefined) choices.appearance = normalizeAppearance(choices, fields.appearance)
   if (version === 1 && choices.ancestry === 'elf' && !choices.elfSkill) {
     const oldSkill = classes.find(({ id }) => id === choices.heroClass)?.casting?.skill
     choices.elfSkill = skillIds.find((skill) => skill === oldSkill) ?? ''

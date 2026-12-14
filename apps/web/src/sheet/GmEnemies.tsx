@@ -1,3 +1,4 @@
+import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { memo, useId, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
@@ -264,7 +265,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     </button>
     return <div key={enemy.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={<GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name} hostile={!npc}
+        <GmInspectorIdentity avatar={enemy.profileId ? <Sprite id={enemy.profileId} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name} hostile={!npc}
           subtitle={[npc ? t('NPC ou aliado', 'NPC or ally') : t('Inimigo', 'Enemy'), enemy.group].filter(Boolean).join(' · ')}
           status={<>
             <GmPresence placed={hasMarker} onSelect={tactical ? () => onPlace(enemy.id) : undefined} />

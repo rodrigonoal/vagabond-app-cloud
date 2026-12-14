@@ -1,0 +1,248 @@
+import { chooseCatalog } from './catalog'
+import { buyer } from '../fixtures/purchases'
+import { expect, test } from '@playwright/test'
+import type { Locator } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { gmBackup, gmHeroAppearance, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
+import { gmParseFootprint } from '../../packages/domain/src/gm-footprint'
+import { initialDecisions } from '../../packages/domain/src/choices'
+import { deriveCharacter } from '../../packages/domain/src/character'
+import { gmHeroCombat } from '../../packages/domain/src/gm-hero-combat'
+import { normalizeAppearance } from '../../packages/domain/src/appearance'
+import { readCharacterBackup } from '../../packages/domain/src/backup'
+import { enableGmAccount } from './account-navigation'
+import { downloadCharacter, openSheetFiles } from './export'
+
+const raster = (locator: Locator) => locator.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+function party() {
+  const table = initialGmTable()
+  const encounter = table.sessions[0].encounters[0]
+  encounter.enemies = [
+    'goblin',
+    'skeleton',
+    'wolf',
+    'bat',
+    'dragon-young',
+    'spider-giant',
+    'bandit',
+    'alligator-crocodile-giant',
+    'alligator-crocodile',
+  ].map((profileId, i) => ({
+    id: i + 1,
+    name: profileId,
+    profileId,
+    hp: 3,
+    maxHp: 5,
+    armor: 0,
+    morale: 8,
+    attacks: '',
+    conditions: [],
+  }))
+  encounter.tokens = encounter.enemies.map(({ id }) => ({
+    id,
+    enemyId: id,
+    x: id + Number(id > 5),
+    y: 4,
+    name: '',
+    kind: 'enemy',
+    symbol: 'skull',
+    color: 'red',
+    ...(id === 5 && { width: 2, height: 2 }),
+    ...(id === 8 && { x: 2, y: 6, facing: 'east', ...gmParseFootprint('####\n####', 8, 20, 'elongated') }),
+    ...(id === 9 && { x: 7, y: 6, facing: 'east', ...gmParseFootprint('##', 2, 20, 'elongated') }),
+  }))
+  table.heroes = ['barbarian', 'rogue', 'hunter', 'luminary', 'sorcerer'].map((heroClass, index) => {
+    const ancestry = ['elf', 'orc', 'lepus', 'dwarf', 'draken'][index]
+    const item = ['staff', 'longbow', 'dagger', 'battleaxe', 'longsword'][index]
+    const sheet = deriveCharacter({
+      ...initialDecisions,
+      heroClass,
+      ancestry,
+      gender: index % 2 ? 'masculine' : 'feminine',
+      appearance: normalizeAppearance(
+        { ancestry },
+        {
+          outfit: ['robe', 'court', 'mantle', 'vest', 'scarf'][index],
+          fabric: ['plum', 'rose', 'teal', 'sun', 'indigo'][index],
+        }
+      ),
+      purchases: [
+        { id: item, quantity: 1 },
+        { id: 'shield', quantity: 1 },
+      ],
+      weapons: [
+        { item, copy: 1, grip: index < 2 ? '2h' : '1h', hand: 'right' },
+        ...(index === 4 ? [{ item: 'shield', copy: 1, grip: '1h' as const, hand: 'left' as const }] : []),
+      ],
+    })
+    expect(sheet.sprite.right).toBeTruthy()
+    return {
+      id: index + 10,
+      name: ['Ada', 'Sol', 'Pip', 'Rui', 'Kit'][index],
+      ancestry,
+      heroClass,
+      notes: '',
+      archived: false,
+      hp: 6,
+      maxHp: 8,
+      armor: 1,
+      level: 1,
+      speed: 12,
+      saves: { fortitude: 12, reflex: 13, will: 15 },
+      conditions: [],
+      ...gmHeroAppearance(),
+      color: 'blue' as const,
+      combat: gmHeroCombat(sheet),
+    }
+  })
+  encounter.heroIds = table.heroes.map((h) => h.id)
+  for (const hero of table.heroes)
+    encounter.tokens.push({
+      id: hero.id,
+      heroId: hero.id,
+      x: hero.id - 9,
+      y: 3,
+      name: '',
+      kind: 'hero',
+      symbol: hero.symbol,
+      color: hero.color,
+    })
+  return table
+}
+test('pixel art encounter', async ({ page, context }, info) => {
+  await enableGmAccount(context)
+  const table = party()
+  await page.addInitScript(
+    ({ key, content }) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, content)
+    },
+    { key: gmStorageKey, content: gmBackup(table) }
+  )
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(14, { timeout: 15000 })
+  const giant = grid.locator('[data-token="8"] canvas')
+  await expect(giant).toHaveAttribute('width', '96')
+  expect(await raster(giant)).not.toEqual(await raster(grid.locator('[data-token="9"] canvas')))
+  const heroes = grid.locator('[data-kind=hero] canvas')
+  expect(
+    new Set(await heroes.evaluateAll((els: HTMLCanvasElement[]) => els.map((el) => el.toDataURL()))).size
+  ).toBe(5)
+  await grid.screenshot({ path: info.outputPath('grid.png') })
+  await grid.locator('[data-token="10"]').click()
+  const labels = page.locator('.gm-map-label-options:visible').first()
+  await labels.locator('summary').click()
+  await labels.getByLabel('Pixel art').uncheck()
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(0)
+  await page.reload()
+  await expect(grid.locator('[data-token="10"]')).toHaveAttribute('data-x', '1')
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(0)
+})
+
+test('pixel art tracks both hands and restores the original on mobile', async ({ page }, info) => {
+  const choices = {
+    ...buyer,
+    appearance: normalizeAppearance(buyer, { outfit: 'robe', fabric: 'rose' }),
+    purchases: [{ id: 'dagger', quantity: 1 }],
+    tracking: { hp: 3 },
+  }
+  await page.addInitScript((state) => {
+    localStorage.setItem('vagabond-color-mode', 'dark')
+    localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: state }))
+  }, choices)
+  await page.setViewportSize({ width: 390, height: 850 })
+  await page.goto('/#ficha')
+  const sprite = page.locator('.character-name-line canvas')
+  const original = await raster(sprite)
+  const inventory = page.locator('#equipamento-jogo')
+  await inventory.locator('summary').first().click()
+  const left = inventory.getByRole('checkbox', { name: 'Equipar · Adaga · Mão esquerda' })
+  const right = inventory.getByRole('checkbox', { name: 'Equipar · Adaga · Mão direita' })
+  await left.check()
+  const equipped = await raster(sprite)
+  expect(equipped).not.toBe(original)
+  await right.check()
+  expect(await raster(sprite)).not.toBe(equipped)
+  await page.locator('.character-heading-play').screenshot({ path: info.outputPath('mobile-gear.png') })
+  await right.uncheck()
+  expect(await raster(sprite)).toBe(original)
+})
+
+test('legacy import through customization, export and GM snapshot', async ({ page, context }, info) => {
+  await enableGmAccount(context)
+  await page.goto('/#ficha')
+  await openSheetFiles(page)
+  await page.getByRole('button', { name: 'Importar ficha', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Importar Ficha' })
+  await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles('docs/example-hazel.json')
+  await dialog.getByRole('button', { name: 'Confirmar importação' }).click()
+  const play = page.locator('.character-name-line canvas')
+  const original = await raster(play)
+  const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices)
+  expect((await draft()).appearance).toBeUndefined()
+  await page.locator('.sheet-mode').getByText('Editar').click()
+  const editor = page.locator('.look-editor')
+  await editor.locator('summary').click()
+  await editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade').click()
+  await editor.getByTitle('Túnica').click()
+  for (const name of ['Tranças', 'Cheia', 'Jade', 'Túnica'])
+    await expect(editor.getByTitle(name, { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  const saved = await raster(editor.locator('summary canvas'))
+  expect(saved).not.toEqual(original)
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await editor.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await editor.screenshot({ path: info.outputPath('editor.png') })
+  await page.setViewportSize({ width: 390, height: 850 })
+  await editor.screenshot({ path: info.outputPath('mobile.png') })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await page.locator('.sheet-mode').getByText(/Jogar/i).click()
+  const save = page.getByRole('dialog', { name: /Salvar alterações/i })
+  await save.getByRole('button', { name: /Salvar/ }).click()
+  await expect(play).toBeVisible()
+  await page.reload()
+  expect(await raster(play)).toBe(saved)
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await page.locator('.character-heading-play').screenshot({ path: info.outputPath('play.png') })
+  const file = await downloadCharacter(page)
+  const imported = readCharacterBackup(await readFile(await file.path(), 'utf8'))
+  if (!('backup' in imported)) throw Error(JSON.stringify(imported))
+  const table = party()
+  table.heroes[0].combat = gmHeroCombat(imported.backup.character)
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: gmStorageKey,
+    value: gmBackup(table),
+  })
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await page.goto('/#gm')
+  expect(await raster(page.locator('.gm-marker[data-token="10"] canvas'))).toBe(saved)
+})
+
+test('pixel art editor applies base compatibility and keeps compatible fields', async ({ page }, info) => {
+  await page.goto('/#ficha')
+  await chooseCatalog(page, 'ancestry', 'human')
+  const editor = page.locator('.look-editor')
+  await editor.locator('summary').click()
+  const beard = editor.getByRole('group', { name: 'Barba', exact: true })
+  await beard.getByTitle('Cheia').click()
+  await editor.getByTitle('Casaco').click()
+  await editor.getByTitle('Curto').click()
+  await page.locator('.gender-choice').getByText('Feminino').click()
+  await expect(beard).toHaveCount(0)
+  await chooseCatalog(page, 'ancestry', 'elf')
+  await expect(beard).toHaveCount(0)
+  for (const name of ['Casaco', 'Curto'])
+    await expect(editor.getByTitle(name)).toHaveAttribute('aria-pressed', 'true')
+  await page.setViewportSize({ width: 390, height: 850 })
+  await editor.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await page.screenshot({ path: info.outputPath('elf-mobile.png') })
+  await page.locator('.gender-choice').getByText('Masculino').click()
+  await chooseCatalog(page, 'ancestry', 'human')
+  await expect(beard.getByTitle('Sem barba')).toHaveAttribute('aria-pressed', 'true')
+  await chooseCatalog(page, 'ancestry', 'golem')
+  await expect(beard).toHaveCount(0)
+  await expect(editor.getByRole('group', { name: /cabelo/i })).toHaveCount(0)
+  await editor.getByText('Sortear').click()
+  await expect(editor.getByRole('group', { name: 'Material' })).toBeVisible()
+  await expect(editor.getByRole('group', { name: /cabelo/i })).toHaveCount(0)
+})

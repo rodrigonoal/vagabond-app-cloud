@@ -1,0 +1,137 @@
+import { expect, test } from 'vitest'
+import { ancestries } from '@vagabond/rulebook/people'
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { catalog, normalizeAppearance, originId, randomAppearance } from '@vagabond/domain/appearance'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { rulesetVersion, schemaVersion, validateBackupChoices } from '@vagabond/domain/backup'
+import { restoreCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
+import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
+import { initialGmTable } from '@vagabond/domain/gm-table'
+import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
+import { validatedHero } from '../packages/server/src/heroes'
+import { figures, fallback } from '../apps/web/src/art/creature-catalog'
+import { buyer } from './fixtures/purchases'
+import { advancedPlayClass } from './fixtures/class-play'
+
+test('all identities have compatible defaults, including legacy and changed identities', () => {
+  for (const { id: ancestry } of ancestries) {
+    expect(originId(ancestry)).toBe(ancestry)
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const identity = { ancestry, gender }
+      const { options, defaults } = catalog(identity)
+      for (const [field, values] of Object.entries(options))
+        expect(values, ancestry + ' ' + field).toContain(defaults[field as keyof typeof defaults])
+      expect(normalizeAppearance(identity)).toEqual(defaults)
+    }
+  }
+  expect(originId('')).toBe('human')
+  expect(validateBackupChoices(buyer)).not.toHaveProperty('appearance')
+  const appearance = { hair: 'braids', skin: 'retired', beard: 'trim', fabric: 'rose', outfit: 'robe', eyes: 123 }
+  const parsed = validateBackupChoices({ ...buyer, ancestry: 'golem', appearance })
+  expect(parsed?.appearance).toEqual({ ...catalog({ ancestry: 'golem' }).defaults, fabric: 'rose', outfit: 'robe' })
+  expect(validateBackupChoices({ ...buyer, appearance, unknown: 1 })).toBeUndefined()
+})
+
+test('inventory and class leave appearance alone, while equipment follows valid hand assignments', () => {
+  const appearance = normalizeAppearance(buyer, { outfit: 'court', hair: 'braids' })
+  const state = {
+    ...buyer,
+    appearance,
+    purchases: ['longsword', 'shield', 'longbow', 'medium-armor'].map((id) => ({ id, quantity: 1 })),
+  }
+  const original = deriveCharacter(state).sprite
+  expect(original).toEqual(deriveCharacter({ ...state, heroClass: 'wizard', purchases: [] }).sprite)
+  const armed = deriveCharacter({
+    ...state,
+    armor: 'medium-armor',
+    weapons: [
+      { item: 'shield', copy: 1, grip: '1h', hand: 'right' },
+      { item: 'longsword', copy: 1, grip: '1h', hand: 'left' },
+    ],
+  })
+  expect(armed.sprite).toMatchObject({ left: 'sword', right: 'shield', armor: 'medium', appearance })
+  expect(deriveCharacter({ ...state, weapons: [{ item: 'longbow', copy: 1, grip: '2h' }] }).sprite).toMatchObject({
+    left: undefined,
+    right: 'bow',
+    both: true,
+    appearance,
+  })
+  expect(deriveCharacter(state).sprite).toEqual(original)
+})
+
+test('validated cloud saves and shared campaign snapshots retain cosmetic data', () => {
+  const choices = advancedPlayClass('wizard', 5)
+  const appearance = normalizeAppearance(choices, { dye: 'jade', outfit: 'vest' })
+  const saved = validatedHero({ rulesetVersion, schemaVersion, estado: { ...choices, name: 'Rui', appearance } })
+  const sheet = deriveCharacter(saved.estado)
+  const table = initialGmTable()
+  const [hero] = gmRepresentativeHeroes()
+  table.heroes = [{ ...hero, combat: gmSharedSheetContext(sheet, saved.estado.tracking).combat }]
+  const restored = restoreCloudDesk(JSON.parse(JSON.stringify(splitCloudDesk(table))))
+  expect(restored?.heroes[0].combat?.sprite).toMatchObject({ appearance, ancestry: choices.ancestry })
+})
+
+test('bestiary audit keeps beasts out of humanoid sprite groups', () => {
+  for (const { id, type } of gmReferenceProfileById.values()) {
+    const figure = figures.get(id) ?? fallback
+    expect(figure, id).not.toBe(fallback)
+    if (type.includes('Beast')) {
+      expect(figure, id).toHaveProperty('mask')
+    }
+    if (id.startsWith('alligator-crocodile')) expect(figure).toMatchObject({ mask: 'crocodile' })
+  }
+  expect([...figures.keys()].filter((id) => !gmReferenceProfileById.has(id))).toEqual([])
+})
+
+test('cosmetic changes keep compatible choices and reject incompatible legacy combinations', () => {
+  const look = normalizeAppearance(
+    { ancestry: 'human' },
+    { beard: 'trim', hair: 'tied', fabric: 'rose', outfit: 'tunic' }
+  )
+  for (const { id: ancestry } of ancestries) {
+    const identity = { ancestry, gender: 'feminine' as const }
+    expect(catalog(identity).options.beard).toEqual(['none'])
+    const changed = normalizeAppearance(identity, look)
+    expect(changed).toMatchObject({ beard: 'none', fabric: 'rose' })
+    const { options } = catalog(identity)
+    for (const key of ['hair', 'outfit'] as const) {
+      expect(options[key]).toContain(changed[key])
+      for (const value of options[key]) {
+        expect(normalizeAppearance(identity, { ...look, [key]: value })[key]).toBe(value)
+      }
+    }
+    expect(validateBackupChoices({ ...buyer, ...identity, appearance: look })?.appearance).toEqual(changed)
+  }
+  expect(normalizeAppearance({ ancestry: 'human' }, { outfit: 'tunic', hair: 'crest' })).toMatchObject({
+    outfit: 'vest',
+    hair: 'buzz',
+  })
+  expect(normalizeAppearance({ ancestry: 'goblin' }, { outfit: 'court' }).outfit).toBe('mantle')
+  expect(normalizeAppearance({ ancestry: 'elf' }, look).beard).toBe('none')
+  expect(normalizeAppearance({ ancestry: 'flame-kindled' }, { dye: 'ice' }).dye).toBe('copper')
+})
+
+test('1024 seeds per base are reproducible, coordinated and valid before normalization', () => {
+  for (const { id: ancestry } of ancestries)
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const p = { ancestry, gender }
+      const { options } = catalog(p)
+      const keys = Object.keys(options) as (keyof typeof options)[]
+      const seen = new Set<string>()
+      for (let seed = 0; seed < 1024; seed++) {
+        const a = randomAppearance(p, seed)
+        const wrong = keys.find((key) => !(options[key] as readonly string[]).includes(a[key]))
+        if (
+          wrong ||
+          a.fabric === a.skin ||
+          a.eyes === a.skin ||
+          (options.dye.length > 1 && (a.dye === a.skin || a.dye === a.fabric))
+        )
+          throw Error(JSON.stringify({ p, seed, a, wrong }))
+        seen.add(JSON.stringify(a))
+      }
+      const mage = { ...p, heroClass: 'wizard' }
+      expect(randomAppearance(mage, 17)).toEqual(randomAppearance(p, 17))
+      expect(seen.size, ancestry + ' ' + gender).toBeGreaterThan(600)
+    }
+}, 20000)

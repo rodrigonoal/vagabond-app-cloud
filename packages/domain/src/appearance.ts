@@ -1,0 +1,465 @@
+import { ancestries } from '@vagabond/rulebook/people'
+import { characterName } from '@vagabond/rulebook/character-names'
+import type { CharacterGender } from './choices'
+
+// Shadow, midtone, highlight. Shared identifiers preserve compatible colors.
+export const palette = {
+  honey: ['#ab5847', '#e8a36e', '#ffd599'],
+  sand: ['#d5806a', '#ffd0a1', '#fff1cb'],
+  bronze: ['#843e40', '#ca7750', '#ffa66d'],
+  umber: ['#592e38', '#995241', '#e29059'],
+  ebony: ['#422638', '#69403c', '#b36c4b'],
+  moss: ['#355944', '#79a756', '#c2d979'],
+  jade: ['#26524e', '#48a08b', '#8ad2a6'],
+  azure: ['#334287', '#5b99e5', '#97f4fc'],
+  ice: ['#5282b9', '#9edff8', '#f3ffff'],
+  pearl: ['#9689aa', '#ddd9eb', '#fffbe7'],
+  plum: ['#583968', '#a46ac0', '#f0b4fb'],
+  rose: ['#812f4a', '#c6455e', '#fda07c'],
+  copper: ['#692d38', '#bf5134', '#ff934b'],
+  coal: ['#2b2236', '#44344c', '#80617a'],
+  stone: ['#45506a', '#828c9d', '#ccdcd5'],
+  sun: ['#a75936', '#e9a64a', '#ffe598'],
+  teal: ['#243954', '#287b80', '#6bc6ae'],
+  indigo: ['#342b67', '#6253ad', '#b098ef'],
+  lime: ['#548039', '#a2cc49', '#f1f89c'],
+}
+export type Color = keyof typeof palette
+export const hairStyles = ['crop', 'sweep', 'curls', 'braids', 'crest', 'tied', 'buzz', 'bare'] as const
+export const outfits = ['scarf', 'robe', 'court', 'vest', 'mantle', 'coat', 'tunic', 'hide'] as const
+export const beards = ['none', 'stubble', 'trim', 'full', 'moustache'] as const
+export const marks = ['plain', 'paint', 'scar', 'freckles', 'jewel', 'rings', 'spots', 'sparks'] as const
+export type Appearance = {
+  skin: Color
+  dye: Color
+  eyes: Color
+  fabric: Color
+  hair:
+    | (typeof hairStyles)[number]
+    | 'hood'
+    | 'horns'
+    | 'frill'
+    | 'fins'
+    | 'spines'
+    | 'tuft'
+    | 'fold'
+    | 'tips'
+    | 'sides'
+    | 'visor'
+    | 'mask'
+    | 'rune'
+    | 'crown'
+    | 'wave'
+    | 'drop'
+    | 'foam'
+    | 'swirl'
+  outfit: (typeof outfits)[number]
+  beard: (typeof beards)[number]
+  detail: (typeof marks)[number]
+}
+type Base = {
+  skins: Color[]
+  hair: Appearance['hair']
+  fabric: Color
+  dye: Color
+  beard: Appearance['beard']
+}
+const natural: Color[] = ['honey', 'sand', 'bronze', 'umber', 'ebony']
+function base(
+  skins: Color[],
+  hair: Appearance['hair'] = 'crop',
+  fabric: Color = 'teal',
+  dye: Color = 'copper',
+  beard: Appearance['beard'] = 'none'
+): Base {
+  return { skins, hair, fabric, dye, beard }
+}
+const fur: Color[] = ['pearl', 'honey', 'umber', 'coal', 'stone', 'copper']
+const bases = {
+  human: base(natural, 'crop', 'teal', 'umber'),
+  dwarf: base(natural, 'braids', 'indigo', 'copper', 'full'),
+  elf: base(['sand', ...natural, 'plum', 'stone'], 'sweep', 'moss', 'pearl'),
+  halfling: base(natural, 'curls', 'copper', 'umber'),
+  goblin: base(['moss', 'jade', 'sun', 'stone', 'azure'], 'hood', 'plum', 'coal'),
+  orc: base(['jade', 'moss', 'stone', 'rose', 'umber'], 'crest', 'copper', 'coal'),
+  golem: base(['stone', 'bronze', 'ice', 'sun', 'umber'], 'visor', 'indigo'),
+  draken: base([...natural, 'copper', 'jade', 'pearl'], 'sweep', 'teal', 'coal'),
+  kobold: base(['bronze', 'moss', 'rose', 'azure', 'sun'], 'horns', 'indigo'),
+  centaur: base(natural, 'sweep', 'teal', 'umber'),
+  grimalkin: base(['honey', ...fur], 'tuft', 'indigo'),
+  lepus: base(fur, 'tuft', 'rose'),
+  harpy: base(natural, 'sweep', 'azure', 'plum'),
+  changeling: base(['pearl', 'stone', 'plum', ...natural], 'sweep', 'indigo', 'indigo'),
+  fiend: base(['rose', 'plum', 'azure', 'coal', ...natural], 'braids', 'indigo', 'coal'),
+  'flame-kindled': base([...natural, 'copper', 'rose'], 'crest', 'coal', 'copper'),
+  'water-kindled': base(['azure', 'jade', 'ice'], 'wave', 'indigo', 'ice'),
+  'air-kindled': base(['bronze', ...natural, 'pearl'], 'curls', 'azure', 'pearl'),
+  'frost-kindled': base(['sand', ...natural, 'ice', 'pearl'], 'crest', 'indigo', 'ice'),
+  'spark-kindled': base(['bronze', ...natural], 'crop', 'indigo', 'coal'),
+  'acid-kindled': base(['lime', 'moss', 'jade', 'teal'], 'drop', 'coal', 'jade'),
+}
+export type Origin = keyof typeof bases
+export function originId(id: string): Origin {
+  return Object.hasOwn(bases, id) ? (id as Origin) : 'human'
+}
+export function legacyIdentity(label: string) {
+  const match = ancestries.find((a) =>
+    [a.id, a.name, a.original, characterName(a, 'feminine')].some(
+      (s) => s.toLowerCase() === label.trim().toLowerCase()
+    )
+  )
+  return {
+    ancestry: match?.id ?? 'human',
+    gender:
+      match && match.name !== label && characterName(match, 'feminine') === label
+        ? ('feminine' as const)
+        : ('masculine' as const),
+  }
+}
+export type Identity = { ancestry: string; gender?: CharacterGender; appearance?: Appearance }
+// The rulebook describes bodies, not grooming customs. Limit facial hair to
+// bases with a visible human-like chin. Keep tusks, fangs and muzzles readable.
+const chin: Origin[] = ['human', 'dwarf', 'halfling', 'centaur', 'fiend', 'changeling', 'harpy']
+const alternateHair: Partial<Record<Origin, Appearance['hair']>> = {
+  human: 'crop',
+  dwarf: 'sweep',
+  elf: 'braids',
+  halfling: 'sweep',
+  fiend: 'curls',
+  centaur: 'braids',
+  goblin: 'tied',
+  orc: 'braids',
+  lepus: 'fold',
+  grimalkin: 'sweep',
+  draken: 'braids',
+  kobold: 'frill',
+  changeling: 'curls',
+  harpy: 'braids',
+  'flame-kindled': 'sweep',
+  'air-kindled': 'sweep',
+  'frost-kindled': 'sweep',
+  'spark-kindled': 'braids',
+}
+const alternateDetail: Partial<Record<Origin, Appearance['detail']>> = {
+  'water-kindled': 'spots',
+  'acid-kindled': 'sparks',
+  golem: 'jewel',
+  draken: 'rings',
+  lepus: 'rings',
+}
+// Ordered to match each illustrator's head and costume sheets. Slot order
+// is internal to the artwork. Saves always use stable cosmetic identifiers.
+type Collection = {
+  hair: [Appearance['hair'][], Appearance['hair'][]]
+  clothes: Appearance['outfit'][]
+  dye: Color[]
+  marks: Appearance['detail'][]
+}
+export const collections: Record<Origin, Collection> = {
+  elf: {
+    hair: [
+      ['sweep', 'crop', 'braids', 'tied'],
+      ['sweep', 'crop', 'braids', 'tied'],
+    ],
+    clothes: ['mantle', 'vest', 'robe', 'coat'],
+    dye: ['sun', 'pearl', 'jade', 'coal', 'umber', 'copper'],
+    marks: ['plain', 'jewel', 'rings', 'paint'],
+  },
+  dwarf: {
+    hair: [
+      ['braids', 'bare', 'crop', 'tied'],
+      ['sweep', 'braids', 'curls', 'tied'],
+    ],
+    clothes: ['scarf', 'robe', 'vest', 'mantle'],
+    dye: ['copper', 'umber', 'coal', 'pearl', 'sun', 'jade'],
+    marks: ['plain', 'freckles', 'scar', 'rings'],
+  },
+  goblin: {
+    hair: [
+      ['hood', 'crest', 'bare', 'crop'],
+      ['hood', 'crest', 'crop', 'tied'],
+    ],
+    clothes: ['scarf', 'mantle', 'vest', 'hide'],
+    dye: ['coal', 'umber', 'copper', 'sun', 'pearl'],
+    marks: ['plain', 'scar', 'rings', 'paint'],
+  },
+  halfling: {
+    hair: [
+      ['crop', 'buzz', 'tied', 'curls'],
+      ['sweep', 'curls', 'crop', 'braids'],
+    ],
+    clothes: ['scarf', 'vest', 'court', 'mantle'],
+    dye: ['umber', 'coal', 'copper', 'sun', 'pearl'],
+    marks: ['plain', 'freckles', 'paint', 'jewel'],
+  },
+  orc: {
+    hair: [
+      ['crest', 'buzz', 'crop', 'bare'],
+      ['braids', 'crest', 'crop', 'tied'],
+    ],
+    clothes: ['hide', 'vest', 'coat', 'scarf'],
+    dye: ['coal', 'umber', 'copper', 'pearl', 'sun'],
+    marks: ['plain', 'scar', 'paint', 'rings'],
+  },
+  fiend: {
+    hair: [
+      ['braids', 'sweep', 'crest', 'crop'],
+      ['curls', 'crop', 'braids', 'tied'],
+    ],
+    clothes: ['court', 'vest', 'coat', 'mantle'],
+    dye: ['coal', 'plum', 'umber', 'pearl', 'copper'],
+    marks: ['plain', 'paint', 'rings', 'scar'],
+  },
+  draken: {
+    hair: [
+      ['sweep', 'tied', 'crest', 'crop'],
+      ['braids', 'sweep', 'tied', 'crop'],
+    ],
+    clothes: ['vest', 'coat', 'hide', 'court'],
+    dye: ['coal', 'umber', 'copper', 'sun', 'pearl', 'jade'],
+    marks: ['plain', 'paint', 'rings', 'scar'],
+  },
+  kobold: {
+    hair: [
+      ['horns', 'frill', 'fins', 'spines'],
+      ['horns', 'frill', 'fins', 'spines'],
+    ],
+    clothes: ['tunic', 'scarf', 'vest', 'hide'],
+    dye: ['copper'],
+    marks: ['plain', 'rings', 'spots', 'scar'],
+  },
+  grimalkin: {
+    hair: [
+      ['tuft', 'sweep', 'tips', 'sides'],
+      ['sweep', 'crop', 'tuft', 'curls'],
+    ],
+    clothes: ['scarf', 'mantle', 'vest', 'court'],
+    dye: ['pearl'],
+    marks: ['plain', 'rings', 'spots', 'jewel'],
+  },
+  lepus: {
+    hair: [
+      ['tuft', 'fold', 'tips', 'sides'],
+      ['tuft', 'fold', 'tips', 'sides'],
+    ],
+    clothes: ['scarf', 'vest', 'coat', 'mantle'],
+    dye: ['pearl'],
+    marks: ['plain', 'rings', 'spots', 'paint'],
+  },
+  centaur: {
+    hair: [
+      ['sweep', 'tied', 'braids', 'crop'],
+      ['sweep', 'tied', 'braids', 'crop'],
+    ],
+    clothes: ['vest', 'coat', 'robe', 'mantle'],
+    dye: ['umber', 'coal', 'copper', 'sun', 'pearl'],
+    marks: ['plain', 'spots', 'freckles', 'paint'],
+  },
+  harpy: {
+    hair: [
+      ['sweep', 'tuft', 'crest', 'crown'],
+      ['sweep', 'crest', 'braids', 'crown'],
+    ],
+    clothes: ['scarf', 'mantle', 'vest', 'robe'],
+    dye: ['plum', 'pearl', 'coal', 'copper', 'sun'],
+    marks: ['plain', 'paint', 'jewel', 'freckles'],
+  },
+  changeling: {
+    hair: [
+      ['sweep', 'curls', 'crop', 'tied'],
+      ['sweep', 'curls', 'crop', 'tied'],
+    ],
+    clothes: ['court', 'mantle', 'robe', 'coat'],
+    dye: ['pearl', 'coal', 'indigo', 'jade', 'rose'],
+    marks: ['plain', 'sparks', 'jewel', 'paint'],
+  },
+  golem: {
+    hair: [
+      ['visor', 'mask', 'rune', 'crown'],
+      ['visor', 'mask', 'rune', 'crown'],
+    ],
+    clothes: ['scarf', 'robe', 'vest', 'mantle'],
+    dye: ['copper'],
+    marks: ['plain', 'paint', 'jewel', 'sparks'],
+  },
+  'flame-kindled': {
+    hair: [
+      ['crest', 'sweep', 'crop', 'tied'],
+      ['crest', 'sweep', 'crop', 'tied'],
+    ],
+    clothes: ['scarf', 'court', 'vest', 'robe'],
+    dye: ['copper', 'sun', 'rose', 'azure', 'plum'],
+    marks: ['plain', 'sparks', 'paint', 'jewel'],
+  },
+  'water-kindled': {
+    hair: [
+      ['wave', 'drop', 'foam', 'swirl'],
+      ['wave', 'drop', 'foam', 'swirl'],
+    ],
+    clothes: ['scarf', 'robe', 'court', 'vest'],
+    dye: ['ice'],
+    marks: ['plain', 'spots', 'sparks', 'jewel'],
+  },
+  'acid-kindled': {
+    hair: [
+      ['drop', 'swirl', 'crown', 'foam'],
+      ['drop', 'swirl', 'crown', 'foam'],
+    ],
+    clothes: ['robe', 'vest', 'tunic', 'scarf'],
+    dye: ['jade'],
+    marks: ['plain', 'spots', 'sparks', 'jewel'],
+  },
+  'air-kindled': {
+    hair: [
+      ['curls', 'sweep', 'crest', 'tied'],
+      ['curls', 'sweep', 'crest', 'tied'],
+    ],
+    clothes: ['robe', 'scarf', 'vest', 'mantle'],
+    dye: ['pearl', 'stone', 'ice', 'azure'],
+    marks: ['plain', 'sparks', 'jewel', 'freckles'],
+  },
+  'frost-kindled': {
+    hair: [
+      ['sweep', 'crest', 'sides', 'crop'],
+      ['braids', 'tied', 'sweep', 'tips'],
+    ],
+    clothes: ['coat', 'robe', 'mantle', 'hide'],
+    dye: ['ice', 'pearl', 'azure', 'indigo'],
+    marks: ['plain', 'jewel', 'freckles', 'paint'],
+  },
+  'spark-kindled': {
+    hair: [
+      ['crop', 'crest', 'tied', 'braids'],
+      ['crop', 'crest', 'tied', 'braids'],
+    ],
+    clothes: ['robe', 'vest', 'scarf', 'coat'],
+    dye: ['coal', 'sun', 'indigo', 'pearl', 'plum'],
+    marks: ['plain', 'sparks', 'paint', 'jewel'],
+  },
+  human: {
+    hair: [
+      ['crop', 'curls', 'buzz', 'bare'],
+      ['crop', 'curls', 'braids', 'tied'],
+    ],
+    clothes: ['scarf', 'vest', 'court', 'coat'],
+    dye: ['umber', 'copper', 'sun', 'coal', 'pearl', 'jade'],
+    marks: ['plain', 'freckles', 'scar', 'paint', 'jewel'],
+  },
+}
+
+export function catalog({ ancestry, gender }: Identity) {
+  const id = originId(ancestry)
+  const body = bases[id]
+  const feminine = gender === 'feminine'
+  const scaled = id === 'kobold'
+  const collection = collections[id]
+  const hair = collection.hair[Number(feminine)]
+  const beard = !feminine && chin.includes(id) ? beards : (['none'] as const)
+  const options = {
+    skin: [...new Set(body.skins)],
+    hair,
+    dye: collection.dye,
+    eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice'],
+    beard,
+    detail: collection.marks,
+    outfit: collection.clothes,
+    fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum'],
+  } as const
+  const defaults: Appearance = {
+    skin: body.skins[0],
+    hair: feminine ? alternateHair[id] ?? body.hair : body.hair,
+    dye: body.dye,
+    eyes: scaled || id === 'acid-kindled' || id === 'golem' || id === 'goblin' ? 'sun' : 'teal',
+    beard: feminine ? 'none' : body.beard,
+    detail: feminine ? alternateDetail[id] ?? 'plain' : 'plain',
+    outfit:
+      id === 'elf' || id === 'draken' || id === 'centaur'
+        ? 'vest'
+        : id.endsWith('-kindled')
+        ? 'robe'
+        : id === 'fiend' || id === 'changeling'
+        ? 'court'
+        : 'scarf',
+    fabric: body.fabric,
+  }
+  if (id === 'elf' || !collection.clothes.includes(defaults.outfit)) defaults.outfit = collection.clothes[0]
+  if (!hair.includes(defaults.hair)) defaults.hair = hair[0]
+  if (!options.dye.includes(defaults.dye)) defaults.dye = options.dye[0]
+  if (!collection.marks.includes(defaults.detail)) defaults.detail = 'plain'
+  return { id, body, feminine, options, defaults }
+}
+export function normalizeAppearance(identity: Identity, raw: unknown = identity.appearance): Appearance {
+  const { defaults, options } = catalog(identity)
+  if (raw && typeof raw === 'object') {
+    for (const key of Object.keys(options) as (keyof Appearance)[]) {
+      let value = (raw as Record<string, unknown>)[key]
+      if (typeof value === 'string' && !(options[key] as readonly string[]).includes(value)) {
+        const aliases: Partial<Record<keyof Appearance, Record<string, string[]>>> = {
+          outfit: {
+            robe: ['court', 'coat'],
+            court: ['robe', 'coat', 'mantle'],
+            tunic: ['vest', 'scarf'],
+            mantle: ['coat', 'scarf'],
+            hide: ['vest', 'coat'],
+            scarf: ['coat', 'mantle'],
+            coat: ['mantle', 'robe'],
+            vest: ['tunic', 'hide'],
+          },
+          hair: {
+            crest: ['buzz', 'crop'],
+            bare: ['buzz', 'crop'],
+            buzz: ['crop'],
+            sweep: ['tied', 'braids', 'crop'],
+            braids: ['tied', 'sweep', 'curls'],
+            tied: ['braids', 'sweep', 'crop'],
+          },
+          dye: { plum: ['coal', 'umber'], rose: ['copper'], ice: ['pearl'] },
+        }
+        const alternatives = aliases[key]?.[value]
+        if (Array.isArray(alternatives))
+          value = alternatives.find((v) => (options[key] as readonly string[]).includes(v))
+      }
+      if (typeof value === 'string' && (options[key] as readonly string[]).includes(value))
+        Object.assign(defaults, { [key]: value })
+    }
+  }
+  return defaults
+}
+
+// Each fabric has a small harmonized set of accents. Seed mixing keeps
+// adjacent seeds independent even for the first choice.
+const accents: Partial<Record<Color, Color[]>> = {
+  teal: ['sun', 'copper', 'umber', 'pearl'],
+  indigo: ['ice', 'sun', 'copper', 'rose'],
+  copper: ['coal', 'umber', 'jade', 'sun'],
+  moss: ['umber', 'pearl', 'copper', 'coal'],
+  rose: ['pearl', 'coal', 'plum', 'umber'],
+  azure: ['sun', 'pearl', 'coal', 'ice'],
+  coal: ['rose', 'ice', 'jade', 'copper'],
+  pearl: ['coal', 'plum', 'umber', 'jade'],
+  sun: ['coal', 'umber', 'plum', 'copper'],
+  plum: ['pearl', 'rose', 'coal', 'ice'],
+}
+export function randomAppearance(identity: Identity, seed: number): Appearance {
+  function pick<T>(items: readonly T[]): T {
+    seed = (seed + 0x6d2b79f5) | 0
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x)
+    return items[Math.floor((((x ^ (x >>> 14)) >>> 0) / 4294967296) * items.length)]
+  }
+  const { options: o, defaults, id } = catalog(identity)
+  const skin = pick(o.skin)
+  const fabric = pick(o.fabric.filter((c) => c !== skin))
+  const hair = pick(o.hair)
+  const contrast = o.dye.filter((c) => c !== skin && c !== fabric)
+  const pair = contrast.filter((c) => accents[fabric]?.includes(c))
+  const dye = pick(pair.length ? pair : contrast.length ? contrast : o.dye)
+  const beard = pick(o.beard)
+  const subtle = beard === 'full' || hair === 'braids' || id === 'spark-kindled'
+  const detail = pick(subtle ? o.detail.filter((d) => ['plain', 'jewel', 'rings', 'scar'].includes(d)) : o.detail)
+  const eyes = pick(
+    o.eyes.filter((c) => c !== skin && (c === dye || c === fabric || c === 'sun' || c === 'teal' || c === 'ice'))
+  )
+  const outfit = pick(o.outfit.filter((v) => !(v === 'scarf' && (fabric === 'rose' || beard === 'full'))))
+  return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric }
+}

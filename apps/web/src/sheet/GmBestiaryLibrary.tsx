@@ -1,3 +1,4 @@
+import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { creatureTypeMarker } from './identity-icons'
 import { useMemo, useState } from 'react'
@@ -92,6 +93,7 @@ function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
   const beastDescription = profile.beast?.description[language]
 
   return <article className="reference-entry gm-profile-reader">
+      <Sprite id={profile.id} />
     {!english && name !== profile.original && <p className="quiet" lang="en">{profile.original}</p>}
     {profile.overview && <CreatureOverview description={profile.overview} />}
     {beastDescription && <p><MechanicalText text={beastDescription} /></p>}
@@ -229,7 +231,7 @@ export function GmBestiaryLibrary({ active, entry, close }: { active: boolean; e
         const metadata = <CreatureMeasures hd={profile.hd === null ? undefined : profile.stats.HD?.split(' ')[0] ?? profile.hd}
           hp={profile.hp ?? undefined} variableHp={profile.hp === null}
           extra={profile.threat ? t('NA', 'TL') + ' ' + (english ? profile.threat : profile.threat.replaceAll('.', ',')) : undefined} />
-        return <ReferenceCard key={profile.id} title={displayName(language, profile)} kind="bestiary" markers={markers} metadata={metadata}
+        return <ReferenceCard illustration={<Sprite id={profile.id} />} key={profile.id} title={displayName(language, profile)} kind="bestiary" markers={markers} metadata={metadata}
           preview={`${creatureType(profile.type, english)} · ${beastSize(profile.size, english)}`}
           open={() => openGmLibraryEntry(gmLibraryHref('bestiary', profile.id))} />
       })}
