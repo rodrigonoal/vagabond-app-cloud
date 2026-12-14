@@ -8846,11 +8846,16 @@
       "key": "achaierai",
       "anatomy": "four stilt legs beneath a heavy hooked beak"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      439,
+      459
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "achaierai"
     }
   },
   {
@@ -8879,11 +8884,16 @@
       "key": "agropelter",
       "anatomy": "long-armed ape lifting a log"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      437,
+      481
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "agropelter"
     }
   },
   {
@@ -8912,12 +8922,17 @@
       "key": "almiraj",
       "anatomy": "horned rabbit"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      239,
+      243
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "almiraj"
     }
   },
   {
@@ -8946,12 +8961,17 @@
       "key": "aurumvorax",
       "anatomy": "many-legged predator"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      276,
+      227
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "aurumvorax"
     }
   },
   {
@@ -8980,11 +9000,16 @@
       "key": "blink-dog",
       "anatomy": "hound vanishing into blue light"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      496,
+      293
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "blink-dog"
     }
   },
   {
@@ -9013,11 +9038,16 @@
       "key": "bulette",
       "anatomy": "armored land shark"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      305,
+      249
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "bulette"
     }
   },
   {
@@ -9046,12 +9076,17 @@
       "key": "carbuncle",
       "anatomy": "gem beast"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      288,
+      245
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "carbuncle"
     }
   },
   {
@@ -9080,11 +9115,16 @@
       "key": "catoblepas",
       "anatomy": "heavy head and long neck"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      283,
+      247
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "catoblepas"
     }
   },
   {
@@ -9113,11 +9153,16 @@
       "key": "chimera",
       "anatomy": "lion, goat and dragon heads"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      470,
+      465
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "chimera"
     }
   },
   {
@@ -9146,11 +9191,16 @@
       "key": "griffon",
       "anatomy": "eagle and lion hybrid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      291,
+      245
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "griffon"
     }
   },
   {
@@ -9179,11 +9229,16 @@
       "key": "hippogriff",
       "anatomy": "eagle talons, horse hooves and flowing tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      498,
+      482
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "hippogriff"
     }
   },
   {
@@ -9212,11 +9267,16 @@
       "key": "hodag",
       "anatomy": "horned beast"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      298,
+      219
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "hodag"
     }
   },
   {
@@ -9245,11 +9305,16 @@
       "key": "jarjacha",
       "anatomy": "camelid monster"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      254,
+      256
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "jarjacha"
     }
   },
   {
@@ -9278,11 +9343,16 @@
       "key": "manticore",
       "anatomy": "lion and scorpion hybrid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      278,
+      249
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "manticore"
     }
   },
   {
@@ -9311,11 +9381,16 @@
       "key": "owl-bear",
       "anatomy": "owl and bear hybrid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      281,
+      237
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "owl-bear"
     }
   },
   {
@@ -9344,11 +9419,16 @@
       "key": "peryton",
       "anatomy": "winged stag"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      263,
+      268
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "peryton"
     }
   },
   {
@@ -9377,11 +9457,16 @@
       "key": "questing-beast",
       "anatomy": "spotted hybrid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      269,
+      267
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "questing-beast"
     }
   },
   {
@@ -9410,11 +9495,16 @@
       "key": "sphinx",
       "anatomy": "human-headed winged lion"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      265,
+      234
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "sphinx"
     }
   },
   {
@@ -9443,11 +9533,16 @@
       "key": "sphinx",
       "anatomy": "human-headed winged lion"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      265,
+      234
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "sphinx"
     }
   },
   {
@@ -9476,11 +9571,16 @@
       "key": "unicorn",
       "anatomy": "single-horned horse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      279,
+      234
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "unicorn"
     }
   },
   {
@@ -9509,11 +9609,16 @@
       "key": "warp-beast",
       "anatomy": "tentacled feline"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      294,
+      255
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "warp-beast"
     }
   },
   {
@@ -9523,7 +9628,7 @@
     "family": "Outer (Divine)",
     "batch": "otherworld",
     "description": "An angel flies in a wash of daylight. It carries a sword ablaze, but it can also heal with a touch.",
-    "anatomy": "winged celestial",
+    "anatomy": "golden hooded angel with wings and a flaming sword",
     "tactical": {
       "size": "huge",
       "width": 3,
@@ -9537,10 +9642,10 @@
       "anatomy": "winged celestial"
     },
     "required": {
-      "sheet": "fauna12",
-      "slot": 12,
+      "sheet": "spirits",
+      "slot": 1,
       "key": "angel",
-      "anatomy": "winged celestial"
+      "anatomy": "golden hooded angel with wings and a flaming sword"
     },
     "production": "generated",
     "integration": "pending",
@@ -9629,7 +9734,7 @@
     "family": "Outer (Hellspawn)",
     "batch": "otherworld",
     "description": "A dethbat is a flying head with fangs and wings where its ears would be. Its shriek can leave a listener rigid with fear.",
-    "anatomy": "Correction pending",
+    "anatomy": "disembodied fanged head with bat wings as ears",
     "tactical": {
       "size": "small",
       "width": 1,
@@ -9642,10 +9747,15 @@
       "key": "bat",
       "anatomy": "bat with spread wings"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "spirits",
+      "slot": 3,
+      "key": "dethbat",
+      "anatomy": "disembodied fanged head with bat wings as ears"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.84,
       "y": 0.03
@@ -9658,7 +9768,7 @@
     "family": "Primordial (Djinn)",
     "batch": "otherworld",
     "description": "An efreeti raises walls of flame and brings objects into being out of thin air. It can vanish from sight or close in swinging its fists.",
-    "anatomy": "Correction pending",
+    "anatomy": "fire djinn with smoke tail and brass cuffs",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -9668,10 +9778,15 @@
     "existing": {
       "ancestry": "flame-kindled"
     },
-    "required": "Dedicated silhouette",
-    "production": "pending",
+    "required": {
+      "sheet": "spirits",
+      "slot": 2,
+      "key": "efreeti",
+      "anatomy": "fire djinn with smoke tail and brass cuffs"
+    },
+    "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.965
     }
@@ -9750,7 +9865,7 @@
     "family": "Outer (Hellspawn)",
     "batch": "otherworld",
     "description": "An imp is small and can fly. Its sting can make someone so ill that they pass out.",
-    "anatomy": "Correction pending",
+    "anatomy": "small winged devil with a barbed tail",
     "tactical": {
       "size": "small",
       "width": 1,
@@ -9760,10 +9875,15 @@
     "existing": {
       "ancestry": "fiend"
     },
-    "required": "Dedicated silhouette",
-    "production": "pending",
+    "required": {
+      "sheet": "spirits",
+      "slot": 4,
+      "key": "imp",
+      "anatomy": "small winged devil with a barbed tail"
+    },
+    "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.84,
       "y": 0.03
@@ -9875,7 +9995,7 @@
     "family": "Outer (Hellspawn)",
     "batch": "otherworld",
     "description": "A pit fiend wields a burning mace and uses its tail to pin. It can raise a wall of fire to cut off a path.",
-    "anatomy": "Correction pending",
+    "anatomy": "winged infernal brute with a burning mace and tail",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -9885,10 +10005,15 @@
     "existing": {
       "ancestry": "fiend"
     },
-    "required": "Dedicated silhouette",
-    "production": "pending",
+    "required": {
+      "sheet": "spirits",
+      "slot": 5,
+      "key": "pit-fiend",
+      "anatomy": "winged infernal brute with a burning mace and tail"
+    },
+    "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.965
     }
@@ -9967,7 +10092,7 @@
     "family": "Outer (Hellspawn)",
     "batch": "otherworld",
     "description": "A Zotz demon is shaped like an enormous bat. Its shriek can leave a listener deaf for a while.",
-    "anatomy": "bat demon",
+    "anatomy": "giant hell bat",
     "tactical": {
       "size": "huge",
       "width": 3,
@@ -9981,10 +10106,10 @@
       "anatomy": "bat demon"
     },
     "required": {
-      "sheet": "fauna11",
-      "slot": 15,
+      "sheet": "spirits",
+      "slot": 6,
       "key": "zotz-demon",
-      "anatomy": "bat demon"
+      "anatomy": "giant hell bat"
     },
     "production": "generated",
     "integration": "pending",

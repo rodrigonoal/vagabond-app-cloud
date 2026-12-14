@@ -69,6 +69,7 @@ export function batchOf(p) {
 }
 // The first word is the canonical art key. Suffixes after | are anatomy notes.
 export const replacements = {
+  spirits: ["angel|golden hooded angel with wings and a flaming sword","efreeti|fire djinn with smoke tail and brass cuffs","dethbat|disembodied fanged head with bat wings as ears","imp|small winged devil with a barbed tail","pit-fiend|winged infernal brute with a burning mace and tail","zotz-demon|giant hell bat"],
   hybrids: ["achaierai|four stilt legs beneath a heavy hooked beak","agropelter|long-armed ape lifting a log","hippogriff|eagle talons, horse hooves and flowing tail","blink-dog|hound vanishing into blue light","chimera|lion, goat and dragon heads","ogler|imperious floating monster with many eyes"],
   constructs: ["golem-bone|four skeletal arms holding curved blades","golem-flesh|patchwork stitched giant","joust-guardian|brass mechanical knight with lance and cannon","stone-colossus|massive rune carved stone titan","ripworm|jointed mechanical worm with a saw mouth","invisible-stalker|wind outlined humanoid with swirling fists"],
   depths: ["ankheg|six legs, heavy plated shell and oversized mandibles","grasping-goo|slime with a large grasping pseudopod","ooze-quicksilver|liquid silver with a glossy tendril","viskyd|unstable globules of infernal gel","darkmantle|squid-like ceiling ambusher","rumptifusel|living fold of fur with grasping edges"],
