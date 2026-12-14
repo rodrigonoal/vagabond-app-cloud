@@ -308,7 +308,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if(id==='kobold'&&i>pose.far.x&&value>=55&&value<=57)return false
     const held=(hand:Hand)=>{
       const outer=(i-hand.x)*(hand===pose.near?-1:1)
-      const edge=tail||bird||horse?7:96
+      const edge=id==='grimalkin' ? 96 : tail||bird||horse?7:96
       return outer>=-8*pose.reach && outer<=edge && j>=hand.y-8*pose.reach && j<hand.y+8*pose.reach
     }
     return (!!(p.both||p.right)&&held(pose.near)) || (!!(p.both||p.left)&&held(pose.far))

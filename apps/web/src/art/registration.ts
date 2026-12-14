@@ -134,6 +134,16 @@ export const faces:Partial<Record<Origin,Eight<Face>>>={
     [13, 17, 55, 60, 19, 45, 31, 53, 49, 44, 45, 58, 37],
     [13, 17, 55, 60, 19, 46, 31, 54, 51, 46, 45, 58, 37],
   ],
+  'grimalkin': [
+    [23, 18, 61, 57, 30, 49, 36, 52, 53, 45, 46, 55, 34],
+    [24, 19, 61, 57, 32, 49, 37, 52, 54, 45, 46, 55, 34],
+    [23, 18, 61, 57, 31, 48, 36, 51, 53, 43, 46, 55, 34],
+    [23, 18, 61, 57, 31, 48, 36, 51, 52, 44, 46, 55, 34],
+    [24, 19, 60, 56, 31, 47, 36, 51, 52, 44, 46, 54, 34],
+    [24, 19, 60, 56, 31, 47, 36, 51, 52, 44, 46, 54, 34],
+    [24, 19, 60, 56, 31, 47, 36, 51, 52, 44, 46, 54, 34],
+    [24, 19, 60, 56, 31, 47, 36, 51, 52, 44, 46, 54, 34],
+  ],
 }
 export const coats:Partial<Record<Origin,Eight<Torso>>>={
   'dwarf': [
@@ -256,6 +266,16 @@ export const coats:Partial<Record<Origin,Eight<Torso>>>={
     [44, 58, 27, 69, 65, 70, 64],
     [44, 58, 27, 70, 65, 70, 64],
   ],
+  'grimalkin': [
+    [46, 55, 25, 76, 74, 77, 63],
+    [46, 55, 25, 76, 73, 77, 63],
+    [47, 55, 25, 76, 74, 77, 63],
+    [46, 55, 25, 76, 72, 77, 63],
+    [45, 54, 24, 70, 68, 70, 61],
+    [45, 54, 24, 70, 68, 70, 61],
+    [45, 54, 23, 70, 68, 70, 61],
+    [45, 54, 23, 70, 67, 70, 61],
+  ],
 }
 // Landmarks as percentages of the individual armor plate, before fitting.
 // The cropped mounted and winged poses retain the lower body of the outfit.
@@ -281,7 +301,7 @@ export function registration(id:Origin,head:number,slot:number,suit:number){
  i%2===0&&i!==6?cx+(n/100-.5)*width:foot-h+Number(bird)*5+n/100*height))
  const [left,crown,right,chin,nx,ny,mx,my,cheekX,cheekY,ax,ay,jaw]=face
  const dx=x-ax,dy=y-ay
- const [hx,bottom,w,H,ex,ey,sideX,sideY]=heads[id][head]
+ const [hx,bottom,w,H,ex,ey,,,sideX,sideY]=heads[id][head]
  const reach=Math.min(1.05,Math.max(.78,(r-l)/47))
  const shoulder=(hand:number)=>Math.round(x+(hand-x)*.70)
  return {
