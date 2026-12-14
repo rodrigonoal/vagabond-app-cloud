@@ -47,6 +47,22 @@ describe('habilidades de herói da Liga Ruinosa', () => {
     expect(resolved.exploration?.rooms[0].tokens.find(({ id }) => id === 2)?.door).toBe('locked')
   })
 
+  it('lets a nearby ally set up Sneak Attack and adds two damage once, until the ally moves away', () => {
+    const [pugilist, rogue] = leagueReferenceParty()
+    const { encounter } = fixture(rogue)
+    encounter.heroIds.push(2)
+    encounter.tokens.push({ ...encounter.tokens[0], heroId: 2, id: 3, x: 2, y: 2 })
+    const heroes = [{ id: 1, choices: rogue }, { id: 2, choices: pugilist }]
+    const dagger = { weapon: 'dagger-1', skill: 'finesse', target: 8, source: 'pierce' } as const
+    const { ready, applied } = rollAttack(beginLeagueBattle(encounter, heroes, 15500)!, dagger)
+    expect(applied.lastAttack).toMatchObject({ flanked: true, sneak: 1 })
+    expect(ready.pending?.kind === 'weapon' && ready.pending.attack.damage?.groups[0].damage?.fixed).toBe(2)
+    encounter.tokens[2].x = 5
+    const alone = rollAttack(beginLeagueBattle(encounter, heroes, 15500)!, dagger)
+    expect(alone.applied.lastAttack?.flanked).toBeUndefined()
+    expect(alone.applied.lastAttack?.sneak).toBeUndefined()
+  })
+
   it('lets the Pugilist choose exploding d4s for a Brawl attack', () => {
     const request = { weapon: 'caestus-1', skill: 'brawl', target: 8, source: 'blunt', dustedKnuckle: true } as const
     const { ready } = rollAttack(fixture(leagueReferenceParty()[0]), request)

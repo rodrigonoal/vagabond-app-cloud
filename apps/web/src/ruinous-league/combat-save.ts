@@ -138,6 +138,7 @@ function attackLog(value: unknown) {
     && optional(value.sneak, (dice) => integer(dice, 1, 4) && !value.ice && !value.door && !value.web)
     && optional(value.thrown, thrownWeapon)
     && optional(value.imbue, (entry) => record(entry) && typeof entry.spell === 'string' && integer(entry.mana, 0) && bool(entry.passed))
+    && optional(value.flanked, (flag) => flag === true && !value.ice && !value.door && !value.web)
     && optional(value.haymaker, (flag) => flag === true && !value.defeated && !value.ice && !value.door && !value.web)
     && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door && !value.web)
     && optional(value.corrosion, corrosionLog)
@@ -461,6 +462,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.rage, (flag) => flag === true)
           || !optional(request.imbue, (flag) => flag === true)
           || !optional(request.dustedKnuckle, (flag) => flag === true && request.skill === 'brawl')
+          || !optional(attack.flanked, (flag) => flag === true && !attackIce && !attackDoor && !attackWeb)
           || !optional(attack.marked, (flag) => flag === true)
           || !optional(attack.sneakUnavailable, (flag) => flag === true)
           || (attackIce || attackDoor || attackWeb ? !encounter.tokens.some(({ id, spellIce, doorDurability, spiderWeb, publication }) =>

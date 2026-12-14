@@ -5,9 +5,9 @@ import { skills } from '@vagabond/domain/choices'
 import { preferredAttackSkill } from '@vagabond/domain/gear'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
-import { gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, gmResolveEncounterStrike } from '@vagabond/domain/gm-resolution'
+import { gmIsAttack, gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, gmResolveEncounterStrike } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
-import { gmProfileSize, gmTokenSize } from '@vagabond/domain/gm-size'
+import { gmFlankers, gmProfileSize, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmSizes, linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmHero } from '@vagabond/domain/gm-table'
 import { edgedTotal, quickDiceFaces } from '@vagabond/domain/quick-roll'
@@ -66,7 +66,8 @@ export function leagueAutomaticStrike(state: EnemyExchange, key: string) {
 }
 
 function currentStrike(state: EnemyExchange, key: string) {
-  const [draft] = state.queue
+  const [queued] = state.queue
+  const draft = queued && { ...queued }
   const enemy = state.encounter.enemies.find(({ id }) => id === state.enemyId)
   if (state.reaction !== undefined || !draft || draft.key !== key || !enemy || enemy.hp <= 0) return
   const base = leagueEnemyActions(enemy).find(({ id }) => id === draft.action)
@@ -76,8 +77,12 @@ function currentStrike(state: EnemyExchange, key: string) {
   const chosenAction = choices.length ? { ...base, save: state.selectedSave } : base
   const action = leagueStrikeProcedure(chosenAction, draft)
   const hero = target.type === 'hero' ? state.heroes.find(({ id }) => id === target.id) : undefined
+  const actor = linkedToken(state.encounter, { type: 'creature', id: enemy.id })
+  const exposed = !!actor && gmFlankers(state.encounter, actor, state.heroes).length > 0
+  if (gmIsAttack(action) && target.token && gmFlankers(state.encounter, target.token, state.heroes).length) draft.flankingBonus = true
+  else delete draft.flankingBonus
   const preview = gmResolutionPreview(draft, action, enemy, target)
-  return { draft, enemy, action, target, hero, preview, choices, fatigue: leagueStrikeFatigue(base),
+  return { draft, enemy, action, target, hero, exposed, preview, choices, fatigue: leagueStrikeFatigue(base),
     petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
 
@@ -90,8 +95,8 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
   const difficulty = save && target.type === 'hero' ? (target.participant as GmHero | undefined)?.saves[save] : undefined
   if (!save || difficulty == null) return
   const hints = gmResistanceHints(enemy, target, secondary ? undefined : action, save)
-  const hinder = (hints.ward || hints.exposed) && !hints.ignoresReflexHinder
-  const balance = Number(hints.enemyExposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
+  const hinder = !!(hints.ward || hints.exposed || !secondary && draft.flankingBonus) && !hints.ignoresReflexHinder
+  const balance = Number(hints.enemyExposed || !secondary && gmIsAttack(action) && strike.exposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
   const edge: QuickDiceEdge | undefined = balance ? balance > 0 ? 'favor' : 'hinder' : undefined
   return { save, secondary, difficulty, edge, criticalAt: hints.criticalAt, unable: hints.unable }
 }
@@ -129,9 +134,9 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
     const ranged = skill.id === 'ranged'
     const attacker = strike.enemy.conditions
     const defender = strike.hero!.conditions
-    const favorable = Number(attacker.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
+    const favorable = Number(strike.exposed || attacker.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
       || !ranged && attacker.includes('prone')) + Number(!!unseen)
-    const hindered = Number(defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused'))
+    const hindered = Number(strike.draft.flankingBonus || defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused'))
     const edge: QuickDiceEdge | undefined = favorable === hindered ? undefined : favorable > hindered ? 'favor' : 'hinder'
     const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)
     return [{ weapon: attack.id, names: [attack.name, equipment?.line.item.original ?? attack.name], sides, stat,

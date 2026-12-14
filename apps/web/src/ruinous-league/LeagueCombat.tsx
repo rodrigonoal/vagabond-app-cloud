@@ -802,6 +802,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
               <option value="slash">{t('Corte', 'Slash')}</option>
             </select></label>
           </div>}
+          {canAttack && canAttack.pending?.kind === 'weapon' && canAttack.pending.attack.flanked && <p className="quiet">{t('Flanqueado · Vulnerável · +2 de dano', 'Flanked · Vulnerable · +2 damage')}</p>}
           {held !== 'move' && (supply || reason) && <p className="quiet" role="status" id="league-attack-status">
             {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}
           </p>}
