@@ -4014,6 +4014,77 @@ test('ressuscita em Llerirell após o desabamento de uma partida nova', async ({
   expect(revived.exploration).toMatchObject({ outside: true, collapse: { returned: true } })
 })
 
+test('mantém a conjuradora e seus recursos entre duas expedições da Liga', async ({ page, context }) => {
+  const wizard = advancedPlayClass('wizard', 1)
+  const choices = { ...wizard, name: 'Lia', spells: { ...wizard.spells, 'class-1': 'zap' },
+    purchases: [{ id: 'trinket', quantity: 1 }], heldFocus: 'trinket', focusHand: 'left' as const }
+  const { road, grid, cell, saved } = await enterFirstGeneratedLeagueRoom(page, 13, undefined, choices)
+  const initial = await saved()
+  expect(initial.battle.encounter.enemies[0]).toMatchObject({ profileId: 'potead-small', hp: 1 })
+  await page.locator('.league-cast-setup summary').click()
+  await page.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('zap')
+  await page.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('remote')
+  await page.getByRole('combobox', { name: 'Dados adicionais', exact: true }).selectOption('1')
+  await page.getByRole('button', { name: 'Preparar Conjuração' }).click()
+  const cast = page.getByRole('region', { name: 'Conjuração pendente' })
+  await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
+  await cast.getByRole('button', { name: 'Confirmar teste' }).click()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  }
+  await cast.getByRole('button', { name: 'Aplicar Conjuração' }).click()
+  await expect(page.getByText('Rodada 1 · Vitória')).toBeVisible()
+  const victory = await saved()
+  expect(victory.battle.lastCast).toMatchObject({ mana: 1, damage: [{ hpLost: 1 }] })
+  const travel = async (direction: 'Voltar a Llerirell' | 'Rumo às ruínas') => {
+    for (let shift = 0; shift < 2; shift++) {
+      await road.getByRole('button', { name: direction }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+    }
+  }
+  const leaveEntrance = async () => {
+    await expect(page.getByRole('heading', { name: 'Área 1', exact: true })).toBeVisible()
+    await grid.click({ position: { x: 2.5 * cell, y: 4.5 * cell } })
+    await grid.locator('.gm-marker[data-token="1"]').click()
+    await page.getByRole('button', { name: 'Sair para o exterior' }).click()
+    await travel('Voltar a Llerirell')
+  }
+  await page.getByRole('button', { name: 'Continuar exploração' }).click()
+  await page.getByRole('button', { name: 'Atravessar porta' }).click()
+  await leaveEntrance()
+  const town = page.getByRole('region', { name: 'Llerirell' })
+  await expect(town).toContainText('Dia 2 · Jornada 1')
+  const firstReturn = await saved()
+  expect(firstReturn.lastExpedition).toMatchObject({ startedAt: 0, returnedAt: 4 })
+  expect(firstReturn.heroes[0].choices.tracking).toMatchObject({ mana: 3, fatigue: 2 })
+  await town.getByRole('button', { name: 'Descansar', exact: true }).click()
+  await page.getByRole('button', { name: 'Pagar e descansar' }).click()
+  const rested = await saved()
+  expect(rested.heroes[0].choices.tracking).toMatchObject({ mana: 4, fatigue: 1 })
+  await travel('Rumo às ruínas')
+  await road.getByRole('button', { name: 'Entrar nas ruínas', exact: true }).click()
+  const again = await saved()
+  expect(again.exploration).toMatchObject({ cycle: { day: 2 }, progress: 1, visited: [1], rooms: [expect.objectContaining({ id: 1 })] })
+  expect(again.exploration.random).not.toBe(firstReturn.exploration.random)
+  expect(again.heroes[0].choices.tracking).toMatchObject({ mana: 4, fatigue: 1, currency: rested.heroes[0].choices.tracking.currency })
+  expect(again.heroes[0].choices.heldFocus).toBe('trinket')
+  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  await grid.locator('.gm-marker[data-token="3"]').click()
+  await page.getByRole('button', { name: 'Abrir porta', exact: true }).click()
+  const cross = page.getByRole('button', { name: 'Atravessar porta' })
+  await cross.click()
+  await expect(page.getByRole('heading', { name: 'Área 2', exact: true })).toBeVisible()
+  expect((await saved()).exploration).toMatchObject({ visited: [1, 2], floorTraps: [expect.objectContaining({ room: 2 })] })
+  await cross.click()
+  await leaveEntrance()
+  await expect(town).toContainText('Dia 3 · Jornada 2')
+  const secondReturn = await saved()
+  expect(secondReturn.lastExpedition).toMatchObject({ startedAt: 5, returnedAt: 9 })
+  expect(secondReturn.heroes[0].choices.tracking).toMatchObject({ mana: 4, fatigue: 3, currency: rested.heroes[0].choices.tracking.currency })
+})
+
 test('extrai o tesouro de uma sala da Liga e recebe XP em Llerirell', async ({ page, context }) => {
   const { grid, road, saved } = await enterFirstGeneratedLeagueRoom(page, 1071)
   await expect(page.getByRole('heading', { name: 'Área 2', exact: true })).toBeVisible()
