@@ -3655,6 +3655,69 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCro
   return { ...dungeon, grid, cell }
 }
 
+test('arromba uma porta de madeira com as duas mãos ocupadas', async ({ page, context }) => {
+  const { saved } = await enterLeagueDungeon(page, 3240, {
+    ...advancedPlayClass('vanguard', 1), name: 'Lia',
+    purchases: [{ id: 'longsword', quantity: 1 }],
+    weapons: [{ item: 'longsword', copy: 1, grip: '2h' }],
+  })
+  const grid = page.locator('.gm-grid')
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  const marker = grid.locator('.gm-marker[data-token="3"]')
+  await marker.click()
+  const door = page.getByRole('region', { name: 'Porta selecionada' })
+  await expect(door.getByRole('button', { name: 'Abrir porta', exact: true })).toBeDisabled()
+  const bash = door.getByRole('button', { name: 'Arrombar porta · 1 Cena' })
+  const before = await saved()
+  await bash.click()
+  const damaged = await saved()
+  expect(damaged.exploration.progress).toBe(before.exploration.progress + 1)
+  expect(damaged.exploration.rooms[0].tokens.find(({ id }: { id: number }) => id === 3)).toMatchObject({
+    door: 'closed', doorDurability: { hp: 6, armor: 1 },
+  })
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await marker.click()
+  }
+  await expect(door).toContainText('6 PV')
+  await bash.click()
+  await expect(page.getByText('A porta quebrou e fez barulho.')).toBeVisible()
+  const broken = await saved()
+  expect(broken.exploration.progress).toBe(before.exploration.progress + 2)
+  expect(broken.heroes[0].choices.weapons).toEqual(before.heroes[0].choices.weapons)
+  await door.getByRole('button', { name: 'Atravessar porta' }).click()
+  expect((await saved()).exploration.current).toBe(2)
+})
+
+test('retoma uma masmorra anterior às tabelas e encontra inimigos ao rastrear', async ({ page }) => {
+  const { saved } = await enterFirstGeneratedLeagueRoom(page, 12800, async () => {
+    await page.evaluate(() => {
+      const key = 'vagabond-ruinous-league'
+      const party = JSON.parse(localStorage.getItem(key)!)
+      for (const layout of [party.exploration, ...party.exploration.cycle.layouts]) {
+        delete layout.generatedEncounters
+        delete layout.generatedEvents
+        delete layout.generatedContainers
+        delete layout.generatedWares
+      }
+      localStorage.setItem(key, JSON.stringify(party))
+    })
+    await page.reload()
+    await page.getByRole('button', { name: 'Rastrear', exact: true }).click()
+    await page.getByRole('button', { name: 'Rolar Sobrevivência' }).click()
+    await page.getByRole('button', { name: 'Confirmar rastreamento' }).click()
+    await expect(page.getByText(/Rastros encontrados/)).toBeVisible()
+  })
+  await expect(page.getByText('Encontro localizado pelo rastreamento.')).toBeVisible()
+  await expect(page.getByText('Os inimigos estão surpresos e perdem o primeiro turno.')).toBeVisible()
+  const resumed = await saved()
+  expect(resumed.battle.encounter.enemies).toMatchObject([{ profileId: 'potead-small' }])
+  expect(resumed.exploration.cycle.layouts[0].generatedEncounters).toHaveLength(11)
+})
+
 test('consulta a ficha e libera uma mão para abrir a porta da masmorra', async ({ page, context }) => {
   const { saved } = await enterLeagueDungeon(page, 13, {
     ...advancedPlayClass('vanguard', 1), name: 'Lia',

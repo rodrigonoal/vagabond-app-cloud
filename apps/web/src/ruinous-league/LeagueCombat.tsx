@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { Swords } from 'lucide-react'
 import { spellById } from '@vagabond/domain/abilities'
@@ -92,12 +93,13 @@ function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Su
   </section>
 }
 
-export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container, openHeroSheet }: {
+export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container, openHeroSheet, breakDoor }: {
   battle: LeagueBattle; selected?: GmToken; hero?: number; mode: GmMovementMode; canStep: boolean; submit: Submit
   travel?: { ready: boolean; cross: () => void; exterior?: boolean }
   exploring?: true
   container?: 'lock' | 'disarm'
   openHeroSheet?: () => void
+  breakDoor?: ReactNode
 }) {
   const t = useT()
   const pending = battle.pending?.kind === 'door-check' ? battle.pending : undefined
@@ -149,6 +151,7 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
           </Button>}
         </>}
         {marker.door === 'locked' && !profile.pick && <p>{t('O herói precisa carregar uma gazua.', 'The Hero needs to carry a lockpick.')}</p>}
+        {breakDoor}
       </> : <p>{t('Aproxime o herói para interagir.', 'Move the Hero closer to interact.')}</p>)}
   </section>
 }

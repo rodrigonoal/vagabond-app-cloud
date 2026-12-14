@@ -7,7 +7,7 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import { GmMap } from '../sheet/GmMap'
 import { PlayDialog } from '../sheet/PlayDialog'
-import { useT } from '../sheet/language'
+import { useLanguage, useT } from '../sheet/language'
 import { DoorControls } from './LeagueCombat'
 import type { LeagueBattleCommand } from './combat-round'
 import { LeagueExplorationClocks } from './LeagueExplorationClocks'
@@ -25,7 +25,7 @@ import { explorationCellIndex, revealedExplorationCells } from './exploration-vi
 import { searchArea, searchAreaAnchors } from './exploration-search'
 import { containerLockBoard, explorationContainer } from './exploration-containers'
 import { explorationMerchant } from './exploration-merchants'
-import { advanceExploration, explorationBoard, isLeagueExteriorDoor, leagueExploreMoves, leaguePassage, returnFromDungeonDefeat } from './exploration'
+import { advanceExploration, explorationBoard, explorationDoorAttacks, isLeagueExteriorDoor, leagueExploreMoves, leaguePassage, returnFromDungeonDefeat } from './exploration'
 import type { Exploration, ExplorationCommand } from './exploration'
 import type { PartySave } from './party-save'
 
@@ -36,12 +36,14 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   exploration: Exploration; party: PartySave; save: (party: PartySave) => boolean; deleteSave: () => void; writeIssue: boolean
 }) {
   const t = useT()
+  const language = useLanguage()
   const [navigator, setNavigator] = useState<number>()
   const [selected, setSelected] = useState<number>()
   const [breatherHeroes, setBreatherHeroes] = useState<number[]>()
   const [water, setWater] = useState(false)
   const [search, setSearch] = useState<GmPoint>()
   const [heroSheetOpen, setHeroSheetOpen] = useState(false)
+  const [doorWeapon, setDoorWeapon] = useState<string>()
   const board = explorationBoard(exploration, party.heroes)
   const revealed = revealedExplorationCells(exploration, board.encounter, party.heroes)
   const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
@@ -74,6 +76,9 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const disarmAvailable = container?.searched && container.trap?.disarm === 'lockpick'
   const gate = object?.door ? object
     : marker && encounter.tokens.find((token) => token.door === 'open' && gmFootprintsOverlap(marker, token))
+  const doorAttacks = active && gate && pendingHero === undefined ? explorationDoorAttacks(board, active.id, gate.id) : []
+  const doorAttack = doorAttacks.find(({ id }) => id === doorWeapon)
+    ?? doorAttacks.find(({ id }) => id !== 'unarmed') ?? doorAttacks[0]
   const submit = (command: ExplorationCommand) => {
     const updated = advanceExploration(party, command)
     if (!updated || !save(updated)) return false
@@ -231,6 +236,18 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
           <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
             canStep={!!gate && moves.some(({ x, y }) => x === gate.x && y === gate.y)}
+            breakDoor={active && gate && doorAttack && <>
+              {doorAttacks.length > 1 && <label className="field">{t('Arma para arrombar', 'Weapon to break the door')}
+                <select value={doorAttack.id} onChange={(event) => setDoorWeapon(event.target.value)}>
+                  {doorAttacks.map(({ id, names, damage }) => <option key={id} value={id}>
+                    {names[language === 'en' ? 1 : 0]} · {damage}
+                  </option>)}
+                </select>
+              </label>}
+              <Button variant="outlined" onClick={() => submit({ kind: 'door-break', hero: active.id, door: gate.id, weapon: doorAttack.id })}>
+                {t('Arrombar porta · 1 Cena', 'Break door · 1 Scene')}
+              </Button>
+            </>}
             travel={crossing ? { exterior, ready: !!advanceExploration(party, crossing), cross: () => { submit(crossing) } } : undefined}
             submit={(command) => {
               if (command.kind === 'move') return submit({ kind: 'explore-move', hero: command.hero, point: command.point })
@@ -241,6 +258,12 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
           {exploration.lastDoor?.result === 'failed' && <p className="quiet" role="status">{exploration.lastDoor.brokenPick
             ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}
+          {exploration.lastDoor?.result === 'damaged' && <p className="quiet" role="status">
+            {t('A porta resistiu. O golpe fez barulho.', 'The door held. The blow made noise.')}
+          </p>}
+          {exploration.lastDoor?.result === 'broken' && <p className="quiet" role="status">
+            {t('A porta quebrou e fez barulho.', 'The door broke and made noise.')}
+          </p>}
         </>}
       </div>
     </div>

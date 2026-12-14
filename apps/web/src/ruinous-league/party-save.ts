@@ -13,9 +13,10 @@ import type { Expedition, ExpeditionSummary } from './expedition-xp'
 import { isLeagueRecovery, readLeagueBattle } from './combat-save'
 import type { LeagueBattle } from './combat-round'
 import type { RecoveryReceipt } from './recovery-potions'
-import { readExploration } from './exploration'
+import { readExploration, restoreLeagueEncounterTables } from './exploration'
 import type { Exploration } from './exploration'
 import { leagueDate, nextLeagueDawn } from './town-time'
+import packagedDungeons from './dungeon-layouts.json'
 
 export const partySaveKey = 'vagabond-ruinous-league'
 export type StudiedBatch = { count: number; expiresAt: number }
@@ -138,7 +139,8 @@ export function readPartySave(): PartyRead {
         if (lastRecovery !== undefined && !isLeagueRecovery(lastRecovery)) return { raw, error: 'invalid' }
         const lastRegeneration = 'lastRegeneration' in saved ? saved.lastRegeneration : undefined
         if (lastRegeneration !== undefined && !isExpeditionRegeneration(lastRegeneration, elapsedShifts)) return { raw, error: 'invalid' }
-        return { raw, party: { version: 1, heroes, elapsedShifts, distanceFromTown, road, expedition, lastExpedition, battle, lastEncounter, exploration,
+        return { raw, party: { version: 1, heroes, elapsedShifts, distanceFromTown, road, expedition, lastExpedition, battle, lastEncounter,
+          exploration: exploration && restoreLeagueEncounterTables(exploration, packagedDungeons),
           sicknessRandom, lastSickness, recoveryRandom, lastRecovery, lastRegeneration } }
       }
     }

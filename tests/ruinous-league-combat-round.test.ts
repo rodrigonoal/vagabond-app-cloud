@@ -873,6 +873,24 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(saveExplorationBattle(saved, outcome).exploration?.progress).toBe(1)
   })
 
+  it('breaks a locked passage from exploration and synchronizes its far side', () => {
+    const party = savedExploration()
+    party.exploration!.random = 3240
+    for (const room of party.exploration!.rooms) {
+      room.tokens.find(({ door }) => door)!.doorDurability = { hp: 8, armor: 1 }
+    }
+    const { choices } = party.heroes[0]
+    choices.purchases.push({ id: 'longsword', quantity: 1 })
+    choices.weapons = [{ item: 'longsword', copy: 1, grip: '2h' }]
+    const command = { kind: 'door-break', hero: 1, door: 2, weapon: 'longsword-1' } as const
+    const damaged = advanceExploration(party, command)!
+    expect(damaged.exploration?.rooms.map((room) => room.tokens.find(({ door }) => door)?.doorDurability?.hp)).toEqual([6, 6])
+    const broken = advanceExploration(damaged, command)!
+    expect(broken.exploration?.rooms.map((room) => room.tokens.find(({ door }) => door)?.door)).toEqual(['open', 'open'])
+    expect(broken.exploration).toMatchObject({ progress: 2, scenes: 2, lastDoor: { result: 'broken', noise: true } })
+    expect(readExploration(JSON.parse(JSON.stringify(broken.exploration)), broken.heroes)).toBeDefined()
+  })
+
   it('requires defeating the designated opponent rather than a victory through surrender', () => {
     const entered = enterExploration(savedFinaleExploration())!
     const party = advanceExploration(entered, { kind: 'travel-room', hero: 1, door: 2 })!

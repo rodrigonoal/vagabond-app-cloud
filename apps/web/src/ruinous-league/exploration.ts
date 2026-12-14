@@ -1,4 +1,5 @@
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
+import { preferredAttackSkill } from '@vagabond/domain/gear'
 import { gmDruidDamageTypes } from '@vagabond/domain/gm-druid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmMovementCells, gmParticipantMovement, gmTerrainAt } from '@vagabond/domain/gm-movement'
@@ -44,6 +45,7 @@ import type { RoomContainerTable } from './exploration-room-containers'
 import { placeLeagueEnemy } from './enemy-placement'
 import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
+import { applyLeagueWeaponAttack, beginLeagueWeaponAttack, rollLeagueWeaponCheck } from './hero-attack'
 
 export type Passage = { room: number; door: number }
 type ExplorationCheck = DoorCheck & { container?: true; disarm?: true }
@@ -74,6 +76,7 @@ export type ExplorationCommand = DoorCommand | ContainerCommand | TrapCommand | 
   | ({ kind: 'hand-change' } & HandChange)
   | { kind: 'container-pick'; hero: number; token: number; disarm?: true }
   | { kind: 'travel-room'; hero: number; door: number }
+  | { kind: 'door-break'; hero: number; door: number; weapon: string }
   | { kind: 'explore-move'; hero: number; point: GmPoint }
   | { kind: 'explore-stand'; hero: number }
   | { kind: 'breather'; heroes: number[] }
@@ -110,6 +113,26 @@ function validDungeonLayout(value: unknown): value is DungeonLayout {
 
 export function readDungeonLayouts(value: unknown): DungeonLayout[] | undefined {
   return Array.isArray(value) && value.length > 0 && value.every(validDungeonLayout) ? value : undefined
+}
+
+export function restoreLeagueEncounterTables(exploration: Exploration, packaged: unknown): Exploration {
+  const saved = exploration.cycle?.layouts
+  if (exploration.generatedEncounters || !exploration.cycle || saved?.length !== 1 || saved[0].generatedEncounters) return exploration
+  const current = readDungeonLayouts(packaged)?.[0]
+  if (!current?.generatedEncounters || saved[0].rooms.length !== 1 || saved[0].passages.length
+    || saved[0].entry.room !== current.entry.room || saved[0].entry.door !== current.entry.door) return exploration
+  const [before] = saved[0].rooms
+  const [after] = current.rooms
+  if (before.columns !== after.columns || before.rows !== after.rows || before.tokens.length !== after.tokens.length
+    || !after.tokens.every((token) => before.tokens.some((marker) => marker.id === token.id && marker.x === token.x
+      && marker.y === token.y && marker.symbol === token.symbol && marker.name === token.name && marker.door === token.door))) return exploration
+  const tables = {
+    generatedEncounters: current.generatedEncounters, generatedEvents: current.generatedEvents,
+    generatedWares: current.generatedWares, generatedContainers: current.generatedContainers,
+  }
+  const proceduralRooms = Object.fromEntries(exploration.rooms.filter(({ id }) => id !== current.entry.room)
+    .map(({ id }) => [id, exploration.visited.includes(id) ? 'ready' as const : 'new' as const]))
+  return { ...exploration, ...tables, proceduralRooms, cycle: { ...exploration.cycle, layouts: [{ ...saved[0], ...tables }] } }
 }
 
 export function readExploration(value: unknown, heroes: PartyHero[]): Exploration | undefined {
@@ -312,6 +335,20 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
 export function explorationBoard(exploration: Exploration, heroes: PartyHero[]): LeagueBattle {
   return { encounter: exploration.rooms.find(({ id }) => id === exploration.current)!, phase: 'heroes', heroes,
     random: exploration.random, pending: exploration.check, effects: {}, skippedMoves: [], lastDoor: exploration.lastDoor }
+}
+
+export function explorationDoorAttacks(board: LeagueBattle, hero: number, door: number) {
+  const profile = !board.pending && leagueDoorProfile(board, hero, door)
+  if (!profile || !profile.door.doorDurability) return []
+  const attacks = leagueCombatHero(profile.hero).combat?.attacks
+  return profile.sheet.gear.attacks.flatMap((weapon, index) => {
+    const skill = preferredAttackSkill(weapon.skills)
+    if (!skill) return []
+    const attack = beginLeagueWeaponAttack(board.encounter, profile.hero, {
+      weapon: weapon.id, skill: skill.id, source: 'blunt', target: door, door: true,
+    }, board.random)
+    return attack ? [{ attack, id: weapon.id, names: attacks?.[index]?.names ?? [weapon.name, weapon.name], damage: weapon.damage }] : []
+  })
 }
 
 export function leaguePassage(exploration: Exploration, door: number) {
@@ -539,6 +576,17 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   }
   const board = explorationBoard(exploration, party.heroes)
   const { encounter } = board
+  if (command.kind === 'door-break') {
+    const option = explorationDoorAttacks(board, command.hero, command.door).find(({ id }) => id === command.weapon)
+    const rolled = option && rollLeagueWeaponCheck(option.attack, 'roll')
+    const applied = rolled && applyLeagueWeaponAttack(rolled)
+    if (!applied?.receipt) return
+    const heroes = party.heroes.map((hero) => hero.id === applied.hero.id ? applied.hero : hero)
+    return advanceExplorationScene({ ...party, heroes, exploration: {
+      ...updateExplorationEncounter(exploration, applied.encounter, heroes), random: applied.random, scenes: exploration.scenes + 1,
+      lastDoor: { door: command.door, result: applied.receipt.defeated ? 'broken' : 'damaged', noise: true, brokenPick: false },
+    } }, 1)
+  }
   if (command.kind === 'explore-stand') {
     const hero = party.heroes.find(({ id }) => id === command.hero)
     if (!hero || exploration.check) return
