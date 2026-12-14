@@ -3,6 +3,30 @@
     "entry": { "room": 1, "door": 1 },
     "frontier": [{ "room": 1, "door": 2 }, { "room": 1, "door": 3 }, { "room": 1, "door": 4 }],
     "passages": [],
+    "generatedEvents": true,
+    "generatedEncounters": [
+      { "through": 2, "enemies": [{ "profile": "potead-small", "count": { "die": 6 } }] },
+      { "through": 4, "enemies": [{ "profile": "rust-monster", "count": { "die": 2 } }] },
+      { "through": 6, "enemies": [
+        { "profile": "goblin", "goblinRole": "warrior", "count": { "die": 4 } },
+        { "profile": "goblin", "goblinRole": "mage", "count": 1 }
+      ] },
+      { "through": 8, "enemies": [
+        { "profile": "bugbear", "count": 1 },
+        { "profile": "goblin", "goblinRole": "warrior", "count": { "die": 4 } }
+      ] },
+      { "through": 10, "enemies": [{ "profile": "skeleton", "count": { "die": 4 } }] },
+      { "through": 11, "enemies": [{ "profile": "ogre", "count": 1 }] },
+      { "through": 12, "enemies": [{ "profile": "grey-ooze", "count": 1 }] },
+      { "through": 13, "enemies": [{ "profile": "floating-eye", "count": { "die": 6 } }] },
+      { "through": 15, "enemies": [{ "profile": "ochre-jelly", "count": { "die": 2 } }] },
+      { "through": 17, "enemies": [{ "profile": "owl-bear", "count": 1 }] },
+      { "through": 36, "enemies": [], "finale": {
+        "profile": "dungeonheart",
+        "leyline": true,
+        "reinforcements": ["spider-giant", "basilisk", "owl-bear", "rust-monster", "warp-beast", "gelatinous-cube"]
+      } }
+    ],
     "rooms": [
       {
         "id": 1,

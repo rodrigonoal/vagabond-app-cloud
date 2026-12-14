@@ -3610,6 +3610,69 @@ function useClearRoadSeed() {
   }
 }
 
+test('encontra oposição da Liga numa sala gerada de uma partida nova', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  await page.addInitScript(useClearRoadSeed)
+  await page.addInitScript((draft) => localStorage.setItem('vagabond-character-draft', draft),
+    JSON.stringify({ version: 3, choices: { ...advancedPlayClass('vanguard', 1), name: 'Lia' } }))
+  await page.goto('/#ficha')
+  await page.getByRole('button', { name: 'Vagabond Codex', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Liga Ruinosa' }).click()
+  await page.getByRole('button', { name: 'Copiar ficha atual' }).click()
+  const road = page.getByRole('region', { name: /Rota até as ruínas|Na estrada|Exterior das ruínas/ })
+  for (let shift = 0; shift < 2; shift++) {
+    await road.getByRole('button', { name: 'Rumo às ruínas' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+  }
+  await expect(road.getByRole('heading', { name: 'Exterior das ruínas' })).toBeVisible()
+  await page.evaluate(() => {
+    const draw = crypto.getRandomValues.bind(crypto)
+    crypto.getRandomValues = (buffer) => {
+      if (buffer instanceof Uint32Array && buffer.length === 1) {
+        buffer[0] = 13
+        return buffer
+      }
+      return draw(buffer)
+    }
+  })
+  await road.getByRole('button', { name: 'Entrar nas ruínas', exact: true }).click()
+  const grid = page.locator('.gm-grid')
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  await grid.locator('.gm-marker[data-token="3"]').click()
+  const door = page.getByRole('region', { name: 'Porta selecionada' })
+  await door.getByRole('button', { name: 'Abrir porta', exact: true }).click()
+  await door.getByRole('button', { name: 'Atravessar porta' }).click()
+  const round = page.getByText('Rodada 1 · Turno dos heróis')
+  await expect(round).toBeVisible()
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+  const opponent = (await saved()).exploration.rooms.find(({ id }: { id: number }) => id === 2).enemies
+  expect(opponent).toMatchObject([{ profileId: 'potead-small' }])
+  expect((await saved()).exploration.lastEncounterRoll).toEqual({ room: 2, faces: [1], result: 'encounter', distracted: true })
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+  }
+  await page.reload()
+  await expect(round).toBeVisible()
+  expect((await saved()).exploration.rooms.find(({ id }: { id: number }) => id === 2).enemies).toEqual(opponent)
+  await page.getByRole('button', { name: 'Recuar em grupo' }).click()
+  await page.getByRole('button', { name: 'Concluir retirada', exact: true }).click()
+  const entrance = page.getByRole('heading', { name: 'Área 1', exact: true })
+  await expect(entrance).toBeVisible()
+  expect((await saved()).exploration.lastEncounterRoll).toMatchObject({ room: 1, result: 'quiet' })
+  const staircase = grid.locator('.gm-marker[data-token="1"]')
+  await grid.click({ position: { x: 2.5 * cell, y: 4.5 * cell } })
+  await staircase.click()
+  await page.getByRole('button', { name: 'Sair para o exterior' }).click()
+  for (let shift = 0; shift < 2; shift++) {
+    await road.getByRole('button', { name: 'Voltar a Llerirell' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+  }
+  await expect(page.getByRole('region', { name: 'Llerirell' })).toBeVisible()
+})
+
 test('abre uma partida local salva antes do relógio da cidade e permite acampar em viagem solo', async ({ page, context }) => {
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia', purchases: [{ id: 'rations', quantity: 1 }] }
   const previous = JSON.stringify({ version: 1, heroes: [{ id: 1, choices }] })

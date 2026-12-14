@@ -408,7 +408,8 @@ function completeRoomArrival(party: PartySave, door: number): PartySave {
       arrivalDoor: door, trap: { token: hit.marker.id, hero: actor.id, floor: true } } }
   }
   const patrol = active.patrols?.find((entry) => entry.room === arrived.id)
-  const stage = active.proceduralRooms?.[arrived.id]
+  const returningToEntrance = arrived.id === active.entry?.room && door !== active.entry.door
+  const stage = active.proceduralRooms?.[arrived.id] ?? (returningToEntrance ? 'ready' : undefined)
   const table = stage && active.generatedEncounters
   const doorway = table && arrived.tokens.find(({ id }) => id === door)
   const opposition = hasLeagueOpposition(arrived)

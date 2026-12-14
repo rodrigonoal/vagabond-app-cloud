@@ -126,7 +126,12 @@ const goblinActions = {
   mage: ['Apoplex [Cast, Remote | Will] (3/Day): Berserk (Cd4)', "Flare [Cast, 10' Sphere | Reflex] (3/Day): 7 (2d6)",
     'Staff [Melee Attack]: 2 (d4)'],
 }
-const goblinNames: Record<string, string> = { Dagger: 'Adaga', Apoplex: 'Apoplexia', Flare: 'Clarão', Staff: 'Cajado' }
+const goblinActionsPt: Record<string, string> = {
+  Dagger: 'Adaga [Ataque corpo a corpo]: 2 (d4)',
+  Apoplex: 'Apoplexia [Conjuração, Remota | Vontade] (3/dia): Enfurecido (Cd4)',
+  Flare: 'Clarão [Conjuração, Esfera de 3 m | Reflexo] (3/dia): 7 (2d6)',
+  Staff: 'Cajado [Ataque corpo a corpo]: 2 (d4)',
+}
 
 function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTacticalAction[] {
   const profile = gmReferenceProfileById.get(id)
@@ -144,7 +149,7 @@ function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTac
     const tags = header.slice(name.length)
     const translated = canTranslate?.find(({ en }) => en.toLowerCase().startsWith(`${name.toLowerCase()}:`) ||
       en.toLowerCase().startsWith(`${name.toLowerCase()} [`))?.pt
-    const pt = (goblin && goblinNames[name]) ?? translated ?? gmProfileActionsPt[id]?.[name]
+    const pt = (goblin && goblinActionsPt[name]) ?? translated ?? gmProfileActionsPt[id]?.[name]
       ?? (profile && profile.translation.length === printed.length ? profile.translation[index] : undefined)
     const localizedName = pt?.split(/\s*\[|:/)[0].trim()
     const kind = /^Combo(?::|\s|$)/i.test(name) ? 'combo'

@@ -39,7 +39,9 @@ The production build [collects the League entry’s assets](../apps/web/league-o
 ## Completion audit
 
 
-The implemented paths cover offline party setup, town services, road events and foraging, entry at the ruins, and exploration beyond the first doors. Configured rooms support tactical battles, patrol checks, Progress Clocks, and dawn resurrection after combat deaths or collapse. The official encounter and event tables, the full trap and treasure procedures, and the official final encounter remain open. Full adventure playthroughs are pending. The development branch is `full-stack-preview`. Remote verification found `master` and `full-stack-preview`, with no branch named `full-stack-review` at the time of this check.
+New games use the supplied encounter bands and room events for traps, distracted encounters and respite. The encounter check reuses the danger dice for its total when at least one die shows 1. A distracted encounter rolls a fresh danger pool and uses its total directly. Returning to the entrance from an interior room checks for opposition without adding to the Progress Clocks. An interior encounter roll of 18 or higher can generate Dungeonheart, its leyline and its six reinforcement options. Once the confrontation has been placed, a later result in that band has no second encounter roster.
+
+The supplied wares, containers and random treasure still need to be attached to the event results for merchants, containers and abandoned stock. Full playthroughs reaching Dungeonheart, progression through consecutive expeditions, and final release verification remain open.
 
 The packaged entrance uses the supplied design's 4×4 walkable interior and three doors, with walls in the surrounding border. The package uses the suggested doors to the north, east and west, and the south stair. First entry records the dungeon seed and places the party at the entrance. Revisiting on the same day uses the saved dungeon. At dawn the same entry geometry starts a fresh procedural layout. The package is part of the application bundle and requires no separate online request.
 
