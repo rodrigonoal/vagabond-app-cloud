@@ -36,8 +36,8 @@ import { advanceExplorationTrap, explorationTrapProfile, firstFloorTrap, maxTrap
 import type { FloorTrap, TrapCheck, TrapCommand, TrapReceipt } from './exploration-traps'
 import { advanceExplorationSearch, revealSearchable } from './exploration-search'
 import type { Searchable, SearchCommand, SearchReceipt } from './exploration-search'
-import { advanceExplorationTrade, validExplorationMerchants } from './exploration-merchants'
-import type { ExplorationMerchant, MerchantCommand } from './exploration-merchants'
+import { advanceExplorationTrade, advancePickpocket, validExplorationMerchants, validPickpocket } from './exploration-merchants'
+import type { ExplorationMerchant, MerchantCommand, PickpocketCheck } from './exploration-merchants'
 import { advanceExplorationTracking, canFollowTracks, markedTrackingRoom, trackingProfile } from './exploration-tracking'
 import type { TrackCommand, TrackingCheck } from './exploration-tracking'
 import { discoverLeagueRoom } from './exploration-rooms'
@@ -73,6 +73,7 @@ export type Exploration = {
   progress?: number; collapse?: { dawn: number; returned?: true }
   patrols?: ExplorationPatrol[]; lastEncounterRoll?: ExplorationEncounterRoll; respiteRooms?: number[]; fog?: Record<number, number[]>
   containers?: ExplorationContainer[]; merchants?: ExplorationMerchant[]
+  pickpocket?: PickpocketCheck
   trap?: TrapCheck; lastTrap?: TrapReceipt; floorTraps?: FloorTrap[]; searchables?: Searchable[]; lastSearch?: SearchReceipt
   arrivalDoor?: number; tracking?: TrackingCheck; tracks?: 'found' | 'missed' | 'arriving'
   tracksRoom?: number
@@ -271,6 +272,7 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
       : !triggered || roll.result !== 'encounter' && roll.result !== 'blocked') return
   }
   const saved = value as unknown as Exploration
+  if (value.pickpocket !== undefined && !validPickpocket(value.pickpocket, saved, heroes)) return
   if (value.tracks !== undefined && (value.outside || value.collapse
     || value.tracks !== 'found' && value.tracks !== 'missed' && (value.tracks !== 'arriving' || value.arrivalDoor === undefined))) return
   if (value.tracksRoom !== undefined && (value.tracks !== 'found' || !heroes.some((hero) => markedTrackingRoom(saved, hero) === value.tracksRoom))) return
@@ -584,6 +586,9 @@ function openContainerAmbush(party: PartySave, hero: number, container: Explorat
 }
 
 export function advanceExploration(party: PartySave, command: ExplorationCommand): PartySave | undefined {
+  if (command.kind === 'pickpocket-start' || command.kind === 'pickpocket-roll' || command.kind === 'pickpocket-confirm'
+    || command.kind === 'pickpocket-cancel') return advancePickpocket(party, command)
+  if (party.exploration?.pickpocket) return
   if (command.kind === 'track-start' || command.kind === 'track-cancel' || command.kind === 'track-roll' || command.kind === 'track-confirm') {
     return advanceExplorationTracking(party, command)
   }

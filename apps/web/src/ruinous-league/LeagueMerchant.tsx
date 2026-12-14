@@ -4,9 +4,10 @@ import { money } from '@vagabond/domain/choices'
 import { itemById, metalById, purchasePrice } from '@vagabond/domain/gear'
 import { planInventoryPurchase } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { DiceResults } from '../sheet/DiceResults'
 import { displayName, useLanguage, useT } from '../sheet/language'
 import { explorationActorAt } from './exploration-access'
-import { merchantSaleOffers } from './exploration-merchants'
+import { merchantSaleOffers, pickpocketProfile } from './exploration-merchants'
 import type { ExplorationMerchant, MerchantCommand } from './exploration-merchants'
 import { stockItemKey } from './expedition-stock'
 import type { PartySave } from './party-save'
@@ -29,9 +30,38 @@ export function LeagueMerchant({ merchant, name, party, active, submit }: {
     : purchase?.error === 'capacity' ? t('A carga do herói está cheia.', 'The Hero cannot carry this much.')
       : purchase?.error ? t('Este item está indisponível para o herói.', 'This item is unavailable to the Hero.') : undefined
   const heading = name.trim() || t('Comerciante', 'Merchant')
+  const pending = party.exploration?.pickpocket
+  const theft = item && pickpocketProfile(party, pending ?? { token: merchant.token, hero: active, item: stockItemKey(item) })
+  const check = pending?.check
+  const critical = check?.groups[0].dice[0][0] === 20
   return <section className="league-combat-controls" aria-label={heading}>
     <h3>{heading}</h3>
-    {!buyer ? <p>{t('Aproxime o herói para negociar.', 'Move the Hero closer to trade.')}</p> : <>
+    {merchant.theft === 'caught' ? <p role="status">{t('O comerciante flagrou a tentativa e se recusa a negociar.',
+      'The merchant caught the attempt and refuses to trade.')}</p>
+    : pending && theft ? <>
+      <p>{displayName(language, itemById.get(theft.stock.id)!)} · {t('Acuidade', 'Finesse')} {theft.difficulty} · {t('1 Cena', '1 Scene')}</p>
+      {theft.edge < 0 && <p>{t('Desvantagem', 'Hinder')}</p>}
+      {check && <DiceResults result={check} />}
+      <div className="league-party-actions">
+        {check ? <>
+          <Button disabled={!theft.luck} onClick={() => submit({ kind: 'pickpocket-roll', choice: 'reroll-d20' })}>
+            {t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+          {check.groups[0].edge && <Button disabled={!theft.luck} onClick={() => submit({ kind: 'pickpocket-roll', choice: 'reroll-d6' })}>
+            {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
+          <Button variant="contained" onClick={() => submit({ kind: 'pickpocket-confirm', ...(critical && { takeLuck: true as const }) })}>
+            {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar furto', 'Confirm pickpocketing')}</Button>
+        </> : <>
+          <Button variant="contained" onClick={() => submit({ kind: 'pickpocket-roll', choice: 'roll' })}>
+            {t('Rolar Acuidade', 'Roll Finesse')}</Button>
+          <Button disabled={!theft.luck} onClick={() => submit({ kind: 'pickpocket-roll', choice: 'favor' })}>
+            {theft.edge < 0 ? t('Reduzir Desvantagem · 1 Sorte', 'Reduce Hinder · 1 Luck')
+              : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>
+          <Button onClick={() => submit({ kind: 'pickpocket-cancel' })}>{t('Cancelar', 'Cancel')}</Button>
+        </>}
+      </div>
+    </> : !buyer ? <p>{t('Aproxime o herói para negociar.', 'Move the Hero closer to trade.')}</p> : <>
+      {merchant.theft === 'stolen' && <p role="status">{t('O item foi guardado sem o comerciante perceber.',
+        'The item was pocketed without the merchant noticing.')}</p>}
       <p>{t('Saldo', 'Balance')} · {price(currentResources(buyer.sheet, buyer.hero.choices.tracking).currency)}</p>
       {!!merchant.unresolved?.length && <p role="status">
         {t('Mercadorias ainda indisponíveis no inventário', 'Wares not yet available in the inventory')} · {merchant.unresolved.join(', ')}
@@ -53,6 +83,9 @@ export function LeagueMerchant({ merchant, name, party, active, submit }: {
         <Button variant="contained" disabled={!purchase?.patch} onClick={() =>
           submit({ kind: 'merchant-buy', token: merchant.token, hero: active, item: stockItemKey(item) })}>
           {t('Comprar uma unidade', 'Buy one')}</Button>
+        {theft && <Button variant="outlined" onClick={() =>
+          submit({ kind: 'pickpocket-start', token: merchant.token, hero: active, item: stockItemKey(item) })}>
+          {t('Furtar uma unidade', 'Pickpocket one')}</Button>}
       </> : <p>{t('Estoque vazio.', 'Out of stock.')}</p>}
       {sales.length > 0 && <>
         <label className="field">{t('Item para vender', 'Item to sell')}

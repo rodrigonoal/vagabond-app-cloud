@@ -20,7 +20,7 @@ export function LeagueTracking({ party, hero, submit }: { party: PartySave; hero
   const member = party.heroes.find(({ id }) => id === (pending?.hero ?? hero))
   const profile = trackingProfile(member)
   if (!pending) return <>
-    {member && profile && !exploration.check && !exploration.trap && canFollowTracks(exploration, member) &&
+    {member && profile && !exploration.check && !exploration.trap && !exploration.pickpocket && canFollowTracks(exploration, member) &&
       <Button variant="outlined" startIcon={<Footprints size={15} aria-hidden="true" />}
         onClick={() => submit({ kind: 'track-start', hero: member.id })}>{t('Rastrear', 'Track')}</Button>}
     {exploration.tracks === 'missed' && <p role="status">{t('O grupo não encontrou rastros.', 'The party found no tracks.')}</p>}

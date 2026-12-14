@@ -5,7 +5,7 @@ import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-
 import { leagueDoorCanReach } from './doors'
 import type { PartySave } from './party-save'
 
-export function explorationActorAt(party: PartySave, token: number, id: number) {
+export function explorationActorAt(party: Pick<PartySave, 'heroes' | 'exploration' | 'battle' | 'road'>, token: number, id: number) {
   const exploration = party.exploration
   if (!exploration || exploration.outside || exploration.collapse || exploration.check || exploration.trap || party.battle || party.road?.pending) return
   const room = exploration.rooms.find(({ id }) => id === exploration.current)

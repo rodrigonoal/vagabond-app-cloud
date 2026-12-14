@@ -118,7 +118,7 @@ export function readPartySave(): PartyRead {
         const exploration = 'exploration' in saved && saved.exploration !== undefined ? readExploration(saved.exploration, heroes) : undefined
         if ('exploration' in saved && saved.exploration !== undefined && (!exploration
           || !exploration.outside && (distanceFromTown !== ruinsDistance || road?.pending)
-          || battle && (exploration.outside || exploration.check || exploration.trap || exploration.tracking || exploration.collapse
+          || battle && (exploration.outside || exploration.check || exploration.trap || exploration.tracking || exploration.pickpocket || exploration.collapse
             || battle.encounter.id !== exploration.current))) return { raw, error: 'invalid' }
         const collapse = exploration?.collapse
         if (exploration?.cycle && exploration.cycle.day > leagueDate(elapsedShifts).day) return { raw, error: 'invalid' }

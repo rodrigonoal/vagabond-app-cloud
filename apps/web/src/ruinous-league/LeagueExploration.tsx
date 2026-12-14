@@ -72,7 +72,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const concealedCells = revealed && Array.from({ length: encounter.rows * encounter.columns }, (_, cell) =>
     ({ x: cell % encounter.columns, y: Math.floor(cell / encounter.columns) })).filter((point) => !isRevealed(point))
   const heroes = party.heroes.map((hero) => leagueCombatHero(hero))
-  const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero
+  const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero ?? exploration.pickpocket?.hero
   const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ hp }) => !!hp)
   const member = party.heroes.find(({ id }) => id === active?.id)
   const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
@@ -90,7 +90,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   }
   const clueReachable = clue && anchors.some(({ x, y }) => x === clue.x && y === clue.y)
   const pendingContainer = (exploration.trap?.floor ? undefined : exploration.trap?.token)
-    ?? (exploration.check?.container ? exploration.check.door : undefined)
+    ?? (exploration.check?.container ? exploration.check.door : undefined) ?? exploration.pickpocket?.token
   const object = encounter.tokens.find(({ id }) => id === (pendingContainer ?? selected))
   const container = object && explorationContainer(party, object.id)
   const merchant = object && explorationMerchant(party, object.id)
@@ -223,7 +223,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
               if (active && searchAnchor) submit({ kind: 'search-area', hero: active.id, point: searchAnchor })
             }}>{t('Confirmar busca · 1 Cena', 'Confirm search · 1 Scene')}</Button>
             <Button onClick={() => setSearch(undefined)}>{t('Cancelar', 'Cancel')}</Button>
-          </section> : <Button variant="outlined" disabled={!anchors.length} onClick={() =>
+          </section> : <Button variant="outlined" disabled={!anchors.length || !!exploration.pickpocket} onClick={() =>
             setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
             {t('Procurar na área', 'Search area')}</Button>}
           {exploration.lastSearch && <p role="status">{exploration.lastSearch.discoveries || exploration.lastSearch.traps
@@ -264,7 +264,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
               'No Hero can take a Breather now. It requires a carried ration and is available once per Shift.')}</p>}
             {writeIssue && <Alert severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Alert>}
           </PlayDialog>}
-          {merchant && object && active && <LeagueMerchant key={object.id} merchant={merchant} name={object.name}
+          {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={object.id} merchant={merchant} name={object.name}
             party={party} active={active.id} submit={submit} />}
           {container && !exploration.trap && active && <ContainerSearch party={party} container={container} hero={active.id} submit={submit} />}
           {container && object && !exploration.trap && disarmAvailable && (!exploration.check || disarming) &&

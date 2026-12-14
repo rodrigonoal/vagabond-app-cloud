@@ -2129,6 +2129,60 @@ test('compra e vende com a mercadora e restaura o estoque offline', async ({ pag
   await expect(sell.locator('option[value="rations"]')).toHaveCount(0)
 })
 
+for (const passed of [true, false]) {
+  test(`furto com Acuidade na Liga ${passed ? 'transfere o item' : 'fecha a negociação'} e persiste offline`, async ({ page, context }) => {
+    const party = savedMerchantExploration()
+    party.heroes[0].choices = { ...leagueReferenceParty()[1], tracking: party.heroes[0].choices.tracking }
+    party.exploration!.random = passed ? 15500 : 21
+    party.exploration!.merchants![0].stock.push({ id: 'greataxe', quantity: 1 })
+    await page.addInitScript((initial) => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
+    const marker = page.locator('.gm-grid').getByRole('button', { name: /Mercadora da galeria/ })
+    const vendor = page.getByRole('region', { name: 'Mercadora da galeria' })
+    await marker.click()
+    const wares = vendor.getByRole('combobox', { name: 'Item para comprar' })
+    const pickpocket = vendor.getByRole('button', { name: 'Furtar uma unidade' })
+    await wares.selectOption('greataxe')
+    await expect(pickpocket).toHaveCount(0)
+    await wares.selectOption('potion-healing-i')
+    await pickpocket.click()
+    await expect(vendor.getByText('Desvantagem', { exact: true })).toBeVisible()
+    await vendor.getByRole('button', { name: 'Rolar Acuidade' }).click()
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+    const before = (await saved()).exploration
+    const pending = before.pickpocket
+    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+      await context.setOffline(true)
+    }
+    await page.reload()
+    expect((await saved()).exploration.pickpocket).toEqual(pending)
+    await vendor.getByRole('button', { name: passed ? 'Confirmar e ganhar 1 Sorte' : 'Confirmar furto' }).click()
+    const result = await saved()
+    expect(result.exploration.pickpocket).toBeUndefined()
+    expect(result.exploration.progress).toBe((before.progress ?? 0) + 1)
+    expect(result.exploration.merchants[0].theft).toBe(passed ? 'stolen' : 'caught')
+    const hasPotion = (item: { id: string }) => item.id === 'potion-healing-i'
+    expect(result.exploration.merchants[0].stock.some(hasPotion)).toBe(!passed)
+    expect(deriveCharacter(result.heroes[0].choices).gear.lines.some(hasPotionInGear)).toBe(passed)
+    expect(result.heroes[0].choices.tracking.currency).toBe(party.heroes[0].choices.tracking?.currency)
+    await page.reload()
+    await marker.click()
+    if (passed) {
+      await expect(wares.locator('option[value="potion-healing-i"]')).toHaveCount(0)
+    } else {
+      await expect(vendor.getByText(/se recusa a negociar/)).toBeVisible()
+      await expect(wares).toHaveCount(0)
+    }
+    function hasPotionInGear(line: { item: { id: string }; carried: number }) {
+      return line.carried > 0 && hasPotion(line.item)
+    }
+  })
+}
+
 test('interrompe a travessia numa armadilha do piso e retoma a Resistência offline', async ({ page, context }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
