@@ -4684,11 +4684,16 @@
       "key": "banshee",
       "anatomy": "wailing specter"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      264,
+      250
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "banshee"
     }
   },
   {
@@ -4717,11 +4722,16 @@
       "key": "carrion-clump",
       "anatomy": "heap of corpses"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      290,
+      229
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "carrion-clump"
     }
   },
   {
@@ -4731,7 +4741,7 @@
     "family": "Undead",
     "batch": "undead",
     "description": "Bound to a church, the church grim rushes in with a frenzy of claws and teeth.",
-    "anatomy": "Correction pending",
+    "anatomy": "spectral hound with a bell",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -4744,12 +4754,22 @@
       "key": "hellhound",
       "anatomy": "infernal hound"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crypt",
+      "slot": 1,
+      "key": "church-grim",
+      "anatomy": "spectral hound with a bell"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      464,
+      423
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "church-grim"
     }
   },
   {
@@ -4778,12 +4798,17 @@
       "key": "crawling-claw",
       "anatomy": "animated hand"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      247,
+      232
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "crawling-claw"
     }
   },
   {
@@ -4812,11 +4837,16 @@
       "key": "death-knight",
       "anatomy": "undead knight"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      280,
+      252
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "death-knight"
     }
   },
   {
@@ -4845,11 +4875,16 @@
       "key": "ghost",
       "anatomy": "spectral humanoid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      247,
+      226
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ghost"
     }
   },
   {
@@ -4859,7 +4894,7 @@
     "family": "Undead",
     "batch": "undead",
     "description": "A ghoul closes in with claws and teeth. Even a scratch can leave its victim unable to move.",
-    "anatomy": "Correction pending",
+    "anatomy": "gaunt crouching fiend with long claws",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -4872,12 +4907,22 @@
       "key": "zombie",
       "anatomy": "walking corpse"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crypt",
+      "slot": 2,
+      "key": "ghoul",
+      "anatomy": "gaunt crouching fiend with long claws"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      474,
+      402
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ghoul"
     }
   },
   {
@@ -4906,11 +4951,16 @@
       "key": "grim-reaper",
       "anatomy": "reaper with scythe"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      263,
+      254
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "grim-reaper"
     }
   },
   {
@@ -4939,11 +4989,16 @@
       "key": "lich",
       "anatomy": "skeletal spellcaster"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      262,
+      257
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "lich"
     }
   },
   {
@@ -4972,11 +5027,16 @@
       "key": "mummy",
       "anatomy": "wrapped corpse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      259,
+      235
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "mummy"
     }
   },
   {
@@ -5005,11 +5065,16 @@
       "key": "mummy-lord",
       "anatomy": "royal mummy"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      242,
+      258
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "mummy-lord"
     }
   },
   {
@@ -5019,7 +5084,7 @@
     "family": "Undead",
     "batch": "undead",
     "description": "A shadow disappears from sight in the dark. Its touch saps a victim’s strength; those it kills can rise as more shadows.",
-    "anatomy": "Correction pending",
+    "anatomy": "inky reaching apparition",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -5032,12 +5097,22 @@
       "key": "wraith",
       "anatomy": "hooded apparition"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crypt",
+      "slot": 4,
+      "key": "shadow",
+      "anatomy": "inky reaching apparition"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      457,
+      451
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "shadow"
     }
   },
   {
@@ -5066,11 +5141,16 @@
       "key": "skeleton",
       "anatomy": "jointed skeleton"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      200,
+      233
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "skeleton"
     }
   },
   {
@@ -5099,11 +5179,16 @@
       "key": "skeleton-blazing-bones",
       "anatomy": "burning skeleton"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      242,
+      262
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "skeleton-blazing-bones"
     }
   },
   {
@@ -5132,11 +5217,16 @@
       "key": "skeleton-giant",
       "anatomy": "giant skeleton with colossal sword"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      466,
+      756
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "skeleton-giant"
     }
   },
   {
@@ -5146,7 +5236,7 @@
     "family": "Undead (Shapechanger)",
     "batch": "undead",
     "description": "A vampire charms others into defending it and draws strength from its bite. It can retreat in the form of a bat, owl, rat, or wolf.",
-    "anatomy": "changeling, mantle",
+    "anatomy": "fangs and high collared cape",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -5157,26 +5247,21 @@
       "ancestry": "changeling"
     },
     "required": {
-      "portrait": {
-        "ancestry": "changeling",
-        "appearance": {
-          "skin": "pearl",
-          "hair": "sweep",
-          "dye": "coal",
-          "eyes": "rose",
-          "beard": "none",
-          "detail": "plain",
-          "outfit": "mantle",
-          "fabric": "rose"
-        }
-      },
-      "helm": false
+      "sheet": "crypt",
+      "slot": 6,
+      "key": "vampire",
+      "anatomy": "fangs and high collared cape"
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
+    "native": [
+      507,
+      459
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "vampire"
     }
   },
   {
@@ -5186,7 +5271,7 @@
     "family": "Undead",
     "batch": "undead",
     "description": "A wight wields a longsword. When it lays a hand on a foe, it can steal the vitality it needs to mend itself.",
-    "anatomy": "Correction pending",
+    "anatomy": "undead swordsman",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -5199,12 +5284,22 @@
       "key": "zombie",
       "anatomy": "walking corpse"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crypt",
+      "slot": 3,
+      "key": "wight",
+      "anatomy": "undead swordsman"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      508,
+      454
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "wight"
     }
   },
   {
@@ -5233,11 +5328,16 @@
       "key": "wraith",
       "anatomy": "hooded apparition"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      273,
+      256
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "wraith"
     }
   },
   {
@@ -5266,11 +5366,16 @@
       "key": "zombie",
       "anatomy": "walking corpse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      254,
+      269
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "zombie"
     }
   },
   {
@@ -5299,11 +5404,16 @@
       "key": "zombie-boomer",
       "anatomy": "bloated zombie"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      278,
+      250
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "zombie-boomer"
     }
   },
   {
@@ -5332,11 +5442,16 @@
       "key": "zombie-dragon",
       "anatomy": "four skeletal legs and rotting wings"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      584,
+      758
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "zombie-dragon"
     }
   },
   {
@@ -5346,7 +5461,7 @@
     "family": "Undead",
     "batch": "undead",
     "description": "The drowned corpse moves again. It grabs its victim first, then bites without letting go.",
-    "anatomy": "Correction pending",
+    "anatomy": "seaweed and barnacles on drowned sailor",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -5359,12 +5474,22 @@
       "key": "zombie",
       "anatomy": "walking corpse"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crypt",
+      "slot": 5,
+      "key": "zombie-drowner",
+      "anatomy": "seaweed and barnacles on drowned sailor"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      492,
+      463
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "zombie-drowner"
     }
   },
   {

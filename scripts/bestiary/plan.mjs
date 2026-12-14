@@ -69,6 +69,7 @@ export function batchOf(p) {
 }
 // The first word is the canonical art key. Suffixes after | are anatomy notes.
 export const replacements = {
+  crypt: ["church-grim|spectral hound with a bell","ghoul|gaunt crouching fiend with long claws","wight|undead swordsman","shadow|inky reaching apparition","zombie-drowner|seaweed and barnacles on drowned sailor","vampire|fangs and high collared cape"],
   tall: ["mastodon|shaggy mastodon with raised trunk","flail-snail|armored snail with four extended flails","skeleton-giant|giant skeleton with colossal sword","zombie-dragon|four skeletal legs and rotting wings"],
   sky: ["lizard-giant-draco|gliding lizard with fan membranes","quetzalcoatlus|long beak and neck, wings spread","thunderfoot|pillar legs, long curved neck and sweeping tail","roc|great eagle with diving talons"],
   reptiles: [
