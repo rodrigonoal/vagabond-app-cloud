@@ -3641,8 +3641,9 @@ async function enterLeagueDungeon(page: Page, seed: number, choices = { ...advan
   return { road, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!)) }
 }
 
-async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCrossing?: () => Promise<void>) {
-  const dungeon = await enterLeagueDungeon(page, seed)
+async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCrossing?: () => Promise<void>,
+  choices?: Parameters<typeof enterLeagueDungeon>[2]) {
+  const dungeon = await enterLeagueDungeon(page, seed, choices)
   await beforeCrossing?.()
   const grid = page.locator('.gm-grid')
   const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
@@ -3801,15 +3802,16 @@ test('enfrenta os goblins sorteados numa expedição da Liga', async ({ page, co
   await expect(defense).toContainText('Arremessar adaga')
 })
 
+async function spendEntranceScenes(page: Page, count: number) {
+  const grid = page.locator('.gm-grid')
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  for (let scene = 0; scene < count; scene++) {
+    await grid.click({ position: { x: (scene % 2 === 0 ? 2.5 : 3.5) * cell, y: 3.5 * cell } })
+  }
+}
+
 test('chega ao Dungeonheart pelo sorteio da masmorra em uma partida nova', async ({ page, context }) => {
-  const { saved } = await enterFirstGeneratedLeagueRoom(page, 5470, async () => {
-    const grid = page.locator('.gm-grid')
-    const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-    // Let the danger pool reach four dice through ordinary exploration Scenes.
-    for (let scene = 0; scene < 15; scene++) {
-      await grid.click({ position: { x: (scene % 2 === 0 ? 2.5 : 3.5) * cell, y: 3.5 * cell } })
-    }
-  })
+  const { saved } = await enterFirstGeneratedLeagueRoom(page, 5470, () => spendEntranceScenes(page, 15))
   await expect(page.getByText(/^Linha de energia · Na área/)).toBeVisible()
   const arrived = await saved()
   expect(arrived.exploration).toMatchObject({ progress: 18, lastEncounterRoll: { faces: [6, 5, 6, 1], result: 'encounter' } })
@@ -3831,13 +3833,70 @@ test('chega ao Dungeonheart pelo sorteio da masmorra em uma partida nova', async
   }
 })
 
+test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', async ({ page, context }) => {
+  const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia',
+    trainings: { 0: 'ranged' as const, 1: 'survival' as const },
+    progress: { method: 'normal' as const, xp: 7, milestones: 0 },
+    purchases: [{ id: 'arbalest', quantity: 1 }, { id: 'bolt-case', quantity: 1 }] }
+  const { road, grid, cell, saved } = await enterFirstGeneratedLeagueRoom(page, 310953, () => spendEntranceScenes(page, 15), choices)
+  await expect(page.getByText(/^Linha de energia · Na área/)).toBeVisible()
+  const entered = await saved()
+  expect(entered.exploration.lastEncounterRoll.faces).toEqual([6, 6, 6, 1])
+  expect(entered.battle.encounter.enemies[0]).toMatchObject({ profileId: 'dungeonheart', hp: 45 })
+  await page.getByRole('button', { name: 'Ficha do herói', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'Lia' })
+  await sheet.getByRole('combobox', { name: 'Mão direita' }).selectOption('weapon:arbalest|1|2h')
+  await sheet.getByRole('button', { name: 'Fechar' }).click()
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  const attack = page.getByRole('region', { name: 'Ataque pendente' })
+  await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('arbalest-1')
+  await actions.getByRole('combobox', { name: 'Fonte de dano' }).selectOption('pierce')
+  for (const [index, hp] of [45, 24, 0].entries()) {
+    await actions.getByRole('button', { name: 'Atacar', exact: true }).click()
+    await attack.getByRole('button', { name: 'Rolar ataque' }).click()
+    await attack.getByRole('button', { name: index === 0 ? 'Confirmar ataque' : 'Somar atributo ao dano' }).click()
+    await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+    expect((await saved()).battle.encounter.enemies[0].hp).toBe(hp)
+    if (hp > 0) {
+      await actions.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+      await expect(page.getByText(`Rodada ${index + 2} · Turno dos heróis`)).toBeVisible()
+    }
+  }
+  const conclusion = page.getByRole('region', { name: 'Aventura concluída' })
+  await expect(conclusion).toBeVisible()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await expect(conclusion).toBeVisible()
+  }
+  await page.getByRole('button', { name: 'Continuar exploração' }).click()
+  await page.getByRole('button', { name: 'Atravessar porta' }).click()
+  await expect(page.getByRole('heading', { name: 'Área 1', exact: true })).toBeVisible()
+  await grid.click({ position: { x: 2.5 * cell, y: 4.5 * cell } })
+  await grid.locator('.gm-marker[data-token="1"]').click()
+  await page.getByRole('button', { name: 'Sair para o exterior' }).click()
+  for (let shift = 0; shift < 2; shift++) {
+    await road.getByRole('button', { name: 'Voltar a Llerirell' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+  }
+  await expect(page.getByRole('region', { name: 'Llerirell' })).toBeVisible()
+  const returned = await saved()
+  expect(returned.lastExpedition.marks.sort()).toEqual(['boss', 'failed', 'quest'])
+  expect(returned.heroes[0].choices.progress.xp).toBe(entered.heroes[0].choices.progress.xp + 3)
+  expect(returned.exploration.progress).toBe(18)
+  await page.getByRole('button', { name: 'Avançar Lia' }).click()
+  const advancement = page.getByRole('dialog')
+  await expect(advancement.getByRole('status')).toContainText('10 XP. Disponível: 10 XP.')
+  await selectChoice(advancement.getByRole('combobox', { name: 'Atributo a aumentar' }), 'might')
+  await advancement.getByRole('button', { name: 'Confirmar avanço' }).click()
+  await expect(page.getByRole('list', { name: 'Heróis do grupo' })).toContainText('Nível 2')
+  expect((await saved()).heroes[0].choices.progress).toMatchObject({ xp: 0, advances: [{ method: 'normal' }] })
+})
+
 test('ressuscita em Llerirell após o desabamento de uma partida nova', async ({ page, context }) => {
   const { saved } = await enterLeagueDungeon(page, 5470)
-  const grid = page.locator('.gm-grid')
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  for (let scene = 0; scene < 35; scene++) {
-    await grid.click({ position: { x: (scene % 2 === 0 ? 2.5 : 3.5) * cell, y: 3.5 * cell } })
-  }
+  await spendEntranceScenes(page, 35)
   const collapse = page.getByRole('region', { name: 'Desabamento' })
   await expect(collapse).toBeVisible()
   expect((await saved()).exploration).toMatchObject({ progress: 36, collapse: { dawn: 4 } })

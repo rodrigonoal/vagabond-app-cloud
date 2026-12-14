@@ -115,7 +115,7 @@ function profileRows(id: string) {
   for (const line of profile.actions) {
     if (/^(ABILITIES|VARIANTS)$/.test(line)) break
     if (line === 'ACTIONS') continue
-    if (!rows.length || /^[^:[\]]+(?:\[|:)/.test(line) && !/^Cd\d/i.test(line)) rows.push(line)
+    if (!rows.length || /^[^:[\]]+(?:\[|:)/.test(line) && !/^(?:Cd\d|which\s)/i.test(line)) rows.push(line)
     else rows[rows.length - 1] += ' ' + line
   }
   return rows

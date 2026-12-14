@@ -99,6 +99,7 @@ export type LeagueBattle = {
 
 export type LeagueBattleCommand = EscapeCommand
   | ({ kind: 'hand-change'; cost: 'action' | 'move' } & HandChange)
+  | { kind: 'resume-enemy-turn' }
   | { kind: 'surprise-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
   | { kind: 'surprise-accept'; hero: number; takeLuck?: true }
   | { kind: 'move'; hero: number; point: GmPoint; mode: GmMovementMode }
@@ -850,7 +851,18 @@ function updateExchangeWardHero(exchange: EnemyExchange, hero: PartyHero): GmHer
   } : actor)
 }
 
+export function canResumeLeagueEnemyTurn(state: Pick<LeagueBattle, 'phase' | 'encounter' | 'pending'>) {
+  const { phase, encounter, pending } = state
+  if (phase !== 'enemies' || pending?.kind !== 'context') return false
+  const enemy = encounter.enemies.find(({ id }) => id === pending.enemy)
+  return !!enemy && (pending.action === 'manual'
+    || enemy.profileId === 'dungeonheart' && !!enemy.reinforcementTable && pending.action === 'creature-1')
+}
+
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  if (command.kind === 'resume-enemy-turn') {
+    return canResumeLeagueEnemyTurn(state) ? advanceEnemies({ ...state, pending: undefined }) : undefined
+  }
   if (command.kind === 'surprise-roll' || command.kind === 'surprise-accept') return resolveSurprise(state, command)
   if (state.phase === 'surprise') return
   if (state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn') return

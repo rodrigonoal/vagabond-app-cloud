@@ -10,6 +10,7 @@ import { gmLimits, isGmEncounter, isGmHero, isGmResolutionDraft, isGmResolutionR
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
+import { canResumeLeagueEnemyTurn } from './combat-round'
 import type { LeagueBattle } from './combat-round'
 import { leagueEscapeProfile } from './combat-restraints'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
@@ -365,7 +366,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(pending.damageSteps, (steps) => !!upkeep.damage && !!pending.check && integer(steps, 1, 18))) return
     } else if (pending.kind === 'context') {
       const enemy = encounter.enemies.find(({ id }) => id === pending.enemy)
-      if (value.phase !== 'enemies' || !enemy || !gmCreatureActions(enemy).some(({ id }) => id === pending.action)) return
+      if (value.phase !== 'enemies' || !enemy || typeof pending.action !== 'string'
+        || !gmCreatureActions(enemy).some(({ id }) => id === pending.action)
+          && !canResumeLeagueEnemyTurn({ phase: value.phase, encounter, pending: { kind: 'context', enemy: enemy.id, action: pending.action } })) return
     } else if (pending.kind === 'defense') {
       if (value.phase !== 'enemies' || !exchange(pending.exchange, encounter)) return
     } else if (pending.kind === 'weapon' || pending.kind === 'cast') {

@@ -77,7 +77,8 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   const positions = dazed ? [current] : [current, ...moves]
   const antimagic = leagueAntimagicCoverage(board, token.id)
   const castingPositions = antimagic ? positions.filter((position) => !gmFootprintCells(at(token, position)).some(antimagic)) : positions
-  const actions = leagueEnemyActions(enemy).filter(({ names }) => !enemy.reinforcementTable || names[1].toLowerCase() !== 'spawn').map(weaponRange)
+  const actions = leagueEnemyActions(enemy).filter(({ id, names }) =>
+    id !== 'manual' && (!enemy.reinforcementTable || names[1].toLowerCase() !== 'spawn')).map(weaponRange)
   const usesLeft = (action: GmTacticalAction) => leagueDailyLimit(action)
     - (enemy.dailyUses?.find(({ action: id }) => id === action.id)?.spent ?? 0)
   const available = actions.filter((action) => gmEnemyActionAvailable(enemy, action) && usesLeft(action) > 0)

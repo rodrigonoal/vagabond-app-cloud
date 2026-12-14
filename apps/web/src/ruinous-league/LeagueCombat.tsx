@@ -24,7 +24,7 @@ import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { LeagueEscape } from './LeagueEscape'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
-import { advanceLeagueBattle, leagueBattleHeroes, leagueBattleMoves, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
@@ -628,8 +628,10 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         {battle.withdrawal?.pursued && battle.phase === 'enemies' && <p className="quiet" role="status">{t('Os inimigos estão perseguindo o grupo.', 'Enemies are pursuing the party.')}</p>}
         {battle.withdrawal?.pursued && heroTurn && battle.withdrawal.round === battle.encounter.time.round - 1 && <p className="quiet" role="status">
           {t('A perseguição impediu a retirada.', 'Pursuit prevented withdrawal.')}</p>}
-        {battle.pending?.kind === 'context' && <p role="status">{t('O inimigo tem uma ação que exige resolução contextual.',
-          'The enemy has an action that requires contextual resolution.')}</p>}
+        {battle.pending?.kind === 'context' && (canResumeLeagueEnemyTurn(battle)
+          ? <Button onClick={() => submit({ kind: 'resume-enemy-turn' })}>{t('Continuar turno inimigo', 'Continue enemies’ turn')}</Button>
+          : <p role="status">{t('O inimigo tem uma ação que exige resolução contextual.',
+            'The enemy has an action that requires contextual resolution.')}</p>)}
         {heroSheetOpen && hero && member && <LeagueHeroSheet key={`hero-sheet-${hero.id}`} member={member} hero={hero} close={() => setHeroSheetOpen(false)}
           combat={{
             action: heroTurn && !battle.pending && !battle.encounter.acted?.heroIds.includes(hero.id),

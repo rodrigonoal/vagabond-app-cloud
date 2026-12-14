@@ -909,6 +909,22 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(saveExplorationBattle(stabilized, afterBlow)).toEqual(stabilized)
   })
 
+  it('resumes an older Dungeonheart turn without rolling its reinforcement again', () => {
+    const party = savedProceduralFinaleExploration()
+    party.exploration!.generatedEncounters!.at(-1)!.finale!.profile = 'dungeonheart'
+    const reached = advanceExploration(party, { kind: 'travel-room', hero: 1, door: 2 })!
+    const battle = reached.battle!
+    const heart = battle.encounter.enemies[0]
+    const saved: LeagueBattle = { ...battle, phase: 'enemies',
+      pending: { kind: 'context', enemy: heart.id, action: 'creature-1' },
+      lastReinforcements: { round: 1, rolls: [{ summoner: heart.id, gate: 1 }] },
+    }
+    const restored = readLeagueBattle(JSON.parse(JSON.stringify(saved)), saved.heroes, (hero) => hero as (typeof saved.heroes)[number])!
+    const ended = advanceLeagueBattle(restored, { kind: 'resume-enemy-turn' })!
+    expect(ended).toMatchObject({ phase: 'heroes', encounter: { time: { round: 2 } }, random: saved.random })
+    expect(ended.lastReinforcements).toEqual(saved.lastReinforcements)
+  })
+
   it('opens a different layout after the dawn return from a collapse', () => {
     const party = enterExploration(savedDailyExploration())!
     party.exploration!.progress = 35

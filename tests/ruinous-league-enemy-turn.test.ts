@@ -21,6 +21,12 @@ function fixture(profileId: string, speed = 30) {
 }
 
 describe('oposição tática da Liga Ruinosa', () => {
+  it('lets Dungeonheart finish its turn after the reinforcement check', () => {
+    const { board, enemy, hero } = fixture('dungeonheart', 0)
+    enemy.reinforcementTable = Array<string>(6).fill('rust-monster')
+    expect(planLeagueEnemyTurn(board, enemy, [hero])).toEqual({ kind: 'pass' })
+  })
+
   it('resolves a skeleton attack with its listed weapon damage', () => {
     const { board, enemy, hero } = fixture('skeleton')
     const exchange = beginLeagueEnemyExchange(board, [hero], enemy.id, 21)!
