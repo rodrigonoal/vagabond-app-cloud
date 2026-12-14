@@ -5,3 +5,4 @@ Each entry covers eight heads, eight outfits, compatible facial hair and marks, 
 | Ancestry | Cases | Inspection and correction | Evidence |
 | --- | ---: | --- | --- |
 | dwarf | 1626 | Moved the curled mustache up under the bare nose and down on the tied head. Shortened beard depth and fitted sleeve and hand coverage. Recheck two-hand axe silhouette in final pass. | [Before](dwarf-before.png) · [After](dwarf-after.png) · [Equipment](dwarf-equipment.png) |
+| orc | 1608 | Separated tusk highlights and iris shading from hair and skin masks on all eight heads. Shifted scars onto exposed cheeks. | [Before](orc-before.png) · [After](orc-after.png) · [Equipment](orc-equipment.png) |
