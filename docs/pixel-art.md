@@ -1,6 +1,6 @@
 # Pixel art in Vagabond Codex
 
-[Open the production gallery](sprite-studies/production/index.html) locally to compare all 21 ancestries, inspect loadouts and search 315 bestiary profiles. [The approved studies](sprite-studies/v2/index.html) document the three directions. The original art for direction C was generated offline using the supplied references. The game reads local indexed raster assets. It makes no image service calls.
+[Review the 21 ancestries](composition/README.md) and [all 315 current bestiary profiles](bestiary/README.md). The [original production gallery](sprite-studies/production/index.html) records the first iteration. [The approved studies](sprite-studies/v2/index.html) document the three directions. The original art for direction C was generated offline using the supplied references. The game reads local indexed rasters and transparent WebP assets. It makes no image service calls.
 
 ## Character data
 
@@ -16,11 +16,11 @@ The 96×96 renderer in `apps/web/src/art/miniature.ts` assembles trimmed rasters
 
 Each ancestry sheet has four masculine heads, four feminine heads and the corresponding two rows of four clothed bodies. The row orders match `collections` in the domain catalog. Preserve saved keys when reordering artwork. Face anchors locate irises or details according to the shape of the fringe and jaw. The renderer masks the original arms for two-handed grips and places the sleeves, held items and hands in order. Special fittings keep wings, talons, horse bodies, tails and liquid bases visible. Armor and equipment share art across compatible body types. Culture-inspired motifs are cosmetic interpretations.
 
-The bestiary loads separately on first use. `creature-catalog.ts` maps each group of related profile IDs to a tile or an equipped portrait. The common and giant crocodiles have independent 96×48 drawings. The map falls back to the marker symbol for an unknown enemy profile. Unlinked custom markers retain the existing symbols.
+The bestiary loads separately on first use. `creature-catalog.ts` maps each profile to an indexed tile or equipped portrait. `creature-fit.json` supplies the lossless master when available and registers each footprint. The common and giant crocodiles have independent 745×201 and 982×374 drawings. The map falls back to the marker symbol for an unknown enemy profile. Unlinked custom markers retain the existing symbols.
 
 The GM map always shows available miniatures over transparent footprints, including in browsers with an old disabled sprite preference. The canvas uses its visible bounds and a single proportional scale. Nothing in tactical geometry reads a canvas. Direction arrows, selection, movement and hit testing remain part of the existing map. East mirrors the completed canvas. West displays its original orientation. North and south retain the last horizontal direction while the encounter map is mounted. A token with no horizontal history starts facing visually west.
 
-[Five heroes facing nine enemies](composition/encounter.png) · [Crowded encounter](sprite-studies/production/productiondark-desk.png) · [Mobile](sprite-studies/production/productionmobile-desk.png) · [Appearance editor](sprite-studies/production/editor.png)
+[Five heroes facing nine enemies](composition/encounter.png) · [Crowded encounter](bestiary/dark-1520.png) · [Mobile](bestiary/dark-mobile.png) · [Appearance editor](sprite-studies/production/editor.png)
 
 The earlier [anatomy experiments](pixel-art-anatomy/README.md) and [GM review](pixel-art-review/README.md) document retired prototypes.
 

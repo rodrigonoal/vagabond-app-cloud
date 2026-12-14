@@ -13,6 +13,7 @@ type Row = {
   fit: { key?: string }
 }
 const inventory: Row[] = JSON.parse(readFileSync('docs/bestiary/manifest.json', 'utf8'))
+const dark = process.env.ART_DARK === '1'
 const filter = process.env.ART_BATCH?.split(',') ?? []
 const groups = [...new Set(inventory.map((r) => r.batch))].filter(
   (b) => filter.includes('all') || filter.includes(b)
@@ -78,12 +79,21 @@ for (const batch of groups)
   test('GM miniatures ' + batch, async ({ page, context }, info) => {
     await enableGmAccount(context)
     const { rows, table } = formation(batch)
-    await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-      key: gmStorageKey,
-      value: gmBackup(table),
-    })
+    await page.addInitScript(
+      ({ key, value, dark }) => {
+        localStorage.setItem(key, value)
+        localStorage.setItem('vagabond-color-mode', dark ? 'dark' : 'light')
+        localStorage.setItem('vagabond-gm-map-labels', JSON.stringify({ health: dark }))
+      },
+      {
+        key: gmStorageKey,
+        value: gmBackup(table),
+        dark,
+      }
+    )
     await page.setViewportSize({ width: 1720, height: 3400 })
     await page.goto('/#gm')
+    await expect(page.locator('html')).toHaveCSS('color-scheme', dark ? 'dark' : 'light')
     const grid = page.locator('.gm-grid')
     await expect(grid.locator('canvas[data-art]:not([data-art=fallback])')).toHaveCount(rows.length * 2, {
       timeout: 20000,
@@ -98,6 +108,20 @@ for (const batch of groups)
             .first()
             .evaluate((el: HTMLElement) => el.click())
       await expect(reset).toContainText(zoom + '%')
+      if (dark) {
+        const bars = grid.locator('.gm-marker-health')
+        await expect(bars).toHaveCount(rows.length * 2)
+        expect(
+          await bars.evaluateAll((els) =>
+            els.every(
+              (bar) =>
+                Math.abs(
+                  bar.getBoundingClientRect().top - bar.closest('.gm-marker')!.getBoundingClientRect().top
+                ) < 1
+            )
+          )
+        ).toBe(true)
+      }
       const issues = await grid.evaluate((el, items) => {
         const problems: string[] = []
         const cell = parseFloat((el as HTMLElement).style.getPropertyValue('--gm-cell'))
@@ -153,6 +177,15 @@ for (const batch of groups)
               Math.max((dx * (right - left)) / box.width, (dy * (bottom - top)) / box.height) > 0.58,
               'undersized'
             )
+            if (footprint.width > 1 && footprint.height > 1) {
+              check(
+                Math.min((dx * (right - left)) / box.width, (dy * (bottom - top)) / box.height) > 0.4,
+                'disproportionate'
+              )
+            }
+            const label = m.querySelector('.gm-marker-caption')?.getBoundingClientRect()
+            if (label?.width)
+              check(label.bottom <= box.bottom + 1 && label.top >= box.top - 1, 'caption outside marker')
             return { data, w: c.width }
           })
           const [a, b] = sides

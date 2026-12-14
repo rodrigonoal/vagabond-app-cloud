@@ -51,7 +51,11 @@
   border: 0; color: #fffaf0; background: #211a2ceb; line-height: 1.1;
   pointer-events: none;
 }
-.gm-grid .gm-marker:has(> .pixel-sprite) > .gm-marker-health { bottom: auto; top: -2px; inset-inline: 3% 62%; height: max(2px, min(.22rem, var(--gm-cell) * .06)); }
+.gm-grid .gm-marker:has(> .pixel-sprite) .gm-map-conditions {
+  top: 0; right: 0; bottom: auto; z-index: 3; pointer-events: none;
+  padding-inline: .15rem; font-size: min(.7rem, calc(var(--gm-cell) * .28));
+}
+.gm-grid .gm-marker:has(> .pixel-sprite) .gm-marker-health { display: block; bottom: auto; top: 0; inset-inline: 3% 62%; height: max(2px, min(.22rem, var(--gm-cell) * .06)); }
 .character-name-line > .pixel-sprite { width: 3rem; flex: none; }
 .look-editor { scroll-margin-block-start: 5rem; margin-block-start: .5rem; border-top: 1px solid var(--border); }
 .look-editor summary { cursor: pointer; font-weight: 700; }

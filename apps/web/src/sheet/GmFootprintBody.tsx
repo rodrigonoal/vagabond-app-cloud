@@ -10,15 +10,18 @@ const direction = { north: '▲', east: '▶', south: '▼', west: '◀' }
 const key = (x: number, y: number) => `${x},${y}`
 const cellStyle = ({ x, y }: GmPoint) => ({ left: gmMapCells(x), top: gmMapCells(y) })
 
-export function GmFootprintBody({ footprint, width, height, facing, children }: {
-  footprint: GmFootprintDefinition; width: number; height: number; facing?: GmFacing; children?: ReactNode
+export function GmFootprintBody({ footprint, width, height, facing, children, healthAtEdge }: {
+  footprint: GmFootprintDefinition; width: number; height: number; facing?: GmFacing; children?: ReactNode; healthAtEdge?: boolean
 }) {
   const cells = footprint.cells
   const filled = new Set(cells.map(({ x, y }) => key(x, y)))
   const cx = (width - 1) / 2
   const cy = (height - 1) / 2
   const centerRank = ({ x, y }: GmPoint) => Math.hypot(x - cx, y - cy)
-  const center = children && cells.reduce((best, cell) => centerRank(cell) < centerRank(best) ? cell : best)
+  const healthCell = children && cells.reduce((best, cell) => {
+    if (healthAtEdge) return cell.y < best.y || (cell.y === best.y && cell.x < best.x) ? cell : best
+    return centerRank(cell) < centerRank(best) ? cell : best
+  })
   const projection = ({ x, y }: GmPoint) => facing === 'north' ? -y : facing === 'south' ? y : facing === 'west' ? -x : x
   const leading = facing && Math.max(...cells.map(projection))
   const frontCells = facing ? cells.filter((cell) => projection(cell) === leading) : []
@@ -38,7 +41,7 @@ export function GmFootprintBody({ footprint, width, height, facing, children }: 
         data-bottom={!filled.has(key(x, y + 1)) || undefined} data-left={!filled.has(key(x - 1, y)) || undefined}
         style={cellStyle(cell)} />
     })}
-    {center && <span className="gm-footprint-health" style={cellStyle(center)}>{children}</span>}
+    {healthCell && <span className="gm-footprint-health" style={cellStyle(healthCell)}>{children}</span>}
     {front && facing && <span className="gm-footprint-front" data-facing={facing} style={cellStyle(front)}>{direction[facing]}</span>}
   </span>
 }

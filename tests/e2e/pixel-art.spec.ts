@@ -1,4 +1,6 @@
 import { chooseCatalog } from './catalog'
+import { gmCreatureFootprint } from '../../packages/domain/src/gm-size'
+import { presentationFixture } from '../fixtures/gm-presentation'
 import { buyer } from '../fixtures/purchases'
 import { expect, test } from '@playwright/test'
 import type { Locator } from '@playwright/test'
@@ -347,3 +349,101 @@ test('transparent miniature hit areas still select and drag a group', async ({ p
   await expect(marker(8)).toHaveAttribute('aria-pressed', 'true')
   await grid.screenshot({ path: info.outputPath('footprint.png') })
 })
+
+for (const theme of ['light', 'dark'])
+  test('mixed miniatures on terrain ' + theme, async ({ page, context }, info) => {
+    await enableGmAccount(context)
+    const table = party()
+    const map = table.sessions[0].encounters[0]
+    const positions = [
+      [6, 3],
+      [7, 4],
+      [8, 4],
+      [9, 4],
+      [6, 1],
+      [9, 2],
+      [5, 4],
+      [1, 5],
+      [6, 6],
+    ]
+    for (const [i, enemy] of map.enemies.entries()) {
+      const [x, y] = positions[i]
+      const profileId = enemy.profileId!
+      enemy.name = [
+        'Goblin',
+        'Ossos',
+        'Lobo',
+        'Morcego',
+        'Dragão jovem',
+        'Aranha',
+        'Bandido',
+        'Crocodilo Gigante',
+        'Crocodilo',
+      ][i]
+      map.tokens[i] = {
+        ...map.tokens[i],
+        ...gmCreatureFootprint({ profileId }),
+        x,
+        y,
+        facing: i % 2 ? 'east' : 'west',
+      }
+    }
+    map.enemies[0].conditions = ['burning']
+    table.heroes[2].conditions = ['prone']
+    map.tokens.push({
+      id: 15,
+      kind: 'object',
+      name: '',
+      symbol: 'wall',
+      color: 'ink',
+      terrain: 'wall',
+      x: 0,
+      y: 2,
+      width: 1,
+      height: 3,
+    })
+    if (theme === 'light') map.underlay = presentationFixture().encounter.underlay
+    await page.addInitScript(
+      ({ key, value, theme }) => {
+        localStorage.setItem('vagabond-color-mode', theme)
+        localStorage.setItem('vagabond-gm-map-labels', JSON.stringify({ health: true, conditions: true }))
+        localStorage.setItem(key, value)
+      },
+      { key: gmStorageKey, value: gmBackup(table), theme }
+    )
+    const grid = page.locator('.gm-grid')
+    for (const [width, height] of [
+      [1520, 1140],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await page.goto('/#gm')
+      await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(14, { timeout: 20000 })
+      await expect(grid.locator('[data-token="8"] canvas')).toHaveAttribute(
+        'data-art',
+        'alligator-crocodile-giant'
+      )
+      const bars = grid.locator('.gm-marker-health')
+      await expect(bars).toHaveCount(14)
+      const offsets = await bars.evaluateAll((els) =>
+        els.map((el) => ({
+          id: el.closest('.gm-marker')!.getAttribute('data-token'),
+          delta: el.getBoundingClientRect().top - el.closest('.gm-marker')!.getBoundingClientRect().top,
+          top: getComputedStyle(el).top,
+          parent: el.parentElement!.className,
+        }))
+      )
+      expect.soft(offsets.filter((x) => Math.abs(x.delta) >= 1)).toEqual([])
+      await expect(grid.locator('.gm-map-conditions')).toHaveCount(2)
+      await expect(page.locator('html')).toHaveCSS('color-scheme', theme)
+      await page
+        .getByRole('button', { name: 'Ajustar e centralizar mapa' })
+        .first()
+        .evaluate((el: HTMLElement) => el.click())
+      await page.evaluate(() => document.fonts.ready)
+      await grid.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await grid.screenshot({ path: info.outputPath(theme + '-' + width + '.png') })
+      if (width === 390) await page.screenshot({ path: info.outputPath(theme + '-mobile.png') })
+    }
+  })
