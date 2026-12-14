@@ -1,4 +1,10 @@
-# Registration log
+# Sprite registration
+
+**21 ancestries · 168 heads · 168 outfits · 33,900 configurations · 67,800 directional renders**
+
+[GM encounter](encounter.png) · [Dwarf mustache before](dwarf-before.png) · [Dwarf mustache after](dwarf-after.png) · [Color and composition review](../appearance-review/README.md)
+
+## First sweep
 
 Each entry covers eight heads, eight outfits, compatible facial hair and marks, eye and contrast palettes, armor, grips, paired combinations and seeded characters in both directions. The count is per direction. The comparison links show the same selected cases before and after registration at double size.
 
@@ -25,3 +31,37 @@ Each entry covers eight heads, eight outfits, compatible facial hair and marks, 
 | air-kindled | 1608 | Moved stray skin pixels on windswept hair into the hair mask. Fitted the floating and grounded coat grips. Check cloak edges in the final pass. | [Before](air-kindled-before.png) · [After](air-kindled-after.png) · [Equipment](air-kindled-equipment.png) |
 | frost-kindled | 1608 | Matched higher hands on the fur capes. Kept crystal crowns outside skin and iris masks. Review cape cuffs with two hands. | [Before](frost-kindled-before.png) · [After](frost-kindled-after.png) · [Equipment](frost-kindled-equipment.png) |
 | spark-kindled | 1608 | Aligned hands under the rope belt and registered the narrow cheek below the fringe. Confirmed fixed lightning pigments. | [Before](spark-kindled-before.png) · [After](spark-kindled-after.png) · [Equipment](spark-kindled-equipment.png) |
+
+## Final inspection
+
+- [x] Rechecked the nine ancestries with rings on all eight heads against raised equipment. The ear and its ring now stay together in front of the prop.
+- [x] Moved the cheek anchors on 40 heads where clipping or beards left too few pixels for the mark. Applied face paint before facial hair. A mark needs at least three visible pixels in the final composition.
+- [x] Checked the dwarf axe and the human scarf at twice native size. Lowered the diagonal pose, fitted the second grip and bent the elbow back over the old cuff.
+- [x] Checked both sexes with large hands, wings, tails and flowing capes. Beveled the glove cutout and protected indexed scales, feathers and tail pigments. Kept Draken cheek patches independent of hair and elemental tail colors.
+- [x] Compared the assembled sprites in Chromium at 42 pixels per cell and on the live GM grid. The encounter test rotates a token east, south, west and north. Each step checks the canvas pixels, coordinates and label.
+- [x] Verified the full directional matrix and the separate 45,290-render composition review. The visual pass covered every asset, with sampled combinations at enlarged and GM sizes. The automated pass compared every case.
+
+At map scale, some freckles and scars resolve to a few pixels. A raised arm can cover parts of a scarf, cape or tail. A fringe or ear can hide part of a prop. The automatic checks measure contact and clipping. They cannot judge how natural a pose looks.
+
+## Reproduce the review
+
+Run these commands from the repository root with Node 24 and Playwright Chromium installed.
+
+```sh
+node scripts/registration-review.mjs
+node scripts/registration-gm.mjs
+node scripts/appearance-review.mjs
+```
+
+The first command accepts ancestry IDs, for example `node scripts/registration-review.mjs dwarf orc`. It writes sheets, exact inputs and raster hashes under `test-results-art/registration/after/<ancestry>`. Each pair shows west then east. The sheet name matches a key in `cases.json`. Read cases from left to right and top to bottom. The GM command uses a complete set of generated cases and writes `gm-*.png` in the parent folder. The last command refreshes the separate sheets under `docs/appearance-review`. Set `ART_REVIEW` to redirect any of these outputs.
+
+Each gender has direct head × outfit, beard, mark, eye and contrast rows. Every outfit is paired with all armor weights and 46 loadouts. These include empty hands, 17 items on each side, nine two-handed poses and two sword/shield arrangements. A deterministic covering array tests every pair of values across cosmetic fields, loadout and armor. Another 64 looks per gender use seeds 2017 through 2080. The dwarf focus cases use honey skin, pearl hair, umber eyes, a copper vest and a curled mustache.
+
+The reviewed inputs live in `cases/<ancestry>.json.gz`. The adjacent JSON lists the focus looks and the first 80 bits of SHA-256 for each west/east raster pair. Normal validation fails on configuration or pixel drift. Set `FAST_REVIEW=1` to skip writing the large matrices while retaining the checks. The regular Vitest suite replays every focus, beard and marking case and separately checks the indexed mask snapshots.
+
+## Review a change
+
+1. Save a clean run in a separate `before` directory using `ART_REVIEW`. To reproduce the original comparisons, set `ART_SOURCE` to a repository-relative copy of `apps/web/src/art` from commit `a9d661d`. That historical renderer had one direction. Unset `ART_SOURCE` for current validation.
+2. Run the same IDs in the sibling `after` directory with `UPDATE_REGISTRATION=1`. This bypasses stored hashes while retaining the anatomical checks. Compare the sheets and the exact affected inputs.
+3. For an accepted change, set `ART_REVIEW=docs/registration` and run `node scripts/registration-proof.mjs dwarf test-results-art/registration` with the appropriate ID and parent directory. The script checks that the two sets of inputs match. Save the two focus sheets alongside the equipment sheet.
+4. Clear the override variables, rerun validation and inspect the diff before committing. Update mask snapshots only after checking intentional material changes.

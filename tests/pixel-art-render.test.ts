@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { expect, test } from 'vitest'
 import { ancestries } from '@vagabond/rulebook/people'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -9,7 +12,7 @@ import { creature, creatureCanvas } from '../apps/web/src/art/creatures'
 import { pixels } from '../apps/web/src/art/pixels'
 
 // Capture the native raster without relying on a browser PNG encoder.
-function raster(input: Portrait | string) {
+function raster(input: Portrait | string, east = false) {
   const [width, height] = typeof input === 'string' ? creatureCanvas(input) : [nativeSize(input), nativeSize(input)]
   const grid = Array(width * height).fill('')
   const context = {
@@ -27,7 +30,7 @@ function raster(input: Portrait | string) {
   const brush = pixels(context as unknown as CanvasRenderingContext2D)
   if (typeof input === 'string') creature(brush, input)
   else adventurer(brush, input)
-  brush.finish()
+  brush.finish(east)
   return grid
 }
 
@@ -130,4 +133,34 @@ test('hair pigments stay off bare scalps and elemental scales stay on Draken tai
   const cold = raster({ ...draken, element: 'cold' })
   expect(fire.slice(0, 40 * 96)).toEqual(cold.slice(0, 40 * 96))
   expect(fire).not.toEqual(cold)
+})
+
+// Small CI subset of the full registration matrix. Replay the reviewed inputs
+// directly, including fitted outfits, every ear/cheek position and every beard.
+for (const { id } of ancestries) {
+  test('registered facial layers and mirror for ' + id, () => {
+    const file = 'docs/registration/cases/' + id + '.json'
+    const cases: Record<string, Portrait[]> = JSON.parse(gunzipSync(readFileSync(file + '.gz')).toString())
+    const { selection } = JSON.parse(readFileSync(file, 'utf8'))
+    for (const [name, items] of Object.entries(cases)) {
+      if (!/-(focus|mark|beard)$/.test(name)) continue
+      for (const [index, p] of items.entries()) {
+        const west = raster(p),
+          east = raster(p, true)
+        const digest = createHash('sha256')
+        for (const colors of [west, east])
+          digest.update(Uint32Array.from(colors, (c) => (c ? Number.parseInt(c.slice(1), 16) : 0)))
+        expect(digest.digest('hex').slice(0, 20), name + ' ' + index).toBe(selection[name][index])
+        expect(west.every((pixel, n) => east[n + 95 - 2 * (n % 96)] === pixel)).toBe(true)
+      }
+    }
+  })
+}
+
+test('the asymmetric giant crocodile mirrors its entire wide canvas', () => {
+  const id = 'alligator-crocodile-giant'
+  const west = raster(id),
+    east = raster(id, true)
+  expect(east).not.toEqual(west)
+  expect(west.every((pixel, n) => east[n + 95 - 2 * (n % 96)] === pixel)).toBe(true)
 })

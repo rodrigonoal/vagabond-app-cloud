@@ -1,7 +1,7 @@
 // Run from the repository root with node scripts/appearance-review.mjs [ancestry ...]
 import { checkAppearance } from './check-appearance.mjs'
 import { api, loadouts, sheet } from './sprite-render.mjs'
-const {catalog,collections,randomAppearance}=api
+const { catalog, collections, randomAppearance } = api
 const ids = process.argv.slice(2)
 for (const ancestry of ids.length ? ids : Object.keys(collections)) {
   const rows = [],

@@ -16,6 +16,27 @@ for (const name of [...Object.keys(collections), 'extras', 'props']) {
       dye: [58, name === 'flame-kindled' ? 60 : 61],
       scales: [62, 64],
     }
+    // Each indexed pixel owns a single material. Only hoods use fabric
+    // on heads. Only manes and feathers carry hair dye onto an outfit.
+    for (const [slot, tile] of tiles.entries()) {
+      const values = new Set<number>()
+      for (const row of tile) for (const value of row) if (value !== 255 && value >= 50) values.add(value)
+      for (const value of values) {
+        const matches = Object.entries(channels).filter(([, [lo, hi]]) => value >= lo && value <= hi)
+        if (name === 'flame-kindled' && value === 61) continue // fixed flame tip
+        expect(matches).toHaveLength(1)
+        const channel = matches[0][0]
+        if (name === 'props' || name === 'extras') {
+          expect(name).toBe('extras')
+          expect(slot >= 8 && slot < 12 && channel === 'dye').toBe(true)
+        } else {
+          if (channel === 'eyes') expect(slot).toBeLessThan(8)
+          if (channel === 'fabric' && slot < 8) expect(name === 'goblin' && (slot === 0 || slot === 4)).toBe(true)
+          if (channel === 'scales') expect(name === 'draken' && slot >= 8).toBe(true)
+          if (channel === 'dye' && slot >= 8) expect(['centaur', 'harpy']).toContain(name)
+        }
+      }
+    }
     const masks: Record<string, string> = {}
     for (const [channel, [lo, hi]] of Object.entries(channels)) {
       const hash = createHash('sha256')

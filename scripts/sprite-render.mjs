@@ -1,7 +1,11 @@
 import { build } from 'esbuild'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
-export const out = process.env.ART_REVIEW || 'docs/appearance-review'
+export const out =
+  process.env.ART_REVIEW ||
+  (process.argv[1]?.endsWith('appearance-review.mjs')
+    ? 'docs/appearance-review'
+    : 'test-results-art/registration/after')
 mkdirSync(out, { recursive: true })
 const art = process.env.ART_SOURCE || 'apps/web/src/art'
 const result = await build({
@@ -36,7 +40,7 @@ export const loadouts = [
   { left: 'sword', right: 'shield' },
 ]
 const rgb = new Map()
-export function render(p, east=false, observe) {
+export function render(p, east = false, observe) {
   const grid = new Uint32Array(size * size)
   const ctx = {
     canvas: { width: size, height: size },
@@ -47,8 +51,8 @@ export function render(p, east=false, observe) {
       grid[y * size + x] = rgb.get(this.fillStyle)
     },
   }
-  const brush = pixels(ctx,observe?.pixel)
-  if(observe)Object.assign(brush,observe)
+  const brush = pixels(ctx, observe?.pixel)
+  if (observe) Object.assign(brush, observe)
   miniature(brush, p)
   brush.finish(east)
   return grid
@@ -62,7 +66,7 @@ function chunk(type, data) {
   const body = Buffer.concat([Buffer.from(type), data])
   return Buffer.concat([u32(data.length), body, u32(crc32(body))])
 }
-export function sheet(file, rows, scale=1) {
+export function sheet(file, rows, scale = 1) {
   const width = size * rows[0].length * scale,
     height = size * rows.length * scale,
     stride = width * 3 + 1
@@ -73,11 +77,13 @@ export function sheet(file, rows, scale=1) {
       grid.forEach((color, k) => {
         const x = k % size,
           y = Math.floor(k / size)
-        for(let dx=0; dx<scale; dx++)for(let dy=0;dy<scale;dy++)buffer.writeUIntBE(
-          color || ((i + j) % 2 ? 0xa9bbc0 : 0x70858f),
-          stride * ((j * size + y)*scale+dy) + 1 + 3 * ((i * size + x)*scale+dx),
-          3
-        )
+        for (let dx = 0; dx < scale; dx++)
+          for (let dy = 0; dy < scale; dy++)
+            buffer.writeUIntBE(
+              color || ((i + j) % 2 ? 0xa9bbc0 : 0x70858f),
+              stride * ((j * size + y) * scale + dy) + 1 + 3 * ((i * size + x) * scale + dx),
+              3
+            )
       })
     })
   )

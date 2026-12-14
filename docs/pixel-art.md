@@ -18,12 +18,14 @@ Each ancestry sheet has four masculine heads, four feminine heads and the corres
 
 The bestiary loads separately on first use. `creature-catalog.ts` maps each group of related profile IDs to a tile or an equipped portrait. The common and giant crocodiles have independent 96×48 drawings. Unknown profiles receive a neutral rune. Unlinked custom markers retain the existing symbols.
 
-**Map labels → Pixel art** is a browser-local display preference. Rendering reads the marker box. Nothing in tactical geometry reads a canvas. Direction arrows, selection, movement and hit testing remain part of the existing map.
+**Map labels → Pixel art** is a browser-local display preference. Rendering reads the marker box. Nothing in tactical geometry reads a canvas. Direction arrows, selection, movement and hit testing remain part of the existing map. East mirrors the completed canvas. West displays its original orientation. North and south retain the last horizontal direction while the encounter map is mounted. A token with no horizontal history starts facing visually west.
 
 [Five heroes facing nine enemies](sprite-studies/production/grid.png) · [Crowded encounter](sprite-studies/production/productiondark-desk.png) · [Mobile](sprite-studies/production/productionmobile-desk.png) · [Appearance editor](sprite-studies/production/editor.png)
 
 The earlier [anatomy experiments](pixel-art-anatomy/README.md) and [GM review](pixel-art-review/README.md) document retired prototypes.
 
 ## Validation
+
+[Sprite registration and comparison sheets](registration/README.md) cover the head, clothing, armor, marking and grip combinations. The individual landmarks are in `apps/web/src/art/registration.ts` and `fitting.ts`.
 
 Run `npm test` and `npx playwright test pixel-art`. The latter captures the encounter, editor and mobile equipment views in the Playwright output directory. The cloud-library browser tests use simulated HTTP responses. The domain suite also exercises the server validator and campaign snapshot round trip.

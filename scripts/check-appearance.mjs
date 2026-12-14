@@ -4,7 +4,7 @@ export function checkAppearance(api, id, loadouts) {
   const { heads, bodies, insetEyes, miniature, catalog, randomAppearance } = api
   let count = 0
   const issues = new Map()
-  const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6 }
+  const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6, sleeve: 7 }
   const seen = new Uint8Array(96 * 96),
     face = new Uint8Array(96 * 96)
   const paint = Array(96 * 96),
@@ -63,7 +63,9 @@ export function checkAppearance(api, id, loadouts) {
     seen[n] = layer
   }
   const brush = {
-    pose(value){pose=value},
+    pose(value) {
+      pose = value
+    },
     layer(name) {
       layer = layers[name]
       index = -1
@@ -71,15 +73,7 @@ export function checkAppearance(api, id, loadouts) {
     index(i) {
       index = i
     },
-    box,
-    stamp(x, y, rows, colors, flip, allowed) {
-      rows.split('/').forEach((row, j) =>
-        [...row].forEach((c, i) => {
-          const color = c === 'x' ? api.ink : c === '*' ? api.cream : colors[Number(c)]
-          if (color && (!allowed||allowed(x+i,y+j))) box(x + i, y + j, 1, 1, color)
-        })
-      )
-    },
+    ...api.pixels({ canvas: { width: 96, height: 96 } }, (x, y, color) => box(x, y, 1, 1, color)),
   }
   for (const gender of ['masculine', 'feminine']) {
     const p = { ancestry: id, gender }
@@ -94,7 +88,7 @@ export function checkAppearance(api, id, loadouts) {
       iris.length = mark.length = whiskers.length = 0
       bounds = overlap = clipped = skinCount = dyeCount = clothCount = 0
       miniature(brush, { ...p, appearance, ...gear })
-      const {eyeX:ex,eyeY:ey,beardX:jx,chin:jy}=pose.face
+      const { eyeX: ex, eyeY: ey, beardX: jx, chin: jy } = pose.face
       count++
       function flag(reason) {
         const key = head + ' ' + reason
@@ -122,7 +116,14 @@ export function checkAppearance(api, id, loadouts) {
         flag('stray iris')
       if (appearance.beard !== 'none') {
         if (!whiskers.some((n) => face[n]) || !whiskers.some((n) => seen[n] === 4)) flag('beard detached')
-        if (whiskers.some((n) => n < 96 * (appearance.beard==='moustache'?pose.face.noseY-3:ey+1) || n >= 96 * 82 || Math.abs((n % 96) - jx) > 23))
+        if (
+          whiskers.some(
+            (n) =>
+              n < 96 * (appearance.beard === 'moustache' ? pose.face.noseY - 3 : ey + 1) ||
+              n >= 96 * 82 ||
+              Math.abs((n % 96) - jx) > 23
+          )
+        )
           flag('beard bounds')
       }
       if (appearance.detail !== 'plain') {

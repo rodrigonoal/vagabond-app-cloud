@@ -1,5 +1,5 @@
-import { bodies, insetEyes } from './fitting'
-import {registration,type Pose} from './registration'
+import { insetEyes } from './fitting'
+import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import { catalog, collections, normalizeAppearance, palette } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
@@ -29,7 +29,9 @@ import weapons from './atlas/props.txt?raw'
 import equipment from './atlas/extras.txt?raw'
 
 // Indexed raster plates. Each group of rows is a tightly trimmed component.
-// Fixed pigments occupy 0..n. Higher letters are the three dye channels.
+// Fixed pigments 0..49 include trim, leather and metal. The remaining slots
+// carry fabric (50..53), iris (54), skin (55..57), hair or beard (58..61)
+// and Draken tail scales (62..64). There is no RGB-based mask inference.
 const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#'
 const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
@@ -71,7 +73,7 @@ export const nativeSize = (_p: Portrait) => 96
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
 // rotated equipment solid and preserves nearest-neighbour pixel edges.
-function painter(brush: Brush, colors: string[], skip?:(x:number,y:number,value:number)=>boolean) {
+function painter(brush: Brush, colors: string[], skip?: (x: number, y: number, value: number) => boolean) {
   return (
     tile: Tile,
     x: number,
@@ -102,7 +104,7 @@ function painter(brush: Brush, colors: string[], skip?:(x:number,y:number,value:
         if (a < 0 || b < 0 || a >= 1 || b >= 1 || mask?.(a, b)) continue
         const row = tile[Math.floor(b * tile.length)]
         const value = row[Math.floor((flip ? 1 - a : a) * row.length)]
-        if (colors[value] && !skip?.(i,j,value)) {
+        if (colors[value] && !skip?.(i, j, value)) {
           brush.index?.(value)
           brush.box(i, j, 1, 1, colors[value])
         }
@@ -111,7 +113,7 @@ function painter(brush: Brush, colors: string[], skip?:(x:number,y:number,value:
   }
 }
 type Paint = ReturnType<typeof painter>
-type Tool = [Tile, number, number, number, number, number]
+type Tool = [tile: Tile, width: number, height: number, gripX: number, gripY: number, angle: number]
 const mitten = plate(
   '...000000...\n..0HH77760..\n.0H77776660.\n.0777766650.\n.0766666550.\n.0666555550.\n..05555550..\n...000000...'
 )[0]
@@ -140,49 +142,101 @@ const tools: Record<Prop, Tool> = {
 
 // Each tool's local pivot is registered on its painted handle. The arm is
 // behind the prop and the hand closes over it. Shields and gauntlets cover it.
-type Hand=Pose['near']
-function arms(draw:Paint,p:Portrait,pose:Pose,b:Brush){
- const {reach,near,far,neck:[cx]}=pose
- const stone=p.ancestry==='golem',mounted=p.ancestry==='centaur'
- const sleeve=props[p.armor==='heavy'?14:13]
- const arm=(from:Hand,x:number,y:number)=>{
-   const dx=from.sx-x,dy=from.sy-y
-   // Only the sleeve half of the source sprite. Its original fist is replaced.
-   draw(sleeve,x,y,Math.max(14,Math.hypot(dx,dy)+5)*1.95,14*reach,Math.atan2(dy,dx),.49,.5,false,u=>u<.49)
- }
- const fist=(x:number,y:number,flip=false)=>draw(stone?stoneFist:mitten,x,y,(stone?17:14)*reach,(stone?14:12)*reach,0,.5,.5,flip)
- const y=Math.round((near.y+far.y)/2)
- if(p.both&&p.right&&p.right!=='shield'){
-  const item=p.right
-  if(item==='bow'||item==='crossbow'||item==='gun'){
-    const left=mounted?11:Math.max(13,cx-31),right=left+35
-    const level=Math.max(mounted?62:0,y-4,pose.face.chin+9)
-    arm(near,left,level);arm(far,right,level)
-    if(item==='bow'){
-      draw(props[6],left,level,mounted?21:30,Math.min(mounted?39:54*reach,2*(94-level)),0,.23,.5,true)
-      draw(props[5],left-3,level,7,48,-Math.PI/2,.5,.14)
-    }else{
-      draw(tools[item][0],left+17,level,54,26,0,.5,.56,true)
+type Hand = Pose['near']
+function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush) {
+  const {
+    reach,
+    near,
+    far,
+    neck: [cx],
+  } = pose
+  const stone = p.ancestry === 'golem',
+    mounted = p.ancestry === 'centaur'
+  const sleeve = props[p.armor === 'heavy' ? 14 : 13]
+  const segment = (sx: number, sy: number, x: number, y: number) => {
+    const dx = sx - x,
+      dy = sy - y
+    // Only the sleeve half of the source sprite. Its original fist is replaced.
+    draw(
+      sleeve,
+      x,
+      y,
+      Math.max(14, Math.hypot(dx, dy) + 5) * 1.95,
+      (stone ? 18 : 14) * reach,
+      Math.atan2(dy, dx),
+      0.49,
+      0.5,
+      false,
+      (u) => u < 0.49
+    )
+  }
+  const arm = (from: Hand, x: number, y: number) => {
+    b.layer?.('sleeve')
+    if (p.both && Math.abs(x - from.x) > 10) {
+      // Bend the elbow over the old cuff when the wrist comes in across the chest.
+      const elbowX = Math.round((from.sx + from.x * 2) / 3)
+      const elbowY = Math.min(80, from.y + 1)
+      segment(from.sx, from.sy, elbowX, elbowY)
+      segment(elbowX, elbowY, x, y)
+    } else segment(from.sx, from.sy, x, y)
+    b.layer?.('equipment')
+  }
+  const fist = (x: number, y: number, flip = false) =>
+    draw(stone ? stoneFist : mitten, x, y, (stone ? 17 : 14) * reach, (stone ? 14 : 12) * reach, 0, 0.5, 0.5, flip)
+  const y = Math.round((near.y + far.y) / 2)
+  if (p.both && p.right && p.right !== 'shield') {
+    const item = p.right
+    if (item === 'bow' || item === 'crossbow' || item === 'gun') {
+      const left = mounted ? 11 : Math.max(13, cx - 31),
+        right = left + 35
+      const level = Math.max(mounted ? 62 : 0, y - 4, pose.face.chin + 9)
+      arm(near, left, level)
+      arm(far, right, level)
+      if (item === 'bow') {
+        draw(
+          props[6],
+          left,
+          level,
+          mounted ? 21 : 30,
+          Math.min(mounted ? 39 : 54 * reach, 2 * (94 - level)),
+          0,
+          0.23,
+          0.5,
+          true
+        )
+        draw(props[5], left - 3, level, 7, 48, -Math.PI / 2, 0.5, 0.14)
+      } else {
+        draw(tools[item][0], left + 17, level, 54, 26, 0, 0.5, 0.56, true)
+      }
+      b.grips?.([
+        [left, level],
+        [right, level],
+      ])
+      fist(left, level)
+      fist(right, level, true)
+      return
     }
-    b.grips?.([[left,level],[right,level]])
-    fist(left,level);fist(right,level,true)
+    const staff = item === 'staff' || item === 'spear'
+    const sword = item === 'sword'
+    const angle = staff || mounted ? 1.12 : sword ? -1.08 : -1.22
+    const length = (staff ? 75 : 62) * Math.min(1, Math.max(0.92, reach))
+    const width = (staff ? 19 : sword ? 26 : 29) * reach
+    const x = staff || mounted ? Math.max(28, cx - 10) : Math.max(54, cx + 6)
+    const level = Math.min(77, Math.max(y + 5, pose.face.chin + 14))
+    const offset = sword ? 10 : 16
+    const secondX = x + Math.sin(angle) * offset,
+      secondY = level - Math.cos(angle) * offset
+    arm(angle > 0 ? near : far, x, level)
+    arm(angle > 0 ? far : near, secondX, secondY)
+    draw(sword ? props[9] : tools[item][0], x, level, width, length, angle, 0.5, staff ? 0.72 : 0.85)
+    b.grips?.([
+      [x, level],
+      [secondX, secondY],
+    ])
+    fist(x, level, angle < 0)
+    fist(secondX, secondY, angle > 0)
     return
   }
-  const staff=item==='staff'||item==='spear'
-  const sword=item==='sword'
-  const angle=staff||mounted?1.12:-.92
-  const length=(staff?75:66)*Math.min(reach,1)
-  const width=(staff?19:sword?26:29)*reach
-  const x=staff||mounted?Math.max(28,cx-10):Math.max(48,cx+4)
-  const level=Math.min(77,Math.max(y+5,pose.face.chin+14))
-  const offset=sword?9:15
-  const secondX=x+Math.sin(angle)*offset,secondY=level-Math.cos(angle)*offset
-  arm(angle>0?near:far,x,level);arm(angle>0?far:near,secondX,secondY)
-  draw(sword?props[9]:tools[item][0],x,level,width,length,angle,.5,staff?.72:.85)
-  b.grips?.([[x,level],[secondX,secondY]])
-  fist(x,level,angle<0);fist(secondX,secondY,angle>0)
-  return
- }
   for (const [item, side] of [
     [p.right, -1],
     [p.left, 1],
@@ -190,8 +244,8 @@ function arms(draw:Paint,p:Portrait,pose:Pose,b:Brush){
     if (!item) continue
     const [tile, w, h, u, v, angle] = tools[item]
     const shield = item === 'shield'
-    const from=side===-1?near:far
-    const x=from.x
+    const from = side === -1 ? near : far
+    const x = from.x
     const flip = ['crossbow', 'gun', 'sling', 'whip', 'bow'].includes(item) && side === -1
     // The local pivot follows the mirrored tile. Reserve room for each rotated
     // corner separately, including off-center grips on ranged items.
@@ -206,54 +260,60 @@ function arms(draw:Paint,p:Portrait,pose:Pose,b:Brush){
       }
     const fit = (at: number, edges: number[]) =>
       Math.round(Math.max(1 - Math.min(...edges), Math.min(94 - Math.max(...edges), at)))
-    const hand = fit(shield ? x - 2 * side : x+side*2, xs)
+    const hand = fit(shield ? x - 2 * side : x + side * 2, xs)
     const handY = fit(from.y, ys)
-    arm(from,hand,handY)
+    arm(from, hand, handY)
     draw(tile, hand, handY, w * reach, h * reach, theta, pivot, v, flip)
-    b.grips?.([[hand,handY]])
+    b.grips?.([[hand, handY]])
     if (!shield && item !== 'fist') fist(hand, handY, side === 1)
   }
 }
 
 // Painted details are constrained to the selected cheek and its indexed
 // skin pixels. Anatomical landmarks move with the complete fitted head.
-function features(b: Brush, draw: Paint, a: Appearance, id:Origin, f:Pose['face'], tile:Tile) {
-  const {eyeX:x,eyeY:y,sideX,sideY,jaw}=f
-  const allowed=(i:number,j:number)=>{
-    if(i<f.left||i>=f.right||j<f.top||j>=f.chin)return false
-    if(Math.abs(x-i)<=2 && Math.abs(y-j)<=2)return false
-    const row=tile[Math.floor((j+.5-f.bottom+f.H)/f.H*tile.length)]
-    const value=row?.[Math.floor((i+.5-f.x+f.w/2)/f.w*row.length)]
-    return value>=55 && value<=57
+function features(b: Brush, draw: Paint, a: Appearance, id: Origin, f: Pose['face'], tile: Tile) {
+  const { eyeX: x, eyeY: y, sideX, sideY, jaw } = f
+  const allowed = (i: number, j: number) => {
+    if (i < f.left || i >= f.right || j < f.top || j >= f.chin) return false
+    if (Math.abs(x - i) <= 2 && Math.abs(y - j) <= 2) return false
+    const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
+    const value = row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)]
+    return value >= 55 && value <= 57
   }
   b.layer?.('eye')
   const eye = palette[a.eyes]
   if (!insetEyes.has(id)) b.stamp(x - 2, y - 2, '00000/01210/01110/.000.', [fixed[0], eye[1], eye[2]])
-  if(a.beard!=='none'){
+  b.layer?.('detail')
+  const cheek = (rows: string, colors: string[]) =>
+    b.stamp(f.cheekX - 2, f.cheekY - 2, rows, colors, false, allowed)
+  if (a.detail === 'sparks')
+    b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
+  if (a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])
+  if (a.detail === 'freckles') cheek('11..1/...1/..1/1...1', [fixed[0], fixed[5]])
+  if (a.detail === 'scar') cheek('...10/..10/..10/.10/10', [fixed[5], fixed[19]])
+  if (a.detail === 'paint') cheek('11.11/11.11/.1111/..11/..01', [fixed[0], fixed[10]])
+  if (a.beard !== 'none') {
     b.layer?.('beard')
-    const depth=Math.min(27,Math.round(jaw*.66))
-    const [slot,width,height]={
-      full:[10,jaw,depth],trim:[9,jaw*.85,depth*.62],
-      moustache:[8,jaw*.71,jaw*.28],stubble:[11,jaw*.66,depth*.4]
+    const depth = Math.min(27, Math.round(jaw * 0.66))
+    const [slot, width, height] = {
+      full: [10, jaw, depth],
+      trim: [9, jaw * 0.85, depth * 0.62],
+      moustache: [8, jaw * 0.71, jaw * 0.28],
+      stubble: [11, jaw * 0.66, depth * 0.4],
     }[a.beard]
-    const curl=a.beard==='moustache'
-    const w=Math.round(width),h=Math.round(height)
-    const center=curl?f.moustacheX:f.beardX
+    const curl = a.beard === 'moustache'
+    const w = Math.round(width),
+      h = Math.round(height)
+    const center = curl ? f.moustacheX : f.beardX
     // The central bridge of the curled plate begins a quarter of the way down.
-    const top=curl?f.moustacheY-Math.round(h*.23):f.beardY-(a.beard==='full'?2:1)
-    draw(kit[slot],center,top,w,h,0,.5,0,false,(u,v)=>{
-      const i=center+(u-.5)*w,j=top+v*h
-      return (j<f.noseY && Math.abs(i-f.noseX)<jaw*.21) || (Math.abs(i-x)<3&&Math.abs(j-y)<3)
+    const top = curl ? f.moustacheY - Math.round(h * 0.23) : f.beardY - (a.beard === 'full' ? 2 : 1)
+    draw(kit[slot], center, top, w, h, 0, 0.5, 0, false, (u, v) => {
+      const i = center + (u - 0.5) * w,
+        j = top + v * h
+      return (j < f.noseY && Math.abs(i - f.noseX) < jaw * 0.21) || (Math.abs(i - x) < 3 && Math.abs(j - y) < 3)
     })
   }
   b.layer?.('detail')
-  const cheek=(rows:string,colors:string[])=>b.stamp(f.cheekX-2,f.cheekY-2,rows,colors,false,allowed)
-  if (a.detail === 'sparks')
-    b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
-  if (a.detail === 'spots') cheek('..001/.0001/.001/..11/..111',[fixed[2],fixed[6]])
-  if (a.detail === 'freckles') cheek('11..1/...1/..1/1...1',[fixed[0],fixed[5]])
-  if (a.detail === 'scar') cheek('...10/..10/..10/.10/10',[fixed[5],fixed[19]])
-  if (a.detail === 'paint') cheek('11.11/11.11/.1111/..11/..01',[fixed[0],fixed[10]])
   if (a.detail === 'jewel')
     b.stamp(x + 8, y - 10, '..0/.020/02*20/01110/.010/..0', [fixed[0], fixed[13], fixed[15]])
   if (a.detail === 'rings')
@@ -271,76 +331,75 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const scales = p.element
     ? { acid: palette.lime, cold: palette.ice, fire: palette.copper, shock: palette.sun }[p.element]
     : undefined
-  let bodyPass=false,equipmentPass=false
-  const draw = painter(b, [
-    ...fixed,
-    cloth[0],
-    cloth[1],
-    cloth[1],
-    cloth[2],
-    palette[a.eyes][1],
-    ...skin,
-    hair[0],
-    fire ? hair[1] : hair[0],
-    fire ? hair[2] : hair[1],
-    fire ? fixed[16] : hair[2],
-    ...(scales ?? palette.rose),
-  ],(i,j,value)=>bodyPass ? hideHand(i,j,value) : equipmentPass && behindFace(i,j))
+  let bodyPass = false,
+    equipmentPass = false
+  const draw = painter(
+    b,
+    [
+      ...fixed,
+      cloth[0],
+      cloth[1],
+      cloth[1],
+      cloth[2],
+      palette[a.eyes][1],
+      ...skin,
+      hair[0],
+      fire ? hair[1] : hair[0],
+      fire ? hair[2] : hair[1],
+      fire ? fixed[16] : hair[2],
+      ...(scales ?? palette.rose),
+    ],
+    (i, j, value) => (bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j))
+  )
   const sex = feminine ? 4 : 0
   const head = sex + options.hair.indexOf(a.hair)
   const outfit = 8 + sex + collection.clothes.indexOf(a.outfit)
   const armor = p.armor ? { light: 0, medium: 1, heavy: 2 }[p.armor] + sex : -1
-  const suit=id==='goblin'&&p.armor==='heavy'?7:id==='dwarf'&&armor===2?3:armor
-  const pose=registration(id,head,outfit-8,suit)
-  if(!pose)throw Error('Missing registration for '+id)
-  const body=suit>=0?kit[suit]:tiles[outfit]
-  const base = bodies[id][Number(feminine)]
-  const [span,h,cx]=base
+  const suit = id === 'goblin' && p.armor === 'heavy' ? 7 : id === 'dwarf' && armor === 2 ? 3 : armor
+  const pose = registration(id, head, outfit - 8, suit)
+  const body = suit >= 0 ? kit[suit] : tiles[outfit]
+  const {
+    foot,
+    frame: { horse, bird, tail, span, h, cx, offset: neckOffset },
+    armor: fit,
+  } = pose
   b.pose?.(pose)
-  const neckOffset = base[4 + (outfit % 4)]
-  const w = span + Number(p.armor === 'heavy') * 6
   const keepFeet = ['lepus', 'golem', 'water-kindled', 'acid-kindled'].includes(id)
-  const horse = id === 'centaur'
-  const tail = ['fiend', 'draken', 'kobold', 'grimalkin'].includes(id)
-  const bird = id === 'harpy'
-  const spanBody = bird ? 53 : horse ? 44 : tail ? span * 0.77 : w
-  const hideHand=(i:number,j:number,value:number)=>{
-    if(id==='kobold'&&i>pose.far.x&&value>=55&&value<=57)return false
-    const held=(hand:Hand)=>{
-      const outer=(i-hand.x)*(hand===pose.near?-1:1)
-      const edge=id==='grimalkin' ? 96 : tail||bird||horse?7:96
-      const radius=id==='golem'?11:8*pose.reach
-      return outer>=-radius && outer<=edge && j>=hand.y-radius && j<hand.y+radius
+  const hideHand = (i: number, j: number, value: number) => {
+    // Preserve the scales, tail and feathers behind the old glove.
+    if (i > pose.far.x && tail && ((value >= 55 && value <= 57) || value >= 62 || value === 10 || value === 11))
+      return false
+    if (bird && value >= 58 && value <= 61) return false
+    const held = (hand: Hand) => {
+      const outer = (i - hand.x) * (hand === pose.near ? -1 : 1)
+      const edge = id === 'grimalkin' ? 96 : tail || bird || horse ? 7 : 96
+      const radius = id === 'golem' ? 11 : 8 * pose.reach
+      const dy = Math.abs(j - hand.y)
+      const bevel = Math.max(0, dy - radius * 0.52)
+      return (
+        outer >= -radius + bevel &&
+        outer <= edge &&
+        dy < radius &&
+        (id === 'grimalkin' || outer <= radius + 1 || dy < radius * 0.67)
+      )
     }
-    return (!!(p.both||p.right)&&held(pose.near)) || (!!(p.both||p.left)&&held(pose.far))
+    return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && held(pose.far))
   }
-  bodyPass=true
+  bodyPass = true
   b.layer?.('body')
   if (!headOnly && bird) {
-    draw(tiles[outfit], 48 + neckOffset, 91, span, h, 0, 0.5, 1)
-    if (armor >= 0) draw(body, 48, 91 - h + 5, 54, h, 0, 0.5, 0, false, (_, v) => v > 0.62)
+    draw(tiles[outfit], 48 + neckOffset, foot, span, h, 0, 0.5, 1)
+    if (armor >= 0) draw(body, cx, fit.top, fit.width, fit.height, 0, 0.5, 0, false, (_, v) => v > 0.62)
   } else if (!headOnly && horse) {
-    draw(
-      tiles[outfit],
-      49 + neckOffset,
-      91,
-      span,
-      h,
-      0,
-      0.5,
-      1,
-      false,
-      ()=>false
-    )
-    if (armor >= 0)
-      draw(body, cx, 91 - h, 47, 45, 0, 0.5, 0, false, (_, v) => v > 0.64)
+    draw(tiles[outfit], 49 + neckOffset, foot, span, h, 0, 0.5, 1)
+    if (armor >= 0) draw(body, cx, fit.top, fit.width, fit.height, 0, 0.5, 0, false, (_, v) => v > 0.64)
   } else if (!headOnly) {
     // Retain outlying anatomy when the armored torso replaces the jacket.
     if (tail && armor >= 0)
       draw(
         tiles[outfit],
         cx + neckOffset + span * 0.115,
-        91,
+        foot,
         span,
         h,
         0,
@@ -349,41 +408,42 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         false,
         (u, v) => u < 0.75 || (id === 'kobold' && v > 0.76) || (id === 'grimalkin' && v > 0.56)
       )
-    if (keepFeet && armor >= 0) draw(tiles[outfit], cx, 91, span, h, 0, 0.5, 1, false, (_, v) => v < 0.65)
-    if (tail && armor < 0) draw(body, cx + neckOffset + span * 0.115, 91, span, h, 0, 0.5, 1)
+    if (keepFeet && armor >= 0) draw(tiles[outfit], cx, foot, span, h, 0, 0.5, 1, false, (_, v) => v < 0.65)
+    if (tail && armor < 0) draw(body, cx + neckOffset + span * 0.115, foot, span, h, 0, 0.5, 1)
     else
       draw(
         body,
         cx + (armor < 0 ? neckOffset : 0),
-        91,
-        tail && armor < 0 ? span : spanBody,
+        foot,
+        fit.width,
         h,
         0,
-        tail && armor < 0 ? 0.385 : 0.5,
+        0.5,
         1,
         false,
-        (_,v)=>keepFeet&&armor>=0&&v>.72
+        (_, v) => keepFeet && armor >= 0 && v > 0.72
       )
   }
-  bodyPass=false
+  bodyPass = false
   b.layer?.('head')
-  if (helmet) draw(props[15], cx, 91 - h + 9, horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
+  if (helmet) draw(props[15], cx, foot - h + 9, horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
-    const {x,bottom,w,H}=pose.face
-    draw(tiles[head],x,bottom,w,H,0,.5,1)
-    features(b,draw,a,id,pose.face,tiles[head])
+    const { x, bottom, w, H } = pose.face
+    draw(tiles[head], x, bottom, w, H, 0, 0.5, 1)
+    features(b, draw, a, id, pose.face, tiles[head])
   }
   // Long props pass behind the face and fringe, but in front of trailing hair.
-  function behindFace(i:number,j:number){
-    const f=pose.face
-    if(i<f.left-1||i>f.right||j<f.top||j>f.chin)return false
-    const tile=tiles[head]
-    const row=tile[Math.floor((j+.5-f.bottom+f.H)/f.H*tile.length)]
-    return (row?.[Math.floor((i+.5-f.x+f.w/2)/f.w*row.length)]??255)!==255
+  function behindFace(i: number, j: number) {
+    const f = pose.face
+    // The ear is part of the foreground contour when it carries jewelry.
+    if (a.detail === 'rings' && Math.abs(i - f.sideX) <= 3 && Math.abs(j - f.sideY) <= 3) return true
+    if (i < f.left - 1 || i > f.right || j < f.top || j > f.chin) return false
+    const tile = tiles[head]
+    const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
+    return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
-  equipmentPass=true
-  b.layer?.('equipment')
-  if(!headOnly)arms(draw,p,pose,b)
+  equipmentPass = true
+  if (!headOnly) arms(draw, p, pose, b)
 }
 
 export function illustration(b: Brush, tile: Tile, wide: boolean) {

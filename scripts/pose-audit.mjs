@@ -1,58 +1,113 @@
-import {api} from './sprite-render.mjs'
-const layers={body:1,head:2,eye:3,beard:4,detail:5,equipment:6}
-export function audit(p){
- const errors=new Set(),top=new Uint8Array(9216),skin=new Uint8Array(9216)
- const eye=[],marks=[],beard=[],grips=[]
- let pose,layer,index,contact=0,overlap=0
- const observer={
-  layer(name){layer=layers[name];index=-1},
-  index(value){index=value},
-  pose(data){pose=data},
-  grips(points){
-    for(const [x,y] of points){
-      let onHandle=0
-      for(let i=Math.round(x)-3;i<=x+3;i++)for(let j=Math.round(y)-3;j<=y+3;j++)if(top[j*96+i]===6)onHandle++
-      if(!onHandle)errors.add('detached grip')
-      grips.push([x,y])
-    }
-  },
-  pixel(x,y,color){
-    if(x<0||y<0||x>=96||y>=96){errors.add('clip '+layer);return}
-    const n=y*96+x
-    if(layer===2){
-      if(top[n]===1&&Math.abs(x-pose.neck[0])<9)overlap++
-      if(index===54)eye.push(n)
-      if(index>=55&&index<=57)skin[n]=1
-    }
-    if(layer===3&&color!=='#10152f'){
-      if(!skin[n])errors.add('eye outside face')
-      eye.push(n)
-    }
-    if(layer===4){
-      if(top[n]===2)contact++
-      beard.push(n)
-    }
-    if(layer===5){
-      if(['paint','spots','scar','freckles'].includes(p.appearance.detail)&&(!skin[n]||top[n]===3))errors.add('mark outside skin')
-      marks.push(n)
-    }
-    top[n]=layer
+import { api } from './sprite-render.mjs'
+const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6, sleeve: 7 }
+export function audit(p) {
+  const errors = new Set(),
+    top = new Uint8Array(9216),
+    skin = new Uint8Array(9216)
+  const eye = [],
+    marks = [],
+    beard = [],
+    grips = []
+  let pose,
+    layer,
+    index,
+    contact = 0,
+    overlap = 0
+  const observer = {
+    layer(name) {
+      layer = layers[name]
+      index = -1
+    },
+    index(value) {
+      index = value
+    },
+    pose(data) {
+      pose = data
+    },
+    grips(points) {
+      for (const [x, y] of points) {
+        let onHandle = 0
+        for (let i = Math.round(x) - 3; i <= x + 3; i++)
+          for (let j = Math.round(y) - 3; j <= y + 3; j++) if (top[j * 96 + i] === 6) onHandle++
+        if (onHandle < 3) errors.add('detached grip')
+        grips.push([x, y])
+      }
+    },
+    pixel(x, y, color) {
+      if (x < 0 || y < 0 || x >= 96 || y >= 96) {
+        errors.add('clip ' + layer)
+        return
+      }
+      const n = y * 96 + x
+      if (layer === 2) {
+        if (top[n] === 1 && Math.abs(x - pose.neck[0]) < 9) overlap++
+        if (index === 54) eye.push(n)
+        if (index >= 55 && index <= 57) skin[n] = 1
+      }
+      if (layer === 3 && color !== '#10152f') {
+        if (!skin[n]) errors.add('eye outside face')
+        eye.push(n)
+      }
+      if (layer === 4) {
+        if (top[n] === 2 || top[n] === 5) contact++
+        beard.push(n)
+      }
+      if (layer === 5) {
+        if (['paint', 'spots', 'scar', 'freckles'].includes(p.appearance.detail) && (!skin[n] || top[n] === 3))
+          errors.add('mark outside skin')
+        marks.push(n)
+      }
+      top[n] = layer
+    },
   }
- }
- function finish(){
-  if(!pose)throw Error('Missing registration')
-  const {face:f,reach,near,far,neck,foot}=pose
-  if(!Object.values(f).every(Number.isFinite)||f.left>=f.eyeX||f.eyeX>=f.right||f.eyeY>=f.chin||f.eyeY<=f.top||f.noseY>f.chin||f.mouthY>f.chin||f.noseX<f.left||f.noseX>f.right||near.x>=neck[0]||far.x<=neck[0]||near.y>foot||far.y>foot)errors.add('invalid anchor')
-  if(reach>1.1||reach<.75||f.jaw>1.4*(f.right-f.left)||f.H>70||f.w>85)errors.add('scale')
-  if(overlap<4)errors.add('neck gap')
-  if(!eye.length||!eye.some(n=>top[n]===2||top[n]===3))errors.add('eye occluded')
-  if(eye.some(n=>top[n]===6))errors.add('prop over eye')
-  if(p.appearance.detail!=='plain'&&!marks.some(n=>top[n]===5))errors.add('hidden '+p.appearance.detail)
-  if(p.appearance.beard!=='none'&&(!contact||!beard.some(n=>top[n]===4)))errors.add('beard detached')
-  if(p.appearance.beard==='moustache'&&!beard.some(n=>Math.abs(n%96-f.mouthX)<4&&Math.abs(Math.floor(n/96)-f.mouthY)<=2))errors.add('mouth gap')
-  if(grips.length!==(p.both?2:Number(!!p.right)+Number(!!p.left)))errors.add('unsupported grip')
-  if(JSON.stringify(api.normalizeAppearance(p))!==JSON.stringify({...api.catalog(p).defaults,...p.appearance}))errors.add('unsupported option')
-  return errors
- }
- return {observer,finish}
+  function finish() {
+    if (!pose) throw Error('Missing registration')
+    const { face: f, reach, near, far, neck, foot } = pose
+    if (
+      !Object.values(f).every(Number.isFinite) ||
+      f.left >= f.eyeX ||
+      f.eyeX >= f.right ||
+      f.eyeY >= f.chin ||
+      f.eyeY <= f.top ||
+      f.noseY > f.chin ||
+      f.mouthY > f.chin ||
+      f.noseX < f.left ||
+      f.noseX > f.right ||
+      near.x >= neck[0] ||
+      far.x <= neck[0] ||
+      near.y > foot ||
+      far.y > foot
+    )
+      errors.add('invalid anchor')
+    if (
+      ![...neck, ...Object.values(near), ...Object.values(far), foot, reach].every(Number.isFinite) ||
+      near.sy >= near.y ||
+      far.sy >= far.y ||
+      f.noseY > f.mouthY ||
+      f.cheekX < f.left ||
+      f.cheekX > f.right ||
+      f.cheekY > f.chin
+    )
+      errors.add('invalid joint')
+    if (reach > 1.1 || reach < 0.75 || f.jaw > 1.4 * (f.right - f.left) || f.H > 70 || f.w > 85) errors.add('scale')
+    if (overlap < 4) errors.add('neck gap')
+    if (!eye.length || !eye.some((n) => top[n] === 2 || top[n] === 3)) errors.add('eye occluded')
+    if (eye.some((n) => top[n] >= 6)) errors.add('prop over eye')
+    if (p.appearance.detail !== 'plain' && marks.filter((n) => top[n] === 5).length < 3)
+      errors.add('hidden ' + p.appearance.detail)
+    if (p.appearance.beard !== 'none' && (!contact || !beard.some((n) => top[n] === 4)))
+      errors.add('beard detached')
+    if (
+      p.appearance.beard === 'moustache' &&
+      !beard.some((n) => Math.abs((n % 96) - f.mouthX) < 4 && Math.abs(Math.floor(n / 96) - f.mouthY) <= 2)
+    )
+      errors.add('mouth gap')
+    if (grips.length !== (p.both ? 2 : Number(!!p.right) + Number(!!p.left))) errors.add('unsupported grip')
+    if (
+      JSON.stringify(api.normalizeAppearance(p)) !== JSON.stringify({ ...api.catalog(p).defaults, ...p.appearance })
+    )
+      errors.add('unsupported option')
+    return errors
+  }
+  return { observer, finish }
 }
