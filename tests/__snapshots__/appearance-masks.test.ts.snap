@@ -83,11 +83,11 @@ exports[`reviewed recolor masks for extras 1`] = `
 
 exports[`reviewed recolor masks for fiend 1`] = `
 {
-  "dye": "1b1a6f68a3f524453ba7",
+  "dye": "5acf30b11f2efbdbffde",
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "a81413653e81fab7ea30",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "88188caf6d53b1558b77",
+  "skin": "29a180cf72e3ef4e524c",
 }
 `;
 

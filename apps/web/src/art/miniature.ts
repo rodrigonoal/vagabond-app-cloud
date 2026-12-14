@@ -269,6 +269,8 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush) {
   }
 }
 
+const hoop = ['.020.', '02.10', '01.10', '01.20', '.0120', '..00.']
+
 // Painted details are constrained to the selected cheek and its indexed
 // skin pixels. Anatomical landmarks move with the complete fitted head.
 function features(b: Brush, draw: Paint, a: Appearance, id: Origin, f: Pose['face'], tile: Tile) {
@@ -317,7 +319,7 @@ function features(b: Brush, draw: Paint, a: Appearance, id: Origin, f: Pose['fac
   if (a.detail === 'jewel')
     b.stamp(x + 8, y - 10, '..0/.020/02*20/01110/.010/..0', [fixed[0], fixed[13], fixed[15]])
   if (a.detail === 'rings')
-    b.stamp(sideX - 3, sideY - 3, '.0110/01..10/01..10/02..10/.0220/..00', [fixed[0], fixed[13], fixed[15]])
+    b.stamp(sideX - 2, sideY - 2, hoop.join('/'), [fixed[0], fixed[13], fixed[15]])
 }
 export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = false) {
   const { id, feminine, options } = catalog(p)
@@ -437,7 +439,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   function behindFace(i: number, j: number) {
     const f = pose.face
     // The ear is part of the foreground contour when it carries jewelry.
-    if (a.detail === 'rings' && Math.abs(i - f.sideX) <= 3 && Math.abs(j - f.sideY) <= 3) return true
+    if (!helmet && a.detail === 'rings') {
+      const metal = hoop[j - f.sideY + 2]?.[i - f.sideX + 2]
+      if (metal && metal !== '.') return true
+    }
     if (i < f.left - 1 || i > f.right || j < f.top || j > f.chin) return false
     const tile = tiles[head]
     const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
