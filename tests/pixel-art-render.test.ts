@@ -39,6 +39,8 @@ test('all published profiles have ink and transparent breathing room', () => {
     const data = raster(id)
     expect(data.filter(Boolean).length, id).toBeGreaterThan(50)
     expect(data.includes(''), id).toBe(true)
+    const [w] = creatureCanvas(id)
+    expect(data.every((ink, i) => !ink || (i >= w && i < data.length - w && i % w > 0 && i % w < w - 1)), id).toBe(true)
   }
 })
 

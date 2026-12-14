@@ -565,7 +565,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   }
   bodyPass = false
   b.layer?.('head')
-  if (helmet) draw(props[15], cx, foot - h + 9, horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
+  if (helmet) draw(props[15], cx, foot - h + (id === 'golem' ? 15 : 9), horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
     const { x, bottom, w, H } = pose.face
     draw(tiles[head], x, bottom, w, H, 0, 0.5, 1)
@@ -589,5 +589,5 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
 }
 
 export function illustration(b: Brush, tile: Tile) {
-  painter(b, fixed)(tile, 48, 91, tile[0].length, tile.length, 0, 0.5, 1)
+  painter(b, fixed)(tile, 48, Math.max(91, tile.length + 2), tile[0].length, tile.length, 0, 0.5, 1)
 }

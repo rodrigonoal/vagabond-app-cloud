@@ -69,6 +69,8 @@ export function batchOf(p) {
 }
 // The first word is the canonical art key. Suffixes after | are anatomy notes.
 export const replacements = {
+  hybrids: ["achaierai|four stilt legs beneath a heavy hooked beak","agropelter|long-armed ape lifting a log","hippogriff|eagle talons, horse hooves and flowing tail","blink-dog|hound vanishing into blue light","chimera|lion, goat and dragon heads","ogler|imperious floating monster with many eyes"],
+  constructs: ["golem-bone|four skeletal arms holding curved blades","golem-flesh|patchwork stitched giant","joust-guardian|brass mechanical knight with lance and cannon","stone-colossus|massive rune carved stone titan","ripworm|jointed mechanical worm with a saw mouth","invisible-stalker|wind outlined humanoid with swirling fists"],
   depths: ["ankheg|six legs, heavy plated shell and oversized mandibles","grasping-goo|slime with a large grasping pseudopod","ooze-quicksilver|liquid silver with a glossy tendril","viskyd|unstable globules of infernal gel","darkmantle|squid-like ceiling ambusher","rumptifusel|living fold of fur with grasping edges"],
   long: ["slug-giant|two stalk eyes, low muscular foot and extended slimy body","purple-worm|segmented worm with round toothed maw and hooked tail sting","sea-serpent|very long marine serpent with dorsal spines and a fish tail"],
   crawlers: ["crayfish-giant|red crayfish with two claws and a segmented tail","rhagodessa|desert arachnid with sucker-tipped palps","vigzud|extra-planar web spinner with luminous eyes","carcolh|serpent in a snail shell with hairy feelers"],

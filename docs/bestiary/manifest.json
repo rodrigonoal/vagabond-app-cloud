@@ -7437,7 +7437,7 @@
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
     "fit": {
       "scale": 0.95
     }
@@ -7468,11 +7468,16 @@
       "key": "crawling-wall",
       "anatomy": "moving masonry"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      279,
+      262
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "crawling-wall"
     }
   },
   {
@@ -7501,11 +7506,16 @@
       "key": "dungeonheart",
       "anatomy": "animated heart"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      266,
+      229
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "dungeonheart"
     }
   },
   {
@@ -7534,11 +7544,16 @@
       "key": "elemental-air",
       "anatomy": "whirling air"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      248,
+      249
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "elemental-air"
     }
   },
   {
@@ -7567,11 +7582,16 @@
       "key": "elemental-earth",
       "anatomy": "living stone"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      273,
+      248
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "elemental-earth"
     }
   },
   {
@@ -7600,11 +7620,16 @@
       "key": "elemental-fire",
       "anatomy": "living flame"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      262,
+      258
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "elemental-fire"
     }
   },
   {
@@ -7633,11 +7658,16 @@
       "key": "elemental-air",
       "anatomy": "whirling air"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      248,
+      249
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "elemental-air"
     }
   },
   {
@@ -7666,11 +7696,16 @@
       "key": "elemental-earth",
       "anatomy": "living stone"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      273,
+      248
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "elemental-earth"
     }
   },
   {
@@ -7699,11 +7734,16 @@
       "key": "elemental-fire",
       "anatomy": "living flame"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      262,
+      258
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "elemental-fire"
     }
   },
   {
@@ -7732,11 +7772,16 @@
       "key": "elemental-water",
       "anatomy": "coiling water"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      263,
+      246
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "elemental-water"
     }
   },
   {
@@ -7765,11 +7810,16 @@
       "key": "elemental-air",
       "anatomy": "whirling air"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      248,
+      249
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "elemental-air"
     }
   },
   {
@@ -7798,11 +7848,16 @@
       "key": "elemental-earth",
       "anatomy": "living stone"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      273,
+      248
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "elemental-earth"
     }
   },
   {
@@ -7831,11 +7886,16 @@
       "key": "elemental-fire",
       "anatomy": "living flame"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      262,
+      258
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "elemental-fire"
     }
   },
   {
@@ -7864,11 +7924,16 @@
       "key": "elemental-water",
       "anatomy": "coiling water"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      263,
+      246
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "elemental-water"
     }
   },
   {
@@ -7897,11 +7962,16 @@
       "key": "elemental-water",
       "anatomy": "coiling water"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      263,
+      246
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "elemental-water"
     }
   },
   {
@@ -7930,12 +8000,17 @@
       "key": "flying-spellbook",
       "anatomy": "open flying tome"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      287,
+      222
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "flying-spellbook"
     }
   },
   {
@@ -7964,12 +8039,17 @@
       "key": "flying-sword",
       "anatomy": "levitating blade"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      193,
+      281
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "flying-sword"
     }
   },
   {
@@ -7998,11 +8078,16 @@
       "key": "gargoyle",
       "anatomy": "winged stone figure"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      285,
+      250
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "gargoyle"
     }
   },
   {
@@ -8012,7 +8097,7 @@
     "family": "Artificial/Undead",
     "batch": "constructs",
     "description": "A construct of bone whose many limbs wield cutlasses. Some of those limbs may come loose as blows land.",
-    "anatomy": "Correction pending",
+    "anatomy": "four skeletal arms holding curved blades",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -8022,12 +8107,22 @@
     "existing": {
       "ancestry": "golem"
     },
-    "required": "Dedicated silhouette",
-    "production": "pending",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "constructs",
+      "slot": 1,
+      "key": "golem-bone",
+      "anatomy": "four skeletal arms holding curved blades"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      513,
+      445
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "golem-bone"
     }
   },
   {
@@ -8065,7 +8160,7 @@
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
     "fit": {
       "scale": 0.965
     }
@@ -8077,7 +8172,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "A mass of animated flesh that attacks with heavy blows and grows more violent as injuries mount.",
-    "anatomy": "Correction pending",
+    "anatomy": "patchwork stitched giant",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -8087,12 +8182,22 @@
     "existing": {
       "ancestry": "golem"
     },
-    "required": "Dedicated silhouette",
-    "production": "pending",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "constructs",
+      "slot": 2,
+      "key": "golem-flesh",
+      "anatomy": "patchwork stitched giant"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      496,
+      430
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "golem-flesh"
     }
   },
   {
@@ -8102,7 +8207,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "Resembles a metal effigy of a warrior. It fights with an enormous sword and can exhale poisonous fumes.",
-    "anatomy": "golem, scarf, medium",
+    "anatomy": "golem, scarf, heavy, sword",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -8119,19 +8224,21 @@
           "skin": "stone",
           "hair": "visor",
           "dye": "copper",
-          "eyes": "sun",
+          "eyes": "rose",
           "beard": "none",
           "detail": "plain",
           "outfit": "scarf",
           "fabric": "indigo"
         },
-        "armor": "medium"
+        "armor": "heavy",
+        "right": "sword",
+        "both": true
       },
       "helm": false
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
     "fit": {
       "scale": 0.965
     }
@@ -8158,20 +8265,20 @@
         "ancestry": "golem",
         "appearance": {
           "skin": "stone",
-          "hair": "visor",
+          "hair": "rune",
           "dye": "copper",
           "eyes": "sun",
           "beard": "none",
           "detail": "plain",
           "outfit": "scarf",
-          "fabric": "indigo"
+          "fabric": "moss"
         }
       },
       "helm": false
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
     "fit": {
       "scale": 0.965
     }
@@ -8202,12 +8309,17 @@
       "key": "homunculus",
       "anatomy": "small artificial being"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      269,
+      223
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "homunculus"
     }
   },
   {
@@ -8217,7 +8329,7 @@
     "family": "Primordial",
     "batch": "constructs",
     "description": "It stays unseen even as it attacks. The force of the blow gives it away.",
-    "anatomy": "whirling air",
+    "anatomy": "wind outlined humanoid with swirling fists",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -8231,16 +8343,21 @@
       "anatomy": "whirling air"
     },
     "required": {
-      "sheet": "fauna10",
-      "slot": 1,
-      "key": "elemental-air",
-      "anatomy": "whirling air"
+      "sheet": "constructs",
+      "slot": 6,
+      "key": "invisible-stalker",
+      "anatomy": "wind outlined humanoid with swirling fists"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      503,
+      482
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "invisible-stalker"
     }
   },
   {
@@ -8250,7 +8367,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "A constructed guardian armed with a lance and a cannon, able to strike approaching foes and bombard an area farther away.",
-    "anatomy": "Correction pending",
+    "anatomy": "brass mechanical knight with lance and cannon",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -8260,12 +8377,22 @@
     "existing": {
       "ancestry": "golem"
     },
-    "required": "Dedicated silhouette",
-    "production": "pending",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "constructs",
+      "slot": 3,
+      "key": "joust-guardian",
+      "anatomy": "brass mechanical knight with lance and cannon"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      498,
+      455
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "joust-guardian"
     }
   },
   {
@@ -8275,7 +8402,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "A crystal statue that can move and fight with a weapon despite looking like a sculpture.",
-    "anatomy": "golem, scarf",
+    "anatomy": "golem, scarf, spear",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -8290,20 +8417,21 @@
         "ancestry": "golem",
         "appearance": {
           "skin": "ice",
-          "hair": "visor",
+          "hair": "crown",
           "dye": "copper",
           "eyes": "sun",
           "beard": "none",
-          "detail": "plain",
+          "detail": "jewel",
           "outfit": "scarf",
           "fabric": "indigo"
-        }
+        },
+        "right": "spear"
       },
       "helm": false
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
     "fit": {
       "scale": 0.95
     }
@@ -8315,7 +8443,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "An armed, animated iron statue whose metal body can trap a weapon that strikes it.",
-    "anatomy": "golem, scarf, medium",
+    "anatomy": "golem, scarf, medium, sword",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -8338,13 +8466,14 @@
           "outfit": "scarf",
           "fabric": "indigo"
         },
-        "armor": "medium"
+        "armor": "medium",
+        "right": "sword"
       },
       "helm": false
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
     "fit": {
       "scale": 0.95
     }
@@ -8371,11 +8500,11 @@
         "ancestry": "golem",
         "appearance": {
           "skin": "stone",
-          "hair": "visor",
+          "hair": "mask",
           "dye": "copper",
           "eyes": "sun",
           "beard": "none",
-          "detail": "plain",
+          "detail": "sparks",
           "outfit": "scarf",
           "fabric": "indigo"
         }
@@ -8384,7 +8513,7 @@
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
     "fit": {
       "scale": 0.95
     }
@@ -8415,11 +8544,16 @@
       "key": "necrophidius",
       "anatomy": "skeletal snake"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      241,
+      259
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "necrophidius"
     }
   },
   {
@@ -8448,11 +8582,16 @@
       "key": "potead-small",
       "anatomy": "animated pot"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      255,
+      243
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "potead-small"
     }
   },
   {
@@ -8481,11 +8620,16 @@
       "key": "potead-small",
       "anatomy": "animated pot"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      255,
+      243
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "potead-small"
     }
   },
   {
@@ -8514,12 +8658,17 @@
       "key": "potead-small",
       "anatomy": "animated pot"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      255,
+      243
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "potead-small"
     }
   },
   {
@@ -8529,7 +8678,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "An artificial worm that bores through rock and earth, leaving a tunnel behind. It cuts like a saw when it attacks.",
-    "anatomy": "Correction pending",
+    "anatomy": "jointed mechanical worm with a saw mouth",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -8542,12 +8691,22 @@
       "key": "purple-worm",
       "anatomy": "toothed worm"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "constructs",
+      "slot": 5,
+      "key": "ripworm",
+      "anatomy": "jointed mechanical worm with a saw mouth"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      523,
+      433
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ripworm"
     }
   },
   {
@@ -8576,11 +8735,16 @@
       "key": "scarecrow",
       "anatomy": "straw dummy"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      279,
+      272
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "scarecrow"
     }
   },
   {
@@ -8590,7 +8754,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "A rune-covered giant of stone that can batter structures and fire a beam at distant targets.",
-    "anatomy": "Correction pending",
+    "anatomy": "massive rune carved stone titan",
     "tactical": {
       "size": "colossal",
       "width": 5,
@@ -8600,12 +8764,22 @@
     "existing": {
       "ancestry": "golem"
     },
-    "required": "Dedicated silhouette",
-    "production": "pending",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "constructs",
+      "slot": 4,
+      "key": "stone-colossus",
+      "anatomy": "massive rune carved stone titan"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      491,
+      462
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "stone-colossus"
     }
   },
   {
@@ -8634,11 +8808,16 @@
       "key": "elemental-air",
       "anatomy": "whirling air"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      248,
+      249
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "elemental-air"
     }
   },
   {
@@ -8648,7 +8827,7 @@
     "family": "Cryptid",
     "batch": "hybrids",
     "description": "This towering, birdlike creature runs on four legs and has a hooked beak and strong talons. When it flees, it leaves a cloud of black smoke in its wake.",
-    "anatomy": "long-legged avian monster",
+    "anatomy": "four stilt legs beneath a heavy hooked beak",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -8662,10 +8841,10 @@
       "anatomy": "long-legged avian monster"
     },
     "required": {
-      "sheet": "fauna4",
-      "slot": 7,
+      "sheet": "hybrids",
+      "slot": 1,
       "key": "achaierai",
-      "anatomy": "long-legged avian monster"
+      "anatomy": "four stilt legs beneath a heavy hooked beak"
     },
     "production": "generated",
     "integration": "pending",
@@ -8681,7 +8860,7 @@
     "family": "Cryptid (Beast)",
     "batch": "hybrids",
     "description": "An agropelter can hurl an entire log. At close quarters, it lets its claws do the work.",
-    "anatomy": "Correction pending",
+    "anatomy": "long-armed ape lifting a log",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -8694,10 +8873,15 @@
       "key": "ape",
       "anatomy": "broad knuckle-walking ape"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "hybrids",
+      "slot": 2,
+      "key": "agropelter",
+      "anatomy": "long-armed ape lifting a log"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.95
     }
@@ -8777,7 +8961,7 @@
     "family": "Fae (Beast)",
     "batch": "hybrids",
     "description": "A blink dog can vanish mid-stride and reappear farther ahead without touching the ground in between.",
-    "anatomy": "Correction pending",
+    "anatomy": "hound vanishing into blue light",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -8790,10 +8974,15 @@
       "key": "dog",
       "anatomy": "domestic hound"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "hybrids",
+      "slot": 4,
+      "key": "blink-dog",
+      "anatomy": "hound vanishing into blue light"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.95
     }
@@ -8905,7 +9094,7 @@
     "family": "Cryptid (All)",
     "batch": "hybrids",
     "description": "A lion’s mane sits beside horns and a dragon’s head in the chimera’s jumble of features. The dragon head can unleash a devastating breath.",
-    "anatomy": "three-headed hybrid",
+    "anatomy": "lion, goat and dragon heads",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -8919,10 +9108,10 @@
       "anatomy": "three-headed hybrid"
     },
     "required": {
-      "sheet": "fauna9",
-      "slot": 9,
+      "sheet": "hybrids",
+      "slot": 5,
       "key": "chimera",
-      "anatomy": "three-headed hybrid"
+      "anatomy": "lion, goat and dragon heads"
     },
     "production": "generated",
     "integration": "pending",
@@ -8971,7 +9160,7 @@
     "family": "Cryptid",
     "batch": "hybrids",
     "description": "A hippogriff has the hindquarters of a horse and the beak and talons of a bird of prey.",
-    "anatomy": "Correction pending",
+    "anatomy": "eagle talons, horse hooves and flowing tail",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -8984,10 +9173,15 @@
       "key": "griffon",
       "anatomy": "eagle and lion hybrid"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "hybrids",
+      "slot": 3,
+      "key": "hippogriff",
+      "anatomy": "eagle talons, horse hooves and flowing tail"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.965
     }
@@ -11309,7 +11503,7 @@
     "family": "Outer (Beyonder)",
     "batch": "monsters",
     "description": "An ogler fires rays from its eyes, and the central eye smothers magic wherever it looks. It likes giving orders and taking credit for other people’s work.",
-    "anatomy": "levitating central eye",
+    "anatomy": "imperious floating monster with many eyes",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -11323,10 +11517,10 @@
       "anatomy": "levitating central eye"
     },
     "required": {
-      "sheet": "fauna7",
-      "slot": 2,
-      "key": "floating-eye",
-      "anatomy": "levitating central eye"
+      "sheet": "hybrids",
+      "slot": 6,
+      "key": "ogler",
+      "anatomy": "imperious floating monster with many eyes"
     },
     "production": "generated",
     "integration": "pending",
