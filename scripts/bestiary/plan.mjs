@@ -1,12 +1,12 @@
 // Source positions are one-based in the manifest, in reading order.
 export const anatomy = {
-  newC: 'jointed skeleton|grey wolf with cream mane|green slime|young four-legged red dragon',
+  newC: 'ivory skeleton|grey wolf with cream mane|green slime|young four-legged red dragon',
   fauna1:
     'long armored crocodilian|low crocodile|hairy spider|black widow with red marking|bat with spread wings|bat with burning wings|hooded cobra|coiled viper|squat frog|clinging gecko|crested basilisk|pincers and curved stinger|slug with feelers|segmented centipede|crab with pincers|raptorial forelegs',
   fauna2:
     'heavy bear|tusked boar|horned bull|antlered deer|trunk and tusks|shaggy mastodon with curled tusks|broad hippopotamus jaws|thick hide and nose horn|broad knuckle-walking ape|white fur and horns|striped badger|large feline|sabre-toothed cat|house cat|long-tailed rat|long-eared rabbit',
   fauna3:
-    'saddled horse|barded horse|burning horse|single-horned horse|fish-tailed horse|aquatic horse|eagle and lion hybrid|horned rabbit|domestic hound|infernal hound|frost wolf|upright wolf|bone-crushing jaws|frost rat|long-bodied mustelid|upright rat',
+    'chestnut horse|barded horse|burning horse|single-horned horse|fish-tailed horse|aquatic horse|eagle and lion hybrid|horned rabbit|domestic hound|infernal hound|frost wolf|upright wolf|bone-crushing jaws|frost rat|long-bodied mustelid|upright rat',
   fauna4:
     'round owl|hunting hawk|chicken|flaming bird|reptilian rooster|flightless terror bird|long-legged avian monster|winged toothless pterosaur|large jaw and small forelimbs|small running raptor|long-necked sauropod|three horns and frill|armored monster|draconic turtle|many-headed reptile|armored land shark',
   fauna5:
@@ -18,13 +18,13 @@ export const anatomy = {
   fauna8:
     'spectral humanoid|wailing specter|hooded apparition|reaper with scythe|royal mummy|wrapped corpse|skeletal spellcaster|undead knight|burning skeleton|rotting dragon|animated hand|heap of corpses|walking corpse|bloated zombie|many eyes and mouths|pale long necks',
   fauna9:
-    'wingless drake|winged serpent|feathered serpent|limbed serpent|miniature dragon|icy jaws|winged horror|two-legged dragon|three-headed hybrid|lion and scorpion hybrid|human-headed winged lion|owl and bear hybrid|winged stag|frost horns|spotted hybrid|tentacled feline',
+    'small horned drake|winged serpent|feathered serpent|limbed serpent|miniature dragon|icy jaws|winged horror|two-legged dragon|three-headed hybrid|lion and scorpion hybrid|human-headed winged lion|owl and bear hybrid|winged stag|frost horns|spotted hybrid|tentacled feline',
   fauna10:
     'whirling air|living flame|coiling water|living stone|floating bubble|transparent cube|black sludge|grey ooze|blood ooze|ectoplasm|ochre jelly|magma body|violet fungus|yellow mold|tree giant|walking vegetation',
   fauna11:
     'serpentine branches|lure and roots|grasping vines|flower heads|mobile plant|tentacled scavenger|many-legged predator|gem beast|heavy head and long neck|camelid monster|horned beast|winged cryptid|otherworldly beast|rift creature|bat demon|owl demon',
   fauna12:
-    'hairy goblinoid|long grasping arms|serpent hair|monstrous humanoid|serpent humanoid|reptilian biped|tiny winged faerie|goat legs and horns|bull-headed biped|woodland hag|sea hag|winged celestial|horned demon|heavy brute|gangly brute|towering humanoid',
+    'hairy goblinoid|long grasping arms|serpent hair|pick-bearing miner|serpent humanoid|reptilian biped|tiny winged faerie|goat legs and horns|bull-headed biped|woodland hag|sea hag|winged celestial|horned demon|heavy brute|gangly brute|towering humanoid',
 }
 export const batches = {
   people: [],
@@ -37,7 +37,7 @@ export const batches = {
     'ankheg carcass-crawler cave-fisher flail-snail rhagodessa rot-grub rust-monster stirge ettercap carcolh vigzud'.split(
       ' '
     ),
-  growth: 'viper-tree wolf-in-sheep-s-clothing hydrangean triffid magmot mimic otyugh'.split(' '),
+  growth: 'viskyd viper-tree wolf-in-sheep-s-clothing hydrangean triffid magmot mimic otyugh'.split(' '),
   constructs: 'vortex invisible-stalker'.split(' '),
   hybrids:
     'achaierai agropelter almiraj aurumvorax blink-dog bulette carbuncle catoblepas chimera griffon hippogriff hodag jarjacha manticore owl-bear peryton questing-beast sphinx sphinx-archon unicorn warp-beast'.split(
@@ -47,7 +47,7 @@ export const batches = {
     'angel brollachan chort dethbat efreeti firebat hellhound imp nightmare oni phoenix pit-fiend stolas-demon will-o-wisp zotz-demon'.split(
       ' '
     ),
-  wyrms: 'couatl byakhee ice-maw ice-maw-ancient'.split(' '),
+  wyrms: 'lindworm couatl byakhee ice-maw ice-maw-ancient'.split(' '),
   waters:
     'amikuk beisht-kione-dhoo deep-one demon-ray dobar-chu electric-eel froghemoth hippocampus kelpie kraken mermaid octopus-giant sea-lion sea-serpent shark-great-white shark-megalodon skeljaskrimsli thoom thulhan whale-blue whale-killer'.split(
       ' '
@@ -69,6 +69,9 @@ export function batchOf(p) {
 }
 // The first word is the canonical art key. Suffixes after | are anatomy notes.
 export const replacements = {
+  depths: ["ankheg|six legs, heavy plated shell and oversized mandibles","grasping-goo|slime with a large grasping pseudopod","ooze-quicksilver|liquid silver with a glossy tendril","viskyd|unstable globules of infernal gel","darkmantle|squid-like ceiling ambusher","rumptifusel|living fold of fur with grasping edges"],
+  long: ["slug-giant|two stalk eyes, low muscular foot and extended slimy body","purple-worm|segmented worm with round toothed maw and hooked tail sting","sea-serpent|very long marine serpent with dorsal spines and a fish tail"],
+  crawlers: ["crayfish-giant|red crayfish with two claws and a segmented tail","rhagodessa|desert arachnid with sucker-tipped palps","vigzud|extra-planar web spinner with luminous eyes","carcolh|serpent in a snail shell with hairy feelers"],
   crypt: ["church-grim|spectral hound with a bell","ghoul|gaunt crouching fiend with long claws","wight|undead swordsman","shadow|inky reaching apparition","zombie-drowner|seaweed and barnacles on drowned sailor","vampire|fangs and high collared cape"],
   tall: ["mastodon|shaggy mastodon with raised trunk","flail-snail|armored snail with four extended flails","skeleton-giant|giant skeleton with colossal sword","zombie-dragon|four skeletal legs and rotting wings"],
   sky: ["lizard-giant-draco|gliding lizard with fan membranes","quetzalcoatlus|long beak and neck, wings spread","thunderfoot|pillar legs, long curved neck and sweeping tail","roc|great eagle with diving talons"],

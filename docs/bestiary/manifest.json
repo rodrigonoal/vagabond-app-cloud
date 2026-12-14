@@ -1972,7 +1972,7 @@
     "family": "Cryptid",
     "batch": "kin",
     "description": "A nymit wields a pick. When it takes a hit, those around it can suddenly find themselves disoriented.",
-    "anatomy": "monstrous humanoid",
+    "anatomy": "pick-bearing miner",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -1983,13 +1983,13 @@
       "sheet": "fauna12",
       "slot": 4,
       "key": "nymit",
-      "anatomy": "monstrous humanoid"
+      "anatomy": "pick-bearing miner"
     },
     "required": {
       "sheet": "fauna12",
       "slot": 4,
       "key": "nymit",
-      "anatomy": "monstrous humanoid"
+      "anatomy": "pick-bearing miner"
     },
     "production": "processed",
     "integration": "integrated",
@@ -3559,7 +3559,7 @@
     "family": "Beast",
     "batch": "beasts",
     "description": "A draft horse has a broad chest and stout legs. Its steady stride helps it pull heavy loads at an even pace.",
-    "anatomy": "saddled horse",
+    "anatomy": "chestnut horse",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -3570,13 +3570,13 @@
       "sheet": "fauna3",
       "slot": 1,
       "key": "horse-riding",
-      "anatomy": "saddled horse"
+      "anatomy": "chestnut horse"
     },
     "required": {
       "sheet": "fauna3",
       "slot": 1,
       "key": "horse-riding",
-      "anatomy": "saddled horse"
+      "anatomy": "chestnut horse"
     },
     "production": "processed",
     "integration": "integrated",
@@ -3597,7 +3597,7 @@
     "family": "Beast",
     "batch": "beasts",
     "description": "A riding horse has long legs and a firm back for carrying a rider. Its mobile ears turn toward sounds around it.",
-    "anatomy": "saddled horse",
+    "anatomy": "chestnut horse",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -3608,13 +3608,13 @@
       "sheet": "fauna3",
       "slot": 1,
       "key": "horse-riding",
-      "anatomy": "saddled horse"
+      "anatomy": "chestnut horse"
     },
     "required": {
       "sheet": "fauna3",
       "slot": 1,
       "key": "horse-riding",
-      "anatomy": "saddled horse"
+      "anatomy": "chestnut horse"
     },
     "production": "processed",
     "integration": "integrated",
@@ -5122,7 +5122,7 @@
     "family": "Undead",
     "batch": "undead",
     "description": "Animated bones wield a weapon and strike anyone who comes within reach.",
-    "anatomy": "jointed skeleton",
+    "anatomy": "ivory skeleton",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -5133,13 +5133,13 @@
       "sheet": "newC",
       "slot": 1,
       "key": "skeleton",
-      "anatomy": "jointed skeleton"
+      "anatomy": "ivory skeleton"
     },
     "required": {
       "sheet": "newC",
       "slot": 1,
       "key": "skeleton",
-      "anatomy": "jointed skeleton"
+      "anatomy": "ivory skeleton"
     },
     "production": "processed",
     "integration": "integrated",
@@ -5209,7 +5209,7 @@
       "sheet": "newC",
       "slot": 1,
       "key": "skeleton",
-      "anatomy": "jointed skeleton"
+      "anatomy": "ivory skeleton"
     },
     "required": {
       "sheet": "tall",
@@ -5499,7 +5499,7 @@
     "family": "Cryptid",
     "batch": "invertebrates",
     "description": "A steed-sized insect with six legs, a thick shell, and oversized mandibles. It digs tunnels and can spray acid at anyone who comes near.",
-    "anatomy": "burrowing insect",
+    "anatomy": "six legs, heavy plated shell and oversized mandibles",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -5513,16 +5513,21 @@
       "anatomy": "burrowing insect"
     },
     "required": {
-      "sheet": "fauna6",
-      "slot": 6,
+      "sheet": "depths",
+      "slot": 1,
       "key": "ankheg",
-      "anatomy": "burrowing insect"
+      "anatomy": "six legs, heavy plated shell and oversized mandibles"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      484,
+      385
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "ankheg"
     }
   },
   {
@@ -5551,11 +5556,16 @@
       "key": "ant-giant",
       "anatomy": "mandibles and antennae"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      280,
+      231
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ant-giant"
     }
   },
   {
@@ -5584,12 +5594,17 @@
       "key": "bee-giant",
       "anatomy": "striped winged bee"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      265,
+      247
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "bee-giant"
     }
   },
   {
@@ -5618,12 +5633,17 @@
       "key": "beetle-bombardier",
       "anatomy": "bombardier beetle"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      271,
+      249
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "beetle-bombardier"
     }
   },
   {
@@ -5652,12 +5672,17 @@
       "key": "beetle-giant-fire",
       "anatomy": "luminous fire beetle"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      277,
+      251
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "beetle-giant-fire"
     }
   },
   {
@@ -5686,11 +5711,16 @@
       "key": "beetle-giant-tiger",
       "anatomy": "tiger beetle"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      267,
+      211
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "beetle-giant-tiger"
     }
   },
   {
@@ -5719,11 +5749,16 @@
       "key": "carcass-crawler",
       "anatomy": "tentacled crawler"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      265,
+      253
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "carcass-crawler"
     }
   },
   {
@@ -5733,7 +5768,7 @@
     "family": "Fae (Wyrm)",
     "batch": "invertebrates",
     "description": "The carcolh looks part snail, part serpent. Hairy tentacles sprout from its head and haul prey within reach of its sharp fangs.",
-    "anatomy": "Correction pending",
+    "anatomy": "serpent in a snail shell with hairy feelers",
     "tactical": {
       "size": "huge",
       "width": 3,
@@ -5746,12 +5781,22 @@
       "key": "flail-snail",
       "anatomy": "flail-bearing snail"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crawlers",
+      "slot": 4,
+      "key": "carcolh",
+      "anatomy": "serpent in a snail shell with hairy feelers"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      587,
+      600
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "carcolh"
     }
   },
   {
@@ -5780,11 +5825,16 @@
       "key": "cave-fisher",
       "anatomy": "cave crustacean"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      278,
+      259
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "cave-fisher"
     }
   },
   {
@@ -5813,12 +5863,17 @@
       "key": "centipede-giant",
       "anatomy": "segmented centipede"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      312,
+      243
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "centipede-giant"
     }
   },
   {
@@ -5847,11 +5902,16 @@
       "key": "crab-giant",
       "anatomy": "crab with pincers"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      295,
+      241
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "crab-giant"
     }
   },
   {
@@ -5861,7 +5921,7 @@
     "family": "Beast",
     "batch": "invertebrates",
     "description": "This crayfish has long antennae, sturdy claws, and a fan-shaped tail. A flick of that tail sends it swimming backward.",
-    "anatomy": "Correction pending",
+    "anatomy": "red crayfish with two claws and a segmented tail",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -5874,12 +5934,22 @@
       "key": "crab-giant",
       "anatomy": "crab with pincers"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crawlers",
+      "slot": 1,
+      "key": "crayfish-giant",
+      "anatomy": "red crayfish with two claws and a segmented tail"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      618,
+      459
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "crayfish-giant"
     }
   },
   {
@@ -5908,11 +5978,16 @@
       "key": "ettercap",
       "anatomy": "spider humanoid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      283,
+      238
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ettercap"
     }
   },
   {
@@ -5941,11 +6016,16 @@
       "key": "flail-snail",
       "anatomy": "armored snail with four extended flails"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      508,
+      622
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "flail-snail"
     }
   },
   {
@@ -5974,11 +6054,16 @@
       "key": "leech-giant",
       "anatomy": "toothed leech"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      282,
+      207
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "leech-giant"
     }
   },
   {
@@ -6007,11 +6092,16 @@
       "key": "mantis-giant",
       "anatomy": "raptorial forelegs"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      297,
+      265
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "mantis-giant"
     }
   },
   {
@@ -6021,7 +6111,7 @@
     "family": "Cryptid (Beast)",
     "batch": "invertebrates",
     "description": "A rhagodessa holds prey with a sucker, keeping it close enough to bite.",
-    "anatomy": "Correction pending",
+    "anatomy": "desert arachnid with sucker-tipped palps",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -6034,12 +6124,22 @@
       "key": "spider-giant-crab",
       "anatomy": "crab spider"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crawlers",
+      "slot": 2,
+      "key": "rhagodessa",
+      "anatomy": "desert arachnid with sucker-tipped palps"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      600,
+      502
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "rhagodessa"
     }
   },
   {
@@ -6068,12 +6168,17 @@
       "key": "rot-grub",
       "anatomy": "pale grub"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      271,
+      194
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "rot-grub"
     }
   },
   {
@@ -6102,11 +6207,16 @@
       "key": "rust-monster",
       "anatomy": "rust-colored feelers"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      261,
+      242
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "rust-monster"
     }
   },
   {
@@ -6135,11 +6245,16 @@
       "key": "scorpion-giant",
       "anatomy": "pincers and curved stinger"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      292,
+      257
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "scorpion-giant"
     }
   },
   {
@@ -6149,7 +6264,7 @@
     "family": "Beast",
     "batch": "invertebrates",
     "description": "The giant slug glides on a muscular foot and leaves a trail of mucus. Its eyes sit on the tips of its upper feelers, and it can spit acid.",
-    "anatomy": "Correction pending",
+    "anatomy": "two stalk eyes, low muscular foot and extended slimy body",
     "tactical": {
       "size": "giant",
       "width": 6,
@@ -6162,12 +6277,22 @@
       "key": "slug-giant",
       "anatomy": "slug with feelers"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "long",
+      "slot": 1,
+      "key": "slug-giant",
+      "anatomy": "two stalk eyes, low muscular foot and extended slimy body"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      1455,
+      372
+    ],
     "fit": {
-      "scale": 0.99
+      "scale": 0.99,
+      "key": "slug-giant"
     }
   },
   {
@@ -6196,11 +6321,16 @@
       "key": "spider-giant",
       "anatomy": "hairy spider"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      283,
+      219
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "spider-giant"
     }
   },
   {
@@ -6229,11 +6359,16 @@
       "key": "spider-giant-black-widow",
       "anatomy": "black widow with red marking"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      298,
+      223
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "spider-giant-black-widow"
     }
   },
   {
@@ -6262,11 +6397,16 @@
       "key": "spider-giant-crab",
       "anatomy": "crab spider"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      293,
+      221
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "spider-giant-crab"
     }
   },
   {
@@ -6295,11 +6435,16 @@
       "key": "spider-giant",
       "anatomy": "hairy spider"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      283,
+      219
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "spider-giant"
     }
   },
   {
@@ -6328,12 +6473,17 @@
       "key": "stirge",
       "anatomy": "winged bloodsucker"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      271,
+      251
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "stirge"
     }
   },
   {
@@ -6343,7 +6493,7 @@
     "family": "Outer (Beyonder)",
     "batch": "invertebrates",
     "description": "A vigzud clings to surfaces and crosses webs without getting stuck. It can spit webbing over prey and pounce on it.",
-    "anatomy": "Correction pending",
+    "anatomy": "extra-planar web spinner with luminous eyes",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -6356,12 +6506,22 @@
       "key": "ettercap",
       "anatomy": "spider humanoid"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "crawlers",
+      "slot": 3,
+      "key": "vigzud",
+      "anatomy": "extra-planar web spinner with luminous eyes"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      585,
+      471
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "vigzud"
     }
   },
   {
@@ -6390,11 +6550,16 @@
       "key": "air-bubble",
       "anatomy": "floating bubble"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      238,
+      240
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "air-bubble"
     }
   },
   {
@@ -6423,11 +6588,16 @@
       "key": "assassin-vine",
       "anatomy": "grasping vines"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      269,
+      239
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "assassin-vine"
     }
   },
   {
@@ -6456,11 +6626,16 @@
       "key": "black-pudding",
       "anatomy": "black sludge"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      273,
+      232
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "black-pudding"
     }
   },
   {
@@ -6489,11 +6664,16 @@
       "key": "gelatinous-cube",
       "anatomy": "transparent cube"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      264,
+      219
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "gelatinous-cube"
     }
   },
   {
@@ -6503,7 +6683,7 @@
     "family": "Primordial (Slime)",
     "batch": "growth",
     "description": "The goo stretches out a sticky limb to pin whatever it can reach. Its touch burns skin and can eat into metal.",
-    "anatomy": "Correction pending",
+    "anatomy": "slime with a large grasping pseudopod",
     "tactical": {
       "size": "small",
       "width": 1,
@@ -6516,13 +6696,23 @@
       "key": "green-slime",
       "anatomy": "green slime"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "depths",
+      "slot": 2,
+      "key": "grasping-goo",
+      "anatomy": "slime with a large grasping pseudopod"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      473,
+      425
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "grasping-goo"
     }
   },
   {
@@ -6551,11 +6741,16 @@
       "key": "green-slime",
       "anatomy": "green slime"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      241,
+      180
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "green-slime"
     }
   },
   {
@@ -6584,11 +6779,16 @@
       "key": "grey-ooze",
       "anatomy": "grey ooze"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      267,
+      239
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "grey-ooze"
     }
   },
   {
@@ -6617,11 +6817,16 @@
       "key": "hydrangean",
       "anatomy": "flower heads"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      276,
+      259
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "hydrangean"
     }
   },
   {
@@ -6650,11 +6855,16 @@
       "key": "magmot",
       "anatomy": "magma body"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      281,
+      233
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "magmot"
     }
   },
   {
@@ -6683,11 +6893,16 @@
       "key": "mimic",
       "anatomy": "toothed chest"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      256,
+      232
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "mimic"
     }
   },
   {
@@ -6716,11 +6931,16 @@
       "key": "ochre-jelly",
       "anatomy": "ochre jelly"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      267,
+      221
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ochre-jelly"
     }
   },
   {
@@ -6749,11 +6969,16 @@
       "key": "ooze-blood",
       "anatomy": "blood ooze"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      269,
+      230
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ooze-blood"
     }
   },
   {
@@ -6782,11 +7007,16 @@
       "key": "ooze-ectoplasmic",
       "anatomy": "ectoplasm"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      248,
+      243
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ooze-ectoplasmic"
     }
   },
   {
@@ -6796,7 +7026,7 @@
     "family": "Primordial (Slime)",
     "batch": "growth",
     "description": "Quicksilver ooze flows through cracks and lashes out with part of its mass. A spell aimed at it can rebound onto someone else.",
-    "anatomy": "Correction pending",
+    "anatomy": "liquid silver with a glossy tendril",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -6809,12 +7039,22 @@
       "key": "grey-ooze",
       "anatomy": "grey ooze"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "depths",
+      "slot": 3,
+      "key": "ooze-quicksilver",
+      "anatomy": "liquid silver with a glossy tendril"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      476,
+      386
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ooze-quicksilver"
     }
   },
   {
@@ -6843,11 +7083,16 @@
       "key": "otyugh",
       "anatomy": "tentacled scavenger"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      276,
+      241
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "otyugh"
     }
   },
   {
@@ -6876,11 +7121,16 @@
       "key": "shambling-mound",
       "anatomy": "walking vegetation"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      297,
+      246
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "shambling-mound"
     }
   },
   {
@@ -6909,11 +7159,16 @@
       "key": "treant",
       "anatomy": "tree giant"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      272,
+      269
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "treant"
     }
   },
   {
@@ -6942,11 +7197,16 @@
       "key": "triffid",
       "anatomy": "mobile plant"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      288,
+      249
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "triffid"
     }
   },
   {
@@ -6975,11 +7235,16 @@
       "key": "violet-fungus",
       "anatomy": "violet fungus"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      266,
+      259
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "violet-fungus"
     }
   },
   {
@@ -7008,11 +7273,55 @@
       "key": "viper-tree",
       "anatomy": "serpentine branches"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      271,
+      256
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "viper-tree"
+    }
+  },
+  {
+    "id": "viskyd",
+    "name": "Viskyd",
+    "original": "Viskyd",
+    "family": "Outer (Hellspawn)",
+    "batch": "growth",
+    "description": "A viskyd is sticky and has no fixed shape. It slips through narrow cracks and can burst with a pop that sets other nearby viskyds popping, too.",
+    "anatomy": "unstable globules of infernal gel",
+    "tactical": {
+      "size": "small",
+      "width": 1,
+      "height": 1,
+      "pattern": "#"
+    },
+    "existing": {
+      "sheet": "fauna10",
+      "slot": 10,
+      "key": "ooze-ectoplasmic",
+      "anatomy": "ectoplasm"
+    },
+    "required": {
+      "sheet": "depths",
+      "slot": 4,
+      "key": "viskyd",
+      "anatomy": "unstable globules of infernal gel"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      489,
+      422
+    ],
+    "fit": {
+      "scale": 0.84,
+      "y": 0.03,
+      "key": "viskyd"
     }
   },
   {
@@ -7041,11 +7350,16 @@
       "key": "wolf-in-sheep-s-clothing",
       "anatomy": "lure and roots"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      259,
+      252
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "wolf-in-sheep-s-clothing"
     }
   },
   {
@@ -7074,11 +7388,16 @@
       "key": "yellow-mould",
       "anatomy": "yellow mold"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      269,
+      257
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "yellow-mould"
     }
   },
   {
@@ -9797,7 +10116,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "A drake is a dragon relative that fights up close, tearing with claws and teeth.",
-    "anatomy": "wingless drake",
+    "anatomy": "small horned drake",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -9808,13 +10127,13 @@
       "sheet": "fauna9",
       "slot": 1,
       "key": "drake",
-      "anatomy": "wingless drake"
+      "anatomy": "small horned drake"
     },
     "required": {
       "sheet": "fauna9",
       "slot": 1,
       "key": "drake",
-      "anatomy": "wingless drake"
+      "anatomy": "small horned drake"
     },
     "production": "generated",
     "integration": "pending",
@@ -9923,6 +10242,39 @@
     }
   },
   {
+    "id": "lindworm",
+    "name": "Lindworm",
+    "original": "Lindworm",
+    "family": "Cryptid",
+    "batch": "wyrms",
+    "description": "The lindworm is a huge, elongated creature with strong jaws and claws. It can spit caustic venom at prey beyond their reach.",
+    "anatomy": "limbed serpent",
+    "tactical": {
+      "size": "huge",
+      "width": 3,
+      "height": 3,
+      "pattern": "###\n###\n###"
+    },
+    "existing": {
+      "sheet": "fauna9",
+      "slot": 4,
+      "key": "lindworm",
+      "anatomy": "limbed serpent"
+    },
+    "required": {
+      "sheet": "fauna9",
+      "slot": 4,
+      "key": "lindworm",
+      "anatomy": "limbed serpent"
+    },
+    "production": "generated",
+    "integration": "pending",
+    "validation": "pending",
+    "fit": {
+      "scale": 0.98
+    }
+  },
+  {
     "id": "pseudodragon",
     "name": "Pseudodragão",
     "original": "Pseudodragon",
@@ -9963,7 +10315,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "A purple worm swims through sand and soil. One end is all teeth; the other carries a stinger.",
-    "anatomy": "Correction pending",
+    "anatomy": "segmented worm with round toothed maw and hooked tail sting",
     "tactical": {
       "size": "colossal",
       "width": 7,
@@ -9976,10 +10328,15 @@
       "key": "purple-worm",
       "anatomy": "toothed worm"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "long",
+      "slot": 2,
+      "key": "purple-worm",
+      "anatomy": "segmented worm with round toothed maw and hooked tail sting"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.99
     }
@@ -10476,7 +10833,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "waters",
     "description": "A sea serpent can breathe in air or water. Its long coils can squeeze the hull of a vessel.",
-    "anatomy": "Correction pending",
+    "anatomy": "very long marine serpent with dorsal spines and a fish tail",
     "tactical": {
       "size": "huge",
       "width": 8,
@@ -10489,10 +10846,15 @@
       "key": "sea-serpent",
       "anatomy": "dark-maned sea serpent"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "long",
+      "slot": 3,
+      "key": "sea-serpent",
+      "anatomy": "very long marine serpent with dorsal spines and a fish tail"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.995
     }
@@ -10781,7 +11143,7 @@
     "family": "Cryptid",
     "batch": "monsters",
     "description": "A darkmantle snuffs out the lights around it and bites from the darkness it leaves behind.",
-    "anatomy": "Correction pending",
+    "anatomy": "squid-like ceiling ambusher",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -10794,10 +11156,15 @@
       "key": "cloaker",
       "anatomy": "winged cloak"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "depths",
+      "slot": 5,
+      "key": "darkmantle",
+      "anatomy": "squid-like ceiling ambusher"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.95
     }
@@ -10936,39 +11303,6 @@
     }
   },
   {
-    "id": "lindworm",
-    "name": "Lindworm",
-    "original": "Lindworm",
-    "family": "Cryptid",
-    "batch": "monsters",
-    "description": "The lindworm is a huge, elongated creature with strong jaws and claws. It can spit caustic venom at prey beyond their reach.",
-    "anatomy": "limbed serpent",
-    "tactical": {
-      "size": "huge",
-      "width": 3,
-      "height": 3,
-      "pattern": "###\n###\n###"
-    },
-    "existing": {
-      "sheet": "fauna9",
-      "slot": 4,
-      "key": "lindworm",
-      "anatomy": "limbed serpent"
-    },
-    "required": {
-      "sheet": "fauna9",
-      "slot": 4,
-      "key": "lindworm",
-      "anatomy": "limbed serpent"
-    },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
-    "fit": {
-      "scale": 0.98
-    }
-  },
-  {
     "id": "ogler",
     "name": "Ogler",
     "original": "Ogler",
@@ -11074,7 +11408,7 @@
     "family": "Cryptid",
     "batch": "monsters",
     "description": "A rumptifusel wraps itself around prey, pins it in place, and drains its vitality.",
-    "anatomy": "Correction pending",
+    "anatomy": "living fold of fur with grasping edges",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -11087,10 +11421,15 @@
       "key": "cloaker",
       "anatomy": "winged cloak"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "depths",
+      "slot": 6,
+      "key": "rumptifusel",
+      "anatomy": "living fold of fur with grasping edges"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.95
     }
@@ -11121,35 +11460,6 @@
     "validation": "requires correction",
     "fit": {
       "scale": 0.995
-    }
-  },
-  {
-    "id": "viskyd",
-    "name": "Viskyd",
-    "original": "Viskyd",
-    "family": "Outer (Hellspawn)",
-    "batch": "monsters",
-    "description": "A viskyd is sticky and has no fixed shape. It slips through narrow cracks and can burst with a pop that sets other nearby viskyds popping, too.",
-    "anatomy": "Correction pending",
-    "tactical": {
-      "size": "small",
-      "width": 1,
-      "height": 1,
-      "pattern": "#"
-    },
-    "existing": {
-      "sheet": "fauna10",
-      "slot": 10,
-      "key": "ooze-ectoplasmic",
-      "anatomy": "ectoplasm"
-    },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
-    "fit": {
-      "scale": 0.84,
-      "y": 0.03
     }
   }
 ]
