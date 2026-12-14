@@ -445,6 +445,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.mark, (flag) => flag === true)
           || !optional(request.rage, (flag) => flag === true)
           || !optional(request.imbue, (flag) => flag === true)
+          || !optional(request.dustedKnuckle, (flag) => flag === true && request.skill === 'brawl')
           || !optional(attack.marked, (flag) => flag === true)
           || !optional(attack.sneakUnavailable, (flag) => flag === true)
           || (attackIce || attackDoor || attackWeb ? !encounter.tokens.some(({ id, spellIce, doorDurability, spiderWeb, publication }) =>

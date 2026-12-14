@@ -33,7 +33,7 @@ import { recordLeagueRoundCondition } from './combat-conditions'
 
 type DamageSource = 'blunt' | 'pierce' | 'slash'
 export type AttackRequest = { weapon: string; skill: Skill; target: number; source: DamageSource; ammunition?: string; ice?: true; door?: true; web?: true; thrown?: true;
-  mark?: true; rage?: true; imbue?: true }
+  mark?: true; rage?: true; imbue?: true; dustedKnuckle?: true }
 type AttackOutcome = 'pass' | 'fail' | 'critical'
 type AttackBenefit = 'luck' | 'damage'
 export type ThrownWeapon = { item: Purchase; x: number; y: number }
@@ -85,6 +85,8 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if (!attack || skill?.difficulty == null || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
     || hero.fallen || !currentResources(sheet, choices.tracking).hp || active.has('incapacitated') || active.has('charmed')
     || choices.tracking?.wildShape || attack.mechanics.damage.countdown || encounter.grid?.mode === 'hex') return
+  const damage = request.dustedKnuckle ? attack.mechanics.alternative : attack.mechanics.damage
+  if (!damage || request.dustedKnuckle && skill.id !== 'brawl') return
   const actor = linkedToken(encounter, { type: 'hero', id: hero.id })
   if ([request.ice, request.door, request.web].filter(Boolean).length > 1) return
   const terrain = leagueCombatTerrain(encounter)
@@ -130,7 +132,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if (!defense) return
   const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')
     || attack.properties.some(({ id, active }) => id === 'keen' && active)) ? sheet.sneakAttackDice : undefined
-  return { sheet, attack, foe, skill, active, spent, thrown, target, sneak, defense, edgeBalance: favor - hinder, meleeContact: close && !ranged,
+  return { sheet, attack, damage, foe, skill, active, spent, thrown, target, sneak, defense, edgeBalance: favor - hinder, meleeContact: close && !ranged,
     autoCritical: !thrown && close && conditions.includes('unconscious') }
 }
 
@@ -225,7 +227,7 @@ function triggeredImbue(state: LeagueWeaponAttack, profile: NonNullable<ReturnTy
 function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>): LeagueWeaponAttack {
   const { attack, sheet, skill, active, defense } = profile
   const critical = state.outcome === 'critical'
-  const base = (critical && attack.criticalDamage) || attack.mechanics.damage
+  const base = (critical && attack.criticalDamage) || profile.damage
   const willRoll = damageDie(base).sides > 1 && (base.die || !!base.steps)
   const vicious = critical && !attack.criticalDamage && attack.properties.some(({ id, active }) => active && (id === 'vicious' || state.marked && id === 'keen'))
   const extra = Number(vicious) + Number(defense.weak)
@@ -250,7 +252,7 @@ export function rerollLeagueWeaponDamage(state: LeagueWeaponAttack, groupIndex: 
 export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeaponAttack | undefined {
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction)
   if (!profile || !state.outcome || state.receipt) return
-  const { sheet, attack, defense, foe, spent, thrown, target } = profile
+  const { sheet, defense, foe, spent, thrown, target } = profile
   const { hero } = state
   const ammo = spent && planInventoryChange(hero.choices, sheet, { id: spent.item.id, quantity: spent.quantity - 1, carried: spent.carried - 1,
     ...(thrown && { metal: spent.metal?.id, removeCopy: thrown.copy }) })
@@ -258,7 +260,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const rating = foe.armor ?? 0
   const sneak = defense.immune && !defense.weak ? undefined : sneakAttack(state, profile)
   const imbue = triggeredImbue(state, profile)
-  const armor = defense.weak ? 0 : rating - Math.min(Math.max(0, rating), (attack.mechanics.damage.armorIgnored ?? 0) + (sneak ?? 0))
+  const armor = defense.weak ? 0 : rating - Math.min(Math.max(0, rating), (profile.damage.armorIgnored ?? 0) + (sneak ?? 0))
   const total = state.damage ? contextualDamageTotal(state.damage) ?? 0 : 0
   const unarmoredSpell = imbue?.weak && imbue.dice.length && state.damage
     ? contextualDamageTotal({ ...state.damage, groups: state.damage.groups.slice(-imbue.dice.length) }) ?? 0 : 0

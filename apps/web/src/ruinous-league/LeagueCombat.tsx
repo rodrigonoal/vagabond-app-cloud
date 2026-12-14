@@ -441,6 +441,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const [source, setSource] = useState<AttackRequest['source']>('blunt')
   const [markOnAttack, setMarkOnAttack] = useState(false)
   const [rageOnAttack, setRageOnAttack] = useState(false)
+  const [dustedKnuckle, setDustedKnuckle] = useState(false)
   const [activateImbue, setActivateImbue] = useState(true)
   const [benefit, setBenefit] = useState<VirtuosoBenefit>('inspiration')
   const [geometry, setGeometry] = useState<CastGeometry>({ delivery: 'touch' })
@@ -451,6 +452,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     setHero(id)
     setMarkOnAttack(false)
     setRageOnAttack(false)
+    setDustedKnuckle(false)
     if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
   }
   const heroes = useMemo(() => leagueBattleHeroes(battle), [battle])
@@ -518,6 +520,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const canRage = !!barbarian && !hero?.conditions.includes('berserk')
   const marked = hero && targets.find(({ id }) => id === battle.hunterMarks?.[hero.id])
   const imbue = !attackDoor && !attackSurface && weapon && partyHero && leagueReadyImbue(partyHero, weapon.id)
+  const brawlDamage = skill?.id === 'brawl' ? weapon?.alternativeDamage : undefined
   const benefitNames: Record<VirtuosoBenefit, string> = {
     inspiration: t('Inspiração', 'Inspiration'), resolve: t('Resolução', 'Resolve'), valor: t('Valor', 'Valor'),
   }
@@ -526,6 +529,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     ...(!attackDoor && !attackSurface && hunter && markOnAttack && { mark: true as const }),
     ...(!attackDoor && !attackSurface && canRage && rageOnAttack && { rage: true as const }),
     ...(imbue && activateImbue && { imbue: true as const }),
+    ...(brawlDamage && dustedKnuckle && { dustedKnuckle: true as const }),
     ...(attackDoor ? { door: true as const } : attackSurface?.spiderWeb ? { web: true as const } : attackSurface && { ice: true as const }) } : undefined
   const canAttack = (heroTurn || actionWindow) && request && hero
     && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id, request })
@@ -707,6 +711,10 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
             {t('Entrar em Fúria', 'Enter Rage')}</Button>}
           {imbue && <label className="check-field"><input type="checkbox" checked={activateImbue} onChange={(event) => setActivateImbue(event.target.checked)} />
             {t('Acionar imbuimento ao acertar', 'Trigger Imbue on hit')} · {imbue.cast.mana} Mana</label>}
+          {brawlDamage && held !== 'move' && <label className="check-field">
+            <input type="checkbox" checked={dustedKnuckle} onChange={(event) => setDustedKnuckle(event.target.checked)} />
+            {t('Punhos de ferro', 'Dusted Knuckle')} · {brawlDamage}
+          </label>}
           {heroTurn && sheet?.features.some(({ id }) => id === 'virtuoso') && <details className="league-combat-controls">
             <summary>{t('Tocar · Virtuoso', 'Perform · Virtuoso')}</summary>
             <label className="field">{t('Benefício', 'Benefit')}<select value={benefit} onChange={(event) => setBenefit(event.target.value as VirtuosoBenefit)}>

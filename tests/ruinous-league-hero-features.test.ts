@@ -33,6 +33,14 @@ function rollAttack(battle: LeagueBattle, request: Extract<Parameters<typeof adv
 }
 
 describe('habilidades de herói da Liga Ruinosa', () => {
+  it('lets the Pugilist choose exploding d4s for a Brawl attack', () => {
+    const request = { weapon: 'caestus-1', skill: 'brawl', target: 8, source: 'blunt', dustedKnuckle: true } as const
+    const { ready } = rollAttack(fixture(leagueReferenceParty()[0]), request)
+    expect(ready.pending?.kind === 'weapon' && ready.pending.attack.pool).toEqual([
+      expect.objectContaining({ sides: 4, count: 2, explosion: { from: 4, to: 4 } }),
+    ])
+    expect(advanceLeagueBattle(fixture(), { kind: 'weapon', hero: 1, request: { ...sword, dustedKnuckle: true } })).toBeUndefined()
+  })
   it('unlocks Haymaker at level 2 and expires Dazed at the start of the next Heroes’ Turn', () => {
     const request = { weapon: 'caestus-1', skill: 'brawl', target: 8, source: 'blunt' } as const
     const levelOne = rollAttack(fixture(leagueReferenceParty()[0]), request).applied

@@ -3745,7 +3745,10 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
     }
   }
   await expect(attackButton).toBeEnabled()
+  await actions.getByRole('checkbox', { name: /Punhos de ferro/ }).check()
   await attackButton.click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle.pending.attack.request))
+    .toMatchObject({ skill: 'brawl', dustedKnuckle: true })
   await page.getByRole('region', { name: 'Ataque pendente' }).getByRole('button', { name: 'Rolar ataque', exact: true }).click()
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   const accept = attack.getByRole('button', { name: /Confirmar ataque|Ganhar 1 Sorte/ })
