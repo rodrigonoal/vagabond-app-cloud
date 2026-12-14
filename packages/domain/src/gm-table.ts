@@ -1,4 +1,5 @@
 import { statusRules } from '@vagabond/rulebook/status'
+import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { sessionCriteria } from '@vagabond/rulebook/session-xp'
 import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { ancestryAppearances } from './ancestry-appearance'
@@ -55,6 +56,7 @@ export type GmEnemy = {
   weapon?: string
   undead?: true
   variant?: number
+  split?: true
   hp: number
   maxHp: number
   armor: number | null
@@ -68,6 +70,8 @@ export type GmEnemy = {
   group?: string
   counters?: GmCounter[]
   recharges?: { action: string; die: GmCountdownFace | null; lastRoll?: number }[]
+  dailyUses?: { action: string; spent: number }[]
+  reinforcementTable?: string[]
   effects?: GmTimedEffect[]
   moraleLeader?: boolean
   pendingResolution?: GmResolutionDraft
@@ -96,7 +100,9 @@ export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
-  timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number }
+  timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
+  sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true }; immunities?: GmCondition[]; speedPenalty?: number;
+  restraintSource?: { enemy: number; reach: number } }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
   last?: { roll?: number; leader?: string; target: number; passed: boolean; round: number } }
 export type GmMovementLog = {
@@ -119,6 +125,11 @@ export type GmToken = {
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
   terrain?: typeof gmTerrainTypes[number]
+  leyline?: true
+  waterUntilRound?: number
+  spellIce?: { hp: number; untilRound: number; concentrated?: true }
+  door?: 'open' | 'closed' | 'locked'
+  doorDurability?: { hp: number; armor: number }
   mapRole?: typeof gmMapRoles[number]
   size?: GmSize
   side?: typeof gmSides[number]
@@ -322,8 +333,21 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
   (!!value.name.trim() || value.condition !== undefined) &&
   contains(gmEffectTimings, value.timing) && optional(value.condition, (item) => typeof item === 'string' && Object.hasOwn(statusRules, item)) &&
   optional(value.endsCondition, bool) && optional(value.die, (item) => contains(gmCountdownFaces, item)) &&
-  optional(value.remaining, (item) => integer(item, 1)) && optional(value.lastRoll, (item) => integer(item, 1, 12))
+  optional(value.remaining, (item) => integer(item, 1)) && optional(value.lastRoll, (item) => integer(item, 1, 12)) &&
+  optional(value.burnSource, (source) => id(source) && value.condition === 'burning' && value.timing === 'turn-start'
+    && contains(gmCountdownFaces, value.die) && value.remaining === undefined) &&
+  optional(value.burnCaster, (caster) => caster === true && value.burnSource !== undefined) &&
+  optional(value.restraintSource, (source) => record(source) && id(source.enemy) && integer(source.reach, 0)
+    && value.condition === 'restrained' && value.timing === 'manual'
+    && value.die === undefined && value.remaining === undefined) &&
+  optional(value.sicknessDamage, (schedule) => record(schedule) && (schedule.interval === 1 || schedule.interval === 6)
+    && integer(schedule.untilRoll, 1, schedule.interval) && value.condition === 'sickened' && value.timing === 'round'
+    && contains(gmCountdownFaces, value.die) && value.remaining === undefined && optional(schedule.poison, (poison) => poison === true)) &&
+  optional(value.immunities, (items) => value.timing === 'round' && value.remaining === 1 && conditions(items)) &&
+  optional(value.speedPenalty, (penalty) => integer(penalty, 1) && value.timing === 'round' &&
+    value.remaining === 1 && value.die === undefined && value.condition === undefined)
 const effects = (value: unknown) => rows(value, gmLimits.counters, effect)
+export const isGmTimedEffects = (value: unknown): value is GmTimedEffect[] => effects(value)
 const morale = (value: unknown) => Array.isArray(value) && value.length <= gmLimits.enemies &&
   value.every((item) => record(item) && group(item.group) && Array.isArray(item.checked) && item.checked.length <= gmLimits.enemies * 2 + 5 &&
     item.checked.every((trigger) => text(trigger)) && integer(item.passes, 0, 3) && optional(item.last, (last) => record(last) &&
@@ -342,6 +366,8 @@ const resolution = (value: unknown, receipt: boolean) => record(value) && text(v
   optional(value.condition, (item) => item === 'none' || typeof item === 'string' && Object.hasOwn(statusRules, item)) &&
   (!receipt || integer(value.round) && contains(gmOutcomes, value.confirmedOutcome) && integer(value.confirmedDamage) &&
     optional(value.confirmedCondition, (item) => typeof item === 'string' && Object.hasOwn(statusRules, item)))
+export const isGmResolutionDraft = (value: unknown): value is GmResolutionDraft => resolution(value, false)
+export const isGmResolutionReceipt = (value: unknown): value is GmResolutionReceipt => resolution(value, true)
 const combat = (value: unknown) => record(value) &&
   Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
@@ -376,6 +402,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
   optional(value.weapon, (item) => typeof item === 'string' && !!itemById.get(item)?.weapon) &&
   optional(value.undead, (item) => item === true) &&
   optional(value.variant, (item) => integer(item, 0, 1)) &&
+  optional(value.split, (item) => item === true && value.profileId === 'ochre-jelly') &&
   integer(value.maxHp, 1) && integer(value.hp, 0, value.maxHp) &&
   (value.armor === null || integer(value.armor)) && (value.morale === null || integer(value.morale)) &&
   text(value.attacks, gmLimits.description) && conditions(value.conditions) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
@@ -385,6 +412,11 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
     items.every((entry) => record(entry) && text(entry.action) && (entry.die === null || contains(gmCountdownFaces, entry.die)) &&
       optional(entry.lastRoll, (face) => integer(face, 1, 12))) &&
     new Set(items.map((entry) => entry.action)).size === items.length) &&
+  optional(value.dailyUses, (items) => Array.isArray(items) && items.length <= 60 &&
+    items.every((entry) => record(entry) && text(entry.action) && integer(entry.spent, 1)) &&
+    new Set(items.map((entry) => entry.action)).size === items.length) &&
+  optional(value.reinforcementTable, (entries) => Array.isArray(entries) && entries.length === 6
+    && entries.every((entry) => typeof entry === 'string' && gmEncounterCreatureById.has(entry))) &&
   optional(value.pendingResolution, (item) => resolution(item, false)) && optional(value.lastResolution, (item) => resolution(item, true)) &&
   optional(value.effects, effects) && optional(value.moraleLeader, bool)
 export const isGmHero = (value: unknown): value is GmHero => record(value) && id(value.id) && text(value.name) && !!value.name.trim() &&
@@ -419,6 +451,18 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
   optional(value.terrain, (item) => contains(gmTerrainTypes, item)) &&
+  optional(value.leyline, (item) => item === true && value.kind === 'object' && value.terrain === undefined
+    && value.enemyId === undefined && value.heroId === undefined && value.door === undefined && value.spellIce === undefined) &&
+  optional(value.waterUntilRound, (round) => value.kind === 'object' && value.terrain === 'water' && integer(round, 1)) &&
+  optional(value.door, (door) => value.kind === 'object' && value.symbol === 'door' && value.heroId === undefined
+    && value.enemyId === undefined && (door === 'open' ? value.terrain === undefined
+      : (door === 'closed' || door === 'locked') && value.terrain === 'wall')) &&
+  optional(value.doorDurability, (durability) => (value.door === 'closed' || value.door === 'locked') && record(durability)
+    && integer(durability.hp, 1, 1000) && integer(durability.armor, 0, 6)) &&
+  optional(value.spellIce, (ice) => record(ice) && value.kind === 'object' && value.terrain === 'wall'
+    && integer(ice.hp, 1, 4) && integer(ice.untilRound, 1) && optional(ice.concentrated, (item) => item === true)
+    && (value.width ?? 1) === 1 && (value.height ?? 1) === 1
+    && value.footprint === undefined && value.heroId === undefined && value.enemyId === undefined) &&
   optional(value.mapRole, (item) => contains(gmMapRoles, item)) &&
   optional(value.size, (item) => contains(gmSizes, item)) && optional(value.side, (item) => contains(gmSides, item)) &&
   optional(value.allowPassage, bool) &&

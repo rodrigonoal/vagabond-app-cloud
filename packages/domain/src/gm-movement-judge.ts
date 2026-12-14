@@ -6,9 +6,9 @@ import type { GmActionRange, GmTacticalAction } from './gm-action-range'
 import { gmHeroForm } from './gm-druid'
 import { gmFootprintCells, gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
-import { gmImmobile, gmMovementCells, gmParticipantMovement } from './gm-movement'
+import { gmImmobile, gmMovementCells, gmParticipantMovement, gmSquareVisibility } from './gm-movement'
 import { gmEnemyZone, gmEnemyActionAvailable, gmEnemyActionCanTarget } from './gm-opposition'
-import { gmMovementDistance, gmMovementFits, gmTraceMovement } from './gm-path'
+import { gmMovementDistance, gmMovementFits } from './gm-path'
 import { gmFlankers, gmOpposingTokens, gmTokenSize } from './gm-size'
 import type { GmAreaGeometry, GmCondition, GmEncounter, GmEnemy, GmHero, GmMovementMode, GmToken } from './gm-table'
 import type { DeliveryId } from './spell-calculator'
@@ -56,26 +56,8 @@ function offensiveActions(board: GmEncounter, token: GmToken, hero?: GmHero, ene
   return [...weapons, ...casting]
 }
 
-function visibility(board: GmEncounter) {
-  const walls = new Set(board.tokens.filter((token) => token.kind === 'object' &&
-    (token.terrain === 'wall' || token.symbol === 'wall' && !token.terrain))
-    .flatMap((token) => gmFootprintCells(token)).map(({ x, y }) => y * board.columns + x))
-  const cache = new Map<number, boolean>()
-  const count = board.columns * board.rows
-  return (from: GmPoint, to: GmPoint) => {
-    if (!walls.size) return true
-    const key = (from.y * board.columns + from.x) * count + to.y * board.columns + to.x
-    const cached = cache.get(key)
-    if (cached !== undefined) return cached
-    const clear = Number.isFinite(gmTraceMovement(from, [], to,
-      ({ x, y }) => ({ blocked: walls.has(y * board.columns + x) })).cost)
-    cache.set(key, clear)
-    return clear
-  }
-}
-
 function canHit(board: GmEncounter, origins: GmPoint[], cells: GmPoint[], range: GmActionRange,
-  visible: ReturnType<typeof visibility>, areaCoverage: GmPlanningAreaCoverage) {
+  visible: ReturnType<typeof gmSquareVisibility>, areaCoverage: GmPlanningAreaCoverage) {
   if (!range.area) return cells.some((cell) => origins.some((origin) =>
     (range.feet === null || gmActionCellDistance([origin], cell) <= range.feet) && visible(origin, cell)))
   const tool = range.area
@@ -171,7 +153,7 @@ function recordOpening(approach: Approach, opening: Opening) {
 }
 
 function analyzeActor(board: GmEncounter, heroes: readonly GmHero[], token: GmToken, targets: Targets,
-  visible: ReturnType<typeof visibility>, rounds: number, openingOnly: boolean, areaCoverage: GmPlanningAreaCoverage, hero?: GmHero, enemy?: GmEnemy) {
+  visible: ReturnType<typeof gmSquareVisibility>, rounds: number, openingOnly: boolean, areaCoverage: GmPlanningAreaCoverage, hero?: GmHero, enemy?: GmEnemy) {
   const attacks = offensiveActions(board, token, hero, enemy)
   const meleeCapable = attacks.some(({ action }) => action.kind === 'melee')
   const movement = turnSteps(board, token, heroes, hero, enemy)
@@ -337,9 +319,9 @@ export function judgeGmMovementEconomy(board: GmEncounter, heroes: readonly GmHe
     const enemy = board.enemies.find(({ id }) => id === token.enemyId)
     return { token, hero, enemy, active: (hero ?? enemy)?.hp !== 0, conditions: (hero ?? enemy)?.conditions ?? [] }
   })
-  const visible = visibility(board)
+  const visible = gmSquareVisibility(board)
   const bare = options.compareTerrain === false ? board : { ...board, tokens: board.tokens.filter((token) => token.kind !== 'object') }
-  const openSight = visibility(bare)
+  const openSight = gmSquareVisibility(bare)
   const actors = participants.filter(({ active }) => active).map(({ token, hero, enemy }) => {
     const targets = participants.filter((row) => row.active && gmOpposingTokens(token, row.token))
       .map((row) => ({ ...row, cells: gmFootprintCells(row.token) }))

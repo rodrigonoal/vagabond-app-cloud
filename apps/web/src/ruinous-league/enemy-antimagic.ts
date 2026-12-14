@@ -1,0 +1,96 @@
+import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
+import { gmFacings, gmTokenFacing } from '@vagabond/domain/gm-facing'
+import type { GmFacing } from '@vagabond/domain/gm-facing'
+import { gmFootprintCells } from '@vagabond/domain/gm-grid'
+import type { GmPoint } from '@vagabond/domain/gm-grid'
+import { rangeLimits } from '@vagabond/domain/gear'
+import { gmImmobile, gmParticipantMovement, gmSquareVisibility } from '@vagabond/domain/gm-movement'
+import { gmTokenSide } from '@vagabond/domain/gm-size'
+import { linkedToken } from '@vagabond/domain/gm-table'
+import type { GmDruidForm, GmEncounter, GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
+
+const direction: Record<GmFacing, GmPoint> = {
+  north: { x: 0, y: -1 }, east: { x: 1, y: 0 }, south: { x: 0, y: 1 }, west: { x: -1, y: 0 },
+}
+
+function antimagicEmitters(board: GmEncounter, enemyId?: number) {
+  if (board.grid?.mode === 'hex') return []
+  return board.enemies.flatMap((enemy) => {
+    if (enemy.profileId !== 'floating-eye' || enemy.hp <= 0 || enemyId !== undefined && enemy.id !== enemyId
+      || enemy.conditions.includes('blinded') || gmImmobile(enemy.conditions)) return []
+    const token = linkedToken(board, { type: 'creature', id: enemy.id })
+    return token && token.publication?.visible !== false && gmTokenSide(token) === 'opposition' ? [token] : []
+  })
+}
+
+function cone(token: GmToken, facing: GmFacing, visible: ReturnType<typeof gmSquareVisibility>) {
+  const { x, y } = token
+  const offset = direction[facing]
+  const origin = { x, y }
+  const covers = gmAreaCoverage({ tool: 'cone', origin, end: { x: x + offset.x, y: y + offset.y },
+    steps: 0, widthSteps: 0, heightSteps: 0, sizeFeet: rangeLimits.near })!
+  return (cell: GmPoint) => (cell.x !== x || cell.y !== y) && covers(cell) && visible(origin, cell)
+}
+
+function antimagicVisibility(board: GmEncounter) {
+  // The cone suppresses ice it reaches, so ice cannot shield tiles farther down the cone.
+  return gmSquareVisibility({ ...board, tokens: board.tokens.filter(({ spellIce }) => !spellIce) })
+}
+
+export function aimLeagueAntimagic(board: GmEncounter, heroes: readonly GmHero[], enemyId?: number) {
+  const emitters = antimagicEmitters(board, enemyId)
+  if (!emitters.length) return board
+  const visible = antimagicVisibility(board)
+  const living = new Set(heroes.filter(({ hp }) => !!hp).map(({ id }) => id))
+  const targets = board.tokens.filter(({ heroId }) => heroId !== undefined && living.has(heroId)).map((token) => gmFootprintCells(token))
+  const facings = new Map(emitters.map((token) => {
+    const prior = gmTokenFacing(token)
+    const scored = [prior, ...gmFacings.filter((facing) => facing !== prior)].map((facing) => {
+      const covers = cone(token, facing, visible)
+      return { facing, targets: targets.filter((cells) => cells.some(covers)).length }
+    }).sort((a, b) => b.targets - a.targets)
+    return [token.id, scored[0].facing] as const
+  }))
+  if (emitters.every((token) => token.facing === facings.get(token.id))) return board
+  return { ...board, tokens: board.tokens.map((token) => facings.has(token.id) ? { ...token, facing: facings.get(token.id) } : token) }
+}
+
+export function leagueAntimagicCoverage(board: GmEncounter, exceptToken?: number) {
+  const emitters = antimagicEmitters(board).filter(({ id }) => id !== exceptToken)
+  if (!emitters.length) return
+  const visible = antimagicVisibility(board)
+  const cones = emitters.map((token) => cone(token, gmTokenFacing(token), visible))
+  return (cell: GmPoint) => cones.some((covers) => covers(cell))
+}
+
+export function leagueCombatTerrain(board: GmEncounter): GmEncounter {
+  if (!board.tokens.some(({ spellIce }) => spellIce)) return board
+  const covers = leagueAntimagicCoverage(board)
+  if (!covers) return board
+  const tokens = board.tokens.filter((token) => !token.spellIce || !covers(token))
+  return tokens.length === board.tokens.length ? board : { ...board, tokens }
+}
+
+function tokenInAntimagic(board: GmEncounter, token: GmToken) {
+  const covers = leagueAntimagicCoverage(board, token.id)
+  return !!covers && gmFootprintCells(token).some(covers)
+}
+
+export function leagueHeroInAntimagic(board: GmEncounter, heroId: number) {
+  const token = linkedToken(board, { type: 'hero', id: heroId })
+  return !!token && tokenInAntimagic(board, token)
+}
+
+export function leagueEnemyInAntimagic(board: GmEncounter, enemyId: number) {
+  const token = linkedToken(board, { type: 'creature', id: enemyId })
+  return !!token && tokenInAntimagic(board, token)
+}
+
+export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm) {
+  const actor = hero ?? enemy
+  if (!actor?.effects?.some(({ name }) => name === 'freeze' || name === 'freeze-focus') || !token || !tokenInAntimagic(board, token)) {
+    return gmParticipantMovement(token, hero, enemy, form)
+  }
+  const effects = actor.effects.filter(({ name }) => name !== 'freeze' && name !== 'freeze-focus')
+  return gmParticipantMovement(token, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form)
+}

@@ -1,0 +1,241 @@
+import { useState } from 'react'
+import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
+import { Trash2 } from 'lucide-react'
+import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
+import type { GmPoint } from '@vagabond/domain/gm-grid'
+import type { GmToken } from '@vagabond/domain/gm-table'
+import { GmMap } from '../sheet/GmMap'
+import { PlayDialog } from '../sheet/PlayDialog'
+import { useT } from '../sheet/language'
+import { DoorControls } from './LeagueCombat'
+import type { LeagueBattleCommand } from './combat-round'
+import { LeagueExplorationClocks } from './LeagueExplorationClocks'
+import { LeagueExplorationEncounter } from './LeagueExplorationEncounter'
+import { ContainerSearch, LeagueContainer } from './LeagueContainer'
+import { LeagueTrap, LeagueTrapResult } from './LeagueTrap'
+import { LeagueTracking } from './LeagueTracking'
+import { usePartyAntitoxin } from './antitoxin'
+import { leagueFrontier } from './exploration-rooms'
+import { LeagueMerchant } from './LeagueMerchant'
+import { leagueCombatHero } from './combat-hero'
+import { explorationBreatherOptions } from './exploration-breather'
+import { explorationCellIndex, revealedExplorationCells } from './exploration-visibility'
+import { searchArea, searchAreaAnchors } from './exploration-search'
+import { containerLockBoard, explorationContainer } from './exploration-containers'
+import { explorationMerchant } from './exploration-merchants'
+import { advanceExploration, explorationBoard, isLeagueExteriorDoor, leagueExploreMoves, leaguePassage, returnFromDungeonDefeat } from './exploration'
+import type { Exploration, ExplorationCommand } from './exploration'
+import type { PartySave } from './party-save'
+
+const noop = () => {}
+const saveMap = () => false
+
+export default function LeagueExploration({ exploration, party, save, deleteSave, writeIssue }: {
+  exploration: Exploration; party: PartySave; save: (party: PartySave) => boolean; deleteSave: () => void; writeIssue: boolean
+}) {
+  const t = useT()
+  const [navigator, setNavigator] = useState<number>()
+  const [selected, setSelected] = useState<number>()
+  const [breatherHeroes, setBreatherHeroes] = useState<number[]>()
+  const [water, setWater] = useState(false)
+  const [search, setSearch] = useState<GmPoint>()
+  const board = explorationBoard(exploration, party.heroes)
+  const revealed = revealedExplorationCells(exploration, board.encounter, party.heroes)
+  const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
+  const encounter = { ...board.encounter, tokens: board.encounter.tokens.flatMap((token): GmToken[] => {
+    if (token.heroId === undefined && !gmFootprintCells(token).some(isRevealed)) return []
+    if (token.publication?.visible !== false) return [token]
+    if (!token.door || token.terrain !== 'wall' || !exploration.searchables?.some(({ room, token: id }) =>
+      room === exploration.current && id === token.id)) return []
+    const { id, x, y, width, height, footprint } = token
+    return [{ id, x, y, width, height, footprint, name: t('Parede', 'Wall'), kind: 'object', symbol: 'wall', color: 'ink', terrain: 'wall' }]
+  }) }
+  const concealedCells = revealed && Array.from({ length: encounter.rows * encounter.columns }, (_, cell) =>
+    ({ x: cell % encounter.columns, y: Math.floor(cell / encounter.columns) })).filter((point) => !isRevealed(point))
+  const heroes = party.heroes.map((hero) => leagueCombatHero(hero))
+  const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero
+  const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ hp }) => !!hp)
+  const treated = active && pendingHero === undefined ? usePartyAntitoxin(party, active.id) : undefined
+  const moves = active ? leagueExploreMoves(exploration, party.heroes, active.id) : []
+  const marker = active && encounter.tokens.find(({ heroId }) => heroId === active.id)
+  const anchors = active ? searchAreaAnchors(party, active.id) : []
+  const searchAnchor = search && anchors.find(({ x, y }) => x === search.x && y === search.y)
+  const pendingContainer = (exploration.trap?.floor ? undefined : exploration.trap?.token)
+    ?? (exploration.check?.container ? exploration.check.door : undefined)
+  const object = encounter.tokens.find(({ id }) => id === (pendingContainer ?? selected))
+  const container = object && explorationContainer(party, object.id)
+  const merchant = object && explorationMerchant(party, object.id)
+  const disarming = exploration.check?.disarm
+  const disarmAvailable = container?.searched && container.trap?.disarm === 'lockpick'
+  const gate = object?.door ? object
+    : marker && encounter.tokens.find((token) => token.door === 'open' && gmFootprintsOverlap(marker, token))
+  const submit = (command: ExplorationCommand) => {
+    const updated = advanceExploration(party, command)
+    if (!updated || !save(updated)) return false
+    if (command.kind === 'travel-room' || command.kind === 'explore-move' && container) setSelected(undefined)
+    if (search) setSearch(undefined)
+    if (pendingContainer !== undefined) {
+      setSelected(pendingContainer)
+      setNavigator(pendingHero)
+    }
+    return true
+  }
+  const submitContainerCheck = (command: LeagueBattleCommand, disarm?: true) => {
+    if (command.kind === 'door-pick') return submit({ kind: 'container-pick', hero: command.hero, token: command.door, disarm })
+    if (command.kind === 'door-roll' || command.kind === 'door-accept' || command.kind === 'door-cancel') return submit(command)
+    return false
+  }
+  const exterior = !!gate && isLeagueExteriorDoor(exploration, gate.id)
+  const crossing = active && gate && (exterior || leaguePassage(exploration, gate.id) || leagueFrontier(exploration, gate.id))
+    && { kind: 'travel-room', hero: active.id, door: gate.id } as const
+  const breather = breatherHeroes && explorationBreatherOptions(party)
+  const takingBreather = breather?.participants.filter(({ id }) => breatherHeroes?.includes(id)).map(({ id }) => id) ?? []
+  const breatherTitle = t('Pausa', 'Breather')
+  return <section className="league-combat" aria-labelledby="league-exploration-heading">
+    <h2 id="league-exploration-heading">{encounter.name || t(`Área ${encounter.id}`, `Area ${encounter.id}`)}</h2>
+    <p className="league-combat-phase" role="status">{t(`Cenas de exploração · ${exploration.scenes}`, `Exploration Scenes · ${exploration.scenes}`)}</p>
+    <LeagueExplorationClocks progress={exploration.progress} stabilized={!!exploration.conclusion} />
+    <div className="league-combat-layout">
+      <GmMap previewOnly encounter={encounter} heroes={heroes} edit={noop} saveUnderlay={saveMap}
+        selected={marker?.id}
+        onSelect={noop} onPlace={noop} cancelPlacement={noop} onHeroAppearance={noop} movementCells={search || exploration.tracking ? undefined : moves}
+        highlights={searchAnchor && searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))}
+        concealedCells={concealedCells}
+        onPreviewCell={(point, token) => {
+          if (pendingHero !== undefined || !isRevealed(point)) return true
+          if (search) {
+            const anchor = anchors.find(({ x, y }) => point.x === x && point.y === y)
+            if (anchor) setSearch(anchor)
+            return true
+          }
+          if (token?.door || token && (explorationContainer(party, token.id) || explorationMerchant(party, token.id))) {
+            setSelected(token.id)
+            return true
+          }
+          if (token?.heroId !== undefined) { setNavigator(token.heroId); setSelected(undefined); return true }
+          if (token && exploration.floorTraps?.some(({ room, token: id }) => room === exploration.current && id === token.id)) return false
+          return !!active && submit({ kind: 'explore-move', hero: active.id, point })
+        }} />
+      <div className="league-combat-side">
+        {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
+        <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} />
+        {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
+        <label className="field">{t('Herói', 'Hero')}
+          <select value={active?.id ?? ''} disabled={pendingHero !== undefined} onChange={(event) => {
+            setNavigator(Number(event.target.value))
+            setSearch(undefined)
+            if (!container && !merchant) setSelected(undefined)
+          }}>
+            {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <LeagueTracking party={party} hero={active?.id} submit={submit} />
+        {active?.conditions.includes('prone') && <Button variant="outlined" disabled={pendingHero !== undefined
+          || !advanceExploration(party, { kind: 'explore-stand', hero: active.id })}
+          onClick={() => submit({ kind: 'explore-stand', hero: active.id })}>{t('Levantar-se', 'Stand up')}</Button>}
+        {treated && <Button variant="outlined" onClick={() => save(treated)}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
+        {!!party.lastSickness?.hits.length && <p className="quiet" role="status">{t('Dano por enjoo', 'Sickness damage')} · {
+          party.lastSickness.hits.map(({ name, damage }) => `${name} −${damage} ${t('PV', 'HP')}`).join(' · ')
+        }</p>}
+        {!exploration.tracking && <>
+          {search ? <section className="league-combat-controls" aria-label={t('Área de busca', 'Search area')}>
+            <label className="field">{t('Canto superior esquerdo', 'Upper-left corner')}
+              <select value={searchAnchor ? `${searchAnchor.x},${searchAnchor.y}` : ''} onChange={(event) => {
+                const anchor = anchors.find(({ x, y }) => `${x},${y}` === event.target.value)
+                if (anchor) setSearch(anchor)
+              }}>
+                {anchors.map(({ x, y }) => <option key={`${x},${y}`} value={`${x},${y}`}>{x + 1}, {y + 1}</option>)}
+              </select>
+            </label>
+            <Button variant="contained" disabled={!active || !searchAnchor} onClick={() => {
+              if (active && searchAnchor) submit({ kind: 'search-area', hero: active.id, point: searchAnchor })
+            }}>{t('Confirmar busca · 1 Cena', 'Confirm search · 1 Scene')}</Button>
+            <Button onClick={() => setSearch(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+          </section> : <Button variant="outlined" disabled={!anchors.length} onClick={() =>
+            setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
+            {t('Procurar na área', 'Search area')}</Button>}
+          {exploration.lastSearch && <p role="status">{exploration.lastSearch.discoveries || exploration.lastSearch.traps
+            ? [
+              !!exploration.lastSearch.discoveries && t(`Elementos descobertos · ${exploration.lastSearch.discoveries}`,
+                `Features discovered · ${exploration.lastSearch.discoveries}`),
+              !!exploration.lastSearch.traps && t(`Armadilhas encontradas · ${exploration.lastSearch.traps}`,
+                `Traps found · ${exploration.lastSearch.traps}`),
+            ].filter(Boolean).join(' · ')
+            : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>}
+          <Button variant="outlined" aria-haspopup="dialog" disabled={pendingHero !== undefined || !active} onClick={() => {
+            setWater(false)
+            setBreatherHeroes(explorationBreatherOptions(party).participants.filter(({ hp, mana, luck }) => hp || mana || luck).map(({ id }) => id))
+          }}>{breatherTitle}</Button>
+          {breatherHeroes && breather && <PlayDialog title={breatherTitle} open onClose={() => setBreatherHeroes(undefined)} footer={<>
+            <Button onClick={() => setBreatherHeroes(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+            <Button variant="contained" disabled={!water || !takingBreather.length} onClick={() => {
+              if (water && submit({ kind: 'breather', heroes: takingBreather })) setBreatherHeroes(undefined)
+            }}>{t('Confirmar Pausa', 'Confirm Breather')}</Button>
+          </>}>
+            <p>{breather.respite ? t('Nesta sala, a primeira Pausa recupera toda a Mana e custa uma Cena sem avançar o relógio.',
+              'In this room, the first Breather restores all Mana and takes a Scene without advancing the clock.')
+              : t('A Pausa leva uma Cena e avança o relógio em um segmento.', 'A Breather takes a Scene and advances the clock by one segment.')}</p>
+            {breather.participants.length > 0 ? <>
+              <p>{t('Cada participante consome uma ração. Cada herói pode fazer uma Pausa por Jornada.',
+                'Each participant eats one ration. Each Hero can take one Breather per Shift.')}</p>
+              <fieldset className="league-foragers">
+                <legend>{t('Quem faz a Pausa?', 'Who takes a Breather?')}</legend>
+                {breather.participants.map(({ id, name, hp, mana, luck }) => <label key={id} className="check-field">
+                  <input type="checkbox" checked={breatherHeroes.includes(id)} onChange={(event) => {
+                    const checked = event.target.checked
+                    setBreatherHeroes(checked ? [...breatherHeroes, id] : breatherHeroes.filter((hero) => hero !== id))
+                  }} />
+                  {[name, hp > 0 && `+${hp} ${t('PV', 'HP')}`, mana > 0 && `+${mana} Mana`, luck > 0 && `+${luck} ${t('Sorte', 'Luck')}`,
+                    !hp && !mana && !luck && t('Sem recuperação', 'No recovery')]
+                    .filter(Boolean).join(' · ')}
+                </label>)}
+              </fieldset>
+              <label className="check-field"><input type="checkbox" checked={water} onChange={(event) => setWater(event.target.checked)} />
+                {t('Os participantes têm água para beber.', 'The participants have water to drink.')}</label>
+            </> : <p>{t('Nenhum herói pode fazer uma Pausa agora. A Pausa exige uma ração na carga e está disponível uma vez por Jornada.',
+              'No Hero can take a Breather now. It requires a carried ration and is available once per Shift.')}</p>}
+            {writeIssue && <Alert severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Alert>}
+          </PlayDialog>}
+          {merchant && object && active && <LeagueMerchant key={object.id} merchant={merchant} name={object.name}
+            party={party} active={active.id} submit={submit} />}
+          {container && !exploration.trap && active && <ContainerSearch party={party} container={container} hero={active.id} submit={submit} />}
+          {container && object && !exploration.trap && disarmAvailable && (!exploration.check || disarming) &&
+            <DoorControls battle={containerLockBoard(board, container)} hero={active?.id}
+              selected={{ ...object, door: 'locked' }} mode="walk" canStep={false} exploring container="disarm"
+              submit={(command) => submitContainerCheck(command, true)} />}
+          {container?.locked && object && !exploration.trap && !disarming &&
+            <DoorControls battle={containerLockBoard(board, container)} hero={active?.id}
+              selected={{ ...object, door: 'locked' }} mode="walk" canStep={false} exploring container="lock" submit={submitContainerCheck} />}
+          {container?.lastLock && !pendingContainer && <p className="quiet" role="status">{container.lastLock === 'broken-pick'
+            ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
+            : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}
+          {exploration.trap && <LeagueTrap party={party} submit={submit} />}
+          {!exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap} />}
+          {!active && party.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined) &&
+            <Button variant="contained" onClick={() => {
+              const restored = returnFromDungeonDefeat(party)
+              if (restored) save(restored)
+            }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
+          {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id} party={party} container={container} marker={object}
+            hero={active.id} submit={submit} />}
+          <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring
+            canStep={!!gate && moves.some(({ x, y }) => x === gate.x && y === gate.y)}
+            travel={crossing ? { exterior, ready: !!advanceExploration(party, crossing), cross: () => { submit(crossing) } } : undefined}
+            submit={(command) => {
+              if (command.kind === 'move') return submit({ kind: 'explore-move', hero: command.hero, point: command.point })
+              if (command.kind === 'door-open' || command.kind === 'door-pick' || command.kind === 'door-roll'
+                || command.kind === 'door-accept' || command.kind === 'door-cancel') return submit(command)
+              return false
+            }} />
+          {exploration.lastDoor?.result === 'failed' && <p className="quiet" role="status">{exploration.lastDoor.brokenPick
+            ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
+            : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}
+        </>}
+      </div>
+    </div>
+    {writeIssue && <Alert severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Alert>}
+    <Button className="league-delete" onClick={deleteSave} startIcon={<Trash2 size={16} aria-hidden="true" />}>
+      {t('Excluir partida local', 'Delete local save')}</Button>
+  </section>
+}

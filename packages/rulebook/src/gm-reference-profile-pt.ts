@@ -5,6 +5,14 @@ const dreadnought = 'Couraçado: causa o dobro do dano a veículos.'
 const seep = 'Infiltrar: entra no espaço de outros seres e passa por aberturas de até 1 polegada sem se espremer.'
 const zombie = 'Zumbi: seus PV só descem de 1 com um crítico, dano a que seja vulnerável por fraqueza, ou enquanto estiver sob luz do sol.'
 const harvester = 'Ceifador Sombrio: sempre que um ser morre a distância Distante, recupera PV iguais aos DV ou ao nível dele.'
+export const gmProfileActionsPt: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'zombie-dragon': {
+    Combo: 'Combo: duas garras, uma mordida e um Jato de Vísceras.',
+    'Gore Spray': 'Jato de Vísceras: Cone Distante · 7 (2d6) e Enjoado (Cd6). Recarga Cd4.',
+    Bite: 'Mordida: corpo a corpo · 9 (2d8).',
+    '(+1) Claw': 'Garra +1: corpo a corpo · 4 (d6+1).',
+  },
+}
 const air = (damage: string) => [`Rajada à distância: ${damage} e mais 4 (d8) se estiver voando.`,
   'Vendaval Vivo: as rajadas alcançam Próximo e dão Desvantagem a ataques à distância de inimigos contra alvos na área.', seep]
 const earth = (damage: string) => [`Golpe corpo a corpo: ${damage} e mais 4 (d8) se estiver no chão.`,

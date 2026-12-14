@@ -36,6 +36,21 @@ describe('geometria compartilhada do deslocamento', () => {
     expect(gmMovementFits(30, budget)).toBe(true)
   })
 
+  it('reports the same reachable detour and its traversed cells when the direct route is blocked', () => {
+    const destination = { x: 4, y: 2 }
+    const inspect = ({ x, y }: typeof start) => ({ blocked: x === 3 && y === 2 })
+    let route: (typeof start)[] = []
+    const cells = gmReachableMovement(start, 15, 15, budget, inspect,
+      { destination, report: (anchors) => { route = anchors } })
+    expect(route.at(-1)).toEqual(destination)
+    expect(route.length).toBeGreaterThan(1)
+    const stepped: (typeof start)[] = []
+    const trace = gmTraceMovement(start, route.slice(0, -1), destination, inspect, (point) => stepped.push(point))
+    expect(trace.cost).toBe(cells.find(({ x, y }) => x === destination.x && y === destination.y)?.cost)
+    expect(stepped).not.toContainEqual({ x: 3, y: 2 })
+    expect(stepped.at(-1)).toEqual(destination)
+  })
+
   it('distingue um trajeto arrastado em L de um arrasto oblíquo contínuo', () => {
     const traced = gmDragWaypoints([{ x: 2.5, y: 2.5 }, { x: 3.5, y: 2.5 }, { x: 4.5, y: 2.5 },
       { x: 4.5, y: 3.5 }, { x: 4.5, y: 4.5 }])

@@ -5,10 +5,12 @@ const local = 'http://127.0.0.1:' + port
 const artifactRehearsal = Boolean(process.env.VAGABOND_VERCEL_ARTIFACT)
 const hostedRehearsal = Boolean(process.env.VAGABOND_REHEARSAL_URL)
 const rehearsalOnly = artifactRehearsal || hostedRehearsal
+const offlineLeague = process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1'
 
 export default defineConfig({
   testDir: './tests/e2e',
-  ...(rehearsalOnly ? { testMatch: '**/campaign-rehearsal.spec.ts' } : {}),
+  ...(rehearsalOnly ? { testMatch: '**/campaign-rehearsal.spec.ts' }
+    : offlineLeague ? { testMatch: '**/ruinous-league-party.spec.ts' } : {}),
   workers: 2,
   timeout: 45_000,
   use: {
@@ -16,7 +18,7 @@ export default defineConfig({
     ...(hostedRehearsal ? { actionTimeout: 15_000, navigationTimeout: 25_000 } : {}),
   },
   webServer: rehearsalOnly ? undefined : {
-    command: 'npm run start -- --host 127.0.0.1 --port ' + port + ' --strictPort',
+    command: (offlineLeague ? 'npm run preview' : 'npm run start') + ' -- --host 127.0.0.1 --port ' + port + ' --strictPort',
     env: { VITE_SOLO_TEST_DICE: 'true' },
     url: local,
     reuseExistingServer: false,

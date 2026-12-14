@@ -1,0 +1,106 @@
+import { gmActionDistance } from '@vagabond/domain/gm-action-range'
+import type { GmSave } from '@vagabond/domain/gm-action-range'
+import { gmHeroForm } from '@vagabond/domain/gm-druid'
+import { gmImmobile, newGmMovement } from '@vagabond/domain/gm-movement'
+import { gmTokenSide } from '@vagabond/domain/gm-size'
+import { gmLimits, linkedToken, nextGmId } from '@vagabond/domain/gm-table'
+import type { GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
+import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
+import { edgedTotal } from '@vagabond/domain/quick-roll'
+import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import type { CombatRollChoice } from './combat-dice'
+import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
+import { leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import type { LeagueBattle } from './combat-round'
+
+export type EscapeSave = Extract<GmSave, 'fortitude' | 'reflex'>
+export type EscapeCommand = { kind: 'escape-roll'; hero: number; save: EscapeSave; choice: CombatRollChoice }
+  | { kind: 'escape-accept'; hero: number; takeLuck?: true }
+
+export function recordLeagueRestraint(actor: GmHero, source: NonNullable<GmTimedEffect['restraintSource']>): GmHero {
+  const effects = actor.effects ?? []
+  if (!actor.hp || effects.length >= gmLimits.counters || effects.some(({ restraintSource }) => restraintSource?.enemy === source.enemy)) return actor
+  const endsCondition = !actor.conditions.includes('restrained') || effects.some((entry) => entry.condition === 'restrained' && entry.endsCondition)
+  return { ...actor, conditions: [...new Set([...actor.conditions, 'restrained' as const])],
+    effects: [...effects, { id: nextGmId(effects), name: '', condition: 'restrained', timing: 'manual', endsCondition, restraintSource: source }] }
+}
+
+export function syncLeagueRestraints(state: LeagueBattle): LeagueBattle {
+  let updated = state
+  for (const hero of state.heroes) {
+    const effects = state.effects[hero.id] ?? []
+    const restraints = effects.filter(({ restraintSource }) => !!restraintSource)
+    if (!restraints.length) continue
+    const actor = leagueCombatHero(hero, effects)
+    const token = linkedToken(state.encounter, { type: 'hero', id: hero.id })
+    const free = !actor.hp || !actor.conditions.includes('restrained') || !token
+      || state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn'
+    const released = restraints.reduce((current, effect) => {
+      const { enemy, reach } = effect.restraintSource!
+      const source = state.encounter.enemies.find(({ id }) => id === enemy)
+      const marker = linkedToken(state.encounter, { type: 'creature', id: enemy })
+      if (!free && source?.hp && !gmImmobile(source.conditions) && marker && gmTokenSide(marker) === 'opposition'
+        && gmActionDistance(marker, token) <= reach) return current
+      return gmFinishEffect(current, effect, undefined, true)
+    }, actor)
+    if (released === actor) continue
+    updated = { ...updated, heroes: updated.heroes.map((entry) => entry.id === hero.id ? recordLeagueCombatHero(hero, released, effects) : entry),
+      effects: { ...updated.effects, [hero.id]: released.effects ?? [] } }
+  }
+  return updated
+}
+
+export function leagueEscapeProfile(state: LeagueBattle, id: number, save: EscapeSave) {
+  const hero = state.heroes.find((entry) => entry.id === id)
+  const effects = state.effects[id] ?? []
+  const binding = effects.find(({ restraintSource }) => !!restraintSource)
+  const enemy = state.encounter.enemies.find((entry) => entry.id === binding?.restraintSource?.enemy)
+  if (!hero || !binding || !enemy || state.phase !== 'heroes' || state.encounter.acted?.heroIds.includes(id)
+    || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)
+    || state.pending && (state.pending.kind !== 'escape' || state.pending.hero !== id || state.pending.save !== save)) return
+  const actor = leagueCombatHero(hero, effects, [], false, leagueHeroInAntimagic(state.encounter, id))
+  const marker = linkedToken(state.encounter, { type: 'hero', id })
+  const difficulty = actor.saves[save]
+  if (!marker || !actor.hp || difficulty == null || !actor.conditions.includes('restrained') || gmImmobile(actor.conditions)
+    || actor.conditions.includes('berserk') || actor.conditions.includes('dazed') && !!marker.movement?.spent) return
+  const hinder = enemy.profileId === 'mimic' || actor.conditions.includes('confused')
+  return { hero, actor, enemy, binding, difficulty, edgeBalance: -Number(hinder), luck: actor.combat?.luck ?? 0 }
+}
+
+export function advanceLeagueEscape(state: LeagueBattle, command: EscapeCommand): LeagueBattle | undefined {
+  const { pending } = state
+  const id = command.hero
+  const save = command.kind === 'escape-roll' ? command.save : pending?.kind === 'escape' && pending.save
+  if (!save) return
+  const profile = leagueEscapeProfile(state, id, save)
+  if (!profile) return
+  const { hero, actor, binding, edgeBalance, difficulty } = profile
+  const check = pending?.kind === 'escape' ? pending.check : undefined
+  const replaceHero = (updated: typeof hero) => state.heroes.map((entry) => entry === hero ? updated : entry)
+  if (command.kind === 'escape-roll') {
+    const rolled = rollCombatCheck(hero, state.random, check, edgeBalance, command.choice)
+    return rolled && { ...state, random: rolled.random, heroes: replaceHero(rolled.hero),
+      pending: { kind: 'escape', hero: id, save, check: rolled.check }, lastEscape: undefined }
+  }
+  const group = check?.groups[0]
+  if (!group || command.takeLuck && group.dice[0][0] !== 20) return
+  const passed = edgedTotal(group.dice[0], group.edge, 0) >= difficulty
+  const free = passed ? gmFinishEffect(actor, binding, undefined, true) : actor
+  const released = passed ? recordLeagueCombatHero(hero, free, [binding]) : hero
+  const updatedHero = command.takeLuck ? changeCombatLuck(released, 1) : released
+  if (!updatedHero) return
+  const { encounter } = state
+  const tokens = passed ? encounter.tokens.map((token) => {
+    if (token.heroId !== id) return token
+    const rules = leagueParticipantMovement(encounter, token, free, undefined, gmHeroForm(encounter, id))
+    const speed = rules.effective ?? 0
+    if (!speed) return token
+    const movement = token.movement ?? newGmMovement(token)
+    return { ...token, movementMode: rules.movementMode,
+      movement: { ...movement, enabled: true, spent: Math.max(movement.spent, speed / 2 + movement.extra) } }
+  }) : encounter.tokens
+  const mark = checkAccomplishment(check, passed)
+  return { ...state, pending: undefined, lastEscape: { hero: id, passed }, heroes: replaceHero(updatedHero),
+    checkMarks: mark ? [...new Set([...state.checkMarks ?? [], mark])] : state.checkMarks,
+    effects: { ...state.effects, [id]: free.effects ?? [] }, encounter: { ...encounter, tokens } }
+}

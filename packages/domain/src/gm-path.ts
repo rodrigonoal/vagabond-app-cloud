@@ -62,7 +62,8 @@ export function gmFormatMovementGrid(feet: number, english: boolean) {
   return gmFormatMovement(feet, english) + ' · ' + (english ? en : pt).format(cells) + ' ' + label
 }
 
-function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from) {
+function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from,
+  visit?: (point: GmPoint) => void) {
   if (!Number.isSafeInteger(from.x) || !Number.isSafeInteger(from.y) ||
       !Number.isSafeInteger(to.x) || !Number.isSafeInteger(to.y)) {
     throw new RangeError('Movement requires integer grid anchors.')
@@ -85,6 +86,7 @@ function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectC
     if (advanceX) { x += Math.sign(dx); nextX += 1 / width }
     if (advanceY) { y += Math.sign(dy); nextY += 1 / height }
     if (inspect({ x, y }).blocked) return { distance, cost: Infinity }
+    visit?.({ x, y })
   }
   let difficultSpans = 0
   for (let span = 1; span <= spans; span++) {
@@ -94,12 +96,13 @@ function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectC
   return { distance, cost: difficultSpans ? distance * (1 + difficultSpans / spans) : distance }
 }
 
-export function gmTraceMovement(from: GmPoint & Footprint, through: readonly GmPoint[], to: GmPoint, inspect?: InspectCell) {
+export function gmTraceMovement(from: GmPoint & Footprint, through: readonly GmPoint[], to: GmPoint, inspect?: InspectCell,
+  visit?: (point: GmPoint) => void) {
   let cost = 0
   let distance = 0
   let point = from
   for (const next of [...through, to]) {
-    const leg = gmMovementLeg(point, next, inspect, from)
+    const leg = gmMovementLeg(point, next, inspect, from, visit)
     cost += leg.cost
     distance += leg.distance
     point = next
@@ -134,8 +137,9 @@ export function gmDragWaypoints(trace: readonly GmPoint[]) {
   return [...kept].sort((a, b) => a - b).map((index) => ({ x: Math.floor(trace[index].x), y: Math.floor(trace[index].y) }))
 }
 
-type MovementCandidate = GmPoint & { cost: number; minimum: number; occupied: boolean; visited: boolean }
-export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell) {
+type MovementCandidate = GmPoint & { cost: number; minimum: number; occupied: boolean; visited: boolean; previous?: MovementCandidate }
+export type GmRouteRequest = { destination: GmPoint; report: (anchors: GmPoint[]) => void }
+export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell, route?: GmRouteRequest) {
   if (budget <= 0) return []
   const board = new Map<number, GmMovementCell>()
   const inspectOnce = (point: GmPoint) => {
@@ -173,10 +177,25 @@ export function gmReachableMovement(from: GmPoint & Footprint, width: number, he
         const lowerBound = next.cost + gmFootprintMovementDistance(next, candidate, from)
         if (lowerBound >= candidate.cost || !gmMovementFits(lowerBound, budget)) continue
         const cost = next.cost + gmMovementLeg(next, candidate, inspectOnce, from).cost
-        if (cost < candidate.cost) candidate.cost = cost
+        if (cost < candidate.cost) {
+          candidate.cost = cost
+          if (route) candidate.previous = next
+        }
       }
     }
   }
-  return candidates.filter(({ occupied, cost }) => !occupied && gmMovementFits(cost, budget))
+  const reachable = candidates.filter(({ occupied, cost }) => !occupied && gmMovementFits(cost, budget))
+  if (route) {
+    let destination = reachable.find(({ x, y }) => x === route.destination.x && y === route.destination.y)
+    if (destination) {
+      const anchors: GmPoint[] = []
+      while (destination) {
+        anchors.push({ x: destination.x, y: destination.y })
+        destination = destination.previous
+      }
+      route.report(anchors.reverse())
+    }
+  }
+  return reachable
     .map(({ x, y, cost }) => ({ x, y, cost })).sort((a, b) => a.cost - b.cost || a.y - b.y || a.x - b.x)
 }

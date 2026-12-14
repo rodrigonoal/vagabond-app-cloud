@@ -1,0 +1,159 @@
+import { canBackUpCharacter } from '@vagabond/domain/backup'
+import { deriveCharacter } from '@vagabond/domain/character'
+import type { Character } from '@vagabond/domain/character'
+import type { Decisions } from '@vagabond/domain/choices'
+import { decodeDraftChoices } from '@vagabond/domain/decisions-codec'
+import { isGmEncounter, isGmTimedEffects } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmTimedEffect } from '@vagabond/domain/gm-table'
+import { leagueMaxLevel, withLeagueProgress } from './advancement'
+import { isRoadState } from './road-state'
+import type { RoadState } from './road-state'
+import { isExpedition, isExpeditionSummary } from './expedition-xp'
+import type { Expedition, ExpeditionSummary } from './expedition-xp'
+import { isLeagueRecovery, readLeagueBattle } from './combat-save'
+import type { LeagueBattle } from './combat-round'
+import type { RecoveryReceipt } from './recovery-potions'
+import { readExploration } from './exploration'
+import type { Exploration } from './exploration'
+import { leagueDate, nextLeagueDawn } from './town-time'
+
+export const partySaveKey = 'vagabond-ruinous-league'
+export type StudiedBatch = { count: number; expiresAt: number }
+export type PartyHero = { id: number; choices: Decisions; lodgingDay?: number; studied?: StudiedBatch[]; travelShifts?: number; fallen?: true;
+  sickness?: GmTimedEffect[]; dungeonDeathDawn?: number; lastBreatherShift?: number }
+export type ExpeditionSickness = { shift: number; hits: { hero: number; name: string; damage: number; fallen: boolean }[] }
+export type ExpeditionRegeneration = { shift: number; healing: { hero: number; name: string; restored: number }[] }
+export const ruinsDistance = 8
+export type PartySave = { version: 1; heroes: PartyHero[]; elapsedShifts: number; distanceFromTown: number;
+  road?: RoadState; expedition?: Expedition; lastExpedition?: ExpeditionSummary; battle?: LeagueBattle; lastEncounter?: GmEncounter;
+  exploration?: Exploration;
+  sicknessRandom?: number; lastSickness?: ExpeditionSickness; recoveryRandom?: number; lastRecovery?: RecoveryReceipt;
+  lastRegeneration?: ExpeditionRegeneration }
+export type PartyRead = { raw: string | null; party?: PartySave; error?: 'invalid' | 'storage' }
+const emptyParty = (): PartySave => ({ version: 1, heroes: [], elapsedShifts: 0, distanceFromTown: 0 })
+
+export function eligiblePartyHero(choices: Decisions, sheet: Character) {
+  return sheet.level >= 1 && sheet.level <= leagueMaxLevel && canBackUpCharacter(sheet, choices)
+}
+
+function readHero(value: unknown): PartyHero | undefined {
+  if (!value || typeof value !== 'object' || !('id' in value) || typeof value.id !== 'number'
+    || !Number.isSafeInteger(value.id) || value.id < 1 || !('choices' in value)) return
+  const lodgingDay = 'lodgingDay' in value ? value.lodgingDay : undefined
+  if (lodgingDay !== undefined && (typeof lodgingDay !== 'number' || !Number.isSafeInteger(lodgingDay) || lodgingDay < 1)) return
+  const travelShifts = 'travelShifts' in value ? value.travelShifts : undefined
+  if (travelShifts !== undefined && (typeof travelShifts !== 'number' || !Number.isSafeInteger(travelShifts) || travelShifts < 0)) return
+  const lastBreatherShift = 'lastBreatherShift' in value ? value.lastBreatherShift : undefined
+  if (lastBreatherShift !== undefined && (typeof lastBreatherShift !== 'number' || !Number.isSafeInteger(lastBreatherShift) || lastBreatherShift < 0)) return
+  const fallen = 'fallen' in value ? value.fallen : undefined
+  if (fallen !== undefined && fallen !== true) return
+  const dungeonDeathDawn = 'dungeonDeathDawn' in value ? value.dungeonDeathDawn : undefined
+  if (dungeonDeathDawn !== undefined && (fallen !== true || typeof dungeonDeathDawn !== 'number'
+    || !Number.isSafeInteger(dungeonDeathDawn) || dungeonDeathDawn < 1 || nextLeagueDawn(dungeonDeathDawn - 1) !== dungeonDeathDawn)) return
+  const sickness = 'sickness' in value ? value.sickness : undefined
+  const ailments = sickness === undefined ? [] : Array.isArray(sickness) ? sickness : [sickness]
+  if (!isGmTimedEffects(ailments) || ailments.some((effect) => !effect.sicknessDamage)
+    || new Set(ailments.map(({ sicknessDamage }) => sicknessDamage?.poison === true)).size !== ailments.length) return
+  const choices = decodeDraftChoices(value.choices, 2)
+  if (!choices || !eligiblePartyHero(choices, deriveCharacter(choices))
+    || dungeonDeathDawn !== undefined && choices.tracking?.hp !== 0) return
+  const studied = 'studied' in value ? value.studied : undefined
+  if (studied !== undefined && (!Array.isArray(studied) || !studied.every(studiedBatch)
+    || studied.reduce((sum, batch) => sum + batch.count, 0) !== (choices.tracking?.counters?.study ?? 0))) return
+  return { id: value.id, choices: withLeagueProgress(choices), lodgingDay, studied, travelShifts, lastBreatherShift, fallen, dungeonDeathDawn,
+    sickness: ailments.length ? ailments : undefined }
+}
+
+function studiedBatch(value: unknown): value is StudiedBatch {
+  return !!value && typeof value === 'object' && 'count' in value && typeof value.count === 'number'
+    && Number.isSafeInteger(value.count) && value.count > 0 && 'expiresAt' in value && typeof value.expiresAt === 'number'
+    && Number.isSafeInteger(value.expiresAt) && value.expiresAt > 0
+}
+
+function isExpeditionSickness(value: unknown, shift: number): value is ExpeditionSickness {
+  return !!value && typeof value === 'object' && 'shift' in value && value.shift === shift
+    && 'hits' in value && Array.isArray(value.hits) && value.hits.length > 0
+    && value.hits.every((hit: unknown) => !!hit && typeof hit === 'object' && 'hero' in hit && typeof hit.hero === 'number'
+      && Number.isSafeInteger(hit.hero) && hit.hero > 0 && 'name' in hit && typeof hit.name === 'string'
+      && 'damage' in hit && typeof hit.damage === 'number' && Number.isSafeInteger(hit.damage) && hit.damage > 0
+      && 'fallen' in hit && typeof hit.fallen === 'boolean')
+}
+
+function isExpeditionRegeneration(value: unknown, shift: number): value is ExpeditionRegeneration {
+  return !!value && typeof value === 'object' && 'shift' in value && value.shift === shift
+    && 'healing' in value && Array.isArray(value.healing) && value.healing.length > 0
+    && value.healing.every((hit: unknown) => !!hit && typeof hit === 'object' && 'hero' in hit && typeof hit.hero === 'number'
+      && Number.isSafeInteger(hit.hero) && hit.hero > 0 && 'name' in hit && typeof hit.name === 'string'
+      && 'restored' in hit && typeof hit.restored === 'number' && Number.isSafeInteger(hit.restored) && hit.restored > 0)
+}
+
+export function readPartySave(): PartyRead {
+  let raw: string | null
+  try { raw = localStorage.getItem(partySaveKey) } catch { return { raw: null, error: 'storage' } }
+  if (raw === null) return { raw, party: emptyParty() }
+  try {
+    const saved: unknown = JSON.parse(raw)
+    if (saved && typeof saved === 'object' && 'version' in saved && saved.version === 1
+      && 'heroes' in saved && Array.isArray(saved.heroes)) {
+      const elapsedShifts = 'elapsedShifts' in saved ? saved.elapsedShifts : 0
+      if (typeof elapsedShifts !== 'number' || !Number.isSafeInteger(elapsedShifts) || elapsedShifts < 0) return { raw, error: 'invalid' }
+      const distanceFromTown = 'distanceFromTown' in saved ? saved.distanceFromTown : 0
+      if (typeof distanceFromTown !== 'number' || !Number.isFinite(distanceFromTown) || distanceFromTown < 0 || distanceFromTown > ruinsDistance) {
+        return { raw, error: 'invalid' }
+      }
+      const heroes = saved.heroes.map(readHero)
+      if (heroes.every((hero) => hero !== undefined) && heroes.every((hero) => (hero.travelShifts ?? 0) <= elapsedShifts
+        && (hero.lastBreatherShift ?? 0) <= elapsedShifts
+        && (hero.dungeonDeathDawn ?? 0) <= nextLeagueDawn(elapsedShifts))
+        && new Set(heroes.map(({ id }) => id)).size === heroes.length) {
+        const road = 'road' in saved ? saved.road : undefined
+        if (road !== undefined && !isRoadState(road, heroes.map(({ id }) => id), ruinsDistance)) return { raw, error: 'invalid' }
+        const expedition = 'expedition' in saved ? saved.expedition : undefined
+        const lastExpedition = 'lastExpedition' in saved ? saved.lastExpedition : undefined
+        if (expedition !== undefined && !isExpedition(expedition, elapsedShifts)
+          || lastExpedition !== undefined && !isExpeditionSummary(lastExpedition, elapsedShifts)) return { raw, error: 'invalid' }
+        const battle = 'battle' in saved && saved.battle !== undefined ? readLeagueBattle(saved.battle, heroes, readHero) : undefined
+        if ('battle' in saved && saved.battle !== undefined && (!battle || distanceFromTown !== ruinsDistance || road?.pending)) return { raw, error: 'invalid' }
+        const exploration = 'exploration' in saved && saved.exploration !== undefined ? readExploration(saved.exploration, heroes) : undefined
+        if ('exploration' in saved && saved.exploration !== undefined && (!exploration
+          || !exploration.outside && (distanceFromTown !== ruinsDistance || road?.pending)
+          || battle && (exploration.outside || exploration.check || exploration.trap || exploration.tracking || exploration.collapse
+            || battle.encounter.id !== exploration.current))) return { raw, error: 'invalid' }
+        const collapse = exploration?.collapse
+        if (exploration?.cycle && exploration.cycle.day > leagueDate(elapsedShifts).day) return { raw, error: 'invalid' }
+        if (exploration?.conclusion && exploration.conclusion.completedAt > elapsedShifts) return { raw, error: 'invalid' }
+        if (collapse && (collapse.returned ? collapse.dawn > elapsedShifts
+          : collapse.dawn !== nextLeagueDawn(elapsedShifts) || heroes.some(({ fallen }) => !fallen))) return { raw, error: 'invalid' }
+        const lastEncounter = 'lastEncounter' in saved ? saved.lastEncounter : undefined
+        if (lastEncounter !== undefined && !isGmEncounter(lastEncounter)) return { raw, error: 'invalid' }
+        const sicknessRandom = 'sicknessRandom' in saved ? saved.sicknessRandom : undefined
+        if (sicknessRandom !== undefined && (typeof sicknessRandom !== 'number' || !Number.isInteger(sicknessRandom)
+          || sicknessRandom < 1 || sicknessRandom > 0xffff_ffff)) return { raw, error: 'invalid' }
+        const lastSickness = 'lastSickness' in saved ? saved.lastSickness : undefined
+        if (lastSickness !== undefined && !isExpeditionSickness(lastSickness, elapsedShifts)) return { raw, error: 'invalid' }
+        const recoveryRandom = 'recoveryRandom' in saved ? saved.recoveryRandom : undefined
+        if (recoveryRandom !== undefined && (typeof recoveryRandom !== 'number' || !Number.isInteger(recoveryRandom)
+          || recoveryRandom < 1 || recoveryRandom > 0xffff_ffff)) return { raw, error: 'invalid' }
+        const lastRecovery = 'lastRecovery' in saved ? saved.lastRecovery : undefined
+        if (lastRecovery !== undefined && !isLeagueRecovery(lastRecovery)) return { raw, error: 'invalid' }
+        const lastRegeneration = 'lastRegeneration' in saved ? saved.lastRegeneration : undefined
+        if (lastRegeneration !== undefined && !isExpeditionRegeneration(lastRegeneration, elapsedShifts)) return { raw, error: 'invalid' }
+        return { raw, party: { version: 1, heroes, elapsedShifts, distanceFromTown, road, expedition, lastExpedition, battle, lastEncounter, exploration,
+          sicknessRandom, lastSickness, recoveryRandom, lastRecovery, lastRegeneration } }
+      }
+    }
+  } catch { /* Preserve the unreadable save until the player explicitly deletes it. */ }
+  return { raw, error: 'invalid' }
+}
+
+export function saveParty(expected: string | null, party?: PartySave): PartyRead {
+  try {
+    if (localStorage.getItem(partySaveKey) !== expected) return readPartySave()
+    const raw = party ? JSON.stringify(party) : null
+    if (raw === null) localStorage.removeItem(partySaveKey)
+    else localStorage.setItem(partySaveKey, raw)
+    return { raw, party: party ?? emptyParty() }
+  } catch {
+    return { raw: expected, error: 'storage' }
+  }
+}

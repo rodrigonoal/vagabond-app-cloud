@@ -1,4 +1,5 @@
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { gmProfileActionsPt } from '@vagabond/rulebook/gm-reference-profile-pt'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
 import { deliveries, spells } from '@vagabond/rulebook/magic'
 import { weaponProperties } from '@vagabond/rulebook/gear'
@@ -93,7 +94,7 @@ const areas = { aura: 'aura', cone: 'cone', line: 'line', bolt: 'line', cube: 'c
 function printedRange(text: string, kind: GmTacticalAction['kind']): GmActionRange | undefined {
   const area = /\b(aura|cone|line|bolt|cube|sphere|glyph)\b/i.exec(text)?.[0].toLowerCase() as keyof typeof areas | undefined
   const range = namedRange(text)
-  const numeric = /\b(\d+)\s*['’′]/.exec(text)
+  const numeric = /\b(\d+)(?:\s*['’′]|[-\s]+(?:foot|feet)\b)/i.exec(text)
   if (area) {
     const tool = areas[area]
     const size = numeric ? Number(numeric[1]) : range ? range.feet ?? undefined : tool !== 'glyph' ? deliveryIncrement[tool]?.base : undefined
@@ -104,7 +105,7 @@ function printedRange(text: string, kind: GmTacticalAction['kind']): GmActionRan
   if (range) return range
   if (kind === 'melee' && /\b(?:Reach|Long)\b/i.test(text)) return { feet: rangeLimits.close * 2 }
   if (kind === 'melee' || /\bTouch\b/i.test(text)) return { feet: rangeLimits.close }
-  if (kind === 'ranged' || /\b(Remote|hear|hears|senses|see|sees)\b/i.test(text)) return { feet: null }
+  if (kind === 'ranged' || /\b(Remote|hear|hears|senses|see|sees|sight)\b/i.test(text)) return { feet: null }
 }
 
 function profileRows(id: string) {
@@ -135,7 +136,8 @@ function gmProfileActions(id: string): GmTacticalAction[] {
     const tags = header.slice(name.length)
     const translated = canTranslate?.find(({ en }) => en.toLowerCase().startsWith(`${name.toLowerCase()}:`) ||
       en.toLowerCase().startsWith(`${name.toLowerCase()} [`))?.pt
-    const pt = translated ?? (profile && profile.translation.length === printed.length ? profile.translation[index] : undefined)
+    const pt = translated ?? gmProfileActionsPt[id]?.[name]
+      ?? (profile && profile.translation.length === printed.length ? profile.translation[index] : undefined)
     const localizedName = pt?.split(/\s*\[|:/)[0].trim()
     const kind = /^Combo(?::|\s|$)/i.test(name) ? 'combo'
       : /\[Melee\b/i.test(tags) ? 'melee' : /\[Ranged\b/i.test(tags) ? 'ranged' : /\bCast\b/i.test(tags) ? 'cast' : 'other'

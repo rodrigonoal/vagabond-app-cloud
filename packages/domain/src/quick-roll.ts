@@ -7,8 +7,10 @@ export type QuickDiceFace = typeof quickDiceFaces[number]
 export type QuickDiceEdge = 'favor' | 'hinder'
 type DamageModifier = { fixed: number; perDie: number; healing?: true; armorIgnored?: number }
 export type QuickDieConfig = {
-  sides: QuickDiceFace; count: number; explosion?: { from: number; to: number }; edge?: QuickDiceEdge; damage?: DamageModifier; countdown?: true
+  sides: QuickDiceFace; count: number; explosion?: { from: number; to: number; also?: number }; edge?: QuickDiceEdge; damage?: DamageModifier; countdown?: true
 }
+export const quickDieExplodes = (rule: QuickDieConfig['explosion'], face: number) =>
+  !!rule && (face === rule.also || face >= rule.from && face <= rule.to)
 
 export const quickDiceCountLimit = 20
 export const quickDiceExplosionLimit = 20
@@ -19,7 +21,7 @@ export function rollQuickDice(pool: readonly QuickDieConfig[], readFace = (sides
     const dice = Array.from({ length: count }, () => {
       if (sides === 66) return [readFace(6), readFace(6)]
       const chain = [readFace(sides)]
-      while (explosion && chain[chain.length - 1] >= explosion.from && chain[chain.length - 1] <= explosion.to) {
+      while (quickDieExplodes(explosion, chain[chain.length - 1])) {
         if (chain.length > quickDiceExplosionLimit) {
           capped = true
           break

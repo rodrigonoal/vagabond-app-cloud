@@ -1,0 +1,51 @@
+import Button from '@mui/material/Button'
+import { Footprints } from 'lucide-react'
+import { DiceResults } from '../sheet/DiceResults'
+import { useT } from '../sheet/language'
+import { canFollowTracks, trackingProfile } from './exploration-tracking'
+import type { TrackCommand } from './exploration-tracking'
+import type { PartySave } from './party-save'
+
+export function LeagueTracking({ party, hero, submit }: { party: PartySave; hero?: number; submit: (command: TrackCommand) => boolean }) {
+  const t = useT()
+  const exploration = party.exploration
+  if (!exploration) return null
+  if (exploration.tracks === 'found') return <p role="status">{t(
+    'Rastros encontrados. O grupo surpreende os inimigos na próxima área inédita.',
+    'Tracks found. The party surprises enemies in the next unexplored area.',
+  )}</p>
+  const pending = exploration.tracking
+  const member = party.heroes.find(({ id }) => id === (pending?.hero ?? hero))
+  const profile = trackingProfile(member)
+  if (!pending) return <>
+    {member && profile && !exploration.check && !exploration.trap && canFollowTracks(exploration) &&
+      <Button variant="outlined" startIcon={<Footprints size={15} aria-hidden="true" />}
+        onClick={() => submit({ kind: 'track-start', hero: member.id })}>{t('Rastrear', 'Track')}</Button>}
+    {exploration.tracks === 'missed' && <p role="status">{t('O grupo não encontrou rastros.', 'The party found no tracks.')}</p>}
+  </>
+  if (!profile) return null
+  const check = pending.check
+  const critical = check?.groups[0].dice[0][0] === 20
+  return <section className="league-combat-controls" aria-label={t('Rastrear', 'Track')}>
+    <h3>{t('Rastrear', 'Track')}</h3>
+    <p>{t(`Sobrevivência ${profile.difficulty} · 1 Cena`, `Survival ${profile.difficulty} · 1 Scene`)}</p>
+    {check && <DiceResults result={check} />}
+    <div className="league-party-actions">
+      {check ? <>
+        <Button disabled={!profile.luck} onClick={() => submit({ kind: 'track-roll', choice: 'reroll-d20' })}>
+          {t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+        {check.groups[0].edge && <Button disabled={!profile.luck} onClick={() => submit({ kind: 'track-roll', choice: 'reroll-d6' })}>
+          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
+        <Button variant="contained" onClick={() => submit({ kind: 'track-confirm', ...(critical && { takeLuck: true as const }) })}>
+          {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar rastreamento', 'Confirm tracking')}</Button>
+      </> : <>
+        <Button variant="contained" onClick={() => submit({ kind: 'track-roll', choice: 'roll' })}>
+          {t('Rolar Sobrevivência', 'Roll Survival')}</Button>
+        {profile.edge <= 0 && <Button disabled={!profile.luck} onClick={() => submit({ kind: 'track-roll', choice: 'favor' })}>
+          {profile.edge < 0 ? t('Reduzir Desvantagem · 1 Sorte', 'Reduce Hinder · 1 Luck')
+            : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>}
+        <Button onClick={() => submit({ kind: 'track-cancel' })}>{t('Cancelar', 'Cancel')}</Button>
+      </>}
+    </div>
+  </section>
+}

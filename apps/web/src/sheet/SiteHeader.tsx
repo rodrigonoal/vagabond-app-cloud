@@ -2,9 +2,15 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import Drawer from '@mui/material/Drawer'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Menu, X } from 'lucide-react'
-import { useT } from './language'
+import { Menu, Swords, X } from 'lucide-react'
+import { useLanguage, useT } from './language'
 import { BrandMark } from './BrandMark'
+
+const discoveryKey = 'vagabond-ruinous-league-discovered'
+
+function discoveredLeague() {
+  try { return localStorage.getItem(discoveryKey) === '1' } catch { return false }
+}
 
 function contentWidth(row: Element) {
   const items = [...row.children].filter((item) => item.getClientRects().length)
@@ -17,10 +23,13 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
   links: ReactNode; preferences: ReactNode
 }) {
   const t = useT()
+  const language = useLanguage()
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const closeButton = useRef<HTMLButtonElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [needsStack, setNeedsStack] = useState(false)
+  const [discovered, setDiscovered] = useState(discoveredLeague)
+  const [justDiscovered, setJustDiscovered] = useState(false)
   useLayoutEffect(() => {
     const header = inner.current
     if (compact || !header) return
@@ -45,16 +54,29 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
     if (compact && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
       && event.target instanceof Element && event.target.closest('a[href]')) close()
   }
-  const brand = <div className="brand"><BrandMark className="brand-mark" /><strong>Vagabond Codex</strong></div>
+  const discover = () => {
+    if (discovered) return
+    setDiscovered(true)
+    setJustDiscovered(true)
+    try { localStorage.setItem(discoveryKey, '1') } catch { /* The link stays available in this tab. */ }
+    if (compact) onOpenChange(true)
+  }
+  const brand = <><BrandMark className="brand-mark" /><strong>Vagabond Codex</strong></>
   const controls = <>
-    <nav id="site-navigation" className="main-nav" aria-label={t('Navegação principal', 'Main navigation')} onClick={followLink}>{links}</nav>
+    <nav id="site-navigation" className="main-nav" aria-label={t('Navegação principal', 'Main navigation')} onClick={followLink}>
+      {discovered && <a className={justDiscovered ? 'league-discovered-link' : undefined}
+        href={`./liga-ruinosa/index.html${language === 'en' ? '?lang=en' : ''}`}>
+        <Swords size={16} aria-hidden="true" />{t('Liga Ruinosa', 'Ruinous League')}
+      </a>}
+      {links}
+    </nav>
     {preferences}
   </>
   return <>
     <header className="masthead">
       <div ref={inner} className="masthead-inner" data-compact={compact || undefined}
         data-stacked={!compact && (stacked || needsStack) || undefined}>
-        {brand}
+        <button className="brand masthead-brand-trigger" type="button" onClick={discover}>{brand}</button>
         {compact ? <button className="button masthead-toggle" type="button" aria-haspopup="dialog"
           aria-expanded={open} aria-controls="site-menu" aria-label={t('Abrir menu', 'Open menu')}
           onClick={(event) => {
@@ -63,6 +85,7 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
           }}><Menu size={20} aria-hidden="true" /></button> : controls}
       </div>
     </header>
+    <span className="sr-only" aria-live="polite">{justDiscovered && t('Liga Ruinosa disponível no menu principal.', 'Ruinous League is available in the main menu.')}</span>
     {compact && <Drawer anchor="right" open={open} onClose={close} elevation={0}
       transitionDuration={reduceMotion ? 0 : undefined} ModalProps={{ keepMounted: true }}
       slotProps={{
@@ -70,7 +93,7 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
         transition: { onEntered: (panel) => { if (document.activeElement === panel) closeButton.current?.focus() } },
       }}>
       <div className="site-drawer-heading">
-        {brand}
+        <div className="brand">{brand}</div>
         <button ref={closeButton} className="button site-drawer-close" type="button"
           aria-label={t('Fechar menu', 'Close menu')} onClick={close}><X size={20} aria-hidden="true" /></button>
       </div>

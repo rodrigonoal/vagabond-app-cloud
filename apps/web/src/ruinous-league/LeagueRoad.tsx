@@ -1,0 +1,175 @@
+import { useState } from 'react'
+import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import { Compass, Footprints } from 'lucide-react'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { formatTravelDistance } from '@vagabond/domain/distance'
+import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
+import { ChoiceField, ChoiceOption, Selection } from '../sheet/Selection'
+import { PlayDialog } from '../sheet/PlayDialog'
+import { useLanguage, useT } from '../sheet/language'
+import { ruinsDistance } from './party-save'
+import type { PartySave } from './party-save'
+import { addStudiedDie, advanceTownTime, leagueDate } from './town-time'
+import { TownRest } from './TownRest'
+import { canForage, paceMultiplier, roadResult, startRoadComplication, startRoadForaging } from './road-rules'
+import type { RoadPace } from './road-state'
+import { RoadResolution } from './RoadResolution'
+import { DiceResults } from '../sheet/DiceResults'
+import { dungeonWillReshape, enterExploration } from './exploration'
+import { leagueCombatHero } from './combat-hero'
+
+export function LeagueRoad({ party, save }: { party: PartySave; save: (party: PartySave) => boolean }) {
+  const t = useT()
+  const english = useLanguage() === 'en'
+  const [navigatorId, setNavigator] = useState<number>()
+  const [pace, setPace] = useState<RoadPace>('normal')
+  const [direction, setDirection] = useState<1 | -1>()
+  const [error, setError] = useState(false)
+  const [camp, setCamp] = useState(false)
+  const [foraging, setForaging] = useState(false)
+  const [selectedForagers, setSelectedForagers] = useState<number[]>([])
+  const here = party.distanceFromTown
+  const pending = party.road?.pending
+  const weather = party.road?.weather
+  const previousRoll = party.road?.last
+  const faces = previousRoll?.faces
+  const atTown = here === 0
+  const atRuins = here === ruinsDistance
+  const reshaped = atRuins && dungeonWillReshape(party)
+  const heading = atTown ? t('Rota até as ruínas', 'Road to the ruins')
+    : atRuins ? t('Exterior das ruínas', 'Ruins exterior') : t('Na estrada', 'On the road')
+  const travelers = party.heroes.filter(({ dungeonDeathDawn }) => dungeonDeathDawn === undefined).map((hero) => {
+    const sheet = deriveCharacter(hero.choices)
+    const tracking = hero.choices.tracking
+    const speed = sheet.travel ?? 0
+    const able = speed > 0 && (currentResources(sheet, tracking).hp ?? 0) > 0
+      && !sheetConditionEffects(sheet, tracking).active.has('incapacitated')
+    return { hero, able, speed, scout: sheet.countPerk('scout') > 0, name: hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero') }
+  })
+  const navigators = travelers.filter(({ able }) => able)
+  const navigator = navigators.find(({ hero }) => hero.id === navigatorId) ?? navigators[0]
+  const allAble = travelers.every(({ able }) => able)
+  const fatigued = travelers.filter(({ hero }) => (hero.travelShifts ?? 0) >= 2).map(({ name }) => name)
+  const destination = navigator && direction ? Math.min(ruinsDistance, Math.max(0,
+    here + direction * navigator.speed * paceMultiplier[pace] * (weather?.storm ? .5 : 1))) : here
+  const distance = Math.abs(destination - here)
+  const end = leagueDate(party.elapsedShifts + 1)
+  const date = leagueDate(party.elapsedShifts)
+  const foragers = travelers.filter(({ hero }) => canForage(hero, direction ? pace : undefined))
+  const selected = foragers.filter(({ hero }) => selectedForagers.includes(hero.id)).map(({ hero }) => hero.id)
+  const seed = () => party.road?.random ?? crypto.getRandomValues(new Uint32Array(1))[0]
+
+  const travel = () => {
+    if (!allAble || !navigator || !direction || distance <= 0 || pending) return
+    const heroes = party.heroes.map((hero) => {
+      if (hero.dungeonDeathDawn !== undefined) return hero
+      const travelShifts = (hero.travelShifts ?? 0) + 1
+      if (travelShifts <= 2) return { ...hero, travelShifts }
+      const fatigue = Math.min(5, (hero.choices.tracking?.fatigue ?? 0) + 1)
+      return { ...hero, travelShifts, ...(fatigue === 5 && { fallen: true as const }), choices: { ...hero.choices, tracking: { ...hero.choices.tracking, fatigue,
+        ...(fatigue === 5 && { hp: 0 }) } } }
+    })
+    let next = advanceTownTime({ ...party, heroes }, 1, true)
+    for (const { hero, scout } of travelers) {
+      if (next && scout && !next.heroes.find(({ id }) => id === hero.id)?.fallen) next = addStudiedDie(next, hero.id)
+    }
+    if (next && save(startRoadComplication(party, next, navigator.hero.id, destination, seed(), pace, selected))) setDirection(undefined)
+    else setError(true)
+  }
+  const forage = () => {
+    const advanced = advanceTownTime(party, 1)
+    const next = advanced && startRoadForaging(party, advanced, selected, seed())
+    if (next && save(next)) setForaging(false)
+    else setError(true)
+  }
+  const open = (next: 1 | -1) => { setError(false); setSelectedForagers([]); setDirection(next) }
+  const foragerChoices = foragers.length > 0 && <fieldset className="league-foragers">
+    <legend>{direction ? t('Coletar durante a viagem', 'Forage while traveling') : t('Quem vai coletar?', 'Who will forage?')}</legend>
+    {foragers.map(({ hero, name }) => <FormControlLabel key={hero.id} label={name} control={<Checkbox size="small"
+      checked={selected.includes(hero.id)} onChange={(_, checked) => setSelectedForagers((ids) => checked
+        ? [...ids, hero.id] : ids.filter((id) => id !== hero.id))} />} />)}
+  </fieldset>
+  return <section className="league-town" aria-labelledby="league-road-heading">
+    <h2 id="league-road-heading">{heading}</h2>
+    {!atTown && <p className="quiet">{t(`Dia ${date.day} · Jornada ${date.shift}`, `Day ${date.day} · Shift ${date.shift}`)}</p>}
+    <label className="league-road-progress">
+      {t('Distância desde Llerirell', 'Distance from Llerirell')} · {formatTravelDistance(here, english)} / {formatTravelDistance(ruinsDistance, english)}
+      <progress value={here} max={ruinsDistance} />
+    </label>
+    {!pending && <div className="league-party-actions">
+      {atRuins && party.exploration?.outside && (!party.exploration.collapse || reshaped) && <Button variant="contained"
+        disabled={!party.heroes.some((hero) => !!leagueCombatHero(hero).hp)}
+        onClick={() => {
+          const entered = enterExploration(party)
+          if (!entered || !save(entered)) setError(true)
+        }}>{t('Entrar nas ruínas', 'Enter the ruins')}</Button>}
+      {!atRuins && <Button disabled={!allAble || !navigator} variant="outlined" startIcon={<Compass size={16} aria-hidden="true" />}
+        aria-haspopup="dialog" onClick={() => open(1)}>{t('Rumo às ruínas', 'Head to the ruins')}</Button>}
+      {!atTown && <Button disabled={!allAble || !navigator} variant="outlined" startIcon={<Footprints size={16} aria-hidden="true" />}
+        aria-haspopup="dialog" onClick={() => open(-1)}>{t('Voltar a Llerirell', 'Return to Llerirell')}</Button>}
+      {!atTown && <Button aria-haspopup="dialog" onClick={() => setCamp(true)}>{t('Descansar na estrada', 'Rest on the road')}</Button>}
+      {!atTown && <Button disabled={!foragers.length} aria-haspopup="dialog" onClick={() => {
+        setError(false); setSelectedForagers(foragers.length === 1 ? [foragers[0].hero.id] : []); setForaging(true)
+      }}>{t('Coletar na estrada', 'Forage on the road')}</Button>}
+    </div>}
+    {reshaped ? <p role="status">{t('As ruínas mudaram ao amanhecer.', 'The ruins shifted at dawn.')}</p>
+      : atRuins && party.exploration?.collapse && <p className="quiet">{t('A masmorra desabou.', 'The dungeon collapsed.')}</p>}
+    {(!allAble || !navigator) && <p className="quiet">{t('O grupo precisa conseguir viajar e ter um navegador com Velocidade de Viagem.',
+      'The party must be able to travel and have a navigator with a Travel Speed.')}</p>}
+    {(weather?.fog || weather?.storm || weather?.heat || weather?.cold) && <ul className="league-weather">
+      {weather.fog && <li>{t('Visão prejudicada', 'Obscured sight')} · Cd{weather.fog}</li>}
+      {weather.storm && <li>{t('Tempestade', 'Storm')} · Cd{weather.storm}</li>}
+      {weather.cold && <li>{t('Frio extremo', 'Extreme cold')} · Cd{weather.cold}</li>}
+      {weather.heat && <li>{t('Calor extremo', 'Extreme heat')} · Cd{weather.heat}</li>}
+    </ul>}
+    {faces && <div className="league-road-result">
+      <DiceResults result={{ capped: false, groups: [{ sides: 66, dice: [faces] }] }} />
+      <p>{roadResult(faces[0] * 10 + faces[1])?.result[english ? 1 : 0]}</p>
+      {previousRoll?.discarded !== undefined && <small className="quiet">{t(`Dado descartado: ${previousRoll.discarded}`, `Discarded die: ${previousRoll.discarded}`)}</small>}
+      {!pending && previousRoll?.harm !== undefined && <small className="quiet">{t(`Dano ambiental antes da Armadura: ${previousRoll.harm}`, `Environmental damage before Armor: ${previousRoll.harm}`)}</small>}
+    </div>}
+    {pending && <RoadResolution party={party} save={save} />}
+    {direction && !pending && <PlayDialog title={direction === 1 ? t('Viajar até as ruínas', 'Travel toward the ruins')
+      : t('Voltar a Llerirell', 'Return to Llerirell')} open onClose={() => setDirection(undefined)} footer={<>
+      <Button onClick={() => setDirection(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+      <Button variant="contained" disabled={!allAble || distance === 0} onClick={travel}>{t('Viajar por uma Jornada', 'Travel one Shift')}</Button>
+    </>}>
+      <ChoiceField label={t('Navegador', 'Navigator')}>
+        <Selection value={navigator ? String(navigator.hero.id) : ''} onChange={(value) => setNavigator(Number(value))}>
+          {navigators.map(({ hero, speed, name }) => <ChoiceOption key={hero.id} value={String(hero.id)}>
+            {name} · {formatTravelDistance(speed, english)} / {t('Jornada', 'Shift')}
+          </ChoiceOption>)}
+        </Selection>
+      </ChoiceField>
+      <ChoiceField label={t('Ritmo', 'Pace')}>
+        <Selection value={pace} onChange={(value) => { if (value === 'slow' || value === 'normal' || value === 'fast') setPace(value) }}>
+          <ChoiceOption value="slow">{t('Lento · metade da distância', 'Slow · half distance')}</ChoiceOption>
+          <ChoiceOption value="normal">{t('Normal', 'Normal')}</ChoiceOption>
+          <ChoiceOption value="fast">{t('Rápido · dobro da distância', 'Fast · double distance')}</ChoiceOption>
+        </Selection>
+      </ChoiceField>
+      {foragerChoices}
+      <p>{t(`Percurso: ${formatTravelDistance(distance, english)}. Término no dia ${end.day}, Jornada ${end.shift}.`,
+        `Travel: ${formatTravelDistance(distance, english)}. Ends on Day ${end.day}, Shift ${end.shift}.`)}</p>
+      {!!fatigued.length && <p className="warning">{t(`1 Fadiga para ${fatigued.join(', ')}. Com Fadiga 5, os PV ficam em 0.`,
+        `1 Fatigue for ${fatigued.join(', ')}. At Fatigue 5, HP drops to 0.`)}</p>}
+      {travelers.some(({ hero }) => hero.sickness && !hero.fallen) && <p className="warning">
+        {t('O dano por enjoo continua durante a viagem. Se um herói cair, o grupo para neste local.',
+          'Sickness damage continues during travel. If a Hero falls, the party stays here.')}</p>}
+      {error && <p className="warning" role="alert">{t('A viagem não foi salva.', 'The journey was not saved.')}</p>}
+    </PlayDialog>}
+    {foraging && !atTown && !pending && <PlayDialog title={t('Coletar na estrada', 'Forage on the road')} open onClose={() => setForaging(false)} footer={<>
+      <Button onClick={() => setForaging(false)}>{t('Cancelar', 'Cancel')}</Button>
+      <Button variant="contained" disabled={!selected.length} onClick={forage}>{t('Coletar por uma Jornada', 'Forage one Shift')}</Button>
+    </>}>
+      <p>{t(`O grupo permanece aqui até o dia ${end.day}, Jornada ${end.shift}.`, `The party stays here until Day ${end.day}, Shift ${end.shift}.`)}</p>
+      {foragerChoices}
+      {travelers.some(({ hero }) => hero.sickness && !hero.fallen) && <p className="warning">
+        {t('O dano por enjoo continua durante a coleta.', 'Sickness damage continues while foraging.')}</p>}
+      {error && <p className="warning" role="alert">{t('A atividade não foi salva.', 'The activity was not saved.')}</p>}
+    </PlayDialog>}
+    {camp && !atTown && !pending && <TownRest party={party} camp save={save} close={() => setCamp(false)} />}
+  </section>
+}

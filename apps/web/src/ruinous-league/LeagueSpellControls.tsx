@@ -1,0 +1,290 @@
+import { useEffect, useState } from 'react'
+import Button from '@mui/material/Button'
+import { Sparkles } from 'lucide-react'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { feetPerSquare } from '@vagabond/domain/distance'
+import { gmFormatMovement } from '@vagabond/domain/gm-path'
+import { DiceResults } from '../sheet/DiceResults'
+import { displayName, englishSkills, useLanguage, useT } from '../sheet/language'
+import type { GmEnemy } from '@vagabond/domain/gm-table'
+import type { SpellMode } from '@vagabond/domain/spell-calculator'
+import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
+import { leagueBattleWards } from './combat-round'
+import { leagueCastDamagesIce, leagueSpellCritical, leagueSpellHasCriticalEffect, leagueSpellProfile, leagueSpellResolutionProfile,
+  rollLeagueSpellCheck, supportsLeagueSpellModes } from './hero-spell'
+import { isLeagueEnfleshEffect, isLeagueSupportSpell, leagueRestorationCandidates } from './spell-restoration'
+import { leaguePetrifiedHeroes } from './combat-hero'
+import { leagueCombatTerrain } from './enemy-antimagic'
+import { planLeagueFocus, supportsLeagueFocus } from './spell-focus'
+import { leagueRecentDeaths } from './life-window'
+import { leagueWarded } from './spell-ward'
+import { isLeaguePushSpell } from './spell-push'
+import type { PartyHero } from './party-save'
+import { areaDeliveries, isAreaDelivery, leagueSpellArea } from './spell-area'
+import type { CastGeometry } from './spell-area'
+
+type Submit = (command: LeagueBattleCommand) => void
+
+export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce, reaction, submit, geometry, setGeometry, onOpen, onPreview }: {
+  battle: LeagueBattle; hero: PartyHero; targets: GmEnemy[]; selected?: number; selectedIce?: number; reaction: boolean; submit: Submit
+  geometry: CastGeometry; setGeometry: (next: CastGeometry) => void; onOpen: (open: boolean) => void
+  onPreview: (value: { iceSurface: boolean; waterAndDamage: boolean }) => void
+}) {
+  const t = useT()
+  const language = useLanguage()
+  const [id, setSpell] = useState('')
+  const { delivery } = geometry
+  const [chosen, setChosen] = useState<number[]>()
+  const [chosenIce, setChosenIce] = useState<number[]>([])
+  const [source, setSource] = useState(0)
+  const [damageSteps, setDamageSteps] = useState(0)
+  const [mode, setMode] = useState<SpellMode>('damage')
+  const [tap, setTap] = useState(0)
+  const [focus, setFocus] = useState(false)
+  const [pushSizeSteps, setPushSize] = useState(0)
+  const [pushDistanceSteps, setPushDistance] = useState(0)
+  const [pushLength, setPushLength] = useState<number>()
+  const [pushAllies, setPushAllies] = useState(false)
+  const [temporaryWater, setTemporaryWater] = useState(false)
+  const sheet = deriveCharacter(hero.choices)
+  const spells = sheet.spells.filter(({ entry, casts }) => (entry.damageBase || isLeagueSupportSpell(entry.id) || isLeaguePushSpell(entry.id))
+    && casts.some(({ difficulty }) => difficulty !== null))
+  const spell = spells.find(({ entry }) => entry.id === id) ?? spells[0]
+  const fire = leagueCastDamagesIce(spell?.entry.id, mode)
+  const freezing = spell?.entry.id === 'freeze'
+  const waterAndDamage = freezing && geometry.water === 'freeze' && mode === 'both'
+  useEffect(() => onPreview({ iceSurface: fire, waterAndDamage }), [fire, waterAndDamage, onPreview])
+  if (!spell) return null
+  const enflesh = isLeagueEnfleshEffect(spell.entry.id, mode)
+  const petrified = enflesh ? leaguePetrifiedHeroes(battle.effects, battle.heroes) : undefined
+  const restorative = isLeagueSupportSpell(spell.entry.id, mode)
+  const aqua = isLeaguePushSpell(spell.entry.id)
+  const water = freezing && geometry.water === 'freeze' || aqua && geometry.water !== 'freeze' ? geometry.water : undefined
+  const pushing = aqua && !water
+  const area = isAreaDelivery(delivery)
+  const willingPush = pushing && pushAllies && (!area || delivery === 'aura')
+  const selectAlly = restorative || willingPush
+  const ward = spell.entry.id === 'ward'
+  const selectMode = supportsLeagueSpellModes(spell.entry.id)
+  const canFocus = supportsLeagueFocus(spell.entry.id) && (!freezing || mode !== 'damage')
+  const focusPlan = focus && canFocus ? planLeagueFocus(battle.focus, hero, spell.entry.id) : undefined
+  const deaths = spell.entry.id === 'life' ? leagueRecentDeaths(battle, battle.heroes) : undefined
+  const candidates = selectAlly ? (leagueRestorationCandidates(battle.encounter, hero, geometry, battle.heroes, deaths, petrified) ?? [])
+    .filter(({ id }) => !willingPush || id !== hero.id) : targets
+  const singleTarget = selectAlly ? candidates.find(({ id }) => id === chosen?.[0]) ?? candidates[0]
+    : candidates.find(({ id }) => id === selected) ?? candidates[0]
+  const checked = chosen?.filter((id) => candidates.some((target) => target.id === id))
+  const aim = area ? leagueSpellArea(battle.encounter, hero.id, geometry, fire) : undefined
+  const eligible = !selectAlly && delivery === 'aura' ? candidates.filter(({ id }) => aim?.tokens.some(({ enemyId }) => enemyId === id)) : candidates
+  const ice = fire ? (delivery === 'aura' ? aim?.tokens ?? [] : leagueCombatTerrain(battle.encounter).tokens)
+    .filter(({ spellIce, publication }) => spellIce && publication?.visible !== false) : []
+  const touchIce = delivery === 'touch' && ice.find(({ id }) => id === selectedIce)
+  const iceTargets = touchIce ? [touchIce.id] : delivery === 'aura' || delivery === 'remote'
+    ? chosenIce.filter((id) => ice.some((token) => token.id === id)) : []
+  const targetIds = water && !waterAndDamage || touchIce ? [] : delivery === 'aura' ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
+    : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
+  const request = { ...geometry, water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || selectMode && mode === 'effect' ? 0 : damageSteps,
+    ...(iceTargets.length > 0 && { iceTargets }),
+    ...(restorative && !ward && !enflesh && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
+    ...(selectMode && { mode }), ...(pushing && { pushSizeSteps, pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
+    ...(water === 'fill' && temporaryWater && { temporaryWater: true as const }), tap }
+  const wards = leagueBattleWards(battle)
+  const wardedAllies = battle.heroes.filter(({ id }) => leagueWarded(wards, id, battle.encounter)).map(({ id }) => id)
+  const profile = leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
+  const maxSteps = Math.min(18, Math.max(0, sheet.castMax ?? 0))
+  const increments = (label: string, key: 'areaSteps' | 'lineWidthSteps' | 'lineHeightSteps') => <label className="field">{label}
+    <select value={geometry[key] ?? 0} onChange={(event) => setGeometry({ ...geometry, [key]: Number(event.target.value) })}>
+      {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
+    </select>
+  </label>
+  return <details className="league-combat-controls league-cast-setup" onToggle={(event) => onOpen(event.currentTarget.open)}>
+    <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
+    <div className="league-combat-fields">
+      <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
+        setSpell(event.target.value); setSource(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
+        setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
+        if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
+      }}>{spells.map(({ entry }) => <option key={entry.id} value={entry.id}>{displayName(language, entry)}</option>)}</select></label>
+      {aqua && <label className="field">{t('Efeito de Hidrocinese', 'Aqua effect')}
+        <select value={water ?? 'push'} onChange={(event) => {
+          const value = event.target.value
+          setGeometry({ ...geometry, aim: undefined, water: value === 'fill' || value === 'drain' ? value : undefined })
+          setChosen(undefined); setTemporaryWater(false)
+        }}>
+          <option value="push">{t('Empurrar criaturas', 'Push creatures')}</option>
+          <option value="fill">{t('Criar água', 'Create water')}</option>
+          <option value="drain">{t('Remover água', 'Remove water')}</option>
+        </select>
+      </label>}
+      <label className="field">{t('Entrega', 'Delivery')}<select value={delivery} onChange={(event) => {
+        const value = event.target.value
+        if (value === 'touch' && waterAndDamage) setMode('effect')
+        setGeometry({ delivery: value === 'remote' || isAreaDelivery(value) ? value : 'touch', water }); setChosen(undefined); setChosenIce([])
+      }}><option value="touch">{t('Toque', 'Touch')}</option><option value="remote">{t('Remota', 'Remote')}</option>
+        {areaDeliveries.map((id) => <option key={id} value={id}>{({
+          aura: t('Aura', 'Aura'), cone: t('Cone', 'Cone'), cube: t('Cubo', 'Cube'), line: t('Linha', 'Line'), sphere: t('Esfera', 'Sphere'),
+        })[id]}</option>)}
+      </select></label>
+      {spell.casts.length > 1 && <label className="field">{t('Perícia de Conjuração', 'Casting Skill')}
+        <select value={source} onChange={(event) => setSource(Number(event.target.value))}>
+          {spell.casts.map((option, index) => <option key={index} value={index} disabled={option.difficulty === null}>
+            {language === 'en' ? englishSkills[option.id] : option.name} · {option.difficulty ?? '—'}
+          </option>)}
+        </select>
+      </label>}
+      {selectMode && <label className="field">{t('Modo de Conjuração', 'Cast mode')}
+        <select value={water === 'freeze' ? waterAndDamage ? 'freeze-water-both' : 'freeze-water' : mode} onChange={(event) => {
+          const value = event.target.value
+          const freezeWater = value === 'freeze-water' || value === 'freeze-water-both'
+          if (freezeWater !== (water === 'freeze')) setGeometry({ ...geometry, aim: undefined, water: freezeWater ? 'freeze' : undefined })
+          if (freezeWater) setMode(value === 'freeze-water-both' ? 'both' : 'effect')
+          if (value === 'damage' || value === 'effect' || value === 'both') setMode(value)
+        }}>
+          <option value="damage">{t('Dano', 'Damage')}</option>
+          <option value="effect">{spell.entry.id === 'enflesh' ? t('Remover petrificação', 'End petrification') : t('Efeito', 'Effect')}</option>
+          {spell.entry.id !== 'enflesh' && <option value="both">{t('Dano e efeito · +1 Mana', 'Damage and effect · +1 Mana')}</option>}
+          {freezing && <option value="freeze-water">{t('Congelar água', 'Freeze water')}</option>}
+          {freezing && delivery !== 'touch' && <option value="freeze-water-both">{t('Dano e congelar água · +1 Mana', 'Damage and freeze water · +1 Mana')}</option>}
+        </select>
+      </label>}
+      {!ward && !aqua && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+        <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
+        {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
+      </select></label>}
+      {pushing && <>
+        <label className="field">{t('Tamanho máximo', 'Maximum size')}<select value={pushSizeSteps} onChange={(event) => setPushSize(Number(event.target.value))}>
+          {(language === 'en' ? ['Small', 'Medium', 'Large', 'Huge', 'Giant', 'Colossal'] : ['Pequeno', 'Médio', 'Grande', 'Enorme', 'Gigante', 'Colossal'])
+            .slice(0, maxSteps + 1).map((name, step) => <option key={name} value={step}>{name}</option>)}
+        </select></label>
+        <label className="field">{t('Alcance do empurrão', 'Push limit')}<select value={pushDistanceSteps} onChange={(event) => {
+          setPushDistance(Number(event.target.value)); setPushLength(undefined)
+        }}>
+          {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{gmFormatMovement((step + 1) * feetPerSquare, language === 'en')}</option>)}
+        </select></label>
+        {pushDistanceSteps > 0 && <label className="field">{t('Distância escolhida', 'Chosen distance')}
+          <select value={pushLength ?? pushDistanceSteps + 1} onChange={(event) => setPushLength(Number(event.target.value))}>
+            {Array.from({ length: pushDistanceSteps + 1 }, (_, step) => <option key={step} value={step + 1}>{gmFormatMovement((step + 1) * feetPerSquare, language === 'en')}</option>)}
+          </select></label>}
+      </>}
+      {area && increments(t('Ampliação da área', 'Area increases'), 'areaSteps')}
+      {delivery === 'line' && increments(t('Ampliação da largura', 'Width increases'), 'lineWidthSteps')}
+      {delivery === 'line' && increments(t('Ampliação da altura', 'Height increases'), 'lineHeightSteps')}
+      {sheet.heroClass?.id === 'sorcerer' && <label className="field">{t('Drenagem Vital · PV', 'Tap · HP')}
+        <select value={tap} onChange={(event) => setTap(Number(event.target.value))}>
+          {Array.from({ length: maxSteps + 1 }, (_, hp) => <option key={hp} value={hp}>{hp}</option>)}
+        </select>
+      </label>}
+    </div>
+    {water === 'fill' && <label className="check-field"><input type="checkbox" checked={temporaryWater}
+      onChange={(event) => setTemporaryWater(event.target.checked)} />{t('Secar a água ao fim da rodada', 'Dry up the water at the end of the Round')}</label>}
+    {pushing && (!area || delivery === 'aura') && <label className="check-field"><input type="checkbox" checked={pushAllies}
+      onChange={(event) => { setPushAllies(event.target.checked); setChosen(undefined) }} />{t('Empurrar aliados dispostos', 'Push willing allies')}</label>}
+    {pushing && <p className="quiet">{t('Afasta os alvos do conjurador. O empurrão para diante de bloqueios.',
+      'Pushes targets away from the caster. The push stops at obstacles.')}</p>}
+    {water === 'freeze' && <p className="quiet">{focus
+      ? t('O gelo dura enquanto você mantiver a Concentração.', 'Ice lasts while you maintain Focus.')
+      : t('Congela a água livre na área até o fim da rodada.', 'Freezes open water in the area until the end of the Round.')}</p>}
+    {selectMode && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
+      ? focus ? t('Reduz a Velocidade em 4 m enquanto você mantiver a Concentração.', 'Reduces Speed by 10 ft while you maintain Focus.')
+        : t('Reduz a Velocidade em 4 m até o fim da rodada.', 'Reduces Speed by 10 ft until the end of the Round.')
+      : spell.entry.id === 'burn'
+      ? t('Deixa o alvo Em Chamas (Cd4). No crítico, pode começar em Cd6.', 'Leaves the Target Burning (Cd4). On a Crit, it can start at Cd6.')
+      : t('Atordoa até o fim da rodada. No crítico, pode paralisar.', 'Dazes through the end of the Round. On a Crit, you can paralyze instead.')}</p>}
+    {ward && <p className="quiet">{t('+1 Armadura. Para manter a proteção além da rodada, pague 1 Mana por alvo ao conjurar com Concentração e a cada turno em que mantiver o efeito.',
+      '+1 Armor. To extend the protection beyond the Round, pay 1 Mana per Target when Casting with Focus and each Turn you maintain it.')}</p>}
+    {canFocus && <label className="check-field"><input type="checkbox" checked={focus} onChange={(event) => setFocus(event.target.checked)} />
+      {t('Manter Concentração', 'Maintain Focus')}</label>}
+    {focus && canFocus && freezing && !water && <p className="quiet">{t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
+      'To maintain the effect on other creatures, spend 1 Mana and make a Cast Check each Round.')}</p>}
+    {focus && spell.entry.id === 'life' && <p className="quiet">{t('A ressurreição acontece no início do próximo turno dos heróis.',
+      'Revival happens at the start of the next Heroes’ Turn.')}</p>}
+    {focusPlan && (focusPlan.replaces || !focusPlan.next) && <p className="quiet">{focusPlan.replaces
+      ? t('A Conjuração encerra a Concentração anterior.', 'Casting ends the previous Focus.')
+      : t('Encerre uma Concentração para manter este feitiço.', 'Drop an active Focus before maintaining this spell.')}</p>}
+    {water && !area && !geometry.aim && <p>{t('Selecione uma célula no mapa.', 'Select a map cell.')}</p>}
+    {area && delivery !== 'aura' && !aim && <p>{t('Selecione uma célula no mapa para orientar ou posicionar a área.',
+      'Select a map cell to aim or place the area.')}</p>}
+    {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
+      'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
+    {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
+    {(!water || waterAndDamage) && ((delivery === 'aura' || delivery === 'remote' && (candidates.length > 1 || ice.length > 0)) ? <fieldset className="league-foragers">
+      <legend>{t('Alvos', 'Targets')}</legend>
+      {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
+        onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{name}</label>)}
+      {ice.map(({ id, x, y }) => <label key={`ice-${id}`} className="check-field"><input type="checkbox" checked={iceTargets.includes(id)}
+        onChange={(event) => setChosenIce(event.target.checked ? [...iceTargets, id] : iceTargets.filter((target) => target !== id))} />
+        {t('Gelo', 'Ice')} · {x + 1}, {y + 1}</label>)}
+    </fieldset> : selectAlly && delivery === 'touch' ? <label className="field">{t('Alvo', 'Target')}
+      <select value={singleTarget?.id ?? ''} onChange={(event) => setChosen([Number(event.target.value)])}>
+        {!candidates.length && <option value="">—</option>}
+        {candidates.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+      </select>
+    </label> : !area && <p>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget?.name ?? '—'}</p>)}
+    {area && delivery !== 'aura' && profile?.kind === 'damage' && profile.targets.some(({ kind }) => kind === 'hero')
+      && <p className="warning">{t('A área também atinge heróis do grupo.', 'The area also hits party Heroes.')}</p>}
+    {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
+      : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
+      {profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}</p>}
+    {!profile?.available && <p className="quiet">{t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
+    <Button className="league-cast-label" variant="outlined" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
+      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{t('Preparar Conjuração', 'Prepare Cast')}</Button>
+  </details>
+}
+
+export function LeagueSpellResolution({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  const language = useLanguage()
+  if (battle.pending?.kind !== 'cast') return null
+  const { cast } = battle.pending
+  const profile = leagueSpellResolutionProfile(cast)
+  if (!profile) return null
+  const luck = profile.resources.luck ?? 0
+  const crit = leagueSpellCritical(cast)
+  return <section className="league-combat-controls" aria-label={t('Conjuração pendente', 'Pending Cast')}>
+    <h3 className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{displayName(language, profile.known.entry)}</h3>
+    <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {cast.maintenance ? 1 + cast.request.damageSteps
+      : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana
+      {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{cast.request.focus && ` · ${t('Concentração', 'Focus')}`}</p>
+    {cast.check && <DiceResults result={cast.check} />}
+    {cast.damage && <DiceResults result={cast.damage} />}
+    <div className="league-party-actions">
+      {cast.outcome ? <>
+        {cast.damage?.groups.flatMap((group, groupIndex) => group.dice.flatMap((chain, die) => chain.map((face, link) =>
+          <Button key={`${groupIndex}-${die}-${link}`} disabled={!luck}
+            onClick={() => submit({ kind: 'cast-reroll-damage', group: groupIndex, die, face: link })}>
+            {t(`Rerrolar d${group.sides} (${face}) · 1 Sorte`, `Reroll d${group.sides} (${face}) · 1 Luck`)}
+          </Button>)))}
+        <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{t('Aplicar Conjuração', 'Apply Cast')}</Button>
+      </> : !cast.check ? <>
+        <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
+        <Button disabled={!rollLeagueSpellCheck(cast, 'favor')} onClick={() => submit({ kind: 'cast-roll', choice: 'favor' })}>
+          {t('Usar Sorte · 1', 'Spend Luck · 1')}
+        </Button>
+        <Button onClick={() => submit({ kind: 'cast-cancel' })}>{t('Cancelar Conjuração', 'Cancel Cast')}</Button>
+      </> : <>
+        {profile.kind !== 'restoration' && !profile.antimagic && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
+        {profile.kind !== 'restoration' && !profile.antimagic && cast.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d6' })}>
+          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
+        </Button>}
+        {crit ? <>
+          <Button onClick={() => submit({ kind: 'cast-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
+          {profile.kind === 'damage' && profile.damage && <Button variant="contained" onClick={() => submit({ kind: 'cast-accept', benefit: 'damage' })}>
+            {t('Somar atributo ao dano', 'Add Stat to damage')}</Button>}
+          {profile.kind === 'damage' && profile.mode !== 'damage' && leagueSpellHasCriticalEffect(cast.request.spell)
+            && <Button variant="contained" onClick={() => submit({ kind: 'cast-accept', benefit: 'effect' })}>
+            {cast.request.spell === 'burn' ? t('Começar as chamas em Cd6', 'Start Burning at Cd6')
+              : t('Paralisar em vez de atordoar', 'Paralyze instead of dazing')}</Button>}
+        </> : <Button variant="contained" onClick={() => submit({ kind: 'cast-accept' })}>{t('Confirmar teste', 'Confirm Check')}</Button>}
+      </>}
+    </div>
+  </section>
+}
+
+function castCheckLabel(profile: NonNullable<ReturnType<typeof leagueSpellProfile>>, t: ReturnType<typeof useT>) {
+  const difficulty = `${t('Dificuldade', 'Difficulty')} ${profile.source.difficulty}`
+  if (profile.kind !== 'restoration' && profile.antimagic) return t('Falha por antimagia', 'Fails in antimagic')
+  if (profile.kind === 'water') return profile.water.occupied ? difficulty : t('Sem teste', 'No Check')
+  if (profile.kind === 'damage' && profile.targets.every(({ kind }) => kind === 'ice')) return t('Sem teste', 'No Check')
+  return profile.kind === 'damage' && (!profile.push || profile.targets.some(({ kind }) => kind === 'enemy'))
+    ? difficulty : t('Alvos dispostos', 'Willing targets')
+}

@@ -35,13 +35,15 @@ export function gmOppositionTargets(encounter: GmEncounter, heroes: readonly GmH
 }
 
 const nameKey = (name: string) => name.toLowerCase().trim().replace(/s$/, '')
+const unmodifiedName = (name: string) => nameKey(name).replace(/^\(\+\d+\)\s+/, '')
 
 export function gmComboParts(action: GmTacticalAction, actions: readonly GmTacticalAction[]) {
   if (action.kind !== 'combo' || !action.procedure) return []
   return action.procedure.split(/[.;]/)[0].split(/\s+or\s+/i).map((option) => {
-    const parts = [...option.matchAll(/(\d+)\s*[×x]\s*([\w '-]+?)(?=\s+and\s+\d|,|$)/gi)]
+    const parts = [...option.matchAll(/(\d+)\s*[×x]\s*((?:\(\+\d+\)\s+)?[\w '-]+?)(?=\s+and\s+\d|,|$)/gi)]
     return parts.map(([, count, label]) => ({
-      count: Number(count), action: actions.find((candidate) => nameKey(candidate.names[1]) === nameKey(label)),
+      count: Number(count), action: actions.find((candidate) => nameKey(candidate.names[1]) === nameKey(label))
+        ?? actions.find((candidate) => unmodifiedName(candidate.names[1]) === nameKey(label)),
     }))
   }).filter((option) => option.length > 0)
 }

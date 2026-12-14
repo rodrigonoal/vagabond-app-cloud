@@ -1,0 +1,483 @@
+import { skillIds } from '@vagabond/domain/choices'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { itemById } from '@vagabond/domain/gear'
+import { spellConcentrationLimit } from '@vagabond/domain/concentration'
+import { feetPerSquare } from '@vagabond/domain/distance'
+import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
+import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
+import { gmTokenSide } from '@vagabond/domain/gm-size'
+import { gmLimits, isGmEncounter, isGmHero, isGmResolutionDraft, isGmResolutionReceipt, isGmTimedEffects, linkedToken } from '@vagabond/domain/gm-table'
+import type { GmEncounter } from '@vagabond/domain/gm-table'
+import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces } from '@vagabond/domain/quick-roll'
+import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
+import type { LeagueBattle } from './combat-round'
+import { leagueEscapeProfile } from './combat-restraints'
+import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
+import { leaguePetrifiedHeroes } from './combat-hero'
+import { leagueHeroInAntimagic } from './enemy-antimagic'
+import { activeLeagueWards, leagueFreezeUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
+import type { LeagueFocus } from './spell-focus'
+import { leagueRecentDeaths } from './life-window'
+import type { RecoveryReceipt } from './recovery-potions'
+import { leagueRustTouch, leagueSaveChoices } from './enemy-procedures'
+import type { PartyHero } from './party-save'
+import { isAreaDelivery } from './spell-area'
+import { spellForCalculator } from '@vagabond/domain/spell-calculator'
+import { leagueWarded } from './spell-ward'
+import type { LeagueWard } from './spell-ward'
+import { combinesLeagueFreezeDamage, leagueCastDamagesIce, leagueSpellProfile, supportsLeagueSpellMode } from './hero-spell'
+import type { CastRequest } from './hero-spell'
+import { isLeagueWaterOperation } from './spell-water'
+import { leagueDoorProfile } from './doors'
+import { isLeaguePushSpell } from './spell-push'
+
+const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
+const integer = (value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max
+const optional = (value: unknown, check: (item: unknown) => boolean) => value === undefined || check(value)
+const sides = (value: unknown): value is QuickDiceFace => quickDiceFaces.some((face) => face === value && face !== 66)
+const bool = (value: unknown) => typeof value === 'boolean'
+const outcome = (value: unknown) => value === 'pass' || value === 'fail' || value === 'critical'
+const seed = (value: unknown) => integer(value, 1, 0xffff_ffff)
+const combatMark = (value: unknown) => value === 'failed' || value === 'hindered'
+const combatMarks = (value: unknown) => Array.isArray(value) && value.length <= 2 && new Set(value).size === value.length
+  && value.every(combatMark)
+const holdKind = (value: unknown) => value === 'action' || value === 'move'
+
+function damageModifiers(value: unknown) {
+  return record(value) && integer(value.fixed, Number.MIN_SAFE_INTEGER) && integer(value.perDie, Number.MIN_SAFE_INTEGER)
+    && optional(value.armorIgnored, (amount) => integer(amount, 0))
+}
+
+function dicePool(value: unknown) {
+  return Array.isArray(value) && value.length > 0 && value.length <= quickDiceFaces.length && value.every((group: unknown) =>
+    record(group) && sides(group.sides) && integer(group.count, 0, quickDiceCountLimit)
+    && optional(group.damage, damageModifiers) && optional(group.explosion, (rule) => record(rule)
+      && integer(rule.from, 1, group.sides as number) && integer(rule.to, rule.from, group.sides as number)
+      && optional(rule.also, (face) => integer(face, 1, group.sides as number))))
+}
+
+function roll(value: unknown) {
+  return record(value) && bool(value.capped) && Array.isArray(value.groups) && value.groups.length > 0
+    && value.groups.length <= quickDiceFaces.length && value.groups.every((group: unknown) => {
+      if (!record(group) || !sides(group.sides) || !Array.isArray(group.dice) || group.dice.length > quickDiceCountLimit) return false
+      const { sides: max } = group
+      return group.dice.every((chain: unknown) => Array.isArray(chain) && chain.length > 0 && chain.length <= quickDiceExplosionLimit + 1
+        && chain.every((face: unknown) => integer(face, 1, max))) && optional(group.damage, damageModifiers)
+        && optional(group.edge, (edge) => max === 20 && record(edge) && (edge.kind === 'favor' || edge.kind === 'hinder')
+          && Array.isArray(edge.faces) && edge.faces.length === (group.dice as unknown[]).length
+          && edge.faces.every((face: unknown) => integer(face, 1, 6)))
+    })
+}
+
+export function checkRoll(value: unknown) {
+  if (!roll(value) || !record(value) || !Array.isArray(value.groups) || value.groups.length !== 1) return false
+  const [group] = value.groups
+  return group.sides === 20 && group.dice.length === 1 && group.dice[0].length === 1
+}
+
+function wardReduction(value: unknown) {
+  if (!roll(value) || !record(value) || !Array.isArray(value.groups) || value.groups.length !== 1) return false
+  const [group] = value.groups
+  return group.sides === 6 && group.dice.length > 0 && group.dice.every((chain: unknown[]) => chain.length === 1)
+    && group.edge === undefined && group.damage === undefined
+}
+
+function revivalRoll(value: unknown) {
+  if (!roll(value) || !record(value) || !Array.isArray(value.groups) || value.groups.length !== 1) return false
+  const [group] = value.groups
+  return group.sides === 6 && group.dice.length > 0 && group.dice.length <= 18
+    && group.damage?.healing === true && group.damage.fixed === 0 && group.damage.perDie === 0
+}
+
+export function isLeagueRecovery(value: unknown): value is RecoveryReceipt {
+  return record(value) && integer(value.hero, 1) && integer(value.restored, 0) && integer(value.penalty, 0)
+    && typeof value.item === 'string' && (value.resource === 'hp' && /^potion-(?:healing|regeneration)-(?:i|ii|iii)$/.test(value.item)
+      || value.resource === 'mana' && /^potion-mana-(?:i|ii|iii)$/.test(value.item)) && roll(value.roll)
+}
+
+function strikeDice(value: unknown) {
+  return record(value) && optional(value.guard, roll) && optional(value.damage, roll) && optional(value.weakness, roll) && optional(value.ward, roll)
+}
+
+const strikeKey = (value: unknown) => typeof value === 'string' && value.length > 0 && value.length <= 160
+
+function comboState(value: unknown) {
+  if (!record(value) || !strikeKey(value.first) || !strikeKey(value.second) || value.first === value.second
+    || !optional(value.firstHit, (hit) => hit === true) || !record(value.followUp)) return false
+  const { followUp } = value
+  if (followUp.key === undefined) return followUp.triggered === undefined && dicePool(followUp.dice)
+  return strikeKey(followUp.key) && followUp.key !== value.first && followUp.key !== value.second && followUp.dice === undefined
+    && optional(followUp.triggered, (triggered) => triggered === true && value.firstHit === true)
+}
+
+const corrosionLog = (value: unknown) => Array.isArray(value) && value.length > 0 && value.length <= gmLimits.counters
+  && value.every((roll) => record(roll) && typeof roll.item === 'string' && itemById.has(roll.item)
+    && integer(roll.face, 1, 6) && roll.broken === (roll.face === 1))
+
+function exchangeLog(value: unknown) {
+  return record(value) && isGmResolutionReceipt(value.receipt) && strikeDice(value) && optional(value.checkMarks, combatMarks)
+    && (value.fatigue === undefined ? value.fatigueRoll === undefined : integer(value.fatigue, 0, 5) && roll(value.fatigueRoll))
+    && optional(value.corrosion, corrosionLog)
+    && optional(value.petrified, (flag) => flag === true && record(value.receipt) && value.receipt.confirmedCondition === 'incapacitated')
+}
+
+function attackLog(value: unknown) {
+  return record(value) && integer(value.hpLost, 0) && bool(value.defeated) && optional(value.mark, combatMark)
+    && optional(value.ice, (ice) => ice === true && integer(value.hpLost, 0, 4))
+    && optional(value.door, (door) => door === true && value.ice === undefined && integer(value.hpLost, 0, 1000))
+    && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door)
+    && optional(value.corrosion, corrosionLog)
+}
+
+function castLog(value: unknown) {
+  return record(value) && integer(value.mana, 0) && integer(value.hp, 0) && integer(value.refund, 0, value.mana)
+    && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
+    && optional(value.concentrated, (flag) => flag === true && (record(value.water) && value.water.operation === 'freeze'
+      || Array.isArray(value.slowed) && value.slowed.length > 0))
+    && optional(value.focusMana, (mana) => integer(mana, 1, value.mana as number))
+    && optional(value.mark, combatMark)
+    && Array.isArray(value.damage) && value.damage.length <= 200
+    && value.damage.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hpLost, 0)
+      && optional(hit.kind, (kind) => kind === 'hero'))
+    && optional(value.splits, (splits) => Array.isArray(splits) && splits.length > 0 && new Set(splits).size === splits.length
+      && Array.isArray(value.damage) && splits.every((id) => integer(id, 1)
+        && (value.damage as unknown[]).some((hit) => record(hit) && hit.target === id && hit.kind === undefined)))
+    && optional(value.iceDamage, (hits) => Array.isArray(hits) && hits.length <= gmLimits.tokens
+      && hits.every((hit) => record(hit) && integer(hit.target, 1) && integer(hit.hpLost, 1, 4) && bool(hit.broken)))
+    && optional(value.pushed, (pushed) => Array.isArray(pushed) && pushed.length <= 200
+      && pushed.every((item) => record(item) && integer(item.target, 1) && (item.kind === 'hero' || item.kind === 'enemy')
+        && typeof item.feet === 'number' && Number.isFinite(item.feet) && item.feet > 0 && item.feet <= 95
+        && record(item.to) && integer(item.to.x, 0) && integer(item.to.y, 0)))
+    && optional(value.water, (water) => record(water) && (water.operation === 'fill' || water.operation === 'drain' || water.operation === 'freeze')
+      && integer(water.cells, 1, gmLimits.maxGrid ** 2) && optional(water.temporary, (temporary) => temporary === true && water.operation === 'fill'))
+    && optional(value.restored, (hits) => Array.isArray(hits) && hits.length <= 200
+      && hits.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hp, 0)))
+    && optional(value.depetrified, (ids) => Array.isArray(ids) && ids.length > 0 && ids.length <= 200
+      && new Set(ids).size === ids.length && ids.every((id) => integer(id, 1)))
+    && optional(value.slowed, (slowed) => Array.isArray(slowed) && slowed.length <= 200
+      && slowed.every((item) => record(item) && integer(item.target, 1) && (item.kind === 'hero' || item.kind === 'enemy')))
+    && optional(value.conditions, (conditions) => Array.isArray(conditions) && conditions.length <= 200
+      && conditions.every((condition) => record(condition) && integer(condition.target, 1)
+        && (condition.kind === 'hero' || condition.kind === 'enemy')
+        && (condition.condition === 'burning' ? condition.die === 4 || condition.die === 6
+          : (condition.condition === 'dazed' || condition.condition === 'paralyzed') && condition.die === undefined)))
+    && optional(value.wards, (wards) => Array.isArray(wards) && wards.length <= 200
+      && new Set(wards.map((item) => record(item) && item.target)).size === wards.length
+      && wards.every((item) => record(item) && integer(item.target, 1) && wardReduction(item.reduction)))
+    && optional(value.revived, (ids) => Array.isArray(ids) && ids.length <= 200 && new Set(ids).size === ids.length
+      && ids.every((id) => integer(id, 1) && Array.isArray(value.restored) && value.restored.some((hit) => hit.target === id && hit.hp > 0)))
+}
+
+function sameParticipants(board: unknown, main: GmEncounter) {
+  return isGmEncounter(board) && board.id === main.id && board.time.round === main.time.round && board.grid?.mode !== 'hex'
+    && board.heroIds.length === main.heroIds.length && board.heroIds.every((id) => main.heroIds.includes(id))
+}
+
+function exchange(value: unknown, main: GmEncounter) {
+  if (!record(value) || !sameParticipants(value.encounter, main) || !seed(value.random)
+    || !integer(value.enemyId, 1) || !Array.isArray(value.queue) || value.queue.length > 30
+    || !Array.isArray(value.heroes) || value.heroes.length !== main.heroIds.length) return false
+  const enemy = main.enemies.find(({ id }) => id === value.enemyId)
+  const actions = gmCreatureActions(enemy)
+  const [strike] = value.queue
+  const action = actions.find(({ id }) => id === strike?.action)
+  const choices = action && !strike.outcome ? leagueSaveChoices(action) : []
+  const heroIds = value.heroes.filter(isGmHero).map(({ id }) => id)
+  const activeHero = (id: unknown) => heroIds.some((hero) => hero === id)
+  const { offeredHolds } = value
+  const { queue } = value
+  return !!enemy && heroIds.length === main.heroIds.length && new Set(heroIds).size === heroIds.length && heroIds.every((id) => main.heroIds.includes(id))
+    && value.queue.every((draft: unknown) => isGmResolutionDraft(draft) && actions.some(({ id }) => id === draft.action)
+      && draft.target?.type === 'hero' && activeHero(draft.target.id))
+    && new Set(value.queue.map(({ key }) => key)).size === value.queue.length
+    && (value.queue.length > 0 || value.reaction !== undefined)
+    && (leagueRustTouch(action) ? record(value.rustContact) && queue.length === 1 && strike.outcome === 'fail'
+      && typeof value.rustContact.item === 'string' && itemById.has(value.rustContact.item)
+      && typeof value.rustContact.key === 'string' && value.rustContact.key.length <= 160
+      && (value.rustContact.key === value.rustContact.item || value.rustContact.key.startsWith(`${value.rustContact.item}@`))
+      && integer(value.rustContact.copy, 1) : value.rustContact === undefined)
+    && optional(value.roll, checkRoll) && optional(value.reaction, activeHero) && optional(value.earnedReaction, activeHero) && optional(value.last, exchangeLog)
+    && (value.selectedSave === undefined ? !choices.length || value.roll === undefined
+      : choices.some((save) => save === value.selectedSave) && (value.guardWeapon === undefined || value.selectedSave === 'reflex'))
+    && optional(value.guardWeapon, (weapon) => typeof weapon === 'string' && weapon.length > 0 && weapon.length <= 160
+      && !!value.roll && strike?.defense === 'save' && strike.outcome === undefined)
+    && optional(value.incoming, (incoming) => (strike?.defense === 'guard' || value.ward !== undefined) && strikeDice(incoming))
+    && optional(value.ward, (ward) => !!strike?.outcome && !value.roll && value.reaction === undefined
+      && (ward === true || record(ward) && activeHero(ward.caster) && integer(ward.mana, 1, quickDiceCountLimit) && checkRoll(ward.check)))
+    && optional(value.checkMarks, (marks) => !!strike?.outcome && combatMarks(marks))
+    && optional(value.combo, comboState)
+    && optional(value.area, (area) => record(area) && record(area.geometry)
+      && isAreaDelivery(area.geometry.delivery) && integer(area.geometry.sizeFeet, 1,
+        Math.max(200, Math.ceil(Math.hypot(main.columns - 1, main.rows - 1) * feetPerSquare)))
+      && optional(area.geometry.lineWidthSteps, (width) => integer(width, 0, 30))
+      && (area.geometry.delivery === 'aura' ? area.geometry.aim === undefined : record(area.geometry.aim)
+        && integer(area.geometry.aim.x, 0, main.columns - 1) && integer(area.geometry.aim.y, 0, main.rows - 1))
+      && actions.some(({ id, range }) => id === area.action && range?.area === (area.geometry as Record<string, unknown>).delivery)
+      && optional(area.mixed, (mixed) => mixed === true)
+      && (area.mixed === true || queue.every((draft) => draft.action === area.action)) && optional(area.damage, roll) && optional(area.weakness, roll)
+      && optional(area.fatigueRoll, roll)
+      && optional(area.used, (used) => used === true))
+    && optional(offeredHolds, (offered) => Array.isArray(offered) && new Set(offered).size === offered.length && offered.every(activeHero))
+    && optional(value.held, (kind) => holdKind(kind) && activeHero(value.reaction)
+      && Array.isArray(offeredHolds) && offeredHolds.includes(value.reaction))
+    && optional(value.movedDuringHold, (moved) => moved === true && Array.isArray(offeredHolds) && offeredHolds.length > 0)
+}
+
+export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: (value: unknown) => PartyHero | undefined): LeagueBattle | undefined {
+  if (!record(value) || !isGmEncounter(value.encounter) || value.encounter.grid?.mode === 'hex'
+    || !seed(value.random) || !record(value.effects) || !Array.isArray(value.skippedMoves)
+    || !['surprise', 'heroes', 'enemies', 'victory', 'defeat', 'withdrawn'].some((phase) => phase === value.phase)) return
+  const { encounter, pending } = value
+  if (value.surprisedEnemies !== undefined && (value.surprisedEnemies !== true || encounter.time.round !== 1
+    || value.phase === 'enemies' || value.phase === 'withdrawn')) return
+  if (encounter.tokens.some(({ waterUntilRound, spellIce }) => {
+    const expires = waterUntilRound ?? spellIce?.untilRound
+    return expires !== undefined && (expires !== encounter.time.round || value.phase !== 'heroes' && value.phase !== 'enemies')
+  })) return
+  const wardDecision = record(pending) && pending.kind === 'ward-focus'
+  const freezeDamage = record(pending) && pending.kind === 'cast' && record(pending.cast) && record(pending.cast.maintenance)
+  const freezeDecision = record(pending) && (pending.kind === 'freeze-focus' || wardDecision || freezeDamage)
+  const ids = heroes.map(({ id }) => id)
+  const heroId = (id: unknown) => ids.some((hero) => hero === id)
+  const { fallAfterTurn } = value
+  if (!optional(value.wards, (wards) => (value.phase === 'heroes' || value.phase === 'enemies') && Array.isArray(wards)
+    && wards.length <= ids.length && new Set(wards.map((ward) => record(ward) && ward.caster)).size === wards.length
+    && wards.every((ward) => {
+      if (!record(ward) || !integer(ward.source, 0) || !Array.isArray(ward.targets) || !ward.targets.length
+        || new Set(ward.targets).size !== ward.targets.length || !ward.targets.every(heroId)) return false
+      const caster = heroes.find(({ id }) => id === ward.caster)
+      return !!caster && spellForCalculator(deriveCharacter(caster.choices), 'ward')?.casts[ward.source]?.difficulty != null
+    }))) return
+  if (!optional(fallAfterTurn, (falls) => record(falls) && Object.entries(falls).every(([key, turn]) =>
+    heroes.some(({ id, fallen }) => fallen && String(id) === key) && integer(turn, 0, encounter.time.round)))) return
+  const recentFalls = leagueRecentDeaths({ encounter, phase: 'heroes', fallAfterTurn: fallAfterTurn as LeagueBattle['fallAfterTurn'] }, heroes)
+  if (!optional(value.focus, (focus) => (value.phase === 'heroes' || value.phase === 'enemies') && record(focus)
+    && Object.entries(focus).every(([key, spells]) => {
+      const caster = heroes.find(({ id, fallen }) => !fallen && String(id) === key)
+      if (!caster || !Array.isArray(spells) || !spells.length) return false
+      const sheet = deriveCharacter(caster.choices)
+      return spells.length <= spellConcentrationLimit(sheet)
+        && new Set(spells.map((entry) => record(entry) && entry.spell)).size === spells.length
+        && spells.every((entry) => record(entry) && typeof entry.spell === 'string' && supportsLeagueFocus(entry.spell)
+          && sheet.spells.some(({ entry: known }) => known.id === entry.spell) && Array.isArray(entry.targets)
+          && (entry.targets.length > 0 || entry.spell === 'freeze') && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
+          && (entry.spell === 'life' ? optional(entry.healing, revivalRoll) && entry.targets.every((target) => recentFalls.includes(target)
+            && heroes.some((hero) => hero.id === target && (hero.choices.tracking?.fatigue ?? 0) < 5)) : entry.healing === undefined)
+          && (entry.spell === 'freeze' || entry.spell === 'ward' ? integer(entry.source, 0) && spellForCalculator(sheet, entry.spell)?.casts[entry.source]?.difficulty != null
+            && integer(entry.paidThrough, Math.max(1, encounter.time.round - Number(entry.spell === 'freeze' ? freezeDecision : wardDecision)), encounter.time.round)
+            && entry.targets.every((target) => heroes.some(({ id, fallen }) => id === target && !fallen))
+            : entry.source === undefined && entry.paidThrough === undefined)
+          && (entry.spell === 'freeze' ? Array.isArray(entry.ice) && Array.isArray(entry.enemies)
+            && new Set(entry.ice).size === entry.ice.length && new Set(entry.enemies).size === entry.enemies.length
+            && (entry.ice.length ? entry.targets.length === 0 && entry.enemies.length === 0 : entry.targets.length > 0 || entry.enemies.length > 0)
+            && entry.ice.every((id) => encounter.tokens.some((token) => token.id === id && token.spellIce?.concentrated))
+            && entry.enemies.every((id) => encounter.enemies.some((enemy) => enemy.id === id && enemy.hp > 0))
+            && (entry.paidThrough === encounter.time.round || entry.enemies.length > 0 || entry.targets.some((target) => target !== caster.id))
+            && optional(entry.damage, (flag) => flag === true && Array.isArray(entry.ice) && entry.ice.length === 0)
+            : entry.ice === undefined && entry.enemies === undefined && entry.damage === undefined))
+    }))) return
+  const focus = value.focus as LeagueFocus | undefined
+  const focusedIce = Object.values(focus ?? {}).flatMap((spells) => spells.flatMap((entry) => entry.spell === 'freeze' ? entry.ice : []))
+  if (new Set(focusedIce).size !== focusedIce.length
+    || encounter.tokens.some(({ id, spellIce }) => spellIce?.concentrated && !focusedIce.includes(id))) return
+  const statusDamage = (log: unknown) => record(log) && log.round === encounter.time.round && Array.isArray(log.hits)
+    && log.hits.length > 0 && log.hits.length <= ids.length && new Set(log.hits.map((hit) => record(hit) && hit.hero)).size === log.hits.length
+    && log.hits.every((hit) => record(hit) && heroId(hit.hero) && integer(hit.damage, 1))
+  const enemyId = (id: unknown) => encounter.enemies.some((enemy) => enemy.id === id)
+  const reinforcements = (log: unknown) => record(log) && integer(log.round, Math.max(1, encounter.time.round - 1), encounter.time.round)
+    && Array.isArray(log.rolls) && log.rolls.length > 0
+    && new Set(log.rolls.map((roll) => record(roll) && roll.summoner)).size === log.rolls.length
+    && log.rolls.every((roll) => {
+      if (!record(roll) || !integer(roll.gate, 1, 4)) return false
+      const summoner = encounter.enemies.find(({ id }) => id === roll.summoner)
+      if (!summoner?.reinforcementTable) return false
+      if (roll.gate === 1) return roll.faces === undefined && roll.spawned === undefined
+      const { faces, spawned } = roll
+      if (!Array.isArray(faces) || faces.length < 1 || faces.length > 2 || !faces.every((face) => integer(face, 1, 6))) return false
+      return spawned === undefined || spawned !== summoner.id && encounter.enemies.some(({ id, profileId }) =>
+        id === spawned && profileId === summoner.reinforcementTable![Math.max(...faces) - 1])
+    })
+  const enemyBurn = (log: unknown) => record(log) && integer(log.round, Math.max(1, encounter.time.round - 1), encounter.time.round)
+    && Array.isArray(log.hits) && log.hits.length <= encounter.enemies.length && new Set(log.hits.map((hit) => record(hit) && hit.enemy)).size === log.hits.length
+    && log.hits.every((hit) => record(hit) && enemyId(hit.enemy) && integer(hit.damage, 1))
+    && optional(log.doused, (ids) => Array.isArray(ids) && ids.length > 0 && new Set(ids).size === ids.length && ids.every(enemyId))
+  const { holds } = value
+  const { missedFirstTurn } = value
+  const skipped = value.skippedMoves
+  if (missedFirstTurn !== undefined && (!Array.isArray(missedFirstTurn) || new Set(missedFirstTurn).size !== missedFirstTurn.length
+    || !missedFirstTurn.every((id) => heroId(id) && (encounter.time.round > 1 || encounter.acted?.heroIds.includes(id) && skipped.includes(id))))) return
+  if (holds !== undefined && (!Array.isArray(holds) || holds.length > ids.length || new Set(holds.map((hold) => record(hold) && hold.hero)).size !== holds.length
+    || !holds.every((hold) => record(hold) && heroId(hold.hero) && holdKind(hold.kind)
+      && integer(hold.round, 1, encounter.time.round) && integer(hold.expires, Math.max(hold.round, encounter.time.round), hold.round + 1)))) return
+  const enemyGroups = new Set(encounter.enemies.map(({ group }) => group ?? ''))
+  const neutralEnemies = new Set(encounter.tokens.filter((token) => gmTokenSide(token) === 'neutral').map(({ enemyId }) => enemyId))
+  const { withdrawal } = value
+  if (withdrawal !== undefined && (!record(withdrawal) || !integer(withdrawal.round, 1, encounter.time.round) || !bool(withdrawal.pursued)
+    || !encounter.tokens.some((token) => token.id === withdrawal.exit && token.publication?.visible !== false && gmMapSemantic(token) === 'start')
+    || value.phase === 'heroes' && withdrawal.round === encounter.time.round)) return
+  if (value.phase === 'withdrawn' && (!record(withdrawal) || withdrawal.pursued || withdrawal.round !== encounter.time.round)) return
+  if (!ids.length || encounter.heroIds.length !== ids.length || !encounter.heroIds.every((id) =>
+    heroId(id) && linkedToken(encounter, { type: 'hero', id })) || !value.skippedMoves.every(heroId)
+    || new Set(value.skippedMoves).size !== value.skippedMoves.length
+    || !Object.entries(value.effects).every(([id, effects]) => heroId(Number(id)) && isGmTimedEffects(effects))
+    || !optional(value.damagedGroups, (groups) => Array.isArray(groups) && new Set(groups).size === groups.length
+      && groups.every((group) => typeof group === 'string' && enemyGroups.has(group)))
+    || !optional(value.surrendered, (enemies) => Array.isArray(enemies) && new Set(enemies).size === enemies.length
+      && enemies.every((id) => integer(id, 1) && neutralEnemies.has(id) && encounter.enemies.some((enemy) => enemy.id === id)))
+    || !optional(value.checkMarks, combatMarks)
+    || !optional(value.lastBurn, statusDamage) || !optional(value.lastEnemyBurn, enemyBurn) || !optional(value.lastSickness, statusDamage)
+    || !optional(value.lastEscape, (escape) => record(escape) && heroId(escape.hero) && bool(escape.passed))
+    || !optional(value.lastReinforcements, reinforcements)
+    || !optional(value.lastRecovery, (recovery) => isLeagueRecovery(recovery) && heroId(recovery.hero))
+    || !optional(value.lastRegeneration, (entries) => Array.isArray(entries) && entries.length > 0 && entries.length <= ids.length
+      && entries.every((entry) => isLeagueRecovery(entry) && heroId(entry.hero) && entry.item.startsWith('potion-regeneration-')))
+    || !optional(value.lastRevival, (entries) => Array.isArray(entries) && entries.length > 0 && entries.length <= ids.length
+      && new Set(entries.map((entry) => record(entry) && entry.target)).size === entries.length
+      && entries.every((entry) => record(entry) && heroId(entry.target) && integer(entry.hp, 1)))
+    || !optional(value.lastAttack, attackLog) || !optional(value.lastDefense, exchangeLog) || !optional(value.lastCast, castLog)
+    || !optional(value.doorDamageAttempts, (attempts) => integer(attempts, 1))
+    || !optional(value.lastDoor, (door) => record(door) && encounter.tokens.some(({ id, door: status }) => id === door.door && status)
+      && (door.result === 'opened' ? door.noise === false && door.brokenPick === false
+        : door.noise === true && (door.result === 'failed' ? bool(door.brokenPick)
+          : (door.result === 'damaged' || door.result === 'broken') && door.brokenPick === false)))) return
+  if (value.phase === 'surprise') {
+    if (encounter.time.round !== 1 || !record(pending) || pending.kind !== 'surprise' || !Array.isArray(pending.heroes)
+      || !pending.heroes.length || new Set(pending.heroes).size !== pending.heroes.length || !pending.heroes.every((id) =>
+        heroId(id) && !encounter.acted?.heroIds.includes(id)) || !optional(pending.check, checkRoll)) return
+  } else if (pending !== undefined) {
+    if (!record(pending) || value.phase !== 'heroes' && value.phase !== 'enemies') return
+    if (pending.kind === 'escape') {
+      if (value.phase !== 'heroes' || !heroId(pending.hero) || pending.save !== 'fortitude' && pending.save !== 'reflex'
+        || !checkRoll(pending.check) || !leagueEscapeProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero), pending.save)) return
+    } else if (pending.kind === 'door-check') {
+      if (value.phase !== 'heroes' || !heroId(pending.hero) || !integer(pending.door, 1) || !optional(pending.check, checkRoll)) return
+      const profile = leagueDoorProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero), pending.door)
+      if (profile?.door.door !== 'locked' || !profile.pick || profile.difficulty == null || !profile.handFree || !profile.actionReady) return
+    } else if (pending.kind === 'ward-focus') {
+      if (value.phase !== 'heroes' || encounter.acted?.heroIds.length || !leagueWardUpkeep(focus, encounter.time.round)) return
+    } else if (pending.kind === 'freeze-focus') {
+      const upkeep = leagueFreezeUpkeep(focus, encounter.time.round)
+      if (value.phase !== 'heroes' || encounter.acted?.heroIds.length || leagueWardUpkeep(focus, encounter.time.round)
+        || !upkeep || !optional(pending.check, checkRoll)
+        || !optional(pending.damageSteps, (steps) => !!upkeep.damage && !!pending.check && integer(steps, 1, 18))) return
+    } else if (pending.kind === 'context') {
+      const enemy = encounter.enemies.find(({ id }) => id === pending.enemy)
+      if (value.phase !== 'enemies' || !enemy || !gmCreatureActions(enemy).some(({ id }) => id === pending.action)) return
+    } else if (pending.kind === 'defense') {
+      if (value.phase !== 'enemies' || !exchange(pending.exchange, encounter)) return
+    } else if (pending.kind === 'weapon' || pending.kind === 'cast') {
+      const { resume } = pending
+      const attack = pending.kind === 'weapon' ? pending.attack : pending.cast
+      if (!record(attack) || !sameParticipants(attack.encounter, encounter) || !seed(attack.random) || !record(attack.request)
+        || !record(attack.hero) || !heroId(attack.hero.id) || !readHero(attack.hero) || attack.receipt !== undefined
+        || attack.scheduledLife !== undefined || attack.ward !== undefined) return
+      const attacker = attack.hero.id
+      const { request } = attack
+      const upkeep = freezeDamage ? leagueFreezeUpkeep(focus, encounter.time.round) : undefined
+      const maintained = attack.maintenance
+      if (maintained !== undefined) {
+        if (!record(maintained) || !upkeep?.damage || upkeep.caster !== attacker || value.phase !== 'heroes'
+          || encounter.acted?.heroIds.length || pending.kind !== 'cast' || request.spell !== 'freeze'
+          || request.source !== upkeep.source || request.delivery !== 'remote' || request.mode !== 'damage' || request.tap !== 0
+          || request.focus !== undefined || request.water !== undefined || resume !== undefined || attack.reaction !== undefined
+          || !Array.isArray(request.targets) || request.targets.length !== 0
+          || !Array.isArray(maintained.targets) || JSON.stringify(maintained.targets) !== JSON.stringify(upkeep.targets)
+          || !Array.isArray(maintained.enemies) || JSON.stringify(maintained.enemies) !== JSON.stringify(upkeep.enemies)
+          || !attack.check || attack.outcome !== 'pass' && attack.outcome !== 'critical') return
+      }
+      const iceTargets = Array.isArray(request.iceTargets) ? request.iceTargets : []
+      const restoration = pending.kind === 'cast' && typeof request.spell === 'string' && isLeagueSupportSpell(request.spell, request.mode)
+      const enflesh = pending.kind === 'cast' && isLeagueEnfleshEffect(request.spell, request.mode)
+      const pushing = pending.kind === 'cast' && typeof request.spell === 'string' && isLeaguePushSpell(request.spell)
+      const water = pending.kind === 'cast' && isLeagueWaterOperation(request.spell, request.water)
+      const combinedFreeze = water && combinesLeagueFreezeDamage(request.spell, request.water, request.mode)
+      const warded = pending.kind === 'cast' && !restoration && (!water || combinedFreeze) && (isAreaDelivery(request.delivery) || !!maintained)
+        ? ids.filter((id) => leagueWarded(activeLeagueWards(value.wards as LeagueWard[] | undefined, focus, encounter.time.round), id, encounter)) : []
+      if (warded.length ? !Array.isArray(attack.wardedAllies) || attack.wardedAllies.length !== warded.length
+        || !warded.every((id) => (attack.wardedAllies as unknown[]).includes(id)) : attack.wardedAllies !== undefined) return
+      if (pending.kind === 'cast' && request.spell === 'life') {
+        const recent = leagueRecentDeaths({ encounter, phase: String(value.phase), fallAfterTurn: fallAfterTurn as LeagueBattle['fallAfterTurn'] }, heroes)
+        if (!Array.isArray(attack.deaths) || !recent.length || attack.deaths.length !== recent.length
+          || !recent.every((id) => (attack.deaths as unknown[]).includes(id))) return
+      } else if (attack.deaths !== undefined) return
+      const attackIce = pending.kind === 'weapon' && request.ice === true
+      const attackDoor = pending.kind === 'weapon' && request.door === true
+      if (pending.kind === 'weapon') {
+        if (typeof request.weapon !== 'string' || !skillIds.some((skill) => skill === request.skill)
+          || !['blunt', 'pierce', 'slash'].some((source) => source === request.source)
+          || !optional(request.ice, (ice) => ice === true && request.door === undefined)
+          || !optional(request.door, (door) => door === true)
+          || (attackIce || attackDoor ? !encounter.tokens.some(({ id, spellIce, doorDurability, publication }) =>
+            id === request.target && (attackIce ? spellIce : doorDurability) && publication?.visible !== false)
+            : !encounter.enemies.some(({ id }) => id === request.target))
+          || !optional(request.ammunition, (item) => typeof item === 'string')) return
+      } else if (typeof request.spell !== 'string' || request.delivery !== 'touch' && request.delivery !== 'remote' && !isAreaDelivery(request.delivery)
+        || !Array.isArray(request.targets) || (water && !combinedFreeze ? request.targets.length > 0
+          : !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
+        || request.targets.length + iceTargets.length > (request.delivery === 'touch' ? 1 : combinedFreeze && request.delivery === 'remote' ? 19 : 20)
+        || !optional(request.iceTargets, (targets) => Array.isArray(targets) && targets.length > 0
+          && leagueCastDamagesIce(request.spell, request.mode) && !water
+          && (!isAreaDelivery(request.delivery) || request.delivery === 'aura')
+          && new Set(targets).size === targets.length
+          && targets.every((id) => encounter.tokens.some((token) => token.id === id && token.spellIce && token.publication?.visible !== false)))
+        || new Set(request.targets).size !== request.targets.length
+        || !request.targets.every((target: unknown) => restoration || pushing && request.pushAllies === true
+          ? heroId(target) : encounter.enemies.some(({ id }) => id === target))
+        || !optional(request.aim, (cell) => record(cell) && integer(cell.x, 0, encounter.columns - 1) && integer(cell.y, 0, encounter.rows - 1))
+        || ![request.areaSteps, request.lineWidthSteps, request.lineHeightSteps].every((steps) => optional(steps, (n) => integer(n, 0, 18)))
+        || (restoration || pushing || water || maintained || isAreaDelivery(request.delivery)) && !Array.isArray(attack.allies)
+        || !optional(attack.allies, (allies) => Array.isArray(allies) && allies.length === ids.length
+          && new Set(allies.map((ally) => record(ally) && ally.id)).size === allies.length
+          && allies.every((ally) => record(ally) && heroId(ally.id) && !!readHero(ally)))
+        || !integer(request.source, 0) || !integer(request.damageSteps, 0, 18) || !integer(request.tap, 0)
+        || !optional(request.mode, (mode) => typeof request.spell === 'string' && supportsLeagueSpellMode(request.spell, mode)
+          && (mode !== 'effect' || request.damageSteps === 0))
+        || !optional(request.water, () => water && (request.mode === undefined || request.mode === 'effect'
+          || combinedFreeze && request.delivery !== 'touch'))
+        || !optional(request.temporaryWater, (temporary) => water && request.water === 'fill' && temporary === true)
+        || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
+        || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
+        || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
+        || !optional(request.pushAllies, (selected) => pushing && !water && selected === true && (!isAreaDelivery(request.delivery) || request.delivery === 'aura'))
+        || !optional(request.focus, (selected) => selected === true && typeof request.spell === 'string'
+          && !!planLeagueFocus(focus, heroes.find(({ id }) => id === attacker)!, request.spell)?.next)
+        || !optional(request.healingSteps, (steps) => integer(steps, 0, 18))) return
+      if (enflesh) {
+        const petrified = leaguePetrifiedHeroes(value.effects as LeagueBattle['effects'], heroes)
+        if (!petrified.length || !Array.isArray(attack.petrified) || attack.petrified.length !== petrified.length
+          || !petrified.every((id) => (attack.petrified as unknown[]).includes(id)) || attack.damage !== undefined || attack.benefit !== undefined
+          || !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined,
+            heroes, undefined, [], petrified)?.available) return
+      } else if (attack.petrified !== undefined) return
+      const fireWithoutCheck = pending.kind === 'cast' && !attack.check && attack.outcome && leagueCastDamagesIce(request.spell, request.mode)
+      if (fireWithoutCheck) {
+        const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
+          attack.reaction === true ? true : undefined, attack.allies as PartyHero[] | undefined)
+        if (profile?.kind !== 'damage' || !profile.targets.every(({ kind }) => kind === 'ice') || !attack.damage || attack.benefit !== undefined) return
+      }
+      if (!optional(attack.check, checkRoll) || !optional(attack.damage, roll) || !optional(attack.pool, dicePool)
+        || !optional(attack.outcome, outcome) || !optional(attack.benefit, (choice) => choice === 'luck' || choice === 'damage'
+          || choice === 'effect' && pending.kind === 'cast' && (request.mode === 'both' || request.mode === 'effect'))
+        || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
+          : attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || fireWithoutCheck) || attack.outcome !== 'pass'))
+        || (attackIce || attackDoor) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return
+      if (pending.kind === 'cast' && attack.check && leagueHeroInAntimagic(encounter, Number(attacker))
+        && (attack.benefit !== undefined || attack.damage !== undefined || attack.outcome && attack.outcome !== 'fail')) return
+      if (!optional(pending.warding, (warding) => pending.kind === 'cast' && !!attack.damage && !!attack.outcome
+        && record(warding) && warded.includes(warding.target as number) && Array.isArray(warding.resolved)
+        && warding.resolved.length < warded.length && new Set(warding.resolved.map((item) => record(item) && item.target)).size === warding.resolved.length
+        && warding.resolved.every((item) => record(item) && warded.includes(item.target as number) && item.target !== warding.target
+          && optional(item.reduction, wardReduction))
+        && (warding.ward === true || record(warding.ward) && heroId(warding.ward.caster)
+          && integer(warding.ward.mana, 1, quickDiceCountLimit) && checkRoll(warding.ward.check)))) return
+      if (value.phase === 'heroes') {
+        const carried = holds?.some((hold) => hold.hero === attacker && hold.kind === 'action'
+          && hold.round < encounter.time.round && hold.expires === encounter.time.round)
+        if (resume !== undefined || attack.reaction !== undefined && (attack.reaction !== true || !carried)) return
+      } else if (attack.reaction !== true || !exchange(resume, encounter) || !record(resume)
+        || resume.reaction !== attack.hero.id || resume.held === 'move') return
+    } else return
+  } else if (value.phase === 'enemies') return
+  return { ...value, heroes } as LeagueBattle
+}

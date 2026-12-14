@@ -65,6 +65,12 @@
 .brand { gap: .55rem; }
 .brand-mark { width: 1.9rem; height: 1.9rem; color: var(--accent); }
 .brand strong { font: 600 1.9rem/.9 var(--serif); }
+.masthead .masthead-brand-trigger { justify-self: start; padding: 0; border: 0; color: inherit; background: transparent; }
+.masthead .masthead-brand-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .league-discovered-link { animation: league-discovery .22s ease-out; }
+  @keyframes league-discovery { from { opacity: 0; transform: translateX(-.2rem); } }
+}
 .main-nav a {
   display: inline-flex;
   align-items: center;

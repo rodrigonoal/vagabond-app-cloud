@@ -1,0 +1,981 @@
+import { gmActionDistance } from '@vagabond/domain/gm-action-range'
+import type { GmSave } from '@vagabond/domain/gm-action-range'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { spellForCalculator } from '@vagabond/domain/spell-calculator'
+import { rangeLimits } from '@vagabond/domain/gear'
+import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
+import type { GmPoint } from '@vagabond/domain/gm-grid'
+import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
+import { gmImmobile, gmMovementCells, newGmMovement } from '@vagabond/domain/gm-movement'
+import { gmTokenSide } from '@vagabond/domain/gm-size'
+import { gmFinishEffect, gmMoraleStatus, gmRecordMorale, gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
+import { gmLimits, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmEnemy, GmHero, GmMovementMode, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
+import { edgedTotal } from '@vagabond/domain/quick-roll'
+import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
+import { currentResources, modifierTotal, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
+import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { leagueLeylineFavor, restoreLeagueLeylineMana } from './combat-leyline'
+import { rollLeagueReinforcement } from './enemy-reinforcements'
+import type { ReinforcementRoll } from './enemy-reinforcements'
+import { drinkLeagueAntitoxin } from './antitoxin'
+import { drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
+import type { RecoveryReceipt } from './recovery-potions'
+import { douseLeagueBurns, expireLeagueCombatConditions, finishLeagueSicknessRound, igniteLeagueSpell, leagueBurns, recordLeagueFreeze, recordLeagueRoundCondition, startLeagueBurnTurn } from './combat-conditions'
+import { isLeaguePetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCombatHero, leaguePetrifiedHeroes, projectLeagueMagicConditions,
+  recordLeagueCombatHero, restoreLeagueMagicConditions, standLeagueHero } from './combat-hero'
+import { advanceLeagueEscape, syncLeagueRestraints } from './combat-restraints'
+import type { EscapeCommand, EscapeSave } from './combat-restraints'
+import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
+import type { CorrosionRoll } from './combat-corrosion'
+import { leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch } from './enemy-procedures'
+import { aimLeagueAntimagic, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import { acceptLeagueEnemySave, applyLeagueEnemyStrike, beginLeagueEnemyExchange, declineLeagueEnemyReaction, rollLeagueEnemySave, selectLeagueEnemySave } from './enemy-defense'
+import type { EnemyExchange } from './enemy-defense'
+import type { CombatAccomplishment } from './expedition-xp'
+import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, planLeaguePursuitMove } from './enemy-turn'
+import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, rerollLeagueWeaponDamage, rollLeagueWeaponCheck } from './hero-attack'
+import type { AttackRequest, LeagueWeaponAttack } from './hero-attack'
+import { acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
+import type { CastRequest, LeagueSpellCast, SpellReceipt } from './hero-spell'
+import { isLeagueEnfleshEffect, leagueRestoration } from './spell-restoration'
+import { activeLeagueWards, leagueFocusImmunities, leagueFreezeUpkeep, leagueWardUpkeep, planLeagueFocus, resolveLeagueLifeFocus, retainLeagueFocus,
+  startLeagueFocus, syncLeagueFreeze, updateLeaguePaidFocus } from './spell-focus'
+import type { LeagueFocus } from './spell-focus'
+import type { Revival } from './revival'
+import { confirmLeagueWardCheck, leagueWarded, leagueWardOptions, rollLeagueWardCheck } from './spell-ward'
+import type { LeagueWard } from './spell-ward'
+import { leagueCastWardKey, leagueCastWardOptions, nextLeagueCastWard } from './cast-ward'
+import type { CastWard } from './cast-ward'
+import { expireLeagueWater } from './spell-water'
+import { leagueRecentDeaths, recordLeagueFalls } from './life-window'
+import { leagueDice } from './league-dice'
+import type { PartyHero } from './party-save'
+import { advanceLeagueDoor } from './doors'
+import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
+
+type Pending =
+  | { kind: 'surprise'; heroes: number[]; check?: QuickDiceResult }
+  | { kind: 'escape'; hero: number; save: EscapeSave; check: QuickDiceResult }
+  | { kind: 'weapon'; attack: LeagueWeaponAttack; resume?: EnemyExchange }
+  | { kind: 'cast'; cast: LeagueSpellCast; resume?: EnemyExchange; warding?: CastWard }
+  | { kind: 'defense'; exchange: EnemyExchange }
+  | { kind: 'context'; enemy: number; action: string }
+  | { kind: 'ward-focus' }
+  | { kind: 'freeze-focus'; check?: QuickDiceResult; damageSteps?: number }
+  | DoorCheck
+
+type Hold = { hero: number; kind: 'action' | 'move'; round: number; expires: number }
+type StatusDamageLog = { round: number; hits: { hero: number; damage: number }[] }
+type EnemyBurnLog = { round: number; hits: { enemy: number; damage: number }[]; doused?: number[] }
+
+export type LeagueBattle = {
+  encounter: GmEncounter; heroes: PartyHero[]; random: number
+  phase: 'surprise' | 'heroes' | 'enemies' | 'victory' | 'defeat' | 'withdrawn'
+  effects: Record<number, GmTimedEffect[]>; skippedMoves: number[]; damagedGroups?: string[]; surrendered?: number[]; pending?: Pending
+  checkMarks?: CombatAccomplishment[]
+  withdrawal?: { exit: number; round: number; pursued: boolean }
+  holds?: Hold[]
+  missedFirstTurn?: number[]
+  surprisedEnemies?: true
+  fallAfterTurn?: Record<number, number>
+  focus?: LeagueFocus
+  wards?: LeagueWard[]
+  lastBurn?: StatusDamageLog
+  lastEnemyBurn?: EnemyBurnLog
+  lastReinforcements?: { round: number; rolls: ReinforcementRoll[] }
+  lastSickness?: StatusDamageLog
+  lastEscape?: { hero: number; passed: boolean }
+  lastRecovery?: RecoveryReceipt
+  lastRegeneration?: RecoveryReceipt[]
+  lastRevival?: Revival[]
+  lastAttack?: LeagueWeaponAttack['receipt']; lastDefense?: EnemyExchange['last']; lastCast?: SpellReceipt
+  lastDoor?: DoorReceipt
+  doorDamageAttempts?: number
+}
+
+export type LeagueBattleCommand = EscapeCommand
+  | { kind: 'surprise-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
+  | { kind: 'surprise-accept'; hero: number; takeLuck?: true }
+  | { kind: 'move'; hero: number; point: GmPoint; mode: GmMovementMode }
+  | { kind: 'rush'; hero: number }
+  | { kind: 'stand'; hero: number }
+  | { kind: 'skip-move'; hero: number }
+  | { kind: 'douse'; hero: number }
+  | { kind: 'antitoxin'; hero: number }
+  | { kind: 'recovery'; hero: number; key: string }
+  | { kind: 'end-turn' }
+  | { kind: 'withdraw' }
+  | { kind: 'hold'; hero: number; choice: Hold['kind'] }
+  | { kind: 'use-held-move'; hero: number }
+  | { kind: 'weapon'; hero: number; request: AttackRequest }
+  | { kind: 'weapon-roll'; choice: Parameters<typeof rollLeagueWeaponCheck>[1] }
+  | { kind: 'weapon-cancel' }
+  | { kind: 'weapon-accept'; benefit?: Parameters<typeof acceptLeagueWeaponCheck>[1] }
+  | { kind: 'weapon-reroll-damage'; group: number; die: number; face: number }
+  | { kind: 'weapon-apply' }
+  | { kind: 'cast'; hero: number; request: CastRequest }
+  | { kind: 'cast-roll'; choice: Parameters<typeof rollLeagueSpellCheck>[1] }
+  | { kind: 'cast-cancel' }
+  | { kind: 'cast-accept'; benefit?: Parameters<typeof acceptLeagueSpellCheck>[1] }
+  | { kind: 'cast-reroll-damage'; group: number; die: number; face: number }
+  | { kind: 'cast-apply' }
+  | { kind: 'drop-focus'; hero: number; spell: string }
+  | { kind: 'ward-upkeep'; caster: number; maintain: boolean }
+  | { kind: 'freeze-upkeep-roll'; caster: number; choice: Parameters<typeof rollCombatCheck>[4]; damageSteps?: number }
+  | { kind: 'freeze-upkeep-accept'; caster: number; takeLuck?: true; damageCrit?: true }
+  | { kind: 'freeze-upkeep-decline'; caster: number }
+  | { kind: 'save-select'; key: string; save: GmSave }
+  | { kind: 'save-roll'; key: string; choice: Parameters<typeof rollLeagueEnemySave>[2]; weapon?: string }
+  | { kind: 'save-accept'; key: string; benefit?: Parameters<typeof acceptLeagueEnemySave>[2] }
+  | { kind: 'save-apply'; key: string }
+  | { kind: 'ward-roll'; key: string; caster: number; mana: number; choice: Parameters<typeof rollLeagueWardCheck>[4] }
+  | { kind: 'ward-confirm'; key: string; takeLuck?: true }
+  | { kind: 'ward-decline'; key: string }
+  | { kind: 'decline-reaction'; hero: number }
+  | DoorCommand
+
+export const leagueBattleWards = (state: LeagueBattle) => activeLeagueWards(state.wards, state.focus, state.encounter.time.round)
+
+export const leagueBattlePartyHero = (state: LeagueBattle, hero: PartyHero) => leagueHeroInAntimagic(state.encounter, hero.id)
+  ? projectLeagueMagicConditions(hero, state.effects[hero.id]) : hero
+
+export function leagueBattleHeroes(state: LeagueBattle) {
+  const wards = leagueBattleWards(state)
+  return state.heroes.map((hero) => {
+    const antimagic = leagueHeroInAntimagic(state.encounter, hero.id)
+    return leagueCombatHero(hero, state.effects[hero.id], leagueFocusImmunities(state.focus, hero.id), !antimagic && leagueWarded(wards, hero.id), antimagic)
+  })
+}
+const hostile = (board: GmEncounter, enemy: GmEnemy) => {
+  const token = linkedToken(board, { type: 'creature', id: enemy.id })
+  return !!token && gmTokenSide(token) === 'opposition'
+}
+
+function finishIfDecided(state: LeagueBattle): LeagueBattle {
+  state = syncLeagueRestraints(syncLeagueFreeze(state))
+  const standing = leagueBattleHeroes(state).some((hero) => (hero.hp ?? 0) > 0)
+  const fighting = state.encounter.enemies.some((enemy) => enemy.hp > 0 && hostile(state.encounter, enemy))
+  if (standing && fighting) return state
+  return expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueFreeze({ ...state, encounter: expireLeagueWater(state.encounter, true),
+    phase: standing ? 'victory' : 'defeat', pending: undefined, focus: undefined, wards: undefined })))
+}
+
+function resolveMorale(state: LeagueBattle, endOfRound = false): LeagueBattle {
+  let { encounter } = state
+  const opposition = encounter.enemies.filter((enemy) => enemy.kind !== 'npc' && hostile(encounter, enemy))
+  const groups = new Map(opposition.sort((a, b) => a.id - b.id).map((enemy) => [enemy.group ?? '', enemy]))
+  const surrendered = new Set(state.surrendered)
+  const dice = leagueDice(state.random)
+  for (const [group, enemy] of groups) {
+    const view = { ...encounter, enemies: opposition }
+    const damageFree = endOfRound && state.damagedGroups !== undefined && !state.damagedGroups.includes(group)
+    const status = gmMoraleStatus(view, enemy, damageFree)
+    if (status.target === undefined || !status.triggers.length || (status.prior?.passes ?? 0) >= 3) continue
+    const roll = status.guaranteed ? undefined : dice.roll([{ sides: 6, count: 2 }]).groups[0].dice.flat().reduce((sum, face) => sum + face, 0)
+    const { moraleRecords } = gmRecordMorale(view, enemy, damageFree, roll)
+    if (roll === undefined || roll <= status.target) {
+      encounter = { ...encounter, moraleRecords }
+      continue
+    }
+    for (const member of opposition) {
+      if ((member.group ?? '') === group && member.hp > 0 && member.morale !== null && !member.conditions.includes('berserk')) surrendered.add(member.id)
+    }
+    encounter = { ...encounter, moraleRecords }
+  }
+  if (surrendered.size !== (state.surrendered?.length ?? 0)) {
+    encounter = { ...encounter, tokens: encounter.tokens.map((token) =>
+      token.enemyId !== undefined && surrendered.has(token.enemyId) ? { ...token, side: 'neutral' } : token) }
+  }
+  return finishIfDecided({ ...state, encounter, random: dice.state, ...(surrendered.size > 0 && { surrendered: [...surrendered] }) })
+}
+
+export function beginLeagueBattle(encounter: GmEncounter, heroes: PartyHero[], random: number, surprised: readonly number[] = [],
+  surpriseEnemies = false): LeagueBattle | undefined {
+  if (encounter.grid?.mode === 'hex' || !heroes.length || !encounter.enemies.some((enemy) => hostile(encounter, enemy))
+    || heroes.some(({ id }) => !encounter.heroIds.includes(id) || !linkedToken(encounter, { type: 'hero', id }))
+    || surprised.some((id) => !heroes.some((hero) => hero.id === id))) return
+  const effects = Object.fromEntries(heroes.flatMap((hero) => hero.sickness && leagueCombatHero(hero).conditions.includes('sickened')
+    ? [[hero.id, hero.sickness]] : []))
+  encounter = aimLeagueAntimagic(encounter, heroes.map((hero) => leagueCombatHero(hero)))
+  const opened = finishIfDecided({ encounter: { ...encounter, moraleRecords: undefined, acted: { heroIds: [], enemyIds: [] }, time: { ...encounter.time, round: 1 },
+    tokens: encounter.tokens.map((token) => ({ ...token, movement: undefined })) },
+    heroes: heroes.map((hero) => hero.sickness ? { ...hero, sickness: undefined } : hero),
+    random: (random >>> 0) || 1, phase: 'heroes', effects, skippedMoves: [], damagedGroups: [],
+    ...(surpriseEnemies && { surprisedEnemies: true as const }) })
+  if (opened.phase !== 'heroes') return opened
+  const ready = { ...opened, heroes: opened.heroes.map((hero) => restoreLeagueLeylineMana(opened.encounter, hero)) }
+  const checks = heroes.filter((hero) => surprised.includes(hero.id) && surpriseProfile(hero)).map(({ id }) => id)
+  return checks.length ? { ...ready, phase: 'surprise', pending: { kind: 'surprise', heroes: checks } } : ready
+}
+
+export function surpriseProfile(hero: PartyHero) {
+  const { choices } = hero
+  const sheet = deriveCharacter(choices)
+  const { hp, luck } = currentResources(sheet, choices.tracking)
+  const detect = sheet.skillList.find(({ id }) => id === 'detect')
+  const { active } = sheetConditionEffects(sheet, choices.tracking)
+  if (hero.fallen || !hp || detect?.difficulty == null) return
+  return { difficulty: detect.difficulty, luck: luck ?? 0,
+    edgeBalance: Number(sheet.countPerk('situational-awareness') > 0) - Number(active.has('confused')) }
+}
+
+function resolveSurprise(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'surprise-roll' | 'surprise-accept' }>): LeagueBattle | undefined {
+  const pending = state.pending
+  if (state.phase !== 'surprise' || pending?.kind !== 'surprise' || pending.heroes[0] !== command.hero) return
+  const hero = state.heroes.find(({ id }) => id === command.hero)
+  const profile = hero && surpriseProfile(hero)
+  if (!hero || !profile) return
+  if (command.kind === 'surprise-roll') {
+    const rolled = rollCombatCheck(hero, state.random, pending.check, profile.edgeBalance, command.choice)
+    return rolled && { ...state, random: rolled.random, heroes: state.heroes.map((entry) => entry.id === hero.id ? rolled.hero : entry),
+      pending: { ...pending, check: rolled.check } }
+  }
+  const group = pending.check?.groups[0]
+  if (!group || command.takeLuck && group.dice[0][0] !== 20) return
+  const updatedHero = command.takeLuck ? changeCombatLuck(hero, 1) : hero
+  if (!updatedHero) return
+  const passed = edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
+  const mark = checkAccomplishment(pending.check, passed)
+  const updated = { ...state, heroes: state.heroes.map((entry) => entry.id === hero.id ? updatedHero : entry),
+    ...(!passed && { encounter: markActed(state.encounter, 'heroIds', hero.id), skippedMoves: [...state.skippedMoves, hero.id],
+      missedFirstTurn: [...state.missedFirstTurn ?? [], hero.id] }),
+    ...(mark && { checkMarks: [...new Set([...state.checkMarks ?? [], mark])] }),
+  }
+  const remaining = pending.heroes.slice(1)
+  if (remaining.length) return { ...updated, pending: { kind: 'surprise', heroes: remaining } }
+  const canAct = leagueBattleHeroes(updated).some(({ id, hp, conditions }) => !!hp && !gmImmobile(conditions) && !updated.missedFirstTurn?.includes(id))
+  return canAct ? { ...updated, phase: 'heroes', pending: undefined } : beginEnemyTurn({ ...updated, pending: undefined })
+}
+
+function markActed(encounter: GmEncounter, side: 'heroIds' | 'enemyIds', actor: number): GmEncounter {
+  const acted = encounter.acted ?? { heroIds: [], enemyIds: [] }
+  return acted[side].includes(actor) ? encounter : { ...encounter, acted: { ...acted, [side]: [...acted[side], actor] } }
+}
+
+export function leagueCarriedHold(state: LeagueBattle, hero: number, kind: Hold['kind']) {
+  return state.phase === 'heroes' && state.holds?.some((hold) => hold.hero === hero && hold.kind === kind
+    && hold.expires === state.encounter.time.round && hold.round < state.encounter.time.round)
+}
+
+const currentHeldMove = (state: LeagueBattle, hero: number) => state.holds?.some((hold) =>
+  hold.hero === hero && hold.kind === 'move' && hold.round === state.encounter.time.round)
+
+function declareHold(state: LeagueBattle, id: number, kind: Hold['kind']): LeagueBattle | undefined {
+  if (state.phase !== 'heroes' || state.pending || state.holds?.some(({ hero }) => hero === id)) return
+  const hero = leagueBattleHeroes(state).find((entry) => entry.id === id)
+  const token = linkedToken(state.encounter, { type: 'hero', id })
+  if (!hero?.hp || hero.conditions.includes('berserk') || gmImmobile(hero.conditions) || !token) return
+  const usedAction = state.encounter.acted?.heroIds.includes(id)
+  if (kind === 'action' ? usedAction : state.skippedMoves.includes(id) || token.movement?.spent
+    || !leagueParticipantMovement(state.encounter, token, hero).effective) return
+  const round = state.encounter.time.round
+  const partyHero = state.heroes.find(({ id: actor }) => actor === id)!
+  const expires = round + Number(deriveCharacter(partyHero.choices).features.some(({ id: feature }) => feature === 'stalwart'))
+  const encounter = kind === 'action' ? markActed(state.encounter, 'heroIds', id) : state.encounter
+  return { ...state, encounter, holds: [...state.holds ?? [], { hero: id, kind, round, expires }] }
+}
+
+function heldMoveExchange(state: LeagueBattle, hero: number) {
+  const exchange = state.pending?.kind === 'defense' ? state.pending.exchange : undefined
+  return exchange?.held === 'move' && exchange.reaction === hero ? exchange : undefined
+}
+
+export function leagueBattleMoves(state: LeagueBattle, id: number, mode: GmMovementMode) {
+  const held = heldMoveExchange(state, id)
+  if ((!held && (state.phase !== 'heroes' || state.pending || currentHeldMove(state, id))) || state.skippedMoves.includes(id)) return []
+  const heroes = leagueBattleHeroes(state)
+  const hero = heroes.find((entry) => entry.id === id)
+  const token = linkedToken(state.encounter, { type: 'hero', id })
+  if (!hero || !token) return []
+  const rules = leagueParticipantMovement(state.encounter, { ...token, movementMode: mode }, hero)
+  const movement = token.movement
+  if (rules.movementMode !== mode || (movement?.spent || movement?.extra) && token.movementMode !== mode
+    || rules.dazed && state.encounter.acted?.heroIds.includes(id) && !movement?.dazedAction) return []
+  return gmMovementCells(leagueCombatTerrain(state.encounter), token, rules, heroes)
+    .map((point) => ({ ...point, cost: point.cost * (rules.prone ? 2 : 1) }))
+}
+
+function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'move' | 'rush' | 'stand' | 'skip-move' }>): LeagueBattle | undefined {
+  const held = command.kind === 'move' && heldMoveExchange(state, command.hero)
+  if ((!held && (state.phase !== 'heroes' || state.pending || currentHeldMove(state, command.hero)))
+    || state.skippedMoves.includes(command.hero)) return
+  const heroes = leagueBattleHeroes(state)
+  const hero = heroes.find(({ id }) => id === command.hero)
+  const token = linkedToken(state.encounter, { type: 'hero', id: command.hero })
+  if (!hero || !token) return
+  const option = command.kind === 'move' ? { ...token, movementMode: command.mode } : token
+  const rules = leagueParticipantMovement(state.encounter, option, hero)
+  const speed = rules.effective
+  if (rules.unable || !speed) return
+  const usedAction = state.encounter.acted?.heroIds.includes(hero.id)
+  const movement = token.movement ?? newGmMovement(token)
+  if (command.kind === 'stand') {
+    if (!rules.prone || (rules.remaining ?? 0) < rules.standCost || rules.dazed && usedAction && !movement.dazedAction) return
+    const board = rules.dazed ? markActed(state.encounter, 'heroIds', hero.id) : state.encounter
+    return { ...state, heroes: state.heroes.map((entry) => entry.id === hero.id ? standLeagueHero(entry) : entry),
+      effects: { ...state.effects, [hero.id]: state.effects[hero.id]?.filter(({ condition }) => condition !== 'prone') ?? [] },
+      encounter: { ...board, tokens: board.tokens.map((entry) => entry.id === token.id
+        ? { ...token, movementMode: rules.movementMode, movement: { ...movement, dazedAction: rules.dazed || movement.dazedAction,
+          spent: movement.spent + rules.standCost } } : entry) } }
+  }
+  if (command.kind === 'skip-move') {
+    return movement.spent || movement.extra ? undefined : { ...state, skippedMoves: [...state.skippedMoves, hero.id] }
+  }
+  if (command.kind === 'rush') {
+    const carried = usedAction && leagueCarriedHold(state, hero.id, 'action')
+    if (usedAction && !carried || rules.rushBlocked || rules.dazed) return
+    const board = markActed(state.encounter, 'heroIds', hero.id)
+    return { ...state, ...(carried && { holds: state.holds?.filter(({ hero: id }) => id !== hero.id) }),
+      encounter: { ...board, tokens: board.tokens.map((entry) => entry.id === token.id
+      ? { ...token, movementMode: rules.movementMode, movement: { ...movement, extra: movement.extra + speed } } : entry) } }
+  }
+  const choice = leagueBattleMoves(state, hero.id, command.mode).find(({ x, y }) => x === command.point.x && y === command.point.y)
+  if (!choice) return
+  const board = rules.dazed ? markActed(state.encounter, 'heroIds', hero.id) : state.encounter
+  const encounter = { ...board, tokens: board.tokens.map((entry) => entry.id === token.id
+    ? { ...token, ...command.point, movementMode: command.mode, movement: { ...movement, dazedAction: rules.dazed || movement.dazedAction,
+      spent: movement.spent + choice.cost } } : entry) }
+  let moved = { ...state, encounter }
+  if (state.focus && hero.effects?.some(isLeagueRayEffect)) {
+    const focus = retainLeagueFocus(state.focus, state.heroes.map((member) => leagueBattlePartyHero(moved, member)))
+    if (focus !== state.focus) moved = syncLeagueFreeze({ ...moved, focus })
+  }
+  return held ? { ...moved, holds: moved.holds?.filter(({ hero: id }) => id !== hero.id),
+    pending: { kind: 'defense', exchange: { ...held, encounter: moved.encounter, heroes: leagueBattleHeroes(moved), movedDuringHold: true } } } : moved
+}
+
+function useCarriedMove(state: LeagueBattle, hero: number): LeagueBattle | undefined {
+  if (state.pending || !leagueCarriedHold(state, hero, 'move') || state.skippedMoves.includes(hero)) return
+  const { encounter } = state
+  const token = linkedToken(encounter, { type: 'hero', id: hero })
+  const actor = leagueBattleHeroes(state).find(({ id }) => id === hero)
+  const rules = token && actor && leagueParticipantMovement(encounter, token, actor)
+  if (!token || !rules || !rules.effective || rules.dazed && encounter.acted?.heroIds.includes(hero)) return
+  const movement = token.movement ?? newGmMovement(token)
+  const moved = { ...token, movementMode: rules.movementMode, movement: { ...movement, extra: movement.extra + rules.effective } }
+  return { ...state, holds: state.holds?.filter(({ hero: id }) => id !== hero),
+    encounter: { ...encounter, tokens: encounter.tokens.map((entry) => entry.id === token.id ? moved : entry) } }
+}
+
+export const leagueExits = (encounter: GmEncounter) => encounter.tokens.filter((token) =>
+  token.publication?.visible !== false && gmMapSemantic(token) === 'start')
+
+export function leagueWithdrawal(state: LeagueBattle) {
+  if (state.phase !== 'heroes' || state.pending) return
+  const { encounter } = state
+  const heroes = leagueBattleHeroes(state).filter(({ hp }) => (hp ?? 0) > 0)
+  const party = new Map<number, GmToken>()
+  for (const hero of heroes) {
+    const token = linkedToken(encounter, { type: 'hero', id: hero.id })
+    const rules = token && leagueParticipantMovement(encounter, token, hero)
+    if (!token || !rules || rules.unable || !(rules.remaining && rules.remaining > 0) || hero.conditions.includes('berserk')
+      || state.skippedMoves.includes(hero.id) || currentHeldMove(state, hero.id) || encounter.acted?.heroIds.includes(hero.id)) return
+    const movement = token.movement ?? newGmMovement(token)
+    party.set(token.id, { ...token, movement: { ...movement, spent: movement.spent + rules.remaining } })
+  }
+  if (!party.size) return
+  // Heroes leave in succession, so the first Hero out can clear the doorway for the others.
+  const terrain = leagueCombatTerrain(encounter)
+  const path = { ...terrain, tokens: terrain.tokens.filter(({ id }) => !party.has(id)) }
+  const exit = leagueExits(encounter).find((marker) => heroes.every((hero) => {
+    const token = linkedToken(encounter, { type: 'hero', id: hero.id })!
+    if (gmFootprintsOverlap(token, marker)) return true
+    if (gmActionDistance(token, marker) > rangeLimits.close) return false
+    return gmMovementCells(path, token, leagueParticipantMovement(encounter, token, hero), heroes)
+      .some((point) => gmFootprintsOverlap({ ...token, ...point }, marker))
+  }))
+  return exit && { exit, heroes: heroes.map(({ id }) => id), tokens: encounter.tokens.map((token) => party.get(token.id) ?? token) }
+}
+
+function nextFocusUpkeep(state: LeagueBattle): Pending | undefined {
+  const { focus, encounter: { time: { round } } } = state
+  if (leagueWardUpkeep(focus, round)) return { kind: 'ward-focus' }
+  if (leagueFreezeUpkeep(focus, round)) return { kind: 'freeze-focus' }
+}
+
+function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
+  const dice = leagueDice(state.random)
+  const tick = <T extends GmHero | GmEnemy>(actor: T): T => (actor.effects ?? []).filter(({ timing, sicknessDamage }) => timing === 'round' && !sicknessDamage)
+    .reduce((current, effect) => gmFinishEffect(current, effect, effect.die && dice.roll([{ sides: effect.die, count: 1 }]).groups[0].dice[0][0]), actor)
+  const heroes = state.heroes.map((hero) => tick(leagueCombatHero(hero, state.effects[hero.id])))
+  const enemies = state.encounter.enemies.map((enemy) => {
+    const ticked = tick(enemy)
+    const recharges = ticked.recharges?.flatMap((charge) => {
+      if (!charge.die) return [charge]
+      const lastRoll = dice.roll([{ sides: charge.die, count: 1 }]).groups[0].dice[0][0]
+      const die = gmStepCountdown(charge.die, lastRoll)
+      return die ? [{ ...charge, die, lastRoll }] : []
+    })
+    return { ...ticked, recharges }
+  })
+  const { encounter } = state
+  const round = encounter.time.round + Number(!withdrawn)
+  const sickness = heroes.map((hero) => finishLeagueSicknessRound(hero, dice))
+  const regeneration: RecoveryReceipt[] = []
+  const members = state.heroes.map((hero, index) => {
+    const { actor } = sickness[index]
+    if (!hero.choices.tracking?.regenerationPotion || !actor.hp) return { hero, actor }
+    const ticked = tickLeagueRegeneration(recordLeagueCombatHero(hero, actor, state.effects[hero.id]), dice)
+    if (!ticked) return { hero, actor }
+    regeneration.push(ticked.receipt)
+    return { hero: ticked.hero, actor: { ...actor, hp: ticked.hero.choices.tracking?.hp ?? actor.hp } }
+  })
+  const restored = members.map(({ actor }) => actor)
+  const afterEnemyCounters = { ...encounter, enemies }
+  const burns = withdrawn ? [] : restored.map((actor) => startLeagueBurnTurn(actor, dice, leagueHeroInAntimagic(afterEnemyCounters, actor.id)))
+  const standing = withdrawn ? restored : burns.map(({ actor }) => actor)
+  const hits = burns.flatMap(({ actor, damage }) => damage > 0 ? [{ hero: actor.id, damage }] : [])
+  const sickHits = sickness.flatMap(({ actor, damage }) => damage > 0 ? [{ hero: actor.id, damage }] : [])
+  const afterDamage = members.map(({ hero }, index) => {
+    const updated = recordLeagueCombatHero(hero, standing[index], state.effects[hero.id])
+    return withdrawn ? updated : restoreLeagueLeylineMana(encounter, updated)
+  })
+  const afterTicks = { ...state, encounter: afterEnemyCounters, effects: Object.fromEntries(standing.map(({ id, effects }) => [id, effects ?? []])) }
+  const recovery = withdrawn ? undefined : resolveLeagueLifeFocus(retainLeagueFocus(state.focus,
+    afterDamage.map((hero) => leagueBattlePartyHero(afterTicks, hero))), afterDamage)
+  const resolvedHeroes = recovery?.heroes ?? afterDamage
+  const next: LeagueBattle = { ...state, phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [],
+    pending: undefined,
+    lastBurn: hits.length ? { round, hits } : undefined,
+    lastSickness: sickHits.length ? { round, hits: sickHits } : undefined,
+    lastEscape: undefined,
+    lastRegeneration: regeneration.length ? regeneration : undefined,
+    holds: withdrawn ? undefined : state.holds?.filter(({ expires }) => expires > encounter.time.round),
+    focus: recovery?.focus,
+    surprisedEnemies: undefined,
+    wards: undefined,
+    lastRevival: recovery?.revivals.length ? recovery.revivals : undefined,
+    heroes: resolvedHeroes, fallAfterTurn: recordLeagueFalls(state, state.heroes, resolvedHeroes),
+    effects: afterTicks.effects,
+    encounter: { ...encounter, enemies,
+      tokens: expireLeagueWater(encounter, withdrawn).tokens.map((token) => withdrawn ? token : { ...token, movement: undefined }),
+      ...(!withdrawn && { acted: { heroIds: [], enemyIds: [] },
+      time: { ...encounter.time, round },
+    }) },
+  }
+  const settled = withdrawn && standing.some(({ hp }) => !!hp)
+    ? expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueFreeze(next))) : finishIfDecided(next)
+  return settled.phase === 'heroes' ? { ...settled, pending: nextFocusUpkeep(settled) } : settled
+}
+
+function useRemedyInCombat(state: LeagueBattle, id: number, remedy: 'douse' | 'antitoxin' | 'recovery', key?: string): LeagueBattle | undefined {
+  const exchange = state.pending?.kind === 'defense' ? state.pending.exchange : undefined
+  const resume = exchange?.reaction === id && exchange.held !== 'move' ? exchange : undefined
+  if (!resume && (state.phase !== 'heroes' || state.pending)) return
+  const carried = leagueCarriedHold(state, id, 'action')
+  if (!resume && !carried && state.encounter.acted?.heroIds.includes(id)) return
+  const member = state.heroes.find((entry) => entry.id === id)
+  const hero = leagueBattleHeroes(state).find((actor) => actor.id === id)
+  if (!member || !hero?.hp || gmImmobile(hero.conditions) || hero.conditions.includes('berserk')) return
+  const effects = state.effects[id] ?? []
+  const antimagic = leagueHeroInAntimagic(state.encounter, id)
+  const acting = leagueBattlePartyHero(state, member)
+  const recovery = remedy === 'recovery' && key ? drinkLeagueRecovery(acting, key, state.random) : undefined
+  let treatment: ReturnType<typeof drinkLeagueAntitoxin>
+  if (recovery) treatment = { hero: restoreLeagueMagicConditions(recovery.hero, member, acting), effects }
+  else if (remedy === 'antitoxin') treatment = drinkLeagueAntitoxin(member, effects)
+  else if (remedy === 'douse' && leagueBurns(effects, antimagic).length) {
+    const doused = douseLeagueBurns(leagueCombatHero(member, effects), antimagic)
+    treatment = { hero: recordLeagueCombatHero(member, doused, leagueBurns(effects, antimagic)), effects: doused.effects ?? [] }
+  }
+  if (!treatment) return
+  const updated: LeagueBattle = { ...state, encounter: resume ? state.encounter : markActed(state.encounter, 'heroIds', id),
+    ...((carried || resume?.held === 'action') && { holds: state.holds?.filter((hold) => hold.hero !== id || hold.kind !== 'action') }),
+    ...(recovery && { random: recovery.random, lastRecovery: recovery.receipt }),
+    effects: { ...state.effects, [id]: treatment.effects },
+    heroes: state.heroes.map((entry) => entry.id === id ? treatment.hero : entry) }
+  return resume ? recordExchange(updated, { ...resume, random: updated.random, reaction: undefined, held: undefined,
+    heroes: leagueBattleHeroes(updated) }) : updated
+}
+
+function offerHeld(state: LeagueBattle, exchange: EnemyExchange): EnemyExchange {
+  if (exchange.reaction !== undefined) return exchange
+  const next = state.holds?.find((hold) => {
+    if (hold.round !== exchange.encounter.time.round || exchange.offeredHolds?.includes(hold.hero)) return false
+    const hero = exchange.heroes.find(({ id }) => id === hold.hero)
+    if (!hero?.hp || hero.conditions.includes('berserk') || gmImmobile(hero.conditions)) return false
+    if (hold.kind === 'action') return true
+    const marker = linkedToken(exchange.encounter, { type: 'hero', id: hold.hero })
+    return !!marker && (leagueParticipantMovement(exchange.encounter, marker, hero).remaining ?? 0) > 0
+  })
+  return next ? { ...exchange, reaction: next.hero, held: next.kind, offeredHolds: [...exchange.offeredHolds ?? [], next.hero] } : exchange
+}
+
+function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
+  const { encounter } = state
+  const dice = leagueDice(state.random)
+  const hits: EnemyBurnLog['hits'] = []
+  const damagedGroups = new Set(state.damagedGroups)
+  let board = encounter
+  for (const enemy of [...encounter.enemies].sort((a, b) => a.id - b.id)) {
+    if (enemy.hp <= 0 || !hostile(encounter, enemy) || !leagueBurns(enemy.effects).length) continue
+    const { actor, damage } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id))
+    board = patchGmEnemy(board, enemy.id, () => actor)
+    if (damage > 0) {
+      hits.push({ enemy: enemy.id, damage })
+      damagedGroups.add(enemy.group ?? '')
+    }
+  }
+  const rolls: ReinforcementRoll[] = []
+  if (!state.surprisedEnemies) {
+    for (const enemy of [...board.enemies].sort((a, b) => a.id - b.id)) {
+      if (!hostile(board, enemy)) continue
+      const reinforced = rollLeagueReinforcement(board, enemy, dice)
+      if (!reinforced) continue
+      board = reinforced.encounter
+      rolls.push(reinforced.roll)
+    }
+  }
+  const turn: LeagueBattle = { ...state, encounter: board, phase: 'enemies', random: dice.state, ...(hits.length && { damagedGroups: [...damagedGroups] }),
+    lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
+    lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
+  return advanceEnemies(hits.length ? resolveMorale(turn) : turn)
+}
+
+function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): LeagueBattle {
+  let state = finishIfDecided(initial)
+  if (state.phase !== 'enemies') return state
+  const withdrawing = state.withdrawal?.round === state.encounter.time.round
+  for (const enemy of state.surprisedEnemies ? [] : [...state.encounter.enemies].sort((a, b) => a.id - b.id)) {
+    const { encounter } = state
+    if (enemy.hp <= 0 || !hostile(encounter, enemy) || encounter.acted?.enemyIds.includes(enemy.id)) continue
+    const heroes = leagueBattleHeroes(state)
+    const antimagic = leagueEnemyInAntimagic(encounter, enemy.id)
+    const burns = leagueBurns(enemy.effects, antimagic)
+    const douse = burns.length > 0 && !enemy.conditions.includes('berserk') && !gmImmobile(enemy.conditions)
+      && enemy.hp <= burns.reduce((maximum, effect) => maximum + (effect.die ?? 0), 0)
+    const plan = douse ? { kind: 'pass' as const } : planLeagueEnemyTurn(encounter, enemy, heroes, state.heroes)
+    if (plan.kind === 'act' || plan.kind === 'area') {
+      const exchange = beginLeagueEnemyExchange(encounter, heroes, enemy.id, state.random, state.heroes)
+      if (withdrawing && state.withdrawal) state = { ...state, withdrawal: { ...state.withdrawal, pursued: true } }
+      if (!exchange) return { ...state, pending: { kind: 'context', enemy: enemy.id, action: plan.gambit.id } }
+      state = { ...state, encounter: exchange.encounter }
+      const positioned = { ...exchange, heroes: exchange.encounter === encounter ? heroes : leagueBattleHeroes(state) }
+      return { ...state, pending: { kind: 'defense', exchange: enemy.id === replanningEnemy ? positioned : offerHeld(state, positioned) } }
+    }
+    if (withdrawing && state.withdrawal && !douse) {
+      const pursuit = planLeaguePursuitMove(encounter, enemy, heroes)
+      const moved = pursuit?.mode ? applyLeagueEnemyMove(encounter, enemy, heroes, pursuit.point, pursuit.mode) : encounter
+      state = { ...state, encounter: markActed(moved, 'enemyIds', enemy.id),
+        withdrawal: { ...state.withdrawal, pursued: state.withdrawal.pursued || moved !== encounter } }
+      continue
+    }
+    if (plan.kind === 'context' && enemy.id !== replanningEnemy) return { ...state, pending: { kind: 'context', enemy: enemy.id, action: plan.action.id } }
+    const move = plan.kind === 'move' ? plan.to : plan.kind === 'context' ? planLeaguePursuitMove(encounter, enemy, heroes) : undefined
+    const moved = douse ? patchGmEnemy(encounter, enemy.id, (actor) => douseLeagueBurns(actor, antimagic))
+      : move?.mode ? applyLeagueEnemyMove(encounter, enemy, heroes, move.point, move.mode) : aimLeagueAntimagic(encounter, heroes, enemy.id)
+    const last = state.lastEnemyBurn
+    state = { ...state, encounter: markActed(moved, 'enemyIds', enemy.id),
+      ...(douse && { lastEnemyBurn: { round: encounter.time.round, hits: last?.hits ?? [], doused: [...last?.doused ?? [], enemy.id] } }) }
+    if (enemy.id !== replanningEnemy && state.holds?.length) {
+      const offered = offerHeld(state, { encounter: state.encounter, heroes: moved === encounter ? heroes : leagueBattleHeroes(state),
+        enemyId: enemy.id, random: state.random, queue: [] })
+      if (offered.held) return { ...state, pending: { kind: 'defense', exchange: offered } }
+    }
+  }
+  if (withdrawing && !state.withdrawal?.pursued) return finishRound(state, true)
+  const settled = resolveMorale(state, true)
+  return settled.phase === 'enemies' ? finishRound(settled) : settled
+}
+
+function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: NonNullable<EnemyExchange['last']>['receipt']): LeagueBattle {
+  const source = hit && resolution.encounter.enemies.find(({ id }) => id === resolution.enemyId)
+  const action = source && leagueEnemyActions(source).find(({ id }) => id === hit?.action)
+  const corroding = action && leagueCorrodingStrike(action)
+  const rust = leagueRustTouch(action) && resolution.rustContact
+  const dice = leagueDice(resolution.random)
+  let corrosion: CorrosionRoll[] = []
+  const heroes = state.heroes.map((hero) => {
+    const resolved = resolution.heroes.find(({ id }) => id === hero.id)
+    const updated = resolved ? recordLeagueCombatHero(hero, resolved) : hero
+    if ((!corroding && !rust) || hit?.target?.type !== 'hero' || hit.target.id !== hero.id) return updated
+    const contact = rust ? applyLeagueRustTouch(updated, rust, dice) : corrodeLeagueDefense(updated, hit, dice)
+    corrosion = contact.rolls
+    return contact.hero
+  })
+  if (corrosion.length && resolution.last) resolution = { ...resolution, random: dice.state, last: { ...resolution.last, corrosion } }
+  const effects = Object.fromEntries(resolution.heroes.map(({ id, effects }) => [id, effects ?? []]))
+  const resolvedState = { ...state, effects, encounter: resolution.encounter }
+  const focus = retainLeagueFocus(state.focus, heroes.map((hero) => leagueBattlePartyHero(resolvedState, hero)), hit)
+  const synced = syncLeagueFreeze({ ...state, heroes, effects, focus, encounter: resolution.encounter })
+  const suspended = resolution.heroes.some((hero) => hero.effects?.some(isLeagueSuspendedEffect) && leagueHeroInAntimagic(resolution.encounter, hero.id))
+  const reconciled = !suspended && focus === state.focus && synced.encounter === resolution.encounter && !corrosion.some(({ broken }) => broken) ? resolution
+    : { ...resolution, encounter: synced.encounter, heroes: leagueBattleHeroes(synced) }
+  const exchange = reconciled.offeredHolds ? offerHeld(state, reconciled) : reconciled
+  const updated = finishIfDecided({ ...synced, encounter: exchange.encounter, random: exchange.random,
+    fallAfterTurn: recordLeagueFalls(state, state.heroes, heroes),
+    lastDefense: exchange.last ?? state.lastDefense,
+    pending: { kind: 'defense', exchange } })
+  if (updated.phase !== 'enemies' || exchange.reaction !== undefined) return updated
+  if (exchange.queue.length) return exchange.movedDuringHold ? advanceEnemies({ ...updated, pending: undefined }, exchange.enemyId) : updated
+  const enemy = exchange.encounter.enemies.find(({ id }) => id === exchange.enemyId)
+  const retreat = exchange.last && enemy && planLeagueMidlineRetreat(exchange.encounter, enemy, exchange.heroes)
+  const encounter = retreat?.mode && enemy
+    ? applyLeagueEnemyMove(exchange.encounter, enemy, exchange.heroes, retreat.point, retreat.mode) : exchange.encounter
+  return advanceEnemies({ ...updated, encounter, pending: undefined })
+}
+
+function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | LeagueSpellCast, resume?: EnemyExchange) {
+  const receipt = applied.receipt
+  const consumed = resume?.held === 'action' || !resume && applied.reaction
+  const spell = 'spell' in applied.request ? applied.request.spell : undefined
+  const protections = spell && leagueRestoration(spell)
+  const focused = 'focus' in applied.request && applied.request.focus
+  const effects = { ...state.effects }
+  let focus = state.focus
+  if (spell && protections && protections.length && receipt && 'restored' in receipt && receipt.restored) {
+    if (focused && (spell === 'cure' || spell === 'hymn')) {
+      focus = startLeagueFocus(focus, applied.hero, { spell, targets: receipt.restored.map(({ target }) => target) })
+    }
+    const cleared = new Set<string>(protections)
+    for (const { target } of receipt.restored) {
+      const active = (effects[target] ?? []).filter(({ condition, name, immunities }) =>
+        !(condition && cleared.has(condition)) && !(!focused && name === spell && immunities))
+      effects[target] = focused || active.length >= gmLimits.counters ? active : [...active, {
+        id: nextGmId(active), name: spell, timing: 'round', remaining: 1, immunities: [...protections],
+      }]
+    }
+  }
+  if ('scheduledLife' in applied && applied.scheduledLife) focus = startLeagueFocus(focus, applied.hero, applied.scheduledLife)
+  const ward = 'ward' in applied ? applied.ward : undefined
+  if (ward && focused) focus = startLeagueFocus(focus, applied.hero, {
+    spell: 'ward', source: ward.source, targets: ward.targets, paidThrough: state.encounter.time.round,
+  })
+  let resolvedHeroes = state.heroes.map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
+    : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
+  if (receipt && 'mana' in receipt && receipt.depetrified) {
+    resolvedHeroes = resolvedHeroes.map((hero) => {
+      if (!receipt.depetrified?.includes(hero.id)) return hero
+      const active = effects[hero.id] ?? []
+      const ended = active.filter(isLeaguePetrification)
+      const actor = ended.reduce((current, effect) => gmFinishEffect(current, effect, undefined, true), leagueCombatHero(hero, active))
+      effects[hero.id] = actor.effects ?? []
+      return recordLeagueCombatHero(hero, actor, ended)
+    })
+  }
+  let board = applied.encounter
+  if (receipt && 'conditions' in receipt && receipt.conditions && spell) {
+    for (const effect of receipt.conditions) {
+      const { target, kind, condition } = effect
+      if (kind === 'enemy') board = patchGmEnemy(board, target, (enemy) => effect.condition === 'burning'
+        ? igniteLeagueSpell(enemy, applied.hero.id, effect.die) : recordLeagueRoundCondition(enemy, condition, spell))
+      else resolvedHeroes = resolvedHeroes.map((hero) => {
+        if (hero.id !== target) return hero
+        const view = leagueCombatHero(hero, effects[target])
+        const actor = effect.condition === 'burning' ? igniteLeagueSpell(view, applied.hero.id, effect.die) : recordLeagueRoundCondition(view, condition, spell)
+        effects[target] = actor.effects ?? []
+        return recordLeagueCombatHero(hero, actor)
+      })
+    }
+  }
+  const slowed = receipt && 'mana' in receipt ? receipt.slowed : undefined
+  const focusFreeze = focused && spell === 'freeze' && receipt && 'mana' in receipt && (slowed?.length || receipt.water?.operation === 'freeze')
+  if (focusFreeze && 'spell' in applied.request) {
+    const previous = new Set(state.encounter.tokens.map(({ id }) => id))
+    const ice = board.tokens.filter(({ id, spellIce }) => spellIce && !previous.has(id)).map(({ id }) => id)
+    if (ice.length) board = { ...board, tokens: board.tokens.map((token) => token.spellIce && ice.includes(token.id)
+      ? { ...token, spellIce: { ...token.spellIce, concentrated: true } } : token) }
+    focus = startLeagueFocus(focus, applied.hero, { spell: 'freeze', source: applied.request.source, paidThrough: board.time.round,
+      targets: slowed?.filter(({ kind }) => kind === 'hero').map(({ target }) => target) ?? [],
+      enemies: slowed?.filter(({ kind }) => kind === 'enemy').map(({ target }) => target) ?? [],
+      ice, ...(!ice.length && applied.request.mode === 'both' && { damage: true as const }) })
+  }
+  for (const { target, kind } of focusFreeze ? [] : slowed ?? []) {
+    if (kind === 'hero') effects[target] = recordLeagueFreeze(effects[target])
+    else board = patchGmEnemy(board, target, (enemy) => ({ ...enemy, effects: recordLeagueFreeze(enemy.effects) }))
+  }
+  const maintenance = 'maintenance' in applied && applied.maintenance
+  if (maintenance && focus) focus = updateLeaguePaidFocus(focus, applied.hero.id, 'freeze', board.time.round)
+  const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
+  const concentrating = focusFreeze && retained?.[applied.hero.id]?.some(({ spell }) => spell === 'freeze')
+  const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
+    ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
+    : undefined
+  const updated = resolveMorale({ ...state, encounter: board, random: applied.random, pending: undefined,
+    effects, focus: retained,
+    ...(ward && !focused && { wards: [...state.wards?.filter(({ caster }) => caster !== applied.hero.id) ?? [], ward] }),
+    ...(consumed && { holds: state.holds?.filter(({ hero }) => hero !== applied.hero.id) }),
+    heroes: resolvedHeroes, fallAfterTurn: recordLeagueFalls(state, state.heroes, resolvedHeroes),
+    ...(receipt && ('mana' in receipt ? { lastCast: concentrating ? { ...receipt, concentrated: true as const } : receipt, lastRevival: undefined }
+      : { lastAttack: receipt })),
+    ...(doorAttack && { lastDoor: doorAttack, doorDamageAttempts: (state.doorDamageAttempts ?? 0) + 1 }),
+    ...(receipt?.mark && { checkMarks: [...new Set([...state.checkMarks ?? [], receipt.mark])] }),
+  })
+  if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
+  if (!resume || updated.phase !== 'enemies') return updated
+  const interrupted = !updated.encounter.enemies.some((enemy) => enemy.id === resume.enemyId && enemy.hp > 0
+    && hostile(updated.encounter, enemy) && !gmImmobile(enemy.conditions))
+  const heroes = leagueBattleHeroes(updated)
+  const queue = interrupted ? [] : resume.queue.filter(({ target }) => heroes.some(({ id, hp }) => target?.id === id && !!hp))
+  const encounter = queue.length ? updated.encounter : markActed(updated.encounter, 'enemyIds', resume.enemyId)
+  const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.pushed?.length || receipt.water || slowed?.length
+    || receipt.iceDamage?.some(({ broken }) => broken) : receipt.split || (receipt.ice || receipt.door) && receipt.defeated)
+  return recordExchange(updated, { ...resume, encounter, random: updated.random,
+    heroes, queue, reaction: undefined, held: undefined,
+    ...((geometryChanged || resume.rustContact || board.tokens.length !== updated.encounter.tokens.length)
+      && resume.offeredHolds?.length && { movedDuringHold: true as const }) })
+}
+
+function decideLeagueWardUpkeep(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'ward-upkeep' }>): LeagueBattle | undefined {
+  const { focus } = state
+  const round = state.encounter.time.round
+  const ward = leagueWardUpkeep(focus, round)
+  if (!focus || !ward || ward.caster !== command.caster) return
+  const caster = state.heroes.find(({ id }) => id === command.caster)
+  if (!caster || caster.fallen) return
+  const mana = currentResources(deriveCharacter(caster.choices), caster.choices.tracking).mana ?? 0
+  if (command.maintain && mana < ward.targets.length) return
+  const updatedFocus = updateLeaguePaidFocus(focus, command.caster, 'ward', command.maintain ? round : undefined)
+  const heroes = command.maintain ? state.heroes.map((hero) => hero.id === caster.id ? {
+    ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, mana: mana - ward.targets.length } },
+  } : hero) : state.heroes
+  const updated = { ...state, heroes, focus: updatedFocus }
+  return { ...updated, pending: nextFocusUpkeep(updated) }
+}
+
+type FreezeUpkeepCommand = Extract<LeagueBattleCommand, { kind: 'freeze-upkeep-roll' | 'freeze-upkeep-accept' | 'freeze-upkeep-decline' }>
+
+export function leagueFreezeUpkeepDamageLimit(hero: PartyHero) {
+  const sheet = deriveCharacter(hero.choices)
+  const mana = currentResources(sheet, hero.choices.tracking).mana ?? 0
+  const limit = (sheet.castMax ?? 0) + modifierTotal(hero.choices.tracking, 'cast-max')
+  return Math.max(0, Math.min(18, mana - 1, limit - 1))
+}
+
+function decideLeagueFreezeUpkeep(state: LeagueBattle, command: FreezeUpkeepCommand): LeagueBattle | undefined {
+  const pending = state.pending
+  const { focus } = state
+  const round = state.encounter.time.round
+  const freeze = leagueFreezeUpkeep(focus, round)
+  const caster = state.heroes.find(({ id }) => id === command.caster)
+  if (pending?.kind !== 'freeze-focus' || !focus || freeze?.caster !== command.caster || !caster || caster.fallen) return
+  const sheet = deriveCharacter(caster.choices)
+  const source = spellForCalculator(sheet, 'freeze')?.casts[freeze.source]
+  if (source?.difficulty == null) return
+  const antimagic = leagueHeroInAntimagic(state.encounter, caster.id)
+  const mana = currentResources(sheet, caster.choices.tracking).mana ?? 0
+  const withCaster = (hero: PartyHero) => state.heroes.map((entry) => entry.id === hero.id ? hero : entry)
+  if (command.kind === 'freeze-upkeep-roll') {
+    const steps = command.damageSteps ?? 0
+    if (!Number.isInteger(steps) || steps < 0 || (pending.check || !freeze.damage ? steps !== 0 : steps > leagueFreezeUpkeepDamageLimit(caster))
+      || !pending.check && mana < 1 || antimagic && command.choice !== 'roll') return
+    const { active } = sheetConditionEffects(sheet, caster.choices.tracking)
+    const edge = leagueLeylineFavor(state.encounter, caster.id) - Number(active.has('confused')) - Number(active.has('blinded'))
+    const rolled = rollCombatCheck(caster, state.random, pending.check, edge, command.choice)
+    if (!rolled) return
+    const hero = pending.check ? rolled.hero : { ...rolled.hero, choices: { ...rolled.hero.choices,
+      tracking: { ...rolled.hero.choices.tracking, mana: mana - 1 - steps } } }
+    return { ...state, random: rolled.random, heroes: withCaster(hero), pending: { ...pending, check: rolled.check,
+      ...(steps > 0 && { damageSteps: steps }) } }
+  }
+  const roll = pending.check?.groups[0]
+  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit) && (antimagic || roll.dice[0][0] !== 20)
+    || command.damageCrit && (!freeze.damage || command.takeLuck))
+    || command.kind === 'freeze-upkeep-decline' && roll) return
+  const pass = !!roll && !antimagic && edgedTotal(roll.dice[0], roll.edge, 0) >= source.difficulty
+  if (pass && freeze.damage && command.kind === 'freeze-upkeep-accept') {
+    const { targets, enemies } = freeze
+    const wards = leagueBattleWards(state)
+    const wardedAllies = state.heroes.filter(({ id }) => leagueWarded(wards, id, state.encounter)).map(({ id }) => id)
+    const cast: LeagueSpellCast = { encounter: state.encounter, hero: caster, allies: state.heroes, random: state.random,
+      check: pending.check, maintenance: { targets, enemies }, ...(wardedAllies.length && { wardedAllies }),
+      request: { spell: 'freeze', source: freeze.source, delivery: 'remote', mode: 'damage', targets: [], damageSteps: pending.damageSteps ?? 0, tap: 0 } }
+    const accepted = acceptLeagueSpellCheck(cast, command.damageCrit ? 'damage' : command.takeLuck ? 'luck' : undefined)
+    return accepted && { ...state, pending: { kind: 'cast', cast: accepted } }
+  }
+  const mark = checkAccomplishment(pending.check, pass)
+  const hero = command.kind === 'freeze-upkeep-accept' && command.takeLuck ? changeCombatLuck(caster, 1) ?? caster : caster
+  const updated = syncLeagueFreeze({ ...state, heroes: withCaster(hero),
+    focus: updateLeaguePaidFocus(focus, caster.id, 'freeze', pass ? round : undefined),
+    ...(mark && { checkMarks: [...new Set([...state.checkMarks ?? [], mark])] }) })
+  return { ...updated, pending: nextFocusUpkeep(updated) }
+}
+
+type WardCommand = Extract<LeagueBattleCommand, { kind: 'ward-roll' | 'ward-confirm' | 'ward-decline' }>
+const isWardCommand = (command: LeagueBattleCommand): command is WardCommand =>
+  command.kind === 'ward-roll' || command.kind === 'ward-confirm' || command.kind === 'ward-decline'
+
+function updateCastWardHero(cast: LeagueSpellCast, hero: PartyHero, random: number): LeagueSpellCast {
+  return { ...cast, random, hero: cast.hero.id === hero.id ? hero : cast.hero,
+    allies: cast.allies?.map((ally) => ally.id === hero.id ? hero : ally) }
+}
+
+function resolveCastWard(state: LeagueBattle, pending: Extract<Pending, { kind: 'cast' }>, command: WardCommand): LeagueBattle | undefined {
+  const { warding } = pending
+  if (!warding || command.key !== leagueCastWardKey(warding.target)) return
+  const wards = leagueBattleWards(state)
+  const options = leagueCastWardOptions(pending.cast, wards, warding.target)
+  const { ward } = warding
+  let cast = pending.cast
+  let updated = state
+  if (command.kind === 'ward-roll') {
+    const option = options.find(({ hero }) => hero.id === command.caster)
+    const rolled = option && rollLeagueWardCheck(ward, cast.random, option, command.mana, command.choice)
+    if (!rolled) return
+    cast = updateCastWardHero(cast, rolled.hero, rolled.random)
+    return { ...state, heroes: state.heroes.map((hero) => hero.id === rolled.hero.id ? rolled.hero : hero),
+      pending: { ...pending, cast, warding: { ...warding, ward: rolled.ward } } }
+  }
+  const resolved = [...warding.resolved]
+  if (command.kind === 'ward-confirm' && ward !== true) {
+    const option = options.find(({ hero }) => hero.id === ward.caster)
+    const confirmed = option && confirmLeagueWardCheck(ward, cast.random, option, command.takeLuck)
+    if (!confirmed) return
+    cast = updateCastWardHero(cast, confirmed.hero, confirmed.random)
+    updated = { ...state, heroes: state.heroes.map((hero) => hero.id === confirmed.hero.id ? confirmed.hero : hero),
+      ...(confirmed.mark && { checkMarks: [...new Set([...state.checkMarks ?? [], confirmed.mark])] }) }
+    resolved.push({ target: warding.target, reduction: confirmed.reduction })
+  } else if (command.kind === 'ward-decline' && ward === true) {
+    resolved.push({ target: warding.target })
+  } else return
+  const next = nextLeagueCastWard(cast, wards, resolved)
+  if (next) return { ...updated, pending: { ...pending, cast, warding: next } }
+  const applied = applyLeagueSpellCast(cast, resolved)
+  return applied && finishHeroAction(updated, applied, pending.resume)
+}
+
+function updateExchangeWardHero(exchange: EnemyExchange, hero: PartyHero): GmHero[] {
+  const tracking = hero.choices.tracking
+  return exchange.heroes.map((actor) => actor.id === hero.id && actor.combat ? {
+    ...actor, mana: tracking?.mana ?? actor.mana, combat: { ...actor.combat, luck: tracking?.luck ?? actor.combat.luck },
+  } : actor)
+}
+
+export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  if (command.kind === 'surprise-roll' || command.kind === 'surprise-accept') return resolveSurprise(state, command)
+  if (state.phase === 'surprise') return
+  if (state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn') return
+  const pending = state.pending
+  if (command.kind === 'escape-roll' || command.kind === 'escape-accept') {
+    const updated = advanceLeagueEscape(state, command)
+    if (!updated || command.kind === 'escape-roll') return updated
+    return { ...updated, encounter: markActed(updated.encounter, 'heroIds', command.hero) }
+  }
+  if (pending?.kind === 'escape') return
+  if (command.kind === 'door-open' || command.kind === 'door-pick' || command.kind === 'door-roll'
+    || command.kind === 'door-cancel' || command.kind === 'door-accept') return advanceLeagueDoor(state, command)
+  if (pending?.kind === 'door-check') return
+  if (pending?.kind === 'ward-focus') return command.kind === 'ward-upkeep' ? decideLeagueWardUpkeep(state, command) : undefined
+  if (pending?.kind === 'freeze-focus') return command.kind === 'freeze-upkeep-roll' || command.kind === 'freeze-upkeep-accept'
+    || command.kind === 'freeze-upkeep-decline' ? decideLeagueFreezeUpkeep(state, command) : undefined
+  if (command.kind === 'drop-focus') {
+    const defense = pending?.kind === 'defense' ? pending : undefined
+    if (!defense && (state.phase !== 'heroes' || pending)) return
+    if (command.spell === 'ward' && defense?.exchange.ward) return
+    const previous = state.focus?.[command.hero]
+    const remaining = previous?.filter(({ spell }) => spell !== command.spell)
+    if (!remaining || remaining.length === previous?.length) return
+    const focus = { ...state.focus }
+    if (remaining.length) focus[command.hero] = remaining
+    else delete focus[command.hero]
+    const updated = syncLeagueFreeze({ ...state, focus: Object.keys(focus).length ? focus : undefined })
+    return defense ? { ...updated, pending: { ...defense, exchange: { ...defense.exchange,
+      encounter: updated.encounter, heroes: leagueBattleHeroes(updated) } } } : updated
+  }
+  if (command.kind === 'douse' || command.kind === 'antitoxin') return useRemedyInCombat(state, command.hero, command.kind)
+  if (command.kind === 'recovery') return useRemedyInCombat(state, command.hero, command.kind, command.key)
+  if (command.kind === 'hold') return declareHold(state, command.hero, command.choice)
+  if (command.kind === 'use-held-move') return useCarriedMove(state, command.hero)
+  if (command.kind === 'move' || command.kind === 'rush' || command.kind === 'stand' || command.kind === 'skip-move') return heroMove(state, command)
+  if (command.kind === 'end-turn') {
+    return state.phase === 'heroes' && !pending ? beginEnemyTurn(state) : undefined
+  }
+  if (command.kind === 'withdraw') {
+    const ready = leagueWithdrawal(state)
+    if (!ready) return
+    const { encounter } = state
+    return beginEnemyTurn({ ...state,
+      withdrawal: { exit: ready.exit.id, round: encounter.time.round, pursued: false },
+      encounter: { ...encounter, tokens: ready.tokens, acted: { heroIds: ready.heroes, enemyIds: encounter.acted?.enemyIds ?? [] } } })
+  }
+  if (command.kind === 'weapon' || command.kind === 'cast') {
+    const resume = pending?.kind === 'defense' && pending.exchange.reaction === command.hero && pending.exchange.held !== 'move'
+      ? pending.exchange : undefined
+    if (!resume && (pending || state.phase !== 'heroes')) return
+    const carried = !resume && state.encounter.acted?.heroIds.includes(command.hero) && leagueCarriedHold(state, command.hero, 'action')
+    const member = state.heroes.find(({ id }) => id === command.hero)
+    if (!member) return
+    const hero = leagueBattlePartyHero(state, member)
+    if (command.kind === 'cast') {
+      if (command.request.focus && !planLeagueFocus(state.focus, hero, command.request.spell)?.next) return
+      const deaths = command.request.spell === 'life' ? leagueRecentDeaths(state, state.heroes) : undefined
+      const petrified = isLeagueEnfleshEffect(command.request.spell, command.request.mode) ? leaguePetrifiedHeroes(state.effects, state.heroes) : undefined
+      const wards = leagueBattleWards(state)
+      const wardedAllies = state.heroes.filter(({ id }) => leagueWarded(wards, id, state.encounter)).map(({ id }) => id)
+      const cast = beginLeagueSpellCast(state.encounter, hero, command.request, state.random, resume || carried ? true : undefined,
+        state.heroes, deaths, wardedAllies, petrified)
+      return cast && { ...state, pending: { kind: 'cast', cast, resume } }
+    }
+    const attack = beginLeagueWeaponAttack(state.encounter, hero, command.request, state.random, resume || carried ? true : undefined)
+    return attack && { ...state, pending: { kind: 'weapon', attack, resume } }
+  }
+  if (pending?.kind === 'weapon') {
+    const { attack, resume } = pending
+    if (command.kind === 'weapon-cancel') {
+      return attack.check ? undefined : { ...state, pending: resume && { kind: 'defense', exchange: resume } }
+    }
+    if (command.kind === 'weapon-apply') {
+      const applied = applyLeagueWeaponAttack(attack)
+      return applied && finishHeroAction(state, applied, resume)
+    }
+    const next = command.kind === 'weapon-roll' ? rollLeagueWeaponCheck(attack, command.choice)
+      : command.kind === 'weapon-accept' ? acceptLeagueWeaponCheck(attack, command.benefit)
+      : command.kind === 'weapon-reroll-damage' ? rerollLeagueWeaponDamage(attack, command.group, command.die, command.face) : undefined
+    return next && { ...state, pending: { ...pending, attack: next } }
+  }
+  if (pending?.kind === 'cast') {
+    const { cast, resume } = pending
+    if (pending.warding) return isWardCommand(command) ? resolveCastWard(state, pending, command) : undefined
+    if (command.kind === 'cast-cancel') {
+      return cast.check || cast.damage ? undefined : { ...state, pending: resume && { kind: 'defense', exchange: resume } }
+    }
+    if (command.kind === 'cast-apply') {
+      const warding = nextLeagueCastWard(cast, leagueBattleWards(state), [])
+      if (warding) return { ...state, pending: { ...pending, warding } }
+      const applied = applyLeagueSpellCast(cast)
+      return applied && finishHeroAction(state, applied, resume)
+    }
+    const next = command.kind === 'cast-roll' ? rollLeagueSpellCheck(cast, command.choice)
+      : command.kind === 'cast-accept' ? acceptLeagueSpellCheck(cast, command.benefit)
+      : command.kind === 'cast-reroll-damage' ? rerollLeagueSpellDamage(cast, command.group, command.die, command.face) : undefined
+    return next && { ...state, pending: { ...pending, cast: next } }
+  }
+  if (pending?.kind !== 'defense') return
+  const { exchange } = pending
+  const defender = state.heroes.find(({ id }) => id === exchange.queue[0]?.target?.id)
+  const wards = leagueWardOptions(leagueBattleWards(state), state.heroes, defender?.id, state.encounter)
+  if (exchange.ward && !isWardCommand(command)) return
+  let wardResponse: EnemyExchange | undefined
+  if (isWardCommand(command)) {
+    if (!exchange.ward || exchange.queue[0]?.key !== command.key) return
+    if (command.kind === 'ward-decline' && exchange.ward === true) {
+      wardResponse = applyLeagueEnemyStrike({ ...exchange, ward: undefined }, command.key)
+    } else if (command.kind === 'ward-roll') {
+      const option = wards.find(({ hero }) => hero.id === command.caster)
+      const rolled = option && rollLeagueWardCheck(exchange.ward, exchange.random, option, command.mana, command.choice)
+      wardResponse = rolled && { ...exchange, random: rolled.random, ward: rolled.ward, heroes: updateExchangeWardHero(exchange, rolled.hero) }
+    } else if (command.kind === 'ward-confirm' && exchange.ward !== true) {
+      const caster = exchange.ward.caster
+      const option = wards.find(({ hero }) => hero.id === caster)
+      const confirmed = option && confirmLeagueWardCheck(exchange.ward, exchange.random, option, command.takeLuck)
+      wardResponse = confirmed && applyLeagueEnemyStrike({ ...exchange, random: confirmed.random, ward: undefined,
+        heroes: updateExchangeWardHero(exchange, confirmed.hero), incoming: { ...exchange.incoming, ward: confirmed.reduction },
+        ...(confirmed.mark && { checkMarks: [...new Set([...exchange.checkMarks ?? [], confirmed.mark])] }),
+      }, command.key)
+    }
+  }
+  const next = command.kind === 'save-roll' ? rollLeagueEnemySave(exchange, command.key, command.choice, defender, command.weapon)
+    : command.kind === 'save-select' ? selectLeagueEnemySave(exchange, command.key, command.save)
+    : command.kind === 'save-accept' ? acceptLeagueEnemySave(exchange, command.key, command.benefit, defender)
+    : command.kind === 'save-apply' ? applyLeagueEnemyStrike(exchange, command.key, wards.some(({ mana }) => mana > 0))
+    : command.kind === 'decline-reaction' && exchange.reaction === command.hero ? declineLeagueEnemyReaction(exchange, command.hero) : wardResponse
+  if (!next) return
+  const source = state.encounter.enemies.find(({ id }) => id === exchange.enemyId)
+  const group = source?.group ?? ''
+  const damagedGroups = source && next.last !== exchange.last && (next.last?.receipt.confirmedDamage ?? 0) > 0
+    && state.damagedGroups && !state.damagedGroups.includes(group) ? [...state.damagedGroups, group] : state.damagedGroups
+  const marks = next.last !== exchange.last ? next.last?.checkMarks : undefined
+  const checkMarks = marks?.length ? [...new Set([...state.checkMarks ?? [], ...marks])] : state.checkMarks
+  return recordExchange({ ...state, damagedGroups, checkMarks }, next, next.last !== exchange.last ? next.last?.receipt : undefined)
+}

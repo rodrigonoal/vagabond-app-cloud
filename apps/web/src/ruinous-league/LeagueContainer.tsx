@@ -1,0 +1,82 @@
+import { useState } from 'react'
+import Button from '@mui/material/Button'
+import { money } from '@vagabond/domain/choices'
+import { itemById, metalById } from '@vagabond/domain/gear'
+import type { GmToken } from '@vagabond/domain/gm-table'
+import { planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
+import { displayName, useLanguage, useT } from '../sheet/language'
+import { containerRecipient } from './exploration-containers'
+import { explorationActorAt } from './exploration-access'
+import { stockItemKey } from './expedition-stock'
+import type { ContainerCommand, ExplorationContainer } from './exploration-containers'
+import type { PartySave } from './party-save'
+
+export function ContainerSearch({ party, container, hero, submit }: {
+  party: PartySave; container: ExplorationContainer; hero: number; submit: (command: ContainerCommand) => boolean
+}) {
+  const t = useT()
+  if (container.opened) return null
+  if (container.disarmed) return <p role="status">{t('Armadilha desarmada.', 'Trap disarmed.')}</p>
+  if (container.sprung) return <p role="status">{t('Armadilha já acionada.', 'Trap already triggered.')}</p>
+  if (container.searched) return <p role="status">{container.trap
+    ? t('Armadilha encontrada.', 'Trap found.') : t('Nenhuma armadilha encontrada.', 'No trap found.')}</p>
+  return <Button variant="outlined" disabled={!explorationActorAt(party, container.token, hero)}
+    onClick={() => submit({ kind: 'container-search', hero, token: container.token })}>
+    {t('Procurar armadilhas · 1 Cena', 'Search for traps · 1 Scene')}
+  </Button>
+}
+
+export function LeagueContainer({ party, container, marker, hero, submit }: {
+  party: PartySave; container: ExplorationContainer; marker: GmToken; hero: number; submit: (command: ContainerCommand) => boolean
+}) {
+  const t = useT()
+  const language = useLanguage()
+  const [picked, setPicked] = useState('')
+  const [quantity, setQuantity] = useState(1)
+  const recipient = containerRecipient(party, container.token, hero)
+  const item = container.items.find((entry) => stockItemKey(entry) === picked) ?? container.items[0]
+  const validQuantity = item && Number.isSafeInteger(quantity) && quantity > 0 && quantity <= item.quantity
+  const receipt = item && validQuantity && recipient
+    ? planInventoryReceipt(recipient.hero.choices, recipient.sheet, { ...item, quantity }) : undefined
+  const error = receipt?.error === 'capacity' ? t('A carga do herói está cheia.', 'The Hero cannot carry this much.')
+    : receipt?.error ? t('Não foi possível guardar este item na carga.', 'This item could not be added to the Hero’s inventory.') : undefined
+  const empty = !container.coins && !container.items.length
+  const name = marker.name.trim() || t('Recipiente', 'Container')
+
+  return <section className="league-combat-controls" aria-label={name}>
+    <h3>{name}</h3>
+    {!recipient && <p className="quiet">{t('O herói precisa estar ao alcance e ter uma mão livre.',
+      'The Hero needs to be within reach and have a free hand.')}</p>}
+    {!container.opened ? <Button variant="contained" disabled={!recipient} onClick={() =>
+      submit({ kind: 'container-open', hero, token: container.token })}>{container.searched && container.trap
+        ? t('Abrir mesmo assim', 'Open anyway') : t('Abrir recipiente', 'Open container')}</Button>
+      : empty ? <p role="status">{t('Recipiente vazio.', 'Empty container.')}</p> : <>
+        {!!container.coins && <Button variant="outlined" disabled={!recipient} onClick={() =>
+          submit({ kind: 'container-coins', hero, token: container.token })}>
+          {t('Recolher moedas', 'Take coins')} · {money(container.coins, language === 'en')}
+        </Button>}
+        {item && <>
+          <label className="field">{t('Item', 'Item')}
+            <select value={stockItemKey(item)} onChange={(event) => {
+              setPicked(event.target.value)
+              setQuantity(1)
+            }}>
+              {container.items.map((entry) => {
+                const metal = entry.metal && metalById.get(entry.metal)
+                return <option key={stockItemKey(entry)} value={stockItemKey(entry)}>
+                  {displayName(language, itemById.get(entry.id)!)}{metal && ` · ${displayName(language, metal)}`} · ×{entry.quantity}
+                </option>
+              })}
+            </select>
+          </label>
+          <label className="field">{t('Quantidade', 'Quantity')}
+            <input type="number" min={1} max={item.quantity} value={quantity || ''} onChange={(event) => setQuantity(Number(event.target.value))} />
+          </label>
+          {error && <p className="quiet" role="status">{error}</p>}
+          <Button variant="contained" disabled={!receipt || !!receipt.error} onClick={() => {
+            if (submit({ kind: 'container-item', hero, token: container.token, item: stockItemKey(item), quantity })) setQuantity(1)
+          }}>{t('Recolher item', 'Take item')}</Button>
+        </>}
+      </>}
+  </section>
+}

@@ -1,0 +1,1295 @@
+import { describe, expect, it } from 'vitest'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { newEncounter } from '@vagabond/domain/gm-table'
+import { gmFootprintCells } from '@vagabond/domain/gm-grid'
+import { gmParticipantMovement, gmSquareVisibility } from '@vagabond/domain/gm-movement'
+import { gmResolutionPreview, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
+import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, leagueSpellProfile,
+  rollLeagueSpellCheck } from '../apps/web/src/ruinous-league/hero-spell'
+import type { CastRequest, LeagueSpellCast } from '../apps/web/src/ruinous-league/hero-spell'
+import { leagueSpellArea } from '../apps/web/src/ruinous-league/spell-area'
+import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes, leagueBattleMoves, leagueBattleWards } from '../apps/web/src/ruinous-league/combat-round'
+import { leagueRecentDeaths, recordLeagueFalls } from '../apps/web/src/ruinous-league/life-window'
+import { leagueWardOptions } from '../apps/web/src/ruinous-league/spell-ward'
+import { leagueCastWardKey } from '../apps/web/src/ruinous-league/cast-ward'
+import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
+import { igniteLeagueSpell, leagueBurns, recordLeagueBurn, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
+import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
+import { leaguePushDestination } from '../apps/web/src/ruinous-league/spell-push'
+import { leagueCombatTerrain, leagueHeroInAntimagic, leagueParticipantMovement } from '../apps/web/src/ruinous-league/enemy-antimagic'
+import { planLeagueWater } from '../apps/web/src/ruinous-league/spell-water'
+import { advancedPlayClass } from './fixtures/class-play'
+
+function fixture(klass: 'wizard' | 'sorcerer' = 'wizard') {
+  const hero = { id: 1, choices: { ...advancedPlayClass(klass, 1), name: 'Lia' } }
+  const encounter = newEncounter(1)
+  encounter.heroIds = [1]
+  encounter.enemies = [4, 5].map((id) => ({ id, name: String(id), profileId: 'archer', hp: 18, maxHp: 18, armor: 1, morale: 6, attacks: '', conditions: [] }))
+  encounter.tokens = [
+    { id: 1, heroId: 1, name: 'Lia', x: 1, y: 1, kind: 'hero', color: 'green', symbol: 'initials' },
+    { id: 2, enemyId: 4, name: '4', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+    { id: 3, enemyId: 5, name: '5', x: 3, y: 2, kind: 'enemy', color: 'red', symbol: 'skull' },
+  ]
+  return { encounter, hero }
+}
+
+const request: CastRequest = { spell: 'burn', delivery: 'remote', targets: [4, 5], source: 0, damageSteps: 1, tap: 0 }
+
+describe('conjuração direta da Liga Ruinosa', () => {
+  it('advances suspended spell flames without damage and douses only active flames', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].profileId = 'floating-eye'
+    encounter.enemies.forEach((enemy) => { enemy.morale = null })
+    hero.choices.tracking = { ...hero.choices.tracking, conditions: [{ id: 'burning', note: '' }] }
+    const battle = beginLeagueBattle(encounter, [hero], 1, [], true)!
+    battle.effects[hero.id] = [{ id: 1, name: '', condition: 'burning', timing: 'turn-start', die: 6, endsCondition: true, burnSource: 1, burnCaster: true }]
+    expect(leagueBattleHeroes(battle)[0].conditions).not.toContain('burning')
+    expect(advanceLeagueBattle(battle, { kind: 'douse', hero: hero.id })).toBeUndefined()
+    const next = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+    expect(next.lastBurn).toBeUndefined()
+    expect(next.effects[hero.id]).toMatchObject([{ die: 4, lastRoll: 1 }])
+    expect(next.heroes[0].choices.tracking?.hp).toBe(hero.choices.tracking.hp)
+    const moved = advanceLeagueBattle(next, { kind: 'move', hero: hero.id, mode: 'walk', point: { x: 2, y: 0 } })!
+    const active = leagueBattleHeroes(moved)[0]
+    expect(active.conditions).toContain('burning')
+    expect(startLeagueBurnTurn(active, leagueDice(1)).damage).toBe(1)
+    const mixed = { ...battle, effects: { [hero.id]: [...battle.effects[hero.id],
+      { id: 2, name: '', condition: 'burning' as const, timing: 'turn-start' as const, die: 4 as const, endsCondition: true, burnSource: 4 }] } }
+    expect(leagueBattleHeroes(mixed)[0].conditions).toContain('burning')
+    const doused = advanceLeagueBattle(mixed, { kind: 'douse', hero: hero.id })!
+    expect(doused.effects[hero.id]).toEqual(battle.effects[hero.id])
+    expect(leagueBattleHeroes(doused)[0].conditions).not.toContain('burning')
+    expect(doused.heroes[0].choices.tracking?.conditions).toEqual(hero.choices.tracking.conditions)
+  })
+
+  it('only damages a burning enemy when the cone is off of its square', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].profileId = 'floating-eye'
+    encounter.enemies[1] = igniteLeagueSpell(encounter.enemies[1], hero.id, 6)
+    encounter.tokens[1].x = 4
+    encounter.tokens[2].y = 1
+    const covered = beginLeagueBattle(encounter, [hero], 1)!
+    const pending = advanceLeagueBattle(covered, { kind: 'end-turn' })!
+    expect(pending.lastEnemyBurn).toBeUndefined()
+    expect(pending.encounter.enemies[1]).toMatchObject({ hp: 18, effects: [{ die: 4, lastRoll: 1 }] })
+    const unshielded = { ...covered, encounter: { ...covered.encounter,
+      tokens: covered.encounter.tokens.map((token) => token.enemyId === 4 ? { ...token, facing: 'east' as const } : token) } }
+    const hit = advanceLeagueBattle(unshielded, { kind: 'end-turn' })!
+    expect(hit.lastEnemyBurn).toMatchObject({ hits: [{ enemy: 5, damage: 1 }] })
+    expect(hit.encounter.enemies[1].hp).toBe(17)
+  })
+
+  it('forces a natural 20 to fail inside antimagic without applying damage or a spell condition', () => {
+    const { encounter, hero } = fixture()
+    Object.assign(encounter.enemies[0], { profileId: 'floating-eye', morale: null })
+    const battle = beginLeagueBattle(encounter, [hero], 15500)!
+    expect(battle.encounter.tokens[1].facing).toBe('west')
+    const castRequest: CastRequest = { ...request, mode: 'both' }
+    const started = advanceLeagueBattle(battle, { kind: 'cast', hero: hero.id, request: castRequest })!
+    expect(advanceLeagueBattle(started, { kind: 'cast-roll', choice: 'favor' })).toBeUndefined()
+    const rolled = advanceLeagueBattle(started, { kind: 'cast-roll', choice: 'roll' })!
+    expect(rolled.pending).toMatchObject({ kind: 'cast', cast: { check: { groups: [{ dice: [[20]] }] } } })
+    expect(advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: 'luck' })).toBeUndefined()
+    const failed = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    expect(failed.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'fail' } })
+    const saved = JSON.stringify(failed)
+    expect(readLeagueBattle(JSON.parse(saved.replace('"outcome":"fail"', '"outcome":"pass"')), failed.heroes, () => hero)).toBeUndefined()
+    const resumed = readLeagueBattle(JSON.parse(saved), failed.heroes, () => hero)!
+    const applied = advanceLeagueBattle(resumed, { kind: 'cast-apply' })!
+    expect(applied.lastCast).toMatchObject({ antimagic: true, mana: 3, mark: 'failed' })
+    expect(applied.lastCast?.conditions).toBeUndefined()
+    expect(applied.encounter.enemies.map(({ hp }) => hp)).toEqual([18, 18])
+    expect(applied.encounter.acted?.heroIds).toEqual([hero.id])
+    expect(applied.heroes[0].choices.tracking?.mana).toBe(1)
+  })
+
+  it('suspends Ward only while the recipient is inside the visible cone', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].profileId = 'floating-eye'
+    const started = beginLeagueBattle(encounter, [hero], 1)!
+    const battle = { ...started, wards: [{ caster: hero.id, source: 0, targets: [hero.id] }] }
+    const armor = leagueBattleHeroes(started)[0].armor ?? 0
+    expect(leagueHeroInAntimagic(battle.encounter, hero.id)).toBe(true)
+    expect(leagueBattleHeroes(battle)[0].armor).toBe(armor)
+    expect(leagueWardOptions(battle.wards, battle.heroes, hero.id, battle.encounter)).toEqual([])
+    const moved = advanceLeagueBattle(battle, { kind: 'move', hero: hero.id, mode: 'walk', point: { x: 2, y: 0 } })!
+    expect(leagueHeroInAntimagic(moved.encounter, hero.id)).toBe(false)
+    expect(leagueBattleHeroes(moved)[0].armor).toBe(armor + 1)
+    expect(leagueWardOptions(moved.wards, moved.heroes, hero.id, moved.encounter)).toHaveLength(1)
+    const returned = advanceLeagueBattle(moved, { kind: 'move', hero: hero.id, mode: 'walk', point: { x: 1, y: 1 } })!
+    expect(leagueBattleHeroes(returned)[0].armor).toBe(armor)
+    expect(returned.wards).toEqual(battle.wards)
+  })
+
+  it('suspends magical slowdown and protection without removing saved effects', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].profileId = 'floating-eye'
+    const battle = beginLeagueBattle(encounter, [hero], 1)!
+    const unmodified = leagueParticipantMovement(battle.encounter, battle.encounter.tokens[0], leagueBattleHeroes(battle)[0])
+    battle.effects[hero.id] = [{ id: 1, name: 'freeze', timing: 'round', remaining: 1, speedPenalty: 10 },
+      { id: 2, name: 'cure', timing: 'round', remaining: 1, immunities: ['sickened'] }]
+    battle.focus = { [hero.id]: [{ spell: 'hymn', targets: [hero.id] }] }
+    const suppressed = leagueBattleHeroes(battle)[0]
+    expect(suppressed.combat?.immunities).not.toContain('sickened')
+    expect(suppressed.combat?.immunities).not.toContain('frightened')
+    expect(leagueParticipantMovement(battle.encounter, battle.encounter.tokens[0], suppressed).effective).toBe(unmodified.effective)
+    const moved = advanceLeagueBattle(battle, { kind: 'move', hero: hero.id, mode: 'walk', point: { x: 2, y: 0 } })!
+    const restored = leagueBattleHeroes(moved)[0]
+    expect(restored.combat?.immunities).toEqual(expect.arrayContaining(['sickened', 'frightened']))
+    expect(leagueParticipantMovement(moved.encounter, moved.encounter.tokens[0], restored).effective).toBe(unmodified.effective! - 10)
+    expect(moved.effects).toEqual(battle.effects)
+    expect(moved.focus).toEqual(battle.focus)
+    const enemy = { ...encounter.enemies[1], effects: [battle.effects[hero.id][0]] }
+    const token = { ...encounter.tokens[2], x: 0, y: 1 }
+    expect(leagueParticipantMovement(battle.encounter, token, undefined, enemy).effective)
+      .toBe(gmParticipantMovement(token, undefined, encounter.enemies[1]).effective)
+  })
+
+  it('lets the cone pass through magical ice and restores its geometry and HP after suppression', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].profileId = 'floating-eye'
+    encounter.tokens[1] = { ...encounter.tokens[1], x: 4, facing: 'west' }
+    encounter.tokens.push({ id: 8, name: 'Water', x: 2, y: 1, kind: 'object', terrain: 'water', color: 'blue', symbol: 'waves' },
+      { id: 9, name: 'Ice', x: 2, y: 1, kind: 'object', terrain: 'wall', color: 'blue', symbol: 'snowflake', spellIce: { hp: 2, untilRound: 1 } })
+    const battle = beginLeagueBattle(encounter, [hero], 1)!
+    const terrain = leagueCombatTerrain(battle.encounter)
+    expect(leagueHeroInAntimagic(battle.encounter, hero.id)).toBe(true)
+    expect(gmSquareVisibility(battle.encounter)(encounter.tokens[0], encounter.tokens[1])).toBe(false)
+    expect(gmSquareVisibility(terrain)(encounter.tokens[0], encounter.tokens[1])).toBe(true)
+    expect(terrain.tokens.map(({ id }) => id)).toEqual([1, 2, 3, 8])
+    expect(leagueSpellProfile(battle.encounter, hero,
+      { ...request, targets: [], iceTargets: [9], damageSteps: 0 })).toBeUndefined()
+    expect(planLeagueWater(battle.encounter, hero,
+      { water: 'freeze', delivery: 'touch', aim: { x: 2, y: 1 } }, [hero])).toBeUndefined()
+    const cell = leagueBattleMoves(battle, hero.id, 'walk').find(({ x, y }) => x === 2 && y === 1)
+    expect(cell?.cost).toBe(10)
+    const moved = advanceLeagueBattle(battle, { kind: 'move', hero: hero.id, mode: 'walk', point: { x: 2, y: 1 } })!
+    expect(moved.encounter.tokens.at(-1)?.spellIce).toMatchObject({ hp: 2, untilRound: 1 })
+    const turned = { ...moved.encounter, tokens: moved.encounter.tokens.map((token) => token.enemyId === 4 ? { ...token, facing: 'east' as const } : token) }
+    expect(leagueCombatTerrain(turned)).toBe(turned)
+    expect(leagueSpellProfile(turned, hero, { ...request, targets: [], iceTargets: [9], delivery: 'touch', damageSteps: 0 })).toBeDefined()
+    expect(leagueBattleMoves({ ...moved, encounter: turned }, hero.id, 'walk').some(({ x, y }) => x === 1 && y === 1)).toBe(true)
+    const walled = { ...battle.encounter, tokens: [...battle.encounter.tokens,
+      { id: 10, name: 'Wall', x: 3, y: 1, kind: 'object' as const, terrain: 'wall' as const, color: 'ink' as const, symbol: 'wall' as const }] }
+    expect(leagueCombatTerrain(walled)).toBe(walled)
+  })
+
+  it('suspends the ray during actions and restores it upon leaving its cone', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].profileId = 'floating-eye'
+    hero.choices.tracking = { ...hero.choices.tracking, conditions: [{ id: 'incapacitated', note: '' }] }
+    const battle = beginLeagueBattle(encounter, [hero], 15500)!
+    battle.effects[hero.id] = [{ id: 1, name: 'petrification', condition: 'incapacitated', timing: 'round', die: 4, endsCondition: true }]
+    battle.focus = { [hero.id]: [{ spell: 'hymn', targets: [hero.id] }] }
+    expect(leagueBattleHeroes(battle)[0].conditions).not.toContain('incapacitated')
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: hero.id, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const confirmed = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    const applied = advanceLeagueBattle(confirmed, { kind: 'cast-apply' })!
+    expect(applied.lastCast?.antimagic).toBe(true)
+    expect(applied.heroes[0].choices.tracking?.conditions).toEqual(hero.choices.tracking.conditions)
+    expect(applied.effects[hero.id]).toEqual(battle.effects[hero.id])
+    const moved = advanceLeagueBattle(applied, { kind: 'move', hero: hero.id, mode: 'walk', point: { x: 2, y: 0 } })!
+    expect(leagueBattleHeroes(moved)[0]).toMatchObject({ conditions: expect.arrayContaining(['incapacitated']), symbol: 'mountain' })
+    expect(moved.focus).toBeUndefined()
+    expect(leagueBattleMoves(moved, hero.id, 'walk')).toEqual([])
+    const independent = { ...battle, effects: { [hero.id]: [{ ...battle.effects[hero.id][0], endsCondition: false }] } }
+    expect(leagueBattleHeroes(independent)[0].conditions).toContain('incapacitated')
+  })
+
+  it.each([false, true])('Enflesh ends a petrification and preserves independent incapacity (%s)', (independent) => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'enflesh' }
+    const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara',
+      tracking: { hp: 3, conditions: [{ id: 'incapacitated' as const, note: '' }] } } }
+    encounter.heroIds.push(ally.id)
+    encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    const battle = beginLeagueBattle(encounter, [hero, ally], 1)!
+    battle.effects[2] = [{ id: 1, name: 'petrification', condition: 'incapacitated', timing: 'round', die: 4, endsCondition: !independent }]
+    const request: CastRequest = { spell: 'enflesh', mode: 'effect', delivery: 'remote', targets: [2], source: 0, damageSteps: 0, tap: 0 }
+    const cast = { kind: 'cast', hero: 1, request } as const
+    expect(advanceLeagueBattle(battle, { ...cast, request: { ...request, targets: [1] } })).toBeUndefined()
+    const pending = advanceLeagueBattle(battle, cast)!
+    expect(pending.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass', petrified: [2] } })
+    const saved = JSON.stringify(pending)
+    const readHero = (value: unknown) => battle.heroes.find(({ id }) => id === (value as { id?: number })?.id)
+    expect(readLeagueBattle(JSON.parse(saved.replace('"petrified":[2]', '"petrified":[1]')), battle.heroes, readHero)).toBeUndefined()
+    const restored = readLeagueBattle(JSON.parse(saved), battle.heroes, readHero)!
+    const applied = advanceLeagueBattle(restored, { kind: 'cast-apply' })!
+    expect(applied.lastCast).toMatchObject({ mana: 0, damage: [], depetrified: [2] })
+    expect(applied.effects[2]).toEqual([])
+    expect(applied.heroes[1].choices.tracking).toMatchObject({ hp: 3, conditions: independent ? ally.choices.tracking.conditions : [] })
+    expect(leagueBattleHeroes(applied)[1].symbol).not.toBe('mountain')
+    expect(applied.encounter.acted?.heroIds).toEqual([1])
+    expect(applied.random).toBe(battle.random)
+    expect(advanceLeagueBattle(applied, { kind: 'cast-apply' })).toBeUndefined()
+    expect(beginLeagueSpellCast(encounter, hero, { ...request, mode: 'damage', delivery: 'touch', targets: [4] }, 1)).toBeDefined()
+  })
+
+  it('splits an Ochre Jelly hit with Shock without removing HP through its Immunity', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'zap' }
+    encounter.enemies[0] = { ...encounter.enemies[0], profileId: 'ochre-jelly', hp: 21, maxHp: 21 }
+    const cast = (mode: 'damage' | 'effect', seed: number) => applyLeagueSpellCast(acceptLeagueSpellCheck(rollLeagueSpellCheck(
+      beginLeagueSpellCast(encounter, hero, { ...request, spell: 'zap', mode, delivery: 'touch', targets: [4], damageSteps: 0 }, seed)!,
+      'roll')!, seed === 15500 ? 'luck' : undefined)!)!
+    const applied = cast('damage', 15500)
+    expect(applied.receipt).toMatchObject({ damage: [{ target: 4, hpLost: 0 }], splits: [4] })
+    expect(applied.encounter.enemies.filter(({ profileId }) => profileId === 'ochre-jelly').map(({ hp }) => hp)).toEqual([11, 11])
+    expect(cast('damage', 21).receipt?.splits).toBeUndefined()
+    expect(cast('effect', 15500).receipt?.splits).toBeUndefined()
+  })
+
+  it('records a fall during opposition, allows Life in the next Hero Turn, and closes the window afterward', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'life' }
+    const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara', tracking: { hp: 1 } } }
+    encounter.heroIds.push(ally.id)
+    encounter.enemies = [encounter.enemies[0]]
+    encounter.enemies[0].morale = null
+    encounter.tokens = [{ ...encounter.tokens[0], x: 0 }, encounter.tokens[1],
+      { id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 1, kind: 'hero', color: 'green', symbol: 'initials' }]
+    const started = beginLeagueBattle(encounter, [hero, ally], 1080)!
+    const attack = advanceLeagueBattle(started, { kind: 'end-turn' })!
+    expect(attack.pending?.kind).toBe('defense')
+    if (attack.pending?.kind !== 'defense') throw new Error('Expected Defense')
+    const { key } = attack.pending.exchange.queue[0]
+    expect(attack.pending.exchange.queue[0].target?.id).toBe(ally.id)
+    const roll = advanceLeagueBattle(attack, { kind: 'save-roll', key, choice: 'roll' })!
+    const failed = advanceLeagueBattle(roll, { kind: 'save-accept', key })!
+    const fallen = advanceLeagueBattle(failed, { kind: 'save-apply', key })!
+    expect(fallen).toMatchObject({ phase: 'heroes', fallAfterTurn: { 2: 1 }, encounter: { time: { round: 2 } } })
+    expect(fallen.heroes[1].fallen).toBe(true)
+    expect(leagueRecentDeaths(fallen, fallen.heroes)).toEqual([2])
+    expect(leagueRecentDeaths({ ...fallen, phase: 'enemies' }, fallen.heroes)).toEqual([])
+    const sameHeroTurn = { ...started, fallAfterTurn: recordLeagueFalls(started, started.heroes, fallen.heroes) }
+    expect(leagueRecentDeaths(sameHeroTurn, fallen.heroes)).toEqual([2])
+    expect(leagueRecentDeaths({ ...sameHeroTurn, phase: 'enemies' }, fallen.heroes)).toEqual([])
+    const life: CastRequest = { spell: 'life', delivery: 'touch', targets: [2], source: 0, damageSteps: 0, healingSteps: 1, tap: 0 }
+    const command = { kind: 'cast', hero: 1, request: life } as const
+    const expired = { ...fallen, encounter: { ...fallen.encounter, time: { ...fallen.encounter.time, round: 3 } } }
+    expect(advanceLeagueBattle(expired, command)).toBeUndefined()
+    expect(advanceLeagueBattle({ ...fallen, fallAfterTurn: undefined }, command)).toBeUndefined()
+    const ready = advanceLeagueBattle(fallen, command)!
+    expect(ready.pending).toMatchObject({ kind: 'cast', cast: { deaths: [2], outcome: 'pass' } })
+    const broughtBack = advanceLeagueBattle(JSON.parse(JSON.stringify(ready)), { kind: 'cast-apply' })!
+    const recovered = broughtBack.lastCast?.restored?.[0].hp
+    expect(broughtBack.lastCast).toMatchObject({ mana: 1, revived: [2] })
+    expect(recovered).toBeGreaterThan(1)
+    expect(broughtBack.heroes[1].choices.tracking).toMatchObject({ hp: recovered, fatigue: 1 })
+    expect(broughtBack.heroes[1].fallen).toBeUndefined()
+    expect(broughtBack.fallAfterTurn).toBeUndefined()
+    expect(broughtBack.encounter.acted?.heroIds).toEqual([1])
+  })
+
+  it('Life leaves an already exhausted target ineligible and applies the new Fatigue before restoring HP', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'life' }
+    const ally = { id: 2, fallen: true as const, choices: { ...advancedPlayClass('vanguard', 1),
+      tracking: { hp: 0, fatigue: 4 } } }
+    encounter.heroIds.push(2)
+    encounter.tokens.push({ id: 8, heroId: 2, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    const life: CastRequest = { spell: 'life', delivery: 'touch', targets: [2], source: 0, damageSteps: 0, healingSteps: 1, tap: 0 }
+    const cast = beginLeagueSpellCast(encounter, hero, life, 1, undefined, [hero, ally], [2])!
+    const applied = applyLeagueSpellCast(cast)!
+    expect(applied.allies?.[0]).toMatchObject({ fallen: true, choices: { tracking: { hp: 0, fatigue: 5 } } })
+    expect(applied.receipt?.revived).toEqual([])
+    expect(beginLeagueSpellCast(encounter, hero, life, 1, undefined, [hero, applied.allies![0]], [2])).toBeUndefined()
+  })
+
+  it.each([
+    { interruption: 'none', healed: 2 }, { interruption: 'drop', healed: 0 }, { interruption: 'hit', healed: 0 },
+  ])(
+    'resolves focused Life at the next Heroes’ Turn with interruption set to $interruption', ({ interruption, healed }) => {
+      const interrupted = interruption !== 'none'
+      const { encounter, hero } = fixture()
+      hero.choices.spells = { ...hero.choices.spells, 'class-1': 'life' }
+      const ally = { id: 2, fallen: true as const,
+        choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara', tracking: { hp: 0 } } }
+      encounter.heroIds.push(ally.id)
+      encounter.enemies = [encounter.enemies[0]]
+      encounter.enemies[0].morale = null
+      if (interruption !== 'hit') encounter.enemies[0].conditions = ['paralyzed']
+      encounter.tokens = [...encounter.tokens.slice(0, 2),
+        { id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' }]
+      const battle = { ...beginLeagueBattle(encounter, [hero, ally], interruption === 'hit' ? 2 : 1)!, fallAfterTurn: { 2: 0 } }
+      const pending = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: { spell: 'life', delivery: 'touch',
+        targets: [2], source: 0, damageSteps: 0, healingSteps: 1, tap: 0, focus: true } })!
+      const casting = advanceLeagueBattle(pending, { kind: 'cast-apply' })!
+      expect(casting.lastCast).toMatchObject({ mana: 1, revived: [] })
+      expect(casting.heroes[1].fallen).toBe(true)
+      expect(casting.encounter.acted?.heroIds).toEqual([1])
+      expect(casting.focus).toMatchObject({ 1: [{ spell: 'life', targets: [2], healing: { groups: [{ dice: [[1]] }] } }] })
+      const resumed = JSON.parse(JSON.stringify(casting)) as typeof casting
+      const beforeTurn = interruption === 'drop' ? advanceLeagueBattle(resumed, { kind: 'drop-focus', hero: 1, spell: 'life' })! : resumed
+      let next = advanceLeagueBattle(beforeTurn, { kind: 'end-turn' })!
+      if (interruption === 'hit') {
+        if (next.pending?.kind !== 'defense') throw new Error('Expected Defense')
+        const { key } = next.pending.exchange.queue[0]
+        const rolled = advanceLeagueBattle(next, { kind: 'save-roll', key, choice: 'roll' })!
+        const failed = advanceLeagueBattle(rolled, { kind: 'save-accept', key })!
+        next = advanceLeagueBattle(failed, { kind: 'save-apply', key })!
+        expect(next.lastDefense?.receipt).toMatchObject({ confirmedDamage: 1, difficulty: 8, roll: 1 })
+        expect(next.heroes[0].fallen).toBeUndefined()
+      }
+      expect(next.encounter.time.round).toBe(2)
+      expect(next.heroes[1].choices.tracking?.hp).toBe(healed)
+      expect(next.heroes[1].choices.tracking?.fatigue ?? 0).toBe(Number(!interrupted))
+      expect(next.heroes[1].fallen).toBe(interrupted ? true : undefined)
+      expect(next.heroes[0].choices.tracking?.mana).toBe(casting.heroes[0].choices.tracking?.mana)
+      expect(next.encounter.acted?.heroIds).toEqual([])
+      expect(next.focus).toBeUndefined()
+      expect(next.lastRevival).toEqual(interrupted ? undefined : [{ target: 2, hp: 2 }])
+      expect(next.fallAfterTurn).toEqual(interrupted ? { 2: 0 } : undefined)
+      if (interruption !== 'hit') expect(next.random).toBe(casting.random)
+      const following = advanceLeagueBattle(next, { kind: 'end-turn' })!
+      expect(following.heroes[1].choices.tracking?.fatigue ?? 0).toBe(Number(!interrupted))
+      expect(following.lastRevival).toBeUndefined()
+    },
+  )
+
+  it('Cure treats a willing ally without a Check and protects them for the Round', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'cure' }
+    const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara',
+      tracking: { hp: 1, conditions: [{ id: 'sickened' as const, note: '' }, { id: 'blinded' as const, note: '' }] } } }
+    encounter.heroIds.push(ally.id)
+    encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero, ally], 1)!
+    battle.effects[2] = [{ id: 1, name: '', condition: 'sickened', timing: 'round', die: 4, endsCondition: true,
+      sicknessDamage: { interval: 1, untilRoll: 1 } }]
+    const cure = { spell: 'cure', delivery: 'touch', targets: [ally.id], source: 0, damageSteps: 0, healingSteps: 1, tap: 0 } as const
+    expect(advanceLeagueBattle(battle, { kind: 'cast', hero: hero.id, request: { ...cure, targets: [4] } })).toBeUndefined()
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: hero.id, request: { ...cure, targets: [ally.id] } })!
+    expect(prepared.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass', damage: { groups: [{ dice: [[1]] }] } } })
+    expect(advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })).toBeUndefined()
+    expect(advanceLeagueBattle(prepared, { kind: 'cast-cancel' })).toBeUndefined()
+    const cast = advanceLeagueBattle(JSON.parse(JSON.stringify(prepared)), { kind: 'cast-apply' })!
+    expect(cast.lastCast).toMatchObject({ mana: 1, damage: [], restored: [{ target: 2, hp: 1 }] })
+    expect(cast.heroes[1].choices.tracking).toMatchObject({ hp: 2, conditions: [] })
+    expect(cast.effects[2]).toMatchObject([{ name: 'cure', remaining: 1, immunities: ['blinded', 'sickened'] }])
+    const restored = leagueBattleHeroes(cast)
+    expect(restored[1].combat?.immunities).toEqual(expect.arrayContaining(['blinded', 'sickened']))
+    const target = gmResolutionRecipients(encounter, restored, 4).find(({ type, id }) => type === 'hero' && id === 2)!
+    const venom = { id: 'test-venom', names: ['Veneno', 'Venom'] as [string, string], kind: 'melee' as const,
+      save: 'reflex' as const, procedure: '2 (d4) and Sickened (Cd4)' }
+    const hit = { ...newGmResolution(venom, 'test'), outcome: 'fail' as const, rawDamage: 2 }
+    expect(gmResolutionPreview(hit, venom, encounter.enemies[0], target).condition).toBeUndefined()
+    const next = advanceLeagueBattle(cast, { kind: 'end-turn' })!
+    expect(next.effects[2]).toEqual([])
+    expect(leagueBattleHeroes(next)[1].combat?.immunities).not.toContain('sickened')
+  })
+
+  it.each([
+    { choice: 'reduce', seed: 157, damage: 0, mana: 1, focused: false },
+    { choice: 'miss', seed: 92, damage: 2, mana: 1, focused: false },
+    { choice: 'decline', seed: 29, damage: 2, mana: 0, focused: false },
+    { choice: 'reduce', seed: 157, damage: 0, mana: 1, focused: true },
+    { choice: 'decline', seed: 29, damage: 2, mana: 0, focused: true },
+  ])('applies Ward Armor and the $choice reaction with Focus set to $focused', ({ choice, seed, damage, mana, focused }) => {
+    const { encounter, hero } = fixture()
+    encounter.enemies = [encounter.enemies[0]]
+    encounter.enemies[0].morale = null
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    const battle = beginLeagueBattle(encounter, [hero], seed)!
+    const original = leagueBattleHeroes(battle)[0]
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'ward', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, ...(focused && { focus: true as const }),
+    } })!
+    expect(prepared.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
+    const warded = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    expect(leagueBattleHeroes(warded)[0].armor).toBe(original.armor! + 1)
+    const enemy = advanceLeagueBattle(warded, { kind: 'end-turn' })!
+    if (enemy.pending?.kind !== 'defense') throw new Error('Expected Defense')
+    const { key } = enemy.pending.exchange.queue[0]
+    const check = advanceLeagueBattle(enemy, { kind: 'save-roll', key, choice: 'roll' })!
+    const fail = advanceLeagueBattle(check, { kind: 'save-accept', key })!
+    const reaction = advanceLeagueBattle(fail, { kind: 'save-apply', key })!
+    expect(reaction.pending).toMatchObject({ kind: 'defense', exchange: { ward: true, queue: [{ rawDamage: 4 }] } })
+    expect(advanceLeagueBattle(reaction, { kind: 'save-apply', key })).toBeUndefined()
+    const rolled = choice === 'decline' ? undefined
+      : advanceLeagueBattle(reaction, { kind: 'ward-roll', key, caster: 1, mana: 1, choice: 'roll' })!
+    if (rolled) {
+      expect(rolled.pending).toMatchObject({ kind: 'defense', exchange: { ward: { caster: 1, mana: 1 } } })
+      if (choice === 'reduce') {
+        expect(leagueWardOptions(leagueBattleWards(rolled), rolled.heroes, 1)[0].difficulty).toBe(14)
+        expect(rolled.pending).toMatchObject({ exchange: { ward: { check: { groups: [{ dice: [[16]] }] } } } })
+      }
+      expect(advanceLeagueBattle(rolled, { kind: 'ward-decline', key })).toBeUndefined()
+    }
+    const resolved = rolled ? advanceLeagueBattle(JSON.parse(JSON.stringify(rolled)), { kind: 'ward-confirm', key })!
+      : advanceLeagueBattle(reaction, { kind: 'ward-decline', key })!
+    if (choice === 'reduce') expect(resolved.lastDefense?.ward?.groups[0].dice).toEqual([[2]])
+    expect(resolved.lastDefense?.receipt.confirmedDamage).toBe(damage)
+    expect(resolved.heroes[0].choices.tracking?.mana).toBe(original.mana! - mana - Number(focused))
+    expect(resolved.wards).toBeUndefined()
+    expect(leagueBattleHeroes(resolved)[0].armor).toBe(original.armor)
+    expect(resolved.pending?.kind).toBe(focused && !damage ? 'ward-focus' : undefined)
+    expect(!!resolved.focus).toBe(focused && !damage)
+  })
+
+  it('charges Ward Focus at casting and renews protection only after a start-of-turn decision', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero], 1)!
+    const original = leagueBattleHeroes(battle)[0]
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'ward', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, focus: true,
+    } })!
+    const focused = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    expect(focused.lastCast).toMatchObject({ mana: 1, focusMana: 1 })
+    expect(focused.focus).toEqual({ 1: [{ spell: 'ward', source: 0, targets: [1], paidThrough: 1 }] })
+    expect(leagueBattleHeroes(focused)[0].armor).toBe(original.armor! + 1)
+    const pending = advanceLeagueBattle(focused, { kind: 'end-turn' })!
+    expect(pending.pending?.kind).toBe('ward-focus')
+    expect(leagueBattleHeroes(pending)[0].armor).toBe(original.armor)
+    expect(advanceLeagueBattle(pending, { kind: 'end-turn' })).toBeUndefined()
+    const renewed = advanceLeagueBattle(JSON.parse(JSON.stringify(pending)), { kind: 'ward-upkeep', caster: 1, maintain: true })!
+    expect(renewed.focus?.[1][0]).toMatchObject({ paidThrough: 2 })
+    expect(renewed.encounter.acted?.heroIds).toEqual([])
+    expect(renewed.random).toBe(pending.random)
+    expect(leagueBattleHeroes(renewed)[0]).toMatchObject({ armor: original.armor! + 1, mana: original.mana! - 2 })
+    expect(advanceLeagueBattle(renewed, { kind: 'ward-upkeep', caster: 1, maintain: true })).toBeUndefined()
+    const next = advanceLeagueBattle(renewed, { kind: 'end-turn' })!
+    const ended = advanceLeagueBattle(next, { kind: 'ward-upkeep', caster: 1, maintain: false })!
+    expect(ended.focus).toBeUndefined()
+    expect(leagueBattleHeroes(ended)[0]).toMatchObject({ armor: original.armor, mana: original.mana! - 2 })
+  })
+
+  it('charges Ward Focus for each target and offers ending it when the group cannot afford upkeep', () => {
+    const { encounter, hero } = fixture()
+    const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara' } }
+    encounter.heroIds.push(ally.id)
+    encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero, ally], 1)!
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'ward', delivery: 'remote', targets: [1, 2], source: 0, damageSteps: 0, tap: 0, focus: true,
+    } })!
+    const focused = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    expect(focused.lastCast).toMatchObject({ mana: 3, focusMana: 2 })
+    expect(leagueBattleHeroes(focused)[1].armor).toBe(leagueBattleHeroes(battle)[1].armor! + 1)
+    const pending = advanceLeagueBattle(focused, { kind: 'end-turn' })!
+    expect(pending.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(advanceLeagueBattle(pending, { kind: 'ward-upkeep', caster: 1, maintain: true })).toBeUndefined()
+    const ended = advanceLeagueBattle(pending, { kind: 'ward-upkeep', caster: 1, maintain: false })!
+    expect(ended.pending).toBeUndefined()
+    expect(ended.encounter.acted?.heroIds).toEqual([])
+    expect(ended.heroes[0].choices.tracking?.mana).toBe(1)
+  })
+
+  it('resumes multiple Ward upkeep decisions after the first caster pays', () => {
+    const { encounter, hero } = fixture()
+    const ally = { id: 2, choices: { ...advancedPlayClass('wizard', 1), name: 'Iara' } }
+    encounter.heroIds.push(ally.id)
+    encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero, ally], 1)!
+    const castOnSelf = (state: typeof battle, caster: number) => {
+      const prepared = advanceLeagueBattle(state, { kind: 'cast', hero: caster, request: {
+        spell: 'ward', delivery: 'touch', targets: [caster], source: 0, damageSteps: 0, tap: 0, focus: true,
+      } })!
+      return advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    }
+    const focused = castOnSelf(castOnSelf(battle, 1), 2)
+    const pending = advanceLeagueBattle(focused, { kind: 'end-turn' })!
+    expect(advanceLeagueBattle(pending, { kind: 'ward-upkeep', caster: 2, maintain: true })).toBeUndefined()
+    const partial = advanceLeagueBattle(pending, { kind: 'ward-upkeep', caster: 1, maintain: true })!
+    const resumed = JSON.parse(JSON.stringify(partial)) as typeof partial
+    expect(resumed.pending?.kind).toBe('ward-focus')
+    expect(advanceLeagueBattle(resumed, { kind: 'ward-upkeep', caster: 1, maintain: true })).toBeUndefined()
+    const finished = advanceLeagueBattle(resumed, { kind: 'ward-upkeep', caster: 2, maintain: false })!
+    expect(finished.pending).toBeUndefined()
+    expect(leagueBattleHeroes(finished).map(({ mana }) => mana)).toEqual([2, 3])
+    expect(leagueBattleHeroes(finished).map(({ armor }) => armor)).toEqual([2, 1])
+  })
+
+  it('Hymn rolls once for willing Remote targets and applies Sickened separately to each Hero', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hymn' }
+    hero.choices.tracking = { ...hero.choices.tracking, hp: 1, conditions: [{ id: 'frightened', note: '' }] }
+    const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara',
+      tracking: { hp: 1, conditions: [{ id: 'sickened' as const, note: '' }, { id: 'berserk' as const, note: '' }] } } }
+    encounter.heroIds.push(ally.id)
+    encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    const prepared = beginLeagueSpellCast(encounter, hero, { spell: 'hymn', delivery: 'remote', targets: [1, 2],
+      source: 0, damageSteps: 0, healingSteps: 1, tap: 0 }, 1, undefined, [hero, ally])!
+    expect(prepared.damage?.groups).toMatchObject([{ dice: [[1]] }])
+    const cast = applyLeagueSpellCast(prepared)!
+    expect(cast.receipt?.restored).toEqual([{ target: 1, hp: 1 }, { target: 2, hp: 0 }])
+    expect(cast.receipt?.mana).toBe(2)
+    expect(cast.hero.choices.tracking?.conditions).toEqual([])
+    expect(cast.allies?.[0].choices.tracking?.conditions).toEqual([{ id: 'sickened', note: '' }])
+
+    const luminary = { ...hero, choices: { ...advancedPlayClass('luminary', 1), spells: { 'class-1': 'hymn', 'class-2': 'burn', 'class-3': 'ward' } } }
+    const hymn = beginLeagueSpellCast(encounter, luminary, { ...prepared.request, delivery: 'touch', targets: [1] }, 13346)!
+    expect(hymn.damage?.groups).toMatchObject([{ dice: [[6, 1, 2]] }])
+  })
+
+  it('maintains Cure across rounds without spending Mana again and lets the caster drop it without an Action', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'cure' }
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero], 1)!
+    const request = { spell: 'cure', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const cast = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    expect(cast.encounter.acted?.heroIds).toEqual([1])
+    const next = advanceLeagueBattle(JSON.parse(JSON.stringify(cast)), { kind: 'end-turn' })!
+    expect(next.encounter.time.round).toBe(2)
+    expect(next.focus).toEqual({ 1: [{ spell: 'cure', targets: [1] }] })
+    expect(leagueBattleHeroes(next)[0].combat?.immunities).toEqual(expect.arrayContaining(['blinded', 'sickened']))
+    expect(next.heroes[0].choices.tracking?.mana).toBe(cast.heroes[0].choices.tracking?.mana)
+    const dropped = advanceLeagueBattle(next, { kind: 'drop-focus', hero: 1, spell: 'cure' })!
+    expect(dropped.focus).toBeUndefined()
+    expect(dropped.encounter.acted?.heroIds).toEqual([])
+    expect(leagueBattleHeroes(dropped)[0].combat?.immunities).not.toContain('sickened')
+  })
+
+  it.each([
+    { seed: 1, roll: 1, damage: 0, broken: false },
+    { seed: 8, roll: 1, damage: 1, broken: true },
+    { seed: 2456, roll: 4, damage: 1, broken: false },
+  ])('checks Focus after a Save of $roll and $damage damage', ({ seed, roll, damage, broken }) => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'cure' }
+    encounter.enemies = [encounter.enemies[0]]
+    encounter.enemies[0].morale = null
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    const battle = beginLeagueBattle(encounter, [hero], seed)!
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: { spell: 'cure', delivery: 'touch',
+      targets: [1], source: 0, damageSteps: 0, tap: 0, focus: true } })!
+    const cast = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    const attacked = advanceLeagueBattle(cast, { kind: 'end-turn' })!
+    if (attacked.pending?.kind !== 'defense') throw new Error('Expected Defense')
+    const { key } = attacked.pending.exchange.queue[0]
+    const dropped = advanceLeagueBattle(attacked, { kind: 'drop-focus', hero: 1, spell: 'cure' })!
+    expect(dropped.pending).toMatchObject({ kind: 'defense', exchange: { queue: attacked.pending.exchange.queue } })
+    expect(dropped.pending?.kind === 'defense' && dropped.pending.exchange.heroes[0].combat?.immunities).not.toContain('sickened')
+    const rolled = advanceLeagueBattle(attacked, { kind: 'save-roll', key, choice: 'roll' })!
+    const failed = advanceLeagueBattle(rolled, { kind: 'save-accept', key })!
+    const hit = advanceLeagueBattle(failed, { kind: 'save-apply', key })!
+    expect(hit.lastDefense?.receipt).toMatchObject({ confirmedDamage: damage, difficulty: 8, roll, confirmedOutcome: 'fail' })
+    expect(hit.heroes[0].fallen).toBeUndefined()
+    expect(hit.focus === undefined).toBe(broken)
+  })
+
+  it.each([{ level: 1, spells: ['hymn'] }, { level: 2, spells: ['cure', 'hymn'] }] as const)(
+    'uses the existing spell Focus limit for a level $level Wizard', ({ level, spells }) => {
+      const { encounter, hero } = fixture()
+      hero.choices = { ...advancedPlayClass('wizard', level), name: 'Lia', spells: { 'class-1': 'cure', 'class-2': 'hymn' } }
+      encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+      const battle = beginLeagueBattle(encounter, [hero], 1)!
+      const cast = (state: typeof battle, spell: string) => {
+        const prepared = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: {
+          spell, delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, focus: true,
+        } })!
+        return advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+      }
+      const next = advanceLeagueBattle(cast(battle, 'cure'), { kind: 'end-turn' })!
+      expect(cast(next, 'hymn').focus?.[1].map(({ spell }) => spell)).toEqual(spells)
+    },
+  )
+
+  it('uses the calculator price, one shared damage pool, and one Mana payment across a restored Cast', () => {
+    const { encounter, hero } = fixture()
+    const start = beginLeagueSpellCast(encounter, hero, request, 15500)!
+    expect(leagueSpellProfile(encounter, hero, request)).toMatchObject({ cost: { mana: 2 }, damage: { count: 2, sides: 6 } })
+    const check = rollLeagueSpellCheck(start, 'roll')!
+    expect(check.check?.groups[0].dice).toEqual([[20]])
+    expect(acceptLeagueSpellCheck(check)).toBeUndefined()
+    const damage = acceptLeagueSpellCheck(check, 'damage')!
+    expect(damage.damage?.groups).toHaveLength(1)
+    expect(damage.damage?.groups[0].dice).toHaveLength(2)
+    const resumed: LeagueSpellCast = JSON.parse(JSON.stringify(damage))
+    const applied = applyLeagueSpellCast(resumed)!
+    expect(applied.receipt).toMatchObject({ mana: 2, damage: [{ target: 4 }, { target: 5 }] })
+    expect(applied.receipt?.damage[0].hpLost).toBe(applied.receipt?.damage[1].hpLost)
+    const startingMana = currentResources(deriveCharacter(hero.choices), hero.choices.tracking).mana!
+    expect(applied.hero.choices.tracking?.mana).toBe(startingMana - 2)
+    expect(applyLeagueSpellCast(applied)).toBeUndefined()
+    expect(applied.encounter.acted?.heroIds).toEqual([1])
+  })
+
+  it('charges a failed Cast without rolling or applying damage', () => {
+    const { encounter, hero } = fixture()
+    const check = rollLeagueSpellCheck(beginLeagueSpellCast(encounter, hero, request, 1)!, 'roll')!
+    const failure = acceptLeagueSpellCheck(check)!
+    const applied = applyLeagueSpellCast(failure)!
+    expect(failure.outcome).toBe('fail')
+    expect(failure.damage).toBeUndefined()
+    expect(applied.receipt).toMatchObject({ mana: 2, damage: [{ hpLost: 0 }, { hpLost: 0 }] })
+    expect(applied.encounter.enemies.map(({ hp }) => hp)).toEqual([18, 18])
+  })
+
+  it('enforces reach, line of sight, casting hands and the current Mana pool', () => {
+    const { encounter, hero } = fixture()
+    expect(beginLeagueSpellCast(encounter, hero, { ...request, delivery: 'touch' }, 1)).toBeUndefined()
+    expect(beginLeagueSpellCast(encounter, hero, { ...request, delivery: 'touch', targets: [5] }, 1)).toBeUndefined()
+    const armed = { ...hero, choices: { ...hero.choices, purchases: [{ id: 'longbow', quantity: 1 }],
+      weapons: [{ item: 'longbow', copy: 1, grip: '2h' as const }] } }
+    expect(beginLeagueSpellCast(encounter, armed, request, 1)).toBeUndefined()
+    expect(beginLeagueSpellCast(encounter, { ...hero, choices: { ...hero.choices,
+      tracking: { ...hero.choices.tracking, mana: 1 } } }, request, 1)).toBeUndefined()
+    encounter.tokens[1].x = 4
+    encounter.tokens.push({ id: 9, name: 'Wall', x: 2, y: 0, height: 4, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    expect(beginLeagueSpellCast(encounter, hero, request, 1)).toBeUndefined()
+  })
+
+  it('uses Tap for a Sorcerer and leaves ordinary Mana untouched for that portion', () => {
+    const { encounter, hero } = fixture('sorcerer')
+    const selected = { ...request, targets: [4], tap: 1 }
+    const rolled = rollLeagueSpellCheck(beginLeagueSpellCast(encounter, hero, selected, 15500)!, 'roll')!
+    const cast = applyLeagueSpellCast(acceptLeagueSpellCheck(rolled, 'damage')!)!
+    expect(cast.receipt).toMatchObject({ mana: 0, hp: 1 })
+    expect(cast.hero.choices.tracking).toMatchObject({ hp: 3, castingHpSpent: 1 })
+    expect(cast.hero.choices.tracking?.mana).toBe(hero.choices.tracking?.mana)
+  })
+
+  it('uses a visible Cube anchor and gives an Aura only the enemies selected inside it', () => {
+    const { encounter, hero } = fixture()
+    const cube = { ...request, damageSteps: 0, delivery: 'cube', aim: { x: 2, y: 1 }, targets: [] } as const
+    const cast = { ...cube, targets: [] }
+    expect(leagueSpellArea(encounter, hero.id, cast)?.cells).toEqual([{ x: 2, y: 1 }])
+    expect(leagueSpellProfile(encounter, hero, cast)?.targets.map(({ id }) => id)).toEqual([4])
+    expect(beginLeagueSpellCast(encounter, hero, { ...cast, aim: { x: -1, y: 1 } }, 1)).toBeUndefined()
+    const aura: CastRequest = { ...cast, delivery: 'aura', aim: undefined, targets: [5] }
+    expect(leagueSpellProfile(encounter, hero, aura)?.targets.map(({ id }) => id)).toEqual([5])
+    encounter.tokens[2].x = 10
+    expect(beginLeagueSpellCast(encounter, hero, aura, 1)).toBeUndefined()
+  })
+
+  it('clips a Cone and Line at a wall and prices wider and taller Lines using the shared calculator', () => {
+    const { encounter, hero } = fixture()
+    const direction = { x: 8, y: 1 }
+    const cone: CastRequest = { ...request, delivery: 'cone', targets: [], aim: direction, damageSteps: 0 }
+    const line: CastRequest = { ...cone, delivery: 'line', lineWidthSteps: 1, lineHeightSteps: 1 }
+    expect(leagueSpellArea(encounter, hero.id, cone)?.cells).toContainEqual({ x: 2, y: 1 })
+    expect(leagueSpellProfile(encounter, hero, line)).toMatchObject({ cost: { mana: 8 }, available: false })
+    expect(leagueSpellArea(encounter, hero.id, line)?.cells).toContainEqual({ x: 3, y: 2 })
+    encounter.tokens.push({ id: 8, name: 'Wall', x: 2, y: 0, height: 4, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    expect(leagueSpellArea(encounter, hero.id, cone)?.cells.some(({ x }) => x > 2)).toBe(false)
+    expect(leagueSpellArea(encounter, hero.id, line)?.cells.some(({ x }) => x > 2)).toBe(false)
+    expect(beginLeagueSpellCast(encounter, hero, { ...cone, delivery: 'sphere', aim: { x: 5, y: 1 } }, 1)).toBeUndefined()
+  })
+
+  it('warns through the target profile and records friendly fire once when a Sphere overlaps the caster', () => {
+    const { encounter, hero } = fixture()
+    const sphere: CastRequest = { ...request, delivery: 'sphere', targets: [], aim: { x: 2, y: 1 }, damageSteps: 0 }
+    const state = beginLeagueBattle(encounter, [hero], 15500)!
+    expect(leagueSpellProfile(state.encounter, hero, sphere)?.targets.some(({ kind, id }) => kind === 'hero' && id === hero.id)).toBe(true)
+    const drafted = advanceLeagueBattle(state, { kind: 'cast', hero: hero.id, request: sphere })!
+    const rolled = advanceLeagueBattle(drafted, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: 'damage' })!
+    const result = advanceLeagueBattle(JSON.parse(JSON.stringify(accepted)), { kind: 'cast-apply' })!
+    expect(result.lastCast?.damage).toContainEqual({ target: hero.id, kind: 'hero', hpLost: 4 })
+    expect(result.lastCast?.damage.filter(({ kind }) => kind === 'hero')).toHaveLength(1)
+    expect(result.heroes[0]).toMatchObject({ fallen: true, choices: { tracking: { hp: 0 } } })
+    expect(result.phase).toBe('defeat')
+    expect(advanceLeagueBattle(result, { kind: 'cast-apply' })).toBeUndefined()
+  })
+
+  it.each([{ startingHp: 4, finalHp: 3 }, { startingHp: 1, finalHp: 0 }])('resolves friendly Ward reactions at $startingHp HP', ({ startingHp, finalHp }) => {
+    const { encounter, hero } = fixture()
+    const guardian = { id: 2, choices: { ...advancedPlayClass('wizard', 1), name: 'Iara' } }
+    guardian.choices.tracking = { ...guardian.choices.tracking, hp: startingHp }
+    const ally = { id: 3, choices: { ...advancedPlayClass('wizard', 1), name: 'Nina' } }
+    encounter.heroIds.push(2, 3)
+    encounter.enemies.forEach((enemy) => { enemy.morale = null })
+    encounter.tokens[0].x = 0
+    encounter.tokens.push(
+      { id: 8, heroId: 2, name: 'Iara', x: 2, y: 0, kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 9, heroId: 3, name: 'Nina', x: 2, y: 2, kind: 'hero', color: 'green', symbol: 'initials' },
+    )
+    const battle = beginLeagueBattle(encounter, [hero, guardian, ally], 10492)!
+    const ward = advanceLeagueBattle(battle, { kind: 'cast', hero: 2, request: {
+      spell: 'ward', delivery: 'remote', targets: [2, 3], source: 0, damageSteps: 0, tap: 0,
+    } })!
+    const protectedParty = advanceLeagueBattle(ward, { kind: 'cast-apply' })!
+    const draft = advanceLeagueBattle(protectedParty, { kind: 'cast', hero: 1, request: {
+      spell: 'burn', delivery: 'sphere', aim: { x: 2, y: 1 }, targets: [], source: 0, damageSteps: 0, tap: 0,
+    } })!
+    const rolled = advanceLeagueBattle(draft, { kind: 'cast-roll', choice: 'roll' })!
+    const cast = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    const first = advanceLeagueBattle(cast, { kind: 'cast-apply' })!
+    expect(first.pending).toMatchObject({ kind: 'cast', warding: { target: 2, ward: true } })
+    expect(first.heroes[1].choices.tracking?.hp).toBe(startingHp)
+    const firstKey = leagueCastWardKey(2)
+    const reaction = advanceLeagueBattle(first, { kind: 'ward-roll', key: firstKey, caster: 2, mana: 1, choice: 'roll' })!
+    expect(advanceLeagueBattle(reaction, { kind: 'cast-apply' })).toBeUndefined()
+    const second = advanceLeagueBattle(JSON.parse(JSON.stringify(reaction)), { kind: 'ward-confirm', key: firstKey })!
+    expect(second.pending).toMatchObject({ kind: 'cast', warding: { target: 3, ward: true,
+      resolved: [{ target: 2, reduction: { groups: [{ dice: [[2]] }] } }] } })
+    expect(second.heroes[1].choices.tracking).toMatchObject({ hp: startingHp, mana: 2 })
+    const applied = advanceLeagueBattle(second, { kind: 'ward-decline', key: leagueCastWardKey(3) })!
+    expect(applied.lastCast?.damage).toEqual(expect.arrayContaining([
+      { target: 4, hpLost: 4 }, { target: 2, kind: 'hero', hpLost: 1 }, { target: 3, kind: 'hero', hpLost: 3 },
+    ]))
+    expect(applied.heroes.map(({ choices }) => choices.tracking?.hp)).toEqual([4, finalHp, 1])
+    expect(!!applied.heroes[1].fallen).toBe(finalHp === 0)
+    expect(applied.heroes[1].choices.tracking?.mana).toBe(2)
+    expect(applied.encounter.acted?.heroIds).toEqual([2, 1])
+  })
+
+  it('does not let the attacking Hero spend Mana reserved for the original Cast', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.tracking = { ...hero.choices.tracking, mana: 2 }
+    const battle = { ...beginLeagueBattle(encounter, [hero], 10492)!, wards: [{ caster: 1, source: 0, targets: [1] }] }
+    const drafted = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'burn', delivery: 'cube', aim: { x: 1, y: 1 }, targets: [], source: 0, damageSteps: 0, tap: 0,
+    } })!
+    const rolled = advanceLeagueBattle(drafted, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    const offered = advanceLeagueBattle(accepted, { kind: 'cast-apply' })!
+    const key = leagueCastWardKey(1)
+    expect(advanceLeagueBattle(offered, { kind: 'ward-roll', key, caster: 1, mana: 2, choice: 'roll' })).toBeUndefined()
+    const check = advanceLeagueBattle(offered, { kind: 'ward-roll', key, caster: 1, mana: 1, choice: 'roll' })!
+    const applied = advanceLeagueBattle(check, { kind: 'ward-confirm', key })!
+    expect(applied.heroes[0].choices.tracking).toMatchObject({ hp: 3, mana: 0 })
+    expect(applied.lastCast?.mana).toBe(1)
+  })
+
+  it.each([
+    { mode: 'effect', seed: 10492, benefit: undefined, condition: 'dazed', cost: 0, rolledDamage: false },
+    { mode: 'effect', seed: 15500, benefit: 'effect', condition: 'paralyzed', cost: 0, rolledDamage: false },
+    { mode: 'both', seed: 15500, benefit: 'effect', condition: 'paralyzed', cost: 1, rolledDamage: true },
+    { mode: 'damage', seed: 15500, benefit: 'damage', condition: undefined, cost: 0, rolledDamage: true },
+  ] as const)('uses the selected Zap mode $mode with the critical benefit $benefit', ({ mode, seed, benefit, condition, cost, rolledDamage }) => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'zap' }
+    encounter.enemies = [encounter.enemies[0]]
+    encounter.enemies[0].morale = null
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    const opening = beginLeagueBattle(encounter, [hero], seed)!
+    const request = { spell: 'zap', mode, delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const prepared = advanceLeagueBattle(opening, { kind: 'cast', hero: 1, request })!
+    const check = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(check, { kind: 'cast-accept', benefit })!
+    expect(accepted.pending?.kind === 'cast' && !!accepted.pending.cast.damage).toBe(rolledDamage)
+    const applied = advanceLeagueBattle(JSON.parse(JSON.stringify(accepted)), { kind: 'cast-apply' })!
+    expect(applied.lastCast?.mana).toBe(cost)
+    expect(applied.lastCast?.conditions).toEqual(condition ? [{ target: 4, kind: 'enemy', condition }] : undefined)
+    expect(applied.encounter.enemies[0].conditions).toEqual(condition ? [condition] : [])
+    if (condition === 'paralyzed') {
+      const next = advanceLeagueBattle(applied, { kind: 'end-turn' })!
+      expect(next.pending).toBeUndefined()
+      expect(next.encounter.time.round).toBe(2)
+      expect(next.encounter.enemies[0].conditions).toEqual([])
+    }
+  })
+
+  it.each([{ profileId: 'rimehorn', seed: 10492 }, { profileId: 'golem-flesh', seed: 15500 }, { profileId: 'golem-bone', seed: 10492 }])(
+    'honors immunities and Magic Ward for $profileId', ({ profileId, seed }) => {
+      const { encounter, hero } = fixture()
+      hero.choices.spells = { ...hero.choices.spells, 'class-1': 'zap' }
+      encounter.enemies[0].profileId = profileId
+      const request = { spell: 'zap', mode: 'effect', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+      const ready = beginLeagueSpellCast(encounter, hero, request, seed)!
+      const rolled = rollLeagueSpellCheck(ready, 'roll')!
+      const accepted = acceptLeagueSpellCheck(rolled, seed === 15500 ? 'luck' : undefined)!
+      expect(accepted.outcome).not.toBe('fail')
+      expect(applyLeagueSpellCast(accepted)?.receipt?.conditions).toBeUndefined()
+    },
+  )
+
+  it.each([
+    { mode: 'effect', profileId: undefined, slowed: true, cost: 0 },
+    { mode: 'both', profileId: undefined, slowed: true, cost: 1 },
+    { mode: 'damage', profileId: undefined, slowed: false, cost: 0 },
+    { mode: 'effect', profileId: 'golem-flesh', slowed: false, cost: 0 },
+  ] as const)('uses the selected Freeze mode $mode against $profileId', ({ mode, profileId, slowed, cost }) => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'freeze' }
+    encounter.enemies = [{ ...encounter.enemies[0], profileId, morale: null, armor: 9 }]
+    encounter.tokens = [encounter.tokens[0], { ...encounter.tokens[1], speeds: { walk: 25, fly: 40 } }]
+    const opening = beginLeagueBattle(encounter, [hero], 15500)!
+    const request = { spell: 'freeze', mode, delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const prepared = advanceLeagueBattle(opening, { kind: 'cast', hero: 1, request })!
+    const check = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+    expect(advanceLeagueBattle(check, { kind: 'cast-accept', benefit: 'effect' })).toBeUndefined()
+    const accepted = advanceLeagueBattle(check, { kind: 'cast-accept', benefit: 'luck' })!
+    const applied = advanceLeagueBattle(accepted, { kind: 'cast-apply' })!
+    const resumed = readLeagueBattle(JSON.parse(JSON.stringify(applied)), applied.heroes, () => undefined)!
+    expect(resumed.lastCast?.mana).toBe(cost)
+    expect(resumed.lastCast?.conditions).toBeUndefined()
+    expect(resumed.lastCast?.slowed).toEqual(slowed ? [{ target: 4, kind: 'enemy' }] : undefined)
+    const [enemy] = resumed.encounter.enemies
+    const token = { ...resumed.encounter.tokens[1], movementMode: 'fly' as const,
+      movement: { enabled: true, origin: { x: 2, y: 1 }, traveled: 5, spent: 5, extra: 0 } }
+    expect(gmParticipantMovement(token, undefined, enemy)).toMatchObject({
+      speeds: { walk: slowed ? 15 : 25, fly: slowed ? 30 : 40 }, remaining: slowed ? 25 : 35,
+    })
+    if (slowed) {
+      const next = advanceLeagueBattle(resumed, { kind: 'end-turn' })!
+      expect(next.encounter.time.round).toBe(2)
+      expect(gmParticipantMovement(token, undefined, next.encounter.enemies[0]).effective).toBe(40)
+    }
+  })
+
+  it('Dazed breaks a friendly target’s Focus and ends after the Round', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'zap' }
+    const ally = { id: 2, choices: { ...advancedPlayClass('wizard', 1), name: 'Iara' } }
+    encounter.heroIds.push(ally.id)
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    const battle = beginLeagueBattle(encounter, [hero, ally], 10492)!
+    const ward = advanceLeagueBattle(battle, { kind: 'cast', hero: 2, request: {
+      spell: 'ward', delivery: 'touch', targets: [2], source: 0, damageSteps: 0, tap: 0, focus: true,
+    } })!
+    const prepared = advanceLeagueBattle(advanceLeagueBattle(ward, { kind: 'cast-apply' })!, { kind: 'cast', hero: 1, request: {
+      spell: 'zap', mode: 'effect', delivery: 'cube', aim: { x: 1, y: 2 }, targets: [], source: 0, damageSteps: 0, tap: 0,
+    } })!
+    const rolled = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    const applied = advanceLeagueBattle(accepted, { kind: 'cast-apply' })!
+    expect(applied.focus).toBeUndefined()
+    expect(applied.lastCast?.conditions).toEqual([{ target: 2, kind: 'hero', condition: 'dazed' }])
+    expect(leagueBattleHeroes(applied)[1].conditions).toContain('dazed')
+    expect(leagueBattleHeroes(applied)[1].hp).toBe(4)
+    const next = advanceLeagueBattle(applied, { kind: 'end-turn' })!
+    expect(next.pending).toBeUndefined()
+    expect(leagueBattleHeroes(next)[1].conditions).not.toContain('dazed')
+  })
+
+  it('lets a held critical Zap interrupt an enemy attack before the Save', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'zap' }
+    encounter.enemies = [encounter.enemies[0]]
+    encounter.enemies[0].morale = null
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    const battle = beginLeagueBattle(encounter, [hero], 15500)!
+    const held = advanceLeagueBattle(battle, { kind: 'hold', hero: 1, choice: 'action' })!
+    const interrupted = advanceLeagueBattle(held, { kind: 'end-turn' })!
+    expect(interrupted.pending).toMatchObject({ kind: 'defense', exchange: { reaction: 1, held: 'action' } })
+    const request = { spell: 'zap', mode: 'effect', delivery: 'remote', targets: [4], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const cast = advanceLeagueBattle(interrupted, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(cast, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: 'effect' })!
+    const resolved = advanceLeagueBattle(accepted, { kind: 'cast-apply' })!
+    expect(resolved.phase).toBe('heroes')
+    expect(resolved.encounter.time.round).toBe(2)
+    expect(resolved.pending).toBeUndefined()
+    expect(resolved.lastDefense).toBeUndefined()
+    expect(resolved.heroes[0].choices.tracking?.hp).toBe(4)
+  })
+
+  it.each([
+    { seed: 10492, die: 4, hp: 12, after: 9, doused: false },
+    { seed: 15500, die: 6, hp: 10, after: 5, doused: true },
+    { seed: 15500, die: 6, hp: 4, after: 0, doused: false },
+  ] as const)('ticks a Cd$die Burn before an enemy with $hp HP can act', ({ seed, die, hp, after, doused }) => {
+    const { encounter, hero } = fixture()
+    encounter.enemies = [{ ...encounter.enemies[0], hp, morale: null }]
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    const battle = beginLeagueBattle(encounter, [hero], seed)!
+    const casting = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'burn', mode: 'effect', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0,
+    } })!
+    const tested = advanceLeagueBattle(casting, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(tested, { kind: 'cast-accept', benefit: die === 6 ? 'effect' : undefined })!
+    const burned = advanceLeagueBattle(JSON.parse(JSON.stringify(accepted)), { kind: 'cast-apply' })!
+    expect(burned.lastCast?.conditions).toEqual([{ target: 4, kind: 'enemy', condition: 'burning', die }])
+    expect(burned.encounter.enemies[0]).toMatchObject({ hp, effects: [{ timing: 'turn-start', die, burnCaster: true, burnSource: 1 }] })
+    const turn = advanceLeagueBattle(burned, { kind: 'end-turn' })!
+    expect(turn.encounter.enemies[0].hp).toBe(after)
+    expect(turn.lastEnemyBurn).toMatchObject({ round: 1, hits: [{ enemy: 4, damage: hp - after }] })
+    if (after === 0) {
+      expect(turn.phase).toBe('victory')
+      expect(turn.pending).toBeUndefined()
+    } else if (doused) {
+      expect(turn.lastEnemyBurn?.doused).toEqual([4])
+      expect(turn.encounter.enemies[0].conditions).toEqual([])
+      expect(turn.pending).toBeUndefined()
+      expect(turn.encounter.time.round).toBe(2)
+    } else {
+      if (turn.pending?.kind !== 'defense') throw new Error('Expected Defense')
+      const { key } = turn.pending.exchange.queue[0]
+      const rolled = advanceLeagueBattle(JSON.parse(JSON.stringify(turn)), { kind: 'save-roll', key, choice: 'roll' })!
+      expect(rolled.encounter.enemies[0].hp).toBe(after)
+      expect(rolled.lastEnemyBurn?.hits).toEqual([{ enemy: 4, damage: hp - after }])
+    }
+  })
+
+  it('keeps hero and enemy fire sources distinct and upgrades rather than stacking a repeated spell', () => {
+    const { encounter, hero } = fixture()
+    const actor = leagueBattleHeroes(beginLeagueBattle(encounter, [hero], 1)!)[0]
+    const struck = recordLeagueBurn({ ...actor, conditions: ['burning'], effects: [
+      { id: 1, name: '', condition: 'burning', die: 4, timing: 'round', endsCondition: true },
+    ] }, [], 1, 4)
+    const burning = igniteLeagueSpell(igniteLeagueSpell(struck, 1, 4), 1, 6)
+    expect(leagueBurns(burning.effects)).toMatchObject([{ burnSource: 1, die: 4 }, { burnSource: 1, burnCaster: true, die: 6 }])
+    const enemy = igniteLeagueSpell(encounter.enemies[0], hero.id, 6)
+    const reduced = startLeagueBurnTurn(enemy, leagueDice(1))
+    expect(reduced.damage).toBe(1)
+    expect(leagueBurns(reduced.actor.effects)).toMatchObject([{ die: 4 }])
+    const out = startLeagueBurnTurn(reduced.actor, leagueDice(1))
+    expect(out.damage).toBe(1)
+    expect(out.actor.conditions).not.toContain('burning')
+    expect(leagueBurns(out.actor.effects)).toHaveLength(0)
+  })
+
+  it('can combine Burn damage and ignition, but Fire immunity prevents both', () => {
+    const { encounter, hero } = fixture()
+    const request = { spell: 'burn', mode: 'both', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const castAgainst = (profileId: string) => {
+      encounter.enemies[0] = { ...encounter.enemies[0], profileId, armor: 9 }
+      const prepared = beginLeagueSpellCast(encounter, hero, request, 15500)!
+      return applyLeagueSpellCast(acceptLeagueSpellCheck(rollLeagueSpellCheck(prepared, 'roll')!, 'effect')!)!
+    }
+    const ignited = castAgainst('archer')
+    expect(ignited.receipt).toMatchObject({ mana: 1, damage: [{ target: 4, hpLost: 0 }],
+      conditions: [{ target: 4, condition: 'burning', die: 6 }] })
+    const immune = castAgainst('amphiptere')
+    expect(immune.receipt?.damage).toEqual([{ target: 4, hpLost: 0 }])
+    expect(immune.receipt?.conditions).toBeUndefined()
+  })
+
+  it('uses separate Aqua upcasts for size and reach of the push, and stops at a wall', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'aqua' }
+    encounter.tokens.push({ id: 8, name: 'Parede', x: 4, y: 1, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    encounter.tokens[1].movement = { enabled: true, origin: { x: 2, y: 1 }, spent: 5, traveled: 5, extra: 0, displacement: 'tactical' }
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    battle.encounter.tokens[1].movement = encounter.tokens[1].movement
+    const request = { spell: 'aqua', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    expect(advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })).toBeUndefined()
+    const sized = { ...request, pushSizeSteps: 1, pushDistanceSteps: 1 }
+    expect(leagueSpellProfile(battle.encounter, hero, sized)).toMatchObject({ push: 10, cost: { mana: 2 }, available: true })
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: sized })!
+    const tested = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+    const cast = advanceLeagueBattle(tested, { kind: 'cast-accept' })!
+    const applied = advanceLeagueBattle(JSON.parse(JSON.stringify(cast)), { kind: 'cast-apply' })!
+    expect(applied.lastCast?.pushed).toEqual([{ target: 4, kind: 'enemy', to: { x: 3, y: 1 }, feet: 5 }])
+    expect(applied.lastCast?.mana).toBe(2)
+    expect(applied.encounter.enemies[0].hp).toBe(18)
+    expect(applied.encounter.tokens[1]).toMatchObject({ x: 3, y: 1, movement: { spent: 5, traveled: 5 } })
+    expect(applied.encounter.acted?.heroIds).toEqual([1])
+  })
+
+  it('pushes a willing ally the chosen distance without a check', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'aqua' }
+    const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara' } }
+    encounter.heroIds.push(ally.id)
+    encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    const battle = beginLeagueBattle(encounter, [hero, ally], 1)!
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'aqua', delivery: 'touch', targets: [2], source: 0, damageSteps: 0, tap: 0,
+      pushAllies: true, pushSizeSteps: 1, pushDistanceSteps: 1, pushLength: 1,
+    } })!
+    expect(prepared.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
+    expect(advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })).toBeUndefined()
+    const applied = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    expect(applied.lastCast?.pushed).toEqual([{ target: 2, kind: 'hero', to: { x: 1, y: 3 }, feet: 5 }])
+    expect(applied.lastCast?.mana).toBe(2)
+    expect(applied.encounter.acted?.heroIds).toEqual([1])
+    expect(applied.random).toBe(battle.random)
+    expect(applied.heroes[1].choices.tracking?.hp).toBe(4)
+  })
+
+  it('does not push a large creature through a blocked footprint or another living creature', () => {
+    const { encounter } = fixture()
+    const [caster, target, blocker] = encounter.tokens
+    caster.x = 0
+    const large = { ...target, width: 2, height: 2 }
+    blocker.x = 5
+    blocker.y = 2
+    expect(leaguePushDestination(encounter, caster, large, 15, new Set())).toEqual({ to: { x: 3, y: 1 }, feet: 5 })
+    encounter.enemies[1].hp = 0
+    const wall = { id: 8, name: 'Parede', x: 4, y: 2, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' }
+    encounter.tokens.push(wall)
+    expect(leaguePushDestination(encounter, caster, large, 15, new Set())).toBeUndefined()
+  })
+
+  it('replans a pending enemy attack after a held Aqua moves it out of reach', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'aqua' }
+    encounter.enemies = [{ ...encounter.enemies[0], profileId: 'wolf', morale: null }]
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    encounter.tokens[1].speeds = { walk: 5 }
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    battle.encounter.tokens[1].movement = { enabled: true, origin: { x: 2, y: 1 }, spent: 5, traveled: 5, extra: 0, displacement: 'tactical' }
+    const held = advanceLeagueBattle(battle, { kind: 'hold', hero: 1, choice: 'action' })!
+    const enemy = advanceLeagueBattle(held, { kind: 'end-turn' })!
+    expect(enemy.pending).toMatchObject({ kind: 'defense', exchange: { reaction: 1, queue: [{ target: { id: 1 } }] } })
+    const cast = advanceLeagueBattle(enemy, { kind: 'cast', hero: 1, request: {
+      spell: 'aqua', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0, pushSizeSteps: 1,
+    } })!
+    const rolled = advanceLeagueBattle(cast, { kind: 'cast-roll', choice: 'roll' })!
+    const ready = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    const pushed = advanceLeagueBattle(ready, { kind: 'cast-apply' })!
+    expect(pushed.lastCast?.pushed).toEqual([{ target: 4, kind: 'enemy', to: { x: 3, y: 1 }, feet: 5 }])
+    expect(pushed.phase).toBe('heroes')
+    expect(pushed.pending).toBeUndefined()
+    expect(pushed.lastDefense).toBeUndefined()
+    expect(pushed.heroes[0].choices.tracking?.hp).toBe(4)
+  })
+
+  it('fills an empty cell without a Cast Check and makes it difficult to walk through', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'aqua' }
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    encounter.tokens[0].speeds = { swim: 15 }
+    const battle = beginLeagueBattle(encounter, [hero], 1)!
+    const motionCost = (state: typeof battle) => leagueBattleMoves(state, 1, 'walk').find(({ x, y }) => x === 1 && y === 2)?.cost
+    const request = { spell: 'aqua', water: 'fill', delivery: 'touch', aim: { x: 1, y: 2 }, source: 0, damageSteps: 0, targets: [], tap: 0 } satisfies CastRequest
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    expect(prepared.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
+    expect(advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })).toBeUndefined()
+    const wet = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    expect(motionCost(battle)).toBe(5)
+    expect(motionCost(wet)).toBe(10)
+    expect(leagueBattleMoves(wet, 1, 'swim').find(({ x, y }) => x === 1 && y === 2)?.cost).toBe(5)
+    expect(wet.lastCast?.water).toEqual({ operation: 'fill', cells: 1 })
+    expect(wet.random).toBe(battle.random)
+    const next = advanceLeagueBattle(wet, { kind: 'end-turn' })!
+    expect(motionCost(next)).toBe(10)
+    expect(next.encounter.tokens).toContainEqual(expect.objectContaining({ terrain: 'water', x: 1, y: 2 }))
+  })
+
+  it.each([{ seed: 1, filled: false }, { seed: 10492, filled: true }])(
+    'uses the Cast Check outcome before filling an occupied cell, success set to $filled', ({ seed, filled }) => {
+      const { encounter, hero } = fixture()
+      hero.choices.spells = { ...hero.choices.spells, 'class-1': 'aqua' }
+      encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+      const battle = beginLeagueBattle(encounter, [hero], seed)!
+      const request = { spell: 'aqua', water: 'fill', temporaryWater: true, delivery: 'touch', aim: { x: 2, y: 1 },
+        source: 0, damageSteps: 0, targets: [], tap: 0 } satisfies CastRequest
+      const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+      expect(advanceLeagueBattle(prepared, { kind: 'cast-apply' })).toBeUndefined()
+      const tested = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+      const result = advanceLeagueBattle(tested, { kind: 'cast-accept' })!
+      const applied = advanceLeagueBattle(JSON.parse(JSON.stringify(result)), { kind: 'cast-apply' })!
+      const water = applied.encounter.tokens.find(({ terrain }) => terrain === 'water')
+      expect(water?.waterUntilRound).toBe(filled ? 1 : undefined)
+      expect(applied.lastCast?.water).toEqual(filled ? { operation: 'fill', cells: 1, temporary: true } : undefined)
+      expect(applied.encounter.acted?.heroIds).toEqual([1])
+      const next = advanceLeagueBattle(applied, { kind: 'end-turn' })!
+      expect(next.encounter.time.round).toBe(2)
+      expect(next.encounter.tokens.some(({ terrain }) => terrain === 'water')).toBe(false)
+    },
+  )
+
+  it('drains only the selected cell of an existing body of water', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'aqua' }
+    encounter.tokens.push({ id: 8, name: 'Lagoa', kind: 'object', color: 'blue', symbol: 'waves', terrain: 'water', x: 1, y: 3, width: 3 })
+    const battle = beginLeagueBattle(encounter, [hero], 1)!
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'aqua', water: 'drain', delivery: 'remote', aim: { x: 2, y: 3 }, targets: [], source: 0, damageSteps: 0, tap: 0,
+    } })!
+    const drained = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    expect(drained.lastCast?.water).toEqual({ operation: 'drain', cells: 1 })
+    expect(drained.encounter.tokens.filter(({ terrain }) => terrain === 'water').flatMap((token) => gmFootprintCells(token)))
+      .toEqual([{ x: 1, y: 3 }, { x: 3, y: 3 }])
+    expect(drained.encounter.tokens.find(({ id }) => id === 8)?.name).toBe('Lagoa')
+  })
+
+  it('creates ice only on unoccupied water, blocks movement until thaw and preserves the pool across reloads', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'freeze' }
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    encounter.tokens.push({ id: 8, name: 'Lagoa', kind: 'object', color: 'blue', symbol: 'waves', terrain: 'water',
+      x: 1, y: 1, width: 3, height: 2 })
+    const battle = beginLeagueBattle(encounter, [hero], 1)!
+    const request = { spell: 'freeze', water: 'freeze', mode: 'effect', delivery: 'touch', aim: { x: 1, y: 2 },
+      source: 0, damageSteps: 0, targets: [], tap: 0 } satisfies CastRequest
+    for (const aim of [{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }]) {
+      expect(advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: { ...request, aim } })).toBeUndefined()
+    }
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const resumed = readLeagueBattle(JSON.parse(JSON.stringify(prepared)), prepared.heroes, () => hero)!
+    expect(resumed.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
+    const frozen = advanceLeagueBattle(resumed, { kind: 'cast-apply' })!
+    expect(frozen.lastCast?.water).toEqual({ operation: 'freeze', cells: 1 })
+    expect(frozen.random).toBe(battle.random)
+    expect(frozen.encounter.tokens).toContainEqual(expect.objectContaining({ terrain: 'wall', symbol: 'snowflake',
+      x: 1, y: 2, spellIce: { hp: 4, untilRound: 1 } }))
+    const cost = (state: typeof battle) => leagueBattleMoves(state, 1, 'walk').find(({ x, y }) => x === 1 && y === 2)?.cost
+    expect(cost(frozen)).toBeUndefined()
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(frozen)), frozen.heroes, () => hero)).toBeDefined()
+    const thawed = advanceLeagueBattle(frozen, { kind: 'end-turn' })!
+    expect(thawed.encounter.tokens).toEqual(battle.encounter.tokens)
+    expect(cost(thawed)).toBe(10)
+  })
+
+  it('lets a line of Fire reach the ice face without reaching the creature behind it', () => {
+    const { encounter, hero } = fixture()
+    encounter.tokens[1].x = 3
+    encounter.tokens[2].x = 4
+    encounter.tokens.push({ id: 8, name: 'Gelo', x: 2, y: 1, kind: 'object', color: 'blue', symbol: 'snowflake',
+      terrain: 'wall', spellIce: { hp: 4, untilRound: 1 } })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'burn', delivery: 'line', aim: { x: 4, y: 1 }, damageSteps: 0, targets: [],
+      mode: 'damage', source: 0, tap: 0 } satisfies CastRequest
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    expect(prepared.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass', damage: { groups: [{ sides: 6 }, { sides: 6 }] } } })
+    const resumed = readLeagueBattle(JSON.parse(JSON.stringify(prepared)), prepared.heroes, () => hero)!
+    const cast = advanceLeagueBattle(resumed, { kind: 'cast-apply' })!
+    expect(cast.lastCast).toMatchObject({ damage: [], iceDamage: [{ target: 8, hpLost: 4, broken: true }] })
+    expect(cast.encounter.tokens.some(({ spellIce }) => spellIce)).toBe(false)
+    expect(cast.encounter.enemies.map(({ hp }) => hp)).toEqual([18, 18])
+    expect(advanceLeagueBattle(cast, { kind: 'cast-apply' })).toBeUndefined()
+  })
+
+  it.each([10492, 1])('shares one Fire roll between selected ice and a creature after a Cast Check with seed %i', (seed) => {
+    const { encounter, hero } = fixture()
+    const ice = { id: 4, name: 'Gelo', x: 1, y: 2, kind: 'object', color: 'blue', symbol: 'snowflake',
+      terrain: 'wall', spellIce: { hp: 4, untilRound: 1 } } as const
+    encounter.tokens.push(ice)
+    const battle = beginLeagueBattle(encounter, [hero], seed)!
+    const request = { spell: 'burn', delivery: 'remote', damageSteps: 0, targets: [4], iceTargets: [4],
+      mode: 'both', source: 0, tap: 0 } satisfies CastRequest
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    expect(prepared.pending?.kind === 'cast' && prepared.pending.cast.outcome).toBeUndefined()
+    const rolled = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    const cast = advanceLeagueBattle(accepted, { kind: 'cast-apply' })!
+    const passed = seed === 10492
+    expect(cast.lastCast?.mana).toBe(2)
+    expect(cast.lastCast?.damage).toEqual([{ target: 4, hpLost: passed ? 4 : 0 }])
+    expect(cast.lastCast?.iceDamage).toEqual(passed ? [{ target: 4, hpLost: 4, broken: true }] : undefined)
+    expect(cast.lastCast?.conditions).toEqual(passed ? [{ target: 4, kind: 'enemy', condition: 'burning', die: 4 }] : undefined)
+    expect(cast.encounter.enemies[0].hp).toBe(passed ? 14 : 18)
+    expect(cast.encounter.tokens.some(({ spellIce }) => spellIce)).toBe(!passed)
+  })
+
+  it.each([{ delivery: 'line', seed: 10492 }, { delivery: 'remote', seed: 10492 }, { delivery: 'remote', seed: 1 }] as const)(
+    'pairs the water effect and Cold damage in one $delivery Cast with seed $seed', ({ delivery, seed }) => {
+      const { encounter, hero } = fixture()
+      hero.choices.spells = { ...hero.choices.spells, 'class-1': 'freeze' }
+      encounter.tokens[1].x = 3
+      encounter.tokens.push({ id: 8, name: 'Lagoa', x: 2, y: 1, kind: 'object', color: 'blue', symbol: 'waves', terrain: 'water' })
+      const battle = beginLeagueBattle(encounter, [hero], seed)!
+      const request = { spell: 'freeze', water: 'freeze', delivery, aim: { x: 2, y: 1 }, damageSteps: 0,
+        targets: delivery === 'remote' ? [4] : [], mode: 'both', source: 0, tap: 0 } satisfies CastRequest
+      const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+      const rolled = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+      const accepted = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+      const resumed = readLeagueBattle(JSON.parse(JSON.stringify(accepted)), accepted.heroes, () => hero)!
+      const cast = advanceLeagueBattle(resumed, { kind: 'cast-apply' })!
+      const passed = seed === 10492
+      expect(cast.lastCast?.damage).toEqual([{ target: 4, hpLost: passed ? 4 : 0 }])
+      expect(cast.lastCast?.water).toEqual(passed ? { operation: 'freeze', cells: 1 } : undefined)
+      expect(cast.lastCast?.slowed).toBeUndefined()
+      expect(cast.encounter.tokens.some(({ spellIce }) => spellIce)).toBe(passed)
+    },
+  )
+
+  it('keeps focused ice across Rounds without upkeep and restores the water when Focus ends', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'freeze' }
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    encounter.tokens.push({ id: 8, name: 'Lagoa', x: 1, y: 2, kind: 'object', color: 'blue', symbol: 'waves', terrain: 'water' })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'freeze', water: 'freeze', focus: true, delivery: 'touch', aim: { x: 1, y: 2 },
+      damageSteps: 0, targets: [], mode: 'effect', source: 0, tap: 0 } satisfies CastRequest
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const cast = advanceLeagueBattle(ready, { kind: 'cast-apply' })!
+    const ice = cast.encounter.tokens.find(({ spellIce }) => spellIce)!
+    expect(cast.focus?.[1]).toEqual([{ spell: 'freeze', source: 0, targets: [], enemies: [], ice: [ice.id], paidThrough: 1 }])
+    const next = advanceLeagueBattle(cast, { kind: 'end-turn' })!
+    const saved = readLeagueBattle(JSON.parse(JSON.stringify(next)), next.heroes, () => hero)!
+    expect(saved.pending).toBeUndefined()
+    expect(saved.encounter.tokens.find(({ id }) => id === ice.id)?.spellIce).toMatchObject({ concentrated: true, untilRound: 2 })
+    expect(saved.heroes[0].choices.tracking?.mana).toBe(4)
+    const thawed = advanceLeagueBattle(saved, { kind: 'drop-focus', hero: 1, spell: 'freeze' })!
+    expect(thawed.focus).toBeUndefined()
+    expect(thawed.encounter.tokens.some(({ spellIce }) => spellIce)).toBe(false)
+    expect(thawed.encounter.tokens.find(({ id }) => id === 8)?.terrain).toBe('water')
+    const ward = advanceLeagueBattle(saved, { kind: 'cast', hero: 1, request: {
+      spell: 'ward', focus: true, delivery: 'touch', damageSteps: 0, targets: [1], source: 0, tap: 0,
+    } })!
+    const replaced = advanceLeagueBattle(ward, { kind: 'cast-apply' })!
+    expect(replaced.focus?.[1]).toMatchObject([{ spell: 'ward' }])
+    expect(replaced.encounter.tokens.some(({ spellIce }) => spellIce)).toBe(false)
+  })
+
+  it.each([10492, 1])('charges focused Freeze upkeep once and applies the saved check outcome with seed %i', (seed) => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'freeze' }
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null; enemy.profileId = undefined })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'freeze', focus: true, delivery: 'touch', damageSteps: 0, targets: [4],
+      mode: 'effect', source: 0, tap: 0 } satisfies CastRequest
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const tested = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const cast = advanceLeagueBattle(advanceLeagueBattle(tested, { kind: 'cast-accept' })!, { kind: 'cast-apply' })!
+    expect(cast.encounter.enemies[0].effects).toMatchObject([{ name: 'freeze-focus', speedPenalty: 10 }])
+    const next = advanceLeagueBattle(cast, { kind: 'end-turn' })!
+    expect(next.pending?.kind).toBe('freeze-focus')
+    expect(advanceLeagueBattle(next, { kind: 'end-turn' })).toBeUndefined()
+    const rolled = advanceLeagueBattle({ ...next, random: seed }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!
+    const saved = readLeagueBattle(JSON.parse(JSON.stringify(rolled)), rolled.heroes, () => hero)!
+    expect(saved.heroes[0].choices.tracking?.mana).toBe(3)
+    expect(advanceLeagueBattle(saved, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })).toBeUndefined()
+    const settled = advanceLeagueBattle(saved, { kind: 'freeze-upkeep-accept', caster: 1 })!
+    expect(settled.heroes[0].choices.tracking?.mana).toBe(3)
+    expect(settled.pending).toBeUndefined()
+    if (seed === 10492) {
+      expect(settled.focus?.[1]).toMatchObject([{ spell: 'freeze', paidThrough: 2 }])
+      expect(settled.encounter.enemies[0].effects).toMatchObject([{ name: 'freeze-focus', speedPenalty: 10 }])
+    } else {
+      expect(settled.focus).toBeUndefined()
+      expect(settled.encounter.enemies[0].effects).toEqual([])
+      expect(settled.checkMarks).toContain('failed')
+    }
+  })
+
+  it('resumes amplified Freeze damage after reloading and preserves the caster’s Action', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'freeze' }
+    encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const opening = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'freeze', focus: true, mode: 'both', delivery: 'touch', damageSteps: 0,
+      targets: [4], source: 0, tap: 0 } satisfies CastRequest
+    const ready = advanceLeagueBattle(opening, { kind: 'cast', hero: 1, request })!
+    const tested = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const cast = advanceLeagueBattle(advanceLeagueBattle(tested, { kind: 'cast-accept' })!, { kind: 'cast-apply' })!
+    expect(cast.encounter.enemies[0].hp).toBe(14)
+    const next = advanceLeagueBattle(cast, { kind: 'end-turn' })!
+    expect(advanceLeagueBattle(next, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll', damageSteps: 3 })).toBeUndefined()
+    const paid = advanceLeagueBattle(next, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll', damageSteps: 1 })!
+    const checkpoint = (state: typeof paid) => readLeagueBattle(JSON.parse(JSON.stringify(state)), state.heroes, () => hero)!
+    expect(checkpoint(paid).heroes[0].choices.tracking?.mana).toBe(1)
+    expect(advanceLeagueBattle(paid, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'reroll-d20', damageSteps: 1 })).toBeUndefined()
+    const accepted = advanceLeagueBattle(checkpoint(paid), { kind: 'freeze-upkeep-accept', caster: 1 })!
+    expect(accepted.pending).toMatchObject({ kind: 'cast', cast: { damage: { groups: [{ sides: 6, dice: [[2], [6]] }] } } })
+    const result = advanceLeagueBattle(checkpoint(accepted), { kind: 'cast-apply' })!
+    expect(result.lastCast).toMatchObject({ mana: 2, damage: [{ target: 4, hpLost: 7 }] })
+    expect(result.encounter.enemies[0].hp).toBe(7)
+    expect(result.focus?.[1]).toMatchObject([{ spell: 'freeze', paidThrough: 2 }])
+    expect(result.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(result.encounter.acted?.heroIds).toEqual([])
+    expect(advanceLeagueBattle(result, { kind: 'cast-apply' })).toBeUndefined()
+  })
+
+  it('lets a warded ally react to maintained Cold damage after restoring the pending save', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'freeze' }
+    const ally = { id: 2, choices: { ...advancedPlayClass('wizard', 1), name: 'Iara' } }
+    encounter.heroIds.push(ally.id)
+    encounter.tokens.push({ id: 8, heroId: ally.id, x: 1, y: 2, name: 'Iara', kind: 'hero', color: 'green', symbol: 'initials' })
+    const initial = beginLeagueBattle(encounter, [hero, ally], 10492)!
+    const state = { ...initial, encounter: { ...initial.encounter, time: { ...initial.encounter.time, round: 2 } },
+      focus: { 1: [{ spell: 'freeze' as const, source: 0, targets: [2], enemies: [4], ice: [], paidThrough: 1, damage: true as const }],
+        2: [{ spell: 'ward' as const, source: 0, targets: [2], paidThrough: 2 }] },
+      pending: { kind: 'freeze-focus' as const } }
+    const rolled = advanceLeagueBattle(state, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'freeze-upkeep-accept', caster: 1 })!
+    const offered = advanceLeagueBattle(accepted, { kind: 'cast-apply' })!
+    expect(offered.pending).toMatchObject({ kind: 'cast', warding: { target: 2, ward: true } })
+    const key = leagueCastWardKey(2)
+    const reacted = advanceLeagueBattle(offered, { kind: 'ward-roll', key, caster: 2, mana: 1, choice: 'roll' })!
+    const restored = readLeagueBattle(JSON.parse(JSON.stringify(reacted)), reacted.heroes, (member) =>
+      (member as typeof ally).id === 2 ? ally : hero)!
+    const applied = advanceLeagueBattle(restored, { kind: 'ward-confirm', key })!
+    expect(applied.lastCast?.damage).toEqual(expect.arrayContaining([{ target: 4, hpLost: 4 }, { target: 2, kind: 'hero', hpLost: 1 }]))
+    expect(applied.heroes.map(({ choices }) => choices.tracking?.mana)).toEqual([3, 3])
+    expect(applied.heroes[1].choices.tracking?.hp).toBe(3)
+    expect(applied.encounter.acted?.heroIds).toEqual([])
+  })
+})

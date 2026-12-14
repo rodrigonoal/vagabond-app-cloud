@@ -35,18 +35,19 @@ const saveId = (name?: string): GmSave | undefined =>
 
 export function gmActionConsequences(action?: GmTacticalAction) {
   const procedure = action?.procedure ?? ''
-  const damage = /^(\d+)\s*\((\d*)d(\d+)(!)?\)\s*/i.exec(procedure)
+  const damage = /^(\d+)\s*\((\d*)d(\d+)(!)?(?:\s*([+-])\s*(\d+))?\)\s*/i.exec(procedure)
   const damageSuffix = damage ? procedure.slice(damage[0].length) : ''
   const damageType = gmDruidDamageTypes.find((type) => new RegExp(`^${type}\\b`, 'i').test(damageSuffix))
   const dealsHp = !!damage && !/^(?:Fatigue|(?:extra )?Luck|Mana)\b/i.test(damageSuffix)
   const sides = quickDiceFaces.find((sides) => sides !== 20 && sides !== 66 && sides === Number(damage?.[3]))
   const count = Number(damage?.[2] || 1)
+  const fixed = Number(damage?.[6] ?? 0) * (damage?.[5] === '-' ? -1 : 1)
   const pool: QuickDieConfig[] | undefined = dealsHp && sides && count <= quickDiceCountLimit
-    ? [{ count, sides, ...(damage?.[4] && { explosion: { from: sides, to: sides } }) }] : undefined
+    ? [{ count, sides, ...(fixed && { damage: { fixed, perDie: 0 } }), ...(damage?.[4] && { explosion: { from: sides, to: sides } }) }] : undefined
   const secondSave = /\b(?:pass|make)\s+(?:an?\s+)?\[?(Endure|Reflex|Will)\b/i.exec(procedure)
   const explicit = !secondSave && action?.save ? procedure : secondSave && secondSave.index !== undefined ? procedure.slice(secondSave.index) : ''
   // Only short, unambiguous clauses can prefill a condition. Other effects are shown as printed.
-  const conditionClause = /^(?:\S+ damage and |(?:\d+\s*\([^)]*\))\s+and |pass \[?(?:Endure|Reflex|Will)\]? or (?:become |be )?)?([A-Z][a-z]+)(?:\s*\((Cd\d+)\b[^)]*\))?[.!]?\s*$/i.exec(explicit)
+  const conditionClause = /^(?:\S+ damage and\s+|(?:\d+\s*\([^)]*\))\s+and\s+|pass \[?(?:Endure|Reflex|Will)\]? or (?:become |be )?)?([A-Z][a-z]+)(?:\s*\((Cd\d+)\b[^)]*\))?[.!]?\s*$/i.exec(explicit)
   const condition = conditionClause && statusNames.get(conditionClause[1].toLowerCase()) || undefined
   const half = /\bhalf (?:damage )?on (?:a )?pass\b/i.test(procedure)
   const avoidOnCrit = /\b(?:not|no damage on) a Crit\b/i.test(procedure)
@@ -105,6 +106,24 @@ export const gmIsAttack = (action?: GmTacticalAction) =>
   action?.kind === 'melee' || action?.kind === 'ranged' || /\bAttack\b/i.test(action?.header ?? '')
 
 type Consequences = ReturnType<typeof gmActionConsequences>
+export function gmHeroDamageDefense(hero: GmHero, form: GmDruidForm | undefined, damageType?: GmDruidDamageType, relic = false) {
+  const druid = gmDruidDamageDefense(hero, form, damageType, relic)
+  const ancestry = form ? undefined : hero.combat
+  const immune = !!damageType && !!ancestry?.damageImmunities?.includes(damageType)
+  const half = !!damageType && ancestry?.halfDamageType === damageType
+  const inherited = ancestry?.damageReduction
+  const inheritedType = inherited?.type ?? gmSpellDamageType(inherited?.spellId)
+  const ancestryReduction = inherited && damageType && inheritedType === damageType ? inherited.amount : 0
+  return {
+    defense: { ...druid, immune: druid.immune || immune, reduction: druid.reduction + ancestryReduction },
+    druidReduction: druid.reduction, ancestryReduction, half,
+  }
+}
+
+export function gmDamageAfterProtection(raw: number, armor: number, reduction: number, half = false, bonus = 0) {
+  return Math.max(0, (half ? Math.floor(raw / 2) : raw) + bonus - armor - reduction)
+}
+
 export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTacticalAction | undefined, actor: GmEnemy, target: GmResolutionRecipient) {
   const rules = gmActionConsequences(action)
   const save = draft.defense === 'save' ? action?.save : undefined
@@ -121,15 +140,9 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const half = !guard && rules.half && (outcome === 'pass' || outcome === 'critical' && !rules.avoidOnCrit)
   const due = !!outcome && (guard || outcome === 'fail' || half)
   const damageType = draft.damageType ?? rules.damageType ?? gmSpellDamageType(draft.damageSpell)
-  const druidDefense = hero && gmDruidDamageDefense(hero, target.form, damageType, !!draft.relicDamage)
-  const ancestry = target.form ? undefined : hero?.combat
-  const ancestryImmune = !!damageType && !!ancestry?.damageImmunities?.includes(damageType)
-  const ancestryHalf = !!damageType && ancestry?.halfDamageType === damageType
-  const inherited = ancestry?.damageReduction
-  const inheritedType = inherited?.type ?? gmSpellDamageType(inherited?.spellId)
-  const ancestryReduction = inherited && damageType && inheritedType === damageType ? inherited.amount : 0
-  const damageDefense = druidDefense && { ...druidDefense, immune: druidDefense.immune || ancestryImmune,
-    reduction: druidDefense.reduction + ancestryReduction }
+  const protection = hero && gmHeroDamageDefense(hero, target.form, damageType, !!draft.relicDamage)
+  const damageDefense = protection?.defense
+  const ancestryHalf = protection?.half ?? false
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
     ? shieldmasterDefenseBonus(hero.level ?? 1) : 0
   const reduction = guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster
@@ -143,7 +156,9 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const selected = draft.condition === 'none' ? undefined : draft.condition ?? inferred
   const immunity = selected && gmRecipientImmune(target, selected)
   return { difficulty, score, outcome, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
-    immunity, hints, rules, damageType, damageDefense, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak), druidReduction: druidDefense?.reduction, ancestryReduction, ancestryHalf, needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
+    immunity, hints, rules, damageType, damageDefense, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak),
+    druidReduction: protection?.druidReduction, ancestryReduction: protection?.ancestryReduction ?? 0, ancestryHalf,
+    needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
       && !!rules.secondary && draft.secondary === undefined && draft.condition === undefined }
 }
 
@@ -152,16 +167,15 @@ function gmMitigateDamage(draft: GmResolutionDraft, rules: Consequences, actor: 
   const frightened = actor.conditions.includes('frightened') ? 2 * rules.damageDice : 0
   const extra = defense?.weak ? draft.weakRoll ?? 0 : 0
   const raw = Math.max(0, draft.rawDamage! + extra - frightened)
-  const applied = half ? Math.floor(raw / 2) : raw
   const armor = defense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0
   const damageReduction = defense?.reduction ?? 0
-  return Math.max(0, applied + flank - armor - reduction - damageReduction)
+  return gmDamageAfterProtection(raw, armor, reduction + damageReduction, half, flank)
 }
 
-function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCondition) {
+export function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCondition) {
   if (target.type === 'hero') {
     const shape = gmDruidProfile(target.form)
-    return shape ? shape.immunities.includes(condition) : !!(target.participant as GmHero | undefined)?.combat?.immunities?.includes(condition)
+    return !!shape?.immunities.includes(condition) || !!(target.participant as GmHero | undefined)?.combat?.immunities?.includes(condition)
   }
   if (target.type !== 'creature') return false
   const profile = gmReferenceProfileById.get((target.participant as GmEnemy | undefined)?.profileId ?? '')
@@ -172,39 +186,39 @@ function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCondition
 export function gmApplyResolution(table: GmTable, sessionId: number, encounterId: number, enemyId: number, draft: GmResolutionDraft, action: GmTacticalAction) {
   let updatedHero: GmHero | undefined
   const next = patchGmEncounter(table, sessionId, encounterId, (encounter) => {
-    const enemy = encounter.enemies.find(({ id }) => id === enemyId)
-    if (!enemy || enemy.pendingResolution !== draft || action.id !== draft.action) return encounter
-    const target = gmMatchingRecipient(gmResolutionRecipients(encounter, table.heroes, enemyId), draft.target)
-    if (!target) return encounter
-    if (draft.flankingBonus && (!target.token || !gmFlankers(encounter, target.token, table.heroes).length)) return encounter
-    const preview = gmResolutionPreview(draft, action, enemy, target)
-    if (!preview.outcome || preview.damage === undefined || preview.needsSecondary) return encounter
-    const confirmedDamage = preview.damage
-    const confirmedCondition = preview.condition
-    const affected = <T extends GmHero | GmEnemy>(entity: T): T => {
-      const { rules } = preview
-      const withEffect = confirmedCondition && confirmedCondition === rules.condition && rules.duration
-        ? gmAddTimedCondition(entity, confirmedCondition, rules.duration, rules.timing) : entity
-      return {
-        ...withEffect, hp: entity.hp === null ? null : Math.max(0, entity.hp - confirmedDamage),
-        conditions: confirmedCondition && !entity.conditions.includes(confirmedCondition) ? [...entity.conditions, confirmedCondition] : entity.conditions,
-      }
-    }
-    if (target.type === 'hero') {
-      const base = table.heroes.find(({ id }) => id === target.id)
-      if (base) updatedHero = affected(base)
-    }
-    const afterDamage = target.type === 'creature' ? patchGmEnemy(encounter, target.id, affected) : encounter
-    return patchGmEnemy(afterDamage, enemy.id, (current) => ({
-      ...current, pendingResolution: undefined,
-      lastResolution: { ...draft, round: encounter.time.round, confirmedOutcome: preview.outcome!,
-        confirmedDamage, confirmedCondition },
-      recharges: draft.registerRecharge && preview.rules.recharge !== undefined
-        && !current.recharges?.some(({ action }) => action === draft.action)
-        ? [...current.recharges ?? [], { action: draft.action, die: preview.rules.recharge }] : current.recharges,
-    }))
+    if (encounter.enemies.find(({ id }) => id === enemyId)?.pendingResolution !== draft) return encounter
+    const resolved = gmResolveEncounterStrike(encounter, table.heroes, enemyId, draft, action)
+    updatedHero = resolved?.hero
+    return resolved?.encounter ?? encounter
   })
   return updatedHero ? { ...next, heroes: next.heroes.map((hero) => hero.id === updatedHero!.id ? updatedHero! : hero) } : next
+}
+
+export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonly GmHero[], enemyId: number,
+  draft: GmResolutionDraft, action: GmTacticalAction) {
+  const enemy = encounter.enemies.find(({ id }) => id === enemyId)
+  if (!enemy || action.id !== draft.action) return
+  const target = gmMatchingRecipient(gmResolutionRecipients(encounter, heroes, enemyId), draft.target)
+  if (!target || draft.flankingBonus && (!target.token || !gmFlankers(encounter, target.token, heroes).length)) return
+  const preview = gmResolutionPreview(draft, action, enemy, target)
+  if (!preview.outcome || preview.damage === undefined || preview.needsSecondary) return
+  const { outcome: confirmedOutcome, damage: confirmedDamage, condition: confirmedCondition, rules } = preview
+  const affected = <T extends GmHero | GmEnemy>(entity: T): T => {
+    const withEffect = confirmedCondition && confirmedCondition === rules.condition && rules.duration
+      ? gmAddTimedCondition(entity, confirmedCondition, rules.duration, rules.timing) : entity
+    return {
+      ...withEffect, hp: entity.hp === null ? null : Math.max(0, entity.hp - confirmedDamage),
+      conditions: confirmedCondition && !entity.conditions.includes(confirmedCondition) ? [...entity.conditions, confirmedCondition] : entity.conditions,
+    }
+  }
+  const base = target.type === 'hero' ? heroes.find(({ id }) => id === target.id) : undefined
+  const receipt = { ...draft, round: encounter.time.round, confirmedOutcome, confirmedDamage, confirmedCondition }
+  const afterDamage = target.type === 'creature' ? patchGmEnemy(encounter, target.id, affected) : encounter
+  return { hero: base && affected(base), receipt, encounter: patchGmEnemy(afterDamage, enemy.id, (current) => ({
+    ...current, pendingResolution: undefined, lastResolution: receipt,
+    recharges: draft.registerRecharge && rules.recharge !== undefined && !current.recharges?.some(({ action }) => action === draft.action)
+      ? [...current.recharges ?? [], { action: draft.action, die: rules.recharge }] : current.recharges,
+  })) }
 }
 
 export function newGmResolution(action: GmTacticalAction, key: string): GmResolutionDraft {

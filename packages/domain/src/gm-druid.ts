@@ -74,7 +74,7 @@ export function gmFormHero(hero: GmHero, form?: GmDruidForm): GmHero {
   const combat = hero.combat && {
     ...hero.combat,
     rushBlockedByLoad: form?.ownActions ? hero.combat.rushBlockedByLoad : undefined,
-    immunities: shape.immunities,
+    immunities: [...new Set([...shape.immunities, ...hero.effects?.flatMap(({ immunities }) => immunities ?? []) ?? []])],
     attacks: form?.ownActions ? hero.combat.attacks : [],
   }
   return { ...hero, armor: shape.profile.armor, conditions: gmFormConditions(hero.conditions, form), combat }

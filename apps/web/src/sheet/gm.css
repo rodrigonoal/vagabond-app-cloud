@@ -300,6 +300,15 @@
 .gm-marker[data-scenery='wall'] { z-index: 1; background: #83745c; opacity: .92; }
 .gm-marker[data-scenery='door'] { z-index: 1; background: #a88654; border: 2px dashed #593c22; }
 .gm-tactical-cell { position: absolute; width: var(--gm-cell); height: var(--gm-cell); pointer-events: none; z-index: 1; }
+.gm-map-concealed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #223141;
+  z-index: 1;
+  pointer-events: none;
+}
 .gm-tactical-cell[data-tactical='movement'] { background: color-mix(in srgb, var(--markerHealing) 14%, transparent); }
 .gm-tactical-cell[data-tactical='placement'] { border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .gm-tactical-cell[data-tactical='range'] { background: color-mix(in srgb, var(--markerMagic) 18%, transparent); }

@@ -1,0 +1,792 @@
+import { useMemo, useState } from 'react'
+import Button from '@mui/material/Button'
+import { Swords } from 'lucide-react'
+import { spellById } from '@vagabond/domain/abilities'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { spellForCalculator } from '@vagabond/domain/spell-calculator'
+import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { itemById, preferredAttackSkill } from '@vagabond/domain/gear'
+import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
+import type { GmSave } from '@vagabond/domain/gm-action-range'
+import { gmFormatMovement } from '@vagabond/domain/gm-path'
+import { gmTokenSide } from '@vagabond/domain/gm-size'
+import { linkedToken } from '@vagabond/domain/gm-table'
+import type { GmMovementMode } from '@vagabond/domain/gm-table'
+import { edgedTotal } from '@vagabond/domain/quick-roll'
+import { englishSkills } from '@vagabond/rulebook/locale'
+import { statusRules } from '@vagabond/rulebook/status'
+import { DiceResults } from '../sheet/DiceResults'
+import { GmMap } from '../sheet/GmMap'
+import { displayName, useLanguage, useT } from '../sheet/language'
+import { leagueBurns, leagueFreezeSpeedPenalty, leaguePoison } from './combat-conditions'
+import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
+import { LeagueEscape } from './LeagueEscape'
+import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
+import { advanceLeagueBattle, leagueBattleHeroes, leagueBattleMoves, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+  leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile } from './combat-round'
+import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
+import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
+import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import { leagueWeaponCheckCritical } from './hero-attack'
+import type { AttackRequest } from './hero-attack'
+import { LeagueSpellResolution, LeagueSpellSetup } from './LeagueSpellControls'
+import { leagueWardOptions } from './spell-ward'
+import { leagueFreezeUpkeep, leagueWardUpkeep } from './spell-focus'
+import type { WardCheck } from './spell-ward'
+import { leagueCastWardKey, leagueCastWardOptions } from './cast-ward'
+import { leagueLeylineFavor } from './combat-leyline'
+import { combinesLeagueFreezeDamage, leagueCastDamagesIce, leagueSpellWardImpacts } from './hero-spell'
+import { isAreaDelivery, leagueAreaCells, leagueAreaPredicate, leagueSpellArea } from './spell-area'
+import type { CastGeometry } from './spell-area'
+import { leagueWaterCells, planLeagueWater } from './spell-water'
+import { leagueDoorProfile } from './doors'
+import type { GmToken } from '@vagabond/domain/gm-table'
+import '../sheet/gm.css'
+
+const noop = () => {}
+const saveMap = () => false
+type Submit = (command: LeagueBattleCommand) => boolean
+
+function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  const pending = battle.pending
+  if (pending?.kind !== 'surprise') return null
+  const id = pending.heroes[0]
+  const hero = battle.heroes.find(({ id: actor }) => actor === id)
+  const profile = hero && surpriseProfile(hero)
+  if (!hero || !profile) return null
+  const result = pending.check?.groups[0]
+  const passed = result && edgedTotal(result.dice[0], result.edge, 0) >= profile.difficulty
+  return <section className="league-combat-controls" aria-label={t('Teste de surpresa', 'Surprise Check')}>
+    <h3>{hero.choices.name}</h3>
+    <p>{t('Detecção', 'Detect')} {profile.difficulty}</p>
+    {pending.check && <DiceResults result={pending.check} />}
+    {result && <p role="status">{passed ? t('Pode agir no primeiro turno', 'Can act on the first Turn')
+      : t('Perde o primeiro turno', 'Misses the first Turn')}</p>}
+    <div className="league-party-actions">
+      {result ? <>
+        <Button disabled={!profile.luck} onClick={() => submit({ kind: 'surprise-roll', hero: id, choice: 'reroll-d20' })}>
+          {t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}
+        </Button>
+        {result.edge && <Button disabled={!profile.luck} onClick={() => submit({ kind: 'surprise-roll', hero: id, choice: 'reroll-d6' })}>
+          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
+        </Button>}
+        {result.dice[0][0] === 20 && <Button onClick={() => submit({ kind: 'surprise-accept', hero: id, takeLuck: true })}>
+          {t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}
+        </Button>}
+        <Button variant="contained" onClick={() => submit({ kind: 'surprise-accept', hero: id })}>
+          {t('Confirmar Detecção', 'Confirm Detect')}
+        </Button>
+      </> : <>
+        <Button variant="contained" onClick={() => submit({ kind: 'surprise-roll', hero: id, choice: 'roll' })}>
+          {t('Rolar Detecção', 'Roll Detect')}
+        </Button>
+        <Button disabled={!profile.luck || profile.edgeBalance > 0} onClick={() => submit({ kind: 'surprise-roll', hero: id, choice: 'favor' })}>
+          {profile.edgeBalance < 0 ? t('Cancelar Desvantagem · 1 Sorte', 'Cancel Hinder · 1 Luck')
+            : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}
+        </Button>
+      </>}
+    </div>
+  </section>
+}
+
+export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container }: {
+  battle: LeagueBattle; selected?: GmToken; hero?: number; mode: GmMovementMode; canStep: boolean; submit: Submit
+  travel?: { ready: boolean; cross: () => void; exterior?: boolean }
+  exploring?: true
+  container?: 'lock' | 'disarm'
+}) {
+  const t = useT()
+  const pending = battle.pending?.kind === 'door-check' ? battle.pending : undefined
+  const marker = pending ? battle.encounter.tokens.find(({ id }) => id === pending.door) : selected
+  if (!marker?.door) return null
+  const owner = pending?.hero ?? hero
+  const profile = owner && leagueDoorProfile(battle, owner, marker.id)
+  const check = pending?.check
+  const luck = profile ? currentResources(profile.sheet, profile.hero.choices.tracking).luck ?? 0 : 0
+  const crit = check?.groups[0].dice[0][0] === 20
+  const label = container === 'disarm' ? t('Desarme de armadilha', 'Disarm trap')
+    : container === 'lock' ? t('Fechadura do recipiente', 'Container lock') : t('Porta selecionada', 'Selected door')
+  return <section className="league-combat-controls" aria-label={label}>
+    <h3>{container === 'disarm' ? t('Armadilha', 'Trap') : marker.name || t('Porta', 'Door')}</h3>
+    {marker.doorDurability && <p>{marker.doorDurability.hp} {t('PV', 'HP')} · {t('Armadura', 'Armor')} {marker.doorDurability.armor}</p>}
+    {pending && profile ? <>
+      <p>{t('Acuidade', 'Finesse')} · {profile.difficulty}</p>
+      {check && <DiceResults result={check} />}
+      <div className="league-party-actions">
+        {!check ? <>
+          <Button variant="contained" onClick={() => submit({ kind: 'door-roll', choice: 'roll' })}>{t('Rolar Acuidade', 'Roll Finesse')}</Button>
+          <Button disabled={!luck} onClick={() => submit({ kind: 'door-roll', choice: 'favor' })}>{t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>
+          <Button onClick={() => submit({ kind: 'door-cancel' })}>{t('Cancelar', 'Cancel')}</Button>
+        </> : <>
+          <Button disabled={!luck} onClick={() => submit({ kind: 'door-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+          {check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'door-roll', choice: 'reroll-d6' })}>
+            {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
+          <Button variant="contained" onClick={() => submit({ kind: 'door-accept', ...(crit && { takeLuck: true as const }) })}>
+            {crit ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar teste', 'Confirm Check')}
+          </Button>
+        </>}
+      </div>
+    </> : marker.door === 'open' ? <div className="league-party-actions">
+      {travel && <Button variant="contained" disabled={!travel.ready} onClick={travel.cross}>{travel.exterior
+        ? t('Sair para o exterior', 'Exit to the exterior') : t('Atravessar porta', 'Cross doorway')}</Button>}
+      {!travel?.ready && <Button disabled={!hero || !canStep} onClick={() => hero && submit({ kind: 'move', hero,
+        point: { x: marker.x, y: marker.y }, mode })}>{t('Mover até a porta', 'Move to the doorway')}</Button>}
+    </div>
+      : !battle.pending && (profile && owner ? <>
+        {marker.door === 'closed' ? <Button disabled={!profile.handFree} onClick={() => submit({ kind: 'door-open', hero: owner, door: marker.id })}>
+          {t('Abrir porta', 'Open door')}</Button> : <Button disabled={!profile.pick || !profile.handFree || !profile.actionReady || profile.difficulty == null}
+          onClick={() => submit({ kind: 'door-pick', hero: owner, door: marker.id })}>
+          {container === 'disarm' ? t('Desarmar · 1 Cena', 'Disarm · 1 Scene')
+            : exploring ? t('Usar gazua · 1 Cena', 'Pick lock · 1 Scene') : t('Usar gazua · 1 Ação', 'Pick lock · 1 Action')}</Button>}
+        {!profile.handFree && <p>{t('É preciso ter uma mão livre.', 'You need a free hand.')}</p>}
+        {marker.door === 'locked' && !profile.pick && <p>{t('O herói precisa carregar uma gazua.', 'The Hero needs to carry a lockpick.')}</p>}
+      </> : <p>{t('Aproxime o herói para interagir.', 'Move the Hero closer to interact.')}</p>)}
+  </section>
+}
+
+function WardUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  if (battle.pending?.kind !== 'ward-focus') return null
+  const ward = leagueWardUpkeep(battle.focus, battle.encounter.time.round)
+  const heroes = leagueBattleHeroes(battle)
+  const caster = heroes.find(({ id }) => id === ward?.caster)
+  if (!ward || !caster) return null
+  const recipients = heroes.filter(({ id }) => ward.targets.includes(id)).map(({ name }) => name).join(', ')
+  const mana = caster.mana ?? 0
+  const cost = ward.targets.length
+  return <section className="league-combat-controls" aria-label={t('Manutenção de Escudo Arcano', 'Ward upkeep')}>
+    <h3>{t('Manter Escudo Arcano', 'Maintain Ward')}</h3>
+    <p>{caster.name} · {recipients}</p>
+    <p>{t(`${mana} Mana disponível · ${cost} Mana para manter`, `${mana} Mana available · ${cost} Mana to maintain`)}</p>
+    <div className="league-party-actions">
+      <Button variant="contained" disabled={mana < cost} onClick={() => submit({ kind: 'ward-upkeep', caster: ward.caster, maintain: true })}>
+        {t(`Manter · ${cost} Mana`, `Maintain · ${cost} Mana`)}</Button>
+      <Button onClick={() => submit({ kind: 'ward-upkeep', caster: ward.caster, maintain: false })}>
+        {t('Encerrar Escudo Arcano', 'End Ward')}</Button>
+    </div>
+  </section>
+}
+
+function FreezeUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  const [pickedSteps, setPickedSteps] = useState(0)
+  if (battle.pending?.kind !== 'freeze-focus') return null
+  const upkeep = leagueFreezeUpkeep(battle.focus, battle.encounter.time.round)
+  const caster = leagueBattleHeroes(battle).find(({ id }) => id === upkeep?.caster)
+  const hero = battle.heroes.find(({ id }) => id === upkeep?.caster)
+  if (!upkeep || !caster || !hero) return null
+  const sheet = deriveCharacter(hero.choices)
+  const difficulty = spellForCalculator(sheet, 'freeze')?.casts[upkeep.source]?.difficulty
+  const { luck } = currentResources(sheet, hero.choices.tracking)
+  const check = battle.pending.check
+  const limit = upkeep.damage ? leagueFreezeUpkeepDamageLimit(hero) : 0
+  const damageSteps = Math.min(pickedSteps, limit)
+  const mana = 1 + damageSteps
+  const antimagic = leagueHeroInAntimagic(battle.encounter, caster.id)
+  const critical = !antimagic && check?.groups[0].dice[0][0] === 20
+  const leyline = leagueLeylineFavor(battle.encounter, caster.id) && !caster.conditions.includes('confused') && !caster.conditions.includes('blinded')
+  const roll = (choice: 'roll' | 'favor' | 'reroll-d20' | 'reroll-d6') => {
+    if (submit({ kind: 'freeze-upkeep-roll', caster: caster.id, choice, ...(!check && damageSteps > 0 && { damageSteps }) })) setPickedSteps(0)
+  }
+  return <section className="league-combat-controls" aria-label={t('Manutenção de Congelar', 'Freeze upkeep')}>
+    <h3>{t('Manter Congelar', 'Maintain Freeze')}</h3>
+    <p>{caster.name} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}</p>
+    {!check && limit > 0 && <label className="field">{t('Dados adicionais', 'Extra damage dice')}
+      <select value={damageSteps} onChange={(event) => setPickedSteps(Number(event.target.value))}>
+        {Array.from({ length: limit + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
+      </select>
+    </label>}
+    {check && <DiceResults result={check} />}
+    <div className="league-party-actions">
+      {check ? <>
+        <Button disabled={!luck || antimagic} onClick={() => roll('reroll-d20')}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+        {check.groups[0].edge && <Button disabled={!luck || antimagic} onClick={() => roll('reroll-d6')}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
+        <Button variant="contained" onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id,
+          ...(critical && { takeLuck: true as const }) })}>
+          {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar teste', 'Confirm Check')}
+        </Button>
+        {critical && upkeep.damage && edgedTotal(check.groups[0].dice[0], check.groups[0].edge, 0) >= (difficulty ?? Infinity)
+          && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, damageCrit: true })}>
+            {t('Somar atributo ao dano', 'Add Stat to damage')}</Button>}
+      </> : <>
+        <Button variant="contained" disabled={(caster.mana ?? 0) < mana} onClick={() => roll('roll')}>
+          {t(`Manter · ${mana} Mana`, `Maintain · ${mana} Mana`)}</Button>
+        <Button disabled={!luck || !caster.mana || !!leyline || antimagic} onClick={() => roll('favor')}>
+          {t(`Manter com Vantagem · ${mana} Mana e 1 Sorte`, `Maintain with Favor · ${mana} Mana and 1 Luck`)}
+        </Button>
+        <Button onClick={() => {
+          if (submit({ kind: 'freeze-upkeep-decline', caster: caster.id })) setPickedSteps(0)
+        }}>{t('Encerrar Congelar', 'End Freeze')}</Button>
+      </>}
+    </div>
+  </section>
+}
+
+function WardReaction({ ward, options, name, incoming, friendlyCast, submit, strike }: {
+  ward: true | WardCheck; options: ReturnType<typeof leagueWardOptions>; name?: string; incoming?: number;
+  friendlyCast?: true; submit: Submit; strike: string
+}) {
+  const t = useT()
+  const [pickedCaster, setCaster] = useState<number>()
+  const [pickedMana, setMana] = useState(1)
+  const check = ward === true ? undefined : ward.check
+  const casters = options
+    .filter(({ hero, mana }) => ward === true ? mana > 0 : hero.id === ward.caster)
+  const caster = casters.find(({ hero }) => hero.id === pickedCaster) ?? casters[0]
+  const mana = ward === true ? Math.min(pickedMana, caster?.mana ?? 1) : ward.mana
+  const roll = (choice: 'roll' | 'favor' | 'reroll-d20' | 'reroll-d6') => caster && submit({
+    kind: 'ward-roll', key: strike, caster: caster.hero.id, mana, choice,
+  })
+  return <section className="league-combat-controls" aria-label={t('Reação de Escudo Arcano', 'Ward reaction')}>
+    <h3>{t('Escudo Arcano', 'Ward')}</h3>
+    {name && incoming !== undefined && <p>{name} · {t(`${incoming} de dano antes da reação`, `${incoming} damage before reacting`)}</p>}
+    {caster && <p>{caster.hero.choices.name} · {caster.antimagic ? t('Falha por antimagia', 'Fails in antimagic')
+      : `${t('Dificuldade', 'Difficulty')} ${caster.difficulty}`}{check && ` · ${mana} Mana`}</p>}
+    {!check && caster && <div className="league-combat-fields">
+      {casters.length > 1 && <label className="field">{t('Conjurador', 'Caster')}<select value={caster.hero.id}
+        onChange={(event) => { setCaster(Number(event.target.value)); setMana(1) }}>
+        {casters.map(({ hero }) => <option key={hero.id} value={hero.id}>{hero.choices.name}</option>)}
+      </select></label>}
+      <label className="field">{t('Mana para reduzir dano', 'Mana to reduce damage')}<select value={mana} onChange={(event) => setMana(Number(event.target.value))}>
+        {Array.from({ length: caster.mana }, (_, index) => index + 1).map((count) => <option key={count} value={count}>
+          {count} Mana · {count}d6</option>)}
+      </select></label>
+    </div>}
+    {check && <DiceResults result={check} />}
+    <div className="league-party-actions">
+      {check ? <>
+        <Button disabled={!caster?.luck || caster.antimagic} onClick={() => roll('reroll-d20')}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+        {check.groups[0].edge && <Button disabled={!caster?.luck || caster.antimagic} onClick={() => roll('reroll-d6')}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
+        {!caster?.antimagic && check.groups[0].dice[0][0] === 20 && <Button onClick={() => submit({ kind: 'ward-confirm', key: strike, takeLuck: true })}>
+          {friendlyCast ? t('Ganhar 1 Sorte e confirmar reação', 'Gain 1 Luck and confirm reaction')
+            : t('Ganhar 1 Sorte e aplicar ataque', 'Gain 1 Luck and apply attack')}</Button>}
+        <Button variant="contained" onClick={() => submit({ kind: 'ward-confirm', key: strike })}>{t('Confirmar reação', 'Confirm reaction')}</Button>
+      </> : <>
+        <Button variant="contained" disabled={!caster} onClick={() => roll('roll')}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
+        <Button disabled={!caster?.luck || caster.antimagic} onClick={() => roll('favor')}>{t('Usar Sorte · 1', 'Spend Luck · 1')}</Button>
+        <Button onClick={() => submit({ kind: 'ward-decline', key: strike })}>{friendlyCast
+          ? t('Continuar sem reação', 'Continue without reacting') : t('Aplicar ataque sem reação', 'Apply attack without reacting')}</Button>
+      </>}
+    </div>
+  </section>
+}
+
+function CastWardReaction({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  if (battle.pending?.kind !== 'cast' || !battle.pending.warding) return null
+  const { cast, warding } = battle.pending
+  const { target } = warding
+  const key = leagueCastWardKey(target)
+  return <WardReaction key={key} strike={key} submit={submit} ward={warding.ward} friendlyCast
+    name={battle.heroes.find(({ id }) => id === target)?.choices.name}
+    options={leagueCastWardOptions(cast, leagueBattleWards(battle), target)}
+    incoming={leagueSpellWardImpacts(cast)?.hits.find((hit) => hit.target === target)?.damage} />
+}
+
+function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  const english = useLanguage() === 'en'
+  const [pickedGuard, setPickedGuard] = useState<{ key: string; weapon: string }>()
+  if (battle.pending?.kind !== 'defense') return null
+  const { exchange } = battle.pending
+  if (exchange.reaction !== undefined) return null
+  const draft = exchange.queue[0]
+  if (!draft) return null
+  const { key } = draft
+  if (exchange.ward) return <WardReaction key={key} ward={exchange.ward} submit={submit} strike={key} name={draft.target?.name}
+    options={leagueWardOptions(leagueBattleWards(battle), battle.heroes, draft.target?.id, battle.encounter)} incoming={leagueWardIncomingDamage(exchange, key)} />
+  const enemy = exchange.encounter.enemies.find(({ id }) => id === exchange.enemyId)
+  const action = gmCreatureActions(enemy).find(({ id }) => id === draft.action)
+  const defender = battle.heroes.find(({ id }) => id === draft.target?.id)
+  const guards = leagueGuardOptions(exchange, key, defender)
+  const target = exchange.heroes.find(({ id }) => id === draft.target?.id)
+  const luck = target?.combat?.luck ?? 0
+  const result = exchange.roll?.groups[0]
+  const guard = guards.find(({ weapon }) => weapon === (exchange.guardWeapon ?? (pickedGuard?.key === key ? pickedGuard.weapon : undefined)))
+  const check = guard?.check ?? leagueEnemySave(exchange, key, defender)
+  const choices = leagueEnemySaveChoices(exchange, key)
+  const saveName = (save: GmSave) => save === 'fortitude' ? t('Fortitude', 'Endure') : save === 'will' ? t('Vontade', 'Will') : t('Reflexo', 'Reflex')
+  const crit = !!check && (result?.dice[0][0] ?? 0) >= check.criticalAt
+  const name = guard ? (english ? englishSkills[guard.skill.id] : guard.skill.name) : check && saveName(check.save)
+  const rustItem = exchange.rustContact && itemById.get(exchange.rustContact.item)
+  return <section className="league-combat-controls" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
+    <h3>{enemy?.name} · {action?.names[english ? 1 : 0]}</h3>
+    <p>{target?.name}{check && ` · ${name} ${check.difficulty}`}{rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    {leaguePendingEnemyArea(exchange) && <p className="quiet">{t('Área destacada no mapa.', 'Affected area highlighted on the map.')}</p>}
+    {leagueAutomaticStrike(exchange, key) && <p>{t('Acerto automático após os golpes anteriores.', 'Automatic hit after the earlier strikes.')}</p>}
+    {choices.length > 0 && !result && <label className="field">
+      <span>{t('Escolha a Resistência', 'Choose a Save')}</span>
+      <select value={exchange.selectedSave ?? ''} onChange={(event) => {
+        const option = choices.find(({ save }) => save === event.target.value)
+        if (!option) return
+        setPickedGuard(undefined)
+        submit({ kind: 'save-select', key, save: option.save })
+      }}>
+        <option value="" disabled>{t('Selecione uma opção', 'Select an option')}</option>
+        {choices.map(({ save, difficulty, unable }) => <option key={save} value={save}>
+          {saveName(save)} · {unable ? t('falha automática', 'automatic failure') : difficulty}
+        </option>)}
+      </select>
+    </label>}
+    {guards.length > 0 && !result && <label className="field">
+      <span>{t('Como se defender', 'Defense choice')}</span>
+      <select value={guard?.weapon ?? ''} onChange={(event) => setPickedGuard({ key, weapon: event.target.value })}>
+        <option value="">{t('Resistência de Reflexo', 'Reflex Save')}</option>
+        {guards.map(({ weapon, names }) => <option key={weapon} value={weapon}>{names[english ? 1 : 0]}</option>)}
+      </select>
+    </label>}
+    {exchange.roll && <DiceResults result={exchange.roll} />}
+    {exchange.incoming?.guard && <>
+      <DiceResults result={exchange.incoming.guard} />
+      <p>{t(`Redução pela arma · ${draft.reduction}`, `Weapon reduction · ${draft.reduction}`)}</p>
+    </>}
+    {!check ? !choices.length && <Button variant="contained" onClick={() => submit({ kind: 'save-apply', key })}>
+      {rustItem ? t('Aplicar corrosão', 'Apply corrosion') : t('Aplicar ataque', 'Apply attack')}</Button>
+      : !result && !check.unable ? <div className="league-party-actions">
+        <Button variant="contained" onClick={() => submit({ kind: 'save-roll', key, choice: 'roll', weapon: guard?.weapon })}>
+          {guard ? t('Rolar Defesa', 'Roll Guard') : t('Rolar Resistência', 'Roll Save')}
+        </Button>
+        <Button disabled={!luck || check.edge === 'favor'} onClick={() => submit({ kind: 'save-roll', key, choice: 'favor', weapon: guard?.weapon })}>
+          {check.edge === 'hinder' ? t('Cancelar Desvantagem · 1 Sorte', 'Cancel Hinder · 1 Luck') : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}
+        </Button>
+      </div> : <div className="league-party-actions">
+        {result && <Button disabled={!luck} onClick={() => submit({ kind: 'save-roll', key, choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
+        {result?.edge && <Button disabled={!luck} onClick={() => submit({ kind: 'save-roll', key, choice: 'reroll-d6' })}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
+        {crit ? <>
+          <Button onClick={() => submit({ kind: 'save-accept', key, benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
+          <Button variant="contained" onClick={() => submit({ kind: 'save-accept', key, benefit: guard ? 'reduce' : 'avoid' })}>
+            {guard ? t('Somar atributo à redução', 'Add Stat to reduction') : t('Evitar efeito e agir', 'Avoid effect and act')}
+          </Button>
+        </> : <Button variant="contained" onClick={() => submit({ kind: 'save-accept', key })}>
+          {guard ? t('Confirmar Defesa', 'Confirm Guard') : t('Confirmar Resistência', 'Confirm Save')}
+        </Button>}
+      </div>}
+  </section>
+}
+
+function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  if (battle.pending?.kind !== 'weapon') return null
+  const { attack } = battle.pending
+  const luck = attack.hero.choices.tracking?.luck ?? deriveCharacter(attack.hero.choices).luck ?? 0
+  const crit = leagueWeaponCheckCritical(attack)
+  const object = attack.request.ice || attack.request.door
+  return <section className="league-combat-controls" aria-label={t('Ataque pendente', 'Pending attack')}>
+    <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
+    {attack.check && <DiceResults result={attack.check} />}
+    {attack.damage && <DiceResults result={attack.damage} />}
+    <div className="league-party-actions">
+      {attack.outcome ? <>
+        {attack.damage?.groups.flatMap((group, groupIndex) => group.dice.flatMap((chain, die) => chain.map((face, link) =>
+          <Button key={`${groupIndex}-${die}-${link}`} disabled={!luck}
+            onClick={() => submit({ kind: 'weapon-reroll-damage', group: groupIndex, die, face: link })}>
+            {t(`Rerrolar d${group.sides} (${face}) · 1 Sorte`, `Reroll d${group.sides} (${face}) · 1 Luck`)}
+          </Button>)))}
+        <Button variant="contained" onClick={() => submit({ kind: 'weapon-apply' })}>{t('Aplicar resultado', 'Apply result')}</Button>
+      </> : !attack.check ? <>
+        <Button variant="contained" onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
+          {object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
+        {!object && <Button disabled={!luck || !advanceLeagueBattle(battle, { kind: 'weapon-roll', choice: 'favor' })}
+          onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>{t('Usar Sorte · 1', 'Spend Luck · 1')}</Button>}
+        <Button onClick={() => submit({ kind: 'weapon-cancel' })}>{t('Cancelar ataque', 'Cancel attack')}</Button>
+      </> : <>
+        <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+        {attack.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d6' })}>
+          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
+        </Button>}
+        {crit ? <>
+          <Button onClick={() => submit({ kind: 'weapon-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
+          <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept', benefit: 'damage' })}>{t('Somar atributo ao dano', 'Add Stat to damage')}</Button>
+        </> : <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept' })}>{t('Confirmar ataque', 'Confirm attack')}</Button>}
+      </>}
+    </div>
+  </section>
+}
+
+export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn }: {
+  battle: LeagueBattle
+  save: (battle: LeagueBattle) => boolean
+  leave: () => void
+  inRoom?: boolean
+  returnAtDawn?: () => void
+}) {
+  const t = useT()
+  const language = useLanguage()
+  const english = language === 'en'
+  const [selectedHero, setHero] = useState<number>()
+  const [selectedTarget, setTarget] = useState<number>()
+  const [selectedIce, setIce] = useState<number>()
+  const [selectedDoor, setDoor] = useState<number>()
+  const [weaponId, setWeapon] = useState('')
+  const [skillId, setSkill] = useState('')
+  const [source, setSource] = useState<AttackRequest['source']>('blunt')
+  const [geometry, setGeometry] = useState<CastGeometry>({ delivery: 'touch' })
+  const [spellOpen, setSpellOpen] = useState(false)
+  const [castPreview, setCastPreview] = useState({ iceSurface: false, waterAndDamage: false })
+  const chooseHero = (id: number) => {
+    setHero(id)
+    if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
+  }
+  const heroes = useMemo(() => leagueBattleHeroes(battle), [battle])
+  const mustDouse = heroes.some(({ effects }) => leagueBurns(effects).length)
+  let leaveLabel = mustDouse ? t('Abafar chamas e voltar ao exterior', 'Douse flames and return to the exterior')
+    : t('Voltar ao exterior', 'Return to the exterior')
+  if (inRoom) {
+    leaveLabel = battle.phase === 'withdrawn'
+      ? mustDouse ? t('Abafar chamas e concluir retirada', 'Douse flames and finish withdrawing') : t('Concluir retirada', 'Finish withdrawing')
+      : mustDouse ? t('Abafar chamas e continuar exploração', 'Douse flames and continue exploring') : t('Continuar exploração', 'Continue exploring')
+  }
+  const living = heroes.filter(({ hp }) => (hp ?? 0) > 0)
+  const exchange = battle.pending?.kind === 'defense' ? battle.pending.exchange : undefined
+  const reaction = exchange?.reaction
+  const held = exchange?.held
+  const actingEnemy = held && battle.encounter.enemies.find(({ id }) => id === exchange?.enemyId)
+  const actingAction = actingEnemy && gmCreatureActions(actingEnemy).find(({ id }) => id === exchange?.queue[0]?.action)
+  const missed = battle.encounter.time.round === 1 ? battle.missedFirstTurn : undefined
+  const hero = living.find(({ id }) => id === (reaction ?? selectedHero)) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
+  const member = battle.heroes.find(({ id }) => id === hero?.id)
+  const partyHero = member && leagueBattlePartyHero(battle, member)
+  const map = useMemo(() => {
+    const terrain = leagueCombatTerrain(battle.encounter)
+    return { ...terrain, tokens: terrain.tokens.filter((token) => token.publication?.visible !== false),
+      enemies: terrain.enemies.map((enemy) => {
+        const shown = enemy.effects && leagueSuspendsCondition(enemy.effects, 'burning') && leagueEnemyInAntimagic(battle.encounter, enemy.id)
+          ? { ...enemy, conditions: enemy.conditions.filter((condition) => condition !== 'burning') } : enemy
+        return battle.surrendered?.includes(enemy.id) ? { ...shown, symbol: 'flag' as const, color: 'steel' as const } : shown
+      }),
+    }
+  }, [battle.encounter, battle.surrendered])
+  const attacks = partyHero ? deriveCharacter(partyHero.choices).gear.attacks : []
+  const weapon = attacks.find(({ id }) => id === weaponId) ?? attacks[0]
+  const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
+  const targets = battle.encounter.enemies.filter(({ id, hp }) => {
+    const token = linkedToken(map, { type: 'creature', id })
+    return hp > 0 && token && gmTokenSide(token) === 'opposition'
+  })
+  const target = targets.find(({ id }) => id === selectedTarget) ?? targets[0]
+  const ice = map.tokens.filter(({ spellIce }) => spellIce)
+  const attackIce = ice.find(({ id }) => id === selectedIce)
+  const door = map.tokens.find(({ id, door }) => id === selectedDoor && door)
+  const attackDoor = door?.doorDurability && door
+  const marker = hero && linkedToken(battle.encounter, { type: 'hero', id: hero.id })
+  const movement = marker && leagueParticipantMovement(battle.encounter, marker, hero)
+  const mode: GmMovementMode = movement && movement.movementMode || 'walk'
+  const moves = useMemo(() => leagueBattleMoves(battle, hero?.id ?? 0, mode), [battle, hero?.id, mode])
+  const heroTurn = battle.phase === 'heroes' && !battle.pending
+  const activeWards = leagueBattleWards(battle)
+  const carriedAction = hero && battle.encounter.acted?.heroIds.includes(hero.id) && leagueCarriedHold(battle, hero.id, 'action')
+  const actionWindow = reaction !== undefined && held !== 'move'
+  const reserved = hero && battle.holds?.find(({ hero: owner }) => owner === hero.id)
+  const hasExit = heroTurn && leagueExits(battle.encounter).length > 0
+  const readyToWithdraw = hasExit && leagueWithdrawal(battle)
+  const attackTarget = attackDoor || attackIce || target
+  const request = weapon && skill && attackTarget ? { weapon: weapon.id, skill: skill.id, target: attackTarget.id, source,
+    ...(attackDoor ? { door: true as const } : attackIce && { ice: true as const }) } : undefined
+  const canAttack = (heroTurn || actionWindow) && request && hero
+    && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id, request })
+  const submit: Submit = (command) => {
+    const next = advanceLeagueBattle(battle, command)
+    if (!next || !save(next)) return false
+    if (command.kind === 'cast') {
+      setSpellOpen(false)
+      if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
+    }
+    return true
+  }
+  const phase = {
+    surprise: t('Surpresa', 'Surprise'), heroes: t('Turno dos heróis', 'Heroes’ turn'), enemies: t('Turno dos inimigos', 'Enemies’ turn'),
+    victory: t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
+  }[battle.phase]
+  const mark = attackDoor || attackIce || (target && linkedToken(battle.encounter, { type: 'creature', id: target.id }))
+  const cast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
+  const aiming = !cast && !!hero && spellOpen && (heroTurn || actionWindow) && (isAreaDelivery(geometry.delivery) || !!geometry.water)
+  const area = cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, leagueCastDamagesIce(cast.request.spell, cast.request.mode))
+    : aiming && hero ? leagueSpellArea(battle.encounter, hero.id, geometry, castPreview.iceSurface) : undefined
+  const pendingArea = exchange && leaguePendingEnemyArea(exchange)
+  const enemyCaster = pendingArea && exchange && linkedToken(battle.encounter, { type: 'creature', id: exchange.enemyId })
+  const coverage = enemyCaster && pendingArea && leagueAreaPredicate(battle.encounter, enemyCaster, pendingArea.geometry)
+  const waterGeometry = cast?.request ?? (aiming ? geometry : undefined)
+  const waterCaster = cast?.hero ?? partyHero
+  const waterCells = waterGeometry?.water && waterCaster ? (waterGeometry.water === 'freeze'
+    ? planLeagueWater(battle.encounter, waterCaster, waterGeometry, battle.heroes)?.cells ?? []
+    : leagueWaterCells(battle.encounter, waterCaster.id, waterGeometry)) : undefined
+  const waterAndDamage = cast ? combinesLeagueFreezeDamage(cast.request.spell, cast.request.water, cast.request.mode) : castPreview.waterAndDamage
+  const antimagic = leagueAntimagicCoverage(battle.encounter)
+  const highlighted = (waterAndDamage ? area?.cells ?? waterCells : waterCells ?? area?.cells)?.map((point) => ({ ...point, tone: 'spell-target' as const }))
+    ?? (coverage ? leagueAreaCells(battle.encounter, coverage).map((point) => ({ ...point, tone: 'enemy-area' as const })) : undefined)
+  const morale = battle.encounter.moraleRecords?.flatMap(({ group, last }) => {
+    if (!last || last.round < battle.encounter.time.round - 1) return []
+    const members = map.enemies.filter((enemy) => (enemy.group ?? '') === group
+      && enemy.kind !== 'npc' && linkedToken(map, { type: 'creature', id: enemy.id }))
+    if (!members.length) return []
+    const surrendered = members.filter(({ id }) => battle.surrendered?.includes(id)).map(({ name }) => name).join(', ')
+    return [{ group, last, surrendered }]
+  })
+
+  return <section className="league-combat" aria-labelledby="league-combat-heading">
+    <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.encounter.name || t('Combate', 'Combat')}</h2>
+    <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {phase}</p>
+    {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
+      {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
+        'Leyline · In its area, Favor on Cast Checks and +1 Mana at the start of the Turn.')}
+    </p>}
+    {antimagic && <p className="quiet">{t('Cone antimagia · Testes de Conjuração falham na área listrada.',
+      'Antimagic cone · Cast Checks fail in the striped area.')}</p>}
+    {battle.surprisedEnemies && battle.phase === 'heroes' && <p role="status">
+      {t('Os inimigos estão surpresos e perdem o primeiro turno.', 'The enemies are surprised and miss their first Turn.')}
+    </p>}
+    <div className="league-combat-layout">
+      <GmMap previewOnly encounter={map} heroes={heroes} edit={noop} saveUnderlay={saveMap}
+        selected={marker?.id} onSelect={noop} onPlace={noop} cancelPlacement={noop} onHeroAppearance={noop}
+        movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
+        highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
+          ...highlighted ?? []] : highlighted}
+        onPreviewCell={(point, item) => {
+          if (aiming && geometry.delivery !== 'aura') { setGeometry({ ...geometry, aim: point }); return true }
+          if (item?.heroId !== undefined && reaction === undefined) { chooseHero(item.heroId); return true }
+          if (item?.enemyId !== undefined) { setTarget(item.enemyId); setIce(undefined); setDoor(undefined); return true }
+          if (item?.spellIce) { setIce(item.id); setDoor(undefined); return true }
+          if (item?.door && !aiming) { setDoor(item.id); setIce(undefined); return true }
+          if (aiming) return false
+          if (!hero || !moves.some(({ x, y }) => point.x === x && point.y === y)) return false
+          submit({ kind: 'move', hero: hero.id, point, mode })
+          return true
+        }} />
+      <div className="league-combat-side">
+        <DoorControls battle={battle} selected={door} hero={hero?.id} mode={mode}
+          canStep={heroTurn && !!door && moves.some(({ x, y }) => x === door.x && y === door.y)} submit={submit} />
+        {battle.lastDoor && <p className="quiet" role="status">{({
+          opened: t('Porta aberta.', 'Door opened.'),
+          broken: t('A porta quebrou e fez barulho.', 'The door broke and made noise.'),
+          damaged: t('O ataque à porta fez barulho.', 'The attack on the door made noise.'),
+          failed: battle.lastDoor.brokenPick ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
+            : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.'),
+        })[battle.lastDoor.result]}</p>}
+        <ul className="league-combat-roster" aria-label={t('PV dos heróis', 'Hero HP')}>
+          {heroes.map((entry) => {
+            const regeneration = battle.heroes.find(({ id }) => id === entry.id)?.choices.tracking?.regenerationPotion
+            return <li key={entry.id}><span>{entry.name}
+            {!!entry.combat?.fatigue && t(` · Fadiga ${entry.combat.fatigue}`, ` · Fatigue ${entry.combat.fatigue}`)}
+            {!!leagueBurns(entry.effects, leagueHeroInAntimagic(battle.encounter, entry.id)).length && t(' · Em Chamas', ' · Burning')}
+            {entry.effects?.some(({ burnCaster }) => burnCaster) && leagueHeroInAntimagic(battle.encounter, entry.id)
+              && t(' · Chamas mágicas suspensas', ' · Magical flames suspended')}
+            {entry.conditions.includes('sickened') && t(' · Enjoado', ' · Sickened')}
+            {entry.conditions.filter((condition) => condition === 'confused' || condition === 'berserk')
+              .map((condition) => ` · ${statusRules[condition][english ? 'en' : 'pt'].name}`).join('')}
+            {entry.effects?.some(isLeaguePetrification) && !leagueHeroInAntimagic(battle.encounter, entry.id) && t(' · Petrificado', ' · Petrified')}
+            {!!entry.hp && regeneration && ` · ${t('Regeneração', 'Regeneration')} Cd${regeneration.die}`}
+            {missed?.includes(entry.id) && ` · ${t('Perdeu o primeiro turno', 'Missed the first Turn')}`}</span>
+            <strong>{entry.hp} / {entry.maxHp} {t('PV', 'HP')}</strong></li>
+          })}
+        </ul>
+        {!!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
+          {morale.map(({ group, last, surrendered }) => <li key={group}>
+            <span>{surrendered ? t(`Rendição · ${surrendered}`, `Surrender · ${surrendered}`)
+              : last.passed ? t('Moral mantida', 'Morale held') : t('Moral quebrada', 'Morale broken')}</span>
+            <span>{last.roll === undefined ? t('Liderança', 'Leadership') : `${last.roll} / ${last.target}`}</span>
+          </li>)}
+        </ul>}
+        <SurpriseControls battle={battle} submit={submit} />
+        <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />
+        {battle.lastEscape && <p role="status">{heroes.find(({ id }) => id === battle.lastEscape?.hero)?.name}
+          {battle.lastEscape.passed ? t(' se soltou.', ' escaped.') : t(' continua contido.', ' remains restrained.')}</p>}
+        {battle.lastBurn && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastBurn.hits.map(({ hero, damage }) =>
+          `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
+        {!!battle.lastEnemyBurn?.hits.length && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastEnemyBurn.hits.map(({ enemy, damage }) =>
+          `${battle.encounter.enemies.find(({ id }) => id === enemy)?.name ?? `#${enemy}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
+        {battle.lastReinforcements?.rolls.map(({ summoner, faces, spawned }) => {
+          const source = map.enemies.find(({ id }) => id === summoner)
+          if (!source || !linkedToken(map, { type: 'creature', id: summoner }) || !faces) return null
+          const reinforcement = map.enemies.find(({ id }) => id === spawned)
+          return <p key={summoner} className="quiet" role="status">{source.name} · {reinforcement
+            ? t(`Invocou ${reinforcement.name}`, `Summoned ${reinforcement.name}`)
+            : t('Sem espaço para invocar', 'No room to summon')}</p>
+        })}
+        {battle.lastEnemyBurn?.doused?.map((id) => <p key={id} className="quiet" role="status">{battle.encounter.enemies.find((enemy) => enemy.id === id)?.name}
+          {t(' abafou as chamas.', ' doused the flames.')}</p>)}
+        {battle.lastSickness && <p className="quiet" role="status">{t('Dano por enjoo', 'Sickness damage')} · {battle.lastSickness.hits.map(({ hero, damage }) =>
+          `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
+        <DefenseControls battle={battle} submit={submit} />
+        <WardUpkeep battle={battle} submit={submit} />
+        <FreezeUpkeep battle={battle} submit={submit} />
+        <AttackControls battle={battle} submit={submit} />
+        {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
+          : <LeagueSpellResolution battle={battle} submit={submit} />}
+        {battle.withdrawal?.pursued && battle.phase === 'enemies' && <p className="quiet" role="status">{t('Os inimigos estão perseguindo o grupo.', 'Enemies are pursuing the party.')}</p>}
+        {battle.withdrawal?.pursued && heroTurn && battle.withdrawal.round === battle.encounter.time.round - 1 && <p className="quiet" role="status">
+          {t('A perseguição impediu a retirada.', 'Pursuit prevented withdrawal.')}</p>}
+        {battle.pending?.kind === 'context' && <p role="status">{t('O inimigo tem uma ação que exige resolução contextual.',
+          'The enemy has an action that requires contextual resolution.')}</p>}
+        {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls" aria-label={t('Ações do herói', 'Hero actions')}>
+          {reaction !== undefined ? <h3>{held === 'move' ? t('Movimento preparado', 'Held Move')
+            : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : <label className="field">{t('Herói', 'Hero')}
+            <select value={hero.id} onChange={(event) => chooseHero(Number(event.target.value))}>
+              {living.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </select>
+          </label>}
+          {heroTurn && reserved && <p className="quiet">{reserved.kind === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move')}</p>}
+          {actingEnemy && <p className="quiet">{t(`Turno de ${actingEnemy.name}`, `${actingEnemy.name}’s turn`)}
+            {actingAction && ` · ${actingAction.names[english ? 1 : 0]}`}</p>}
+          {held === 'move' && <p>{t('Escolha para onde mover no mapa.', 'Choose where to move on the map.')}</p>}
+          {weapon && held !== 'move' && <div className="league-combat-fields">
+            <label className="field">{t('Arma', 'Weapon')}<select value={weapon.id} onChange={(event) => { setWeapon(event.target.value); setSkill('') }}>
+              {attacks.map((entry, index) => <option key={entry.id} value={entry.id}>
+                {english ? hero.combat?.attacks[index]?.names[1] ?? entry.name : entry.name}
+              </option>)}
+            </select></label>
+            <label className="field">{t('Perícia', 'Skill')}<select value={skill?.id ?? ''} onChange={(event) => setSkill(event.target.value)}>
+              {weapon.skills.map((entry) => <option key={entry.id} value={entry.id}>{english ? englishSkills[entry.id] : entry.name} · {entry.difficulty ?? '—'}</option>)}
+            </select></label>
+            <label className="field">{t('Alvo', 'Target')}<select value={attackDoor ? `door-${attackDoor.id}` : attackIce ? `ice-${attackIce.id}` : target?.id ?? ''} onChange={(event) => {
+              const value = event.target.value
+              setIce(value.startsWith('ice-') ? Number(value.slice(4)) : undefined)
+              setDoor(value.startsWith('door-') ? Number(value.slice(5)) : undefined)
+              if (!value.startsWith('ice-') && !value.startsWith('door-')) setTarget(Number(value))
+            }}>
+              {targets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              {ice.map((entry) => <option key={`ice-${entry.id}`} value={`ice-${entry.id}`}>
+                {t('Gelo', 'Ice')} · {entry.x + 1}, {entry.y + 1} · {entry.spellIce?.hp} {t('PV', 'HP')}</option>)}
+              {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
+                <option key={`door-${id}`} value={`door-${id}`}>{name || t('Porta', 'Door')} · {x + 1}, {y + 1} · {doorDurability?.hp} {t('PV', 'HP')}</option>)}
+            </select></label>
+            <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource(event.target.value as AttackRequest['source'])}>
+              <option value="blunt">{t('Contusão', 'Blunt')}</option><option value="pierce">{t('Perfuração', 'Pierce')}</option>
+              <option value="slash">{t('Corte', 'Slash')}</option>
+            </select></label>
+          </div>}
+          <div className="league-party-actions">
+            {held !== 'move' && <Button variant="contained" disabled={!canAttack} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
+              {attackDoor ? t('Arrombar porta', 'Break door') : t('Atacar', 'Attack')}</Button>}
+            {(heroTurn || actionWindow) && !!leagueBurns(hero.effects, leagueHeroInAntimagic(battle.encounter, hero.id)).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'douse', hero: hero.id })}
+              onClick={() => submit({ kind: 'douse', hero: hero.id })}>{t('Abafar chamas', 'Douse flames')}</Button>}
+            {(heroTurn || actionWindow) && !!leaguePoison(hero.effects).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'antitoxin', hero: hero.id })}
+              onClick={() => submit({ kind: 'antitoxin', hero: hero.id })}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
+            {(heroTurn || actionWindow) && partyHero && <LeagueRecovery key={partyHero.id} hero={partyHero}
+              enabled={actionWindow || !!carriedAction || !battle.encounter.acted?.heroIds.includes(hero.id)}
+              drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
+            {reaction !== undefined ? <Button onClick={() => submit({ kind: 'decline-reaction', hero: reaction })}>
+              {held ? t('Continuar turno inimigo', 'Continue enemies’ turn') : t('Passar Ação', 'Pass Action')}</Button> : <>
+              <Button disabled={!advanceLeagueBattle(battle, { kind: 'rush', hero: hero.id })}
+                onClick={() => submit({ kind: 'rush', hero: hero.id })}>{t('Correr', 'Rush')}</Button>
+              {hero.conditions.includes('prone') && <Button disabled={!advanceLeagueBattle(battle, { kind: 'stand', hero: hero.id })}
+                onClick={() => submit({ kind: 'stand', hero: hero.id })}>{t('Levantar-se', 'Stand up')}</Button>}
+              <Button disabled={!advanceLeagueBattle(battle, { kind: 'skip-move', hero: hero.id })}
+                onClick={() => submit({ kind: 'skip-move', hero: hero.id })}>{t('Pular movimento', 'Skip Move')}</Button>
+              {!reserved && <>
+                <Button disabled={!advanceLeagueBattle(battle, { kind: 'hold', hero: hero.id, choice: 'action' })}
+                  onClick={() => submit({ kind: 'hold', hero: hero.id, choice: 'action' })}>{t('Preparar Ação', 'Hold Action')}</Button>
+                <Button disabled={!advanceLeagueBattle(battle, { kind: 'hold', hero: hero.id, choice: 'move' })}
+                  onClick={() => submit({ kind: 'hold', hero: hero.id, choice: 'move' })}>{t('Preparar Movimento', 'Hold Move')}</Button>
+              </>}
+              {leagueCarriedHold(battle, hero.id, 'move') && <Button
+                disabled={!advanceLeagueBattle(battle, { kind: 'use-held-move', hero: hero.id })}
+                onClick={() => submit({ kind: 'use-held-move', hero: hero.id })}>{t('Usar movimento preparado', 'Use held Move')}</Button>}
+              {hasExit && <Button variant="outlined" disabled={!readyToWithdraw} onClick={() => submit({ kind: 'withdraw' })}>
+                {t('Recuar em grupo', 'Withdraw as a group')}</Button>}
+              <Button variant="outlined" onClick={() => submit({ kind: 'end-turn' })}>{t('Encerrar turno dos heróis', 'End Heroes’ turn')}</Button>
+            </>}
+          </div>
+          {hasExit && <p className="quiet">{t('Reúna os heróis de pé na mesma saída, com Ação disponível e Movimento restante.',
+            'Gather the standing Heroes at the same exit with an Action and movement remaining.')}</p>}
+        </section>}
+        {partyHero && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow) && <LeagueSpellSetup key={partyHero.id}
+          battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackIce?.id}
+          reaction={actionWindow || !!carriedAction} submit={submit}
+          geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} onPreview={setCastPreview} />}
+        {battle.focus && <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
+          <h3>{t('Concentração', 'Focus')}</h3>
+          {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {
+            const { spell, targets } = effect
+            const name = displayName(language, spellById.get(spell)!)
+            const recipients = targets.map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
+            if (effect.spell === 'freeze') {
+              recipients.push(...map.enemies.filter(({ id }) => effect.enemies.includes(id) && linkedToken(map, { type: 'creature', id }))
+                .map(({ name }) => name))
+              if (effect.ice.length) recipients.push(t('Água congelada', 'Frozen water'))
+            }
+            return <div key={`${caster.id}-${spell}`} className="league-party-actions">
+              <span>{caster.name} · {name}{recipients.length > 0 && ` · ${recipients.join(', ')}`}
+                {spell === 'life' && t(' · Próximo turno dos heróis', ' · Next Heroes’ Turn')}</span>
+              {(heroTurn || exchange) && <Button disabled={spell === 'ward' && !!exchange?.ward}
+                onClick={() => submit({ kind: 'drop-focus', hero: caster.id, spell })}>
+                {t(`Encerrar Concentração · ${name}`, `Drop Focus · ${name}`)}
+              </Button>}
+            </div>
+          }) ?? [])}
+        </section>}
+        {activeWards.length > 0 && <p className="quiet">{t('Escudo Arcano · +1 Armadura', 'Ward · +1 Armor')} · {heroes
+          .filter(({ id }) => activeWards.some(({ targets }) => targets.includes(id))).map(({ name }) => name).join(', ')}</p>}
+        {battle.lastDefense && !(battle.lastDefense.corrosion && battle.lastDefense.receipt.rawDamage === undefined)
+          && <p className="quiet">{t('Última defesa', 'Last defense')}
+          {(battle.lastDefense.receipt.confirmedDamage > 0 || !battle.lastDefense.fatigueRoll && !battle.lastDefense.receipt.confirmedCondition) &&
+            t(` · ${battle.lastDefense.receipt.confirmedDamage} de dano`, ` · ${battle.lastDefense.receipt.confirmedDamage} damage`)}
+          {battle.lastDefense.petrified ? t(' · Petrificado', ' · Petrified') : battle.lastDefense.receipt.confirmedCondition &&
+            ` · ${statusRules[battle.lastDefense.receipt.confirmedCondition][english ? 'en' : 'pt'].name}`}
+          {battle.lastDefense.fatigueRoll && t(` · ${battle.lastDefense.fatigue} de Fadiga`, ` · ${battle.lastDefense.fatigue} Fatigue`)}</p>}
+        {battle.lastDefense?.ward && <div className="league-combat-controls">
+          <p>{t('Redução de Escudo Arcano', 'Ward reduction')}</p>
+          <DiceResults result={battle.lastDefense.ward} />
+        </div>}
+        {[...battle.lastDefense?.corrosion ?? [], ...battle.lastAttack?.corrosion ?? []].map((roll, index) => {
+          const item = itemById.get(roll.item)
+          return item && <p key={`${roll.item}-${index}`} className="quiet" role="status">{displayName(language, item)}
+            {roll.broken ? t(' quebrou por corrosão', ' broke from corrosion') : t(' resistiu à corrosão', ' resisted corrosion')}
+            {t(` · ${roll.face} no d6`, ` · ${roll.face} on the d6`)}</p>
+        })}
+        {battle.lastAttack?.ice && <p className="quiet" role="status">{battle.lastAttack.defeated ? t('Gelo quebrado', 'Ice broken')
+          : t(`Gelo · −${battle.lastAttack.hpLost} PV`, `Ice · −${battle.lastAttack.hpLost} HP`)}</p>}
+        {battle.lastCast && <p className="quiet">{t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
+          {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}
+        {[...new Set([battle.lastAttack?.split, ...battle.lastCast?.splits ?? []])].flatMap((id) => {
+          const jelly = battle.encounter.enemies.find((enemy) => enemy.id === id)
+          return jelly ? [<p key={id} className="quiet" role="status">{jelly.name}{t(' se dividiu.', ' split in two.')}</p>] : []
+        })}
+        {battle.lastCast?.iceDamage?.map(({ target, broken, hpLost }) => <p key={target} className="quiet" role="status">
+          {broken ? t('Gelo derretido', 'Ice melted') : t(`Gelo · −${hpLost} PV`, `Ice · −${hpLost} HP`)}
+        </p>)}
+        {battle.lastCast?.water && <p className="quiet" role="status">{battle.lastCast.water.operation === 'freeze'
+          ? t('Água congelada', 'Water frozen') : battle.lastCast.water.operation === 'fill'
+            ? t('Água criada', 'Water created') : t('Água removida', 'Water removed')} · {battle.lastCast.water.cells}
+          {' '}{battle.lastCast.water.cells === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')}
+          {battle.lastCast.concentrated ? t(' · Concentração', ' · Focus')
+            : (battle.lastCast.water.temporary || battle.lastCast.water.operation === 'freeze') && t(' · Até o fim da rodada', ' · Until the end of the Round')}
+        </p>}
+        {battle.lastCast?.pushed?.length === 0 && <p className="quiet" role="status">{t('Nenhum alvo foi deslocado.', 'No target was moved.')}</p>}
+        {battle.lastCast?.pushed?.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
+          .map(({ target, kind, feet }) => <p key={`${kind}-${target}`} className="quiet" role="status">
+            {(kind === 'hero' ? heroes : battle.encounter.enemies).find(({ id }) => id === target)?.name}
+            {t(' · Empurrão de ', ' · Pushed ')}{gmFormatMovement(feet, english)}
+          </p>)}
+        {battle.lastCast?.slowed?.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
+          .map(({ target, kind }) => <p key={`${kind}-${target}`} className="quiet" role="status">
+            {(kind === 'hero' ? heroes : battle.encounter.enemies).find(({ id }) => id === target)?.name}
+            {t(' · Velocidade −', ' · Speed −')}{gmFormatMovement(leagueFreezeSpeedPenalty, english)}
+          </p>)}
+        {battle.lastCast?.conditions?.map((effect) => <p key={`${effect.kind}-${effect.target}-${effect.condition}`} className="quiet" role="status">
+          {(effect.kind === 'hero' ? heroes : battle.encounter.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
+          {effect.condition === 'burning' && ` · Cd${effect.die}`}
+        </p>)}
+        {battle.lastCast?.wards?.map(({ target, reduction }) => reduction && <div key={target} className="league-combat-controls">
+          <p>{t('Redução de Escudo Arcano', 'Ward reduction')} · {heroes.find(({ id }) => id === target)?.name}</p>
+          <DiceResults result={reduction} />
+        </div>)}
+        {battle.lastCast?.depetrified?.map((target) => <p key={target} className="quiet" role="status">
+          {heroes.find(({ id }) => id === target)?.name} · {t('Petrificação removida', 'Petrification ended')}
+        </p>)}
+        {(battle.lastRevival ?? battle.lastCast?.restored)?.some(({ hp }) => hp > 0) && <p className="quiet" role="status">
+          {battle.lastRevival || battle.lastCast?.revived?.length ? t('Ressurreição', 'Revival') : t('Cura', 'Healing')} · {(battle.lastRevival ?? battle.lastCast?.restored ?? [])
+          .filter(({ hp }) => hp > 0).map(({ target, hp }) => `${heroes.find(({ id }) => id === target)?.name ?? `#${target}`} +${hp} ${t('PV', 'HP')}`).join(' · ')}</p>}
+        {battle.lastRecovery && <LeagueRecoveryResult receipt={battle.lastRecovery}
+          name={heroes.find(({ id }) => id === battle.lastRecovery?.hero)?.name ?? `#${battle.lastRecovery.hero}`} />}
+        {battle.lastRegeneration?.map((receipt) => <LeagueRecoveryResult key={receipt.hero} receipt={receipt}
+          name={heroes.find(({ id }) => id === receipt.hero)?.name ?? `#${receipt.hero}`} />)}
+        {(battle.phase === 'victory' || battle.phase === 'withdrawn') && <Button variant="contained" onClick={leave}>
+          {leaveLabel}</Button>}
+        {battle.phase === 'defeat' && returnAtDawn && <>
+          <p>{t('O grupo ressuscita em Llerirell no próximo amanhecer.', 'The party will rise in Llerirell at the next dawn.')}</p>
+          <Button variant="contained" onClick={returnAtDawn}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>
+        </>}
+      </div>
+    </div>
+  </section>
+}

@@ -1,0 +1,145 @@
+import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
+import type { GmSave, GmTacticalAction } from '@vagabond/domain/gm-action-range'
+import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
+import type { GmResolutionDraft } from '@vagabond/domain/gm-resolution'
+import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
+import type { GmEnemy } from '@vagabond/domain/gm-table'
+
+export function leagueEnemyActions(enemy?: GmEnemy) {
+  const actions = gmCreatureActions(enemy)
+  return enemy?.split && enemy.profileId === 'ochre-jelly'
+    ? actions.map((action) => action.names[1] === 'Pseudopod' ? { ...action, procedure: '3 (d6)' } : action)
+    : actions
+}
+
+export type ComboFollowThrough = {
+  first: string; second: string; firstHit?: true
+  followUp: { key: string; triggered?: true } | { dice: QuickDieConfig[] }
+}
+
+const simpleDamage = /^\d+\s*\(\d*d\d+!?(?:\s*[+-]\s*\d+)?\)(?:\s+(?:Acid|Blunt|Cold|Fire|Magic|Pierce|Poison|Shock|Slash)(?: damage)?)?[.!]?$/i
+const damageWithCondition = /^\d+\s*\(\d*d\d+!?(?:\s*[+-]\s*\d+)?\)\s+and (?:pass \[(?:Endure|Reflex|Will)\] or (?:become |be )?)?\w+(?: \(Cd\d+(?: (?:days?|hours?|minutes?|shifts?|scenes?))?\))?[.!]?$/i
+const timedCondition = /^(?:Confused|Berserk) \(Cd\d+\)[.!]?$/i
+const damageVariant = /^\d+\s*\(\d*d\d+!?\)(?:, or (\d+\s*\(\d*d\d+!?\)) if failed (?:on|as) a 1| plus (\d+\s*\(\d*d\d+!?\)) if failed by (\d+) or more)[.!]?$/i
+const alternateCountdown = /\((Cd\d+), or (Cd\d+) if failed (?:as|on) a 1\)([.!]?)$/i
+const fatigueClause = /^(?:(.+?)\s+and\s+\+?)?(\d+\s*\(\d*d\d+(?:\s*[+-]\s*\d+)?\))\s+Fatigue[.!]?$/i
+const damagingSickness = /^\d+\s*\(\d*d\d+!?(?:\s*[+-]\s*\d+)?\)\s+and\s+(?:pass \[(?:Endure|Reflex|Will)\] or (?:become |be )?)?Sickened\s*\(Cd\d+ (?:damage|dmg)(?: each (round|minute))?\)[.!]?$/i
+export const leagueSmallerTargetRestraint = (action: GmTacticalAction) =>
+  /^\d+\s*\(\d*d\d+\) and Restrained if (?:it is )?smaller[.!]?$/i.test(action.procedure ?? '')
+export const leagueCorrodingStrike = (action: GmTacticalAction) =>
+  /^\d+\s*\(\d*d\d+\) and Corroding[.!]?$/i.test(action.procedure ?? '')
+export const leagueRustTouch = (action?: GmTacticalAction) =>
+  action?.kind === 'cast' && action.range?.feet != null && /^Rust Touch[.!]?$/i.test(action.procedure ?? '')
+const stoneStatue = /^Transformed into a stone statue \((Cd\d+)\)[.!]?$/i
+export const leaguePetrifyingStrike = (action: GmTacticalAction) =>
+  !!action.save && stoneStatue.test(action.procedure ?? '')
+
+export function leagueSicknessInterval(action: GmTacticalAction): 1 | 6 | undefined {
+  const clause = damagingSickness.exec(action.procedure ?? '')
+  if (clause) return clause[1]?.toLowerCase() === 'minute' ? 6 : 1
+}
+
+const venomousSnakes = new Set(['snake-cobra', 'snake-pit-viper', 'snake-giant-poisonous'])
+
+export function leagueSicknessIsPoison(action: GmTacticalAction, profile?: string): true | undefined {
+  if (gmActionConsequences(action).damageType === 'poison' || /\b(?:Poison|Venom)\b/i.test(action.names[1])
+    || profile && venomousSnakes.has(profile) && action.names[1] === 'Bite') return true
+}
+
+export function leagueStrikeFatigue(action: GmTacticalAction) {
+  const parsed = fatigueClause.exec(action.procedure ?? '')
+  if (!parsed) return
+  const [, damage, fatigue] = parsed
+  if (damage && !simpleDamage.test(damage)) return
+  const pool = gmActionConsequences({ ...action, procedure: fatigue }).pool
+  return pool && { pool, damage }
+}
+
+export function leagueStrikeProcedure(action: GmTacticalAction, draft?: GmResolutionDraft) {
+  const fatigue = leagueStrikeFatigue(action)
+  if (fatigue) return { ...action, procedure: fatigue.damage }
+  const procedure = action.procedure
+  const petrification = procedure?.match(stoneStatue)
+  if (petrification) return { ...action, procedure: `Incapacitated (${petrification[1]})` }
+  const matches = procedure?.match(alternateCountdown)
+  if (!procedure || !matches) return action
+  const [, normal, alternate, punctuation] = matches
+  const countdown = draft?.outcome === 'fail' && draft.roll === 1 ? alternate : normal
+  return { ...action, procedure: procedure.replace(alternateCountdown, '(' + countdown + ')' + punctuation) }
+}
+
+function conditionalDamage(action: GmTacticalAction) {
+  const parsed = damageVariant.exec(action.procedure ?? '')
+  if (!parsed) return
+  const [, replacement, extra, margin] = parsed
+  const dice = gmActionConsequences({ ...action, procedure: replacement ?? extra }).pool
+  if (dice) return { dice, replacement: !!replacement, margin: Number(margin) }
+}
+
+export function leagueSupportsStrike(action: GmTacticalAction) {
+  if (leagueRustTouch(action) || leagueStrikeFatigue(action) || leaguePetrifyingStrike(action)) return true
+  action = leagueStrikeProcedure(action)
+  const procedure = action.procedure ?? ''
+  const rules = gmActionConsequences(action)
+  if (action.save && rules.duration !== undefined && timedCondition.test(procedure)) return true
+  return !!rules.pool && (simpleDamage.test(procedure) || !!conditionalDamage(action) || leagueSmallerTargetRestraint(action) || leagueCorrodingStrike(action)
+    || leagueSicknessInterval(action) !== undefined && rules.condition === 'sickened' && rules.duration !== undefined
+    || damageWithCondition.test(procedure) && !!rules.condition && rules.condition !== 'suffocating'
+      && (rules.condition !== 'burning' || rules.timing === 'round' && rules.duration !== undefined)
+      && (rules.secondary !== undefined || rules.duration !== undefined))
+}
+
+const saveByLabel = { endure: 'fortitude', reflex: 'reflex', will: 'will' } as const
+
+export function leagueSaveChoices(action: GmTacticalAction): readonly GmSave[] {
+  const clause = /\|\s*((?:Endure|Reflex|Will)(?:\s+or\s+(?:Endure|Reflex|Will))+)[^\S\r\n]*\]/i.exec(action.header ?? '')?.[1]
+  if (!clause || !action.save) return []
+  return [...new Set(clause.toLowerCase().split(/\s+or\s+/).map((label) => saveByLabel[label as keyof typeof saveByLabel]))]
+}
+
+export const leagueSupportsAreaStrike = (action: GmTacticalAction) =>
+  !!action.save && leagueSupportsStrike(action) && !conditionalDamage(action)
+  && !/1\/2\s*(?:dmg|damage)\s+on\s+pass/i.test(action.header ?? '')
+
+export const leagueDailyLimit = (action: GmTacticalAction) => Number(/\b(\d+)\s*\/\s*Day\b/i.exec(action.header ?? '')?.[1] ?? Infinity)
+
+export function leagueStrikeDice(action: GmTacticalAction, draft: GmResolutionDraft, base: QuickDieConfig[], combo?: ComboFollowThrough) {
+  const variant = conditionalDamage(action)
+  const failedBy = draft.difficulty === undefined || draft.roll === undefined ? 0 : draft.difficulty - draft.roll - draft.modifier
+  const conditional = variant && draft.outcome === 'fail' && (variant.replacement ? draft.roll === 1 : failedBy >= variant.margin)
+  const configured = !conditional ? base : variant.replacement ? variant.dice : [...base, ...variant.dice]
+  return combo?.firstHit && combo.second === draft.key && 'dice' in combo.followUp && leagueStrikeHit(draft, draft.outcome)
+    ? [...configured, ...combo.followUp.dice] : configured
+}
+
+export const leagueStrikeHit = (draft: GmResolutionDraft, outcome: GmResolutionDraft['outcome']) =>
+  draft.defense === 'guard' || outcome === 'fail'
+
+const automaticFollowUp = /^If both ([\w '-]+) hit the same Target, the ([\w '-]+) can automatically hit the Target[.!]?$/i
+const damageFollowUp = /^If both ([\w '-]+) hit, it takes an extra (\d+\s*\(\d*d\d+!?\))[.!]?$/i
+const actionName = (name: string) => name.trim().toLowerCase().replace(/s$/, '')
+
+export function leagueComboRule(gambit: GmTacticalAction, actions: readonly GmTacticalAction[], drafts: readonly GmResolutionDraft[]) {
+  if (gambit.kind !== 'combo') return {}
+  const procedure = gambit.procedure ?? ''
+  const separator = procedure.search(/[.!?]\s+\S/)
+  if (separator < 0) return {}
+  const suffix = procedure.slice(separator + 1).trim()
+  const automatic = automaticFollowUp.exec(suffix)
+  const extra = damageFollowUp.exec(suffix)
+  const label = automatic?.[1] ?? extra?.[1]
+  if (!label) return
+  const trigger = actions.find(({ names }) => actionName(names[1]) === actionName(label))
+  const hits = drafts.filter(({ action }) => action === trigger?.id)
+  if (hits.length !== 2) return
+  const [first, second] = hits
+  if (automatic) {
+    const tailName = actionName(automatic[2])
+    const tail = actions.find(({ names }) => actionName(names[1]) === tailName)
+    const final = drafts.slice(drafts.indexOf(second) + 1).find(({ action }) => action === tail?.id)
+    if (final) return { combo: { first: first.key, second: second.key, followUp: { key: final.key } } satisfies ComboFollowThrough }
+    return
+  }
+  const dice = gmActionConsequences({ ...gambit, procedure: extra![2] }).pool
+  return dice && { combo: { first: first.key, second: second.key, followUp: { dice } } satisfies ComboFollowThrough }
+}

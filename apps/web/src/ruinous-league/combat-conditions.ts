@@ -1,0 +1,124 @@
+import { gmAddTimedCondition, gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
+import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
+import type { GmCondition, GmCountdownFace, GmEnemy, GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
+import type { leagueDice } from './league-dice'
+import { isLeaguePetrification, leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
+import type { LeagueBattle } from './combat-round'
+
+export const leagueBurns = (effects: readonly GmTimedEffect[] = [], suppressMagic = false) =>
+  effects.filter(({ burnSource, burnCaster }) => burnSource !== undefined && !(suppressMagic && burnCaster))
+export const leagueSickness = (effects: readonly GmTimedEffect[] = []) => effects.filter(({ sicknessDamage }) => sicknessDamage !== undefined)
+export const leaguePoison = (effects: readonly GmTimedEffect[] = []) => leagueSickness(effects).filter(({ sicknessDamage }) => sicknessDamage?.poison)
+export const leagueFreezeSpeedPenalty = 10
+
+export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle {
+  const effects = { ...state.effects }
+  const heroes = state.heroes.map((hero) => {
+    const active = effects[hero.id] ?? []
+    const counters = active.filter((effect) => effect.timing === 'round' && effect.die !== undefined
+      && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect)))
+    if (!counters.length) return hero
+    const actor = counters.reduce((current, counter) => gmFinishEffect(current, counter, undefined, true), leagueCombatHero(hero, active))
+    effects[hero.id] = actor.effects ?? []
+    return recordLeagueCombatHero(hero, actor, active)
+  })
+  return { ...state, effects, heroes }
+}
+
+export function recordLeagueFreeze(effects: GmTimedEffect[] = [], name: 'freeze' | 'freeze-focus' = 'freeze'): GmTimedEffect[] {
+  if (effects.length >= gmLimits.counters || effects.some((entry) => entry.name === name && entry.speedPenalty)) return effects
+  return [...effects, { id: nextGmId(effects), name, timing: 'round', remaining: 1, speedPenalty: leagueFreezeSpeedPenalty }]
+}
+
+export function recordLeagueRoundCondition<T extends GmHero | GmEnemy>(actor: T, condition: GmCondition, name: string): T {
+  const effects = actor.effects ?? []
+  if (effects.length >= gmLimits.counters || effects.some((entry) => entry.timing === 'round' && entry.condition === condition && entry.name === name)) return actor
+  const endsCondition = !actor.conditions.includes(condition) || effects.some((entry) => entry.condition === condition && entry.endsCondition)
+  return { ...actor, conditions: [...new Set([...actor.conditions, condition])],
+    effects: [...effects, { id: nextGmId(effects), condition, name, timing: 'round', remaining: 1, endsCondition }] }
+}
+
+export function recordLeagueBurn<T extends GmHero | GmEnemy>(hero: T, prior: readonly GmTimedEffect[], source: number, die: GmCountdownFace, caster?: true): T {
+  const effects = hero.effects ?? []
+  const existing = effects.find(({ burnSource, burnCaster }) => burnSource === source && burnCaster === caster)
+  const added = effects.find((effect) => effect.condition === 'burning' && !prior.some(({ id }) => id === effect.id))
+  if (!added && !existing) return hero
+  if (!existing) return { ...hero, effects: effects.map((effect) => effect === added
+    ? { ...effect, burnSource: source, ...(caster && { burnCaster: caster }), timing: 'turn-start' } : effect) }
+  return { ...hero, effects: effects.filter((effect) => effect !== added).map((effect) => effect === existing && (effect.die ?? 0) < die
+    ? { ...effect, die, lastRoll: undefined } : effect) }
+}
+
+export function igniteLeagueSpell<T extends GmHero | GmEnemy>(actor: T, caster: number, die: 4 | 6): T {
+  const timed = gmAddTimedCondition(actor, 'burning', die, 'turn-start')
+  const burning = recordLeagueBurn(timed, actor.effects ?? [], caster, die, true)
+  return leagueBurns(burning.effects).some(({ burnSource, burnCaster }) => burnSource === caster && burnCaster)
+    ? { ...burning, conditions: [...new Set([...burning.conditions, 'burning' as const])] } : burning
+}
+
+export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: ReturnType<typeof leagueDice>, suppressMagic = false) {
+  let actor = hero
+  let damage = 0
+  for (const effect of leagueBurns(hero.effects)) {
+    if (!actor.hp || !effect.die) break
+    const face = dice.roll([{ sides: effect.die, count: 1 }]).groups[0].dice[0][0]
+    const hp = actor.hp
+    const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, face)
+    actor = { ...gmFinishEffect(actor, effect, face), hp: hp - lost }
+    damage += lost
+  }
+  return { actor, damage }
+}
+
+export function douseLeagueBurns<T extends GmHero | GmEnemy>(hero: T, suppressMagic = false) {
+  return leagueBurns(hero.effects, suppressMagic).reduce((current, effect) => gmFinishEffect(current, effect, undefined, true), hero)
+}
+
+export function recordLeagueSickness(hero: GmHero, prior: readonly GmTimedEffect[], interval: 1 | 6, die: GmCountdownFace, poison?: true): GmHero {
+  const effects = hero.effects ?? []
+  const existing = leagueSickness(effects).find(({ sicknessDamage }) => sicknessDamage?.poison === poison)
+  const added = effects.find((effect) => effect.condition === 'sickened' && !prior.some(({ id }) => id === effect.id))
+  const schedule = { interval, untilRoll: interval, poison }
+  if (!added && !existing) return hero
+  if (!existing) return { ...hero, effects: effects.map((effect) => effect === added
+    ? { ...effect, timing: 'round', sicknessDamage: schedule } : effect) }
+  const current = existing.sicknessDamage!
+  const stronger = interval < current.interval || interval === current.interval && die > (existing.die ?? 0)
+  return { ...hero, effects: effects.filter((effect) => effect !== added).map((effect) => effect === existing && stronger
+    ? { ...effect, die, lastRoll: undefined, sicknessDamage: { ...schedule, untilRoll: Math.min(current.untilRoll, interval) } } : effect) }
+}
+
+export function finishLeagueSicknessRound(hero: GmHero, dice: ReturnType<typeof leagueDice>) {
+  return advanceLeagueSickness(hero, dice, 1)
+}
+
+export function advanceLeagueSickness(hero: GmHero, dice: ReturnType<typeof leagueDice>, rounds: number) {
+  let actor = hero
+  let damage = 0
+  while (rounds > 0 && actor.hp) {
+    const effects = leagueSickness(actor.effects).filter((effect) => effect.die !== undefined)
+    if (!effects.length) break
+    const elapsed = Math.min(rounds, ...effects.map(({ sicknessDamage }) => sicknessDamage!.untilRoll))
+    const nextRolls = new Map<number, number>()
+    let worst = 0
+    for (const effect of effects) {
+      const { interval, untilRoll } = effect.sicknessDamage!
+      if (untilRoll === elapsed) {
+        const face = dice.roll([{ sides: effect.die!, count: 1 }]).groups[0].dice[0][0]
+        actor = gmFinishEffect(actor, effect, face)
+        worst = Math.max(worst, face)
+        nextRolls.set(effect.id, interval)
+      } else {
+        nextRolls.set(effect.id, untilRoll - elapsed)
+      }
+    }
+    rounds -= elapsed
+    const hp = actor.hp ?? 0
+    damage += Math.min(hp, worst)
+    actor = { ...actor, hp: Math.max(0, hp - worst), effects: actor.effects?.map((effect) => {
+      const untilRoll = nextRolls.get(effect.id)
+      return effect.sicknessDamage && untilRoll !== undefined ? { ...effect, sicknessDamage: { ...effect.sicknessDamage, untilRoll } } : effect
+    }) }
+  }
+  return { actor, damage }
+}

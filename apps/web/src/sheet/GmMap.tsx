@@ -77,12 +77,14 @@ const mapTools = ['move', 'pan', 'ruler', 'aura', 'cone', 'line', 'cube', 'spher
 const toolIcons = { move: Move, pan: Hand, ruler: Ruler, aura: Circle, cone: Triangle, line: Minus, cube: Box, sphere: CircleDot, glyph: Gem }
 export type GmMapHandle = { editSelected: () => void; rotateSelected: (turn: -1 | 1) => void }
 type MapTool = typeof mapTools[number]
-type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' }
+type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' | 'enemy-area' | 'search' | 'antimagic' }
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement, onPlace, cancelPlacement, onHeroAppearance, onInspect, onCameraChange, onAreaPreview,
   movementCells, onMeasureDestination, rangeCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
-  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, onLock, locked, onInspectionMode }: {
+  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
   previewOnly?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
+  onPreviewCell?: (point: Square, item?: GmToken) => boolean
+  concealedCells?: readonly Square[]
   onInspectionMode?: (mode: GmToken['movementMode']) => void
   encounter: GmEncounter; heroes: GmHero[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
   movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
@@ -183,6 +185,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     ? enemyId === undefined ? undefined : enemiesById.get(enemyId)
     : heroesById.get(heroId)
   const tokenName = (token: MarkerDraft) => {
+    if (token.spellIce) return t('Gelo', 'Ice')
     const entity = linked(token)
     const form = gmDruidProfile(gmHeroForm(encounter, token.heroId))
     if (entity && 'archived' in entity) return [heroLabel(entity, heroes), form && t(form.profile.name, form.profile.original)].filter(Boolean).join(' · ')
@@ -199,6 +202,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const stack = mapItemsAt(encounter.tokens, point, hex)
     const item = preferred ?? stack.find(({ terrain }) => terrain === 'wall') ??
       stack.find(({ kind }) => kind !== 'object') ?? stack.at(-1)
+    if (previewOnly && onPreviewCell?.(point, item)) {
+      setInspection(undefined)
+      return
+    }
     setInspection({ point, id: item?.id ?? (!hex ? gmInspectableAreas(areas, point)[0]?.id : undefined) })
   }
   const semanticLabel = (token: GmToken) => {
@@ -991,6 +998,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           selectSquare(cellAt(event))
         }}>
         {encounter.underlay && <GmMapUnderlayImage image={encounter.underlay} />}
+        {!hex && !!concealedCells?.length && <svg className="gm-map-concealed" aria-hidden="true"
+          viewBox={`0 0 ${encounter.columns} ${encounter.rows}`} preserveAspectRatio="none">
+          <path d={concealedCells.map(({ x, y }) => `M${x} ${y}h1v1h-1z`).join('')} />
+        </svg>}
         {inspection && (() => {
           const point = inspected ?? inspection.point
           const center = centerOf(point)
@@ -1054,7 +1065,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             ? { current: entry.hp, max: entry.maxHp, text: `${entry.hp}/${entry.maxHp} ${t('PV', 'HP')}` } : undefined
           const conditions = mapLabels.conditions && entry && gmFormConditions(entry.conditions, form)
             .map((condition) => statusRules[condition][locale].name).join(', ')
-          const accessibleName = [`${label} · ${token.x + 1}, ${token.y + 1}`, zero ? t('0 PV', '0 HP') : health?.text, conditions]
+          const accessibleName = [`${label} · ${token.x + 1}, ${token.y + 1}`, zero ? t('0 PV', '0 HP') : health?.text,
+            token.spellIce && t(`${token.spellIce.hp} PV`, `${token.spellIce.hp} HP`),
+            token.door && (token.door === 'open' ? t('Aberta', 'Open') : token.door === 'locked' ? t('Trancada', 'Locked') : t('Fechada', 'Closed')), conditions]
             .filter(Boolean).join(' · ')
           const description = [facing && t(`Frente: ${gmFacingLabel(facing, english)}`, `Facing: ${gmFacingLabel(facing, english)}`),
             footprint && t(`${footprint.count} quadrados ocupados`, `${footprint.count} occupied squares`)].filter(Boolean).join(' · ')
@@ -1065,7 +1078,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
             data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
             data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
-            data-terrain={token.terrain} data-semantic={semantic} data-map-inspected={inspected?.id === token.id || undefined}
+            data-terrain={token.terrain} data-semantic={semantic} data-spell-ice={!!token.spellIce || undefined}
+            data-map-inspected={inspected?.id === token.id || undefined}
             data-zero-hp={zero} data-primary={!previewOnly && active?.id === token.id}
             data-caption={caption && (mapLabels.names || active?.id === token.id)}
             data-tactical-target={rangeTargets?.has(token.id) || undefined}

@@ -1,10 +1,11 @@
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { feetPerSquare, metersPerSquare } from './distance'
-import { gmFootprintsOverlap } from './gm-grid'
+import { gmFootprintCells, gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import type { GmCondition, GmDruidForm, GmEncounterState, GmEnemy, GmHero, GmMovementLog, GmToken } from './gm-table'
 import { gmOpposingTokens, gmTokenSize } from './gm-size'
 import { gmFootprintCenter, gmReachableMovement, gmTraceMovement } from './gm-path'
+import type { GmRouteRequest } from './gm-path'
 import { gmCreatureSpeeds, gmMovementModes } from './gm-speed'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
 import { fatiguePreventsRush } from './sheet-tracking'
@@ -18,11 +19,17 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   const heroSpeed = hero?.speed == null ? undefined : hero.speed * feetPerSquare / metersPerSquare
   const sheetModes = heroSpeed === undefined ? {} : Object.fromEntries(hero?.combat?.modes.map((mode) => [mode, heroSpeed]) ?? [])
   const shape = gmDruidProfile(form)
-  const speeds = shape?.speeds ?? {
+  const baseSpeeds = shape?.speeds ?? {
     ...printed,
     ...(heroSpeed !== undefined && { walk: heroSpeed }),
     ...sheetModes,
     ...token?.speeds,
+  }
+  const penalty = Math.max(0, ...(hero ?? enemy)?.effects?.map(({ speedPenalty }) => speedPenalty ?? 0) ?? [])
+  const speeds = { ...baseSpeeds }
+  for (const mode of gmMovementModes) {
+    const speed = speeds[mode]
+    if (speed !== undefined) speeds[mode] = Math.max(0, speed - penalty)
   }
   const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue
@@ -60,13 +67,39 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
 
 const terrainMarkers = (board: GmEncounterState) => board.tokens.filter((token) => token.kind === 'object' && (token.terrain || token.symbol === 'wall'))
 
+export function gmSquareVisibility(board: GmEncounterState, targetIceSurface = false, revealWallFace = false) {
+  const wallMarkers = terrainMarkers(board).filter((token) => token.terrain === 'wall' || token.symbol === 'wall' && !token.terrain)
+  const walls = new Set(wallMarkers
+    .flatMap((token) => gmFootprintCells(token)).map(({ x, y }) => y * board.columns + x))
+  const destinationWalls = revealWallFace ? undefined : targetIceSurface
+    ? new Set(wallMarkers.filter(({ spellIce }) => !spellIce)
+      .flatMap((token) => gmFootprintCells(token)).map(({ x, y }) => y * board.columns + x)) : walls
+  const seen = new Map<number, boolean>()
+  const size = board.columns * board.rows
+  return (from: GmPoint, to: GmPoint) => {
+    if (!walls.size) return true
+    const key = (from.y * board.columns + from.x) * size + to.y * board.columns + to.x
+    const known = seen.get(key)
+    if (known !== undefined) return known
+    const destination = to.y * board.columns + to.x
+    const clear = Number.isFinite(gmTraceMovement(from, [], to,
+      ({ x, y }) => {
+        const cell = y * board.columns + x
+        return { blocked: walls.has(cell) && (cell !== destination || destinationWalls?.has(cell)) }
+      }).cost)
+    seen.set(key, clear)
+    return clear
+  }
+}
+
 // These costs describe the registered map only. Unrecorded features can change any result.
-export function gmMovementCells(board: GmEncounterState, token: GmToken, movement: Movement, heroes: readonly GmHero[] = []) {
+export function gmMovementCells(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
+  heroes: readonly GmHero[] = [], route?: GmRouteRequest) {
   const budget = (movement.remaining ?? 0) / (movement.prone ? 2 : 1)
   if (board.grid?.mode === 'hex' || budget < 1) return []
   const terrain = terrainMarkers(board)
   const size = gmTokenSize(token, board.enemies, heroes)
-  const beings = board.tokens.filter((other) => other.id !== token.id && other.kind !== 'object' &&
+  const beings = movement.occupyBeings ? [] : board.tokens.filter((other) => other.id !== token.id && other.kind !== 'object' &&
     board.enemies.find(({ id }) => id === other.enemyId)?.hp !== 0 && heroes.find(({ id }) => id === other.heroId)?.hp !== 0)
   const barriers = movement.passBeings || movement.movementMode === 'phase' ? [] : beings.filter((other) => {
     const otherSize = gmTokenSize(other, board.enemies, heroes)
@@ -78,7 +111,7 @@ export function gmMovementCells(board: GmEncounterState, token: GmToken, movemen
     const { wall, difficult } = gmTerrainAt(terrain, token, point, movement)
     return { difficult, occupied: wall || beings.some((other) => overlaps(other, token, point)),
       blocked: wall && movement.movementMode !== 'phase' || barriers.some((other) => overlaps(other, token, point)) }
-  })
+  }, route)
 }
 
 export function newGmMovement(token: GmToken): GmMovementLog {

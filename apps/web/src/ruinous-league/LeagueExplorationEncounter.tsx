@@ -1,0 +1,17 @@
+import { DiceResults } from '../sheet/DiceResults'
+import { useT } from '../sheet/language'
+import type { ExplorationEncounterRoll } from './exploration-encounters'
+
+export function LeagueExplorationEncounter({ roll }: { roll?: ExplorationEncounterRoll }) {
+  const t = useT()
+  if (!roll) return null
+  const result = {
+    quiet: t('Nenhum encontro.', 'No encounter.'),
+    encounter: roll.distracted ? t('Encontro com inimigos distraídos.', 'Encounter with distracted enemies.') : t('Encontro!', 'Encounter!'),
+    blocked: t('Encontro sem espaço livre no mapa.', 'Encounter without free space on the map.'),
+  }[roll.result]
+  return <section className="league-combat-controls" aria-label={t('Encontro aleatório', 'Random encounter')}>
+    <p role="status">{result}</p>
+    <DiceResults result={{ capped: false, groups: [{ sides: 6, dice: roll.faces.map((face) => [face]) }] }} />
+  </section>
+}

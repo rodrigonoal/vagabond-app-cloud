@@ -1,0 +1,88 @@
+import { deriveCharacter } from '@vagabond/domain/character'
+import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
+import { gmHeroCombat } from '@vagabond/domain/gm-hero-combat'
+import { gmHeroAppearance } from '@vagabond/domain/gm-table'
+import type { GmCondition, GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
+import { currentResources, reconcileSheetConditions, sheetConditionEffects, sheetConditionIds } from '@vagabond/domain/sheet-tracking'
+import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
+import type { PartyHero } from './party-save'
+
+export const isLeaguePetrification = (effect: GmTimedEffect) => effect.name === 'petrification' && effect.condition === 'incapacitated'
+export const isLeagueRayEffect = (effect: GmTimedEffect) => isLeaguePetrification(effect)
+  || effect.name === 'muddle' && effect.condition === 'confused' || effect.name === 'enrage' && effect.condition === 'berserk'
+
+export const isLeagueSuspendedEffect = (effect: GmTimedEffect) => isLeagueRayEffect(effect) || effect.burnCaster === true
+
+export function leagueSuspendsCondition(effects: readonly GmTimedEffect[], condition: GmCondition) {
+  return effects.some((effect) => effect.condition === condition && effect.endsCondition && isLeagueSuspendedEffect(effect))
+    && !effects.some((effect) => effect.condition === condition && !isLeagueSuspendedEffect(effect))
+}
+
+export function projectLeagueMagicConditions(hero: PartyHero, effects: GmTimedEffect[] = []) {
+  const { choices } = hero
+  const tracking = choices.tracking
+  const conditions = tracking?.conditions?.filter(({ id }) => !leagueSuspendsCondition(effects, id))
+  return conditions?.length !== tracking?.conditions?.length
+    ? { ...hero, choices: { ...choices, tracking: { ...tracking, conditions } } } : hero
+}
+
+export function restoreLeagueMagicConditions(updated: PartyHero, original: PartyHero, projected: PartyHero) {
+  if (original === projected) return updated
+  const tracking = updated.choices.tracking
+  const hidden = original.choices.tracking?.conditions?.filter(({ id }) => !projected.choices.tracking?.conditions?.some((condition) => condition.id === id)
+    && !tracking?.conditions?.some((condition) => condition.id === id)) ?? []
+  return { ...updated, choices: { ...updated.choices, tracking: { ...tracking, conditions: [...tracking?.conditions ?? [], ...hidden] } } }
+}
+
+export const leaguePetrifiedHeroes = (effects: Record<number, GmTimedEffect[]>, heroes: readonly PartyHero[]) =>
+  heroes.filter(({ id }) => effects[id]?.some(isLeaguePetrification)).map(({ id }) => id)
+
+export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [], focus: readonly GmCondition[] = [], warded = false,
+  suppressMagic = false): GmHero {
+  const { choices } = suppressMagic ? projectLeagueMagicConditions(hero, effects) : hero
+  const sheet = deriveCharacter(choices)
+  const tracking = choices.tracking
+  const { hp, maxHp, mana, maxMana } = currentResources(sheet, tracking)
+  const { armor, speed, saves } = trackedStatistics(sheet, tracking)
+  const combat = gmHeroCombat(sheet, tracking)
+  const protection = effects.flatMap(({ name, immunities }) => suppressMagic && (name === 'cure' || name === 'hymn') ? [] : immunities ?? [])
+  const immunities = [...new Set([...combat.immunities ?? [], ...protection, ...(suppressMagic ? [] : focus)])]
+  const conditions = sheetConditionEffects(sheet, tracking).active
+  return {
+    id: hero.id, name: choices.name.trim() || `#${hero.id}`, ancestry: sheet.ancestry?.name ?? '', heroClass: sheet.heroClass?.name ?? '',
+    notes: '', archived: false, level: sheet.level, hp: hero.fallen ? 0 : hp, maxHp, mana, maxMana,
+    armor: armor === null ? null : armor + Number(warded),
+    speed: speed == null ? null : speed * metersPerSquare / feetPerSquare,
+    saves: {
+      fortitude: saves.find(({ id }) => id === 'endure')?.difficulty ?? null,
+      reflex: saves.find(({ id }) => id === 'reflex')?.difficulty ?? null,
+      will: saves.find(({ id }) => id === 'will')?.difficulty ?? null,
+    },
+    conditions: [...conditions], combat: { ...combat, immunities }, effects,
+    ...gmHeroAppearance(sheet.heroClass?.id, sheet.ancestry?.id),
+    ...(!suppressMagic && effects.some(isLeaguePetrification) && { color: 'steel' as const, symbol: 'mountain' as const }),
+  }
+}
+
+export function recordLeagueCombatHero(hero: PartyHero, resolved: GmHero, expired: GmTimedEffect[] = []): PartyHero {
+  const { choices } = hero
+  const sheet = deriveCharacter(choices)
+  const recorded = (choices.tracking?.conditions ?? []).filter(({ id }) => !expired.some((effect) => effect.endsCondition
+    && effect.condition === id && !resolved.conditions.includes(id)))
+  const active = sheetConditionEffects(sheet, choices.tracking).active
+  const additions = sheetConditionIds.filter((id) => !active.has(id) && resolved.conditions.includes(id))
+  const fatigue = resolved.combat?.fatigue ?? choices.tracking?.fatigue
+  const tracking = reconcileSheetConditions(sheet, { ...choices.tracking, hp: resolved.hp ?? undefined,
+    luck: resolved.combat?.luck ?? choices.tracking?.luck, mana: resolved.mana ?? choices.tracking?.mana,
+    ...(fatigue !== (choices.tracking?.fatigue ?? 0) && { fatigue }),
+    conditions: [...recorded, ...additions.map((id) => ({ id, note: '' }))],
+  })
+  return { ...hero, ...(resolved.hp === 0 && { fallen: true as const }), choices: { ...choices, tracking } }
+}
+
+export function standLeagueHero(hero: PartyHero): PartyHero {
+  const { choices } = hero
+  const tracking = choices.tracking
+  return { ...hero, choices: { ...choices, tracking: { ...tracking,
+    conditions: tracking?.conditions?.filter(({ id }) => id !== 'prone') } } }
+}

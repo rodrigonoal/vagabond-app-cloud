@@ -1,0 +1,318 @@
+import { damageDie } from '@vagabond/domain/attack-dice'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { skills } from '@vagabond/domain/choices'
+import { preferredAttackSkill } from '@vagabond/domain/gear'
+import type { GmSave } from '@vagabond/domain/gm-action-range'
+import { gmImmobile } from '@vagabond/domain/gm-movement'
+import { gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, gmResolveEncounterStrike } from '@vagabond/domain/gm-resolution'
+import type { GmResolutionDraft, GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
+import { gmProfileSize, gmTokenSize } from '@vagabond/domain/gm-size'
+import { gmSizes, linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmHero } from '@vagabond/domain/gm-table'
+import { edgedTotal, quickDiceFaces } from '@vagabond/domain/quick-roll'
+import type { QuickDiceEdge, QuickDiceResult } from '@vagabond/domain/quick-roll'
+import { checkAccomplishment } from './combat-dice'
+import { recordLeagueBurn, recordLeagueSickness } from './combat-conditions'
+import { recordLeagueRestraint } from './combat-restraints'
+import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike } from './enemy-procedures'
+import type { ComboFollowThrough } from './enemy-procedures'
+import { prepareLeagueEnemyAction } from './enemy-turn'
+import { leagueDice } from './league-dice'
+import type { PartyHero } from './party-save'
+import type { CombatAccomplishment } from './expedition-xp'
+import type { FixedArea } from './spell-area'
+import type { WardCheck } from './spell-ward'
+import type { CorrosionRoll, RustContact } from './combat-corrosion'
+
+type StrikeDice = { guard?: QuickDiceResult; damage?: QuickDiceResult; weakness?: QuickDiceResult; ward?: QuickDiceResult }
+
+export type EnemyExchange = {
+  encounter: GmEncounter; heroes: GmHero[]; enemyId: number; random: number; queue: GmResolutionDraft[]
+  roll?: QuickDiceResult; reaction?: number; earnedReaction?: number
+  held?: 'action' | 'move'; offeredHolds?: number[]; movedDuringHold?: true
+  guardWeapon?: string; selectedSave?: GmSave; incoming?: StrikeDice; checkMarks?: CombatAccomplishment[]
+  ward?: true | WardCheck
+  rustContact?: RustContact
+  combo?: ComboFollowThrough
+  area?: { geometry: FixedArea; action: string; mixed?: true; damage?: QuickDiceResult; weakness?: QuickDiceResult; fatigueRoll?: QuickDiceResult; used?: true }
+  last?: { receipt: GmResolutionReceipt; checkMarks?: CombatAccomplishment[]; fatigue?: number; fatigueRoll?: QuickDiceResult;
+    corrosion?: CorrosionRoll[]; petrified?: true } & StrikeDice
+}
+
+export function beginLeagueEnemyExchange(encounter: GmEncounter, heroes: GmHero[], enemyId: number, random: number,
+  party?: readonly PartyHero[]): EnemyExchange | undefined {
+  const enemy = encounter.enemies.find(({ id }) => id === enemyId)
+  if (!enemy) return
+  const prepared = prepareLeagueEnemyAction(encounter, enemy, heroes, party)
+  const { plan } = prepared
+  if (!prepared.checks.length) return
+  const exchange = { encounter: prepared.board, heroes, enemyId, random: random || 1, queue: prepared.checks }
+  if (plan.kind === 'area') return { ...exchange, area: { geometry: plan.geometry, action: plan.gambit.id } }
+  if (plan.kind !== 'act' || !plan.strikes.every(({ action }) => leagueSupportsStrike(action))) return
+  const rule = leagueComboRule(plan.gambit, leagueEnemyActions(enemy), prepared.checks)
+  return rule && { ...exchange, ...rule,
+    ...(plan.rustContact && { rustContact: plan.rustContact }),
+    ...(plan.area && { area: { geometry: plan.area.geometry, action: plan.area.action.id, mixed: true } }) }
+}
+
+export const leaguePendingEnemyArea = (state: EnemyExchange) =>
+  state.area?.action === state.queue[0]?.action ? state.area : undefined
+
+export function leagueAutomaticStrike(state: EnemyExchange, key: string) {
+  const followUp = state.combo?.followUp
+  return !!followUp && 'key' in followUp && followUp.triggered === true && followUp.key === key
+}
+
+function currentStrike(state: EnemyExchange, key: string) {
+  const [draft] = state.queue
+  const enemy = state.encounter.enemies.find(({ id }) => id === state.enemyId)
+  if (state.reaction !== undefined || !draft || draft.key !== key || !enemy || enemy.hp <= 0) return
+  const base = leagueEnemyActions(enemy).find(({ id }) => id === draft.action)
+  const target = gmMatchingRecipient(gmResolutionRecipients(state.encounter, state.heroes, enemy.id), draft.target)
+  if (!target || target.participant?.hp === 0 || !base) return
+  const choices = !draft.outcome ? leagueSaveChoices(base) : []
+  const chosenAction = choices.length ? { ...base, save: state.selectedSave } : base
+  const action = leagueStrikeProcedure(chosenAction, draft)
+  const hero = target.type === 'hero' ? state.heroes.find(({ id }) => id === target.id) : undefined
+  const preview = gmResolutionPreview(draft, action, enemy, target)
+  return { draft, enemy, action, target, hero, preview, choices, fatigue: leagueStrikeFatigue(base),
+    petrifying: leaguePetrifyingStrike(base) }
+}
+
+export const leagueWardIncomingDamage = (state: EnemyExchange, key: string) => currentStrike(state, key)?.preview.damage
+
+function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
+  const { preview, action, target, enemy, draft, choices } = strike
+  const secondary = !!preview.needsSecondary
+  const save = secondary ? preview.rules.secondary : !(choices.length ? draft.outcome : preview.outcome) ? action.save : undefined
+  const difficulty = save && target.type === 'hero' ? (target.participant as GmHero | undefined)?.saves[save] : undefined
+  if (!save || difficulty == null) return
+  const hints = gmResistanceHints(enemy, target, secondary ? undefined : action, save)
+  const hinder = (hints.ward || hints.exposed) && !hints.ignoresReflexHinder
+  const edge: QuickDiceEdge | undefined = hints.enemyExposed === hinder ? undefined : hinder ? 'hinder' : 'favor'
+  return { save, secondary, difficulty, edge, criticalAt: hints.criticalAt, unable: hints.unable }
+}
+
+export function leagueEnemySaveChoices(state: EnemyExchange, key: string) {
+  const strike = currentStrike(state, key)
+  return strike?.choices.flatMap((save) => {
+    const check = pendingSave({ ...strike, action: { ...strike.action, save } })
+    return check ? [check] : []
+  }) ?? []
+}
+
+export function selectLeagueEnemySave(state: EnemyExchange, key: string, save: GmSave): EnemyExchange | undefined {
+  if (state.roll || !leagueEnemySaveChoices(state, key).some((option) => option.save === save)) return
+  return { ...state, selectedSave: save }
+}
+
+export function leagueGuardOptions(state: EnemyExchange, key: string, hero: PartyHero | undefined) {
+  const strike = currentStrike(state, key)
+  if (!strike || !hero || hero.id !== strike.hero?.id || hero.choices.tracking?.wildShape || gmImmobile(strike.hero.conditions)) return []
+  const check = pendingSave(strike)
+  if (check?.save !== 'reflex' || check.secondary || check.unable) return []
+  const sheet = deriveCharacter(hero.choices)
+  return sheet.gear.attacks.flatMap((attack) => {
+    if (!attack.properties.some(({ id, active }) => id === 'defense' && active)) return []
+    const skill = preferredAttackSkill(attack.skills)
+    const damage = damageDie(attack.mechanics.damage)
+    const sides = quickDiceFaces.find((face) => face === damage.sides)
+    if (skill?.difficulty == null || sides === undefined) return []
+    const stat = sheet.stats.find(({ id }) => id === skills[skill.id].stat)?.value ?? 0
+    const ranged = skill.id === 'ranged'
+    const attacker = strike.enemy.conditions
+    const defender = strike.hero!.conditions
+    const favorable = Number(attacker.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
+      || !ranged && attacker.includes('prone')) + Number(defender.includes('invisible'))
+    const hindered = Number(defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused'))
+    const edge: QuickDiceEdge | undefined = favorable === hindered ? undefined : favorable > hindered ? 'favor' : 'hinder'
+    const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)
+    return [{ weapon: attack.id, names: [attack.name, equipment?.line.item.original ?? attack.name], sides, stat,
+      skill, check: { ...check, edge, difficulty: skill.difficulty, criticalAt: attack.critic } }]
+  })
+}
+
+function guardOption(state: EnemyExchange, key: string, hero?: PartyHero, weapon = state.guardWeapon) {
+  return weapon === undefined ? undefined : leagueGuardOptions(state, key, hero).find((option) => option.weapon === weapon)
+}
+
+function changeLuck(state: EnemyExchange, hero: GmHero | undefined, delta: number) {
+  const combat = hero?.combat
+  if (!hero || !combat || !Number.isSafeInteger((combat.luck ?? 0) + delta) || (combat.luck ?? 0) + delta < 0) return
+  return state.heroes.map((entry) => entry.id === hero.id ? { ...hero, combat: { ...combat, luck: (combat.luck ?? 0) + delta } } : entry)
+}
+
+export function leagueEnemySave(state: EnemyExchange, key: string, hero?: PartyHero) {
+  const strike = currentStrike(state, key)
+  return state.guardWeapon ? guardOption(state, key, hero)?.check : strike && pendingSave(strike)
+}
+
+type RollChoice = 'roll' | 'favor' | 'reroll-d20' | 'reroll-d6'
+
+export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: RollChoice, hero?: PartyHero, weapon?: string): EnemyExchange | undefined {
+  const strike = currentStrike(state, key)
+  if (weapon !== undefined && state.roll) return
+  const guard = guardOption(state, key, hero, weapon)
+  const save = weapon === undefined && !state.guardWeapon ? strike && pendingSave(strike) : guard?.check
+  if (!strike || !save || save.unable) return
+  const prior = state.roll?.groups[0]
+  const reroll = choice === 'reroll-d20' || choice === 'reroll-d6'
+  if (!!prior !== reroll || choice === 'reroll-d6' && !prior?.edge || choice === 'favor' && save.edge === 'favor') return
+  const heroes = choice === 'roll' ? state.heroes : changeLuck(state, strike.hero, -1)
+  if (!heroes) return
+  const dice = leagueDice(state.random)
+  const edge: QuickDiceEdge | undefined = choice === 'favor' ? save.edge === 'hinder' ? undefined : 'favor' : save.edge
+  const roll = prior ? { capped: false, groups: [choice === 'reroll-d20' ? {
+    ...prior, dice: dice.roll([{ sides: 20, count: 1 }]).groups[0].dice,
+  } : { ...prior, edge: { ...prior.edge!, faces: dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0] } }] }
+    : dice.roll([{ sides: 20, count: 1, edge }])
+  return { ...state, heroes, random: dice.state, roll, guardWeapon: guard?.weapon }
+}
+
+export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit?: 'luck' | 'avoid' | 'reduce', hero?: PartyHero): EnemyExchange | undefined {
+  const strike = currentStrike(state, key)
+  const guard = guardOption(state, key, hero)
+  const check = state.guardWeapon ? guard?.check : strike && pendingSave(strike)
+  if (!strike || !check) return
+  const rolled = state.roll?.groups[0]
+  if (!rolled && !check.unable) return
+  const face = rolled?.dice[0][0]
+  const total = rolled && edgedTotal(rolled.dice[0], rolled.edge, 0)
+  const critical = face !== undefined && face >= check.criticalAt
+  if (critical !== !!benefit || guard && benefit === 'avoid' || !guard && benefit === 'reduce') return
+  const heroes = benefit === 'luck' ? changeLuck(state, strike.hero, 1) : state.heroes
+  if (!heroes) return
+  const passed = (total ?? -Infinity) >= check.difficulty
+  const outcome = benefit === 'avoid' || passed ? 'pass' : 'fail'
+  const mark = benefit === 'avoid' && !passed ? undefined : checkAccomplishment(state.roll, passed)
+  const checkMarks = mark && !state.checkMarks?.includes(mark) ? [...state.checkMarks ?? [], mark] : state.checkMarks
+  if (guard) {
+    const dice = leagueDice(state.random)
+    const reductionRoll = outcome === 'pass' ? dice.roll(leagueGuardOptions(state, key, hero)
+      .map(({ sides }) => ({ sides, count: 1 }))) : undefined
+    const reduction = reductionRoll ? Math.max(...reductionRoll.groups.flatMap(({ dice }) => dice.flat())) : 0
+    const draft: GmResolutionDraft = { ...strike.draft, defense: 'guard', roll: face, difficulty: check.difficulty,
+      guardCrit: check.criticalAt, modifier: total! - face!, outcome: critical && outcome === 'pass' ? 'critical' : outcome,
+      reduction: Math.max(0, reduction + (benefit === 'reduce' && reductionRoll ? guard.stat : 0)) }
+    return { ...state, heroes, random: dice.state, roll: undefined, guardWeapon: undefined, selectedSave: undefined, checkMarks,
+      incoming: reductionRoll && { guard: reductionRoll }, queue: [draft, ...state.queue.slice(1)] }
+  }
+  const draft: GmResolutionDraft = check.secondary ? { ...strike.draft, secondary: outcome }
+    : { ...strike.draft, roll: face, difficulty: check.difficulty, modifier: total === undefined ? 0 : total - face!, outcome,
+      ...(benefit === 'avoid' && { damage: 0, condition: 'none' }) }
+  return { ...state, heroes, queue: [draft, ...state.queue.slice(1)], roll: undefined, selectedSave: undefined, checkMarks,
+    earnedReaction: benefit === 'avoid' ? strike.hero?.id : state.earnedReaction }
+}
+
+const diceTotal = (result: QuickDiceResult) => result.groups.reduce((sum, group) => sum + (group.damage?.fixed ?? 0)
+  + group.dice.flat().reduce((total, face) => total + face, 0), 0)
+
+export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerWard = false): EnemyExchange | undefined {
+  const strike = currentStrike(state, key)
+  if (!strike || state.ward || state.roll || strike.choices.length || !strike.preview.outcome || strike.preview.needsSecondary) return
+  const { enemy, action, preview, draft, target } = strike
+  const dice = leagueDice(state.random)
+  const needsRoll = preview.requiresDamageRoll && draft.damage === undefined && draft.rawDamage === undefined
+  const pool = needsRoll && preview.rules.pool ? leagueStrikeDice(action, { ...draft, outcome: preview.outcome }, preview.rules.pool, state.combo) : undefined
+  if (needsRoll && !pool) return
+  const activeArea = leaguePendingEnemyArea(state)
+  const damage = pool && (activeArea?.damage ?? dice.roll(pool))
+  const weakness = pool && preview.damageDefense?.weak
+    ? activeArea?.weakness ?? dice.roll([{ ...pool[0], count: 1, damage: undefined }]) : undefined
+  const area = activeArea ? { ...activeArea, damage: activeArea.damage ?? damage, weakness: activeArea.weakness ?? weakness } : state.area
+  const incoming = { ...state.incoming, ...(damage && { damage }), ...(weakness && { weakness }) }
+  const prepared = { ...draft,
+    ...(damage && { rawDamage: diceTotal(damage) + (action.attackBonus ?? 0) }), ...(weakness && { weakRoll: diceTotal(weakness) }),
+  }
+  const rolledHit = gmResolutionPreview(prepared, action, enemy, target)
+  if (rolledHit.needsSecondary) {
+    return { ...state, area, incoming, random: dice.state, queue: [prepared, ...state.queue.slice(1)] }
+  }
+  if (offerWard && (action.kind === 'melee' || action.kind === 'ranged' || action.kind === 'cast') && (rolledHit.damage ?? 0) > 0) {
+    return { ...state, area, incoming, ward: true, random: dice.state, queue: [prepared, ...state.queue.slice(1)] }
+  }
+  const mitigated = incoming.ward ? { ...prepared, damage: Math.max(0, (rolledHit.damage ?? 0) - diceTotal(incoming.ward)) } : prepared
+  const resolved = gmResolveEncounterStrike(state.encounter, state.heroes, enemy.id, mitigated, action)
+  if (!resolved) return
+  let affected = resolved.hero
+  let receipt = resolved.receipt
+  let petrified = false
+  if (affected && enemy.profileId === 'floating-eye' && (receipt.confirmedCondition === 'confused' || receipt.confirmedCondition === 'berserk')) {
+    const name = receipt.confirmedCondition === 'confused' ? 'muddle' : 'enrage'
+    affected = { ...affected, effects: affected.effects?.map((effect) => effect.condition === receipt.confirmedCondition
+      && !strike.hero?.effects?.some(({ id }) => id === effect.id) ? { ...effect, name } : effect) }
+  }
+  if (affected && strike.petrifying && receipt.confirmedCondition === 'incapacitated') {
+    const counter = affected.effects?.find((effect) => effect.condition === 'incapacitated'
+      && !strike.hero?.effects?.some(({ id }) => id === effect.id))
+    if (counter) {
+      affected = { ...affected, effects: affected.effects?.map((effect) => effect === counter ? { ...effect, name: 'petrification' } : effect) }
+      petrified = true
+    } else if (strike.hero) {
+      affected = { ...affected, conditions: strike.hero.conditions }
+      receipt = { ...receipt, confirmedCondition: undefined }
+    }
+  }
+  const reach = action.range?.feet
+  if (affected && reach != null && target.token && leagueSmallerTargetRestraint(action)
+    && mitigated.condition !== 'none' && (receipt.confirmedOutcome === 'fail' || draft.defense === 'guard' && receipt.confirmedDamage > 0)
+    && !gmRecipientImmune(target, 'restrained')) {
+    const attacker = linkedToken(state.encounter, { type: 'creature', id: enemy.id })
+    const formSize = gmProfileSize(target.form)
+    const targetSize = formSize ? gmSizes.indexOf(formSize) : gmTokenSize(target.token, state.encounter.enemies, state.heroes)
+    if (attacker && targetSize < gmTokenSize(attacker, state.encounter.enemies, state.heroes)) {
+      const grabbed = recordLeagueRestraint(affected, { enemy: enemy.id, reach })
+      if (grabbed !== affected) receipt = { ...receipt, confirmedCondition: 'restrained' }
+      affected = grabbed
+    }
+  }
+  const duration = preview.rules.duration
+  if (affected && duration && resolved.receipt.confirmedCondition === 'burning') {
+    affected = recordLeagueBurn(affected, strike.hero?.effects ?? [], enemy.id, duration)
+  }
+  const sickness = leagueSicknessInterval(action)
+  if (affected && duration && sickness && resolved.receipt.confirmedCondition === 'sickened') {
+    affected = recordLeagueSickness(affected, strike.hero?.effects ?? [], sickness, duration, leagueSicknessIsPoison(action, enemy.profileId))
+  }
+  const combat = affected?.combat
+  const targetCombat = target.type === 'hero' ? (target.participant as GmHero | undefined)?.combat : undefined
+  const fatigueRoll = strike.fatigue && combat && !targetCombat?.immunities?.includes('fatigued')
+    && leagueStrikeHit(draft, resolved.receipt.confirmedOutcome) ? activeArea?.fatigueRoll ?? dice.roll(strike.fatigue.pool) : undefined
+  const fatigue = fatigueRoll && combat ? Math.max(0, Math.min(5 - combat.fatigue, diceTotal(fatigueRoll))) : 0
+  const exhausted = !!combat && combat.fatigue + fatigue === 5
+  const hero = affected && combat && fatigue ? { ...affected, combat: { ...combat, fatigue: combat.fatigue + fatigue },
+    ...(exhausted && { hp: 0, maxHp: 0 }) } : affected
+  const defeated = hero?.hp === 0
+  let combo = state.combo
+  let queue = defeated && !area ? [] : state.queue.slice(1).filter((pending) => !defeated || pending.target?.id !== target.id)
+  if (combo && leagueStrikeHit(draft, resolved.receipt.confirmedOutcome)) {
+    if (combo.first === key) combo = { ...combo, firstHit: true }
+    if (combo.firstHit && combo.second === key && 'key' in combo.followUp) {
+      const { followUp } = combo
+      combo = { ...combo, followUp: { ...followUp, triggered: true } }
+      queue = queue.map((pending) => pending.key === followUp.key ? { ...pending, outcome: 'fail' } : pending)
+    }
+  }
+  const heroes = hero ? state.heroes.map((entry) => entry.id === hero.id ? hero : entry) : state.heroes
+  const resolvedBoard = receipt === resolved.receipt ? resolved.encounter
+    : patchGmEnemy(resolved.encounter, enemy.id, (entry) => ({ ...entry, lastResolution: receipt }))
+  const board = !activeArea?.used && Number.isFinite(leagueDailyLimit(action))
+    ? patchGmEnemy(resolvedBoard, enemy.id, (entry) => {
+      const previous = entry.dailyUses?.find(({ action: id }) => id === action.id)
+      const dailyUses = (entry.dailyUses ?? []).filter(({ action: id }) => id !== action.id)
+      return { ...entry, dailyUses: [...dailyUses, { action: action.id, spent: (previous?.spent ?? 0) + 1 }] }
+    }) : resolvedBoard
+  const encounter = queue.length ? board : { ...board, acted: {
+    heroIds: board.acted?.heroIds ?? [], enemyIds: [...board.acted?.enemyIds ?? [], enemy.id],
+  } }
+  return { ...state, encounter, heroes, random: dice.state, queue, combo,
+    area: activeArea && area ? { ...area, fatigueRoll: fatigueRoll ?? area.fatigueRoll, used: true } : area,
+    earnedReaction: undefined, incoming: undefined, checkMarks: undefined,
+    reaction: defeated ? undefined : state.earnedReaction, last: { receipt, ...incoming, ...(petrified && { petrified: true }),
+      ...(fatigueRoll && { fatigue, fatigueRoll }),
+      ...(state.checkMarks && { checkMarks: state.checkMarks }) } }
+}
+
+export function declineLeagueEnemyReaction(state: EnemyExchange, heroId: number): EnemyExchange {
+  return state.reaction === heroId ? { ...state, reaction: undefined, held: undefined } : state
+}
