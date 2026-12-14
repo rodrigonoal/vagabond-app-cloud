@@ -29,4 +29,5 @@ export function pixels(ctx: CanvasRenderingContext2D) {
   }
   return { box, stamp, finish }
 }
-export type Brush = ReturnType<typeof pixels>
+export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment'
+export type Brush = ReturnType<typeof pixels> & {layer?: (name:Layer)=>void; index?: (value:number)=>void}
