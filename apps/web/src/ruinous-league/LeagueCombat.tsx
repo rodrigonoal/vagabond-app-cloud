@@ -8,6 +8,7 @@ import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { itemById, preferredAttackSkill } from '@vagabond/domain/gear'
 import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
+import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { gmTokenSide } from '@vagabond/domain/gm-size'
 import { linkedToken } from '@vagabond/domain/gm-table'
@@ -21,6 +22,7 @@ import { displayName, useLanguage, useT } from '../sheet/language'
 import { leagueBurns, leagueFreezeSpeedPenalty, leaguePoison } from './combat-conditions'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { LeagueEscape } from './LeagueEscape'
+import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { advanceLeagueBattle, leagueBattleHeroes, leagueBattleMoves, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile } from './combat-round'
@@ -90,11 +92,12 @@ function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Su
   </section>
 }
 
-export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container }: {
+export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container, openHeroSheet }: {
   battle: LeagueBattle; selected?: GmToken; hero?: number; mode: GmMovementMode; canStep: boolean; submit: Submit
   travel?: { ready: boolean; cross: () => void; exterior?: boolean }
   exploring?: true
   container?: 'lock' | 'disarm'
+  openHeroSheet?: () => void
 }) {
   const t = useT()
   const pending = battle.pending?.kind === 'door-check' ? battle.pending : undefined
@@ -139,7 +142,12 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
           onClick={() => submit({ kind: 'door-pick', hero: owner, door: marker.id })}>
           {container === 'disarm' ? t('Desarmar · 1 Cena', 'Disarm · 1 Scene')
             : exploring ? t('Usar gazua · 1 Cena', 'Pick lock · 1 Scene') : t('Usar gazua · 1 Ação', 'Pick lock · 1 Action')}</Button>}
-        {!profile.handFree && <p>{t('É preciso ter uma mão livre.', 'You need a free hand.')}</p>}
+        {!profile.handFree && <>
+          <p>{t('É preciso ter uma mão livre.', 'You need a free hand.')}</p>
+          {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
+            {t('Liberar uma mão', 'Free a hand')}
+          </Button>}
+        </>}
         {marker.door === 'locked' && !profile.pick && <p>{t('O herói precisa carregar uma gazua.', 'The Hero needs to carry a lockpick.')}</p>}
       </> : <p>{t('Aproxime o herói para interagir.', 'Move the Hero closer to interact.')}</p>)}
   </section>
@@ -422,6 +430,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const [source, setSource] = useState<AttackRequest['source']>('blunt')
   const [geometry, setGeometry] = useState<CastGeometry>({ delivery: 'touch' })
   const [spellOpen, setSpellOpen] = useState(false)
+  const [heroSheetOpen, setHeroSheetOpen] = useState(false)
   const [castPreview, setCastPreview] = useState({ iceSurface: false, waterAndDamage: false })
   const chooseHero = (id: number) => {
     setHero(id)
@@ -554,7 +563,11 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         }} />
       <div className="league-combat-side">
         <DoorControls battle={battle} selected={door} hero={hero?.id} mode={mode}
-          canStep={heroTurn && !!door && moves.some(({ x, y }) => x === door.x && y === door.y)} submit={submit} />
+          canStep={heroTurn && !!door && moves.some(({ x, y }) => x === door.x && y === door.y)} submit={submit}
+          openHeroSheet={heroTurn && member ? () => setHeroSheetOpen(true) : undefined} />
+        {hero && member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
+          {t('Ficha do herói', 'Hero sheet')}
+        </Button>}
         {battle.lastDoor && <p className="quiet" role="status">{({
           opened: t('Porta aberta.', 'Door opened.'),
           broken: t('A porta quebrou e fez barulho.', 'The door broke and made noise.'),
@@ -617,6 +630,14 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           {t('A perseguição impediu a retirada.', 'Pursuit prevented withdrawal.')}</p>}
         {battle.pending?.kind === 'context' && <p role="status">{t('O inimigo tem uma ação que exige resolução contextual.',
           'The enemy has an action that requires contextual resolution.')}</p>}
+        {heroSheetOpen && hero && member && <LeagueHeroSheet key={`hero-sheet-${hero.id}`} member={member} hero={hero} close={() => setHeroSheetOpen(false)}
+          combat={{
+            action: heroTurn && !battle.pending && !battle.encounter.acted?.heroIds.includes(hero.id),
+            move: heroTurn && !!advanceLeagueBattle(battle, { kind: 'skip-move', hero: hero.id })
+              && !(hero.conditions.includes('dazed') && battle.encounter.acted?.heroIds.includes(hero.id)),
+          }}
+          change={!member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions) ? (hand, item, cost) =>
+            submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
         {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls" aria-label={t('Ações do herói', 'Hero actions')}>
           {reaction !== undefined ? <h3>{held === 'move' ? t('Movimento preparado', 'Held Move')
             : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : <label className="field">{t('Herói', 'Hero')}

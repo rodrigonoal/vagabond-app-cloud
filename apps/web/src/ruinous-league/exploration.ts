@@ -42,6 +42,8 @@ import type { RoomWaresTable } from './exploration-room-wares'
 import { placeLeagueRoomContainer, validRoomContainerTable } from './exploration-room-containers'
 import type { RoomContainerTable } from './exploration-room-containers'
 import { placeLeagueEnemy } from './enemy-placement'
+import { changeLeagueHand } from './hero-hands'
+import type { HandChange } from './hero-hands'
 
 export type Passage = { room: number; door: number }
 type ExplorationCheck = DoorCheck & { container?: true; disarm?: true }
@@ -69,6 +71,7 @@ export type Exploration = {
   conclusion?: { completedAt: number; heroes: { name: string; fallen: boolean }[] }
 }
 export type ExplorationCommand = DoorCommand | ContainerCommand | TrapCommand | SearchCommand | MerchantCommand | TrackCommand
+  | ({ kind: 'hand-change' } & HandChange)
   | { kind: 'container-pick'; hero: number; token: number; disarm?: true }
   | { kind: 'travel-room'; hero: number; door: number }
   | { kind: 'explore-move'; hero: number; point: GmPoint }
@@ -528,6 +531,12 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   }
   const exploration = party.exploration
   if (!exploration || exploration.outside || exploration.collapse || party.battle || party.road?.pending) return
+  if (command.kind === 'hand-change') {
+    const hero = party.heroes.find(({ id }) => id === command.hero)
+    if (!hero || exploration.check || !leagueCombatHero(hero).hp || hero.choices.tracking?.wildShape) return
+    const updated = changeLeagueHand(hero, command.hand, command.item)
+    return updated && { ...party, heroes: party.heroes.map((entry) => entry === hero ? updated : entry) }
+  }
   const board = explorationBoard(exploration, party.heroes)
   const { encounter } = board
   if (command.kind === 'explore-stand') {

@@ -31,6 +31,8 @@ import type { CorrosionRoll } from './combat-corrosion'
 import { leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch } from './enemy-procedures'
 import { aimLeagueAntimagic, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { acceptLeagueEnemySave, applyLeagueEnemyStrike, beginLeagueEnemyExchange, declineLeagueEnemyReaction, rollLeagueEnemySave, selectLeagueEnemySave } from './enemy-defense'
+import { changeLeagueHand } from './hero-hands'
+import type { HandChange } from './hero-hands'
 import type { EnemyExchange } from './enemy-defense'
 import type { CombatAccomplishment } from './expedition-xp'
 import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, planLeaguePursuitMove } from './enemy-turn'
@@ -96,6 +98,7 @@ export type LeagueBattle = {
 }
 
 export type LeagueBattleCommand = EscapeCommand
+  | ({ kind: 'hand-change'; cost: 'action' | 'move' } & HandChange)
   | { kind: 'surprise-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
   | { kind: 'surprise-accept'; hero: number; takeLuck?: true }
   | { kind: 'move'; hero: number; point: GmPoint; mode: GmMovementMode }
@@ -852,6 +855,20 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
   if (state.phase === 'surprise') return
   if (state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn') return
   const pending = state.pending
+  if (command.kind === 'hand-change') {
+    if (state.phase !== 'heroes' || pending) return
+    const member = state.heroes.find(({ id }) => id === command.hero)
+    const hero = leagueBattleHeroes(state).find(({ id }) => id === command.hero)
+    if (!member || !hero?.hp || gmImmobile(hero.conditions) || hero.conditions.includes('berserk') || member.choices.tracking?.wildShape) return
+    const usedAction = state.encounter.acted?.heroIds.includes(hero.id)
+    const dazed = hero.conditions.includes('dazed')
+    if ((command.cost === 'action' || dazed) && usedAction) return
+    const spent = command.cost === 'move' ? heroMove(state, { kind: 'skip-move', hero: hero.id }) : state
+    const equipped = spent && changeLeagueHand(member, command.hand, command.item)
+    if (!spent || !equipped) return
+    return { ...spent, heroes: spent.heroes.map((entry) => entry === member ? equipped : entry),
+      encounter: command.cost === 'action' || dazed ? markActed(spent.encounter, 'heroIds', hero.id) : spent.encounter }
+  }
   if (command.kind === 'escape-roll' || command.kind === 'escape-accept') {
     const updated = advanceLeagueEscape(state, command)
     if (!updated || command.kind === 'escape-roll') return updated

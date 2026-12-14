@@ -26,14 +26,16 @@ export function ContainerSearch({ party, container, hero, submit }: {
   </Button>
 }
 
-export function LeagueContainer({ party, container, marker, hero, submit }: {
+export function LeagueContainer({ party, container, marker, hero, submit, openHeroSheet }: {
   party: PartySave; container: ExplorationContainer; marker: GmToken; hero: number; submit: (command: ContainerCommand) => boolean
+  openHeroSheet?: () => void
 }) {
   const t = useT()
   const language = useLanguage()
   const [picked, setPicked] = useState('')
   const [quantity, setQuantity] = useState(1)
   const recipient = containerRecipient(party, container.token, hero)
+  const handBlocked = !recipient && (explorationActorAt(party, container.token, hero)?.sheet.gear.hands ?? 0) >= 2
   const item = container.items.find((entry) => stockItemKey(entry) === picked) ?? container.items[0]
   const validQuantity = item && Number.isSafeInteger(quantity) && quantity > 0 && quantity <= item.quantity
   const receipt = item && validQuantity && recipient
@@ -47,6 +49,9 @@ export function LeagueContainer({ party, container, marker, hero, submit }: {
     <h3>{name}</h3>
     {!recipient && <p className="quiet">{t('O herói precisa estar ao alcance e ter uma mão livre.',
       'The Hero needs to be within reach and have a free hand.')}</p>}
+    {handBlocked && openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
+      {t('Liberar uma mão', 'Free a hand')}
+    </Button>}
     {!container.opened ? <Button variant="contained" disabled={!recipient} onClick={() =>
       submit({ kind: 'container-open', hero, token: container.token })}>{container.searched && container.trap
         ? t('Abrir mesmo assim', 'Open anyway') : t('Abrir recipiente', 'Open container')}</Button>

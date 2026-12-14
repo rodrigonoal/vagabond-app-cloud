@@ -46,6 +46,20 @@ function defenseKey(state: LeagueBattle) {
 const exit: GmToken = { id: 3, name: 'Exit', kind: 'object', symbol: 'flag', color: 'ink', mapRole: 'start', x: 1, y: 1 }
 
 describe('rodadas de combate da Liga Ruinosa', () => {
+  it('lets a hero free a hand in combat in exchange for an Action or an unused Move', () => {
+    const state = fixture()
+    const change = { kind: 'hand-change', hero: 1, hand: 'left', item: '' } as const
+    const moved = advanceLeagueBattle(state, { ...change, cost: 'move' })!
+    expect(moved.heroes[0].choices.weapons).toEqual([])
+    expect(moved.skippedMoves).toEqual([1])
+    expect(moved.encounter.acted?.heroIds).toEqual([])
+    expect(advanceLeagueBattle(moved, { ...change, item: 'weapon:longsword|1|1h', cost: 'move' })).toBeUndefined()
+    const acted = advanceLeagueBattle(state, { ...change, cost: 'action' })!
+    expect(acted.heroes[0].choices.weapons).toEqual([])
+    expect(acted.encounter.acted?.heroIds).toEqual([1])
+    expect(acted.skippedMoves).toEqual([])
+  })
+
   it('clears combat countdown conditions at victory without changing an independently recorded condition', () => {
     const active = fixture('floating-eye', 55)
     const member = active.heroes[0]

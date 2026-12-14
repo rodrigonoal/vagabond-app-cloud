@@ -15,6 +15,7 @@ import { LeagueExplorationEncounter } from './LeagueExplorationEncounter'
 import { ContainerSearch, LeagueContainer } from './LeagueContainer'
 import { LeagueTrap, LeagueTrapResult } from './LeagueTrap'
 import { LeagueTracking } from './LeagueTracking'
+import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { usePartyAntitoxin } from './antitoxin'
 import { leagueFrontier } from './exploration-rooms'
 import { LeagueMerchant } from './LeagueMerchant'
@@ -40,6 +41,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const [breatherHeroes, setBreatherHeroes] = useState<number[]>()
   const [water, setWater] = useState(false)
   const [search, setSearch] = useState<GmPoint>()
+  const [heroSheetOpen, setHeroSheetOpen] = useState(false)
   const board = explorationBoard(exploration, party.heroes)
   const revealed = revealedExplorationCells(exploration, board.encounter, party.heroes)
   const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
@@ -56,6 +58,8 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const heroes = party.heroes.map((hero) => leagueCombatHero(hero))
   const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero
   const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ hp }) => !!hp)
+  const member = party.heroes.find(({ id }) => id === active?.id)
+  const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
   const treated = active && pendingHero === undefined ? usePartyAntitoxin(party, active.id) : undefined
   const moves = active ? leagueExploreMoves(exploration, party.heroes, active.id) : []
   const marker = active && encounter.tokens.find(({ heroId }) => heroId === active.id)
@@ -130,6 +134,12 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
             {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
+        {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
+          {t('Ficha do herói', 'Hero sheet')}
+        </Button>}
+        {heroSheetOpen && active && member && <LeagueHeroSheet key={`hero-sheet-${active.id}`} member={member} hero={active}
+          close={() => setHeroSheetOpen(false)} change={pendingHero === undefined && !member.choices.tracking?.wildShape
+            ? (hand, item) => submit({ kind: 'hand-change', hero: active.id, hand, item }) : undefined} />}
         <LeagueTracking party={party} hero={active?.id} submit={submit} />
         {active?.conditions.includes('prone') && <Button variant="outlined" disabled={pendingHero !== undefined
           || !advanceExploration(party, { kind: 'explore-stand', hero: active.id })}
@@ -201,11 +211,11 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
             party={party} active={active.id} submit={submit} />}
           {container && !exploration.trap && active && <ContainerSearch party={party} container={container} hero={active.id} submit={submit} />}
           {container && object && !exploration.trap && disarmAvailable && (!exploration.check || disarming) &&
-            <DoorControls battle={containerLockBoard(board, container)} hero={active?.id}
+            <DoorControls battle={containerLockBoard(board, container)} hero={active?.id} openHeroSheet={openHeroSheet}
               selected={{ ...object, door: 'locked' }} mode="walk" canStep={false} exploring container="disarm"
               submit={(command) => submitContainerCheck(command, true)} />}
           {container?.locked && object && !exploration.trap && !disarming &&
-            <DoorControls battle={containerLockBoard(board, container)} hero={active?.id}
+            <DoorControls battle={containerLockBoard(board, container)} hero={active?.id} openHeroSheet={openHeroSheet}
               selected={{ ...object, door: 'locked' }} mode="walk" canStep={false} exploring container="lock" submit={submitContainerCheck} />}
           {container?.lastLock && !pendingContainer && <p className="quiet" role="status">{container.lastLock === 'broken-pick'
             ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
@@ -218,8 +228,8 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
               if (restored) save(restored)
             }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
           {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id} party={party} container={container} marker={object}
-            hero={active.id} submit={submit} />}
-          <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring
+            hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
+          <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
             canStep={!!gate && moves.some(({ x, y }) => x === gate.x && y === gate.y)}
             travel={crossing ? { exterior, ready: !!advanceExploration(party, crossing), cross: () => { submit(crossing) } } : undefined}
             submit={(command) => {

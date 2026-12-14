@@ -3611,11 +3611,11 @@ function useClearRoadSeed() {
   }
 }
 
-async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCrossing?: () => Promise<void>) {
+async function enterLeagueDungeon(page: Page, seed: number, choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia' }) {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript(useClearRoadSeed)
   await page.addInitScript((draft) => localStorage.setItem('vagabond-character-draft', draft),
-    JSON.stringify({ version: 3, choices: { ...advancedPlayClass('vanguard', 1), name: 'Lia' } }))
+    JSON.stringify({ version: 3, choices }))
   await page.goto('/#ficha')
   await page.getByRole('button', { name: 'Vagabond Codex', exact: true }).click()
   await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Liga Ruinosa' }).click()
@@ -3637,6 +3637,11 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCro
     }
   }, seed)
   await road.getByRole('button', { name: 'Entrar nas ruínas', exact: true }).click()
+  return { road, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!)) }
+}
+
+async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCrossing?: () => Promise<void>) {
+  const dungeon = await enterLeagueDungeon(page, seed)
   await beforeCrossing?.()
   const grid = page.locator('.gm-grid')
   const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
@@ -3645,9 +3650,71 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCro
   const door = page.getByRole('region', { name: 'Porta selecionada' })
   await door.getByRole('button', { name: 'Abrir porta', exact: true }).click()
   await door.getByRole('button', { name: 'Atravessar porta' }).click()
-  return { road, grid, cell, saved: () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!)) }
+  return { ...dungeon, grid, cell }
 }
+
+test('consulta a ficha e libera uma mão para abrir a porta da masmorra', async ({ page, context }) => {
+  const { saved } = await enterLeagueDungeon(page, 13, {
+    ...advancedPlayClass('vanguard', 1), name: 'Lia',
+    purchases: [{ id: 'dagger', quantity: 2 }],
+    weapons: [{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }, { item: 'dagger', copy: 2, grip: '1h', hand: 'right' }],
+  })
+  const grid = page.locator('.gm-grid')
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  const marker = grid.locator('.gm-marker[data-token="3"]')
+  await marker.click()
+  const door = page.getByRole('region', { name: 'Porta selecionada' })
+  const open = door.getByRole('button', { name: 'Abrir porta', exact: true })
+  await expect(open).toBeDisabled()
+  await door.getByRole('button', { name: 'Liberar uma mão' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Lia' })
+  await expect(sheet.getByText('Resistências', { exact: true })).toBeVisible()
+  await sheet.getByText('Perícias', { exact: true }).click()
+  await expect(sheet.getByText('Sobrevivência', { exact: true })).toBeVisible()
+  const before = await saved()
+  await sheet.getByRole('combobox', { name: 'Mão direita' }).selectOption('')
+  await expect(sheet.getByRole('combobox', { name: 'Mão esquerda' })).toHaveValue('weapon:dagger|1|1h')
+  await sheet.getByRole('button', { name: 'Fechar' }).click()
+  expect((await saved()).exploration).toEqual(before.exploration)
+  expect((await saved()).heroes[0].choices.weapons).toEqual([{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }])
+  await expect(open).toBeEnabled()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await marker.click()
+  }
+  await open.click()
+  await expect(door.getByRole('button', { name: 'Atravessar porta' })).toBeEnabled()
+})
+
+test('consulta a ficha e abre uma porta durante o combate ao abrir mão do movimento', async ({ page }) => {
+  const initial = savedCombatFixture()
+  initial.heroes[0].choices.purchases = [{ id: 'longsword', quantity: 1 }]
+  initial.heroes[0].choices.weapons = [{ item: 'longsword', copy: 1, grip: '2h' }]
+  initial.battle.encounter.tokens.push({
+    id: 5, name: 'Porta de madeira', x: 1, y: 2, kind: 'object', symbol: 'door', color: 'ink', door: 'closed', terrain: 'wall',
+  })
+  await page.addInitScript((save) => localStorage.setItem('vagabond-ruinous-league', save), JSON.stringify(initial))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.locator('.gm-grid .gm-marker[data-token="5"]').click()
+  const door = page.getByRole('region', { name: 'Porta selecionada' })
+  await door.getByRole('button', { name: 'Liberar uma mão' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Lia' })
+  await expect(sheet.getByRole('combobox', { name: 'Custo da troca' })).toHaveValue('move')
+  await sheet.getByRole('combobox', { name: 'Mão direita' }).selectOption('')
+  await expect(sheet.getByRole('combobox', { name: 'Mão esquerda' })).toHaveValue('weapon:longsword|1|1h')
+  await sheet.getByRole('button', { name: 'Fechar' }).click()
+  await expect(sheet).not.toBeVisible()
+  await door.getByRole('button', { name: 'Abrir porta', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Pular movimento' })).toBeDisabled()
+  const { battle } = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+  expect(battle.skippedMoves).toEqual([1])
+  expect(battle.encounter.acted.heroIds).toEqual([])
+  expect(battle.encounter.tokens.find(({ id }: { id: number }) => id === 5).door).toBe('open')
+})
 
 test('encontra oposição da Liga numa sala gerada de uma partida nova', async ({ page, context }) => {
   const { grid, road, cell, saved } = await enterFirstGeneratedLeagueRoom(page, 13)
