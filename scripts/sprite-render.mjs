@@ -25,7 +25,8 @@ const result = await build({
   write: false,
 })
 export const api = await import(
-  'data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64')
+  'data:text/javascript;base64,' +
+    Buffer.from(result.outputFiles[0].text + '\n//# sourceURL=sprite-bundle.mjs').toString('base64')
 )
 const { miniature, pixels } = api
 const size = 96
@@ -82,10 +83,10 @@ export function sheet(file, rows, scale = 1) {
             buffer.writeUIntBE(
               color || ((i + j) % 2 ? 0xa9bbc0 : 0x70858f),
               stride * ((j * size + y) * scale + dy) + 1 + 3 * ((i * size + x) * scale + dx),
-              3
+              3,
             )
       })
-    })
+    }),
   )
   writeFileSync(
     out + '/' + file + '.png',
@@ -94,6 +95,6 @@ export function sheet(file, rows, scale = 1) {
       chunk('IHDR', Buffer.concat([u32(width), u32(height), Buffer.from([8, 2, 0, 0, 0])])),
       chunk('IDAT', deflateSync(buffer)),
       chunk('IEND', Buffer.alloc(0)),
-    ])
+    ]),
   )
 }

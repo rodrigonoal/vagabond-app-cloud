@@ -69,6 +69,89 @@ const plates: Record<Origin, Tile[]> = {
   human: plate(human),
   elf: plate(elf),
 }
+// The coats include their tails. When armor or a new hand covers the coat,
+// retain the terminal contour and restore the short section behind the hip.
+// Each row gives the source x boundary and the last row of the root.
+const roots: Partial<Record<Origin, [number, number][]>> = {
+  fiend: [
+    [45, 41],
+    [45, 37],
+    [47, 37],
+    [47, 39],
+    [43, 43],
+    [43, 41],
+    [47, 41],
+    [50, 42],
+  ],
+  draken: [
+    [43, 38],
+    [42, 41],
+    [42, 40],
+    [40, 40],
+    [40, 39],
+    [40, 41],
+    [40, 38],
+    [40, 38],
+  ],
+  kobold: [
+    [49, 30],
+    [49, 31],
+    [49, 30],
+    [50, 29],
+    [46, 31],
+    [47, 30],
+    [45, 31],
+    [45, 34],
+  ],
+  grimalkin: [
+    [45, 25],
+    [45, 25],
+    [45, 26],
+    [45, 27],
+    [42, 27],
+    [41, 27],
+    [39, 26],
+    [44, 28],
+  ],
+}
+function extractTail(id: Origin, slot: number): Tile {
+  const [edge, end] = roots[id]![slot],
+    src = plates[id][slot + 8]
+  const devil = id === 'fiend',
+    cat = id === 'grimalkin',
+    dragon = id === 'draken'
+  const base = devil ? 10 : dragon ? 62 : 55
+  const depth = devil ? 5 : cat ? 9 : 8
+  const raster = src.map((r) => new Uint8Array(r.length).fill(255))
+  const isTail = (n: number) => n >= base && n <= base + (devil ? 1 : 2)
+  for (let y = 0; y <= end; y++)
+    for (let x = edge; x < src[y].length; x++) {
+      const n = src[y][x]
+      if (
+        isTail(n) ||
+        (x >= 51 && y <= end && n < 50 && (devil || dragon || n <= 2) && (!cat || y < end - 2))
+      )
+        raster[y][x] = n
+    }
+  const tip = cat ? (slot >= 4 ? 49 : 55) : devil ? 54 : 51
+  for (let x = 32; x <= tip; x++) {
+    const t = (x - 32) / (tip - 32)
+    const bottom = end + Math.round(cat ? 11 - 12 * t * t : 1 - 9 * (t - 0.44) ** 2)
+    for (let y = bottom - depth; y <= bottom; y++) {
+      if (isTail(raster[y][x])) continue
+      if (y === bottom - depth && x > tip - 5) continue
+      raster[y][x] = y === bottom - depth ? 0 : y < bottom - 2 ? base + 1 : base
+    }
+  }
+  return raster
+}
+const tails = new Map(
+  Object.keys(roots).map((key) => [
+    key as Origin,
+    Array.from({ length: 8 }, (_, slot) => extractTail(key as Origin, slot)),
+  ]),
+)
+
 export const nativeSize = (_p: Portrait) => 96
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
@@ -114,9 +197,21 @@ function painter(brush: Brush, colors: string[], skip?: (x: number, y: number, v
 }
 type Paint = ReturnType<typeof painter>
 type Tool = [tile: Tile, width: number, height: number, gripX: number, gripY: number, angle: number]
-const mitten = plate(
-  '...000000...\n..0HH77760..\n.0H77776660.\n.0777766650.\n.0766666550.\n.0666555550.\n..05555550..\n...000000...',
+// The light rolls over the knuckles on the upper edge. Keep shadow and
+// outline separate, even on the smallest hands.
+const grasp = plate(
+  '...00000...\n..0vvvuu0..\n.0vuuutu00.\n.0uutttuv0.\n.0uuutuuv0.\n.0tttuutt0.\n..0ttttt0..\n...00000...',
 )[0]
+// One wrist, one cuff and a rounded shoulder cap. The wrist starts under
+// the palm, so rotating about the grip cannot expose a cut edge.
+const sleevePlate = plate(
+  '.......000000...\n.....00rrrqqq00.\n....0Frqqqqqqqp0\n...0EFqqqqqqqqp0\n..0v0Epqqqqqqpp0\n.0vu0Epqqqqqqpp0\n.0uu0hpqqqqqppp0\n.0ut0hppppooooo0\n..0t0foooooooo0.\n...00f0oooooo0..\n.....00000000...',
+)[0]
+const bracer = (pigments: number[]) =>
+  sleevePlate.map((row) => row.map((index) => pigments[index - 50] ?? index))
+const leather = bracer([5, 42, 43, 7])
+const metal = bracer([21, 22, 23, 24])
+const bare = bracer([55, 55, 56, 57])
 const stoneFist = plate(
   '..00000000..\n.0vvvvvvvu0.\n0vuu0uu0uut0\n0uuu0uu0uut0\n0uuutuututt0\n0uutt000ttt0\n.0tttttttt0.\n..00000000..',
 )[0]
@@ -152,22 +247,22 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush) {
   } = pose
   const stone = p.ancestry === 'golem',
     mounted = p.ancestry === 'centaur'
-  const sleeve = props[p.armor === 'heavy' ? 14 : 13]
+  const exposed =
+    stone || ['orc', 'goblin', 'harpy', 'water-kindled', 'acid-kindled', 'flame-kindled'].includes(p.ancestry)
+  const sleeve = p.armor === 'heavy' ? metal : p.armor ? leather : exposed ? bare : sleevePlate
   const segment = (sx: number, sy: number, x: number, y: number) => {
     const dx = sx - x,
       dy = sy - y
-    // Only the sleeve half of the source sprite. Its original fist is replaced.
+    const length = Math.hypot(dx, dy)
     draw(
       sleeve,
       x,
       y,
-      Math.max(14, Math.hypot(dx, dy) + 5) * 1.95,
-      (stone ? 18 : 14) * reach,
+      Math.max(11, length + 5 * reach),
+      (stone ? 17 : 12) * reach,
       Math.atan2(dy, dx),
-      0.49,
+      0.05,
       0.5,
-      false,
-      (u) => u < 0.49,
     )
   }
   const arm = (from: Hand, x: number, y: number) => {
@@ -183,11 +278,11 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush) {
   }
   const fist = (x: number, y: number, flip = false) =>
     draw(
-      stone ? stoneFist : mitten,
+      stone ? stoneFist : grasp,
       x,
       y,
       (stone ? 17 : 14) * reach,
-      (stone ? 14 : 12) * reach,
+      (stone ? 14 : 11) * reach,
       0,
       0.5,
       0.5,
@@ -440,8 +535,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     }
     return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && held(pose.far))
   }
-  bodyPass = true
   b.layer?.('body')
+  if (tail && (armor >= 0 || p.left || p.both))
+    draw(tails.get(id)![outfit - 8], cx + neckOffset + span * 0.115, foot, span, h, 0, 0.5, 1)
+  bodyPass = true
   if (!headOnly && bird) {
     draw(tiles[outfit], 48 + neckOffset, foot, span, h, 0, 0.5, 1)
     if (armor >= 0) draw(body, cx, fit.top, fit.width, fit.height, 0, 0.5, 0, false, (_, v) => v > 0.62)
@@ -450,19 +547,6 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (armor >= 0) draw(body, cx, fit.top, fit.width, fit.height, 0, 0.5, 0, false, (_, v) => v > 0.64)
   } else if (!headOnly) {
     // Retain outlying anatomy when the armored torso replaces the jacket.
-    if (tail && armor >= 0)
-      draw(
-        tiles[outfit],
-        cx + neckOffset + span * 0.115,
-        foot,
-        span,
-        h,
-        0,
-        0.5,
-        1,
-        false,
-        (u, v) => u < 0.75 || (id === 'kobold' && v > 0.76) || (id === 'grimalkin' && v > 0.56),
-      )
     if (keepFeet && armor >= 0) draw(tiles[outfit], cx, foot, span, h, 0, 0.5, 1, false, (_, v) => v < 0.65)
     if (tail && armor < 0) draw(body, cx + neckOffset + span * 0.115, foot, span, h, 0, 0.5, 1)
     else

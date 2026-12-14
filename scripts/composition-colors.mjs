@@ -94,7 +94,8 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
           compare({ ...id, appearance }, beard === 'none' ? Object.keys(bands) : ['dye', 'skin'])
         }
     // Full grip matrix includes both hands, all outfits and armor.
-    for (const p of cases[gender + '-grips']) compare(p, ['skin'])
+    for (const p of cases[gender + '-grips'])
+      for (const armor of [undefined, 'light', 'medium', 'heavy']) compare({ ...p, armor }, ['skin'])
   }
   console.log(ancestry, totals)
   writeFileSync(out + '/' + ancestry + '-colors.json', JSON.stringify(totals) + '\n')

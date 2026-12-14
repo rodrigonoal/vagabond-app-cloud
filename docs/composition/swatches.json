@@ -1,0 +1,86 @@
+{
+  "acid-kindled": {
+    "renders": 6624,
+    "changedPixels": 7663479
+  },
+  "air-kindled": {
+    "renders": 9728,
+    "changedPixels": 1509120
+  },
+  "centaur": {
+    "renders": 8896,
+    "changedPixels": 1802012
+  },
+  "changeling": {
+    "renders": 13600,
+    "changedPixels": 2884656
+  },
+  "draken": {
+    "renders": 13568,
+    "changedPixels": 3456328
+  },
+  "dwarf": {
+    "renders": 8992,
+    "changedPixels": 3823225
+  },
+  "elf": {
+    "renders": 11296,
+    "changedPixels": 2743562
+  },
+  "fiend": {
+    "renders": 15168,
+    "changedPixels": 3634978
+  },
+  "flame-kindled": {
+    "renders": 11264,
+    "changedPixels": 2094758
+  },
+  "frost-kindled": {
+    "renders": 11232,
+    "changedPixels": 2428884
+  },
+  "goblin": {
+    "renders": 8256,
+    "changedPixels": 3770745
+  },
+  "golem": {
+    "renders": 8128,
+    "changedPixels": 9367038
+  },
+  "grimalkin": {
+    "renders": 9632,
+    "changedPixels": 8848761
+  },
+  "halfling": {
+    "renders": 8896,
+    "changedPixels": 3164794
+  },
+  "harpy": {
+    "renders": 8896,
+    "changedPixels": 2147762
+  },
+  "human": {
+    "renders": 8992,
+    "changedPixels": 3417353
+  },
+  "kobold": {
+    "renders": 8128,
+    "changedPixels": 5298316
+  },
+  "lepus": {
+    "renders": 9632,
+    "changedPixels": 6074056
+  },
+  "orc": {
+    "renders": 8256,
+    "changedPixels": 3660311
+  },
+  "spark-kindled": {
+    "renders": 8256,
+    "changedPixels": 1364890
+  },
+  "water-kindled": {
+    "renders": 5120,
+    "changedPixels": 3448451
+  }
+}
