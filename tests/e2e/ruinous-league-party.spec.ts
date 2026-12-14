@@ -1898,9 +1898,11 @@ test('preserva o rastreamento e surpreende uma patrulha por um turno offline', a
 
 test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro offline', async ({ page, context }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
+  const legacy = savedContainerExploration()
+  legacy.exploration!.containers![0].unresolved = ['Goblet']
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
-  }, JSON.stringify(savedContainerExploration()))
+  }, JSON.stringify(legacy))
   await page.goto('/liga-ruinosa/index.html')
   if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
@@ -1932,11 +1934,16 @@ test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro o
   expect(saved.heroes[0].choices.tracking.currency - currentResources(deriveCharacter(before.heroes[0].choices),
     before.heroes[0].choices.tracking).currency).toBe(49 * coin.gold)
   expect(deriveCharacter(saved.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'potion-healing-i')?.carried).toBe(1)
+  await item.selectOption('league-goblet')
+  await take.click()
+  await expect(item.locator('option[value="league-goblet"]')).toHaveCount(0)
+  const afterGoblet = await getSave()
+  expect(deriveCharacter(afterGoblet.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'league-goblet')?.carried).toBe(1)
   await item.selectOption('longsword')
   await container.getByRole('spinbutton', { name: 'Quantidade' }).fill('12')
   await expect(take).toBeDisabled()
   await expect(container.getByText('A carga do herói está cheia.')).toBeVisible()
-  expect(await getSave()).toEqual(saved)
+  expect(await getSave()).toEqual(afterGoblet)
   await page.getByRole('button', { name: 'Sair para o exterior' }).click()
   await page.getByRole('button', { name: 'Voltar a Llerirell' }).click()
   await selectChoice(page.getByRole('combobox', { name: 'Ritmo' }), 'fast')
@@ -1946,7 +1953,7 @@ test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro o
   await expect(page.getByText('Recolheu pelo menos 50 ouros em tesouro · +1 XP')).toBeVisible()
   const town = await getSave()
   expect(town.heroes[0].choices.progress.xp).toBe(saved.heroes[0].choices.progress.xp + 1)
-  expect(town.exploration.containers).toEqual(saved.exploration.containers)
+  expect(town.exploration.containers).toEqual(afterGoblet.exploration.containers)
 })
 
 test('preserva o saque no mesmo dia e recompõe as ruínas após o amanhecer offline', async ({ page, context }, info) => {
@@ -4083,6 +4090,25 @@ test('mantém a conjuradora e seus recursos entre duas expedições da Liga', as
   const secondReturn = await saved()
   expect(secondReturn.lastExpedition).toMatchObject({ startedAt: 5, returnedAt: 9 })
   expect(secondReturn.heroes[0].choices.tracking).toMatchObject({ mana: 4, fatigue: 3, currency: rested.heroes[0].choices.tracking.currency })
+})
+
+test('encontra e recolhe uma besta de mão pela tabela d66 em uma partida nova', async ({ page }) => {
+  const { grid, saved } = await enterFirstGeneratedLeagueRoom(page, 2139356785)
+  const marker = grid.getByRole('button', { name: /^Recipiente ·/ })
+  const x = Number(await marker.getAttribute('data-x'))
+  const y = Number(await marker.getAttribute('data-y'))
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  await grid.click({ position: { x: (x - 0.5) * cell, y: (y + 0.5) * cell } })
+  await marker.click()
+  await page.getByRole('button', { name: 'Abrir recipiente' }).click()
+  expect((await saved()).exploration.containers[0].items).toEqual([{ id: 'league-hand-crossbow', quantity: 1 }])
+  await expect(page.getByRole('region', { name: 'Recipiente', exact: true }).getByRole('combobox', { name: 'Item' }))
+    .toContainText('Besta de Mão')
+  await page.getByRole('button', { name: 'Recolher item' }).click()
+  const sheet = deriveCharacter((await saved()).heroes[0].choices)
+  expect(sheet.gear.lines.find(({ item }) => item.id === 'league-hand-crossbow')).toMatchObject({
+    carried: 1, item: { weapon: { grip: '1h', range: 'near' } },
+  })
 })
 
 test('extrai o tesouro de uma sala da Liga e recebe XP em Llerirell', async ({ page, context }) => {

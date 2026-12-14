@@ -106,7 +106,7 @@ export const gmRuleTables: GmRuleTable[] = [
     ['Instrumento · d10. 1 acordeão, 2 gaita de foles, 3 tambor, 4 flauta, 5 harpa, 6 alaúde, 7 lira, 8 sacabuxa, 9 charamela, 10 trompete.',
       'Instrument · d10. 1 accordion, 2 bagpipes, 3 drum, 4 flute, 5 harp, 6 lute, 7 lyre, 8 sacbut, 9 shawm, 10 trumpet.'],
     ['Livro · d10. 1–7 caderno e tinta, 8–9 partitura, 10 grimório e tinta encantada.', 'Book · d10. 1–7 blank book and ink, 8–9 sheet music, 10 spellbook and enchanted ink.'],
-    ['Bebida · d10. 1–7 cerveja e caneca, 8–9 vinho comum e taça, 10 vinho fino e taça.', 'Drink · d10. 1–7 beer and tankard, 8–9 common wine and goblet, 10 fine wine and goblet.'],
+    ['Bebida · d10. 1–7 cerveja e caneca, 8–9 vinho comum, 10 vinho fino e taça.', 'Drink · d10. 1–7 beer and tankard, 8–9 common wine, 10 fine wine and goblet.'],
     ['Comida · d10. 1–7 d6 rações, 8–9 sal, 10 tempero exótico.', 'Food · d10. 1–7 d6 rations, 8–9 salt, 10 exotic spice.'],
     ['Luneta ou bússola', 'Spyglass or compass'], ['Armadura pesada', 'Heavy armor'],
     ['Roupa · d6. 1–5 comum, 6 formal.', 'Clothing · d6. 1–5 common, 6 formal.'],

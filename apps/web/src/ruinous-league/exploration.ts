@@ -42,6 +42,7 @@ import { placeLeagueRoomWares, validRoomWaresTable } from './exploration-room-wa
 import type { RoomWaresTable } from './exploration-room-wares'
 import { placeLeagueRoomContainer, placeLeagueSalvage, validRoomContainerTable } from './exploration-room-containers'
 import type { RoomContainerTable } from './exploration-room-containers'
+import { restoreLeagueTreasure } from './exploration-room-treasure'
 import { placeLeagueEnemy } from './enemy-placement'
 import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
@@ -329,7 +330,13 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
     || !current.tokens.some(({ id, door }) => id === (value.lastDoor as DoorReceipt).door && door)
     || !['opened', 'failed', 'damaged', 'broken'].includes(String(value.lastDoor.result))
     || typeof value.lastDoor.noise !== 'boolean' || typeof value.lastDoor.brokenPick !== 'boolean')) return
-  return saved
+  return { ...saved,
+    containers: saved.containers?.map((container) => ({ ...container, ...restoreLeagueTreasure(container) })),
+    merchants: saved.merchants?.map((merchant) => {
+      const { items, unresolved } = restoreLeagueTreasure({ items: merchant.stock, unresolved: merchant.unresolved })
+      return { ...merchant, stock: items, unresolved }
+    }),
+  }
 }
 
 export function explorationBoard(exploration: Exploration, heroes: PartyHero[]): LeagueBattle {

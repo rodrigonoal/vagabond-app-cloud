@@ -11,12 +11,28 @@ const item = (id: string, quantity = 1): Purchase => ({ id, quantity })
 export const sumTreasureDice = (dice: Dice, sides: 4 | 6 | 8 | 10 | 20, count = 1) =>
   dice.roll([{ sides, count }]).groups[0].dice.reduce((total, [face]) => total + face, 0)
 
+const legacyTreasure = new Map([
+  ['Halberd', 'league-halberd'], ['Hand crossbow', 'league-hand-crossbow'], ['Goblet', 'league-goblet'],
+])
+
+export function restoreLeagueTreasure(treasure: Treasure): Treasure {
+  if (!treasure.unresolved?.some((label) => legacyTreasure.has(label))) return treasure
+  const recovered: Purchase[] = []
+  const unresolved = treasure.unresolved.filter((label) => {
+    const id = legacyTreasure.get(label)
+    if (id) recovered.push(item(id))
+    return !id
+  })
+  return { ...treasure, items: combineLeagueTreasure(treasure, { items: recovered }).items,
+    unresolved: unresolved.length ? unresolved : undefined }
+}
+
 type Loot = string | string[]
 const subtables: Record<number, { sides: 4 | 6 | 8 | 10; rows: Loot[] }> = {
-  11: { sides: 6, rows: ['handaxe', 'handaxe', 'battleaxe', 'battleaxe', '?Halberd', 'greataxe'] },
+  11: { sides: 6, rows: ['handaxe', 'handaxe', 'battleaxe', 'battleaxe', 'league-halberd', 'greataxe'] },
   12: { sides: 4, rows: ['shortbow', 'shortbow', 'shortbow', 'longbow'] },
   13: { sides: 4, rows: ['caestus', 'caestus', 'caestus', 'katar'] },
-  21: { sides: 4, rows: ['?Hand crossbow', '?Hand crossbow', 'light-crossbow', 'light-crossbow'] },
+  21: { sides: 4, rows: ['league-hand-crossbow', 'league-hand-crossbow', 'light-crossbow', 'light-crossbow'] },
   22: { sides: 6, rows: ['handgun', 'handgun', 'handgun', 'rifle', 'shotgun', 'shotgun'] },
   23: { sides: 10, rows: ['club', 'club', 'club', 'flail', 'greatclub', 'light-hammer', 'mace', 'maul', 'morningstar', 'warhammer'] },
   24: { sides: 4, rows: ['poison-basic', 'glass-bottle', 'glass-bottle', 'potion-healing-i'] },
@@ -28,7 +44,7 @@ const subtables: Record<number, { sides: 4 | 6 | 8 | 10; rows: Loot[] }> = {
     ...Array.from({ length: 7 }, () => ['blank-book', 'writing-ink']), 'sheet-music-book', 'sheet-music-book', ['spellbook', 'enchanted-ink'],
   ] },
   43: { sides: 10, rows: [
-    ...Array.from({ length: 7 }, () => ['beer-gallon', 'tankard']), 'common-wine-bottle', 'common-wine-bottle', ['fine-wine-bottle', '?Goblet'],
+    ...Array.from({ length: 7 }, () => ['beer-gallon', 'tankard']), 'common-wine-bottle', 'common-wine-bottle', ['fine-wine-bottle', 'league-goblet'],
   ] },
   51: { sides: 6, rows: ['casual-clothes', 'casual-clothes', 'casual-clothes', 'casual-clothes', 'casual-clothes', 'formal-clothes'] },
   52: { sides: 10, rows: ['playing-cards', 'tarot-cards', 'dice', 'doll', 'marbles', 'juggling-balls', 'kicksack', 'noisemaker', 'basic-toy', 'firecracker'] },
@@ -62,10 +78,9 @@ export function rollLeagueTreasure(dice: Dice): Treasure {
   const table = subtables[entry]
   const result = table ? table.rows[sumTreasureDice(dice, table.sides) - 1] : fixedItems[entry]
   const ids = typeof result === 'string' ? [result] : result
-  const items = ids.filter((id) => !id.startsWith('?')).map((id) =>
+  const items = ids.map((id) =>
     item(id, id === 'torch-basic' ? sumTreasureDice(dice, 4) : id === 'firecracker' ? sumTreasureDice(dice, 6) : 1))
-  const unresolved = ids.filter((id) => id.startsWith('?')).map((id) => id.slice(1))
-  return { items, ...(unresolved.length > 0 && { unresolved }) }
+  return { items }
 }
 
 export function combineLeagueTreasure(first: Treasure, next: Treasure): Treasure {

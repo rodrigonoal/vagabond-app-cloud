@@ -20,9 +20,16 @@ import type { DamageRoll } from './attack-dice'
 
 const leagueLongsword = equipment.find(({ id }) => id === 'longsword')!
 const leagueScroll = namedRelicEquipment.find(({ id }) => id === 'enchantment-scroll')!
+const leaguePoleblade = equipment.find(({ id }) => id === 'poleblade')!
+const leagueLightCrossbow = equipment.find(({ id }) => id === 'light-crossbow')!
+const leagueTankard = equipment.find(({ id }) => id === 'tankard')!
 const trinket = equipment.find(({ id }) => id === 'trinket')!
 export const expeditionTrinketId = (column: number, face: number) => `league-trinket-${column}-${face}`
 const leagueTreasure: GearItem[] = [
+  { ...leaguePoleblade, id: 'league-halberd', name: 'Alabarda', original: 'Halberd', page: 186 },
+  { ...leagueLightCrossbow, id: 'league-hand-crossbow', name: 'Besta de mão', original: 'Hand Crossbow', page: 186,
+    weapon: { ...leagueLightCrossbow.weapon!, range: 'near' } },
+  { ...leagueTankard, id: 'league-goblet', name: 'Taça', original: 'Goblet', page: 186 },
   { ...leagueLongsword, id: 'league-longsword-plus-one', name: 'Espada longa +1', original: '+1 Longsword', page: 188,
     price: 100 * coinValues.gold, slots: 1, metal: undefined, relic: true,
     relicProperties: [{ id: 'weapon-bonus', value: 1 }] },
