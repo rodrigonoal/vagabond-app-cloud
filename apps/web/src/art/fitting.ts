@@ -2,9 +2,20 @@ import type { Origin } from '@vagabond/domain/appearance'
 
 // Pixel coordinates in the 96px canvas. Hair, ears and horns are integral to each
 // head, so they move with its bottom center. The side anchor seats rings.
-export type Head = [x:number, bottom:number, width:number, height:number, eyeX:number, eyeY:number, jawX:number, jawY:number, sideX:number, sideY:number]
-export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
-  'dwarf': [
+export type Head = [
+  x: number,
+  bottom: number,
+  width: number,
+  height: number,
+  eyeX: number,
+  eyeY: number,
+  jawX: number,
+  jawY: number,
+  sideX: number,
+  sideY: number
+]
+export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, Head]> = {
+  dwarf: [
     [47, 69, 61, 47, 48, 51, 42, 57, 67, 49],
     [48, 62, 54, 47, 47, 44, 40, 55, 67, 42],
     [48, 62, 60, 47, 50, 47, 40, 56, 65, 47],
@@ -14,7 +25,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [50, 60, 64, 47, 48, 45, 42, 52, 63, 46],
     [51, 59, 61, 47, 49, 47, 42, 53, 64, 47],
   ],
-  'goblin': [
+  goblin: [
     [48, 63, 74, 49, 48, 48, 41, 59, 67, 50],
     [49, 63, 74, 49, 47, 48, 42, 59, 69, 49],
     [50, 63, 74, 39, 47, 46, 43, 59, 68, 49],
@@ -24,7 +35,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [48, 60, 72, 48, 47, 41, 41, 55, 66, 44],
     [51, 60, 72, 48, 46, 46, 43, 56, 68, 46],
   ],
-  'halfling': [
+  halfling: [
     [48, 65, 64, 52, 47, 52, 42, 61, 61, 53],
     [49, 65, 64, 52, 46, 51, 42, 61, 61, 52],
     [49, 65, 64, 52, 46, 52, 42, 61, 61, 53],
@@ -34,7 +45,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [48, 64, 64, 50, 46, 49, 44, 56, 61, 50],
     [49, 78, 57, 61, 44, 48, 44, 57, 59, 50],
   ],
-  'orc': [
+  orc: [
     [49, 53, 65, 46, 49, 37, 42, 51, 64, 38],
     [49, 54, 65, 46, 49, 33, 42, 51, 64, 34],
     [49, 54, 65, 46, 50, 37, 44, 51, 65, 38],
@@ -44,7 +55,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [48, 51, 63, 46, 50, 34, 43, 49, 65, 35],
     [51, 52, 63, 46, 47, 35, 42, 48, 62, 36],
   ],
-  'fiend': [
+  fiend: [
     [47, 56, 72, 49, 43, 44, 41, 53, 60, 44],
     [47, 56, 72, 49, 42, 43, 40, 53, 59, 44],
     [47, 56, 72, 49, 43, 44, 40, 53, 59, 44],
@@ -54,7 +65,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [51, 61, 70, 48, 39, 42, 39, 49, 54, 43],
     [51, 54, 70, 48, 38, 42, 39, 49, 55, 41],
   ],
-  'draken': [
+  draken: [
     [47, 55, 69, 49, 45, 45, 44, 51, 61, 45],
     [49, 55, 69, 49, 43, 45, 42, 51, 59, 45],
     [47, 55, 69, 49, 45, 44, 43, 51, 60, 45],
@@ -64,7 +75,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [50, 55, 68, 48, 42, 40, 40, 47, 57, 41],
     [49, 53, 68, 48, 44, 41, 42, 48, 59, 42],
   ],
-  'kobold': [
+  kobold: [
     [45, 64, 64, 48, 45, 47, 43, 54, 60, 48],
     [45, 64, 64, 48, 44, 46, 42, 53, 59, 47],
     [45, 64, 64, 48, 42, 42, 40, 49, 57, 43],
@@ -74,7 +85,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [45, 62, 63, 48, 42, 42, 40, 49, 57, 43],
     [45, 62, 63, 48, 42, 44, 40, 51, 57, 45],
   ],
-  'grimalkin': [
+  grimalkin: [
     [45, 59, 61, 51, 44, 43, 42, 50, 59, 44],
     [45, 59, 61, 51, 46, 43, 44, 50, 61, 44],
     [45, 60, 61, 51, 44, 40, 42, 47, 59, 41],
@@ -84,17 +95,17 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [45, 58, 60, 48, 46, 42, 44, 49, 61, 43],
     [45, 58, 60, 48, 45, 40, 43, 47, 60, 41],
   ],
-  'lepus': [
-    [47, 63, 49, 60, 49, 48, 47, 55, 64, 49],
-    [50, 63, 49, 60, 48, 48, 46, 55, 63, 49],
-    [48, 63, 49, 60, 48, 49, 46, 56, 63, 50],
-    [51, 63, 70, 40, 47, 49, 45, 56, 62, 50],
-    [47, 62, 48, 59, 49, 46, 47, 53, 64, 47],
-    [49, 62, 48, 59, 49, 47, 47, 54, 64, 48],
-    [49, 62, 48, 59, 49, 47, 47, 54, 64, 48],
-    [50, 62, 70, 40, 48, 48, 46, 55, 63, 49],
+  lepus: [
+    [47, 63, 49, 60, 49, 48, 47, 55, 60, 28],
+    [50, 63, 49, 60, 48, 48, 46, 55, 59, 28],
+    [48, 63, 49, 60, 48, 49, 46, 56, 60, 28],
+    [51, 63, 70, 40, 47, 49, 45, 56, 61, 34],
+    [47, 62, 48, 59, 49, 46, 47, 53, 58, 27],
+    [49, 62, 48, 59, 49, 47, 47, 54, 58, 27],
+    [49, 62, 48, 59, 49, 47, 47, 54, 56, 27],
+    [50, 62, 70, 40, 48, 48, 46, 55, 58, 35],
   ],
-  'centaur': [
+  centaur: [
     [35, 46, 51, 40, 32, 38, 30, 43, 47, 39],
     [37, 46, 51, 40, 31, 39, 30, 43, 46, 40],
     [35, 58, 51, 49, 31, 38, 30, 43, 46, 39],
@@ -104,7 +115,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [35, 58, 49, 49, 31, 38, 29, 45, 46, 39],
     [35, 46, 49, 40, 31, 36, 29, 43, 46, 37],
   ],
-  'harpy': [
+  harpy: [
     [48, 54, 54, 46, 45, 45, 43, 51, 60, 46],
     [51, 54, 54, 46, 43, 44, 43, 50, 58, 45],
     [49, 53, 54, 46, 44, 46, 42, 50, 59, 47],
@@ -114,7 +125,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [48, 65, 56, 54, 44, 43, 42, 50, 59, 44],
     [47, 52, 56, 46, 44, 43, 42, 50, 59, 44],
   ],
-  'changeling': [
+  changeling: [
     [45, 52, 63, 46, 52, 38, 43, 49, 67, 39],
     [49, 52, 63, 46, 48, 38, 42, 49, 63, 39],
     [47, 52, 63, 46, 49, 38, 43, 49, 64, 39],
@@ -124,7 +135,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [48, 53, 61, 46, 49, 35, 47, 42, 64, 36],
     [52, 56, 61, 46, 48, 38, 46, 45, 63, 39],
   ],
-  'golem': [
+  golem: [
     [49, 50, 59, 43, 47, 29, 45, 36, 62, 30],
     [49, 50, 59, 43, 47, 27, 45, 34, 62, 28],
     [50, 50, 59, 43, 38, 30, 36, 37, 53, 31],
@@ -194,7 +205,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [53, 60, 71, 54, 44, 45, 42, 52, 59, 46],
     [52, 64, 71, 54, 44, 45, 42, 52, 59, 46],
   ],
-  'human': [
+  human: [
     [48, 55, 64, 51, 43, 44, 42, 50, 59, 45],
     [48, 55, 63, 51, 44, 44, 42, 50, 59, 45],
     [50, 55, 59, 51, 44, 44, 43, 50, 59, 45],
@@ -204,7 +215,7 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
     [49, 52, 62, 51, 45, 40, 43, 47, 60, 41],
     [53, 52, 70, 51, 43, 41, 41, 48, 58, 42],
   ],
-  'elf': [
+  elf: [
     [47, 51, 67, 45, 44, 41, 42, 46, 63, 39],
     [50, 50, 67, 45, 43, 44, 42, 46, 64, 40],
     [50, 50, 67, 45, 44, 42, 43, 46, 65, 39],
@@ -218,57 +229,57 @@ export const heads: Record<Origin,[Head,Head,Head,Head,Head,Head,Head,Head]> = {
 
 // Body and clothing share a silhouette. The last four offsets correct the
 // horizontal neck position for each of the four outfit slots, in catalog order.
-type Body = [width:number,height:number,center:number,grip:number,number,number,number,number]
-export const bodies: Record<Origin,[Body,Body]> = {
-  'dwarf': [
+type Body = [width: number, height: number, center: number, grip: number, number, number, number, number]
+export const bodies: Record<Origin, [Body, Body]> = {
+  dwarf: [
     [74, 37, 48, 75, 0, 0, 0, 0],
     [67, 40, 48, 74, 0, 0, 0, 0],
   ],
-  'goblin': [
+  goblin: [
     [53, 35, 48, 76, 0, 0, 0, 0],
     [50, 38, 48, 75, 0, 0, 0, 0],
   ],
-  'halfling': [
+  halfling: [
     [55, 34, 48, 77, 0, 0, 0, 0],
     [51, 36, 48, 76, 0, 0, 0, 0],
   ],
-  'orc': [
+  orc: [
     [78, 45, 48, 72, 0, 0, 0, 0],
     [69, 47, 48, 71, 0, 0, 0, 0],
   ],
-  'fiend': [
+  fiend: [
     [70, 43, 45, 73, 0, 0, 0, 0],
     [67, 46, 45, 72, 0, 0, 0, 0],
   ],
-  'draken': [
+  draken: [
     [72, 44, 45, 73, 0, 0, 0, 0],
     [70, 46, 45, 72, 0, 0, 0, 0],
   ],
-  'kobold': [
+  kobold: [
     [65, 36, 45, 76, 0, 0, 0, 0],
     [63, 37, 45, 75, 0, 0, 0, 0],
   ],
-  'grimalkin': [
+  grimalkin: [
     [72, 40, 45, 74, 0, 0, 0, 0],
     [70, 41, 45, 74, 0, 0, 0, 0],
   ],
-  'lepus': [
+  lepus: [
     [55, 36, 48, 76, 0, 0, 0, 0],
     [51, 38, 48, 75, 0, 0, 0, 0],
   ],
-  'centaur': [
+  centaur: [
     [80, 54, 32, 58, 0, 0, 0, 0],
     [78, 55, 32, 58, 0, 0, 0, 0],
   ],
-  'harpy': [
+  harpy: [
     [90, 46, 48, 72, 0, 0, 0, 0],
     [88, 47, 48, 71, 0, 0, 0, 0],
   ],
-  'changeling': [
+  changeling: [
     [59, 47, 48, 71, 0, 0, 0, 0],
     [54, 48, 48, 71, 0, 0, 0, 0],
   ],
-  'golem': [
+  golem: [
     [80, 49, 48, 70, 0, 0, 0, 0],
     [73, 50, 48, 70, 0, 0, 0, 0],
   ],
@@ -296,14 +307,24 @@ export const bodies: Record<Origin,[Body,Body]> = {
     [67, 44, 48, 73, 0, 0, 0, 0],
     [61, 46, 48, 72, 0, 0, 0, 0],
   ],
-  'human': [
+  human: [
     [62, 44, 48, 73, 1, 0, 0, 0],
     [57, 47, 48, 71, 3, 0, 0, 0],
   ],
-  'elf': [
+  elf: [
     [54, 49, 48, 70, 0, 0, 0, 0],
     [48, 52, 48, 69, 1, 1, 1, 0],
   ],
 }
 
-export const insetEyes = new Set<Origin>(["goblin","orc","kobold","grimalkin","lepus","changeling","golem","water-kindled","acid-kindled"])
+export const insetEyes = new Set<Origin>([
+  'goblin',
+  'orc',
+  'kobold',
+  'grimalkin',
+  'lepus',
+  'changeling',
+  'golem',
+  'water-kindled',
+  'acid-kindled',
+])

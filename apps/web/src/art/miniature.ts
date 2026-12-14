@@ -1,4 +1,4 @@
-import {bodies, heads, insetEyes, type Head} from './fitting'
+import { bodies, heads, insetEyes, type Head } from './fitting'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import { catalog, collections, normalizeAppearance, palette } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
@@ -91,9 +91,9 @@ function painter(brush: Brush, colors: string[]) {
     const Y = [oy, oy + w * sin, oy + h * cos, oy + w * sin + h * cos]
     const pad = brush.layer ? 96 : 0
     const top = Math.max(-pad, Math.floor(Math.min(...Y))),
-      bottom = Math.min(96+pad, Math.ceil(Math.max(...Y)))
+      bottom = Math.min(96 + pad, Math.ceil(Math.max(...Y)))
     const left = Math.max(-pad, Math.floor(Math.min(...X))),
-      right = Math.min(96+pad, Math.ceil(Math.max(...X)))
+      right = Math.min(96 + pad, Math.ceil(Math.max(...X)))
     for (let j = top; j < bottom; j++) {
       for (let i = left; i < right; i++) {
         const a = ((i + 0.5 - ox) * cos + (j + 0.5 - oy) * sin) / w
@@ -103,7 +103,7 @@ function painter(brush: Brush, colors: string[]) {
         const value = row[Math.floor((flip ? 1 - a : a) * row.length)]
         if (colors[value]) {
           brush.index?.(value)
-          brush.box(i,j,1,1,colors[value])
+          brush.box(i, j, 1, 1, colors[value])
         }
       }
     }
@@ -147,25 +147,41 @@ function arms(draw: Paint, p: Portrait, l: number, r: number, y: number) {
   if (p.both && p.right && p.right !== 'shield') {
     const item = p.right
     if (item === 'bow' || item === 'crossbow' || item === 'gun') {
-      const mounted=p.ancestry==='centaur'
-      const shift=mounted?-7:Math.round(((l+r)/2-48)*.4)
-      if(mounted)y+=7
-      draw(props[sleeve], 27+shift, y - 5, 30, 14, -0.2)
-      draw(props[sleeve], 56+shift, y - 1, 31, 15, 0.15)
+      const mounted = p.ancestry === 'centaur'
+      const shift = mounted ? -7 : Math.round(((l + r) / 2 - 48) * 0.4)
+      if (mounted) y += 7
+      draw(props[sleeve], 27 + shift, y - 5, 30, 14, -0.2)
+      draw(props[sleeve], 56 + shift, y - 1, 31, 15, 0.15)
       if (item === 'bow') {
-        draw(props[6], 18+shift, y - 5, mounted?23:33, mounted?38:Math.min(Math.round(54 * reach), 2*(99-y)), 0, 0.25, 0.5, true)
-        draw(props[5], mounted?10:12+shift, y - 5, 8, mounted?42:50, -Math.PI / 2, 0.5, 0.18)
-      } else draw(tools[item][0], 41+shift, y - 5, 59, 32, 0, 0.5, 0.5, true)
-      fist(18+shift, y - 5)
-      fist(53+shift, y - 4, true)
+        draw(
+          props[6],
+          18 + shift,
+          y - 5,
+          mounted ? 23 : 33,
+          mounted ? 38 : Math.min(Math.round(54 * reach), 2 * (99 - y)),
+          0,
+          0.25,
+          0.5,
+          true
+        )
+        draw(props[5], mounted ? 10 : 12 + shift, y - 5, 8, mounted ? 42 : 50, -Math.PI / 2, 0.5, 0.18)
+      } else draw(tools[item][0], 41 + shift, y - 5, 59, 32, 0, 0.5, 0.5, true)
+      fist(18 + shift, y - 5)
+      fist(53 + shift, y - 4, true)
       return
     }
     const sword = item === 'sword',
       staff = item === 'staff' || item === 'spear'
-    const forward=p.ancestry==='centaur'
-    const angle = staff ? 1.07 : forward ? .86 : -.54
-    const scale=Math.min(reach, staff ? 1 : .93)
-    const u = staff ? (l+r)/2-11 : forward ? 31 : p.ancestry==='air-kindled'?42:Math.max(43,(l+r)/2-1),
+    const forward = p.ancestry === 'centaur'
+    const angle = staff ? 1.07 : forward ? 0.86 : -0.54
+    const scale = Math.min(reach, staff ? 1 : 0.93)
+    const u = staff
+        ? (l + r) / 2 - 11
+        : forward
+        ? 31
+        : p.ancestry === 'air-kindled'
+        ? 42
+        : Math.max(43, (l + r) / 2 - 1),
       v = Math.min(y + 6, 79)
     const offset = sword ? 12 : 19
     const dx = u + Math.sin(angle) * offset,
@@ -195,35 +211,54 @@ function arms(draw: Paint, p: Portrait, l: number, r: number, y: number) {
     const shield = item === 'shield'
     const x = side === -1 ? l : r
     const flip = ['crossbow', 'gun', 'sling', 'whip', 'bow'].includes(item) && side === -1
-    const inset = Math.ceil((w / 2 + Math.sin(angle) * h * v) * reach) + 1
-    const hand = Math.max(inset, Math.min(96-inset,shield ? x - 4 * side : x + side * 3))
+    // The local pivot follows the mirrored tile. Reserve room for each rotated
+    // corner separately, including off-center grips on ranged items.
+    const pivot = flip ? 1 - u : u
+    const theta = angle * side
+    const xs: number[] = [],
+      ys: number[] = []
+    for (const a of [-pivot * w, (1 - pivot) * w])
+      for (const b of [-v * h, (1 - v) * h]) {
+        xs.push(reach * (a * Math.cos(theta) - b * Math.sin(theta)))
+        ys.push(reach * (a * Math.sin(theta) + b * Math.cos(theta)))
+      }
+    const fit = (at: number, edges: number[]) =>
+      Math.round(Math.max(1 - Math.min(...edges), Math.min(94 - Math.max(...edges), at)))
+    const hand = fit(shield ? x - 4 * side : x + side * 3, xs)
     if (!shield) draw(props[sleeve], x - side * 4, y - 2, 21, 14, -side * 0.22, 0.5, 0.5, side === 1)
-    const handY=Math.min(y-2,94-Math.ceil((h*(1-v)+w*.5*Math.abs(Math.sin(angle)))*reach))
-    draw(tile, hand, handY, w * reach, h * reach, angle * side, flip ? 1 - u : u, v, flip)
+    const handY = fit(y - 2, ys)
+    draw(tile, hand, handY, w * reach, h * reach, theta, pivot, v, flip)
     if (!shield && item !== 'fist') fist(hand, handY, side === 1)
   }
 }
 
 // Width and depth at the chin. The cheek line is independent of the iris.
-const beardFits: Partial<Record<Origin, [number,number]>> = {
-  human:[32,23], dwarf:[44,28], halfling:[28,19], centaur:[26,17],
-  harpy:[28,20], changeling:[26,18], fiend:[30,20],
+const beardFits: Partial<Record<Origin, [number, number]>> = {
+  human: [32, 23],
+  dwarf: [44, 28],
+  halfling: [28, 19],
+  centaur: [26, 17],
+  harpy: [28, 20],
+  changeling: [26, 18],
+  fiend: [30, 20],
 }
 
-function features(b: Brush, draw: Paint, a: Appearance, id:Origin, head:Head) {
-  const [,,,,x,y,jawX,jawY,sideX,sideY]=head
+function features(b: Brush, draw: Paint, a: Appearance, id: Origin, head: Head) {
+  const [, , , , x, y, jawX, jawY, sideX, sideY] = head
   b.layer?.('eye')
   const eye = palette[a.eyes]
   if (!insetEyes.has(id)) b.stamp(x - 2, y - 2, '00000/01210/01110/.000.', [fixed[0], eye[1], eye[2]])
-  const beard=beardFits[id]
+  const beard = beardFits[id]
   if (a.beard !== 'none' && beard) {
     b.layer?.('beard')
-    const [width,height]=beard
-    const [slot,w,h,top] = {
-      full:[10,width,height,4], trim:[9,width*.83,height*.59,3],
-      moustache:[8,width*.68,Math.round(height*.34),3], stubble:[11,width*.59,Math.round(height*.38),2]
+    const [width, height] = beard
+    const [slot, w, h, top] = {
+      full: [10, width, height, 4],
+      trim: [9, width * 0.83, height * 0.59, 3],
+      moustache: [8, width * 0.68, Math.round(height * 0.34), 3],
+      stubble: [11, width * 0.59, Math.round(height * 0.38), 2],
     }[a.beard]
-    draw(kit[slot],jawX,Math.max(y+2,jawY-top),Math.round(w),Math.round(h),0,.5,0)
+    draw(kit[slot], jawX, Math.max(y + 2, jawY - top), Math.round(w), Math.round(h), 0, 0.5, 0)
   }
   b.layer?.('detail')
   if (a.detail === 'sparks')
@@ -272,8 +307,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       ? kit[id === 'goblin' && p.armor === 'heavy' ? 7 : id === 'dwarf' && armor === 2 ? 3 : armor]
       : tiles[outfit]
   const base = bodies[id][Number(feminine)]
-  const [span,h,cx,gripY]=base
-  const neckOffset=base[4+outfit%4]
+  const [span, h, cx, gripY] = base
+  const neckOffset = base[4 + (outfit % 4)]
   const w = span + Number(p.armor === 'heavy') * 6
   const keepFeet = ['lepus', 'golem', 'water-kindled', 'acid-kindled'].includes(id)
   const horse = id === 'centaur'
@@ -283,12 +318,12 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const spanBody = bird ? 53 : horse ? 44 : tail ? span * 0.77 : w
   b.layer?.('body')
   if (!headOnly && bird) {
-    draw(tiles[outfit], 48+neckOffset, 91, span, h, 0, 0.5, 1)
+    draw(tiles[outfit], 48 + neckOffset, 91, span, h, 0, 0.5, 1)
     if (armor >= 0) draw(body, 48, 91 - h + 5, 54, h, 0, 0.5, 0, false, (_, v) => v > 0.62)
   } else if (!headOnly && horse) {
     draw(
       tiles[outfit],
-      49+neckOffset,
+      49 + neckOffset,
       91,
       span,
       h,
@@ -303,13 +338,24 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   } else if (!headOnly) {
     // Retain outlying anatomy when the armored torso replaces the jacket.
     if (tail && (armor >= 0 || p.both))
-      draw(tiles[outfit], cx + neckOffset + span * 0.115, 91, span, h, 0, 0.5, 1, false, (u,v) => u < 0.75 || (id==='kobold' && v>.76) || (id==='grimalkin' && v>.56))
+      draw(
+        tiles[outfit],
+        cx + neckOffset + span * 0.115,
+        91,
+        span,
+        h,
+        0,
+        0.5,
+        1,
+        false,
+        (u, v) => u < 0.75 || (id === 'kobold' && v > 0.76) || (id === 'grimalkin' && v > 0.56)
+      )
     if (keepFeet && armor >= 0) draw(tiles[outfit], cx, 91, span, h, 0, 0.5, 1, false, (_, v) => v < 0.65)
     if (tail && armor < 0 && !p.both) draw(body, cx + neckOffset + span * 0.115, 91, span, h, 0, 0.5, 1)
     else
       draw(
         body,
-        cx + (armor<0?neckOffset:0),
+        cx + (armor < 0 ? neckOffset : 0),
         91,
         tail && armor < 0 ? span : spanBody,
         h,
@@ -323,16 +369,17 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       )
   }
   b.layer?.('head')
-  if (helmet) draw(props[15],cx,91-h+9,horse?46:60,horse?47:54,0,.5,1)
+  if (helmet) draw(props[15], cx, 91 - h + 9, horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
-    const fit=heads[id][head]
-    const [x,bottom,width,height]=fit
-    draw(tiles[head],x,bottom,width,height,0,.5,1)
-    features(b,draw,a,id,fit)
+    const fit = heads[id][head]
+    const [x, bottom, width, height] = fit
+    draw(tiles[head], x, bottom, width, height, 0, 0.5, 1)
+    features(b, draw, a, id, fit)
   }
   b.layer?.('equipment')
-  const gripCenter=cx+(armor<0&&!p.both ? neckOffset:0)
-  if (!headOnly) arms(draw, p, gripCenter - Math.round(0.39 * spanBody), gripCenter + Math.round(0.39 * spanBody), grip)
+  const gripCenter = cx
+  if (!headOnly)
+    arms(draw, p, gripCenter - Math.round(0.39 * spanBody), gripCenter + Math.round(0.39 * spanBody), grip)
 }
 
 export function illustration(b: Brush, tile: Tile, wide: boolean) {
