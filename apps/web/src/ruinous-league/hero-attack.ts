@@ -8,6 +8,7 @@ import { equipInHand, handChoices, handIds, handLoadout } from '@vagabond/domain
 import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
+import { gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmOpposingTokens } from '@vagabond/domain/gm-size'
 import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter } from '@vagabond/domain/gm-table'
@@ -28,6 +29,7 @@ import { corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion
 import type { CorrosionRoll } from './combat-corrosion'
 import { validExpeditionStock } from './expedition-stock'
 import { leagueReadyImbue } from './hero-imbue'
+import { recordLeagueRoundCondition } from './combat-conditions'
 
 type DamageSource = 'blunt' | 'pierce' | 'slash'
 export type AttackRequest = { weapon: string; skill: Skill; target: number; source: DamageSource; ammunition?: string; ice?: true; door?: true; web?: true; thrown?: true;
@@ -45,7 +47,7 @@ export type LeagueWeaponAttack = {
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
   outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
-    imbue?: { spell: string; mana: number; passed: boolean } }
+    imbue?: { spell: string; mana: number; passed: boolean }; haymaker?: true }
 }
 
 export function leagueThrowableWeapons(hero: PartyHero, sheet = deriveCharacter(hero.choices)) {
@@ -263,13 +265,22 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const damage = Math.max(0, total - unarmoredSpell - armor) + unarmoredSpell
   const hp = Math.max(0, foe.hp - damage)
   const check = state.check?.groups[0]
-  const passed = check && (profile.autoCritical || edgedTotal(check.dice[0], check.edge, 0) >= profile.skill.difficulty!)
+  const margin = check && edgedTotal(check.dice[0], check.edge, 0) - profile.skill.difficulty!
+  const passed = margin !== undefined && (profile.autoCritical || margin >= 0)
   const mark = check && checkAccomplishment(state.check, !!passed)
+  const haymaker = sheet.features.find(({ id }) => id === 'pugilist-haymaker')
+  const dazed = haymaker && profile.skill.id === 'brawl' && hp > 0 && margin !== undefined
+    && margin >= 10 - Math.floor((haymaker.level - 2) / 4) && !state.request.ice && !state.request.door && !state.request.web
   const board = state.request.ice ? damageLeagueIce(state.encounter, new Map([[foe.id, damage]]))
     : state.request.door ? { ...state.encounter, tokens: state.encounter.tokens.map((token) => token.id === foe.id ? damageLeagueDoor(token, damage) : token) }
       : state.request.web ? { ...state.encounter, tokens: state.encounter.tokens.flatMap((token) => token.id !== foe.id || !token.spiderWeb
         ? [token] : hp > 0 ? [{ ...token, spiderWeb: { ...token.spiderWeb, hp } }] : []) }
-      : patchGmEnemy(state.encounter, foe.id, (enemy) => ({ ...enemy, hp }))
+      : patchGmEnemy(state.encounter, foe.id, (enemy) => {
+        const updated = { ...enemy, hp }
+        return dazed && !gmRecipientImmune({ type: 'creature', id: enemy.id, name: enemy.name, participant: enemy }, 'dazed')
+          ? recordLeagueRoundCondition(updated, 'dazed', 'haymaker') : updated
+      })
+  const haymakerApplied = dazed && board.enemies.some(({ id, effects }) => id === foe.id && effects?.some(({ name }) => name === 'haymaker'))
   const split = passed && state.request.source === 'slash' && !state.request.door && !state.request.ice && !state.request.web
     ? splitLeagueJelly(board, foe.id) : undefined
   const encounter = split ?? board
@@ -296,5 +307,6 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
       ...(state.request.door && { door: true }), ...(state.request.web && { web: true }), ...(split && { split: foe.id }),
       ...(sneak && { sneak }), ...(thrown && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),
       ...(imbue && { imbue: { spell: imbue.spell, mana: imbue.cast.mana, passed: imbue.passed } }),
+      ...(haymakerApplied && { haymaker: true as const }),
       ...(corrosion?.rolls.length && { corrosion: corrosion.rolls }) } }
 }

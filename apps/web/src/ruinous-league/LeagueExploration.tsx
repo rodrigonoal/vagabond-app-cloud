@@ -33,6 +33,7 @@ import { explorationMerchant } from './exploration-merchants'
 import { advanceExploration, explorationBoard, explorationDoorAttacks, isLeagueExteriorDoor, leagueExploreMoves, leaguePassage, returnFromDungeonDefeat } from './exploration'
 import type { Exploration, ExplorationCommand } from './exploration'
 import type { PartySave } from './party-save'
+import { LeaguePartyRoster } from './LeaguePartyRoster'
 
 const noop = () => {}
 const saveMap = () => false
@@ -49,6 +50,11 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const [search, setSearch] = useState<GmPoint>()
   const [heroSheetOpen, setHeroSheetOpen] = useState(false)
   const [doorWeapon, setDoorWeapon] = useState<string>()
+  const chooseNavigator = (id: number, keepFind = false) => {
+    setNavigator(id)
+    setSearch(undefined)
+    if (!keepFind) setSelected(undefined)
+  }
   const board = explorationBoard(exploration, party.heroes)
   const revealed = revealedExplorationCells(exploration, board.encounter, party.heroes)
   const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
@@ -131,6 +137,8 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
       setBreatherHeroes(recovering.length ? recovering : participants.filter(({ id }) => id === active?.id).map(({ id }) => id))
     }}>{breatherTitle}</Button>
     <LeagueExplorationClocks progress={exploration.progress} stabilized={!!exploration.conclusion} />
+    <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
+      select={(id) => chooseNavigator(id, !!(container || merchant))} />
     <div className="league-combat-layout">
       <GmMap previewOnly encounter={encounter} heroes={heroes} edit={noop} saveUnderlay={saveMap}
         selected={marker?.id}
@@ -150,7 +158,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
             setSelected(token.id)
             return true
           }
-          if (token?.heroId !== undefined) { setNavigator(token.heroId); setSelected(undefined); return true }
+          if (token?.heroId !== undefined) { chooseNavigator(token.heroId); return true }
           if (token && exploration.floorTraps?.some(({ room, token: id }) => room === exploration.current && id === token.id)) return false
           return !!active && submit({ kind: 'explore-move', hero: active.id, point })
         }} />
@@ -169,11 +177,8 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
         </section>}
         {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
         <label className="field">{t('Herói', 'Hero')}
-          <select value={active?.id ?? ''} disabled={pendingHero !== undefined} onChange={(event) => {
-            setNavigator(Number(event.target.value))
-            setSearch(undefined)
-            if (!container && !merchant) setSelected(undefined)
-          }}>
+          <select value={active?.id ?? ''} disabled={pendingHero !== undefined}
+            onChange={(event) => chooseNavigator(Number(event.target.value), !!(container || merchant))}>
             {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>

@@ -8,6 +8,7 @@ import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { serializeSheet } from '../../apps/web/src/export/sheet'
 import { advanceLeagueBattle, beginLeagueBattle } from '../../apps/web/src/ruinous-league/combat-round'
 import { advancedPlayClass } from '../fixtures/class-play'
+import { leagueReferenceParty } from '../fixtures/league-reference-party'
 import { savedAcidTrapExploration, savedArrivalTrapExploration, savedContainerExploration, savedDailyExploration, savedExploration, savedFinaleExploration, savedFloorTrapExploration, savedFogExploration, savedFrontierExploration, savedGasTrapExploration, savedMerchantExploration, savedPatrolExploration, savedPitfallExploration, savedProceduralEncounterExploration, savedProceduralEventExploration, savedProceduralFinaleExploration, savedProceduralTrapExploration, savedSearchExploration, savedTrappedContainerExploration } from '../fixtures/league-exploration'
 import { selectChoice } from './selection'
 import { savedMimicBattle, savedProceduralContainerExploration, savedProceduralWaresExploration } from '../fixtures/league-exploration'
@@ -980,7 +981,7 @@ test('mantém a Fadiga inimiga e o dado compartilhado ao recarregar offline', as
   await page.reload()
   await expect(defense).toContainText('Iara · Fortitude')
   await expect(page.getByText('Última defesa · 1 de Fadiga')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Lia · Fadiga 5')
+  await expect(page.getByRole('list', { name: 'PV dos heróis' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Fadiga 5')
   expect((await stored()).pending.exchange.area.fatigueRoll).toEqual(after.lastDefense.fatigueRoll)
 })
 
@@ -1008,7 +1009,7 @@ test('mantém o dano das chamas ao recarregar e gasta uma Ação para abafá-las
   expect(burned.lastBurn).toEqual({ round: 2, hits: [{ hero: 1, damage: 1 }] })
   await page.reload()
   await expect(page.getByText('Dano das chamas · Lia −1 PV')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Lia · Em Chamas')
+  await expect(page.getByRole('list', { name: 'PV dos heróis' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Em Chamas')
   expect(await stored()).toEqual(burned)
   await page.getByRole('button', { name: 'Abafar chamas', exact: true }).click()
   await page.reload()
@@ -1044,7 +1045,7 @@ test('preserva o dano periódico de Enjoado ao recarregar offline', async ({ pag
   expect(ticked.effects[1]).toMatchObject([{ condition: 'sickened', die: 4, sicknessDamage: { untilRoll: 1 } }])
   await page.reload()
   await expect(page.getByText('Dano por enjoo · Lia −2 PV')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Lia · Enjoado')
+  await expect(page.getByRole('list', { name: 'PV dos heróis' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Enjoado')
   expect(await stored()).toEqual(ticked)
 })
 
@@ -3101,7 +3102,7 @@ test('preserva a petrificação do olho flutuante e libera movimento ao terminar
   await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
   await page.reload()
   const roster = page.getByRole('list', { name: 'PV dos heróis' })
-  await expect(roster).toContainText('Lia · Petrificado')
+  await expect(roster.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Petrificado')
   const grid = page.locator('.gm-grid')
   await expect(grid.locator('[data-tactical="movement"]')).toHaveCount(0)
   expect((await saved()).encounter.enemies[0].dailyUses).toEqual([{ action: 'creature-0', spent: 1 }])
@@ -3151,7 +3152,7 @@ test('preserva a petrificação suspensa e a reativa ao sair do cone offline', a
   const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
   await grid.click({ position: { x: 2.5 * cellSize, y: 2.5 * cellSize } })
   await page.reload()
-  await expect(roster).toContainText('Lia · Petrificado')
+  await expect(roster.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Petrificado')
   await expect(grid.locator('[data-tactical="movement"]')).toHaveCount(0)
   expect((await stored()).effects['1']).toEqual(before.effects['1'])
   await page.screenshot({ path: info.outputPath('raio-fora-antimagia.png'), animations: 'disabled', fullPage: true })
@@ -3187,7 +3188,7 @@ test('retoma Encarnar offline e libera a aliada petrificada antes do fim da cont
   await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
   await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
   const roster = page.getByRole('list', { name: 'PV dos heróis' })
-  await expect(roster).toContainText('Lia · Petrificado')
+  await expect(roster.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Petrificado')
   const actor = page.getByRole('combobox', { name: 'Herói', exact: true })
   await actor.selectOption('2')
   const setup = page.locator('.league-cast-setup')
@@ -3247,7 +3248,7 @@ test('retoma o cone do olho flutuante com Vontades separadas offline', async ({ 
   await page.reload()
   await expect(defense).toContainText('Iara · Vontade')
   await expect(defense).toContainText('Área destacada no mapa.')
-  await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Lia · Confuso')
+  await expect(page.getByRole('list', { name: 'PV dos heróis' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Confuso')
   await page.screenshot({ path: info.outputPath('cone-olho-flutuante.png'), animations: 'disabled', fullPage: true })
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
   await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
@@ -3661,6 +3662,107 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCro
   await door.getByRole('button', { name: 'Atravessar porta' }).click()
   return { ...dungeon, grid, cell }
 }
+
+test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro combate', async ({ page, context }, info) => {
+  for (const level of [1, 2, 3, 4] as const) {
+    for (const choices of leagueReferenceParty(level)) {
+      expect(deriveCharacter(choices), choices.name).toMatchObject({ level, ready: true })
+      expect(choices.progress?.method).toBe('normal')
+    }
+  }
+  await page.addInitScript(useClearRoadSeed)
+  await page.goto('/#ficha')
+  await page.getByRole('button', { name: 'Vagabond Codex', exact: true }).click()
+  const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+  await nav.getByRole('link', { name: 'Liga Ruinosa' }).click()
+  const picker = page.getByRole('dialog')
+  for (const choices of leagueReferenceParty()) {
+    await page.getByRole('button', { name: 'Importar ficha' }).click()
+    await picker.locator('input[type=file]').setInputFiles({ name: `${choices.name}.json`, mimeType: 'application/json',
+      buffer: Buffer.from(serializeSheet(choices)) })
+    await picker.getByRole('button', { name: 'Confirmar importação' }).click()
+    await expect(page.getByRole('list', { name: 'Heróis do grupo' }).getByRole('heading', { name: choices.name })).toBeVisible()
+  }
+  const road = page.getByRole('region', { name: /Rota até as ruínas|Na estrada|Exterior das ruínas/ })
+  for (let shift = 0; shift < 2; shift++) {
+    await road.getByRole('button', { name: 'Rumo às ruínas' }).click()
+    await picker.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+  }
+  await page.evaluate(() => {
+    const draw = crypto.getRandomValues.bind(crypto)
+    crypto.getRandomValues = (buffer) => {
+      if (buffer instanceof Uint32Array && buffer.length === 1) {
+        buffer[0] = 12800
+        return buffer
+      }
+      return draw(buffer)
+    }
+  })
+  await road.getByRole('button', { name: 'Entrar nas ruínas', exact: true }).click()
+  await page.getByRole('button', { name: 'Selecionar Nilo', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: 'Herói', exact: true })).toHaveValue('3')
+  await page.getByRole('button', { name: 'Rastrear', exact: true }).click()
+  await page.getByRole('button', { name: 'Rolar Sobrevivência' }).click()
+  await page.getByRole('button', { name: 'Confirmar rastreamento' }).click()
+  await expect(page.getByText(/Rastros encontrados/)).toBeVisible()
+  const grid = page.locator('.gm-grid')
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  await grid.locator('.gm-marker[data-token="3"]').click()
+  const door = page.getByRole('region', { name: 'Porta selecionada' })
+  await door.getByRole('button', { name: 'Liberar uma mão' }).click()
+  await picker.getByRole('combobox', { name: 'Mão direita' }).selectOption('')
+  await picker.getByRole('button', { name: 'Fechar' }).click()
+  await door.getByRole('button', { name: 'Abrir porta', exact: true }).click()
+  await door.getByRole('button', { name: 'Atravessar porta' }).click()
+  await expect(page.getByText('Os inimigos estão surpresos e perdem o primeiro turno.')).toBeVisible()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+  expect(saved.battle.encounter.heroIds).toEqual([1, 2, 3, 4, 5])
+  expect(saved.battle.encounter.tokens.filter((token: { heroId?: number }) => token.heroId)).toHaveLength(5)
+  const roster = page.getByRole('list', { name: 'PV dos heróis' })
+  await expect(roster.getByRole('listitem')).toHaveCount(5)
+  await roster.getByRole('button', { name: 'Selecionar Cora' }).click()
+  await expect(grid.getByRole('button', { name: /^Cora ·/ })).toHaveAttribute('aria-pressed', 'true')
+  await grid.getByRole('button', { name: /^Bento ·/ }).click()
+  await expect(roster.getByRole('button', { name: 'Selecionar Bento' })).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: info.outputPath('grupo-de-cinco-no-combate.png'), animations: 'disabled', fullPage: true })
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('caestus-1')
+  const attackButton = actions.getByRole('button', { name: 'Atacar', exact: true })
+  const enemy = saved.battle.encounter.tokens.find((token: { enemyId?: number }) => token.enemyId)
+  for (let round = 1; round <= 2 && !await attackButton.isEnabled(); round++) {
+    const cells = await grid.locator('[data-tactical="movement"]').evaluateAll((nodes, target: { x: number; y: number }) =>
+      nodes.map((node) => ({ x: Number(node.getAttribute('data-x')), y: Number(node.getAttribute('data-y')) }))
+        .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y)), { x: enemy.x, y: enemy.y })
+    expect(cells.length).toBeGreaterThan(0)
+    const combatCell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+    const { x, y } = cells[0]
+    await grid.click({ position: { x: (x + .5) * combatCell, y: (y + .5) * combatCell } })
+    if (round === 1 && !await attackButton.isEnabled()) {
+      await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+      await expect(page.getByText('Rodada 2 · Turno dos heróis')).toBeVisible()
+    }
+  }
+  await expect(attackButton).toBeEnabled()
+  await attackButton.click()
+  await page.getByRole('region', { name: 'Ataque pendente' }).getByRole('button', { name: 'Rolar ataque', exact: true }).click()
+  const attack = page.getByRole('region', { name: 'Ataque pendente' })
+  const accept = attack.getByRole('button', { name: /Confirmar ataque|Ganhar 1 Sorte/ })
+  await accept.click()
+  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+  expect(after.encounter.acted.heroIds).toEqual([1])
+  const bento = roster.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Bento' }) })
+  await expect(bento).toContainText('0 Ações')
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await expect(bento).toContainText('0 Ações')
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)).toEqual(after)
+  }
+})
 
 test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Liga', async ({ page, context }) => {
   const choices = { ...advancedPlayClass('rogue', 1), name: 'Lia', tracking: { hp: 1, luck: 4 },

@@ -8,6 +8,7 @@ import { advanceExploration, readExploration } from '../apps/web/src/ruinous-lea
 import { leagueVirtuoso } from '../apps/web/src/ruinous-league/hero-features'
 import { savedExploration } from './fixtures/league-exploration'
 import { advancedPlayClass } from './fixtures/class-play'
+import { leagueReferenceParty } from './fixtures/league-reference-party'
 
 const sword = { weapon: 'longsword-1', skill: 'melee', target: 8, source: 'slash' } as const
 const caster = (heroClass: 'magus' | 'revelator' | 'wizard' | 'luminary') => ({ ...advancedPlayClass('revelator', 1), heroClass,
@@ -24,7 +25,7 @@ function fixture(choices = advancedPlayClass('vanguard', 1), seed = 15500) {
   return beginLeagueBattle(encounter, [{ id: 1, choices }], seed)!
 }
 
-function rollAttack(battle: LeagueBattle, request = { ...sword }) {
+function rollAttack(battle: LeagueBattle, request: Extract<Parameters<typeof advanceLeagueBattle>[1], { kind: 'weapon' }>['request'] = sword) {
   const opened = advanceLeagueBattle(battle, { kind: 'weapon', hero: 1, request })!
   const rolled = advanceLeagueBattle(opened, { kind: 'weapon-roll', choice: 'roll' })!
   const ready = advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit: 'luck' })!
@@ -32,6 +33,17 @@ function rollAttack(battle: LeagueBattle, request = { ...sword }) {
 }
 
 describe('habilidades de herói da Liga Ruinosa', () => {
+  it('unlocks Haymaker at level 2 and expires Dazed at the start of the next Heroes’ Turn', () => {
+    const request = { weapon: 'caestus-1', skill: 'brawl', target: 8, source: 'blunt' } as const
+    const levelOne = rollAttack(fixture(leagueReferenceParty()[0]), request).applied
+    expect(levelOne.encounter.enemies[0].conditions).not.toContain('dazed')
+    const levelTwo = rollAttack(fixture(leagueReferenceParty(2)[0]), request).applied
+    expect(levelTwo.lastAttack?.haymaker).toBe(true)
+    expect(levelTwo.encounter.enemies[0].conditions).toContain('dazed')
+    const afterRound = advanceLeagueBattle({ ...levelTwo, surprisedEnemies: true }, { kind: 'end-turn' })!
+    expect(afterRound.phase).toBe('heroes')
+    expect(afterRound.encounter.enemies[0].conditions).not.toContain('dazed')
+  })
   it.each(['wizard', 'magus', 'revelator'] as const)('uses the attack roll for %s Imbue and applies armor once', (heroClass) => {
     const battle = fixture(caster(heroClass))
     const prepared = advanceLeagueBattle(battle, { kind: 'imbue-prepare', hero: 1, weapon: sword.weapon, spell: 'burn', steps: 0 })!

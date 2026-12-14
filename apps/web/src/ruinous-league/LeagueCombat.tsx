@@ -26,6 +26,7 @@ import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { LeagueEscape } from './LeagueEscape'
 import { LeagueFacing } from './LeagueFacing'
 import { LeagueImbue } from './LeagueImbue'
+import { LeaguePartyRoster } from './LeaguePartyRoster'
 import { leagueReadyImbue } from './hero-imbue'
 import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
@@ -579,6 +580,24 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     {battle.surprisedEnemies && battle.phase === 'heroes' && <p role="status">
       {t('Os inimigos estão surpresos e perdem o primeiro turno.', 'The enemies are surprised and miss their first Turn.')}
     </p>}
+    <LeaguePartyRoster members={battle.heroes} heroes={heroes} selected={hero?.id} locked={reaction !== undefined || !!battle.pending}
+      select={chooseHero} turn={(entry) => {
+        const token = linkedToken(battle.encounter, { type: 'hero', id: entry.id })
+        const movement = token && leagueParticipantMovement(battle.encounter, token, entry)
+        const acted = !!battle.encounter.acted?.heroIds.includes(entry.id)
+        const remaining = !movement || battle.skippedMoves.includes(entry.id) || movement.dazed && acted && !token?.movement?.dazedAction
+          ? 0 : movement.remaining ?? 0
+        const antimagic = leagueHeroInAntimagic(battle.encounter, entry.id)
+        return {
+          ready: battle.phase === 'heroes' && (!acted || !!leagueCarriedHold(battle, entry.id, 'action')) && !gmImmobile(entry.conditions),
+          movement: battle.phase === 'heroes' && entry.hp && !missed?.includes(entry.id)
+            ? `${t('Movimento', 'Move')} ${gmFormatMovement(remaining, english)}` : undefined,
+          reaction: entry.id === reaction,
+          missed: !!missed?.includes(entry.id),
+          suspendedBurn: antimagic && !!entry.effects?.some(({ burnCaster }) => burnCaster),
+          petrified: !antimagic && !!entry.effects?.some(isLeaguePetrification),
+        }
+      }} />
     <div className="league-combat-layout">
       <GmMap previewOnly encounter={map} heroes={heroes} edit={noop} saveUnderlay={saveMap}
         selected={marker?.id} onSelect={noop} onPlace={noop} cancelPlacement={noop} onHeroAppearance={noop}
@@ -615,23 +634,6 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           failed: battle.lastDoor.brokenPick ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.'),
         })[battle.lastDoor.result]}</p>}
-        <ul className="league-combat-roster" aria-label={t('PV dos heróis', 'Hero HP')}>
-          {heroes.map((entry) => {
-            const regeneration = battle.heroes.find(({ id }) => id === entry.id)?.choices.tracking?.regenerationPotion
-            return <li key={entry.id}><span>{entry.name}
-            {!!entry.combat?.fatigue && t(` · Fadiga ${entry.combat.fatigue}`, ` · Fatigue ${entry.combat.fatigue}`)}
-            {!!leagueBurns(entry.effects, leagueHeroInAntimagic(battle.encounter, entry.id)).length && t(' · Em Chamas', ' · Burning')}
-            {entry.effects?.some(({ burnCaster }) => burnCaster) && leagueHeroInAntimagic(battle.encounter, entry.id)
-              && t(' · Chamas mágicas suspensas', ' · Magical flames suspended')}
-            {entry.conditions.includes('sickened') && t(' · Enjoado', ' · Sickened')}
-            {entry.conditions.filter((condition) => condition === 'confused' || condition === 'berserk')
-              .map((condition) => ` · ${statusRules[condition][english ? 'en' : 'pt'].name}`).join('')}
-            {entry.effects?.some(isLeaguePetrification) && !leagueHeroInAntimagic(battle.encounter, entry.id) && t(' · Petrificado', ' · Petrified')}
-            {!!entry.hp && regeneration && ` · ${t('Regeneração', 'Regeneration')} Cd${regeneration.die}`}
-            {missed?.includes(entry.id) && ` · ${t('Perdeu o primeiro turno', 'Missed the first Turn')}`}</span>
-            <strong>{entry.hp} / {entry.maxHp} {t('PV', 'HP')}</strong></li>
-          })}
-        </ul>
         {!!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
           {morale.map(({ group, last, surrendered }) => <li key={group}>
             <span>{surrendered ? t(`Rendição · ${surrendered}`, `Surrender · ${surrendered}`)
@@ -833,6 +835,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         {battle.lastAttack?.web && <p className="quiet" role="status">{battle.lastAttack.defeated ? t('Teia rompida', 'Web broken')
           : t(`Teia · −${battle.lastAttack.hpLost} PV`, `Web · −${battle.lastAttack.hpLost} HP`)}</p>}
         {battle.lastAttack?.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
+        {battle.lastAttack?.haymaker && <p className="quiet" role="status">{t('Golpe demolidor · Atordoado', 'Haymaker · Dazed')}</p>}
         {battle.lastAttack?.imbue && <p className="quiet" role="status">{t('Imbuimento', 'Imbue')} · {battle.lastAttack.imbue.mana} Mana ·
           {battle.lastAttack.imbue.passed ? t(' Sucesso', ' Success') : t(' Falha na Conjuração', ' Cast failed')}</p>}
         {battle.lastPerformance && <section className="league-combat-controls" aria-label={t('Resultado de Atuação', 'Performance result')}>

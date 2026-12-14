@@ -63,6 +63,17 @@
 .league-exploration-clock-faces { display: flex; flex-wrap: wrap; gap: .4rem; }
 .league-exploration-clock-faces > span { display: inline-flex; }
 .league-exploration-clocks p { margin: 0; }
+.league-party-roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .35rem; padding: 0; margin: 0 0 .65rem; list-style: none; }
+.league-party-roster li { min-inline-size: 0; padding: .3rem .45rem; border: 1px solid var(--rule); border-radius: .4rem; background: var(--paper); }
+.league-party-roster li[data-selected='true'] { border-color: var(--metricMana); box-shadow: inset 0 0 0 1px var(--metricMana); }
+.league-party-roster button { display: flex; justify-content: space-between; align-items: center; gap: .2rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: start; font: inherit; cursor: pointer; }
+.league-party-roster button:disabled { cursor: default; }
+.league-party-roster button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.league-party-icons, .league-party-resources { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.league-party-resources, .league-party-conditions, .league-party-detail { font-size: .79rem; }
+.league-party-resources span { color: var(--metricMana); }
+.league-party-roster li[data-injured='true'] .league-party-resources strong, .league-party-conditions { color: var(--metricHp); }
+.league-party-detail { display: block; color: var(--muted); }
 .league-combat-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); gap: .8rem; align-items: start; }
 .league-combat-side { display: grid; gap: .65rem; min-inline-size: 0; }
 .league-combat-controls, .league-combat-roster { border: 1px solid var(--rule); border-radius: .4rem; background: var(--paper); padding: .65rem; }
@@ -78,8 +89,8 @@
   border-color: var(--metricMana);
   background-color: color-mix(in srgb, var(--metricMana) 18%, var(--paper));
 }
-.league-cast-setup > :not(summary) { margin-block-start: .55rem; }
-.league-cast-setup summary { cursor: pointer; font-weight: 700; }
+:is(.league-cast-setup, .league-imbue-setup) > :not(summary) { margin-block-start: .55rem; }
+:is(.league-cast-setup, .league-imbue-setup) summary { cursor: pointer; font-weight: 700; }
 .league-cast-label { color: var(--res-mana, var(--metricMana)); }
 .league-cast-label svg { vertical-align: -.2em; margin-inline-end: .3rem; }
 .league-combat .gm-cell-highlight:is([data-tone='spell-target'], [data-tone='enemy-area']) {

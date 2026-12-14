@@ -137,6 +137,7 @@ function attackLog(value: unknown) {
     && optional(value.sneak, (dice) => integer(dice, 1, 4) && !value.ice && !value.door && !value.web)
     && optional(value.thrown, thrownWeapon)
     && optional(value.imbue, (entry) => record(entry) && typeof entry.spell === 'string' && integer(entry.mana, 0) && bool(entry.passed))
+    && optional(value.haymaker, (flag) => flag === true && !value.defeated && !value.ice && !value.door && !value.web)
     && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door && !value.web)
     && optional(value.corrosion, corrosionLog)
 }

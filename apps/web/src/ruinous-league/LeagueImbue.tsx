@@ -22,7 +22,7 @@ export function LeagueImbue({ hero, valid, prepare }: { hero: PartyHero;
   const weapon = weapons.find(({ id }) => id === (pickedWeapon || details?.['imbued-weapon'])) ?? weapons[0]
   const spell = spells.find(({ entry }) => entry.id === (pickedSpell || recorded?.id)) ?? spells[0]
   const profile = weapon && leagueImbueProfile(hero, weapon.id, spell.entry.id, steps)
-  return <details className="league-combat-controls league-cast-setup">
+  return <details className="league-combat-controls league-imbue-setup">
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />
       {continual ? t('Imbuir contínuo', 'Continual Imbue') : t('Imbuir arma', 'Imbue Weapon')}
       {recorded && ` · ${displayName(language, recorded)}`}
