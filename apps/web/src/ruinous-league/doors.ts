@@ -21,7 +21,7 @@ export type DoorCommand =
   | { kind: 'door-roll'; choice: CombatRollChoice }
   | { kind: 'door-accept'; takeLuck?: true }
   | { kind: 'door-cancel' }
-export type DoorReceipt = { door: number; result: 'opened' | 'failed' | 'damaged' | 'broken'; noise: boolean; brokenPick: boolean }
+export type DoorReceipt = { door: number; result: 'opened' | 'failed' | 'damaged' | 'broken'; noise: boolean; brokenPick: boolean; knock?: true }
 
 export function leagueDoorCanReach(encounter: GmEncounter, actor: GmToken, door: GmToken) {
   const terrain = leagueCombatTerrain(encounter)
@@ -49,7 +49,7 @@ export function leagueDoorProfile(state: LeagueBattle, owner: number, marker: nu
     actionReady: !encounter.acted?.heroIds.includes(owner) }
 }
 
-function openDoor(door: GmToken): GmToken {
+export function openDoor(door: GmToken): GmToken {
   return { ...door, door: 'open', doorDurability: undefined, terrain: undefined, mapRole: 'opening' }
 }
 

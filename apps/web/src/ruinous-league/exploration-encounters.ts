@@ -9,7 +9,7 @@ import { leagueDice } from './league-dice'
 import type { PartyHero } from './party-save'
 
 export type ExplorationPatrol = Pick<GmEncounter, 'enemies' | 'tokens'> & { room: number }
-export type ExplorationEncounterRoll = { room: number; faces: number[]; result: 'quiet' | 'encounter' | 'blocked'; distracted?: true; tracked?: true }
+export type ExplorationEncounterRoll = { room: number; faces: number[]; result: 'quiet' | 'encounter' | 'blocked'; distracted?: true; tracked?: true; noise?: true }
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 

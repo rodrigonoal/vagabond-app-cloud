@@ -33,6 +33,20 @@ function rollAttack(battle: LeagueBattle, request: Extract<Parameters<typeof adv
 }
 
 describe('habilidades de herói da Liga Ruinosa', () => {
+  it('resolves a failed lockpick and its encounter check in one Scene', () => {
+    const party = savedExploration()
+    party.heroes[0].choices = leagueReferenceParty()[1]
+    party.exploration = { ...party.exploration!, random: 21, progress: 5, frontier: [],
+      generatedEncounters: [{ through: 36, enemies: [{ profile: 'archer', count: 1 }] }] }
+    const attempt = advanceExploration(party, { kind: 'door-pick', hero: 1, door: 2 })!
+    const rolled = advanceExploration(attempt, { kind: 'door-roll', choice: 'roll' })!
+    const resolved = advanceExploration(rolled, { kind: 'door-accept' })!
+    expect(resolved.exploration).toMatchObject({ progress: 6, scenes: 1,
+      lastEncounterRoll: { noise: true, faces: [expect.any(Number), expect.any(Number)] },
+      lastDoor: { result: 'failed', noise: true, brokenPick: true } })
+    expect(resolved.exploration?.rooms[0].tokens.find(({ id }) => id === 2)?.door).toBe('locked')
+  })
+
   it('lets the Pugilist choose exploding d4s for a Brawl attack', () => {
     const request = { weapon: 'caestus-1', skill: 'brawl', target: 8, source: 'blunt', dustedKnuckle: true } as const
     const { ready } = rollAttack(fixture(leagueReferenceParty()[0]), request)

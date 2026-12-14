@@ -12,7 +12,7 @@ export function LeagueExplorationEncounter({ roll }: { roll?: ExplorationEncount
     blocked: t('Encontro sem espaço livre no mapa.', 'Encounter without free space on the map.'),
   }[roll.result]
   return <section className="league-combat-controls" aria-label={t('Encontro aleatório', 'Random encounter')}>
-    <p role="status">{result}</p>
+    <p role="status">{roll.noise && t('Ruído · ', 'Noise · ')}{result}</p>
     <DiceResults result={{ capped: false, groups: [{ sides: 6, dice: roll.faces.map((face) => [face]) }] }} />
   </section>
 }

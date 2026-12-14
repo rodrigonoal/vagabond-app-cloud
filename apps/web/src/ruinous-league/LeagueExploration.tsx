@@ -34,6 +34,7 @@ import { advanceExploration, explorationBoard, explorationDoorAttacks, isLeagueE
 import type { Exploration, ExplorationCommand } from './exploration'
 import type { PartySave } from './party-save'
 import { LeaguePartyRoster } from './LeaguePartyRoster'
+import { LeagueKnock } from './LeagueKnock'
 
 const noop = () => {}
 const saveMap = () => false
@@ -72,7 +73,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const concealedCells = revealed && Array.from({ length: encounter.rows * encounter.columns }, (_, cell) =>
     ({ x: cell % encounter.columns, y: Math.floor(cell / encounter.columns) })).filter((point) => !isRevealed(point))
   const heroes = party.heroes.map((hero) => leagueCombatHero(hero))
-  const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero ?? exploration.pickpocket?.hero
+  const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero ?? exploration.pickpocket?.hero ?? exploration.knock?.hero
   const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ hp }) => !!hp)
   const member = party.heroes.find(({ id }) => id === active?.id)
   const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
@@ -91,7 +92,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const clueReachable = clue && anchors.some(({ x, y }) => x === clue.x && y === clue.y)
   const pendingContainer = (exploration.trap?.floor ? undefined : exploration.trap?.token)
     ?? (exploration.check?.container ? exploration.check.door : undefined) ?? exploration.pickpocket?.token
-  const object = encounter.tokens.find(({ id }) => id === (pendingContainer ?? selected))
+  const object = encounter.tokens.find(({ id }) => id === (pendingContainer ?? exploration.knock?.door ?? selected))
   const container = object && explorationContainer(party, object.id)
   const merchant = object && explorationMerchant(party, object.id)
   const finds = encounter.tokens.filter(({ id }) => {
@@ -164,7 +165,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
         }} />
       <div className="league-combat-side">
         {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
-        {exploration.lastEncounterRoll?.result !== 'quiet' && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} />}
+        {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} />}
         {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
           <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
             aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => setSelected(id)}>{name}</Button>)}</div>
@@ -223,7 +224,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
               if (active && searchAnchor) submit({ kind: 'search-area', hero: active.id, point: searchAnchor })
             }}>{t('Confirmar busca · 1 Cena', 'Confirm search · 1 Scene')}</Button>
             <Button onClick={() => setSearch(undefined)}>{t('Cancelar', 'Cancel')}</Button>
-          </section> : <Button variant="outlined" disabled={!anchors.length || !!exploration.pickpocket} onClick={() =>
+          </section> : <Button variant="outlined" disabled={!anchors.length || !!exploration.pickpocket || !!exploration.knock} onClick={() =>
             setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
             {t('Procurar na área', 'Search area')}</Button>}
           {exploration.lastSearch && <p role="status">{exploration.lastSearch.discoveries || exploration.lastSearch.traps
@@ -286,7 +287,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
             }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
           {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id} party={party} container={container} marker={object}
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
-          <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
+          {!exploration.knock && <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
             canStep={!!gate && moves.some(({ x, y }) => x === gate.x && y === gate.y)}
             breakDoor={active && gate && doorAttack && <>
               {doorAttacks.length > 1 && <label className="field">{t('Arma para arrombar', 'Weapon to break the door')}
@@ -306,8 +307,12 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
               if (command.kind === 'door-open' || command.kind === 'door-pick' || command.kind === 'door-roll'
                 || command.kind === 'door-accept' || command.kind === 'door-cancel') return submit(command)
               return false
-            }} />
-          {exploration.lastDoor?.result === 'failed' && <p className="quiet" role="status">{exploration.lastDoor.brokenPick
+            }} />}
+          {active && gate?.door === 'locked' && (pendingHero === undefined || exploration.knock) && <LeagueKnock party={party} hero={active.id} door={gate.id} submit={submit} />}
+          {exploration.lastDoor?.knock && <p className="quiet" role="status">{exploration.lastDoor.result === 'opened'
+            ? t('A magia abriu a fechadura com uma batida forte.', 'The spell opened the lock with a loud knock.')
+            : t('A fechadura resistiu à magia.', 'The lock resisted the spell.')}</p>}
+          {exploration.lastDoor?.result === 'failed' && !exploration.lastDoor.knock && <p className="quiet" role="status">{exploration.lastDoor.brokenPick
             ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}
           {exploration.lastDoor?.result === 'damaged' && <p className="quiet" role="status">

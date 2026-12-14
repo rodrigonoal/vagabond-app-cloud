@@ -3962,6 +3962,50 @@ test('Bardo inspira o grupo, Caçador marca e Bárbaro entra em Fúria no tabule
   expect(saved.hunterMarks[2]).toBe(battle.encounter.enemies[0].id)
 })
 
+test('a Feiticeira abre a fechadura à distância e o ruído provoca um encontro offline', async ({ page, context }) => {
+  const party = savedExploration()
+  const exploration = party.exploration!
+  const room = exploration.rooms[0]
+  party.heroes[0].choices = leagueReferenceParty()[1]
+  party.heroes.push({ id: 2, choices: leagueReferenceParty()[4] })
+  room.heroIds = [1, 2]
+  room.tokens.push({ id: 3, name: 'Cora', heroId: 2, x: 0, y: 1, kind: 'hero', color: 'blue', symbol: 'initials' })
+  exploration.random = 15408
+  exploration.frontier = []
+  exploration.generatedEncounters = [{ through: 36, enemies: [{ profile: 'archer', count: 1 }] }]
+  await page.addInitScript((initial) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify(party))
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+  await page.goto('/liga-ruinosa/index.html')
+  const lock = page.locator('.gm-grid .gm-marker[data-token="2"]')
+  await lock.click()
+  await expect(page.getByRole('button', { name: 'Usar gazua · 1 Cena' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Selecionar Cora' }).click()
+  await lock.click()
+  await page.getByText('Conjurar Abrir', { exact: true }).click()
+  await expect(page.getByRole('button', { name: /Toque ·/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Remota · 0 Mana · 1 Cena' }).click()
+  const casting = page.getByRole('region', { name: 'Conjurar Abrir' })
+  await expect(casting.getByText(/Dificuldade \d+/)).toBeVisible()
+  await casting.getByRole('button', { name: 'Rolar Conjuração' }).click()
+  const pending = (await read()).exploration.knock
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+  }
+  await page.reload()
+  expect((await read()).exploration.knock).toEqual(pending)
+  await casting.getByRole('button', { name: 'Confirmar e ganhar 1 Sorte' }).click()
+  await expect(page.getByRole('region', { name: 'Encontro aleatório' })).toContainText('Ruído · Encontro!')
+  const saved = await read()
+  expect(saved.exploration).toMatchObject({ current: 1, scenes: 1, progress: 1, lastEncounterRoll: { noise: true, faces: [1] } })
+  expect(saved.battle.encounter.enemies).toMatchObject([{ profileId: 'archer' }])
+  expect(saved.battle.encounter.tokens.find((token: { id: number }) => token.id === 2)).toMatchObject({ door: 'open' })
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Encontro aleatório' })).toContainText('Ruído · Encontro!')
+})
+
 test('arromba uma porta de madeira com as duas mãos ocupadas', async ({ page, context }) => {
   const { saved } = await enterLeagueDungeon(page, 3240, {
     ...advancedPlayClass('vanguard', 1), name: 'Lia',
