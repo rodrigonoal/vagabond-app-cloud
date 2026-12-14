@@ -81,8 +81,8 @@ type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'sp
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement, onPlace, cancelPlacement, onHeroAppearance, onInspect, onCameraChange, onAreaPreview,
   movementCells, onMeasureDestination, rangeCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
-  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
-  previewOnly?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
+  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
+  previewOnly?: boolean; compactEnemyLabels?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
   onPreviewCell?: (point: Square, item?: GmToken) => boolean
   concealedCells?: readonly Square[]
   onInspectionMode?: (mode: GmToken['movementMode']) => void
@@ -1143,7 +1143,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
                 ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing}>{healthBar}</GmFootprintBody>
                 : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {portraitId && <GmMapPortrait key={portraitId} id={portraitId} name={label} />}
-              {caption && <span className="gm-marker-caption" aria-hidden="true">{label}</span>}
+              {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : label}</span>}
               {stack.length > 1 && <small className="gm-stack" aria-hidden="true">{stack.length}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}
               {!footprint && healthBar}

@@ -12,14 +12,14 @@ import type { LeagueBattle } from './combat-round'
 import type { GmTimedEffect } from '@vagabond/domain/gm-table'
 import { recordLeagueFreeze } from './combat-conditions'
 
-type ProtectionFocus = { spell: 'cure' | 'hymn'; targets: number[] }
+type ProtectionFocus = { spell: 'cure' | 'hymn' | 'fade'; targets: number[] }
 export type LifeFocus = { spell: 'life'; targets: number[]; healing?: QuickDiceResult }
 export type WardFocus = { spell: 'ward'; source: number; targets: number[]; paidThrough: number }
 export type FreezeFocus = { spell: 'freeze'; source: number; targets: number[]; enemies: number[]; ice: number[]; paidThrough: number; damage?: true }
 type ActiveFocus = ProtectionFocus | LifeFocus | WardFocus | FreezeFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze'
+  spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze'
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {

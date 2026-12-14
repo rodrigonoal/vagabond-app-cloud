@@ -1,3 +1,4 @@
+import { leagueSensesInvisible } from './enemy-perception'
 import { damageDie } from '@vagabond/domain/attack-dice'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { skills } from '@vagabond/domain/choices'
@@ -114,6 +115,9 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
   if (leagueWebShot(strike.action)) return []
   const check = pendingSave(strike)
   if (check?.save !== 'reflex' || check.secondary || check.unable) return []
+  const actor = linkedToken(state.encounter, { type: 'creature', id: strike.enemy.id })
+  const target = linkedToken(state.encounter, { type: 'hero', id: hero.id })
+  const unseen = strike.hero.conditions.includes('invisible') && actor && target && !leagueSensesInvisible(strike.enemy, actor, target)
   const sheet = deriveCharacter(hero.choices)
   return sheet.gear.attacks.flatMap((attack) => {
     if (!attack.properties.some(({ id, active }) => id === 'defense' && active)) return []
@@ -126,7 +130,7 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
     const attacker = strike.enemy.conditions
     const defender = strike.hero!.conditions
     const favorable = Number(attacker.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
-      || !ranged && attacker.includes('prone')) + Number(defender.includes('invisible'))
+      || !ranged && attacker.includes('prone')) + Number(!!unseen)
     const hindered = Number(defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused'))
     const edge: QuickDiceEdge | undefined = favorable === hindered ? undefined : favorable > hindered ? 'favor' : 'hinder'
     const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)

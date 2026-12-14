@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gmHeroAppearance, initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
-import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, prepareLeagueEnemyAction } from '../apps/web/src/ruinous-league/enemy-turn'
+import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, planLeaguePursuitMove, prepareLeagueEnemyAction } from '../apps/web/src/ruinous-league/enemy-turn'
 import { acceptLeagueEnemySave, applyLeagueEnemyStrike, beginLeagueEnemyExchange, declineLeagueEnemyReaction,
   leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leaguePendingEnemyArea, rollLeagueEnemySave, selectLeagueEnemySave } from '../apps/web/src/ruinous-league/enemy-defense'
 import type { EnemyExchange } from '../apps/web/src/ruinous-league/enemy-defense'
@@ -21,6 +21,43 @@ function fixture(profileId: string, speed = 30) {
 }
 
 describe('oposição tática da Liga Ruinosa', () => {
+  it('does not attack, pursue or retreat from an invisible Hero using ordinary sight or Darksight', () => {
+    const { board, enemy, hero, target } = fixture('goblin')
+    enemy.goblinRole = 'warrior'
+    hero.conditions = ['invisible']
+    expect(planLeagueEnemyTurn(board, enemy, [hero])).toEqual({ kind: 'pass' })
+    expect(planLeaguePursuitMove(board, enemy, [hero])).toBeUndefined()
+    expect(planLeagueMidlineRetreat(board, enemy, [hero])).toBeUndefined()
+    const visible = { ...hero, id: 2, conditions: [] }
+    board.heroIds.push(2)
+    board.tokens.push({ ...target, id: 3, heroId: 2, x: 6 })
+    expect(planLeagueEnemyTurn(board, enemy, [hero, visible])).toMatchObject({ kind: 'act', target: 3 })
+    hero.conditions = []
+    expect(planLeagueEnemyTurn(board, enemy, [hero])).toMatchObject({ kind: 'act', target: 2 })
+  })
+
+  it('uses Blindsight to attack an invisible Hero but respects a wall', () => {
+    const { board, enemy, hero, target } = fixture('flying-sword')
+    hero.conditions = ['invisible']
+    target.x = 2
+    expect(planLeagueEnemyTurn(board, enemy, [hero])).toMatchObject({ kind: 'act', target: 2 })
+    target.x = 3
+    board.tokens.push({ id: 3, name: 'Wall', x: 2, y: 0, height: board.rows, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    expect(planLeagueEnemyTurn(board, enemy, [hero]).kind).not.toBe('act')
+  })
+
+  it('can catch an invisible Hero in a line aimed at a visible ally', () => {
+    const { board, enemy, hero, target } = fixture('mage-shock')
+    hero.conditions = ['invisible']
+    expect(planLeagueEnemyTurn(board, enemy, [hero])).toEqual({ kind: 'pass' })
+    const ally = { ...hero, id: 2, conditions: [] }
+    board.heroIds.push(2)
+    board.tokens.push({ ...target, id: 3, heroId: 2, x: 5 })
+    expect(planLeagueEnemyTurn(board, enemy, [hero, ally])).toMatchObject({
+      kind: 'area', geometry: { aim: { x: 5, y: 1 } }, targets: [1, 2],
+    })
+  })
+
   it('lets Dungeonheart finish its turn after the reinforcement check', () => {
     const { board, enemy, hero } = fixture('dungeonheart', 0)
     enemy.reinforcementTable = Array<string>(6).fill('rust-monster')

@@ -12,7 +12,7 @@ import type { FixedArea } from './spell-area'
 type AreaTarget = { token: GmToken; conditions: readonly GmCondition[] }
 
 export function planLeagueArea(board: GmEncounter, actor: GmToken, action: GmTacticalAction, targets: AreaTarget[],
-  heroes: readonly GmHero[], visible: (from: GmPoint, to: GmPoint) => boolean) {
+  heroes: readonly GmHero[], visible: (from: GmPoint, to: GmPoint) => boolean, occupants: AreaTarget[]) {
   const range = action.range
   if (!isAreaDelivery(range?.area)) return []
   const { area: delivery } = range
@@ -25,12 +25,13 @@ export function planLeagueArea(board: GmEncounter, actor: GmToken, action: GmTac
   const lineWidthSteps = measures ? Math.max(0, Math.ceil(Number(measures[1]) / feetPerSquare) - 1) : 0
   const selectable = delivery === 'aura' && !/all\s+beings/i.test(action.header ?? '')
   const others = selectable ? [] : board.tokens.filter((token) => token.kind !== 'object' && token.id !== actor.id
-    && !targets.some(({ token: target }) => target.heroId !== undefined && target.id === token.id)
+    && !occupants.some(({ token: target }) => target.heroId !== undefined && target.id === token.id)
     && heroes.find(({ id }) => id === token.heroId)?.hp !== 0
     && board.enemies.find(({ id }) => id === token.enemyId)?.hp !== 0)
   if (placement) others.push(actor)
   const origin = gmFootprintCells(actor)
   const eligible = targets.filter(({ token, conditions }) => token.heroId !== undefined && gmEnemyActionCanTarget(action, conditions))
+  const exposed = selectable ? eligible : occupants.filter(({ token, conditions }) => token.heroId !== undefined && gmEnemyActionCanTarget(action, conditions))
   const points = eligible.flatMap(({ token }) => gmFootprintCells(token))
   const cubeSide = Math.ceil(sizeFeet / feetPerSquare)
   const aimPoints = delivery === 'aura' ? [undefined] : delivery === 'cube'
@@ -47,7 +48,8 @@ export function planLeagueArea(board: GmEncounter, actor: GmToken, action: GmTac
     const geometry: FixedArea = { delivery, aim, sizeFeet, lineWidthSteps }
     const covers = leagueAreaPredicate(board, actor, geometry, visible)
     if (!covers || others.some((token) => gmFootprintCells(token).some(covers))) return []
-    const affected = eligible.filter(({ token }) => gmFootprintCells(token).some(covers))
-    return affected.length ? [{ geometry, targets: affected.map(({ token }) => token.heroId!) }] : []
+    const hit = ({ token }: AreaTarget) => gmFootprintCells(token).some(covers)
+    const score = eligible.filter(hit).length
+    return score ? [{ geometry, score, targets: exposed.filter(hit).map(({ token }) => token.heroId!) }] : []
   })
 }

@@ -123,6 +123,19 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(encounter.enemies[0].hp).toBe(12)
   })
 
+  it('keeps shortbow shots ranged with Finesse and consumes the final arrow', () => {
+    const { encounter, hero } = fixture('archer', 'longbow', true)
+    hero.choices.weapons[0].item = 'shortbow'
+    hero.choices.purchases = [{ id: 'shortbow', quantity: 1 }, { id: 'arrow', quantity: 1 }]
+    const request = { ...bow, weapon: 'shortbow-1', skill: 'finesse' as const }
+    const attack = beginLeagueWeaponAttack(encounter, hero, request, 1)!
+    const check = rollLeagueWeaponCheck(attack, 'roll')!
+    expect(check.check?.groups[0].edge?.kind).toBe('hinder')
+    const result = applyLeagueWeaponAttack(acceptLeagueWeaponCheck(check)!)!
+    expect(result).toBeDefined()
+    expect(beginLeagueWeaponAttack(encounter, result.hero, request, 1)).toBeUndefined()
+  })
+
   it('applies Close Hinder to ranged attacks and consumes loose ammunition on a miss', () => {
     const { encounter, hero } = fixture('archer', 'longbow', true)
     const attack = beginLeagueWeaponAttack(encounter, hero, bow, 1)!

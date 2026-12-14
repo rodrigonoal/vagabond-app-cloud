@@ -22,7 +22,7 @@ const heroes = [
     purchases: [{ id: 'trinket', quantity: 1 }, { id: 'mace', quantity: 1 }, { id: 'rations', quantity: 3 }],
     heldFocus: 'trinket' },
   { ...buyer, heroClass: 'sorcerer', name: 'Cora', base: caster, trainings: { 0: 'brawl', 1: 'detect' },
-    spells: { 'class-1': 'burn', 'class-2': 'freeze', 'class-3': 'light', 'class-4': 'knock' },
+    spells: { 'class-1': 'burn', 'class-2': 'fade', 'class-3': 'light', 'class-4': 'knock' },
     purchases: [{ id: 'trinket', quantity: 1 }, { id: 'dagger', quantity: 1 }, { id: 'rations', quantity: 3 }],
     heldFocus: 'trinket' },
 ] satisfies Decisions[]

@@ -37,6 +37,55 @@ function fixture(klass: 'wizard' | 'sorcerer' = 'wizard') {
 const request: CastRequest = { spell: 'burn', delivery: 'remote', targets: [4, 5], source: 0, damageSteps: 1, tap: 0 }
 
 describe('conjuração direta da Liga Ruinosa', () => {
+  it.each([true, false])('hides the caster from archers and persists Fade with Focus %s', (focused) => {
+    const { encounter, hero } = fixture('sorcerer')
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'fade' }
+    encounter.enemies.forEach((enemy) => { enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero], 15500)!
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'fade', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, ...(focused && { focus: true as const }),
+    } })!
+    expect(prepared?.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
+    const hidden = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    expect(leagueBattleHeroes(hidden)[0].conditions).toContain('invisible')
+    const saved = readLeagueBattle(JSON.parse(JSON.stringify(hidden)), hidden.heroes, () => hidden.heroes[0])!
+    expect(saved).toBeDefined()
+    const next = advanceLeagueBattle(saved, { kind: 'end-turn' })!
+    expect(next.phase).toBe('heroes')
+    expect(next.encounter.time.round).toBe(2)
+    expect(leagueBattleHeroes(next)[0].conditions.includes('invisible')).toBe(focused)
+    if (focused) {
+      const dropped = advanceLeagueBattle(next, { kind: 'drop-focus', hero: 1, spell: 'fade' })!
+      expect(leagueBattleHeroes(dropped)[0].conditions).not.toContain('invisible')
+    }
+  })
+
+  it('breaks Fade only for the Hero who commits an attack, including a miss', () => {
+    const { encounter, hero } = fixture('sorcerer')
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'fade' }
+    const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara',
+      purchases: [{ id: 'longsword', quantity: 1 }], weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] } }
+    encounter.heroIds.push(ally.id)
+    encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 2, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    encounter.enemies.forEach((enemy) => { enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero, ally], 1)!
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'fade', delivery: 'remote', targets: [1, 2], source: 0, damageSteps: 0, tap: 0, focus: true,
+    } })!
+    const hidden = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+    const swing = advanceLeagueBattle(hidden, { kind: 'weapon', hero: 2, request: {
+      weapon: 'longsword-1', skill: 'melee', source: 'slash', target: 4,
+    } })!
+    const cancel = advanceLeagueBattle(swing, { kind: 'weapon-cancel' })!
+    expect(leagueBattleHeroes(cancel).every(({ conditions }) => conditions.includes('invisible'))).toBe(true)
+    const rolled = advanceLeagueBattle(swing, { kind: 'weapon-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+    expect(accepted.pending).toMatchObject({ kind: 'weapon', attack: { outcome: 'fail' } })
+    const revealed = advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!
+    expect(leagueBattleHeroes(revealed).map(({ conditions }) => conditions.includes('invisible'))).toEqual([true, false])
+    expect(revealed.focus?.[1]).toEqual([{ spell: 'fade', targets: [1] }])
+  })
+
   it('advances suspended spell flames without damage and douses only active flames', () => {
     const { encounter, hero } = fixture()
     encounter.enemies[0].profileId = 'floating-eye'

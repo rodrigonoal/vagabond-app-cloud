@@ -1,3 +1,4 @@
+import { resolveLeagueFade } from './spell-fade'
 import { gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -173,11 +174,11 @@ const hostile = (board: GmEncounter, enemy: GmEnemy) => {
 }
 
 function finishIfDecided(state: LeagueBattle): LeagueBattle {
-  state = syncLeagueRestraints(syncLeagueFreeze(state))
+  state = syncLeagueRestraints(syncLeagueSpells(state))
   const standing = leagueBattleHeroes(state).some((hero) => (hero.hp ?? 0) > 0)
   const fighting = state.encounter.enemies.some((enemy) => enemy.hp > 0 && hostile(state.encounter, enemy))
   if (standing && fighting) return state
-  return expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueFreeze({ ...state, encounter: expireLeagueWater(state.encounter, true),
+  return expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells({ ...state, encounter: expireLeagueWater(state.encounter, true),
     phase: standing ? 'victory' : 'defeat', pending: undefined, focus: undefined, wards: undefined })))
 }
 
@@ -359,7 +360,7 @@ function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { k
   let moved = { ...state, encounter }
   if (state.focus && hero.effects?.some(isLeagueRayEffect)) {
     const focus = retainLeagueFocus(state.focus, state.heroes.map((member) => leagueBattlePartyHero(moved, member)))
-    if (focus !== state.focus) moved = syncLeagueFreeze({ ...moved, focus })
+    if (focus !== state.focus) moved = syncLeagueSpells({ ...moved, focus })
   }
   return held ? { ...moved, holds: moved.holds?.filter(({ hero: id }) => id !== hero.id),
     pending: { kind: 'defense', exchange: { ...held, encounter: moved.encounter, heroes: leagueBattleHeroes(moved), movedDuringHold: true } } } : moved
@@ -406,6 +407,13 @@ export function leagueWithdrawal(state: LeagueBattle) {
       .some((point) => gmFootprintsOverlap({ ...token, ...point }, marker))
   }))
   return exit && { exit, heroes: heroes.map(({ id }) => id), tokens: encounter.tokens.map((token) => party.get(token.id) ?? token) }
+}
+
+function syncLeagueSpells(state: LeagueBattle) {
+  const frozen = syncLeagueFreeze(state)
+  if (!Object.values(frozen.effects).some((effects) => effects.some((effect) => effect.name.startsWith('fade:')))
+    && !Object.values(frozen.focus ?? {}).some((entries) => entries.some((entry) => entry.spell === 'fade'))) return frozen
+  return { ...frozen, ...resolveLeagueFade(frozen) }
 }
 
 function nextFocusUpkeep(state: LeagueBattle): Pending | undefined {
@@ -480,7 +488,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     }) },
   }
   const settled = withdrawn && standing.some(({ hp }) => !!hp)
-    ? expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueFreeze(next))) : finishIfDecided(next)
+    ? expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells(next))) : finishIfDecided(next)
   return settled.phase === 'heroes' ? { ...settled, pending: nextFocusUpkeep(settled) } : settled
 }
 
@@ -626,7 +634,7 @@ function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: No
   const effects = Object.fromEntries(resolution.heroes.map(({ id, effects }) => [id, effects ?? []]))
   const resolvedState = { ...state, effects, encounter: resolution.encounter }
   const focus = retainLeagueFocus(state.focus, heroes.map((hero) => leagueBattlePartyHero(resolvedState, hero)), hit)
-  const synced = syncLeagueFreeze({ ...state, heroes, effects, focus, encounter: resolution.encounter })
+  const synced = syncLeagueSpells({ ...state, heroes, effects, focus, encounter: resolution.encounter })
   const suspended = resolution.heroes.some((hero) => hero.effects?.some(isLeagueSuspendedEffect) && leagueHeroInAntimagic(resolution.encounter, hero.id))
   const reconciled = !suspended && focus === state.focus && synced.encounter === resolution.encounter && !corrosion.some(({ broken }) => broken) ? resolution
     : { ...resolution, encounter: synced.encounter, heroes: leagueBattleHeroes(synced) }
@@ -673,6 +681,14 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   })
   let resolvedHeroes = state.heroes.map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
     : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
+  const faded = receipt && 'mana' in receipt ? receipt.faded : undefined
+  if (faded && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'fade', targets: faded })
+  if (faded || effects[applied.hero.id]?.some((effect) => effect.name.startsWith('fade:'))) {
+    const updated = resolveLeagueFade({ heroes: resolvedHeroes, effects, focus }, applied.hero.id, faded, focused)
+    resolvedHeroes = updated.heroes
+    Object.assign(effects, updated.effects)
+    focus = updated.focus
+  }
   if (protections && protections.includes('sickened') && receipt && 'restored' in receipt && receipt.restored) {
     const restored = receipt.restored
     resolvedHeroes = resolvedHeroes.map((hero) => {
@@ -832,7 +848,7 @@ function decideLeagueFreezeUpkeep(state: LeagueBattle, command: FreezeUpkeepComm
   }
   const mark = checkAccomplishment(pending.check, pass)
   const hero = command.kind === 'freeze-upkeep-accept' && command.takeLuck ? changeCombatLuck(caster, 1) ?? caster : caster
-  const updated = syncLeagueFreeze({ ...state, heroes: withCaster(hero),
+  const updated = syncLeagueSpells({ ...state, heroes: withCaster(hero),
     focus: updateLeaguePaidFocus(focus, caster.id, 'freeze', pass ? round : undefined),
     ...(mark && { checkMarks: [...new Set([...state.checkMarks ?? [], mark])] }) })
   return { ...updated, pending: nextFocusUpkeep(updated) }
@@ -997,7 +1013,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     const focus = { ...state.focus }
     if (remaining.length) focus[command.hero] = remaining
     else delete focus[command.hero]
-    const updated = syncLeagueFreeze({ ...state, focus: Object.keys(focus).length ? focus : undefined })
+    const updated = syncLeagueSpells({ ...state, focus: Object.keys(focus).length ? focus : undefined })
     return defense ? { ...updated, pending: { ...defense, exchange: { ...defense.exchange,
       encounter: updated.encounter, heroes: leagueBattleHeroes(updated) } } } : updated
   }

@@ -23,7 +23,7 @@ export function leagueRestoration(spell: string) {
 
 export const isLeagueEnfleshEffect = (spell: unknown, mode: unknown) => spell === 'enflesh' && mode === 'effect'
 export const isLeagueSupportSpell = (spell: string, mode?: unknown) =>
-  spell === 'ward' || !!leagueRestoration(spell) || isLeagueEnfleshEffect(spell, mode)
+  spell === 'fade' || spell === 'ward' || !!leagueRestoration(spell) || isLeagueEnfleshEffect(spell, mode)
 
 export function leagueRestorationCandidates(encounter: GmEncounter, hero: PartyHero, geometry: CastGeometry, allies: readonly PartyHero[],
   deaths?: readonly number[], petrified?: readonly number[]) {

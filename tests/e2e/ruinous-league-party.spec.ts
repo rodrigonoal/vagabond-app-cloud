@@ -3819,6 +3819,18 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
     await expect(bento).toContainText('0 Ações')
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)).toEqual(after)
   }
+  await roster.getByRole('button', { name: 'Selecionar Nilo' }).click()
+  await actions.getByRole('button', { name: 'Equipar Arco curto · abrir mão do Movimento' }).click()
+  await expect(actions.getByRole('combobox', { name: 'Arma', exact: true })).toHaveValue('shortbow-1')
+  await actions.getByRole('checkbox', { name: 'Marcar ao atacar' }).check()
+  await expect(attackButton).toBeEnabled()
+  await attackButton.click()
+  await attack.getByRole('button', { name: 'Rolar ataque', exact: true }).click()
+  await accept.click()
+  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  const volley = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+  expect(volley.encounter.acted.heroIds).toEqual([1, 3])
+  expect(volley.hunterMarks[3]).toBeDefined()
 })
 
 test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Liga', async ({ page, context }) => {
@@ -4986,5 +4998,84 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => localStorage.getItem('vagabond-character-draft'))).toBe(original)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     expect(apiRequests).toEqual([])
+  })
+}
+
+test('Hunter fires a shortbow across the room with a quiver', async ({ page }) => {
+  const { battle: { encounter } } = savedCombatFixture()
+  const heroes = [{ id: 1, choices: leagueReferenceParty()[2] }]
+  encounter.tokens = encounter.tokens.slice(0, 2)
+  encounter.tokens[0].name = 'Nilo'
+  encounter.tokens[1].x = 9
+  const battle = beginLeagueBattle(encounter, heroes, 15500)!
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
+  }, JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  await expect(actions.getByRole('combobox', { name: 'Arma', exact: true })).toHaveValue('shortbow-1')
+  await expect(actions.getByRole('combobox', { name: 'Fonte de dano' })).toHaveValue('pierce')
+  await expect(actions.getByText('Aljava de flechas')).toBeVisible()
+  await actions.getByRole('checkbox', { name: 'Marcar ao atacar' }).check()
+  await actions.getByRole('button', { name: 'Atacar', exact: true }).click()
+  const attack = page.getByRole('region', { name: 'Ataque pendente' })
+  await attack.getByRole('button', { name: 'Rolar ataque', exact: true }).click()
+  await page.reload()
+  await attack.getByRole('button', { name: 'Somar atributo ao dano' }).click()
+  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  const result = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+  expect(result.encounter.enemies[0].hp).toBeLessThan(12)
+  expect(result.encounter.acted.heroIds).toEqual([1])
+})
+
+test('Sorcerer casts Fade and avoids the archer through an offline reload', async ({ page, context }) => {
+  const { battle: { encounter } } = savedCombatFixture()
+  const heroes = [{ id: 1, choices: leagueReferenceParty()[4] }]
+  encounter.tokens[0].name = 'Cora'
+  const battle = beginLeagueBattle(encounter, heroes, 15500)!
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
+  }, JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.locator('summary').filter({ hasText: 'Conjurar' }).click()
+  await page.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('fade')
+  await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await page.getByRole('button', { name: 'Preparar Conjuração' }).click()
+  await page.getByRole('button', { name: 'Aplicar Conjuração' }).click()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+  }
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Invisível')
+  await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+  await expect(page.getByText('Rodada 2 · Turno dos heróis')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Invisível')
+})
+
+for (const wall of [true, false]) {
+  test(`Hunter sees why the shot is unavailable with ${wall ? 'a wall' : 'no ammunition'}`, async ({ page }) => {
+    const { battle: { encounter } } = savedCombatFixture()
+    const choices = leagueReferenceParty()[2]
+    if (!wall) choices.purchases = choices.purchases?.filter(({ id }) => id !== 'quiver')
+    const heroes = [{ id: 1, choices }]
+    encounter.tokens[0].name = 'Nilo'
+    encounter.tokens[1].x = wall ? 8 : 3
+    if (wall) {
+      encounter.enemies.push({ ...encounter.enemies[0], id: 5, name: 'Batedor' })
+      encounter.tokens.push({ ...encounter.tokens[1], id: 5, enemyId: 5, name: 'Batedor', x: 1, y: 4 })
+    }
+    const battle = beginLeagueBattle(encounter, heroes, 15500)!
+    await page.addInitScript((save) => localStorage.setItem('vagabond-ruinous-league', save),
+      JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    const actions = page.getByRole('region', { name: 'Ações do herói' })
+    await expect(actions.getByRole('button', { name: 'Atacar', exact: true })).toBeDisabled()
+    await expect(actions).toContainText(wall ? 'Linha de visão bloqueada' : 'Sem munição compatível na carga.')
+    if (wall) {
+      await actions.getByRole('button', { name: 'Mirar #5 · Batedor' }).click()
+      await expect(actions.getByRole('combobox', { name: 'Alvo', exact: true })).toHaveValue('5')
+      await expect(actions.getByRole('button', { name: 'Atacar', exact: true })).toBeEnabled()
+    }
   })
 }

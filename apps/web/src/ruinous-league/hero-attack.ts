@@ -1,3 +1,4 @@
+import { leagueSensesInvisible } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { damageDie } from '@vagabond/domain/attack-dice'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -11,7 +12,7 @@ import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmOpposingTokens } from '@vagabond/domain/gm-size'
 import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
-import type { GmCondition, GmEncounter } from '@vagabond/domain/gm-table'
+import type { GmCondition, GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { contextualDamageTotal, damageDicePool, edgedTotal, structuredAttackPool } from '@vagabond/domain/quick-roll'
@@ -75,6 +76,20 @@ export function leagueThrowableWeapons(hero: PartyHero, sheet = deriveCharacter(
   return [...held, ...carried]
 }
 
+export function leagueShotBlock(terrain: GmEncounter, actor: GmToken, target: GmToken, reach: number | null, ice = false) {
+  const origins = gmFootprintCells(actor)
+  const visible = gmSquareVisibility(terrain, ice)
+  let inRange = false
+  for (const cell of gmFootprintCells(target)) {
+    for (const origin of origins) {
+      if (reach !== null && gmActionCellDistance([origin], cell) > reach) continue
+      inRange = true
+      if (visible(origin, cell)) return
+    }
+  }
+  return inRange ? 'blocked' : 'range'
+}
+
 function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true) {
   const { choices } = hero
   const sheet = deriveCharacter(choices)
@@ -101,18 +116,14 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const target = object ?? linkedToken(encounter, { type: 'creature', id: request.target })
   if (!actor || !foe || !target || foe.hp <= 0 || !object && !gmOpposingTokens(actor, target)) return
 
-  const origins = gmFootprintCells(actor)
-  const visible = gmSquareVisibility(request.door ? { ...terrain, tokens: terrain.tokens.filter((token) => token !== object) } : terrain, !!request.ice)
-  const reach = thrown ? null : attack.rangeFeet
-  if (!gmFootprintCells(target).some((cell) => origins.some((origin) =>
-    (reach === null || gmActionCellDistance([origin], cell) <= reach) && visible(origin, cell)))) return
+  const sight = request.door ? { ...terrain, tokens: terrain.tokens.filter((token) => token !== object) } : terrain
+  if (leagueShotBlock(sight, actor, target, thrown ? null : attack.rangeFeet, !!request.ice)) return
   const close = gmActionDistance(actor, target) <= rangeLimits.close
-  const ranged = !!thrown || skill.id === 'ranged'
-  const beyondNear = !!thrown && !gmFootprintCells(target).some((cell) => origins.some((origin) =>
-    gmActionCellDistance([origin], cell) <= rangeLimits.near && visible(origin, cell)))
+  const ranged = !!thrown || skill.id === 'ranged' || !!attack.mechanics.ammunition
+  const beyondNear = !!thrown && !!leagueShotBlock(sight, actor, target, rangeLimits.near, !!request.ice)
   const conditions: readonly GmCondition[] = foe.conditions
   const favor = Number(conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
-    || !ranged && conditions.includes('prone')) + Number(active.has('invisible'))
+    || !ranged && conditions.includes('prone')) + Number(active.has('invisible') && !leagueSensesInvisible(foe, target, actor))
   const hinder = Number(active.has('vulnerable') || conditions.includes('invisible'))
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
     + Number(beyondNear && !attack.notes.some(({ id }) => id === 'knife-juggler'))

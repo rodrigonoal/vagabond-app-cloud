@@ -1,3 +1,4 @@
+import { leaguePerceived } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { itemById, rangeLimits } from '@vagabond/domain/gear'
 import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
@@ -32,9 +33,10 @@ type EnemyTurn =
 function opposition(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[]) {
   const token = linkedToken(board, { type: 'creature', id: enemy.id })
   if (!token || gmTokenSide(token) !== 'opposition' || enemy.hp <= 0 || gmImmobile(enemy.conditions) || board.grid?.mode === 'hex') return
-  const targets = gmOppositionTargets(board, heroes).flatMap(({ token: other, conditions }): Target[] =>
+  const occupants = gmOppositionTargets(board, heroes).flatMap(({ token: other, conditions }): Target[] =>
     other && gmOpposingTokens(token, other) ? [{ token: other, conditions }] : [])
-  return { token, targets }
+  const targets = occupants.filter((target) => leaguePerceived(enemy, token, target.token, target.conditions))
+  return { token, targets, occupants }
 }
 
 function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[]) {
@@ -111,9 +113,9 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
     })) : undefined
     if (contacts?.size === 0) continue
     if (action.range?.area && leagueSupportsAreaStrike(action)) {
-      const candidates = actionPositions.flatMap((from) => planLeagueArea(board, at(token, from), action, targets, heroes, visible)
+      const candidates = actionPositions.flatMap((from) => planLeagueArea(board, at(token, from), action, targets, heroes, visible, state.occupants)
         .map((candidate) => ({ ...candidate, from })))
-      candidates.sort((a, b) => b.targets.length - a.targets.length || positionOrder(a.from, b.from))
+      candidates.sort((a, b) => b.score - a.score || positionOrder(a.from, b.from))
       const first = candidates[0]
       if (first) return { kind: 'area', gambit: action, ...first }
       continue
@@ -140,8 +142,8 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
       const directStrikes = areaAction ? strikes.filter(({ action: part }) => part !== areaAction) : strikes
       const candidates = origins.flatMap((from) => {
         const actor = at(token, from)
-        const aim = areaAction && planLeagueArea(board, actor, areaAction, targets, heroes, visible)
-          .sort((a, b) => b.targets.length - a.targets.length)[0]
+        const aim = areaAction && planLeagueArea(board, actor, areaAction, targets, heroes, visible, state.occupants)
+          .sort((a, b) => b.score - a.score)[0]
         if (areaAction && !aim) return []
         const area = areaAction && aim && { ...aim, action: areaAction }
         return targets.filter((target) => (!contacts || contacts.has(target.token.heroId ?? 0))
@@ -151,7 +153,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
       })
       candidates.sort((a, b) => {
         const stance = zone === 'Backline' ? Number(b.separation > rangeLimits.near) - Number(a.separation > rangeLimits.near) : 0
-        return (b.area?.targets.length ?? 0) - (a.area?.targets.length ?? 0) || stance
+        return (b.area?.score ?? 0) - (a.area?.score ?? 0) || stance
           || positionOrder(a.from, b.from) || a.distance - b.distance || a.target - b.target
       })
       const first = candidates[0]

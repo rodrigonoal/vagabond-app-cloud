@@ -64,6 +64,7 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
   const area = isAreaDelivery(delivery)
   const willingPush = pushing && pushAllies && (!area || delivery === 'aura')
   const selectAlly = restorative || willingPush
+  const fade = spell.entry.id === 'fade'
   const ward = spell.entry.id === 'ward'
   const selectMode = supportsLeagueSpellModes(spell.entry.id)
   const canFocus = supportsLeagueFocus(spell.entry.id) && (!freezing || mode !== 'damage')
@@ -85,7 +86,7 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
     : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
   const request = { ...geometry, water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(iceTargets.length > 0 && { iceTargets }),
-    ...(restorative && !ward && !enflesh && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
+    ...(restorative && !fade && !ward && !enflesh && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { pushSizeSteps, pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
     ...(water === 'fill' && temporaryWater && { temporaryWater: true as const }), tap }
   const wards = leagueBattleWards(battle)
@@ -147,7 +148,7 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
           {freezing && delivery !== 'touch' && <option value="freeze-water-both">{t('Dano e congelar água · +1 Mana', 'Damage and freeze water · +1 Mana')}</option>}
         </select>
       </label>}
-      {!ward && !aqua && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+      {!fade && !ward && !aqua && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
         {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select></label>}
@@ -190,6 +191,8 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
       : spell.entry.id === 'burn'
       ? t('Deixa o alvo Em Chamas (Cd4). No crítico, pode começar em Cd6.', 'Leaves the Target Burning (Cd4). On a Crit, it can start at Cd6.')
       : t('Atordoa até o fim da rodada. No crítico, pode paralisar.', 'Dazes through the end of the Round. On a Crit, you can paralyze instead.')}</p>}
+    {fade && <p className="quiet">{t('Invisível até o fim da rodada. Com Concentração, dura Cd4 rodadas. Atacar ou conjurar encerra o efeito para aquele alvo.',
+      'Invisible until the round ends. With Focus, lasts Cd4 rounds. Attacking or casting ends it for that target.')}</p>}
     {ward && <p className="quiet">{t('+1 Armadura. Para manter a proteção além da rodada, pague 1 Mana por alvo ao conjurar com Concentração e a cada turno em que mantiver o efeito.',
       '+1 Armor. To extend the protection beyond the Round, pay 1 Mana per Target when Casting with Focus and each Turn you maintain it.')}</p>}
     {canFocus && <label className="check-field"><input type="checkbox" checked={focus} onChange={(event) => setFocus(event.target.checked)} />

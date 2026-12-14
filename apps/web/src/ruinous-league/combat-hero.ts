@@ -12,6 +12,7 @@ export const isLeagueRayEffect = (effect: GmTimedEffect) => isLeaguePetrificatio
   || effect.name === 'muddle' && effect.condition === 'confused' || effect.name === 'enrage' && effect.condition === 'berserk'
 
 export const isLeagueSuspendedEffect = (effect: GmTimedEffect) => isLeagueRayEffect(effect) || effect.burnCaster === true
+  || effect.condition === 'invisible' && effect.name.startsWith('fade:')
 
 export function leagueSuspendsCondition(effects: readonly GmTimedEffect[], condition: GmCondition) {
   return effects.some((effect) => effect.condition === condition && effect.endsCondition && isLeagueSuspendedEffect(effect))

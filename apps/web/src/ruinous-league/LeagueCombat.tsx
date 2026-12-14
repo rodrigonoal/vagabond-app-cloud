@@ -8,6 +8,7 @@ import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { currentResources, virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
 import { itemById, preferredAttackSkill } from '@vagabond/domain/gear'
+import { handChoices, handLoadout } from '@vagabond/domain/gear-actions'
 import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
@@ -36,7 +37,7 @@ import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leag
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
-import { leagueThrowableWeapons, leagueWeaponCheckCritical, leagueWeaponDifficulty } from './hero-attack'
+import { leagueShotBlock, leagueThrowableWeapons, leagueWeaponCheckCritical, leagueWeaponDifficulty } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
 import { LeagueSpellResolution, LeagueSpellSetup } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
@@ -438,7 +439,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const [selectedDoor, setDoor] = useState<number>()
   const [weaponId, setWeapon] = useState('')
   const [skillId, setSkill] = useState('')
-  const [source, setSource] = useState<AttackRequest['source']>('blunt')
+  const [sourceChoice, setSource] = useState<{ key: string; value: AttackRequest['source'] }>()
   const [markOnAttack, setMarkOnAttack] = useState(false)
   const [rageOnAttack, setRageOnAttack] = useState(false)
   const [dustedKnuckle, setDustedKnuckle] = useState(false)
@@ -450,6 +451,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const [castPreview, setCastPreview] = useState({ iceSurface: false, waterAndDamage: false })
   const chooseHero = (id: number) => {
     setHero(id)
+    setWeapon('')
+    setSkill('')
     setMarkOnAttack(false)
     setRageOnAttack(false)
     setDustedKnuckle(false)
@@ -491,8 +494,13 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     id: `${attack.id}:throw`, attack, label: `${english ? line.item.original ?? attack.name : attack.name} · ${t('Arremesso', 'Throw')}`, thrown: true,
   })) : []
   const attacks = [...weapons, ...throws]
-  const selectedWeapon = attacks.find(({ id }) => id === weaponId) ?? attacks[0]
+  const selectedWeapon = attacks.find(({ id }) => id === weaponId) ?? weapons.find(({ attack }) => attack.mechanics.ammunition) ?? attacks[0]
   const weapon = selectedWeapon?.attack
+  const ammo = weapon?.mechanics.ammunition
+  const supply = ammo?.find(({ item }) => item.ammunition?.container) ?? ammo?.[0]
+  const sourceKey = `${hero?.id}:${selectedWeapon?.id}`
+  const source = sourceChoice?.key === sourceKey ? sourceChoice.value
+    : ammo && supply?.item.ammunition?.kind !== 'sling-stones' ? 'pierce' as const : 'blunt' as const
   const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
   const targets = battle.encounter.enemies.filter(({ id, hp }) => {
     const token = linkedToken(map, { type: 'creature', id })
@@ -515,6 +523,16 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const hasExit = heroTurn && leagueExits(battle.encounter).length > 0
   const readyToWithdraw = hasExit && leagueWithdrawal(battle)
   const attackTarget = attackDoor || attackSurface || target
+  const terrain = leagueCombatTerrain(battle.encounter)
+  const destination = attackDoor || attackSurface || (target && linkedToken(map, { type: 'creature', id: target.id }))
+  const shotBlock = marker && weapon && destination
+    ? leagueShotBlock(attackDoor ? { ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== attackDoor.id) } : terrain,
+      marker, destination, selectedWeapon?.thrown ? null : weapon.rangeFeet, !!attackSurface?.spellIce) : undefined
+  const loadout = heroTurn && sheet && partyHero && !ammo && handLoadout(partyHero.choices, sheet.gear)
+  const drawHand = loadout && (!loadout.right ? 'right' as const : !loadout.left ? 'left' as const : undefined)
+  const bow = sheet && loadout && drawHand && handChoices(sheet.gear, loadout, drawHand).find((option) =>
+    option.kind === 'weapon' && option.line.item.weapon?.ammo && !weapons.some(({ id }) => id === `${option.line.key}-${option.copy}`))
+  const draw = hero && drawHand && bow && { kind: 'hand-change' as const, hero: hero.id, hand: drawHand, item: bow.id, cost: 'move' as const }
   const hunter = sheet?.features.some(({ id }) => id === 'hunters-mark')
   const barbarian = sheet?.features.some(({ id }) => id === 'rage')
   const canRage = !!barbarian && !hero?.conditions.includes('berserk')
@@ -533,6 +551,20 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     ...(attackDoor ? { door: true as const } : attackSurface?.spiderWeb ? { web: true as const } : attackSurface && { ice: true as const }) } : undefined
   const canAttack = (heroTurn || actionWindow) && request && hero
     && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id, request })
+  const reason = canAttack || !hero ? undefined
+    : missed?.includes(hero.id) ? t('Perdeu o primeiro turno.', 'Missed the first turn.')
+    : !actionWindow && !carriedAction && battle.encounter.acted?.heroIds.includes(hero.id) ? t('Ação já usada.', 'Action already spent.')
+    : hero.conditions.includes('charmed') ? t('Enfeitiçado.', 'Charmed.')
+    : hero.conditions.includes('incapacitated') ? t('Incapacitado.', 'Incapacitated.')
+    : ammo && !supply ? t('Sem munição compatível na carga.', 'No compatible ammunition carried.')
+    : !destination ? t('Escolha um alvo.', 'Choose a target.')
+    : shotBlock === 'range' ? t('Fora de alcance', 'Out of range')
+    : shotBlock === 'blocked' ? t('Linha de visão bloqueada', 'Line of sight blocked')
+    : weapon?.mechanics.damage.countdown ? t('Dano por contagem regressiva indisponível.', 'Countdown damage unavailable.')
+    : t('Ataque indisponível para esta arma e alvo.', 'Attack unavailable for this weapon and target.')
+  const reachable = reason && shotBlock && marker && request && hero && ammo && supply && targets.find((other) =>
+    other.id !== target?.id && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id,
+      request: { ...request, target: other.id, door: undefined, ice: undefined, web: undefined } }))
   const submit: Submit = (command) => {
     const next = advanceLeagueBattle(battle, command)
     if (!next || !save(next)) return false
@@ -546,7 +578,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     surprise: t('Surpresa', 'Surprise'), heroes: t('Turno dos heróis', 'Heroes’ turn'), enemies: t('Turno dos inimigos', 'Enemies’ turn'),
     victory: t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
-  const mark = attackDoor || attackSurface || (target && linkedToken(battle.encounter, { type: 'creature', id: target.id }))
+  const mark = destination
   const cast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
   const aiming = !cast && !!hero && spellOpen && (heroTurn || actionWindow) && (isAreaDelivery(geometry.delivery) || !!geometry.water)
   const area = cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, leagueCastDamagesIce(cast.request.spell, cast.request.mode))
@@ -603,7 +635,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         }
       }} />
     <div className="league-combat-layout">
-      <GmMap previewOnly encounter={map} heroes={heroes} edit={noop} saveUnderlay={saveMap}
+      <GmMap previewOnly compactEnemyLabels encounter={map} heroes={heroes} edit={noop} saveUnderlay={saveMap}
         selected={marker?.id} onSelect={noop} onPlace={noop} cancelPlacement={noop} onHeroAppearance={noop}
         movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
@@ -743,19 +775,28 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
               setDoor(value.startsWith('door-') ? Number(value.slice(5)) : undefined)
               if (!isSurface && !value.startsWith('door-')) setTarget(Number(value))
             }}>
-              {targets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              {targets.map((entry) => <option key={entry.id} value={entry.id}>#{entry.id} · {entry.name}</option>)}
               {surfaces.map(({ id, x, y, spellIce, spiderWeb }) => <option key={`surface-${id}`} value={`${spiderWeb ? 'web' : 'ice'}-${id}`}>
                 {spiderWeb ? t('Teia', 'Web') : t('Gelo', 'Ice')} · {x + 1}, {y + 1} · {spiderWeb?.hp ?? spellIce?.hp} {t('PV', 'HP')}</option>)}
               {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
                 <option key={`door-${id}`} value={`door-${id}`}>{name || t('Porta', 'Door')} · {x + 1}, {y + 1} · {doorDurability?.hp} {t('PV', 'HP')}</option>)}
             </select></label>
-            <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource(event.target.value as AttackRequest['source'])}>
+            <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource({ key: sourceKey, value: event.target.value as AttackRequest['source'] })}>
               <option value="blunt">{t('Contusão', 'Blunt')}</option><option value="pierce">{t('Perfuração', 'Pierce')}</option>
               <option value="slash">{t('Corte', 'Slash')}</option>
             </select></label>
           </div>}
+          {held !== 'move' && (supply || reason) && <p className="quiet" role="status" id="league-attack-status">
+            {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}
+          </p>}
+          {draw && bow && advanceLeagueBattle(battle, draw) && <Button onClick={() => {
+            if (submit(draw)) { setWeapon(''); setSkill('') }
+          }}>{t('Equipar', 'Equip')} {displayName(language, bow.line.item)} · {t('abrir mão do Movimento', 'skip Move')}</Button>}
+          {reachable && <Button onClick={() => { setSurface(undefined); setDoor(undefined); setTarget(reachable.id) }}>
+            {t('Mirar', 'Aim at')} #{reachable.id} · {reachable.name}
+          </Button>}
           <div className="league-party-actions">
-            {held !== 'move' && <Button variant="contained" disabled={!canAttack} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
+            {held !== 'move' && <Button variant="contained" disabled={!canAttack} aria-describedby={reason ? 'league-attack-status' : undefined} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
               {selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
                 : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>}
             {(heroTurn || actionWindow) && !!leagueBurns(hero.effects, leagueHeroInAntimagic(battle.encounter, hero.id)).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'douse', hero: hero.id })}
@@ -885,6 +926,9 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           <p>{t('Redução de Escudo Arcano', 'Ward reduction')} · {heroes.find(({ id }) => id === target)?.name}</p>
           <DiceResults result={reduction} />
         </div>)}
+        {battle.lastCast?.faded?.map((target) => <p key={target} className="quiet" role="status">
+          {heroes.find(({ id }) => id === target)?.name} · {t('Desvanecer', 'Fade')}
+        </p>)}
         {battle.lastCast?.depetrified?.map((target) => <p key={target} className="quiet" role="status">
           {heroes.find(({ id }) => id === target)?.name} · {t('Petrificação removida', 'Petrification ended')}
         </p>)}

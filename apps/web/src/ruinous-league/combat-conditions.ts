@@ -15,8 +15,8 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
   const effects = { ...state.effects }
   const heroes = state.heroes.map((hero) => {
     const active = effects[hero.id] ?? []
-    const counters = active.filter((effect) => effect.timing === 'round' && effect.die !== undefined
-      && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect)))
+    const counters = active.filter((effect) => effect.timing === 'round' && (effect.condition === 'invisible' && effect.name.startsWith('fade:') || effect.die !== undefined
+      && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect))))
     if (!counters.length) return hero
     const actor = counters.reduce((current, counter) => gmFinishEffect(current, counter, undefined, true), leagueCombatHero(hero, active))
     effects[hero.id] = actor.effects ?? []

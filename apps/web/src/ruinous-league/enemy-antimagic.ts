@@ -1,3 +1,4 @@
+import { leaguePerceived } from './enemy-perception'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
 import { gmFacings, gmTokenFacing } from '@vagabond/domain/gm-facing'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
@@ -41,9 +42,12 @@ export function aimLeagueAntimagic(board: GmEncounter, heroes: readonly GmHero[]
   const emitters = antimagicEmitters(board, enemyId)
   if (!emitters.length) return board
   const visible = antimagicVisibility(board)
-  const living = new Set(heroes.filter(({ hp }) => !!hp).map(({ id }) => id))
-  const targets = board.tokens.filter(({ heroId }) => heroId !== undefined && living.has(heroId)).map((token) => gmFootprintCells(token))
   const facings = new Map(emitters.map((token) => {
+    const enemy = board.enemies.find(({ id }) => id === token.enemyId)!
+    const targets = board.tokens.flatMap((target) => {
+      const hero = heroes.find(({ id }) => id === target.heroId)
+      return hero?.hp && leaguePerceived(enemy, token, target, hero.conditions) ? [gmFootprintCells(target)] : []
+    })
     const prior = gmTokenFacing(token)
     const scored = [prior, ...gmFacings.filter((facing) => facing !== prior)].map((facing) => {
       const covers = cone(token, facing, visible)

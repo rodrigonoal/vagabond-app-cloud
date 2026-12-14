@@ -165,6 +165,8 @@ function castLog(value: unknown) {
       && integer(water.cells, 1, gmLimits.maxGrid ** 2) && optional(water.temporary, (temporary) => temporary === true && water.operation === 'fill'))
     && optional(value.restored, (hits) => Array.isArray(hits) && hits.length <= 200
       && hits.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hp, 0)))
+    && optional(value.faded, (ids) => Array.isArray(ids) && ids.length > 0 && ids.length <= 200
+      && new Set(ids).size === ids.length && ids.every((id) => integer(id, 1)))
     && optional(value.depetrified, (ids) => Array.isArray(ids) && ids.length > 0 && ids.length <= 200
       && new Set(ids).size === ids.length && ids.every((id) => integer(id, 1)))
     && optional(value.slowed, (slowed) => Array.isArray(slowed) && slowed.length <= 200
