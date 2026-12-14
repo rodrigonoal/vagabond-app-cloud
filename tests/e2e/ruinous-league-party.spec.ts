@@ -3939,6 +3939,43 @@ test('chega ao Dungeonheart pelo sorteio da masmorra em uma partida nova', async
   }
 })
 
+test('rompe offline a teia da Aranha Gigante invocada pelo Dungeonheart', async ({ page, context }) => {
+  const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia',
+    purchases: [{ id: 'longsword', quantity: 1 }], weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] }
+  const { saved } = await enterFirstGeneratedLeagueRoom(page, 26004, () => spendEntranceScenes(page, 15), choices)
+  await expect(page.getByText(/^Linha de energia · Na área/)).toBeVisible()
+  await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+  const defense = page.getByRole('region', { name: 'Resistência pendente' })
+  await expect(defense).toContainText('Disparo de teia')
+  const first = (await saved()).battle
+  expect(first.encounter.enemies[1].profileId).toBe('spider-giant')
+  await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
+  await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
+  await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
+  const trapped = (await saved()).battle
+  const web = trapped.encounter.tokens.find((token: { spiderWeb?: object }) => token.spiderWeb)
+  expect(web.spiderWeb).toEqual({ hero: 1, hp: 4 })
+  expect(trapped.effects[1]).toContainEqual(expect.objectContaining({ condition: 'restrained', webSource: web.id }))
+
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption({ label: 'Espada longa' })
+  await actions.getByRole('combobox', { name: 'Alvo', exact: true }).selectOption(`web-${web.id}`)
+  await actions.getByRole('button', { name: 'Romper teia' }).click()
+  const attack = page.getByRole('region', { name: 'Ataque pendente' })
+  await attack.getByRole('button', { name: 'Rolar dano' }).click()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  }
+  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  await expect(page.getByText('Teia rompida')).toBeVisible()
+  const freed = (await saved()).battle
+  expect(freed.encounter.tokens.some((token: { id: number }) => token.id === web.id)).toBe(false)
+  expect(freed.heroes[0].choices.tracking.conditions).not.toContainEqual(expect.objectContaining({ id: 'restrained' }))
+})
+
 test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', async ({ page, context }) => {
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia',
     trainings: { 0: 'ranged' as const, 1: 'survival' as const },

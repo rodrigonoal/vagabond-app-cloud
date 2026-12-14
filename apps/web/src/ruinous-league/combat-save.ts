@@ -127,7 +127,8 @@ function attackLog(value: unknown) {
   return record(value) && integer(value.hpLost, 0) && bool(value.defeated) && optional(value.mark, combatMark)
     && optional(value.ice, (ice) => ice === true && integer(value.hpLost, 0, 4))
     && optional(value.door, (door) => door === true && value.ice === undefined && integer(value.hpLost, 0, 1000))
-    && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door)
+    && optional(value.web, (web) => web === true && value.ice === undefined && value.door === undefined && integer(value.hpLost, 0, 4))
+    && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door && !value.web)
     && optional(value.corrosion, corrosionLog)
 }
 
@@ -323,7 +324,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   if (!ids.length || encounter.heroIds.length !== ids.length || !encounter.heroIds.every((id) =>
     heroId(id) && linkedToken(encounter, { type: 'hero', id })) || !value.skippedMoves.every(heroId)
     || new Set(value.skippedMoves).size !== value.skippedMoves.length
-    || !Object.entries(value.effects).every(([id, effects]) => heroId(Number(id)) && isGmTimedEffects(effects))
+    || encounter.tokens.some(({ spiderWeb }) => spiderWeb && !heroId(spiderWeb.hero))
+    || !Object.entries(value.effects).every(([id, effects]) => heroId(Number(id)) && isGmTimedEffects(effects)
+      && effects.every(({ webSource }) => webSource === undefined
+        || encounter.tokens.some((token) => token.id === webSource && token.spiderWeb?.hero === Number(id))))
     || !optional(value.damagedGroups, (groups) => Array.isArray(groups) && new Set(groups).size === groups.length
       && groups.every((group) => typeof group === 'string' && enemyGroups.has(group)))
     || !optional(value.surrendered, (enemies) => Array.isArray(enemies) && new Set(enemies).size === enemies.length
@@ -408,13 +412,15 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       } else if (attack.deaths !== undefined) return
       const attackIce = pending.kind === 'weapon' && request.ice === true
       const attackDoor = pending.kind === 'weapon' && request.door === true
+      const attackWeb = pending.kind === 'weapon' && request.web === true
       if (pending.kind === 'weapon') {
         if (typeof request.weapon !== 'string' || !skillIds.some((skill) => skill === request.skill)
           || !['blunt', 'pierce', 'slash'].some((source) => source === request.source)
           || !optional(request.ice, (ice) => ice === true && request.door === undefined)
           || !optional(request.door, (door) => door === true)
-          || (attackIce || attackDoor ? !encounter.tokens.some(({ id, spellIce, doorDurability, publication }) =>
-            id === request.target && (attackIce ? spellIce : doorDurability) && publication?.visible !== false)
+          || !optional(request.web, (web) => web === true && request.ice === undefined && request.door === undefined)
+          || (attackIce || attackDoor || attackWeb ? !encounter.tokens.some(({ id, spellIce, doorDurability, spiderWeb, publication }) =>
+            id === request.target && (attackIce ? spellIce : attackDoor ? doorDurability : spiderWeb) && publication?.visible !== false)
             : !encounter.enemies.some(({ id }) => id === request.target))
           || !optional(request.ammunition, (item) => typeof item === 'string')) return
       } else if (typeof request.spell !== 'string' || request.delivery !== 'touch' && request.delivery !== 'remote' && !isAreaDelivery(request.delivery)
@@ -465,8 +471,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(attack.outcome, outcome) || !optional(attack.benefit, (choice) => choice === 'luck' || choice === 'damage'
           || choice === 'effect' && pending.kind === 'cast' && (request.mode === 'both' || request.mode === 'effect'))
         || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
-          : attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || fireWithoutCheck) || attack.outcome !== 'pass'))
-        || (attackIce || attackDoor) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return
+          : attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || fireWithoutCheck) || attack.outcome !== 'pass'))
+        || (attackIce || attackDoor || attackWeb) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return
       if (pending.kind === 'cast' && attack.check && leagueHeroInAntimagic(encounter, Number(attacker))
         && (attack.benefit !== undefined || attack.damage !== undefined || attack.outcome && attack.outcome !== 'fail')) return
       if (!optional(pending.warding, (warding) => pending.kind === 'cast' && !!attack.damage && !!attack.outcome

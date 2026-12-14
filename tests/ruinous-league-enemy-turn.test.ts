@@ -166,6 +166,21 @@ describe('resolução de ataques inimigos da Liga Ruinosa', () => {
     return applyLeagueEnemyStrike(acceptLeagueEnemySave(roll, key)!, key)!
   }
 
+  it('recharges Web Shot after a passed or failed Reflex Save and places a web only on a hit', () => {
+    const { board, enemy, hero, target } = fixture('spider-giant')
+    const failed = resolveNextStrike(beginLeagueEnemyExchange(board, [hero], enemy.id, 113)!)
+    expect(failed.last?.receipt).toMatchObject({ confirmedDamage: 0, confirmedCondition: 'restrained' })
+    const web = failed.encounter.tokens.find(({ spiderWeb }) => spiderWeb)
+    expect(web).toMatchObject({ x: target.x, y: target.y, terrain: 'difficult', spiderWeb: { hero: hero.id, hp: 4 } })
+    expect(failed.heroes[0].effects).toContainEqual(expect.objectContaining({ webSource: web?.id }))
+    expect(failed.encounter.enemies[0].recharges).toEqual([{ action: 'creature-0', die: 4 }])
+
+    const passed = resolveNextStrike(beginLeagueEnemyExchange(board, [{ ...hero, saves: { ...hero.saves, reflex: 2 } }], enemy.id, 12345)!)
+    expect(passed.last?.receipt.confirmedOutcome).toBe('pass')
+    expect(passed.encounter.tokens.some(({ spiderWeb }) => spiderWeb)).toBe(false)
+    expect(passed.encounter.enemies[0].recharges).toEqual([{ action: 'creature-0', die: 4 }])
+  })
+
   it('uses the once-daily petrifying Glare first and consumes its use on a passed Save too', () => {
     const { board, enemy, hero } = fixture('floating-eye')
     const failed = beginLeagueEnemyExchange(board, [hero], enemy.id, 113)!

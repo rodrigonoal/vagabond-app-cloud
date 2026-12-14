@@ -33,6 +33,8 @@ export const leagueSmallerTargetRestraint = (action: GmTacticalAction) =>
   /^\d+\s*\(\d*d\d+\) and Restrained if (?:it is )?smaller[.!]?$/i.test(action.procedure ?? '')
 export const leagueCorrodingStrike = (action: GmTacticalAction) =>
   /^\d+\s*\(\d*d\d+\) and Corroding[.!]?$/i.test(action.procedure ?? '')
+export const leagueWebShot = (action: GmTacticalAction) =>
+  action.names[1] === 'Web Shot' && /^Restrained by Webs[.!]?$/i.test(action.procedure ?? '')
 export const leagueRustTouch = (action?: GmTacticalAction) =>
   action?.kind === 'cast' && action.range?.feet != null && /^Rust Touch[.!]?$/i.test(action.procedure ?? '')
 const stoneStatue = /^Transformed into a stone statue \((Cd\d+)\)[.!]?$/i
@@ -82,7 +84,7 @@ function conditionalDamage(action: GmTacticalAction) {
 }
 
 export function leagueSupportsStrike(action: GmTacticalAction) {
-  if (leagueRustTouch(action) || leagueStrikeFatigue(action) || leaguePetrifyingStrike(action)) return true
+  if (leagueRustTouch(action) || leagueStrikeFatigue(action) || leaguePetrifyingStrike(action) || leagueWebShot(action)) return true
   action = leagueStrikeProcedure(action)
   const procedure = action.procedure ?? ''
   const rules = gmActionConsequences(action)

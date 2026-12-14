@@ -13,8 +13,8 @@ import { edgedTotal, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceEdge, QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { checkAccomplishment } from './combat-dice'
 import { recordLeagueBurn, recordLeagueSickness } from './combat-conditions'
-import { recordLeagueRestraint } from './combat-restraints'
-import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike } from './enemy-procedures'
+import { recordLeagueRestraint, recordLeagueWeb } from './combat-restraints'
+import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import type { ComboFollowThrough } from './enemy-procedures'
 import { prepareLeagueEnemyAction } from './enemy-turn'
 import { leagueDice } from './league-dice'
@@ -109,6 +109,7 @@ export function selectLeagueEnemySave(state: EnemyExchange, key: string, save: G
 export function leagueGuardOptions(state: EnemyExchange, key: string, hero: PartyHero | undefined) {
   const strike = currentStrike(state, key)
   if (!strike || !hero || hero.id !== strike.hero?.id || hero.choices.tracking?.wildShape || gmImmobile(strike.hero.conditions)) return []
+  if (leagueWebShot(strike.action)) return []
   const check = pendingSave(strike)
   if (check?.save !== 'reflex' || check.secondary || check.unable) return []
   const sheet = deriveCharacter(hero.choices)
@@ -245,6 +246,13 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   if (!resolved) return
   let affected = resolved.hero
   let receipt = resolved.receipt
+  const web = affected && target.token && leagueWebShot(action) && mitigated.condition !== 'none'
+    && leagueStrikeHit(draft, receipt.confirmedOutcome) && !gmRecipientImmune(target, 'restrained')
+    ? recordLeagueWeb(resolved.encounter, affected, target.token) : undefined
+  if (web) {
+    affected = web.hero
+    receipt = { ...receipt, confirmedCondition: 'restrained' }
+  }
   let petrified = false
   if (affected && enemy.profileId === 'floating-eye' && (receipt.confirmedCondition === 'confused' || receipt.confirmedCondition === 'berserk')) {
     const name = receipt.confirmedCondition === 'confused' ? 'muddle' : 'enrage'
@@ -304,7 +312,7 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   }
   const heroes = hero ? state.heroes.map((entry) => entry.id === hero.id ? hero : entry) : state.heroes
   const resolvedBoard = receipt === resolved.receipt ? resolved.encounter
-    : patchGmEnemy(resolved.encounter, enemy.id, (entry) => ({ ...entry, lastResolution: receipt }))
+    : patchGmEnemy(web?.encounter ?? resolved.encounter, enemy.id, (entry) => ({ ...entry, lastResolution: receipt }))
   const board = !activeArea?.used && Number.isFinite(leagueDailyLimit(action))
     ? patchGmEnemy(resolvedBoard, enemy.id, (entry) => {
       const previous = entry.dailyUses?.find(({ action: id }) => id === action.id)

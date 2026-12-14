@@ -12,7 +12,7 @@ import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmEnemy, GmHero, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import { planLeagueArea } from './enemy-area'
 import { aimLeagueAntimagic, leagueAntimagicCoverage, leagueCombatTerrain, leagueParticipantMovement } from './enemy-antimagic'
-import { leagueDailyLimit, leagueEnemyActions, leagueRustTouch, leagueSupportsAreaStrike, leagueSupportsStrike } from './enemy-procedures'
+import { leagueDailyLimit, leagueEnemyActions, leagueRustTouch, leagueSupportsAreaStrike, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import { leagueRustContact } from './combat-corrosion'
 import type { RustContact } from './combat-corrosion'
 import type { PartyHero } from './party-save'
@@ -41,7 +41,8 @@ function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, h
   const movement = leagueParticipantMovement(board, token, undefined, enemy)
   const modes = token.movement?.spent || movement.prone ? [movement.movementMode] : movement.modes
   const occupyBeings = gmReferenceProfileById.get(enemy.profileId ?? '')?.actions.some((rule) => /^Amorphous:/i.test(rule))
-  const terrain = leagueCombatTerrain(board)
+  const terrain = leagueCombatTerrain(enemy.profileId === 'spider-giant'
+    ? { ...board, tokens: board.tokens.filter(({ spiderWeb }) => !spiderWeb) } : board)
   return modes.flatMap((mode): Position[] => {
     if (!mode) return []
     const option = leagueParticipantMovement(board, { ...token, movementMode: mode }, undefined, enemy)
@@ -85,6 +86,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   let context: GmTacticalAction | undefined
 
   const canStrike = (actor: GmToken, target: Target, action: GmTacticalAction) => {
+    if (leagueWebShot(action) && heroes.some(({ id, effects }) => id === target.token.heroId && effects?.some(({ webSource }) => webSource !== undefined))) return false
     const range = action.range?.feet
     const origins = gmFootprintCells(actor)
     return gmEnemyActionCanTarget(action, target.conditions) && gmFootprintCells(target.token).some((cell) =>

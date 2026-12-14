@@ -381,7 +381,7 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   const { attack } = battle.pending
   const luck = attack.hero.choices.tracking?.luck ?? deriveCharacter(attack.hero.choices).luck ?? 0
   const crit = leagueWeaponCheckCritical(attack)
-  const object = attack.request.ice || attack.request.door
+  const object = attack.request.ice || attack.request.door || attack.request.web
   return <section className="league-combat-controls" aria-label={t('Ataque pendente', 'Pending attack')}>
     <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
     {attack.check && <DiceResults result={attack.check} />}
@@ -426,7 +426,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const english = language === 'en'
   const [selectedHero, setHero] = useState<number>()
   const [selectedTarget, setTarget] = useState<number>()
-  const [selectedIce, setIce] = useState<number>()
+  const [selectedSurface, setSurface] = useState<number>()
   const [selectedDoor, setDoor] = useState<number>()
   const [weaponId, setWeapon] = useState('')
   const [skillId, setSkill] = useState('')
@@ -476,8 +476,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     return hp > 0 && token && gmTokenSide(token) === 'opposition'
   })
   const target = targets.find(({ id }) => id === selectedTarget) ?? targets[0]
-  const ice = map.tokens.filter(({ spellIce }) => spellIce)
-  const attackIce = ice.find(({ id }) => id === selectedIce)
+  const surfaces = map.tokens.filter(({ spellIce, spiderWeb }) => spellIce || spiderWeb)
+  const attackSurface = surfaces.find(({ id }) => id === selectedSurface)
   const door = map.tokens.find(({ id, door }) => id === selectedDoor && door)
   const attackDoor = door?.doorDurability && door
   const marker = hero && linkedToken(battle.encounter, { type: 'hero', id: hero.id })
@@ -491,9 +491,9 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const reserved = hero && battle.holds?.find(({ hero: owner }) => owner === hero.id)
   const hasExit = heroTurn && leagueExits(battle.encounter).length > 0
   const readyToWithdraw = hasExit && leagueWithdrawal(battle)
-  const attackTarget = attackDoor || attackIce || target
+  const attackTarget = attackDoor || attackSurface || target
   const request = weapon && skill && attackTarget ? { weapon: weapon.id, skill: skill.id, target: attackTarget.id, source,
-    ...(attackDoor ? { door: true as const } : attackIce && { ice: true as const }) } : undefined
+    ...(attackDoor ? { door: true as const } : attackSurface?.spiderWeb ? { web: true as const } : attackSurface && { ice: true as const }) } : undefined
   const canAttack = (heroTurn || actionWindow) && request && hero
     && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id, request })
   const submit: Submit = (command) => {
@@ -509,7 +509,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
     surprise: t('Surpresa', 'Surprise'), heroes: t('Turno dos heróis', 'Heroes’ turn'), enemies: t('Turno dos inimigos', 'Enemies’ turn'),
     victory: t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
-  const mark = attackDoor || attackIce || (target && linkedToken(battle.encounter, { type: 'creature', id: target.id }))
+  const mark = attackDoor || attackSurface || (target && linkedToken(battle.encounter, { type: 'creature', id: target.id }))
   const cast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
   const aiming = !cast && !!hero && spellOpen && (heroTurn || actionWindow) && (isAreaDelivery(geometry.delivery) || !!geometry.water)
   const area = cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, leagueCastDamagesIce(cast.request.spell, cast.request.mode))
@@ -556,9 +556,9 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         onPreviewCell={(point, item) => {
           if (aiming && geometry.delivery !== 'aura') { setGeometry({ ...geometry, aim: point }); return true }
           if (item?.heroId !== undefined && reaction === undefined) { chooseHero(item.heroId); return true }
-          if (item?.enemyId !== undefined) { setTarget(item.enemyId); setIce(undefined); setDoor(undefined); return true }
-          if (item?.spellIce) { setIce(item.id); setDoor(undefined); return true }
-          if (item?.door && !aiming) { setDoor(item.id); setIce(undefined); return true }
+          if (item?.enemyId !== undefined) { setTarget(item.enemyId); setSurface(undefined); setDoor(undefined); return true }
+          if (item?.spellIce || item?.spiderWeb) { setSurface(item.id); setDoor(undefined); return true }
+          if (item?.door && !aiming) { setDoor(item.id); setSurface(undefined); return true }
           if (aiming) return false
           if (!hero || !moves.some(({ x, y }) => point.x === x && point.y === y)) return false
           submit({ kind: 'move', hero: hero.id, point, mode })
@@ -663,15 +663,17 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
             <label className="field">{t('Perícia', 'Skill')}<select value={skill?.id ?? ''} onChange={(event) => setSkill(event.target.value)}>
               {weapon.skills.map((entry) => <option key={entry.id} value={entry.id}>{english ? englishSkills[entry.id] : entry.name} · {entry.difficulty ?? '—'}</option>)}
             </select></label>
-            <label className="field">{t('Alvo', 'Target')}<select value={attackDoor ? `door-${attackDoor.id}` : attackIce ? `ice-${attackIce.id}` : target?.id ?? ''} onChange={(event) => {
+            <label className="field">{t('Alvo', 'Target')}<select value={attackDoor ? `door-${attackDoor.id}` : attackSurface
+              ? `${attackSurface.spiderWeb ? 'web' : 'ice'}-${attackSurface.id}` : target?.id ?? ''} onChange={(event) => {
               const value = event.target.value
-              setIce(value.startsWith('ice-') ? Number(value.slice(4)) : undefined)
+              const isSurface = value.startsWith('ice-') || value.startsWith('web-')
+              setSurface(isSurface ? Number(value.slice(4)) : undefined)
               setDoor(value.startsWith('door-') ? Number(value.slice(5)) : undefined)
-              if (!value.startsWith('ice-') && !value.startsWith('door-')) setTarget(Number(value))
+              if (!isSurface && !value.startsWith('door-')) setTarget(Number(value))
             }}>
               {targets.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-              {ice.map((entry) => <option key={`ice-${entry.id}`} value={`ice-${entry.id}`}>
-                {t('Gelo', 'Ice')} · {entry.x + 1}, {entry.y + 1} · {entry.spellIce?.hp} {t('PV', 'HP')}</option>)}
+              {surfaces.map(({ id, x, y, spellIce, spiderWeb }) => <option key={`surface-${id}`} value={`${spiderWeb ? 'web' : 'ice'}-${id}`}>
+                {spiderWeb ? t('Teia', 'Web') : t('Gelo', 'Ice')} · {x + 1}, {y + 1} · {spiderWeb?.hp ?? spellIce?.hp} {t('PV', 'HP')}</option>)}
               {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
                 <option key={`door-${id}`} value={`door-${id}`}>{name || t('Porta', 'Door')} · {x + 1}, {y + 1} · {doorDurability?.hp} {t('PV', 'HP')}</option>)}
             </select></label>
@@ -682,7 +684,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           </div>}
           <div className="league-party-actions">
             {held !== 'move' && <Button variant="contained" disabled={!canAttack} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
-              {attackDoor ? t('Arrombar porta', 'Break door') : t('Atacar', 'Attack')}</Button>}
+              {attackDoor ? t('Arrombar porta', 'Break door') : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>}
             {(heroTurn || actionWindow) && !!leagueBurns(hero.effects, leagueHeroInAntimagic(battle.encounter, hero.id)).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'douse', hero: hero.id })}
               onClick={() => submit({ kind: 'douse', hero: hero.id })}>{t('Abafar chamas', 'Douse flames')}</Button>}
             {(heroTurn || actionWindow) && !!leaguePoison(hero.effects).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'antitoxin', hero: hero.id })}
@@ -716,7 +718,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
             'Gather the standing Heroes at the same exit with an Action and movement remaining.')}</p>}
         </section>}
         {partyHero && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow) && <LeagueSpellSetup key={partyHero.id}
-          battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackIce?.id}
+          battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
           reaction={actionWindow || !!carriedAction} submit={submit}
           geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} onPreview={setCastPreview} />}
         {battle.focus && <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
@@ -761,6 +763,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         })}
         {battle.lastAttack?.ice && <p className="quiet" role="status">{battle.lastAttack.defeated ? t('Gelo quebrado', 'Ice broken')
           : t(`Gelo · −${battle.lastAttack.hpLost} PV`, `Ice · −${battle.lastAttack.hpLost} HP`)}</p>}
+        {battle.lastAttack?.web && <p className="quiet" role="status">{battle.lastAttack.defeated ? t('Teia rompida', 'Web broken')
+          : t(`Teia · −${battle.lastAttack.hpLost} PV`, `Web · −${battle.lastAttack.hpLost} HP`)}</p>}
         {battle.lastCast && <p className="quiet">{t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
           {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}
         {[...new Set([battle.lastAttack?.split, ...battle.lastCast?.splits ?? []])].flatMap((id) => {

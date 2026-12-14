@@ -103,7 +103,7 @@ export type GmEffectTiming = typeof gmEffectTimings[number]
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
   sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true }; immunities?: GmCondition[]; speedPenalty?: number;
-  restraintSource?: { enemy: number; reach: number } }
+  restraintSource?: { enemy: number; reach: number }; webSource?: number }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
   last?: { roll?: number; leader?: string; target: number; passed: boolean; round: number } }
 export type GmMovementLog = {
@@ -131,6 +131,7 @@ export type GmToken = {
   spellIce?: { hp: number; untilRound: number; concentrated?: true }
   door?: 'open' | 'closed' | 'locked'
   doorDurability?: { hp: number; armor: number }
+  spiderWeb?: { hp: number; hero: number }
   mapRole?: typeof gmMapRoles[number]
   size?: GmSize
   side?: typeof gmSides[number]
@@ -341,6 +342,8 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
   optional(value.restraintSource, (source) => record(source) && id(source.enemy) && integer(source.reach, 0)
     && value.condition === 'restrained' && value.timing === 'manual'
     && value.die === undefined && value.remaining === undefined) &&
+  optional(value.webSource, (source) => id(source) && value.condition === 'restrained' && value.timing === 'manual'
+    && value.restraintSource === undefined && value.die === undefined && value.remaining === undefined) &&
   optional(value.sicknessDamage, (schedule) => record(schedule) && (schedule.interval === 1 || schedule.interval === 6)
     && integer(schedule.untilRoll, 1, schedule.interval) && value.condition === 'sickened' && value.timing === 'round'
     && contains(gmCountdownFaces, value.die) && value.remaining === undefined && optional(schedule.poison, (poison) => poison === true)) &&
@@ -461,6 +464,9 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
       : (door === 'closed' || door === 'locked') && value.terrain === 'wall')) &&
   optional(value.doorDurability, (durability) => (value.door === 'closed' || value.door === 'locked') && record(durability)
     && integer(durability.hp, 1, 1000) && integer(durability.armor, 0, 6)) &&
+  optional(value.spiderWeb, (web) => record(web) && integer(web.hp, 1, 4) && id(web.hero) && value.kind === 'object'
+    && value.terrain === 'difficult' && value.heroId === undefined && value.enemyId === undefined && value.door === undefined
+    && value.spellIce === undefined && (value.width ?? 1) === 1 && (value.height ?? 1) === 1 && value.footprint === undefined) &&
   optional(value.spellIce, (ice) => record(ice) && value.kind === 'object' && value.terrain === 'wall'
     && integer(ice.hp, 1, 4) && integer(ice.untilRound, 1) && optional(ice.concentrated, (item) => item === true)
     && (value.width ?? 1) === 1 && (value.height ?? 1) === 1

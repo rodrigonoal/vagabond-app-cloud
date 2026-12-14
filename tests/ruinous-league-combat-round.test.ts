@@ -174,6 +174,23 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(collapsed.heroes[0].choices.tracking?.conditions?.map(({ id }) => id)).not.toContain('restrained')
   })
 
+  it('saves an ongoing attempt to escape a Giant Spider web and tears it away on a pass', () => {
+    const battle = fixture('spider-giant', 113)
+    const attacking = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+    const key = defenseKey(attacking)
+    const rolled = advanceLeagueBattle(attacking, { kind: 'save-roll', key, choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'save-accept', key })!
+    const trapped = advanceLeagueBattle(accepted, { kind: 'save-apply', key })!
+    expect(leagueBattleMoves(trapped, 1, 'walk')).toEqual([])
+    const pending = advanceLeagueBattle({ ...trapped, random: 15500 }, { kind: 'escape-roll', hero: 1, save: 'fortitude', choice: 'roll' })!
+    const decoded = readLeagueBattle(JSON.parse(JSON.stringify(pending)), pending.heroes, (hero) => hero as LeagueBattle['heroes'][number])!
+    const escaped = advanceLeagueBattle(decoded, { kind: 'escape-accept', hero: 1 })!
+    expect(escaped.lastEscape).toEqual({ hero: 1, passed: true })
+    expect(escaped.encounter.acted?.heroIds).toEqual([1])
+    expect(escaped.encounter.tokens.some(({ spiderWeb }) => spiderWeb)).toBe(false)
+    expect(leagueBattleHeroes(escaped)[0].conditions).not.toContain('restrained')
+  })
+
   it('resolves a quiet first visit into one respite or a distracted encounter', () => {
     const crossing = { kind: 'travel-room', hero: 1, door: 2 } as const
     const respite = advanceExploration(savedProceduralEventExploration(5376), crossing)!

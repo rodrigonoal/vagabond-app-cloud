@@ -27,7 +27,7 @@ import { corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion
 import type { CorrosionRoll } from './combat-corrosion'
 
 type DamageSource = 'blunt' | 'pierce' | 'slash'
-export type AttackRequest = { weapon: string; skill: Skill; target: number; source: DamageSource; ammunition?: string; ice?: true; door?: true }
+export type AttackRequest = { weapon: string; skill: Skill; target: number; source: DamageSource; ammunition?: string; ice?: true; door?: true; web?: true }
 type AttackOutcome = 'pass' | 'fail' | 'critical'
 type AttackBenefit = 'luck' | 'damage'
 
@@ -36,7 +36,7 @@ export type LeagueWeaponAttack = {
   reaction?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
   outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
-    ice?: true; door?: true; split?: number; corrosion?: CorrosionRoll[] }
+    ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[] }
 }
 
 function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true) {
@@ -49,12 +49,14 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
     || hero.fallen || !currentResources(sheet, choices.tracking).hp || active.has('incapacitated') || active.has('charmed')
     || choices.tracking?.wildShape || attack.mechanics.damage.countdown || encounter.grid?.mode === 'hex') return
   const actor = linkedToken(encounter, { type: 'hero', id: hero.id })
-  if (request.ice && request.door) return
+  if ([request.ice, request.door, request.web].filter(Boolean).length > 1) return
   const terrain = leagueCombatTerrain(encounter)
-  const object = request.ice || request.door ? terrain.tokens.find(({ id, spellIce, doorDurability, publication }) =>
-    id === request.target && (request.ice ? spellIce : doorDurability) && publication?.visible !== false) : undefined
-  const durability = request.ice && object?.spellIce ? { hp: object.spellIce.hp, armor: leagueIceArmor } : object?.doorDurability
-  const foe = request.ice || request.door ? object && durability && { id: object.id, ...durability, conditions: [], profileId: undefined }
+  const attackObject = request.ice || request.door || request.web
+  const object = attackObject ? terrain.tokens.find(({ id, spellIce, doorDurability, spiderWeb, publication }) =>
+    id === request.target && (request.ice ? spellIce : request.door ? doorDurability : spiderWeb) && publication?.visible !== false) : undefined
+  const durability = object?.spiderWeb ? { hp: object.spiderWeb.hp, armor: 1 }
+    : object?.spellIce ? { hp: object.spellIce.hp, armor: leagueIceArmor } : object?.doorDurability
+  const foe = attackObject ? object && durability && { id: object.id, ...durability, conditions: [], profileId: undefined }
     : encounter.enemies.find(({ id }) => id === request.target)
   const target = object ?? linkedToken(encounter, { type: 'creature', id: request.target })
   if (!actor || !foe || !target || foe.hp <= 0 || !object && !gmOpposingTokens(actor, target)) return
@@ -115,7 +117,7 @@ export function rollLeagueWeaponCheck(state: LeagueWeaponAttack, choice: CombatR
   if (state.outcome || state.receipt) return
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction)
   if (!profile) return
-  if (state.request.ice || state.request.door) return choice === 'roll' ? rollWeaponDamage({ ...state, outcome: 'pass' }, profile) : undefined
+  if (state.request.ice || state.request.door || state.request.web) return choice === 'roll' ? rollWeaponDamage({ ...state, outcome: 'pass' }, profile) : undefined
   const rolled = rollCombatCheck(state.hero, state.random, state.check, profile.edgeBalance, choice)
   return rolled && { ...state, ...rolled }
 }
@@ -182,8 +184,10 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const mark = check && checkAccomplishment(state.check, !!passed)
   const board = state.request.ice ? damageLeagueIce(state.encounter, new Map([[foe.id, damage]]))
     : state.request.door ? { ...state.encounter, tokens: state.encounter.tokens.map((token) => token.id === foe.id ? damageLeagueDoor(token, damage) : token) }
+      : state.request.web ? { ...state.encounter, tokens: state.encounter.tokens.flatMap((token) => token.id !== foe.id || !token.spiderWeb
+        ? [token] : hp > 0 ? [{ ...token, spiderWeb: { ...token.spiderWeb, hp } }] : []) }
       : patchGmEnemy(state.encounter, foe.id, (enemy) => ({ ...enemy, hp }))
-  const split = passed && state.request.source === 'slash' && !state.request.door && !state.request.ice
+  const split = passed && state.request.source === 'slash' && !state.request.door && !state.request.ice && !state.request.web
     ? splitLeagueJelly(board, foe.id) : undefined
   const encounter = split ?? board
   const updatedHero = ammo ? { ...hero, choices: { ...hero.choices, ...ammo.patch } } : hero
@@ -195,6 +199,6 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
       heroIds: [...encounter.acted?.heroIds ?? [], hero.id], enemyIds: encounter.acted?.enemyIds ?? [],
     } },
     receipt: { hpLost: foe.hp - hp, defeated: hp === 0, ...(mark && { mark }), ...(state.request.ice && { ice: true }),
-      ...(state.request.door && { door: true }), ...(split && { split: foe.id }),
+      ...(state.request.door && { door: true }), ...(state.request.web && { web: true }), ...(split && { split: foe.id }),
       ...(corrosion?.rolls.length && { corrosion: corrosion.rolls }) } }
 }

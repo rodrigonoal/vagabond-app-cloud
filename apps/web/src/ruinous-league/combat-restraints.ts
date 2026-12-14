@@ -1,10 +1,11 @@
 import { gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmHeroForm } from '@vagabond/domain/gm-druid'
+import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import { gmImmobile, newGmMovement } from '@vagabond/domain/gm-movement'
 import { gmTokenSide } from '@vagabond/domain/gm-size'
 import { gmLimits, linkedToken, nextGmId } from '@vagabond/domain/gm-table'
-import type { GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmHero, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
 import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
@@ -17,29 +18,49 @@ export type EscapeSave = Extract<GmSave, 'fortitude' | 'reflex'>
 export type EscapeCommand = { kind: 'escape-roll'; hero: number; save: EscapeSave; choice: CombatRollChoice }
   | { kind: 'escape-accept'; hero: number; takeLuck?: true }
 
-export function recordLeagueRestraint(actor: GmHero, source: NonNullable<GmTimedEffect['restraintSource']>): GmHero {
+function bind(actor: GmHero, binding: Pick<GmTimedEffect, 'restraintSource' | 'webSource'>): GmHero {
   const effects = actor.effects ?? []
-  if (!actor.hp || effects.length >= gmLimits.counters || effects.some(({ restraintSource }) => restraintSource?.enemy === source.enemy)) return actor
+  if (!actor.hp || effects.length >= gmLimits.counters) return actor
   const endsCondition = !actor.conditions.includes('restrained') || effects.some((entry) => entry.condition === 'restrained' && entry.endsCondition)
   return { ...actor, conditions: [...new Set([...actor.conditions, 'restrained' as const])],
-    effects: [...effects, { id: nextGmId(effects), name: '', condition: 'restrained', timing: 'manual', endsCondition, restraintSource: source }] }
+    effects: [...effects, { id: nextGmId(effects), name: '', condition: 'restrained', timing: 'manual', endsCondition, ...binding }] }
+}
+
+export function recordLeagueRestraint(actor: GmHero, source: NonNullable<GmTimedEffect['restraintSource']>): GmHero {
+  return actor.effects?.some(({ restraintSource }) => restraintSource?.enemy === source.enemy) ? actor : bind(actor, { restraintSource: source })
+}
+
+export function recordLeagueWeb(encounter: GmEncounter, actor: GmHero, marker: GmToken) {
+  if (encounter.tokens.length >= gmLimits.tokens || actor.effects?.some(({ webSource }) => webSource !== undefined)) return
+  const id = nextGmId(encounter.tokens)
+  const hero = bind(actor, { webSource: id })
+  if (hero === actor) return
+  const token: GmToken = { id, name: 'Teia', kind: 'object', symbol: 'cloud', color: 'steel', terrain: 'difficult',
+    x: marker.x, y: marker.y, spiderWeb: { hp: 4, hero: actor.id } }
+  return { hero, encounter: { ...encounter, tokens: [...encounter.tokens, token] } }
 }
 
 export function syncLeagueRestraints(state: LeagueBattle): LeagueBattle {
-  let updated = state
+  const finished = state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn'
+  let updated = finished && state.encounter.tokens.some(({ spiderWeb }) => spiderWeb)
+    ? { ...state, encounter: { ...state.encounter, tokens: state.encounter.tokens.filter(({ spiderWeb }) => !spiderWeb) } } : state
   for (const hero of state.heroes) {
     const effects = state.effects[hero.id] ?? []
-    const restraints = effects.filter(({ restraintSource }) => !!restraintSource)
+    const restraints = effects.filter(({ restraintSource, webSource }) => restraintSource || webSource)
     if (!restraints.length) continue
     const actor = leagueCombatHero(hero, effects)
     const token = linkedToken(state.encounter, { type: 'hero', id: hero.id })
-    const free = !actor.hp || !actor.conditions.includes('restrained') || !token
-      || state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn'
+    const free = !actor.hp || !actor.conditions.includes('restrained') || !token || finished
     const released = restraints.reduce((current, effect) => {
+      if (free) return gmFinishEffect(current, effect, undefined, true)
+      if (effect.webSource !== undefined) {
+        const web = state.encounter.tokens.find(({ id, spiderWeb }) => id === effect.webSource && spiderWeb?.hero === hero.id)
+        return web && gmFootprintsOverlap(web, token) ? current : gmFinishEffect(current, effect, undefined, true)
+      }
       const { enemy, reach } = effect.restraintSource!
       const source = state.encounter.enemies.find(({ id }) => id === enemy)
       const marker = linkedToken(state.encounter, { type: 'creature', id: enemy })
-      if (!free && source?.hp && !gmImmobile(source.conditions) && marker && gmTokenSide(marker) === 'opposition'
+      if (source?.hp && !gmImmobile(source.conditions) && marker && gmTokenSide(marker) === 'opposition'
         && gmActionDistance(marker, token) <= reach) return current
       return gmFinishEffect(current, effect, undefined, true)
     }, actor)
@@ -53,9 +74,10 @@ export function syncLeagueRestraints(state: LeagueBattle): LeagueBattle {
 export function leagueEscapeProfile(state: LeagueBattle, id: number, save: EscapeSave) {
   const hero = state.heroes.find((entry) => entry.id === id)
   const effects = state.effects[id] ?? []
-  const binding = effects.find(({ restraintSource }) => !!restraintSource)
+  const binding = effects.find(({ restraintSource, webSource }) => restraintSource || webSource)
   const enemy = state.encounter.enemies.find((entry) => entry.id === binding?.restraintSource?.enemy)
-  if (!hero || !binding || !enemy || state.phase !== 'heroes' || state.encounter.acted?.heroIds.includes(id)
+  const web = state.encounter.tokens.find((entry) => entry.id === binding?.webSource && entry.spiderWeb?.hero === id)
+  if (!hero || !binding || !(enemy || web) || state.phase !== 'heroes' || state.encounter.acted?.heroIds.includes(id)
     || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)
     || state.pending && (state.pending.kind !== 'escape' || state.pending.hero !== id || state.pending.save !== save)) return
   const actor = leagueCombatHero(hero, effects, [], false, leagueHeroInAntimagic(state.encounter, id))
@@ -63,8 +85,8 @@ export function leagueEscapeProfile(state: LeagueBattle, id: number, save: Escap
   const difficulty = actor.saves[save]
   if (!marker || !actor.hp || difficulty == null || !actor.conditions.includes('restrained') || gmImmobile(actor.conditions)
     || actor.conditions.includes('berserk') || actor.conditions.includes('dazed') && !!marker.movement?.spent) return
-  const hinder = enemy.profileId === 'mimic' || actor.conditions.includes('confused')
-  return { hero, actor, enemy, binding, difficulty, edgeBalance: -Number(hinder), luck: actor.combat?.luck ?? 0 }
+  const hinder = enemy?.profileId === 'mimic' || actor.conditions.includes('confused')
+  return { hero, actor, enemy, web, binding, difficulty, edgeBalance: -Number(hinder), luck: actor.combat?.luck ?? 0 }
 }
 
 export function advanceLeagueEscape(state: LeagueBattle, command: EscapeCommand): LeagueBattle | undefined {
@@ -90,7 +112,7 @@ export function advanceLeagueEscape(state: LeagueBattle, command: EscapeCommand)
   const updatedHero = command.takeLuck ? changeCombatLuck(released, 1) : released
   if (!updatedHero) return
   const { encounter } = state
-  const tokens = passed ? encounter.tokens.map((token) => {
+  const tokens = passed ? encounter.tokens.filter(({ id }) => id !== profile.web?.id).map((token) => {
     if (token.heroId !== id) return token
     const rules = leagueParticipantMovement(encounter, token, free, undefined, gmHeroForm(encounter, id))
     const speed = rules.effective ?? 0

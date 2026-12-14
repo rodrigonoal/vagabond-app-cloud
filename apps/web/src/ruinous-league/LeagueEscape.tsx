@@ -22,7 +22,7 @@ export function LeagueEscape({ battle, hero, submit }: {
   const title = t('Soltar-se · 1 Ação', 'Escape · 1 Action')
   return <section className="league-combat-controls" aria-label={title}>
     <h3>{title}</h3>
-    <p>{profile.actor.name} · {profile.enemy.name}{profile.edgeBalance < 0 && ` · ${t('Desvantagem', 'Hinder')}`}</p>
+    <p>{profile.actor.name} · {profile.web ? t('Teia', 'Web') : profile.enemy?.name}{profile.edgeBalance < 0 && ` · ${t('Desvantagem', 'Hinder')}`}</p>
     {pending ? <p>{label(save)} {profile.difficulty}</p> : <label className="field">{t('Resistência', 'Save')}
       <select value={save} onChange={(event) => setPicked(event.target.value as EscapeSave)}>
         {(['fortitude', 'reflex'] as const).map((choice) => {
