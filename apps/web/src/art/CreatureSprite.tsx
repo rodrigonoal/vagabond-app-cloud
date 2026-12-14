@@ -6,13 +6,13 @@ import registrations from './creature-fit.json'
 
 const fits: Record<string, ArtFit & { key?: string }> = registrations
 
-export default function CreatureSprite({ id, east }: { id: string; east: boolean }) {
+export default function CreatureSprite({ id, east, variant = 0 }: { id: string; east: boolean; variant?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const fit = fits[id] ?? { scale: 0.95 }
+    const fit = fits[id + '/' + variant] ?? fits[id] ?? { scale: 0.95 }
     function resize(width: number, height: number) {
       if (!canvas) return
       canvas.width = width
@@ -55,6 +55,6 @@ export default function CreatureSprite({ id, east }: { id: string; east: boolean
     return () => {
       image.onload = image.onerror = null
     }
-  }, [id, east])
+  }, [id, east, variant])
   return <canvas aria-hidden="true" ref={ref} data-miniature className="pixel-sprite" />
 }

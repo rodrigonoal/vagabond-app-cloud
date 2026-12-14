@@ -82,7 +82,7 @@ for (const batch of groups)
       key: gmStorageKey,
       value: gmBackup(table),
     })
-    await page.setViewportSize({ width: 1720, height: 2100 })
+    await page.setViewportSize({ width: 1720, height: 3400 })
     await page.goto('/#gm')
     const grid = page.locator('.gm-grid')
     await expect(grid.locator('canvas[data-art]:not([data-art=fallback])')).toHaveCount(rows.length * 2, {

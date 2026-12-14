@@ -11,18 +11,20 @@ const CreatureSprite = lazy(() => import('./CreatureSprite'))
 export const Sprite = memo(function Sprite({
   portrait,
   id,
+  variant,
   hairOnly = false,
   east = false,
 }: {
   portrait?: Portrait
   id?: string
+  variant?: number
   hairOnly?: boolean
   east?: boolean
 }) {
   if (portrait) return <HeroSprite east={east} portrait={portrait} hairOnly={hairOnly} />
   return (
     <Suspense fallback={<span className="pixel-sprite" aria-hidden="true" />}>
-      <CreatureSprite east={east} id={id ?? ''} />
+      <CreatureSprite east={east} variant={variant} id={id ?? ''} />
     </Suspense>
   )
 })

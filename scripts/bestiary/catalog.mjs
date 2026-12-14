@@ -93,6 +93,10 @@ export async function register() {
       registration.key = plate.key
     }
     index[id] = registration
+    for(const [i,variant] of variants.entries()){
+      variant.fit=variant.size===size?registration:{...registration,scale:.95,y:0}
+      index[id+'/'+(i+1)]=variant.fit
+    }
     manifest.push({
       id,
       name: p.name,

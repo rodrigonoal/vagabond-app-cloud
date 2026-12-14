@@ -1071,8 +1071,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const markerHeight = (token.height ?? 1) * (hex ? hexRowStep : 1)
           const semantic = gmMapSemantic(token)
           const hero = token.heroId === undefined ? undefined : heroesById.get(token.heroId)
-          const profile = form?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)
-          const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite east={east.has(token.id)} id={profile} /> : hero || token.kind === 'hero'
+          const creature = form ?? (token.enemyId ? enemiesById.get(token.enemyId) : undefined)
+          const profile = creature?.profileId
+          const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
             ? <Sprite east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
           const caption = semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())

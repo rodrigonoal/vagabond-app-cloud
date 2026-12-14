@@ -124,7 +124,8 @@ test('pixel art encounter', async ({ page, context }, info) => {
   const grid = page.locator('.gm-grid')
   await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(14, { timeout: 15000 })
   const giant = grid.locator('[data-token="8"] canvas')
-  await expect(giant).toHaveAttribute('width', '96')
+  await expect(giant).toHaveAttribute('data-art', 'alligator-crocodile-giant')
+  expect(await giant.evaluate((c: HTMLCanvasElement) => c.width > 400 && c.width > 2 * c.height)).toBe(true)
   expect(await raster(giant)).not.toEqual(await raster(grid.locator('[data-token="9"] canvas')))
   const heroes = grid.locator('[data-kind=hero] canvas')
   expect(

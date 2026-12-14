@@ -31,7 +31,7 @@ export const batches = {
   kin: 'goblin gremlin hobgoblin orc kobold harpy brownie doppelganger nymph bugbear choker medusa nymit snakeman troglodyte pixie satyr minotaur ogre troll giant hag-green hag-grove hag-sea werewolf werewolf-dire wererat yeti'.split(
     ' '
   ),
-  beasts: [],
+  beasts: ['roc'],
   undead: [],
   invertebrates:
     'ankheg carcass-crawler cave-fisher flail-snail rhagodessa rot-grub rust-monster stirge ettercap carcolh vigzud'.split(
@@ -58,7 +58,7 @@ export function batchOf(p) {
   for (const [name, ids] of Object.entries(batches)) if (ids.includes(p.id)) return name
   if (p.type === 'Humanlike') return 'people'
   if (p.type === 'Beast')
-    return /ant-|bee-|beetle-|centipede|crab-|crayfish|leech|mantis|scorpion|slug|spider/.test(p.id)
+    return /^ant-|bee-|beetle-|centipede|crab-|crayfish|leech|mantis|scorpion|slug|spider/.test(p.id)
       ? 'invertebrates'
       : 'beasts'
   if (p.type.startsWith('Undead')) return 'undead'
@@ -69,6 +69,8 @@ export function batchOf(p) {
 }
 // The first word is the canonical art key. Suffixes after | are anatomy notes.
 export const replacements = {
+  tall: ["mastodon|shaggy mastodon with raised trunk","flail-snail|armored snail with four extended flails","skeleton-giant|giant skeleton with colossal sword","zombie-dragon|four skeletal legs and rotting wings"],
+  sky: ["lizard-giant-draco|gliding lizard with fan membranes","quetzalcoatlus|long beak and neck, wings spread","thunderfoot|pillar legs, long curved neck and sweeping tail","roc|great eagle with diving talons"],
   reptiles: [
     'alligator-crocodile-giant|heavy elongated ridged crocodile',
     'alligator-crocodile|slim low crocodile',

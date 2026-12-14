@@ -5,7 +5,7 @@ import { batchOf, corrections, replacements } from './plan.mjs'
 import { profiles } from '../bestiary-data.mjs'
 
 const source = process.env.ART_SOURCE ?? 'test-results-art'
-const columns = { reptiles: 2 }
+const columns = { tall: 2, sky: 2, reptiles: 2 }
 // Alpha-connected islands, ordered by row. Disconnected details go to the
 // nearest silhouette, not necessarily the nearest mathematical grid cell.
 function segment(data, width, height, count, cols) {

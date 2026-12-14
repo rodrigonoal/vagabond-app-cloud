@@ -2492,11 +2492,16 @@
       "key": "alligator-crocodile",
       "anatomy": "slim low crocodile"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      745,
+      201
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "alligator-crocodile"
     }
   },
   {
@@ -2525,11 +2530,16 @@
       "key": "alligator-crocodile-giant",
       "anatomy": "heavy elongated ridged crocodile"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      982,
+      374
+    ],
     "fit": {
-      "scale": 0.99
+      "scale": 0.99,
+      "key": "alligator-crocodile-giant"
     }
   },
   {
@@ -2558,11 +2568,16 @@
       "key": "ape",
       "anatomy": "broad knuckle-walking ape"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      286,
+      262
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "ape"
     }
   },
   {
@@ -2591,12 +2606,17 @@
       "key": "ape",
       "anatomy": "broad knuckle-walking ape"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      286,
+      262
+    ],
     "fit": {
       "scale": 0.985,
-      "y": 0.006
+      "y": 0.006,
+      "key": "ape"
     }
   },
   {
@@ -2625,12 +2645,17 @@
       "key": "badger",
       "anatomy": "striped badger"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      284,
+      197
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "badger"
     }
   },
   {
@@ -2659,12 +2684,17 @@
       "key": "bat",
       "anatomy": "bat with spread wings"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      306,
+      206
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "bat"
     }
   },
   {
@@ -2693,11 +2723,16 @@
       "key": "bat",
       "anatomy": "bat with spread wings"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      306,
+      206
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "bat"
     }
   },
   {
@@ -2726,11 +2761,16 @@
       "key": "bear",
       "anatomy": "heavy bear"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      269,
+      227
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "bear"
     }
   },
   {
@@ -2759,11 +2799,16 @@
       "key": "boar",
       "anatomy": "tusked boar"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      285,
+      226
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "boar"
     }
   },
   {
@@ -2792,11 +2837,16 @@
       "key": "boar",
       "anatomy": "tusked boar"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      285,
+      226
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "boar"
     }
   },
   {
@@ -2825,11 +2875,16 @@
       "key": "bone-gnasher",
       "anatomy": "bone-crushing jaws"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      288,
+      220
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "bone-gnasher"
     }
   },
   {
@@ -2858,11 +2913,16 @@
       "key": "bone-gnasher",
       "anatomy": "bone-crushing jaws"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      288,
+      220
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "bone-gnasher"
     }
   },
   {
@@ -2891,12 +2951,17 @@
       "key": "cat",
       "anatomy": "house cat"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      276,
+      214
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "cat"
     }
   },
   {
@@ -2925,11 +2990,16 @@
       "key": "cat-great",
       "anatomy": "large feline"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      313,
+      226
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "cat-great"
     }
   },
   {
@@ -2958,11 +3028,16 @@
       "key": "cattle",
       "anatomy": "horned bull"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      289,
+      241
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "cattle"
     }
   },
   {
@@ -2991,12 +3066,17 @@
       "key": "chicken",
       "anatomy": "chicken"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      234,
+      239
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "chicken"
     }
   },
   {
@@ -3025,11 +3105,16 @@
       "key": "deer",
       "anatomy": "antlered deer"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      259,
+      279
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "deer"
     }
   },
   {
@@ -3051,7 +3136,12 @@
         "size": "medium",
         "width": 1,
         "height": 1,
-        "pattern": "#"
+        "pattern": "#",
+        "fit": {
+          "scale": 0.95,
+          "y": 0,
+          "key": "dog"
+        }
       }
     ],
     "existing": {
@@ -3066,12 +3156,17 @@
       "key": "dog",
       "anatomy": "domestic hound"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      270,
+      214
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "dog"
     }
   },
   {
@@ -3100,11 +3195,16 @@
       "key": "elephant",
       "anatomy": "trunk and tusks"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      279,
+      229
+    ],
     "fit": {
-      "scale": 0.985
+      "scale": 0.985,
+      "key": "elephant"
     }
   },
   {
@@ -3133,12 +3233,17 @@
       "key": "frog-toad",
       "anatomy": "squat frog"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      271,
+      197
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "frog-toad"
     }
   },
   {
@@ -3167,11 +3272,16 @@
       "key": "frog-toad",
       "anatomy": "squat frog"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      271,
+      197
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "frog-toad"
     }
   },
   {
@@ -3200,11 +3310,16 @@
       "key": "wolf-winter",
       "anatomy": "frost wolf"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      300,
+      222
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "wolf-winter"
     }
   },
   {
@@ -3233,11 +3348,16 @@
       "key": "wolf-winter",
       "anatomy": "frost wolf"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      300,
+      222
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "wolf-winter"
     }
   },
   {
@@ -3266,12 +3386,17 @@
       "key": "frost-rat",
       "anatomy": "frost rat"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      267,
+      209
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "frost-rat"
     }
   },
   {
@@ -3300,11 +3425,16 @@
       "key": "frost-rat",
       "anatomy": "frost rat"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      267,
+      209
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "frost-rat"
     }
   },
   {
@@ -3333,12 +3463,17 @@
       "key": "hawk",
       "anatomy": "hunting hawk"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      264,
+      257
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "hawk"
     }
   },
   {
@@ -3367,11 +3502,16 @@
       "key": "hippopotamus",
       "anatomy": "broad hippopotamus jaws"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      288,
+      209
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "hippopotamus"
     }
   },
   {
@@ -3400,11 +3540,16 @@
       "key": "hippopotamus",
       "anatomy": "broad hippopotamus jaws"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      288,
+      209
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "hippopotamus"
     }
   },
   {
@@ -3433,11 +3578,16 @@
       "key": "horse-riding",
       "anatomy": "saddled horse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      267,
+      238
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "horse-riding"
     }
   },
   {
@@ -3466,11 +3616,16 @@
       "key": "horse-riding",
       "anatomy": "saddled horse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      267,
+      238
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "horse-riding"
     }
   },
   {
@@ -3499,11 +3654,92 @@
       "key": "horse-war",
       "anatomy": "barded horse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      267,
+      232
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "horse-war"
+    }
+  },
+  {
+    "id": "lizard-giant-draco",
+    "name": "Lagarto-dragão gigante",
+    "original": "Lizard, Giant Draco",
+    "family": "Beast",
+    "batch": "beasts",
+    "description": "Lizard, Giant Draco — gliding lizard with fan membranes",
+    "anatomy": "gliding lizard with fan membranes",
+    "tactical": {
+      "size": "large",
+      "width": 2,
+      "height": 2,
+      "pattern": "##\n##"
+    },
+    "existing": {
+      "sheet": "fauna1",
+      "slot": 11,
+      "key": "basilisk",
+      "anatomy": "crested basilisk"
+    },
+    "required": {
+      "sheet": "sky",
+      "slot": 1,
+      "key": "lizard-giant-draco",
+      "anatomy": "gliding lizard with fan membranes"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      675,
+      337
+    ],
+    "fit": {
+      "scale": 0.965,
+      "key": "lizard-giant-draco"
+    }
+  },
+  {
+    "id": "lizard-giant-gecko",
+    "name": "Lagartixa gigante",
+    "original": "Lizard, Giant Gecko",
+    "family": "Beast",
+    "batch": "beasts",
+    "description": "Lizard, Giant Gecko — clinging gecko",
+    "anatomy": "clinging gecko",
+    "tactical": {
+      "size": "large",
+      "width": 2,
+      "height": 2,
+      "pattern": "##\n##"
+    },
+    "existing": {
+      "sheet": "fauna1",
+      "slot": 10,
+      "key": "lizard-giant-gecko",
+      "anatomy": "clinging gecko"
+    },
+    "required": {
+      "sheet": "fauna1",
+      "slot": 10,
+      "key": "lizard-giant-gecko",
+      "anatomy": "clinging gecko"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      298,
+      206
+    ],
+    "fit": {
+      "scale": 0.965,
+      "key": "lizard-giant-gecko"
     }
   },
   {
@@ -3512,8 +3748,8 @@
     "original": "Mastodon",
     "family": "Beast",
     "batch": "beasts",
-    "description": "Mastodon — shaggy mastodon with curled tusks",
-    "anatomy": "shaggy mastodon with curled tusks",
+    "description": "Mastodon — shaggy mastodon with raised trunk",
+    "anatomy": "shaggy mastodon with raised trunk",
     "tactical": {
       "size": "huge",
       "width": 2,
@@ -3527,16 +3763,21 @@
       "anatomy": "shaggy mastodon with curled tusks"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 6,
+      "sheet": "tall",
+      "slot": 1,
       "key": "mastodon",
-      "anatomy": "shaggy mastodon with curled tusks"
+      "anatomy": "shaggy mastodon with raised trunk"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      516,
+      629
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "mastodon"
     }
   },
   {
@@ -3565,12 +3806,17 @@
       "key": "owl",
       "anatomy": "round owl"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      237,
+      243
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "owl"
     }
   },
   {
@@ -3599,11 +3845,16 @@
       "key": "phorusrhacos",
       "anatomy": "flightless terror bird"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      256,
+      262
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "phorusrhacos"
     }
   },
   {
@@ -3632,11 +3883,16 @@
       "key": "pteranodon",
       "anatomy": "winged toothless pterosaur"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      300,
+      249
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "pteranodon"
     }
   },
   {
@@ -3646,7 +3902,7 @@
     "family": "Beast",
     "batch": "beasts",
     "description": "This pterosaur has a long neck, a narrow beak, and membranous wings. On the ground it folds its wings and walks on the free claws of its hands and its hind feet.",
-    "anatomy": "Correction pending",
+    "anatomy": "long beak and neck, wings spread",
     "tactical": {
       "size": "huge",
       "width": 4,
@@ -3659,12 +3915,22 @@
       "key": "pteranodon",
       "anatomy": "winged toothless pterosaur"
     },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
+    "required": {
+      "sheet": "sky",
+      "slot": 2,
+      "key": "quetzalcoatlus",
+      "anatomy": "long beak and neck, wings spread"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      748,
+      378
+    ],
     "fit": {
-      "scale": 0.985
+      "scale": 0.985,
+      "key": "quetzalcoatlus"
     }
   },
   {
@@ -3693,12 +3959,17 @@
       "key": "rabbit",
       "anatomy": "long-eared rabbit"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      276,
+      234
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "rabbit"
     }
   },
   {
@@ -3727,12 +3998,17 @@
       "key": "rat",
       "anatomy": "long-tailed rat"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      300,
+      199
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "rat"
     }
   },
   {
@@ -3761,11 +4037,16 @@
       "key": "rat",
       "anatomy": "long-tailed rat"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      300,
+      199
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "rat"
     }
   },
   {
@@ -3794,11 +4075,16 @@
       "key": "rhinoceros",
       "anatomy": "thick hide and nose horn"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      297,
+      218
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "rhinoceros"
     }
   },
   {
@@ -3827,11 +4113,54 @@
       "key": "rimehorn",
       "anatomy": "frost horns"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      276,
+      242
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "rimehorn"
+    }
+  },
+  {
+    "id": "roc",
+    "name": "Roca",
+    "original": "Roc",
+    "family": "Cryptid (Beast)",
+    "batch": "beasts",
+    "description": "A roc is big enough to hunt elephants. It swoops down with its talons spread and can strike with a formidable beak.",
+    "anatomy": "great eagle with diving talons",
+    "tactical": {
+      "size": "colossal",
+      "width": 6,
+      "height": 4,
+      "pattern": "######\n######\n######\n######"
+    },
+    "existing": {
+      "sheet": "fauna4",
+      "slot": 2,
+      "key": "hawk",
+      "anatomy": "hunting hawk"
+    },
+    "required": {
+      "sheet": "sky",
+      "slot": 4,
+      "key": "roc",
+      "anatomy": "great eagle with diving talons"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      783,
+      539
+    ],
+    "fit": {
+      "scale": 0.99,
+      "key": "roc"
     }
   },
   {
@@ -3860,11 +4189,16 @@
       "key": "sabre-tooth-tiger",
       "anatomy": "sabre-toothed cat"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      293,
+      229
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "sabre-tooth-tiger"
     }
   },
   {
@@ -3893,11 +4227,92 @@
       "key": "snake-cobra",
       "anatomy": "hooded cobra"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      265,
+      252
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "snake-cobra"
+    }
+  },
+  {
+    "id": "snake-giant-constrictor",
+    "name": "Serpente constritora gigante",
+    "original": "Snake, Giant Constrictor",
+    "family": "Beast",
+    "batch": "beasts",
+    "description": "Snake, Giant Constrictor — large muscular python",
+    "anatomy": "large muscular python",
+    "tactical": {
+      "size": "huge",
+      "width": 4,
+      "height": 2,
+      "pattern": "####\n####"
+    },
+    "existing": {
+      "sheet": "fauna1",
+      "slot": 8,
+      "key": "snake-pit-viper",
+      "anatomy": "coiled viper"
+    },
+    "required": {
+      "sheet": "reptiles",
+      "slot": 4,
+      "key": "snake-giant-constrictor",
+      "anatomy": "large muscular python"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      853,
+      394
+    ],
+    "fit": {
+      "scale": 0.985,
+      "key": "snake-giant-constrictor"
+    }
+  },
+  {
+    "id": "snake-giant-poisonous",
+    "name": "Serpente venenosa gigante",
+    "original": "Snake, Giant Poisonous",
+    "family": "Beast",
+    "batch": "beasts",
+    "description": "Snake, Giant Poisonous — extended venomous snake",
+    "anatomy": "extended venomous snake",
+    "tactical": {
+      "size": "large",
+      "width": 3,
+      "height": 1,
+      "pattern": "###"
+    },
+    "existing": {
+      "sheet": "fauna1",
+      "slot": 7,
+      "key": "snake-cobra",
+      "anatomy": "hooded cobra"
+    },
+    "required": {
+      "sheet": "reptiles",
+      "slot": 3,
+      "key": "snake-giant-poisonous",
+      "anatomy": "extended venomous snake"
+    },
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      859,
+      355
+    ],
+    "fit": {
+      "scale": 0.985,
+      "key": "snake-giant-poisonous"
     }
   },
   {
@@ -3926,11 +4341,16 @@
       "key": "snake-pit-viper",
       "anatomy": "coiled viper"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      259,
+      240
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "snake-pit-viper"
     }
   },
   {
@@ -3940,7 +4360,7 @@
     "family": "Beast",
     "batch": "beasts",
     "description": "Thunderfoot’s feet pound the ground with every step. Its heavy tail sweeps low as the creature turns.",
-    "anatomy": "long-necked sauropod",
+    "anatomy": "pillar legs, long curved neck and sweeping tail",
     "tactical": {
       "size": "colossal",
       "width": 5,
@@ -3954,16 +4374,21 @@
       "anatomy": "long-necked sauropod"
     },
     "required": {
-      "sheet": "fauna4",
-      "slot": 11,
+      "sheet": "sky",
+      "slot": 3,
       "key": "thunderfoot",
-      "anatomy": "long-necked sauropod"
+      "anatomy": "pillar legs, long curved neck and sweeping tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      675,
+      536
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "thunderfoot"
     }
   },
   {
@@ -3992,11 +4417,16 @@
       "key": "triceratops",
       "anatomy": "three horns and frill"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      310,
+      241
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "triceratops"
     }
   },
   {
@@ -4025,11 +4455,16 @@
       "key": "tyrannosaurus-rex",
       "anatomy": "large jaw and small forelimbs"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      279,
+      253
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "tyrannosaurus-rex"
     }
   },
   {
@@ -4058,12 +4493,17 @@
       "key": "velociraptor",
       "anatomy": "small running raptor"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      277,
+      239
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "velociraptor"
     }
   },
   {
@@ -4092,11 +4532,16 @@
       "key": "weasel-giant",
       "anatomy": "long-bodied mustelid"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      294,
+      185
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "weasel-giant"
     }
   },
   {
@@ -4125,11 +4570,16 @@
       "key": "wolf",
       "anatomy": "grey wolf with cream mane"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      295,
+      232
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "wolf"
     }
   },
   {
@@ -4158,11 +4608,16 @@
       "key": "wolf",
       "anatomy": "grey wolf with cream mane"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      295,
+      232
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "wolf"
     }
   },
   {
@@ -4191,11 +4646,16 @@
       "key": "wolf-winter",
       "anatomy": "frost wolf"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      300,
+      222
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "wolf-winter"
     }
   },
   {
@@ -4653,7 +5113,7 @@
     "family": "Undead",
     "batch": "undead",
     "description": "A towering set of bones still able to wield weapons. It can swing a colossal sword in quick succession.",
-    "anatomy": "Correction pending",
+    "anatomy": "giant skeleton with colossal sword",
     "tactical": {
       "size": "huge",
       "width": 3,
@@ -4666,10 +5126,15 @@
       "key": "skeleton",
       "anatomy": "jointed skeleton"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "tall",
+      "slot": 3,
+      "key": "skeleton-giant",
+      "anatomy": "giant skeleton with colossal sword"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.98
     }
@@ -4848,7 +5313,7 @@
     "family": "Undead (Cryptid, Wyrm)",
     "batch": "undead",
     "description": "A rotting dragon corpse has begun to move again. It bites, tears with its claws, and spews a sickening spray of gore.",
-    "anatomy": "Correction pending",
+    "anatomy": "four skeletal legs and rotting wings",
     "tactical": {
       "size": "giant",
       "width": 4,
@@ -4861,10 +5326,15 @@
       "key": "zombie-dragon",
       "anatomy": "rotting dragon"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "tall",
+      "slot": 4,
+      "key": "zombie-dragon",
+      "anatomy": "four skeletal legs and rotting wings"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.98
     }
@@ -5327,7 +5797,7 @@
     "family": "Cryptid (Beast)",
     "batch": "invertebrates",
     "description": "Flail-like limbs extend from the enormous snail shell. The shell itself can turn spells aside.",
-    "anatomy": "flail-bearing snail",
+    "anatomy": "armored snail with four extended flails",
     "tactical": {
       "size": "huge",
       "width": 2,
@@ -5341,10 +5811,10 @@
       "anatomy": "flail-bearing snail"
     },
     "required": {
-      "sheet": "fauna6",
-      "slot": 16,
+      "sheet": "tall",
+      "slot": 2,
       "key": "flail-snail",
-      "anatomy": "flail-bearing snail"
+      "anatomy": "armored snail with four extended flails"
     },
     "production": "generated",
     "integration": "pending",
@@ -5384,67 +5854,6 @@
     "validation": "pending",
     "fit": {
       "scale": 0.95
-    }
-  },
-  {
-    "id": "lizard-giant-draco",
-    "name": "Lagarto-dragão gigante",
-    "original": "Lizard, Giant Draco",
-    "family": "Beast",
-    "batch": "invertebrates",
-    "description": "Lizard, Giant Draco — crested basilisk",
-    "anatomy": "Correction pending",
-    "tactical": {
-      "size": "large",
-      "width": 2,
-      "height": 2,
-      "pattern": "##\n##"
-    },
-    "existing": {
-      "sheet": "fauna1",
-      "slot": 11,
-      "key": "basilisk",
-      "anatomy": "crested basilisk"
-    },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
-    "fit": {
-      "scale": 0.965
-    }
-  },
-  {
-    "id": "lizard-giant-gecko",
-    "name": "Lagartixa gigante",
-    "original": "Lizard, Giant Gecko",
-    "family": "Beast",
-    "batch": "invertebrates",
-    "description": "Lizard, Giant Gecko — clinging gecko",
-    "anatomy": "clinging gecko",
-    "tactical": {
-      "size": "large",
-      "width": 2,
-      "height": 2,
-      "pattern": "##\n##"
-    },
-    "existing": {
-      "sheet": "fauna1",
-      "slot": 10,
-      "key": "lizard-giant-gecko",
-      "anatomy": "clinging gecko"
-    },
-    "required": {
-      "sheet": "fauna1",
-      "slot": 10,
-      "key": "lizard-giant-gecko",
-      "anatomy": "clinging gecko"
-    },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
-    "fit": {
-      "scale": 0.965
     }
   },
   {
@@ -5634,72 +6043,6 @@
     "validation": "requires correction",
     "fit": {
       "scale": 0.99
-    }
-  },
-  {
-    "id": "snake-giant-constrictor",
-    "name": "Serpente constritora gigante",
-    "original": "Snake, Giant Constrictor",
-    "family": "Beast",
-    "batch": "invertebrates",
-    "description": "Snake, Giant Constrictor — large muscular python",
-    "anatomy": "large muscular python",
-    "tactical": {
-      "size": "huge",
-      "width": 4,
-      "height": 2,
-      "pattern": "####\n####"
-    },
-    "existing": {
-      "sheet": "fauna1",
-      "slot": 8,
-      "key": "snake-pit-viper",
-      "anatomy": "coiled viper"
-    },
-    "required": {
-      "sheet": "reptiles",
-      "slot": 4,
-      "key": "snake-giant-constrictor",
-      "anatomy": "large muscular python"
-    },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
-    "fit": {
-      "scale": 0.985
-    }
-  },
-  {
-    "id": "snake-giant-poisonous",
-    "name": "Serpente venenosa gigante",
-    "original": "Snake, Giant Poisonous",
-    "family": "Beast",
-    "batch": "invertebrates",
-    "description": "Snake, Giant Poisonous — extended venomous snake",
-    "anatomy": "extended venomous snake",
-    "tactical": {
-      "size": "large",
-      "width": 3,
-      "height": 1,
-      "pattern": "###"
-    },
-    "existing": {
-      "sheet": "fauna1",
-      "slot": 7,
-      "key": "snake-cobra",
-      "anatomy": "hooded cobra"
-    },
-    "required": {
-      "sheet": "reptiles",
-      "slot": 3,
-      "key": "snake-giant-poisonous",
-      "anatomy": "extended venomous snake"
-    },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
-    "fit": {
-      "scale": 0.985
     }
   },
   {
@@ -10564,34 +10907,6 @@
     "validation": "pending",
     "fit": {
       "scale": 0.95
-    }
-  },
-  {
-    "id": "roc",
-    "name": "Roca",
-    "original": "Roc",
-    "family": "Cryptid (Beast)",
-    "batch": "monsters",
-    "description": "A roc is big enough to hunt elephants. It swoops down with its talons spread and can strike with a formidable beak.",
-    "anatomy": "Correction pending",
-    "tactical": {
-      "size": "colossal",
-      "width": 6,
-      "height": 4,
-      "pattern": "######\n######\n######\n######"
-    },
-    "existing": {
-      "sheet": "fauna4",
-      "slot": 2,
-      "key": "hawk",
-      "anatomy": "hunting hawk"
-    },
-    "required": "Dedicated silhouette",
-    "production": "generated",
-    "integration": "pending",
-    "validation": "requires correction",
-    "fit": {
-      "scale": 0.99
     }
   },
   {
