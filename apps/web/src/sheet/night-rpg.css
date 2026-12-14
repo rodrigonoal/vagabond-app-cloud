@@ -256,7 +256,7 @@
 [data-night-rpg] .play-board :is(.play-magic-calculator, .play-rage-button, .play-grab-button, .play-hex-button, .play-mark-button, .play-focus-button,
   .play-craft-button, .play-imbue-button, .play-ritual-button, .play-virtuoso-button, .play-breath-button) {
   &:not([data-active='true'], :disabled) {
-    color: color-mix(in srgb, var(--play-action-tone) 80%, var(--ink));
+    color: var(--play-action-foreground, color-mix(in srgb, var(--play-action-tone) 80%, var(--ink)));
     background: color-mix(in srgb, var(--play-action-tone) 12%, var(--paper));
     border-color: color-mix(in srgb, var(--play-action-tone) 58%, var(--paper));
     > svg { color: var(--play-action-tone); }

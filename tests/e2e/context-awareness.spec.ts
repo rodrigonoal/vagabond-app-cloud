@@ -62,10 +62,12 @@ for (const width of [1440, 390]) {
       const manaIcon = page.locator('.play-metric.metric-mana dt > svg')
       await expect(cast).toBeEnabled()
       await expect(castIcon).toBeVisible()
+      await expect(cast).toHaveCSS('color', await manaIcon.evaluate((icon) => getComputedStyle(icon).color))
       await expect(castIcon).toHaveCSS('color', await manaIcon.evaluate((icon) => getComputedStyle(icon).color))
       if (!mobile) {
         await page.getByRole('button', { name: 'Tema escuro', exact: true }).click()
         await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+        await expect(cast).toHaveCSS('color', await manaIcon.evaluate((icon) => getComputedStyle(icon).color))
         await expect(castIcon).toHaveCSS('color', await manaIcon.evaluate((icon) => getComputedStyle(icon).color))
         await page.getByRole('button', { name: 'Tema claro', exact: true }).click()
       }
