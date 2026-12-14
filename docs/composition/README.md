@@ -15,3 +15,30 @@ The [input looks](references.json) reproduce the seven editor examples and five 
 | Human, halfling, orc, Grimalkin, centaur · both bases | Trim, cape cloth, mane shine and braid bands had skin pixels. Separated skin from these regions while retaining the orc forearms and cat tail. | Before and after masks per ancestry in this folder, [Grimalkin](grimalkin-after.png) · index snapshots and swatch replay | Verified |
 | Equipment arms · all ancestries, both bases, 46 loadouts with every coat and armor | A fixed brown palm and teal sleeve obscured the selected palette. Indexed the wrist, highlights and knuckles, shaded the sleeve by material and kept the stone grip. Restored cut tail roots on armored Draken, Infernal, kobold and Grimalkin. | [Before](grips-before.png) · [After](grips-after.png) · [Pixel comparisons](swatches.json) from `node scripts/composition-colors.mjs` and the equipment sheets in registration | Verified |
 | GM Desk · default hero, saved party, unknown enemy and a 4×2 profile | A local preference and portrait overlay could hide miniatures. Removed both and the permanent marker fills. Size now follows visible ink bounds, leaving cell hit targets intact. | [Encounter](encounter.png) · [Group](group.png) · [After drag and footprint selection](footprint.png) · browser tests in `pixel-art.spec.ts` | Verified |
+
+## Cross-ancestry review
+
+The [calibration table](landmarks.json) lists the paired head and outfit samples in catalog order. Dimensions describe the face under the hair. Ears, horns and wings move with their parent plates. Draken horn and Harpy wing locations are measured from the registered masks. The tail root table is in `miniature.ts`. Additional face and coat combinations appear at [native size](random-9371.png) and in the [independent sample](random-1983.png) with varying gear. [Editor](editor.png) · [Facial hair](beards.png) · [Hands](hand-study.png) · [Reported cases after correction](references-after.png).
+
+The 42 px reviews cover [elf to goblin](gm-0.png), [halfling to Infernal](gm-3.png), [Draken to Grimalkin](gm-6.png), [Lepus to Harpy](gm-9.png), [Dúplice to Flame](gm-12.png), [Water to Air](gm-15.png) and [Frost to human](gm-18.png). These are Chromium contact sheets. The encounter, selection and drag captures above come from the GM Desk.
+
+Each [pass](passes.json) checks recorded compositions in both directions, replays direct interactions and compares every visible pixel against its expected palette slot. The extra randomized checks use 128 looks per base and two distinct starting seeds. The [first sample](random-9371.json) and [second sample](random-1983.json) preserve the exact inputs of the pictured cases. Even columns face east.
+
+Run the commands below for each seed with a different output directory. Set `FAST_REVIEW=1` to omit the large intermediate sheets. The report checks both runs for drift in inputs, hashes, direct interaction sheets, browser sheets and swatch results.
+
+```powershell
+foreach ($seed in 9371,1983) {
+  $env:ART_REVIEW = "test-results-art/pass-$seed"
+  node scripts/registration-review.mjs
+  node scripts/appearance-review.mjs
+  node scripts/registration-gm.mjs
+  node scripts/composition-colors.mjs
+  node scripts/composition-review.mjs
+  node scripts/ear-study.mjs
+  node scripts/eye-study.mjs
+  node scripts/beard-study.mjs
+  node scripts/composition-landmarks.mjs
+  node scripts/composition-pass.mjs $seed
+}
+node scripts/composition-report.mjs test-results-art/pass-9371 test-results-art/pass-1983
+```

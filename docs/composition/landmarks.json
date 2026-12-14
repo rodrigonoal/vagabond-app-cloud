@@ -1,0 +1,7428 @@
+{
+  "elf": [
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        47,
+        46
+      ],
+      "near": {
+        "x": 27,
+        "y": 70,
+        "sx": 33,
+        "sy": 55
+      },
+      "far": {
+        "x": 67,
+        "y": 70,
+        "sx": 61,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 21,
+      "nose": [
+        37,
+        43
+      ],
+      "mouth": [
+        40,
+        44
+      ],
+      "eye": [
+        45,
+        40
+      ],
+      "side": [
+        64,
+        40
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        48,
+        46
+      ],
+      "near": {
+        "x": 28,
+        "y": 69,
+        "sx": 34,
+        "sy": 54
+      },
+      "far": {
+        "x": 67,
+        "y": 69,
+        "sx": 61,
+        "sy": 54
+      },
+      "baseline": 91,
+      "cranium": [
+        23,
+        24
+      ],
+      "jaw": 23,
+      "nose": [
+        37,
+        44
+      ],
+      "mouth": [
+        40,
+        46
+      ],
+      "eye": [
+        45,
+        44
+      ],
+      "side": [
+        65,
+        41
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        48,
+        46
+      ],
+      "near": {
+        "x": 29,
+        "y": 69,
+        "sx": 35,
+        "sy": 54
+      },
+      "far": {
+        "x": 67,
+        "y": 69,
+        "sx": 61,
+        "sy": 54
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 22,
+      "nose": [
+        38,
+        44
+      ],
+      "mouth": [
+        41,
+        46
+      ],
+      "eye": [
+        45,
+        42
+      ],
+      "side": [
+        67,
+        40
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        47,
+        46
+      ],
+      "near": {
+        "x": 27,
+        "y": 70,
+        "sx": 33,
+        "sy": 55
+      },
+      "far": {
+        "x": 68,
+        "y": 70,
+        "sx": 62,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 21,
+      "nose": [
+        38,
+        45
+      ],
+      "mouth": [
+        42,
+        47
+      ],
+      "eye": [
+        46,
+        43
+      ],
+      "side": [
+        68,
+        40
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        48,
+        43
+      ],
+      "near": {
+        "x": 31,
+        "y": 63,
+        "sx": 36,
+        "sy": 51
+      },
+      "far": {
+        "x": 65,
+        "y": 64,
+        "sx": 60,
+        "sy": 51
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 21,
+      "nose": [
+        38,
+        39
+      ],
+      "mouth": [
+        41,
+        40
+      ],
+      "eye": [
+        46,
+        37
+      ],
+      "side": [
+        64,
+        36
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        48,
+        43
+      ],
+      "near": {
+        "x": 32,
+        "y": 64,
+        "sx": 37,
+        "sy": 51
+      },
+      "far": {
+        "x": 65,
+        "y": 64,
+        "sx": 60,
+        "sy": 51
+      },
+      "baseline": 91,
+      "cranium": [
+        23,
+        24
+      ],
+      "jaw": 22,
+      "nose": [
+        38,
+        41
+      ],
+      "mouth": [
+        41,
+        43
+      ],
+      "eye": [
+        45,
+        37
+      ],
+      "side": [
+        62,
+        38
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        48,
+        43
+      ],
+      "near": {
+        "x": 31,
+        "y": 64,
+        "sx": 36,
+        "sy": 51
+      },
+      "far": {
+        "x": 65,
+        "y": 64,
+        "sx": 60,
+        "sy": 51
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 21,
+      "nose": [
+        36,
+        40
+      ],
+      "mouth": [
+        41,
+        42
+      ],
+      "eye": [
+        45,
+        37
+      ],
+      "side": [
+        67,
+        35
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        48,
+        43
+      ],
+      "near": {
+        "x": 30,
+        "y": 63,
+        "sx": 35,
+        "sy": 51
+      },
+      "far": {
+        "x": 67,
+        "y": 63,
+        "sx": 61,
+        "sy": 51
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 20,
+      "nose": [
+        37,
+        41
+      ],
+      "mouth": [
+        41,
+        42
+      ],
+      "eye": [
+        43,
+        37
+      ],
+      "side": [
+        62,
+        37
+      ]
+    }
+  ],
+  "dwarf": [
+    {
+      "hair": "braids",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        58
+      ],
+      "near": {
+        "x": 19,
+        "y": 75,
+        "sx": 27,
+        "sy": 64
+      },
+      "far": {
+        "x": 74,
+        "y": 75,
+        "sx": 66,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        27,
+        28
+      ],
+      "jaw": 33,
+      "nose": [
+        38,
+        53
+      ],
+      "mouth": [
+        39,
+        55
+      ],
+      "eye": [
+        48,
+        51
+      ],
+      "side": [
+        68,
+        51
+      ]
+    },
+    {
+      "hair": "bare",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        58
+      ],
+      "near": {
+        "x": 18,
+        "y": 74,
+        "sx": 26,
+        "sy": 63
+      },
+      "far": {
+        "x": 74,
+        "y": 75,
+        "sx": 66,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        36,
+        37
+      ],
+      "jaw": 38,
+      "nose": [
+        35,
+        51
+      ],
+      "mouth": [
+        36,
+        54
+      ],
+      "eye": [
+        46,
+        44
+      ],
+      "side": [
+        65,
+        49
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        58
+      ],
+      "near": {
+        "x": 18,
+        "y": 74,
+        "sx": 27,
+        "sy": 64
+      },
+      "far": {
+        "x": 75,
+        "y": 74,
+        "sx": 67,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        35,
+        36
+      ],
+      "jaw": 36,
+      "nose": [
+        38,
+        53
+      ],
+      "mouth": [
+        38,
+        55
+      ],
+      "eye": [
+        50,
+        47
+      ],
+      "side": [
+        65,
+        52
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        58
+      ],
+      "near": {
+        "x": 18,
+        "y": 75,
+        "sx": 26,
+        "sy": 64
+      },
+      "far": {
+        "x": 75,
+        "y": 75,
+        "sx": 66,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        33,
+        34
+      ],
+      "jaw": 33,
+      "nose": [
+        39,
+        54
+      ],
+      "mouth": [
+        39,
+        56
+      ],
+      "eye": [
+        48,
+        51
+      ],
+      "side": [
+        66,
+        54
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        49,
+        56
+      ],
+      "near": {
+        "x": 22,
+        "y": 72,
+        "sx": 30,
+        "sy": 61
+      },
+      "far": {
+        "x": 72,
+        "y": 71,
+        "sx": 65,
+        "sy": 61
+      },
+      "baseline": 91,
+      "cranium": [
+        30,
+        31
+      ],
+      "jaw": 30,
+      "nose": [
+        41,
+        50
+      ],
+      "mouth": [
+        42,
+        53
+      ],
+      "eye": [
+        50,
+        47
+      ],
+      "side": [
+        67,
+        51
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        48,
+        56
+      ],
+      "near": {
+        "x": 23,
+        "y": 71,
+        "sx": 31,
+        "sy": 62
+      },
+      "far": {
+        "x": 72,
+        "y": 71,
+        "sx": 65,
+        "sy": 62
+      },
+      "baseline": 91,
+      "cranium": [
+        32,
+        33
+      ],
+      "jaw": 31,
+      "nose": [
+        38,
+        50
+      ],
+      "mouth": [
+        40,
+        53
+      ],
+      "eye": [
+        50,
+        46
+      ],
+      "side": [
+        65,
+        50
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        48,
+        56
+      ],
+      "near": {
+        "x": 23,
+        "y": 72,
+        "sx": 31,
+        "sy": 62
+      },
+      "far": {
+        "x": 71,
+        "y": 72,
+        "sx": 64,
+        "sy": 62
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 28,
+      "nose": [
+        39,
+        50
+      ],
+      "mouth": [
+        40,
+        52
+      ],
+      "eye": [
+        49,
+        45
+      ],
+      "side": [
+        68,
+        49
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        48,
+        56
+      ],
+      "near": {
+        "x": 23,
+        "y": 72,
+        "sx": 31,
+        "sy": 62
+      },
+      "far": {
+        "x": 72,
+        "y": 72,
+        "sx": 65,
+        "sy": 62
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 27,
+      "nose": [
+        39,
+        50
+      ],
+      "mouth": [
+        40,
+        52
+      ],
+      "eye": [
+        50,
+        47
+      ],
+      "side": [
+        65,
+        50
+      ]
+    }
+  ],
+  "goblin": [
+    {
+      "hair": "hood",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 77,
+        "sx": 33,
+        "sy": 66
+      },
+      "far": {
+        "x": 65,
+        "y": 77,
+        "sx": 59,
+        "sy": 66
+      },
+      "baseline": 91,
+      "cranium": [
+        32,
+        33
+      ],
+      "jaw": 28,
+      "nose": [
+        31,
+        53
+      ],
+      "mouth": [
+        39,
+        55
+      ],
+      "eye": [
+        48,
+        48
+      ],
+      "side": [
+        68,
+        54
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 77,
+        "sx": 33,
+        "sy": 66
+      },
+      "far": {
+        "x": 67,
+        "y": 77,
+        "sx": 61,
+        "sy": 66
+      },
+      "baseline": 91,
+      "cranium": [
+        39,
+        40
+      ],
+      "jaw": 34,
+      "nose": [
+        29,
+        54
+      ],
+      "mouth": [
+        38,
+        56
+      ],
+      "eye": [
+        47,
+        48
+      ],
+      "side": [
+        69,
+        54
+      ]
+    },
+    {
+      "hair": "bare",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 76,
+        "sx": 33,
+        "sy": 66
+      },
+      "far": {
+        "x": 69,
+        "y": 77,
+        "sx": 62,
+        "sy": 66
+      },
+      "baseline": 91,
+      "cranium": [
+        41,
+        42
+      ],
+      "jaw": 35,
+      "nose": [
+        29,
+        53
+      ],
+      "mouth": [
+        38,
+        55
+      ],
+      "eye": [
+        47,
+        46
+      ],
+      "side": [
+        68,
+        54
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "hide",
+      "neck": [
+        46,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 77,
+        "sx": 33,
+        "sy": 66
+      },
+      "far": {
+        "x": 67,
+        "y": 77,
+        "sx": 61,
+        "sy": 66
+      },
+      "baseline": 91,
+      "cranium": [
+        38,
+        39
+      ],
+      "jaw": 33,
+      "nose": [
+        29,
+        52
+      ],
+      "mouth": [
+        37,
+        54
+      ],
+      "eye": [
+        46,
+        45
+      ],
+      "side": [
+        68,
+        54
+      ]
+    },
+    {
+      "hair": "hood",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        56
+      ],
+      "near": {
+        "x": 28,
+        "y": 72,
+        "sx": 33,
+        "sy": 64
+      },
+      "far": {
+        "x": 67,
+        "y": 73,
+        "sx": 61,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        27,
+        28
+      ],
+      "jaw": 25,
+      "nose": [
+        34,
+        50
+      ],
+      "mouth": [
+        40,
+        52
+      ],
+      "eye": [
+        48,
+        45
+      ],
+      "side": [
+        69,
+        51
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        47,
+        56
+      ],
+      "near": {
+        "x": 29,
+        "y": 72,
+        "sx": 34,
+        "sy": 63
+      },
+      "far": {
+        "x": 67,
+        "y": 71,
+        "sx": 61,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        34,
+        35
+      ],
+      "jaw": 32,
+      "nose": [
+        33,
+        52
+      ],
+      "mouth": [
+        41,
+        54
+      ],
+      "eye": [
+        48,
+        46
+      ],
+      "side": [
+        69,
+        52
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        56
+      ],
+      "near": {
+        "x": 29,
+        "y": 71,
+        "sx": 34,
+        "sy": 63
+      },
+      "far": {
+        "x": 67,
+        "y": 72,
+        "sx": 61,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        27,
+        28
+      ],
+      "jaw": 25,
+      "nose": [
+        34,
+        48
+      ],
+      "mouth": [
+        41,
+        50
+      ],
+      "eye": [
+        47,
+        41
+      ],
+      "side": [
+        67,
+        48
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "hide",
+      "neck": [
+        46,
+        56
+      ],
+      "near": {
+        "x": 29,
+        "y": 73,
+        "sx": 34,
+        "sy": 64
+      },
+      "far": {
+        "x": 67,
+        "y": 73,
+        "sx": 61,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 23,
+      "nose": [
+        34,
+        51
+      ],
+      "mouth": [
+        40,
+        53
+      ],
+      "eye": [
+        46,
+        46
+      ],
+      "side": [
+        68,
+        51
+      ]
+    }
+  ],
+  "halfling": [
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        45,
+        61
+      ],
+      "near": {
+        "x": 26,
+        "y": 77,
+        "sx": 32,
+        "sy": 67
+      },
+      "far": {
+        "x": 65,
+        "y": 77,
+        "sx": 59,
+        "sy": 67
+      },
+      "baseline": 91,
+      "cranium": [
+        28,
+        29
+      ],
+      "jaw": 27,
+      "nose": [
+        35,
+        55
+      ],
+      "mouth": [
+        41,
+        57
+      ],
+      "eye": [
+        46,
+        52
+      ],
+      "side": [
+        60,
+        53
+      ]
+    },
+    {
+      "hair": "buzz",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        61
+      ],
+      "near": {
+        "x": 26,
+        "y": 75,
+        "sx": 32,
+        "sy": 66
+      },
+      "far": {
+        "x": 69,
+        "y": 75,
+        "sx": 62,
+        "sy": 66
+      },
+      "baseline": 91,
+      "cranium": [
+        28,
+        29
+      ],
+      "jaw": 27,
+      "nose": [
+        35,
+        55
+      ],
+      "mouth": [
+        41,
+        57
+      ],
+      "eye": [
+        46,
+        51
+      ],
+      "side": [
+        61,
+        52
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "court",
+      "neck": [
+        46,
+        61
+      ],
+      "near": {
+        "x": 26,
+        "y": 75,
+        "sx": 32,
+        "sy": 66
+      },
+      "far": {
+        "x": 69,
+        "y": 75,
+        "sx": 62,
+        "sy": 66
+      },
+      "baseline": 91,
+      "cranium": [
+        28,
+        29
+      ],
+      "jaw": 27,
+      "nose": [
+        35,
+        55
+      ],
+      "mouth": [
+        41,
+        57
+      ],
+      "eye": [
+        46,
+        52
+      ],
+      "side": [
+        61,
+        53
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        61
+      ],
+      "near": {
+        "x": 29,
+        "y": 78,
+        "sx": 34,
+        "sy": 67
+      },
+      "far": {
+        "x": 67,
+        "y": 75,
+        "sx": 61,
+        "sy": 67
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 26,
+      "nose": [
+        36,
+        55
+      ],
+      "mouth": [
+        42,
+        58
+      ],
+      "eye": [
+        48,
+        52
+      ],
+      "side": [
+        62,
+        53
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        44,
+        58
+      ],
+      "near": {
+        "x": 28,
+        "y": 72,
+        "sx": 33,
+        "sy": 63
+      },
+      "far": {
+        "x": 61,
+        "y": 72,
+        "sx": 56,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        27,
+        28
+      ],
+      "jaw": 25,
+      "nose": [
+        34,
+        53
+      ],
+      "mouth": [
+        39,
+        55
+      ],
+      "eye": [
+        43,
+        49
+      ],
+      "side": [
+        60,
+        50
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        45,
+        58
+      ],
+      "near": {
+        "x": 28,
+        "y": 72,
+        "sx": 33,
+        "sy": 63
+      },
+      "far": {
+        "x": 66,
+        "y": 72,
+        "sx": 60,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 24,
+      "nose": [
+        35,
+        53
+      ],
+      "mouth": [
+        40,
+        55
+      ],
+      "eye": [
+        46,
+        49
+      ],
+      "side": [
+        61,
+        50
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "court",
+      "neck": [
+        45,
+        58
+      ],
+      "near": {
+        "x": 28,
+        "y": 73,
+        "sx": 33,
+        "sy": 63
+      },
+      "far": {
+        "x": 66,
+        "y": 73,
+        "sx": 60,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        27,
+        28
+      ],
+      "jaw": 25,
+      "nose": [
+        35,
+        53
+      ],
+      "mouth": [
+        40,
+        55
+      ],
+      "eye": [
+        45,
+        49
+      ],
+      "side": [
+        60,
+        50
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        45,
+        58
+      ],
+      "near": {
+        "x": 28,
+        "y": 73,
+        "sx": 33,
+        "sy": 63
+      },
+      "far": {
+        "x": 65,
+        "y": 73,
+        "sx": 59,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 22,
+      "nose": [
+        36,
+        52
+      ],
+      "mouth": [
+        40,
+        54
+      ],
+      "eye": [
+        43,
+        48
+      ],
+      "side": [
+        58,
+        50
+      ]
+    }
+  ],
+  "orc": [
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "hide",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 17,
+        "y": 74,
+        "sx": 26,
+        "sy": 58
+      },
+      "far": {
+        "x": 78,
+        "y": 74,
+        "sx": 68,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        42,
+        43
+      ],
+      "jaw": 38,
+      "nose": [
+        37,
+        43
+      ],
+      "mouth": [
+        38,
+        45
+      ],
+      "eye": [
+        48,
+        37
+      ],
+      "side": [
+        66,
+        40
+      ]
+    },
+    {
+      "hair": "buzz",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 17,
+        "y": 74,
+        "sx": 26,
+        "sy": 58
+      },
+      "far": {
+        "x": 77,
+        "y": 74,
+        "sx": 68,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        42,
+        43
+      ],
+      "jaw": 39,
+      "nose": [
+        38,
+        41
+      ],
+      "mouth": [
+        38,
+        43
+      ],
+      "eye": [
+        48,
+        33
+      ],
+      "side": [
+        66,
+        38
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 18,
+        "y": 74,
+        "sx": 26,
+        "sy": 58
+      },
+      "far": {
+        "x": 77,
+        "y": 74,
+        "sx": 68,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        36,
+        37
+      ],
+      "jaw": 33,
+      "nose": [
+        41,
+        43
+      ],
+      "mouth": [
+        41,
+        45
+      ],
+      "eye": [
+        49,
+        37
+      ],
+      "side": [
+        66,
+        42
+      ]
+    },
+    {
+      "hair": "bare",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        51
+      ],
+      "near": {
+        "x": 17,
+        "y": 74,
+        "sx": 26,
+        "sy": 58
+      },
+      "far": {
+        "x": 74,
+        "y": 74,
+        "sx": 66,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        38,
+        39
+      ],
+      "jaw": 36,
+      "nose": [
+        38,
+        39
+      ],
+      "mouth": [
+        39,
+        42
+      ],
+      "eye": [
+        47,
+        32
+      ],
+      "side": [
+        65,
+        38
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "hide",
+      "neck": [
+        47,
+        49
+      ],
+      "near": {
+        "x": 21,
+        "y": 68,
+        "sx": 29,
+        "sy": 55
+      },
+      "far": {
+        "x": 72,
+        "y": 68,
+        "sx": 65,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        28,
+        29
+      ],
+      "jaw": 25,
+      "nose": [
+        43,
+        41
+      ],
+      "mouth": [
+        44,
+        43
+      ],
+      "eye": [
+        51,
+        36
+      ],
+      "side": [
+        68,
+        37
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 21,
+        "y": 67,
+        "sx": 29,
+        "sy": 55
+      },
+      "far": {
+        "x": 74,
+        "y": 68,
+        "sx": 66,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        36,
+        37
+      ],
+      "jaw": 32,
+      "nose": [
+        39,
+        41
+      ],
+      "mouth": [
+        40,
+        43
+      ],
+      "eye": [
+        48,
+        35
+      ],
+      "side": [
+        65,
+        40
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 22,
+        "y": 68,
+        "sx": 29,
+        "sy": 55
+      },
+      "far": {
+        "x": 74,
+        "y": 68,
+        "sx": 66,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        31,
+        32
+      ],
+      "jaw": 30,
+      "nose": [
+        41,
+        41
+      ],
+      "mouth": [
+        42,
+        43
+      ],
+      "eye": [
+        49,
+        34
+      ],
+      "side": [
+        65,
+        39
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 22,
+        "y": 67,
+        "sx": 29,
+        "sy": 55
+      },
+      "far": {
+        "x": 75,
+        "y": 68,
+        "sx": 66,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 24,
+      "nose": [
+        38,
+        40
+      ],
+      "mouth": [
+        38,
+        42
+      ],
+      "eye": [
+        46,
+        35
+      ],
+      "side": [
+        61,
+        36
+      ]
+    }
+  ],
+  "fiend": [
+    {
+      "hair": "braids",
+      "gender": "masculine",
+      "outfit": "court",
+      "neck": [
+        45,
+        52
+      ],
+      "near": {
+        "x": 24,
+        "y": 73,
+        "sx": 30,
+        "sy": 58
+      },
+      "far": {
+        "x": 66,
+        "y": 73,
+        "sx": 60,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 25,
+      "nose": [
+        37,
+        46
+      ],
+      "mouth": [
+        42,
+        48
+      ],
+      "eye": [
+        43,
+        43
+      ],
+      "side": [
+        61,
+        46
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        44,
+        52
+      ],
+      "near": {
+        "x": 25,
+        "y": 72,
+        "sx": 31,
+        "sy": 58
+      },
+      "far": {
+        "x": 65,
+        "y": 72,
+        "sx": 59,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 25,
+      "nose": [
+        35,
+        46
+      ],
+      "mouth": [
+        40,
+        48
+      ],
+      "eye": [
+        41,
+        43
+      ],
+      "side": [
+        58,
+        46
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        45,
+        52
+      ],
+      "near": {
+        "x": 25,
+        "y": 72,
+        "sx": 31,
+        "sy": 58
+      },
+      "far": {
+        "x": 65,
+        "y": 72,
+        "sx": 59,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 25,
+      "nose": [
+        35,
+        46
+      ],
+      "mouth": [
+        40,
+        49
+      ],
+      "eye": [
+        43,
+        43
+      ],
+      "side": [
+        60,
+        46
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        45,
+        52
+      ],
+      "near": {
+        "x": 25,
+        "y": 73,
+        "sx": 31,
+        "sy": 58
+      },
+      "far": {
+        "x": 65,
+        "y": 73,
+        "sx": 59,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 25,
+      "nose": [
+        36,
+        45
+      ],
+      "mouth": [
+        42,
+        48
+      ],
+      "eye": [
+        44,
+        41
+      ],
+      "side": [
+        60,
+        47
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "feminine",
+      "outfit": "court",
+      "neck": [
+        44,
+        49
+      ],
+      "near": {
+        "x": 26,
+        "y": 66,
+        "sx": 31,
+        "sy": 55
+      },
+      "far": {
+        "x": 61,
+        "y": 66,
+        "sx": 56,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 21,
+      "nose": [
+        34,
+        44
+      ],
+      "mouth": [
+        39,
+        46
+      ],
+      "eye": [
+        39,
+        42
+      ],
+      "side": [
+        58,
+        43
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        44,
+        49
+      ],
+      "near": {
+        "x": 26,
+        "y": 65,
+        "sx": 31,
+        "sy": 55
+      },
+      "far": {
+        "x": 63,
+        "y": 65,
+        "sx": 57,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 22,
+      "nose": [
+        34,
+        44
+      ],
+      "mouth": [
+        41,
+        46
+      ],
+      "eye": [
+        42,
+        41
+      ],
+      "side": [
+        58,
+        41
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        44,
+        49
+      ],
+      "near": {
+        "x": 28,
+        "y": 64,
+        "sx": 33,
+        "sy": 55
+      },
+      "far": {
+        "x": 62,
+        "y": 64,
+        "sx": 57,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        23,
+        24
+      ],
+      "jaw": 21,
+      "nose": [
+        34,
+        44
+      ],
+      "mouth": [
+        38,
+        46
+      ],
+      "eye": [
+        38,
+        42
+      ],
+      "side": [
+        55,
+        44
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        44,
+        49
+      ],
+      "near": {
+        "x": 31,
+        "y": 64,
+        "sx": 35,
+        "sy": 55
+      },
+      "far": {
+        "x": 62,
+        "y": 64,
+        "sx": 57,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 20,
+      "nose": [
+        33,
+        44
+      ],
+      "mouth": [
+        37,
+        47
+      ],
+      "eye": [
+        37,
+        42
+      ],
+      "side": [
+        55,
+        43
+      ]
+    }
+  ],
+  "draken": [
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        45,
+        51
+      ],
+      "near": {
+        "x": 23,
+        "y": 71,
+        "sx": 30,
+        "sy": 59
+      },
+      "far": {
+        "x": 65,
+        "y": 71,
+        "sx": 59,
+        "sy": 59
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 24,
+      "nose": [
+        35,
+        46
+      ],
+      "mouth": [
+        41,
+        49
+      ],
+      "eye": [
+        45,
+        45
+      ],
+      "side": [
+        63,
+        46
+      ],
+      "horns": [
+        [
+          29,
+          18
+        ],
+        [
+          61,
+          28
+        ]
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        44,
+        51
+      ],
+      "near": {
+        "x": 24,
+        "y": 71,
+        "sx": 30,
+        "sy": 59
+      },
+      "far": {
+        "x": 65,
+        "y": 71,
+        "sx": 59,
+        "sy": 59
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 24,
+      "nose": [
+        33,
+        47
+      ],
+      "mouth": [
+        38,
+        49
+      ],
+      "eye": [
+        42,
+        45
+      ],
+      "side": [
+        59,
+        46
+      ],
+      "horns": [
+        [
+          23,
+          25
+        ],
+        [
+          52,
+          34
+        ]
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "hide",
+      "neck": [
+        45,
+        51
+      ],
+      "near": {
+        "x": 24,
+        "y": 71,
+        "sx": 30,
+        "sy": 59
+      },
+      "far": {
+        "x": 64,
+        "y": 71,
+        "sx": 58,
+        "sy": 59
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 25,
+      "nose": [
+        35,
+        46
+      ],
+      "mouth": [
+        41,
+        49
+      ],
+      "eye": [
+        46,
+        43
+      ],
+      "side": [
+        64,
+        45
+      ],
+      "horns": [
+        [
+          27,
+          22
+        ],
+        [
+          55,
+          30
+        ]
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "court",
+      "neck": [
+        45,
+        51
+      ],
+      "near": {
+        "x": 24,
+        "y": 70,
+        "sx": 30,
+        "sy": 59
+      },
+      "far": {
+        "x": 65,
+        "y": 70,
+        "sx": 59,
+        "sy": 59
+      },
+      "baseline": 91,
+      "cranium": [
+        28,
+        29
+      ],
+      "jaw": 25,
+      "nose": [
+        35,
+        46
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        45,
+        44
+      ],
+      "side": [
+        62,
+        46
+      ],
+      "horns": [
+        [
+          25,
+          18
+        ],
+        [
+          57,
+          26
+        ]
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        44,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 65,
+        "sx": 30,
+        "sy": 55
+      },
+      "far": {
+        "x": 63,
+        "y": 65,
+        "sx": 57,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 24,
+      "nose": [
+        35,
+        44
+      ],
+      "mouth": [
+        40,
+        46
+      ],
+      "eye": [
+        42,
+        43
+      ],
+      "side": [
+        69,
+        43
+      ],
+      "horns": [
+        [
+          22,
+          23
+        ],
+        [
+          64,
+          30
+        ]
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        44,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 65,
+        "sx": 30,
+        "sy": 55
+      },
+      "far": {
+        "x": 63,
+        "y": 65,
+        "sx": 57,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 23,
+      "nose": [
+        34,
+        43
+      ],
+      "mouth": [
+        40,
+        46
+      ],
+      "eye": [
+        44,
+        39
+      ],
+      "side": [
+        62,
+        41
+      ],
+      "horns": [
+        [
+          25,
+          18
+        ],
+        [
+          58,
+          26
+        ]
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "hide",
+      "neck": [
+        44,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 65,
+        "sx": 30,
+        "sy": 55
+      },
+      "far": {
+        "x": 63,
+        "y": 65,
+        "sx": 57,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 22,
+      "nose": [
+        33,
+        42
+      ],
+      "mouth": [
+        38,
+        45
+      ],
+      "eye": [
+        41,
+        40
+      ],
+      "side": [
+        61,
+        41
+      ],
+      "horns": [
+        [
+          26,
+          23
+        ],
+        [
+          56,
+          34
+        ]
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "court",
+      "neck": [
+        44,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 65,
+        "sx": 30,
+        "sy": 55
+      },
+      "far": {
+        "x": 63,
+        "y": 65,
+        "sx": 57,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 23,
+      "nose": [
+        34,
+        44
+      ],
+      "mouth": [
+        39,
+        46
+      ],
+      "eye": [
+        43,
+        41
+      ],
+      "side": [
+        60,
+        44
+      ],
+      "horns": [
+        [
+          25,
+          18
+        ],
+        [
+          59,
+          27
+        ]
+      ]
+    }
+  ],
+  "kobold": [
+    {
+      "hair": "horns",
+      "gender": "masculine",
+      "outfit": "tunic",
+      "neck": [
+        45,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 75,
+        "sx": 32,
+        "sy": 65
+      },
+      "far": {
+        "x": 65,
+        "y": 75,
+        "sx": 59,
+        "sy": 65
+      },
+      "baseline": 91,
+      "cranium": [
+        46,
+        47
+      ],
+      "jaw": 37,
+      "nose": [
+        19,
+        48
+      ],
+      "mouth": [
+        32,
+        55
+      ],
+      "eye": [
+        45,
+        47
+      ],
+      "side": [
+        60,
+        49
+      ]
+    },
+    {
+      "hair": "frill",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        45,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 75,
+        "sx": 32,
+        "sy": 65
+      },
+      "far": {
+        "x": 68,
+        "y": 75,
+        "sx": 61,
+        "sy": 65
+      },
+      "baseline": 91,
+      "cranium": [
+        45,
+        46
+      ],
+      "jaw": 37,
+      "nose": [
+        19,
+        48
+      ],
+      "mouth": [
+        32,
+        55
+      ],
+      "eye": [
+        44,
+        46
+      ],
+      "side": [
+        61,
+        50
+      ]
+    },
+    {
+      "hair": "fins",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        45,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 74,
+        "sx": 32,
+        "sy": 65
+      },
+      "far": {
+        "x": 68,
+        "y": 74,
+        "sx": 61,
+        "sy": 65
+      },
+      "baseline": 91,
+      "cranium": [
+        42,
+        43
+      ],
+      "jaw": 37,
+      "nose": [
+        19,
+        44
+      ],
+      "mouth": [
+        31,
+        53
+      ],
+      "eye": [
+        42,
+        42
+      ],
+      "side": [
+        62,
+        47
+      ]
+    },
+    {
+      "hair": "spines",
+      "gender": "masculine",
+      "outfit": "hide",
+      "neck": [
+        45,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 75,
+        "sx": 32,
+        "sy": 65
+      },
+      "far": {
+        "x": 68,
+        "y": 75,
+        "sx": 61,
+        "sy": 65
+      },
+      "baseline": 91,
+      "cranium": [
+        44,
+        45
+      ],
+      "jaw": 37,
+      "nose": [
+        19,
+        48
+      ],
+      "mouth": [
+        32,
+        55
+      ],
+      "eye": [
+        44,
+        45
+      ],
+      "side": [
+        59,
+        46
+      ]
+    },
+    {
+      "hair": "horns",
+      "gender": "feminine",
+      "outfit": "tunic",
+      "neck": [
+        44,
+        58
+      ],
+      "near": {
+        "x": 27,
+        "y": 69,
+        "sx": 32,
+        "sy": 64
+      },
+      "far": {
+        "x": 63,
+        "y": 70,
+        "sx": 57,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        42,
+        43
+      ],
+      "jaw": 37,
+      "nose": [
+        18,
+        46
+      ],
+      "mouth": [
+        30,
+        54
+      ],
+      "eye": [
+        41,
+        44
+      ],
+      "side": [
+        57,
+        46
+      ]
+    },
+    {
+      "hair": "frill",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        44,
+        58
+      ],
+      "near": {
+        "x": 27,
+        "y": 70,
+        "sx": 32,
+        "sy": 64
+      },
+      "far": {
+        "x": 64,
+        "y": 70,
+        "sx": 58,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        42,
+        43
+      ],
+      "jaw": 37,
+      "nose": [
+        18,
+        46
+      ],
+      "mouth": [
+        30,
+        54
+      ],
+      "eye": [
+        41,
+        44
+      ],
+      "side": [
+        61,
+        49
+      ]
+    },
+    {
+      "hair": "fins",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        44,
+        58
+      ],
+      "near": {
+        "x": 27,
+        "y": 69,
+        "sx": 32,
+        "sy": 64
+      },
+      "far": {
+        "x": 65,
+        "y": 70,
+        "sx": 59,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        42,
+        43
+      ],
+      "jaw": 37,
+      "nose": [
+        18,
+        45
+      ],
+      "mouth": [
+        30,
+        53
+      ],
+      "eye": [
+        41,
+        42
+      ],
+      "side": [
+        60,
+        45
+      ]
+    },
+    {
+      "hair": "spines",
+      "gender": "feminine",
+      "outfit": "hide",
+      "neck": [
+        44,
+        58
+      ],
+      "near": {
+        "x": 27,
+        "y": 70,
+        "sx": 32,
+        "sy": 64
+      },
+      "far": {
+        "x": 65,
+        "y": 70,
+        "sx": 59,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        42,
+        43
+      ],
+      "jaw": 37,
+      "nose": [
+        18,
+        46
+      ],
+      "mouth": [
+        30,
+        54
+      ],
+      "eye": [
+        41,
+        44
+      ],
+      "side": [
+        62,
+        46
+      ]
+    }
+  ],
+  "grimalkin": [
+    {
+      "hair": "tuft",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        55
+      ],
+      "near": {
+        "x": 25,
+        "y": 76,
+        "sx": 31,
+        "sy": 63
+      },
+      "far": {
+        "x": 74,
+        "y": 77,
+        "sx": 66,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        38,
+        39
+      ],
+      "jaw": 34,
+      "nose": [
+        30,
+        49
+      ],
+      "mouth": [
+        36,
+        52
+      ],
+      "eye": [
+        44,
+        43
+      ],
+      "side": [
+        62,
+        36
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        55
+      ],
+      "near": {
+        "x": 25,
+        "y": 76,
+        "sx": 31,
+        "sy": 63
+      },
+      "far": {
+        "x": 73,
+        "y": 77,
+        "sx": 65,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        37,
+        38
+      ],
+      "jaw": 34,
+      "nose": [
+        32,
+        49
+      ],
+      "mouth": [
+        37,
+        52
+      ],
+      "eye": [
+        46,
+        43
+      ],
+      "side": [
+        63,
+        35
+      ]
+    },
+    {
+      "hair": "tips",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        55
+      ],
+      "near": {
+        "x": 25,
+        "y": 76,
+        "sx": 32,
+        "sy": 63
+      },
+      "far": {
+        "x": 74,
+        "y": 77,
+        "sx": 66,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        38,
+        39
+      ],
+      "jaw": 34,
+      "nose": [
+        32,
+        48
+      ],
+      "mouth": [
+        37,
+        51
+      ],
+      "eye": [
+        45,
+        40
+      ],
+      "side": [
+        63,
+        31
+      ]
+    },
+    {
+      "hair": "sides",
+      "gender": "masculine",
+      "outfit": "court",
+      "neck": [
+        46,
+        55
+      ],
+      "near": {
+        "x": 25,
+        "y": 76,
+        "sx": 31,
+        "sy": 63
+      },
+      "far": {
+        "x": 72,
+        "y": 77,
+        "sx": 64,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        38,
+        39
+      ],
+      "jaw": 34,
+      "nose": [
+        31,
+        48
+      ],
+      "mouth": [
+        36,
+        51
+      ],
+      "eye": [
+        43,
+        41
+      ],
+      "side": [
+        61,
+        34
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        45,
+        54
+      ],
+      "near": {
+        "x": 24,
+        "y": 70,
+        "sx": 30,
+        "sy": 61
+      },
+      "far": {
+        "x": 68,
+        "y": 70,
+        "sx": 61,
+        "sy": 61
+      },
+      "baseline": 91,
+      "cranium": [
+        36,
+        37
+      ],
+      "jaw": 34,
+      "nose": [
+        30,
+        47
+      ],
+      "mouth": [
+        35,
+        51
+      ],
+      "eye": [
+        44,
+        41
+      ],
+      "side": [
+        62,
+        32
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        45,
+        54
+      ],
+      "near": {
+        "x": 24,
+        "y": 70,
+        "sx": 30,
+        "sy": 61
+      },
+      "far": {
+        "x": 68,
+        "y": 70,
+        "sx": 61,
+        "sy": 61
+      },
+      "baseline": 91,
+      "cranium": [
+        36,
+        37
+      ],
+      "jaw": 34,
+      "nose": [
+        30,
+        47
+      ],
+      "mouth": [
+        35,
+        51
+      ],
+      "eye": [
+        45,
+        40
+      ],
+      "side": [
+        62,
+        33
+      ]
+    },
+    {
+      "hair": "tuft",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        45,
+        54
+      ],
+      "near": {
+        "x": 23,
+        "y": 70,
+        "sx": 30,
+        "sy": 61
+      },
+      "far": {
+        "x": 68,
+        "y": 70,
+        "sx": 61,
+        "sy": 61
+      },
+      "baseline": 91,
+      "cranium": [
+        36,
+        37
+      ],
+      "jaw": 34,
+      "nose": [
+        30,
+        47
+      ],
+      "mouth": [
+        35,
+        51
+      ],
+      "eye": [
+        45,
+        42
+      ],
+      "side": [
+        61,
+        32
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "feminine",
+      "outfit": "court",
+      "neck": [
+        45,
+        54
+      ],
+      "near": {
+        "x": 23,
+        "y": 70,
+        "sx": 30,
+        "sy": 61
+      },
+      "far": {
+        "x": 67,
+        "y": 70,
+        "sx": 60,
+        "sy": 61
+      },
+      "baseline": 91,
+      "cranium": [
+        36,
+        37
+      ],
+      "jaw": 34,
+      "nose": [
+        30,
+        47
+      ],
+      "mouth": [
+        35,
+        51
+      ],
+      "eye": [
+        44,
+        40
+      ],
+      "side": [
+        62,
+        33
+      ]
+    }
+  ],
+  "lepus": [
+    {
+      "hair": "tuft",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        59
+      ],
+      "near": {
+        "x": 26,
+        "y": 74,
+        "sx": 32,
+        "sy": 65
+      },
+      "far": {
+        "x": 62,
+        "y": 74,
+        "sx": 57,
+        "sy": 65
+      },
+      "baseline": 91,
+      "cranium": [
+        30,
+        31
+      ],
+      "jaw": 27,
+      "nose": [
+        39,
+        55
+      ],
+      "mouth": [
+        42,
+        57
+      ],
+      "eye": [
+        49,
+        48
+      ],
+      "side": [
+        60,
+        34
+      ]
+    },
+    {
+      "hair": "fold",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 72,
+        "sx": 33,
+        "sy": 65
+      },
+      "far": {
+        "x": 66,
+        "y": 71,
+        "sx": 60,
+        "sy": 65
+      },
+      "baseline": 91,
+      "cranium": [
+        27,
+        28
+      ],
+      "jaw": 26,
+      "nose": [
+        38,
+        55
+      ],
+      "mouth": [
+        41,
+        57
+      ],
+      "eye": [
+        48,
+        48
+      ],
+      "side": [
+        58,
+        32
+      ]
+    },
+    {
+      "hair": "tips",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        59
+      ],
+      "near": {
+        "x": 27,
+        "y": 72,
+        "sx": 33,
+        "sy": 65
+      },
+      "far": {
+        "x": 66,
+        "y": 71,
+        "sx": 60,
+        "sy": 65
+      },
+      "baseline": 91,
+      "cranium": [
+        29,
+        30
+      ],
+      "jaw": 27,
+      "nose": [
+        38,
+        55
+      ],
+      "mouth": [
+        41,
+        57
+      ],
+      "eye": [
+        48,
+        49
+      ],
+      "side": [
+        60,
+        33
+      ]
+    },
+    {
+      "hair": "sides",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        59
+      ],
+      "near": {
+        "x": 26,
+        "y": 73,
+        "sx": 32,
+        "sy": 65
+      },
+      "far": {
+        "x": 64,
+        "y": 72,
+        "sx": 59,
+        "sy": 65
+      },
+      "baseline": 91,
+      "cranium": [
+        28,
+        29
+      ],
+      "jaw": 27,
+      "nose": [
+        38,
+        55
+      ],
+      "mouth": [
+        41,
+        57
+      ],
+      "eye": [
+        47,
+        49
+      ],
+      "side": [
+        65,
+        44
+      ]
+    },
+    {
+      "hair": "tuft",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        45,
+        57
+      ],
+      "near": {
+        "x": 28,
+        "y": 70,
+        "sx": 33,
+        "sy": 64
+      },
+      "far": {
+        "x": 60,
+        "y": 70,
+        "sx": 56,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        29,
+        30
+      ],
+      "jaw": 27,
+      "nose": [
+        37,
+        54
+      ],
+      "mouth": [
+        40,
+        56
+      ],
+      "eye": [
+        48,
+        46
+      ],
+      "side": [
+        57,
+        32
+      ]
+    },
+    {
+      "hair": "fold",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        45,
+        57
+      ],
+      "near": {
+        "x": 29,
+        "y": 69,
+        "sx": 34,
+        "sy": 64
+      },
+      "far": {
+        "x": 67,
+        "y": 69,
+        "sx": 60,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 26,
+      "nose": [
+        38,
+        54
+      ],
+      "mouth": [
+        41,
+        56
+      ],
+      "eye": [
+        48,
+        47
+      ],
+      "side": [
+        56,
+        31
+      ]
+    },
+    {
+      "hair": "tips",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        45,
+        57
+      ],
+      "near": {
+        "x": 28,
+        "y": 70,
+        "sx": 33,
+        "sy": 64
+      },
+      "far": {
+        "x": 66,
+        "y": 70,
+        "sx": 60,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 26,
+      "nose": [
+        38,
+        54
+      ],
+      "mouth": [
+        41,
+        56
+      ],
+      "eye": [
+        48,
+        47
+      ],
+      "side": [
+        55,
+        31
+      ]
+    },
+    {
+      "hair": "sides",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        45,
+        57
+      ],
+      "near": {
+        "x": 29,
+        "y": 69,
+        "sx": 34,
+        "sy": 64
+      },
+      "far": {
+        "x": 67,
+        "y": 69,
+        "sx": 60,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 26,
+      "nose": [
+        38,
+        55
+      ],
+      "mouth": [
+        41,
+        57
+      ],
+      "eye": [
+        47,
+        48
+      ],
+      "side": [
+        60,
+        35
+      ]
+    }
+  ],
+  "centaur": [
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        33,
+        42
+      ],
+      "near": {
+        "x": 15,
+        "y": 59,
+        "sx": 20,
+        "sy": 49
+      },
+      "far": {
+        "x": 47,
+        "y": 59,
+        "sx": 43,
+        "sy": 49
+      },
+      "baseline": 91,
+      "cranium": [
+        18,
+        19
+      ],
+      "jaw": 20,
+      "nose": [
+        27,
+        40
+      ],
+      "mouth": [
+        30,
+        42
+      ],
+      "eye": [
+        34,
+        37
+      ],
+      "side": [
+        48,
+        39
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        33,
+        42
+      ],
+      "near": {
+        "x": 15,
+        "y": 57,
+        "sx": 20,
+        "sy": 48
+      },
+      "far": {
+        "x": 41,
+        "y": 56,
+        "sx": 39,
+        "sy": 48
+      },
+      "baseline": 91,
+      "cranium": [
+        18,
+        19
+      ],
+      "jaw": 20,
+      "nose": [
+        27,
+        41
+      ],
+      "mouth": [
+        30,
+        42
+      ],
+      "eye": [
+        33,
+        38
+      ],
+      "side": [
+        47,
+        40
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        32,
+        42
+      ],
+      "near": {
+        "x": 15,
+        "y": 59,
+        "sx": 20,
+        "sy": 48
+      },
+      "far": {
+        "x": 44,
+        "y": 59,
+        "sx": 40,
+        "sy": 48
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 20,
+      "nose": [
+        25,
+        40
+      ],
+      "mouth": [
+        29,
+        42
+      ],
+      "eye": [
+        32,
+        37
+      ],
+      "side": [
+        46,
+        39
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        32,
+        42
+      ],
+      "near": {
+        "x": 15,
+        "y": 59,
+        "sx": 20,
+        "sy": 48
+      },
+      "far": {
+        "x": 44,
+        "y": 59,
+        "sx": 40,
+        "sy": 48
+      },
+      "baseline": 91,
+      "cranium": [
+        18,
+        19
+      ],
+      "jaw": 20,
+      "nose": [
+        25,
+        40
+      ],
+      "mouth": [
+        29,
+        42
+      ],
+      "eye": [
+        31,
+        37
+      ],
+      "side": [
+        46,
+        38
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        32,
+        41
+      ],
+      "near": {
+        "x": 16,
+        "y": 57,
+        "sx": 21,
+        "sy": 47
+      },
+      "far": {
+        "x": 43,
+        "y": 56,
+        "sx": 40,
+        "sy": 47
+      },
+      "baseline": 91,
+      "cranium": [
+        17,
+        18
+      ],
+      "jaw": 18,
+      "nose": [
+        26,
+        40
+      ],
+      "mouth": [
+        29,
+        41
+      ],
+      "eye": [
+        31,
+        37
+      ],
+      "side": [
+        46,
+        39
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        32,
+        41
+      ],
+      "near": {
+        "x": 16,
+        "y": 57,
+        "sx": 21,
+        "sy": 47
+      },
+      "far": {
+        "x": 41,
+        "y": 55,
+        "sx": 38,
+        "sy": 47
+      },
+      "baseline": 91,
+      "cranium": [
+        17,
+        18
+      ],
+      "jaw": 18,
+      "nose": [
+        26,
+        40
+      ],
+      "mouth": [
+        29,
+        41
+      ],
+      "eye": [
+        31,
+        37
+      ],
+      "side": [
+        45,
+        39
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        32,
+        41
+      ],
+      "near": {
+        "x": 16,
+        "y": 56,
+        "sx": 21,
+        "sy": 47
+      },
+      "far": {
+        "x": 44,
+        "y": 56,
+        "sx": 40,
+        "sy": 47
+      },
+      "baseline": 91,
+      "cranium": [
+        18,
+        19
+      ],
+      "jaw": 18,
+      "nose": [
+        26,
+        40
+      ],
+      "mouth": [
+        29,
+        41
+      ],
+      "eye": [
+        32,
+        36
+      ],
+      "side": [
+        46,
+        39
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        32,
+        41
+      ],
+      "near": {
+        "x": 16,
+        "y": 56,
+        "sx": 21,
+        "sy": 47
+      },
+      "far": {
+        "x": 41,
+        "y": 56,
+        "sx": 38,
+        "sy": 47
+      },
+      "baseline": 91,
+      "cranium": [
+        17,
+        18
+      ],
+      "jaw": 18,
+      "nose": [
+        26,
+        39
+      ],
+      "mouth": [
+        29,
+        41
+      ],
+      "eye": [
+        32,
+        35
+      ],
+      "side": [
+        46,
+        37
+      ]
+    }
+  ],
+  "harpy": [
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        48,
+        49
+      ],
+      "near": {
+        "x": 26,
+        "y": 72,
+        "sx": 33,
+        "sy": 57
+      },
+      "far": {
+        "x": 70,
+        "y": 72,
+        "sx": 63,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 21,
+      "nose": [
+        39,
+        47
+      ],
+      "mouth": [
+        43,
+        49
+      ],
+      "eye": [
+        47,
+        44
+      ],
+      "side": [
+        61,
+        46
+      ],
+      "wings": [
+        [
+          27,
+          46
+        ],
+        [
+          69,
+          54
+        ]
+      ]
+    },
+    {
+      "hair": "tuft",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        47,
+        49
+      ],
+      "near": {
+        "x": 28,
+        "y": 73,
+        "sx": 34,
+        "sy": 57
+      },
+      "far": {
+        "x": 68,
+        "y": 73,
+        "sx": 62,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        18,
+        19
+      ],
+      "jaw": 20,
+      "nose": [
+        39,
+        46
+      ],
+      "mouth": [
+        42,
+        48
+      ],
+      "eye": [
+        44,
+        43
+      ],
+      "side": [
+        58,
+        45
+      ],
+      "wings": [
+        [
+          27,
+          47
+        ],
+        [
+          69,
+          47
+        ]
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        49
+      ],
+      "near": {
+        "x": 26,
+        "y": 72,
+        "sx": 32,
+        "sy": 57
+      },
+      "far": {
+        "x": 69,
+        "y": 72,
+        "sx": 62,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 21,
+      "nose": [
+        38,
+        48
+      ],
+      "mouth": [
+        41,
+        50
+      ],
+      "eye": [
+        45,
+        45
+      ],
+      "side": [
+        59,
+        47
+      ],
+      "wings": [
+        [
+          27,
+          47
+        ],
+        [
+          69,
+          47
+        ]
+      ]
+    },
+    {
+      "hair": "crown",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        48,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 72,
+        "sx": 31,
+        "sy": 57
+      },
+      "far": {
+        "x": 69,
+        "y": 72,
+        "sx": 63,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        18,
+        19
+      ],
+      "jaw": 20,
+      "nose": [
+        40,
+        47
+      ],
+      "mouth": [
+        43,
+        49
+      ],
+      "eye": [
+        45,
+        45
+      ],
+      "side": [
+        60,
+        47
+      ],
+      "wings": [
+        [
+          27,
+          54
+        ],
+        [
+          69,
+          46
+        ]
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        48
+      ],
+      "near": {
+        "x": 29,
+        "y": 66,
+        "sx": 34,
+        "sy": 55
+      },
+      "far": {
+        "x": 66,
+        "y": 66,
+        "sx": 60,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        17,
+        18
+      ],
+      "jaw": 19,
+      "nose": [
+        39,
+        45
+      ],
+      "mouth": [
+        42,
+        47
+      ],
+      "eye": [
+        45,
+        42
+      ],
+      "side": [
+        59,
+        44
+      ],
+      "wings": [
+        [
+          28,
+          46
+        ],
+        [
+          69,
+          45
+        ]
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        47,
+        48
+      ],
+      "near": {
+        "x": 29,
+        "y": 66,
+        "sx": 34,
+        "sy": 55
+      },
+      "far": {
+        "x": 66,
+        "y": 66,
+        "sx": 60,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        18,
+        19
+      ],
+      "jaw": 20,
+      "nose": [
+        39,
+        45
+      ],
+      "mouth": [
+        42,
+        47
+      ],
+      "eye": [
+        44,
+        43
+      ],
+      "side": [
+        59,
+        45
+      ],
+      "wings": [
+        [
+          28,
+          46
+        ],
+        [
+          69,
+          45
+        ]
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        48
+      ],
+      "near": {
+        "x": 28,
+        "y": 66,
+        "sx": 34,
+        "sy": 55
+      },
+      "far": {
+        "x": 65,
+        "y": 66,
+        "sx": 60,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 20,
+      "nose": [
+        39,
+        44
+      ],
+      "mouth": [
+        42,
+        46
+      ],
+      "eye": [
+        45,
+        42
+      ],
+      "side": [
+        59,
+        44
+      ],
+      "wings": [
+        [
+          28,
+          46
+        ],
+        [
+          69,
+          45
+        ]
+      ]
+    },
+    {
+      "hair": "crown",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        47,
+        48
+      ],
+      "near": {
+        "x": 29,
+        "y": 66,
+        "sx": 34,
+        "sy": 55
+      },
+      "far": {
+        "x": 65,
+        "y": 66,
+        "sx": 60,
+        "sy": 55
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 20,
+      "nose": [
+        39,
+        44
+      ],
+      "mouth": [
+        42,
+        46
+      ],
+      "eye": [
+        45,
+        42
+      ],
+      "side": [
+        59,
+        44
+      ],
+      "wings": [
+        [
+          28,
+          46
+        ],
+        [
+          69,
+          45
+        ]
+      ]
+    }
+  ],
+  "changeling": [
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "court",
+      "neck": [
+        47,
+        46
+      ],
+      "near": {
+        "x": 26,
+        "y": 74,
+        "sx": 32,
+        "sy": 56
+      },
+      "far": {
+        "x": 70,
+        "y": 73,
+        "sx": 63,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 24,
+      "nose": [
+        38,
+        43
+      ],
+      "mouth": [
+        43,
+        46
+      ],
+      "eye": [
+        52,
+        38
+      ],
+      "side": [
+        67,
+        39
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        46
+      ],
+      "near": {
+        "x": 25,
+        "y": 74,
+        "sx": 31,
+        "sy": 56
+      },
+      "far": {
+        "x": 68,
+        "y": 72,
+        "sx": 61,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 24,
+      "nose": [
+        35,
+        42
+      ],
+      "mouth": [
+        40,
+        46
+      ],
+      "eye": [
+        47,
+        38
+      ],
+      "side": [
+        62,
+        39
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        46
+      ],
+      "near": {
+        "x": 25,
+        "y": 74,
+        "sx": 31,
+        "sy": 56
+      },
+      "far": {
+        "x": 70,
+        "y": 73,
+        "sx": 63,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 24,
+      "nose": [
+        36,
+        43
+      ],
+      "mouth": [
+        41,
+        46
+      ],
+      "eye": [
+        48,
+        38
+      ],
+      "side": [
+        63,
+        39
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        46
+      ],
+      "near": {
+        "x": 25,
+        "y": 74,
+        "sx": 31,
+        "sy": 56
+      },
+      "far": {
+        "x": 66,
+        "y": 74,
+        "sx": 60,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 23,
+      "nose": [
+        35,
+        43
+      ],
+      "mouth": [
+        40,
+        46
+      ],
+      "eye": [
+        46,
+        40
+      ],
+      "side": [
+        61,
+        41
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "court",
+      "neck": [
+        47,
+        45
+      ],
+      "near": {
+        "x": 28,
+        "y": 62,
+        "sx": 34,
+        "sy": 53
+      },
+      "far": {
+        "x": 68,
+        "y": 62,
+        "sx": 62,
+        "sy": 53
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 21,
+      "nose": [
+        37,
+        41
+      ],
+      "mouth": [
+        41,
+        44
+      ],
+      "eye": [
+        51,
+        38
+      ],
+      "side": [
+        66,
+        39
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        45
+      ],
+      "near": {
+        "x": 28,
+        "y": 62,
+        "sx": 33,
+        "sy": 53
+      },
+      "far": {
+        "x": 66,
+        "y": 63,
+        "sx": 60,
+        "sy": 53
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 21,
+      "nose": [
+        35,
+        40
+      ],
+      "mouth": [
+        40,
+        44
+      ],
+      "eye": [
+        47,
+        37
+      ],
+      "side": [
+        62,
+        38
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        45
+      ],
+      "near": {
+        "x": 27,
+        "y": 64,
+        "sx": 33,
+        "sy": 53
+      },
+      "far": {
+        "x": 66,
+        "y": 64,
+        "sx": 60,
+        "sy": 53
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 21,
+      "nose": [
+        36,
+        41
+      ],
+      "mouth": [
+        40,
+        44
+      ],
+      "eye": [
+        48,
+        35
+      ],
+      "side": [
+        63,
+        36
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        45
+      ],
+      "near": {
+        "x": 28,
+        "y": 63,
+        "sx": 33,
+        "sy": 53
+      },
+      "far": {
+        "x": 65,
+        "y": 64,
+        "sx": 59,
+        "sy": 53
+      },
+      "baseline": 91,
+      "cranium": [
+        20,
+        21
+      ],
+      "jaw": 20,
+      "nose": [
+        36,
+        42
+      ],
+      "mouth": [
+        40,
+        45
+      ],
+      "eye": [
+        47,
+        38
+      ],
+      "side": [
+        62,
+        39
+      ]
+    }
+  ],
+  "golem": [
+    {
+      "hair": "visor",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        47
+      ],
+      "near": {
+        "x": 18,
+        "y": 71,
+        "sx": 27,
+        "sy": 56
+      },
+      "far": {
+        "x": 75,
+        "y": 71,
+        "sx": 67,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        41,
+        39
+      ],
+      "jaw": 40,
+      "nose": [
+        30,
+        32
+      ],
+      "mouth": [
+        36,
+        34
+      ],
+      "eye": [
+        47,
+        29
+      ],
+      "side": [
+        62,
+        30
+      ]
+    },
+    {
+      "hair": "mask",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        47,
+        47
+      ],
+      "near": {
+        "x": 19,
+        "y": 70,
+        "sx": 27,
+        "sy": 56
+      },
+      "far": {
+        "x": 76,
+        "y": 70,
+        "sx": 67,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        37,
+        39
+      ],
+      "jaw": 37,
+      "nose": [
+        32,
+        34
+      ],
+      "mouth": [
+        38,
+        38
+      ],
+      "eye": [
+        47,
+        27
+      ],
+      "side": [
+        62,
+        28
+      ]
+    },
+    {
+      "hair": "rune",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        47
+      ],
+      "near": {
+        "x": 18,
+        "y": 70,
+        "sx": 27,
+        "sy": 56
+      },
+      "far": {
+        "x": 76,
+        "y": 70,
+        "sx": 67,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        39,
+        38
+      ],
+      "jaw": 37,
+      "nose": [
+        29,
+        35
+      ],
+      "mouth": [
+        35,
+        39
+      ],
+      "eye": [
+        38,
+        30
+      ],
+      "side": [
+        53,
+        31
+      ]
+    },
+    {
+      "hair": "crown",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        47,
+        47
+      ],
+      "near": {
+        "x": 18,
+        "y": 70,
+        "sx": 27,
+        "sy": 56
+      },
+      "far": {
+        "x": 75,
+        "y": 70,
+        "sx": 67,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        39,
+        36
+      ],
+      "jaw": 37,
+      "nose": [
+        30,
+        36
+      ],
+      "mouth": [
+        35,
+        39
+      ],
+      "eye": [
+        48,
+        30
+      ],
+      "side": [
+        63,
+        31
+      ]
+    },
+    {
+      "hair": "visor",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        46
+      ],
+      "near": {
+        "x": 21,
+        "y": 65,
+        "sx": 29,
+        "sy": 54
+      },
+      "far": {
+        "x": 73,
+        "y": 65,
+        "sx": 65,
+        "sy": 54
+      },
+      "baseline": 91,
+      "cranium": [
+        31,
+        37
+      ],
+      "jaw": 27,
+      "nose": [
+        31,
+        35
+      ],
+      "mouth": [
+        36,
+        39
+      ],
+      "eye": [
+        45,
+        31
+      ],
+      "side": [
+        60,
+        32
+      ]
+    },
+    {
+      "hair": "mask",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        47,
+        46
+      ],
+      "near": {
+        "x": 21,
+        "y": 64,
+        "sx": 29,
+        "sy": 54
+      },
+      "far": {
+        "x": 73,
+        "y": 64,
+        "sx": 65,
+        "sy": 54
+      },
+      "baseline": 91,
+      "cranium": [
+        32,
+        34
+      ],
+      "jaw": 27,
+      "nose": [
+        31,
+        35
+      ],
+      "mouth": [
+        36,
+        39
+      ],
+      "eye": [
+        44,
+        31
+      ],
+      "side": [
+        59,
+        32
+      ]
+    },
+    {
+      "hair": "rune",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        46
+      ],
+      "near": {
+        "x": 21,
+        "y": 64,
+        "sx": 29,
+        "sy": 54
+      },
+      "far": {
+        "x": 73,
+        "y": 64,
+        "sx": 65,
+        "sy": 54
+      },
+      "baseline": 91,
+      "cranium": [
+        29,
+        36
+      ],
+      "jaw": 27,
+      "nose": [
+        32,
+        36
+      ],
+      "mouth": [
+        36,
+        39
+      ],
+      "eye": [
+        42,
+        34
+      ],
+      "side": [
+        57,
+        35
+      ]
+    },
+    {
+      "hair": "crown",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        47,
+        46
+      ],
+      "near": {
+        "x": 21,
+        "y": 65,
+        "sx": 29,
+        "sy": 54
+      },
+      "far": {
+        "x": 73,
+        "y": 65,
+        "sx": 65,
+        "sy": 54
+      },
+      "baseline": 91,
+      "cranium": [
+        29,
+        35
+      ],
+      "jaw": 27,
+      "nose": [
+        32,
+        35
+      ],
+      "mouth": [
+        36,
+        39
+      ],
+      "eye": [
+        45,
+        31
+      ],
+      "side": [
+        60,
+        32
+      ]
+    }
+  ],
+  "flame-kindled": [
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        53
+      ],
+      "near": {
+        "x": 22,
+        "y": 78,
+        "sx": 29,
+        "sy": 63
+      },
+      "far": {
+        "x": 66,
+        "y": 77,
+        "sx": 60,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 20,
+      "nose": [
+        37,
+        51
+      ],
+      "mouth": [
+        40,
+        53
+      ],
+      "eye": [
+        42,
+        50
+      ],
+      "side": [
+        57,
+        51
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "court",
+      "neck": [
+        47,
+        53
+      ],
+      "near": {
+        "x": 23,
+        "y": 78,
+        "sx": 30,
+        "sy": 63
+      },
+      "far": {
+        "x": 72,
+        "y": 77,
+        "sx": 65,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 20,
+      "nose": [
+        38,
+        51
+      ],
+      "mouth": [
+        41,
+        53
+      ],
+      "eye": [
+        43,
+        50
+      ],
+      "side": [
+        58,
+        51
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        53
+      ],
+      "near": {
+        "x": 22,
+        "y": 77,
+        "sx": 30,
+        "sy": 63
+      },
+      "far": {
+        "x": 71,
+        "y": 77,
+        "sx": 64,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        20,
+        21
+      ],
+      "jaw": 20,
+      "nose": [
+        38,
+        51
+      ],
+      "mouth": [
+        41,
+        53
+      ],
+      "eye": [
+        43,
+        50
+      ],
+      "side": [
+        58,
+        51
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        53
+      ],
+      "near": {
+        "x": 22,
+        "y": 77,
+        "sx": 29,
+        "sy": 63
+      },
+      "far": {
+        "x": 72,
+        "y": 77,
+        "sx": 64,
+        "sy": 63
+      },
+      "baseline": 91,
+      "cranium": [
+        20,
+        21
+      ],
+      "jaw": 20,
+      "nose": [
+        37,
+        51
+      ],
+      "mouth": [
+        40,
+        53
+      ],
+      "eye": [
+        42,
+        50
+      ],
+      "side": [
+        57,
+        51
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        51
+      ],
+      "near": {
+        "x": 25,
+        "y": 69,
+        "sx": 32,
+        "sy": 58
+      },
+      "far": {
+        "x": 70,
+        "y": 69,
+        "sx": 63,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        18,
+        19
+      ],
+      "jaw": 18,
+      "nose": [
+        39,
+        47
+      ],
+      "mouth": [
+        42,
+        49
+      ],
+      "eye": [
+        44,
+        46
+      ],
+      "side": [
+        59,
+        47
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "court",
+      "neck": [
+        47,
+        51
+      ],
+      "near": {
+        "x": 25,
+        "y": 69,
+        "sx": 32,
+        "sy": 58
+      },
+      "far": {
+        "x": 70,
+        "y": 70,
+        "sx": 63,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        17,
+        18
+      ],
+      "jaw": 17,
+      "nose": [
+        39,
+        47
+      ],
+      "mouth": [
+        42,
+        49
+      ],
+      "eye": [
+        43,
+        45
+      ],
+      "side": [
+        58,
+        46
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        51
+      ],
+      "near": {
+        "x": 25,
+        "y": 69,
+        "sx": 32,
+        "sy": 58
+      },
+      "far": {
+        "x": 70,
+        "y": 69,
+        "sx": 63,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 19,
+      "nose": [
+        39,
+        48
+      ],
+      "mouth": [
+        42,
+        50
+      ],
+      "eye": [
+        43,
+        46
+      ],
+      "side": [
+        58,
+        47
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        47,
+        51
+      ],
+      "near": {
+        "x": 25,
+        "y": 69,
+        "sx": 32,
+        "sy": 58
+      },
+      "far": {
+        "x": 70,
+        "y": 69,
+        "sx": 63,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        17,
+        18
+      ],
+      "jaw": 17,
+      "nose": [
+        39,
+        47
+      ],
+      "mouth": [
+        42,
+        49
+      ],
+      "eye": [
+        44,
+        46
+      ],
+      "side": [
+        59,
+        47
+      ]
+    }
+  ],
+  "water-kindled": [
+    {
+      "hair": "wave",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        48,
+        53
+      ],
+      "near": {
+        "x": 25,
+        "y": 70,
+        "sx": 32,
+        "sy": 60
+      },
+      "far": {
+        "x": 70,
+        "y": 71,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 24,
+      "nose": [
+        39,
+        48
+      ],
+      "mouth": [
+        43,
+        51
+      ],
+      "eye": [
+        50,
+        44
+      ],
+      "side": [
+        65,
+        45
+      ]
+    },
+    {
+      "hair": "drop",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        48,
+        53
+      ],
+      "near": {
+        "x": 25,
+        "y": 70,
+        "sx": 32,
+        "sy": 60
+      },
+      "far": {
+        "x": 70,
+        "y": 71,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 25,
+      "nose": [
+        35,
+        48
+      ],
+      "mouth": [
+        40,
+        51
+      ],
+      "eye": [
+        46,
+        44
+      ],
+      "side": [
+        61,
+        45
+      ]
+    },
+    {
+      "hair": "foam",
+      "gender": "masculine",
+      "outfit": "court",
+      "neck": [
+        48,
+        53
+      ],
+      "near": {
+        "x": 25,
+        "y": 70,
+        "sx": 32,
+        "sy": 60
+      },
+      "far": {
+        "x": 69,
+        "y": 70,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 24,
+      "nose": [
+        38,
+        48
+      ],
+      "mouth": [
+        42,
+        51
+      ],
+      "eye": [
+        47,
+        44
+      ],
+      "side": [
+        62,
+        45
+      ]
+    },
+    {
+      "hair": "swirl",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        48,
+        53
+      ],
+      "near": {
+        "x": 25,
+        "y": 70,
+        "sx": 32,
+        "sy": 60
+      },
+      "far": {
+        "x": 70,
+        "y": 70,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        23,
+        24
+      ],
+      "jaw": 23,
+      "nose": [
+        37,
+        48
+      ],
+      "mouth": [
+        41,
+        51
+      ],
+      "eye": [
+        47,
+        44
+      ],
+      "side": [
+        62,
+        45
+      ]
+    },
+    {
+      "hair": "wave",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 26,
+        "y": 65,
+        "sx": 32,
+        "sy": 58
+      },
+      "far": {
+        "x": 68,
+        "y": 66,
+        "sx": 61,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 24,
+      "nose": [
+        37,
+        44
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        47,
+        39
+      ],
+      "side": [
+        62,
+        40
+      ]
+    },
+    {
+      "hair": "drop",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 27,
+        "y": 66,
+        "sx": 33,
+        "sy": 58
+      },
+      "far": {
+        "x": 68,
+        "y": 66,
+        "sx": 61,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        23,
+        24
+      ],
+      "jaw": 23,
+      "nose": [
+        37,
+        44
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        47,
+        39
+      ],
+      "side": [
+        62,
+        40
+      ]
+    },
+    {
+      "hair": "foam",
+      "gender": "feminine",
+      "outfit": "court",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 27,
+        "y": 65,
+        "sx": 33,
+        "sy": 58
+      },
+      "far": {
+        "x": 69,
+        "y": 66,
+        "sx": 62,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        23,
+        24
+      ],
+      "jaw": 23,
+      "nose": [
+        37,
+        44
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        46,
+        40
+      ],
+      "side": [
+        61,
+        41
+      ]
+    },
+    {
+      "hair": "swirl",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 27,
+        "y": 65,
+        "sx": 33,
+        "sy": 58
+      },
+      "far": {
+        "x": 68,
+        "y": 65,
+        "sx": 61,
+        "sy": 58
+      },
+      "baseline": 91,
+      "cranium": [
+        23,
+        24
+      ],
+      "jaw": 23,
+      "nose": [
+        37,
+        44
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        45,
+        42
+      ],
+      "side": [
+        60,
+        43
+      ]
+    }
+  ],
+  "acid-kindled": [
+    {
+      "hair": "drop",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        47,
+        57
+      ],
+      "near": {
+        "x": 22,
+        "y": 71,
+        "sx": 30,
+        "sy": 64
+      },
+      "far": {
+        "x": 71,
+        "y": 71,
+        "sx": 64,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        50,
+        38
+      ],
+      "jaw": 45,
+      "nose": [
+        34,
+        46
+      ],
+      "mouth": [
+        39,
+        50
+      ],
+      "eye": [
+        49,
+        40
+      ],
+      "side": [
+        64,
+        41
+      ]
+    },
+    {
+      "hair": "swirl",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        57
+      ],
+      "near": {
+        "x": 22,
+        "y": 71,
+        "sx": 30,
+        "sy": 64
+      },
+      "far": {
+        "x": 73,
+        "y": 71,
+        "sx": 65,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        44,
+        36
+      ],
+      "jaw": 39,
+      "nose": [
+        34,
+        47
+      ],
+      "mouth": [
+        38,
+        51
+      ],
+      "eye": [
+        47,
+        42
+      ],
+      "side": [
+        62,
+        43
+      ]
+    },
+    {
+      "hair": "crown",
+      "gender": "masculine",
+      "outfit": "tunic",
+      "neck": [
+        47,
+        57
+      ],
+      "near": {
+        "x": 22,
+        "y": 71,
+        "sx": 30,
+        "sy": 64
+      },
+      "far": {
+        "x": 72,
+        "y": 71,
+        "sx": 65,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        41,
+        36
+      ],
+      "jaw": 38,
+      "nose": [
+        35,
+        47
+      ],
+      "mouth": [
+        39,
+        51
+      ],
+      "eye": [
+        48,
+        42
+      ],
+      "side": [
+        63,
+        43
+      ]
+    },
+    {
+      "hair": "foam",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        57
+      ],
+      "near": {
+        "x": 22,
+        "y": 73,
+        "sx": 30,
+        "sy": 64
+      },
+      "far": {
+        "x": 72,
+        "y": 73,
+        "sx": 65,
+        "sy": 64
+      },
+      "baseline": 91,
+      "cranium": [
+        43,
+        35
+      ],
+      "jaw": 38,
+      "nose": [
+        34,
+        47
+      ],
+      "mouth": [
+        39,
+        51
+      ],
+      "eye": [
+        47,
+        44
+      ],
+      "side": [
+        62,
+        45
+      ]
+    },
+    {
+      "hair": "drop",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        47,
+        54
+      ],
+      "near": {
+        "x": 24,
+        "y": 65,
+        "sx": 31,
+        "sy": 60
+      },
+      "far": {
+        "x": 70,
+        "y": 67,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        44,
+        36
+      ],
+      "jaw": 40,
+      "nose": [
+        34,
+        44
+      ],
+      "mouth": [
+        39,
+        47
+      ],
+      "eye": [
+        47,
+        38
+      ],
+      "side": [
+        62,
+        39
+      ]
+    },
+    {
+      "hair": "swirl",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        47,
+        54
+      ],
+      "near": {
+        "x": 24,
+        "y": 66,
+        "sx": 31,
+        "sy": 60
+      },
+      "far": {
+        "x": 70,
+        "y": 68,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        44,
+        34
+      ],
+      "jaw": 40,
+      "nose": [
+        34,
+        45
+      ],
+      "mouth": [
+        39,
+        48
+      ],
+      "eye": [
+        47,
+        40
+      ],
+      "side": [
+        62,
+        41
+      ]
+    },
+    {
+      "hair": "crown",
+      "gender": "feminine",
+      "outfit": "tunic",
+      "neck": [
+        47,
+        54
+      ],
+      "near": {
+        "x": 24,
+        "y": 66,
+        "sx": 31,
+        "sy": 60
+      },
+      "far": {
+        "x": 70,
+        "y": 67,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        41,
+        35
+      ],
+      "jaw": 39,
+      "nose": [
+        34,
+        46
+      ],
+      "mouth": [
+        39,
+        49
+      ],
+      "eye": [
+        47,
+        40
+      ],
+      "side": [
+        62,
+        41
+      ]
+    },
+    {
+      "hair": "foam",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        44,
+        54
+      ],
+      "near": {
+        "x": 23,
+        "y": 66,
+        "sx": 29,
+        "sy": 60
+      },
+      "far": {
+        "x": 59,
+        "y": 68,
+        "sx": 55,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        43,
+        33
+      ],
+      "jaw": 38,
+      "nose": [
+        31,
+        46
+      ],
+      "mouth": [
+        36,
+        49
+      ],
+      "eye": [
+        43,
+        42
+      ],
+      "side": [
+        58,
+        43
+      ]
+    }
+  ],
+  "air-kindled": [
+    {
+      "hair": "curls",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        47,
+        50
+      ],
+      "near": {
+        "x": 29,
+        "y": 73,
+        "sx": 34,
+        "sy": 59
+      },
+      "far": {
+        "x": 66,
+        "y": 73,
+        "sx": 60,
+        "sy": 59
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 21,
+      "nose": [
+        38,
+        48
+      ],
+      "mouth": [
+        41,
+        50
+      ],
+      "eye": [
+        43,
+        47
+      ],
+      "side": [
+        58,
+        48
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        50
+      ],
+      "near": {
+        "x": 24,
+        "y": 72,
+        "sx": 31,
+        "sy": 59
+      },
+      "far": {
+        "x": 71,
+        "y": 72,
+        "sx": 64,
+        "sy": 59
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 20,
+      "nose": [
+        39,
+        47
+      ],
+      "mouth": [
+        41,
+        49
+      ],
+      "eye": [
+        43,
+        45
+      ],
+      "side": [
+        58,
+        46
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        50
+      ],
+      "near": {
+        "x": 28,
+        "y": 72,
+        "sx": 33,
+        "sy": 59
+      },
+      "far": {
+        "x": 63,
+        "y": 72,
+        "sx": 58,
+        "sy": 59
+      },
+      "baseline": 91,
+      "cranium": [
+        23,
+        24
+      ],
+      "jaw": 20,
+      "nose": [
+        37,
+        48
+      ],
+      "mouth": [
+        40,
+        50
+      ],
+      "eye": [
+        42,
+        47
+      ],
+      "side": [
+        57,
+        48
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        50
+      ],
+      "near": {
+        "x": 28,
+        "y": 72,
+        "sx": 33,
+        "sy": 59
+      },
+      "far": {
+        "x": 65,
+        "y": 73,
+        "sx": 59,
+        "sy": 59
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 20,
+      "nose": [
+        37,
+        48
+      ],
+      "mouth": [
+        40,
+        50
+      ],
+      "eye": [
+        42,
+        47
+      ],
+      "side": [
+        57,
+        48
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        48
+      ],
+      "near": {
+        "x": 30,
+        "y": 63,
+        "sx": 35,
+        "sy": 56
+      },
+      "far": {
+        "x": 65,
+        "y": 63,
+        "sx": 59,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 20,
+      "nose": [
+        39,
+        45
+      ],
+      "mouth": [
+        42,
+        47
+      ],
+      "eye": [
+        43,
+        44
+      ],
+      "side": [
+        58,
+        45
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        48
+      ],
+      "near": {
+        "x": 29,
+        "y": 64,
+        "sx": 34,
+        "sy": 56
+      },
+      "far": {
+        "x": 64,
+        "y": 64,
+        "sx": 59,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 19,
+      "nose": [
+        39,
+        46
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        43,
+        43
+      ],
+      "side": [
+        58,
+        44
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        48
+      ],
+      "near": {
+        "x": 28,
+        "y": 64,
+        "sx": 33,
+        "sy": 56
+      },
+      "far": {
+        "x": 63,
+        "y": 64,
+        "sx": 58,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 19,
+      "nose": [
+        39,
+        46
+      ],
+      "mouth": [
+        42,
+        47
+      ],
+      "eye": [
+        43,
+        44
+      ],
+      "side": [
+        58,
+        45
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        48
+      ],
+      "near": {
+        "x": 28,
+        "y": 64,
+        "sx": 33,
+        "sy": 56
+      },
+      "far": {
+        "x": 64,
+        "y": 65,
+        "sx": 59,
+        "sy": 56
+      },
+      "baseline": 91,
+      "cranium": [
+        20,
+        21
+      ],
+      "jaw": 19,
+      "nose": [
+        38,
+        46
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        42,
+        45
+      ],
+      "side": [
+        57,
+        46
+      ]
+    }
+  ],
+  "frost-kindled": [
+    {
+      "hair": "sweep",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 23,
+        "y": 75,
+        "sx": 30,
+        "sy": 60
+      },
+      "far": {
+        "x": 71,
+        "y": 76,
+        "sx": 64,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 23,
+      "nose": [
+        39,
+        48
+      ],
+      "mouth": [
+        42,
+        50
+      ],
+      "eye": [
+        46,
+        46
+      ],
+      "side": [
+        61,
+        47
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 22,
+        "y": 74,
+        "sx": 29,
+        "sy": 60
+      },
+      "far": {
+        "x": 72,
+        "y": 75,
+        "sx": 64,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 24,
+      "nose": [
+        39,
+        48
+      ],
+      "mouth": [
+        42,
+        50
+      ],
+      "eye": [
+        45,
+        45
+      ],
+      "side": [
+        60,
+        46
+      ]
+    },
+    {
+      "hair": "sides",
+      "gender": "masculine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 23,
+        "y": 76,
+        "sx": 30,
+        "sy": 60
+      },
+      "far": {
+        "x": 70,
+        "y": 76,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 23,
+      "nose": [
+        39,
+        47
+      ],
+      "mouth": [
+        42,
+        50
+      ],
+      "eye": [
+        46,
+        44
+      ],
+      "side": [
+        61,
+        45
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "hide",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 22,
+        "y": 75,
+        "sx": 29,
+        "sy": 60
+      },
+      "far": {
+        "x": 72,
+        "y": 75,
+        "sx": 64,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 24,
+      "nose": [
+        39,
+        48
+      ],
+      "mouth": [
+        42,
+        50
+      ],
+      "eye": [
+        45,
+        45
+      ],
+      "side": [
+        60,
+        46
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 26,
+        "y": 67,
+        "sx": 32,
+        "sy": 57
+      },
+      "far": {
+        "x": 70,
+        "y": 69,
+        "sx": 63,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        20,
+        21
+      ],
+      "jaw": 19,
+      "nose": [
+        40,
+        45
+      ],
+      "mouth": [
+        42,
+        47
+      ],
+      "eye": [
+        45,
+        44
+      ],
+      "side": [
+        60,
+        45
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 69,
+        "sx": 31,
+        "sy": 57
+      },
+      "far": {
+        "x": 71,
+        "y": 70,
+        "sx": 64,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        20,
+        21
+      ],
+      "jaw": 19,
+      "nose": [
+        39,
+        45
+      ],
+      "mouth": [
+        42,
+        48
+      ],
+      "eye": [
+        44,
+        44
+      ],
+      "side": [
+        59,
+        45
+      ]
+    },
+    {
+      "hair": "sweep",
+      "gender": "feminine",
+      "outfit": "mantle",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 29,
+        "y": 69,
+        "sx": 34,
+        "sy": 57
+      },
+      "far": {
+        "x": 66,
+        "y": 70,
+        "sx": 60,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        19,
+        20
+      ],
+      "jaw": 19,
+      "nose": [
+        40,
+        45
+      ],
+      "mouth": [
+        42,
+        48
+      ],
+      "eye": [
+        45,
+        43
+      ],
+      "side": [
+        60,
+        44
+      ]
+    },
+    {
+      "hair": "tips",
+      "gender": "feminine",
+      "outfit": "hide",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 69,
+        "sx": 31,
+        "sy": 57
+      },
+      "far": {
+        "x": 70,
+        "y": 70,
+        "sx": 63,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        20,
+        21
+      ],
+      "jaw": 19,
+      "nose": [
+        40,
+        46
+      ],
+      "mouth": [
+        42,
+        48
+      ],
+      "eye": [
+        45,
+        46
+      ],
+      "side": [
+        60,
+        46
+      ]
+    }
+  ],
+  "spark-kindled": [
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 20,
+        "y": 70,
+        "sx": 28,
+        "sy": 60
+      },
+      "far": {
+        "x": 73,
+        "y": 70,
+        "sx": 65,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 24,
+      "nose": [
+        38,
+        49
+      ],
+      "mouth": [
+        41,
+        51
+      ],
+      "eye": [
+        46,
+        48
+      ],
+      "side": [
+        60,
+        48
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 21,
+        "y": 70,
+        "sx": 29,
+        "sy": 60
+      },
+      "far": {
+        "x": 73,
+        "y": 70,
+        "sx": 65,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        26,
+        27
+      ],
+      "jaw": 23,
+      "nose": [
+        37,
+        47
+      ],
+      "mouth": [
+        40,
+        49
+      ],
+      "eye": [
+        44,
+        46
+      ],
+      "side": [
+        59,
+        47
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 21,
+        "y": 71,
+        "sx": 29,
+        "sy": 60
+      },
+      "far": {
+        "x": 71,
+        "y": 75,
+        "sx": 64,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 22,
+      "nose": [
+        38,
+        48
+      ],
+      "mouth": [
+        41,
+        50
+      ],
+      "eye": [
+        45,
+        47
+      ],
+      "side": [
+        59,
+        48
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 21,
+        "y": 74,
+        "sx": 29,
+        "sy": 60
+      },
+      "far": {
+        "x": 75,
+        "y": 73,
+        "sx": 66,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 21,
+      "nose": [
+        39,
+        47
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        44,
+        45
+      ],
+      "side": [
+        59,
+        47
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "robe",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 64,
+        "sx": 31,
+        "sy": 57
+      },
+      "far": {
+        "x": 71,
+        "y": 65,
+        "sx": 64,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 21,
+      "nose": [
+        38,
+        46
+      ],
+      "mouth": [
+        41,
+        49
+      ],
+      "eye": [
+        44,
+        45
+      ],
+      "side": [
+        59,
+        46
+      ]
+    },
+    {
+      "hair": "crest",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 23,
+        "y": 64,
+        "sx": 30,
+        "sy": 57
+      },
+      "far": {
+        "x": 71,
+        "y": 65,
+        "sx": 64,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 21,
+      "nose": [
+        38,
+        46
+      ],
+      "mouth": [
+        41,
+        49
+      ],
+      "eye": [
+        44,
+        45
+      ],
+      "side": [
+        59,
+        46
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 24,
+        "y": 65,
+        "sx": 31,
+        "sy": 57
+      },
+      "far": {
+        "x": 71,
+        "y": 65,
+        "sx": 64,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 20,
+      "nose": [
+        38,
+        46
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        44,
+        45
+      ],
+      "side": [
+        59,
+        46
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        49
+      ],
+      "near": {
+        "x": 22,
+        "y": 68,
+        "sx": 29,
+        "sy": 57
+      },
+      "far": {
+        "x": 72,
+        "y": 68,
+        "sx": 64,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        21,
+        22
+      ],
+      "jaw": 20,
+      "nose": [
+        38,
+        46
+      ],
+      "mouth": [
+        41,
+        48
+      ],
+      "eye": [
+        44,
+        45
+      ],
+      "side": [
+        59,
+        46
+      ]
+    }
+  ],
+  "human": [
+    {
+      "hair": "crop",
+      "gender": "masculine",
+      "outfit": "scarf",
+      "neck": [
+        47,
+        51
+      ],
+      "near": {
+        "x": 25,
+        "y": 75,
+        "sx": 32,
+        "sy": 61
+      },
+      "far": {
+        "x": 67,
+        "y": 75,
+        "sx": 61,
+        "sy": 61
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 26,
+      "nose": [
+        37,
+        46
+      ],
+      "mouth": [
+        41,
+        49
+      ],
+      "eye": [
+        43,
+        44
+      ],
+      "side": [
+        59,
+        45
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "masculine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 25,
+        "y": 74,
+        "sx": 31,
+        "sy": 60
+      },
+      "far": {
+        "x": 71,
+        "y": 74,
+        "sx": 64,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 26,
+      "nose": [
+        33,
+        46
+      ],
+      "mouth": [
+        38,
+        49
+      ],
+      "eye": [
+        43,
+        43
+      ],
+      "side": [
+        58,
+        45
+      ]
+    },
+    {
+      "hair": "buzz",
+      "gender": "masculine",
+      "outfit": "court",
+      "neck": [
+        47,
+        51
+      ],
+      "near": {
+        "x": 25,
+        "y": 74,
+        "sx": 32,
+        "sy": 60
+      },
+      "far": {
+        "x": 70,
+        "y": 74,
+        "sx": 63,
+        "sy": 60
+      },
+      "baseline": 91,
+      "cranium": [
+        25,
+        26
+      ],
+      "jaw": 26,
+      "nose": [
+        39,
+        45
+      ],
+      "mouth": [
+        42,
+        48
+      ],
+      "eye": [
+        44,
+        44
+      ],
+      "side": [
+        59,
+        45
+      ]
+    },
+    {
+      "hair": "bare",
+      "gender": "masculine",
+      "outfit": "coat",
+      "neck": [
+        46,
+        51
+      ],
+      "near": {
+        "x": 23,
+        "y": 75,
+        "sx": 30,
+        "sy": 61
+      },
+      "far": {
+        "x": 64,
+        "y": 74,
+        "sx": 59,
+        "sy": 61
+      },
+      "baseline": 91,
+      "cranium": [
+        32,
+        47
+      ],
+      "jaw": 29,
+      "nose": [
+        33,
+        44
+      ],
+      "mouth": [
+        38,
+        47
+      ],
+      "eye": [
+        46,
+        38
+      ],
+      "side": [
+        58,
+        38
+      ]
+    },
+    {
+      "hair": "crop",
+      "gender": "feminine",
+      "outfit": "scarf",
+      "neck": [
+        45,
+        48
+      ],
+      "near": {
+        "x": 29,
+        "y": 69,
+        "sx": 34,
+        "sy": 57
+      },
+      "far": {
+        "x": 62,
+        "y": 69,
+        "sx": 57,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 22,
+      "nose": [
+        36,
+        44
+      ],
+      "mouth": [
+        40,
+        46
+      ],
+      "eye": [
+        42,
+        42
+      ],
+      "side": [
+        57,
+        42
+      ]
+    },
+    {
+      "hair": "curls",
+      "gender": "feminine",
+      "outfit": "vest",
+      "neck": [
+        46,
+        48
+      ],
+      "near": {
+        "x": 26,
+        "y": 68,
+        "sx": 32,
+        "sy": 57
+      },
+      "far": {
+        "x": 70,
+        "y": 68,
+        "sx": 63,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 22,
+      "nose": [
+        38,
+        43
+      ],
+      "mouth": [
+        41,
+        45
+      ],
+      "eye": [
+        44,
+        41
+      ],
+      "side": [
+        59,
+        41
+      ]
+    },
+    {
+      "hair": "braids",
+      "gender": "feminine",
+      "outfit": "court",
+      "neck": [
+        46,
+        48
+      ],
+      "near": {
+        "x": 26,
+        "y": 69,
+        "sx": 32,
+        "sy": 57
+      },
+      "far": {
+        "x": 69,
+        "y": 69,
+        "sx": 62,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        24,
+        25
+      ],
+      "jaw": 23,
+      "nose": [
+        35,
+        44
+      ],
+      "mouth": [
+        40,
+        46
+      ],
+      "eye": [
+        44,
+        39
+      ],
+      "side": [
+        59,
+        41
+      ]
+    },
+    {
+      "hair": "tied",
+      "gender": "feminine",
+      "outfit": "coat",
+      "neck": [
+        45,
+        48
+      ],
+      "near": {
+        "x": 26,
+        "y": 70,
+        "sx": 32,
+        "sy": 57
+      },
+      "far": {
+        "x": 66,
+        "y": 70,
+        "sx": 60,
+        "sy": 57
+      },
+      "baseline": 91,
+      "cranium": [
+        22,
+        23
+      ],
+      "jaw": 21,
+      "nose": [
+        33,
+        43
+      ],
+      "mouth": [
+        37,
+        45
+      ],
+      "eye": [
+        41,
+        40
+      ],
+      "side": [
+        56,
+        42
+      ]
+    }
+  ]
+}

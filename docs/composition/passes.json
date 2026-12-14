@@ -1,0 +1,159 @@
+{
+  "seeds": [
+    9371,
+    1983
+  ],
+  "perPass": {
+    "cases": 34088,
+    "renders": 202560,
+    "results": {
+      "elf": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 11296,
+        "changedPixels": 2743562
+      },
+      "dwarf": {
+        "poses": 1626,
+        "mirrored": 1626,
+        "random": 256,
+        "renders": 8992,
+        "changedPixels": 3823225
+      },
+      "goblin": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 8256,
+        "changedPixels": 3770745
+      },
+      "halfling": {
+        "poses": 1626,
+        "mirrored": 1626,
+        "random": 256,
+        "renders": 8896,
+        "changedPixels": 3164794
+      },
+      "orc": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 8256,
+        "changedPixels": 3660311
+      },
+      "fiend": {
+        "poses": 1624,
+        "mirrored": 1624,
+        "random": 256,
+        "renders": 15168,
+        "changedPixels": 3634978
+      },
+      "draken": {
+        "poses": 1796,
+        "mirrored": 1796,
+        "random": 256,
+        "renders": 13568,
+        "changedPixels": 3456328
+      },
+      "kobold": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 8128,
+        "changedPixels": 5298316
+      },
+      "grimalkin": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 9632,
+        "changedPixels": 8848761
+      },
+      "lepus": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 9632,
+        "changedPixels": 6074056
+      },
+      "centaur": {
+        "poses": 1626,
+        "mirrored": 1626,
+        "random": 256,
+        "renders": 8896,
+        "changedPixels": 1802012
+      },
+      "harpy": {
+        "poses": 1626,
+        "mirrored": 1626,
+        "random": 256,
+        "renders": 8896,
+        "changedPixels": 2147762
+      },
+      "changeling": {
+        "poses": 1624,
+        "mirrored": 1624,
+        "random": 256,
+        "renders": 13600,
+        "changedPixels": 2884656
+      },
+      "golem": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 8128,
+        "changedPixels": 9367038
+      },
+      "flame-kindled": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 11264,
+        "changedPixels": 2094758
+      },
+      "water-kindled": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 5120,
+        "changedPixels": 3448451
+      },
+      "acid-kindled": {
+        "poses": 1610,
+        "mirrored": 1610,
+        "random": 256,
+        "renders": 6624,
+        "changedPixels": 7663479
+      },
+      "air-kindled": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 9728,
+        "changedPixels": 1509120
+      },
+      "frost-kindled": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 11232,
+        "changedPixels": 2428884
+      },
+      "spark-kindled": {
+        "poses": 1608,
+        "mirrored": 1608,
+        "random": 256,
+        "renders": 8256,
+        "changedPixels": 1364890
+      },
+      "human": {
+        "poses": 1634,
+        "mirrored": 1634,
+        "random": 256,
+        "renders": 8992,
+        "changedPixels": 3417353
+      }
+    }
+  }
+}
