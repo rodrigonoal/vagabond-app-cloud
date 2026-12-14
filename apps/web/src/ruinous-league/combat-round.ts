@@ -41,7 +41,7 @@ import type { HandChange } from './hero-hands'
 import type { EnemyExchange } from './enemy-defense'
 import type { CombatAccomplishment } from './expedition-xp'
 import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, planLeaguePursuitMove } from './enemy-turn'
-import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, rerollLeagueWeaponDamage, rollLeagueWeaponCheck } from './hero-attack'
+import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueEquippedWeapons, leagueSecondWeapon, rerollLeagueWeaponDamage, rollLeagueWeaponCheck } from './hero-attack'
 import type { AttackRequest, LeagueWeaponAttack, ThrownWeapon } from './hero-attack'
 import { acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
 import type { CastRequest, LeagueSpellCast, SpellReceipt } from './hero-spell'
@@ -84,6 +84,7 @@ export type LeagueBattle = {
   withdrawal?: { exit: number; round: number; pursued: boolean }
   holds?: Hold[]
   missedFirstTurn?: number[]
+  secondWeapons?: Record<number, string>
   sneakUsed?: number[]
   thrownWeapons?: ThrownWeapon[]
   hunterMarks?: Record<number, number>
@@ -179,7 +180,7 @@ function finishIfDecided(state: LeagueBattle): LeagueBattle {
   const fighting = state.encounter.enemies.some((enemy) => enemy.hp > 0 && hostile(state.encounter, enemy))
   if (standing && fighting) return state
   return expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells({ ...state, encounter: expireLeagueWater(state.encounter, true),
-    phase: standing ? 'victory' : 'defeat', pending: undefined, focus: undefined, wards: undefined })))
+    phase: standing ? 'victory' : 'defeat', secondWeapons: undefined, pending: undefined, focus: undefined, wards: undefined })))
 }
 
 function resolveMorale(state: LeagueBattle, endOfRound = false): LeagueBattle {
@@ -467,7 +468,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const priorActions = state.actedBeforeRound ?? (encounter.time.round > 1 ? encounter.heroIds : [])
   const currentActions = encounter.acted?.heroIds.filter((id) =>
     encounter.time.round > 1 || !state.missedFirstTurn?.includes(id)) ?? []
-  const next: LeagueBattle = { ...state, phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [], sneakUsed: undefined,
+  const next: LeagueBattle = { ...state, phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [], sneakUsed: undefined, secondWeapons: undefined,
     pending: undefined,
     ...(!withdrawn && { actedBeforeRound: [...new Set([...priorActions, ...currentActions])] }),
     lastBurn: hits.length ? { round, hits } : undefined,
@@ -562,7 +563,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
     }
   }
   const heroes = state.heroes.map((hero) => state.rageAttacks?.includes(hero.id) || state.rageDamage?.includes(hero.id) ? hero : endLeagueRage(hero))
-  const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined,
+  const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined, secondWeapons: undefined,
     rageAttacks: undefined, rageDamage: undefined, ...(hits.length && { damagedGroups: [...damagedGroups] }),
     lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
     lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
@@ -653,9 +654,22 @@ function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: No
   return advanceEnemies({ ...updated, encounter, pending: undefined })
 }
 
+function withSecondWeapon(state: LeagueBattle, id: number, weapon?: string) {
+  if (!weapon && !state.secondWeapons?.[id]) return state
+  const secondWeapons = { ...state.secondWeapons }
+  if (weapon) secondWeapons[id] = weapon
+  else delete secondWeapons[id]
+  return { ...state, secondWeapons: Object.keys(secondWeapons).length ? secondWeapons : undefined }
+}
+
 function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | LeagueSpellCast, resume?: EnemyExchange) {
   const receipt = applied.receipt
-  const consumed = resume?.held === 'action' || !resume && applied.reaction
+  const id = applied.hero.id
+  const following = !!state.secondWeapons?.[id]
+  const consumed = !following && (resume?.held === 'action' || !resume && applied.reaction)
+  const second = !following && 'weapon' in applied.request && !applied.hero.fallen
+    ? leagueSecondWeapon(state.heroes.find((hero) => hero.id === id)!, applied.hero, applied.request) : undefined
+  if ('weapon' in applied.request) state = withSecondWeapon(state, id, second)
   const spell = 'spell' in applied.request ? applied.request.spell : undefined
   const protections = spell && leagueRestoration(spell)
   const focused = 'focus' in applied.request && applied.request.focus
@@ -774,7 +788,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.pushed?.length || receipt.water || slowed?.length
     || receipt.iceDamage?.some(({ broken }) => broken) : receipt.split || (receipt.ice || receipt.door) && receipt.defeated)
   return recordExchange(updated, { ...resume, encounter, random: updated.random,
-    heroes, queue, reaction: undefined, held: undefined,
+    heroes, queue, reaction: second ? id : undefined, held: undefined,
     ...((geometryChanged || resume.rustContact || board.tokens.length !== updated.encounter.tokens.length)
       && resume.offeredHolds?.length && { movedDuringHold: true as const }) })
 }
@@ -920,6 +934,8 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
   if (command.kind === 'surprise-roll' || command.kind === 'surprise-accept') return resolveSurprise(state, command)
   if (state.phase === 'surprise') return
   if (state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn') return
+  if (state.phase === 'enemies' && state.pending?.kind === 'defense' && state.pending.exchange.reaction !== undefined
+    && state.secondWeapons?.[state.pending.exchange.reaction] && command.kind !== 'weapon' && command.kind !== 'decline-reaction') return
   if (command.kind === 'imbue-prepare') {
     if (state.phase !== 'heroes' || state.pending || leagueHeroInAntimagic(state.encounter, command.hero)
       || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(command.hero)) return
@@ -988,7 +1004,9 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     const spent = command.cost === 'move' ? heroMove(state, { kind: 'skip-move', hero: hero.id }) : state
     const equipped = spent && changeLeagueHand(member, command.hand, command.item)
     if (!spent || !equipped) return
-    return { ...spent, heroes: spent.heroes.map((entry) => entry === member ? equipped : entry),
+    const second = spent.secondWeapons?.[hero.id]
+    const changed = second && !leagueEquippedWeapons(equipped).includes(second) ? withSecondWeapon(spent, hero.id) : spent
+    return { ...changed, heroes: spent.heroes.map((entry) => entry === member ? equipped : entry),
       encounter: command.cost === 'action' || dazed ? markActed(spent.encounter, 'heroIds', hero.id) : spent.encounter }
   }
   if (command.kind === 'escape-roll' || command.kind === 'escape-accept') {
@@ -1053,11 +1071,13 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
         })
       return cast && { ...state, pending: { kind: 'cast', cast, resume } }
     }
+    const second = state.secondWeapons?.[hero.id]
+    if (second && (second !== command.request.weapon || !leagueEquippedWeapons(hero).includes(second))) return
     const object = command.request.ice || command.request.door || command.request.web
     if (command.request.mark && (object || !leagueFeature(hero, 'hunters-mark'))) return
     const raging = command.request.rage && !object ? startLeagueRage(hero) : undefined
     if (command.request.rage && !raging) return
-    const attack = beginLeagueWeaponAttack(state.encounter, raging || hero, command.request, state.random, resume || carried ? true : undefined,
+    const attack = beginLeagueWeaponAttack(state.encounter, raging || hero, command.request, state.random, resume || carried || second ? true : undefined,
       state.sneakUsed?.includes(hero.id) ? true : undefined, {
         marked: !object && (command.request.mark === true || state.hunterMarks?.[hero.id] === command.request.target),
         valor: leagueVirtuoso(state.effects[hero.id], 'valor'),
@@ -1132,5 +1152,6 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     && state.damagedGroups && !state.damagedGroups.includes(group) ? [...state.damagedGroups, group] : state.damagedGroups
   const marks = next.last !== exchange.last ? next.last?.checkMarks : undefined
   const checkMarks = marks?.length ? [...new Set([...state.checkMarks ?? [], ...marks])] : state.checkMarks
+  if (command.kind === 'decline-reaction') state = withSecondWeapon(state, command.hero)
   return recordExchange({ ...state, damagedGroups, checkMarks }, next, next.last !== exchange.last ? next.last?.receipt : undefined)
 }

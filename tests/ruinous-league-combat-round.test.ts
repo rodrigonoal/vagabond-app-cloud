@@ -47,6 +47,66 @@ function defenseKey(state: LeagueBattle) {
 const exit: GmToken = { id: 3, name: 'Exit', kind: 'object', symbol: 'flag', color: 'ink', mapRole: 'start', x: 1, y: 1 }
 
 describe('rodadas de combate da Liga Ruinosa', () => {
+  it.each([false, true])('allows only the other equipped weapon after a miss, held Action %s', (held) => {
+    const state = fixture('bat-giant', 1)
+    if (held) state.encounter.tokens[1].x = 5
+    state.heroes[0].choices.purchases.push({ id: 'dagger', quantity: 1 })
+    state.heroes[0].choices.weapons.push({ item: 'dagger', copy: 1, grip: '1h', hand: 'right' })
+    const start = held ? advanceLeagueBattle(advanceLeagueBattle(state, { kind: 'hold', hero: 1, choice: 'action' })!,
+      { kind: 'end-turn' })! : state
+    const ready = advanceLeagueBattle(start, attack)!
+    const rolled = advanceLeagueBattle(ready, { kind: 'weapon-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+    expect(accepted.pending).toMatchObject({ kind: 'weapon', attack: { outcome: 'fail' } })
+    const first = advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!
+    expect(first.secondWeapons).toEqual({ 1: 'dagger-1' })
+    expect(advanceLeagueBattle(first, attack)).toBeUndefined()
+    const dagger = { ...attack, request: { ...sword, weapon: 'dagger-1', skill: 'finesse' as const } }
+    const prepared = advanceLeagueBattle(first, dagger)!
+    const saved = readLeagueBattle(JSON.parse(JSON.stringify(prepared)), prepared.heroes, () => prepared.heroes[0])!
+    expect(saved).toBeDefined()
+    const cancelled = advanceLeagueBattle(saved, { kind: 'weapon-cancel' })!
+    expect(cancelled.secondWeapons).toEqual(first.secondWeapons)
+    const secondRoll = advanceLeagueBattle(saved, { kind: 'weapon-roll', choice: 'roll' })!
+    const second = advanceLeagueBattle(advanceLeagueBattle(secondRoll, { kind: 'weapon-accept' })!, { kind: 'weapon-apply' })!
+    expect(second.secondWeapons).toBeUndefined()
+    expect(advanceLeagueBattle(second, dagger)).toBeUndefined()
+    if (held) {
+      expect(advanceLeagueBattle(cancelled, { kind: 'decline-reaction', hero: 1 })?.secondWeapons).toBeUndefined()
+      expect(second.pending).toMatchObject({ kind: 'defense', exchange: { reaction: undefined } })
+    } else {
+      expect(first.encounter.acted?.heroIds).toEqual([1])
+      expect(second.encounter.acted?.heroIds).toEqual([1])
+      expect(advanceLeagueBattle(first, { kind: 'end-turn' })!.secondWeapons).toBeUndefined()
+      expect(advanceLeagueBattle(first, { kind: 'hand-change', hero: 1, hand: 'right', item: '', cost: 'move' })!.secondWeapons).toBeUndefined()
+    }
+  })
+
+  it('lets a Rogue move and change targets between weapons without repeating Sneak Attack', () => {
+    const { encounter } = fixture()
+    encounter.enemies[0].conditions = ['vulnerable']
+    encounter.enemies.push({ ...encounter.enemies[0], id: 9 })
+    encounter.tokens.push({ ...encounter.tokens[1], id: 3, enemyId: 9, x: 2, y: 3 })
+    const hero = { id: 1, choices: { ...advancedPlayClass('rogue', 1), purchases: [{ id: 'dagger', quantity: 2 }],
+      weapons: [1, 2].map((copy) => ({ item: 'dagger', copy, grip: '1h' as const })) } }
+    const state = beginLeagueBattle(encounter, [hero], 15500)!
+    const strike = (battle: LeagueBattle, copy: number, target: number) => {
+      const prepared = advanceLeagueBattle({ ...battle, random: 15500 }, { kind: 'weapon', hero: 1,
+        request: { weapon: `dagger-${copy}`, skill: 'finesse', source: 'pierce', target } })!
+      const check = advanceLeagueBattle(prepared, { kind: 'weapon-roll', choice: 'roll' })!
+      const accepted = advanceLeagueBattle(check, { kind: 'weapon-accept', benefit: 'luck' })!
+      return advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!
+    }
+    const first = strike(state, 1, 8)
+    expect(first.lastAttack?.sneak).toBe(1)
+    const moved = advanceLeagueBattle(first, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 3 } })!
+    expect(moved.secondWeapons).toEqual({ 1: 'dagger-2' })
+    const second = strike(moved, 2, 9)
+    expect(second.lastAttack?.sneak).toBeUndefined()
+    expect(second.encounter.enemies[1].hp).toBeLessThan(18)
+    expect(second.secondWeapons).toBeUndefined()
+  })
+
   it('lets a hero free a hand in combat in exchange for an Action or an unused Move', () => {
     const state = fixture()
     const change = { kind: 'hand-change', hero: 1, hand: 'left', item: '' } as const

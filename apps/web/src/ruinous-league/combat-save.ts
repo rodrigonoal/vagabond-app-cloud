@@ -1,3 +1,4 @@
+import { leagueEquippedWeapons } from './hero-attack'
 import { skillIds } from '@vagabond/domain/choices'
 import { virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -328,6 +329,17 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   if (holds !== undefined && (!Array.isArray(holds) || holds.length > ids.length || new Set(holds.map((hold) => record(hold) && hold.hero)).size !== holds.length
     || !holds.every((hold) => record(hold) && heroId(hold.hero) && holdKind(hold.kind)
       && integer(hold.round, 1, encounter.time.round) && integer(hold.expires, Math.max(hold.round, encounter.time.round), hold.round + 1)))) return
+  const secondWeapons = value.secondWeapons
+  if (secondWeapons !== undefined) {
+    if (!record(secondWeapons) || !Object.entries(secondWeapons).every(([key, weapon]) => {
+      const member = heroes.find(({ id }) => String(id) === key)
+      if (!member || typeof weapon !== 'string' || !leagueEquippedWeapons(member).includes(weapon)) return false
+      if (value.phase === 'heroes') return encounter.acted?.heroIds.includes(member.id)
+      if (value.phase !== 'enemies' || !record(pending)) return false
+      const window = pending.kind === 'defense' ? pending.exchange : pending.kind === 'weapon' ? pending.resume : undefined
+      return record(window) && window.reaction === member.id
+    })) return
+  }
   const enemyGroups = new Set(encounter.enemies.map(({ group }) => group ?? ''))
   const neutralEnemies = new Set(encounter.tokens.filter((token) => gmTokenSide(token) === 'neutral').map(({ enemyId }) => enemyId))
   const { withdrawal } = value
@@ -513,10 +525,12 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           && optional(item.reduction, wardReduction))
         && (warding.ward === true || record(warding.ward) && heroId(warding.ward.caster)
           && integer(warding.ward.mana, 1, quickDiceCountLimit) && checkRoll(warding.ward.check)))) return
+      const second = record(secondWeapons) && secondWeapons[String(attacker)]
+      if (second && (pending.kind !== 'weapon' || request.weapon !== second || attack.reaction !== true)) return
       if (value.phase === 'heroes') {
         const carried = holds?.some((hold) => hold.hero === attacker && hold.kind === 'action'
           && hold.round < encounter.time.round && hold.expires === encounter.time.round)
-        if (resume !== undefined || attack.reaction !== undefined && (attack.reaction !== true || !carried)) return
+        if (resume !== undefined || attack.reaction !== undefined && (attack.reaction !== true || !carried && !second)) return
       } else if (attack.reaction !== true || !exchange(resume, encounter) || !record(resume)
         || resume.reaction !== attack.hero.id || resume.held === 'move') return
     } else return

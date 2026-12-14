@@ -51,6 +51,20 @@ export type LeagueWeaponAttack = {
     imbue?: { spell: string; mana: number; passed: boolean }; haymaker?: true }
 }
 
+export function leagueEquippedWeapons(hero: PartyHero) {
+  return deriveCharacter(hero.choices).gear.equipped.filter(({ grip }) => grip === '1h')
+    .map(({ line, copy }) => `${line.key}-${copy}`)
+}
+
+export function leagueSecondWeapon(before: PartyHero, after: PartyHero, request: AttackRequest) {
+  const weapons = leagueEquippedWeapons(before)
+  if (weapons.length !== 2 || !weapons.includes(request.weapon)) return
+  const remaining = leagueEquippedWeapons(after)
+  // Throwing copy 1 renumbers copy 2 in the inventory.
+  if (request.thrown && remaining.length === 1) return remaining[0]
+  return remaining.find((id) => id !== request.weapon && weapons.includes(id))
+}
+
 export function leagueThrowableWeapons(hero: PartyHero, sheet = deriveCharacter(hero.choices)) {
   const { choices } = hero
   const { gear } = sheet

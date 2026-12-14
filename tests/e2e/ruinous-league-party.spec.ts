@@ -5079,3 +5079,52 @@ for (const wall of [true, false]) {
     }
   })
 }
+
+for (const thrown of [true, false]) {
+  test(`Dual wielding resolves two ${thrown ? 'thrown daggers' : 'light crossbows'} with one Action offline`, async ({ page, context }) => {
+    const { battle: { encounter } } = savedCombatFixture()
+    const item = thrown ? 'dagger' : 'light-crossbow'
+    const choices = leagueReferenceParty()[thrown ? 1 : 2]
+    choices.armor = ''
+    choices.purchases = [{ id: item, quantity: 2 }, ...thrown ? [] : [{ id: 'bolt', quantity: 2 }]]
+    choices.weapons = [{ item, copy: 1, grip: '1h', hand: 'left' }, { item, copy: 2, grip: '1h', hand: 'right' }]
+    const heroes = [{ id: 1, choices }]
+    encounter.tokens[0].name = choices.name
+    encounter.tokens[1].x = 3
+    expect(deriveCharacter(choices).ready).toBe(true)
+    encounter.enemies[0].hp = encounter.enemies[0].maxHp = 40
+    const battle = beginLeagueBattle(encounter, heroes, 1)!
+    await page.addInitScript((save) => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
+    }, JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    const actions = page.getByRole('region', { name: 'Ações do herói' })
+    const select = actions.getByRole('combobox', { name: 'Arma', exact: true })
+    const attack = page.getByRole('region', { name: 'Ataque pendente' })
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+    for (const copy of [1, 2]) {
+      if (thrown) await select.selectOption('dagger-1:throw')
+      else await expect(select).toHaveValue(`light-crossbow-${copy}`)
+      await actions.getByRole('button', { name: thrown ? 'Arremessar' : 'Atacar', exact: true }).click()
+      await attack.getByRole('button', { name: 'Rolar ataque', exact: true }).click()
+      if (copy === 2) {
+        if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+          await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+          await context.setOffline(true)
+        }
+        const rolled = await stored()
+        await page.reload()
+        expect(await stored()).toEqual(rolled)
+      }
+      await attack.getByRole('button', { name: /Confirmar ataque|Ganhar 1 Sorte/ }).click()
+      await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+      if (copy === 1) await expect(actions).toContainText('Segunda arma')
+    }
+    const result = await stored()
+    expect(result.encounter.acted.heroIds).toEqual([1])
+    expect(result.secondWeapons).toBeUndefined()
+    if (thrown) expect(result.thrownWeapons).toHaveLength(2)
+    else await expect(actions).toContainText('Ação já usada.')
+    await expect(actions.getByRole('button', { name: 'Atacar', exact: true })).toBeDisabled()
+  })
+}
