@@ -1,13 +1,13 @@
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmLimits, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { encounterDangerDice } from './exploration-clock'
 import type { ExplorationEncounterRoll } from './exploration-encounters'
 import { placeLeagueEnemy } from './enemy-placement'
 import type { leagueDice } from './league-dice'
 
 type FinaleEncounter = { profile: string; leyline?: true; reinforcements?: string[] }
-export type RoomEncounterTable = { through: number; enemies: { profile: string; count: number | { die: 2 | 3 | 4 | 6 } }[];
+export type RoomEncounterTable = { through: number; enemies: { profile: string; count: number | { die: 2 | 3 | 4 | 6 }; goblinRole?: GmEnemy['goblinRole'] }[];
   finale?: FinaleEncounter }[]
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const creatureWithHp = (value: unknown) => {
@@ -26,12 +26,13 @@ export function validRoomEncounterTable(value: unknown): value is RoomEncounterT
   let lower = 0
   for (const row of value) {
     if (!record(row) || typeof row.through !== 'number' || !Number.isInteger(row.through) || row.through <= lower || row.through > 36
-      || !Array.isArray(row.enemies) || !row.enemies.length || row.enemies.length > 6
+      || !Array.isArray(row.enemies) || !row.enemies.length && row.finale === undefined || row.enemies.length > 6
       || row.finale !== undefined && (row.through !== 36 || !validFinale(row.finale))) return false
     const valid = row.enemies.every((entry) => {
       if (!record(entry) || typeof entry.profile !== 'string') return false
       const count = entry.count
-      return creatureWithHp(entry.profile)
+      return creatureWithHp(entry.profile) && (entry.goblinRole === undefined
+        || entry.profile === 'goblin' && (entry.goblinRole === 'warrior' || entry.goblinRole === 'mage'))
         && (typeof count === 'number' && Number.isInteger(count) && count >= 1 && count <= 6
           || record(count) && [2, 3, 4, 6].some((die) => die === count.die))
     })
@@ -70,13 +71,14 @@ export function rollLeagueRoomEncounter(room: GmEncounter, doorway: GmToken, tab
     return placed ? { result: { ...result, result: 'encounter' }, encounter: placed.encounter, finale: { room: room.id, enemy: placed.enemy } }
       : { result: { ...result, result: 'blocked' }, encounter: room }
   }
+  if (!group?.enemies.length) return { result, encounter: room }
   let encounter = room
-  for (const entry of group?.enemies ?? []) {
+  for (const entry of group.enemies) {
     const count = typeof entry.count === 'number' ? entry.count
       : entry.count.die === 4 ? dice.roll([{ sides: 4, count: 1 }]).groups[0].dice[0][0]
         : Math.ceil(dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0] / (6 / entry.count.die))
     for (let index = 0; index < count; index++) {
-      const placed = placeLeagueEnemy(encounter, origin, entry.profile)
+      const placed = placeLeagueEnemy(encounter, origin, entry.profile, undefined, entry.goblinRole)
       if (!placed) return { result: { ...result, result: 'blocked' as const }, encounter: room }
       encounter = placed.encounter
     }

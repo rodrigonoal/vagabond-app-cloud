@@ -56,6 +56,7 @@ export type GmEnemy = {
   weapon?: string
   undead?: true
   variant?: number
+  goblinRole?: 'warrior' | 'mage'
   split?: true
   hp: number
   maxHp: number
@@ -402,6 +403,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
   optional(value.weapon, (item) => typeof item === 'string' && !!itemById.get(item)?.weapon) &&
   optional(value.undead, (item) => item === true) &&
   optional(value.variant, (item) => integer(item, 0, 1)) &&
+  optional(value.goblinRole, (item) => value.profileId === 'goblin' && (item === 'warrior' || item === 'mage')) &&
   optional(value.split, (item) => item === true && value.profileId === 'ochre-jelly') &&
   integer(value.maxHp, 1) && integer(value.hp, 0, value.maxHp) &&
   (value.armor === null || integer(value.armor)) && (value.morale === null || integer(value.morale)) &&

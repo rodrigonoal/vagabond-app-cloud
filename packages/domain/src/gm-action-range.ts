@@ -121,12 +121,20 @@ function profileRows(id: string) {
   return rows
 }
 
-function gmProfileActions(id: string): GmTacticalAction[] {
+const goblinActions = {
+  warrior: ['Dagger [Melee Attack]: 2 (d4)'],
+  mage: ['Apoplex [Cast, Remote | Will] (3/Day): Berserk (Cd4)', "Flare [Cast, 10' Sphere | Reflex] (3/Day): 7 (2d6)",
+    'Staff [Melee Attack]: 2 (d4)'],
+}
+const goblinNames: Record<string, string> = { Dagger: 'Adaga', Apoplex: 'Apoplexia', Flare: 'Clarão', Staff: 'Cajado' }
+
+function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTacticalAction[] {
   const profile = gmReferenceProfileById.get(id)
   const canTranslate = profile?.beast?.actions ?? creatureActions[id]?.actions?.map(({ pt, en }) => ({
     pt: `${pt.name}: ${pt.text}`, en: `${en.name}: ${en.text}`,
   }))
-  const printed = profile?.beast?.actions.map(({ en }) => en) ?? profileRows(id)
+  const goblin = id === 'goblin' && goblinRole ? goblinActions[goblinRole] : undefined
+  const printed = goblin ?? profile?.beast?.actions.map(({ en }) => en) ?? profileRows(id)
   const inevitable = profile?.actions.some((line) => /^Inevitable: Its attacks always hit/i.test(line))
   return printed.map((row, index): GmTacticalAction => {
     const separator = row.search(/:(?![^[]*\])/)
@@ -136,7 +144,7 @@ function gmProfileActions(id: string): GmTacticalAction[] {
     const tags = header.slice(name.length)
     const translated = canTranslate?.find(({ en }) => en.toLowerCase().startsWith(`${name.toLowerCase()}:`) ||
       en.toLowerCase().startsWith(`${name.toLowerCase()} [`))?.pt
-    const pt = translated ?? gmProfileActionsPt[id]?.[name]
+    const pt = (goblin && goblinNames[name]) ?? translated ?? gmProfileActionsPt[id]?.[name]
       ?? (profile && profile.translation.length === printed.length ? profile.translation[index] : undefined)
     const localizedName = pt?.split(/\s*\[|:/)[0].trim()
     const kind = /^Combo(?::|\s|$)/i.test(name) ? 'combo'
@@ -153,7 +161,7 @@ function gmProfileActions(id: string): GmTacticalAction[] {
 
 export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[] {
   if (!enemy) return []
-  return [...gmProfileActions(enemy.profileId ?? ''), { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
+  return [...gmProfileActions(enemy.profileId ?? '', enemy.goblinRole), { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
 }
 
 export function gmActionDistance(actor: GmToken, target: GmToken) {

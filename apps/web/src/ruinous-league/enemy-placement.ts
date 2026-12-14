@@ -6,15 +6,17 @@ import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmTerrainAt } from '@vagabond/domain/gm-movement'
 import { gmCreatureFootprint, gmFitFootprint } from '@vagabond/domain/gm-size'
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { leagueCombatTerrain } from './enemy-antimagic'
 
-export function placeLeagueEnemy(board: GmEncounter, origin: GmToken, profileId: string, summonerHp?: number) {
+export function placeLeagueEnemy(board: GmEncounter, origin: GmToken, profileId: string, summonerHp?: number, goblinRole?: GmEnemy['goblinRole']) {
   const profile = gmEncounterCreatureById.get(profileId)
   if (!profile || board.tokens.length >= gmLimits.tokens) return
-  const roster = addProfileEnemies(board, profileId, profile.name, 1, 0, { summonerHp })
+  const name = goblinRole === 'mage' ? `${profile.name} Mago` : goblinRole === 'warrior' ? `${profile.name} Guerreiro` : profile.name
+  const roster = addProfileEnemies(board, profileId, name, 1, 0, { summonerHp })
   if (roster === board) return
   const enemy = roster.enemies.at(-1)!
+  if (goblinRole) enemy.goblinRole = goblinRole
   const fitted = gmFitFootprint(board, { x: 0, y: 0 }, gmCreatureFootprint(enemy) ?? { width: 1, height: 1 })
   if (!fitted) return
   const token: GmToken = { ...fitted, id: nextGmId(board.tokens), enemyId: enemy.id, name: enemy.name,
