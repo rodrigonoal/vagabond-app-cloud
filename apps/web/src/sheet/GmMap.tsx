@@ -168,6 +168,18 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const markerById = useMemo(() => new Map(encounter.tokens.map((token) => [token.id, token])), [encounter.tokens])
   const enemiesById = useMemo(() => new Map(encounter.enemies.map((enemy) => [enemy.id, enemy])), [encounter.enemies])
   const heroesById = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes])
+  // Retain the last horizontal pose on vertical turns, even with sprites hidden.
+  // Discard removed tokens. Only the finished canvas receives this flag.
+  const [lastEast, setLastEast] = useState<Set<number>>(() => new Set())
+  const east = useMemo(() => {
+    const next = new Set<number>()
+    for (const token of encounter.tokens) {
+      const facing = gmTokenFacing(token)
+      if (facing === 'east' || (facing !== 'west' && lastEast.has(token.id))) next.add(token.id)
+    }
+    return next.size === lastEast.size && [...next].every(id => lastEast.has(id)) ? lastEast : next
+  }, [encounter.tokens, lastEast])
+  useLayoutEffect(() => { if (east !== lastEast) setLastEast(east) }, [east, lastEast])
   const heroSprites = useMemo(() => new Map(heroes.map(hero =>
     [hero.id, hero.combat?.sprite ?? legacyIdentity(hero.ancestry)])), [heroes])
   const stacks = useMemo(() => {
@@ -1060,8 +1072,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const semantic = gmMapSemantic(token)
           const hero = token.heroId === undefined ? undefined : heroesById.get(token.heroId)
           const profile = form?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)
-          const sprite = mapLabels.sprites && (profile ? <Sprite id={profile} /> : hero &&
-            <Sprite portrait={heroSprites.get(hero.id)} />)
+          const sprite = mapLabels.sprites && (profile ? <Sprite east={east.has(token.id)} id={profile} /> : hero &&
+            <Sprite east={east.has(token.id)} portrait={heroSprites.get(hero.id)} />)
           const portraitId = hero?.cloudHeroId
           const caption = semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
           const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)

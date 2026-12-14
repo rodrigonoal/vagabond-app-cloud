@@ -1,0 +1,93 @@
+import { build } from 'esbuild'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { deflateSync, crc32 } from 'node:zlib'
+export const out = process.env.ART_REVIEW || 'docs/appearance-review'
+mkdirSync(out, { recursive: true })
+const art = process.env.ART_SOURCE || 'apps/web/src/art'
+const result = await build({
+  stdin: {
+    contents: `
+ export * from './${art}/fitting'
+ export * from './${art}/miniature'
+ export * from './${art}/pixels'
+ export * from '@vagabond/domain/appearance'
+`,
+    resolveDir: process.cwd(),
+  },
+  loader: { '.txt': 'text' },
+  bundle: true,
+  format: 'esm',
+  platform: 'node',
+  write: false,
+})
+export const api = await import(
+  'data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64')
+)
+const { miniature, pixels } = api
+const size = 96
+export const loadouts = [
+  {},
+  { right: 'sword', left: 'shield' },
+  { right: 'bow', both: true },
+  { right: 'staff', both: true },
+  { armor: 'heavy', left: 'shield', right: 'sword' },
+  { armor: 'light', right: 'knife' },
+  { armor: 'medium', right: 'axe', both: true },
+  { left: 'sword', right: 'shield' },
+]
+const rgb = new Map()
+export function render(p, east=false, observe) {
+  const grid = new Uint32Array(size * size)
+  const ctx = {
+    canvas: { width: size, height: size },
+    fillStyle: '',
+    clearRect() {},
+    fillRect(x, y) {
+      if (!rgb.has(this.fillStyle)) rgb.set(this.fillStyle, parseInt(this.fillStyle.slice(1), 16))
+      grid[y * size + x] = rgb.get(this.fillStyle)
+    },
+  }
+  const brush = pixels(ctx,observe?.pixel)
+  if(observe)Object.assign(brush,observe)
+  miniature(brush, p)
+  brush.finish(east)
+  return grid
+}
+function u32(n) {
+  const data = Buffer.alloc(4)
+  data.writeUInt32BE(n)
+  return data
+}
+function chunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type), data])
+  return Buffer.concat([u32(data.length), body, u32(crc32(body))])
+}
+export function sheet(file, rows, scale=1) {
+  const width = size * rows[0].length * scale,
+    height = size * rows.length * scale,
+    stride = width * 3 + 1
+  const buffer = Buffer.alloc(stride * height)
+  rows.forEach((row, j) =>
+    row.forEach((p, i) => {
+      const grid = p instanceof Uint32Array ? p : render(p)
+      grid.forEach((color, k) => {
+        const x = k % size,
+          y = Math.floor(k / size)
+        for(let dx=0; dx<scale; dx++)for(let dy=0;dy<scale;dy++)buffer.writeUIntBE(
+          color || ((i + j) % 2 ? 0xa9bbc0 : 0x70858f),
+          stride * ((j * size + y)*scale+dy) + 1 + 3 * ((i * size + x)*scale+dx),
+          3
+        )
+      })
+    })
+  )
+  writeFileSync(
+    out + '/' + file + '.png',
+    Buffer.concat([
+      Buffer.from('89504e470d0a1a0a', 'hex'),
+      chunk('IHDR', Buffer.concat([u32(width), u32(height), Buffer.from([8, 2, 0, 0, 0])])),
+      chunk('IDAT', deflateSync(buffer)),
+      chunk('IEND', Buffer.alloc(0)),
+    ])
+  )
+}

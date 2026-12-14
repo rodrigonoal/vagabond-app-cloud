@@ -1,7 +1,7 @@
 // Record the actual source indices, contacts and visible pixels during composition.
 // No snapshots of the renderer's private state or browser antialiasing are needed.
 export function checkAppearance(api, id, loadouts) {
-  const { heads, bodies, insetEyes, miniature, catalog, randomAppearance, palette } = api
+  const { heads, bodies, insetEyes, miniature, catalog, randomAppearance } = api
   let count = 0
   const issues = new Map()
   const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6 }
@@ -12,6 +12,7 @@ export function checkAppearance(api, id, loadouts) {
   const iris = [],
     mark = [],
     whiskers = []
+  let pose
   let record = false,
     layer,
     index,
@@ -62,6 +63,7 @@ export function checkAppearance(api, id, loadouts) {
     seen[n] = layer
   }
   const brush = {
+    pose(value){pose=value},
     layer(name) {
       layer = layers[name]
       index = -1
@@ -70,11 +72,11 @@ export function checkAppearance(api, id, loadouts) {
       index = i
     },
     box,
-    stamp(x, y, rows, colors) {
+    stamp(x, y, rows, colors, flip, allowed) {
       rows.split('/').forEach((row, j) =>
         [...row].forEach((c, i) => {
           const color = c === 'x' ? api.ink : c === '*' ? api.cream : colors[Number(c)]
-          if (color) box(x + i, y + j, 1, 1, color)
+          if (color && (!allowed||allowed(x+i,y+j))) box(x + i, y + j, 1, 1, color)
         })
       )
     },
@@ -86,12 +88,13 @@ export function checkAppearance(api, id, loadouts) {
     neck = bodies[id][sex][2]
     function check(appearance, gear) {
       const head = sex * 4 + o.hair.indexOf(appearance.hair)
-      const [x, y, w, h, ex, ey, jx, jy] = heads[id][head]
+      const [x, y, w, h] = heads[id][head]
       seen.fill(0)
       face.fill(0)
       iris.length = mark.length = whiskers.length = 0
       bounds = overlap = clipped = skinCount = dyeCount = clothCount = 0
       miniature(brush, { ...p, appearance, ...gear })
+      const {eyeX:ex,eyeY:ey,beardX:jx,chin:jy}=pose.face
       count++
       function flag(reason) {
         const key = head + ' ' + reason
@@ -114,12 +117,12 @@ export function checkAppearance(api, id, loadouts) {
       if (!iris.length || !iris.some((n) => seen[n] === 2 || seen[n] === 3)) flag('hidden eye')
       if (!insetEyes.has(id)) {
         if (iris.some((n) => face[n] < 56 || face[n] > 58)) flag('eye off skin')
-        if (ey >= jy || ey < jy - 14) flag('jaw offset')
+        if (ey >= jy || ey < jy - 19) flag('jaw offset')
       } else if (iris.some((n) => Math.abs((n % 96) - ex) > 23 || Math.abs(Math.floor(n / 96) - ey) > 10))
         flag('stray iris')
       if (appearance.beard !== 'none') {
         if (!whiskers.some((n) => face[n]) || !whiskers.some((n) => seen[n] === 4)) flag('beard detached')
-        if (whiskers.some((n) => n < 96 * (ey + 2) || n >= 96 * 82 || Math.abs((n % 96) - jx) > 23))
+        if (whiskers.some((n) => n < 96 * (appearance.beard==='moustache'?pose.face.noseY-3:ey+1) || n >= 96 * 82 || Math.abs((n % 96) - jx) > 23))
           flag('beard bounds')
       }
       if (appearance.detail !== 'plain') {

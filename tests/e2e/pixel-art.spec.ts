@@ -131,6 +131,29 @@ test('pixel art encounter', async ({ page, context }, info) => {
   ).toBe(5)
   await grid.screenshot({ path: info.outputPath('grid.png') })
   await grid.locator('[data-token="10"]').click()
+  const marker = grid.locator('[data-token="10"]')
+  const canvas = marker.locator('canvas')
+  const west = await raster(canvas)
+  const east = await canvas.evaluate((source: HTMLCanvasElement) => {
+    const dest = document.createElement('canvas')
+    dest.width = source.width
+    dest.height = source.height
+    const ctx = dest.getContext('2d')!
+    ctx.translate(source.width, 0)
+    ctx.scale(-1, 1)
+    ctx.drawImage(source, 0, 0)
+    return dest.toDataURL()
+  })
+  expect(east).not.toEqual(west)
+  const label = await marker.textContent()
+  for (const direction of ['east', 'south', 'west', 'north']) {
+    await page.locator('.gm-map-orientation:visible button').last().click()
+    await expect(marker).toHaveAttribute('data-facing', direction)
+    await expect.poll(() => raster(canvas)).toBe(direction === 'east' || direction === 'south' ? east : west)
+    expect(await marker.textContent()).toEqual(label)
+    await expect(marker).toHaveAttribute('data-x', '1')
+    await expect(marker).toHaveAttribute('data-y', '3')
+  }
   const labels = page.locator('.gm-map-label-options:visible').first()
   await labels.locator('summary').click()
   await labels.getByLabel('Pixel art').uncheck()

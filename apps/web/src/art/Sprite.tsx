@@ -11,20 +11,22 @@ export const Sprite = memo(function Sprite({
   portrait,
   id,
   hairOnly = false,
+  east = false,
 }: {
   portrait?: Portrait
   id?: string
   hairOnly?: boolean
+  east?: boolean
 }) {
-  if (portrait) return <HeroSprite portrait={portrait} hairOnly={hairOnly} />
+  if (portrait) return <HeroSprite east={east} portrait={portrait} hairOnly={hairOnly} />
   return (
     <Suspense fallback={<span className="pixel-sprite" aria-hidden="true" />}>
-      <CreatureSprite id={id ?? ''} />
+      <CreatureSprite east={east} id={id ?? ''} />
     </Suspense>
   )
 })
 
-function HeroSprite({ portrait, hairOnly }: { portrait: Portrait; hairOnly: boolean }) {
+function HeroSprite({ portrait, hairOnly, east }: { portrait: Portrait; hairOnly: boolean; east: boolean }) {
   const size = nativeSize(portrait)
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
@@ -32,7 +34,7 @@ function HeroSprite({ portrait, hairOnly }: { portrait: Portrait; hairOnly: bool
     if (!ctx) return
     const brush = pixels(ctx)
     adventurer(brush, portrait, false, hairOnly)
-    brush.finish()
-  }, [portrait, hairOnly])
+    brush.finish(east)
+  }, [portrait, hairOnly, east])
   return <canvas aria-hidden="true" ref={ref} width={size} height={size} data-miniature className="pixel-sprite" />
 }

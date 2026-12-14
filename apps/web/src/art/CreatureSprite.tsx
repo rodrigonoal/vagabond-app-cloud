@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { pixels } from './pixels'
 import { creature, creatureCanvas } from './creatures'
 
-export default function CreatureSprite({ id }: { id: string }) {
+export default function CreatureSprite({ id, east }: { id: string; east: boolean }) {
   const [width, height] = creatureCanvas(id)
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
@@ -10,8 +10,8 @@ export default function CreatureSprite({ id }: { id: string }) {
     if (!ctx) return
     const brush = pixels(ctx)
     creature(brush, id)
-    brush.finish()
-  }, [id])
+    brush.finish(east)
+  }, [id, east])
   return (
     <canvas
       aria-hidden="true"
