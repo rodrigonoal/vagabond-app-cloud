@@ -26,9 +26,9 @@ export type ContainerTrap = { save: GmSave; disarm?: 'lockpick'; pitfall?: never
   { die: typeof damageDice[number]; damageType?: GmDruidDamageType; count?: 1 | 2 | 3; halfOnSave?: true; gas?: never; gearLoss?: true }
   | { gas: true; die?: never; damageType?: never; count?: never; halfOnSave?: never; gearLoss?: never }
 )
-type FloorHazard = ContainerTrap | { pitfall: true; save?: never; disarm?: never; gas?: never; die?: never;
+export type ExplorationHazard = ContainerTrap | { pitfall: true; save?: never; disarm?: never; gas?: never; die?: never;
   damageType?: never; count?: never; halfOnSave?: never; gearLoss?: never }
-export type FloorTrap = { room: number; token: number; hazard: FloorHazard; spent?: true }
+export type FloorTrap = { room: number; token: number; hazard: ExplorationHazard; spent?: true }
 export type TrapCheck = { token: number; hero: number; check?: QuickDiceResult; fromDisarm?: true; floor?: true }
 export type TrapReceipt = { token: number; hero: number; passed: boolean; lost: number; floor?: true;
   damageType?: GmDruidDamageType; half?: true; immune?: true; sickened?: true; depth?: number;
@@ -48,7 +48,7 @@ export function validContainerTrap(value: unknown): value is ContainerTrap {
       && 'damageType' in value && value.damageType === 'acid' && !('count' in value) && !('halfOnSave' in value))
 }
 
-function validFloorHazard(value: unknown): value is FloorHazard {
+export function validExplorationHazard(value: unknown): value is ExplorationHazard {
   return validContainerTrap(value) || !!value && typeof value === 'object'
     && 'pitfall' in value && value.pitfall === true && Object.keys(value).length === 1
 }
@@ -57,7 +57,7 @@ export function validFloorTraps(value: unknown, rooms: readonly GmEncounter[]): 
   if (!Array.isArray(value)) return false
   const keys = new Set<string>()
   return value.every((trap) => {
-    if (!trap || typeof trap !== 'object' || !validFloorHazard(trap.hazard) || trap.hazard.disarm
+    if (!trap || typeof trap !== 'object' || !validExplorationHazard(trap.hazard) || trap.hazard.disarm
       || trap.spent !== undefined && trap.spent !== true) return false
     const room = rooms.find(({ id }) => id === trap.room)
     if (!room?.tokens.some(({ id, kind, door, terrain, publication }) => id === trap.token && kind === 'object'
@@ -77,7 +77,7 @@ export function firstFloorTrap(encounter: GmEncounter, actor: GmToken, points: r
   }
 }
 
-export function trapCheckProfile(hero: PartyHero, hazard: FloorHazard, actor = leagueCombatHero(hero)) {
+export function trapCheckProfile(hero: PartyHero, hazard: ExplorationHazard, actor = leagueCombatHero(hero)) {
   if (!actor.hp) return
   if (hazard.pitfall) {
     const detection = surpriseProfile(hero)

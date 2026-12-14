@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -3610,7 +3611,7 @@ function useClearRoadSeed() {
   }
 }
 
-test('encontra oposição da Liga numa sala gerada de uma partida nova', async ({ page, context }) => {
+async function enterFirstGeneratedLeagueRoom(page: Page, seed: number) {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript(useClearRoadSeed)
   await page.addInitScript((draft) => localStorage.setItem('vagabond-character-draft', draft),
@@ -3625,16 +3626,16 @@ test('encontra oposição da Liga numa sala gerada de uma partida nova', async (
     await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
   }
   await expect(road.getByRole('heading', { name: 'Exterior das ruínas' })).toBeVisible()
-  await page.evaluate(() => {
+  await page.evaluate((dungeonSeed) => {
     const draw = crypto.getRandomValues.bind(crypto)
     crypto.getRandomValues = (buffer) => {
       if (buffer instanceof Uint32Array && buffer.length === 1) {
-        buffer[0] = 13
+        buffer[0] = dungeonSeed
         return buffer
       }
       return draw(buffer)
     }
-  })
+  }, seed)
   await road.getByRole('button', { name: 'Entrar nas ruínas', exact: true }).click()
   const grid = page.locator('.gm-grid')
   const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
@@ -3643,9 +3644,14 @@ test('encontra oposição da Liga numa sala gerada de uma partida nova', async (
   const door = page.getByRole('region', { name: 'Porta selecionada' })
   await door.getByRole('button', { name: 'Abrir porta', exact: true }).click()
   await door.getByRole('button', { name: 'Atravessar porta' }).click()
+  return { road, grid, cell, saved: () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!)) }
+}
+
+test('encontra oposição da Liga numa sala gerada de uma partida nova', async ({ page, context }) => {
+  const { grid, road, cell, saved } = await enterFirstGeneratedLeagueRoom(page, 13)
   const round = page.getByText('Rodada 1 · Turno dos heróis')
   await expect(round).toBeVisible()
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   const opponent = (await saved()).exploration.rooms.find(({ id }: { id: number }) => id === 2).enemies
   expect(opponent).toMatchObject([{ profileId: 'potead-small' }])
   expect((await saved()).exploration.lastEncounterRoll).toEqual({ room: 2, faces: [1], result: 'encounter', distracted: true })
@@ -3671,6 +3677,54 @@ test('encontra oposição da Liga numa sala gerada de uma partida nova', async (
     await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
   }
   await expect(page.getByRole('region', { name: 'Llerirell' })).toBeVisible()
+})
+
+test('extrai o tesouro de uma sala da Liga e recebe XP em Llerirell', async ({ page, context }) => {
+  const { grid, road, saved } = await enterFirstGeneratedLeagueRoom(page, 1071)
+  await expect(page.getByRole('heading', { name: 'Área 2', exact: true })).toBeVisible()
+  const marker = grid.getByRole('button', { name: /^Recipiente ·/ })
+  const x = Number(await marker.getAttribute('data-x'))
+  const y = Number(await marker.getAttribute('data-y'))
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  await grid.click({ position: { x: (x - 0.5) * cell, y: (y + 0.5) * cell } })
+  await marker.click()
+  await page.getByRole('button', { name: 'Abrir recipiente' }).click()
+  const found = (await saved()).exploration.containers[0]
+  expect(found.items).toEqual([{ id: 'league-diamond', quantity: 1 }])
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+    await marker.click()
+  }
+  await expect(page.getByRole('region', { name: 'Recipiente', exact: true }).getByRole('combobox', { name: 'Item' }))
+    .toContainText('Diamante')
+  await page.getByRole('button', { name: 'Recolher item' }).click()
+  expect((await saved()).expedition.marks).toContain('treasure')
+  const approach = async (id: number, dx: number, dy: number) => {
+    const door = grid.locator(`.gm-marker[data-token="${id}"]`)
+    const doorX = Number(await door.getAttribute('data-x'))
+    const doorY = Number(await door.getAttribute('data-y'))
+    const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+    await grid.click({ position: { x: (doorX + dx + 0.5) * size, y: (doorY + dy + 0.5) * size } })
+    await door.click()
+  }
+  const before = await saved()
+  const back = before.exploration.passages[0][1].door
+  await approach(back, 1, 0)
+  await page.getByRole('button', { name: 'Atravessar porta' }).click()
+  await expect(page.getByRole('heading', { name: 'Área 1', exact: true })).toBeVisible()
+  await approach(1, 0, -1)
+  await page.getByRole('button', { name: 'Sair para o exterior' }).click()
+  for (let shift = 0; shift < 2; shift++) {
+    await road.getByRole('button', { name: 'Voltar a Llerirell' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+  }
+  await expect(page.getByRole('region', { name: 'Llerirell' })).toBeVisible()
+  const returned = await saved()
+  expect(returned.lastExpedition.marks).toContain('treasure')
+  expect(returned.heroes[0].choices.progress.xp).toBeGreaterThan(before.heroes[0].choices.progress.xp)
 })
 
 test('abre uma partida local salva antes do relógio da cidade e permite acampar em viagem solo', async ({ page, context }) => {

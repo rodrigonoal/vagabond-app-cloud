@@ -5,7 +5,8 @@ import { coinValues, commonPackItems, equipment, gearRulings, ingredientHandfulV
 import { freeStartingItems } from '@vagabond/rulebook/gear'
 import type { GearItem, Metal, WeaponProfile, WeaponProperty } from '@vagabond/rulebook/gear'
 import { metalsEn } from '@vagabond/rulebook/gear-en'
-import { alchemyItems } from '@vagabond/rulebook/magic'
+import { alchemyItems, trinketSuggestions } from '@vagabond/rulebook/magic'
+import { englishTrinketSuggestions } from '@vagabond/rulebook/magic-en'
 import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
 import { check, skills } from './choices'
 import type { Decisions, Grip, IssueReporter, Purchase, Skill } from './choices'
@@ -17,8 +18,27 @@ import type { OwnedImbueTarget } from './sheet-tracking'
 import { damageDie, damageRollText, potencyBonus, rankByFour, shieldmasterDefenseBonus } from './attack-dice'
 import type { DamageRoll } from './attack-dice'
 
-export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems, ...namedRelicEquipment].map((item) => [item.id, item]))
-export const itemCatalog = [...itemById.values()].filter((item) => item.slots !== null || !item.relic)
+const leagueLongsword = equipment.find(({ id }) => id === 'longsword')!
+const leagueScroll = namedRelicEquipment.find(({ id }) => id === 'enchantment-scroll')!
+const trinket = equipment.find(({ id }) => id === 'trinket')!
+export const expeditionTrinketId = (column: number, face: number) => `league-trinket-${column}-${face}`
+const leagueTreasure: GearItem[] = [
+  { ...leagueLongsword, id: 'league-longsword-plus-one', name: 'Espada longa +1', original: '+1 Longsword', page: 188,
+    price: 100 * coinValues.gold, slots: 1, metal: undefined, relic: true,
+    relicProperties: [{ id: 'weapon-bonus', value: 1 }] },
+  { ...leagueScroll, id: 'league-enchantment-scroll-plus-one', name: 'Pergaminho de encantamento +1',
+    original: '+1 Enchantment Scroll', page: 188 },
+  { id: 'league-jade-amulet', name: 'Amuleto de jade', original: 'Jade Amulet',
+    page: 188, category: 'Gemas, joias e metalurgia', price: 50 * coinValues.gold, slots: 0 },
+  { id: 'league-diamond', name: 'Diamante', original: 'Diamond',
+    page: 188, category: 'Gemas, joias e metalurgia', price: 100 * coinValues.gold, slots: 0 },
+  ...trinketSuggestions.flatMap((group, column) => group.options.map((name, index): GearItem => ({
+    ...trinket, id: expeditionTrinketId(column, index + 1), name, original: englishTrinketSuggestions[column].options[index],
+    page: 92, focus: true,
+  }))),
+]
+export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems, ...namedRelicEquipment, ...leagueTreasure].map((item) => [item.id, item]))
+export const itemCatalog = [...itemById.values()].filter((item) => !leagueTreasure.includes(item) && (item.slots !== null || !item.relic))
 export const unmeasuredRelics = namedRelicEquipment.filter(({ slots }) => slots === null)
 export const ritualOilIds = new Set(['oil-flask', ...alchemyItems.filter(({ kind }) => kind === 'Óleo').map(({ id }) => id)])
 export const weaponCoatingIds = new Set([...ritualOilIds, 'poison-basic', 'poison-deadly-nightshade'])

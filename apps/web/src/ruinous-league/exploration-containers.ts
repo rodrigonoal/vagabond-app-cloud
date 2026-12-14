@@ -4,18 +4,17 @@ import { purchasePrice } from '@vagabond/domain/gear'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
-import { leagueCombatHero } from './combat-hero'
 import { advanceExplorationScene } from './exploration-clock'
 import type { LeagueBattle } from './combat-round'
 import { recordExpeditionTreasure } from './expedition-xp'
 import type { PartySave } from './party-save'
-import { validContainerTrap } from './exploration-traps'
-import type { ContainerTrap } from './exploration-traps'
+import { trapCheckProfile, validExplorationHazard } from './exploration-traps'
+import type { ExplorationHazard } from './exploration-traps'
 import { explorationActorAt } from './exploration-access'
-import { stockItemKey, validExpeditionStock } from './expedition-stock'
+import { stockItemKey, validExpeditionStock, validUnresolvedTreasure } from './expedition-stock'
 
 export type ExplorationContainer = { room: number; token: number; opened?: true; locked?: true; lastLock?: 'failed' | 'broken-pick';
-  coins?: number; items: Purchase[]; trap?: ContainerTrap; ambush?: string; searched?: true; disarmed?: true; sprung?: true }
+  coins?: number; items: Purchase[]; unresolved?: string[]; trap?: ExplorationHazard; ambush?: string; searched?: true; disarmed?: true; sprung?: true }
 export type ContainerCommand = { kind: 'container-open'; hero: number; token: number }
   | { kind: 'container-search'; hero: number; token: number }
   | { kind: 'container-coins'; hero: number; token: number }
@@ -24,13 +23,14 @@ export type ContainerCommand = { kind: 'container-open'; hero: number; token: nu
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const integer = (value: unknown, min: number): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= min
-export function validContainerContents(value: unknown): value is Pick<ExplorationContainer, 'coins' | 'items' | 'trap' | 'ambush'> {
+export function validContainerContents(value: unknown): value is Pick<ExplorationContainer, 'coins' | 'items' | 'trap' | 'ambush' | 'unresolved'> {
   if (!isRecord(value) || !validExpeditionStock(value.items)
     || value.coins !== undefined && !integer(value.coins, 0)
-    || value.trap !== undefined && !validContainerTrap(value.trap)) return false
+    || value.trap !== undefined && !validExplorationHazard(value.trap)
+    || value.unresolved !== undefined && !validUnresolvedTreasure(value.unresolved)) return false
   if (value.ambush === undefined) return true
   const enemy = typeof value.ambush === 'string' && gmEncounterCreatureById.get(value.ambush)
-  return !!enemy && enemy.hp !== null && !value.items.length && value.coins === undefined && value.trap === undefined
+  return !!enemy && enemy.hp !== null && !value.items.length && value.coins === undefined && value.trap === undefined && value.unresolved === undefined
 }
 
 export function validExplorationContainers(value: unknown, rooms: readonly GmEncounter[]): value is ExplorationContainer[] {
@@ -89,7 +89,7 @@ export function advanceExplorationContainer(party: PartySave, command: Container
   if (command.kind === 'container-open') {
     if (container.opened || container.ambush) return
     if (container.trap) {
-      if (leagueCombatHero(hero).saves?.[container.trap.save] == null) return
+      if (!trapCheckProfile(hero, container.trap)) return
       return { ...party, exploration: { ...exploration, trap: { token: container.token, hero: hero.id } } }
     }
     updated = { ...container, opened: true }

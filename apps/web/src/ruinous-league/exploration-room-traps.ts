@@ -15,11 +15,15 @@ export function rollLeagueRoomEvent(dice: ReturnType<typeof leagueDice>) {
   return first + second
 }
 
-export function placeLeagueRoomTrap(room: GmEncounter, dice: ReturnType<typeof leagueDice>) {
+export function rollLeagueTrap(dice: ReturnType<typeof leagueDice>) {
   const [[face]] = dice.roll([{ sides: 4, count: 1 }]).groups[0].dice
+  return hazards[face - 1]
+}
+
+export function placeLeagueRoomTrap(room: GmEncounter, dice: ReturnType<typeof leagueDice>) {
   // All supported room shapes have open floor at the center.
   const marker: GmToken = { id: nextGmId(room.tokens), name: 'Armadilha', x: Math.floor(room.columns / 2), y: Math.floor(room.rows / 2),
     kind: 'object', symbol: 'zap', color: 'amber', publication: { visible: false } }
-  const trap: FloorTrap = { room: room.id, token: marker.id, hazard: hazards[face - 1] }
+  const trap: FloorTrap = { room: room.id, token: marker.id, hazard: rollLeagueTrap(dice) }
   return { room: { ...room, tokens: [...room.tokens, marker] }, trap }
 }

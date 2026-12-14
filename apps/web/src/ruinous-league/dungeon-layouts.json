@@ -4,6 +4,8 @@
     "frontier": [{ "room": 1, "door": 2 }, { "room": 1, "door": 3 }, { "room": 1, "door": 4 }],
     "passages": [],
     "generatedEvents": true,
+    "generatedWares": "league",
+    "generatedContainers": "league",
     "generatedEncounters": [
       { "through": 2, "enemies": [{ "profile": "potead-small", "count": { "die": 6 } }] },
       { "through": 4, "enemies": [{ "profile": "rust-monster", "count": { "die": 2 } }] },

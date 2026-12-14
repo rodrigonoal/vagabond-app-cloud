@@ -33,6 +33,9 @@ export function LeagueMerchant({ merchant, name, party, active, submit }: {
     <h3>{heading}</h3>
     {!buyer ? <p>{t('Aproxime o herói para negociar.', 'Move the Hero closer to trade.')}</p> : <>
       <p>{t('Saldo', 'Balance')} · {price(currentResources(buyer.sheet, buyer.hero.choices.tracking).currency)}</p>
+      {!!merchant.unresolved?.length && <p role="status">
+        {t('Mercadorias ainda indisponíveis no inventário', 'Wares not yet available in the inventory')} · {merchant.unresolved.join(', ')}
+      </p>}
       {item ? <>
         <label className="field">{t('Item para comprar', 'Item to buy')}
           <select value={stockItemKey(item)} onChange={(event) => setPicked(event.target.value)}>

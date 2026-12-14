@@ -19,3 +19,8 @@ function validItem(value: unknown): value is Purchase {
 export function validExpeditionStock(value: unknown): value is Purchase[] {
   return Array.isArray(value) && value.every(validItem) && new Set(value.map(stockItemKey)).size === value.length
 }
+
+export function validUnresolvedTreasure(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length <= 8 && value.every((label) =>
+    typeof label === 'string' && label.trim().length > 0 && label.length <= 240)
+}

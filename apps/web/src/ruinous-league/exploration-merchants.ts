@@ -5,11 +5,11 @@ import { gmTokenSide } from '@vagabond/domain/gm-size'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { planInventoryPurchase } from '@vagabond/domain/sheet-inventory'
 import { expeditionSaleOffers, planExpeditionSale } from './expedition-sale'
-import { stockItemKey, validExpeditionStock } from './expedition-stock'
+import { stockItemKey, validExpeditionStock, validUnresolvedTreasure } from './expedition-stock'
 import { explorationActorAt } from './exploration-access'
 import type { PartySave } from './party-save'
 
-export type ExplorationMerchant = { room: number; token: number; stock: Purchase[] }
+export type ExplorationMerchant = { room: number; token: number; stock: Purchase[]; unresolved?: string[] }
 type Trade = { hero: number; token: number; item: string }
 export type MerchantCommand = (Trade & { kind: 'merchant-buy' }) | (Trade & { kind: 'merchant-sell' })
 
@@ -17,7 +17,8 @@ export function validExplorationMerchants(value: unknown, rooms: readonly GmEnco
   if (!Array.isArray(value)) return false
   const keys = new Set<string>()
   return value.every((merchant) => {
-    if (!merchant || typeof merchant !== 'object' || !validExpeditionStock(merchant.stock)) return false
+    if (!merchant || typeof merchant !== 'object' || !validExpeditionStock(merchant.stock)
+      || merchant.unresolved !== undefined && !validUnresolvedTreasure(merchant.unresolved)) return false
     const room = rooms.find(({ id }) => id === merchant.room)
     if (!room?.tokens.some((marker) => marker.id === merchant.token && marker.kind === 'npc'
       && marker.enemyId === undefined && marker.heroId === undefined && gmTokenSide(marker) === 'neutral')) return false

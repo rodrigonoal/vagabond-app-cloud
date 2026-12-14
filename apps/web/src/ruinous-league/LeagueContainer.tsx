@@ -40,7 +40,7 @@ export function LeagueContainer({ party, container, marker, hero, submit }: {
     ? planInventoryReceipt(recipient.hero.choices, recipient.sheet, { ...item, quantity }) : undefined
   const error = receipt?.error === 'capacity' ? t('A carga do herói está cheia.', 'The Hero cannot carry this much.')
     : receipt?.error ? t('Não foi possível guardar este item na carga.', 'This item could not be added to the Hero’s inventory.') : undefined
-  const empty = !container.coins && !container.items.length
+  const empty = !container.coins && !container.items.length && !container.unresolved?.length
   const name = marker.name.trim() || t('Recipiente', 'Container')
 
   return <section className="league-combat-controls" aria-label={name}>
@@ -51,6 +51,9 @@ export function LeagueContainer({ party, container, marker, hero, submit }: {
       submit({ kind: 'container-open', hero, token: container.token })}>{container.searched && container.trap
         ? t('Abrir mesmo assim', 'Open anyway') : t('Abrir recipiente', 'Open container')}</Button>
       : empty ? <p role="status">{t('Recipiente vazio.', 'Empty container.')}</p> : <>
+        {!!container.unresolved?.length && <p role="status">
+          {t('Achados ainda indisponíveis no inventário', 'Finds not yet available in the inventory')} · {container.unresolved.join(', ')}
+        </p>}
         {!!container.coins && <Button variant="outlined" disabled={!recipient} onClick={() =>
           submit({ kind: 'container-coins', hero, token: container.token })}>
           {t('Recolher moedas', 'Take coins')} · {money(container.coins, language === 'en')}

@@ -289,7 +289,7 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
     if (check.container && !container) return
     const profile = leagueDoorProfile(container ? containerLockBoard(board, container) : board, check.hero, check.door)
     if (profile?.door.door !== 'locked' || !profile.pick || !profile.handFree || profile.difficulty == null) return
-    if (check.disarm && container && container.trap && leagueCombatHero(profile.hero).saves?.[container.trap.save] == null) return
+    if (check.disarm && container?.trap && !trapCheckProfile(profile.hero, container.trap)) return
   }
   if (value.lastDoor !== undefined && (!record(value.lastDoor) || !integer(value.lastDoor.door, 1)
     || !current.tokens.some(({ id, door }) => id === (value.lastDoor as DoorReceipt).door && door)
@@ -582,7 +582,7 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     if (!container) return
     if (disarm && command.kind === 'container-pick' && container.trap) {
       const opener = party.heroes.find(({ id }) => id === command.hero)
-      if (!opener || leagueCombatHero(opener).saves?.[container.trap.save] == null) return
+      if (!opener || !trapCheckProfile(opener, container.trap)) return
     }
     const lockCommand = command.kind === 'container-pick' ? { kind: 'door-pick' as const, hero: command.hero, door: command.token } : command
     if (command.kind !== 'container-pick' && (command.kind === 'door-open' || command.kind === 'door-pick')) return
