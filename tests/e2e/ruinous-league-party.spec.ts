@@ -3611,7 +3611,7 @@ function useClearRoadSeed() {
   }
 }
 
-async function enterFirstGeneratedLeagueRoom(page: Page, seed: number) {
+async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCrossing?: () => Promise<void>) {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript(useClearRoadSeed)
   await page.addInitScript((draft) => localStorage.setItem('vagabond-character-draft', draft),
@@ -3637,6 +3637,7 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number) {
     }
   }, seed)
   await road.getByRole('button', { name: 'Entrar nas ruínas', exact: true }).click()
+  await beforeCrossing?.()
   const grid = page.locator('.gm-grid')
   const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
   await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
@@ -3668,6 +3669,8 @@ test('encontra oposição da Liga numa sala gerada de uma partida nova', async (
   const entrance = page.getByRole('heading', { name: 'Área 1', exact: true })
   await expect(entrance).toBeVisible()
   expect((await saved()).exploration.lastEncounterRoll).toMatchObject({ room: 1, result: 'quiet' })
+  await page.reload()
+  await expect(entrance).toBeVisible()
   const staircase = grid.locator('.gm-marker[data-token="1"]')
   await grid.click({ position: { x: 2.5 * cell, y: 4.5 * cell } })
   await staircase.click()
@@ -3677,6 +3680,36 @@ test('encontra oposição da Liga numa sala gerada de uma partida nova', async (
     await page.getByRole('dialog').getByRole('button', { name: 'Viajar por uma Jornada' }).click()
   }
   await expect(page.getByRole('region', { name: 'Llerirell' })).toBeVisible()
+})
+
+test('rastreia e surpreende um encontro da Liga mesmo sem 1 no dado de perigo', async ({ page, context }) => {
+  const { saved } = await enterFirstGeneratedLeagueRoom(page, 12800, async () => {
+    await page.getByRole('button', { name: 'Rastrear', exact: true }).click()
+    await page.getByRole('button', { name: 'Rolar Sobrevivência' }).click()
+    await page.getByRole('button', { name: 'Confirmar rastreamento' }).click()
+    await expect(page.getByText(/Rastros encontrados/)).toBeVisible()
+  })
+  const encounter = page.getByText('Encontro localizado pelo rastreamento.')
+  const surprise = page.getByText('Os inimigos estão surpresos e perdem o primeiro turno.')
+  await expect(encounter).toBeVisible()
+  await expect(surprise).toBeVisible()
+  const battle = (await saved()).battle
+  expect(battle.encounter.enemies).toMatchObject([{ profileId: 'potead-small' }])
+  expect((await saved()).exploration).toMatchObject({
+    lastEncounterRoll: { room: 2, faces: [2], result: 'encounter', tracked: true },
+  })
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  }
+  await expect(encounter).toBeVisible()
+  await expect(surprise).toBeVisible()
+  await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+  await expect(page.getByText('Rodada 2 · Turno dos heróis')).toBeVisible()
+  await expect(surprise).toHaveCount(0)
+  expect((await saved()).battle.heroes[0].choices.tracking.hp).toBe(battle.heroes[0].choices.tracking.hp)
 })
 
 test('extrai o tesouro de uma sala da Liga e recebe XP em Llerirell', async ({ page, context }) => {

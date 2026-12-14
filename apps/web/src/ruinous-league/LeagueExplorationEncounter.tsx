@@ -7,7 +7,8 @@ export function LeagueExplorationEncounter({ roll }: { roll?: ExplorationEncount
   if (!roll) return null
   const result = {
     quiet: t('Nenhum encontro.', 'No encounter.'),
-    encounter: roll.distracted ? t('Encontro com inimigos distraídos.', 'Encounter with distracted enemies.') : t('Encontro!', 'Encounter!'),
+    encounter: roll.tracked ? t('Encontro localizado pelo rastreamento.', 'Encounter found by tracking.')
+      : roll.distracted ? t('Encontro com inimigos distraídos.', 'Encounter with distracted enemies.') : t('Encontro!', 'Encounter!'),
     blocked: t('Encontro sem espaço livre no mapa.', 'Encounter without free space on the map.'),
   }[roll.result]
   return <section className="league-combat-controls" aria-label={t('Encontro aleatório', 'Random encounter')}>

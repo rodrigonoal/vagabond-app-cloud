@@ -9,7 +9,7 @@ import { leagueDice } from './league-dice'
 import type { PartyHero } from './party-save'
 
 export type ExplorationPatrol = Pick<GmEncounter, 'enemies' | 'tokens'> & { room: number }
-export type ExplorationEncounterRoll = { room: number; faces: number[]; result: 'quiet' | 'encounter' | 'blocked'; distracted?: true }
+export type ExplorationEncounterRoll = { room: number; faces: number[]; result: 'quiet' | 'encounter' | 'blocked'; distracted?: true; tracked?: true }
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 
@@ -57,11 +57,13 @@ function placePatrol(room: GmEncounter, patrol: ExplorationPatrol, heroes: reado
   return { ...room, enemies, tokens }
 }
 
-export function rollExplorationEncounter(room: GmEncounter, patrol: ExplorationPatrol, heroes: readonly PartyHero[], progress: number, random: number) {
+export function rollExplorationEncounter(room: GmEncounter, patrol: ExplorationPatrol, heroes: readonly PartyHero[], progress: number, random: number,
+  tracked = false) {
   const dice = leagueDice(random)
   const faces = dice.roll([{ sides: 6, count: encounterDangerDice(progress) }]).groups[0].dice.map(([face]) => face)
-  const triggered = faces.includes(1)
+  const triggered = tracked || faces.includes(1)
   const encounter = triggered ? placePatrol(room, patrol, heroes) : undefined
-  const result: ExplorationEncounterRoll = { room: room.id, faces, result: triggered ? encounter ? 'encounter' : 'blocked' : 'quiet' }
+  const result: ExplorationEncounterRoll = { room: room.id, faces, result: triggered ? encounter ? 'encounter' : 'blocked' : 'quiet',
+    ...(tracked && { tracked: true }) }
   return { result, encounter: encounter ?? room, random: dice.state }
 }

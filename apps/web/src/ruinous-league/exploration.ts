@@ -218,12 +218,20 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
   if (value.lastEncounterRoll !== undefined) {
     const roll = value.lastEncounterRoll
     if (!record(roll) || roll.room !== value.current || !Array.isArray(roll.faces) || roll.faces.length < 1 || roll.faces.length > 6
-      || !roll.faces.every((face) => integer(face, 1, 6))
-      || roll.distracted !== undefined && (roll.distracted !== true || !value.generatedEvents
-        || !record(value.proceduralRooms) || value.proceduralRooms[String(roll.room)] !== 'ready')
-      || (roll.distracted || roll.faces.includes(1) ? roll.result !== 'encounter' && roll.result !== 'blocked' : roll.result !== 'quiet')
-      || !(Array.isArray(value.patrols) && value.patrols.some(({ room }) => room === roll.room))
-        && !(record(value.proceduralRooms) && value.proceduralRooms[String(roll.room)] === 'ready')) return
+      || !roll.faces.every((face) => integer(face, 1, 6))) return
+    const procedural = record(value.proceduralRooms) && value.proceduralRooms[String(roll.room)] === 'ready'
+    const patrol = Array.isArray(value.patrols) && value.patrols.some(({ room }) => room === roll.room)
+    const entrance = value.generatedEncounters && record(value.entry) && value.entry.room === roll.room
+    if (!procedural && !patrol && !entrance) return
+    if (roll.distracted !== undefined && (roll.distracted !== true || !value.generatedEvents || !procedural || roll.tracked !== undefined)
+      || roll.tracked !== undefined && (roll.tracked !== true || !procedural && !patrol)) return
+    const triggered = roll.distracted || roll.tracked || roll.faces.includes(1)
+    const total = roll.faces.reduce((sum: number, face: number) => sum + face, 0)
+    const roster = (procedural || entrance) && !patrol && Array.isArray(value.generatedEncounters)
+      ? value.generatedEncounters.find(({ through }) => total <= through) : undefined
+    const occupiedFinale = record(value.finale) && roster?.finale && !roster.enemies.length
+    if (roll.result === 'quiet' ? triggered && !occupiedFinale
+      : !triggered || roll.result !== 'encounter' && roll.result !== 'blocked') return
   }
   const saved = value as unknown as Exploration
   if (value.tracks !== undefined && (value.outside || value.collapse
@@ -413,17 +421,17 @@ function completeRoomArrival(party: PartySave, door: number): PartySave {
   const table = stage && active.generatedEncounters
   const doorway = table && arrived.tokens.find(({ id }) => id === door)
   const opposition = hasLeagueOpposition(arrived)
-  const roll = patrol && !opposition ? rollExplorationEncounter(arrived, patrol, party.heroes, active.progress ?? 0, active.random) : undefined
+  const roll = patrol && !opposition ? rollExplorationEncounter(arrived, patrol, party.heroes, active.progress ?? 0, active.random, surprised) : undefined
   const dice = leagueDice(roll?.random ?? active.random)
   const progress = active.progress ?? 0
-  const newFinale = stage === 'new' && !active.finale
+  const newFinale = !active.finale
   let generated = table && doorway && !opposition && !roll
-    ? rollLeagueRoomEncounter(arrived, doorway, table, progress, dice, newFinale) : undefined
+    ? rollLeagueRoomEncounter(arrived, doorway, table, progress, dice, newFinale, surprised ? 'tracked' : undefined) : undefined
   if (stage === 'new') completed = { ...completed, proceduralRooms: { ...active.proceduralRooms, [arrived.id]: 'ready' } }
-  const total = stage === 'new' && generated?.result.result === 'quiet' && (active.generatedTrapEvents || active.generatedEvents)
+  const total = stage === 'new' && !surprised && generated?.result.result === 'quiet' && (active.generatedTrapEvents || active.generatedEvents)
     ? rollLeagueRoomEvent(dice) : undefined
   if (active.generatedEvents && total !== undefined && total >= 5 && total <= 7 && table && doorway) {
-    generated = rollLeagueRoomEncounter(arrived, doorway, table, progress, dice, newFinale, true)
+    generated = rollLeagueRoomEncounter(arrived, doorway, table, progress, dice, newFinale, 'distracted')
   }
   if (active.generatedEvents && total === 10) completed = { ...completed, respiteRooms: [...completed.respiteRooms ?? [], arrived.id] }
   if (generated?.finale) completed = { ...completed, finale: generated.finale }

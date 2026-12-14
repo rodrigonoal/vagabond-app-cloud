@@ -57,12 +57,12 @@ function placeFinale(room: GmEncounter, origin: GmToken, finale: FinaleEncounter
 }
 
 export function rollLeagueRoomEncounter(room: GmEncounter, doorway: GmToken, table: RoomEncounterTable, progress: number,
-  dice: ReturnType<typeof leagueDice>, allowFinale: boolean, distracted?: true): {
+  dice: ReturnType<typeof leagueDice>, allowFinale: boolean, mode?: 'distracted' | 'tracked'): {
     result: ExplorationEncounterRoll; encounter: GmEncounter; finale?: { room: number; enemy: number }
   } {
   const faces = dice.roll([{ sides: 6, count: encounterDangerDice(progress) }]).groups[0].dice.map(([face]) => face)
-  const result: ExplorationEncounterRoll = { room: room.id, faces, result: 'quiet', ...(distracted && { distracted }) }
-  if (!distracted && !faces.includes(1)) return { result, encounter: room }
+  const result: ExplorationEncounterRoll = { room: room.id, faces, result: 'quiet', ...(mode && { [mode]: true }) }
+  if (!mode && !faces.includes(1)) return { result, encounter: room }
   const total = faces.reduce((sum, face) => sum + face, 0)
   const group = table.find(({ through }) => total <= through)
   const origin = { ...doorway, x: room.columns - 2, y: Math.floor(room.rows / 2) }

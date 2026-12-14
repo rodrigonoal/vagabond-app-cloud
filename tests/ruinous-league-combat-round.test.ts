@@ -235,6 +235,24 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(ordinary.encounter.enemies).toEqual([expect.objectContaining({ profileId: 'archer' })])
   })
 
+  it('restores a finale-only roll both on arrival and after the roster is exhausted', () => {
+    const party = savedProceduralFinaleExploration()
+    party.exploration!.generatedEncounters!.at(-1)!.enemies = []
+    const reached = advanceExploration(party, { kind: 'travel-room', hero: 1, door: 2 })!
+    const exploration = reached.exploration!
+    const roll = exploration.lastEncounterRoll!
+    expect(roll).toMatchObject({ faces: [6, 1, 6, 5], result: 'encounter' })
+    expect(readExploration(JSON.parse(JSON.stringify(exploration)), reached.heroes)).toBeDefined()
+
+    const reserve = leagueDice(73067)
+    reserve.roll([{ sides: 6, count: 2 }])
+    const room = exploration.rooms.find(({ id }) => id === exploration.current)!
+    const duplicate = rollLeagueRoomEncounter(room, room.tokens[0], exploration.generatedEncounters!, 18, reserve, false)
+    expect(duplicate.result).toEqual({ ...roll, result: 'quiet' })
+    const resumed = { ...exploration, lastEncounterRoll: duplicate.result }
+    expect(readExploration(JSON.parse(JSON.stringify(resumed)), reached.heroes)).toBeDefined()
+  })
+
   it('uses the post-arrival danger roll and its total before rolling the first room event', () => {
     const crossing = { kind: 'travel-room', hero: 1, door: 2 } as const
     const party = savedProceduralEncounterExploration(5427)
