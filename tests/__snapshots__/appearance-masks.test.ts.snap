@@ -22,11 +22,11 @@ exports[`reviewed recolor masks for air-kindled 1`] = `
 
 exports[`reviewed recolor masks for centaur 1`] = `
 {
-  "dye": "8abb0575b050aca1634d",
+  "dye": "36420a4f12b2fec3267b",
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "6aabe60001387a3681b5",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "566079ae27ea49e6a137",
+  "skin": "21de186ec9c98ad3f8d9",
 }
 `;
 
@@ -135,9 +135,9 @@ exports[`reviewed recolor masks for grimalkin 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
   "eyes": "7e689bb2d4db2d4c7775",
-  "fabric": "e1de7dae3a85c10d0022",
+  "fabric": "6f427358032da29e2eb8",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "8a72428819b3d93f20b9",
+  "skin": "43db07875811ca7aca1f",
 }
 `;
 
@@ -147,17 +147,17 @@ exports[`reviewed recolor masks for halfling 1`] = `
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "92e1ff12a7900f069d67",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "111bb02df8f955e1db72",
+  "skin": "bfd3d223bbecedd6eaae",
 }
 `;
 
 exports[`reviewed recolor masks for harpy 1`] = `
 {
-  "dye": "a6c5db71f07f6da6b163",
+  "dye": "c82d8933d7a3c071cbd5",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "c8c11d555a0a85e1da96",
+  "fabric": "a0f93ac749581dde900b",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "ab3ede40e287880079fb",
+  "skin": "207581a1a958e9e9506a",
 }
 `;
 
@@ -167,7 +167,7 @@ exports[`reviewed recolor masks for human 1`] = `
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "8f4e477d35359f91322a",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "e03a338976eafa11aebc",
+  "skin": "7248dbed3cc7f2e5cd56",
 }
 `;
 
@@ -197,7 +197,7 @@ exports[`reviewed recolor masks for orc 1`] = `
   "eyes": "3a4b0c8f0171abd38670",
   "fabric": "23cf90b9b0aafafe185c",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "3f8ece9578da7a002b54",
+  "skin": "4d784e8ca3c9198f5c36",
 }
 `;
 
