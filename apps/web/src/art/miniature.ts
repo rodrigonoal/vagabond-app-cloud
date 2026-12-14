@@ -147,12 +147,14 @@ function arms(draw: Paint, p: Portrait, l: number, r: number, y: number) {
   if (p.both && p.right && p.right !== 'shield') {
     const item = p.right
     if (item === 'bow' || item === 'crossbow' || item === 'gun') {
-      const shift=Math.round(((l+r)/2-48)*.4)
+      const mounted=p.ancestry==='centaur'
+      const shift=mounted?-7:Math.round(((l+r)/2-48)*.4)
+      if(mounted)y+=7
       draw(props[sleeve], 27+shift, y - 5, 30, 14, -0.2)
       draw(props[sleeve], 56+shift, y - 1, 31, 15, 0.15)
       if (item === 'bow') {
-        draw(props[6], 18+shift, y - 5, 33, Math.min(Math.round(54 * reach), 2*(99-y)), 0, 0.25, 0.5, true)
-        draw(props[5], 12+shift, y - 5, 8, 50, -Math.PI / 2, 0.5, 0.18)
+        draw(props[6], 18+shift, y - 5, mounted?23:33, mounted?38:Math.min(Math.round(54 * reach), 2*(99-y)), 0, 0.25, 0.5, true)
+        draw(props[5], mounted?10:12+shift, y - 5, 8, mounted?42:50, -Math.PI / 2, 0.5, 0.18)
       } else draw(tools[item][0], 41+shift, y - 5, 59, 32, 0, 0.5, 0.5, true)
       fist(18+shift, y - 5)
       fist(53+shift, y - 4, true)
@@ -160,9 +162,10 @@ function arms(draw: Paint, p: Portrait, l: number, r: number, y: number) {
     }
     const sword = item === 'sword',
       staff = item === 'staff' || item === 'spear'
-    const angle = staff ? 1.07 : -.54
+    const forward=p.ancestry==='centaur'
+    const angle = staff ? 1.07 : forward ? .86 : -.54
     const scale=Math.min(reach, staff ? 1 : .93)
-    const u = staff ? (l+r)/2-11 : Math.max(43,(l+r)/2-1),
+    const u = staff ? (l+r)/2-11 : forward ? 31 : Math.max(43,(l+r)/2-1),
       v = Math.min(y + 6, 79)
     const offset = sword ? 12 : 19
     const dx = u + Math.sin(angle) * offset,
