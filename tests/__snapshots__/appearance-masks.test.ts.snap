@@ -42,11 +42,12 @@ exports[`reviewed recolor masks for changeling 1`] = `
 
 exports[`reviewed recolor masks for draken 1`] = `
 {
-  "dye": "273ee6f0b1d3310a58ff",
+  "dye": "ffeae3a9d02a9f21bbfc",
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "e8aa168eca85e7c2fb02",
-  "scales": "d24177afb390297e528f",
-  "skin": "0be30db514fcaf8a9742",
+  "horns": "fcd268fb96ccb1d0f86f",
+  "scales": "defbf513aa1e7d4e20de",
+  "skin": "3b45454f3c69b316e0a6",
 }
 `;
 

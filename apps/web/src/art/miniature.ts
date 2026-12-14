@@ -1,7 +1,7 @@
 import { insetEyes } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
-import { catalog, collections, normalizeAppearance, palette } from '@vagabond/domain/appearance'
+import { catalog, collections, normalizeAppearance, palette, tailPalette } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
 import type { Brush } from './pixels'
 import elf from './atlas/elf.txt?raw'
@@ -31,8 +31,8 @@ import equipment from './atlas/extras.txt?raw'
 // Indexed raster plates. Each group of rows is a tightly trimmed component.
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
 // carry fabric (50..53), iris (54), skin (55..57), hair or beard (58..61)
-// and Draken tail scales (62..64). There is no RGB-based mask inference.
-const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#'
+// and Draken tail scales (62..64), horns (65..67) and horn shine (68). There is no RGB-based mask inference.
+const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*'
 const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
     .split(' ')
@@ -328,9 +328,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     skin = palette[a.skin],
     hair = palette[a.dye]
   const fire = id === 'flame-kindled'
-  const scales = p.element
-    ? { acid: palette.lime, cold: palette.ice, fire: palette.copper, shock: palette.sun }[p.element]
-    : undefined
+  const tailColor = a.tailColor && a.tailColor !== 'element' ? a.tailColor : tailPalette(p.element)
+  const horn = a.hornColor && a.hornColor !== 'ivory' ? palette[a.hornColor] : [fixed[7], fixed[8], fixed[9]]
   let bodyPass = false,
     equipmentPass = false
   const draw = painter(
@@ -347,7 +346,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       fire ? hair[1] : hair[0],
       fire ? hair[2] : hair[1],
       fire ? fixed[16] : hair[2],
-      ...(scales ?? palette.rose),
+      ...palette[tailColor],
+      ...horn,
+      fixed[16],
     ],
     (i, j, value) => (bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j))
   )

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Dices, RotateCcw } from 'lucide-react'
-import { catalog, normalizeAppearance, palette, randomAppearance } from '@vagabond/domain/appearance'
+import { catalog, normalizeAppearance, palette, randomAppearance, tailPalette } from '@vagabond/domain/appearance'
 import type { Appearance, Color } from '@vagabond/domain/appearance'
 import { useT } from '../sheet/language'
 import type { SheetProps } from '../sheet/PeopleSheet'
 import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
+  hornColor: ['Cor dos chifres', 'Horn color'],
+  tailColor: ['Cor da cauda', 'Tail color'],
   skin: ['Pele', 'Skin'],
   hair: ['Cabelo', 'Hair'],
   dye: ['Cor do cabelo', 'Hair color'],
@@ -16,7 +18,9 @@ const labels: Record<keyof Appearance, [string, string]> = {
   outfit: ['Roupa', 'Outfit'],
   fabric: ['Tecido', 'Cloth color'],
 }
-const names: Record<Appearance[keyof Appearance], string> = {
+const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  ivory: 'Marfim',
+  element: 'Elemento',
   horns: 'Chifres',
   frill: 'Gola',
   fins: 'Barbatanas',
@@ -88,7 +92,18 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const [open, setOpen] = useState(false)
   const { options, id } = catalog(state)
   const appearance = normalizeAppearance(state)
-  const fields: (keyof Appearance)[] = ['skin', 'eyes', 'hair', 'outfit', 'dye', 'fabric', 'beard', 'detail']
+  const fields: (keyof Appearance)[] = [
+    'skin',
+    'eyes',
+    'hair',
+    'outfit',
+    'dye',
+    'fabric',
+    'beard',
+    'detail',
+    'hornColor',
+    'tailColor',
+  ]
   const shuffle = () => change({ appearance: randomAppearance(state, Math.floor(Math.random() * 4294967296)) })
   return (
     <details className="look-editor" onToggle={(event) => setOpen(event.currentTarget.open)}>
@@ -111,6 +126,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
           {fields.map((field) => {
             const values = options[field]
             if (
+              !values ||
               values.length < 2 ||
               (field === 'dye' &&
                 appearance.hair === 'bare' &&
@@ -153,7 +169,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
             const scale = field === 'hair' || field === 'outfit' ? 2 : 3
             const focusX = id === 'centaur' && field !== 'outfit' ? 16 : field === 'outfit' ? 24 : 22
             const focusY = field === 'outfit' ? 35 : field === 'hair' ? 15 : field === 'beard' ? 27 : 20
-            const selected = appearance[field]
+            const selected = appearance[field] ?? values[0]
             return (
               <div key={field} role="group" aria-label={title} className="look-row">
                 <strong>
@@ -170,7 +186,12 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     [field]: value,
                   }
                   const name = t(names[value], value)
-                  const color = Object.hasOwn(palette, value) && palette[value as Color][1]
+                  const color =
+                    value === 'ivory'
+                      ? '#ffd5a0'
+                      : value === 'element'
+                      ? palette[tailPalette(sheet.sprite.element)][1]
+                      : Object.hasOwn(palette, value) && palette[value as Color][1]
                   return (
                     <button
                       type="button"

@@ -15,6 +15,7 @@ for (const name of [...Object.keys(collections), 'extras', 'props']) {
       skin: [55, 57],
       dye: [58, name === 'flame-kindled' ? 60 : 61],
       scales: [62, 64],
+      ...(name === 'draken' ? { horns: [65, 68] } : {}),
     }
     // Each indexed pixel owns a single material. Only hoods use fabric
     // on heads. Only manes and feathers carry hair dye onto an outfit.
@@ -30,6 +31,7 @@ for (const name of [...Object.keys(collections), 'extras', 'props']) {
           expect(name).toBe('extras')
           expect(slot >= 8 && slot < 12 && channel === 'dye').toBe(true)
         } else {
+          if (channel === 'horns') expect(name === 'draken' && slot < 8).toBe(true)
           if (channel === 'eyes') expect(slot).toBeLessThan(8)
           if (channel === 'fabric' && slot < 8) expect(name === 'goblin' && (slot === 0 || slot === 4)).toBe(true)
           if (channel === 'scales') expect(name === 'draken' && slot >= 8).toBe(true)

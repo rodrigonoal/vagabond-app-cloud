@@ -34,6 +34,8 @@ export type Appearance = {
   dye: Color
   eyes: Color
   fabric: Color
+  hornColor?: Color | 'ivory'
+  tailColor?: Color | 'element'
   hair:
     | (typeof hairStyles)[number]
     | 'hood'
@@ -347,6 +349,34 @@ export const collections: Record<Origin, Collection> = {
   },
 }
 
+const drakenColors = [
+  'coal',
+  'stone',
+  'pearl',
+  'sun',
+  'copper',
+  'teal',
+  'jade',
+  'ice',
+  'azure',
+  'plum',
+  'lime',
+] as const
+export function tailPalette(element?: string): Color {
+  switch (element) {
+    case 'acid':
+      return 'lime'
+    case 'cold':
+      return 'ice'
+    case 'fire':
+      return 'copper'
+    case 'shock':
+      return 'sun'
+    default:
+      return 'rose'
+  }
+}
+
 export function catalog({ ancestry, gender }: Identity) {
   const id = originId(ancestry)
   const body = bases[id]
@@ -356,6 +386,10 @@ export function catalog({ ancestry, gender }: Identity) {
   const hair = collection.hair[Number(feminine)]
   const beard = !feminine && chin.includes(id) ? beards : (['none'] as const)
   const options = {
+    ...(id === 'draken' && {
+      hornColor: ['ivory', ...drakenColors] as const,
+      tailColor: ['element', ...drakenColors] as const,
+    }),
     skin: [...new Set(body.skins)],
     hair,
     dye: collection.dye,
@@ -366,6 +400,7 @@ export function catalog({ ancestry, gender }: Identity) {
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum'],
   } as const
   const defaults: Appearance = {
+    ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element' }),
     skin: body.skins[0],
     hair: feminine ? alternateHair[id] ?? body.hair : body.hair,
     dye: body.dye,
@@ -461,5 +496,6 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
     o.eyes.filter((c) => c !== skin && (c === dye || c === fabric || c === 'sun' || c === 'teal' || c === 'ice'))
   )
   const outfit = pick(o.outfit.filter((v) => !(v === 'scarf' && (fabric === 'rose' || beard === 'full'))))
-  return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric }
+  const scales = o.hornColor && o.tailColor ? { hornColor: pick(o.hornColor), tailColor: pick(o.tailColor) } : {}
+  return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric, ...scales }
 }

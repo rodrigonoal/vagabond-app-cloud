@@ -3,7 +3,7 @@ import { ancestries } from '@vagabond/rulebook/people'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { catalog, normalizeAppearance, originId, randomAppearance } from '@vagabond/domain/appearance'
 import { deriveCharacter } from '@vagabond/domain/character'
-import { rulesetVersion, schemaVersion, validateBackupChoices } from '@vagabond/domain/backup'
+import { readCharacterBackup, rulesetVersion, schemaVersion, validateBackupChoices } from '@vagabond/domain/backup'
 import { restoreCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { initialGmTable } from '@vagabond/domain/gm-table'
@@ -135,3 +135,32 @@ test('1024 seeds per base are reproducible, coordinated and valid before normali
       expect(seen.size, ancestry + ' ' + gender).toBeGreaterThan(600)
     }
 }, 20000)
+
+test('Draken horn and tail swatches persist through backups, cloud validation and GM copies', () => {
+  const appearance = normalizeAppearance(buyer, { hornColor: 'plum', tailColor: 'ice' })
+  const state = { ...buyer, name: 'Juno', appearance }
+  const file = { schemaVersion, rulesetVersion, estado: state }
+  expect(appearance).toMatchObject({ hornColor: 'plum', tailColor: 'ice' })
+  const imported = readCharacterBackup(JSON.stringify(file))
+  expect(imported).toMatchObject({ backup: { state: { appearance }, character: { sprite: { appearance } } } })
+  const saved = validatedHero(file)
+  const table = initialGmTable()
+  table.heroes = [
+    {
+      ...gmRepresentativeHeroes()[0],
+      combat: gmSharedSheetContext(deriveCharacter(saved.estado), saved.estado.tracking).combat,
+    },
+  ]
+  const copy = restoreCloudDesk(JSON.parse(JSON.stringify(splitCloudDesk(table))))
+  expect(copy?.heroes[0].combat?.sprite).toMatchObject({ appearance, element: 'acid' })
+  expect(normalizeAppearance(buyer, { hornColor: 'archived' })).toMatchObject({
+    hornColor: 'ivory',
+    tailColor: 'element',
+  })
+  expect(normalizeAppearance({ ancestry: 'elf' }, appearance)).not.toHaveProperty('tailColor')
+  expect(normalizeAppearance({ ancestry: 'human' }, appearance)).not.toHaveProperty('hornColor')
+  for (const field of ['hornColor', 'tailColor'] as const) {
+    const drawn = new Set(Array.from({ length: 1024 }, (_, i) => randomAppearance(buyer, i)[field]))
+    expect(drawn).toEqual(new Set(catalog(buyer).options[field]))
+  }
+})
