@@ -1,0 +1,101 @@
+// Independently predict each visible pixel after a single swatch change.
+// Record the topmost source slot before varying the swatch. This checks both
+// directions of the delta, including unchanged trim and overlapping layers.
+import { api, render, out } from './sprite-render.mjs'
+import { writeFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { readFileSync } from 'node:fs'
+const rgb = (s) => parseInt(s.slice(1), 16)
+const colors = Object.fromEntries(Object.entries(api.palette).map(([k, v]) => [k, v.map(rgb)]))
+const bands = {
+  skin: [55, 56, 57],
+  eyes: [54, 69],
+  fabric: [50, 51, 52, 53],
+  dye: [58, 59, 60, 61],
+  hornColor: [65, 66, 67],
+  tailColor: [62, 63, 64],
+}
+function shades(id, key, tone) {
+  const c = colors[tone]
+  if (key === 'hornColor' && tone === 'ivory') return [0xc7855e, 0xf6b576, 0xffd5a0]
+  if (key === 'tailColor' && tone === 'element') return colors.rose
+  if (key === 'eyes') return [c[1], c[2]]
+  if (key === 'fabric') return [c[0], c[1], c[1], c[2]]
+  if (key === 'dye') return id === 'flame-kindled' ? [...c, 0xfff0bb] : [c[0], ...c]
+  return c
+}
+const ids = process.argv.slice(2)
+const report = {}
+for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
+  const totals = (report[ancestry] = { renders: 0, changedPixels: 0 })
+  const cases = JSON.parse(gunzipSync(readFileSync('docs/registration/cases/' + ancestry + '.json.gz')))
+  for (const gender of ['masculine', 'feminine']) {
+    const id = { ancestry, gender }
+    const { options, defaults } = api.catalog(id)
+    const compare = (p, keys) => {
+      let layer, slot
+      const mask = new Int16Array(9216).fill(-1)
+      const original = render(p, false, {
+        layer(name) {
+          layer = name
+          slot = -1
+        },
+        index(n) {
+          slot = n
+        },
+        pixel(x, y, color) {
+          mask[x + y * 96] =
+            layer === 'eye'
+              ? color === '#10152f'
+                ? -1
+                : color === api.palette[p.appearance.eyes][1]
+                  ? 54
+                  : 69
+              : slot
+        },
+      })
+      for (const key of keys) {
+        if (!options[key]) continue
+        const expected = original.slice(),
+          indices = bands[key]
+        const offsets = []
+        for (let n = 0; n < mask.length; n++) {
+          const pos = indices.indexOf(mask[n])
+          if (pos !== -1) offsets.push([n, pos])
+        }
+        for (const tone of options[key]) {
+          const values = shades(ancestry, key, tone)
+          const probe = { ...p, appearance: { ...p.appearance, [key]: tone } }
+          const actual = tone === p.appearance[key] ? original : render(probe)
+          for (const [n, k] of offsets) expected[n] = values[k]
+          for (let n = 0; n < actual.length; n++) {
+            if (actual[n] !== expected[n])
+              throw Error(
+                JSON.stringify({
+                  probe,
+                  key,
+                  x: n % 96,
+                  y: Math.floor(n / 96),
+                  slot: mask[n],
+                  expected: expected[n],
+                  actual: actual[n],
+                }),
+              )
+            if (actual[n] !== original[n]) totals.changedPixels++
+          }
+          totals.renders++
+        }
+      }
+    }
+    for (const hair of options.hair)
+      for (const outfit of options.outfit)
+        for (const beard of options.beard) {
+          const appearance = { ...defaults, hair, outfit, beard, detail: 'plain' }
+          compare({ ...id, appearance }, beard === 'none' ? Object.keys(bands) : ['dye', 'skin'])
+        }
+    // Full grip matrix includes both hands, all outfits and armor.
+    for (const p of cases[gender + '-grips']) compare(p, ['skin'])
+  }
+  console.log(ancestry, totals)
+  writeFileSync(out + '/' + ancestry + '-colors.json', JSON.stringify(totals) + '\n')
+}
