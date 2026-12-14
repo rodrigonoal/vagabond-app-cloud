@@ -9647,11 +9647,16 @@
       "key": "angel",
       "anatomy": "golden hooded angel with wings and a flaming sword"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      487,
+      469
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "angel"
     }
   },
   {
@@ -9680,11 +9685,16 @@
       "key": "brollachan",
       "anatomy": "shadowy tendrils"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      305,
+      278
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "brollachan"
     }
   },
   {
@@ -9722,7 +9732,7 @@
     },
     "production": "processed",
     "integration": "integrated",
-    "validation": "pending",
+    "validation": "approved",
     "fit": {
       "scale": 0.95
     }
@@ -9753,12 +9763,17 @@
       "key": "dethbat",
       "anatomy": "disembodied fanged head with bat wings as ears"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      498,
+      318
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "dethbat"
     }
   },
   {
@@ -9784,11 +9799,16 @@
       "key": "efreeti",
       "anatomy": "fire djinn with smoke tail and brass cuffs"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      459,
+      480
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "efreeti"
     }
   },
   {
@@ -9817,12 +9837,17 @@
       "key": "firebat",
       "anatomy": "bat with burning wings"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      303,
+      242
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "firebat"
     }
   },
   {
@@ -9851,11 +9876,16 @@
       "key": "hellhound",
       "anatomy": "infernal hound"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      289,
+      242
+    ],
     "fit": {
-      "scale": 0.95
+      "scale": 0.95,
+      "key": "hellhound"
     }
   },
   {
@@ -9881,12 +9911,17 @@
       "key": "imp",
       "anatomy": "small winged devil with a barbed tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      356,
+      327
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "imp"
     }
   },
   {
@@ -9915,11 +9950,16 @@
       "key": "nightmare",
       "anatomy": "burning horse"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      279,
+      237
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "nightmare"
     }
   },
   {
@@ -9948,11 +9988,16 @@
       "key": "oni",
       "anatomy": "horned demon"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      292,
+      280
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "oni"
     }
   },
   {
@@ -9981,11 +10026,16 @@
       "key": "phoenix",
       "anatomy": "flaming bird"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      270,
+      253
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "phoenix"
     }
   },
   {
@@ -10011,11 +10061,16 @@
       "key": "pit-fiend",
       "anatomy": "winged infernal brute with a burning mace and tail"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      609,
+      478
+    ],
     "fit": {
-      "scale": 0.965
+      "scale": 0.965,
+      "key": "pit-fiend"
     }
   },
   {
@@ -10044,11 +10099,16 @@
       "key": "stolas-demon",
       "anatomy": "owl demon"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      272,
+      264
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "stolas-demon"
     }
   },
   {
@@ -10077,12 +10137,17 @@
       "key": "will-o-wisp",
       "anatomy": "floating light"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      234,
+      266
+    ],
     "fit": {
       "scale": 0.84,
-      "y": 0.03
+      "y": 0.03,
+      "key": "will-o-wisp"
     }
   },
   {
@@ -10111,11 +10176,16 @@
       "key": "zotz-demon",
       "anatomy": "giant hell bat"
     },
-    "production": "generated",
-    "integration": "pending",
-    "validation": "pending",
+    "production": "processed",
+    "integration": "integrated",
+    "validation": "approved",
+    "native": [
+      548,
+      423
+    ],
     "fit": {
-      "scale": 0.98
+      "scale": 0.98,
+      "key": "zotz-demon"
     }
   },
   {
@@ -10290,7 +10360,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "Enormous wings carry the ancient dragon’s scaled bulk. On the ground, one sweep of its tail can clear the space around it.",
-    "anatomy": "Correction pending",
+    "anatomy": "four-legged crimson dragon with crown horns and raised wings",
     "tactical": {
       "size": "giant",
       "width": 4,
@@ -10303,10 +10373,15 @@
       "key": "dragon-young",
       "anatomy": "young four-legged red dragon"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "dragons",
+      "slot": 1,
+      "key": "dragon-ancient",
+      "anatomy": "four-legged crimson dragon with crown horns and raised wings"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.99
     }
@@ -10318,7 +10393,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "An elder dragon can knock foes down with its tail or reach far beyond it with its breath, whose nature depends on the dragon’s color.",
-    "anatomy": "Correction pending",
+    "anatomy": "four-legged sapphire dragon with high wings and a curling tail",
     "tactical": {
       "size": "huge",
       "width": 3,
@@ -10331,10 +10406,15 @@
       "key": "dragon-young",
       "anatomy": "young four-legged red dragon"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "dragons",
+      "slot": 2,
+      "key": "dragon-elder",
+      "anatomy": "four-legged sapphire dragon with high wings and a curling tail"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.98
     }
@@ -10346,7 +10426,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "Even fresh from the egg, a dragon can bite, rake with its claws, and draw a breath charged with elemental power.",
-    "anatomy": "Correction pending",
+    "anatomy": "round hatchling with wing buds",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -10359,10 +10439,15 @@
       "key": "dragon-young",
       "anatomy": "young four-legged red dragon"
     },
-    "required": "Dedicated silhouette",
+    "required": {
+      "sheet": "dragons",
+      "slot": 3,
+      "key": "dragon-hatchling",
+      "anatomy": "round hatchling with wing buds"
+    },
     "production": "generated",
     "integration": "pending",
-    "validation": "requires correction",
+    "validation": "pending",
     "fit": {
       "scale": 0.95
     }
@@ -10468,7 +10553,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "Many necks rise from a single body. A hydra’s heads can bite together, and new ones grow in place of those it loses.",
-    "anatomy": "many-headed reptile",
+    "anatomy": "five serpentine necks, one body and four legs",
     "tactical": {
       "size": "giant",
       "width": 4,
@@ -10482,10 +10567,10 @@
       "anatomy": "many-headed reptile"
     },
     "required": {
-      "sheet": "fauna4",
-      "slot": 15,
+      "sheet": "dragons",
+      "slot": 4,
       "key": "hydra",
-      "anatomy": "many-headed reptile"
+      "anatomy": "five serpentine necks, one body and four legs"
     },
     "production": "generated",
     "integration": "pending",
