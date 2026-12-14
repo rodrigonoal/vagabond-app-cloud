@@ -12,9 +12,10 @@ import type { GmEncounter, GmHero } from '@vagabond/domain/gm-table'
 import { edgedTotal, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceEdge, QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { checkAccomplishment } from './combat-dice'
-import { recordLeagueBurn, recordLeagueSickness } from './combat-conditions'
+import { recordLeagueBurn, recordLeagueSickness, recordLeagueSpiderVenom } from './combat-conditions'
 import { recordLeagueRestraint, recordLeagueWeb } from './combat-restraints'
-import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
+import { leagueVirtuoso } from './hero-features'
+import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueSpiderBite, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import type { ComboFollowThrough } from './enemy-procedures'
 import { prepareLeagueEnemyAction } from './enemy-turn'
 import { leagueDice } from './league-dice'
@@ -24,7 +25,7 @@ import type { FixedArea } from './spell-area'
 import type { WardCheck } from './spell-ward'
 import type { CorrosionRoll, RustContact } from './combat-corrosion'
 
-type StrikeDice = { guard?: QuickDiceResult; damage?: QuickDiceResult; weakness?: QuickDiceResult; ward?: QuickDiceResult }
+type StrikeDice = { guard?: QuickDiceResult; damage?: QuickDiceResult; weakness?: QuickDiceResult; ward?: QuickDiceResult; venom?: QuickDiceResult }
 
 export type EnemyExchange = {
   encounter: GmEncounter; heroes: GmHero[]; enemyId: number; random: number; queue: GmResolutionDraft[]
@@ -76,7 +77,7 @@ function currentStrike(state: EnemyExchange, key: string) {
   const hero = target.type === 'hero' ? state.heroes.find(({ id }) => id === target.id) : undefined
   const preview = gmResolutionPreview(draft, action, enemy, target)
   return { draft, enemy, action, target, hero, preview, choices, fatigue: leagueStrikeFatigue(base),
-    petrifying: leaguePetrifyingStrike(base) }
+    petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
 
 export const leagueWardIncomingDamage = (state: EnemyExchange, key: string) => currentStrike(state, key)?.preview.damage
@@ -89,7 +90,8 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
   if (!save || difficulty == null) return
   const hints = gmResistanceHints(enemy, target, secondary ? undefined : action, save)
   const hinder = (hints.ward || hints.exposed) && !hints.ignoresReflexHinder
-  const edge: QuickDiceEdge | undefined = hints.enemyExposed === hinder ? undefined : hinder ? 'hinder' : 'favor'
+  const balance = Number(hints.enemyExposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
+  const edge: QuickDiceEdge | undefined = balance ? balance > 0 ? 'favor' : 'hinder' : undefined
   return { save, secondary, difficulty, edge, criticalAt: hints.criticalAt, unable: hints.unable }
 }
 
@@ -230,9 +232,13 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   const weakness = pool && preview.damageDefense?.weak
     ? activeArea?.weakness ?? dice.roll([{ ...pool[0], count: 1, damage: undefined }]) : undefined
   const area = activeArea ? { ...activeArea, damage: activeArea.damage ?? damage, weakness: activeArea.weakness ?? weakness } : state.area
-  const incoming = { ...state.incoming, ...(damage && { damage }), ...(weakness && { weakness }) }
+  const rawDamage = damage ? diceTotal(damage) + (action.attackBonus ?? 0) : draft.rawDamage
+  const venom = strike.spiderBite && draft.secondary === 'fail' && !state.incoming?.venom && rawDamage !== undefined
+    ? dice.roll([{ sides: 8, count: 1 }]) : undefined
+  const incoming = { ...state.incoming, ...(damage && { damage }), ...(weakness && { weakness }), ...(venom && { venom }) }
   const prepared = { ...draft,
-    ...(damage && { rawDamage: diceTotal(damage) + (action.attackBonus ?? 0) }), ...(weakness && { weakRoll: diceTotal(weakness) }),
+    ...(rawDamage !== undefined && { rawDamage: rawDamage + (venom ? diceTotal(venom) : 0) }),
+    ...(weakness && { weakRoll: diceTotal(weakness) }),
   }
   const rolledHit = gmResolutionPreview(prepared, action, enemy, target)
   if (rolledHit.needsSecondary) {
@@ -290,6 +296,9 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   const sickness = leagueSicknessInterval(action)
   if (affected && duration && sickness && resolved.receipt.confirmedCondition === 'sickened') {
     affected = recordLeagueSickness(affected, strike.hero?.effects ?? [], sickness, duration, leagueSicknessIsPoison(action, enemy.profileId))
+  }
+  if (affected?.hp && strike.spiderBite && receipt.confirmedCondition === 'sickened') {
+    affected = recordLeagueSpiderVenom(affected, strike.hero?.effects ?? [], !gmRecipientImmune(target, 'paralyzed'))
   }
   const combat = affected?.combat
   const targetCombat = target.type === 'hero' ? (target.participant as GmHero | undefined)?.combat : undefined

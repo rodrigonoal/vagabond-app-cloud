@@ -4,6 +4,7 @@ import { withLeagueProgress } from './advancement'
 import { douseLeagueBurns, leagueBurns, leagueSickness } from './combat-conditions'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import { reuniteDungeonCasualties } from './dungeon-resurrection'
+import { endLeagueRage } from './hero-features'
 
 export const xpAccomplishments = ['quest', 'failed', 'boss', 'hindered', 'discovery', 'treasure'] as const
 type Accomplishment = typeof xpAccomplishments[number]
@@ -48,7 +49,7 @@ export function leaveEncounter(party: PartySave): PartySave | undefined {
   if (!battle || battle.phase !== 'victory' && battle.phase !== 'withdrawn' || battle.pending || party.road?.pending) return
   const heroes = battle.heroes.map((hero) => {
     const effects = battle.effects[hero.id]
-    const doused = leagueBurns(effects).length ? recordLeagueCombatHero(hero, douseLeagueBurns(leagueCombatHero(hero, effects)), effects) : hero
+    const doused = endLeagueRage(leagueBurns(effects).length ? recordLeagueCombatHero(hero, douseLeagueBurns(leagueCombatHero(hero, effects)), effects) : hero)
     const sickness = leagueSickness(effects)
     return sickness.length ? { ...doused, sickness } : doused
   })

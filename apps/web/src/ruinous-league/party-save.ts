@@ -54,7 +54,7 @@ function readHero(value: unknown): PartyHero | undefined {
   const sickness = 'sickness' in value ? value.sickness : undefined
   const ailments = sickness === undefined ? [] : Array.isArray(sickness) ? sickness : [sickness]
   if (!isGmTimedEffects(ailments) || ailments.some((effect) => !effect.sicknessDamage)
-    || new Set(ailments.map(({ sicknessDamage }) => sicknessDamage?.poison === true)).size !== ailments.length) return
+    || new Set(ailments.map(({ sicknessDamage }) => sicknessDamage?.countdownOnly ? 'venom' : sicknessDamage?.poison === true)).size !== ailments.length) return
   const choices = decodeDraftChoices(value.choices, 2)
   if (!choices || !eligiblePartyHero(choices, deriveCharacter(choices))
     || dungeonDeathDawn !== undefined && choices.tracking?.hp !== 0) return

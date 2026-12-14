@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { initialGmTable } from '@vagabond/domain/gm-table'
+import { contextualDamageTotal } from '@vagabond/domain/quick-roll'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
+import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
+import { advanceExploration, readExploration } from '../apps/web/src/ruinous-league/exploration'
+import { leagueVirtuoso } from '../apps/web/src/ruinous-league/hero-features'
+import { savedExploration } from './fixtures/league-exploration'
+import { advancedPlayClass } from './fixtures/class-play'
+
+const sword = { weapon: 'longsword-1', skill: 'melee', target: 8, source: 'slash' } as const
+const caster = (heroClass: 'magus' | 'revelator' | 'wizard' | 'luminary') => ({ ...advancedPlayClass('revelator', 1), heroClass,
+  spells: { 'class-1': 'burn', 'class-2': 'cure' }, purchases: [{ id: 'longsword', quantity: 1 }, { id: 'trinket', quantity: 1 }],
+  weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }], heldFocus: 'trinket',
+})
+
+function fixture(choices = advancedPlayClass('vanguard', 1), seed = 15500) {
+  const encounter = initialGmTable().sessions[0].encounters[0]
+  encounter.enemies = [{ id: 8, profileId: 'archer', name: 'Arqueiro', hp: 40, maxHp: 40, armor: 2, morale: null, attacks: '', conditions: [] }]
+  encounter.heroIds = [1]
+  encounter.tokens = [{ id: 1, heroId: 1, kind: 'hero', name: 'Lia', x: 1, y: 1, color: 'blue', symbol: 'initials' },
+    { id: 2, enemyId: 8, kind: 'enemy', name: 'Arqueiro', x: 2, y: 1, color: 'red', symbol: 'skull' }]
+  return beginLeagueBattle(encounter, [{ id: 1, choices }], seed)!
+}
+
+function rollAttack(battle: LeagueBattle, request = { ...sword }) {
+  const opened = advanceLeagueBattle(battle, { kind: 'weapon', hero: 1, request })!
+  const rolled = advanceLeagueBattle(opened, { kind: 'weapon-roll', choice: 'roll' })!
+  const ready = advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit: 'luck' })!
+  return { ready, applied: advanceLeagueBattle(ready, { kind: 'weapon-apply' })! }
+}
+
+describe('habilidades de herói da Liga Ruinosa', () => {
+  it.each(['wizard', 'magus', 'revelator'] as const)('uses the attack roll for %s Imbue and applies armor once', (heroClass) => {
+    const battle = fixture(caster(heroClass))
+    const prepared = advanceLeagueBattle(battle, { kind: 'imbue-prepare', hero: 1, weapon: sword.weapon, spell: 'burn', steps: 0 })!
+    expect(prepared.heroes[0].choices.tracking?.mana).toBe(2)
+    const reset = { ...prepared, encounter: { ...prepared.encounter, acted: undefined } }
+    const { ready, applied } = rollAttack(reset, { ...sword, imbue: true } as typeof sword)
+    expect(ready.pending?.kind).toBe('weapon')
+    const damage = ready.pending?.kind === 'weapon' ? ready.pending.attack.damage! : undefined!
+    expect(damage.groups).toHaveLength(2)
+    expect(applied.lastAttack?.hpLost).toBe(contextualDamageTotal(damage)! - 2)
+    expect(applied.lastAttack?.imbue).toEqual({ spell: 'burn', passed: true, mana: 1 })
+    expect(applied.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(applied.heroes[0].choices.tracking?.details?.['imbued-spell']).toBe(heroClass === 'wizard' ? undefined : 'burn')
+  })
+
+  it('switches Magus continual Imbue by skipping movement', () => {
+    const first = fixture({ ...caster('magus'), spells: { 'class-1': 'burn', 'class-2': 'zap' } })
+    const armed = advanceLeagueBattle(first, { kind: 'imbue-prepare', hero: 1, weapon: sword.weapon, spell: 'burn', steps: 0 })!
+    const swapped = advanceLeagueBattle(armed, { kind: 'imbue-prepare', hero: 1, weapon: sword.weapon, spell: 'zap', steps: 0 })!
+    expect(swapped.skippedMoves).toEqual([1])
+    expect(swapped.heroes[0].choices.tracking?.details?.['imbued-spell']).toBe('zap')
+  })
+
+  it('spends a Move for Hunter’s Mark and gives a Keen weapon its additional critical die', () => {
+    const choices = { ...advancedPlayClass('vanguard', 1), heroClass: 'hunter' as const,
+      trainings: { 0: 'finesse' as const, 1: 'detect' as const }, purchases: [{ id: 'dagger', quantity: 1 }],
+      weapons: [{ item: 'dagger', copy: 1, grip: '1h' as const }] }
+    const marked = advanceLeagueBattle(fixture(choices), { kind: 'hunters-mark', hero: 1, target: 8 })!
+    expect(marked.hunterMarks).toEqual({ 1: 8 })
+    expect(marked.skippedMoves).toEqual([1])
+    const attack = { ...sword, weapon: 'dagger-1', skill: 'finesse' as const }
+    const start = advanceLeagueBattle(marked, { kind: 'weapon', hero: 1, request: attack })!
+    const rolled = advanceLeagueBattle(start, { kind: 'weapon-roll', choice: 'roll' })!
+    const ready = advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit: 'luck' })!
+    expect(ready.pending?.kind === 'weapon' && ready.pending.attack.damage?.groups[0].dice).toHaveLength(2)
+  })
+
+  it('starts Rage on an attack and exposes the light-armor protection to enemy resolution', () => {
+    const choices = { ...advancedPlayClass('barbarian', 1), purchases: [{ id: 'longsword', quantity: 1 }],
+      weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] }
+    const { ready, applied } = rollAttack(fixture(choices), { ...sword, rage: true } as typeof sword)
+    expect(ready.pending?.kind === 'weapon' && ready.pending.attack.damage?.groups[0].sides).toBe(10)
+    expect(leagueBattleHeroes(applied)[0].combat?.rageReduction).toBe(1)
+    expect(leagueBattleHeroes(applied)[0].conditions).toContain('berserk')
+  })
+
+  it('uses the higher d20 to track a marked enemy in a previously visited room', () => {
+    const party = savedExploration()
+    party.exploration!.visited.push(2)
+    const room = party.exploration!.rooms[1]
+    room.enemies.push({ id: 8, name: 'Arqueiro', profileId: 'archer', hp: 4, maxHp: 4, armor: 0, morale: null, attacks: '', conditions: [] })
+    room.tokens.push({ id: 9, enemyId: 8, name: 'Arqueiro', kind: 'enemy', x: 2, y: 2, color: 'red', symbol: 'skull' })
+    party.heroes[0].choices = { ...party.heroes[0].choices, heroClass: 'hunter',
+      tracking: { details: { 'league-hunter-mark': '0:2:8' } } }
+    const started = advanceExploration(party, { kind: 'track-start', hero: 1 })!
+    const rolled = advanceExploration(started, { kind: 'track-roll', choice: 'roll' })!
+    const pending = rolled.exploration!.tracking!
+    expect(pending.markedRoom).toBe(2)
+    expect(pending.markedDice).toHaveLength(2)
+    expect(pending.check?.groups[0].dice[0][0]).toBe(Math.max(...pending.markedDice!))
+    expect(readExploration(JSON.parse(JSON.stringify(rolled.exploration)), rolled.heroes)?.tracking).toEqual(pending)
+    const followed = advanceExploration(rolled, { kind: 'track-confirm' })!
+    expect(followed.exploration).toMatchObject({ tracks: 'found', tracksRoom: 2 })
+    room.enemies[0].hp = 0
+    expect(advanceExploration(party, { kind: 'track-start', hero: 1 })).toBeUndefined()
+  })
+
+  it('grants Bard Inspiration through Performance and rolls its die for a healing potion', () => {
+    const choices = { ...advancedPlayClass('bard', 1), purchases: [{ id: 'potion-healing-i', quantity: 1 }], tracking: { hp: 1 } }
+    const performed = advanceLeagueBattle(fixture(choices), { kind: 'perform', hero: 1, benefit: 'inspiration', cost: 'move' })!
+    expect(performed.lastPerformance).toMatchObject({ passed: true, benefit: 'inspiration' })
+    expect(leagueVirtuoso(performed.effects[1], 'inspiration')).toBe(true)
+    expect(advanceLeagueBattle(performed, { kind: 'perform', hero: 1, benefit: 'valor', cost: 'move' })).toBeUndefined()
+    const cured = advanceLeagueBattle(performed, { kind: 'recovery', hero: 1, key: 'potion-healing-i' })!
+    expect(cured.lastRecovery?.roll.groups.flatMap(({ dice }) => dice)).toHaveLength(2)
+  })
+
+  it('lets a Luminary use Cure while exploring and applies the spell costs and condition changes', () => {
+    const party = savedExploration()
+    const choices = caster('luminary')
+    party.heroes[0].choices = { ...choices, tracking: { hp: 1, mana: 3, conditions: [{ id: 'sickened', note: '' }] } }
+    const cured = advanceExploration(party, { kind: 'explore-cure', hero: 1, target: 1, delivery: 'touch', steps: 1 })!
+    expect(cured.heroes[0].choices.tracking?.hp).toBeGreaterThan(1)
+    expect(cured.heroes[0].choices.tracking?.mana).toBe(2)
+    expect(cured.heroes[0].choices.tracking?.conditions).toEqual([])
+    expect(deriveCharacter(cured.heroes[0].choices).spells.some(({ entry }) => entry.id === 'cure')).toBe(true)
+  })
+})

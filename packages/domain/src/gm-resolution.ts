@@ -168,7 +168,8 @@ function gmMitigateDamage(draft: GmResolutionDraft, rules: Consequences, actor: 
   const extra = defense?.weak ? draft.weakRoll ?? 0 : 0
   const raw = Math.max(0, draft.rawDamage! + extra - frightened)
   const armor = defense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0
-  const damageReduction = defense?.reduction ?? 0
+  const rageReduction = target.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.rageReduction : undefined
+  const damageReduction = (defense?.reduction ?? 0) + (rageReduction ? rules.damageDice : 0)
   return gmDamageAfterProtection(raw, armor, reduction + damageReduction, half, flank)
 }
 

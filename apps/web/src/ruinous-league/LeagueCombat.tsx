@@ -5,7 +5,8 @@ import { Swords } from 'lucide-react'
 import { spellById } from '@vagabond/domain/abilities'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
-import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { currentResources, virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
+import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
 import { itemById, preferredAttackSkill } from '@vagabond/domain/gear'
 import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
@@ -23,6 +24,10 @@ import { displayName, useLanguage, useT } from '../sheet/language'
 import { leagueBurns, leagueFreezeSpeedPenalty, leaguePoison } from './combat-conditions'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { LeagueEscape } from './LeagueEscape'
+import { LeagueFacing } from './LeagueFacing'
+import { LeagueImbue } from './LeagueImbue'
+import { leagueReadyImbue } from './hero-imbue'
+import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
@@ -30,7 +35,7 @@ import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leag
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
-import { leagueWeaponCheckCritical } from './hero-attack'
+import { leagueThrowableWeapons, leagueWeaponCheckCritical, leagueWeaponDifficulty } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
 import { LeagueSpellResolution, LeagueSpellSetup } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
@@ -382,8 +387,10 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   const luck = attack.hero.choices.tracking?.luck ?? deriveCharacter(attack.hero.choices).luck ?? 0
   const crit = leagueWeaponCheckCritical(attack)
   const object = attack.request.ice || attack.request.door || attack.request.web
+  const difficulty = leagueWeaponDifficulty(attack)
   return <section className="league-combat-controls" aria-label={t('Ataque pendente', 'Pending attack')}>
     <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
+    {difficulty != null && <p>{t('Dificuldade', 'Difficulty')} <strong>{difficulty}</strong></p>}
     {attack.check && <DiceResults result={attack.check} />}
     {attack.damage && <DiceResults result={attack.damage} />}
     <div className="league-party-actions">
@@ -431,12 +438,18 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const [weaponId, setWeapon] = useState('')
   const [skillId, setSkill] = useState('')
   const [source, setSource] = useState<AttackRequest['source']>('blunt')
+  const [markOnAttack, setMarkOnAttack] = useState(false)
+  const [rageOnAttack, setRageOnAttack] = useState(false)
+  const [activateImbue, setActivateImbue] = useState(true)
+  const [benefit, setBenefit] = useState<VirtuosoBenefit>('inspiration')
   const [geometry, setGeometry] = useState<CastGeometry>({ delivery: 'touch' })
   const [spellOpen, setSpellOpen] = useState(false)
   const [heroSheetOpen, setHeroSheetOpen] = useState(false)
   const [castPreview, setCastPreview] = useState({ iceSurface: false, waterAndDamage: false })
   const chooseHero = (id: number) => {
     setHero(id)
+    setMarkOnAttack(false)
+    setRageOnAttack(false)
     if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
   }
   const heroes = useMemo(() => leagueBattleHeroes(battle), [battle])
@@ -468,8 +481,15 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
       }),
     }
   }, [battle.encounter, battle.surrendered])
-  const attacks = partyHero ? deriveCharacter(partyHero.choices).gear.attacks : []
-  const weapon = attacks.find(({ id }) => id === weaponId) ?? attacks[0]
+  const sheet = partyHero && deriveCharacter(partyHero.choices)
+  const weapons = sheet?.gear.attacks.map((attack, index) => ({ id: attack.id, attack,
+    label: english ? hero?.combat?.attacks[index]?.names[1] ?? attack.name : attack.name, thrown: false })) ?? []
+  const throws = partyHero && sheet ? leagueThrowableWeapons(partyHero, sheet).map(({ attack, line }) => ({
+    id: `${attack.id}:throw`, attack, label: `${english ? line.item.original ?? attack.name : attack.name} · ${t('Arremesso', 'Throw')}`, thrown: true,
+  })) : []
+  const attacks = [...weapons, ...throws]
+  const selectedWeapon = attacks.find(({ id }) => id === weaponId) ?? attacks[0]
+  const weapon = selectedWeapon?.attack
   const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
   const targets = battle.encounter.enemies.filter(({ id, hp }) => {
     const token = linkedToken(map, { type: 'creature', id })
@@ -492,7 +512,19 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const hasExit = heroTurn && leagueExits(battle.encounter).length > 0
   const readyToWithdraw = hasExit && leagueWithdrawal(battle)
   const attackTarget = attackDoor || attackSurface || target
+  const hunter = sheet?.features.some(({ id }) => id === 'hunters-mark')
+  const barbarian = sheet?.features.some(({ id }) => id === 'rage')
+  const canRage = !!barbarian && !hero?.conditions.includes('berserk')
+  const marked = hero && targets.find(({ id }) => id === battle.hunterMarks?.[hero.id])
+  const imbue = !attackDoor && !attackSurface && weapon && partyHero && leagueReadyImbue(partyHero, weapon.id)
+  const benefitNames: Record<VirtuosoBenefit, string> = {
+    inspiration: t('Inspiração', 'Inspiration'), resolve: t('Resolução', 'Resolve'), valor: t('Valor', 'Valor'),
+  }
   const request = weapon && skill && attackTarget ? { weapon: weapon.id, skill: skill.id, target: attackTarget.id, source,
+    ...(selectedWeapon?.thrown && { thrown: true as const }),
+    ...(!attackDoor && !attackSurface && hunter && markOnAttack && { mark: true as const }),
+    ...(!attackDoor && !attackSurface && canRage && rageOnAttack && { rage: true as const }),
+    ...(imbue && activateImbue && { imbue: true as const }),
     ...(attackDoor ? { door: true as const } : attackSurface?.spiderWeb ? { web: true as const } : attackSurface && { ice: true as const }) } : undefined
   const canAttack = (heroTurn || actionWindow) && request && hero
     && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id, request })
@@ -571,6 +603,11 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         {hero && member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
           {t('Ficha do herói', 'Hero sheet')}
         </Button>}
+        {hero && marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
+          turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
+        {heroTurn && partyHero && <LeagueImbue key={partyHero.id} hero={partyHero}
+          valid={(weapon, spell, steps) => !!advanceLeagueBattle(battle, { kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })}
+          prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })} />}
         {battle.lastDoor && <p className="quiet" role="status">{({
           opened: t('Porta aberta.', 'Door opened.'),
           broken: t('A porta quebrou e fez barulho.', 'The door broke and made noise.'),
@@ -654,11 +691,36 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           {actingEnemy && <p className="quiet">{t(`Turno de ${actingEnemy.name}`, `${actingEnemy.name}’s turn`)}
             {actingAction && ` · ${actingAction.names[english ? 1 : 0]}`}</p>}
           {held === 'move' && <p>{t('Escolha para onde mover no mapa.', 'Choose where to move on the map.')}</p>}
+          {hunter && marked && <p role="status">{t('Marca do Caçador', 'Hunter’s Mark')} · {marked.name}</p>}
+          {hunter && !attackSurface && !attackDoor && target && target.id !== marked?.id && <>
+            <label className="check-field"><input type="checkbox" checked={markOnAttack} onChange={(event) => setMarkOnAttack(event.target.checked)} />
+              {t('Marcar ao atacar', 'Mark with attack')}</label>
+            {heroTurn && <Button disabled={!advanceLeagueBattle(battle, { kind: 'hunters-mark', hero: hero.id, target: target.id })}
+              onClick={() => submit({ kind: 'hunters-mark', hero: hero.id, target: target.id })}>{t('Marcar · abrir mão do Movimento', 'Mark · give up Move')}</Button>}
+          </>}
+          {barbarian && hero.conditions.includes('berserk') && <p role="status">{t('Em Fúria', 'Raging')}</p>}
+          {canRage && !attackDoor && !attackSurface && <label className="check-field"><input type="checkbox" checked={rageOnAttack}
+            onChange={(event) => setRageOnAttack(event.target.checked)} />{t('Entrar em Fúria ao atacar', 'Enter Rage with attack')}</label>}
+          {canRage && heroTurn && battle.rageDamage?.includes(hero.id) && <Button onClick={() => submit({ kind: 'rage', hero: hero.id })}>
+            {t('Entrar em Fúria', 'Enter Rage')}</Button>}
+          {imbue && <label className="check-field"><input type="checkbox" checked={activateImbue} onChange={(event) => setActivateImbue(event.target.checked)} />
+            {t('Acionar imbuimento ao acertar', 'Trigger Imbue on hit')} · {imbue.cast.mana} Mana</label>}
+          {heroTurn && sheet?.features.some(({ id }) => id === 'virtuoso') && <details className="league-combat-controls">
+            <summary>{t('Tocar · Virtuoso', 'Perform · Virtuoso')}</summary>
+            <label className="field">{t('Benefício', 'Benefit')}<select value={benefit} onChange={(event) => setBenefit(event.target.value as VirtuosoBenefit)}>
+              {virtuosoBenefits.map((id) => <option value={id} key={id}>{benefitNames[id]}</option>)}
+            </select></label>
+            <p>{t('Atuação', 'Performance')} · {sheet.skillList.find(({ id }) => id === 'performance')?.difficulty ?? '—'}</p>
+            {(['action', 'move'] as const).map((cost) => {
+              const performance = { kind: 'perform', hero: hero.id, benefit, cost } as const
+              return <Button key={cost} disabled={!advanceLeagueBattle(battle, performance)} onClick={() => submit(performance)}>
+                {cost === 'action' ? t('Tocar · 1 Ação', 'Perform · 1 Action') : t('Tocar · abrir mão do Movimento', 'Perform · give up Move')}</Button>
+            })}
+          </details>}
+          {virtuosoBenefits.filter((entry) => leagueVirtuoso(hero.effects, entry)).map((entry) => <p role="status" key={entry}>{benefitNames[entry]} · {t('Nesta rodada', 'This round')}</p>)}
           {weapon && held !== 'move' && <div className="league-combat-fields">
-            <label className="field">{t('Arma', 'Weapon')}<select value={weapon.id} onChange={(event) => { setWeapon(event.target.value); setSkill('') }}>
-              {attacks.map((entry, index) => <option key={entry.id} value={entry.id}>
-                {english ? hero.combat?.attacks[index]?.names[1] ?? entry.name : entry.name}
-              </option>)}
+            <label className="field">{t('Arma', 'Weapon')}<select value={selectedWeapon.id} onChange={(event) => { setWeapon(event.target.value); setSkill('') }}>
+              {attacks.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </select></label>
             <label className="field">{t('Perícia', 'Skill')}<select value={skill?.id ?? ''} onChange={(event) => setSkill(event.target.value)}>
               {weapon.skills.map((entry) => <option key={entry.id} value={entry.id}>{english ? englishSkills[entry.id] : entry.name} · {entry.difficulty ?? '—'}</option>)}
@@ -684,7 +746,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           </div>}
           <div className="league-party-actions">
             {held !== 'move' && <Button variant="contained" disabled={!canAttack} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
-              {attackDoor ? t('Arrombar porta', 'Break door') : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>}
+              {selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
+                : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>}
             {(heroTurn || actionWindow) && !!leagueBurns(hero.effects, leagueHeroInAntimagic(battle.encounter, hero.id)).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'douse', hero: hero.id })}
               onClick={() => submit({ kind: 'douse', hero: hero.id })}>{t('Abafar chamas', 'Douse flames')}</Button>}
             {(heroTurn || actionWindow) && !!leaguePoison(hero.effects).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'antitoxin', hero: hero.id })}
@@ -755,6 +818,10 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           <p>{t('Redução de Escudo Arcano', 'Ward reduction')}</p>
           <DiceResults result={battle.lastDefense.ward} />
         </div>}
+        {battle.lastDefense?.venom && <div className="league-combat-controls">
+          <p>{t('Dano adicional da mordida', 'Additional bite damage')}</p>
+          <DiceResults result={battle.lastDefense.venom} />
+        </div>}
         {[...battle.lastDefense?.corrosion ?? [], ...battle.lastAttack?.corrosion ?? []].map((roll, index) => {
           const item = itemById.get(roll.item)
           return item && <p key={`${roll.item}-${index}`} className="quiet" role="status">{displayName(language, item)}
@@ -765,6 +832,13 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           : t(`Gelo · −${battle.lastAttack.hpLost} PV`, `Ice · −${battle.lastAttack.hpLost} HP`)}</p>}
         {battle.lastAttack?.web && <p className="quiet" role="status">{battle.lastAttack.defeated ? t('Teia rompida', 'Web broken')
           : t(`Teia · −${battle.lastAttack.hpLost} PV`, `Web · −${battle.lastAttack.hpLost} HP`)}</p>}
+        {battle.lastAttack?.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
+        {battle.lastAttack?.imbue && <p className="quiet" role="status">{t('Imbuimento', 'Imbue')} · {battle.lastAttack.imbue.mana} Mana ·
+          {battle.lastAttack.imbue.passed ? t(' Sucesso', ' Success') : t(' Falha na Conjuração', ' Cast failed')}</p>}
+        {battle.lastPerformance && <section className="league-combat-controls" aria-label={t('Resultado de Atuação', 'Performance result')}>
+          <p role="status">{benefitNames[battle.lastPerformance.benefit]} · {battle.lastPerformance.passed ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</p>
+          <DiceResults result={battle.lastPerformance.roll} />
+        </section>}
         {battle.lastCast && <p className="quiet">{t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
           {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}
         {[...new Set([battle.lastAttack?.split, ...battle.lastCast?.splits ?? []])].flatMap((id) => {

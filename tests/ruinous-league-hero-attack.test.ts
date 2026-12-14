@@ -25,6 +25,29 @@ const sword = { weapon: 'longsword-1', skill: 'melee', target: 8, source: 'slash
 const bow = { weapon: 'longbow-1', skill: 'ranged', target: 8, source: 'pierce' } as const
 
 describe('ataques de herói da Liga Ruinosa', () => {
+  it('draws a carried dagger to throw and applies Sneak Attack only while Favor remains available', () => {
+    const { encounter, foe, marker } = fixture()
+    const hero = { id: 1, choices: { ...advancedPlayClass('rogue', 1), purchases: [{ id: 'dagger', quantity: 2 }], weapons: [] } }
+    const request = { weapon: 'dagger-1', skill: 'finesse', target: foe.id, source: 'pierce', thrown: true } as const
+    foe.conditions.push('vulnerable')
+    marker.x = 6
+    const shoot = (used?: true) => {
+      const attack = beginLeagueWeaponAttack(encounter, hero, request, 13000, undefined, used)!
+      const check = rollLeagueWeaponCheck(attack, 'roll')!
+      const ready = acceptLeagueWeaponCheck(check)!
+      return applyLeagueWeaponAttack(ready)!
+    }
+    const favored = shoot()
+    expect(favored.receipt?.sneak).toBe(1)
+    expect(favored.receipt?.hpLost).toBe(Math.max(0, contextualDamageTotal(favored.damage!)! - 1))
+    expect(deriveCharacter(favored.hero.choices).gear.lines.find(({ key }) => key === 'dagger')?.carried).toBe(1)
+    expect(shoot(true).receipt?.sneak).toBeUndefined()
+    marker.x = 9
+    const far = shoot()
+    expect(far.check?.groups[0].edge).toBeUndefined()
+    expect(far.receipt?.sneak).toBeUndefined()
+  })
+
   it('can break only the equipped metal copy that landed a melee hit on a corrosive creature', () => {
     const { encounter, hero } = fixture('grey-ooze')
     hero.choices.purchases = [{ id: 'longsword', quantity: 2 }]

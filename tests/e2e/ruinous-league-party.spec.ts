@@ -3662,6 +3662,147 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCro
   return { ...dungeon, grid, cell }
 }
 
+test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Liga', async ({ page, context }) => {
+  const choices = { ...advancedPlayClass('rogue', 1), name: 'Lia', tracking: { hp: 1, luck: 4 },
+    purchases: [{ id: 'dagger', quantity: 1 }, { id: 'rations', quantity: 1 }] }
+  const facing = page.getByRole('group', { name: 'Orientação do herói' })
+  const grid = page.locator('.gm-grid')
+  const marker = grid.locator('[data-facing]').filter({ hasText: 'Lia' })
+  const gridCell = () => grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  const { saved } = await enterFirstGeneratedLeagueRoom(page, 13, async () => {
+    await facing.getByRole('button', { name: 'Virar à direita' }).click()
+    await expect(marker).toHaveAttribute('data-facing', 'east')
+    await page.getByRole('button', { name: 'Pausa', exact: true }).click()
+    const breather = page.getByRole('dialog', { name: 'Pausa' })
+    await expect(breather.getByRole('checkbox', { name: /^Lia/ })).toBeChecked()
+    await breather.getByRole('checkbox', { name: 'Os participantes têm água para beber.' }).check()
+    await breather.getByRole('button', { name: 'Confirmar Pausa' }).click()
+    await expect(breather).toBeHidden()
+  }, choices)
+  const entered = await saved()
+  expect(entered.heroes[0].choices.tracking.hp).toBeGreaterThan(1)
+  expect(entered.exploration.progress).toBe(4)
+  await expect(marker).toHaveAttribute('data-facing', 'east')
+  await facing.getByRole('button', { name: 'Virar à esquerda' }).click()
+  await expect(marker).toHaveAttribute('data-facing', 'north')
+  const combatCell = await gridCell()
+  await grid.click({ position: { x: 5.5 * combatCell, y: 5.5 * combatCell } })
+  await expect(marker).toHaveAttribute('data-x', '5')
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('dagger-1:throw')
+  await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
+  const attack = page.getByRole('region', { name: 'Ataque pendente' })
+  await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
+  await attack.getByRole('button', { name: 'Confirmar ataque' }).click()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  }
+  await expect(marker).toHaveAttribute('data-facing', 'north')
+  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  expect((await saved()).battle.lastAttack).toMatchObject({ sneak: 1, defeated: true, thrown: { item: { id: 'dagger', quantity: 1 } } })
+  await page.getByRole('button', { name: 'Continuar exploração' }).click()
+  const dropped = grid.getByRole('button', { name: /^Armas arremessadas ·/ })
+  const explorationCell = await gridCell()
+  await grid.click({ position: { x: 9.5 * explorationCell, y: 5.5 * explorationCell } })
+  await dropped.click()
+  await page.getByRole('button', { name: 'Recolher item' }).click()
+  const returned = await saved()
+  expect(deriveCharacter(returned.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'dagger')?.carried).toBe(1)
+  expect(returned.expedition.marks).not.toContain('treasure')
+})
+
+test('prepara o Imbuir contínuo do Paladino e mostra a dificuldade até resolver o ataque offline', async ({ page, context }) => {
+  const choices = { ...advancedPlayClass('revelator', 1), name: 'Lia',
+    purchases: [{ id: 'dagger', quantity: 1 }], weapons: [{ item: 'dagger', copy: 1, grip: '1h' as const }] }
+  const { grid, saved } = await enterFirstGeneratedLeagueRoom(page, 13, async () => {
+    await page.getByText('Imbuir contínuo', { exact: true }).click()
+    await page.getByRole('button', { name: 'Preparar imbuimento' }).click()
+    await expect(page.getByText(/^Imbuir contínuo ·/)).toBeVisible()
+  }, choices)
+  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
+  await grid.click({ position: { x: 5.5 * cell, y: 5.5 * cell } })
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('dagger-1:throw')
+  await expect(actions.getByRole('checkbox', { name: /^Acionar imbuimento ao acertar/ })).toBeChecked()
+  await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
+  const attack = page.getByRole('region', { name: 'Ataque pendente' })
+  await expect(attack.getByText(/Dificuldade \d+/)).toBeVisible()
+  await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
+  await attack.getByRole('button', { name: 'Confirmar ataque' }).click()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  }
+  await expect(attack.getByText(/Dificuldade \d+/)).toBeVisible()
+  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  const final = await saved()
+  expect(final.battle.lastAttack.imbue).toEqual({ spell: 'burn', mana: 1, passed: true })
+  expect(final.heroes[0].choices.tracking.mana).toBe(1)
+})
+
+test('bebe poção e conjura Cura dentro das ruínas fora de combate', async ({ page }) => {
+  const luminary = advancedPlayClass('luminary', 1)
+  const choices = { ...luminary, name: 'Lia', spells: { ...luminary.spells, 'class-1': 'cure' },
+    purchases: [{ id: 'trinket', quantity: 1 }, { id: 'potion-healing-i', quantity: 1 }], heldFocus: 'trinket',
+    tracking: { hp: 1, mana: 4, conditions: [{ id: 'blinded' as const, note: '' }] } }
+  const { saved } = await enterLeagueDungeon(page, 13, choices)
+  await page.getByRole('button', { name: 'Beber poção', exact: true }).click()
+  const potion = page.getByRole('dialog')
+  await potion.getByRole('button', { name: 'Beber', exact: true }).click()
+  expect((await saved()).heroes[0].choices.tracking.hp).toBeGreaterThan(1)
+  await page.getByText('Conjurar Cura', { exact: true }).click()
+  await page.getByRole('button', { name: 'Conjurar Cura · 1 Cena' }).click()
+  expect((await saved()).heroes[0].choices.tracking.conditions).toEqual([])
+})
+
+test('Bardo inspira o grupo, Caçador marca e Bárbaro entra em Fúria no tabuleiro', async ({ page, context }) => {
+  const { battle, distanceFromTown, elapsedShifts } = savedCombatFixture()
+  const party = [
+    { id: 1, choices: { ...advancedPlayClass('bard', 1), name: 'Lia' } },
+    { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara', heroClass: 'hunter' as const,
+      trainings: { 0: 'brawl' as const, 1: 'detect' as const }, perks: { initial: { id: 'pack-mule' }, 'class-hunter': { id: 'scout' } } } },
+    { id: 3, choices: { ...advancedPlayClass('barbarian', 1), name: 'Nilo', purchases: [{ id: 'longsword', quantity: 1 }],
+      weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] } },
+  ]
+  const template = battle.encounter.tokens[0]
+  battle.encounter.heroIds = party.map(({ id }) => id)
+  battle.encounter.tokens.push({ ...template, id: 5, heroId: 2, name: 'Iara', x: 2, y: 2 }, { ...template, id: 6, heroId: 3, name: 'Nilo', x: 3, y: 1 })
+  const started = beginLeagueBattle(battle.encounter, party, 15500)
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
+  }, JSON.stringify({ version: 1, heroes: party, distanceFromTown, elapsedShifts, battle: started }))
+  await page.goto('/liga-ruinosa/index.html')
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  const hero = actions.getByRole('combobox', { name: 'Herói' })
+  await expect(actions.getByText('Tocar · Virtuoso', { exact: true })).toBeVisible()
+  await actions.getByText('Tocar · Virtuoso', { exact: true }).click()
+  await actions.getByRole('button', { name: 'Tocar · abrir mão do Movimento' }).click()
+  await expect(page.getByRole('region', { name: 'Resultado de Atuação' })).toContainText('Inspiração · Sucesso')
+  await hero.selectOption('2')
+  await actions.getByRole('button', { name: 'Marcar · abrir mão do Movimento' }).click()
+  await expect(actions.getByText(/Marca do Caçador · Sentinela/)).toBeVisible()
+  await expect(actions.getByText('Inspiração · Nesta rodada')).toBeVisible()
+  await hero.selectOption('3')
+  await actions.getByRole('combobox', { name: 'Arma' }).selectOption('longsword-1')
+  await actions.getByRole('checkbox', { name: 'Entrar em Fúria ao atacar' }).check()
+  await actions.getByRole('button', { name: 'Atacar', exact: true }).click()
+  const attack = page.getByRole('region', { name: 'Ataque pendente' })
+  await expect(attack.getByText(/Dificuldade \d+/)).toBeVisible()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  }
+  await expect(attack.getByText(/Dificuldade \d+/)).toBeVisible()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+  expect(saved.pending.attack.hero.choices.tracking.conditions).toContainEqual({ id: 'berserk', note: 'rage' })
+  expect(saved.hunterMarks[2]).toBe(battle.encounter.enemies[0].id)
+})
+
 test('arromba uma porta de madeira com as duas mãos ocupadas', async ({ page, context }) => {
   const { saved } = await enterLeagueDungeon(page, 3240, {
     ...advancedPlayClass('vanguard', 1), name: 'Lia',
@@ -3974,6 +4115,48 @@ test('rompe offline a teia da Aranha Gigante invocada pelo Dungeonheart', async 
   const freed = (await saved()).battle
   expect(freed.encounter.tokens.some((token: { id: number }) => token.id === web.id)).toBe(false)
   expect(freed.heroes[0].choices.tracking.conditions).not.toContainEqual(expect.objectContaining({ id: 'restrained' }))
+})
+
+test('retoma a Fortitude da mordida da Aranha Gigante e mantém a paralisia offline', async ({ page, context }) => {
+  const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia', armor: 'light-armor', purchases: [{ id: 'light-armor', quantity: 1 }] }
+  const expedition = await enterFirstGeneratedLeagueRoom(page, 32073, () => spendEntranceScenes(page, 15), choices)
+  const saved = async () => (await expedition.saved()).battle
+  await expect(page.getByText(/^Linha de energia · Na área/)).toBeVisible()
+  const endTurn = page.getByRole('button', { name: 'Encerrar turno dos heróis' })
+  await endTurn.click()
+  const defense = page.getByRole('region', { name: 'Resistência pendente' })
+  await expect(defense).toContainText('Disparo de teia')
+  await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
+  await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
+  await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
+  await endTurn.click()
+  await expect(defense).toContainText('Mordida')
+  await expect(defense).toContainText('Reflexo')
+  await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
+  await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
+  await expect(defense).toContainText('Fortitude')
+  await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
+  const pending = await saved()
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    expect((await page.reload())?.fromServiceWorker()).toBe(true)
+  } else await page.reload()
+  await expect(defense).toContainText('Fortitude')
+  expect(await saved()).toEqual(pending)
+  await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
+  await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
+  await expect(page.getByText('Dano adicional da mordida')).toBeVisible()
+  const poisoned = await saved()
+  expect(poisoned.lastDefense.venom.groups[0].dice).toEqual([[1]])
+  expect(poisoned.heroes[0].choices.tracking.conditions).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: 'sickened' }), expect.objectContaining({ id: 'paralyzed' }),
+  ]))
+  expect(poisoned.effects[1]).toContainEqual(expect.objectContaining({ die: 8, sicknessDamage: expect.objectContaining({ countdownOnly: true }) }))
+  await page.reload()
+  await expect(page.getByText('Dano adicional da mordida')).toBeVisible()
+  expect(await saved()).toEqual(poisoned)
 })
 
 test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', async ({ page, context }) => {

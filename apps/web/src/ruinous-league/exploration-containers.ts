@@ -14,7 +14,7 @@ import { explorationActorAt } from './exploration-access'
 import { stockItemKey, validExpeditionStock, validUnresolvedTreasure } from './expedition-stock'
 
 export type ExplorationContainer = { room: number; token: number; opened?: true; locked?: true; lastLock?: 'failed' | 'broken-pick';
-  coins?: number; items: Purchase[]; unresolved?: string[]; trap?: ExplorationHazard; ambush?: string; searched?: true; disarmed?: true; sprung?: true }
+  coins?: number; items: Purchase[]; unresolved?: string[]; trap?: ExplorationHazard; ambush?: string; searched?: true; disarmed?: true; sprung?: true; recovery?: true }
 export type ContainerCommand = { kind: 'container-open'; hero: number; token: number }
   | { kind: 'container-search'; hero: number; token: number }
   | { kind: 'container-coins'; hero: number; token: number }
@@ -39,6 +39,7 @@ export function validExplorationContainers(value: unknown, rooms: readonly GmEnc
   return value.every((container) => {
     if (!isRecord(container) || !integer(container.room, 1) || !integer(container.token, 1)
       || container.opened !== undefined && container.opened !== true
+      || container.recovery !== undefined && (container.recovery !== true || container.opened !== true || container.coins !== undefined)
       || container.searched !== undefined && container.searched !== true
       || container.disarmed !== undefined && (container.disarmed !== true || container.searched !== true || container.trap !== undefined)
       || container.sprung !== undefined && (container.sprung !== true || container.searched !== true
@@ -117,5 +118,5 @@ export function advanceExplorationContainer(party: PartySave, command: Container
   return recordExpeditionTreasure({
     ...party, heroes,
     exploration: { ...exploration, containers: exploration.containers!.map((entry) => entry === container ? updated : entry) },
-  }, value)
+  }, container.recovery ? 0 : value)
 }

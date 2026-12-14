@@ -181,6 +181,33 @@ describe('resolução de ataques inimigos da Liga Ruinosa', () => {
     expect(passed.encounter.enemies[0].recharges).toEqual([{ action: 'creature-0', die: 4 }])
   })
 
+  it('rolls Giant Spider venom once after a failed Endure Save and gives it one countdown', () => {
+    const { board, enemy, hero, target } = fixture('spider-giant')
+    target.x = 2
+    enemy.recharges = [{ action: 'creature-0', die: 4 }]
+    const start = beginLeagueEnemyExchange(board, [hero], enemy.id, 17)!
+    const key = start.queue[0].key
+    const first = acceptLeagueEnemySave(rollLeagueEnemySave(start, key, 'roll')!, key)!
+    expect(leagueEnemySave(first, key)).toMatchObject({ save: 'fortitude', secondary: true })
+    const saved = acceptLeagueEnemySave(rollLeagueEnemySave(first, key, 'roll')!, key)!
+    const warded = applyLeagueEnemyStrike(saved, key, true)!
+    expect(warded.incoming?.venom?.groups[0].dice).toEqual([[1]])
+    const finished = applyLeagueEnemyStrike(JSON.parse(JSON.stringify({ ...warded, ward: undefined })), key)!
+    expect(finished.random).toBe(warded.random)
+    expect(finished.last?.receipt).toMatchObject({ confirmedDamage: 3, confirmedCondition: 'sickened' })
+    expect(finished.heroes[0]).toMatchObject({ hp: 5, conditions: ['sickened', 'paralyzed'], effects: [
+      { die: 8, sicknessDamage: { poison: true, countdownOnly: true, paralysis: true } },
+    ] })
+
+    const tough = { ...hero, saves: { ...hero.saves, fortitude: 2 } }
+    const ready = beginLeagueEnemyExchange(board, [tough], enemy.id, 17)!
+    const afterReflex = acceptLeagueEnemySave(rollLeagueEnemySave(ready, ready.queue[0].key, 'roll')!, ready.queue[0].key)!
+    const passed = resolveNextStrike(afterReflex)
+    expect(passed.last?.receipt.confirmedDamage).toBe(2)
+    expect(passed.last?.venom).toBeUndefined()
+    expect(passed.heroes[0].conditions).toEqual([])
+  })
+
   it('uses the once-daily petrifying Glare first and consumes its use on a passed Save too', () => {
     const { board, enemy, hero } = fixture('floating-eye')
     const failed = beginLeagueEnemyExchange(board, [hero], enemy.id, 113)!

@@ -33,7 +33,8 @@ export function recordLeagueFreeze(effects: GmTimedEffect[] = [], name: 'freeze'
 export function recordLeagueRoundCondition<T extends GmHero | GmEnemy>(actor: T, condition: GmCondition, name: string): T {
   const effects = actor.effects ?? []
   if (effects.length >= gmLimits.counters || effects.some((entry) => entry.timing === 'round' && entry.condition === condition && entry.name === name)) return actor
-  const endsCondition = !actor.conditions.includes(condition) || effects.some((entry) => entry.condition === condition && entry.endsCondition)
+  const endsCondition = !actor.conditions.includes(condition) || effects.some((entry) => entry.condition === condition && entry.endsCondition
+    || condition === 'paralyzed' && entry.sicknessDamage?.paralysis === true)
   return { ...actor, conditions: [...new Set([...actor.conditions, condition])],
     effects: [...effects, { id: nextGmId(effects), condition, name, timing: 'round', remaining: 1, endsCondition }] }
 }
@@ -76,7 +77,7 @@ export function douseLeagueBurns<T extends GmHero | GmEnemy>(hero: T, suppressMa
 
 export function recordLeagueSickness(hero: GmHero, prior: readonly GmTimedEffect[], interval: 1 | 6, die: GmCountdownFace, poison?: true): GmHero {
   const effects = hero.effects ?? []
-  const existing = leagueSickness(effects).find(({ sicknessDamage }) => sicknessDamage?.poison === poison)
+  const existing = leagueSickness(effects).find(({ sicknessDamage }) => !sicknessDamage?.countdownOnly && sicknessDamage?.poison === poison)
   const added = effects.find((effect) => effect.condition === 'sickened' && !prior.some(({ id }) => id === effect.id))
   const schedule = { interval, untilRoll: interval, poison }
   if (!added && !existing) return hero
@@ -86,6 +87,20 @@ export function recordLeagueSickness(hero: GmHero, prior: readonly GmTimedEffect
   const stronger = interval < current.interval || interval === current.interval && die > (existing.die ?? 0)
   return { ...hero, effects: effects.filter((effect) => effect !== added).map((effect) => effect === existing && stronger
     ? { ...effect, die, lastRoll: undefined, sicknessDamage: { ...schedule, untilRoll: Math.min(current.untilRoll, interval) } } : effect) }
+}
+
+export function recordLeagueSpiderVenom(hero: GmHero, prior: readonly GmTimedEffect[], paralyzes: boolean): GmHero {
+  const effects = hero.effects ?? []
+  const existing = effects.find(({ sicknessDamage }) => sicknessDamage?.countdownOnly)
+  const added = effects.find((effect) => effect.condition === 'sickened' && !prior.some(({ id }) => id === effect.id))
+  if (!added) return hero
+  const paralysis = existing?.sicknessDamage?.paralysis ?? (paralyzes ? !hero.conditions.includes('paralyzed')
+    || effects.some((entry) => entry.condition === 'paralyzed' && entry.endsCondition) : undefined)
+  return { ...hero,
+    conditions: paralysis === undefined ? hero.conditions : [...new Set([...hero.conditions, 'paralyzed' as const])],
+    effects: effects.filter((effect) => effect !== existing).map((effect) => effect === added
+      ? { ...effect, name: 'venom', sicknessDamage: { interval: 1, untilRoll: 1, poison: true, countdownOnly: true, paralysis } } : effect),
+  }
 }
 
 export function finishLeagueSicknessRound(hero: GmHero, dice: ReturnType<typeof leagueDice>) {
@@ -106,7 +121,7 @@ export function advanceLeagueSickness(hero: GmHero, dice: ReturnType<typeof leag
       if (untilRoll === elapsed) {
         const face = dice.roll([{ sides: effect.die!, count: 1 }]).groups[0].dice[0][0]
         actor = gmFinishEffect(actor, effect, face)
-        worst = Math.max(worst, face)
+        if (!effect.sicknessDamage!.countdownOnly) worst = Math.max(worst, face)
         nextRolls.set(effect.id, interval)
       } else {
         nextRolls.set(effect.id, untilRoll - elapsed)

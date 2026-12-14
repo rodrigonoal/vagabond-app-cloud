@@ -53,6 +53,7 @@ export type SpellReceipt = { mana: number; hp: number; refund: number; damage: {
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
 export type LeagueSpellCast = {
   encounter: GmEncounter; hero: PartyHero; request: CastRequest; random: number; reaction?: true
+  valor?: true
   allies?: PartyHero[]
   deaths?: number[]
   petrified?: number[]
@@ -244,10 +245,11 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
 }
 
 export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, request: CastRequest, random: number, reaction?: true,
-  allies: PartyHero[] = [], deaths?: number[], wardedAllies?: number[], petrified?: number[]): LeagueSpellCast | undefined {
+  allies: PartyHero[] = [], deaths?: number[], wardedAllies?: number[], petrified?: number[], bonuses?: { valor?: boolean; inspiration?: boolean }): LeagueSpellCast | undefined {
   const profile = leagueSpellProfile(encounter, hero, request, reaction, allies, deaths, wardedAllies, petrified)
   if (!profile?.available) return
   const cast: LeagueSpellCast = { encounter, hero, request, random: (random >>> 0) || 1, reaction,
+    ...(bonuses?.valor && { valor: true }),
     ...((isAreaDelivery(request.delivery) || request.water || profile.kind === 'restoration' || isLeaguePushSpell(request.spell)) && { allies }),
     ...(request.spell === 'life' && { deaths }), ...(profile.kind === 'restoration' && profile.enflesh && { petrified }),
     ...(isAreaDelivery(request.delivery) && profile.kind === 'damage' && wardedAllies?.length && { wardedAllies }) }
@@ -261,6 +263,7 @@ export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, re
   const radiant = profile.sheet.features.some(({ id }) => id === 'radiant-healer')
   const pool: QuickDieConfig[] = [{ count: profile.healing, sides: 6, damage: { fixed: 0, perDie: 0, healing: true },
     ...(assured ? { explosion: { from: 1, to: 1, ...(radiant && { also: 6 }) } } : radiant && { explosion: { from: 6, to: 6 } }) }]
+  if (bonuses?.inspiration) pool.push({ count: 1, sides: 6, damage: { fixed: 0, perDie: 0, healing: true } })
   const dice = leagueDice(random)
   return { ...cast, outcome: 'pass', pool, damage: dice.roll(pool), random: dice.state }
 }
@@ -269,7 +272,7 @@ export function rollLeagueSpellCheck(state: LeagueSpellCast, choice: CombatRollC
   if (state.outcome || state.receipt) return
   const profile = leagueSpellResolutionProfile(state)
   const rolled = profile && profile.kind !== 'restoration' && profile.available && (!profile.antimagic || choice === 'roll')
-    && rollCombatCheck(state.hero, state.random, state.check, profile.edgeBalance, choice)
+    && rollCombatCheck(state.hero, state.random, state.check, profile.edgeBalance + Number(!!state.valor), choice)
   return rolled ? { ...state, ...rolled } : undefined
 }
 
@@ -482,7 +485,8 @@ function applyRestoration(state: LeagueSpellCast, profile: Extract<CastProfile, 
     }
     const sheet = deriveCharacter(hero.choices)
     const tracker = hero.choices.tracking
-    const tracking = { ...tracker, conditions: tracker?.conditions?.filter(({ id }) => !restoration.includes(id)) }
+    const paralysisFromPoison = restoration.includes('sickened') && hero.sickness?.some(({ sicknessDamage }) => sicknessDamage?.paralysis === true)
+    const tracking = { ...tracker, conditions: tracker?.conditions?.filter(({ id }) => !restoration.includes(id) && !(paralysisFromPoison && id === 'paralyzed')) }
     const { hp, maxHp } = currentResources(sheet, tracking)
     const penalty = state.damage && sheetConditionEffects(sheet, tracking).active.has('sickened') ? sickenedHealingPenalty(state.damage) : 0
     if (maxHp === null) return hero

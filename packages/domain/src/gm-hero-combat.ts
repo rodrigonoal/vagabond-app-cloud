@@ -45,6 +45,7 @@ export type GmHeroCombat = {
   immunities?: readonly GmCondition[]
   damageImmunities?: GmDruidDamageType[]
   halfDamageType?: DraconicElement
+  rageReduction?: 1
   damageReduction?: { amount: number } & ({ type: GmDruidDamageType; spellId?: never } | { spellId: string; type?: never })
   ignoresReflexHinder?: boolean
   reflexCrit?: number
@@ -94,6 +95,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
   return { classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     immunities: sheet.immunities, damageReduction, halfDamageType: sheet.draconicElement || undefined,
+    ...(sheet.gear.rageDamageReduction && { rageReduction: 1 as const }),
     ...(sheet.damageImmunities.length && { damageImmunities: sheet.damageImmunities.map((damage) => gmDamageType[damage]) }),
     ignoresReflexHinder: sheet.traits.some(({ id }) => id === 'nimble'),
     reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,

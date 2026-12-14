@@ -1,4 +1,5 @@
 import { skillIds } from '@vagabond/domain/choices'
+import { virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { itemById } from '@vagabond/domain/gear'
 import { spellConcentrationLimit } from '@vagabond/domain/concentration'
@@ -11,6 +12,7 @@ import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
 import { canResumeLeagueEnemyTurn } from './combat-round'
+import { validExpeditionStock } from './expedition-stock'
 import type { LeagueBattle } from './combat-round'
 import { leagueEscapeProfile } from './combat-restraints'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
@@ -20,7 +22,7 @@ import { activeLeagueWards, leagueFreezeUpkeep, leagueWardUpkeep, planLeagueFocu
 import type { LeagueFocus } from './spell-focus'
 import { leagueRecentDeaths } from './life-window'
 import type { RecoveryReceipt } from './recovery-potions'
-import { leagueRustTouch, leagueSaveChoices } from './enemy-procedures'
+import { leagueRustTouch, leagueSaveChoices, leagueSpiderBite } from './enemy-procedures'
 import type { PartyHero } from './party-save'
 import { isAreaDelivery } from './spell-area'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
@@ -98,7 +100,8 @@ export function isLeagueRecovery(value: unknown): value is RecoveryReceipt {
 }
 
 function strikeDice(value: unknown) {
-  return record(value) && optional(value.guard, roll) && optional(value.damage, roll) && optional(value.weakness, roll) && optional(value.ward, roll)
+  return record(value) && optional(value.guard, roll) && optional(value.damage, roll) && optional(value.weakness, roll)
+    && optional(value.ward, roll) && optional(value.venom, roll)
 }
 
 const strikeKey = (value: unknown) => typeof value === 'string' && value.length > 0 && value.length <= 160
@@ -123,11 +126,17 @@ function exchangeLog(value: unknown) {
     && optional(value.petrified, (flag) => flag === true && record(value.receipt) && value.receipt.confirmedCondition === 'incapacitated')
 }
 
+const thrownWeapon = (value: unknown) => record(value) && integer(value.x, 0, gmLimits.maxGrid - 1)
+  && integer(value.y, 0, gmLimits.maxGrid - 1) && validExpeditionStock([value.item]) && record(value.item) && value.item.quantity === 1
+
 function attackLog(value: unknown) {
   return record(value) && integer(value.hpLost, 0) && bool(value.defeated) && optional(value.mark, combatMark)
     && optional(value.ice, (ice) => ice === true && integer(value.hpLost, 0, 4))
     && optional(value.door, (door) => door === true && value.ice === undefined && integer(value.hpLost, 0, 1000))
     && optional(value.web, (web) => web === true && value.ice === undefined && value.door === undefined && integer(value.hpLost, 0, 4))
+    && optional(value.sneak, (dice) => integer(dice, 1, 4) && !value.ice && !value.door && !value.web)
+    && optional(value.thrown, thrownWeapon)
+    && optional(value.imbue, (entry) => record(entry) && typeof entry.spell === 'string' && integer(entry.mana, 0) && bool(entry.passed))
     && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door && !value.web)
     && optional(value.corrosion, corrosionLog)
 }
@@ -204,7 +213,9 @@ function exchange(value: unknown, main: GmEncounter) {
       : choices.some((save) => save === value.selectedSave) && (value.guardWeapon === undefined || value.selectedSave === 'reflex'))
     && optional(value.guardWeapon, (weapon) => typeof weapon === 'string' && weapon.length > 0 && weapon.length <= 160
       && !!value.roll && strike?.defense === 'save' && strike.outcome === undefined)
-    && optional(value.incoming, (incoming) => (strike?.defense === 'guard' || value.ward !== undefined) && strikeDice(incoming))
+    && optional(value.incoming, (incoming) => strikeDice(incoming) && record(incoming)
+      && (strike?.defense === 'guard' || value.ward !== undefined)
+      && (incoming.venom === undefined || leagueSpiderBite(action) && strike.secondary === 'fail' && value.ward !== undefined))
     && optional(value.ward, (ward) => !!strike?.outcome && !value.roll && value.reaction === undefined
       && (ward === true || record(ward) && activeHero(ward.caster) && integer(ward.mana, 1, quickDiceCountLimit) && checkRoll(ward.check)))
     && optional(value.checkMarks, (marks) => !!strike?.outcome && combatMarks(marks))
@@ -324,6 +335,16 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   if (!ids.length || encounter.heroIds.length !== ids.length || !encounter.heroIds.every((id) =>
     heroId(id) && linkedToken(encounter, { type: 'hero', id })) || !value.skippedMoves.every(heroId)
     || new Set(value.skippedMoves).size !== value.skippedMoves.length
+    || !optional(value.sneakUsed, (ids) => Array.isArray(ids) && ids.every(heroId) && new Set(ids).size === ids.length)
+    || !optional(value.rageAttacks, (ids) => Array.isArray(ids) && ids.every(heroId) && new Set(ids).size === ids.length)
+    || !optional(value.rageDamage, (ids) => Array.isArray(ids) && ids.every(heroId) && new Set(ids).size === ids.length)
+    || !optional(value.hunterMarks, (marks) => record(marks) && Object.entries(marks).every(([id, target]) =>
+      heroId(Number(id)) && encounter.enemies.some((enemy) => enemy.id === target)))
+    || !optional(value.lastPerformance, (performance) => record(performance) && heroId(performance.hero)
+      && virtuosoBenefits.some((benefit) => benefit === performance.benefit) && integer(performance.difficulty, 0)
+      && checkRoll(performance.roll) && bool(performance.passed))
+    || !optional(value.thrownWeapons, (drops) => Array.isArray(drops) && drops.length <= gmLimits.tokens && drops.every(thrownWeapon)
+      && drops.every(({ x, y }) => x < encounter.columns && y < encounter.rows))
     || encounter.tokens.some(({ spiderWeb }) => spiderWeb && !heroId(spiderWeb.hero))
     || !Object.entries(value.effects).every(([id, effects]) => heroId(Number(id)) && isGmTimedEffects(effects)
       && effects.every(({ webSource }) => webSource === undefined
@@ -419,6 +440,12 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.ice, (ice) => ice === true && request.door === undefined)
           || !optional(request.door, (door) => door === true)
           || !optional(request.web, (web) => web === true && request.ice === undefined && request.door === undefined)
+          || !optional(request.thrown, (flag) => flag === true)
+          || !optional(request.mark, (flag) => flag === true)
+          || !optional(request.rage, (flag) => flag === true)
+          || !optional(request.imbue, (flag) => flag === true)
+          || !optional(attack.marked, (flag) => flag === true)
+          || !optional(attack.sneakUnavailable, (flag) => flag === true)
           || (attackIce || attackDoor || attackWeb ? !encounter.tokens.some(({ id, spellIce, doorDurability, spiderWeb, publication }) =>
             id === request.target && (attackIce ? spellIce : attackDoor ? doorDurability : spiderWeb) && publication?.visible !== false)
             : !encounter.enemies.some(({ id }) => id === request.target))

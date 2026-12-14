@@ -67,8 +67,8 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
 export function recordLeagueCombatHero(hero: PartyHero, resolved: GmHero, expired: GmTimedEffect[] = []): PartyHero {
   const { choices } = hero
   const sheet = deriveCharacter(choices)
-  const recorded = (choices.tracking?.conditions ?? []).filter(({ id }) => !expired.some((effect) => effect.endsCondition
-    && effect.condition === id && !resolved.conditions.includes(id)))
+  const recorded = (choices.tracking?.conditions ?? []).filter(({ id }) => resolved.conditions.includes(id) || !expired.some((effect) =>
+    effect.endsCondition && effect.condition === id || id === 'paralyzed' && effect.sicknessDamage?.paralysis === true))
   const active = sheetConditionEffects(sheet, choices.tracking).active
   const additions = sheetConditionIds.filter((id) => !active.has(id) && resolved.conditions.includes(id))
   const fatigue = resolved.combat?.fatigue ?? choices.tracking?.fatigue

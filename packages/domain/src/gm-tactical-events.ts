@@ -15,7 +15,8 @@ export function gmStepCountdown(die: GmCountdownFace, face: number) {
 export function gmAddTimedCondition<T extends GmHero | GmEnemy>(entity: T, condition: GmCondition, die: GmCountdownFace, timing: GmEffectTiming): T {
   const effects = entity.effects ?? []
   if (effects.length >= gmLimits.counters) return entity
-  const endsCondition = !entity.conditions.includes(condition) || effects.some((entry) => entry.condition === condition && entry.endsCondition)
+  const endsCondition = !entity.conditions.includes(condition) || effects.some((entry) => entry.condition === condition && entry.endsCondition
+    || condition === 'paralyzed' && entry.sicknessDamage?.paralysis === true)
   return { ...entity, effects: [...effects, { id: nextGmId(effects), condition, name: '', die, timing, endsCondition }] }
 }
 
@@ -27,8 +28,12 @@ export function gmFinishEffect<T extends GmHero | GmEnemy>(entity: T, effect: Gm
   const ended = expire || effect.die !== undefined && die === undefined || remaining === 0
   const effects = ended ? entity.effects.filter((entry) => entry !== effect)
     : entity.effects.map((entry) => entry === effect ? { ...effect, die, remaining, lastRoll: face } : entry)
-  return { ...entity, effects, conditions: ended && effect.endsCondition && !effects.some((other) => other.condition === effect.condition)
-    ? entity.conditions.filter((condition) => condition !== effect.condition) : entity.conditions }
+  const conditions = ended ? entity.conditions.filter((condition) => {
+    const paralysis = condition === 'paralyzed'
+    const ends = condition === effect.condition && effect.endsCondition || paralysis && effect.sicknessDamage?.paralysis === true
+    return !ends || effects.some((other) => other.condition === condition || paralysis && other.sicknessDamage?.paralysis !== undefined)
+  }) : entity.conditions
+  return { ...entity, effects, conditions }
 }
 
 export const gmTacticalConditions = <T extends GmHero | GmEnemy>(entity: T, conditions: GmCondition[]): T => ({

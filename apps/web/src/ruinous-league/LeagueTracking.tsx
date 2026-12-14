@@ -10,7 +10,9 @@ export function LeagueTracking({ party, hero, submit }: { party: PartySave; hero
   const t = useT()
   const exploration = party.exploration
   if (!exploration) return null
-  if (exploration.tracks === 'found') return <p role="status">{t(
+  if (exploration.tracks === 'found') return <p role="status">{exploration.tracksRoom !== undefined ? t(
+    `Rastros do alvo marcado · Área ${exploration.tracksRoom}`, `Tracks of the marked target · Area ${exploration.tracksRoom}`,
+  ) : t(
     'Rastros encontrados. O grupo surpreende os inimigos na próxima área inédita.',
     'Tracks found. The party surprises enemies in the next unexplored area.',
   )}</p>
@@ -18,7 +20,7 @@ export function LeagueTracking({ party, hero, submit }: { party: PartySave; hero
   const member = party.heroes.find(({ id }) => id === (pending?.hero ?? hero))
   const profile = trackingProfile(member)
   if (!pending) return <>
-    {member && profile && !exploration.check && !exploration.trap && canFollowTracks(exploration) &&
+    {member && profile && !exploration.check && !exploration.trap && canFollowTracks(exploration, member) &&
       <Button variant="outlined" startIcon={<Footprints size={15} aria-hidden="true" />}
         onClick={() => submit({ kind: 'track-start', hero: member.id })}>{t('Rastrear', 'Track')}</Button>}
     {exploration.tracks === 'missed' && <p role="status">{t('O grupo não encontrou rastros.', 'The party found no tracks.')}</p>}
@@ -29,6 +31,8 @@ export function LeagueTracking({ party, hero, submit }: { party: PartySave; hero
   return <section className="league-combat-controls" aria-label={t('Rastrear', 'Track')}>
     <h3>{t('Rastrear', 'Track')}</h3>
     <p>{t(`Sobrevivência ${profile.difficulty} · 1 Cena`, `Survival ${profile.difficulty} · 1 Scene`)}</p>
+    {pending.markedRoom !== undefined && <p>{t('Marca do Caçador · 2d20, use o maior', 'Hunter’s Mark · 2d20, keep the higher')}
+      {pending.markedDice && ` (${pending.markedDice.join(', ')})`}</p>}
     {check && <DiceResults result={check} />}
     <div className="league-party-actions">
       {check ? <>

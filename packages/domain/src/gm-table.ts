@@ -102,7 +102,8 @@ export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shi
 export type GmEffectTiming = typeof gmEffectTimings[number]
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
-  sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true }; immunities?: GmCondition[]; speedPenalty?: number;
+  sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true; countdownOnly?: true; paralysis?: boolean };
+  immunities?: GmCondition[]; speedPenalty?: number;
   restraintSource?: { enemy: number; reach: number }; webSource?: number }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
   last?: { roll?: number; leader?: string; target: number; passed: boolean; round: number } }
@@ -346,7 +347,9 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
     && value.restraintSource === undefined && value.die === undefined && value.remaining === undefined) &&
   optional(value.sicknessDamage, (schedule) => record(schedule) && (schedule.interval === 1 || schedule.interval === 6)
     && integer(schedule.untilRoll, 1, schedule.interval) && value.condition === 'sickened' && value.timing === 'round'
-    && contains(gmCountdownFaces, value.die) && value.remaining === undefined && optional(schedule.poison, (poison) => poison === true)) &&
+    && contains(gmCountdownFaces, value.die) && value.remaining === undefined && optional(schedule.poison, (poison) => poison === true)
+    && optional(schedule.countdownOnly, (flag) => flag === true && schedule.poison === true)
+    && optional(schedule.paralysis, (flag) => bool(flag) && schedule.countdownOnly === true)) &&
   optional(value.immunities, (items) => value.timing === 'round' && value.remaining === 1 && conditions(items)) &&
   optional(value.speedPenalty, (penalty) => integer(penalty, 1) && value.timing === 'round' &&
     value.remaining === 1 && value.die === undefined && value.condition === undefined)
@@ -389,6 +392,7 @@ const combat = (value: unknown) => record(value) &&
   optional(value.damageImmunities, (items) => Array.isArray(items) && items.length <= gmDruidDamageTypes.length
     && items.every((item) => contains(gmDruidDamageTypes, item))) &&
   optional(value.halfDamageType, (item) => contains(['acid', 'cold', 'fire', 'shock'], item)) &&
+  optional(value.rageReduction, (item) => item === 1) &&
   optional(value.damageReduction, (item) => record(item) && integer(item.amount, 1, 5)
     && (item.spellId === undefined ? contains(gmDruidDamageTypes, item.type) : text(item.spellId) && item.type === undefined)) &&
   optional(value.saveNotes, (items) => boundedList(items, 100, pairedText))

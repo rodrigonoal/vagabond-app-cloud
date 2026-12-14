@@ -2,8 +2,9 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import { damageDie } from '@vagabond/domain/attack-dice'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { skills } from '@vagabond/domain/choices'
-import type { Skill } from '@vagabond/domain/choices'
-import { rangeLimits } from '@vagabond/domain/gear'
+import type { Purchase, Skill } from '@vagabond/domain/choices'
+import { itemById, rangeLimits } from '@vagabond/domain/gear'
+import { equipInHand, handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
 import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
@@ -12,7 +13,7 @@ import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter } from '@vagabond/domain/gm-table'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { contextualDamageTotal, edgedTotal, structuredAttackPool } from '@vagabond/domain/quick-roll'
+import { contextualDamageTotal, damageDicePool, edgedTotal, structuredAttackPool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
 import type { PartyHero } from './party-save'
 import { leagueDice } from './league-dice'
@@ -22,27 +23,61 @@ import type { CombatAccomplishment } from './expedition-xp'
 import { damageLeagueIce, leagueIceArmor } from './spell-water'
 import { damageLeagueDoor } from './doors'
 import { splitLeagueJelly } from './enemy-division'
-import { leagueCombatTerrain } from './enemy-antimagic'
+import { leagueCombatTerrain, leagueHeroInAntimagic } from './enemy-antimagic'
 import { corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
+import { validExpeditionStock } from './expedition-stock'
+import { leagueReadyImbue } from './hero-imbue'
 
 type DamageSource = 'blunt' | 'pierce' | 'slash'
-export type AttackRequest = { weapon: string; skill: Skill; target: number; source: DamageSource; ammunition?: string; ice?: true; door?: true; web?: true }
+export type AttackRequest = { weapon: string; skill: Skill; target: number; source: DamageSource; ammunition?: string; ice?: true; door?: true; web?: true; thrown?: true;
+  mark?: true; rage?: true; imbue?: true }
 type AttackOutcome = 'pass' | 'fail' | 'critical'
 type AttackBenefit = 'luck' | 'damage'
+export type ThrownWeapon = { item: Purchase; x: number; y: number }
 
 export type LeagueWeaponAttack = {
   encounter: GmEncounter; hero: PartyHero; request: AttackRequest; random: number
   reaction?: true
+  sneakUnavailable?: true
+  marked?: true
+  valor?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
   outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
-    ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[] }
+    ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
+    imbue?: { spell: string; mana: number; passed: boolean } }
+}
+
+export function leagueThrowableWeapons(hero: PartyHero, sheet = deriveCharacter(hero.choices)) {
+  const { choices } = hero
+  const { gear } = sheet
+  const canDrop = (line: typeof gear.lines[number]) => !!itemById.get(line.item.id)?.weapon && !line.item.consumable
+    && validExpeditionStock([{ id: line.item.id, metal: line.metal?.id, quantity: 1 }])
+  const held = gear.equipped.flatMap(({ line, copy }) => {
+    if (!canDrop(line) || gear.ritualDagger?.line === line && gear.ritualDagger.copy === copy) return []
+    const attack = gear.attacks.find(({ id }) => id === `${line.key}-${copy}`)
+    return attack?.properties.some(({ id, active }) => id === 'thrown' && active) ? [{ attack, line, copy }] : []
+  })
+  const loadout = handLoadout(choices, gear)
+  const free = handIds.find((hand) => !loadout[hand])
+  if (!free) return held
+  const carried = gear.lines.flatMap((line) => {
+    if (!line.carried || !line.item.weapon?.properties.includes('thrown') || held.some((entry) => entry.line === line) || !canDrop(line)) return []
+    const option = handChoices(gear, loadout, free, line.key).find((choice) => choice.kind === 'weapon' && choice.hands === 1
+      && !(gear.ritualDagger?.line === line && gear.ritualDagger.copy === choice.copy))
+    if (option?.kind !== 'weapon') return []
+    const drawn = deriveCharacter({ ...choices, ...equipInHand(loadout, free, option) }).gear
+    const attack = drawn.attacks.find(({ id }) => id === `${line.key}-${option.copy}`)
+    return attack?.properties.some(({ id, active }) => id === 'thrown' && active) ? [{ attack, line, copy: option.copy }] : []
+  })
+  return [...held, ...carried]
 }
 
 function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true) {
   const { choices } = hero
   const sheet = deriveCharacter(choices)
-  const attack = sheet.gear.attacks.find(({ id }) => id === request.weapon)
+  const thrown = request.thrown ? leagueThrowableWeapons(hero, sheet).find(({ attack }) => attack.id === request.weapon) : undefined
+  const attack = request.thrown ? thrown?.attack : sheet.gear.attacks.find(({ id }) => id === request.weapon)
   const skill = attack?.skills.find(({ id }) => id === request.skill)
   const { active } = sheetConditionEffects(sheet, choices.tracking)
   if (!attack || skill?.difficulty == null || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
@@ -52,6 +87,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if ([request.ice, request.door, request.web].filter(Boolean).length > 1) return
   const terrain = leagueCombatTerrain(encounter)
   const attackObject = request.ice || request.door || request.web
+  if (request.imbue && (attackObject || !leagueReadyImbue(hero, request.weapon))) return
   const object = attackObject ? terrain.tokens.find(({ id, spellIce, doorDurability, spiderWeb, publication }) =>
     id === request.target && (request.ice ? spellIce : request.door ? doorDurability : spiderWeb) && publication?.visible !== false) : undefined
   const durability = object?.spiderWeb ? { hp: object.spiderWeb.hp, armor: 1 }
@@ -63,32 +99,37 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
 
   const origins = gmFootprintCells(actor)
   const visible = gmSquareVisibility(request.door ? { ...terrain, tokens: terrain.tokens.filter((token) => token !== object) } : terrain, !!request.ice)
-  const reach = attack.rangeFeet
+  const reach = thrown ? null : attack.rangeFeet
   if (!gmFootprintCells(target).some((cell) => origins.some((origin) =>
     (reach === null || gmActionCellDistance([origin], cell) <= reach) && visible(origin, cell)))) return
   const close = gmActionDistance(actor, target) <= rangeLimits.close
-  const ranged = skill.id === 'ranged'
+  const ranged = !!thrown || skill.id === 'ranged'
+  const beyondNear = !!thrown && !gmFootprintCells(target).some((cell) => origins.some((origin) =>
+    gmActionCellDistance([origin], cell) <= rangeLimits.near && visible(origin, cell)))
   const conditions: readonly GmCondition[] = foe.conditions
   const favor = Number(conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
     || !ranged && conditions.includes('prone')) + Number(active.has('invisible'))
   const hinder = Number(active.has('vulnerable') || conditions.includes('invisible'))
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
+    + Number(beyondNear && !attack.notes.some(({ id }) => id === 'knife-juggler'))
 
   const ammo = attack.mechanics.ammunition
   const ammunition = ammo && (request.ammunition
     ? ammo.find(({ item }) => item.id === request.ammunition)
     : ammo.find(({ item }) => item.ammunition?.container) ?? ammo[0])
-  const spent = ammunition && !ammunition.item.ammunition?.container
-    ? sheet.gear.lines.find(({ item, carried }) => item.id === ammunition.item.id && carried > 0) : undefined
+  const spent = thrown?.line ?? (ammunition && !ammunition.item.ammunition?.container
+    ? sheet.gear.lines.find(({ item, carried }) => item.id === ammunition.item.id && carried > 0) : undefined)
   if (ammo && !ammunition || ammunition && !ammunition.item.ammunition?.container && !spent) return
 
-  const weapon = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)?.line
+  const weapon = thrown?.line ?? sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)?.line
   const defense = weaponDefense(foe.profileId, request.source, weapon?.metal?.id,
     !!weapon?.item.relic || attack.notes.some(({ id }) => id === 'weapon-bonus'),
     attack.notes.some(({ id }) => id === 'silver' || id === 'blessed-weapon'))
   if (!defense) return
-  return { sheet, attack, foe, skill, active, spent, defense, edgeBalance: favor - hinder, meleeContact: close && !ranged,
-    autoCritical: close && conditions.includes('unconscious') }
+  const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')
+    || attack.properties.some(({ id, active }) => id === 'keen' && active)) ? sheet.sneakAttackDice : undefined
+  return { sheet, attack, foe, skill, active, spent, thrown, target, sneak, defense, edgeBalance: favor - hinder, meleeContact: close && !ranged,
+    autoCritical: !thrown && close && conditions.includes('unconscious') }
 }
 
 function weaponDefense(profileId: string | undefined, source: DamageSource, metal: string | undefined, relic: boolean, silvered: boolean) {
@@ -108,42 +149,75 @@ function weaponDefense(profileId: string | undefined, source: DamageSource, meta
   return { weak: weak.includes(true), immune: immune.includes(true) }
 }
 
-export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, random: number, reaction?: true): LeagueWeaponAttack | undefined {
+export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, random: number, reaction?: true,
+  sneakUnavailable?: true, bonuses?: { marked?: boolean; valor?: boolean }): LeagueWeaponAttack | undefined {
   if (!attackProfile(encounter, hero, request, reaction)) return
-  return { encounter, hero, request, random: random || 1, reaction }
+  return { encounter, hero, request, random: random || 1, reaction, sneakUnavailable,
+    ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
 }
+
+export const leagueWeaponDifficulty = (state: LeagueWeaponAttack) =>
+  state.request.ice || state.request.door || state.request.web ? undefined
+    : attackProfile(state.encounter, state.hero, state.request, state.reaction)?.skill.difficulty
+
+const sneakAttack = (state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>) =>
+  !state.sneakUnavailable && state.damage !== undefined && state.check?.groups[0].edge?.kind === 'favor' ? profile.sneak : undefined
 
 export function rollLeagueWeaponCheck(state: LeagueWeaponAttack, choice: CombatRollChoice): LeagueWeaponAttack | undefined {
   if (state.outcome || state.receipt) return
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction)
   if (!profile) return
   if (state.request.ice || state.request.door || state.request.web) return choice === 'roll' ? rollWeaponDamage({ ...state, outcome: 'pass' }, profile) : undefined
-  const rolled = rollCombatCheck(state.hero, state.random, state.check, profile.edgeBalance, choice)
+  const rolled = rollCombatCheck(state.hero, state.random, state.check, profile.edgeBalance + Number(!!state.valor), choice)
   return rolled && { ...state, ...rolled }
 }
 
 export function leagueWeaponCheckCritical(state: LeagueWeaponAttack) {
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction)
-  const face = state.check?.groups[0].dice[0][0]
-  return !!profile && face !== undefined && (profile.autoCritical || face >= profile.attack.critic)
+  const group = state.check?.groups[0]
+  if (!profile || !group) return false
+  const keen = profile.attack.properties.some(({ id, active }) => id === 'keen' && active)
+  const vicious = profile.attack.properties.some(({ id, active }) => id === 'vicious' && active)
+  const critical = profile.attack.critic - Number(!!state.marked && vicious && !keen)
+  const face = group.dice[0][0]
+  return profile.autoCritical || face >= critical || !!state.marked && (keen || vicious) && group.edge?.kind === 'favor'
+    && edgedTotal(group.dice[0], group.edge, 0) >= critical
 }
 
 export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: AttackBenefit): LeagueWeaponAttack | undefined {
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction)
   const rolled = state.check?.groups[0]
   if (!profile || !rolled || state.outcome || state.receipt) return
-  const { attack, skill, defense, autoCritical } = profile
-  const face = rolled.dice[0][0]
+  const { skill, defense, autoCritical } = profile
   const passed = edgedTotal(rolled.dice[0], rolled.edge, 0) >= skill.difficulty!
-  const critical = autoCritical || face >= attack.critic
+  const critical = leagueWeaponCheckCritical(state)
   if (critical !== !!benefit) return
   const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
   if (!hero) return
   const outcome = critical ? 'critical' : passed ? 'pass' : 'fail'
   // The Check still has to meet its difficulty unless the target is subject to automatic Close criticals.
-  if ((!passed && !autoCritical) || defense.immune && !defense.weak) return { ...state, outcome, hero, benefit }
+  if ((!passed && !autoCritical) || defense.immune && !defense.weak && !state.request.imbue) return { ...state, outcome, hero, benefit }
 
   return rollWeaponDamage({ ...state, hero, outcome, benefit }, profile)
+}
+
+function triggeredImbue(state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>) {
+  const check = state.check?.groups[0]
+  if (!state.request.imbue || !check) return
+  const total = edgedTotal(check.dice[0], check.edge, 0)
+  if (total < profile.skill.difficulty! && !profile.autoCritical) return
+  const prepared = leagueReadyImbue(state.hero, state.request.weapon)
+  if (!prepared) return
+  const foe = gmReferenceProfileById.get(profile.foe.profileId ?? '')
+  const ward = Number(/\bMagic Ward [IVX]+:.*?difficulty by (\d+)/i.exec(foe?.actions.join(' ') ?? '')?.[1] ?? 0)
+  const passed = !leagueHeroInAntimagic(state.encounter, state.hero.id) && total >= prepared.difficulty + ward
+  const matches = (entry?: string) => entry?.toLowerCase().split(/[,;]\s*/).includes(prepared.type!) ?? false
+  const weak = matches(foe?.stats.Weak)
+  const { count, sides, bonus, explodesOnOne } = prepared.damageDice
+  const dice = passed && (weak || !matches(foe?.stats.Immune)) ? damageDicePool({ base: sides, die: true,
+    count: count + Number(weak), bonus, ...(explodesOnOne && { explosionFrom: 1 }) }) : []
+  if (explodesOnOne && dice[0]?.explosion) dice[0].explosion.to = 1
+  return { ...prepared, passed, dice, weak }
 }
 
 function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>): LeagueWeaponAttack {
@@ -151,13 +225,16 @@ function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<Return
   const critical = state.outcome === 'critical'
   const base = (critical && attack.criticalDamage) || attack.mechanics.damage
   const willRoll = damageDie(base).sides > 1 && (base.die || !!base.steps)
-  const vicious = critical && !attack.criticalDamage && attack.properties.some(({ id, active }) => id === 'vicious' && active)
+  const vicious = critical && !attack.criticalDamage && attack.properties.some(({ id, active }) => active && (id === 'vicious' || state.marked && id === 'keen'))
   const extra = Number(vicious) + Number(defense.weak)
   const stat = sheet.stats.find(({ id }) => id === skills[skill.id].stat)?.value ?? 0
   const bonus = (base.bonus ?? 0) + (state.benefit === 'damage' ? stat : 0) + (willRoll ? 0 : extra)
-  const pool = structuredAttackPool({ ...base, bonus,
+  const weaponPool = defense.immune && !defense.weak ? [] : structuredAttackPool({ ...base, bonus,
     ...(willRoll && { count: (base.count ?? 1) + extra, bonusPerDie: (base.bonusPerDie ?? 0) - (active.has('frightened') ? 2 : 0) }),
-  }, { check: false })
+  }, { check: false, extra: !state.sneakUnavailable && profile.sneak && state.check?.groups[0].edge?.kind === 'favor'
+    ? [{ base: 4, die: true, count: profile.sneak, exploding: sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') }] : [] })
+  const pool = [...weaponPool, ...triggeredImbue(state, profile)?.dice ?? []]
+  if (!pool.length) return state
   const dice = leagueDice(state.random)
   return { ...state, pool, damage: dice.roll(pool), random: dice.state }
 }
@@ -171,13 +248,19 @@ export function rerollLeagueWeaponDamage(state: LeagueWeaponAttack, groupIndex: 
 export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeaponAttack | undefined {
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction)
   if (!profile || !state.outcome || state.receipt) return
-  const { sheet, attack, defense, foe, spent } = profile
+  const { sheet, attack, defense, foe, spent, thrown, target } = profile
   const { hero } = state
-  const ammo = spent && planInventoryChange(hero.choices, sheet, { id: spent.item.id, quantity: spent.quantity - 1, carried: spent.carried - 1 })
+  const ammo = spent && planInventoryChange(hero.choices, sheet, { id: spent.item.id, quantity: spent.quantity - 1, carried: spent.carried - 1,
+    ...(thrown && { metal: spent.metal?.id, removeCopy: thrown.copy }) })
   if (ammo && 'error' in ammo) return
   const rating = foe.armor ?? 0
-  const armor = defense.weak ? 0 : rating - Math.min(Math.max(0, rating), attack.mechanics.damage.armorIgnored ?? 0)
-  const damage = state.damage ? Math.max(0, (contextualDamageTotal(state.damage) ?? 0) - armor) : 0
+  const sneak = defense.immune && !defense.weak ? undefined : sneakAttack(state, profile)
+  const imbue = triggeredImbue(state, profile)
+  const armor = defense.weak ? 0 : rating - Math.min(Math.max(0, rating), (attack.mechanics.damage.armorIgnored ?? 0) + (sneak ?? 0))
+  const total = state.damage ? contextualDamageTotal(state.damage) ?? 0 : 0
+  const unarmoredSpell = imbue?.weak && imbue.dice.length && state.damage
+    ? contextualDamageTotal({ ...state.damage, groups: state.damage.groups.slice(-imbue.dice.length) }) ?? 0 : 0
+  const damage = Math.max(0, total - unarmoredSpell - armor) + unarmoredSpell
   const hp = Math.max(0, foe.hp - damage)
   const check = state.check?.groups[0]
   const passed = check && (profile.autoCritical || edgedTotal(check.dice[0], check.edge, 0) >= profile.skill.difficulty!)
@@ -190,7 +273,18 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const split = passed && state.request.source === 'slash' && !state.request.door && !state.request.ice && !state.request.web
     ? splitLeagueJelly(board, foe.id) : undefined
   const encounter = split ?? board
-  const updatedHero = ammo ? { ...hero, choices: { ...hero.choices, ...ammo.patch } } : hero
+  let updatedHero = ammo ? { ...hero, choices: { ...hero.choices, ...ammo.patch } } : hero
+  if (imbue) {
+    const tracking = updatedHero.choices.tracking
+    const details = { ...tracking?.details }
+    if (!imbue.continual || thrown) {
+      delete details['imbued-weapon']
+      delete details['imbued-spell']
+      delete details['league-imbue-steps']
+    }
+    updatedHero = { ...updatedHero, choices: { ...updatedHero.choices,
+      tracking: { ...tracking, details, mana: imbue.mana - imbue.cast.mana } } }
+  }
   const dice = leagueDice(state.random)
   const corrosion = passed && profile.meleeContact && leagueCorrodesOnContact(foe.profileId)
     ? corrodeLeagueWeapon(updatedHero, state.request.weapon, dice) : undefined
@@ -200,5 +294,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
     } },
     receipt: { hpLost: foe.hp - hp, defeated: hp === 0, ...(mark && { mark }), ...(state.request.ice && { ice: true }),
       ...(state.request.door && { door: true }), ...(state.request.web && { web: true }), ...(split && { split: foe.id }),
+      ...(sneak && { sneak }), ...(thrown && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),
+      ...(imbue && { imbue: { spell: imbue.spell, mana: imbue.cast.mana, passed: imbue.passed } }),
       ...(corrosion?.rolls.length && { corrosion: corrosion.rolls }) } }
 }

@@ -33,7 +33,7 @@ export const availableLeagueRecovery = (hero: PartyHero) => recoveryStock(hero).
 
 type PotionUse = { hero: PartyHero; random: number; receipt?: RecoveryReceipt }
 
-export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number): PotionUse | undefined {
+export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, inspiration = false): PotionUse | undefined {
   const { sheet, resources, conditions, options } = recoveryStock(hero)
   const option = options.find(({ line }) => line.key === key)
   if (!option) return
@@ -43,10 +43,14 @@ export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number):
     return result.patch && { hero: { ...hero, choices: { ...hero.choices, ...result.patch } }, random: seed }
   }
   const dice = leagueDice(seed)
-  const roll = dice.roll(damageDicePool(potion.roll))
+  const pool = damageDicePool(potion.roll)
+  const baseGroups = pool.length
+  if (inspiration && potion.resource === 'hp') pool.push({ sides: 6, count: 1, damage: { fixed: 0, perDie: 0, healing: true } })
+  const roll = dice.roll(pool)
   const total = contextualDamageTotal(roll)
-  if (total === undefined) return
-  const result = planItemUse(hero.choices, sheet, { key, local: true, total })
+  const baseTotal = contextualDamageTotal({ ...roll, groups: roll.groups.slice(0, baseGroups) })
+  if (total === undefined || baseTotal === undefined) return
+  const result = planItemUse(hero.choices, sheet, { key, local: true, total: baseTotal })
   if (!result.patch) return
   const penalty = potion.resource === 'hp' && conditions.includes('sickened') ? sickenedHealingPenalty(roll) : 0
   const { resource } = potion
@@ -58,7 +62,7 @@ export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number):
     tracking: { ...result.patch.tracking, [resource]: before + restored } } }, random: dice.state, receipt }
 }
 
-export function tickLeagueRegeneration(hero: PartyHero, dice: ReturnType<typeof leagueDice>): (PotionUse & { receipt: RecoveryReceipt }) | undefined {
+export function tickLeagueRegeneration(hero: PartyHero, dice: ReturnType<typeof leagueDice>, inspiration = false): (PotionUse & { receipt: RecoveryReceipt }) | undefined {
   const { choices } = hero
   const tracking = choices.tracking
   const potion = tracking?.regenerationPotion
@@ -66,7 +70,9 @@ export function tickLeagueRegeneration(hero: PartyHero, dice: ReturnType<typeof 
   const sheet = deriveCharacter(choices)
   const { hp, maxHp } = currentResources(sheet, tracking)
   if (!hp || maxHp === null) return
-  const roll = dice.roll(damageDicePool(regenerationDamageRoll(sheet, potion.die)))
+  const pool = damageDicePool(regenerationDamageRoll(sheet, potion.die))
+  if (inspiration) pool.push({ sides: 6, count: 1, damage: { fixed: 0, perDie: 0, healing: true } })
+  const roll = dice.roll(pool)
   const chain = roll.groups[0].dice[0]
   const stepped = progressRegeneration(sheet, tracking, chain)
   if (!stepped) return

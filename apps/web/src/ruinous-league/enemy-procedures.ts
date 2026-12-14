@@ -35,6 +35,8 @@ export const leagueCorrodingStrike = (action: GmTacticalAction) =>
   /^\d+\s*\(\d*d\d+\) and Corroding[.!]?$/i.test(action.procedure ?? '')
 export const leagueWebShot = (action: GmTacticalAction) =>
   action.names[1] === 'Web Shot' && /^Restrained by Webs[.!]?$/i.test(action.procedure ?? '')
+export const leagueSpiderBite = (action?: GmTacticalAction) => action?.names[1] === 'Bite'
+  && /^4 \(d8\) and pass \[Endure\] against Sickened or take another 4 \(d8\) damage and be Sickened \(Cd8, Paralyzed\)[.!]?$/i.test(action.procedure ?? '')
 export const leagueRustTouch = (action?: GmTacticalAction) =>
   action?.kind === 'cast' && action.range?.feet != null && /^Rust Touch[.!]?$/i.test(action.procedure ?? '')
 const stoneStatue = /^Transformed into a stone statue \((Cd\d+)\)[.!]?$/i
@@ -63,6 +65,7 @@ export function leagueStrikeFatigue(action: GmTacticalAction) {
 }
 
 export function leagueStrikeProcedure(action: GmTacticalAction, draft?: GmResolutionDraft) {
+  if (leagueSpiderBite(action)) return { ...action, procedure: '4 (d8) and pass [Endure] or be Sickened (Cd8)' }
   const fatigue = leagueStrikeFatigue(action)
   if (fatigue) return { ...action, procedure: fatigue.damage }
   const procedure = action.procedure

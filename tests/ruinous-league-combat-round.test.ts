@@ -8,7 +8,8 @@ import { usePartyAntitoxin } from '../apps/web/src/ruinous-league/antitoxin'
 import { drinkLeagueRecovery, usePartyRecovery } from '../apps/web/src/ruinous-league/recovery-potions'
 import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes, leagueBattleMoves } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
-import { finishLeagueSicknessRound, recordLeagueBurn, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
+import { finishLeagueSicknessRound, recordLeagueBurn, recordLeagueRoundCondition, recordLeagueSpiderVenom, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
+import { gmAddTimedCondition, gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { arriveFromExpedition, leaveEncounter } from '../apps/web/src/ruinous-league/expedition-xp'
 import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
@@ -189,6 +190,30 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(escaped.encounter.acted?.heroIds).toEqual([1])
     expect(escaped.encounter.tokens.some(({ spiderWeb }) => spiderWeb)).toBe(false)
     expect(leagueBattleHeroes(escaped)[0].conditions).not.toContain('restrained')
+  })
+
+  it('steps spider venom to expiry without periodic damage and preserves independent paralysis', () => {
+    const [hero] = leagueBattleHeroes(fixture())
+    for (const independent of [false, true]) {
+      const base = { ...hero, conditions: independent ? ['paralyzed' as const] : [] }
+      const sickened = gmAddTimedCondition(base, 'sickened', 8, 'round')
+      let actor = recordLeagueSpiderVenom({ ...sickened, conditions: [...base.conditions, 'sickened'] }, [], true)
+      expect(actor.conditions).toContain('paralyzed')
+      for (const die of [6, 4, undefined]) {
+        const tick = finishLeagueSicknessRound(actor, leagueDice(1))
+        expect(tick.damage).toBe(0)
+        expect(tick.actor.effects?.[0]?.die).toBe(die)
+        actor = tick.actor
+      }
+      expect(actor.conditions).toEqual(independent ? ['paralyzed'] : [])
+      expect(actor.hp).toBe(hero.hp)
+    }
+    const sickened = gmAddTimedCondition(hero, 'sickened', 8, 'round')
+    const poisoned = recordLeagueSpiderVenom({ ...sickened, conditions: ['sickened'] }, [], true)
+    const overlapping = recordLeagueRoundCondition(poisoned, 'paralyzed', 'zap')
+    const afterVenom = gmFinishEffect(overlapping, overlapping.effects![0], undefined, true)
+    expect(afterVenom.conditions).toEqual(['paralyzed'])
+    expect(gmFinishEffect(afterVenom, afterVenom.effects![0], undefined, true).conditions).toEqual([])
   })
 
   it('resolves a quiet first visit into one respite or a distracted encounter', () => {

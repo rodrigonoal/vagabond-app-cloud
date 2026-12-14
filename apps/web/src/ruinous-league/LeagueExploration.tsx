@@ -16,6 +16,11 @@ import { ContainerSearch, LeagueContainer } from './LeagueContainer'
 import { LeagueTrap, LeagueTrapResult } from './LeagueTrap'
 import { LeagueTracking } from './LeagueTracking'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
+import { LeagueFacing } from './LeagueFacing'
+import { LeagueImbue } from './LeagueImbue'
+import { LeagueExplorationCure } from './LeagueExplorationCure'
+import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
+import { usePartyRecovery } from './recovery-potions'
 import { usePartyAntitoxin } from './antitoxin'
 import { leagueFrontier } from './exploration-rooms'
 import { LeagueMerchant } from './LeagueMerchant'
@@ -49,8 +54,10 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
   const encounter = { ...board.encounter, tokens: board.encounter.tokens.flatMap((token): GmToken[] => {
     if (token.heroId === undefined && !gmFootprintCells(token).some(isRevealed)) return []
-    if (token.publication?.visible !== false) return [!token.name && explorationContainer(party, token.id)
-      ? { ...token, name: t('Esconderijo', 'Cache') } : token]
+    if (token.publication?.visible !== false) {
+      const loot = !token.name && explorationContainer(party, token.id)
+      return [loot ? { ...token, name: loot.recovery ? t('Armas arremessadas', 'Thrown weapons') : t('Esconderijo', 'Cache') } : token]
+    }
     if (!token.door || token.terrain !== 'wall' || !exploration.searchables?.some(({ room, token: id }) =>
       room === exploration.current && id === token.id)) return []
     const { id, x, y, width, height, footprint } = token
@@ -117,6 +124,12 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   return <section className="league-combat" aria-labelledby="league-exploration-heading">
     <h2 id="league-exploration-heading">{encounter.name || t(`Área ${encounter.id}`, `Area ${encounter.id}`)}</h2>
     <p className="league-combat-phase" role="status">{t(`Cenas de exploração · ${exploration.scenes}`, `Exploration Scenes · ${exploration.scenes}`)}</p>
+    <Button variant="outlined" aria-haspopup="dialog" disabled={pendingHero !== undefined || !active} onClick={() => {
+      setWater(false)
+      const { participants } = explorationBreatherOptions(party)
+      const recovering = participants.filter(({ hp, mana, luck }) => hp || mana || luck).map(({ id }) => id)
+      setBreatherHeroes(recovering.length ? recovering : participants.filter(({ id }) => id === active?.id).map(({ id }) => id))
+    }}>{breatherTitle}</Button>
     <LeagueExplorationClocks progress={exploration.progress} stabilized={!!exploration.conclusion} />
     <div className="league-combat-layout">
       <GmMap previewOnly encounter={encounter} heroes={heroes} edit={noop} saveUnderlay={saveMap}
@@ -164,6 +177,13 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
             {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
+        {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
+          turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
+        {member && pendingHero === undefined && <LeagueImbue key={`imbue-${member.id}`} hero={member}
+          valid={(weapon, spell, steps) => !!advanceExploration(party, { kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })}
+          prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })} />}
+        {member && pendingHero === undefined && <LeagueExplorationCure key={`cure-${member.id}`} caster={member} heroes={party.heroes}
+          valid={(command) => !!advanceExploration(party, command)} submit={submit} />}
         {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
           {t('Ficha do herói', 'Hero sheet')}
         </Button>}
@@ -175,6 +195,12 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
           || !advanceExploration(party, { kind: 'explore-stand', hero: active.id })}
           onClick={() => submit({ kind: 'explore-stand', hero: active.id })}>{t('Levantar-se', 'Stand up')}</Button>}
         {treated && <Button variant="outlined" onClick={() => save(treated)}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
+        {member && pendingHero === undefined && <LeagueRecovery hero={member} drink={(key) => {
+          const next = usePartyRecovery(party, member.id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
+          return !!next && save(next)
+        }} />}
+        {party.lastRecovery && <LeagueRecoveryResult receipt={party.lastRecovery}
+          name={heroes.find(({ id }) => id === party.lastRecovery?.hero)?.name ?? ''} />}
         {!!party.lastSickness?.hits.length && <p className="quiet" role="status">{t('Dano por enjoo', 'Sickness damage')} · {
           party.lastSickness.hits.map(({ name, damage }) => `${name} −${damage} ${t('PV', 'HP')}`).join(' · ')
         }</p>}
@@ -203,10 +229,6 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
                 `Traps found · ${exploration.lastSearch.traps}`),
             ].filter(Boolean).join(' · ')
             : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>}
-          <Button variant="outlined" aria-haspopup="dialog" disabled={pendingHero !== undefined || !active} onClick={() => {
-            setWater(false)
-            setBreatherHeroes(explorationBreatherOptions(party).participants.filter(({ hp, mana, luck }) => hp || mana || luck).map(({ id }) => id))
-          }}>{breatherTitle}</Button>
           {breatherHeroes && breather && <PlayDialog title={breatherTitle} open onClose={() => setBreatherHeroes(undefined)} footer={<>
             <Button onClick={() => setBreatherHeroes(undefined)}>{t('Cancelar', 'Cancel')}</Button>
             <Button variant="contained" disabled={!water || !takingBreather.length} onClick={() => {
