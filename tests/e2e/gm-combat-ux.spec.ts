@@ -78,33 +78,21 @@ test('captura a referência do fluxo de ataque físico', async ({ page }, testIn
   await testInfo.attach(phase + '-combat', { body: JSON.stringify({ selectionMs, pendingMs, clicks: phase === 'before' ? 8 : 7, entries: 1, disclosures: 0, sizes }),
     contentType: 'application/json' })
 })
-test('usa o retrato autorizado da ficha na peça, com o nome abaixo do rosto', async ({ page }) => {
-  const name = 'Iara'
-  const portraitId = '00000000-0000-4000-8000-000000000001'
-  const path = '/api/v1/heroes/' + portraitId + '/portrait?scope=table'
-  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==', 'base64')
-  await page.route('**/heroes/*/portrait?scope=table', (route) => route.fulfill({
-    status: 200, contentType: 'image/png', body: image,
-  }))
-  const requested = page.waitForRequest((request) => new URL(request.url()).pathname + new URL(request.url()).search === path)
+test('usa a miniatura padrão na peça da ficha antiga mesmo com retrato cadastrado', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => {
+    if (request.url().includes('/portrait?scope=table')) requests.push(request.url())
+  })
   await openBats(page, true)
   const pawn = page.getByRole('button', { name: /^Iara · 2, 3/ })
-  await requested
-  const portrait = pawn.locator('.gm-map-portrait')
-  await expect(portrait).toHaveAttribute('data-ready', 'true')
-  await expect(portrait.getByText(name)).toBeVisible()
-  const imageBox = (await portrait.locator('img').boundingBox())!
-  const nameBox = (await portrait.getByText(name).boundingBox())!
-  expect(nameBox.y).toBeGreaterThan(imageBox.y + imageBox.height / 2)
-  await pawn.click()
-  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-  await expect(page.locator('.gm-marker[data-token="11"] .gm-map-portrait')).toHaveCount(0)
-
-  await page.unroute('**/heroes/*/portrait?scope=table')
-  await page.route('**/heroes/*/portrait?scope=table', (route) => route.fulfill({ status: 404 }))
-  await page.reload()
-  await expect(pawn).toBeVisible()
+  await expect(pawn.locator('canvas[data-miniature]')).toBeVisible({ timeout: 15000 })
   await expect(pawn.locator('.gm-map-portrait')).toHaveCount(0)
+  await pawn.click()
+  await expect(page.getByRole('heading', { name: 'Iara', exact: true })).toBeVisible()
+  await expect(pawn.locator('.gm-marker-caption')).toHaveText('Iara')
+  await page.reload()
+  await expect(pawn.locator('canvas[data-miniature]')).toBeVisible()
+  expect(requests).toEqual([])
 })
 
 test('recebe uma defesa bem-sucedida e descarta outro ataque sem aplicar efeitos', async ({ page }) => {

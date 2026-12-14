@@ -1,4 +1,5 @@
 import { legacyIdentity } from '@vagabond/domain/appearance'
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -37,7 +38,6 @@ import type { GmArea } from './gm-map-geometry'
 import { GmAreaDimensions, GmAreaEditor, GmAreaIncrement, GmSavedAreas } from './GmMapOverlays'
 import { GmMapArea } from './GmMapArea'
 import { GmMapInspector, GmMapLegend, gmAreaInspectionPoint, gmInspectableAreas, mapItemsAt, useGmMapInspection, useGmSemanticName } from './GmMapInspector'
-import { GmMapPortrait } from './GmMapPortrait'
 import { GmFootprintBody } from './GmFootprintBody'
 import { beastSize } from './BeastReference'
 import './gm-map-tools.css'
@@ -57,7 +57,7 @@ type MarkerPosition = Pick<GmToken, 'id' | 'x' | 'y'>
 type GroupSelection = { anchor: number; ids: number[] }
 type Marquee = { pointer: number; from: Square; to: Square }
 type MarkerMenu = { id: number; trigger: HTMLElement; position?: { top: number; left: number } }
-type MapLabels = { sprites: boolean; names: boolean; health: boolean; conditions: boolean }
+type MapLabels = { names: boolean; health: boolean; conditions: boolean }
 type MapCamera = { zoom: number; centerX: number; centerY: number }
 type PanDrag = { pointer: number; x: number; y: number; left: number; top: number }
 type Pinch = { span: number; middle: Square }
@@ -72,8 +72,8 @@ const viewStorage = 'vagabond-gm-map-labels'
 const labelPreferences = (): MapLabels => {
   try {
     const saved = JSON.parse(localStorage.getItem(viewStorage) ?? 'null')
-    return { sprites: saved?.sprites !== false, names: saved?.names !== false, health: saved?.health === true, conditions: saved?.conditions === true }
-  } catch { return { sprites: true, names: true, health: false, conditions: false } }
+    return { names: saved?.names !== false, health: saved?.health === true, conditions: saved?.conditions === true }
+  } catch { return { names: true, health: false, conditions: false } }
 }
 const mapTools = ['move', 'pan', 'ruler', 'aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 const toolIcons = { move: Move, pan: Hand, ruler: Ruler, aura: Circle, cone: Triangle, line: Minus, cube: Box, sphere: CircleDot, glyph: Gem }
@@ -168,7 +168,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const markerById = useMemo(() => new Map(encounter.tokens.map((token) => [token.id, token])), [encounter.tokens])
   const enemiesById = useMemo(() => new Map(encounter.enemies.map((enemy) => [enemy.id, enemy])), [encounter.enemies])
   const heroesById = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes])
-  // Retain the last horizontal pose on vertical turns, even with sprites hidden.
+  // Retain the last horizontal pose on vertical turns.
   // Discard removed tokens. Only the finished canvas receives this flag.
   const [lastEast, setLastEast] = useState<Set<number>>(() => new Set())
   const east = useMemo(() => {
@@ -839,12 +839,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const labelOptions = <details className="gm-map-label-options">
     <summary>{t('Rótulos do mapa', 'Map labels')}</summary>
     <div>
-      {(['names', 'health', 'conditions', 'sprites'] as const).map((field) => <label key={field} className="gm-map-check">
+      {(['names', 'health', 'conditions'] as const).map((field) => <label key={field} className="gm-map-check">
         <input type="checkbox" checked={mapLabels[field]} onChange={(event) => {
           const checked = event.currentTarget.checked
           setMapLabels((current) => ({ ...current, [field]: checked }))
         }} />
-        {field === 'sprites' ? 'Pixel art' : field === 'names' ? t('Nomes', 'Names') : field === 'health' ? t('Barras de PV', 'HP bars') : t('Indicadores de estados', 'Condition indicators')}
+        {field === 'names' ? t('Nomes', 'Names') : field === 'health' ? t('Barras de PV', 'HP bars') : t('Indicadores de estados', 'Condition indicators')}
       </label>)}
     </div>
   </details>
@@ -1072,9 +1072,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const semantic = gmMapSemantic(token)
           const hero = token.heroId === undefined ? undefined : heroesById.get(token.heroId)
           const profile = form?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)
-          const sprite = mapLabels.sprites && (profile ? <Sprite east={east.has(token.id)} id={profile} /> : hero &&
-            <Sprite east={east.has(token.id)} portrait={heroSprites.get(hero.id)} />)
-          const portraitId = hero?.cloudHeroId
+          const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite east={east.has(token.id)} id={profile} /> : hero || token.kind === 'hero'
+            ? <Sprite east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
+            : null
           const caption = semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
           const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
           const stack = token.id === active?.id ? activeStack : stacks.get(`${token.x},${token.y}`) ?? []
@@ -1163,7 +1163,6 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
                 ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing}>{healthBar}</GmFootprintBody>
                 : sprite ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {sprite}
-              {portraitId && (!sprite || (!hero?.combat?.sprite && !profile)) && <GmMapPortrait key={portraitId} id={portraitId} name={label} />}
               {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : label}</span>}
               {stack.length > 1 && <small className="gm-stack" aria-hidden="true">{stack.length}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}

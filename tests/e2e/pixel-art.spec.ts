@@ -115,6 +115,7 @@ test('pixel art encounter', async ({ page, context }, info) => {
   await page.addInitScript(
     ({ key, content }) => {
       if (!localStorage.getItem(key)) localStorage.setItem(key, content)
+      localStorage.setItem('vagabond-gm-map-labels', JSON.stringify({ sprites: false }))
     },
     { key: gmStorageKey, content: gmBackup(table) }
   )
@@ -156,11 +157,26 @@ test('pixel art encounter', async ({ page, context }, info) => {
   }
   const labels = page.locator('.gm-map-label-options:visible').first()
   await labels.locator('summary').click()
-  await labels.getByLabel('Pixel art').uncheck()
-  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(0)
+  await expect(labels.getByLabel('Pixel art')).toHaveCount(0)
+  const art = await grid.locator('.gm-marker:has(> canvas)').evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const sprite = button.querySelector('canvas')!
+      const rect = sprite.getBoundingClientRect()
+      const cells = [...button.querySelectorAll('.gm-footprint-cell')]
+      return {
+        transparent:
+          getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)' &&
+          getComputedStyle(button).borderWidth === '0px',
+        ratioError: Math.abs(rect.width - (rect.height * sprite.width) / sprite.height),
+        cells: cells.every((cell) => getComputedStyle(cell, '::before').content === 'none'),
+      }
+    })
+  )
+  expect(art).toHaveLength(14)
+  expect(art.every((x) => x.transparent && x.cells && x.ratioError < 0.1)).toBe(true)
   await page.reload()
   await expect(grid.locator('[data-token="10"]')).toHaveAttribute('data-x', '1')
-  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(0)
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(14)
 })
 
 test('pixel art tracks both hands and restores the original on mobile', async ({ page }, info) => {
@@ -202,7 +218,8 @@ test('legacy import through customization, export and GM snapshot', async ({ pag
   await dialog.getByRole('button', { name: 'Confirmar importação' }).click()
   const play = page.locator('.character-name-line canvas')
   const original = await raster(play)
-  const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices)
+  const draft = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices)
   expect((await draft()).appearance).toBeUndefined()
   await page.locator('.sheet-mode').getByText('Editar').click()
   const editor = page.locator('.look-editor')
@@ -292,4 +309,40 @@ test('Draken horn and tail swatches independently update the miniature', async (
   expect(await raster(preview)).toEqual(tinted)
   await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
   expect(await raster(preview)).toEqual(original)
+})
+
+test('transparent miniature hit areas still select and drag a group', async ({ page, context }, info) => {
+  await enableGmAccount(context)
+  const table = party()
+  const encounter = table.sessions[0].encounters[0]
+  delete encounter.enemies[6].profileId
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: gmStorageKey,
+    value: gmBackup(table),
+  })
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  const marker = (id: number) => grid.locator('[data-token="' + id + '"]')
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(13, { timeout: 15000 })
+  await expect(marker(7).locator('canvas')).toHaveCount(0)
+  expect(await marker(7).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+  await marker(10).click({ position: { x: 2, y: 2 } })
+  await marker(11).click({ modifiers: ['Shift'], position: { x: 2, y: 2 } })
+  for (const id of [10, 11]) await expect(marker(id)).toHaveAttribute('aria-pressed', 'true')
+  await grid.screenshot({ path: info.outputPath('group.png') })
+  const box = (await marker(10).boundingBox())!
+  await page.mouse.move(box.x + 3, box.y + 3)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 3, box.y + 3 - box.height, { steps: 10 })
+  await page.mouse.up()
+  for (const id of [10, 11]) await expect(marker(id)).toHaveAttribute('data-y', '2')
+  await expect(marker(12)).toHaveAttribute('data-y', '3')
+  await expect(marker(8).locator('.gm-footprint-cell')).toHaveCount(8)
+  await marker(8)
+    .locator('.gm-footprint-cell')
+    .first()
+    .click({ position: { x: 2, y: 2 } })
+  await expect(marker(8)).toHaveAttribute('aria-pressed', 'true')
+  await grid.screenshot({ path: info.outputPath('footprint.png') })
 })

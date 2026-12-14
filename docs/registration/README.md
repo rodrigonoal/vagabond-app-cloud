@@ -1,6 +1,6 @@
 # Sprite registration
 
-**21 ancestries · 168 heads · 168 outfits · 33,900 configurations · 67,800 directional renders**
+**21 ancestries · 168 heads · 168 outfits · 34,088 configurations · 68,176 directional renders**
 
 [GM encounter](encounter.png) · [Dwarf mustache before](dwarf-before.png) · [Dwarf mustache after](dwarf-after.png) · [Color and composition review](../appearance-review/README.md)
 
@@ -20,7 +20,7 @@ Each entry covers eight heads, eight outfits, compatible facial hair and marks, 
 | harpy | 1626 | Reassigned hair streaks and plume tips. Aligned hands inside wings. Recheck the wing contour during two-hand poses in the final pass. | [Before](harpy-before.png) · [After](harpy-after.png) · [Equipment](harpy-equipment.png) |
 | fiend | 1624 | Removed hair pigments from tooth and mouth edges. Registered narrow jaws and adjusted hands around the tail. Inspect open space at tail root during final pass. | [Before](fiend-before.png) · [After](fiend-after.png) · [Equipment](fiend-equipment.png) |
 | changeling | 1624 | Removed a duplicate iris pixel and aligned masked eye slits. Lifted sparks above the equipment silhouette after five occlusions. | [Before](changeling-before.png) · [After](changeling-after.png) · [Equipment](changeling-equipment.png) |
-| draken | 1608 | Separated scale patches at the cheeks from the hair palette and protected the fang outline. Review tail edge with fiends. | [Before](draken-before.png) · [After](draken-after.png) · [Equipment](draken-equipment.png) |
+| draken | 1796 | Separated scale patches at the cheeks from the hair palette and protected the fang outline. Review tail edge with fiends. | [Before](draken-before.png) · [After](draken-after.png) · [Equipment](draken-equipment.png) |
 | kobold | 1608 | Moved scars from frills onto the muzzle. Preserved tail scales behind active hand masks and removed double drawing in two-handed poses. | [Before](kobold-before.png) · [After](kobold-after.png) · [Equipment](kobold-equipment.png) |
 | grimalkin | 1608 | Moved rings to the ear rims and fixed the shared ear lookup. Removed isolated paw-edge pixels outside two-hand sleeves. Recheck all ring wearers. | [Before](grimalkin-before.png) · [After](grimalkin-after.png) · [Equipment](grimalkin-equipment.png) |
 | lepus | 1608 | Kept leg fur separate from embroidered trim. Fitted the narrower shoulders and checked upright and folded ears. | [Before](lepus-before.png) · [After](lepus-after.png) · [Equipment](lepus-equipment.png) |

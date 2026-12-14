@@ -2,7 +2,10 @@
 export const ink = '#241c32'
 export const cream = '#fff3ce'
 export const gold = '#ffbf52'
-export function pixels(ctx: CanvasRenderingContext2D, observe?: (x: number, y: number, color: string) => void) {
+export function pixels(
+  ctx: CanvasRenderingContext2D,
+  observe?: (x: number, y: number, color: string) => void,
+) {
   const { width, height } = ctx.canvas
   const grid = Array<string>(width * height).fill('')
   function box(x: number, y: number, w: number, h: number, color: string) {
@@ -16,24 +19,39 @@ export function pixels(ctx: CanvasRenderingContext2D, observe?: (x: number, y: n
     rows: string,
     colors: string[],
     flip = false,
-    allowed?: (x: number, y: number) => boolean
+    allowed?: (x: number, y: number) => boolean,
   ) {
     rows.split('/').forEach((row, j) =>
       [...row].forEach((c, i) => {
         const color = c === 'x' ? ink : c === '*' ? cream : colors[Number(c)]
-        if (color && (!allowed || allowed(x + i, y + j))) box(flip ? width - 1 - x - i : x + i, y + j, 1, 1, color)
-      })
+        if (color && (!allowed || allowed(x + i, y + j)))
+          box(flip ? width - 1 - x - i : x + i, y + j, 1, 1, color)
+      }),
     )
   }
   function finish(east = false) {
+    let left = width,
+      top = height,
+      right = 0,
+      bottom = 0
     ctx.clearRect(0, 0, width, height)
     grid.forEach((value, i) => {
       const x = i % width
-      if (!value && !(grid[i - width] || grid[i + width] || (x && grid[i - 1]) || (x < width - 1 && grid[i + 1])))
+      if (
+        !value &&
+        !(grid[i - width] || grid[i + width] || (x && grid[i - 1]) || (x < width - 1 && grid[i + 1]))
+      )
         return
       ctx.fillStyle = value || ink
-      ctx.fillRect(east ? width - 1 - x : x, Math.floor(i / width), 1, 1)
+      const col = east ? width - 1 - x : x,
+        row = Math.floor(i / width)
+      left = Math.min(left, col)
+      right = Math.max(right, col + 1)
+      top = Math.min(top, row)
+      bottom = Math.max(bottom, row + 1)
+      ctx.fillRect(col, row, 1, 1)
     })
+    return { left, right, top, bottom }
   }
   return { box, stamp, finish }
 }
