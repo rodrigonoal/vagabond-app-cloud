@@ -2,6 +2,7 @@
 // Every opaque pixel comes from the source PNG. Never synthesize a silhouette.
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { infernal } from './infernal.mjs'
 import { dwarves } from './dwarf.mjs'
 import { clan } from './clan.mjs'
 import { portraits } from './faces.mjs'
@@ -439,6 +440,13 @@ function align(tile, center) {
 const bodies = cells.slice(0, 6)
 if (extension !== undefined) bodies.push(cells[8])
 const fitted = bodies.map((tile, i) => align(tile, centers[i]))
+if (id === 'fiend') {
+  // The red arrow-tipped tail is the only red region on these plates.
+  const scales = (tile) => tile.replace(/[klA]/g, '!').replaceAll('B', '@')
+  const civilian = readTiles(id).slice(8, 16).map(scales)
+  put(id, 8, civilian)
+  for (let i = 0; i < 6; i++) fitted[i] = scales(fitted[i])
+}
 // Small manual material corrections use native armor coordinates. Keep the
 // source shape intact and fail if a new master changes any reviewed pigment.
 for (const [slot, edits] of Object.entries(recipe.armorKeys || {})) {
@@ -462,6 +470,11 @@ if (extension !== undefined) {
   result.clothes = sha(fitted[6])
 }
 check(fitted)
+if (id === 'fiend') {
+  const horns = infernal(src, recipe.hornWidths, result)
+  write(join(staging, 'horns.txt'), serialize(horns))
+  put(id, 16, horns)
+}
 if (id === 'dwarf') {
   const { heads, beards } = dwarves(src, recipe.widths, result)
   write(join(staging, 'faces.txt'), serialize(heads))

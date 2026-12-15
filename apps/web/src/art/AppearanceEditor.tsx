@@ -13,6 +13,7 @@ import { headroom } from './pixels'
 import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
+  hornShape: ['Formato dos chifres', 'Horn shape'],
   hornColor: ['Cor dos chifres', 'Horn color'],
   tailColor: ['Cor da cauda', 'Tail color'],
   skin: ['Pele', 'Skin'],
@@ -25,6 +26,11 @@ const labels: Record<keyof Appearance, [string, string]> = {
   fabric: ['Tecido', 'Cloth color'],
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  black: 'Preto',
+  slate: 'Ardósia',
+  ram: 'Enrolados',
+  upright: 'Altos',
+  swept: 'Para trás',
   skin: 'Seguir escamas',
   pine: 'Pinho',
   rust: 'Ferrugem',
@@ -136,6 +142,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
     'fabric',
     'beard',
     'detail',
+    'hornShape',
     'hornColor',
     'tailColor',
   ]
@@ -235,7 +242,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     beard: 'none',
                     detail: 'plain',
                     hair:
-                      field === 'hair' || field === 'beard' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
+                      field === 'hair' || field === 'hornShape' || field === 'beard' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
                     outfit: field === 'outfit' ? appearance.outfit : 'vest',
                     [field]: value,
                   }
@@ -269,7 +276,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                             }}
                           >
                             <Sprite
-                              hairOnly={field === 'hair'}
+                              hairOnly={field === 'hair' || field === 'hornShape'}
                               portrait={{
                                 ancestry: state.ancestry,
                                 gender: state.gender,

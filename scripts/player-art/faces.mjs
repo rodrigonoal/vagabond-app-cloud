@@ -16,6 +16,11 @@ export function portraits(id, spec, src, installed, result) {
       const iris = g > 66 && g > r * 1.52 && b > r * 1.2 && g >= b * 0.84
       if (id === 'fiend') {
         if (iris) return 's'
+        // Slate and blue horn interiors. The brown seams between locks
+        // remain hair when the user chooses pearl or a very dark dye.
+        if (v < 0.665 && b > r * 0.93 && b > g * 1.04 && b > 63)
+          return i === 2 ? (r > 119 ? '&' : r > 74 ? '^' : '%') : r > 93 ? '&' : r > 60 ? '^' : '%'
+        if (r > 52 && r > g * 1.1 && r > b && r < 128) return 'w'
         if (r > 204 && g > 194 && b > 184 && b > r * 0.84) return 'K'
         if (
           v > (i === 3 ? 0.526 : i === 7 ? 0.542 : 0.35) &&

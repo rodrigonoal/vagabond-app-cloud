@@ -1,4 +1,4 @@
-import { armorRoots, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, infernalFaces, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import {
@@ -224,10 +224,10 @@ function extractTail(id: Origin, slot: number): Tile {
   const devil = id === 'fiend',
     cat = id === 'grimalkin',
     dragon = id === 'draken'
-  const base = devil ? 10 : cat ? 55 : 62
+  const base = cat ? 55 : 62
   const depth = devil ? 5 : cat ? 9 : 8
   const raster = src.map((r) => new Uint8Array(r.length).fill(255))
-  const isTail = (n: number) => n >= base && n <= base + (devil ? 1 : 2)
+  const isTail = (n: number) => n >= base && n <= base + 2
   for (let y = 0; y <= end; y++)
     for (let x = edge; x < src[y].length; x++) {
       const n = src[y][x]
@@ -551,7 +551,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     hair = palette[a.dye]
   const fire = id === 'flame-kindled'
   const tailColor =
-    a.tailColor === 'skin'
+    id === 'fiend' || a.tailColor === 'skin'
       ? a.skin
       : a.tailColor && a.tailColor !== 'element'
         ? a.tailColor
@@ -588,11 +588,18 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   // Each dwarf beard is part of the complete illustrated face, registered by its iris.
   const variant = id === 'dwarf' && a.beard !== 'none' ? 16 + 4 * (beards.indexOf(a.beard) - 1) : 0
   const source = tiles[variant + head]
-  const headTile = cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
+  const hornSet = a.hornShape === 'upright' ? head : a.hornShape === 'swept' ? head + 8 : undefined
+  const headTile = hornSet !== undefined ? tiles[16 + hornSet] : cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]
   const slot = clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
   const pose = registration(id, head, slot, source)
+  if (hornSet !== undefined) {
+    const [ex, ey] = infernalFaces[hornSet]
+    const w = headTile[0].length, H = headTile.length
+    const f = pose.face
+    pose.face = { ...f, x: f.eyeX - ex + w / 2, bottom: f.eyeY - ey + H, w, H }
+  }
   const anchors = wrists[id]?.[clothes ? 6 : weight < 0 ? -1 : Number(feminine) * 3 + weight]
   if (anchors) {
     const [l, ly, r, ry] = anchors
@@ -674,7 +681,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   // Lay long locks behind the shoulders. Keep the fringe, jaw and ears
   // in front of the collar even on outfits with a higher neckline.
   const { x, bottom, w, H, chin } = pose.face
-  const tucked = !cut && !plait && rearLocks[id]?.[head]
+  const tucked = hornSet !== undefined ? infernalFaces[hornSet][2] : !cut && !plait && rearLocks[id]?.[head]
   const longHair = !headOnly && !helmet && (tucked || (cut && id !== 'goblin'))
   const back = (u: number, v: number) => {
     if (tucked) return u * headTile[0].length >= tucked[0] && v * headTile.length >= tucked[1]

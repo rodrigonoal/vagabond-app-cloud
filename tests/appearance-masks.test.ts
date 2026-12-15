@@ -43,7 +43,7 @@ for (const name of [
       skin: [55, 57],
       dye: [58, name === 'flame-kindled' ? 60 : 61],
       scales: [62, 64],
-      ...(name === 'draken' || name === 'journey-heads' ? { horns: [65, 68] } : {}),
+      ...(name === 'fiend' || name === 'draken' || name === 'journey-heads' ? { horns: [65, 68] } : {}),
     }
     // Each indexed pixel owns a single material. Only hoods use fabric
     // on heads. Only manes and feathers carry hair dye onto an outfit.
@@ -56,10 +56,10 @@ for (const name of [
         : armored
           ? Object.keys(collections)[Math.floor(slot / 6)]
           : name
-      const head = !armored && (slot < 8 || (name === 'orc' && slot === 16) || (name === 'dwarf' && slot >= 16))
+      const head = !armored && (slot < 8 || (name === 'orc' && slot === 16) || (['fiend', 'dwarf'].includes(name) && slot >= 16))
       if (armored) {
         expect(values.has(50) && values.has(56)).toBe(true)
-        expect(values.has(63)).toBe(['draken', 'kobold'].includes(owner))
+        expect(values.has(63)).toBe(['draken', 'kobold', 'fiend'].includes(owner))
       }
       if (name === 'beards') expect(values.has(58)).toBe(true)
       if (name === 'props' || name === 'extras' || name === 'eyepatch') expect(values.size).toBe(0)
@@ -71,11 +71,11 @@ for (const name of [
         if (name === 'beards') {
           expect(channel).toBe('dye')
         } else {
-          if (channel === 'horns') expect(owner === 'draken' && slot < 8).toBe(true)
+          if (channel === 'horns') expect(['draken', 'fiend'].includes(owner) && head).toBe(true)
           if (channel === 'eyes') expect(head).toBe(true)
           if (channel === 'fabric' && head)
             expect(owner === 'goblin' && (name === 'journey-heads' ? slot === 3 : slot === 0 || slot === 4)).toBe(true)
-          if (channel === 'scales') expect(!head && ['draken', 'kobold'].includes(owner)).toBe(true)
+          if (channel === 'scales') expect(!head && ['draken', 'kobold', 'fiend'].includes(owner)).toBe(true)
           if (channel === 'dye' && !head) expect(['centaur', 'harpy']).toContain(owner)
         }
       }

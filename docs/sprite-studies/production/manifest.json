@@ -219,12 +219,17 @@
       "sha256": {
         "source": "4bd0fccbb80a501b93a281025129b45e8e843f706b8ef7b7e746e762ed920ecd",
         "brief": "7f99e65ee9ce41cb2bec0d0a065e5cbf622c5ffe281707641d4a108f10321410",
-        "armor": "a58c06aec531db882678c34b4df127d9daa8d9b176e55530556c6723ff36eef5",
+        "armor": "f3cbdbda09ec118b58b69c78136db94f076a080ebe7ffb173df579a818a5fac8",
+        "hornsSource": "bd4da80d6fc733357fd37ef2a4815bddd8b8a5b82fa7a19030e6345561e3d373",
+        "hornsBrief": "251773fd8d06b28c15390b8a861f6f78d0dbbc4c623edec134e7cbae202de397",
+        "horns": "c10a603d2718584e81121d4482886f994fb444f17ab08d47ab1b45fb6e48e60e",
         "ponytailSource": "491ed5c6af0763aa9f1548385b0cec9b3788f22e48db18737ea523f9c8dacf1e",
         "ponytailBrief": "108d35f657172e2b7c0fcf5657fd7c0c174001b5c1679a040d82356a6c7814bc",
+        "crestSource": "b289213c105c24dca5086edaeba32bc9e31c4af88a997fd4613407fbdfd84609",
+        "crestBrief": "e4a983ea82cb13d7ab0d82b0523d584f51e3a4f9642b2f7b60512d1b48db2d4f",
         "headsSource": "dd937d622ac834d387e6ae2226422ae1f90aee48ecc34192b70ae75d4a0043ba",
         "headsBrief": "0b2645cfa4d9d875bc8c240c80d4042cbe0366dd4ee28a242c0b3a0149412e63",
-        "heads": "5978d685ee3c97915bdef1b8b37ab094d66e98e464b6e514b32db7f04fa47d4f",
+        "heads": "b5ab9ce2cac8ea8cf1926af7fde17985bd8de00835981ab7e330f26230d06b87",
         "facialHairSource": "23c31eec51e9711ed842a9951430eadb1560b8b4bef3b8b671390c651e615681",
         "facialHairBrief": "5c4b02e6b7d82c84f0f2c771db2e917d15fea8c850703c4d2eb399b86bb3be28",
         "facialHair": "707f82e109371361e95665a490e2d7327f18be35cfbf6f13695a680e766ca15c"
@@ -235,15 +240,17 @@
         "Rejected a facial hair draft containing a second tooth. The replacement set has sixteen hair-only plates fitted to the four new jawlines.",
         "Kept all civilian outfits. Six new costumes incorporate the red tail, high collars and stepped or crossed stance of each original base.",
         "Replaced the bottom right ponytail head from the first sheet with a separate illustration. Confirmed two curled horns, the gold hair tie behind them, and no skin color on the warm hair highlight.",
-        "Reopened the silhouette comparison against Dwarf and Orc. In curls and high ponytail, tuck only the trailing section behind the pauldron. Keep horns, ear and inner coil in front. Compare locks-before/after in heavy armor."
+        "Reopened the silhouette comparison against Dwarf and Orc. In curls and high ponytail, tuck only the trailing section behind the pauldron. Keep horns, ear and inner coil in front. Compare locks-before/after in heavy armor.",
+        "Replaced the cut-off crest with a complete illustrated face. Reclassified both ram horns and hair seams. Sixteen new individually illustrated heads add upright and swept horns for all eight cuts. Inspect horns.png against ram-before.png.",
+        "All civilian and armored tails now follow skin tone, including the area behind a raised arm. Checked all three horn silhouettes, jaw variants, iris, marks and equipment."
       ],
-      "appearancesEachFacing": 4856,
+      "appearancesEachFacing": 6091,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 16832,
-        "changedPixels": 6930015
+        "renders": 27528,
+        "changedPixels": 11625585
       },
-      "regressions": "59 passed",
+      "regressions": "61 passed",
       "browser": "passed"
     },
     "changeling": {

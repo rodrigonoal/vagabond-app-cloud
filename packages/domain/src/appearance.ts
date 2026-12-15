@@ -27,6 +27,8 @@ export const palette = {
   rust: ['#5b2833', '#a4422e', '#e97946'],
   crimson: ['#851c39', '#e32b3c', '#ff7152'],
   walnut: ['#47283a', '#844436', '#be7650'],
+  slate: ['#302942', '#534463', '#88769a'],
+  black: ['#05050b', '#080810', '#26263b'],
   midnight: ['#191931', '#2c273e', '#565070'],
   ginger: ['#972f28', '#ef6221', '#ffb841'],
   chestnut: ['#502335', '#8e3927', '#d26332'],
@@ -43,6 +45,7 @@ export type Appearance = {
   dye: Color
   eyes: Color
   fabric: Color
+  hornShape?: 'ram' | 'upright' | 'swept'
   hornColor?: Color | 'ivory'
   tailColor?: Color | 'element' | 'skin'
   hair:
@@ -410,6 +413,10 @@ export function catalog({ ancestry, gender }: Identity) {
   const hair = collection.hair[Number(feminine)]
   const beard = !feminine && chin.includes(id) ? (id === 'dwarf' ? beards : shortList) : (['none'] as const)
   const options = {
+    ...(id === 'fiend' && {
+      hornShape: ['ram', 'upright', 'swept'] as const,
+      hornColor: ['slate', 'ivory', ...drakenColors, 'walnut'] as const,
+    }),
     ...(id === 'draken' && {
       hornColor: ['ivory', ...drakenColors, 'walnut'] as const,
     }),
@@ -419,7 +426,7 @@ export function catalog({ ancestry, gender }: Identity) {
     skin: [...new Set(body.skins)],
     hair: extraHair ? [...hair, extraHair] : hair,
     dye: collection.dye,
-    eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice'],
+    eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice', 'black', 'jade', 'indigo', 'copper', 'crimson', 'lime', 'stone'],
     beard,
     detail: collection.marks,
     outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : [])],
@@ -427,6 +434,7 @@ export function catalog({ ancestry, gender }: Identity) {
   } as const
   const defaults: Appearance = {
     ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element' }),
+    ...(id === 'fiend' && { hornShape: 'ram', hornColor: 'slate' }),
     ...(scaled && { tailColor: 'skin' }),
     skin: body.skins[0],
     hair: feminine ? alternateHair[id] ?? body.hair : body.hair,
@@ -524,6 +532,7 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
   )
   const outfit = pick(o.outfit.filter((v) => !(v === 'scarf' && (fabric === 'rose' || beard === 'full'))))
   const scales = {
+    ...(o.hornShape && { hornShape: pick(o.hornShape) }),
     ...(o.hornColor && { hornColor: pick(o.hornColor) }),
     ...(o.tailColor && { tailColor: pick(o.tailColor) }),
   }

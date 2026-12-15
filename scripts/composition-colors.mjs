@@ -58,7 +58,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
         if (!options[key]) continue
         const expected = original.slice(),
           indices =
-            key === 'skin' && p.appearance.tailColor === 'skin'
+            key === 'skin' && (ancestry === 'fiend' || p.appearance.tailColor === 'skin')
               ? [...bands.skin, ...bands.tailColor]
               : bands[key]
         const offsets = []
@@ -91,12 +91,13 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
         }
       }
     }
-    for (const hair of options.hair)
-      for (const outfit of options.outfit)
-        for (const beard of options.beard) {
-          const appearance = { ...defaults, hair, outfit, beard, detail: 'plain' }
-          compare({ ...id, appearance }, beard === 'none' ? Object.keys(bands) : ['dye', 'skin'])
-        }
+    for (const shape of options.hornShape || [undefined])
+      for (const hair of options.hair)
+        for (const outfit of options.outfit)
+          for (const beard of options.beard) {
+            const appearance = { ...defaults, hair, outfit, beard, detail: 'plain', hornShape: shape }
+            compare({ ...id, appearance }, beard === 'none' ? Object.keys(bands) : ['dye', 'skin'])
+          }
     // Full grip matrix includes both hands, all outfits and armor.
     for (const p of cases[gender + '-grips'])
       for (const outfit of new Set([p.appearance.outfit, ...options.outfit.slice(4)])) {

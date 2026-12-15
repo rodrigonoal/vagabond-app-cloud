@@ -81,6 +81,13 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
     })
     const add = (category, p) => (generated[gender + '-' + category] ??= []).push(p)
     for (const [i, hair] of o.hair.entries()) {
+      for (const hornShape of o.hornShape?.slice(1) || []) {
+        const look = { hair, hornShape }
+        for (const outfit of o.outfit) add('horn-outfit', make({ ...look, outfit }))
+        for (const beard of o.beard) add('horn-beard', make({ ...look, beard }))
+        for (const detail of o.detail) add('horn-mark', make({ ...look, detail }))
+        for (const equipment of gear) add('horn-grips', make(look, equipment))
+      }
       const look = { hair }
       for (const outfit of o.outfit) add('outfit', make({ ...look, outfit }))
       for (const beard of o.beard) add('beard', make({ ...look, beard }))

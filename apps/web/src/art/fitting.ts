@@ -56,7 +56,7 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   fiend: [
     [50, 61, 64, 54, 42, 45, 66, 49],
     [49, 61, 64, 54, 42, 45, 64, 49],
-    [50.5, 61, 65, 59, 42, 45, 65, 49],
+    [49, 61, 68, 53, 43, 48, 65, 49],
     [49, 61, 64, 55, 43, 46, 65, 48],
     [49, 66, 68, 59, 44, 46, 65, 47],
     [48.5, 62, 61, 53, 42, 46, 57, 47],
@@ -325,6 +325,13 @@ export const earClearance: Partial<Record<Origin, { angle: number; pivot?: numbe
   fiend: { angle: 0.32 },
   draken: { angle: 0.35, curl: [61, 27] },
 }
+
+// Native iris coordinates and, where needed, the trailing lock on each
+// illustrated horn variant. A full portrait keeps the hairline continuous.
+export const infernalFaces: [number, number, [number, number]?][] = [
+  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45], [23,42,[47,36]],
+  [20,39], [25,37], [21,42], [21,38], [28,43,[49,47]], [25,40], [20,43], [22,42,[47,38]],
+]
 
 // Origins of rear locks, in the unscaled head plate. Only the tucked
 // lock falls behind the collar. The near curl and bound plaits stay in front.
