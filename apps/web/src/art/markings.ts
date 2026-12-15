@@ -40,6 +40,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     paint: [6, 'eye', 8, 1, 6],
     freckles: [9, 'eye', -5, 1, 6],
   },
+  'elf': {
+    jewel: [0, 'side', 0, 3],
+    rings: [1, 'side', 0, 3],
+    paint: [6, 'eye', 0, 5, 8],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
