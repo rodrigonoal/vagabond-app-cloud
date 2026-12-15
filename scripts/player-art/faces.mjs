@@ -14,6 +14,22 @@ export function portraits(id, spec, src, installed, result) {
     material(i, u, v, r, g, b) {
       if (r < 51 && g < 52 && b > r) return '0'
       const iris = g > 66 && g > r * 1.52 && b > r * 1.2 && g >= b * 0.84
+      if (id === 'fiend') {
+        if (iris) return 's'
+        if (r > 204 && g > 194 && b > 184 && b > r * 0.84) return 'K'
+        if (
+          v > (i === 3 ? 0.526 : i === 7 ? 0.5 : 0.35) &&
+          r > 194 &&
+          g > 109 &&
+          b > 87 &&
+          g - b < 52 &&
+          r > g * 1.1
+        )
+          return g < 157 ? 't' : g < 206 ? 'u' : 'v'
+        if (i === 7 && v < 0.35 && r > 210 && g > 138 && b < g * 0.59) return 'F'
+        if (r > 56 && r > b * 1.13 && r > g * 1.18) return r < 111 ? 'w' : r < 147 ? 'x' : r < 184 ? 'y' : 'z'
+        return null
+      }
       if (id === 'halfling') {
         if (iris) return 's'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'
