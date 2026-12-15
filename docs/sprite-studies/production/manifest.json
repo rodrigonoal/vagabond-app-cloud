@@ -759,9 +759,9 @@
       "sha256": {
         "source": "39ecb2d0e06256869ca9ac08a8c80bd9d03157f11e9009797cc1628f2b6dfb9c",
         "brief": "a5fbb2fee3e22c540c6f76cc4dfdf513eafc701bb376d28cdd67670438b581b3",
-        "armor": "f2a9595ec0274070101cf9c11a21ee61c0481806d72257a3f35e96cf6600a37f",
-        "faces": "bd1d7caee250a78cb5adc2f34bd650387c97e0305c3c68cf81b80131ef84a807",
-        "civilian": "43f4fabb2a3d8d52a93ef10ff5c5ff5fda007c411e5b7ca80243107a8e08f593"
+        "armor": "aaebf3e956eb9442fd0fe41abe38bd950bd09941626b35750954d72586ff33b7",
+        "faces": "951b3fdf43bf97cf99642e413e843812063b3209af1b3a6c5756fc6923da0c1c",
+        "civilian": "289f5f86ec3e96e335c9f6d184b7c265d646231ec358d1c40768551d65699728"
       },
       "evidence": "review/lepus/",
       "notes": [
@@ -773,7 +773,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11632,
-        "changedPixels": 7476832
+        "changedPixels": 7444176
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -781,7 +781,8 @@
       "regression": {
         "baseline": "ea9886a",
         "hashes": "refinement/lepus/hashes.json.gz"
-      }
+      },
+      "precision": "precision/lepus/inspection.json"
     },
     "acid-kindled": {
       "status": "reviewed",
@@ -852,7 +853,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 136014273
+      "changedPixels": 135981617
     }
   }
 }

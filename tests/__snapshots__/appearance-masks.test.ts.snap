@@ -28,7 +28,7 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "7f83c4b267f8da072553",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "6ec20649d009e56d581d",
+  "fabric": "b07b97ff2180d10829bc",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "f5d7167020565ee76e38",
   "skin": "f502ced45810130d11a6",
@@ -282,11 +282,11 @@ exports[`reviewed recolor masks for kobold 1`] = `
 exports[`reviewed recolor masks for lepus 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
-  "eyes": "da8c73a87bcf90060b33",
-  "fabric": "d9bd232df3dfcf10ce1b",
+  "eyes": "37d67866feb0b8fc8792",
+  "fabric": "16c514a0b9ec5873a18f",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "5ab416c1c610d091622e",
+  "skin": "a512361a150b213aabb2",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
