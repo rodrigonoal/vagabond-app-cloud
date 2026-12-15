@@ -206,6 +206,24 @@ const cells = extract(master, {
       if (g > 199 && r > 210 && r > b + 25) return 'G'
       return null
     }
+    if (id === 'golem') {
+      if (cloth) return g < 140 ? 'o' : g < 150 ? 'q' : 'r'
+      const cuff = i === 1 && (u < 0.25 || u > 0.745) && v > 0.286 && v < 0.386
+      if (
+        Math.abs(0.48 - u) < 0.096 &&
+        v > 0.19 &&
+        v < 0.5 &&
+        r > 158 &&
+        g > 122 &&
+        g > b * 1.35 &&
+        r > g * 0.92
+      )
+        return g > 211 ? 'F' : 'E'
+      if (g > 68 && g > b * 1.35 && g > r * 0.942 && r > 56 && !cuff)
+        return g > 186 ? 'v' : g > 148 ? 'u' : 't'
+      if (cuff && g > 79) return g > 133 ? 'N' : 'M'
+      return null
+    }
     if (id === 'draken') {
       if (head) {
         if (

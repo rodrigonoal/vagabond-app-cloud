@@ -24,9 +24,9 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "8a558cb520db3cb674b2",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "a6e0db3ed7e3623ef78d",
+  "fabric": "46657396fae954c45de1",
   "scales": "d8a38c92e909e161943a",
-  "skin": "72d47cbb86be35d591be",
+  "skin": "922b4db3167542e01a19",
 }
 `;
 
@@ -154,10 +154,10 @@ exports[`reviewed recolor masks for goblin 1`] = `
 exports[`reviewed recolor masks for golem 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
-  "eyes": "e35198e0852426cafb70",
-  "fabric": "8a6e81deaa2d598b79a2",
+  "eyes": "cb306b099887053fa72a",
+  "fabric": "c9417eb381a46f3b53bc",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "428393cea67f7ec4d3a7",
+  "skin": "077c735a620d947e35c5",
 }
 `;
 

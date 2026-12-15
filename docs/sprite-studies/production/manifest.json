@@ -438,7 +438,28 @@
       "browser": "passed"
     },
     "golem": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/golem.png",
+      "sha256": {
+        "source": "2c02cd44aa339bff445f9f04869315c76e134716595d69cb5e314bc78ee24d66",
+        "brief": "c4d6c24419308a3a4b203b7c8b7a379f0abe3faecb35c49c1286b32df9a4ba38",
+        "armor": "0992ae714ba98394306aa1ecb0f3b158a905c499e8c5f2e6db83c01696614400",
+        "faces": "0bce75bb778575a9723b5311051e02660c2da86edb115cc12ba0a559de877cea",
+        "civilian": "24a86607b05150ed57a5f35e639dc002b46b093427a56ccaa6955004272bbc99"
+      },
+      "evidence": "review/golem/",
+      "notes": [
+        "Kept the original eight heads and eight bodies pixel for pixel in silhouette. Restored lamp masks, including each tiny far eye, by reading lime stone and yellow separately at source resolution. Recovered gold and dark outlines on the crown, gems and clothing.",
+        "The six stone guard suits keep exposed joints, fists and feet with asymmetric sashes, curved guards and an inset plate. The second cuff in the masculine row initially recolored the tops of the fists as metal. Compare medium and medium-after with crown and medium armor on both facings."
+      ],
+      "appearancesEachFacing": 4776,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 8928,
+        "changedPixels": 12028116
+      },
+      "regressions": "58 passed",
+      "browser": "passed"
     },
     "kobold": {
       "status": "pending"
