@@ -158,7 +158,7 @@
       "sha256": {
         "source": "8262788320392f2284b0af2aee81eab117a8d9a7e87b1093bde3611d96058ccb",
         "brief": "274f22069322c4327113e44800cf79e5b8b91dddcdad89f47148ebd7f935a042",
-        "armor": "9d948f28b9813bdf414d31cec79df0817e596dca5f4f6d58e5f1025d87bbbb88",
+        "armor": "5ac5f968a6dd5a08584ce256d47f50b67e7e435e088d8e09a893637474a88188",
         "clansSource": "80ba30313439e0d6fd9a15d1bb4b205f74d1c93e713ce71310ae60102091478f",
         "clansBrief": "3645262aa54544780ddb2e15f2768109b381b8a0fcdc68088faa49fecce642b9",
         "guildsSource": "1a602edcb8f00d07e5e2c1d43a17ca13eb15d6e62cfd246be7d7f8706117114d",
@@ -170,15 +170,16 @@
       "notes": [
         "Retained the original eight civilian outfits and all six approved broad, compact armored outfits. Preserved nose and eyebrow shapes. Reillustrated four women's hairstyles with open eyes and 28 complete masculine heads including four clean shaves.",
         "Originally the four modular sets sat too low and occupied too little of the silhouette. Seven coordinated variants per cut now share the painted iris position. Scoped new braided and forked options to masculine dwarves. The old stubble and trim choices select short thick and rounded beards.",
-        "Separated the nose ink from beard dye, kept the temple highlights and ear shadows on different channels, reviewed all 28 beard previews and rechecked arm and equipment contact."
+        "Separated the nose ink from beard dye, kept the temple highlights and ear shadows on different channels, reviewed all 28 beard previews and rechecked arm and equipment contact.",
+        "Retain the gold bands and leather seams. The shaded fingers inside both cuffs had fixed brown pigments in each armor weight. Match them to the complexion. Compare mask-before and mask-after with mask.json."
       ],
       "appearancesEachFacing": 4842,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11056,
-        "changedPixels": 5739501
+        "changedPixels": 5747525
       },
-      "regressions": "57 passed",
+      "regressions": "61 passed",
       "browser": "passed"
     },
     "halfling": {
