@@ -260,15 +260,16 @@
       "notes": [
         "Kept the two-tone civilian outfits and four of the original heads. Four new swept and tied silhouettes open the domino mask on both sides. The white lock remains separate from hair dye.",
         "Recovered skin at the open neckline and shaded leg on the feminine base. Checked the cuffs, bare fists, tights, diamond clasps and blade-side hands. Six illustrated outfits keep the split hems.",
-        "Fitted sixteen compact facial hair styles below the mask. Moved face paint on two exposed foreheads when it disappeared behind a moustache (masculine-pairs 44 and 16 others)."
+        "Fitted sixteen compact facial hair styles below the mask. Moved face paint on two exposed foreheads when it disappeared behind a moustache (masculine-pairs 44 and 16 others).",
+        "Dwarf and Orc review. The trailing curl of feminine sweep crossed the upper arm in heavy armor. Recess its lower length behind the shoulder and retain the framing curls and white streak. See locks-before and locks-after in both facings."
       ],
       "appearancesEachFacing": 4849,
       "seedsPerGender": 256,
       "colors": {
         "renders": 15192,
-        "changedPixels": 4619158
+        "changedPixels": 4622665
       },
-      "regressions": "57 passed",
+      "regressions": "59 passed",
       "browser": "passed"
     },
     "harpy": {

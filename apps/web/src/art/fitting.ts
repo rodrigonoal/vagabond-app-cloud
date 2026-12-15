@@ -328,6 +328,7 @@ export const earClearance: Partial<Record<Origin, { angle: number; pivot?: numbe
 // lock falls behind the collar. The near curl and bound plaits stay in front.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
   fiend: { 4: [51, 43], 7: [49, 34] },
+  changeling: { 4: [35, 42] },
   draken: { 1: [52, 18], 6: [53, 19] },
   elf: { 0: [36, 46], 4: [38, 42], 7: [39, 38] },
   'water-kindled': { 7: [37, 54] },
