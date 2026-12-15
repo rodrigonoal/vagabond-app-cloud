@@ -3,10 +3,12 @@
   "shared": false,
   "notes": [
     "Reviewed all seven beard treatments on each masculine head and the four feminine faces. Kept the opening by the loose curl. Fixed the bridge, ear, scalp and braid rings that followed hair dye.",
-    "Separated cowl folds from sleeves, chevron thread from clasps, straps from buckle centers and apron hide from the light armor shirt. Restored hand edges at the cuffs."
+    "Separated cowl folds from sleeves, chevron thread from clasps, straps from buckle centers and apron hide from the light armor shirt. Restored hand edges at the cuffs.",
+    "The 28 masculine faces already integrate their beards and moustaches. Preserved all cuts. Fitted freckles over the exposed bridge and used a lower cheek on the four feminine faces. Raised the hoop to the visible ear.",
+    "Two stray clothing samples on the fourth and eighth civilian plates now match the neighboring edge. Warmer leather at the apron and short bright values on existing steel separate armor weights."
   ],
   "combinations": 5880,
-  "browser": "  1 passed (24.3s)",
+  "browser": "  1 passed (26.1s)",
   "matrix": "dwarf 6884 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -275,13 +277,13 @@
         64,
         55
       ],
-      "plate": "eee5ecccbade36b2cc6a8aee996157f03c425c477641cae5cf5450add5121669",
-      "mask": "d65ba0caad61f33cc94937c94e07f3ad6e6de06dd0831e8aaee3c4a467826b8d",
+      "plate": "34060c7abc26bd880f1e1e8270ccc914bca0d8ae1541f9c46eeba26545ad0685",
+      "mask": "8c050b96138b0908b32ceccdd58fd14712ae3f246ce964cb13054e1867998c70",
       "counts": {
         "outline": 1007,
-        "fixed": 991,
+        "fixed": 992,
         "fabric": 469,
-        "trim": 294,
+        "trim": 293,
         "skin": 222
       },
       "detached": [],
@@ -363,12 +365,12 @@
         64,
         58
       ],
-      "plate": "fefd81f8db01f547c977951efe503120821745a621c1d8d70f36d5fcf78798bf",
-      "mask": "41a6abea14a35f0bca25d34c96a10a89ef002dce5a583d75e036a749bd5ec764",
+      "plate": "60250ed8203a3bf4c28d8bd69a532cb72b9d7c75ed859332afeffce1148ca371",
+      "mask": "0c77bb8b75f671cf45fb31f2a561bc5de20f88fe7256d9507114ee2ad2ca28c4",
       "counts": {
-        "outline": 1166,
+        "outline": 1167,
         "fixed": 978,
-        "fabric": 422,
+        "fabric": 421,
         "skin": 224,
         "trim": 234
       },
@@ -385,7 +387,7 @@
         96,
         62
       ],
-      "plate": "b2d8e1ab52cf07edee67c80f5efc253efc966c6fdf0a101c6dba3f45a0c9e0f5",
+      "plate": "27bb5879f52e698319441f8eccec9621627106685c5b71903ac9c8502b9c1424",
       "mask": "8d6f17d78fc5f0d6e9d80d94d74dd8d1f52035f08a377262e87a84997d48f3aa",
       "counts": {
         "outline": 917,
@@ -407,7 +409,7 @@
         96,
         62
       ],
-      "plate": "f7f6bcabab73d94277e5010862814a31cefb4fc2c810fbff9651ea0b000842d9",
+      "plate": "5fb8bba1c6e3d34b8389d720d3b1f1847bff4a09da2552c6c51fcf00995c7a62",
       "mask": "790fbbc204a4159b82d101d5c5dd9ed0b126ee2bfc9a77afc10151955c7acaff",
       "counts": {
         "outline": 1014,
@@ -429,7 +431,7 @@
         96,
         62
       ],
-      "plate": "58894dd62c74e45a9a47fb9e8f2a85b2246f89bebfcf7667bc93485470e623d2",
+      "plate": "41eabdbcb31edf2789ad82a6a738eaba4e5d3d9f732c181c81bb3797cb45cac5",
       "mask": "d1e05e38fb8b17f106cb12c32cb57ddc20cf66191a7ef65f93ca4789a60b7d70",
       "counts": {
         "outline": 940,
@@ -451,7 +453,7 @@
         96,
         62
       ],
-      "plate": "0805dc73cbbb3502069ca65f342ee46ebf89b96a2209dc3f57ee115836cdb394",
+      "plate": "4d5ed509f8a05b534dc0864573ba8a2bc14ab47fbe5a80b3fbbc26ce990ea33a",
       "mask": "1541c7c546dc8b4f8d99a8419398188ad8a8422a148937b72c24078188e6f295",
       "counts": {
         "outline": 934,
@@ -473,7 +475,7 @@
         96,
         62
       ],
-      "plate": "679b3104028bc678df5e543d547e0ad14d1175363eb3cd574f711246e087ef34",
+      "plate": "ebef0dd9b1b998b6f99413e3469715294dd53657cccc9d8440ffcb68806c3c64",
       "mask": "56ea42976f7bb09a5892ffc2b5d65dbcd670666ab96c3d2a1d23ebdadf0ff6c7",
       "counts": {
         "outline": 958,
@@ -495,7 +497,7 @@
         96,
         62
       ],
-      "plate": "2d355c0ffe6f2838118f47a488ead59ac0f1bb94bd483b317d4568f9f80e732a",
+      "plate": "7adfd224d1f97607717f5f174569290aac1dd8e1205684dcf2912f55fdeb79dc",
       "mask": "2d404da18f54a30e4560f39aca56876130f8be4e677c844b84eb0083949702c5",
       "counts": {
         "outline": 951,

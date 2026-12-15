@@ -2,7 +2,7 @@ import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import type { Pose } from './registration'
 import type { Tile } from './miniature'
 
-type Anchor = 'cheek' | 'side' | 'eye'
+type Anchor = 'cheek' | 'side' | 'eye' | 'nose'
 type Socket = [design: number, anchor: Anchor, dx: number, dy: number, width?: number]
 // Anchors measured against the actual iris on ram, upright and swept sets.
 // The bob hides the ear, so the ring follows its visible side lock.
@@ -25,6 +25,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     paint: [4, 'eye', 5, 2, 7],
     jewel: [3, 'side', 0, 2],
   },
+  'dwarf': {
+    freckles: [9, 'nose', 1, -3],
+    scar: [8, 'eye', 6, -1, 7],
+    rings: [1, 'side', 0, 2],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -33,6 +38,7 @@ const fittings: Partial<Record<Origin, Set>> = {
 }
 
 const feminine: Partial<Record<Origin, Set>> = {
+  dwarf: { freckles: [9, 'eye', 2, 5, 7], scar: [8, 'eye', 3, 4, 7] },
   human: {
     freckles: [9, 'eye', 2, 5, 7],
     paint: [4, 'eye', 2, 5, 7],
