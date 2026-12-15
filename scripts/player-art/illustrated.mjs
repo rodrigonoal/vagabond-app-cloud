@@ -270,7 +270,16 @@ const cells = extract(master, {
           return g > 222 ? '*' : g > 201 ? '&' : g > 168 ? '^' : '%'
         if (v > 0.44 && u > 0.35 && u < 0.56 && r < 95 && b > g && g > 50 && b > r * 1.3)
           return g < 96 ? '0' : 's'
-        if (u > 0.65 && u < 0.87 && v > 0.49 && v < 0.68 && r > 138 && r > g * 1.25 && g > 80)
+        if (
+          u > 0.65 &&
+          u < 0.87 &&
+          v > 0.49 &&
+          v < 0.68 &&
+          u + v < 1.435 &&
+          r > 138 &&
+          r > g * 1.25 &&
+          g > 80
+        )
           return g > 212 ? 'v' : g > 150 ? 'u' : 't'
         if (v > 0.38 && v < 0.82 && u > 0.225 && u < 0.88 && r > 201 && g > 114 && r > g * 1.08)
           return r > 246 && g > 212 ? 'v' : g > 168 ? 'u' : 't'
@@ -430,6 +439,18 @@ function align(tile, center) {
 const bodies = cells.slice(0, 6)
 if (extension !== undefined) bodies.push(cells[8])
 const fitted = bodies.map((tile, i) => align(tile, centers[i]))
+// Small manual material corrections use native armor coordinates. Keep the
+// source shape intact and fail if a new master changes any reviewed pigment.
+for (const [slot, edits] of Object.entries(recipe.armorKeys || {})) {
+  const tile = fitted[slot].split('\n')
+  for (const [x, y, old, keys] of edits) {
+    const line = tile[y]
+    if (keys.length !== old.length || (keys + old).includes('.') || line.slice(x, x + old.length) !== old)
+      throw Error('Stale suit mask correction ' + [id, slot, x, y])
+    tile[y] = line.slice(0, x) + keys + line.slice(x + old.length)
+  }
+  fitted[slot] = tile.join('\n')
+}
 const result = {
   ...additional?.result,
   source: sha(master),
@@ -453,7 +474,6 @@ if (recipe.portraits) {
   const heads = portraits(id, recipe.portraits, src, readTiles(id), result)
   revisedHeads = heads
   write(join(staging, 'faces.txt'), serialize(heads))
-  put(id, 0, heads)
 }
 if (recipe.rekey) {
   // Review corrections refer to local indexed runs in previously fitted
@@ -471,7 +491,8 @@ if (recipe.rekey) {
     }
     const tile = lines.join('\n')
     check([tile])
-    put(id, Number(slot), [tile])
+    if (revisedHeads && Number(slot) < 8) revisedHeads[slot] = tile
+    else put(id, Number(slot), [tile])
     current[slot] = tile
   }
   if (Object.keys(recipe.rekey).some((n) => Number(n) < 8)) {
@@ -482,6 +503,8 @@ if (recipe.rekey) {
   write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
   result.civilian = sha(serialize(current.slice(8, 16)))
 }
+// Verify and install the final reviewed masks, including any small corrections.
+if (revisedHeads) put(id, 0, revisedHeads)
 if (recipe.underlay) {
   // The hand in the complete suit conceals the hip. A second illustrated
   // sheet supplies the short length of tail revealed by lifting that hand.

@@ -1,4 +1,4 @@
-import { armorRoots, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import {
@@ -335,7 +335,7 @@ const tools: Record<Prop, Tool> = {
 // Each tool's local pivot is registered on its painted handle. The arm is
 // behind the prop and the hand closes over it. Shields and gauntlets cover it.
 type Hand = Pose['near']
-function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance['outfit']) {
+function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance['outfit'], id: Origin) {
   const {
     reach,
     near,
@@ -458,7 +458,8 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
   ] as const) {
     if (!item) continue
     const [tile, w, h, u, grip, angle] = tools[item]
-    const v = item === 'staff' && side === 1 && p.ancestry === 'goblin' ? 0.88 : grip
+    const clearance = item === 'staff' && side === 1 ? earClearance[id] : undefined
+    const v = clearance?.pivot ?? grip
     const shield = item === 'shield'
     const from = side === -1 ? near : far
     const x = from.x
@@ -467,7 +468,7 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
     // corner separately, including off-center grips on ranged items.
     const pivot = flip ? 1 - u : u
     // Angle the tall crystal out past the ear while retaining the same pivot.
-    const theta = item === 'staff' && side === 1 && (p.ancestry === 'elf' || p.ancestry === 'goblin') ? 0.32 : angle * side
+    const theta = clearance?.angle ?? angle * side
     const xs: number[] = [],
       ys: number[] = []
     for (const a of [-pivot * w, (1 - pivot) * w])
@@ -713,8 +714,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (j > f.chin) return false
     // The tips of the ears extend beyond the cheeks. Trailing hair
     // still belongs behind the held item, just as it does behind the coat.
-    if (id === 'elf' || id === 'goblin') {
-      if (id === 'elf' && cut && i >= x - w / 2 + 45 && j >= bottom - H + 40) return false
+    if (earClearance[id]) {
+      const curl = cut && earClearance[id]?.curl
+      if (curl && i >= x - w / 2 + curl[0] && j >= bottom - H + curl[1]) return false
       if (longHair && back((i + 0.5 - x) / w + 0.5, (j + 0.5 - bottom) / H + 1)) return false
     } else if (i < f.left - 1 || i > f.right || j < f.top) return false
     const tile = headTile
@@ -722,7 +724,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
   equipmentPass = true
-  if (!headOnly) arms(draw, p, pose, b, a.outfit)
+  if (!headOnly) arms(draw, p, pose, b, a.outfit, id)
 }
 
 export function illustration(b: Brush, tile: Tile) {
