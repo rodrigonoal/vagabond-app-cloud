@@ -398,6 +398,10 @@ if (recipe.tempest) {
 const additional = recipe.clan && clan(src, cells, recipe)
 if (additional) {
   const { style } = additional
+  for (const [slot, edits] of Object.entries(recipe.clan.keys ?? {}))
+    style[slot] = reviewedKeys(style[slot], edits, slot)
+  additional.result.heads = sha(serialize(style.slice(0, 8)))
+  additional.result.civilian = sha(serialize(style.slice(8)))
   write(join(staging, 'faces.txt'), serialize(style.slice(0, 8)))
   write(join(staging, 'clothes.txt'), serialize(style.slice(8)))
   put(id, 0, style)

@@ -131,12 +131,12 @@
         "forgeBrief": "681631313eaa02be488a05aff0950ae60c1519fc39a0ceb10d2813b25001763c",
         "manesSource": "06cb6d77d0b0108e2e1fe4ec0e96a36340003e71edc55cca69b095dc03a102a2",
         "manesBrief": "d86b4fba886d28e2e6f62a6fda88f5f1117537e7f4e5868479cd0fe85398b184",
-        "heads": "270e5897201588e19379d7b3c2ea8baecb59d0e5799800faa02536b4f6ce2256",
+        "heads": "9e8d56e599804a566a4e029bbcb22ad900dc17a1fbdf669236b4d5846cf4e99f",
         "braid": "6ad46c13700994b42dbf766947e6d5fdbdabb9a1fac8f55bae4c6912f03c75af",
-        "civilian": "e293f5be6f46b641b30d60931c5068a453c3c60dcabe8f73fd28947b797c1df0",
+        "civilian": "fbf9a9df3d4b41cd3bdcce18d99c90ad28be385bf55c7cb8fa371b91bd67ced2",
         "source": "bfa42efd84ffa94edcb98709ad3b4c9bb5c6f64db8843dcad7ce77411a82b41a",
         "brief": "53f25eac5c8f32d60e59431cca82cd3823241f5b8243dd4be48eecf7c17dd1fa",
-        "armor": "8db5b22726f0836c365e522633a6a27113a820d3d0adfdf678ab9fda027b0b13",
+        "armor": "7d8f1d16d438124f45513cc3409086f3c8848232010cae1812bbcda29241780e",
         "head": "c01b2e28a45eb4ce1f6764642b9d73512ec2b6cc6e5e73a3e53bc20a88642c58",
         "clothes": "6cb2010369219dca56f06048fa45db5cf2203a46c7cc8ff991c4b10b77fa0d2e"
       },
@@ -150,7 +150,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 12384,
-        "changedPixels": 7372295
+        "changedPixels": 7373981
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -160,7 +160,8 @@
         "comparison": "faces.png",
         "notes": "The first feminine pass tapered to a narrow point and left two teeth on the cheeks. The intermediate kin study restored the jaw but repeated one expression. The final kindred master paints each mouth seam continuously into two upward tusks embedded in a broad projecting jaw. Reviewed the four heads separately and beside the matching masculine styles with identical palettes. The braids pass behind the wrists, earrings sit on the ear, and cheek paint clears the tusks. Only the feminine plates changed in that pass. The later fitting in 957201f puts the masculine braid and mane behind the collar on all eight outfits. Compare each pair in collars.png. Both faces and the clothing plates remain intact.",
         "hashes": "refinement/orc/hashes.json.gz"
-      }
+      },
+      "precision": "precision/orc/inspection.json"
     },
     "goblin": {
       "status": "reviewed",
@@ -839,7 +840,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135608890
+      "changedPixels": 135610576
     }
   }
 }

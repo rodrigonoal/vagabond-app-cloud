@@ -28,10 +28,10 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "7bbad5c047e2ab66d866",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "96a367e02c82dcc4254a",
+  "fabric": "a1bc62e644f5cf24b977",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "f5d7167020565ee76e38",
-  "skin": "27b21583e93da01286b6",
+  "skin": "b81834f05b33b2c1a17f",
   "spines": "35510323f8f1efd93f90",
 }
 `;
@@ -293,12 +293,12 @@ exports[`reviewed recolor masks for lepus 1`] = `
 
 exports[`reviewed recolor masks for orc 1`] = `
 {
-  "dye": "1a8f5932cf98c1fb886c",
+  "dye": "8d0f27fd48aee1f9fc52",
   "eyes": "71e31fd0e6d0c3a53bec",
-  "fabric": "7225a32e7405364ab0bb",
+  "fabric": "565ebef2e49d8e9f23bc",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "715083e9f7a98e03702b",
+  "skin": "06ad32fb22a76bc9a3d3",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
