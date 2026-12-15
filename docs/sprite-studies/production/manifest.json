@@ -103,11 +103,11 @@
         "At identical scale the tied hair, pointed ear and horn read better when the tall crystal passes between the ear and ponytail. See ears-before and ears-after. Removed two skin keys from the light leather hem, one from the horn and two from the long locks.",
         "Independent three-tone spine mask on all 15 tails. Compare ivory, lime and ice on plum scales in spines.png. Claws and cuffs retain their own colors."
       ],
-      "appearancesEachFacing": 17375,
+      "appearancesEachFacing": 18335,
       "seedsPerGender": 256,
       "colors": {
         "renders": 52824,
-        "changedPixels": 13028226
+        "changedPixels": 12833339
       },
       "regressions": "68 passed",
       "browser": "passed",
@@ -119,7 +119,8 @@
         "hashes": "refinement/draken/hashes.json.gz"
       },
       "precision": "precision/draken/inspection.json",
-      "readability": "readability/draken/readability.json"
+      "readability": "readability/draken/readability.json",
+      "poses": "poses/draken/review.json"
     },
     "orc": {
       "status": "reviewed",
@@ -889,10 +890,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 137352,
+    "appearancesEachFacing": 138312,
     "colors": {
       "renders": 325040,
-      "changedPixels": 151512746
+      "changedPixels": 151317859
     },
     "precision": {
       "guide": "precision/README.md",

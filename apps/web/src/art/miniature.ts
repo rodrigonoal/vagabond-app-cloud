@@ -719,6 +719,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
   const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : undefined
   const section = root && (p.both || p.left) ? tiles[16 + armorSlot] : undefined
+  const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
   const hideHand = (i: number, j: number, value: number) => {
     if (id === 'human' && !(value >= 55 && value <= 57)) {
       if ((!feminine && a.outfit === 'scarf' && i >= 71 && j < 70) ||
@@ -738,8 +739,28 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       const base = root[2] === undefined ? 62 : 55
       if (i > pose.far.x && behind >= base && behind <= base + 2) return true
     }
-    // The Draken tail curves inward below the wrist, past the hand center.
-    if (id === 'draken' && value >= 62 && value <= 72) return false
+    // The resting fist shares its outline with the inner tail curve.
+    // Keep only source ink next to the scales, never the old fingers.
+    if (id === 'draken') {
+      if (value >= 62 && value <= 72) return false
+      if (!feminine && !clothes && weight < 0 && i > 50 && j >= 69) {
+        // Inner edge of the loose vest and long coat below the gauntlet.
+        if (slot === 0 && i <= (j < 75 ? 60 : 64)) return false
+        if (slot === 1 && i <= (j < 74 ? 61 : 63)) return false
+      }
+      if (!tailless && (value <= 2 || value === 44) && i > 50 && (p.both || p.left)) {
+        const panel = clothes ? alternateBodies[clothes[0]] : weight >= 0 ? armored[row[0] + armorSlot] : undefined
+        const scale = (x: number, y: number) => {
+          const base = tiles[8 + slot]
+          const key = panel ? panel[y - 30]?.[x] : base[Math.floor(((y + 0.5 - foot + h) / h) * base.length)]?.[
+            Math.floor(((x + 0.5 - center + span / 2) / span) * base[0].length)
+          ]
+          return (key >= 62 && key <= 64) || (key >= 70 && key <= 72)
+        }
+        for (let d = 1; d <= 2; d++)
+          if (scale(i + d, j) || scale(i, j + d) || scale(i + d, j + 1)) return false
+      }
+    }
     // A wide fur cuff can extend above the old hand when the arm lifts.
     const sleeve = anchors?.[4]
     if (sleeve && (p.both || p.left) && i >= sleeve[0] && j >= sleeve[1] && j <= pose.far.y) return true
@@ -784,7 +805,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const { x, bottom, w, H, chin } = pose.face
   const tucked = hornSet !== undefined ? infernalFaces[hornSet][2] : rearLocks[id]?.[head]
   const rear = crown !== undefined ? drakenFaces[crown][4] : tucked
-  const locks = extra && crown === undefined ? extraLocks[id]?.[a.hair] : rear && [rear]
+  // The long section of the tied Draken ponytail turns inward below
+  // the spiral. The adjacent lock begins outside its illustrated rim.
+  const locks = extra && crown === undefined ? extraLocks[id]?.[a.hair]
+    : crown === 1 && rear ? [rear, [51, 43]] : rear && [rear]
   const longHair = !headOnly && !helmet && (locks || (cut && id !== 'goblin'))
   const back = (u: number, v: number) => {
     if (locks) {
@@ -801,7 +825,6 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   }
   b.layer?.('body')
   if (!headOnly) {
-    const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
     if (!anchors && tail && !tailless && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
@@ -855,7 +878,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     // The tips of the ears extend beyond the cheeks. Trailing hair
     // still belongs behind the held item, just as it does behind the coat.
     if (earClearance[id]) {
-      const curl = cut && earClearance[id]?.curl
+      const curl = crown === undefined && cut && earClearance[id]?.curl
       if (curl && i >= x - w / 2 + curl[0] && j >= bottom - H + curl[1]) return false
       if (longHair && back((i + 0.5 - x) / w + 0.5, (j + 0.5 - bottom) / H + 1)) return false
     } else if (i < f.left - 1 || i > f.right || j < f.top) return false

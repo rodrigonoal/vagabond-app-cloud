@@ -1,0 +1,16 @@
+{
+  "ancestry": "draken",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 5055,
+  "sha256": "6c9d42b9e1c55e0c63765b408876b8acebb7adb4b4918aec0bf96aea53b8bdc4",
+  "errors": {},
+  "notes": [
+    "Tuck the rear wrist ahead of the tail on paired carries. Reach farther to the side for tall items so the horns stay readable. See tails.png with three horn families and both tail modes.",
+    "The far glove shared contour ink with the tail and spines. Keep those original pixels and the inner coat and vest hem in all fifteen fits. See tails-before, tails-after and seams-fit. The tied hairstyle needed stepped rear-lock bounds outside its ram coil. Compare ram-current and ram-fixed for both facings."
+  ],
+  "browser": "  1 passed (46.2s)",
+  "expanded": "draken 18335 x2 ok",
+  "frozen": "draken 1796 x2 ok",
+  "environment": "  1 passed (31.2s)"
+}

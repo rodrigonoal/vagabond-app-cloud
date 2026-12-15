@@ -359,6 +359,24 @@ test('Draken can remove the whole tail on every outfit without losing the horn c
   }
 })
 
+test('lifting the rear hand preserves the inner contour of the spined tail', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const p = { ancestry: 'draken', gender }
+    const { defaults, options } = catalog(p)
+    for (const outfit of options.outfit) {
+      const look = (color: 'ice' | 'jade') => ({
+        ...p, appearance: { ...defaults, outfit, tailColor: color, spineColor: color },
+      })
+      const rest = raster(look('ice'))
+      const other = raster(look('jade'))
+      const raised = raster({ ...look('ice'), right: 'bow', both: true })
+      const exposed = rest.filter((c, i) => c !== other[i] && c === raised[i] &&
+        [-96, -1, 1, 96].some(step => rest[i + step] && !raised[i + step]))
+      expect(exposed, gender + ' ' + outfit).toEqual([])
+    }
+  }
+})
+
 test('Draken hide trim stops above the toe claws and a raised bow keeps the tail below the cuff', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const p = { ancestry: 'draken', gender }
