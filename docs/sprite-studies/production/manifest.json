@@ -589,21 +589,22 @@
         "source": "f285849aa82228c7efc262e22992bfdf448e7ab3b0020c8367bb15ab889968ad",
         "brief": "b593577bb3a975b77c837e3ff925573155350f788fc17872207557f1e10c35a6",
         "armor": "1b20014167cf045289f28468d513702b6c1af1d87a0fe91bd4e41c1d1bdb0ef1",
-        "faces": "7fdc4aa3eff3129101c11903f3985d1de154276f28360d771c04364aa724fdde",
+        "faces": "1bf0796356a66fda586adef50040b9750272073c56b1adae4f3db4ae189d5c9f",
         "civilian": "317232023f1525ee1cc81ab5454be90fe0df27cd519e6dfb62ef40b518a219a4"
       },
       "evidence": "review/water-kindled/",
       "notes": [
         "Preserved the eight original foam and wave heads and all eight civilian shapes. The dark spiral shadows, fin edges and uncovered shoulders now follow water. Restored gold edging, glints and the smaller iris from the source.",
-        "Illustrated the six reef suits with independent bare feet and offset hems. Fins stay in front of tall props. Only the low trailing curl of the feminine swirl tucks behind the shoulder. See civil and armor equipped vs adjusted in ice, rose and sun."
+        "Illustrated the six reef suits with independent bare feet and offset hems. Fins stay in front of tall props. Only the low trailing curl of the feminine swirl tucks behind the shoulder. See civil and armor equipped vs adjusted in ice, rose and sun.",
+        "Compare the original foam edge on head 6. Restore its two shaded keys at 25,28 and 12,32 instead of tinting them with the skin. Compare mask-before and mask-after with mask.json."
       ],
       "appearancesEachFacing": 4762,
       "seedsPerGender": 256,
       "colors": {
         "renders": 5872,
-        "changedPixels": 4218657
+        "changedPixels": 4217893
       },
-      "regressions": "59 passed",
+      "regressions": "61 passed",
       "browser": "passed"
     }
   }
