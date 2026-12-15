@@ -47,6 +47,25 @@ test('curated looks apply on first use and reset, preserving explicit saved opti
   })
 })
 
+test.each([
+  ['orc', 'masculine', 'crest', 'vest', 'stone', 'copper', 'crimson', 'copper', 'gold'],
+  ['orc', 'feminine', 'crop', 'scarf', 'moss', 'coal', 'sun', 'rust', 'indigo'],
+  ['centaur', 'masculine', 'crop', 'vest', 'bronze', 'coal', 'teal', 'walnut', 'teal'],
+  ['centaur', 'feminine', 'tied', 'robe', 'sand', 'pearl', 'azure', 'pine', 'gold'],
+  ['harpy', 'masculine', 'tuft', 'robe', 'honey', 'plum', 'teal', 'teal', 'pearl'],
+  ['harpy', 'feminine', 'crest', 'mantle', 'umber', 'coal', 'teal', 'pearl', 'pearl'],
+] as const)('curated %s %s starts with the selected colors and clothes', (
+  ancestry, gender, hair, outfit, skin, dye, eyes, fabric, trimColor
+) => {
+  const identity = { ancestry, gender }
+  const chosen = { hair, outfit, skin, dye, eyes, fabric, trimColor, beard: 'none', detail: 'plain' }
+  expect(normalizeAppearance(identity)).toEqual(chosen)
+  const npc = catalog(identity, 'bestiary').defaults
+  expect(npc).not.toEqual(chosen)
+  const saved = { ...npc, trimColor: 'ice' }
+  expect(normalizeAppearance(identity, saved)).toEqual(saved)
+})
+
 test('new garment accents preserve saved trim, original pigments and bestiary colors', () => {
   for (const { id: ancestry } of ancestries) {
     for (const gender of ['masculine', 'feminine'] as const) {

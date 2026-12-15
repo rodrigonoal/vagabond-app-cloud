@@ -414,6 +414,18 @@ function look(
   return { hair, outfit, skin, dye, eyes, fabric, beard, detail: 'plain', ...(hornColor && { hornColor }) }
 }
 const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appearance>]>> = {
+  'orc': [
+    look('crest', 'vest', 'stone', 'copper', 'crimson', 'copper'),
+    look('crop', 'scarf', 'moss', 'coal', 'sun', 'rust'),
+  ],
+  'centaur': [
+    look('crop', 'vest', 'bronze', 'coal', 'teal', 'walnut'),
+    look('tied', 'robe', 'sand', 'pearl', 'azure', 'pine'),
+  ],
+  'harpy': [
+    look('tuft', 'robe', 'honey', 'plum', 'teal', 'teal'),
+    look('crest', 'mantle', 'umber', 'coal', 'teal', 'pearl'),
+  ],
   'dwarf': [
     look('crop', 'mantle', 'sand', 'copper', 'moss', 'pine', 'full'),
     look('tied', 'vest', 'honey', 'sun', 'teal', 'indigo'),
@@ -486,14 +498,14 @@ const initialTrim: Record<Origin, [Color, Color]> = {
   dwarf: ['gold', 'ice'],
   goblin: ['copper', 'plum'],
   halfling: ['pearl', 'rose'],
-  orc: ['crimson', 'crimson'],
+  orc: ['gold', 'indigo'],
   fiend: ['crimson', 'ice'],
   draken: ['azure', 'gold'],
   kobold: ['crimson', 'crimson'],
   grimalkin: ['jade', 'pearl'],
   lepus: ['crimson', 'teal'],
-  centaur: ['teal', 'pearl'],
-  harpy: ['ice', 'pearl'],
+  centaur: ['teal', 'gold'],
+  harpy: ['pearl', 'pearl'],
   changeling: ['jade', 'gold'],
   golem: ['gold', 'azure'],
   'flame-kindled': ['rose', 'gold'],

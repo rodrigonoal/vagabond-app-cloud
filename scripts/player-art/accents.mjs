@@ -1,12 +1,12 @@
-// Run from the repository root. Read the original 42 choices without replacing
-// the approved inputs or any images covered by the original catalog manifest.
+// Compare the current 42 approved outfits with their original pigments.
+// Use the latest review so a change of costume cannot count as a color change.
 import { deepStrictEqual } from 'node:assert'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { api, out, render, sheet } from '../sprite-render.mjs'
 
-const file = 'docs/sprite-studies/production/review/catalog/west.json.gz'
+const file = 'docs/sprite-studies/production/refinement/catalog/west.json.gz'
 const rows = JSON.parse(gunzipSync(readFileSync(file))).defaults
 mkdirSync(join(out, 'catalog'), { recursive: true })
 const current = rows.map(({ cells }) => cells.map(({ ancestry, gender }) => ({ ancestry, gender })))
@@ -29,8 +29,7 @@ const pairs = rows.map(({ cells }, r) => {
     for (const j of [i, i + 1]) {
       const p = current[r][j]
       const original = withoutAccent(cells[j].appearance)
-      deepStrictEqual(withoutAccent(api.catalog(p).defaults), original)
-      // The former gold selection reproduced the original illustrated pigments.
+      deepStrictEqual(api.catalog(p).defaults, cells[j].appearance)
       const before = render({ ...p, appearance: original })
       const now = render(p)
       if (before.some((value, k) => value !== now[k])) changed++
