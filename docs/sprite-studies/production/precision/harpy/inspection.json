@@ -7,7 +7,10 @@
     "All 56 head and outfit pairs were inspected together. The live editor and mirrored GM placements cover the six new suits, 16 fitted beards and both bases.",
     "Harpy aerial plates and both coverts use the same feather indices. Kept wing color linked for existing saves and added an independent swatch. Removed a wing pigment on the gold mantle and 22 isolated garment dye samples. Gold talons, crown and pin remain fixed.",
     "Fitted all sixteen beards against the mouths. The first full beard needed to cover the last lip corner and the crown trim needed to clear it. Fitted the pendant, cheek chevrons and nose freckles to the feathered faces.",
-    "Compared all 14 garments with linked and independent wing colors in both facings. Checked the reset and saved editor portrait against both map facings."
+    "Compared all 14 garments with linked and independent wing colors in both facings. Checked the reset and saved editor portrait against both map facings.",
+    "The old Aerie and Aegis sources put both feet and wing tips at equal height. The new Updraft pilot takes its hem direction and suspended rear foot from Air Kindled. Compare pilot-first and flight. Lowering the wing assembly four native pixels separates the high wing from the crest. The art director accepted flight before production.",
+    "Tailwind completes the ordinary outfits and Skyguard supplies the suits. A separate feminine sheet restores distinct waist and skirt shapes. One illustrated sweep per base runs behind every garment and both raised wrists.",
+    "The Glide sheet replaces the eight previous upright portraits. See README.md for the head-only comparison, independent pigment checks and selection of the inclined neck fit. The diagonal gaps in the tuft and fan are the notches between locks on the master."
   ],
   "combinations": 5880,
   "browser": "  1 passed (29.6s)",
@@ -33,16 +36,16 @@
       "page": "heads",
       "cell": 0,
       "size": [
-        60,
-        43
+        58,
+        47
       ],
-      "plate": "4ed6adeddd04e74d4e369ca79ff952925f17d3e537bdae86e0e8f1091c3a3700",
-      "mask": "17935f4591257dfc50105ba757e050ba98d402e7602a38c39fce1557b4f4841f",
+      "plate": "4ef1f0fc00371e38152f78bb53dcb80a7f4b64b051e1305159ff8983ac1bcd6c",
+      "mask": "242c6ff38dbbbcf2f8fa3392496eff4d5f93aa7ecebd3acbe2feb2ca7fe9f551",
       "counts": {
-        "outline": 555,
-        "hair": 848,
-        "skin": 347,
-        "eye": 8
+        "outline": 532,
+        "hair": 904,
+        "skin": 287,
+        "eye": 7
       },
       "detached": [],
       "holes": [],
@@ -54,22 +57,22 @@
       "page": "heads",
       "cell": 1,
       "size": [
-        56,
+        54,
         51
       ],
-      "plate": "ff8454bfdf6cce760e94372822058828f175bb7e2f4a027ebe020ecee364e24f",
-      "mask": "f4f911c9d2abc2802ac8e1ad1938efdc5f66d75a05888a496902be7bb4b49280",
+      "plate": "daf95e982747ced50e7f64b14be99ab0a0279d697cbaa54debb3452d811debee",
+      "mask": "0fb227e6b77099a73998484052fa9e14f0dbab2ef30af1781cb02b84fc57d2e8",
       "counts": {
-        "outline": 689,
-        "hair": 1028,
-        "skin": 255,
-        "eye": 7
+        "outline": 631,
+        "hair": 851,
+        "skin": 190,
+        "eye": 8
       },
       "detached": [],
       "holes": [
         [
-          29,
-          6,
+          36,
+          12,
           1
         ]
       ],
@@ -81,19 +84,25 @@
       "page": "heads",
       "cell": 2,
       "size": [
-        56,
-        55
+        59,
+        54
       ],
-      "plate": "03766bdd76d39eb5e7a3cf739bee299ac5fb3a9cc1a3d3e9e63b24ff6542965d",
-      "mask": "ce1d03fb62d0438a45d548b7c10d4a4a02287ec2104a58aa78350b9b50a18ccf",
+      "plate": "e8dc6510b83cc298b6242f57a8e616eba4f146aa24418711f58af033ab8bd011",
+      "mask": "9f10b4a700ee777e59de6d1cfc7a48352f64bbc922f3507c8cd86ae21ec2d6c6",
       "counts": {
-        "outline": 687,
-        "hair": 1222,
-        "skin": 225,
-        "eye": 5
+        "outline": 588,
+        "hair": 1095,
+        "skin": 163,
+        "eye": 7
       },
       "detached": [],
-      "holes": [],
+      "holes": [
+        [
+          36,
+          6,
+          1
+        ]
+      ],
       "status": "reviewed"
     },
     {
@@ -102,17 +111,17 @@
       "page": "heads",
       "cell": 3,
       "size": [
-        57,
-        55
+        54,
+        46
       ],
-      "plate": "824e7017ad91d77b85306557421dfde752c4ca77a94742ef7a29bdd72a0b441f",
-      "mask": "d66d337fa33fd228ed69ae12c092284f117d28f608e198662e44b5f184dc49cc",
+      "plate": "14ad4c22dd4f1f18755ba851fae5c01cf2490a82de947737bd1a00cfc1ea5c41",
+      "mask": "17ae9a51af0f328d50beb2a7b58f05bccf6be7701ed60c12d5b5b48a5cb80a63",
       "counts": {
-        "outline": 689,
+        "outline": 595,
         "fixed": 173,
-        "hair": 804,
-        "skin": 286,
-        "eye": 9
+        "hair": 575,
+        "skin": 184,
+        "eye": 8
       },
       "detached": [],
       "holes": [],
@@ -124,16 +133,16 @@
       "page": "heads",
       "cell": 4,
       "size": [
-        62,
+        61,
         48
       ],
-      "plate": "dbde2935c82ab1e8d7b91bfe928ac522c6f5c3dad2043c3bada6b8879f0b5259",
-      "mask": "7782e6a51d8d607354bb3f73f7f6e160b6b2572bf174b9a59cf1fe8707420964",
+      "plate": "c6a709c1a7abd521153efc3b7100778f4b709b3feaefcb800561115973e68265",
+      "mask": "25077cfbc04cc8b38f8d0a65a13dca40ab2a33eda7aeda7c54acd66a3be375f4",
       "counts": {
-        "outline": 594,
-        "hair": 1199,
-        "skin": 253,
-        "eye": 9
+        "outline": 632,
+        "hair": 1104,
+        "skin": 225,
+        "eye": 8
       },
       "detached": [],
       "holes": [],
@@ -145,26 +154,20 @@
       "page": "heads",
       "cell": 5,
       "size": [
-        58,
-        55
+        57,
+        51
       ],
-      "plate": "bfe0d12f5e7c529de15f51945ab46cbe333ac5cec7e53fda09fb7db9a9d8fdaa",
-      "mask": "8961a67f04a7c6b00af34e0f98c716cab6924476f558f0214b1ec0b1322a246b",
+      "plate": "a29c9bc6b9f76b24a6d5aaa93b0858412e7ad6cdb1a1042f284d06fd72a47263",
+      "mask": "dc3f8883536fe56bc9fec670dc87080eee36ed667ec422db438ecf5d82dc23ce",
       "counts": {
-        "outline": 758,
-        "fixed": 405,
-        "hair": 776,
-        "skin": 269,
-        "eye": 9
+        "outline": 690,
+        "fixed": 254,
+        "hair": 671,
+        "skin": 189,
+        "eye": 7
       },
       "detached": [],
-      "holes": [
-        [
-          29,
-          10,
-          1
-        ]
-      ],
+      "holes": [],
       "status": "reviewed"
     },
     {
@@ -173,17 +176,17 @@
       "page": "heads",
       "cell": 6,
       "size": [
-        57,
-        59
+        63,
+        47
       ],
-      "plate": "8c9a847a200bf48e0ce85f877766edca8313d4b4737333287b881a97bd67ff92",
-      "mask": "1bb851bc12745de8752eb7f3587e2a02b17a312e7a00d64786cb3de046da3f7f",
+      "plate": "d272e720bf82aa86db6c2e78dc220b791b3dd461a0720d3403e21efb5187d888",
+      "mask": "581dedf97378367dcb4ff2a3da480984603fea1b44e55235a559fa31abce3866",
       "counts": {
-        "outline": 762,
-        "hair": 1222,
-        "skin": 229,
-        "eye": 10,
-        "fixed": 37
+        "outline": 649,
+        "hair": 928,
+        "fixed": 28,
+        "skin": 192,
+        "eye": 8
       },
       "detached": [],
       "holes": [],
@@ -195,17 +198,17 @@
       "page": "heads",
       "cell": 7,
       "size": [
-        58,
-        54
+        54,
+        51
       ],
-      "plate": "30ad31ab52e0be351cb258996b3fd846ddd40eea1b04a45dd9d3b6b7859c7518",
-      "mask": "0e23fc8164715945b1cbe9afda7d7e14e6aced69116bceaab943746f2d2c4379",
+      "plate": "a4cc9fb5eb017b3f1ecbf4d3c2941e93d458598428ba11abea8864dd51e1bf33",
+      "mask": "cf546af0f6460f7c130f0517f7bc5713ae269bef2eb588b9c8c320308d8dfb12",
       "counts": {
-        "outline": 828,
-        "hair": 934,
-        "fixed": 344,
-        "skin": 251,
-        "eye": 8
+        "outline": 772,
+        "hair": 676,
+        "fixed": 291,
+        "skin": 191,
+        "eye": 6
       },
       "detached": [],
       "holes": [],

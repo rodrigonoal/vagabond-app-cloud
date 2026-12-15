@@ -3,14 +3,15 @@
   "baseline": "207aad1",
   "loadouts": 337,
   "perFacing": 4718,
-  "sha256": "6f67caf4da23952a4f14304b27a7868d1b1771d0f807aa267ee8fdfc49900c43",
+  "sha256": "0999992f39aa59fe73c4cdfa1b9c12ee2f659f0e5dabb94dcffeed44ac0e1c8d",
   "errors": {},
   "notes": [
     "The old Aerie and Aegis sources put both feet and wing tips at equal height. The new Updraft pilot takes its hem direction and suspended rear foot from Air Kindled. Compare pilot-first and flight. Lowering the wing assembly four native pixels separates the high wing from the crest. The art director accepted flight before production.",
-    "Tailwind completes the ordinary outfits and Skyguard supplies the suits. A separate feminine sheet restores distinct waist and skirt shapes. One illustrated sweep per base runs behind every garment and both raised wrists. The original heads and feathers retain their color choices. The braid ends pass behind the new higher wrists. Neither flight state nor occupancy changed."
+    "Tailwind completes the ordinary outfits and Skyguard supplies the suits. A separate feminine sheet restores distinct waist and skirt shapes. One illustrated sweep per base runs behind every garment and both raised wrists.",
+    "The Glide sheet replaces the eight previous upright portraits. See README.md for the head-only comparison, independent pigment checks and selection of the inclined neck fit. The diagonal gaps in the tuft and fan are the notches between locks on the master."
   ],
-  "browser": "  1 passed (46.1s)",
+  "browser": "  1 passed (57.8s)",
   "expanded": "harpy 6578 x2 ok",
   "frozen": "harpy 1626 x2 ok",
-  "environment": "  1 passed (29.2s)"
+  "environment": "  1 passed (45.4s)"
 }

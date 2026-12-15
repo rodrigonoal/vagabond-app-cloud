@@ -4,10 +4,10 @@
   "width": 56,
   "height": 70,
   "signals": {
-    "paint": 10,
-    "jewel": 37,
-    "freckles": 13
+    "paint": 11,
+    "jewel": 41,
+    "freckles": 8
   },
   "weak": [],
-  "sha256": "e3a77b2762c803895ca78eef41f6c5d55c884071a15b68eab46bb5dec863688b"
+  "sha256": "6ce2c2f5943a43b2d502d7334688138ba3e742c4f4a5dc5095479ef553cab3ea"
 }

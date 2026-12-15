@@ -5,12 +5,16 @@ import { alphabet, check } from './indices.mjs'
 import { sha, serialize } from './archive.mjs'
 export function portraits(id, spec, src, installed, result) {
   const { slots, widths, columns } = spec
-  const master = src('-heads.png')
+  const source = spec.source ?? 'heads'
+  const master = src('-' + source + '.png')
   const options = {
     columns,
     rows: 2,
     ratio: (i, w) => widths[i] / w,
-    color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
+    // The thin ink of the smile can occupy less than half of a native
+    // pixel. Read its dark coverage from the source within each peach jaw.
+    color: (i, x, y, W, H, r, g, b, n) =>
+      id === 'harpy' ? (r < 193 ? '0' : 'u') : alphabet[n],
     material(i, u, v, r, g, b) {
       if (r < 51 && g < 52 && b > r) return '0'
       const iris = g > 66 && g > r * 1.52 && b > r * 1.2 && g >= b * 0.84
@@ -88,42 +92,21 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 56 && r > g * 1.14 && r > b * 1.05) return r < 111 ? 'w' : r < 151 ? 'x' : r < 207 ? 'y' : 'z'
         return null
       }
-      if (id === 'harpy' && i >= 10) {
-        if (iris) return 's'
-        const crown = i === 13 && v < 0.33 && u > 0.2 && u < 0.77 && (v < 0.29 || u > 0.65)
-        const diadem = i === 15 && v > 0.24 && v < 0.45 && u > 0.23 && u < 0.695 && (v > 0.30 || u > 0.37)
-        if (crown || diadem) {
-          if (b > 97 && b > r * 1.25) return 'R'
-          if (r > 181 && g > 93 && b < g * 0.78) return g > 176 ? 'F' : 'E'
-        }
-        if (i === 14 && u > 0.6 && u < 0.76 && v > 0.4 && v < 0.57 && r > 185 && g > 94 && b < g * 0.78)
-          return g > 178 ? 'F' : 'E'
-        const plume = (i === 14 && (u > 0.58 || v < 0.32) && v < 0.65) || (i === 15 && v < 0.56)
-        if (plume && r > 177 && g > 164 && b > 130 && g - b < 64)
-          return g > 210 ? 'K' : 'J'
-        if (v > 0.40 && r > 211 && g > 132 && b > 100 && g - b < 55)
-          return g > 205 ? 'v' : g > 151 ? 'u' : 't'
-        if (u > 0.42 && u < 0.77 && v > 0.575 && v < 0.84 && r > 179 && g > 97 && b > 75 && g - b < 44)
-          return 't'
-        if (r > 56 && r > g * 1.11 && r > b * 1.07) return r < 112 ? 'w' : r < 150 ? 'x' : r < 201 ? 'y' : 'z'
-        return '0'
-      }
       if (id === 'harpy') {
+        const jaw = i === 6 ? 0.72 : 0.84
+        if (v>jaw && u>0.29 && u<0.49) return null
         if (iris) return 's'
-        if ((i === 3 || i === 5) && v < 0.59 && r > 170 && b > 132 && g > 150 && g - b < 48)
-          return r < 220 ? 'J' : 'K'
-        if (
-          ((i === 2 && v < 0.38) || (i === 3 && u > 0.6) || (i === 4 && v > 0.68) || (i === 5 && v < 0.48)) &&
-          r > 196 &&
-          g > 123 &&
-          b < g * 0.64
-        )
-          return g < 180 ? 'E' : 'F'
-        if (v > (i === 8 ? 0.36 : 0.44) && r > 204 && g > 128 && b > 105 && g - b < 58)
-          return g > 201 ? 'v' : g > 150 ? 'u' : 't'
-        if (((i === 8 && u > 0.38 && u < 0.5 && v > 0.58) || (u > 0.54 && v > 0.47)) && r > 170 && g > 94 && g - b < 42 && b > 79) return 't'
-        if (r > 55 && r > g * 1.14 && r > b * 1.06) return r < 111 ? 'w' : r < 147 ? 'x' : r < 203 ? 'y' : 'z'
-        return null
+        // Keys on the glide master. Separate the ivory crest from the ear
+        // and the small gold clasps from the orange edge light on the hair.
+        if (i===3 || i===5 || i===6 || i===7) {
+          if (b>100 && b>r*1.35) return 'R'
+          if (r>180 && g>109 && b<g*0.57) return g>177?'F':'E'
+          if ((i===5||i===7) && v<0.58 && r>185 && g>167 && b>148) return g>204?'K':'J'
+        }
+        if (u>0.18 && v>(i===0?0.48:i===6?0.43:0.51) && r>209 && g>133 && b>100 && g-b<57) return g>201?'v':g>149?'u':'t'
+        if (v>0.46 && r>175 && g>100 && b>74 && g-b<43 && u>0.4 && u<0.76) return 't'
+        if (r>57 && r>g*1.1 && r>b*1.12) return r<105?'w':r<143?'x':r<210?'y':'z'
+        return '0'
       }
       if (id === 'human') {
         if (iris) return 's'
@@ -287,7 +270,7 @@ export function portraits(id, spec, src, installed, result) {
   }
   check(heads)
   result.headsSource = sha(master)
-  result.headsBrief = sha(src('-heads.md').toString('utf8').replaceAll('\r', ''))
+  result.headsBrief = sha(src('-' + source + '.md').toString('utf8').replaceAll('\r', ''))
   result.heads = sha(serialize(heads))
   return heads
 }

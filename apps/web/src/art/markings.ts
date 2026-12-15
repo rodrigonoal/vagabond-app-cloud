@@ -172,7 +172,7 @@ const byCut: Partial<Record<Origin, Record<number, Fittings>>> = {
   },
   harpy: {
     1: { paint: [6, 'eye', 5, 1, 6] },
-    2: { paint: [6, 'eye', 8, 2, 6] },
+    2: { paint: [6, 'eye', 6, 1, 6] },
     3: { paint: [6, 'eye', 5, -1, 6] },
   },
   changeling: {
