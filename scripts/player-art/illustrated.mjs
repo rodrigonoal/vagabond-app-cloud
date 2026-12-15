@@ -419,6 +419,27 @@ if (id === 'fiend') {
   put(id, 8, civilian)
   for (let i = 0; i < 6; i++) fitted[i] = scales(fitted[i])
 }
+if (id === 'draken') {
+  // Register each column of pale tail spines independently from the claws,
+  // cuff and warm linen. Coordinates are local to the unscaled body.
+  const spines = (tile, left, bottom) =>
+    tile
+      .split('\n')
+      .map((line, y) =>
+        y > bottom
+          ? line
+          : line.slice(0, left) +
+            line
+              .slice(left)
+              .replace(/[789CIJ]/g, (c) => ('7I'.includes(c) ? '[' : '8C'.includes(c) ? ']' : '+'))
+      )
+      .join('\n')
+  const clothes = readTiles(id)
+    .slice(8, 16)
+    .map((tile, i) => spines(tile, ...recipe.spines[i]))
+  put(id, 8, clothes)
+  for (let i = 0; i < fitted.length; i++) fitted[i] = spines(fitted[i], i < 3 ? 73 : 71, 46)
+}
 // Small manual material corrections use native armor coordinates. Keep the
 // source shape intact and fail if a new master changes any reviewed pigment.
 for (const [slot, edits] of Object.entries(recipe.armorKeys || {})) {

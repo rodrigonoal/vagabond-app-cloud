@@ -16,6 +16,7 @@ const labels: Record<keyof Appearance, [string, string]> = {
   lightningColor: ['Cor dos raios', 'Lightning color'],
   hornShape: ['Formato dos chifres', 'Horn shape'],
   hornColor: ['Cor dos chifres', 'Horn color'],
+  spineColor: ['Espinhos da cauda', 'Tail spines'],
   tailColor: ['Cor da cauda', 'Tail color'],
   skin: ['Pele', 'Skin'],
   hair: ['Cabelo', 'Hair'],
@@ -148,6 +149,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
     'hornShape',
     'hornColor',
     'tailColor',
+    'spineColor',
   ]
   const shuffle = () =>
     change({ appearance: randomAppearance(state, Math.floor(Math.random() * 4294967296)) })

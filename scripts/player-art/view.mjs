@@ -6,7 +6,7 @@ import { palette } from './index-atlas.mjs'
 // eye marks, gear, shadow, resampling, or inferred materials.
 const swatches = [
   ...palette,
-  ...'243954 287b80 287b80 6bc6ae 79a756 d5806a ffd0a1 fff1cb 692d38 692d38 bf5134 ff934b 812f4a c6455e fda07c 47283a 844436 be7650 fff0bb ffd460'
+  ...'243954 287b80 287b80 6bc6ae 79a756 d5806a ffd0a1 fff1cb 692d38 692d38 bf5134 ff934b 812f4a c6455e fda07c 47283a 844436 be7650 fff0bb ffd460 c7855e f6b576 ffd5a0'
     .split(' ')
     .map((s) => [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16))),
 ]

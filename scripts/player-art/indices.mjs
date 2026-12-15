@@ -1,5 +1,5 @@
 // Match the reviewed plate alphabet in miniature.ts. Only a dot is blank.
-export const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~'
+export const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~[]+'
 export function inspect(cells) {
   const issues = []
   cells.forEach((cell, slot) => {

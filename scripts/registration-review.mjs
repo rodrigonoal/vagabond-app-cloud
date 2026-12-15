@@ -92,7 +92,7 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
       for (const outfit of o.outfit) add('outfit', make({ ...look, outfit }))
       for (const beard of o.beard) add('beard', make({ ...look, beard }))
       for (const detail of o.detail) add('mark', make({ ...look, detail }))
-      for (const key of ['skin', 'dye', 'fabric', 'tailColor', 'hornColor', 'lightningColor'])
+      for (const key of ['skin', 'dye', 'fabric', 'tailColor', 'hornColor', 'spineColor', 'lightningColor'])
         for (const swatch of o[key] ?? []) add(key, make({ ...look, [key]: swatch }))
       for (const eyes of o.eyes) add('eyes', make({ ...look, eyes }))
       for (const dark of [true, false]) {

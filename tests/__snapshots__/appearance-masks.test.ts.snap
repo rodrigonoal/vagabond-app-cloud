@@ -8,6 +8,7 @@ exports[`reviewed recolor masks for acid-kindled 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "3481cee282478c2c510b",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -19,6 +20,7 @@ exports[`reviewed recolor masks for air-kindled 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "cdef51668098c2bc5d3e",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -30,6 +32,7 @@ exports[`reviewed recolor masks for armored 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "901d377439b1cd124887",
   "skin": "9893b0fcebd9ae9621fa",
+  "spines": "35510323f8f1efd93f90",
 }
 `;
 
@@ -41,6 +44,7 @@ exports[`reviewed recolor masks for beards 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "e3b0c44298fc1c149afb",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -52,6 +56,7 @@ exports[`reviewed recolor masks for centaur 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "869aa519123631b24fd3",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -63,6 +68,7 @@ exports[`reviewed recolor masks for changeling 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "c4fcf077e41b5a30ce61",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -75,6 +81,7 @@ exports[`reviewed recolor masks for draken 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "defbf513aa1e7d4e20de",
   "skin": "b72698ea185e3b39b797",
+  "spines": "65a0225c6aad482d361d",
 }
 `;
 
@@ -86,6 +93,7 @@ exports[`reviewed recolor masks for dwarf 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "bfcba1bb6be67629552e",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -97,6 +105,7 @@ exports[`reviewed recolor masks for elf 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "91066f41caf7b14349b2",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -108,6 +117,7 @@ exports[`reviewed recolor masks for extras 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "e3b0c44298fc1c149afb",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -119,6 +129,7 @@ exports[`reviewed recolor masks for eyepatch 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "e3b0c44298fc1c149afb",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -131,6 +142,7 @@ exports[`reviewed recolor masks for fiend 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "1c3bbed85bbd5836c529",
   "skin": "e474e6f2659779a1a37b",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -142,6 +154,7 @@ exports[`reviewed recolor masks for flame-kindled 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "1fe51fddc0327821bae3",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -153,6 +166,7 @@ exports[`reviewed recolor masks for frost-kindled 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "1dcd0ca490731912d647",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -164,6 +178,7 @@ exports[`reviewed recolor masks for goblin 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "2b5248ad22f68e079fba",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -175,6 +190,7 @@ exports[`reviewed recolor masks for golem 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "077c735a620d947e35c5",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -186,6 +202,7 @@ exports[`reviewed recolor masks for grimalkin 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "848a7ba799185337c9ba",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -197,6 +214,7 @@ exports[`reviewed recolor masks for halfling 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "26f8d10a8d37fc64cfc0",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -208,6 +226,7 @@ exports[`reviewed recolor masks for harpy 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "2a1f131eadcff26a6153",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -219,6 +238,7 @@ exports[`reviewed recolor masks for human 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "e394171da30673b52e63",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -230,6 +250,7 @@ exports[`reviewed recolor masks for journey-bodies 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "03b1d81a2bcb0c76cf00",
   "skin": "aa3c7194aa49169f364d",
+  "spines": "532d23f919574d710838",
 }
 `;
 
@@ -242,6 +263,7 @@ exports[`reviewed recolor masks for journey-heads 1`] = `
   "lightning": "9d5a4680cce6eb01b8b9",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "faec61f6dbf121cb2403",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -253,6 +275,7 @@ exports[`reviewed recolor masks for kobold 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "c4c2bb234870a767fbba",
   "skin": "81dca2cad5cb8ff685dd",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -264,6 +287,7 @@ exports[`reviewed recolor masks for lepus 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "5ab416c1c610d091622e",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -275,6 +299,7 @@ exports[`reviewed recolor masks for orc 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "80dd7f2924c34a6bcf33",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -286,6 +311,7 @@ exports[`reviewed recolor masks for props 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "e3b0c44298fc1c149afb",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -297,6 +323,7 @@ exports[`reviewed recolor masks for spark-kindled 1`] = `
   "lightning": "0c1435733e574cf6466c",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "f881e51c1ad0528b5c4e",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;
 
@@ -308,5 +335,6 @@ exports[`reviewed recolor masks for water-kindled 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "3d11e30299ff6e315587",
+  "spines": "e3b0c44298fc1c149afb",
 }
 `;

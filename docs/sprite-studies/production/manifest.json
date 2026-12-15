@@ -47,27 +47,28 @@
       "sha256": {
         "source": "fb7dd7802a5578a6a4e0ebb8fdd33b90a8499e071b20fecef7254841fe59a919",
         "brief": "3118741aa668f8611d0ab5fa0416451d4b9fd0d5a42b01a1ef2c10353d4af143",
-        "armor": "aa5e60c451b7e60200f9d2752f472c1756f3acaab0805fe03494db084717115c",
+        "armor": "5d4cfdabc8f7025faf2f48707e893bf4538d07670e97abf465ed1b7388838afe",
         "head": "97acb87723b8f0bc286118d1fc77ef07fecb428c82cbc46ee055b88b49f36cbf",
-        "clothes": "afd1a2e12b37c165e31a7d6634c29c3bd0647309262d76930eaef9a25cc3da8d",
+        "clothes": "82abc10d5cdf2ee2fdeeffa710814d1887786fdf5e2c380a4793c8d2c1a8e92f",
         "headsSource": "5094ecf9daba401f68a0abd34929637bc4b031f645c56731c180bf0af9c93a5e",
         "headsBrief": "abccb162c7fb56fe1574df329b2b063c10aff378752cd9bd1d07eef05354a1bb",
         "heads": "b985eb006edf75ad8bac2ffa8cba7314e1d99474a2d29beda040921dff7333b1",
-        "civilian": "554387965418a1eb3aacbb575af0d7e6c5b6b4c07cec27b07889fa176b459662"
+        "civilian": "4f04cee05c8fece595843103678989dcae92187dc7c7cde265d24bb6eb808bf7"
       },
       "evidence": "review/draken/",
       "notes": [
         "Preserved the approved long curls, traveling coat and illustrated armor. Replaced the eight earlier heads with illustrations using the traveler as facial reference. Kept each cut recognizable and registered the ear, eye and jaw independently.",
         "Separated all eight pairs of horns from the highlights and the two ponytail bands. Verified two connected horn regions per new head. Recovered exposed upper arms in the scale vest and hide outfits. Kept ivory tail spines separate from scales.",
-        "At identical scale the tied hair, pointed ear and horn read better when the tall crystal passes between the ear and ponytail. See ears-before and ears-after. Removed two skin keys from the light leather hem, one from the horn and two from the long locks."
+        "At identical scale the tied hair, pointed ear and horn read better when the tall crystal passes between the ear and ponytail. See ears-before and ears-after. Removed two skin keys from the light leather hem, one from the horn and two from the long locks.",
+        "Independent three-tone spine mask on all 15 tails. Compare ivory, lime and ice on plum scales in spines.png. Claws and cuffs retain their own colors."
       ],
-      "appearancesEachFacing": 5702,
+      "appearancesEachFacing": 5981,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 17532,
-        "changedPixels": 6586476
+        "renders": 18892,
+        "changedPixels": 6624829
       },
-      "regressions": "59 passed",
+      "regressions": "61 passed",
       "browser": "passed"
     },
     "orc": {

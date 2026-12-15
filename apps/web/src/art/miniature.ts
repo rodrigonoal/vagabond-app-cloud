@@ -45,7 +45,7 @@ import equipment from './atlas/extras.txt?raw'
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
 // carry fabric (50..53), iris (54), skin (55..57), hair or beard (58..61)
 // and reptilian tail scales (62..64), horns (65..67) and horn shine (68). There is no RGB-based mask inference.
-const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~'
+const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~[]+'
 const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
     .split(' ')
@@ -233,7 +233,7 @@ function extractTail(id: Origin, slot: number): Tile {
     for (let x = edge; x < src[y].length; x++) {
       const n = src[y][x]
       if (
-        isTail(n) ||
+        isTail(n) || (dragon && n >= 70 && n <= 72) ||
         (x >= 51 && y <= end && n < 50 && (devil || dragon || n <= 2) && (!cat || y < end - 2))
       )
         raster[y][x] = n
@@ -243,7 +243,7 @@ function extractTail(id: Origin, slot: number): Tile {
     const t = (x - 32) / (tip - 32)
     const bottom = end + Math.round(cat ? 11 - 12 * t * t : 1 - 9 * (t - 0.44) ** 2)
     for (let y = bottom - depth; y <= bottom; y++) {
-      if (isTail(raster[y][x])) continue
+      if (isTail(raster[y][x]) || (dragon && raster[y][x] >= 70 && raster[y][x] <= 72)) continue
       if (y === bottom - depth && x > tip - 5) continue
       raster[y][x] = y === bottom - depth ? 0 : y < bottom - 2 ? base + 1 : base
     }
@@ -580,6 +580,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       ...horn,
       fixed[16],
       palette[a.lightningColor ?? 'gold'][2],
+      ...(a.spineColor && a.spineColor !== 'ivory' ? palette[a.spineColor] : [fixed[7], fixed[8], fixed[9]]),
     ],
     (i, j, value) => (bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j)),
   )

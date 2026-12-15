@@ -46,6 +46,7 @@ export type Appearance = {
   dye: Color
   eyes: Color
   fabric: Color
+  spineColor?: Color | 'ivory'
   lightningColor?: Color
   hornShape?: 'ram' | 'upright' | 'swept'
   hornColor?: Color | 'ivory'
@@ -424,6 +425,7 @@ export function catalog({ ancestry, gender }: Identity) {
     }),
     ...(id === 'draken' && {
       hornColor: ['ivory', ...drakenColors, 'walnut'] as const,
+      spineColor: ['ivory', ...drakenColors, 'walnut'] as const,
     }),
     ...((id === 'draken' || scaled) && {
       tailColor: [scaled ? 'skin' : 'element', ...drakenColors, 'moss'] as const,
@@ -439,7 +441,7 @@ export function catalog({ ancestry, gender }: Identity) {
   } as const
   const defaults: Appearance = {
     ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
-    ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element' }),
+    ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element', spineColor: 'ivory' }),
     ...(id === 'fiend' && { hornShape: 'ram', hornColor: 'slate' }),
     ...(scaled && { tailColor: 'skin' }),
     skin: body.skins[0],
@@ -541,6 +543,7 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
     ...(o.lightningColor && { lightningColor: pick(o.lightningColor) }),
     ...(o.hornShape && { hornShape: pick(o.hornShape) }),
     ...(o.hornColor && { hornColor: pick(o.hornColor) }),
+    ...(o.spineColor && { spineColor: pick(o.spineColor) }),
     ...(o.tailColor && { tailColor: pick(o.tailColor) }),
   }
   return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric, ...scales }
