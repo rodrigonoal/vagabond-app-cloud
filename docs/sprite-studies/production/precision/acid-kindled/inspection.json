@@ -5,10 +5,12 @@
     "Checked eye rims and preserved bubbles and glossy highlights. Restored a single contour point below the bubble head.",
     "Reclassified shadow folds and exposed arm, wrist and puddle boundaries. Checked the scarf tip, raised hands and armored hems in both directions.",
     "Followed the dripping cloak motifs and trailing scarf while holding round buttons, belt, pouch pins and throat gems fixed.",
-    "Isolated three additional edge pixels along the tunic on plates 10 and 11."
+    "Isolated three additional edge pixels along the tunic on plates 10 and 11.",
+    "Positioned the bubble spots, glint and blue jewel entirely on the midtone or shadow of the eight slime shapes. Tested again after the original glint covered part of the overhead reflection.",
+    "Corrected three disconnected samples on a fold, a scarf tip and the collar edge. Kept the puddle silhouette and brightened the existing steel and leather planes independently."
   ],
   "combinations": 5880,
-  "browser": "  1 passed (40.4s)",
+  "browser": "  1 passed (23.4s)",
   "matrix": "acid-kindled 5032 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -224,13 +226,13 @@
         64,
         55
       ],
-      "plate": "9759eb7de34747a17aebef732b44dc548b63aa0f572366806eb5ddf23f3826a8",
-      "mask": "f3ec1a9dc9e6187ff3e62300fe446518a23efb2c4c630ca3408a7d022462a6eb",
+      "plate": "64f9bfd1eeeaca7bb32064bed760c4cfea858816287680f7f3c800e440e3ddcb",
+      "mask": "764923028e10b51fa698eb77b1ff1975edca20d9fd4965114bfc9f052ef1792d",
       "counts": {
         "outline": 991,
-        "trim": 551,
+        "trim": 550,
         "fixed": 257,
-        "fabric": 335,
+        "fabric": 336,
         "skin": 575
       },
       "detached": [],
@@ -416,14 +418,14 @@
         64,
         60
       ],
-      "plate": "952e8bc02abf0d52e2cb82fa3e3b341127726943700ae168f8e8727315a070ec",
-      "mask": "b069e9e99201dd3f6bf8cce1911609fb383546fd8bf8d5a0d9bd4baa6b9601a5",
+      "plate": "0881e4d1fa9286f082071edb60e60a9370196137df11307fdf0b6279eebe21db",
+      "mask": "4adb814c5b82136ce05eb5c5674f472dd77174252c958b6085fa6e16bd08dad7",
       "counts": {
         "fixed": 433,
-        "outline": 986,
+        "outline": 987,
         "trim": 395,
         "skin": 533,
-        "fabric": 274
+        "fabric": 273
       },
       "detached": [],
       "holes": [
@@ -454,7 +456,7 @@
         96,
         62
       ],
-      "plate": "03f8772d5ea3d73884582135132a61209763b46e9cb5e7856738f8339d9d5d03",
+      "plate": "d6133485586f5ed0e13f5e88ed1e36203d4f90b2703d8fa620981a1535c26119",
       "mask": "aecdef3d31641e6a2566429c67aba2096fcd4e09558a7b83c88a807bb7b764d7",
       "counts": {
         "outline": 869,
@@ -476,12 +478,12 @@
         96,
         62
       ],
-      "plate": "b4c8e9cae78780d8e9e6a7ff05f484734e17cda823c005ca2b16c7ded27eb99a",
-      "mask": "9f121120950d4fcc0552c287f1a3591a92a71abd45935760e79e9011e7d9b8bb",
+      "plate": "2e2e3cf603b3bd44b440c71fa65723dae0f695ba5dc272e6194a1f68c2ddbd45",
+      "mask": "7c671086bf793bc5372fc9de6296270cd408822bddd557fc9ed7624cccce6d23",
       "counts": {
         "outline": 902,
-        "trim": 232,
-        "fixed": 407,
+        "trim": 231,
+        "fixed": 408,
         "fabric": 79,
         "skin": 399
       },
@@ -504,7 +506,7 @@
         96,
         62
       ],
-      "plate": "769fd93cc72f412be77398f5aef0cdf22e3041d87a7c1e3221c1e60007352a6a",
+      "plate": "65523b9db1dfb49406b9f22025c46d2dbbb396e5c44dd4b4d2fea179cf9c978a",
       "mask": "21500d412077ea15e69b7f1443e2883c8a303a38ec47f7569c6ff6786770a552",
       "counts": {
         "outline": 861,
@@ -526,7 +528,7 @@
         96,
         62
       ],
-      "plate": "b699e40070ae965810eafc8561979fac3b6da00336a092cd1ae7f6439839d7e6",
+      "plate": "8ee34f1be5c795568abfde280fd9e99aa6dd7cddc961249c471dbc873906ed1c",
       "mask": "e8a7911540a9e9d72ccd14b7aa866672dcd50f6ea03d57f78d175329428f59af",
       "counts": {
         "outline": 813,
@@ -554,7 +556,7 @@
         96,
         62
       ],
-      "plate": "c0d379f3052886afb9d50d6aca5803e35f2ebde2294349df70e0ea3ed26b5686",
+      "plate": "0a901ae9cfa31b27b909b8baa25f30b62dee0bec17ba3feca79275152984aa33",
       "mask": "18bcbbfdb8a5c77a3077267f68b342abe8750e49216bd62c27667f99a6a5ed4c",
       "counts": {
         "outline": 812,
@@ -587,7 +589,7 @@
         96,
         62
       ],
-      "plate": "a87411c46608a71c8939361094c6ec148f880289a3363be039f1ca8dbc63c79e",
+      "plate": "056185ca9a2c1da3b324758fd8381d8dfd2b812a32fc3c6868dc4dfe35c8635a",
       "mask": "94b4072ae898b262d3a939b84439b12a71f3dc7f1f75bfe3ea818885cd7d4aae",
       "counts": {
         "outline": 855,

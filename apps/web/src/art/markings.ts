@@ -77,6 +77,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     jewel: [13, 'eye', 17, 11, 8],
     sparks: [10, 'eye', 2, 9, 10],
   },
+  'acid-kindled': {
+    spots: [9, 'eye', 10, 5, 10],
+    jewel: [13, 'eye', 11, 2],
+    sparks: [12, 'eye', 12, -8, 9],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
