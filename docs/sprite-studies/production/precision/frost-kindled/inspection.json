@@ -4,10 +4,10 @@
   "notes": [
     "Traced the bun highlight above the band and two forehead pixels. Retained the original ice crystals, hair bands and brow lines.",
     "Followed primary cloth shadows at cuffs and splits. Scoped fleece to fur panels, leaving the leather boot, plate seams and snowflake clasp intact.",
-    "Checked the single exposed glove on the draped male coat against its original and both arm positions in the contrast set."
+    "Checked the single exposed glove on the draped male coat against its original and both arm positions in the contrast set. Rechecked gold hem edges and the steel tasset after the second mask pass."
   ],
   "combinations": 5880,
-  "browser": "  1 passed (19.1s)",
+  "browser": "  1 passed (19.0s)",
   "matrix": "frost-kindled 5082 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -231,12 +231,12 @@
         64,
         61
       ],
-      "plate": "7610412990ac64c36a3633a884b86a85ef5499257382833b1e8d586f4c157015",
-      "mask": "a22d2b1c5cabee8a128f0dd24c28925ed790753be811f1dfc29f5e393e1fdcfa",
+      "plate": "9c7dea652fa687834b6481c50d6feeaae030d9303b3332787527da436486b3b6",
+      "mask": "21236c409c3f12ca640fd7420b5f475089b7c16c80b5d490d264050b3252b330",
       "counts": {
         "outline": 1101,
-        "fixed": 433,
-        "trim": 590,
+        "fixed": 434,
+        "trim": 589,
         "fabric": 658,
         "skin": 144
       },
@@ -253,12 +253,12 @@
         64,
         60
       ],
-      "plate": "327ed71b07e3e4a722155a0a80124ba370af9d55ae62908de5053131dfb0c773",
-      "mask": "2e36c1e8a851d6e9ed63e2014c5210043d2c8181c222dcd77c0004166cf54ed4",
+      "plate": "5d65e21f75a2a44aca51953fb19ee5193c30225032b995bb262f3654caad092c",
+      "mask": "8fdd1bd14ab5e3f56725a02f4411aefc9d91e41df3daa6661e77415401f20a67",
       "counts": {
         "outline": 985,
-        "fixed": 663,
-        "trim": 808,
+        "fixed": 669,
+        "trim": 802,
         "fabric": 347,
         "skin": 60
       },
@@ -297,12 +297,12 @@
         55,
         64
       ],
-      "plate": "f656c26758bdb0fa3dcae817969fe765f879e54df847e1624de2a3551a7102a1",
-      "mask": "5d510fda6f66b87db03ddd9de1bdf0a65ffd02ed1406e7dcc433720c5b12d517",
+      "plate": "c1ede46400b80baa80f5a0c1ee3c58117a77f8b924c177e814c6e104662c5b7e",
+      "mask": "caca8d3e444c5f2bb209a8f76275e041555614391a7fd751457663a9d5fbb121",
       "counts": {
         "outline": 1066,
-        "fixed": 548,
-        "trim": 703,
+        "fixed": 552,
+        "trim": 699,
         "fabric": 288,
         "skin": 100
       },
@@ -369,12 +369,12 @@
         59,
         64
       ],
-      "plate": "ba460a3da2980f6587340a9f28433a4aa88bdd93de7f83015c6e50180e2ba26c",
-      "mask": "36e831c60d58b7594fe13109ff427c7287b277936768d3c81d1f85dd0e6b8820",
+      "plate": "81630b1621743922a915ea8a58bb20e1cb124ca802384014119db02e533a1847",
+      "mask": "96299169bede5559cfd2f7a524f56e15b8dc0872804573621659d5dfbfcfa271",
       "counts": {
         "outline": 1106,
-        "fixed": 608,
-        "trim": 618,
+        "fixed": 612,
+        "trim": 614,
         "fabric": 360,
         "skin": 92
       },
@@ -518,13 +518,13 @@
         96,
         62
       ],
-      "plate": "026698a893440df0ec24cb68781d31640a5f9bcec3ffddd200d8265ffccca8b6",
-      "mask": "a2f6db97837cf9d6f48f16b46b02fc0b6b62e40d035302eab780c14627f1d250",
+      "plate": "183dde2e97a2fd8d3e874b6e790b968e76153dd504bf204a6153110ff266d7c9",
+      "mask": "a0b337971e2e102a1fb3a36acec230569315d79815a5976129079b1a83b6bc53",
       "counts": {
         "outline": 1086,
-        "fixed": 778,
+        "fixed": 779,
         "fabric": 90,
-        "trim": 242,
+        "trim": 241,
         "skin": 80
       },
       "detached": [],
