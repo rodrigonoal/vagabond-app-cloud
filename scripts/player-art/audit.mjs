@@ -80,10 +80,10 @@ if (additions)
 // Zero-based donor heads, civilian body slot 1 per base and first armor index
 // in the inspected archive. Keep independent of the runtime registration.
 const examples = [
-  ['spark-kindled', 'Raijin', 4, 117, 3],
-  ['goblin', 'Goblin', 0, 12, 0],
-  ['orc', 'Orc', 3, 24, 1],
-  ['draken', 'Draken', 5, 39, 2],
+  ['spark-kindled', 'Raijin', 4, 117, 0],
+  ['goblin', 'Goblin', 0, 12, 3],
+  ['orc', 'Orc', 3, 24, 2],
+  ['draken', 'Draken', 5, 39, 1],
   ['elf', 'Elfa', 5, 3, 4],
   ['acid-kindled', 'Slime · Acid Kindled', 4, 99],
   ['water-kindled', 'Ondino', 4, 93],
@@ -96,7 +96,7 @@ for (const [id, title, h, a, j] of examples) {
     b = h >= 4 ? 13 : 9
   body +=
     '<h2>' + title + '</h2><section>' + figure('Cabeça original', initial[h]) + figure('Base atual', now[h])
-  if (additions && j !== undefined) body += figure('Em revisão', heads[j])
+  if (j !== undefined && heads[j]) body += figure('Em revisão', heads[j])
   if (id === 'orc' && now[16]) body += figure('Trança adicional', now[16])
   const start = h >= 4 ? 4 : 0
   const originalRow = (offset, label) =>
@@ -112,7 +112,7 @@ for (const [id, title, h, a, j] of examples) {
     '</section></details><section>' +
     figure('Roupa original', initial[b]) +
     figure('Base atual', now[b])
-  if (additions && j !== undefined) body += figure('Em revisão', outfits[j])
+  if (j !== undefined && outfits[j]) body += figure('Em revisão', outfits[j])
   body +=
     '</section><section>' +
     ['Leve', 'Média', 'Pesada'].map((title, i) => figure(title, armor[a + i], true)).join('') +

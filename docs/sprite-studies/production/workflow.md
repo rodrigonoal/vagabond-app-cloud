@@ -35,3 +35,24 @@ The staging directory includes the source, brief, hashes, candidate indices and 
 2. Inspect high-contrast color changes for skin, hair, eyes, fabric, facial hair, horns, fur and tails. Fix any boundary leaks in the source masks. Reject unknown indices before byte decoding. Check jaw, neck, hands, grips and ground contact. Keep identifiers, gameplay and saved selections stable.
 3. Run direct combinations and at least 256 seeded complete looks per gender. Inspect both orientations, all supported gear, live customization, actual GM Desk placement, and selected states at normal zoom. Verify the complete assembled sprite mirrors without changing its footprint. Keep the exact failing configuration and before and after evidence.
 4. Repeat inspection after each correction. Commit a single ancestry with its prompt, original PNG, registered parts, comparison sheets, checks and review notes before starting the next. After the last one, inspect the unified collection twice without new defects. A new defect restarts that final review.
+
+## Supplemental sheets
+
+A full costume extension uses three columns for light, medium and heavy armor and two rows for the two bodies. A third row may contain the additional head, its variation or accessory, and the extra civilian outfit. Store the source PNG, prompt and registration JSON under `illustrated/`. The JSON records the atlas row, crop size and horizontal center. Head width preserves its source aspect ratio. Body spans and heights follow the original fitted stance. The additional converter counts full-resolution material votes inside each reduction bin to avoid mixing competing color keys. The shell example below uses PowerShell.
+
+```powershell
+$id = 'spark-kindled'
+node scripts/player-art/illustrated.mjs $id
+node scripts/player-art/illustrated.mjs $id --check
+node scripts/player-art/contact.mjs $id
+$env:ART_REVIEW = 'test-results-art/production/accepted'
+node scripts/atelier.mjs $id
+$env:EXPANDED_REVIEW = '1'
+node scripts/registration-review.mjs $id
+node scripts/composition-colors.mjs $id
+$env:VAGABOND_ART_CASE = $id
+node_modules/.bin/playwright test pixel-art -g 'ancestry art review' --workers=1
+node_modules/.bin/vitest run tests/appearance-masks.test.ts tests/pixel-art-render.test.ts
+```
+
+With no flag the converter writes only to the ignored staging folder. `--check` compares the accepted slots with the recovered output. Use `--install` only after inspecting a staged candidate. Check wrist locations against the source masks and inspect the same combinations after each adjustment. Review the [manifest](manifest.json) before continuing. On each plates sheet the two pairs of rows compare original and current heads, then original and current clothes. The final row contains the new pieces. All is a matrix of compatible heads and outfits. Outfits includes equipped examples. Review adds seeded combinations. Larger exhaustive sheets and exact input JSON are reproducible under the selected review directory.

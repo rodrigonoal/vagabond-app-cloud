@@ -91,8 +91,20 @@ function pigment(k, i, x, y, W, H, r, g, b, id) {
 // Alpha segmentation, 8-connected components, then one aspect-preserving
 // reduction per cell. Include associated detached details in the crop.
 export function indexSheet(k, bytes) {
+  const side = k === 'newC' ? 90 : k === 'props' ? 76 : 64
+  return extract(bytes, {
+    columns: 4,
+    rows: 4,
+    square: true,
+    ratio: (_, w, h) => side / Math.max(w, h),
+    color: (...args) => pigment(k, ...args),
+  })
+}
+
+export function extract(bytes, { columns, rows: bands, square, ratio, color, material, span }) {
   const png = PNG.sync.read(bytes, { checkCRC: true })
-  if (png.width !== png.height || png.width < 256) throw Error('Expected a square 4 by 4 RGBA source sheet')
+  if (square && (png.width !== png.height || png.width < 256))
+    throw Error('Expected a square 4 by 4 RGBA source sheet')
   const { width: w, height: h, data } = png
   if (!png.alpha) throw Error('Expected transparent RGBA source')
   const seen = new Uint8Array(w * h),
@@ -125,27 +137,43 @@ export function indexSheet(k, bytes) {
     }
     if (pix.length > 90) parts.push({ l, r, t, b, pix })
   }
-  const index = (p) => Math.floor(((p.t + p.b) * 2) / h) * 4 + Math.floor(((p.l + p.r) * 2) / w)
+  const index = (p) =>
+    Math.floor(((p.t + p.b) * bands) / (2 * h)) * columns + Math.floor(((p.l + p.r) * columns) / (2 * w))
   const atlas = []
 
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < columns * bands; i++) {
     const group = parts.filter((p) => index(p) === i).sort((a, b) => b.pix.length - a.pix.length)
-    if (!group.length) throw Error(`Missing component at row ${Math.floor(i / 4) + 1}, column ${(i % 4) + 1}`)
+    if (!group.length)
+      throw Error(`Missing component at row ${Math.floor(i / columns) + 1}, column ${(i % columns) + 1}`)
     const left = Math.min(...group.map((p) => p.l)),
       top = Math.min(...group.map((p) => p.t))
     const width = Math.max(...group.map((p) => p.r)) - left + 1,
       height = Math.max(...group.map((p) => p.b)) - top + 1
-    const side = k === 'newC' ? 90 : k === 'props' ? 76 : 64
-    const scale = side / Math.max(width, height),
-      W = Math.round(width * scale),
+    const scale = ratio(i, width, height),
+      W = span?.[i] ?? Math.round(width * scale),
       H = Math.round(height * scale)
     if (!W || !H) throw Error('Empty component after reduction')
     const sum = new Float64Array(W * H * 4)
+    // For additional sheets, classify the full-resolution material before
+    // reduction. Averaging the edges of navy and cream can look like skin.
+    const votes = material ? Array.from({ length: W * H }, () => new Map()) : null
     for (const p of group)
       for (const j of p.pix) {
         const x = Math.floor((((j % w) - left) * W) / width),
           y = Math.floor(((Math.floor(j / w) - top) * H) / height)
         const d = 4 * (y * W + x)
+        if (votes) {
+          const key = material(
+            i,
+            ((j % w) - left) / width,
+            (Math.floor(j / w) - top) / height,
+            data[4 * j],
+            data[4 * j + 1],
+            data[4 * j + 2]
+          )
+          const counts = votes[d / 4]
+          counts.set(key, (counts.get(key) ?? 0) + 1)
+        }
         for (let c = 0; c < 3; c++) sum[d + c] += data[4 * j + c]
         sum[d + 3]++
       }
@@ -155,7 +183,7 @@ export function indexSheet(k, bytes) {
       for (let x = 0; x < W; x++) {
         const d = (y * W + x) * 4,
           count = sum[d + 3]
-        if (count * scale * scale < 0.36) {
+        if (count * (span?.[i] ? (W * H) / (width * height) : scale * scale) < 0.36) {
           row += '.'
           continue
         }
@@ -170,7 +198,8 @@ export function indexSheet(k, bytes) {
           }
         })
 
-        row += pigment(k, i, x, y, W, H, r, g, b, id)
+        const dominant = votes && [...votes[d / 4]].sort((a, b) => b[1] - a[1])[0][0]
+        row += dominant ?? color(i, x, y, W, H, r, g, b, id)
       }
       rows.push(row)
     }

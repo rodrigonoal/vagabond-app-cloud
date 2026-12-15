@@ -85,6 +85,8 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
       for (const outfit of o.outfit) add('outfit', make({ ...look, outfit }))
       for (const beard of o.beard) add('beard', make({ ...look, beard }))
       for (const detail of o.detail) add('mark', make({ ...look, detail }))
+      for (const key of ['skin', 'dye', 'fabric', 'tailColor', 'hornColor'])
+        for (const swatch of o[key] ?? []) add(key, make({ ...look, [key]: swatch }))
       for (const eyes of o.eyes) add('eyes', make({ ...look, eyes }))
       for (const dark of [true, false]) {
         const p = make({
@@ -127,7 +129,7 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
     }
     for (const { equipment, weight, ...look } of pairs({ ...o, equipment: gear, weight: armor }))
       add('pairs', make(look, { ...equipment, armor: weight }))
-    for (let i = 0; i < 64; i++)
+    for (let i = 0; i < 256; i++)
       add(
         'seeded',
         make(randomAppearance(base, 2017 + i), { ...gear[(i * 7) % gear.length], armor: armor[i % 4] })

@@ -99,7 +99,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
         }
     // Full grip matrix includes both hands, all outfits and armor.
     for (const p of cases[gender + '-grips'])
-      for (const outfit of [p.appearance.outfit, ...api.armorStyles]) {
+      for (const outfit of new Set([p.appearance.outfit, ...options.outfit.slice(4)])) {
         const appearance = api.normalizeAppearance(p, { ...p.appearance, outfit })
         compare({ ...p, appearance }, ['skin'])
       }

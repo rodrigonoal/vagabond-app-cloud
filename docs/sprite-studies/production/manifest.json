@@ -1,0 +1,94 @@
+{
+  "baseline": "1ce387f",
+  "source": "source/manifest.json",
+  "audit": "source-comparison.html",
+  "reference": "../v2/assets/C-art.png",
+  "reviewPasses": [],
+  "ancestries": {
+    "spark-kindled": {
+      "status": "reviewed",
+      "source": "illustrated/spark-kindled.png",
+      "sha256": {
+        "source": "5fa830ad7697ae7c0b755f95c4b0ced27dfeee5d58b7b005f348d53ea6f85175",
+        "brief": "880f6728779dcfd8653c74e0c9fb4c9ac035082c5758d56b3cb226cb05f30082",
+        "armor": "5c0878a0040df15ca2ad5d59350827d4c67daa421859a469a0cf9f9171844bf4",
+        "head": "8fe2b564a3a68b92494480adf3f72238094193940b96ee214791ea560343064f",
+        "clothes": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc"
+      },
+      "evidence": "review/spark-kindled/",
+      "notes": [
+        "Retained all eight heads and eight civilian outfits, including the original lightning hair silhouettes.",
+        "Replaced the circular curl and repeated belt drafts with the illustrated white lock, extracted patch and windblown cloak. The six new armor plates follow the crossed sash of the original haori.",
+        "Separated cream cloth from skin before color reduction. Registered left and right hands from the new crops. Reserved the last output pixel for the existing ink contour after the ground-contact test caught a one-pixel error."
+      ],
+      "appearancesEachFacing": 5437,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10524,
+        "changedPixels": 2741006
+      },
+      "regressions": "57 passed",
+      "browser": "passed"
+    },
+    "draken": {
+      "status": "pending"
+    },
+    "orc": {
+      "status": "pending"
+    },
+    "goblin": {
+      "status": "pending"
+    },
+    "elf": {
+      "status": "pending"
+    },
+    "dwarf": {
+      "status": "pending"
+    },
+    "halfling": {
+      "status": "pending"
+    },
+    "fiend": {
+      "status": "pending"
+    },
+    "changeling": {
+      "status": "pending"
+    },
+    "harpy": {
+      "status": "pending"
+    },
+    "centaur": {
+      "status": "pending"
+    },
+    "human": {
+      "status": "pending"
+    },
+    "air-kindled": {
+      "status": "pending"
+    },
+    "flame-kindled": {
+      "status": "pending"
+    },
+    "frost-kindled": {
+      "status": "pending"
+    },
+    "golem": {
+      "status": "pending"
+    },
+    "kobold": {
+      "status": "pending"
+    },
+    "grimalkin": {
+      "status": "pending"
+    },
+    "lepus": {
+      "status": "pending"
+    },
+    "acid-kindled": {
+      "status": "pending"
+    },
+    "water-kindled": {
+      "status": "pending"
+    }
+  }
+}

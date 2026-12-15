@@ -33,6 +33,9 @@ import frostkindled from './atlas/frost-kindled.txt?raw'
 import sparkkindled from './atlas/spark-kindled.txt?raw'
 import human from './atlas/human.txt?raw'
 import weapons from './atlas/props.txt?raw'
+import patch from './atlas/eyepatch.txt?raw'
+import journeyHeads from './atlas/journey-heads.txt?raw'
+import journeyBodies from './atlas/journey-bodies.txt?raw'
 import armorArt from './atlas/armored.txt?raw'
 import whiskers from './atlas/beards.txt?raw'
 import equipment from './atlas/extras.txt?raw'
@@ -66,6 +69,20 @@ const beardRows: Partial<Record<Origin, number>> = {
   harpy: 16,
   changeling: 20,
   human: 24,
+}
+const eyeCover = plate(patch)[0]
+const alternateHeads = plate(journeyHeads)
+const alternateBodies = plate(journeyBodies)
+// Native head extensions use the original face landmarks. Register the crop
+// relative to the neck so that changing coats moves the entire silhouette.
+const extensions: Partial<Record<Origin, [plate: number, face: number, dx: number, dy: number, coat: number]>> = {
+  'spark-kindled': [0, 4, -34, -48, 5],
+}
+// Native wrist centers measured on the indexed outfit. The seventh
+// row, when present, belongs to the extra civilian outfit.
+type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number]
+const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'spark-kindled': [[23,70,70,70],[22,70,71,71],[21,70,71,70],[25,64,68,64],[25,64,68,64],[24,64,68,63],[24,69,65,69]],
 }
 const armored = plate(armorArt)
 // Complete, native-size bodies. Each ancestry has three outfits per base,
@@ -259,6 +276,7 @@ const bracer = (pigments: number[]) =>
   sleevePlate.map((row) => row.map((index) => pigments[index - 50] ?? index))
 const leather = bracer([5, 42, 43, 7])
 const metal = bracer([21, 22, 23, 24])
+const linen = bracer([18, 19, 16, 20])
 const bare = bracer([55, 55, 56, 57])
 const stoneFist = plate(
   '..00000000..\n.0vvvvvvvu0.\n0vuu0uu0uut0\n0uuu0uu0uut0\n0uuutuututt0\n0uutt000ttt0\n.0tttttttt0.\n..00000000..',
@@ -298,7 +316,11 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
   const exposed =
     stone || ['orc', 'goblin', 'harpy', 'water-kindled', 'acid-kindled', 'flame-kindled'].includes(p.ancestry)
   const sleeve =
-    outfit === 'heavy-armor'
+    ['waistcoat', 'overcoat', 'silk', 'traveler'].includes(outfit)
+      ? linen
+      : outfit === 'habit'
+      ? sleevePlate
+      : outfit === 'heavy-armor'
       ? metal
       : outfit === 'light-armor'
         ? leather
@@ -487,6 +509,8 @@ function features(
   b.layer?.('detail')
   const cheek = (rows: string, colors: string[]) =>
     b.stamp(f.cheekX - 2, f.cheekY - 2, rows, colors, false, allowed)
+  if (a.detail === 'eyepatch')
+    draw(eyeCover, x - 13, y - 8, eyeCover[0].length, eyeCover.length, 0, 0, 0)
   if (a.detail === 'sparks')
     b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
   if (a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])
@@ -546,12 +570,28 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   )
   const sex = feminine ? 4 : 0
   const plait = id === 'orc' && !feminine && a.hair === 'braids'
-  const head = plait ? 1 : sex + options.hair.indexOf(a.hair)
-  const headTile = tiles[plait ? 16 : head]
+  const base = feminine ? 'feminine' : 'masculine'
+  const cut = collection.extraHair?.[base] === a.hair ? extensions[id] : undefined
+  const clothes = collection.extraClothes?.[base] === a.outfit ? extensions[id] : undefined
+  const head = cut ? cut[1] : plait ? 1 : sex + options.hair.indexOf(a.hair)
+  const source = tiles[plait ? 16 : head]
+  const headTile = cut ? alternateHeads[cut[0]] : source
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]
-  const slot = sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
-  const pose = registration(id, head, slot, headTile, plait)
+  const slot = clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
+  const pose = registration(id, head, slot, source, plait)
+  const anchors = wrists[id]?.[clothes ? 6 : weight < 0 ? -1 : Number(feminine) * 3 + weight]
+  if (anchors) {
+    const [l, ly, r, ry] = anchors
+    const shoulder = (x: number) => Math.round(pose.neck[0] * 0.3 + x * 0.7)
+    pose.near = { ...pose.near, x: l, y: ly, sx: shoulder(l) }
+    pose.far = { ...pose.far, x: r, y: ry, sx: shoulder(r) }
+    pose.reach = Math.min(1.05, Math.max(0.78, (r - l) / 47))
+  }
+  if (cut) {
+    const w = headTile[0].length, H = headTile.length
+    pose.face = { ...pose.face, w, H, x: pose.neck[0] + cut[2] + w / 2, bottom: pose.neck[1] + cut[3] + H }
+  }
   const {
     foot,
     frame: { horse, bird, tail, span, h, cx, offset: neckOffset },
@@ -584,14 +624,26 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     }
     return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && held(pose.far))
   }
+  // Lay long locks behind the shoulders. Keep the fringe, jaw and ears
+  // in front of the collar even on outfits with a higher neckline.
+  const { x, bottom, w, H, chin } = pose.face
+  const longHair = !headOnly && !helmet && cut && id !== 'goblin'
+  const back = (u: number, v: number) => {
+    const dx = x - w / 2 + u * w - pose.neck[0]
+    return bottom - H + v * H >= chin + (Math.abs(dx) < 11 ? 3 : -2)
+  }
+  if (longHair) {
+    b.layer?.('head')
+    draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, (u, v) => !back(u, v))
+  }
   b.layer?.('body')
   if (!headOnly) {
     const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
     if (tail && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
     bodyPass = true
-    if (weight < 0) draw(tiles[8 + slot], center, foot, span, h, 0, 0.5, 1)
+    if (!clothes && weight < 0) draw(tiles[8 + slot], center, foot, span, h, 0, 0.5, 1)
     else {
-      const body = armored[row[0] + Number(feminine) * 3 + weight]
+      const body = clothes ? alternateBodies[clothes[0]] : armored[row[0] + Number(feminine) * 3 + weight]
       draw(body, 0, 30, body[0].length, body.length, 0, 0, 0)
     }
   }
@@ -600,8 +652,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   if (helmet)
     draw(props[15], cx, foot - h + (id === 'golem' ? 15 : 9), horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
-    const { x, bottom, w, H } = pose.face
-    draw(headTile, x, bottom, w, H, 0, 0.5, 1)
+    draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, longHair ? back : undefined)
     features(b, draw, a, id, pose.face, headTile, head)
   }
   // Long props pass behind the face and fringe, but in front of trailing hair.

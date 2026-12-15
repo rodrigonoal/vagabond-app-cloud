@@ -10,7 +10,7 @@ const swatches = [
     .split(' ')
     .map((s) => [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16))),
 ]
-export function figure(label, cell, markInvalid = false) {
+export function raster(cell, markInvalid = false) {
   const rows = cell.split('\n'),
     height = rows.length,
     width = rows[0].length
@@ -25,6 +25,11 @@ export function figure(label, cell, markInvalid = false) {
       img.data.set(color ? [...color, 255] : [255, 0, 180, 255], (y * width + x) * 4)
     }
   })
+  return img
+}
+export function figure(label, cell, markInvalid = false) {
+  const img = raster(cell, markInvalid)
+  const { width, height } = img
   return (
     '<figure><div><img alt="" width="' +
     width +

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Dices, RotateCcw } from 'lucide-react'
 import {
   catalog,
@@ -27,6 +26,23 @@ const labels: Record<keyof Appearance, [string, string]> = {
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   skin: 'Seguir escamas',
+  pine: 'Pinho',
+  rust: 'Ferrugem',
+  crimson: 'Carmesim',
+  walnut: 'Nogueira',
+  midnight: 'Preto',
+  ginger: 'Laranja',
+  chestnut: 'Acaju',
+  cowl: 'Capuz justo',
+  ringlets: 'Cachos longos',
+  streak: 'Cachos com mecha',
+  waves: 'Ondulado',
+  habit: 'Hábito',
+  waistcoat: 'Colete de couro',
+  overcoat: 'Sobretudo',
+  traveler: 'Capa de viagem',
+  silk: 'Lenço de seda',
+  eyepatch: 'Tapa-olho',
   'light-armor': 'Armadura leve',
   'medium-armor': 'Armadura média',
   'heavy-armor': 'Armadura pesada',
@@ -100,7 +116,6 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
 }
 export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const t = useT()
-  const [open, setOpen] = useState(false)
   const { options, id } = catalog(state)
   const appearance = normalizeAppearance(state)
   const fields: (keyof Appearance)[] = [
@@ -118,13 +133,9 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const shuffle = () =>
     change({ appearance: randomAppearance(state, Math.floor(Math.random() * 4294967296)) })
   return (
-    <details className="look-editor" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>
-        <Sprite portrait={sheet.sprite} />
-        {t('Aparência', 'Appearance')}
-      </summary>
-      {open && (
-        <div className="look-options">
+    <div className="look-editor">
+      <div className="look-preview">
+        <Sprite portrait={{ ...sheet.sprite, appearance }} />
           <div className="look-actions">
             <button type="button" className="text-button" onClick={shuffle}>
               <Dices size={16} />
@@ -135,6 +146,8 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
               {t('Restaurar padrão', 'Reset to default')}
             </button>
           </div>
+      </div>
+      <div className="look-options">
           {fields.map((field) => {
             const values = options[field]
             if (
@@ -209,7 +222,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                   </small>
                 </strong>
                 {values.map((value) => {
-                  // Isolate the chosen feature. The summary retains the full loadout.
+                  // Isolate the chosen feature. The preview retains the full loadout.
                   const next: Appearance = {
                     ...appearance,
                     beard: 'none',
@@ -270,7 +283,6 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
             )
           })}
         </div>
-      )}
-    </details>
+    </div>
   )
 }

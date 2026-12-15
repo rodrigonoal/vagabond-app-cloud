@@ -23,13 +23,20 @@ export const palette = {
   teal: ['#243954', '#287b80', '#6bc6ae'],
   indigo: ['#342b67', '#6253ad', '#b098ef'],
   lime: ['#548039', '#a2cc49', '#f1f89c'],
+  pine: ['#183739', '#26614c', '#539666'],
+  rust: ['#5b2833', '#a4422e', '#e97946'],
+  crimson: ['#851c39', '#e32b3c', '#ff7152'],
+  walnut: ['#47283a', '#844436', '#be7650'],
+  midnight: ['#191931', '#2c273e', '#565070'],
+  ginger: ['#972f28', '#ef6221', '#ffb841'],
+  chestnut: ['#502335', '#8e3927', '#d26332'],
 }
 export type Color = keyof typeof palette
-export const hairStyles = ['crop', 'sweep', 'curls', 'braids', 'crest', 'tied', 'buzz', 'bare'] as const
+export const hairStyles = ['crop', 'sweep', 'curls', 'braids', 'crest', 'tied', 'buzz', 'bare', 'cowl', 'ringlets', 'streak', 'waves'] as const
 export const armorStyles = ['light-armor', 'medium-armor', 'heavy-armor'] as const
-export const outfits = [...armorStyles, 'scarf', 'robe', 'court', 'vest', 'mantle', 'coat', 'tunic', 'hide'] as const
+export const outfits = [...armorStyles, 'scarf', 'robe', 'court', 'vest', 'mantle', 'coat', 'tunic', 'hide', 'habit', 'waistcoat', 'overcoat', 'traveler', 'silk'] as const
 export const beards = ['none', 'stubble', 'trim', 'full', 'moustache'] as const
-export const marks = ['plain', 'paint', 'scar', 'freckles', 'jewel', 'rings', 'spots', 'sparks'] as const
+export const marks = ['plain', 'paint', 'scar', 'freckles', 'jewel', 'rings', 'spots', 'sparks', 'eyepatch'] as const
 export type Appearance = {
   skin: Color
   dye: Color
@@ -153,6 +160,8 @@ const alternateDetail: Partial<Record<Origin, Appearance['detail']>> = {
 // Ordered to match each illustrator's head and costume sheets. Slot order
 // is internal to the artwork. Saves always use stable cosmetic identifiers.
 type Collection = {
+  extraHair?: Partial<Record<CharacterGender, Appearance['hair']>>
+  extraClothes?: Partial<Record<CharacterGender, Appearance['outfit']>>
   hair: [Appearance['hair'][], Appearance['hair'][]]
   clothes: Appearance['outfit'][]
   dye: Color[]
@@ -201,7 +210,7 @@ export const collections: Record<Origin, Collection> = {
       ['braids', 'crest', 'crop', 'tied'],
     ],
     clothes: ['hide', 'vest', 'coat', 'scarf'],
-    dye: ['coal', 'umber', 'copper', 'pearl', 'sun'],
+    dye: ['coal', 'umber', 'copper', 'pearl', 'sun', 'chestnut'],
     marks: ['plain', 'scar', 'paint', 'rings'],
   },
   fiend: {
@@ -219,7 +228,7 @@ export const collections: Record<Origin, Collection> = {
       ['braids', 'sweep', 'tied', 'crop'],
     ],
     clothes: ['vest', 'coat', 'hide', 'court'],
-    dye: ['coal', 'umber', 'copper', 'sun', 'pearl', 'jade'],
+    dye: ['coal', 'umber', 'copper', 'sun', 'pearl', 'jade', 'ginger'],
     marks: ['plain', 'paint', 'rings', 'scar'],
   },
   kobold: {
@@ -331,13 +340,15 @@ export const collections: Record<Origin, Collection> = {
     marks: ['plain', 'jewel', 'freckles', 'paint'],
   },
   'spark-kindled': {
+    extraHair: { feminine: 'streak' },
+    extraClothes: { feminine: 'traveler' },
     hair: [
       ['crop', 'crest', 'tied', 'braids'],
       ['crop', 'crest', 'tied', 'braids'],
     ],
     clothes: ['robe', 'vest', 'scarf', 'coat'],
-    dye: ['coal', 'sun', 'indigo', 'pearl', 'plum'],
-    marks: ['plain', 'sparks', 'paint', 'jewel'],
+    dye: ['coal', 'sun', 'indigo', 'pearl', 'plum', 'midnight'],
+    marks: ['plain', 'sparks', 'paint', 'jewel', 'eyepatch'],
   },
   human: {
     hair: [
@@ -384,23 +395,26 @@ export function catalog({ ancestry, gender }: Identity) {
   const feminine = gender === 'feminine'
   const scaled = id === 'kobold'
   const collection = collections[id]
+  const base = feminine ? 'feminine' : 'masculine'
+  const extraHair = collection.extraHair?.[base]
+  const extraClothes = collection.extraClothes?.[base]
   const hair = collection.hair[Number(feminine)]
   const beard = !feminine && chin.includes(id) ? beards : (['none'] as const)
   const options = {
     ...(id === 'draken' && {
-      hornColor: ['ivory', ...drakenColors] as const,
+      hornColor: ['ivory', ...drakenColors, 'walnut'] as const,
     }),
     ...((id === 'draken' || scaled) && {
       tailColor: [scaled ? 'skin' : 'element', ...drakenColors, 'moss'] as const,
     }),
     skin: [...new Set(body.skins)],
-    hair,
+    hair: extraHair ? [...hair, extraHair] : hair,
     dye: collection.dye,
     eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice'],
     beard,
     detail: collection.marks,
-    outfit: [...collection.clothes, ...armorStyles],
-    fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum'],
+    outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : [])],
+    fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {
     ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element' }),
