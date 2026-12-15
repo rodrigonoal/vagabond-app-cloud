@@ -23,6 +23,7 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? []) {
         const { options: o, defaults } = catalog(sprite)
         sprite.appearance = {
           ...defaults,
+          ...(o.wingColor && { wingColor: i === 1 ? 'ice' as const : 'jade' as const }),
           outfit: o.outfit[4 + i],
           skin: i === 1 ? o.skin.at(-1)! : o.skin[0],
           hair: o.hair[(scene + i) % o.hair.length],

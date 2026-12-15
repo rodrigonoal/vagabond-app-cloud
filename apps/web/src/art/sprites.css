@@ -192,7 +192,7 @@
   filter: drop-shadow(0 1px 1px black);
 }
 .look-row[data-field=tailStyle] button,
-.look-row[data-field=trimColor] button:last-child {
+.look-row:is([data-field=trimColor], [data-field=wingColor]) button:last-child {
   width: min(5.5rem, 2 * var(--cell) + var(--gap));
   min-width: max-content;
   aspect-ratio: auto;
@@ -302,6 +302,7 @@
     grid-template-columns: minmax(0, 1fr) repeat(auto-fit, min(var(--swatch-size), 8cqw));
   }
   .look-options:not([data-category=outfit]) .look-row:has(i) button { width: 100%; }
+  .look-row[data-field=wingColor] button:last-child { grid-column: span 5; }
 }
 @container (width <= 25rem) and (height < 36rem) {
   .look-options[data-category=head] .look-row:has(.look-sample) {

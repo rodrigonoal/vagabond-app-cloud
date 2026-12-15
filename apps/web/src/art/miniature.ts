@@ -626,30 +626,29 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const horn = a.hornColor && a.hornColor !== 'ivory' ? palette[a.hornColor] : [fixed[7], fixed[8], fixed[9]]
   let bodyPass = false,
     equipmentPass = false
-  const draw = painter(
-    b,
-    [
-      ...fixed,
-      cloth[0],
-      cloth[1],
-      cloth[1],
-      cloth[2],
-      palette[a.eyes][1],
-      ...skin,
-      hair[0],
-      fire ? hair[1] : hair[0],
-      fire ? hair[2] : hair[1],
-      fire ? fixed[16] : hair[2],
-      ...palette[tailColor],
-      ...horn,
-      fixed[16],
-      palette[a.lightningColor ?? 'gold'][2],
-      ...(a.spineColor && a.spineColor !== 'ivory' ? palette[a.spineColor] : [fixed[7], fixed[8], fixed[9]]),
-      ...trim,
-      ...(a.trimColor === 'gold' ? [fixed[7], fixed[8]] : [trim[0], trim[1]]),
-    ],
-    (i, j, value) => (bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j)),
-  )
+  const pigments = [
+    ...fixed,
+    cloth[0],
+    cloth[1],
+    cloth[1],
+    cloth[2],
+    palette[a.eyes][1],
+    ...skin,
+    hair[0],
+    fire ? hair[1] : hair[0],
+    fire ? hair[2] : hair[1],
+    fire ? fixed[16] : hair[2],
+    ...palette[tailColor],
+    ...horn,
+    fixed[16],
+    palette[a.lightningColor ?? 'gold'][2],
+    ...(a.spineColor && a.spineColor !== 'ivory' ? palette[a.spineColor] : [fixed[7], fixed[8], fixed[9]]),
+    ...trim,
+    ...(a.trimColor === 'gold' ? [fixed[7], fixed[8]] : [trim[0], trim[1]]),
+  ]
+  const occluded = (i: number, j: number, value: number) =>
+    bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j)
+  const draw = painter(b, pigments, occluded)
   const sex = feminine ? 4 : 0
   const plait = id === 'orc' && !feminine && a.hair === 'braids'
   const base = feminine ? 'feminine' : 'masculine'
@@ -809,23 +808,28 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
     }
+    // Only the body and its raised-arm underlays carry wing pigments.
+    const wing = bird && a.wingColor && palette[a.wingColor]
+    const drawBody = wing
+      ? painter(b, { ...pigments, 58: wing[0], 59: wing[0], 60: wing[1], 61: wing[2] }, occluded)
+      : draw
     if (bird) {
-      if (p.both || p.right) draw(tiles[16], pose.near.x, pose.near.y, 20, 19, 0, 0.5, 0.5)
-      if (p.both || p.left) draw(tiles[17], pose.far.x, pose.far.y, 20, 19, 0, 0.5, 0.5)
+      if (p.both || p.right) drawBody(tiles[16], pose.near.x, pose.near.y, 20, 19, 0, 0.5, 0.5)
+      if (p.both || p.left) drawBody(tiles[17], pose.far.x, pose.far.y, 20, 19, 0, 0.5, 0.5)
     }
     const garment = a.trimColor ? accented : (tile: Tile) => tile
     if (cuff?.lining && (p.both || p.left)) {
       const [panel, x, y] = cuff.lining
       const lining = garment(tiles[panel])
-      draw(lining, x, y, lining[0].length, lining.length, 0, 0, 0)
+      drawBody(lining, x, y, lining[0].length, lining.length, 0, 0, 0)
     }
     bodyPass = true
     if (!clothes && weight < 0) {
-      draw(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
+      drawBody(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
     } else {
       const body = tailless ? withoutTail[clothes ? 14 : 8 + armorSlot]
         : clothes ? alternateBodies[clothes[0]] : armored[row[0] + armorSlot]
-      draw(garment(body), 0, 30, body[0].length, body.length, 0, 0, 0)
+      drawBody(garment(body), 0, 30, body[0].length, body.length, 0, 0, 0)
     }
   }
   bodyPass = false

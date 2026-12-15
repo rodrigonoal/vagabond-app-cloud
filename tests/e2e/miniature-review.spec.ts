@@ -55,6 +55,23 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
         await editor.locator('button:has([data-crop="detail"])').nth(options.detail.indexOf('eyepatch')).click()
         defaults.detail = 'eyepatch'
       }
+      if (options.wingColor) {
+        await tab('Detalhes')
+        const feathers = editor.locator('[data-field="wingColor"]')
+        const choose = feathers.locator('button').nth(options.wingColor.indexOf('azure'))
+        const pixels = () => preview.evaluate((el: HTMLCanvasElement) => el.toDataURL())
+        const linked = await pixels()
+        await choose.click()
+        expect(await pixels()).not.toBe(linked)
+        const match = feathers.getByRole('button', { name: 'Igual ao cabelo' })
+        expect(await match.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
+        await match.click()
+        expect(await pixels()).toBe(linked)
+        await choose.click()
+        defaults.wingColor = 'azure'
+        await editor.screenshot({ path: info.outputPath(ancestry, gender + '-wings.png') })
+        await tab('Cabeça')
+      }
       const beardOptions = options.beard
       const showBeards = beardOptions.length > 1
       const reviewSuits = process.env.VAGABOND_SUIT_REVIEW === '1'

@@ -283,6 +283,25 @@ test('garment accents leave the lightning intact', () => {
   }
 })
 
+test('Harpy wings follow old saves until a separate feather color is selected', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const p = { ancestry: 'harpy', gender, right: 'bow', both: true } as const
+    const { defaults, options } = catalog(p)
+    for (const outfit of options.outfit) {
+      const pose = (dye: 'pearl' | 'coal', wingColor?: 'pearl' | 'coal') =>
+        raster({ ...p, appearance: normalizeAppearance(p, { ...defaults, outfit, dye, wingColor }) })
+      const linked = pose('coal')
+      expect(linked).toEqual(pose('coal', 'coal'))
+      const feathers = pose('coal', 'pearl')
+      const hair = pose('pearl', 'coal')
+      expect(linked.filter((c, i) => c !== feathers[i]).length, outfit).toBeGreaterThan(300)
+      expect(linked.every((c, i) => c === hair[i] || c === feathers[i]), outfit).toBe(true)
+      expect(pose('pearl').every((c, i) => c === (hair[i] === linked[i] ? feathers[i] : hair[i]))).toBe(true)
+    }
+  }
+  expect(normalizeAppearance({ ancestry: 'human' }, { wingColor: 'ice' })).not.toHaveProperty('wingColor')
+})
+
 test('clothing trim leaves the Harpy talons gold on every outfit', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const p = { ancestry: 'harpy', gender }

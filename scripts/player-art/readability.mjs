@@ -46,7 +46,10 @@ for (const gender of ['masculine', 'feminine']) {
       ...appearance,
     } })
     for (const tailStyle of o.tailStyle ?? [undefined])
-      for (const outfit of o.outfit) sample(make({ outfit, tailStyle }), east)
+      for (const outfit of o.outfit) {
+        sample(make({ outfit, tailStyle }), east)
+        if (o.wingColor) sample(make({ outfit, wingColor: east ? 'azure' : 'ice' }), east)
+      }
     for (const hornShape of o.hornShape ?? [undefined]) for (const hair of o.hair) {
       for (const beard of o.beard) {
         const base = make({ hair, beard, hornShape })

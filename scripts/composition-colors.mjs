@@ -15,6 +15,7 @@ const bands = {
   spineColor: [70, 71, 72],
   fabric: [50, 51, 52, 53],
   dye: [58, 59, 60, 61],
+  wingColor: [78, 79, 80, 81],
   hornColor: [65, 66, 67],
   tailColor: [62, 63, 64],
 }
@@ -26,7 +27,7 @@ function shades(id, key, tone) {
   if (key === 'trimColor') return [...c, ...(tone === 'gold' ? [0xc7855e, 0xf6b576] : c.slice(0, 2))]
   if (key === 'lightningColor') return [c[2]]
   if (key === 'fabric') return [c[0], c[1], c[1], c[2]]
-  if (key === 'dye') return id === 'flame-kindled' ? [...c, 0xfff0bb] : [c[0], ...c]
+  if (key === 'dye' || key === 'wingColor') return id === 'flame-kindled' ? [...c, 0xfff0bb] : [c[0], ...c]
   return c
 }
 const ids = process.argv.slice(2)
@@ -56,6 +57,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
                 : color === api.palette[p.appearance.eyes][1]
                   ? 54
                   : -1
+              : ancestry === 'harpy' && layer === 'body' && slot >= 58 && slot <= 61 ? slot + 20
               : layer === 'detail' && (slot === 5 || slot === 10) ? -slot : slot
         },
       })
@@ -65,7 +67,9 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
           indices =
             key === 'skin' && (ancestry === 'fiend' || ancestry === 'kobold')
               ? [...bands.skin, ...bands.tailColor]
-              : bands[key]
+              : key === 'dye' && ancestry === 'harpy' && !p.appearance.wingColor
+                ? [...bands.dye, ...bands.wingColor]
+                : bands[key]
         const offsets = []
         for (let n = 0; n < mask.length; n++) {
           const pos = indices.indexOf(mask[n])
@@ -107,13 +111,14 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
         for (const outfit of options.outfit)
           for (const beard of options.beard) {
             const appearance = { ...defaults, hair, outfit, beard, detail: 'plain', hornShape: shape, tailStyle }
+            if (options.wingColor) compare({ ...id, appearance: { ...appearance, wingColor: 'ice' } }, ['dye', 'wingColor'])
             compare({ ...id, appearance }, beard === 'none' ? Object.keys(bands) : ['dye', 'skin'])
           }
     // Full grip matrix includes both hands, all outfits and armor.
     for (const p of cases[gender + '-grips'])
       for (const outfit of new Set([p.appearance.outfit, ...options.outfit.slice(4)])) {
         const appearance = api.normalizeAppearance(p, { ...p.appearance, outfit })
-        compare({ ...p, appearance }, ['skin'])
+        compare({ ...p, appearance }, options.wingColor ? ['skin', 'wingColor'] : ['skin'])
       }
   }
   console.log(ancestry, totals)

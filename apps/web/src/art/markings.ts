@@ -35,6 +35,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     paint: [11, 'eye', -3, -7, 7],
     jewel: [13, 'side', -2, 3],
   },
+  'harpy': {
+    jewel: [3, 'side', 0, 2],
+    paint: [6, 'eye', 8, 1, 6],
+    freckles: [9, 'eye', -5, 1, 6],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -43,6 +48,7 @@ const fittings: Partial<Record<Origin, Set>> = {
 }
 
 const feminine: Partial<Record<Origin, Set>> = {
+  harpy: { paint: [6, 'eye', 2, 5, 6], freckles: [9, 'eye', 1, 5, 7] },
   changeling: { paint: [11, 'eye', -6, 9, 7] },
   dwarf: { freckles: [9, 'eye', 2, 5, 7], scar: [8, 'eye', 3, 4, 7] },
   human: {
@@ -53,6 +59,11 @@ const feminine: Partial<Record<Origin, Set>> = {
 
 // A few locks conceal the normal attachment point on just one cut.
 const byCut: Partial<Record<Origin, Record<number, Set>>> = {
+  harpy: {
+    1: { paint: [6, 'eye', 5, 1, 6] },
+    2: { paint: [6, 'eye', 8, 2, 6] },
+    3: { paint: [6, 'eye', 5, -1, 6] },
+  },
   changeling: {
     0: { jewel: [13, 'eye', 12, 5] },
     4: { jewel: [13, 'eye', 7, 4] },

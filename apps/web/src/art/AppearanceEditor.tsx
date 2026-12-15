@@ -16,6 +16,7 @@ import { hasTrim } from './miniature'
 import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
+  wingColor: ['Cor das asas', 'Wing color'],
   trimColor: ['Acabamento', 'Trim color'],
   lightningColor: ['Cor dos raios', 'Lightning color'],
   hornShape: ['Formato dos chifres', 'Horn shape'],
@@ -136,7 +137,7 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
 const categories = {
   head: ['hair', 'dye', 'skin', 'eyes', 'beard', 'detail'],
   outfit: ['outfit', 'fabric', 'trimColor'],
-  details: ['hornShape', 'hornColor', 'tailStyle', 'tailColor', 'spineColor', 'lightningColor'],
+  details: ['hornShape', 'hornColor', 'tailStyle', 'tailColor', 'spineColor', 'lightningColor', 'wingColor'],
 } as const satisfies Record<string, readonly (keyof Appearance)[]>
 type Category = keyof typeof categories
 
@@ -220,7 +221,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                             : field === 'dye' && id === 'air-kindled'
                               ? t('Vento e cabelo', 'Wind and hair')
                               : field === 'dye' && id === 'harpy'
-                                ? t('Plumas e cabelo', 'Feathers and hair')
+                                ? t('Cabelo e penacho', 'Hair and crest')
                                 : field === 'dye' && appearance.hair === 'bare' && id !== 'centaur'
                                   ? t('Cor da barba', 'Beard color')
                                   : field === 'skin' && id === 'golem'
@@ -234,12 +235,14 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                                           : t(...labels[field])
             const headOption = field === 'hair' || field === 'hornShape'
             const selected = appearance[field] ?? values[0]
+            const automatic = field === 'wingColor' ? t('Igual ao cabelo', 'Match hair') :
+              field === 'trimColor' ? 'Original' : undefined
             return (
               <div key={field} role="group" aria-label={title} className="look-row" data-field={field}>
                 <strong>
                   {title}{' '}
                   <small>
-                    {field === 'trimColor' && !appearance.trimColor ? 'Original' : optionName(selected)}
+                    {automatic && !appearance[field] ? automatic : optionName(selected)}
                   </small>
                 </strong>
                 {values.map((value) => {
@@ -288,17 +291,17 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     </button>
                   )
                 })}
-                {field === 'trimColor' && (
+                {(field === 'trimColor' || field === 'wingColor') && (
                   <button
                     type="button"
-                    aria-pressed={!appearance.trimColor}
+                    aria-pressed={!appearance[field]}
                     onClick={() => {
                       const original = { ...appearance }
-                      delete original.trimColor
+                      delete original[field]
                       change({ appearance: original })
                     }}
                   >
-                    Original
+                    {automatic}
                   </button>
                 )}
               </div>

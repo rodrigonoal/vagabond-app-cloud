@@ -47,6 +47,8 @@ export type Appearance = {
   eyes: Color
   fabric: Color
   spineColor?: Color | 'ivory'
+  // Absent on legacy Harpies and when feathers follow the hair dye.
+  wingColor?: Color
   trimColor?: Color
   lightningColor?: Color
   hornShape?: 'ram' | 'upright' | 'swept' | 'curved' | 'forked'
@@ -530,6 +532,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
   const hair = collection.hair[Number(feminine)]
   const beard = !feminine && chin.includes(id) ? (id === 'dwarf' ? beards : shortList) : (['none'] as const)
   const options = {
+    ...(id === 'harpy' && { wingColor: [...collection.dye, 'jade', 'azure', 'ice', 'rose', 'crimson'] as const }),
     trimColor: ['gold', 'pearl', 'stone', 'coal', 'copper', 'ice', 'jade', 'teal', 'crimson', 'indigo', 'plum', 'lime', 'rose', 'azure'] as const,
     ...(id === 'spark-kindled' && {
       lightningColor: ['gold', 'ice', 'pearl', 'azure', 'jade', 'lime', 'rose', 'crimson', 'plum', 'ginger', 'indigo'] as const,
