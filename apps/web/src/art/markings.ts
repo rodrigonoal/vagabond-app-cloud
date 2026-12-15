@@ -30,6 +30,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     scar: [8, 'eye', 6, -1, 7],
     rings: [1, 'side', 0, 2],
   },
+  'changeling': {
+    sparks: [12, 'eye', 8, -16],
+    paint: [11, 'eye', -3, -7, 7],
+    jewel: [13, 'side', -2, 3],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -38,10 +43,22 @@ const fittings: Partial<Record<Origin, Set>> = {
 }
 
 const feminine: Partial<Record<Origin, Set>> = {
+  changeling: { paint: [11, 'eye', -6, 9, 7] },
   dwarf: { freckles: [9, 'eye', 2, 5, 7], scar: [8, 'eye', 3, 4, 7] },
   human: {
     freckles: [9, 'eye', 2, 5, 7],
     paint: [4, 'eye', 2, 5, 7],
+  },
+}
+
+// A few locks conceal the normal attachment point on just one cut.
+const byCut: Partial<Record<Origin, Record<number, Set>>> = {
+  changeling: {
+    0: { jewel: [13, 'eye', 12, 5] },
+    4: { jewel: [13, 'eye', 7, 4] },
+    5: { jewel: [13, 'eye', 8, 6] },
+    6: { jewel: [13, 'eye', 13, 6] },
+    7: { jewel: [13, 'eye', 14, 7] },
   },
 }
 
@@ -55,8 +72,9 @@ export function contrastingSkin(id: Origin, a: Appearance, head: number) {
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number) {
   const hoop = id === 'fiend' && a.detail === 'rings' ? infernalHoops[head] : undefined
+  const local = byCut[id]?.[head]?.[a.detail]
   const alternate = head >= 4 ? feminine[id]?.[a.detail] : undefined
-  const fit: Socket | undefined = hoop ? [1, 'eye', hoop[0], hoop[1]] : alternate ?? fittings[id]?.[a.detail]
+  const fit: Socket | undefined = hoop ? [1, 'eye', hoop[0], hoop[1]] : local ?? alternate ?? fittings[id]?.[a.detail]
   if (!fit) return
   const [design, anchor, dx, dy, width] = fit
   const tile = plates[design]

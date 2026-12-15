@@ -375,11 +375,11 @@
       "sha256": {
         "source": "ec91d907ca3b565c3709945a04ecb5cf892ada453f22f30cc6b79af653257185",
         "brief": "97b79042c2323e76f25207f0a73dc5eca42521eb83bd331c3906b0067ea47320",
-        "armor": "bb86a8e8fa7de32c2ec180ec48b399c5be62978fe082ed1fa1a0d367b5b414d7",
+        "armor": "a29845c0f834a8a32c4f976f64c29d6a53f13a9be03fcd806d6a93d657c5c774",
         "headsSource": "b7f81a4f0653ee3c8ab35dea91c58cb4a8cf978d2ca266e49846a48110adec09",
         "headsBrief": "fe563f835263c3b98ef45ee2f5581daa4f9c934e18cbc94f671de539f7ce5a47",
         "heads": "83efb9d5311ec560013d8d0f3b55c22a3a50d0b9059edeaa9cab68286f217bd0",
-        "civilian": "6a689e11d21bf77fbccb9d86523a22522637c2de1c910f377c15604b00540828",
+        "civilian": "a2fa3568e75df02bd29ead72737c1c5a5d4fd0c9fadbc78717bc2db8314dd967",
         "facialHairSource": "0a3bfffd515913faf4eeb1d8f979a9a79b2be1347f926d61c8b4177e4b3e47eb",
         "facialHairBrief": "57d244a5c209eb8b35cfb03c5442d19c71e6eeb2d544f7262a52e0c4af58d1c6",
         "facialHair": "e5c8b826c5c010f2de6a0ae96292755b02652795f6f17cd819a92683e33333e8"
@@ -395,7 +395,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 16368,
-        "changedPixels": 4816256
+        "changedPixels": 4816100
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -406,7 +406,8 @@
         "notes": "The mask leaves only a narrow band of exposed skin. Replaced the broken stubble, high sideburns and chin-covering moustaches with four distinct cuts for each of the four jaws. None cross the dark mask above the mouth. Checked jade and coal details, 24 editor selections and 48 GM placements. All 435 differences in the 1,624 archived configurations use facial hair. Heads, masks, garments and bare faces are unchanged.",
         "hashes": "refinement/changeling/hashes.json.gz"
       },
-      "precision": "precision/changeling/inspection.json"
+      "precision": "precision/changeling/inspection.json",
+      "readability": "readability/changeling/readability.json"
     },
     "harpy": {
       "status": "reviewed",
@@ -861,7 +862,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135946895
+      "changedPixels": 135946739
     },
     "precision": {
       "guide": "precision/README.md",
