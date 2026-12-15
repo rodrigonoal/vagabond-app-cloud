@@ -754,6 +754,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       }
     }
     if (curve && i >= 55 && (p.both || p.left)) {
+      // The tip of the Silph's sash doubles back beside the gauntlet.
+      if (id === 'air-kindled' && feminine && weight >= 0 && j >= 64 && i >= 70) return false
       const row = j - curve[0] + 1
       return row > 0 && row < curve.length && i >= curve[row]
     }

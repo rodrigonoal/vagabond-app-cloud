@@ -1,0 +1,16 @@
+{
+  "ancestry": "air-kindled",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "bf92b2bcbf4948264de563f3c8dc951381881857cd82a80fb64806cf5d8b0d25",
+  "errors": {},
+  "notes": [
+    "Kept the flying scarf above the upper arm. The near hand is raised and the far hand comes down in front of the trailing sash. The silhouette material and anchors remain the Air Kindled originals.",
+    "The first wrist cut detached 125 pixels of the feminine vest. Followed the illustrated hems and preserved the returning fabric at the wrist across all armor weights. All 14 body plates now stay connected on lifting."
+  ],
+  "browser": "  1 passed (31.5s)",
+  "expanded": "air-kindled 5340 x2 ok",
+  "frozen": "air-kindled 1608 x2 ok",
+  "environment": "  1 passed (21.6s)"
+}

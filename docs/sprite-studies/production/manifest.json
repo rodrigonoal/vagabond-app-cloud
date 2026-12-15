@@ -592,11 +592,11 @@
         "Repair the leading highlight on heads 1 and 6. Three skin pixels broke the sweep of the hair at high contrast. Compare mask-before and mask-after with mask.json.",
         "Replaced the two closed cloud curls with illustrated open profiles. Kept the pale wind spirals separate from the dye and compared both skin extremes. Left the selected crest and ponytail intact."
       ],
-      "appearancesEachFacing": 5076,
+      "appearancesEachFacing": 5340,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11800,
-        "changedPixels": 3252567
+        "changedPixels": 3184672
       },
       "regressions": "62 passed",
       "browser": "passed",
@@ -606,7 +606,8 @@
         "hashes": "refinement/air-kindled/hashes.json.gz"
       },
       "precision": "precision/air-kindled/inspection.json",
-      "readability": "readability/air-kindled/readability.json"
+      "readability": "readability/air-kindled/readability.json",
+      "poses": "poses/air-kindled/review.json"
     },
     "flame-kindled": {
       "status": "reviewed",
@@ -908,10 +909,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 140417,
+    "appearancesEachFacing": 140681,
     "colors": {
       "renders": 331152,
-      "changedPixels": 156923423
+      "changedPixels": 156855528
     },
     "precision": {
       "guide": "precision/README.md",

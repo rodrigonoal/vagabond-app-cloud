@@ -490,6 +490,23 @@ const changelingCuffs = [
 export const raisedCuffs: Partial<Record<Origin, readonly (readonly number[] | null)[]>> = {
   golem: golemCuffs,
   changeling: changelingCuffs,
+  // The returning edge of the trailing sash shares a row with the fist.
+  'air-kindled': [
+    [67, 65, 62, 60, 59, 59, 60, 61, 62, 63, 64, 65, 66],
+    [63, 73, 69, 66, 64, 62, 61, 61, 62, 63, 64, 65, 67, 68, 69],
+    [68, 63, 60, 58, 57, 58, 59, 59, 60, 61, 63, 64],
+    [65, 66, 64, 62, 61, 59, 58, 58, 58, 59, 60, 61, 62, 63, 64],
+    [58, 66, 63, 61, 59, 59, 59, 60, 61, 62],
+    [60, 66, 64, 62, 60, 59, 59, 59, 60],
+    [61, 64, 61, 59, 59, 60, 61],
+    null,
+    [63, 67, 65, 63, 61, 60, 59, 59, 59, 60, 60, 61, 62, 63, 63],
+    [65, 70, 67, 65, 63, 61, 60, 60, 61, 62, 63, 65, 66],
+    [64, 67, 65, 63, 61, 59, 59, 59, 60, 61, 61, 62, 63, 65],
+    [57, 66, 64, 62, 61, 61, 61, 62, 63],
+    [57, 66, 64, 62, 61, 61, 61, 62, 63],
+    [58, 65, 63, 61, 60, 60, 61, 62, 63],
+  ],
   // Keep the wave trim and layered scales beneath a raised liquid forearm.
   'water-kindled': [
     [64, 67, 65, 65, 63, 62, 62, 63, 63, 64, 65, 66, 67, 68],
