@@ -14,12 +14,12 @@ exports[`reviewed recolor masks for acid-kindled 1`] = `
 
 exports[`reviewed recolor masks for air-kindled 1`] = `
 {
-  "dye": "34e5a546f31150bb19a4",
+  "dye": "45988edd94b7fbcc50cf",
   "eyes": "4d9217cda13e05ed00d0",
-  "fabric": "63de84ef22c1be8ea301",
+  "fabric": "ecc3756f794d0399b7f6",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "390f271587d7a21b9506",
+  "skin": "2762fef940e516b36239",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

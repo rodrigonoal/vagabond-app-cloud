@@ -551,8 +551,8 @@
         "cropsBrief": "f0e60c6ce2830613c2ab94dabc3a416a4d224b6c57de0ccc28975ce69c0800d0",
         "headsSource": "17d7bb5a3ed54ef09d93c4201256fbb57fe4e781d88e2c93f127a9bcf81190fd",
         "headsBrief": "ab30da75d0ab6e10a356e6567e4d18f360fb58778bb835607e3f6cb3b47a88b6",
-        "heads": "997458900d27cd1c9c67c07e5f257b39182bea21953e194ecce595860645ffd9",
-        "civilian": "8833e704ad02fb4643a49c91c4e04f13bf3f4d32e037e5ecef7364349c7ad1c5"
+        "heads": "bd618f6fb4c2c3b25a70246aeadeb693c3d554ab86841af60ac50f0165bc954e",
+        "civilian": "8b91e22e9cd758ff4bc2167782932e3904ef283dbe492caa92ebee9b98cbc3c8"
       },
       "evidence": "review/air-kindled/",
       "notes": [
@@ -566,7 +566,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11800,
-        "changedPixels": 3167204
+        "changedPixels": 3252671
       },
       "regressions": "62 passed",
       "browser": "passed",
@@ -574,7 +574,8 @@
       "regression": {
         "baseline": "ea9886a",
         "hashes": "refinement/air-kindled/hashes.json.gz"
-      }
+      },
+      "precision": "precision/air-kindled/inspection.json"
     },
     "flame-kindled": {
       "status": "reviewed",
@@ -847,7 +848,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135946677
+      "changedPixels": 136032144
     }
   }
 }
