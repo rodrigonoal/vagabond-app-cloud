@@ -110,10 +110,10 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 213 && g > 199 && b > 159 && r - g < 41) return 'K'
         if ((i === 2 || i === 5) && v < 0.46 && r > 196 && g > 136 && b < g * 0.6) return 'F'
         if (u > 0.176 && u < 0.31 && v > 0.767 && r < 191) return i === 3 && r > 125 ? 'A' : '0'
-        if (v > 0.292 && u > 0.116 && u < 0.56 && r > 204 && g > 131 && b > 110 && g - b < 58)
+        if (v > (i >= 8 ? 0.4 : 0.292) && u > 0.116 && u < (i >= 8 ? 0.61 : 0.56) && r > 204 && g > 131 && b > 110 && g - b < 58)
           return g > 202 ? 'v' : 'u'
         if (r > 55 && r > g * 1.14 && r > b * 1.05) return r < 111 ? 'w' : r < 147 ? 'x' : r < 192 ? 'y' : 'z'
-        return null
+        return i >= 8 ? (r > 54 && r > g * 1.08 ? 'w' : '0') : null
       }
       if (id === 'flame-kindled' && i >= 8) {
         if (iris) return 's'
