@@ -1,0 +1,162 @@
+.gm-map-panel .gm-view-switch {
+  display: inline-flex;
+  gap: .12rem;
+  padding: .12rem;
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+  background: var(--recess);
+}
+.gm-map-panel .gm-view-switch .gm-button {
+  font-size: .79rem;
+  line-height: 1;
+  min-height: 1.8rem;
+  padding: .3rem .46rem;
+  border: none;
+  background: transparent;
+}
+.gm-map-panel .gm-view-switch .gm-button[aria-pressed=true] {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+/* Only floor artwork, hit regions and tactical diagrams use the short row.
+   Every canvas keeps the original cell size and its native registration. */
+.gm-grid[data-diorama] {
+  --gm-row: calc(var(--gm-cell) * var(--gm-pitch));
+}
+.gm-grid[data-diorama]::before { background-size: var(--gm-cell) var(--gm-row); }
+.gm-grid[data-diorama][data-surface], .gm-grid[data-diorama][data-grid=square] button.gm-marker[data-paving] {
+  background-size: calc(4 * var(--gm-cell)) calc(4 * var(--gm-row));
+}
+.gm-grid[data-diorama] > .gm-projected-plane {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+  z-index: 70;
+}
+.gm-projected-plane > div {
+  position: relative;
+  transform-origin: 0 0;
+  transform: scaleY(var(--gm-pitch));
+}
+.gm-grid[data-diorama] > .gm-projected-plane[data-layer=floor] { z-index: -2; }
+.gm-grid[data-diorama] button.gm-marker {
+  height: calc(var(--gm-marker-size-y) * var(--gm-pitch) - 2 * var(--marker-inset));
+}
+.gm-grid[data-diorama] button.gm-marker > .gm-footprint-body {
+  transform: scaleY(var(--gm-pitch));
+  transform-origin: 0 0;
+  height: var(--gm-marker-size-y);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker > .gm-masonry {
+  height: calc(var(--gm-row) + 1px);
+}
+.gm-grid[data-diorama] .gm-masonry > img { bottom: auto; top: 0; }
+.gm-grid[data-diorama] .gm-masonry[data-piece=cap] > img { width: 105%; }
+.gm-grid[data-diorama][data-grid=square] button.gm-marker[data-prop][data-terrain] {
+  box-shadow: none;
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite) > canvas.pixel-sprite {
+  --label-space: 0px;
+  top: 91%;
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite)::before {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: auto 8% -4%;
+  height: calc(var(--gm-cell) * .19);
+  border: none;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side, #30172073, #30172038 58%, transparent);
+  z-index: 1;
+}
+.gm-grid[data-diorama] button.gm-marker[data-prop] > :is(.gm-prop-contact,.gm-prop-art) {
+  top: 91%;
+}
+.gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-prop-contact {
+  background: radial-gradient(ellipse closest-side, #33152899, #38162a55 65%, transparent);
+  height: calc(var(--gm-cell) * .23);
+  transform: translate(-50%, -40%);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-prop] > .gm-prop-art {
+  filter: drop-shadow(0 1px 0 #45203047);
+}
+.gm-grid[data-diorama] .gm-marker:has(> canvas.pixel-sprite) > .gm-marker-caption {
+  text-shadow: 0 1px 2px #191225;
+}
+@media (max-width: 40rem) {
+  .gm-map-panel .gm-view-switch .gm-button { padding-inline: .27rem; font-size: .73rem; }
+}
+
+/* Allow an upright back course above the first row. The grid bounds still
+   describe the playable floor exactly. */
+.gm-desk .gm-map-scroll[data-diorama] {
+  padding-block: calc(var(--gm-cell) * .64) calc(var(--gm-cell) * .36);
+  background: radial-gradient(ellipse at 50% 45%, #564453, #302837 72%, #231d2b);
+}
+.gm-map-scroll > .gm-grid[data-diorama] {
+  overflow: visible;
+  box-shadow: 0 2px 0 #181126, 0 4px 0 #785044, 0 8px 0 #422b34, 0 10px 0 #181126, 0 14px 22px #110c1a8c;
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker > .gm-masonry[data-back] {
+  height: calc(var(--gm-cell) * 1.07);
+  translate: 0 calc(var(--gm-row) - var(--gm-cell) * 1.07);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker > .gm-masonry[data-back] img {
+  width: 111%;
+  top: 0;
+}
+.gm-grid[data-diorama] .gm-marker[data-structure=arch] .gm-masonry > img { top: -10%; }
+.gm-grid[data-diorama] .gm-marker[data-structure=wall] > .gm-masonry {
+  box-shadow: 0 3px 4px #29172649;
+}
+.gm-grid[data-diorama] .gm-marker[data-structure] > .gm-masonry[data-piece=cap] {
+  box-shadow: 0 0 7px #2316285a;
+}
+.gm-grid[data-diorama][data-surface=wood]::after {
+  content: '';
+  position: absolute;
+  inset: var(--gm-row) var(--gm-cell);
+  pointer-events: none;
+  box-shadow: inset 0 0 calc(var(--gm-cell) * 1.45) #4b1f2652;
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
+  inset: calc(100% + 1px) auto auto 50%;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  max-width: calc(var(--gm-cell) * 1.4);
+  padding: .08em .25em;
+  font-size: clamp(.55rem,calc(var(--gm-cell) * .19),.8rem);
+  background: #271a2cd9;
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-row=last] > .gm-marker-caption {
+  inset-block: auto 0;
+}
+.gm-grid[data-diorama] button.gm-marker[data-kind]:has(> .pixel-sprite) > canvas {
+  filter: drop-shadow(0 1px 0 #271a2c70);
+}
+.gm-grid[data-diorama] button.gm-marker[data-prop=chair] > :is(img.gm-prop-art,.gm-prop-contact) {
+  left: 67%;
+}
+.gm-grid[data-diorama] button.gm-marker[data-prop=chair][data-mirror] > :is(img.gm-prop-art,.gm-prop-contact) {
+  left: 33%;
+}
+.gm-grid[data-diorama] button.gm-marker[data-joined] > img.gm-prop-art {
+  min-width: calc(2.04 * var(--gm-cell));
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-above] > .gm-marker-caption {
+  inset-block: auto calc(var(--gm-cell) * 1.05);
+}
+
+.gm-workspace[data-compact] .gm-map-footer:has(.gm-view-switch) > span:first-child {
+  flex: 1 1 3rem;
+}
+
+@media (max-height: 32rem) {
+  .gm-workspace[data-compact] .gm-map-panel:has(.gm-view-switch) > .gm-panel-heading { padding-block-end: 0; border: 0; }
+  .gm-workspace[data-compact] .gm-map-panel:has(.gm-view-switch) > .gm-map-footer { margin-block-start: 0; }
+  .gm-workspace[data-compact] .gm-map-panel .gm-view-switch { padding-block: 0; border-block: 0; }
+}

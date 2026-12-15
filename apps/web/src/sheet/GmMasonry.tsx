@@ -32,8 +32,8 @@ export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoi
   return { pieces, occupied, rails, decks }
 }
 
-export function GmMasonry({ layout, id, point }: {
-  layout: ReturnType<typeof masonryLayout>; id: number; point: GmPoint
+export function GmMasonry({ layout, id, point, pitch = 1 }: {
+  layout: ReturnType<typeof masonryLayout>; id: number; point: GmPoint; pitch?: number
 }) {
   const piece = layout.pieces.get(id)
   if (!piece) return null
@@ -50,9 +50,9 @@ export function GmMasonry({ layout, id, point }: {
       connected(-1, 0) && 'west', connected(1, 0) && 'east',
       connected(0, -1) && 'north', connected(0, 1) && 'south',
     ].filter(Boolean).join(' ') : undefined
-    return <span key={x + ',' + y} aria-hidden="true" className="gm-masonry" data-piece={tile} data-side={side || undefined}
+    return <span key={x + ',' + y} aria-hidden="true" className="gm-masonry" data-piece={tile} data-back={pitch < 1 && row === 0 || undefined} data-side={side || undefined}
       data-wide={tile === 'arch' && piece.points.some(p => p.x > 0) || undefined} data-joins={joins}
-      style={{ left: cells(x), top: cells(y), zIndex: sceneDepth(row, 1, 'object') }}>
+      style={{ left: cells(x), top: cells(y * pitch), zIndex: sceneDepth(row, 1, 'object') }}>
       <img alt="" draggable={false} src={`/environment/${tile}.png`} />
     </span>
   })}</>

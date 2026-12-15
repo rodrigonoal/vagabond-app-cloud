@@ -31,6 +31,8 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { GmClocks } from './GmClocks'
 import { addProfileEnemies, GmCreatureActions, GmEnemies } from './GmEnemies'
+import { tavernEncounter } from './gm-tavern'
+import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { GmEncounterGenerator } from './GmEncounterGenerator'
 import { GmGuide, GmLookup } from './GmGuide'
 import { GmMap } from './GmMap'
@@ -441,6 +443,20 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     if (nameDialog === 'rename-encounter') editEncounter((encounter) => ({ ...encounter, name }), true)
     setNameDialog(undefined)
   }
+  const openTavern = () => {
+    encounterMenu.current?.removeAttribute('open')
+    edit((current) => {
+      const heroes = current.heroes.length ? current.heroes : gmRepresentativeHeroes()
+      const eligible = heroes.filter(hero => !hero.archived && hero.hp !== 0)
+      const active = eligible.filter(hero => encounter.heroIds.includes(hero.id))
+      return patchGmSession({ ...current, heroes }, session.id, (item) => {
+        if (item.encounters.length >= gmLimits.encounters || item.nextEncounterId >= Number.MAX_SAFE_INTEGER) return item
+        const id = item.nextEncounterId
+        const board = tavernEncounter(id, active.length ? active : eligible, language === 'en')
+        return { ...item, activeEncounter: id, nextEncounterId: id + 1, encounters: [...item.encounters, board] }
+      })
+    }, table.heroes.length ? sessionScope : 'global', t('Criar taverna', 'Create tavern'))
+  }
   const duplicate = (fromPrepared: boolean) => {
     editSession((session) => {
       const source = currentGmEncounter(session)
@@ -603,6 +619,9 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
               setGenerateEncounter(true)
             }}>
             {t('Gerar encontro tático', 'Generate tactical encounter')}</button>
+          <button type="button" className="gm-button" disabled={!canCreateEncounter} onClick={openTavern}>
+            {table.heroes.length ? t('Criar taverna', 'Create tavern') :
+              t('Criar taverna e 3 protagonistas de exemplo', 'Create tavern and 3 sample heroes')}</button>
           <button type="button" className="gm-button"
             onClick={() => { encounterMenu.current?.removeAttribute('open'); setNameDialog('rename-encounter') }}>{t('Renomear encontro', 'Rename encounter')}</button>
           <button type="button" className="gm-button" onClick={() => {
