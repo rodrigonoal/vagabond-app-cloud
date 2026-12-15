@@ -1,6 +1,6 @@
 import { armorRoots, infernalFaces, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
-import type { Appearance, Origin } from '@vagabond/domain/appearance'
+import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
   armorStyles,
   beards,
@@ -173,6 +173,35 @@ const plates: Record<Origin, Tile[]> = {
   'spark-kindled': plate(sparkkindled),
   human: plate(human),
   elf: plate(elf),
+}
+// Reserve the gold keys only on garment plates. A face, a held item or a
+// tail can use the same pigments without taking the chosen trim color.
+// The older Changeling sheet uses the two warm ochres for the same edging.
+const trimmed = new WeakSet<Tile>()
+function registerTrim(tile: Tile, ochre = false) {
+  for (const row of tile) {
+    for (let x = 0; x < row.length; x++) {
+      const key = row[x]
+      if (key >= 13 && key <= 15) row[x] = 73 + key - 13
+      else if (ochre && (key === 7 || key === 8)) row[x] = 76 + key - 7
+      else continue
+      trimmed.add(tile)
+    }
+  }
+}
+for (const [id, tiles] of Object.entries(plates)) {
+  for (const tile of tiles.slice(8, 16)) registerTrim(tile, id === 'changeling')
+}
+for (const tile of [...armored, ...alternateBodies]) registerTrim(tile)
+
+export function hasTrim(identity: Identity, outfit: Appearance['outfit']) {
+  const { id, feminine, options } = catalog(identity)
+  const slot = options.outfit.indexOf(outfit)
+  if (slot < 0) return false
+  if (slot < 4) return trimmed.has(plates[id][8 + Number(feminine) * 4 + slot])
+  if (slot < 7) return trimmed.has(armored[armorRows[id][0] + Number(feminine) * 3 + slot - 4])
+  const extra = extensions[id]
+  return !!extra && trimmed.has(alternateBodies[extra[0]])
 }
 // The coats include their tails. When a new hand covers the coat,
 // retain the terminal contour and restore the short section behind the hip.
@@ -549,6 +578,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const tiles = plates[id],
     collection = collections[id]
   const a = normalizeAppearance(p)
+  const trim = palette[a.trimColor ?? 'gold']
   const cloth = palette[a.fabric],
     skin = palette[a.skin],
     hair = palette[a.dye]
@@ -581,6 +611,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       fixed[16],
       palette[a.lightningColor ?? 'gold'][2],
       ...(a.spineColor && a.spineColor !== 'ivory' ? palette[a.spineColor] : [fixed[7], fixed[8], fixed[9]]),
+      ...trim,
+      ...(a.trimColor === 'gold' ? [fixed[7], fixed[8]] : [trim[0], trim[1]]),
     ],
     (i, j, value) => (bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j)),
   )
@@ -662,7 +694,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       i > pose.far.x &&
       tail &&
       ((id === 'grimalkin' && !root && i > pose.far.x + 5 && value >= 55 && value <= 57) ||
-        value >= 62 ||
+        (value >= 62 && value <= 72) ||
         value === 10 ||
         value === 11)
     )

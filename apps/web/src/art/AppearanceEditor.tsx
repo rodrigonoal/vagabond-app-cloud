@@ -10,9 +10,11 @@ import type { Appearance, Color } from '@vagabond/domain/appearance'
 import { useT } from '../sheet/language'
 import type { SheetProps } from '../sheet/PeopleSheet'
 import { headroom } from './pixels'
+import { hasTrim } from './miniature'
 import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
+  trimColor: ['Acabamento', 'Trim color'],
   lightningColor: ['Cor dos raios', 'Lightning color'],
   hornShape: ['Formato dos chifres', 'Horn shape'],
   hornColor: ['Cor dos chifres', 'Horn color'],
@@ -143,6 +145,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
     'outfit',
     'dye',
     'fabric',
+    'trimColor',
     'beard',
     'detail',
     'lightningColor',
@@ -173,6 +176,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
             const values = options[field]
             if (
               !values ||
+              (field === 'trimColor' && !hasTrim(state, appearance.outfit)) ||
               values.length < 2 ||
               (field === 'dye' &&
                 appearance.hair === 'bare' &&

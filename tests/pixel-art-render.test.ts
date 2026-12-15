@@ -7,7 +7,7 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import { catalog, normalizeAppearance } from '@vagabond/domain/appearance'
 import type { Portrait } from '@vagabond/domain/sprite'
 import { concealed } from '../apps/web/src/art/fitting'
-import { nativeSize } from '../apps/web/src/art/miniature'
+import { hasTrim, nativeSize } from '../apps/web/src/art/miniature'
 import { adventurer } from '../apps/web/src/art/adventurer'
 import { creature, creatureCanvas } from '../apps/web/src/art/creatures'
 import type { Pose } from '../apps/web/src/art/registration'
@@ -140,13 +140,29 @@ test('all offered options leave distinct pixels on their intended base', () => {
           }
           continue
         }
+        const outfit = key === 'trimColor' ? options.outfit.find((o) => hasTrim(p, o))! : defaults.outfit
         const rendered = values.map((value) =>
-          raster({ ...p, appearance: { ...defaults, hair, [key]: value } }).join('|')
+          raster({ ...p, appearance: { ...defaults, hair, outfit, [key]: value } }).join('|')
         )
         expect(new Set(rendered).size, [ancestry, gender, key].join(' ')).toBe(values.length)
       }
     }
 }, 20000)
+
+test('trim swatches apply only on garments with gold edging and leave the lightning intact', () => {
+  expect(hasTrim({ ancestry: 'goblin' }, 'habit')).toBe(false)
+  const p = { ancestry: 'spark-kindled', gender: 'masculine' as const, right: 'sword' as const }
+  const { defaults } = catalog(p)
+  expect(hasTrim(p, defaults.outfit)).toBe(true)
+  for (const east of [false, true]) {
+    const gold = raster(p, east)
+    const jade = raster({ ...p, appearance: { ...defaults, trimColor: 'jade' } }, east)
+    const changes = gold.flatMap((c, i) => c !== jade[i] ? [c] : [])
+    expect(changes.length).toBeGreaterThan(0)
+    expect(changes.every((c) => ['#ce691a', '#f99c2d', '#ffd460'].includes(c))).toBe(true)
+    expect(jade).toContain('#ffd460')
+  }
+})
 
 test('both bases remain distinct at the face and body in each loadout', () => {
   const equipment: Omit<Portrait, 'ancestry'>[] = [

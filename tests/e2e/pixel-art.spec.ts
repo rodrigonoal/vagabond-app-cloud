@@ -327,10 +327,47 @@ test('Draken horn and tail swatches independently update the miniature', async (
   await page.setViewportSize({ width: 1440, height: 1280 })
   await editor.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await page.getByRole('dialog').screenshot({ path: info.outputPath('draken.png') })
+  const changedTail = await raster(preview)
+  const spines = editor.getByRole('group', { name: 'Espinhos da cauda' })
+  await spines.getByTitle('Ameixa').click()
+  expect(await raster(preview)).not.toEqual(changedTail)
+  await spines.getByTitle('Marfim').click()
   await tail.getByTitle('Elemento').click()
   expect(await raster(preview)).toEqual(tinted)
   await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
   expect(await raster(preview)).toEqual(original)
+})
+
+test('Infernal colors, horn styles and Raijin lightning persist independently', async ({ page }) => {
+  await page.goto('/#ficha')
+  const editor = page.locator('.look-editor')
+  for (const { ancestry, choices } of [
+    { ancestry: 'fiend', choices: [
+      ['Formato dos chifres', 'Altos'], ['Cor dos chifres', 'Gelo'], ['Pele', 'Ameixa'],
+      ['Olhos', 'Preto'], ['Acabamento', 'Jade'],
+    ] },
+    { ancestry: 'spark-kindled', choices: [
+      ['Cor dos raios', 'Carmesim'], ['Acabamento', 'Gelo'],
+    ] },
+  ]) {
+    await chooseCatalog(page, 'ancestry', ancestry)
+    await openMiniature(page)
+    await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
+    const preview = editor.locator('.look-preview canvas')
+    let last = await raster(preview)
+    for (const [name, title] of choices) {
+      await editor.getByRole('group', { name, exact: true }).getByTitle(title, { exact: true }).click()
+      const current = await raster(preview)
+      expect(current).not.toEqual(last)
+      last = current
+    }
+    await saveMiniature(page)
+    await openMiniature(page)
+    expect(await raster(preview)).toEqual(last)
+    for (const [name, title] of choices)
+      await expect(editor.getByRole('group', { name, exact: true }).getByTitle(title)).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+  }
 })
 
 test('transparent miniature hit areas still select and drag a group', async ({ page, context }, info) => {
@@ -700,9 +737,8 @@ test('pixel art keeps the party readable alongside giant monsters', async ({ pag
 // Opt in per production review. Use the same portrait editor, persisted GM
 // document and map controls used by players. No artist-only rendering path.
 const reviewAncestry = process.env.VAGABOND_ART_CASE
-if (reviewAncestry)
-  test('ancestry art review in the editor and GM Desk', async ({ page, context }, info) => {
-    const ancestry = reviewAncestry
+for (const ancestry of reviewAncestry?.split(',') ?? [])
+  test('ancestry art review in the editor and GM Desk ' + ancestry, async ({ page, context }, info) => {
     await enableGmAccount(context)
     await page.setViewportSize({ width: 1440, height: 1040 })
     await page.goto('/#ficha')
@@ -732,7 +768,7 @@ if (reviewAncestry)
       }
       expect(poses.size).toBe(3)
       const saved = await raster(preview)
-      await editor.screenshot({ path: info.outputPath(gender + '-editor.png') })
+      await editor.screenshot({ path: info.outputPath(ancestry, gender + '-editor.png') })
       await saveMiniature(page)
       expect(await raster(page.locator('.character-portrait-display canvas'))).toBe(saved)
       for (const [i, outfit] of options.outfit.entries()) {
@@ -782,7 +818,7 @@ if (reviewAncestry)
       .getByRole('button', { name: 'Restaurar zoom', exact: true })
       .first()
       .evaluate((el: HTMLElement) => el.click())
-    await grid.screenshot({ path: info.outputPath('gm.png') })
+    await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
   })
 test('builds the five travelers in the portrait editor and places their saved miniatures on the GM map', async ({
   page,

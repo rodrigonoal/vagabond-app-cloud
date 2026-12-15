@@ -32,6 +32,18 @@ test('all identities have compatible defaults, including legacy and changed iden
   expect(validateBackupChoices({ ...buyer, appearance, unknown: 1 })).toBeUndefined()
 })
 
+test('curated looks apply on first use and reset, preserving explicit saved options', () => {
+  const identity = { ancestry: 'fiend', gender: 'feminine' as const }
+  const first = normalizeAppearance(identity)
+  expect(first).toMatchObject({ hair: 'curls', dye: 'pearl', skin: 'plum', outfit: 'coat', trimColor: 'gold' })
+  const customized = { hair: 'tied', eyes: 'black', hornShape: 'swept', hornColor: 'ice', trimColor: 'jade' }
+  expect(normalizeAppearance(identity, customized)).toEqual({ ...first, ...customized })
+  expect(normalizeAppearance(identity)).toEqual(first)
+  expect(normalizeAppearance({ ancestry: 'draken', gender: 'feminine' })).toMatchObject({
+    hair: 'ringlets', outfit: 'overcoat', hornColor: 'coal', dye: 'ginger',
+  })
+})
+
 test('inventory and class leave appearance alone, while equipment follows valid hand assignments', () => {
   const appearance = normalizeAppearance(buyer, { outfit: 'court', hair: 'braids' })
   const state = {
@@ -108,7 +120,7 @@ test('cosmetic changes keep compatible choices and reject incompatible legacy co
   })
   expect(normalizeAppearance({ ancestry: 'goblin' }, { outfit: 'court' }).outfit).toBe('mantle')
   expect(normalizeAppearance({ ancestry: 'elf' }, look).beard).toBe('none')
-  expect(normalizeAppearance({ ancestry: 'flame-kindled' }, { dye: 'ice' }).dye).toBe('copper')
+  expect(normalizeAppearance({ ancestry: 'flame-kindled' }, { dye: 'ice' }).dye).toBe('rose')
 })
 
 test('1024 seeds per base are reproducible, coordinated and valid before normalization', () => {
@@ -154,7 +166,7 @@ test('Draken horn and tail swatches persist through backups, cloud validation an
   const copy = restoreCloudDesk(JSON.parse(JSON.stringify(splitCloudDesk(table))))
   expect(copy?.heroes[0].combat?.sprite).toMatchObject({ appearance, element: 'acid' })
   expect(normalizeAppearance(buyer, { hornColor: 'archived' })).toMatchObject({
-    hornColor: 'ivory',
+    hornColor: 'ice',
     tailColor: 'element',
   })
   expect(normalizeAppearance({ ancestry: 'elf' }, appearance)).not.toHaveProperty('tailColor')

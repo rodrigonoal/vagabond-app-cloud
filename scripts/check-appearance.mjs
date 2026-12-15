@@ -54,7 +54,7 @@ export function checkAppearance(api, id, loadouts) {
             ? 'fabric'
             : index === 54
               ? 'eyes'
-              : (index >= 55 && index <= 57) || (id === 'kobold' && index >= 62 && index <= 64)
+              : (index >= 55 && index <= 57) || ((id === 'kobold' || id === 'fiend') && index >= 62 && index <= 64)
                 ? 'skin'
                 : index >= 58 && index <= 61 && !(id === 'flame-kindled' && index === 61)
                   ? 'dye'

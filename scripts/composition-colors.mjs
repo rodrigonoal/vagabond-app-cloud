@@ -11,6 +11,7 @@ const bands = {
   skin: [55, 56, 57],
   eyes: [54],
   lightningColor: [69],
+  trimColor: [73, 74, 75, 76, 77],
   spineColor: [70, 71, 72],
   fabric: [50, 51, 52, 53],
   dye: [58, 59, 60, 61],
@@ -22,6 +23,7 @@ function shades(id, key, tone) {
   if ((key === 'hornColor' || key === 'spineColor') && tone === 'ivory') return [0xc7855e, 0xf6b576, 0xffd5a0]
   if (key === 'tailColor' && tone === 'element') return colors.rose
   if (key === 'eyes') return [c[1]]
+  if (key === 'trimColor') return [...c, ...(tone === 'gold' ? [0xc7855e, 0xf6b576] : c.slice(0, 2))]
   if (key === 'lightningColor') return [c[2]]
   if (key === 'fabric') return [c[0], c[1], c[1], c[2]]
   if (key === 'dye') return id === 'flame-kindled' ? [...c, 0xfff0bb] : [c[0], ...c]

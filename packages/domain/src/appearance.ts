@@ -47,6 +47,7 @@ export type Appearance = {
   eyes: Color
   fabric: Color
   spineColor?: Color | 'ivory'
+  trimColor?: Color
   lightningColor?: Color
   hornShape?: 'ram' | 'upright' | 'swept'
   hornColor?: Color | 'ivory'
@@ -404,6 +405,81 @@ export function tailPalette(element?: string): Color {
   }
 }
 
+// Initial looks and Reset share these saved option names. Explicit choices
+// are applied afterwards so existing customized heroes keep their selections.
+function look(
+  hair: Appearance['hair'], outfit: Appearance['outfit'], skin: Color, dye: Color, eyes: Color,
+  fabric: Color, beard: Appearance['beard'] = 'none', hornColor?: Color
+): Partial<Appearance> {
+  return { hair, outfit, skin, dye, eyes, fabric, beard, detail: 'plain', ...(hornColor && { hornColor }) }
+}
+const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appearance>]>> = {
+  'dwarf': [
+    look('crop', 'mantle', 'sand', 'copper', 'moss', 'pine', 'full'),
+    look('tied', 'vest', 'honey', 'sun', 'teal', 'indigo'),
+  ],
+  'frost-kindled': [
+    look('crest', 'mantle', 'ice', 'indigo', 'teal', 'coal'),
+    look('sweep', 'robe', 'pearl', 'azure', 'teal', 'indigo'),
+  ],
+  'draken': [
+    look('crop', 'coat', 'ebony', 'coal', 'sun', 'coal', 'none', 'ice'),
+    look('ringlets', 'overcoat', 'honey', 'ginger', 'umber', 'rust', 'none', 'coal'),
+  ],
+  'changeling': [
+    look('sweep', 'coat', 'pearl', 'jade', 'ice', 'indigo'),
+    look('tied', 'court', 'pearl', 'indigo', 'moss', 'pine'),
+  ],
+  'goblin': [
+    look('hood', 'habit', 'moss', 'umber', 'sun', 'coal'),
+    look('hood', 'vest', 'jade', 'coal', 'sun', 'indigo'),
+  ],
+  'golem': [
+    look('crown', 'vest', 'stone', 'copper', 'ice', 'copper'),
+    look('mask', 'scarf', 'sun', 'copper', 'azure', 'plum'),
+  ],
+  'grimalkin': [
+    look('tips', 'scarf', 'honey', 'pearl', 'moss', 'indigo'),
+    look('sweep', 'mantle', 'stone', 'pearl', 'sun', 'crimson'),
+  ],
+  'halfling': [
+    look('crop', 'mantle', 'honey', 'umber', 'teal', 'moss'),
+    look('curls', 'scarf', 'umber', 'coal', 'sun', 'plum'),
+  ],
+  'human': [
+    look('curls', 'coat', 'ebony', 'coal', 'sun', 'moss'),
+    look('tied', 'court', 'honey', 'coal', 'umber', 'pine'),
+  ],
+  'flame-kindled': [
+    look('tied', 'scarf', 'umber', 'rose', 'rose', 'coal'),
+    look('tied', 'court', 'honey', 'azure', 'umber', 'crimson'),
+  ],
+  'fiend': [
+    look('sweep', 'coat', 'rose', 'coal', 'sun', 'coal'),
+    look('curls', 'coat', 'plum', 'pearl', 'teal', 'coal'),
+  ],
+  'lepus': [
+    look('tuft', 'scarf', 'pearl', 'pearl', 'rose', 'moss'),
+    look('fold', 'vest', 'coal', 'pearl', 'teal', 'coal'),
+  ],
+  'air-kindled': [
+    look('crest', 'vest', 'honey', 'pearl', 'rose', 'rust'),
+    look('tied', 'mantle', 'bronze', 'ice', 'umber', 'indigo'),
+  ],
+  'elf': [
+    look('tied', 'coat', 'honey', 'jade', 'umber', 'pine'),
+    look('crop', 'mantle', 'sand', 'pearl', 'rose', 'plum'),
+  ],
+  'water-kindled': [
+    look('foam', 'court', 'ice', 'ice', 'azure', 'indigo'),
+    look('wave', 'robe', 'ice', 'ice', 'rose', 'crimson'),
+  ],
+  'spark-kindled': [
+    look('crest', 'vest', 'sand', 'plum', 'azure', 'coal'),
+    look('crest', 'scarf', 'umber', 'midnight', 'sun', 'indigo'),
+  ],
+}
+
 export function catalog({ ancestry, gender }: Identity) {
   const id = originId(ancestry)
   const body = bases[id]
@@ -416,6 +492,7 @@ export function catalog({ ancestry, gender }: Identity) {
   const hair = collection.hair[Number(feminine)]
   const beard = !feminine && chin.includes(id) ? (id === 'dwarf' ? beards : shortList) : (['none'] as const)
   const options = {
+    trimColor: ['gold', 'pearl', 'stone', 'coal', 'copper', 'ice', 'jade', 'teal', 'crimson', 'indigo', 'plum', 'lime', 'rose', 'azure'] as const,
     ...(id === 'spark-kindled' && {
       lightningColor: ['gold', 'ice', 'pearl', 'azure', 'jade', 'lime', 'rose', 'crimson', 'plum', 'ginger', 'indigo'] as const,
     }),
@@ -440,6 +517,7 @@ export function catalog({ ancestry, gender }: Identity) {
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {
+    trimColor: 'gold',
     ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
     ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element', spineColor: 'ivory' }),
     ...(id === 'fiend' && { hornShape: 'ram', hornColor: 'slate' }),
@@ -464,6 +542,7 @@ export function catalog({ ancestry, gender }: Identity) {
   if (!hair.includes(defaults.hair)) defaults.hair = hair[0]
   if (!options.dye.includes(defaults.dye)) defaults.dye = options.dye[0]
   if (!collection.marks.includes(defaults.detail)) defaults.detail = 'plain'
+  Object.assign(defaults, initialLooks[id]?.[Number(feminine)])
   return { id, body, feminine, options, defaults }
 }
 export function normalizeAppearance(identity: Identity, raw: unknown = identity.appearance): Appearance {
@@ -546,5 +625,6 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
     ...(o.spineColor && { spineColor: pick(o.spineColor) }),
     ...(o.tailColor && { tailColor: pick(o.tailColor) }),
   }
-  return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric, ...scales }
+  const trimColor = pick(o.trimColor.filter((c) => c !== fabric))
+  return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric, trimColor, ...scales }
 }
