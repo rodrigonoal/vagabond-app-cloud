@@ -184,11 +184,11 @@
         "The first extraction placed the inner ear crease in the cloth channel. Reassigned it to skin and verified the hood can change color without affecting the ears.",
         "Preserved all illustrated Goblin designs. Independent review found a hood stitch and cloth patch following dye. Compare hood-before/after in sun and pearl. Protected the ears and switched the hanging sleeve at the painted seam when a wrist lifts. Compare cowl with habit in cuffs-before/after."
       ],
-      "appearancesEachFacing": 5706,
+      "appearancesEachFacing": 6001,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11884,
-        "changedPixels": 5877530
+        "changedPixels": 5742150
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -198,7 +198,8 @@
         "hashes": "refinement/goblin/hashes.json.gz"
       },
       "precision": "precision/goblin/inspection.json",
-      "readability": "readability/goblin/readability.json"
+      "readability": "readability/goblin/readability.json",
+      "poses": "poses/goblin/review.json"
     },
     "elf": {
       "status": "reviewed",
@@ -887,10 +888,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 136437,
+    "appearancesEachFacing": 136732,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149904158
+      "changedPixels": 149768778
     },
     "precision": {
       "guide": "precision/README.md",

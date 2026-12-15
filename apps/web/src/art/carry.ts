@@ -45,6 +45,7 @@ sockets.set(36, [
 ])
 type Stance = {
   sleeve?: number
+  farReach?: Point
   carry?: Partial<Record<Prop, Point>>
   size: number
   arm: number
@@ -152,6 +153,29 @@ export const stances: Partial<Record<Origin, Stance>> = {
       spear: [0, 11],
       gun: [12, 14],
       crossbow: [0, 10],
+    },
+  },
+  goblin: {
+    farReach: [7, 2],
+    size: 0.76,
+    arm: 0.9,
+    lead: 3,
+    guard: 0,
+    lift: 2,
+    brace: -3,
+    draw: -5,
+    ready: [2, 5],
+    heavy: [10, 7],
+    carry: {
+      sword: [13, 15],
+      bow: [2, 8],
+      axe: [0, 10],
+      hammer: [12, 11],
+      staff: [0, 9],
+      spear: [14, 10],
+      gun: [12, 8],
+      crossbow: [2, 10],
+      club: [12, 9],
     },
   },
   human: { size: 1, arm: 1, lead: 2, guard: 2, lift: 0, brace: 0, draw: 0, ready: [0, 4], heavy: [1, 5] },
@@ -272,16 +296,16 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
     const set = stance.sleeve ?? 0
     const points = sockets.get(set)!
     const sleeves = fabricSets.get(set)!.get(material(outfit, id))!
-    const hand = (index: number, [x, y]: Point) => {
+    const hand = (index: number, [x, y]: Point, mirrored = false) => {
       const [u, v] = points[index]
       const { back, fingers } = sleeves[index]
-      const left = x - Math.round(u * arm),
+      const left = x - Math.round((mirrored ? back[0].length - 1 - u : u) * arm),
         top = y - Math.round(v * arm)
       const w = Math.round(back[0].length * arm),
         h = Math.round(back.length * arm)
       b.layer?.('sleeve')
-      draw(back, left, top, w, h, 0, 0, 0)
-      return () => draw(fingers, left, top, w, h, 0, 0, 0)
+      draw(back, left, top, w, h, 0, 0, 0, mirrored)
+      return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
     }
     const pair = p.both && p.right
     const hold = pair && braces[pair]
@@ -331,7 +355,8 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
       const ready = item === 'sword'
       const side = right ? -1 : 1
       const wrist = right ? near : far
-      const index = (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
+      const reach = !right && (item === 'spear' || item === 'bow' || item === 'staff') && stance.farReach
+      const index = reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
       const distance =
         item === 'knife' || item === 'focus'
           ? -2
@@ -349,12 +374,17 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
         : (slot >= 20 || item === 'fist') && !right
       const dx = Math.round((reverse ? 1 - u : u) * w),
         dy = Math.round(v * h)
-      const target = wrist.x + side * (distance + (right ? stance.lead : stance.guard))
+      const target =
+        wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard))
       const x = clamp(target - dx, 2, 94 - w)
       const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
-      const y = clamp(shoulder + lift + drop * arm + (!right && p.right ? 3 : 0) - dy, -20, 92 - h)
+      const y = clamp(
+        shoulder + lift + (reach ? reach[1] : drop * arm) + (!right && p.right ? 3 : 0) - dy,
+        -20,
+        92 - h,
+      )
       const socket: Point = [x + dx, y + dy]
-      const close = hand(index, socket)
+      const close = hand(index, socket, !!reach)
       b.layer?.('equipment')
       draw(tile, x, y, w, h, 0, 0, 0, reverse)
       b.grips?.([socket])

@@ -1,0 +1,15 @@
+{
+  "ancestry": "goblin",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 5055,
+  "sha256": "3eeda674ef668d94226f99dd487a668b6ecd93de2535e8eefdc5cc77422d2f04",
+  "errors": {},
+  "notes": [
+    "A short raised back arm detached from the narrow habit on three off-hand views. Use the complete extended arm facing out to meet the cuff and keep the tall prop clear of the ear. Nine adjacent sleeve pixels on each corrected fit. See far.png for all fifteen costumes, alone and paired. Shorter items sit lower and closer to the crouch."
+  ],
+  "browser": "  1 passed (48.7s)",
+  "expanded": "goblin 6001 x2 ok",
+  "frozen": "goblin 1608 x2 ok",
+  "environment": "  1 passed (31.8s)"
+}
