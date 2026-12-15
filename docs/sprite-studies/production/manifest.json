@@ -189,7 +189,8 @@
         "armor": "25c403069add469e7b156963f2e534b02727a683466d4d9c08e4be34fd4d6695",
         "headsSource": "474225c22ab4dbc48f8828ae04583ab92343838c5f187dff625e35afca8241e4",
         "headsBrief": "bd9c9d56139fd028ba90461db8d08b6736651f9a18c7ee9dab3763a09f529e1c",
-        "heads": "3d3d81eae73deff85fa9c366255995cb1e49f23ffb46becb9273f7b45701ce18",
+        "heads": "5c5674935ed22ecc81582ec5fc59abd79b7f08648dcbde687d08bdc724b0a6e7",
+        "civilian": "64211afc8b99e0b6b20de654540e614542d701b2de6d5457a3fdef8a639b61be",
         "facialHairSource": "08c732b5a037b26e20b30ca5f214d043db0ffd98fb4575a33a6f870899c0ba75",
         "facialHairBrief": "0e41b8300c12306ede40d94ed5b0e99393bf29e1ec8b7cc304f49da0c34b0ee0",
         "facialHair": "15441becac1c810ef0918ae0e61977dae6ac5950951e1692926c7850fd384df4"
@@ -198,15 +199,16 @@
       "notes": [
         "Restored the original smiles on four fringe-covered heads. Replaced the generic iris overlays on the other four with illustrated open faces, including a crop, swept curls, a parted bob and tied ringlets. Visible eyes respond to dye. Hidden ones leave no pixels across all swatches.",
         "Kept all eight civilian outfits, including the checked cape, and fitted six new armor silhouettes. Narrowed the skin keys to keep the satchel and brass off the fists.",
-        "Replaced the dotted beard plates with sixteen cuts individually registered to four jaws."
+        "Replaced the dotted beard plates with sixteen cuts individually registered to four jaws.",
+        "Reviewed both concealed and visible eyes against the new benchmark. Free the ear from the crystal. Correct the single stray skin key in the side lock of head 4 at 7,27. See ears and mask pairs."
       ],
       "appearancesEachFacing": 4827,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10272,
-        "changedPixels": 4043453
+        "changedPixels": 4080097
       },
-      "regressions": "57 passed",
+      "regressions": "59 passed",
       "browser": "passed"
     },
     "fiend": {

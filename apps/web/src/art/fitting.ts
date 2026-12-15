@@ -319,6 +319,7 @@ export const bodies: Record<Origin, [Body, Body]> = {
 // its tip, measuring the angle and optional pivot at the native grip.
 export const earClearance: Partial<Record<Origin, { angle: number; pivot?: number; curl?: [number, number] }>> = {
   goblin: { angle: 0.32, pivot: 0.88 },
+  halfling: { angle: 0.3 },
   lepus: { angle: 0.32, pivot: 0.86 },
   elf: { angle: 0.32, curl: [45, 40] },
   fiend: { angle: 0.32 },
