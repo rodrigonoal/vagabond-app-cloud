@@ -193,7 +193,7 @@ for (const [id, tiles] of Object.entries(plates)) {
   const first = armorRows[id as Origin][0]
   for (let slot = 0; slot < 14; slot++) {
     const tile = slot < 8 ? tiles[8 + slot] : armored[first + slot - 8]
-    const ochre = slot < 8 && (id === 'changeling' || id === 'harpy')
+    const ochre = slot < 8 && (id === 'changeling' || id === 'harpy' || id === 'fiend')
     registerTrim(tile, ochre, id === 'harpy' ? harpyTalons[slot] : undefined)
   }
 }

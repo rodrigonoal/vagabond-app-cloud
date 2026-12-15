@@ -192,6 +192,17 @@ test('clothing trim leaves the Harpy talons gold on every outfit', () => {
   }
 })
 
+test('the ochre border of both Infernal coats responds to the trim swatch', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const p = { ancestry: 'fiend', gender }
+    const { defaults } = catalog(p)
+    const coat = (trimColor: 'gold' | 'jade') => raster({ ...p, appearance: { ...defaults, trimColor } })
+    const gold = coat('gold')
+    const jade = coat('jade')
+    expect(gold.filter((c, i) => (c === '#c7855e' || c === '#f6b576') && c !== jade[i]).length).toBeGreaterThan(50)
+  }
+})
+
 test('both bases remain distinct at the face and body in each loadout', () => {
   const equipment: Omit<Portrait, 'ancestry'>[] = [
     {},

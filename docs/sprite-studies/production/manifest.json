@@ -257,15 +257,16 @@
         "Replaced the bottom right ponytail head from the first sheet with a separate illustration. Confirmed two curled horns, the gold hair tie behind them, and no skin color on the warm hair highlight.",
         "Reopened the silhouette comparison against Dwarf and Orc. In curls and high ponytail, tuck only the trailing section behind the pauldron. Keep horns, ear and inner coil in front. Compare locks-before/after in heavy armor.",
         "Replaced the cut-off crest with a complete illustrated face. Reclassified both ram horns and hair seams. Sixteen new individually illustrated heads add upright and swept horns for all eight cuts. Inspect horns.png against ram-before.png.",
-        "All civilian and armored tails now follow skin tone, including the area behind a raised arm. Checked all three horn silhouettes, jaw variants, iris, marks and equipment."
+        "All civilian and armored tails now follow skin tone, including the area behind a raised arm. Checked all three horn silhouettes, jaw variants, iris, marks and equipment.",
+        "A gold to jade pair exposed ochre stitching on the older civilian coats. Include those two keys in the garment edging while keeping skin and horns independent. See edging-before and edging-after."
       ],
-      "appearancesEachFacing": 6091,
+      "appearancesEachFacing": 6197,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 27528,
-        "changedPixels": 11625585
+        "renders": 29880,
+        "changedPixels": 11953367
       },
-      "regressions": "61 passed",
+      "regressions": "65 passed",
       "browser": "passed"
     },
     "changeling": {
