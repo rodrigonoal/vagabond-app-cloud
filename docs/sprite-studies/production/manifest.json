@@ -634,7 +634,7 @@
       "sha256": {
         "source": "3867544828b5a669519c454284efac31b183fb5ed787d637d264e20cc9d9c4a3",
         "brief": "38d0bcd1cda51ed8dea06f720e8a817d4149e9ba533c2ea5838be297ce75c816",
-        "armor": "960daabbf12691baf35e0254faba3f7c459608867eb39a5978bea06f62f6cc43",
+        "armor": "94f718749ed86103e350b5868fdcf2fbbc3f1eb31f0bd39032b79839eb19f0ec",
         "winterSource": "ad05d7e35c1febea12df5dcdbb27549fef70f47d8245c3670b42d2d941cfcf56",
         "winterBrief": "cdf3ff8f2c493f0ca90941e10ea7e02a067504e8f051352f4036cac83868ff30",
         "headsSource": "9b2f8a0141d6cdb012b0baabf1e58dffd9a80dad68b1754fe8cfd725c9edcfb7",
@@ -652,7 +652,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 13328,
-        "changedPixels": 4916701
+        "changedPixels": 4924358
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -663,7 +663,8 @@
         "notes": "Only the long masculine sweep and feminine twin braids still used the blank-faced master. Both now have painted irises and smiles. Retained the ice crowns and paired gold ties. Restored a single ink pixel from the sweep smile after reduction. Verified the earring, ear shadows, iris and crystal keys, high collars and both orientations. Only these two options changed in the archived cases (202 sweep, 204 tips). Both defaults and all bodies are unchanged.",
         "hashes": "refinement/frost-kindled/hashes.json.gz"
       },
-      "precision": "precision/frost-kindled/inspection.json"
+      "precision": "precision/frost-kindled/inspection.json",
+      "readability": "readability/frost-kindled/readability.json"
     },
     "golem": {
       "status": "reviewed",
@@ -874,7 +875,7 @@
     "appearancesEachFacing": 134445,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149173142
+      "changedPixels": 149180799
     },
     "precision": {
       "guide": "precision/README.md",
