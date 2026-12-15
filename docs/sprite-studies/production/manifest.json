@@ -674,7 +674,7 @@
       "sha256": {
         "source": "2c02cd44aa339bff445f9f04869315c76e134716595d69cb5e314bc78ee24d66",
         "brief": "c4d6c24419308a3a4b203b7c8b7a379f0abe3faecb35c49c1286b32df9a4ba38",
-        "armor": "4005d4070916650c63a1e836b9fc8468c5b1ae2ad4246bdbe34859c2dbd1178c",
+        "armor": "905727ab4a7ba6205128f25fb33562c9dd70ce165a52fba8c30fcac01a8e6439",
         "faces": "e8ae3d786884e4067a82eb04162cfef4268527666b0d0cd8ff02f10ba665b2aa",
         "civilian": "891d8eae65aecc86f4b22255d5c089603b20cb7833e9755a777996ab224ec470"
       },
@@ -687,7 +687,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 10104,
-        "changedPixels": 12083024
+        "changedPixels": 12083726
       },
       "regressions": "58 passed",
       "browser": "passed",
@@ -877,7 +877,7 @@
     "appearancesEachFacing": 134445,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149179915
+      "changedPixels": 149180617
     },
     "precision": {
       "guide": "precision/README.md",
