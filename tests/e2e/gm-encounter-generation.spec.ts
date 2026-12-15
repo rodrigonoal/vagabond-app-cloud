@@ -47,7 +47,7 @@ test('orçamento de TL, prévia do mapa real e confirmação em encontro separad
 
   for (const { id, kind, facing } of draft.board!.tokens) {
     if (kind === 'hero' || kind === 'enemy') {
-      expect(facing).toBeDefined()
+      expect(facing).toBe(kind === 'hero' ? 'east' : 'west')
       await expect(grid.locator(`[data-token="${id}"]`)).toHaveAttribute('data-facing', facing!)
     }
   }

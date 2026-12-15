@@ -413,7 +413,7 @@ test('posiciona uma criatura Enorme junto à borda, com a ocupação inferida do
   await expect(crocodile).toHaveAttribute('data-y', '7')
   const cells = crocodile.locator('.gm-footprint-cell')
   await expect(cells).toHaveCount(8)
-  await expect(crocodile.locator('.gm-footprint-cell[data-front="east"]')).toHaveCount(2)
+  await expect(crocodile.locator('.gm-footprint-cell[data-front="west"]')).toHaveCount(2)
   const frontGeometry = await crocodile.evaluate((marker) => {
     const body = marker.querySelector('.gm-footprint-body')!.getBoundingClientRect()
     const front = marker.querySelector('.gm-footprint-front')!.getBoundingClientRect()
@@ -433,18 +433,18 @@ test('posiciona uma criatura Enorme junto à borda, com a ocupação inferida do
   await manage(inspector)
   await expect(inspector.getByText('Enorme · 8 quadrados ocupados · 4 × 2', { exact: true })).toBeVisible()
   await expect(crocodile).toHaveAttribute('data-x', '8')
-  await expect(crocodile).toHaveAttribute('data-facing', 'east')
+  await expect(crocodile).toHaveAttribute('data-facing', 'west')
   await expect(inspector.getByText('Centro do movimento · 10,5 × 8,5', { exact: true })).toBeVisible()
   await page.getByRole('group', { name: 'Girar participante' }).getByRole('button', { name: 'Girar à direita', exact: true }).click()
-  await expect(crocodile).toHaveAttribute('data-facing', 'east')
+  await expect(crocodile).toHaveAttribute('data-facing', 'west')
   await grid.click({ position: { x: cell * 7.5, y: cell * 4.5 } })
   await expect(inspector.getByText('Centro do movimento · 7,5 × 4,5', { exact: true })).toBeVisible()
   await page.getByRole('group', { name: 'Girar participante' }).getByRole('button', { name: 'Girar à direita', exact: true }).click()
-  await expect(crocodile).toHaveAttribute('data-facing', 'south')
+  await expect(crocodile).toHaveAttribute('data-facing', 'north')
   await expect(inspector.getByText('Centro do movimento · 7,5 × 4,5', { exact: true })).toBeVisible()
   await expect(inspector.getByText('Enorme · 8 quadrados ocupados · 2 × 4', { exact: true })).toBeVisible()
   await expect(cells).toHaveCount(8)
-  await expect(crocodile.locator('.gm-footprint-cell[data-front="south"]')).toHaveCount(2)
+  await expect(crocodile.locator('.gm-footprint-cell[data-front="north"]')).toHaveCount(2)
   await expect(grid.locator('[data-tactical="movement"]').first()).toBeVisible()
   expect(await grid.locator('[data-tactical="movement"]').evaluateAll((cells) => cells.every((cell) => {
     const size = parseFloat(getComputedStyle(cell.parentElement!).getPropertyValue('--gm-cell'))
@@ -454,7 +454,7 @@ test('posiciona uma criatura Enorme junto à borda, com a ocupação inferida do
     return Math.abs(column - Math.round(column)) < .001 && Math.abs(row - Math.round(row)) < .001
   }))).toBe(true)
   await page.reload()
-  await expect(crocodile).toHaveAttribute('data-facing', 'south')
+  await expect(crocodile).toHaveAttribute('data-facing', 'north')
 })
 
 test('revê uma ocupação salva e mantém a mesma frente para mestre e jogadores ao girar', async ({ context, page }) => {

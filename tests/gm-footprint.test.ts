@@ -17,16 +17,26 @@ const enemy = (id: number, profileId: string): GmEnemy => ({
 const marker = (id: number, x: number, y: number): GmToken => ({ id, x, y, kind: 'enemy', name: String(id), color: 'ink', symbol: 'skull' })
 
 describe('ocupação das criaturas na grade quadrada', () => {
+  it('vira monstros a oeste e aliados e invocações a leste sem girar marcadores anteriores', () => {
+    const enemies: GmEnemy[] = [enemy(1, 'alligator-crocodile-giant'), { ...enemy(2, 'wolf'), kind: 'npc' }, enemy(3, 'grim-reaper'), enemy(4, 'rat')]
+    let board = { ...initialGmTable().sessions[0].encounters[0], enemies, heroIds: [1] }
+    board = gmPlaceSizedParticipant(board, { type: 'hero', id: 1 }, { x: 0, y: 0 })
+    expect(board.tokens[0].facing).toBe('east')
+    board.tokens[0].facing = 'north'
+    for (const { id } of enemies) board = gmPlaceSizedParticipant(board, { type: 'creature', id }, { x: 3, y: id + 1 })
+    expect(board.tokens.map(({ facing }) => facing)).toEqual(['north', 'west', 'east', 'east', 'west'])
+  })
+
   it('posiciona e gira a base do centauro com dois quadrados enfileirados, sem ampliar no mapa hexagonal', () => {
     const board = { ...initialGmTable().sessions[0].encounters[0], columns: 8, rows: 8, heroIds: [1], tokens: [] }
     const link = { type: 'hero', id: 1 } as const
     for (const ancestry of ['Centauro', 'Centaura', 'Centaur']) {
       const placed = gmPlaceSizedParticipant(board, link, { x: 7, y: 7 }, { id: 1, ancestry })
       const token = placed.tokens[0]
-      expect(token).toMatchObject({ width: 1, height: 2, facing: 'north' })
+      expect(token).toMatchObject({ width: 1, height: 2, facing: 'east' })
       expect(gmFootprintCells(token)).toEqual([{ x: 7, y: 6 }, { x: 7, y: 7 }])
       const turned = gmTurnToken(placed, { ...token, x: 3, y: 3 }, 1)
-      expect(turned).toMatchObject({ width: 2, height: 1, facing: 'east' })
+      expect(turned).toMatchObject({ width: 2, height: 1, facing: 'south' })
       expect(gmFootprintCells(turned)).toHaveLength(2)
     }
     const hex = gmPlaceSizedParticipant({ ...board, grid: { mode: 'hex', hexKm: 5 } }, link, { x: 2, y: 2 }, { id: 1, ancestry: 'Centaur' })
@@ -118,7 +128,8 @@ describe('ocupação das criaturas na grade quadrada', () => {
     const placed = gmPlaceSizedParticipant(encounter, { type: 'creature', id: 1 }, { x: 5, y: 4 })
     const before = placed.tokens[0]
     let rotated = before
-    for (const facing of ['south', 'west', 'north', 'east']) {
+    expect(before.facing).toBe('west')
+    for (const facing of ['north', 'east', 'south', 'west']) {
       rotated = gmTurnToken(placed, rotated, 1)
       expect(rotated.facing).toBe(facing)
       expect(gmFootprintCells(rotated)).toHaveLength(8)

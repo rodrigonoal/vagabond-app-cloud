@@ -90,7 +90,7 @@ function placeRoster(board: GmEncounter, actors: Roster, plan: Plan, random: () 
     const placed = placeParticipant(board, link, best.point.x, best.point.y)
     if (placed === board) return
     const token = placed.tokens.at(-1)!
-    board = { ...placed, tokens: [...board.tokens, { ...token, ...footprint, name: hero?.name ?? enemy?.name ?? token.name,
+    board = { ...placed, tokens: [...board.tokens, { ...footprint, ...token, name: hero?.name ?? enemy?.name ?? token.name,
       symbol: hero?.symbol ?? enemy?.symbol ?? token.symbol, color: hero?.color ?? enemy?.color ?? token.color }] }
   }
   return board

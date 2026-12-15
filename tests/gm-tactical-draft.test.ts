@@ -7,7 +7,6 @@ import { composeGmEnemies } from '@vagabond/domain/gm-enemy-composition'
 import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { gmFootprintCells, gmFootprintHasCell } from '@vagabond/domain/gm-grid'
 import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-movement'
-import { gmFootprintCenter } from '@vagabond/domain/gm-path'
 import { gmMapElementRules, gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
 import { newEncounter } from '@vagabond/domain/gm-table'
@@ -36,25 +35,14 @@ describe('preparação tática', () => {
     expect(draft.metrics?.partyParticipation).toBeGreaterThanOrEqual(2 / 3)
   })
 
-  it.each(['west', 'east', 'north', 'south'] as const)('volta os dois lados para o grupo oposto com chegada %s', (arrival) => {
+  it.each(['west', 'east', 'north', 'south'] as const)('mantém heróis a leste e monstros a oeste com chegada %s', (arrival) => {
     const draft = generateGmTacticalDraft({ ...request, layout: { ...request.layout, arrival } }, gmAreaCoverage)
     const heroes = draft.board!.tokens.filter(({ kind }) => kind === 'hero')
     const enemies = draft.board!.tokens.filter(({ kind }) => kind === 'enemy')
     expect(heroes.length).toBeGreaterThan(0)
     expect(enemies.length).toBeGreaterThan(0)
-    const directions = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] } as const
-    for (const [allies, opponents] of [[heroes, enemies], [enemies, heroes]]) {
-      const centers = opponents.map((token) => gmFootprintCenter(token))
-      for (const token of allies) {
-        expect(token.facing).toBeDefined()
-        const [x, y] = directions[token.facing!]
-        const origin = gmFootprintCenter(token)
-        const dx = centers.reduce((sum, center) => sum + center.x - origin.x, 0)
-        const dy = centers.reduce((sum, center) => sum + center.y - origin.y, 0)
-        expect(x * dx + y * dy).toBeGreaterThan(0)
-        expect(x * dx + y * dy).toBe(Math.max(Math.abs(dx), Math.abs(dy)))
-      }
-    }
+    for (const token of heroes) expect(token.facing).toBe('east')
+    for (const token of enemies) expect(token.facing).toBe('west')
   })
 
   it('usa metadados de composição, limite máximo, criatura obrigatória e exclusões', () => {

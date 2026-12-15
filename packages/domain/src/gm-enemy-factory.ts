@@ -4,8 +4,8 @@ import { gmLimits, nextGmId } from './gm-table'
 import type { GmEncounter, GmEnemy } from './gm-table'
 
 export function addProfileEnemies(encounter: GmEncounter, profileId: string, name: string, copies: number, variant = 0,
-  { armor, morale: moraleOverride, namedId, weapon, undead, summonerHp, resolvedHp }: {
-    armor?: number; morale?: number | null; namedId?: string; weapon?: string; undead?: true; summonerHp?: number; resolvedHp?: number
+  { armor, morale: moraleOverride, namedId, weapon, undead, summonerHp, resolvedHp, ally }: {
+    armor?: number; morale?: number | null; namedId?: string; weapon?: string; undead?: true; summonerHp?: number; resolvedHp?: number; ally?: boolean
   } = {}): GmEncounter {
   const profile = gmEncounterCreatureById.get(profileId)
   const carried = weapon ? itemById.get(weapon) : undefined
@@ -19,7 +19,8 @@ export function addProfileEnemies(encounter: GmEncounter, profileId: string, nam
     enemies.push({ id: nextGmId(enemies), name: uniqueGmEnemyName(enemies, name), profileId, ...(namedId && { namedId }), variant, hp: maxHp, maxHp, armor: armor ?? profile.armor,
       morale: moraleOverride === undefined ? morale : moraleOverride,
       ...(profile.fortified && { counters: [{ id: 1, name: 'Fortificado', value: profile.fortified, max: profile.fortified }] }),
-      ...(weapon && { weapon }), ...(undead && { undead }), attacks: carried?.name ?? '', conditions: [], color: 'red', symbol: 'skull' })
+      ...(weapon && { weapon }), ...(undead && { undead }), attacks: carried?.name ?? '', conditions: [],
+      ...(ally ? { kind: 'npc' as const, color: 'green' as const, symbol: 'person' as const } : { color: 'red' as const, symbol: 'skull' as const }) })
   }
   return { ...encounter, enemies }
 }

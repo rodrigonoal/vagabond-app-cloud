@@ -293,14 +293,20 @@ export function linkedToken(encounter: GmEncounter, link: GmLink) {
   return encounter.tokens.find((token) => link.type === 'hero' ? token.heroId === link.id : token.enemyId === link.id)
 }
 
+export function gmInitialFacing(kind: GmToken['kind'], profileId?: string): GmToken['facing'] {
+  if (kind === 'object') return undefined
+  return kind === 'enemy' && profileId !== 'grim-reaper' ? 'west' : 'east'
+}
+
 export function placeParticipant(encounter: GmEncounter, link: GmLink, x: number, y: number): GmEncounter {
   if (!canPlaceToken(encounter, x, y) || encounter.tokens.length >= gmLimits.tokens || linkedToken(encounter, link)) return encounter
   const hero = link.type === 'hero'
   const creature = hero ? undefined : encounter.enemies.find(({ id }) => id === link.id)
   if (hero ? !encounter.heroIds.includes(link.id) : !creature) return encounter
+  const kind = hero ? 'hero' : creature?.kind ?? 'enemy'
   const references = hero ? { heroId: link.id } : { enemyId: link.id }
   return { ...encounter, tokens: [...encounter.tokens, { id: nextGmId(encounter.tokens), ...references, x, y,
-    name: '', kind: hero ? 'hero' : creature?.kind ?? 'enemy', color: hero ? 'blue' : 'red', symbol: hero ? 'initials' : 'skull' }] }
+    name: '', kind, facing: gmInitialFacing(kind, creature?.profileId), color: hero ? 'blue' : 'red', symbol: hero ? 'initials' : 'skull' }] }
 }
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)

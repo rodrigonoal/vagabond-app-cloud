@@ -9,14 +9,12 @@ import { addProfileEnemies } from './gm-enemy-factory'
 import { gmRepresentativeHeroes } from './gm-generation-party'
 import { gmSeededRandom } from './gm-generation-random'
 import { gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap } from './gm-grid'
-import type { GmPoint } from './gm-grid'
 import { gmMapSemantic } from './gm-map-semantics'
 import { gmParticipantMovement } from './gm-movement'
 import { judgeGmMovementEconomy } from './gm-movement-judge'
 import type { GmPlanningAreaCoverage } from './gm-movement-judge'
 import { gmEnemyZone } from './gm-opposition'
-import { gmFootprintCenter } from './gm-path'
-import { gmParticipantFootprint, gmTokenSide } from './gm-size'
+import { gmParticipantFootprint } from './gm-size'
 import { gmLimits, newEncounter, nextGmId, placeParticipant } from './gm-table'
 import type { GmEncounter, GmHero, GmLink, GmToken } from './gm-table'
 
@@ -111,46 +109,6 @@ function formFor(request: GmTacticalDraftRequest) {
   return choices[Math.floor(gmSeededRandom(bits(request.seed, 0, 7))() * choices.length)]
 }
 
-function groupCenter(points: readonly GmPoint[]) {
-  const sum = points.reduce((total, { x, y }) => ({ x: total.x + x, y: total.y + y }), { x: 0, y: 0 })
-  return { x: sum.x / points.length, y: sum.y / points.length }
-}
-
-function faceOpponents(tokens: GmToken[], firstNew: number) {
-  if (firstNew === tokens.length) return
-  const party: GmPoint[] = []
-  const opposition: GmPoint[] = []
-  for (const token of tokens) {
-    if (token.kind === 'object') continue
-    const side = gmTokenSide(token)
-    if (side === 'party') party.push(gmFootprintCenter(token))
-    if (side === 'opposition') opposition.push(gmFootprintCenter(token))
-  }
-  if (!party.length || !opposition.length) return
-  const partyCenter = groupCenter(party)
-  const oppositionCenter = groupCenter(opposition)
-  for (let index = firstNew; index < tokens.length; index++) {
-    const token = tokens[index]
-    const side = gmTokenSide(token)
-    if (side === 'neutral') continue
-    const origin = gmFootprintCenter(token)
-    const target = side === 'party' ? oppositionCenter : partyCenter
-    let dx = target.x - origin.x
-    let dy = target.y - origin.y
-    if (dx === 0 && dy === 0) {
-      // A surrounded pawn can coincide with the opposing group's center.
-      const opponents = side === 'party' ? opposition : party
-      const distance = (point: GmPoint) => Math.hypot(point.x - origin.x, point.y - origin.y)
-      const nearest = opponents.reduce((best, point) => distance(point) < distance(best) ? point : best)
-      dx = nearest.x - origin.x
-      dy = nearest.y - origin.y
-    }
-    const facing = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'east' : 'west') : (dy >= 0 ? 'south' : 'north')
-    // Set the leading edge without changing the cells the placement already validated.
-    tokens[index] = { ...token, facing }
-  }
-}
-
 function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, spec: BoardSettings,
   request: GmTacticalDraftRequest, formation: ReturnType<typeof formFor>, separation: number, seed: number, alignGate: boolean): Placement {
   const random = gmSeededRandom(seed)
@@ -230,12 +188,11 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
     if (!best) { blocked++; continue }
     const placed = placeParticipant({ ...board, tokens }, link, best.x, best.y)
     if (placed.tokens.length === tokens.length) { blocked++; continue }
-    tokens.push({ ...placed.tokens.at(-1)!, ...footprint, name: hero?.name ?? enemy?.name ?? '',
+    tokens.push({ ...footprint, ...placed.tokens.at(-1)!, name: hero?.name ?? enemy?.name ?? '',
       color: hero?.color ?? enemy?.color ?? (isHero ? 'blue' : 'red'),
       symbol: hero?.symbol ?? enemy?.symbol ?? (isHero ? 'initials' : 'skull') })
     if (!isHero) depths.push(best.depth)
   }
-  faceOpponents(tokens, board.tokens.length)
   return { board: { ...board, tokens }, scatter: depths.length > 1 ? new Set(depths.map(Math.round)).size / depths.length : 1, blocked }
 }
 

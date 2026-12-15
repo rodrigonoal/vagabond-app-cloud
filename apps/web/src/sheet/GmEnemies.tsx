@@ -204,7 +204,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     if (!profile) return
     const fields = new FormData(event.currentTarget)
     const copies = Number(fields.get('copies'))
-    const options = { summonerHp: Number(fields.get('summonerHp')) }
+    const options = { summonerHp: Number(fields.get('summonerHp')), ally: fields.has('ally') }
     const name = displayName(language, profile)
     if (addProfileEnemies(encounter, profile.id, name, copies, variant, options) === encounter) {
       setProfileError(true)
@@ -221,7 +221,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     const id = nextGmId(encounter.enemies)
     edit((current) => {
       if (current.enemies.length >= gmLimits.enemies) return current
-      if (original && profileEntry) return addProfileEnemies(current, profileEntry.id, displayName(language, profileEntry), 1, enemy.variant, { resolvedHp: enemy.maxHp })
+      if (original && profileEntry) return addProfileEnemies(current, profileEntry.id, displayName(language, profileEntry), 1, enemy.variant, { resolvedHp: enemy.maxHp, ally: npc })
       return { ...current, enemies: [...current.enemies, { ...enemy, id, namedId: undefined, name: uniqueGmEnemyName(current.enemies, enemy.name),
         pendingResolution: undefined, lastResolution: undefined, moraleLeader: undefined }] }
     }, true, t('Duplicação de criatura', 'Creature duplication'))
@@ -419,6 +419,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
             {profileError && <p className="warning" role="alert">{t('Não foi possível adicionar a criatura. Revise os valores informados.', 'Could not add the creature. Check the entered values.')}</p>}
             <label className="field">{t('Cópias', 'Copies')}<input name="copies" type="number" min="1" required
               max={gmLimits.enemies - encounter.enemies.length} defaultValue="1" /></label>
+            <label className="gm-map-check"><input type="checkbox" name="ally" />{t('Adicionar como aliado ou invocação', 'Add as an ally or summon')}</label>
             <label className="gm-map-check"><input type="checkbox" name="place" />{t('Posicionar a primeira cópia no mapa', 'Place the first copy on the map')}</label>
           </section>}
         </div>

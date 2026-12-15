@@ -10,7 +10,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { gmCompactQuery } from './gm-compact'
 import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Minus, Move, Search, PencilLine, Plus, Ruler, SquareDashedMousePointer, Trash2, Triangle, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
-import { canPlaceToken, defaultGmGrid, gmLimits, gmMarkerIsPublic, gmMapRoles, gmSides, gmSizes, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
+import { canPlaceToken, defaultGmGrid, gmInitialFacing, gmLimits, gmMarkerIsPublic, gmMapRoles, gmSides, gmSizes, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmAreaGeometry, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
 import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
@@ -1274,7 +1274,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             const creature = enemyId === undefined ? undefined : enemiesById.get(enemyId)
             const footprint = sizedParticipants && !hex ? gmCreatureFootprint(creature) : undefined
             updateFootprint(creature ? { enemyId, kind: creature.kind ?? 'enemy', color: creature.color ?? 'red', symbol: creature.symbol ?? 'skull',
-              width: footprint?.width ?? 1, height: footprint?.height ?? 1, footprint: footprint?.footprint, facing: footprint?.facing }
+              width: footprint?.width ?? 1, height: footprint?.height ?? 1, footprint: footprint?.footprint, facing: gmInitialFacing(creature.kind ?? 'enemy', creature.profileId) }
               : { enemyId: undefined, kind: 'object', color: 'amber', symbol: 'box', width: 1, height: 1, footprint: undefined, facing: undefined })
           }}>
             <ChoiceOption value="">{t('Sem vínculo', 'Unlinked')}</ChoiceOption>
@@ -1288,7 +1288,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             onChange={(selectedValue) => {
               const kind = selectedValue as GmToken['kind']
               if (kind === 'object') updateFootprint({ kind, footprint: undefined })
-              else editDraft({ kind })
+              else editDraft({ kind, facing: editor.token ? editor.draft.facing : gmInitialFacing(kind) })
             }}>
             {tokenKinds.map((kind) => <ChoiceOption key={kind} value={kind}>{kinds[kind][language]}</ChoiceOption>)}
           </Selection></ChoiceField>}
@@ -1321,7 +1321,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           <ChoiceField className="field" label={t('Categoria de tamanho', 'Size category')}><Selection value={editor.draft.size ?? ''} onChange={(selectedValue) => {
             const size = gmSizes.find((size) => size === selectedValue)
             const suggestion: GmSizedFootprint | undefined = size ? gmSizeFootprint(size) : gmCreatureFootprint(enemiesById.get(editor.draft.enemyId ?? -1))
-            updateFootprint({ size, ...suggestion, footprint: suggestion?.footprint, facing: suggestion?.facing })
+            updateFootprint({ size, ...suggestion, footprint: suggestion?.footprint, facing: editor.draft.facing ?? suggestion?.facing })
           }}>
             <ChoiceOption value="">{t('Do perfil ou da ocupação', 'From profile or footprint')}</ChoiceOption>
             {gmSizes.map((size) => <ChoiceOption value={size} key={size}>{beastSize(size[0].toUpperCase() + size.slice(1), english)}</ChoiceOption>)}

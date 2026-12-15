@@ -90,7 +90,7 @@ export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, po
   if (placed === encounter) return placed
   const center = gmFootprintCenter(position)
   return { ...placed, tokens: placed.tokens.map((token) => (link.type === 'hero' ? token.heroId : token.enemyId) === link.id
-    ? { ...token, ...position, ...(link.type === 'hero' && { size: gmProfileSize(form) }) } : token),
+    ? { ...token, ...position, facing: token.facing, ...(link.type === 'hero' && { size: gmProfileSize(form) }) } : token),
   ...(link.type === 'hero' && { druidForms: placed.druidForms?.map((row) => row.heroId === link.id
     ? { ...row, centerOffset: { x: point.x - center.x, y: point.y - center.y } } : row) }) }
 }
