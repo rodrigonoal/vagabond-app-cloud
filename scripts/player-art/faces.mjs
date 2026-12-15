@@ -14,6 +14,15 @@ export function portraits(id, spec, src, installed, result) {
     material(i, u, v, r, g, b) {
       if (r < 51 && g < 52 && b > r) return '0'
       const iris = g > 66 && g > r * 1.52 && b > r * 1.2 && g >= b * 0.84
+      if (id === 'centaur') {
+        if (iris) return 's'
+        // Peach keys continue through the interiors of both horse ears.
+        if (r > 193 && g > 120 && b > 91 && g - b < 52) return g > 196 ? 'v' : g > 148 ? 'u' : 't'
+        if ((i === 1 || i === 5 || ((i === 2 || i === 6) && v > 0.72)) && u > 0.50 &&
+          r > 210 && g > 150 && b < g * 0.65) return g > 181 ? 'F' : 'E'
+        if (r > 57 && r > g * 1.12 && r > b * 1.09) return r < 111 ? 'w' : r < 149 ? 'x' : r < 212 ? 'y' : 'z'
+        return '0'
+      }
       if (id === 'fiend') {
         if (iris) return 's'
         // Slate and blue horn interiors. The brown seams between locks

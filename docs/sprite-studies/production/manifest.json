@@ -389,28 +389,36 @@
         "source": "4a92d17d3aa41cbb0c822fb43c0bf71b39633f601bcc6038fd93d009aaf42d58",
         "brief": "832db935fe3e011599aad1087f622491555036994382c9f96c37b04acc108a64",
         "armor": "d2b784940389eda221da415869175ce0c648381dc0b6b9feb680af7545a36d28",
-        "faces": "6bd4658408e0b8296c3578e9bf7b463d546119d5c07400a1743def69389c3266",
+        "headsSource": "b61b382e69ff2513f110278b79b878a6d21b0753ad991b4ede6112b728f641e7",
+        "headsBrief": "0232090b6a715223d4e130fb897cc70fafbb5021d4344f82ce5df4e0541e8da2",
+        "heads": "fabb23592b3b84a68345cc55d5ff427d864073817b98e76a3341b59339225a70",
         "civilian": "158e36494d987e7566275946c768c3559cd6b05b823b47ac1a5ebce89b699495",
-        "facialHairSource": "3d39572c4443e7e7b1e75650fc0c45971835335540ab207e48bbb55ee5018d43",
-        "facialHairBrief": "de162f1282448f65c6ec38b1dd3c05e426d63f14ef45a8504079e86f87030bb4",
-        "facialHair": "a4aa81a95a164c0c1f2f6169285bc98f90bee8e200bd2aea8948295d918746fd"
+        "facialHairSource": "957b2722f7c48945cd3f1277985b5883c5a66d7b2b6589f0124407bc47ec5bbb",
+        "facialHairBrief": "9cc437d8891c22759eebc71236e08c866770591eb9d6ec5965da3881171b38b6",
+        "facialHair": "3d29e7de5d395b2b63c409ebdc07d6aafb2f72999260470bec36f36e3533b8ff"
       },
-      "evidence": "review/centaur/",
+      "evidence": "refinement/centaur/",
       "notes": [
         "Kept the original trotting pose, all 16 head and civilian silhouettes, and the exposed eye locations at native scale. Preserved the single-eye expressions on the indexed heads and separated ear interiors and braid bands from hair dye.",
         "The old braid tip covered 41 far-hand pixels on each coat. Placed those tips and the trailing sweep behind the body. Verified all 56 compatible head and outfit selections with zero hand pixels obscured. Kept the gold ties facing the viewer. Recovered fixed satchel, brass, leaf and robe pigments from the original sheet.",
         "Painted six sets of torso armor and fitted horse barding with the high foreleg, all four hooves and the flowing tail. Fitted 16 facial hair cuts. Moved freckles up one pixel for tied hair after masculine-pairs 33 and centered the editor thumbnails on the shorter jaw.",
         "Two isolated skin points inside the mane changed with the face. Keep the hair highlight continuous on heads 1 and 7. Preserve the ears and the original equine silhouette. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 5094,
+      "appearancesEachFacing": 6278,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 2711338
+        "changedPixels": 3275276
       },
-      "regressions": "59 passed",
+      "regressions": "67 passed",
       "browser": "passed",
-      "config": "review/centaur/config.json.gz"
+      "config": "refinement/centaur/config.json.gz",
+      "refinement": {
+        "baseline": "ea9886a",
+        "comparison": "faces.png",
+        "notes": "Replaced all eight low-eyed heads with distinct illustrated manes, two equine ears, painted eyes and a clear smile. The sketch had an extra human ear and was superseded at source. Fitted four illustrated cuts to each of the four new jawlines. The rear tip of the long braid now passes behind the raised hand on the coat and mantle. Verified all 56 outfit combinations, 24 live editor choices and 48 GM placements. All mounted bodies, secondary clothing keys and armor stayed intact.",
+        "hashes": "refinement/centaur/hashes.json.gz"
+      }
     },
     "human": {
       "status": "reviewed",
@@ -719,10 +727,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 117979,
+    "appearancesEachFacing": 119163,
     "colors": {
       "renders": 274988,
-      "changedPixels": 127479626
+      "changedPixels": 128043564
     }
   }
 }
