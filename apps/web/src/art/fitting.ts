@@ -347,13 +347,20 @@ export const armorRoots: Partial<Record<Origin, TailRoot[]>> = {
 
 // The cuff edge is measured in the original civilian tile. The hem and
 // the optional panel beneath the lifted hand use native pose coordinates.
-type Cuff = { edge?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
+type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // The sleeve and far hand are completely under this windblown mantle.
   'air-kindled': { 7: { edge: 0 } },
   'frost-kindled': { 2: { edge: 0 } },
   kobold: { 5: { edge: 0 } },
   grimalkin: { 3: { hemY: 80 }, 7: { hemY: 74 } },
+  // The white tail starts immediately under the cuff. Slots 8–13 are the six suits.
+  lepus: {
+    0: { topY: 70, hemY: 77 }, 1: { hemY: 74 }, 2: { hemY: 75 }, 3: { topY: 69, hemY: 75 },
+    4: { hemY: 73 }, 5: { hemY: 71 }, 6: { hemY: 72 }, 7: { topY: 65, hemY: 71 },
+    8: { hemY: 75 }, 9: { hemY: 75 }, 10: { hemY: 75 },
+    11: { hemY: 71 }, 12: { hemY: 71 }, 13: { hemY: 71 },
+  },
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
 

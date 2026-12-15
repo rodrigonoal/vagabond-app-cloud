@@ -92,6 +92,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number, farSleeve?: [x: number, y: number]]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'lepus': [[24,73,65,71],[25,72,67,71],[25,72,68,72],[28,68,64,68],[29,68,67,68],[29,68,66,68]],
   'grimalkin': [[24,73,71,73],[24,73,71,73],[24,73,71,73],[26,66,67,66],[26,66,66,66],[25,66,67,66]],
   'kobold': [[27,72,66,73],[26,72,66,73],[26,72,66,73],[27,70,66,70],[27,70,67,70],[27,70,67,70]],
   'golem': [[18,68,73,67],[18,68,73,67],[18,69,74,69],[22,64,72,63],[21,63,72,63],[21,65,71,65]],
@@ -627,9 +628,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     frame: { horse, bird, tail, span, h, cx, offset: neckOffset },
   } = pose
   b.pose?.(pose)
-  const cuff = !clothes && weight < 0 ? farCuff[id]?.[slot] : undefined
-  const drapeX = cuff?.edge === undefined ? Infinity : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
   const armorSlot = Number(feminine) * 3 + weight
+  const cuff = !clothes ? farCuff[id]?.[weight < 0 ? slot : 8 + armorSlot] : undefined
+  const drapeX = cuff?.edge === undefined ? Infinity : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
   const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : undefined
   const section = root && (p.both || p.left) ? tiles[16 + armorSlot] : undefined
   const hideHand = (i: number, j: number, value: number) => {
@@ -668,7 +669,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         (id === 'grimalkin' || outer <= radius + 1 || dy < radius * 0.67)
       )
     }
-    return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && i + 0.5 < drapeX && j < (cuff?.hemY ?? Infinity) && held(pose.far))
+    const atCuff = i + 0.5 < drapeX && j >= (cuff?.topY ?? 0) && j < (cuff?.hemY ?? Infinity)
+    return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && atCuff && held(pose.far))
   }
   // Lay long locks behind the shoulders. Keep the fringe, jaw and ears
   // in front of the collar even on outfits with a higher neckline.

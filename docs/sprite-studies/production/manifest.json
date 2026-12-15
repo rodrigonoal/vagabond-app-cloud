@@ -518,7 +518,28 @@
       "browser": "passed"
     },
     "lepus": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/lepus.png",
+      "sha256": {
+        "source": "39ecb2d0e06256869ca9ac08a8c80bd9d03157f11e9009797cc1628f2b6dfb9c",
+        "brief": "a5fbb2fee3e22c540c6f76cc4dfdf513eafc701bb376d28cdd67670438b581b3",
+        "armor": "f2a9595ec0274070101cf9c11a21ee61c0481806d72257a3f35e96cf6600a37f",
+        "faces": "bd1d7caee250a78cb5adc2f34bd650387c97e0305c3c68cf81b80131ef84a807",
+        "civilian": "43f4fabb2a3d8d52a93ef10ff5c5ff5fda007c411e5b7ca80243107a8e08f593"
+      },
+      "evidence": "review/lepus/",
+      "notes": [
+        "All eight heads and eight civilian silhouettes preserved. Separated four flecks of fur from iris dye and seven gold eye pixels from fur and fixed pigment.",
+        "Six fitted courier suits with separate hocks, broad feet and cream tails. Measured each cuff against the white puff in coal fur and rose cloth with bow, axe, sword and staff. Compare civil-before/after and armor-before/after for the exposed tails."
+      ],
+      "appearancesEachFacing": 4786,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10456,
+        "changedPixels": 7289139
+      },
+      "regressions": "59 passed",
+      "browser": "passed"
     },
     "acid-kindled": {
       "status": "pending"
