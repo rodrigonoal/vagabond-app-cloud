@@ -24,7 +24,7 @@ const cells = extract(master, {
   columns: 3,
   span: recipe.span,
   rows: extension === undefined ? 2 : 3,
-  ratio: (i, w, h) => (i === 6 || i === 7 ? headWidth / w : heights[i === 8 ? 6 : i] / h),
+  ratio: (i, w, h) => (i === 6 || i === 7 ? (i===7 && recipe.braidWidth ? recipe.braidWidth : headWidth) / w : heights[i === 8 ? 6 : i] / h),
   color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
   material(i, u, v, r, g, b) {
     const head = i === 6 || i === 7
@@ -45,6 +45,18 @@ const cells = extract(master, {
       if((u<.158 || (u>.578 && u<.81)) && v>.355 && v<.65 && r>82 && r>g*1.19 && g>b*.72 && g<126 && b>40)
         return r<142?'t':'u'
       if(peach && (v>.61 || u>.75 || i===8))return '9'
+    }
+    if (id === 'orc') {
+      if(g>62 && g>b*1.52 && g>r*.94 && (head || i===8 || u<.27 || u>.72))return g>208?'v':g>149?'u':'t'
+      if(head){
+        if(r>183 && g>134 && b<g*.62)return v<.64?'s':'F'
+        if(u>.20 && u<.61 && v>.57 && v<.80 && r>132 && g>90 && b>68)return r>235?'K':'J'
+        if(i===7 && u>.57 && v<.5 && r>53 && g<90 && b<105)return 'x'
+        if(r>49 && r>g*1.15 && r>b*.98)return r<96?'w':r<127?'x':r<170?'y':'z'
+        return null
+      }
+      if(cloth)return g<86?'o':g<118?'q':'r'
+      if(peach)return 'J'
     }
     if (head) {
       if (id === 'spark-kindled' && r > 170 && g > 156 && b > 134 && u < 0.48 && v < 0.74 && r - g < 39)
@@ -127,6 +139,7 @@ function put(key, start, tiles) {
     throw Error('Source drift in ' + key)
 }
 put('armored', row, fitted.slice(0, 6))
+if(id==='orc')put('orc',16,[cells[7]])
 if (id === 'spark-kindled') {
   // Trim only the patch and strap from the illustrated second head.
   const patch = cells[7]

@@ -76,16 +76,19 @@ const alternateBodies = plate(journeyBodies)
 // Native head extensions use the original face landmarks. Register the crop
 // relative to the neck so that changing coats moves the entire silhouette.
 const extensions: Partial<Record<Origin, [plate: number, face: number, dx: number, dy: number, coat: number]>> = {
+  'orc': [2,3,-35,-53,1],
   'draken': [1,5,-32,-53,5],
   'spark-kindled': [0, 4, -34, -48, 5],
 }
-const extensionSockets: Partial<Record<Origin, [number, number, number, number, number, number]>> = {
+const extensionSockets: Partial<Record<Origin, [number, number, number, number, number, number, number?]>> = {
   draken: [32, 37, 33, 43, 48, 44],
+  orc: [37, 34, 48, 41, 56, 40, 23],
 }
 // Native wrist centers measured on the indexed outfit. The seventh
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'orc': [[18,72,76,72],[17,72,75,72],[17,71,74,71],[22,67,70,67],[23,67,72,66],[21,67,71,67],[17,71,75,71]],
   'draken': [[22,69,66,69],[22,69,67,70],[22,69,67,69],[24,65,64,67],[23,65,64,68],[24,65,65,68],[23,65,65,67]],
   'spark-kindled': [[23,70,70,70],[22,70,71,71],[21,70,71,70],[25,64,68,64],[25,64,68,64],[24,64,68,63],[24,69,65,69]],
 }
@@ -579,12 +582,12 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const cut = collection.extraHair?.[base] === a.hair ? extensions[id] : undefined
   const clothes = collection.extraClothes?.[base] === a.outfit ? extensions[id] : undefined
   const head = cut ? cut[1] : plait ? 1 : sex + options.hair.indexOf(a.hair)
-  const source = tiles[plait ? 16 : head]
-  const headTile = cut ? alternateHeads[cut[0]] : source
+  const source = tiles[head]
+  const headTile = cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]
   const slot = clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
-  const pose = registration(id, head, slot, source, plait)
+  const pose = registration(id, head, slot, source)
   const anchors = wrists[id]?.[clothes ? 6 : weight < 0 ? -1 : Number(feminine) * 3 + weight]
   if (anchors) {
     const [l, ly, r, ry] = anchors
@@ -593,9 +596,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     pose.far = { ...pose.far, x: r, y: ry, sx: shoulder(r) }
     pose.reach = Math.min(1.05, Math.max(0.78, (r - l) / 47))
   }
-  if (cut) {
+  const extra = plait ? extensions.orc : cut
+  if (extra) {
     const w = headTile[0].length, H = headTile.length
-    const originX = pose.neck[0] + cut[2], originY = pose.neck[1] + cut[3]
+    const originX = pose.neck[0] + extra[2], originY = pose.neck[1] + extra[3]
     pose.face = { ...pose.face, w, H, x: originX + w / 2, bottom: originY + H }
     // Eye, cheek and earring sockets measured on the additional head crop.
     const sockets = extensionSockets[id]
@@ -646,7 +650,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const longHair = !headOnly && !helmet && cut && id !== 'goblin'
   const back = (u: number, v: number) => {
     const dx = x - w / 2 + u * w - pose.neck[0]
-    return bottom - H + v * H >= chin + (Math.abs(dx) < 11 ? 3 : -2)
+    return bottom - H + v * H >= chin + (Math.abs(dx) < (extensionSockets[id]?.[6] ?? 11) ? 3 : -2)
   }
   if (longHair) {
     b.layer?.('head')

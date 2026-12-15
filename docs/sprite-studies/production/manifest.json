@@ -56,7 +56,28 @@
       "browser": "passed"
     },
     "orc": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/orc.png",
+      "sha256": {
+        "source": "bfa42efd84ffa94edcb98709ad3b4c9bb5c6f64db8843dcad7ce77411a82b41a",
+        "brief": "53f25eac5c8f32d60e59431cca82cd3823241f5b8243dd4be48eecf7c17dd1fa",
+        "armor": "be637e1ac2990beb0980003f5b7581c09d07230116cd8017f736613145975c94",
+        "head": "7f8c4ac17a3e6c085eb2783439cff26156e10b238b9dce6cca93440d389656ff",
+        "clothes": "6cb2010369219dca56f06048fa45db5cf2203a46c7cc8ff991c4b10b77fa0d2e"
+      },
+      "evidence": "review/orc/",
+      "notes": [
+        "Kept the original head and civilian set. Replaced the appended repeated braid in slot 16 and added the illustrated curls, cream shirt and vest.",
+        "Separated the ivory tusks from dye at their base. The first fitting hid the end of the braid and let the collar touch the jaw. Registered the ear and full jaw and placed the plait over the shoulder. Checked all ten cuts against their outfits."
+      ],
+      "appearancesEachFacing": 5845,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10788,
+        "changedPixels": 5910719
+      },
+      "regressions": "57 passed",
+      "browser": "passed"
     },
     "goblin": {
       "status": "pending"

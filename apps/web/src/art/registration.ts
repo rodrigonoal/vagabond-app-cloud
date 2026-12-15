@@ -503,7 +503,7 @@ const chinDrop: Record<Origin, [number, number]> = {
   'spark-kindled': [1, 1],
   human: [2, 1],
 }
-export function registration(id: Origin, head: number, slot: number, tile: Uint8Array[], plait = false) {
+export function registration(id: Origin, head: number, slot: number, tile: Uint8Array[]) {
   const sex = Number(head >= 4)
   const [span, h, cx] = bodies[id][sex]
   const outfit = coats[id][slot]
@@ -523,10 +523,8 @@ export function registration(id: Origin, head: number, slot: number, tile: Uint8
   const skullWidth = bones[sex * 2],
     skullHeight = bones[sex * 2 + 1]
   const scale = skullWidth / bones[4 + head]
-  // The old landmarks refer to the unextended crop. The plait shares
-  // its source face with the short cut and extends to the right and down.
-  const sourceW = plait ? 64 : tile[0].length,
-    sourceH = plait ? 55 : tile.length
+  const sourceW = tile[0].length,
+    sourceH = tile.length
   const fw = Math.round(tile[0].length * scale),
     fh = Math.round(tile.length * scale)
   const sx = (sourceW * scale) / w,

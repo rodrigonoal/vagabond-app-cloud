@@ -205,6 +205,8 @@ export const collections: Record<Origin, Collection> = {
     marks: ['plain', 'freckles', 'paint', 'jewel'],
   },
   orc: {
+    extraHair: { masculine: 'ringlets' },
+    extraClothes: { masculine: 'waistcoat' },
     hair: [
       ['crest', 'buzz', 'crop', 'bare', 'braids'],
       ['braids', 'crest', 'crop', 'tied'],
