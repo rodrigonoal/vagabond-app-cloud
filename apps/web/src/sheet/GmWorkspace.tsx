@@ -15,7 +15,7 @@ import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/g
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmPresentationCamera } from '@vagabond/domain/gm-presentation'
-import { gmImmobile, gmParticipantMovement } from '@vagabond/domain/gm-movement'
+import { gmImmobile, gmMovementGuide, gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -26,7 +26,7 @@ import { gmCanUseForceOfNature, gmDruidLevel, gmFormConditions, gmHeroForm } fro
 import { GmDruidPanel } from './GmDruidPanel'
 import type { GmDruidChoice } from '@vagabond/domain/gm-table'
 import { gmFootprintFamilies, gmGenerateFootprint, gmPrintFootprint } from '@vagabond/domain/gm-footprint'
-import { gmCenterAnchor, gmFootprintCenter, gmMovementOverlay } from '@vagabond/domain/gm-path'
+import { gmCenterAnchor, gmFootprintCenter } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { GmClocks } from './GmClocks'
@@ -1079,7 +1079,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
         ref={mapControls} targeting={targeting} targetMarker={targetMarker}
         sizedParticipants placementFootprint={pendingFootprint}
         movementCells={assistance && inspectorOpen && showMovement && selectedToken && encounter.grid?.mode !== 'hex'
-          ? gmMovementOverlay(selectedToken, encounter.columns, encounter.rows, (movement.remaining ?? 0) / (movement.prone ? 2 : 1)) : undefined}
+          ? gmMovementGuide(encounter, selectedToken, movement, heroes) : undefined}
         rangeCells={assistance ? actionField?.cells : undefined}
         rangeTargets={targeting ? new Set(recipients.flatMap(({ token }) =>
           token && (!actionField || rangeTargets.some(({ id }) => id === token.id)) ? [token.id] : []))

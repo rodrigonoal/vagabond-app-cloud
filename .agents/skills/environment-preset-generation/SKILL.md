@@ -22,3 +22,7 @@ fixtures: [
 ```
 
 These rules run after compose, in order. Fit the full mechanical rectangle, including the last row, and reserve enough space around each solid for larger actors. In the first ship draft a stack of cargo sealed the final two squares on a tapered bow. Put bulky cargo at least one rank inboard and test the far edge. A water mask can never repair a solid already placed outside the hull.
+
+For a stepped inlet see `inlet` in the same registry. Reserve the channel as a single mask, add floor accents with a water bed, then run `region`. Absorb short remainders into the last section of a cliff so that a dry cell cannot be trapped behind the next row. Test the narrowest board. In a swim-only encounter, a large body needs a continuous corridor at least as wide as its base. For a curated swimmer that cannot walk, set its marker's walk speed explicitly to zero and choose swim. Check reachable origins across tile seams with the actual footprint.
+
+Use `tests/fixtures/gm-titio.ts` as a worked example of authored deployments, alternate room states and seasonal variations. Reuse an existing recipe when its geometry already fits. Keep the two states separate in the backup and document which combat changes must be carried over by the GM. A replacement plate keeps its original token footprint, so compare both the visible and tactical widths.

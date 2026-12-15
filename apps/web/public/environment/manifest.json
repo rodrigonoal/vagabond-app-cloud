@@ -620,5 +620,158 @@
         "sha": "351240b02f20e12a20eb16f5101fcddafb603178df0815f4e2f3bed0c076124b"
       }
     }
+  },
+  "lanternhouse": {
+    "source": "3cdf947ee33c0a9ed9024549092a70319d28b4745519dcd38cdf583c6bfc8035",
+    "prompt": "1abb67fda5a74c87581d07958f6c5c35c71fe93d924620aa0609331d3277757b",
+    "plates": {
+      "lighthouse": {
+        "width": 191,
+        "height": 204,
+        "sha": "0a2a01c7ce38689063c9d2da22f899d04cefc2d8ecaefb60776905dfa635a895"
+      },
+      "beacon": {
+        "width": 91,
+        "height": 118,
+        "sha": "92ba953419fc6ac5afd7a9b2d81c016ddb5001d2348b70a326d92a52a3904558"
+      },
+      "belfry": {
+        "width": 92,
+        "height": 88,
+        "sha": "ce0ab9620d99d66c5ac40e93cbbb7e8c4c1bba203a5b6683caf2a7063f75a6b8"
+      },
+      "rampart": {
+        "width": 118,
+        "height": 77,
+        "sha": "553832487b53746e1602e3245d15984c6b702bfdb24e95745e56f79517ec17a9"
+      },
+      "lancet": {
+        "width": 118,
+        "height": 78,
+        "sha": "3855bffae1f430b1c11afe9ff367e1dfbae6a7ff00323641dceacf797cbb450e"
+      },
+      "portal": {
+        "width": 118,
+        "height": 78,
+        "sha": "82f4f6fc8bd5f34224ede98c6e7c4f90b31dacc53f40914200647f332d869230"
+      },
+      "stoneSteps": {
+        "width": 92,
+        "height": 75,
+        "sha": "0eedc3beded291a1ad8d7076b8b16a3ae4bdf126ed1fd738470fc70ab9ab7c55"
+      },
+      "winch": {
+        "width": 75,
+        "height": 61,
+        "sha": "062b90cf0857b6abeabf79db728d27cab767dab62fdb4163930396fb33f4c4e3"
+      },
+      "tether": {
+        "width": 97,
+        "height": 105,
+        "sha": "71271dfe891e44514825b12c447eb84af50b9a45b4486ba2d763f718107c1167"
+      }
+    }
+  },
+  "sugarworks": {
+    "source": "e3e08b4c5a677ded7bda4146809333fa3dcda2173b171d35822dcda4138094e6",
+    "prompt": "a4243bed4247cf756d5a4d2300135341eb793b8f3926cc1bc3caa86bbcfb1a1a",
+    "plates": {
+      "yule": {
+        "width": 111,
+        "height": 124,
+        "sha": "1004aa032c644b7e673c0efba258c00185dc10940340af4b45f8126da452be09"
+      },
+      "firGifts": {
+        "width": 70,
+        "height": 63,
+        "sha": "c32866b49a989dca18644e3af5f62c7e615c5dc67058282c8bce24512d5419af"
+      },
+      "candySack": {
+        "width": 58,
+        "height": 62,
+        "sha": "93712241bcc02ce9349854fb0c87ac6ea6fe059e5b67378003667699f3339ddd"
+      },
+      "confection": {
+        "width": 110,
+        "height": 91,
+        "sha": "9fc2ccb071345f10f9a5a980f79c3b4b03bf2485f9758047fefd796c42cea6bb"
+      },
+      "kettle": {
+        "width": 73,
+        "height": 71,
+        "sha": "1abaca535f5f4040f41ff220c14791210d66bd61a702079cc52580b65079aeb4"
+      },
+      "pantry": {
+        "width": 95,
+        "height": 100,
+        "sha": "9a9d9528a63199f77316669c7d374a30241d36b6519f858fc99161fcf24ab06b"
+      },
+      "garland": {
+        "width": 95,
+        "height": 47,
+        "sha": "20100090990cc79633479fd8329b1c72379a5a192d0b0774a188c6ecda1ecc29"
+      },
+      "fountain": {
+        "width": 89,
+        "height": 107,
+        "sha": "dc2e4971b50547058fb27fd64fba24a3ac1016a95612f565b7cfa796fcce40e5"
+      },
+      "mantle": {
+        "width": 62,
+        "height": 85,
+        "sha": "216e925997210da22559983fd411d7ad558dc9dea32636672a9e7bd7a3ac04fa"
+      }
+    }
+  },
+  "brineworks": {
+    "source": "16dcfeb967820b152e8ff420e07b25ba6d44e751ee2572a7a88ad5ee09d9557c",
+    "prompt": "35cf112f11dabb13204f60cfed9cb71d8cf6d29d6114056a48fccbe93f366bcc",
+    "plates": {
+      "crag": {
+        "width": 138,
+        "height": 65,
+        "sha": "40a6b6bac91dec6691c1582ec25f5f30d8cb00b5dfb427051273e872392498a0"
+      },
+      "strand": {
+        "width": 112,
+        "height": 50,
+        "sha": "847cc2419cb4204e42365a93ee5b119168ffd843a3f324ee66e7053fcde80396"
+      },
+      "snowRock": {
+        "width": 92,
+        "height": 52,
+        "sha": "08196fbcb48b3a6806d962388b6597fd35c2894622204e7968e74fc260051142"
+      },
+      "creel": {
+        "width": 66,
+        "height": 50,
+        "sha": "705b5dc0d3a62611001dc5fce940ef9c730bda782c13f6fdcee308a7a8631b5c"
+      },
+      "grate": {
+        "width": 97,
+        "height": 100,
+        "sha": "82c18b133b0d1ec38ad8153ca419c20cba4d94b5b10f12370b292f06e5e348f6"
+      },
+      "boiler": {
+        "width": 98,
+        "height": 99,
+        "sha": "88966d5c4de7e77ede3b4baa1da876e717364c48d067d6a1ccc2427adbfb6dca"
+      },
+      "eddy": {
+        "width": 148,
+        "height": 150,
+        "sha": "4378c05fcd93a2f812d21e195e34a62609d87ae22e67b9f7145ab13928a5d7a8"
+      },
+      "bunks": {
+        "width": 97,
+        "height": 100,
+        "sha": "3a326f164a582d54c12b15dd8961d2bf2dd16b2072904785d6164549d95aaccd"
+      },
+      "yuleGoat": {
+        "width": 85,
+        "height": 95,
+        "sha": "bbbd9db6b61a734e2e40abfb43b69662738ca29d644411aedf297481b0c8f897"
+      }
+    }
   }
 }

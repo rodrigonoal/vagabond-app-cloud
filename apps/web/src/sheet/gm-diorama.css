@@ -231,6 +231,10 @@
   color: #fff6dd;
   text-shadow: 0 1px 2px #1f1220, 0 0 3px #1f1220, 0 0 1px #1f1220;
 }
+/* Swimming silhouettes are centered on their waterline, with ink below the anchor. */
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas[data-waterline])[data-caption] > .gm-marker-caption {
+  inset-block-start: calc(100% + min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * .51);
+}
 .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite) > canvas.pixel-sprite[data-grounded] {
   width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.17);
 }

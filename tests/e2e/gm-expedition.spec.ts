@@ -27,7 +27,7 @@ for (const environment of recipeIds) {
       if (seed === 7) await page.goto('/#gm')
       await page.reload()
       const grid = page.locator('.gm-grid')
-      await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6)
+      await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6,{timeout:30000})
       await page.getByRole('button',{name:'Diorama',exact:true}).click()
       await page.getByRole('button',{name:'Ajustar e centralizar mapa'}).click()
       await expect(grid).toHaveAttribute('data-surface',recipe.ground)

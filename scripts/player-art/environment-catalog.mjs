@@ -12,6 +12,10 @@ const sets = {
   tavern: 'taproom sills inn',
 }
 const groups = {
+  'coast lighthouse castle': 'lighthouse beacon rampart lancet portal stoneSteps winch belfry tether',
+  'christmas market workshop tavern': 'yule firGifts candySack confection kettle pantry garland fountain mantle yuleGoat',
+  'coast cave shore dock': 'crag strand snowRock eddy creel',
+  'factory workshop tower': 'grate boiler bunks winch tether',
   'woodland campsite': 'grass tent fire oak pine stump log boulder bush crate barrel sacks',
   'winter cave glacier': 'glacier grotto serac crystal stalagmite amethyst ledge scree tarn',
   'ship vessel': 'mainmast foremast helm hatch stairs gunwale hull prow stern',
@@ -26,6 +30,7 @@ const groups = {
   'tavern inn home': 'table chair bed bench counter bookshelf cabinet fireplace wood',
 }
 const variants = [
+  ['rampart','lancet','portal'],['boulder','snowRock'],
   ['stall','snow-stall'],['pine','snow-pine'],['cobblestone','frost'],
   ['chair','seat-side','seat-back'],['table','feast','feast-end'],['counter','bar-end'],
   ['door','oak-door','door-side','arch'],['bridge','footbridge','deck'],['fence','palisade'],

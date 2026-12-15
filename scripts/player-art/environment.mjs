@@ -80,6 +80,9 @@ function objects(sheet, columns, entries) {
     // green material in the original illustration before edge averaging.
     material(i, _x, _y, r, g, b) {
       if (r < 48 && g < 46 && b < 74) return keys[0]
+      // Keep the violet stone shadows in the same blue-grey ramp as the original keep.
+      if ((sheet === 'lanternhouse' || sheet === 'brineworks') && b > r && b > g && b < 227 && r > g && b-r < 64)
+        return keys[b < 79 ? 1 : b < 103 ? 2 : b < 139 ? 21 : b < 184 ? 22 : 23]
       if (sheet === 'inn' && i === 0 && r > 65 && g < 54 && b < 77)
         return keys[r > 107 ? 10 : 46]
       if (sheet === 'inn' && i === 1 && g > 50 && g > r*1.6 && b < 105)
@@ -170,5 +173,20 @@ objects('glacier',3,[
   ['glacier',122], ['grotto',120], ['serac',118],
   ['crystal',78], ['stalagmite',83], ['amethyst',70],
   ['ledge',96], ['scree',86], ['tarn',148],
+])
+objects('lanternhouse',3,[
+  ['lighthouse',204], ['beacon',118], ['belfry',92],
+  ['rampart',118], ['lancet',118], ['portal',118],
+  ['stoneSteps',92], ['winch',75], ['tether',105],
+])
+objects('sugarworks',3,[
+  ['yule',124], ['firGifts',70], ['candySack',62],
+  ['confection',110], ['kettle',73], ['pantry',100],
+  ['garland',95], ['fountain',107], ['mantle',85],
+])
+objects('brineworks',3,[
+  ['crag',138], ['strand',112], ['snowRock',92],
+  ['creel',66], ['grate',100], ['boiler',99],
+  ['eddy',150], ['bunks',100], ['yuleGoat',95],
 ])
 save('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'))
