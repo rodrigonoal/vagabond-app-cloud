@@ -567,8 +567,8 @@ function features(
   }
   const mark = accessory(id, a, f, ornaments, head)
   const region = contrastingSkin(id, a, head, tile)
-  const light = parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
-  const highContrast = a.detail === 'paint' || id === 'lepus'
+  const light = !(id === 'golem' && a.skin === 'stone') && parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
+  const highContrast = a.detail === 'paint' || id === 'lepus' || id === 'golem'
   const shade = highContrast ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
   if (region) {
     const left = f.x - f.w / 2, top = f.bottom - f.H

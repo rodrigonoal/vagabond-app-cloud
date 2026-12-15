@@ -4,10 +4,12 @@
   "notes": [
     "Traced the temple, crown, iris edges and forehead decorations against the original. Preserved the stone backing of the crown and the one visible eye of the rune head.",
     "Separated a diagonal band on the vest, scarf tails, shoulder and hem embroidery from the center brooch and belt. Checked both groups with contrasting stone, fabric and eyes.",
-    "Restored the shaded stone and outline in the joints below the armored sleeves and above the feet, including all three feminine ankle seams."
+    "Restored the shaded stone and outline in the joints below the armored sleeves and above the feet, including all three feminine ankle seams.",
+    "Replaced the small cheek stamps with a broad chevron and a star on the exposed stone, using the light value on slate-gray stone. Moved the blue jewel to the temple plane away from the crown and spiral on each of the eight heads.",
+    "Separated existing steel glints from the warm crossed straps. Removed two unrelated dye pixels without changing the shaded stone shoulders, fingers or ankles."
   ],
   "combinations": 5880,
-  "browser": "  1 passed (21.2s)",
+  "browser": "  1 passed (23.4s)",
   "matrix": "golem 5038 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -399,7 +401,7 @@
         96,
         62
       ],
-      "plate": "cc53cae7ef6ce72bee903c2e1a3269eb44759daede624d7b3497f5b3cbf28e13",
+      "plate": "f0ba5c9e1864da5764189ce271428bb8af08484b9acef668d6498284a402cc0e",
       "mask": "be443e1c47ecde5a74e3486a041260ab26ff26489154b97c6cf4bac5b52eaca8",
       "counts": {
         "outline": 1354,
@@ -421,7 +423,7 @@
         96,
         62
       ],
-      "plate": "283f1b9fda1834f0eab958038a110f5a11772698756a0133a7e802371f989640",
+      "plate": "6b2cc37c519ab746863ca8cb878f35b93e37f83117e28b3557a8c1f66216616f",
       "mask": "b0604f2bde3316c4cbe74e685cda7304a5eda0e3a8634b5c5b5a8084c74a060a",
       "counts": {
         "outline": 1382,
@@ -443,12 +445,12 @@
         96,
         62
       ],
-      "plate": "8d4e5018a810dfd5fa79307b0524c531795868f56b81a1a4f9d9c7b756de7d63",
-      "mask": "221d57a4d9df5249e30875f21f7127c66c5456a45b0ed0a2f18485a9efe7f4e5",
+      "plate": "2983c0212d775459db3207fd6f1fb5230fdb5b30a118884820350f5fa3ae2162",
+      "mask": "c19f170e58ae134809d397dd454ac75f4b49f0fb6fbcbd1ea301824f83531c04",
       "counts": {
         "outline": 1437,
-        "trim": 183,
-        "fixed": 481,
+        "fixed": 516,
+        "trim": 148,
         "skin": 794,
         "fabric": 224
       },
@@ -471,7 +473,7 @@
         96,
         62
       ],
-      "plate": "f045b6db86117a5ab3fdf65b3fc19e9bd58d985bc7b0da360657c0fc0c65a4d9",
+      "plate": "97a7c90982dd5b124cdd685470cb63d97446f8a3ee69804dcf30d4fac0f31b3d",
       "mask": "54d83ecb50d6bdd2e56f3bd64362ea0db0136aff1129ccbab802411f1e595a3f",
       "counts": {
         "outline": 1308,
@@ -504,7 +506,7 @@
         96,
         62
       ],
-      "plate": "8a196bd9e26da3b08e56f840c992e49d254d3e7bbc3a39839591a72e4dea1440",
+      "plate": "e50240e3441806fb864717ebd229065f8ad818121ba8e99a1311adaf6bae1359",
       "mask": "dc437bdf352a754a29f21751a327534fce33b60670426da1290e9f5569d3bd1b",
       "counts": {
         "outline": 1372,
@@ -537,14 +539,14 @@
         96,
         62
       ],
-      "plate": "1468b589fd6c04ae5f3228e34ee56fbae8b525f22dbe70a5764b8501f115f132",
-      "mask": "a13bbf0e09ced6eff0d73c6c4516ff3b332717c322d56e5afad3952b3a70a0e2",
+      "plate": "62af66a75aa937185bf8a06203911c01acb6362c97b0160faa9b62fc62bc264b",
+      "mask": "47e5528f1a0d426d3e11e355c202774aa5314617b9be10fd5c74034268c8d3fe",
       "counts": {
-        "outline": 1339,
-        "fixed": 312,
-        "trim": 168,
+        "outline": 1341,
+        "fixed": 338,
+        "trim": 142,
         "skin": 657,
-        "fabric": 258
+        "fabric": 256
       },
       "detached": [],
       "holes": [

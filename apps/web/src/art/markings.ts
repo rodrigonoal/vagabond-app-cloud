@@ -72,6 +72,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     rings: [1, 'side', 4, 1],
     paint: [6, 'eye', 7, 4, 8],
   },
+  'golem': {
+    paint: [6, 'eye', 3, 9, 14],
+    jewel: [13, 'eye', 17, 11, 8],
+    sparks: [10, 'eye', 2, 9, 10],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -80,6 +85,7 @@ const fittings: Partial<Record<Origin, Set>> = {
 }
 
 const feminine: Partial<Record<Origin, Set>> = {
+  golem: { paint: [6, 'eye', -2, 9, 14], sparks: [10, 'eye', -1, 9, 10] },
   kobold: { scar: [8, 'eye', -12, -1, 10] },
   goblin: { paint: [5, 'eye', 3, 5, 8] },
   orc: { scar: [8, 'eye', 9, 3, 8], paint: [4, 'eye', 9, 4, 8] },
@@ -94,6 +100,14 @@ const feminine: Partial<Record<Origin, Set>> = {
 
 // A few locks conceal the normal attachment point on just one cut.
 const byCut: Partial<Record<Origin, Record<number, Set>>> = {
+  golem: {
+    2: { sparks: [10, 'eye', 6, 7, 10], jewel: [13, 'eye', 18, 12, 8] },
+    3: { paint: [6, 'eye', -11, 18, 14], sparks: [10, 'eye', -7, 18, 10] },
+    4: { jewel: [13, 'eye', 12, 8, 8] },
+    5: { sparks: [10, 'eye', -6, 11, 10], jewel: [13, 'eye', 11, 8, 8] },
+    6: { jewel: [13, 'eye', 14, 8, 8] },
+    7: { sparks: [10, 'eye', 3, 8, 10], jewel: [13, 'eye', 13, 9, 8] },
+  },
   lepus: {
     1: { rings: [1, 'side', 4, 2] },
     3: { rings: [1, 'side', 3, 3] },

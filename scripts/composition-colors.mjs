@@ -39,6 +39,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
     const id = { ancestry, gender }
     const { options, defaults } = api.catalog(id)
     const compare = (p, keys) => {
+      const vivid = p.appearance.detail === 'paint' || ancestry === 'lepus' || ancestry === 'golem'
       let layer, slot
       const mask = new Int16Array(96 * api.portraitHeight).fill(-1)
       const original = render(p, false, {
@@ -58,7 +59,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
                   ? 54
                   : -1
               : ancestry === 'harpy' && layer === 'body' && slot >= 58 && slot <= 61 ? slot + 20
-              : layer === 'detail' && (slot === 5 || slot === 10) ? -slot : slot
+              : layer === 'detail' && (slot === 5 || slot === 10) ? (vivid ? -10 : -5) : slot
         },
       })
       for (const key of keys) {
@@ -80,7 +81,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
           const values = shades(ancestry, key, tone)
           const probe = { ...p, appearance: { ...p.appearance, [key]: tone } }
           const actual = tone === p.appearance[key] ? original : render(probe)
-          const pale = ((values[1] >> 8) & 255) >= 122
+          const pale = !(ancestry === 'golem' && tone === 'stone') && ((values[1] >> 8) & 255) >= 122
           for (const [n, k] of offsets) {
             if (k === -5) expected[n] = pale ? 0x6c3e42 : 0xf6b576
             else if (k === -10) expected[n] = pale ? 0x973044 : 0xfff0bb
