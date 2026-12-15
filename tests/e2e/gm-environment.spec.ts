@@ -248,7 +248,7 @@ test('furnished guildhall and crypt at tabletop scale', async ({ context, page }
     { id: 34, name: '', kind: 'object', symbol: 'wall', color: 'ink', x: 7, y: 0, height: 4 },
     { id: 35, name: '', kind: 'object', symbol: 'wall', color: 'ink', x: 7, y: 5, height: 3 },
     { id: 36, name: '', kind: 'object', symbol: 'door', color: 'ink', x: 7, y: 4 },
-    ...props.map(([id, x, y], i) => ({...sceneryDraft(id), id: 6+i, x, y})),
+    ...props.map(([id, x, y], i) => ({...sceneryDraft(id), id: 6+i, x, y, mirrored: id === 'chair' && x === 5})),
     { ...encounter.tokens[0], x: 4, y: 3, facing: 'east' },
     { ...encounter.tokens[1], x: 9, y: 5, facing: 'west' },
   ]
@@ -336,5 +336,6 @@ test('camp and market at a river crossing in the dark theme', async ({ context, 
   await page.setViewportSize({width:390, height:844})
   await page.getByRole('button', { name:'Fechar inspetor', exact:true }).click()
   await page.getByRole('button', { name:'Ajustar e centralizar mapa', exact:true }).click()
+  await expect(hero.locator('.gm-stack')).toHaveCount(0)
   await grid.screenshot({path:info.outputPath('bridge-mobile.png')})
 })

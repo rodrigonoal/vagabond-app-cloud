@@ -77,6 +77,10 @@ function objects(sheet, columns, entries) {
       if (r < 48 && g < 46 && b < 74) return keys[0]
       if (sheet === 'crossroads' && i === 0 && r > 90 && r > g * 1.75 && g < 105)
         return keys[r < 127 ? 5 : r < 171 ? 10 : 6]
+      if (sheet === 'vault' && i === 4) {
+        if (r > b * 1.15) return keys[r < 107 ? 5 : r < 179 ? 6 : 8]
+        return keys[b < 99 ? 1 : b < 148 ? 21 : b < 205 ? 23 : 24]
+      }
       if (sheet !== 'woodland') return null
       if (i === 1 && g > r) return keys[g < 88 ? 25 : g < 114 ? 26 : g < 150 ? 27 : 28]
       if (g > b && g >= r * .93) return keys[g < 117 ? 30 : g < 145 ? 31 : g < 193 ? 32 : 33]
@@ -85,6 +89,7 @@ function objects(sheet, columns, entries) {
     color: (_i, _x, _y, _w, _h, _r, _g, _b, index) => keys[index],
   })
   tiles.forEach((text, i) => {
+    if (!entries[i][0]) return // superseded illustration retained on the archived master
     const rows = text.split('\n')
     const png = new PNG({ width: rows[0].length, height: rows.length })
     for (const [j, key] of [...rows.join('')].entries()) {
@@ -96,9 +101,17 @@ function objects(sheet, columns, entries) {
     plate(sheet, entries[i][0], png)
   })
 }
+objects('joinery', 3, [
+  ['table', 60], ['chair', 38], ['bed', 68],
+  ['palisade', 52], ['footbridge', 88], ['deck', 48],
+  ['cap', 48], ['wall', 48], [null, 48],
+])
+objects('threshold', 2, [
+  ['bench', 76], ['counter', 88], ['arch', 64], ['door', 64],
+])
 objects('guildhall', 4, [
-  ['table', 88], ['chair', 54], ['bench', 88], ['counter', 100],
-  ['bed', 76], ['bookshelf', 90], ['cabinet', 88], ['fireplace', 88],
+  [null, 88], [null, 54], [null, 88], [null, 100],
+  [null, 76], ['bookshelf', 90], ['cabinet', 88], ['fireplace', 88],
   ['sarcophagus', 96], ['statue', 88], ['altar', 90], ['rubble', 62],
 ])
 objects('crossroads', 3, [
@@ -107,9 +120,9 @@ objects('crossroads', 3, [
   ['bridge', 108], ['sacks', 60], ['reeds', 54],
 ])
 objects('vault', 3, [
-  ['wall', 64], ['cap', 64], ['broken', 64],
+  [null, 64], [null, 64], ['broken', 64],
   ['pillar', 86], ['barrel', 58], ['chest', 64],
-  ['door', 72], ['arch', 72], ['crate', 64],
+  [null, 72], [null, 72], ['crate', 64],
 ])
 objects('woodland', 3, [
   ['oak', 130], ['pine', 128], ['bush', 64], ['boulder', 64], ['log', 96], ['stump', 54],

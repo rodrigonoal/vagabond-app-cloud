@@ -358,7 +358,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
               backgroundPosition: paving && `${mapCells(-x)} ${mapCells(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
               top: mapCells(point.y - (hex ? hexRowStep / 2 : .5)), width: mapCells(markerWidth), height: mapCells(markerHeight) } as CSSProperties}>
-            {prop ? <GmSceneryArt id={prop} mirrored={token.mirrored} />
+            {prop ? <GmSceneryArt point={token} layout={masonry} id={prop} mirrored={token.mirrored} />
               : structure ? <GmMasonry layout={masonry} id={id} point={token} />
               : paving ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={facing}>{healthIndicator}</GmFootprintBody>
               : <div className="gm-public-marker-icon">

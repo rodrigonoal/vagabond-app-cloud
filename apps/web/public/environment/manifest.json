@@ -1,33 +1,80 @@
 {
+  "joinery": {
+    "source": "1769f4b9ab6370bc239aeb5cabeb2fcc93d8b7bcf04157f1da8d8460977d8f66",
+    "prompt": "5120e392a5cce49d241b882925c23fcfea9fff34b8b159ea5d5a664f207ffed4",
+    "plates": {
+      "table": {
+        "width": 60,
+        "height": 43,
+        "sha": "b93da6fc327eca1206d3b7c65a5badf1bd1325e0a448b8c2052a894bf338781e"
+      },
+      "chair": {
+        "width": 29,
+        "height": 38,
+        "sha": "eeb5623035240b45360c0a3946e3ebfd797a7f8b5a9354c535daf4e81341f684"
+      },
+      "bed": {
+        "width": 68,
+        "height": 51,
+        "sha": "f3d27b8f95fd0890886e45b10c4d844b76e98e23f0a9085cce08c402fd792e6c"
+      },
+      "palisade": {
+        "width": 14,
+        "height": 52,
+        "sha": "2d830dca8d163d9559b525384d35b2ffb6b0b470da1928dbefe79848193d67ed"
+      },
+      "footbridge": {
+        "width": 61,
+        "height": 88,
+        "sha": "8fabab7cc847c1fe54741316d68085dcf39143187258627538309a1c46ecf22a"
+      },
+      "deck": {
+        "width": 47,
+        "height": 48,
+        "sha": "ba31bd4ee415d4ba81d1bcdee8077944546214db2da459cdb71d529208ca0777"
+      },
+      "cap": {
+        "width": 48,
+        "height": 48,
+        "sha": "4df405da155d87b5f4fa53f916ec7b83c5cb628d11033a3a0d3da95b651edf24"
+      },
+      "wall": {
+        "width": 48,
+        "height": 47,
+        "sha": "aae7167689ffb1ee9d0136e54d8868f9dcc1731e1889b88346bc3943e8ec7acd"
+      }
+    }
+  },
+  "threshold": {
+    "source": "ed876a04d3cc37f6b7ab2822498c37ffc9a2ac6b61629b101dcbdac8f7f6b33d",
+    "prompt": "9d15febe58d620e335d4be8910c5ea2f9e79bae0cff3f5e28a85877cd860e1b4",
+    "plates": {
+      "bench": {
+        "width": 76,
+        "height": 27,
+        "sha": "71e2462579486f3e67e6ca6f346fb387edd6fe43743dd2e91eaf2f05042f64f1"
+      },
+      "counter": {
+        "width": 88,
+        "height": 48,
+        "sha": "2d784da178eced5ed2582d16c880bc64eec87b3a131cc28458f9eedd0995c4cb"
+      },
+      "arch": {
+        "width": 64,
+        "height": 49,
+        "sha": "ae809e90408cc331819c61b5497d2c1d6054bb4c4bfe82f932fc2d1ebb52b40b"
+      },
+      "door": {
+        "width": 64,
+        "height": 48,
+        "sha": "7824afc9a4fc0e9e31ce2a0251911b70a922cfd924539808239c1dea7f83a933"
+      }
+    }
+  },
   "guildhall": {
     "source": "0e98972ae3469875bc2a949e9c1d8832149cae055e31196e133f7e3c8cca4b04",
     "prompt": "e205499be0aa0b74f6d960654462a063adb82343ffa58d18059fd28071970b9a",
     "plates": {
-      "table": {
-        "width": 88,
-        "height": 57,
-        "sha": "02ff492169d8aa4b743ea507ec97ef1ee06d6139205ec5f809e9fe79203befe9"
-      },
-      "chair": {
-        "width": 41,
-        "height": 54,
-        "sha": "2379cc47ae6370b62278385316a0693ccadb2643e2bf1b9b3bb4be717340eae6"
-      },
-      "bench": {
-        "width": 88,
-        "height": 40,
-        "sha": "2d88143d23838dcf7ba8b6e9e65f4bc4a2b2c21976ae355dd0da61ebcb750a0f"
-      },
-      "counter": {
-        "width": 100,
-        "height": 76,
-        "sha": "085323299687f6fa69fe7dc7030b878e032248ef0f3a5c2b2e20a44abef93d52"
-      },
-      "bed": {
-        "width": 76,
-        "height": 67,
-        "sha": "1035ee5e68da8158e20d974e95f506dbc4630d4b2fe474ef1948fee5896b6a79"
-      },
       "bookshelf": {
         "width": 73,
         "height": 90,
@@ -120,16 +167,6 @@
     "source": "3682fa57e102c57d2f8bcc44e2f6b54d8721061b32f1772949e0cd2adbe82825",
     "prompt": "99625bf41c91a36dd3d657eea864a3be0c35bb87fd602dcb6e3b4182cc816624",
     "plates": {
-      "wall": {
-        "width": 64,
-        "height": 58,
-        "sha": "efa5d6eb894ab107028e7d2798972533010ed4b4a6b0d8e6b9ed2300f12b3a7f"
-      },
-      "cap": {
-        "width": 64,
-        "height": 64,
-        "sha": "196731837e3a3f876afe5cadcb0f1f52fc06313cd7221575276b6c3e6e60252d"
-      },
       "broken": {
         "width": 64,
         "height": 59,
@@ -143,22 +180,12 @@
       "barrel": {
         "width": 53,
         "height": 58,
-        "sha": "452d093af439f3d00a5229b7697e5618ff4fee339e7c0c6991a01dcf65f0e12f"
+        "sha": "babc59055ea451b741130b2d7851225b7b3984d232c34a073e4d77352a4ee52f"
       },
       "chest": {
         "width": 64,
         "height": 52,
         "sha": "a9866e6d71d292436eb6ec028f11515ed9ab9de3d721efe491142e95420d0aad"
-      },
-      "door": {
-        "width": 70,
-        "height": 72,
-        "sha": "bc7f753740c4f5b4c0ee0137dc7858f5b79ba3ee319237453345f923c8194079"
-      },
-      "arch": {
-        "width": 72,
-        "height": 71,
-        "sha": "3b8ac0bb6a3842f9043e7cf475dac44233d4cb653d80e1ef794c89de11836a1c"
       },
       "crate": {
         "width": 64,

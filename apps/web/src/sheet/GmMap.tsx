@@ -1128,7 +1128,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             : semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
           const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
           const stack = token.id === active?.id ? activeStack : stacks.get(`${token.x},${token.y}`) ?? []
-          const stackCount = paving ? 0 : stack.filter(item => !item.surface).length
+          const stackCount = paving ? 0 : stack.filter(item => !item.surface && !item.scenery && item.mapRole !== 'opening' && item.door !== 'open').length
           const zero = entry?.hp === 0
           const publicMarker = gmMarkerIsPublic(token)
           const facing = !hex && token.kind !== 'object' ? gmTokenFacing(token) : undefined
@@ -1220,7 +1220,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
                 : sprite || prop || token.surface && !hex || structure ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {sprite}
               {structure && <GmMasonry layout={masonry} id={token.id} point={point} />}
-              {prop && token.scenery && <GmSceneryArt id={token.scenery} mirrored={token.mirrored} faded={faded} />}
+              {prop && token.scenery && <GmSceneryArt point={{ ...token, ...point }} layout={masonry} id={token.scenery} mirrored={token.mirrored} faded={faded} />}
               {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : label}</span>}
               {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}

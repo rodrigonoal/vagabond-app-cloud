@@ -46,4 +46,10 @@ Used the woodland and vault masters with the three canonical references. The 12 
 
 [Settlement](review/crossroads.png) and [mobile crossing](review/bridge-mobile.png) show the nine plates in dark mode. Corrected [tent flecks](review/tent-before.png) in palette assignment and checked transparency on the indexed assets. Verified walking onto the deck. The hero and stack indicator share a small space there.
 
-- [ ] Refine silhouettes, line weight, surface perspective and relative scale. Check connected walls, fences and bridges with mounted artwork and actual figures.
+- [x] Refine silhouettes, line weight, surface perspective and relative scale. Check connected walls, fences and bridges with mounted artwork and actual figures.
+
+## Scale and connections
+
+The art director flagged oversized mugs, a 43 px barrel beside a 48 px hero, the bed facing the wrong way, double posts, an arch crossing the hair and a badge over the bridge. Compared the isolated source plates and replaced the furniture, wall, cap and doorway with [joinery](illustrated/joinery.md) and [threshold](illustrated/threshold.md). Kept the superseded masters. Reclassified barrel pigments and reduced its height to 33 px at 60 px per cell. A long wall now shows a continuous coursed stone top. The doorway leaves the full side passage open. Added a vertical fence, vertical span and connecting deck. Joins follow neighboring markers even across separate tokens.
+
+Compare [hall](review/guildhall.png) with [revised hall](review/guildhall-joined.png), [arch](review/passage.png) with [side passage](review/passage-joined.png), [posts](review/crossroads.png) with [joined fence](review/crossroads-joined.png), and [mobile deck](review/bridge-mobile.png) with [unobscured crossing](review/bridge-mobile-joined.png). Typecheck, nine GM Desk scenarios and three focused reruns passed.
