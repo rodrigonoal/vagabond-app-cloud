@@ -1,4 +1,4 @@
-import { farCuff, insetEyes, rearLocks } from './fitting'
+import { armorRoots, farCuff, insetEyes, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import {
@@ -92,6 +92,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number, farSleeve?: [x: number, y: number]]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'kobold': [[27,72,66,73],[26,72,66,73],[26,72,66,73],[27,70,66,70],[27,70,67,70],[27,70,67,70]],
   'golem': [[18,68,73,67],[18,68,73,67],[18,69,74,69],[22,64,72,63],[21,63,72,63],[21,65,71,65]],
   'frost-kindled': [[22,73,70,73,[73,62]],[22,74,70,74],[21,74,70,73],[24,68,70,68],[23,69,70,69],[24,68,70,68]],
   'flame-kindled': [[22,72,71,72],[22,72,71,72],[22,72,71,72],[24,67,69,67],[24,67,70,67],[24,67,70,67]],
@@ -627,7 +628,16 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   b.pose?.(pose)
   const cuff = !clothes && weight < 0 ? farCuff[id]?.[slot] : undefined
   const drapeX = cuff === undefined ? Infinity : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
+  const armorSlot = Number(feminine) * 3 + weight
+  const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : undefined
+  const section = root && (p.both || p.left) ? tiles[16 + armorSlot] : undefined
   const hideHand = (i: number, j: number, value: number) => {
+    if (root && section) {
+      if (value >= 62 && value <= 64) return false
+      // Clear old cuff ink only where the painted tail continues underneath.
+      const behind = section[j - root[1]]?.[i - root[0]]
+      if (i > pose.far.x && behind >= 62 && behind <= 64) return true
+    }
     // A wide fur cuff can extend above the old hand when the arm lifts.
     const sleeve = anchors?.[4]
     if (sleeve && (p.both || p.left) && i >= sleeve[0] && j >= sleeve[1] && j <= pose.far.y) return true
@@ -675,6 +685,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   if (!headOnly) {
     const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
     if (!anchors && tail && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
+    if (root && section) {
+      draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
+    }
     if (cuff?.lining && (p.both || p.left)) {
       const [panel, x, y] = cuff.lining
       const lining = tiles[panel]
@@ -683,7 +696,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     bodyPass = true
     if (!clothes && weight < 0) draw(tiles[8 + slot], center, foot, span, h, 0, 0.5, 1)
     else {
-      const body = clothes ? alternateBodies[clothes[0]] : armored[row[0] + Number(feminine) * 3 + weight]
+      const body = clothes ? alternateBodies[clothes[0]] : armored[row[0] + armorSlot]
       draw(body, 0, 30, body[0].length, body.length, 0, 0, 0)
     }
   }

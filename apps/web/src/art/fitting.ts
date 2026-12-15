@@ -339,11 +339,16 @@ export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>
 
 // Exclusive end of a removable far glove, measured in the original
 // civilian plate. The cloak continues past the wrist and must stay intact.
+export const armorRoots: Partial<Record<Origin, [number, number][]>> = {
+  kobold: [[58, 64], [58, 64], [58, 64], [55, 64], [55, 64], [55, 64]],
+}
+
 type Cuff = { edge: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // The sleeve and far hand are completely under this windblown mantle.
   'air-kindled': { 7: { edge: 0 } },
   'frost-kindled': { 2: { edge: 0 } },
+  kobold: { 5: { edge: 0 } },
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
 

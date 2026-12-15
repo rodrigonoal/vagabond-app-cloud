@@ -224,6 +224,14 @@ const cells = extract(master, {
       if (cuff && g > 79) return g > 133 ? 'N' : 'M'
       return null
     }
+    if (id === 'kobold') {
+      if (u > 0.61 && v < 0.715 && r > 98 && r > g * 1.82 && r > b * 1.35 && g < 125)
+        return r < 169 ? '!' : g < 91 ? '@' : '#'
+      if (cloth) return g < 111 ? 'o' : g < 132 ? 'q' : 'r'
+      if (g > 85 && g > b * 1.34 && g > r * 0.983 && r > 68) return g > 218 ? 'v' : g > 178 ? 'u' : 't'
+      if (r > 196 && g > 133 && b < g * 0.63) return 'F'
+      return null
+    }
     if (id === 'draken') {
       if (head) {
         if (
@@ -437,6 +445,32 @@ if (recipe.rekey) {
   }
   write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
   result.civilian = sha(serialize(current.slice(8, 16)))
+}
+if (recipe.underlay) {
+  // The hand in the complete suit conceals the hip. A second illustrated
+  // sheet supplies the short length of tail revealed by lifting that hand.
+  const source = src('-tails.png')
+  const { widths, crops } = recipe.underlay
+  const sections = extract(source, {
+    columns: 3,
+    rows: 2,
+    ratio: (i, w) => widths[i] / w,
+    color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
+    material: (i, u, v, r, g, b) => (r < 74 ? '0' : r < 164 ? '!' : g < 80 ? '@' : '#'),
+  }).map((part, i) => {
+    const [w, h] = crops[i]
+    return part
+      .split('\n')
+      .slice(-h)
+      .map((line) => line.slice(0, w))
+      .join('\n')
+  })
+  check(sections)
+  write(join(staging, 'tails.txt'), serialize(sections))
+  put(id, 16, sections)
+  result.tailsSource = sha(source)
+  result.tailsBrief = sha(src('-tails.md').toString('utf8').replaceAll('\r', ''))
+  result.tails = sha(serialize(sections))
 }
 if (recipe.lining) {
   const {

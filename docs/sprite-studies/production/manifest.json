@@ -462,7 +462,32 @@
       "browser": "passed"
     },
     "kobold": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/kobold.png",
+      "sha256": {
+        "source": "08730688187d284ac61f51b0c475e4df3f5c7bbdb82146385bcbbf59f2c2f4b1",
+        "brief": "31677d309de474d42a3a3417a5c9c6cba0637ca6b0853440a6a8a815c5119042",
+        "armor": "3970f772a47d8e86f590f783194d5578a0b39ba0d3dafa34da5041f2573dae57",
+        "faces": "f0314da78577641d4d2c5e59ef8e4eaa2eaf3e95b27898da9f9fc6385cf40223",
+        "civilian": "11504197dbfcbe8fd0d70f53ec661bafc86d4aadbf09bee43024d40386691258",
+        "tailsSource": "98609b89b5634ff9581009432de00797767d54ec74d26455318a29d53161e2ff",
+        "tailsBrief": "e3dac2bdc7e7e2799e14b51db4e16c876093ff9d37b68a127be207c0ee283c33",
+        "tails": "0bf11376d9e8bc549ef84db22d7766025ec32f22cd80992a3de4d330d613ce3b"
+      },
+      "evidence": "review/kobold/",
+      "notes": [
+        "Preserved all sixteen original silhouettes. Separated warm ivory membranes from scales, repaired the iris glints, two tail samples and the boot. The far fist is hidden under the civilian scarf. Compare scarf-before and scarf-after for feminine horns.",
+        "New smith and scout armors replace the original generic plates including 128 invalid keys. Added one painted tail root per armor to expose behind lifted arms.",
+        "Compare armor-before, armor-draft and armor-after. Both bases have azure scales, moss tail and rose fabric with empty hands, bow, axe, sword and staff. The last pass removed the cuff seam from the painted section and covered the feminine hip."
+      ],
+      "appearancesEachFacing": 4882,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 9656,
+        "changedPixels": 5816215
+      },
+      "regressions": "59 passed",
+      "browser": "passed"
     },
     "grimalkin": {
       "status": "pending"

@@ -24,9 +24,9 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "8a558cb520db3cb674b2",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "46657396fae954c45de1",
-  "scales": "d8a38c92e909e161943a",
-  "skin": "922b4db3167542e01a19",
+  "fabric": "145212d221116dbde8d9",
+  "scales": "b79b12cdd58a376a2d55",
+  "skin": "aae025c8776a3c2d2060",
 }
 `;
 
@@ -225,10 +225,10 @@ exports[`reviewed recolor masks for journey-heads 1`] = `
 exports[`reviewed recolor masks for kobold 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
-  "eyes": "fa7acb901450bd3f3555",
-  "fabric": "56f4e1583a7cacf13fd8",
-  "scales": "c8f29410401d5a0d9b1c",
-  "skin": "b6da006cee6da67ac8fd",
+  "eyes": "fe8cd6a4e3119418234a",
+  "fabric": "d673ff2c2452cc9ac9bb",
+  "scales": "c4c2bb234870a767fbba",
+  "skin": "81dca2cad5cb8ff685dd",
 }
 `;
 
