@@ -1,4 +1,3 @@
-import { AppearanceEditor } from '../art/AppearanceEditor'
 import { Dices, Eraser, Info, Star } from 'lucide-react'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import classReference from '@vagabond/rulebook/class-reference.json' with { type: 'json' }
@@ -142,7 +141,6 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
         </div>
       </div>
     </div>
-    {ancestry && <AppearanceEditor state={state} sheet={sheet} change={change} />}
   </EditorSection>
 }
 

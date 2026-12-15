@@ -92,6 +92,7 @@ import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
 import { initialDraft, loadDraft, writeDraft } from './sheet/draft'
 import { removeCloudHeroDraft, storeCloudHeroDraft } from './cloud/hero-draft'
+import { Sprite } from './art/Sprite'
 import { HeroPortrait } from './cloud/HeroPortrait'
 import { readLocalPortrait, writeLocalPortrait } from './cloud/portrait-draft'
 import type { PortraitDraft } from './cloud/portrait-draft'
@@ -1152,14 +1153,14 @@ export default function App() {
     <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
       onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
-      editingSheetPortrait={editing && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
+      portraitSheet={props} editingSheetPortrait={editing && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
       campaign={activeCampaign} onOpenCampaign={openCampaign} onLeaveCampaign={leaveCampaign}
       active={cloudHero} state={state} saveReady={backupReady && Boolean(state.name.trim())} canCopyDraft={!createBaseline}
       onOpenHero={showCloudHero} onLeaveHero={leaveCloudHero} onSaveHero={saveCloudHero} /></Suspense>
     {editing && !cloudHero && portraitEditorId === portraitHero.id && <Suspense fallback={null}>
-      <HeroPortraitEditor hero={portraitHero} close={() => setPortraitEditorId(undefined)}
+      <HeroPortraitEditor editor={props} hero={portraitHero} close={() => setPortraitEditorId(undefined)}
         target={{ kind: 'local', portrait: localPortrait, onSave: saveLocalPortrait }} />
     </Suspense>}
     {(guide || guideVisited) && (gm ? <Suspense fallback={null}>
@@ -1184,7 +1185,8 @@ export default function App() {
             <span className="sheet-files-label-short">{t('Arquivos', 'Files')}</span>
           </Button>}
           portrait={<div className="character-portrait-display">
-            <HeroPortrait hero={portraitHero} source={localSource} />
+            {hasPortrait ? <HeroPortrait hero={portraitHero} source={localSource} /> :
+              <span className="hero-portrait" aria-hidden="true"><Sprite portrait={sheet.sprite} /></span>}
             <HelperText text={portraitLabel}>
               <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
                 onClick={() => setPortraitEditorId(portraitHero.id)}>

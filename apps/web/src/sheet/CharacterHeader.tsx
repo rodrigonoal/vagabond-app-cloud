@@ -1,4 +1,3 @@
-import { Sprite } from '../art/Sprite'
 import { useId } from 'react'
 import type { ReactNode, Ref } from 'react'
 import { PencilLine, Swords } from 'lucide-react'
@@ -35,7 +34,6 @@ export function CharacterHeader({
     <div className="character-heading-details">
       <div className="character-heading-identity">
         <div className="character-name-line">
-          {play && <Sprite portrait={sheet.sprite} />}
           <div className="character-name">
             <h1 id="hero-title">{title}</h1>
             {!play && <>

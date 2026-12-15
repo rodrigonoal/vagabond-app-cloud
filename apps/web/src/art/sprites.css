@@ -71,15 +71,13 @@
   padding-inline: .15rem; font-size: min(.7rem, calc(var(--gm-cell) * .28));
 }
 .gm-grid .gm-marker:has(> .pixel-sprite) .gm-marker-health { display: block; bottom: auto; top: 0; inset-inline: 3% 62%; height: max(2px, min(.22rem, var(--gm-cell) * .06)); }
-.character-name-line > .pixel-sprite { width: 3rem; flex: none; }
-.look-editor { scroll-margin-block-start: 5rem; margin-block-start: .5rem; border-top: 1px solid var(--border); }
-.look-editor summary { cursor: pointer; font-weight: 700; }
-.look-editor summary .pixel-sprite { vertical-align: middle; margin-inline: .5rem; }
-.look-editor[open] summary .pixel-sprite { width: 144px; }
+.character-portrait-display .hero-portrait > .pixel-sprite { width: 100%; height: 100%; object-fit: contain; }
+.look-preview { position: sticky; top: 0; z-index: 1; background: var(--paper); display: flex; justify-content: center; align-items: center; border-bottom: 1px solid var(--border); margin-bottom: .5rem; }
+.look-preview .pixel-sprite[data-miniature] { width: clamp(5rem, 19vh, 12rem); flex: none; }
+.look-preview .look-actions { flex-direction: column; align-items: flex-start; }
 .look-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap: .6rem 1rem; padding-bottom: .6rem; }
 .look-actions,.look-row,.look-actions button { display: flex; flex-wrap: wrap; align-items: center; gap: .22rem; }
 .look-actions { grid-column: 1/-1; gap: 1rem; }
-body:has(.masthead-inner[data-stacked]) .look-editor[open] summary { top: calc(6.6rem + env(safe-area-inset-top)); }
 .look-row { align-content: flex-start; }
 .look-row button { scroll-margin-block: 16rem 1rem; }
 .look-row strong { width: 100%; font-size: .88rem; }
@@ -93,9 +91,7 @@ body:has(.masthead-inner[data-stacked]) .look-editor[open] summary { top: calc(6
 .look-sample .pixel-sprite { display: block; width: 100%; max-width: none; }
 .reference-card-title .pixel-sprite { width: 2.5rem; vertical-align: middle; margin-right: .4rem; }
 .gm-profile-reader > .pixel-sprite { float: right; width: 6rem; margin-inline-start: .5rem; }
-.look-editor[open] summary { position: sticky; top: calc(3.8rem + env(safe-area-inset-top)); z-index: 1; background: var(--paper); border-radius: .35rem; }
 .gm-inspector-identity > .pixel-sprite { width: 3rem; flex: none; }
 .gm-inspector-identity > .pixel-sprite[data-wide] { width: 4rem; }
 
 .pixel-sprite[data-miniature] { image-rendering: auto; }
-.look-editor[open] summary .pixel-sprite[data-miniature] { width: 192px; max-width: 56%; }

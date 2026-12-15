@@ -3,6 +3,8 @@ import Button from '@mui/material/Button'
 import { ImageUp, Trash2 } from 'lucide-react'
 import { heroPortraitMaxBytes, heroPortraitSize } from '@vagabond/contracts/heroes'
 import type { HeroPortraitResult, HeroSummary } from '@vagabond/contracts/heroes'
+import { AppearanceEditor } from '../art/AppearanceEditor'
+import type { SheetProps } from '../sheet/PeopleSheet'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { useT } from '../sheet/language'
 import { cloud, CloudError } from './api'
@@ -63,10 +65,15 @@ async function finishPortrait(source: PortraitSource, frame: PortraitFrame): Pro
 type Target = { kind: 'local'; portrait?: PortraitDraft; onSave: (portrait: PortraitDraft | null) => boolean }
   | { kind: 'cloud'; owner: string; onSaved: (version: string | null) => void; onConflict: () => void }
 
-export default function HeroPortraitEditor({ hero, close, target }: {
+export default function HeroPortraitEditor({ hero, close, target, editor }: {
+  editor: SheetProps
   hero: Pick<HeroSummary, 'id' | 'name' | 'deletedAt' | 'portraitVersion'>; close: () => void; target: Target
 }) {
   const t = useT()
+  const [miniature, setMiniature] = useState(false)
+  const [appearance, setAppearance] = useState(editor.state.appearance)
+  const initialAppearance = useRef(appearance)
+  const editedSprite = initialAppearance.current !== appearance
   const input = useRef<HTMLInputElement>(null)
   const pending = useRef(false)
   const drag = useRef<{ pointer: number; left: number; top: number; size: number; frame: PortraitFrame }>(undefined)
@@ -127,11 +134,16 @@ export default function HeroPortraitEditor({ hero, close, target }: {
   }
 
   const save = async (remove = false) => {
-    if (pending.current || loading || conflict || !remove && !source) return
+    if (pending.current || loading || conflict || (!remove && !editedSprite && !(changed && source))) return
     pending.current = true
     setBusy(true)
     setMessage('')
+    const apply = () => {
+      if (editedSprite) editor.change({ appearance })
+      close()
+    }
     try {
+      if (!remove && !changed) return apply()
       const portrait = !remove && source ? await finishPortrait(source, frame) : null
       if (target.kind === 'local') {
         if (!target.onSave(portrait)) throw new Error('Local portrait storage is unavailable')
@@ -144,7 +156,7 @@ export default function HeroPortraitEditor({ hero, close, target }: {
         await cacheCloudPortrait(target.owner, hero.id, version, portrait).catch(() => undefined)
         target.onSaved(version)
       }
-      close()
+      apply()
     } catch (error) {
       if (target.kind === 'cloud' && error instanceof CloudError && error.status === 409) {
         setConflict(true)
@@ -160,12 +172,23 @@ export default function HeroPortraitEditor({ hero, close, target }: {
   const canPan = !!bounds && (bounds.width > 1 || bounds.height > 1)
   const hint = t('Arraste a imagem ou use as setas para mover.', 'Drag the image or use the arrow keys to move it.')
   return <PlayDialog title={t('Retrato do personagem', 'Character portrait')} open wide onClose={() => { if (!pending.current) close() }} footer={<>
-    {(version || local) && <Button disabled={disabled} onClick={() => void save(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
+    {!miniature && (version || local) && <Button disabled={disabled} onClick={() => void save(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
       {t('Remover retrato', 'Remove portrait')}
     </Button>}
-    <Button variant="contained" disabled={!source || !changed || disabled} onClick={() => void save()}>{t('Salvar retrato', 'Save portrait')}</Button>
+    <Button variant="contained" disabled={disabled || (!editedSprite && (!source || !changed))} onClick={() => void save()}>{t('Salvar retrato', 'Save portrait')}</Button>
   </>}>
-    <div className="hero-portrait-editor" aria-busy={busy || loading}>
+    <div className="portrait-modes">
+      <Button aria-pressed={!miniature} variant={!miniature ? 'contained' : 'outlined'} onClick={() => setMiniature(false)}>
+        {t('Imagem', 'Image')}
+      </Button>
+      <Button aria-pressed={miniature} variant={miniature ? 'contained' : 'outlined'} onClick={() => setMiniature(true)}>
+        {t('Editar miniatura', 'Edit miniature')}
+      </Button>
+    </div>
+    {miniature ? editor.state.ancestry
+      ? <AppearanceEditor state={{ ...editor.state, appearance }} sheet={editor.sheet} change={(patch) => setAppearance(patch.appearance)} />
+      : <p>{t('Escolha uma ancestralidade na ficha para editar a miniatura.', 'Choose an ancestry on your sheet to edit the miniature.')}</p>
+    : <div className="hero-portrait-editor" aria-busy={busy || loading}>
       {source && bounds ? <div className="hero-portrait-crop" role="group" tabIndex={disabled ? -1 : 0} aria-label={hint}
         data-pannable={canPan || undefined}
         onPointerDown={(event) => {
@@ -209,8 +232,9 @@ export default function HeroPortraitEditor({ hero, close, target }: {
           </label>
           <p className="quiet">{hint}</p>
         </>}
+        {target.kind === 'local' && <p className="quiet">{t('A imagem será enviada ao salvar a ficha na nuvem.', 'The image will upload when you save the sheet to the cloud.')}</p>}
       </div>
-      {message && <p className="hero-portrait-error" role="alert">{message}</p>}
-    </div>
+    </div>}
+    {message && <p className="hero-portrait-error" role="alert">{message}</p>}
   </PlayDialog>
 }

@@ -270,11 +270,18 @@ test('frames and keeps a local portrait before adding the hero to the cloud', as
   await page.mouse.down()
   await page.mouse.move(box.x + box.width / 2 + 25, box.y + box.height / 2 + 35)
   await page.mouse.up()
+  await editor.getByRole('button', { name: 'Editar miniatura' }).click()
+  await editor.getByRole('group', { name: 'Tecido' }).getByTitle('Pinho').click()
+  await editor.getByRole('button', { name: 'Imagem', exact: true }).click()
+  await expect(zoom).toHaveValue('4')
   await editor.getByRole('button', { name: 'Salvar retrato' }).click()
   await expect(editor).toHaveCount(0)
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-local-portrait')!))
   expect(saved.frame).toEqual({ zoom: 4, x: expect.any(Number), y: expect.any(Number) })
   expect(saved.frame.y).toBeGreaterThan(0.1)
+  await page.locator('.sheet-mode').getByText(/Jogar/i).click()
+  await page.getByRole('dialog', { name: /Salvar alterações/i }).getByRole('button', { name: /Salvar/ }).click()
+  await expect(page.locator('.character-heading-play')).toBeVisible()
   expect(signedIn).toBe(false)
   expect(uploadedPortrait).toBe('')
 
@@ -312,6 +319,7 @@ test('frames and keeps a local portrait before adding the hero to the cloud', as
   const card = library.getByRole('listitem').filter({ hasText: name })
   await expect.poll(() => card.locator('.hero-portrait img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(384)
   expect(uploadedPortrait).toBe(replaced.preview.split(',')[1])
+  expect(hero?.estado.appearance?.fabric).toBe('pine')
 })
 
 test('copies a cloud hero into the GM encounter without synchronizing later changes', async ({ context, page }) => {

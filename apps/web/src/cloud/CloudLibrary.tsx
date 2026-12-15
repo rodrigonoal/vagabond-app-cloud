@@ -49,6 +49,7 @@ type Props = {
   sheetSyncSlot: HTMLDivElement | null
   playSaveRequest: number
   renderHero: (hero: HeroRecord) => ReactNode
+  portraitSheet: import('../sheet/PeopleSheet').SheetProps
   editingSheetPortrait: boolean
   onCloseSheetPortrait: () => void
   onPortraitChange: (id: string, version: string | null, owner: string) => void
@@ -63,7 +64,7 @@ type Props = {
 }
 
 export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisible, campaign, onOpenCampaign, onLeaveCampaign,
-  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetSaveSlot, sheetSyncSlot, playSaveRequest, renderHero, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
+  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetSaveSlot, sheetSyncSlot, playSaveRequest, renderHero, portraitSheet, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
   localPortrait, active, state, saveReady, canCopyDraft, onOpenHero, onLeaveHero, onSaveHero }: Props) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -486,7 +487,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       <AccountForms key={session.id} account={session} onLogin={signedIn} onClose={() => setChangingPassword(false)} />
     </PlayDialog>}
     {owner && portraitTarget && <Suspense fallback={null}>
-      <HeroPortraitEditor key={owner + ':' + portraitTarget.id} hero={portraitTarget} close={onCloseSheetPortrait}
+      <HeroPortraitEditor editor={portraitSheet} key={owner + ':' + portraitTarget.id} hero={portraitTarget} close={onCloseSheetPortrait}
         target={{ kind: 'cloud', owner, onSaved: (version) => onPortraitChange(portraitTarget.id, version, owner),
           onConflict: () => void refreshPortrait(portraitTarget, owner) }} />
     </Suspense>}

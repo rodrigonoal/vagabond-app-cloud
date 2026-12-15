@@ -1,19 +1,31 @@
 import { chooseCatalog } from './catalog'
-import { gmCreatureFootprint } from '../../packages/domain/src/gm-size'
+import { travelers } from '../fixtures/travelers'
+import { gmCreatureFootprint, gmPlaceSizedParticipant } from '../../packages/domain/src/gm-size'
 import { presentationFixture } from '../fixtures/gm-presentation'
 import { buyer } from '../fixtures/purchases'
 import { expect, test } from '@playwright/test'
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { gmBackup, gmHeroAppearance, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
 import { gmParseFootprint } from '../../packages/domain/src/gm-footprint'
 import { initialDecisions } from '../../packages/domain/src/choices'
 import { deriveCharacter } from '../../packages/domain/src/character'
 import { gmHeroCombat } from '../../packages/domain/src/gm-hero-combat'
-import { normalizeAppearance } from '../../packages/domain/src/appearance'
-import { readCharacterBackup } from '../../packages/domain/src/backup'
+import { catalog, normalizeAppearance } from '../../packages/domain/src/appearance'
+import { readCharacterBackup, validateBackupChoices } from '../../packages/domain/src/backup'
 import { enableGmAccount } from './account-navigation'
 import { downloadCharacter, openSheetFiles } from './export'
+
+async function openMiniature(page: Page) {
+  await page.getByRole('button', { name: /^(Adicionar|Editar) retrato$/ }).click()
+  await page.getByRole('button', { name: 'Editar miniatura' }).click()
+  await expect(page.locator('.look-editor')).toBeVisible()
+}
+
+async function saveMiniature(page: Page) {
+  await page.getByRole('button', { name: 'Salvar retrato' }).click()
+  await expect(page.locator('.look-editor')).toHaveCount(0)
+}
 
 const raster = (locator: Locator) => locator.evaluate((element: HTMLCanvasElement) => element.toDataURL())
 function party() {
@@ -195,7 +207,7 @@ test('pixel art tracks both hands and restores the original on mobile', async ({
   }, choices)
   await page.setViewportSize({ width: 390, height: 850 })
   await page.goto('/#ficha')
-  const sprite = page.locator('.character-name-line canvas')
+  const sprite = page.locator('.character-portrait-display canvas')
   const original = await raster(sprite)
   const inventory = page.locator('#equipamento-jogo')
   await inventory.locator('summary').first().click()
@@ -219,26 +231,28 @@ test('legacy import through customization, export and GM snapshot', async ({ pag
   const dialog = page.getByRole('dialog', { name: 'Importar Ficha' })
   await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles('docs/example-hazel.json')
   await dialog.getByRole('button', { name: 'Confirmar importação' }).click()
-  const play = page.locator('.character-name-line canvas')
+  const play = page.locator('.character-portrait-display canvas')
+  await expect(page.locator('.character-heading canvas')).toHaveCount(1)
   const original = await raster(play)
   const draft = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices)
   expect((await draft()).appearance).toBeUndefined()
   await page.locator('.sheet-mode').getByText('Editar').click()
   const editor = page.locator('.look-editor')
-  await editor.locator('summary').click()
+  await openMiniature(page)
   await editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade').click()
   await editor.getByTitle('Túnica').click()
   for (const name of ['Tranças', 'Cheia', 'Jade', 'Túnica'])
     await expect(editor.getByTitle(name, { exact: true })).toHaveAttribute('aria-pressed', 'true')
-  const saved = await raster(editor.locator('summary canvas'))
+  const saved = await raster(editor.locator('.look-preview canvas'))
   expect(saved).not.toEqual(original)
   await page.setViewportSize({ width: 1440, height: 1200 })
   await editor.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-  await editor.screenshot({ path: info.outputPath('editor.png') })
+  await page.getByRole('dialog').screenshot({ path: info.outputPath('editor.png') })
   await page.setViewportSize({ width: 390, height: 850 })
-  await editor.screenshot({ path: info.outputPath('mobile.png') })
+  await page.getByRole('dialog').screenshot({ path: info.outputPath('mobile.png') })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await saveMiniature(page)
   await page.locator('.sheet-mode').getByText(/Jogar/i).click()
   const save = page.getByRole('dialog', { name: /Salvar alterações/i })
   await save.getByRole('button', { name: /Salvar/ }).click()
@@ -265,24 +279,29 @@ test('pixel art editor applies base compatibility and keeps compatible fields', 
   await page.goto('/#ficha')
   await chooseCatalog(page, 'ancestry', 'human')
   const editor = page.locator('.look-editor')
-  await editor.locator('summary').click()
+  await openMiniature(page)
   const beard = editor.getByRole('group', { name: 'Barba', exact: true })
   await beard.getByTitle('Cheia').click()
   await editor.getByTitle('Casaco').click()
   await editor.getByTitle('Curto').click()
+  await saveMiniature(page)
   await page.locator('.gender-choice').getByText('Feminino').click()
-  await expect(beard).toHaveCount(0)
   await chooseCatalog(page, 'ancestry', 'elf')
+  await openMiniature(page)
   await expect(beard).toHaveCount(0)
   for (const name of ['Casaco', 'Curto'])
     await expect(editor.getByTitle(name)).toHaveAttribute('aria-pressed', 'true')
   await page.setViewportSize({ width: 390, height: 850 })
   await editor.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
   await page.screenshot({ path: info.outputPath('elf-mobile.png') })
+  await page.keyboard.press('Escape')
   await page.locator('.gender-choice').getByText('Masculino').click()
   await chooseCatalog(page, 'ancestry', 'human')
+  await openMiniature(page)
   await expect(beard.getByTitle('Sem barba')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
   await chooseCatalog(page, 'ancestry', 'golem')
+  await openMiniature(page)
   await expect(beard).toHaveCount(0)
   await expect(editor.getByRole('group', { name: /cabelo/i })).toHaveCount(0)
   await editor.getByText('Sortear').click()
@@ -294,8 +313,8 @@ test('Draken horn and tail swatches independently update the miniature', async (
   await page.goto('/#ficha')
   await chooseCatalog(page, 'ancestry', 'draken')
   const editor = page.locator('.look-editor')
-  await editor.locator('summary').click()
-  const preview = editor.locator('summary canvas')
+  await openMiniature(page)
+  const preview = editor.locator('.look-preview canvas')
   const original = await raster(preview)
   const horns = editor.getByRole('group', { name: 'Cor dos chifres' })
   const tail = editor.getByRole('group', { name: 'Cor da cauda' })
@@ -307,7 +326,7 @@ test('Draken horn and tail swatches independently update the miniature', async (
   await expect(horns.getByTitle('Ameixa')).toHaveAttribute('aria-pressed', 'true')
   await page.setViewportSize({ width: 1440, height: 1280 })
   await editor.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-  await editor.screenshot({ path: info.outputPath('draken.png') })
+  await page.getByRole('dialog').screenshot({ path: info.outputPath('draken.png') })
   await tail.getByTitle('Elemento').click()
   expect(await raster(preview)).toEqual(tinted)
   await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
@@ -577,10 +596,10 @@ test('pixel art saves the long orc braid, cosmetic armor and independent kobold 
   await page.setViewportSize({ width: 1440, height: 1120 })
   await page.goto('/#ficha')
   const editor = page.locator('.look-editor')
-  const preview = editor.locator('summary canvas')
+  const preview = editor.locator('.look-preview canvas')
   const pick = async (name: string) => editor.getByTitle(name, { exact: true }).click()
   await chooseCatalog(page, 'ancestry', 'orc')
-  await editor.locator('summary').click()
+  await openMiniature(page)
   await pick('Raspado')
   const before = await raster(preview)
   await pick('Tranças')
@@ -589,19 +608,22 @@ test('pixel art saves the long orc braid, cosmetic armor and independent kobold 
   await pick('Armadura pesada')
   const armored = await raster(preview)
   expect(armored).not.toEqual(braid)
-  await editor.screenshot({ path: info.outputPath('editor-orc.png') })
+  await page.getByRole('dialog').screenshot({ path: info.outputPath('editor-orc.png') })
+  await saveMiniature(page)
   await page.reload()
-  await editor.locator('summary').click()
+  await openMiniature(page)
   await expect(editor.getByTitle('Armadura pesada', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(editor.getByTitle('Tranças', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await raster(preview)).toEqual(armored)
+  await page.keyboard.press('Escape')
   await chooseCatalog(page, 'ancestry', 'kobold')
+  await openMiniature(page)
   const tail = editor.getByRole('group', { name: 'Cor da cauda' })
   await tail.getByTitle('Seguir escamas').click()
   const same = await raster(preview)
   await tail.getByTitle('Ameixa').click()
   expect(await raster(preview)).not.toEqual(same)
-  await editor.screenshot({ path: info.outputPath('editor-kobold.png') })
+  await page.getByRole('dialog').screenshot({ path: info.outputPath('editor-kobold.png') })
   await tail.getByTitle('Seguir escamas').click()
   expect(await raster(preview)).toEqual(same)
 })
@@ -674,3 +696,91 @@ test('pixel art keeps the party readable alongside giant monsters', async ({ pag
     await grid.screenshot({ path: info.outputPath('scale-' + zoom + '.png') })
   }
 })
+
+// Opt in per production review. Use the same portrait editor, persisted GM
+// document and map controls used by players. No artist-only rendering path.
+const reviewAncestry = process.env.VAGABOND_ART_CASE
+if (reviewAncestry)
+  test('ancestry art review in the editor and GM Desk', async ({ page, context }, info) => {
+    const ancestry = reviewAncestry
+    await enableGmAccount(context)
+    await page.setViewportSize({ width: 1440, height: 1040 })
+    await page.goto('/#ficha')
+    await chooseCatalog(page, 'ancestry', ancestry)
+    const table = party()
+    const originals = table.heroes
+    table.heroes = []
+    const board = table.sessions[0].encounters[0]
+    board.enemies = []
+    board.heroIds = []
+    board.tokens = []
+    for (const [j, gender] of (['masculine', 'feminine'] as const).entries()) {
+      const identity = { ancestry, gender }
+      const { options, defaults } = catalog(identity)
+      await page
+        .locator('.gender-choice')
+        .getByText(j ? 'Feminino' : 'Masculino')
+        .click()
+      await openMiniature(page)
+      const editor = page.locator('.look-editor')
+      const preview = editor.locator('.look-preview canvas')
+      const outfit = editor.getByRole('group', { name: 'Roupa', exact: true })
+      const poses = new Set<string>()
+      for (const label of ['Armadura leve', 'Armadura média', 'Armadura pesada']) {
+        await outfit.getByTitle(label, { exact: true }).click()
+        poses.add(await raster(preview))
+      }
+      expect(poses.size).toBe(3)
+      const saved = await raster(preview)
+      await editor.screenshot({ path: info.outputPath(gender + '-editor.png') })
+      await saveMiniature(page)
+      expect(await raster(page.locator('.character-portrait-display canvas'))).toBe(saved)
+      for (const [i, outfit] of options.outfit.entries()) {
+        const hero = originals[i % originals.length]
+        const hair = options.hair[i % options.hair.length]
+        const appearance = { ...defaults, hair, outfit, beard: options.beard[i % options.beard.length] }
+        const ref = travelers.find((t) => t.ancestry === ancestry && t.gender === gender && i === 7)
+        const sprite = { ...identity, appearance: ref?.appearance ?? appearance }
+        for (const [side, facing] of (['west', 'east'] as const).entries()) {
+          const id = 1 + board.heroIds.length
+          table.heroes.push({
+            ...hero,
+            id,
+            ancestry,
+            name: gender + i + facing,
+            combat: { ...hero.combat!, sprite },
+          })
+          board.heroIds.push(id)
+          board.tokens.push({
+            id,
+            heroId: id,
+            x: 1 + i,
+            y: 1 + j * 3 + side,
+            name: '',
+            facing,
+            kind: 'hero',
+            color: hero.color!,
+            symbol: hero.symbol,
+          })
+        }
+      }
+    }
+    await page.evaluate(
+      ({ key, value }) => {
+        localStorage.setItem(key, value)
+        localStorage.setItem(
+          'vagabond-gm-map-labels',
+          JSON.stringify({ health: false, conditions: false, names: false })
+        )
+      },
+      { key: gmStorageKey, value: gmBackup(table) }
+    )
+    await page.goto('/#gm')
+    const grid = page.locator('.gm-grid')
+    await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(board.tokens.length, { timeout: 15000 })
+    await page
+      .getByRole('button', { name: 'Restaurar zoom', exact: true })
+      .first()
+      .evaluate((el: HTMLElement) => el.click())
+    await grid.screenshot({ path: info.outputPath('gm.png') })
+  })
