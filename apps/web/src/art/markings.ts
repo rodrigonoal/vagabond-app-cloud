@@ -55,6 +55,10 @@ const fittings: Partial<Record<Origin, Set>> = {
     paint: [5, 'eye', 4, 5, 8],
     rings: [1, 'side', 0, 3],
   },
+  'kobold': {
+    scar: [8, 'eye', -13, -3, 10],
+    rings: [1, 'nose', 0, 4],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -63,6 +67,7 @@ const fittings: Partial<Record<Origin, Set>> = {
 }
 
 const feminine: Partial<Record<Origin, Set>> = {
+  kobold: { scar: [8, 'eye', -12, -1, 10] },
   goblin: { paint: [5, 'eye', 3, 5, 8] },
   orc: { scar: [8, 'eye', 9, 3, 8], paint: [4, 'eye', 9, 4, 8] },
   harpy: { paint: [6, 'eye', 2, 5, 6], freckles: [9, 'eye', 1, 5, 7] },
@@ -100,6 +105,10 @@ const byCut: Partial<Record<Origin, Record<number, Set>>> = {
 
 // Select existing planes in the illustrated head, never a new silhouette.
 export function contrastingSkin(id: Origin, a: Appearance, head: number) {
+  if (id === 'kobold' && a.detail === 'spots') {
+    // Muzzle and brow scales share their light with the fins on two heads.
+    return (x: number, y: number, key: number) => key === 57 && x < 28 && (x >= 13 || y >= 20)
+  }
   if (id === 'centaur' && a.detail === 'spots') {
     const earBottom = [13, 13, 11, 18, 11, 15, 11, 12][head]
     return (_x: number, y: number) => y <= earBottom

@@ -699,9 +699,9 @@
       "sha256": {
         "source": "08730688187d284ac61f51b0c475e4df3f5c7bbdb82146385bcbbf59f2c2f4b1",
         "brief": "31677d309de474d42a3a3417a5c9c6cba0637ca6b0853440a6a8a815c5119042",
-        "armor": "7603f91c14367d81c418bb994847b76c5979387ea1bd0d4b877d6603b7b903fd",
+        "armor": "a74cc910bf81cf88cef8202470fe687b54b947f30ec9ce76f39b38353d7bdf9e",
         "faces": "d2fd98c495df81783a07ad15ea2afe370a5e9855b06005d4151e8441cb0f0dfe",
-        "civilian": "830ea4de779ab4be9ec33b96e22955caa0e08b2dd9372f6c1fd300de9671c19b",
+        "civilian": "00b000514f3857853d2ca22dcd966e33eb057c0ec37e2b99cc150279cce32cbf",
         "tailsSource": "98609b89b5634ff9581009432de00797767d54ec74d26455318a29d53161e2ff",
         "tailsBrief": "e3dac2bdc7e7e2799e14b51db4e16c876093ff9d37b68a127be207c0ee283c33",
         "tails": "0bf11376d9e8bc549ef84db22d7766025ec32f22cd80992a3de4d330d613ce3b"
@@ -716,7 +716,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 10104,
-        "changedPixels": 5840116
+        "changedPixels": 5839908
       },
       "regressions": "68 passed",
       "browser": "passed",
@@ -727,7 +727,8 @@
         "notes": "Separate the iris edges from fixed ochre, particularly with black eyes. Keep the two original catchlights on the rounder eyes. Correct isolated gold and skin keys along the muzzle, fins and crests. Compare eyes-before.png and eyes.png. Preserve all original silhouettes, scarf masks, tail underlays and registrations.",
         "hashes": "refinement/kobold/hashes.json.gz"
       },
-      "precision": "precision/kobold/inspection.json"
+      "precision": "precision/kobold/inspection.json",
+      "readability": "readability/kobold/readability.json"
     },
     "grimalkin": {
       "status": "reviewed",
@@ -866,7 +867,7 @@
     "appearancesEachFacing": 134445,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149176094
+      "changedPixels": 149175886
     },
     "precision": {
       "guide": "precision/README.md",

@@ -577,7 +577,7 @@ function features(
       for (let i = 0; i < f.w; i++) {
         const col = Math.floor((i + .5) * tile[row].length / f.w)
         const key = tile[row][col]
-        if (key >= 55 && key <= 57 && region(col, row)) b.box(left + i, top + j, 1, 1, shade)
+        if (key >= 55 && key <= 57 && region(col, row, key)) b.box(left + i, top + j, 1, 1, shade)
       }
     }
   } else if (mark?.painted) {

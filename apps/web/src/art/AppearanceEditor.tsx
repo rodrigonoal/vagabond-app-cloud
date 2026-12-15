@@ -147,6 +147,8 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    id === 'kobold' && value === 'rings' ? t('Argola no focinho', 'Nose ring') :
+    id === 'kobold' && value === 'spots' ? t('Escamas contrastantes', 'Contrasting scales') :
     id === 'centaur' && value === 'spots' ? t('Orelhas contrastantes', 'Contrasting ears') :
     id === 'draken' && value === 'forked' ? t('Bifurcados', 'Forked') :
     id === 'dwarf' && value === 'trim' ? t('Arredondada', 'Rounded') :
