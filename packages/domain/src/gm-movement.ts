@@ -4,7 +4,7 @@ import { gmFootprintCells, gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import type { GmCondition, GmDruidForm, GmEncounterState, GmEnemy, GmHero, GmMovementLog, GmToken } from './gm-table'
 import { gmOpposingTokens, gmTokenSize } from './gm-size'
-import { gmFootprintCenter, gmReachableMovement, gmTraceMovement } from './gm-path'
+import { gmFootprintCenter, gmMovementOverlay, gmReachableMovement, gmTraceMovement } from './gm-path'
 import type { GmRouteRequest } from './gm-path'
 import { gmCreatureSpeeds, gmMovementModes } from './gm-speed'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
@@ -92,6 +92,23 @@ export function gmSquareVisibility(board: GmEncounterState, targetIceSurface = f
   }
 }
 
+const swimmingOnly = (token: GmToken, movement: Movement) =>
+  movement.movementMode === 'swim' && token.speeds?.walk === 0
+
+// The desk highlights every cell a base can cover. A radius alone could paint
+// land or an isolated pool for a creature whose land speed has been disabled.
+export function gmMovementGuide(board: GmEncounterState, token: GmToken, movement: Movement, heroes: readonly GmHero[]) {
+  const budget = (movement.remaining ?? 0) / (movement.prone ? 2 : 1)
+  if (!swimmingOnly(token, movement)) return gmMovementOverlay(token, board.columns, board.rows, budget)
+  if (budget <= 0) return []
+  const area = new Map<number, GmPoint>()
+  const destinations = gmMovementCells(board, token, movement, heroes)
+  for (const { x, y } of [token, ...destinations]) {
+    for (const cell of gmFootprintCells({ ...token, x, y })) area.set(cell.y * board.columns + cell.x, cell)
+  }
+  return [...area.values()]
+}
+
 // These costs describe the registered map only. Unrecorded features can change any result.
 export function gmMovementCells(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
   heroes: readonly GmHero[] = [], route?: GmRouteRequest) {
@@ -105,9 +122,15 @@ export function gmMovementCells(board: GmEncounterState, token: GmToken, movemen
     const otherSize = gmTokenSize(other, board.enemies, heroes)
     return gmOpposingTokens(token, other) && !other.allowPassage && otherSize > 0 && size - otherSize < 2
   })
+  // A GM can explicitly disable land speed on a swimmer. The whole base must
+  // fit, including where two adjacent water markers meet. Free placement stays available.
+  const water = swimmingOnly(token, movement) ? new Set(terrain.filter(t => t.terrain === 'water')
+    .flatMap(t => gmFootprintCells(t).map(({x,y}) => y * board.columns + x))) : undefined
   const width = board.columns - (token.width ?? 1) + 1
   const height = board.rows - (token.height ?? 1) + 1
   return gmReachableMovement(token, width, height, budget, (point) => {
+    if (water && gmFootprintCells({ ...token, ...point }).some(({x,y}) => !water.has(y * board.columns + x)))
+      return { occupied: true, blocked: true, difficult: false }
     const { wall, difficult } = gmTerrainAt(terrain, token, point, movement)
     return { difficult, occupied: wall || beings.some((other) => overlaps(other, token, point)),
       blocked: wall && movement.movementMode !== 'phase' || barriers.some((other) => overlaps(other, token, point)) }

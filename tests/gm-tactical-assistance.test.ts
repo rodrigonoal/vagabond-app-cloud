@@ -4,7 +4,7 @@ import { initialDecisions } from '@vagabond/domain/choices'
 import { gmHeroCombat } from '@vagabond/domain/gm-hero-combat'
 import { gmCreatureActions, gmHeroActions, gmInGeometricRange } from '@vagabond/domain/gm-action-range'
 import { gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
-import { gmIcemarkProfiles, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
+import { gmTitioProfiles, gmIcemarkProfiles, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { gmCreatureSpeeds } from '@vagabond/domain/gm-speed'
 import { gmComboParts, gmEnemyAdvice, gmEnemyZone, gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -107,7 +107,7 @@ describe('assistência tática Vagabond', () => {
   it('calcula o Ceifador e disponibiliza os catálogos sem converter habilidades em ataques', () => {
     const { encounter } = encounterFixture()
     expect(new Set(gmEncounterCreatures.map(({ id }) => id))).toEqual(new Set(
-      [...gmReferenceProfiles, ...gmIcemarkProfiles].map(({ id }) => id)))
+      [...gmReferenceProfiles, ...gmIcemarkProfiles, ...gmTitioProfiles].map(({ id }) => id)))
     expect(addProfileEnemies(encounter, 'grim-reaper', 'Ceifador', 1)).toBe(encounter)
     const added = addProfileEnemies(encounter, 'grim-reaper', 'Ceifador', 1, 0, { summonerHp: 15 })
     const reaper = added.enemies.at(-1)!

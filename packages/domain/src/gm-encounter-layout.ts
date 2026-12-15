@@ -1,6 +1,10 @@
 import { gmFootprintCells } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import type { GmEncounterHabitat } from './gm-enemy-composition'
+import { recipeFor, recipeIds } from './gm-environment-recipes'
+import type { RecipeId, LandscapeVariant } from './gm-environment-recipes'
+import { composeEnvironment } from './gm-environment-builder'
+import { furnishTavern } from './gm-tavern-layout'
 import { gmSeededRandom } from './gm-generation-random'
 import { gmLimits } from './gm-table'
 import type { GmToken } from './gm-table'
@@ -8,7 +12,7 @@ import type { GmToken } from './gm-table'
 export const gmEnvironments = ['room', 'hall', 'corridor', 'irregularRoom', 'columns', 'connectedRooms',
   'field', 'clearing', 'woods', 'road', 'rocky', 'ruins',
   'cave', 'tunnel', 'naturalChamber', 'choke', 'connectedCaves',
-  'partialFlood', 'flooded', 'bank', 'crossing', 'islands'] as const
+  'partialFlood', 'flooded', 'bank', 'crossing', 'islands', 'tavern', ...recipeIds] as const
 export const gmMapShapes = ['auto', 'rectangle', 'square', 'long', 'l', 't', 'u', 'cross', 'octagon', 'irregular', 'alcoves', 'connected', 'open'] as const
 export const gmDensity = ['auto', 'none', 'few', 'moderate', 'many'] as const
 export const gmEntrySides = ['auto', 'west', 'east', 'north', 'south'] as const
@@ -17,6 +21,7 @@ export const gmBarrierDistributions = ['auto', 'scattered', 'edges', 'lanes'] as
 export type GmEnvironment = typeof gmEnvironments[number]
 export type GmLayoutControls = {
   environment: GmEnvironment
+  variant?: LandscapeVariant
   shape?: typeof gmMapShapes[number]
   sections?: number
   obstacles?: typeof gmDensity[number]
@@ -35,6 +40,11 @@ type Preset = {
   obstacle?: GmToken['mapRole']; surface?: Exclude<Terrain, 'wall'>; wet?: 'region' | 'all' | 'edge' | 'river' | 'islands'
 }
 export const gmEnvironmentPresets: Record<GmEnvironment, Preset> = {
+  ...Object.fromEntries(recipeIds.map(id=>{
+    const {habitat,aspect} = recipeFor(id)!
+    return [id,{habitat,aspect,shape:['rectangle']}]
+  })) as Record<RecipeId,Preset>,
+  tavern: { habitat: 'interior', shape: ['rectangle'], aspect: .74, walls: true },
   room: { habitat: 'interior', shape: ['rectangle', 'square', 'rectangle'], aspect: .8 },
   hall: { habitat: 'interior', shape: ['rectangle', 'long', 'alcoves'], aspect: .68, walls: true },
   corridor: { habitat: 'interior', shape: ['long', 'l', 't'], aspect: .44, walls: true, obstacle: 'barrier' },
@@ -67,6 +77,20 @@ const cap = (n: number, min: number, max: number) => Math.max(min, Math.min(n, m
 export function gmLayoutDimensions(control: GmLayoutControls, length: number, widthFloor: number, heightFloor: number, seed: number) {
   const preset = gmEnvironmentPresets[control.environment]
   const random = gmSeededRandom(seed)
+  const recipe = recipeFor(control.environment,control.variant)
+  if (recipe) {
+    const [w,h] = recipe.min
+    const columns = cap(Math.ceil(Math.max(w,widthFloor,10+length*.44)) + Math.floor(random()*3),w,gmLimits.maxGrid)
+    const rows = cap(Math.max(Math.ceil(heightFloor),Math.round(columns*(recipe.aspect+random()*.08))),h,gmLimits.maxGrid)
+    return {columns,rows,shape:'rectangle' as const,mirrored:false,rotated:false,reverse:false}
+  }
+  if (control.environment === 'tavern') {
+    // All room dimensions are in world coordinates. Furniture stays against
+    // the back wall regardless of which side the party arrives from.
+    const columns = cap(Math.ceil(Math.max(14, widthFloor, 10 + length * .4)) + Math.floor(random()*3), 14, gmLimits.maxGrid)
+    const rows = cap(Math.max(11, Math.ceil(heightFloor), Math.round(columns * (.69 + random() * .13))), 11, gmLimits.maxGrid)
+    return { columns, rows, shape: 'rectangle' as const, mirrored: false, rotated: false, reverse: false }
+  }
   const shape = control.shape && control.shape !== 'auto' ? control.shape : preset.shape[Math.floor(random() * preset.shape.length)]
   const columns = cap(Math.round(Math.max(widthFloor, length)), gmLimits.minGrid, gmLimits.maxGrid)
   const aspect = shape === 'square' ? 1 : shape === 'long' ? Math.min(.51, preset.aspect) : preset.aspect + (random() - .5) * .17
@@ -163,6 +187,10 @@ function edgeOpenings(dimensions: Dimensions, count: number, span: number) {
 export function buildGmGeometry(dimensions: Dimensions, shape: Shape, control: GmLayoutControls,
   seed: number, obstacleSeed: number, terrainSeed: number, passage: number) {
   const { columns, rows } = dimensions
+  const recipe = recipeFor(control.environment,control.variant)
+  if (recipe) return composeEnvironment(recipe,columns,rows,seed,obstacleSeed,passage)
+  if (control.environment === 'tavern')
+    return furnishTavern(columns, rows, seed, obstacleSeed, control.arrival, passage)
   const preset = gmEnvironmentPresets[control.environment]
   const random = gmSeededRandom(seed)
   const obstacles = gmSeededRandom(obstacleSeed)
