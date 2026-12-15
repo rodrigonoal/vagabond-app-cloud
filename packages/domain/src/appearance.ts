@@ -480,6 +480,32 @@ const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appeara
   ],
 }
 
+// Garment edging for the two starting looks, masculine then feminine.
+// Gold also serves as the fallback when the starting outfit has no trim.
+const initialTrim: Record<Origin, [Color, Color]> = {
+  elf: ['pearl', 'rose'],
+  dwarf: ['gold', 'ice'],
+  goblin: ['gold', 'gold'],
+  halfling: ['pearl', 'rose'],
+  orc: ['gold', 'stone'],
+  fiend: ['crimson', 'ice'],
+  draken: ['azure', 'gold'],
+  kobold: ['pearl', 'gold'],
+  grimalkin: ['jade', 'pearl'],
+  lepus: ['gold', 'teal'],
+  centaur: ['gold', 'pearl'],
+  harpy: ['ice', 'pearl'],
+  changeling: ['jade', 'gold'],
+  golem: ['gold', 'azure'],
+  'flame-kindled': ['rose', 'gold'],
+  'water-kindled': ['teal', 'pearl'],
+  'acid-kindled': ['plum', 'indigo'],
+  'air-kindled': ['pearl', 'azure'],
+  'frost-kindled': ['azure', 'ice'],
+  'spark-kindled': ['gold', 'gold'],
+  human: ['crimson', 'gold'],
+}
+
 export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'bestiary' = 'player') {
   const id = originId(ancestry)
   const body = bases[id]
@@ -517,7 +543,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {
-    ...(preset === 'player' && { trimColor: 'gold' }),
+    ...(preset === 'player' && { trimColor: initialTrim[id][Number(feminine)] }),
     ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
     ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element', spineColor: 'ivory' }),
     ...(id === 'fiend' && preset === 'player' && { hornShape: 'ram', hornColor: 'slate' }),
@@ -553,6 +579,8 @@ export function normalizeAppearance(
 ): Appearance {
   const { defaults, options } = catalog(identity, preset)
   if (raw && typeof raw === 'object') {
+    // Older saved outfits and registered bestiary portraits predate the trim selector.
+    if (preset === 'player' && 'outfit' in raw && !('trimColor' in raw)) defaults.trimColor = 'gold'
     for (const key of Object.keys(options) as (keyof Appearance)[]) {
       let value = (raw as Record<string, unknown>)[key]
       if (typeof value === 'string' && !(options[key] as readonly string[]).includes(value)) {

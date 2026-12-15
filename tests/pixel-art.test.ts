@@ -35,13 +35,28 @@ test('all identities have compatible defaults, including legacy and changed iden
 test('curated looks apply on first use and reset, preserving explicit saved options', () => {
   const identity = { ancestry: 'fiend', gender: 'feminine' as const }
   const first = normalizeAppearance(identity)
-  expect(first).toMatchObject({ hair: 'curls', dye: 'pearl', skin: 'plum', outfit: 'coat', trimColor: 'gold' })
+  expect(first).toMatchObject({ hair: 'curls', dye: 'pearl', skin: 'plum', outfit: 'coat', trimColor: 'ice' })
+  expect(normalizeAppearance({ ancestry: 'fiend', gender: 'masculine' }).trimColor).toBe('crimson')
   const customized = { hair: 'tied', eyes: 'black', hornShape: 'swept', hornColor: 'ice', trimColor: 'jade' }
   expect(normalizeAppearance(identity, customized)).toEqual({ ...first, ...customized })
   expect(normalizeAppearance(identity)).toEqual(first)
   expect(normalizeAppearance({ ancestry: 'draken', gender: 'feminine' })).toMatchObject({
     hair: 'ringlets', outfit: 'overcoat', hornColor: 'coal', dye: 'ginger',
   })
+})
+
+test('new garment accents preserve saved trim, legacy gold and bestiary colors', () => {
+  for (const { id: ancestry } of ancestries) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const identity = { ancestry, gender }
+      const { trimColor, ...legacy } = catalog(identity).defaults
+      expect(normalizeAppearance(identity, legacy)).toEqual({ ...legacy, trimColor: 'gold' })
+      for (const color of ['gold', 'azure', trimColor])
+        expect(normalizeAppearance(identity, { ...legacy, trimColor: color })).toEqual({ ...legacy, trimColor: color })
+      const npc = catalog(identity, 'bestiary').defaults
+      expect(normalizeAppearance(identity, npc).trimColor).toBe('gold')
+    }
+  }
 })
 
 test('inventory and class leave appearance alone, while equipment follows valid hand assignments', () => {

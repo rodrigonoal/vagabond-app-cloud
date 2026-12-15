@@ -474,7 +474,8 @@
     }
 
     const labels = {
-      defaults: 'Visuais iniciais',
+      accents: 'Visuais iniciais',
+      defaults: 'Acabamento anterior',
       horns: 'Chifres',
       trim: 'Acabamento',
       'crops-before': 'Detalhes anteriores',
@@ -517,6 +518,7 @@
       const catalog = ['west', 'east', 'compare'].includes(id)
       if (catalog) {
         for (const part of [
+          'accents',
           ...(id === 'compare' ? [] : ['defaults']),
           'heads',
           'outfits',
@@ -627,7 +629,11 @@
             : id === 'west'
               ? 'Vista oeste. Confira os traços, as silhuetas e o encaixe das peças em repouso. As combinações incluem equipamento.'
               : 'Vista leste. A figura inteira é espelhada. As pranchas de peças usam cores de contraste e equipamento.'
-        if (part === labels.horns)
+        if (part === labels.accents && id === 'compare') {
+          caption.textContent =
+            'Cada grupo de quatro mostra a dupla anterior à esquerda e as novas cores de acabamento à direita.'
+          key.textContent = Object.values(names).join(' · ')
+        } else if (part === labels.horns)
           key.textContent =
             'Infernais com chifres enrolados, altos e voltados para trás. Cada coluna mantém o mesmo penteado.'
         else if (part === labels.extra)
@@ -637,7 +643,7 @@
             'Cada grupo traz quatro penteados e começa à esquerda com o rosto sem barba. De cima para baixo aparecem Anão, Hobbit, Infernal, Centauro, Harpia, Dúplice e Humano.'
         else
           key.textContent =
-            (part === labels.defaults
+            (part === labels.defaults || part === labels.accents
               ? 'Cada par reúne os dois visuais iniciais. '
               : 'Cada linha reúne as duas bases. ') + Object.values(names).join(' · ')
       } else {

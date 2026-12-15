@@ -1,8 +1,8 @@
 # Revisão das miniaturas de jogadores
 
-[Galeria local](gallery.html) · [42 visuais iniciais](review/catalog/west-defaults.png) · [Cinco viajantes na mesa](review/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
+[Galeria local](gallery.html) · [42 visuais iniciais](review/catalog/west-accents.png) · [Acabamentos antes e depois](review/catalog/compare-accents.png) · [Cinco viajantes na mesa](review/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
 
-A galeria permite alternar a orientação, a ancestralidade e a escala. Para conferir um encaixe, abra a mesma prancha nas duas orientações. Para comparar um redesenho, escolha **Antes e depois**. A primeira linha de cada par mostra a versão `1ce387f` e a segunda mostra a revisão na mesma escala. As colunas seguem a ordem dos itens em cada versão.
+A galeria permite alternar a orientação, a ancestralidade e a escala. Para conferir um encaixe, abra a mesma prancha nas duas orientações. Em **Antes e depois**, a prancha **Visuais iniciais** mostra cada dupla anterior à esquerda e a nova à direita. Nas pranchas de redesenho, a primeira linha de cada par mostra a versão `1ce387f` e a segunda mostra a revisão na mesma escala. As colunas seguem a ordem dos itens em cada versão.
 
 | Peças | Antes e depois | Oeste | Leste |
 | --- | --- | --- | --- |
@@ -20,6 +20,8 @@ O [fluxo recuperado](workflow.md) usa as ilustrações aprovadas como referênci
 As 126 armaduras são trajes completos. Continuam cosméticas. Há 96 peças de barba e bigode para seis ancestralidades, desenhadas para o respectivo maxilar. Os Anões têm 24 cabeças masculinas com barba ou bigode integrados, além das quatro opções sem barba. As mechas que caem atrás dos ombros ficam separadas das que passam sobre o rosto ou a gola.
 
 ## Seleções iniciais e personalização
+
+A revisão de acabamento manteve os 42 visuais e mudou apenas a cor dos detalhes da roupa em 28 deles. [Oeste](review/catalog/west-accents.png) e [leste](review/catalog/east-accents.png) mostram o resultado ao criar o personagem ou restaurar o padrão. As fichas personalizadas conservam a escolha salva. Os trajes salvos antes do seletor de acabamento mantêm o dourado. As demais pranchas e capturas documentam a revisão original.
 
 Usei 32 das referências como 16 pares iniciais. As cores foram aproximadas visualmente com a paleta do jogo. Orc, Kobold, Centauro, Harpia e Slime mantiveram suas escolhas padrão. A última Raijin com mecha branca é uma opção adicional. Os cinco [viajantes](../../../tests/fixtures/travelers.ts) podem ser montados no editor comum. As combinações iniciais dos jogadores ficam separadas das escolhas do bestiário e das aparências personalizadas já salvas.
 
