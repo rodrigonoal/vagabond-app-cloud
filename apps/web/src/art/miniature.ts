@@ -488,7 +488,6 @@ type Lid = keyof typeof lids
 const expressions: Partial<Record<Origin, [Lid, Lid, Lid, Lid, Lid, Lid, Lid, Lid]>> = {
   elf: ['arch', 'open', 'round', 'arch', 'open', 'round', 'open', 'arch'],
   dwarf: ['deep', 'raised', 'low', 'sharp', 'raised', 'deep', 'narrow', 'low'],
-  draken: ['narrow', 'narrow', 'sharp', 'raised', 'narrow', 'sharp', 'sharp', 'narrow'],
   centaur: ['small', 'small', 'small', 'arch', 'small', 'small', 'round', 'arch'],
   harpy: ['arch', 'small', 'sharp', 'arch', 'round', 'arch', 'round', 'arch'],
   'flame-kindled': ['arch', 'raised', 'arch', 'round', 'raised', 'round', 'sharp', 'arch'],
