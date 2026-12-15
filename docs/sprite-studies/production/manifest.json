@@ -499,15 +499,15 @@
       "sha256": {
         "source": "43126ea7ac119383c2c4d9e8c40f903807ded6425a3ef21e16c93391b413da66",
         "brief": "321a13682a6c0e703d00b4d8aa818bf20448df3c0af2acced65acd1667b3197f",
-        "armor": "c30a226ca7b0e12ea5b8df056e4b70de34ed459278235e3c437a98df6250c621",
+        "armor": "5f605da0eb03fcf62b9cada40c23a04a89770e3dc7969db1048bf001a28a0fd7",
         "couriersSource": "c7ff643d8160b88462d90b3f0cab4b021e757f04108cfbceeae1860ec86982f9",
         "couriersBrief": "091e955b7527a219d41e3d3a14cad429e22f7543d87986749a2730de92e13791",
         "cropsSource": "fa8df94c8af31213d1d776c3e5def6d1e53efa2987f3557e42b717222d2a2eb8",
         "cropsBrief": "d1f6c0b2e5acc217feef5504a38777ba33791bc5fcbae70750d008b6731864f6",
         "headsSource": "2fdd57c14dfc4ad54117602c895aea6cda17d8af6c7dcf02b0630ad6daf45237",
         "headsBrief": "99df78dec9e217d42d8a8300faf53c7f906c1b8f8b6338994865f702b76d819e",
-        "heads": "c60be9e311ed8eddac04ffbb30c396be12c9f78311df39e45c105e6dfb763a0c",
-        "civilian": "f0f2dc90a4cfae74b36eff309c797c85c0e4b52ae13d8e62b226ade7cfe3a816",
+        "heads": "75943cff38b5d986cdef26b49e6a1ea52faacbab05db11b0a699e1eb5f54d5f6",
+        "civilian": "8da43644295eaab8c435d296d639b65d9c2e942e6bb016e5a796c6312f0f090a",
         "cloakSource": "118e58ae20fcac3b0a8d76de022c72a26ac01f47f687a50e7b95312c57101517",
         "cloakBrief": "0a235109f1e316d88707b508c43fb3656dfbdc681d8fb467082d4b17e8fe0c6e",
         "cloak": "218e933401c365589c65a25e707c5c7dea50b6fe2323e6e1743a84bcec9ccc21",
@@ -527,7 +527,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11616,
-        "changedPixels": 5151265
+        "changedPixels": 5179588
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -537,7 +537,8 @@
         "comparison": "beards.png",
         "notes": "The original frontal moustaches covered the chin and the curled stubble missed the jaw. Fitted sixteen new asymmetrical illustrations to the open crop, curls, undercut and bare head. The first study had tall sideburns. The accepted human-barber sheet keeps the mouth clear on cropped and trimmed beards. All 435 changed legacy portraits use facial hair. The original clean faces and every body are unchanged.",
         "hashes": "refinement/human/hashes.json.gz"
-      }
+      },
+      "precision": "precision/human/inspection.json"
     },
     "air-kindled": {
       "status": "reviewed",
@@ -846,7 +847,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135918354
+      "changedPixels": 135946677
     }
   }
 }
