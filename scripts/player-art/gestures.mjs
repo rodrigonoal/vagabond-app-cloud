@@ -13,6 +13,7 @@ const sources = {
   'traveler-carry': [70, 65, 65, 76, 70, 64, 59, 57, 57, 28, 47, 29],
   'traveler-ready': [28, 17, 34, 32, 27, 32, 35, 33],
   'dwarf-gestures': [21, 22, 25, 20, 21, 21, 21, 21, 26, 26, 22, 24, 19, 19, 23, 16],
+  'golem-gestures': [24, 25, 30, 23, 24, 24, 24, 25, 31, 29, 25, 26, 22, 22, 26, 18],
 }
 
 // Amber wrist binding, warm skin and teal fabric are separate pigments

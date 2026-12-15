@@ -1,0 +1,16 @@
+{
+  "ancestry": "golem",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "560ed5bea5c733f57c0df58e8c87e99a783ddaad02f912bb01ab3392f2c383b0",
+  "errors": {},
+  "notes": [
+    "Compared the square fists and stepped shoulders on source/golem and illustrated/golem before fitting the new golem-gestures sheet. The broad hand stays low and the long reach uses the extended stone arm. Finger planes inherit the selected stone palette.",
+    "The first far bow lift lost contact in 104 cases. Refit the reach and registered each resting fist along the actual stone, sleeve and garment seams. Checked all 14 silhouettes for intact hems, shoulder edges and feet, including the lifted bow and tower shield."
+  ],
+  "browser": "  1 passed (33.3s)",
+  "expanded": "golem 5294 x2 ok",
+  "frozen": "golem 1608 x2 ok",
+  "environment": "  1 passed (23.8s)"
+}

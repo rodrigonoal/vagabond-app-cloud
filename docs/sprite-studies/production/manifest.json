@@ -700,11 +700,11 @@
         "Kept the original eight heads and eight bodies pixel for pixel in silhouette. Restored lamp masks, including each tiny far eye, by reading lime stone and yellow separately at source resolution. Recovered gold and dark outlines on the crown, gems and clothing.",
         "The six stone guard suits keep exposed joints, fists and feet with asymmetric sashes, curved guards and an inset plate. The second cuff in the masculine row initially recolored the tops of the fists as metal. Compare medium and medium-after with crown and medium armor on both facings."
       ],
-      "appearancesEachFacing": 5038,
+      "appearancesEachFacing": 5294,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10104,
-        "changedPixels": 12083726
+        "changedPixels": 11856926
       },
       "regressions": "58 passed",
       "browser": "passed",
@@ -714,7 +714,8 @@
         "hashes": "refinement/golem/hashes.json.gz"
       },
       "precision": "precision/golem/inspection.json",
-      "readability": "readability/golem/readability.json"
+      "readability": "readability/golem/readability.json",
+      "poses": "poses/golem/review.json"
     },
     "kobold": {
       "status": "reviewed",
@@ -905,19 +906,19 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 139657,
+    "appearancesEachFacing": 139913,
     "colors": {
       "renders": 331152,
-      "changedPixels": 157617751
+      "changedPixels": 157390951
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 746,
+      "assets": 762,
       "byPage": {
         "heads": 232,
         "garments": 314,
         "accessories": 32,
-        "gestures": 16,
+        "gestures": 32,
         "beards": 96,
         "shared": 56
       },
@@ -964,6 +965,13 @@
         "source": "280722a600471ce2531fa815f302b323d2215c4748f1db2c8c9c360c27bbb017",
         "brief": "8a9421d6c05869775373447a5588b6b7499aa23e537e03ee3fab712e615bf428",
         "atlas": "5f8adf504a4aaa717e4c36904cc2ae06f6fa83e123346c770d25b7207cb64e2c"
+      },
+      "golem-gestures": {
+        "start": 52,
+        "count": 16,
+        "source": "7d6f2c460f26210fb17845a4672df5aa373b2e646e6ec781c4f73bf43fba84d0",
+        "brief": "6e159dfdfc06980ad37452751b29bfbb1ec159e193d1eee20e4a3294a8151fd8",
+        "atlas": "f207dcb7d746a6dc16ab96511b84e4b0fd7d91115823881a1cf7acd5d59f5d89"
       }
     }
   }

@@ -450,9 +450,26 @@ export const concealed: Partial<Record<Origin, string[][]>> = {
   'flame-kindled': [['sweep'],[]],
 }
 
-// Where the hand meets the split coat, each row records the first
-// column of the resting hand, including the ink on its outer side.
-// The diamond border and the hem can extend below and behind it.
+// Each outline starts with y, followed by the first x of the resting
+// fist to remove on successive rows. Preserve the edge of the stone
+// shoulder, the hem of the garment and the top of each foot.
+export const golemCuffs = [
+  [61, 80, 79, 74, 71, 70, 69, 66, 64, 64, 64, 64, 64, 64, 65, 66, 67, 67, 68, 70, 71],
+  [61, 81, 79, 74, 72, 70, 67, 64, 64, 63, 64, 64, 63, 64, 64, 65, 66, 68, 70, 71, 72],
+  [60, 79, 78, 75, 73, 70, 67, 64, 63, 62, 62, 62, 62, 62, 63, 64, 65, 66, 67, 68, 71, 72],
+  [62, 79, 73, 72, 70, 65, 63, 63, 63, 63, 63, 64, 64, 65, 66, 68, 70, 71],
+  [57, 74, 73, 70, 68, 65, 63, 61, 61, 61, 62, 63, 65, 66, 67, 70],
+  [56, 74, 74, 73, 70, 68, 66, 63, 62, 62, 62, 63, 65, 66, 68, 69, 71],
+  [56, 74, 74, 73, 70, 67, 65, 62, 62, 62, 62, 63, 65, 66, 68, 69],
+  [58, 75, 75, 73, 69, 66, 64, 62, 62, 62, 63, 63, 65, 66, 69, 70],
+  [59, 80, 77, 72, 69, 68, 64, 63, 62, 62, 62, 62, 63, 64, 64, 65, 65, 66, 68, 72],
+  [59, 79, 77, 72, 70, 68, 65, 64, 63, 62, 62, 62, 63, 63, 64, 65, 65, 66, 66, 68],
+  [63, 80, 71, 69, 66, 64, 64, 64, 64, 64, 65, 66, 66, 68, 69, 70, 71],
+  [57, 75, 70, 67, 66, 63, 62, 62, 62, 62, 61, 63, 64, 66, 66, 67],
+  [56, 73, 72, 69, 67, 65, 63, 62, 62, 62, 63, 61, 64, 66, 66, 65],
+  [59, 77, 70, 67, 64, 62, 62, 62, 62, 61, 63, 64, 62, 64, 67],
+]
+// The diamond border and the hem of the split coat extend behind the hand.
 export const changelingCuffs = [
   [62, 68, 67, 66, 65, 65, 65, 65, 65, 65, 65, 65, 65, 66, 66, 68, 68],
   [68, 66, 65, 65, 64, 64, 64, 64, 65, 66, 66],
