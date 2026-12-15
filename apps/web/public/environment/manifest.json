@@ -65,6 +65,57 @@
       }
     }
   },
+  "crossroads": {
+    "source": "aa1bcc7143a3b15408a1fad291346c87280178178db70b2b33dc0759f5e41314",
+    "prompt": "367006ab5d8b7a72c580c06150895de787eb3b90c5e95ad4608204aba141256f",
+    "plates": {
+      "tent": {
+        "width": 100,
+        "height": 92,
+        "sha": "ed7bc3fc9ec121fa971a3b28bef1b23cf59a970997b7e8bb554a52d777221314"
+      },
+      "fire": {
+        "width": 62,
+        "height": 60,
+        "sha": "e06627909e899e69d4521dbccc942aa1c84ae60661c068545840da4dcbe7c1e3"
+      },
+      "well": {
+        "width": 84,
+        "height": 94,
+        "sha": "3c9177c6462afb53077a39d27154bc3daf280e17237d01e08b079fd07d87e9b7"
+      },
+      "stall": {
+        "width": 104,
+        "height": 108,
+        "sha": "5e47154d343cc779d94ed38fe26c3ff313f4fc826c4b5d2c11a93dac67dc2b1c"
+      },
+      "fence": {
+        "width": 64,
+        "height": 54,
+        "sha": "8f381b3eb5a337dc80732cab9e57d544e282324d6a9472e7653147de614695d6"
+      },
+      "cart": {
+        "width": 94,
+        "height": 81,
+        "sha": "4636150d31ea7f1ee97b8e77e798b32aedabaa2a8dc17e655d994ce1288a9f5d"
+      },
+      "bridge": {
+        "width": 108,
+        "height": 64,
+        "sha": "88b128b46aaaf1b7fee1a53be9d99e8921a08ec8dec0530792447a59c08e26ae"
+      },
+      "sacks": {
+        "width": 60,
+        "height": 50,
+        "sha": "b6368493c1ce9f760c9e2e5bfbbad7bb6b829c8f4db9f6ef39486b43d6996b7e"
+      },
+      "reeds": {
+        "width": 54,
+        "height": 46,
+        "sha": "fd7a3a49193af04acca6250ad31d41a0c17466532ec40cdfc64bb3736c58b9bb"
+      }
+    }
+  },
   "vault": {
     "source": "3682fa57e102c57d2f8bcc44e2f6b54d8721061b32f1772949e0cd2adbe82825",
     "prompt": "99625bf41c91a36dd3d657eea864a3be0c35bb87fd602dcb6e3b4182cc816624",

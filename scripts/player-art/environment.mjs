@@ -75,6 +75,8 @@ function objects(sheet, columns, entries) {
     // green material in the original illustration before edge averaging.
     material(i, _x, _y, r, g, b) {
       if (r < 48 && g < 46 && b < 74) return keys[0]
+      if (sheet === 'crossroads' && i === 0 && r > 90 && r > g * 1.75 && g < 105)
+        return keys[r < 127 ? 5 : r < 171 ? 10 : 6]
       if (sheet !== 'woodland') return null
       if (i === 1 && g > r) return keys[g < 88 ? 25 : g < 114 ? 26 : g < 150 ? 27 : 28]
       if (g > b && g >= r * .93) return keys[g < 117 ? 30 : g < 145 ? 31 : g < 193 ? 32 : 33]
@@ -98,6 +100,11 @@ objects('guildhall', 4, [
   ['table', 88], ['chair', 54], ['bench', 88], ['counter', 100],
   ['bed', 76], ['bookshelf', 90], ['cabinet', 88], ['fireplace', 88],
   ['sarcophagus', 96], ['statue', 88], ['altar', 90], ['rubble', 62],
+])
+objects('crossroads', 3, [
+  ['tent', 100], ['fire', 62], ['well', 94],
+  ['stall', 108], ['fence', 64], ['cart', 94],
+  ['bridge', 108], ['sacks', 60], ['reeds', 54],
 ])
 objects('vault', 3, [
   ['wall', 64], ['cap', 64], ['broken', 64],

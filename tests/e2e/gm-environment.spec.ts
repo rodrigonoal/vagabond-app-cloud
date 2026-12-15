@@ -292,3 +292,49 @@ test('all eight ground materials as aligned rectangular patches', async ({ conte
   })))
   await grid.screenshot({path:info.outputPath('floors.png')})
 })
+
+test('camp and market at a river crossing in the dark theme', async ({ context, page }, info) => {
+  await enableGmAccount(context)
+  const { table, encounter } = presentationFixture()
+  delete encounter.underlay
+  delete encounter.gridStyle
+  encounter.surface = 'grass'
+  encounter.columns = 14
+  encounter.rows = 8
+  encounter.overlays = []
+  encounter.enemies[0].profileId = 'wolf'
+  encounter.enemies[0].name = 'Lobo'
+  const props: [GmSceneryId, number, number][] = [
+    ['tent', 1, 2], ['tent', 3, 6], ['fire', 3, 4], ['sacks', 1, 6], ['log', 3, 1],
+    ['reeds', 5, 6], ['reeds', 8, 2], ['bridge', 6, 4], ['stall', 9, 2],
+    ['well', 11, 6], ['cart', 9, 6], ['sacks', 11, 2], ['fence', 12, 2], ['fence', 13, 2],
+  ]
+  encounter.tokens = [
+    ...[0,5].map((y,i) => ({ id: 31+i, name: '', kind: 'object' as const, symbol: 'waves' as const, color: 'blue' as const,
+      surface: 'water' as const, terrain: 'water' as const, x: 6, y, width: 2, height: i ? 3 : 4 })),
+    { id: 33, name: '', kind: 'object', symbol: 'box', color: 'ink', surface: 'cobblestone', x: 9, y: 0, width: 5, height: 8 },
+    ...props.map(([id, x, y], i) => ({...sceneryDraft(id), id: 6+i, x, y, mirrored: i===1})),
+    { ...encounter.tokens[0], x: 4, y: 3, facing: 'east' },
+    { ...encounter.tokens[1], x: 8, y: 4, facing: 'west' },
+  ]
+  await page.addInitScript(({key, value}) => {
+    localStorage.setItem(key, value)
+    localStorage.setItem('vagabond-color-mode', 'dark')
+  }, {key:gmStorageKey, value:gmBackup(table)})
+  await page.setViewportSize({width:1440, height:1200})
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(2, {timeout: 20000})
+  await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
+  await grid.screenshot({path:info.outputPath('crossroads.png')})
+  const hero = grid.locator('[data-token="1"]')
+  await hero.press('ArrowDown')
+  await hero.press('ArrowRight')
+  await hero.press('ArrowRight')
+  await expect(hero).toHaveAttribute('data-x','6')
+  await expect(hero).toHaveAttribute('data-y','4')
+  await page.setViewportSize({width:390, height:844})
+  await page.getByRole('button', { name:'Fechar inspetor', exact:true }).click()
+  await page.getByRole('button', { name:'Ajustar e centralizar mapa', exact:true }).click()
+  await grid.screenshot({path:info.outputPath('bridge-mobile.png')})
+})

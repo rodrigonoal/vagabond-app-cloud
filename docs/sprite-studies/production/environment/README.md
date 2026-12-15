@@ -8,7 +8,7 @@ Work on `gm-table-assets` from 0724b5b. Use [the production workflow](../workflo
 - [x] Forest. Inspect the transparent sheet, staged plates and contact edges. Check depth, selection, movement and labels with Vera, a wolf and a young dragon at the scale of [the original grid](review/before.png).
 - [x] Dungeon. Inspect stone, walls, connections, open and closed doors, barrels, pillars and treasure. Check a large creature, sight lines and corridor movement.
 - [x] Editing and persistence. Search, preview, placement, inspection, duplication, mirroring, deletion, tactical roles, local saves, backups, copies, shared presentation and Live Table.
-- [ ] Expansion. Register remaining floors, wilderness, ruins, interior and settlement batches after both benchmarks. Review each in GM Desk.
+- [x] Expansion. Register remaining floors, wilderness, ruins, interior and settlement batches after both benchmarks. Review each in GM Desk.
 - [ ] Generation. Compare deterministic maps with their tactical originals, including occupied spaces, passages and empty rooms. Check themes, zoom and mobile, full build and regression suites.
 - [ ] Release. Inspect west and east in two consecutive clean reviews. Record accepted evidence here.
 
@@ -41,3 +41,9 @@ The illustrated vault provides cap, face, broken block, pillar, barrel, chest, c
 ## Guildhall and surfaces
 
 Used the woodland and vault masters with the three canonical references. The 12 guildhall plates retain the chair slats, table openings, books, hearth and separate altar flame. The wood and stone sides of [the room](review/guildhall.png) show the same actor scale and an open passage. Tested moving both the hero and the table. [Floor swatches](review/floors.png) show the eight painted surfaces on the combat grid. The packer compares opposite edges pixel by pixel after registration.
+
+## Crossroads
+
+[Settlement](review/crossroads.png) and [mobile crossing](review/bridge-mobile.png) show the nine plates in dark mode. Corrected [tent flecks](review/tent-before.png) in palette assignment and checked transparency on the indexed assets. Verified walking onto the deck. The hero and stack indicator share a small space there.
+
+- [ ] Refine silhouettes, line weight, surface perspective and relative scale. Check connected walls, fences and bridges with mounted artwork and actual figures.

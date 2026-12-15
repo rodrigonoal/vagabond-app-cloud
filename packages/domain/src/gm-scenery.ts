@@ -21,6 +21,15 @@ function prop(source: string, category: Category, name: [string, string], native
 }
 
 export const gmScenery = {
+  tent: prop('crossroads', 'camp', ['Barraca', 'Tent'], [100, 92], 1.94, 1.82, [2, 1]),
+  fire: prop('crossroads', 'camp', ['Fogueira', 'Campfire'], [62, 60], .86, .8),
+  well: prop('crossroads', 'camp', ['Poço', 'Well'], [84, 94], 1.52, 1.43, [2, 1]),
+  stall: prop('crossroads', 'camp', ['Banca de mercado', 'Market stall'], [104, 108], 1.78, 1.48, [2, 1]),
+  fence: prop('crossroads', 'camp', ['Cerca', 'Fence'], [64, 54], 1, .9),
+  cart: prop('crossroads', 'camp', ['Carroça', 'Cart'], [94, 81], 1.6, 1.35, [2, 1]),
+  bridge: prop('crossroads', 'camp', ['Ponte', 'Bridge'], [108, 64], 2.15, 2, [2, 1]),
+  sacks: prop('crossroads', 'camp', ['Sacos de grãos', 'Grain sacks'], [60, 50], .84, .8),
+  reeds: prop('crossroads', 'wilderness', ['Juncos', 'Reeds'], [54, 46], .78, .68),
   table: prop('guildhall', 'interior', ['Mesa', 'Table'], [88, 57], 1.65, 1.56, [2, 1]),
   chair: prop('guildhall', 'interior', ['Cadeira', 'Chair'], [41, 54], .58, .54),
   bench: prop('guildhall', 'interior', ['Banco', 'Bench'], [88, 40], 1.6, 1.56, [2, 1]),
