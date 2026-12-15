@@ -59,11 +59,11 @@
         "Separate lightning pigment on all nine heads. Re-register wrists, chin, cheek and locks. Compare grips-before and grips-after for the old prop overlap and lightning.png for selective dye.",
         "East extra row five revealed a loose cloak tip at the raised wrist. Preserve the edge at x 72, with a matching illustrated lining behind the sleeve. See cloak-before and cloak-after for the two facings with shield, staff and bow."
       ],
-      "appearancesEachFacing": 5821,
+      "appearancesEachFacing": 6111,
       "seedsPerGender": 256,
       "colors": {
         "renders": 12700,
-        "changedPixels": 3440392
+        "changedPixels": 3400828
       },
       "regressions": "63 passed",
       "browser": "passed",
@@ -73,7 +73,8 @@
         "hashes": "refinement/spark-kindled/hashes.json.gz"
       },
       "precision": "precision/spark-kindled/inspection.json",
-      "readability": "readability/spark-kindled/readability.json"
+      "readability": "readability/spark-kindled/readability.json",
+      "poses": "poses/spark-kindled/review.json"
     },
     "draken": {
       "status": "reviewed",
@@ -910,10 +911,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 140943,
+    "appearancesEachFacing": 141233,
     "colors": {
       "renders": 331152,
-      "changedPixels": 156871164
+      "changedPixels": 156831600
     },
     "precision": {
       "guide": "precision/README.md",

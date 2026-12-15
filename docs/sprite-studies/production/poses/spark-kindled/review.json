@@ -1,0 +1,16 @@
+{
+  "ancestry": "spark-kindled",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 5055,
+  "sha256": "d433c2256861305ef06f0bcee343a927f8c35debde94c1cebf6413985effd0b9",
+  "errors": {},
+  "notes": [
+    "Kept the narrow upper body visible with split raised and low wrists. Protected the long scarf and lining of the extra traveler while measuring the other seams along the tunics and armors.",
+    "The old far cuff exposed small groups of dye at the hip. Checked all 15 garments for continuity after fitting. Verified that the visible lightning and nine individual eye patch fits remain undisturbed."
+  ],
+  "browser": "  1 passed (30.1s)",
+  "expanded": "spark-kindled 6111 x2 ok",
+  "frozen": "spark-kindled 1608 x2 ok",
+  "environment": "  1 passed (21.4s)"
+}
