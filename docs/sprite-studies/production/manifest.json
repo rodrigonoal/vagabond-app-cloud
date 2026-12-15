@@ -148,11 +148,11 @@
         "Kept the rustic cream shirt and waistcoat intact. Painted eight outfits with hides, wrapped cloth, bone toggles and broad straps and six distinct armor bodies with asymmetrical iron guards, fur, leather wraps or heavy plate.",
         "Separated eye gold from the hair pin. Verified the full hand and collar masks, fitted both new long styles independently, and rebuilt all five travelers from saved choices in Chromium."
       ],
-      "appearancesEachFacing": 6152,
+      "appearancesEachFacing": 6467,
       "seedsPerGender": 256,
       "colors": {
         "renders": 12384,
-        "changedPixels": 7373981
+        "changedPixels": 7464857
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -164,7 +164,8 @@
         "hashes": "refinement/orc/hashes.json.gz"
       },
       "precision": "precision/orc/inspection.json",
-      "readability": "readability/orc/readability.json"
+      "readability": "readability/orc/readability.json",
+      "poses": "poses/orc/review.json"
     },
     "goblin": {
       "status": "reviewed",
@@ -888,10 +889,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 137037,
+    "appearancesEachFacing": 137352,
     "colors": {
       "renders": 325040,
-      "changedPixels": 151421870
+      "changedPixels": 151512746
     },
     "precision": {
       "guide": "precision/README.md",

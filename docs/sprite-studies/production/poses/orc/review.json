@@ -1,0 +1,15 @@
+{
+  "ancestry": "orc",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 5055,
+  "sha256": "2fa51e5303481115efeb0ae631502144df93a79e6da2af89ce59103711c493f0",
+  "errors": {},
+  "notes": [
+    "The broad illustrated forearm suits the open hide vest, and the bent forward hand stays clear of the tusks. Keep the rear hand lower for paired items. Checked the large mane and bound braid above the far shoulder, the cuffs of all fifteen fits, and both rows of tokens at reset zoom."
+  ],
+  "browser": "  1 passed (51.6s)",
+  "expanded": "orc 6467 x2 ok",
+  "frozen": "orc 1608 x2 ok",
+  "environment": "  1 passed (32.6s)"
+}
