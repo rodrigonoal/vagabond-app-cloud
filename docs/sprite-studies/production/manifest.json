@@ -669,11 +669,11 @@
         "Registered six new winter suits with the snowflake clasp, asymmetric pelt, leather, mail and plate. Aligned the wide cuff on the masculine ranger. Compare ranger and ranger-after with crest and light armor.",
         "The masculine mantle already concealed the far hand. Preserved the entire lower edge under lifted arms. Compare mantle-before and mantle-after with sweep and mantle. In both sets poses include empty hands, both on axe, staff and shield."
       ],
-      "appearancesEachFacing": 5082,
+      "appearancesEachFacing": 5344,
       "seedsPerGender": 256,
       "colors": {
         "renders": 13328,
-        "changedPixels": 4924358
+        "changedPixels": 4939994
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -685,7 +685,8 @@
         "hashes": "refinement/frost-kindled/hashes.json.gz"
       },
       "precision": "precision/frost-kindled/inspection.json",
-      "readability": "readability/frost-kindled/readability.json"
+      "readability": "readability/frost-kindled/readability.json",
+      "poses": "poses/frost-kindled/review.json"
     },
     "golem": {
       "status": "reviewed",
@@ -909,10 +910,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 140681,
+    "appearancesEachFacing": 140943,
     "colors": {
       "renders": 331152,
-      "changedPixels": 156855528
+      "changedPixels": 156871164
     },
     "precision": {
       "guide": "precision/README.md",

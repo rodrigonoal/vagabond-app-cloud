@@ -1,0 +1,16 @@
+{
+  "ancestry": "frost-kindled",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "713450329c2873acc1be71b8990cf765d6e5b0ba6a5a55a449025aa3c8985d00",
+  "errors": {},
+  "notes": [
+    "The tall crystal clusters and braids need room above the collar. Chose the fuller illustrated sleeve with a lowered lead grip, held clear of the white fur.",
+    "Preserved the complete hidden wrist on the long mantle. Followed individual fur edges on the other outfits and the armor. Cleared ink shelves at the hip and a second white cuff under the last pauldron, checked again with the greatshield and the narrow braids in the editor and map."
+  ],
+  "browser": "  1 passed (31.4s)",
+  "expanded": "frost-kindled 5344 x2 ok",
+  "frozen": "frost-kindled 1608 x2 ok",
+  "environment": "  1 passed (21.7s)"
+}
