@@ -6,7 +6,10 @@ import { sceneDepth } from './gm-environment'
 
 // Join across marker boundaries. A continuous occupied run shows its top
 // plane until the last cell, which exposes the painted vertical face.
-export function masonryLayout(tokens: GmToken[], moving?: Map<number, GmPoint>) {
+type MasonryToken = Pick<GmToken, 'id' | 'scenery' | 'surface' | 'spellIce' | 'terrain' | 'symbol' | 'mapRole'
+  | 'x' | 'y' | 'width' | 'height' | 'footprint'> & { kind: string }
+
+export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoint>) {
   const occupied = new Set<string>()
   const pieces = new Map<number, { type: 'wall' | 'arch' | 'door'; points: GmPoint[] }>()
   for (const token of tokens) {

@@ -3,6 +3,7 @@ import { sceneryDraft } from '../../packages/domain/src/gm-scenery'
 import type { GmSceneryId } from '../../packages/domain/src/gm-scenery'
 import { gmBackup, gmStorageKey } from '../../packages/domain/src/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
+import { selectChoice } from './selection'
 import { enableGmAccount } from './account-navigation'
 
 test('woodland skirmish', async ({ context, page }, info) => {
@@ -118,4 +119,110 @@ test('dungeon walls meet across separate markers and leave the passage open', as
   await grid.screenshot({path:info.outputPath('passage.png')})
   await hero.press('ArrowRight')
   await expect(hero).toHaveAttribute('data-x', '6')
+})
+
+test('place, configure, mirror, duplicate, move and delete scenery', async ({ context, page }, info) => {
+  await enableGmAccount(context)
+  await page.setViewportSize({width:1440, height:1080})
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Objetos do mapa' }).click()
+  await selectChoice(dialog.getByRole('combobox', { name: /Categoria/ }), 'wilderness')
+  await dialog.screenshot({path: info.outputPath('catalog.png')})
+  await dialog.getByRole('searchbox').fill('oak')
+  await expect(dialog.locator('.gm-scenery-catalog button')).toHaveCount(1)
+  await dialog.getByRole('button', { name: /Carvalho/ }).click()
+  await expect(grid.locator('.gm-placement-art')).toBeAttached()
+  await grid.click({position: { x: 150, y: 170 }})
+  const oak = grid.locator('[data-prop=oak]')
+  await expect(oak).toHaveCount(1)
+  await expect(oak).not.toHaveAttribute('data-terrain')
+  await page.getByRole('button', { name: 'Editar elemento' }).click()
+  await dialog.getByRole('checkbox', { name: 'Espelhar' }).check()
+  await selectChoice(dialog.getByRole('combobox', {name: /Terreno tático/}), 'wall')
+  await dialog.getByRole('button', {name: 'Salvar', exact: true}).click()
+  await expect(oak).toHaveAttribute('data-terrain', 'wall')
+  await page.reload()
+  await expect(oak).toHaveAttribute('data-terrain', 'wall')
+  await expect(oak.locator('img')).toHaveCSS('transform', /matrix\(-1,/)
+  await oak.click({button:'right'})
+  await page.getByRole('menuitem', {name:'Duplicar marcador'}).click()
+  await expect(oak).toHaveCount(2)
+  const copy = oak.last()
+  const x = Number(await copy.getAttribute('data-x'))
+  await copy.press('ArrowRight')
+  await expect(copy).toHaveAttribute('data-x', String(x + 1))
+  await copy.click({button:'right'})
+  await page.getByRole('menuitem', {name:'Retirar marcador'}).click()
+  await expect(oak).toHaveCount(1)
+})
+
+test('published scenery follows the GM in a second window and survives encounter duplication', async ({ context, page }) => {
+  await enableGmAccount(context)
+  const { table, encounter } = presentationFixture()
+  delete encounter.underlay
+  encounter.surface = 'grass'
+  encounter.tokens.push(
+    { ...sceneryDraft('pine'), id: 8, x: 7, y: 4, publication: { visible: true } },
+    { ...sceneryDraft('oak'), id: 9, x: 6, y: 4 },
+    { ...sceneryDraft('barrel'), id: 10, x: 8, y: 2, terrain: 'wall', publication: { visible: true } },
+  )
+  await page.addInitScript(({key, value}) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, value)
+  }, {key:gmStorageKey, value:gmBackup(table)})
+  await page.setViewportSize({width:1440, height:1080})
+  await page.goto('/#gm')
+  const opening = context.waitForEvent('page')
+  await page.getByRole('button', {name:'Exibir aos jogadores',exact:true}).click()
+  const display = await opening
+  const pine = display.locator('.gm-public-marker[data-prop=pine]')
+  await expect(display.locator('.gm-public-map')).toHaveCSS('background-image', /grass.png/)
+  await expect(pine.locator('img')).toBeVisible()
+  await expect(display.locator('[data-prop=oak], [data-prop=barrel]')).toHaveCount(0)
+  const before = await pine.evaluate(el => el.getBoundingClientRect().x)
+  await page.locator('.gm-grid [data-prop=pine]').press('ArrowRight')
+  await expect.poll(() => pine.evaluate(el => el.getBoundingClientRect().x)).toBeGreaterThan(before)
+  await display.reload()
+  await expect(pine.locator('img')).toBeVisible()
+  await page.locator('summary[aria-label="Encontros"]').click()
+  await page.getByRole('button', { name: 'Duplicar estado atual' }).click()
+  await expect(page.getByRole('combobox', { name: 'Encontro', exact: true })).toContainText('Cópia')
+  await page.reload()
+  await expect(page.locator('.gm-grid [data-prop=pine]')).toHaveAttribute('data-x', '8')
+  await expect(page.locator('.gm-grid [data-prop=oak]')).toHaveCount(1)
+})
+
+test('uploaded map stays uncovered with ground and painted terrain saved', async ({ context, page }) => {
+  await enableGmAccount(context)
+  const { table, encounter } = presentationFixture()
+  encounter.surface = 'stone'
+  encounter.tokens.push({ id: 8, name: '', kind: 'object', color: 'ink', symbol: 'box', x: 7, y: 1, surface: 'dirt' })
+  await page.addInitScript(({key, value}) => localStorage.setItem(key, value), {key:gmStorageKey, value:gmBackup(table)})
+  await page.goto('/#gm')
+  await expect(page.locator('.gm-grid .gm-map-underlay')).toBeVisible({timeout:20000})
+  await expect(page.locator('.gm-grid')).toHaveCSS('background-image', 'none')
+  await expect(page.locator('.gm-grid [data-paving]')).toHaveCount(0)
+})
+
+test('dark mobile catalog, placement and zoom', async ({ context, page }, info) => {
+  await enableGmAccount(context)
+  await page.setViewportSize({width:390, height:844})
+  await page.addInitScript(() => localStorage.setItem('vagabond-color-mode', 'dark'))
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  await page.getByRole('button', { name:'Ferramentas do mapa', exact:true }).click()
+  await page.getByRole('button', { name:'Objetos do mapa' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('searchbox').fill('tronco')
+  await dialog.locator('.gm-scenery-catalog img').evaluate((image: HTMLImageElement) => image.decode())
+  await dialog.screenshot({path: info.outputPath('mobile-catalog.png'), animations:'disabled'})
+  await dialog.getByRole('button', {name:/Tronco caído/}).click()
+  await grid.click({position:{x:120, y:120}})
+  const log = grid.locator('[data-prop=log]')
+  await expect(log).toBeVisible()
+  const width = (await log.boundingBox())!.width
+  await page.getByRole('button', { name:'Aumentar zoom', exact:true }).click()
+  await expect.poll(async () => (await log.boundingBox())!.width).toBeGreaterThan(width)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })

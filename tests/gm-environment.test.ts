@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { gmScenery, sceneryDraft } from '../packages/domain/src/gm-scenery'
 import { gmMovementCells, gmParticipantMovement, gmSquareVisibility } from '../packages/domain/src/gm-movement'
-import { gmSurfaces, isGmEncounter, newEncounter } from '../packages/domain/src/gm-table'
+import { splitCloudDesk, restoreCloudDesk } from '../packages/domain/src/gm-cloud'
+import { encounterSnapshot, gmBackup, readGmBackup, gmSurfaces, isGmEncounter, newEncounter } from '../packages/domain/src/gm-table'
 import { groundStyle, sceneDepth } from '../apps/web/src/sheet/gm-environment'
 import { presentationFixture } from './fixtures/gm-presentation'
 
@@ -53,4 +54,21 @@ test('a narrow doorway admits a single figure and sight, but excludes a wide bod
   expect(reachable(1)).toBe(false)
   board.tokens = [actor, wall, { ...gate, height: 2 }, { ...south, y: 3, height: encounter.rows - 3 }]
   expect(reachable(2)).toBe(true)
+})
+
+test('campaign split, backup and import preserve the prepared and current scene independently', () => {
+  const { table, encounter } = presentationFixture()
+  delete encounter.underlay
+  encounter.surface = 'cobblestone'
+  encounter.tokens.push({ ...sceneryDraft('log'), id: 8, x: 7, y: 1, mirrored: true, terrain: 'difficult' })
+  encounter.prepared = encounterSnapshot(encounter)
+  encounter.tokens = encounter.tokens.map(item => item.id === 8 ? { ...item, mirrored: false, x: 3 } : item)
+  encounter.surface = 'stone'
+  const backup = readGmBackup(gmBackup(table))
+  const cloud = restoreCloudDesk(JSON.parse(JSON.stringify(splitCloudDesk(table))))
+  for (const restored of [backup, cloud]) {
+    expect(restored?.sessions[0].encounters[0]).toEqual(encounter)
+    expect(restored?.sessions[0].encounters[0].prepared?.surface).toBe('cobblestone')
+    expect(restored?.sessions[0].encounters[0].prepared?.tokens.at(-1)).toMatchObject({ mirrored: true, x: 7 })
+  }
 })

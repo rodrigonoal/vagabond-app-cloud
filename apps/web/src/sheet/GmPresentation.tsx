@@ -19,7 +19,12 @@ import { GmHexLines } from './GmHexLines'
 import { markerIcons, initials } from './gm-marker-icons'
 import { translate, useLanguage, useT } from './language'
 import { ThemeToggle } from './ThemeToggle'
+import { gmScenery } from '@vagabond/domain/gm-scenery'
+import { groundNames, groundStyle, sceneDepth } from './gm-environment'
+import { GmSceneryArt } from './GmSceneryArt'
+import { GmMasonry, masonryLayout } from './GmMasonry'
 import './gm-presentation.css'
+import './gm-environment.css'
 
 const requestEveryMs = 3_000
 const staleAfterMs = 10_000
@@ -234,6 +239,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
   const semanticName = useGmSemanticName()
   const [viewportSize, setViewportSize] = useState({ width: 800, height: 600 })
   const { columns, rows, visible, hex, color, opacity } = scene.grid
+  const masonry = useMemo(() => masonryLayout(hex ? [] : scene.tokens), [hex, scene.tokens])
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
   const multiplier = followed?.zoom ?? zoom
@@ -287,7 +293,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
       event.currentTarget.scrollTo(pan.current.left + pan.current.x - event.clientX, pan.current.top + pan.current.y - event.clientY)
     }} onLostPointerCapture={() => { pan.current = undefined }}>
     <div className="gm-public-stage">
-      <section ref={map} className="gm-public-map" onClick={(event) => {
+      <section ref={map} className="gm-public-map" data-surface={scene.surface} onClick={(event) => {
         if (!inspectMode) return
         const rect = event.currentTarget.getBoundingClientRect()
         const point = gmCellAt({ x: (event.clientX - rect.left) / cell, y: (event.clientY - rect.top) / cell }, hex)
@@ -296,7 +302,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
         const found = mapItemsAt(scene.tokens, point, hex)
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
-      }} style={{ '--gm-cell': `${cell}px`, width: mapCells(size.width), height: mapCells(size.height) } as CSSProperties}>
+      }} style={{ ...groundStyle({ surface: scene.surface }), '--gm-cell': `${cell}px`, width: mapCells(size.width), height: mapCells(size.height) } as CSSProperties}>
         {inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5),
@@ -319,7 +325,11 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           const { id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing,
             label, name, conditions, effects, health } = token
           const semantic = gmMapSemantic(token)
-          const tokenName = name || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
+          const prop = !hex ? token.scenery : undefined
+          const paving = !hex ? token.surface : undefined
+          const structure = masonry.pieces.get(id)
+          const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
+          const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
           const point = gmCellCenter({ x, y }, hex)
           const markerWidth = hex && width === 1 ? .84 : width
@@ -339,18 +349,23 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, ...effectLabels.map(({ text }) => text),
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
-            className="gm-public-marker" data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
+            className="gm-public-marker" data-prop={prop} data-paving={paving} data-structure={structure?.type}
+            data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
-            style={{ left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
-              top: mapCells(point.y - (hex ? hexRowStep / 2 : .5)), width: mapCells(markerWidth), height: mapCells(markerHeight) }}>
-            {silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={facing}>{healthIndicator}</GmFootprintBody>
+            style={{ ...groundStyle({surface: paving}), '--scene-depth': sceneDepth(y, height, kind === 'object' ? 'object' : 'hero'),
+              backgroundPosition: paving && `${mapCells(-x)} ${mapCells(-y)}`,
+              left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
+              top: mapCells(point.y - (hex ? hexRowStep / 2 : .5)), width: mapCells(markerWidth), height: mapCells(markerHeight) } as CSSProperties}>
+            {prop ? <GmSceneryArt id={prop} mirrored={token.mirrored} />
+              : structure ? <GmMasonry layout={masonry} id={id} point={token} />
+              : paving ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={facing}>{healthIndicator}</GmFootprintBody>
               : <div className="gm-public-marker-icon">
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}
                 </div>}
-            {(label || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints) && <div className="gm-public-marker-label" aria-hidden="true">
+            {(label && (name || !prop && !paving && !structure) || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
               {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}
               {effectLabels.map(({ id, text }) => <small className="gm-public-effect" key={id}>{text}</small>)}

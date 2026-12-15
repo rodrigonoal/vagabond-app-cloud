@@ -7,7 +7,7 @@ Work on `gm-table-assets` from 0724b5b. Use [the production workflow](../workflo
 - [x] Foundation. Register illustrated surface swatches, check repeat seams, custom maps, anchors, grid and tactical overlay order.
 - [x] Forest. Inspect the transparent sheet, staged plates and contact edges. Check depth, selection, movement and labels with Vera, a wolf and a young dragon at the scale of [the original grid](review/before.png).
 - [x] Dungeon. Inspect stone, walls, connections, open and closed doors, barrels, pillars and treasure. Check a large creature, sight lines and corridor movement.
-- [ ] Editing and persistence. Search, preview, placement, inspection, duplication, mirroring, deletion, tactical roles, local saves, backups, copies, shared presentation and Live Table.
+- [x] Editing and persistence. Search, preview, placement, inspection, duplication, mirroring, deletion, tactical roles, local saves, backups, copies, shared presentation and Live Table.
 - [ ] Expansion. Register remaining floors, wilderness, ruins, interior and settlement batches after both benchmarks. Review each in GM Desk.
 - [ ] Generation. Compare deterministic maps with their tactical originals, including occupied spaces, passages and empty rooms. Check themes, zoom and mobile, full build and regression suites.
 - [ ] Release. Inspect west and east in two consecutive clean reviews. Record accepted evidence here.
@@ -25,6 +25,10 @@ The illustrated oak was clean before palette reduction. Nearest pigments caused 
 ## Vault review
 
 The illustrated vault provides cap, face, broken block, pillar, barrel, chest, closed arch, open arch and crate. Checked each indexed plate against its isolated source before installation. [The chamber](review/vault.png) and [the threshold](review/passage.png) show the same grid at 60 px. The art review identified a decorative broken wall touching a solid partition. The fixture now assigns that block the existing wall terrain. Openings use an empty transparent arch. The browser test moves the hero through the arch. The domain test verifies that closing a door blocks sight and movement, and widening the passage admits a larger footprint.
+
+## Editing and persistence
+
+[Desktop catalog](review/catalog.png) and [mobile search](review/mobile-catalog.png) use the existing marker placement and inspector. The decorative default, wall configuration, mirroring, movement, duplication, deletion, uploaded underlay and zoom were exercised with Playwright. Verified player display updates through the existing BroadcastChannel in a second browser window, including reload and unpublished props. This branch has no separate network Live Table client. Backup restore and the cloud snapshot split and merge preserve the prepared and current state. No external account or deployment was used.
 
 ## Generator amendment
 
