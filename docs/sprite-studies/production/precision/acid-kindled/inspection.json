@@ -4,10 +4,11 @@
   "notes": [
     "Checked eye rims and preserved bubbles and glossy highlights. Restored a single contour point below the bubble head.",
     "Reclassified shadow folds and exposed arm, wrist and puddle boundaries. Checked the scarf tip, raised hands and armored hems in both directions.",
-    "Followed the dripping cloak motifs and trailing scarf while holding round buttons, belt, pouch pins and throat gems fixed."
+    "Followed the dripping cloak motifs and trailing scarf while holding round buttons, belt, pouch pins and throat gems fixed.",
+    "Isolated three additional edge pixels along the tunic on plates 10 and 11."
   ],
   "combinations": 5880,
-  "browser": "  1 passed (25.9s)",
+  "browser": "  1 passed (40.4s)",
   "matrix": "acid-kindled 5032 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -267,13 +268,13 @@
         64,
         55
       ],
-      "plate": "4a96ae03cca72f9058c44e1bd4f60b9d3f583fead17ab3896eac4fc12e622df5",
-      "mask": "5e4d61f5efae41d44a82d0dc55fa7da5b7c1d416936dd37f6caf463894cfa5e7",
+      "plate": "9b8e22a69e87c41f2e1f2fa9d3c721dcbd683ed2692aedbe16e99f5219ce2ecd",
+      "mask": "c24f763dc27fdc56c66dab0317875da1665ba4d43a5ee6ea6a8d0d011f4d74d8",
       "counts": {
-        "outline": 998,
+        "outline": 1000,
         "trim": 352,
         "fixed": 226,
-        "fabric": 583,
+        "fabric": 581,
         "skin": 577
       },
       "detached": [],
@@ -289,13 +290,13 @@
         64,
         55
       ],
-      "plate": "363bf02519eaa7a2541f6e2d920ca2915d4197d8d88c27d3f514899ff2c1c70c",
-      "mask": "0ed0b9a8101a2780ec1172b0d1d4bbd3cf57e4a51241c448f881046ab0b4a1ae",
+      "plate": "82468a67cf9699615dcdd2d8b8b0b14a6b6fcaf8520af32086660291fba34448",
+      "mask": "21f20b8f70e784241ffb596a077b750be58305d05f64d5fa3ac7ee12b7b72e06",
       "counts": {
-        "outline": 918,
+        "outline": 919,
         "fixed": 198,
         "trim": 687,
-        "fabric": 474,
+        "fabric": 473,
         "skin": 519
       },
       "detached": [],
