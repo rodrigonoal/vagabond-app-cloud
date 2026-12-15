@@ -621,13 +621,13 @@
       "sha256": {
         "source": "3867544828b5a669519c454284efac31b183fb5ed787d637d264e20cc9d9c4a3",
         "brief": "38d0bcd1cda51ed8dea06f720e8a817d4149e9ba533c2ea5838be297ce75c816",
-        "armor": "ba22f3ddb789c36975dbb422fddc35e594b3e82fdce315dfc4d06313adbb7d7b",
+        "armor": "a9fab2b8742a9bb3457480d763e39ace8c128592de1a2e70177ed1298677f607",
         "winterSource": "ad05d7e35c1febea12df5dcdbb27549fef70f47d8245c3670b42d2d941cfcf56",
         "winterBrief": "cdf3ff8f2c493f0ca90941e10ea7e02a067504e8f051352f4036cac83868ff30",
         "headsSource": "9b2f8a0141d6cdb012b0baabf1e58dffd9a80dad68b1754fe8cfd725c9edcfb7",
         "headsBrief": "b91e57795cfebe893816ae8e32fbb9bde7be0d16ebc682dd995e5bd8b5587908",
-        "heads": "e3916bdecf9fa72f5773efedf61c4e892d1df5294a9a6977126937b537233477",
-        "civilian": "151e2b7890844f5fcb45c8a7b19a569869349c3580804841a7031e03cd3635bb"
+        "heads": "abff1d3183136ee1b3b549791baa182d440571f4316dd1c1663940592bba9aed",
+        "civilian": "eb25b31ad86cc641a638c0a8359e5dadcf04f741f0b329c778431f2a4fe2fbf0"
       },
       "evidence": "refinement/frost-kindled/",
       "notes": [
@@ -639,7 +639,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 13328,
-        "changedPixels": 4770592
+        "changedPixels": 4917481
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -649,7 +649,8 @@
         "comparison": "faces.png",
         "notes": "Only the long masculine sweep and feminine twin braids still used the blank-faced master. Both now have painted irises and smiles. Retained the ice crowns and paired gold ties. Restored a single ink pixel from the sweep smile after reduction. Verified the earring, ear shadows, iris and crystal keys, high collars and both orientations. Only these two options changed in the archived cases (202 sweep, 204 tips). Both defaults and all bodies are unchanged.",
         "hashes": "refinement/frost-kindled/hashes.json.gz"
-      }
+      },
+      "precision": "precision/frost-kindled/inspection.json"
     },
     "golem": {
       "status": "reviewed",
@@ -849,7 +850,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 136057413
+      "changedPixels": 136204302
     }
   }
 }
