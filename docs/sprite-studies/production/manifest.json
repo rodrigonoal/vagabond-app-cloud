@@ -106,11 +106,13 @@
       "sha256": {
         "clanSource": "13c5baa534f0bab913dff4f9fe84041444cbc8de4bdb28ebf0725a17aff0ed78",
         "clanBrief": "a847a2388b2baf6fddf37124c57e330a67046bbc67fb56e5cafb11885ee46ee8",
+        "huntressesSource": "794e3392c2f8ef24b29b3a135f29b382ee296434ccd1892b51ca6ab3539b9022",
+        "huntressesBrief": "2363f9b2e7dfccf49898a12e854652bafa456ceaff4c9b9da895afbb64f291e6",
         "forgeSource": "967c3fd0c4f7f604a74dd36154045ce46913dc9f83d52d921727a16dfa3bb909",
         "forgeBrief": "681631313eaa02be488a05aff0950ae60c1519fc39a0ceb10d2813b25001763c",
         "manesSource": "06cb6d77d0b0108e2e1fe4ec0e96a36340003e71edc55cca69b095dc03a102a2",
         "manesBrief": "d86b4fba886d28e2e6f62a6fda88f5f1117537e7f4e5868479cd0fe85398b184",
-        "heads": "2e9b5ddc28e44101924e946131e46d2621f8cb287bbf054b5fe38928ef0be244",
+        "heads": "c6a17bf76a5cd03eae9a0c0f711e9a20c886e586f2be6ea36c38d1e8f095d35c",
         "braid": "6ad46c13700994b42dbf766947e6d5fdbdabb9a1fac8f55bae4c6912f03c75af",
         "civilian": "e293f5be6f46b641b30d60931c5068a453c3c60dcabe8f73fd28947b797c1df0",
         "source": "bfa42efd84ffa94edcb98709ad3b4c9bb5c6f64db8843dcad7ce77411a82b41a",
@@ -119,7 +121,7 @@
         "head": "c01b2e28a45eb4ce1f6764642b9d73512ec2b6cc6e5e73a3e53bc20a88642c58",
         "clothes": "6cb2010369219dca56f06048fa45db5cf2203a46c7cc8ff991c4b10b77fa0d2e"
       },
-      "evidence": "review/orc/",
+      "evidence": "refinement/orc/",
       "notes": [
         "Used the approved Goblins as a reference for scowls, ears and color masses. Reillustrated all ten square-jawed heads including the long, swept-back mane and high bound braid. The stored ringlets key now selects the wild mane on this base only.",
         "Kept the rustic cream shirt and waistcoat intact. Painted eight outfits with hides, wrapped cloth, bone toggles and broad straps and six distinct armor bodies with asymmetrical iron guards, fur, leather wraps or heavy plate.",
@@ -129,11 +131,17 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 12384,
-        "changedPixels": 6610467
+        "changedPixels": 7331868
       },
-      "regressions": "57 passed",
+      "regressions": "67 passed",
       "browser": "passed",
-      "config": "review/orc/config.json.gz"
+      "config": "refinement/orc/config.json.gz",
+      "refinement": {
+        "baseline": "ea9886a",
+        "comparison": "faces.png",
+        "notes": "Redrew only the four feminine heads with a sculpted cheek, lifted brow, individually outlined ivory tusks and an exposed pointed ear. Moved the earring from the braid onto the ear and registered the paint above the tusk. Retained all seven feminine outfits and the existing tapered stance. All 804 changed cases are feminine. The six masculine cuts, mane, rustic shirt and every armor tile are unchanged.",
+        "hashes": "refinement/orc/hashes.json.gz"
+      }
     },
     "goblin": {
       "status": "reviewed",
@@ -754,7 +762,7 @@
     "appearancesEachFacing": 120347,
     "colors": {
       "renders": 274988,
-      "changedPixels": 128430480
+      "changedPixels": 129151881
     }
   }
 }

@@ -38,6 +38,21 @@ export function clan(src, cells, recipe) {
     ratio: (i, w, h) => (i < 8 ? widths[i] / w : (i < 12 ? 45 : 47) / h),
     material: (i, ...args) => material(i < 8, i, ...args),
   })
+  if (recipe.clan.huntresses) {
+    // All four feminine portraits share the existing clan material keys.
+    // Keep the original men, both extra manes and every outfit intact.
+    const women = read('huntresses', {
+      columns: 2,
+      rows: 2,
+      ratio: (i, w) => recipe.clan.huntresses[i] / w,
+      material(i, u, v, r, g, b) {
+        // Separate the two olive planes on the cheek and pointed ear.
+        if (g > 62 && g > b * 1.52 && g > r * 0.92) return g > 170 ? 'u' : 't'
+        return material(true, 4 + i, u, v, r, g, b)
+      },
+    })
+    style.splice(4, 4, ...women)
+  }
   const forge = read('forge', {
     columns: 3,
     rows: 2,
