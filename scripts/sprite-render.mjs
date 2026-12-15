@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import { resolve } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
 export const out =
@@ -18,6 +19,8 @@ const result = await build({
 `,
     resolveDir: process.cwd(),
   },
+  // A historical renderer must use its matching option lists and defaults.
+  alias: process.env.ART_APPEARANCE ? { '@vagabond/domain/appearance': resolve(process.env.ART_APPEARANCE) } : {},
   loader: { '.txt': 'text' },
   bundle: true,
   format: 'esm',
