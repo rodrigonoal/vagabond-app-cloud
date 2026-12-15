@@ -364,6 +364,10 @@ export const habitCuffs = {
   farStart: [57, 56, 55, 55, 55, 55, 55, 55, 55, 55, 55, 56, 56, 57, 58, 60, 63, 64],
 }
 
+// First row of exposed Harpy talons in each body and armor plate.
+// Their yellow highlights share the same source pigments as garment trim.
+export const harpyTalons = [40, 40, 41, 42, 48, 47, 48, 48, 51, 50, 51, 51, 50, 49]
+
 // The cuff edge is measured in the original civilian tile. The hem and
 // the optional panel beneath the lifted hand use native pose coordinates.
 type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }

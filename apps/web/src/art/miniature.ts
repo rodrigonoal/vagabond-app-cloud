@@ -1,4 +1,4 @@
-import { armorRoots, infernalFaces, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, infernalFaces, earClearance, farCuff, habitCuffs, harpyTalons, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -176,10 +176,10 @@ const plates: Record<Origin, Tile[]> = {
 }
 // Reserve the gold keys only on garment plates. A face, a held item or a
 // tail can use the same pigments without taking the chosen trim color.
-// The older Changeling sheet uses the two warm ochres for the same edging.
+// Older coats also use warm ochres for the same edging.
 const trimmed = new WeakSet<Tile>()
-function registerTrim(tile: Tile, ochre = false) {
-  for (const row of tile) {
+function registerTrim(tile: Tile, ochre = false, hem = tile.length) {
+  for (const row of tile.slice(0, hem)) {
     for (let x = 0; x < row.length; x++) {
       const key = row[x]
       if (key >= 13 && key <= 15) row[x] = 73 + key - 13
@@ -190,9 +190,14 @@ function registerTrim(tile: Tile, ochre = false) {
   }
 }
 for (const [id, tiles] of Object.entries(plates)) {
-  for (const tile of tiles.slice(8, 16)) registerTrim(tile, id === 'changeling')
+  const first = armorRows[id as Origin][0]
+  for (let slot = 0; slot < 14; slot++) {
+    const tile = slot < 8 ? tiles[8 + slot] : armored[first + slot - 8]
+    const ochre = slot < 8 && (id === 'changeling' || id === 'harpy')
+    registerTrim(tile, ochre, id === 'harpy' ? harpyTalons[slot] : undefined)
+  }
 }
-for (const tile of [...armored, ...alternateBodies]) registerTrim(tile)
+for (const tile of alternateBodies) registerTrim(tile)
 
 export function hasTrim(identity: Identity, outfit: Appearance['outfit']) {
   const { id, feminine, options } = catalog(identity)

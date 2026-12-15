@@ -177,6 +177,21 @@ test('trim swatches apply only on garments with gold edging and leave the lightn
   }
 })
 
+test('clothing trim leaves the Harpy talons gold on every outfit', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const p = { ancestry: 'harpy', gender }
+    const { defaults, options } = catalog(p)
+    for (const outfit of options.outfit) {
+      const pair = (['gold', 'jade'] as const).map((trimColor) =>
+        raster({ ...p, appearance: { ...defaults, outfit, trimColor } })
+      )
+      const feet = (headroom + 86) * 96
+      expect(pair[0].slice(feet)).toEqual(pair[1].slice(feet))
+      expect(pair[0].some((c, i) => c !== pair[1][i])).toBe(hasTrim(p, outfit))
+    }
+  }
+})
+
 test('both bases remain distinct at the face and body in each loadout', () => {
   const equipment: Omit<Portrait, 'ancestry'>[] = [
     {},

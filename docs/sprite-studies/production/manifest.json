@@ -323,15 +323,16 @@
         "Corrected wing dye leaking onto fingers, robe and mantle trim. Rejected the first armored hem because it hid the rear talon. The second complete illustrated set has two planted feet on every outfit. Rejected a beard sheet with extra scalp hair and fitted 16 feather-shaped replacements.",
         "Same-scale review against Orc and Dwarf. The wing outline and feather collars remain distinct at map size. Moved the tiara jaw onto the scarf neckline after feminine-outfit 21 exposed a neck gap. Rechecked equipped and mirrored looks.",
         "On the far wing of suit 1, two feather pixels beside the hand changed with the face. Keep the knuckle and wing materials separate. Compare mask-before and mask-after with mask.json.",
-        "Both windswept cuts open over the iris. Replaced the trial masculine sweep after comparison with the tuft at map size. The lower flight feathers and middle part now separate the two profiles. See crops-before and tuft-trial."
+        "Both windswept cuts open over the iris. Replaced the trial masculine sweep after comparison with the tuft at map size. The lower flight feathers and middle part now separate the two profiles. See crops-before and tuft-trial.",
+        "Gold and jade trim exposed a shared pigment on all fourteen pairs of talons. Keep the original talons below the measured hems and classify the ochre embroidery above them. Check talons-before and talons-after."
       ],
       "appearancesEachFacing": 5094,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 3915578
+        "changedPixels": 3909611
       },
-      "regressions": "62 passed",
+      "regressions": "64 passed",
       "browser": "passed"
     },
     "centaur": {
