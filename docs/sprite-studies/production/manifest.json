@@ -542,7 +542,28 @@
       "browser": "passed"
     },
     "acid-kindled": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/acid-kindled.png",
+      "sha256": {
+        "source": "ec4da557c3a3961ac527e79f0b0d61cf5f90e9b3019d469157704390ba020e02",
+        "brief": "60495eb8f633c9ef3dd0c155672c89b5dd24726b474a77d7c39cec6ada63b4ce",
+        "armor": "b8962273d3e0368808694c5d1a5e9ce424bbb293649f81ce194e41b9e3e40ad7",
+        "faces": "41d23a9ae22a896f63cedcab2a3d3fbf3ddec8c83ffcf95d2f8c7d5bc8aaed87",
+        "civilian": "61d30f44fee61bbcacc7bf8b28cb23fc021fc5fe7514cea7370f2d946d87f802"
+      },
+      "evidence": "review/acid-kindled/",
+      "notes": [
+        "Preserved the eight original droplet faces and eight robe outlines. Voted gold irises separately from lime, removed the stray eye flecks on the swirl, and separated teal panels and outline from gold and skin.",
+        "Illustrated six suits with continuous wavy puddles, tapered and broad postures. Compare staff-before/after with feminine swirl and vest. Civil-equipped and civil-adjusted show the far scarf, satchel and hems with raised arms in jade, rose and azure."
+      ],
+      "appearancesEachFacing": 4770,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 7400,
+        "changedPixels": 9091633
+      },
+      "regressions": "59 passed",
+      "browser": "passed"
     },
     "water-kindled": {
       "status": "pending"

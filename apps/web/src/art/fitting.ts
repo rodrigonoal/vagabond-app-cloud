@@ -351,6 +351,10 @@ type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: numbe
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // The sleeve and far hand are completely under this windblown mantle.
   'air-kindled': { 7: { edge: 0 } },
+  'acid-kindled': {
+    0: { hemY: 76 }, 3: { topY: 69, hemY: 79 },
+    5: { hemY: 72 }, 7: { edge: 50, topY: 64 },
+  },
   'frost-kindled': { 2: { edge: 0 } },
   kobold: { 5: { edge: 0 } },
   grimalkin: { 3: { hemY: 80 }, 7: { hemY: 74 } },

@@ -552,9 +552,10 @@ export function registration(id: Origin, head: number, slot: number, tile: Uint8
       eyeY: Y(ey),
       sideX: X(sideX),
       sideY: Y(sideY),
-      left: X(left),
-      top: Y(crown),
-      right: X(right),
+      // The droplets are all part of the face contour, including the side lobes.
+      left: id === 'acid-kindled' ? originX : X(left),
+      top: id === 'acid-kindled' ? originY : Y(crown),
+      right: id === 'acid-kindled' ? originX + fw - 1 : X(right),
       chin: Y(chin),
       noseX: X(nx),
       noseY: Y(ny),
