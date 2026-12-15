@@ -106,13 +106,13 @@
       "sha256": {
         "clanSource": "13c5baa534f0bab913dff4f9fe84041444cbc8de4bdb28ebf0725a17aff0ed78",
         "clanBrief": "a847a2388b2baf6fddf37124c57e330a67046bbc67fb56e5cafb11885ee46ee8",
-        "huntressesSource": "794e3392c2f8ef24b29b3a135f29b382ee296434ccd1892b51ca6ab3539b9022",
-        "huntressesBrief": "2363f9b2e7dfccf49898a12e854652bafa456ceaff4c9b9da895afbb64f291e6",
+        "kindredSource": "7a12ffc33ca6b578c35591e26032cca3cb31c1e3ce7c7feb45777c8c73ea4dcd",
+        "kindredBrief": "8ec202ee7d62547bb2076a3e57a57fce4348402058407dd04fe4a08fe3c19e33",
         "forgeSource": "967c3fd0c4f7f604a74dd36154045ce46913dc9f83d52d921727a16dfa3bb909",
         "forgeBrief": "681631313eaa02be488a05aff0950ae60c1519fc39a0ceb10d2813b25001763c",
         "manesSource": "06cb6d77d0b0108e2e1fe4ec0e96a36340003e71edc55cca69b095dc03a102a2",
         "manesBrief": "d86b4fba886d28e2e6f62a6fda88f5f1117537e7f4e5868479cd0fe85398b184",
-        "heads": "c6a17bf76a5cd03eae9a0c0f711e9a20c886e586f2be6ea36c38d1e8f095d35c",
+        "heads": "270e5897201588e19379d7b3c2ea8baecb59d0e5799800faa02536b4f6ce2256",
         "braid": "6ad46c13700994b42dbf766947e6d5fdbdabb9a1fac8f55bae4c6912f03c75af",
         "civilian": "e293f5be6f46b641b30d60931c5068a453c3c60dcabe8f73fd28947b797c1df0",
         "source": "bfa42efd84ffa94edcb98709ad3b4c9bb5c6f64db8843dcad7ce77411a82b41a",
@@ -131,7 +131,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 12384,
-        "changedPixels": 7331868
+        "changedPixels": 7359207
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -139,7 +139,7 @@
       "refinement": {
         "baseline": "ea9886a",
         "comparison": "faces.png",
-        "notes": "Redrew only the four feminine heads with a sculpted cheek, lifted brow, individually outlined ivory tusks and an exposed pointed ear. Moved the earring from the braid onto the ear and registered the paint above the tusk. Retained all seven feminine outfits and the existing tapered stance. All 804 changed cases are feminine. The six masculine cuts, mane, rustic shirt and every armor tile are unchanged.",
+        "notes": "The first feminine pass tapered to a narrow point and left two teeth on the cheeks. The intermediate kin study restored the jaw but repeated one expression. The final kindred master paints each mouth seam continuously into two upward tusks embedded in a broad projecting jaw. Reviewed the four heads separately and beside the matching masculine styles with identical palettes. The braids pass behind the wrists, earrings sit on the ear, and cheek paint clears the tusks. All 804 changed cases are feminine. The six masculine cuts, mane, rustic shirt and every outfit are unchanged.",
         "hashes": "refinement/orc/hashes.json.gz"
       }
     },
@@ -762,7 +762,7 @@
     "appearancesEachFacing": 120347,
     "colors": {
       "renders": 274988,
-      "changedPixels": 129151881
+      "changedPixels": 129179220
     }
   }
 }

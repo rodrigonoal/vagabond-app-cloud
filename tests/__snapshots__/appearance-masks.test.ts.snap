@@ -293,12 +293,12 @@ exports[`reviewed recolor masks for lepus 1`] = `
 
 exports[`reviewed recolor masks for orc 1`] = `
 {
-  "dye": "c3e8e9ec632d077b6cef",
-  "eyes": "8bf3ca4f61aa8dc84175",
+  "dye": "1a8f5932cf98c1fb886c",
+  "eyes": "71e31fd0e6d0c3a53bec",
   "fabric": "7225a32e7405364ab0bb",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "d01f0d3c86d31bea3931",
+  "skin": "715083e9f7a98e03702b",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

@@ -38,13 +38,13 @@ export function clan(src, cells, recipe) {
     ratio: (i, w, h) => (i < 8 ? widths[i] / w : (i < 12 ? 45 : 47) / h),
     material: (i, ...args) => material(i < 8, i, ...args),
   })
-  if (recipe.clan.huntresses) {
+  if (recipe.clan.kindred) {
     // All four feminine portraits share the existing clan material keys.
     // Keep the original men, both extra manes and every outfit intact.
-    const women = read('huntresses', {
+    const women = read('kindred', {
       columns: 2,
       rows: 2,
-      ratio: (i, w) => recipe.clan.huntresses[i] / w,
+      ratio: (i, w) => recipe.clan.kindred[i] / w,
       material(i, u, v, r, g, b) {
         // Separate the two olive planes on the cheek and pointed ear.
         if (g > 62 && g > b * 1.52 && g > r * 0.92) return g > 170 ? 'u' : 't'
