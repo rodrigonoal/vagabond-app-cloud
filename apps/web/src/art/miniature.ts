@@ -109,6 +109,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number, farSleeve?: [x: number, y: number]]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  harpy: [[32,61,62,63],[32,61,61,62],[32,61,62,63],[32,59,60,61],[34,59,61,61],[32,59,60,61]],
   'water-kindled': [[25,69,70,69],[25,69,70,69],[24,69,70,69],[27,64,67,65],[27,64,68,65],[26,64,68,65]],
   'acid-kindled': [[21,71,72,71],[21,71,72,71],[21,71,72,71],[26,65,69,65],[25,65,69,66],[25,66,69,66]],
   'lepus': [[24,73,65,71],[25,72,67,71],[25,72,68,72],[28,68,64,68],[29,68,67,68],[29,68,66,68]],
@@ -752,8 +753,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         value === 11)
     )
       return false
-    // A Harpy raises a hand in front of the wing. Retain the wing
-    // and mantle around the fist, including their dark outlines.
+    // The full wings are already beneath the glove. Clear only the
+    // resting fist and its contour where the new cuff meets the sleeve.
     if (bird) {
       const lifted = (hand: Hand) => {
         const dx = Math.abs(i - hand.x), dy = Math.abs(j - hand.y)
@@ -811,8 +812,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       ? painter(b, { ...pigments, 58: wing[0], 59: wing[0], 60: wing[1], 61: wing[2] }, occluded)
       : draw
     if (bird) {
-      if (p.both || p.right) drawBody(tiles[16], pose.near.x, pose.near.y, 20, 19, 0, 0.5, 0.5)
-      if (p.both || p.left) drawBody(tiles[17], pose.far.x, pose.far.y, 20, 19, 0, 0.5, 0.5)
+      // Both civilian and armored outfits share the same illustrated sweep.
+      const wings = tiles[feminine ? 17 : 16]
+      drawBody(wings, 48, 86, wings[0].length, wings.length, 0, 0.5, 1)
     }
     const garment = a.trimColor ? accented : (tile: Tile) => tile
     if (cuff?.lining && (p.both || p.left)) {
@@ -822,7 +824,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     }
     bodyPass = true
     if (!clothes && weight < 0) {
-      drawBody(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
+      if (bird) drawBody(garment(tiles[8 + slot]), 0, 30, 96, 62, 0, 0, 0)
+      else drawBody(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
     } else {
       const body = tailless ? withoutTail[clothes ? 14 : 8 + armorSlot]
         : clothes ? alternateBodies[clothes[0]] : armored[row[0] + armorSlot]

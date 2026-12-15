@@ -270,8 +270,8 @@ export const bodies: Record<Origin, [Body, Body]> = {
     [78, 55, 32, 0, 0, 0, 0],
   ],
   harpy: [
-    [90, 53, 48, 0, 0, 0, 0],
-    [88, 54, 48, 0, 0, 0, 0],
+    [96, 62, 48, 0, 0, 0, 0],
+    [96, 62, 48, 0, 0, 0, 0],
   ],
   changeling: [
     [59, 47, 48, 0, 0, 0, 0],
@@ -368,7 +368,7 @@ export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>
   'water-kindled': { 7: [37, 54] },
   'frost-kindled': { 6: [36, 44], 7: [0, 57] },
   'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
-  harpy: { 0: [34, 36], 4: [37, 36], 5: [35, 44], 6: [0, 56] },
+  harpy: { 0: [34, 36], 4: [37, 36], 5: [35, 44], 6: [0, 51] },
   orc: { 4: [0, 62], 5: [34, 54] },
   centaur: { 2: [25, 45], 4: [27, 38], 6: [21, 43] },
 }
@@ -397,7 +397,7 @@ export const habitCuffs = {
 }
 
 // Civilian hems share gold with Harpy talons. Armor has separate blue trim.
-export const harpyTalons = [41, 41, 41, 41, 40, 40, 39, 42]
+export const harpyTalons = [43, 43, 44, 44, 43, 43, 44, 44]
 
 // The cuff edge is measured in the original civilian tile. The hem and
 // the optional panel beneath the lifted hand use native pose coordinates.

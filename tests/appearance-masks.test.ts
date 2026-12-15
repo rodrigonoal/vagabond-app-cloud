@@ -23,31 +23,30 @@ test('visible eyes belong to the illustrated head, concealed eyes stay unpainted
   }
 })
 
-test('all six Harpy suits use the civilian wings, wrist height and talon stance as anatomical references', () => {
+test('all eight Harpy clothes and six suits fit the same asymmetric wing sweep and lifted rear talon', () => {
   const bodies = plate(readFileSync('apps/web/src/art/atlas/harpy.txt', 'utf8'))
   const armor = plate(readFileSync('apps/web/src/art/atlas/armored.txt', 'utf8')).slice(66, 72)
-  function bounds(tile: Uint8Array[], left: number, top: number, lo: number, hi: number, minY = 0) {
-    const x: number[] = []
-    const y: number[] = []
-    tile.forEach((row, j) => row.forEach((v, i) => {
-      if (v >= lo && v <= hi && j + top >= minY) {
-        x.push(i + left)
-        y.push(j + top)
-      }
+  for (const [i, body] of bodies.slice(8,16).concat(armor).entries()) {
+    const near: number[] = [], far: number[] = [], lead: number[] = [], tucked: number[] = []
+    body.forEach((row,y)=>row.forEach((v,x)=>{
+      if (v >= 55 && v <= 57) (x < 46 ? near : far).push(y+30)
+      if (v >= 13 && v <= 15 && y+30>=75) (x<46?lead:tucked).push(y+30)
     }))
-    expect(x.length).toBeGreaterThan(0)
-    return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]
-  }
-  for (const [i, suit] of armor.entries()) {
-    const base = bodies[i < 3 ? 8 : 12]
-    for (const [lo, hi, minY, tolerance] of [[58, 61, 0, 1], [55, 57, 0, 2], [13, 15, 80, 2]]) {
-      const expected = bounds(base, (96 - base[0].length) / 2, 91 - base.length, lo, hi, minY)
-      const actual = bounds(suit, 0, 30, lo, hi, minY)
-      actual.forEach((v, n) => expect(Math.abs(v - expected[n]), 'armor ' + i).toBeLessThanOrEqual(tolerance))
+    for (const hand of [near,far]) {
+      expect(hand.length,'hand '+i).toBeGreaterThan(12)
+      expect(Math.min(...hand)).toBeGreaterThanOrEqual(55)
+      expect(Math.max(...hand)).toBeLessThanOrEqual(66)
     }
+    expect(Math.max(...lead)).toBe(88)
+    expect(Math.max(...tucked)).toBeGreaterThanOrEqual(78)
+    expect(Math.max(...tucked)).toBeLessThanOrEqual(80)
+  }
+  for (const wing of bodies.slice(16,18)) {
+    const rise = (left:boolean) => wing.findIndex(row=>row.some((v,x)=>v>=58&&v<=61&& (left?x<20:x>70)))
+    expect(rise(false)).toBeGreaterThanOrEqual(0)
+    expect(rise(true)-rise(false)).toBeGreaterThan(20)
   }
 })
-
 // Freeze reviewed channel membership separately from pigment values. Editing a
 // fixed color or its shading should never require a new mask snapshot.
 for (const name of [

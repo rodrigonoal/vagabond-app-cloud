@@ -417,17 +417,20 @@
     },
     "harpy": {
       "status": "reviewed",
-      "source": "illustrated/harpy-aegis.png",
+      "source": "illustrated/harpy-skyguard.png",
       "sha256": {
-        "source": "26c84acdfd5453e0fea3f62a92d93c332bf87db4c19d9b845230eb286ac6d733",
-        "brief": "aef12d105bf14670d3c5ab9086b5c7f6627193640fdcb1a83d5feb7c01176efc",
-        "armor": "1a7b7101c704d5c72ba92c74cd57231006c4d4a0ad30318559772fd18f622e41",
-        "aerieSource": "9920f0b1461567a4a3e9b8a9145d900c7c935752ccca1c8f0836fd25b045158f",
-        "aerieBrief": "6c4c3d3cdd599189305c6c0c367d4c8d42d9fed31ba9a81ca5144fa71c66850a",
-        "covertsSource": "bca7f4c5b5331e20136237f93c75e8a22836ed67748f2f66aa99cef48dd7cf13",
-        "covertsBrief": "6951fdeaf68006810f03b1ad0aa05f07487eec7e3b5c347b16a2522f52b80622",
-        "civilian": "78f8c662ca2c3420cb18544c60000ef12309b4d5564bfeba0303ac07012ed2ea",
-        "coverts": "b91279f4ccee8756fc98d2d3f1bab8fbf6297879c738cee55cc2de62f4641dd0",
+        "feminineSource": "fe6c4848d582ef8d217db9aba248c44bcafe39bbdbef797c53cbd59c4a266b46",
+        "feminineBrief": "146a030b253c78c716cc8f2f089cf09b6eb852e72026a51720e799c991e304fc",
+        "source": "4e2ddb4efccde62e6e22cacd64a135eabdfafe7e32c467ce84670395f380ee25",
+        "brief": "bf777884f18d05aa0d65777c03bb2d8a696b906a191d9efeb920ca4eff7aea66",
+        "armor": "69d2f693cefb2829aecbe41a015c562a0d6ff1ec576cd710cdcb8f6b814a125b",
+        "updraftSource": "dc2951a141fa2d82245f618a092aa2f54f6659a8b852a3cf6f9286fd00629a84",
+        "updraftBrief": "fd94871bdbe2ba081a6a3480aa895033cfd5e7d723b0a8993df0918080956c97",
+        "updraft": "1a256b84d38e67ceaf397e0204f55e6a9ee82c045902ad8b5f6bde1b5339b18f",
+        "mantleSource": "08eedff20cbbd0bd2d9ab5bc9a5d7e37031675caa790cd9ec1275b0c3e774547",
+        "mantleBrief": "800a20949fa284cc9693f5c7a8c506289451bf67f4055e1fbefa512abf677da1",
+        "civilian": "efdb78f5c40d1675a9b19032828837e04563248e0c35f25156befaf127df9820",
+        "wings": "5053f93115e9869eaa3e6255a02256daea4d6c4d6627a79ac8ed7537031876be",
         "cropsSource": "26450124c8f5b366321b02edf811da40f63a35b2320ea2850f0dc444e1820cde",
         "cropsBrief": "2b694fc50d87585fb8866c6179129f37e91ab4c128daa2f2a1b50339d880676c",
         "plumesSource": "8cfbd6ce29606aa428f7e7a5aa228db48d0ea8dd3f591670e8d81d9344f92dad",
@@ -448,11 +451,11 @@
         "Both windswept cuts open over the iris. Replaced the trial masculine sweep after comparison with the tuft at map size. The lower flight feathers and middle part now separate the two profiles. See crops-before and tuft-trial.",
         "Gold and jade trim exposed a shared pigment on all fourteen pairs of talons. Keep the original talons below the measured hems and classify the ochre embroidery above them. Check talons-before and talons-after."
       ],
-      "appearancesEachFacing": 6276,
+      "appearancesEachFacing": 6578,
       "seedsPerGender": 256,
       "colors": {
         "renders": 29248,
-        "changedPixels": 17047854
+        "changedPixels": 17968648
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -464,7 +467,9 @@
         "hashes": "refinement/harpy/hashes.json.gz"
       },
       "precision": "precision/harpy/inspection.json",
-      "readability": "readability/harpy/readability.json"
+      "readability": "readability/harpy/readability.json",
+      "silhouetteBaseline": "207aad1",
+      "poses": "poses/harpy/review.json"
     },
     "centaur": {
       "status": "reviewed",
@@ -877,10 +882,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 135388,
+    "appearancesEachFacing": 135690,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149096693
+      "changedPixels": 150017487
     },
     "precision": {
       "guide": "precision/README.md",

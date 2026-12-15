@@ -6,7 +6,7 @@ import { drakenForms } from './draken.mjs'
 import { tempest } from './tempest.mjs'
 import { infernal } from './infernal.mjs'
 import { dwarves } from './dwarf.mjs'
-import { aerie } from './aerie.mjs'
+import { updraft, garment } from './updraft.mjs'
 import { clan } from './clan.mjs'
 import { portraits } from './faces.mjs'
 import { extract } from './index-atlas.mjs'
@@ -112,26 +112,7 @@ const cells = extract(master, {
       if (r > 204 && g > 130 && b < g * 0.62) return 'F'
       return null
     }
-    if (id === 'harpy') {
-      // The Aegis master uses royal blue only on the hem, scarf and tabard.
-      // Keep that dye separate from teal fabric and cool gray plate shadows.
-      if (b > 70 && b > r * 1.65 && b > g * 1.45) return b < 126 ? 'c' : b < 202 ? 'd' : 'e'
-      if (cloth) return g < 77 ? 'o' : g < 105 ? 'p' : g < 129 ? 'q' : 'r'
-      if (r > 147 && g > 88 && b < g * 0.54) return g < 141 ? 'D' : g < 180 ? 'E' : 'F'
-      const side = Math.min(u, 1 - u)
-      const fist = Math.abs(side - (i < 3 ? 0.303 : 0.323)) < 0.065 &&
-        Math.abs(v - (i < 3 ? 0.536 : 0.496)) < 0.078
-      if (fist && r > 165 && r > g * 1.2 && g > 84 && b > 65) return r > 210 ? 'u' : 't'
-      if (g > 175 && r > 185 && b > 122 && r > b * 1.09) return g > 220 ? 'K' : g > 199 ? 'J' : 'I'
-      const wing = side < (i < 3 ? 0.247 : 0.28) ||
-        (side < 0.4 && v < (i < 3 ? 0.73 : 0.81) - side * 1.43) ||
-        (side < (i < 3 ? 0.302 : 0.31) && v > (i < 3 ? 0.594 : 0.553))
-      if (wing && v < 0.73 && r > 58 && r > g * 1.2 && r > b * 1.05)
-        return r < 100 ? 'w' : r < 143 ? 'x' : r < 191 ? 'y' : 'z'
-      if (r > 71 && r > g * 1.17 && r > b * 1.15) return r < 106 ? 'f' : r < 151 ? 'g' : 'h'
-      if (b > 84 && b >= r && g > r * 0.86) return g < 112 ? 'L' : g < 153 ? 'M' : g < 201 ? 'N' : g < 231 ? 'O' : 'K'
-      return '0'
-    }
+    if (id === 'harpy') return garment(i,u,v,r,g,b)
     if (id === 'centaur') {
       if (cloth) return g < 125 ? 'o' : g < 151 ? 'q' : 'r'
       const hand = v > 0.277 && v < 0.451 && (u < 0.17 || (u > 0.38 && u < 0.57))
@@ -384,6 +365,16 @@ const cells = extract(master, {
     return null
   },
 })
+const skyguard = {}
+if (recipe.updraft) {
+  const alternate = src('-skyguard-feminine.png')
+  skyguard.feminineSource = sha(alternate)
+  skyguard.feminineBrief = sha(src('-skyguard-feminine.md').toString('utf8').replaceAll('\r',''))
+  cells.splice(3,3,...extract(alternate,{
+    rows:1, columns:3, ratio:(i,w,h) => heights[i+3]/h,
+    material:garment, color:()=>'0',
+  }))
+}
 const storm = {}
 if (recipe.tempest) {
   const parts = tempest(src, recipe.tempest, storm)
@@ -493,6 +484,7 @@ if (recipe.extensionKeys) cells[6] = reviewedKeys(cells[6], recipe.extensionKeys
 const result = {
   ...additional?.result,
   ...storm,
+  ...skyguard,
   source: sha(master),
   brief: sha(brief),
   armor: sha(serialize(fitted.slice(0, 6))),
@@ -526,11 +518,11 @@ if (id === 'dwarf') {
   put(id, 0, heads)
   put(id, 16, beards)
 }
-if (recipe.aerie) {
-  const { clothes, lining } = aerie(src, recipe.aerie, result, reviewedKeys)
+if (recipe.updraft) {
+  const { clothes, wings } = updraft(src, recipe.updraft, result, reviewedKeys, align)
   write(join(staging, 'clothes.txt'), serialize(clothes))
-  write(join(staging, 'coverts.txt'), serialize(lining))
-  put(id, 8, [...clothes, ...lining])
+  write(join(staging, 'wings.txt'), serialize(wings))
+  put(id, 8, [...clothes, ...wings])
 }
 let revisedHeads
 if (recipe.portraits) {
@@ -567,7 +559,7 @@ if (recipe.rekey) {
     if (revisedHeads) result.heads = sha(serialize(current.slice(0, 8)))
     else result.faces = sha(serialize(current.slice(0, 8)))
   }
-  if (!recipe.aerie) {
+  if (!recipe.updraft) {
     write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
     result.civilian = sha(serialize(current.slice(8, 16)))
   }

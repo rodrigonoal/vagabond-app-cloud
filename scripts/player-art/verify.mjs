@@ -175,7 +175,7 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
     const dir = dirname(entry.readability)
     const file = (name) => readFileSync(join(sources, '..', dir, name))
     const report = JSON.parse(file('readability.json'))
-    assert.equal(report.baseline, approved.baseline)
+    assert.equal(report.baseline, entry.silhouetteBaseline ?? approved.baseline)
     assert.deepEqual(report.weak, [], id)
     assert.deepEqual(Object.keys(report.signals).sort(), api.catalog({ ancestry: id }).options.detail.slice(1).sort(), id)
     assert.ok(Object.values(report.signals).every((count) => count >= 8), id)

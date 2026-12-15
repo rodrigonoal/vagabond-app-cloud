@@ -55,7 +55,7 @@ const buckles: Slots<Box> = {
     4: [12, 20, 20, 27], 5: [10, 20, 19, 27], 6: [13, 20, 20, 23], 7: [9, 20, 18, 26],
     8: [26, 26, 32, 29], 9: [25, 26, 31, 29], 10: [26, 26, 31, 29], 11: [26, 25, 31, 28], 12: [26, 24, 31, 27],
   },
-  harpy: { 2: [41, 22, 49, 28], 3: [41, 22, 49, 28], 6: [40, 22, 48, 27] },
+  harpy: { 2: [43, 30, 48, 34], 3: [43, 30, 48, 34], 6: [42, 29, 49, 33] },
   changeling: {
     0: [25, 28, 35, 35], 1: [22, 25, 31, 31], 2: [22, 28, 31, 35], 3: [23, 27, 32, 33],
     4: [20, 20, 29, 29], 5: [20, 17, 28, 24], 6: [18, 23, 26, 26], 7: [20, 21, 30, 26],
@@ -321,17 +321,14 @@ const materials: Slots<Selection> = {
   },
   harpy: {
     0: 'blue',
-    1: ['fleece', [20, 0, 70, 11], [20, 12, 41, 19], [49, 12, 70, 19]],
-    3: ['trim', [0, 0, 51, 40], [52, 16, 89, 40]],
+    1: ['fleece', [20, 13, 70, 30]],
+    2: ['trim', [20, 14, 72, 43]],
+    3: ['trim', [20, 17, 47, 43], [48, 24, 76, 43]],
     4: 'blue',
-    5: ['fleece', [20, 0, 68, 11], [20, 12, 41, 20], [49, 12, 68, 20]],
-    7: ['trim', [0, 27, 87, 41]],
-    8: 'blue',
-    9: 'blue',
-    10: 'blue',
-    11: 'blue',
-    12: 'blue',
-    13: 'blue',
+    5: ['fleece', [20, 13, 70, 30]],
+    6: ['trim', [20, 14, 72, 43]],
+    7: ['trim', [20, 33, 76, 43]],
+    8: 'blue', 9: 'blue', 10: 'blue', 11: 'blue', 12: 'blue', 13: 'blue',
   },
   changeling: {
     // The white checks need to follow the drape, including the pale blue
@@ -509,7 +506,6 @@ export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: s
       if (id === 'centaur' && (slot === 8 || slot === 11) && x >= 53 && y >= 36) continue
       if (armorBelt && y >= armorBelt[0] && y <= armorBelt[1] && x >= 35 && x <= 52) continue
       if (areas.length && !areas.some((box) => contains(box, x, y))) continue
-      if (id === 'harpy' && slot === 7 && y >= 37 && x >= 34 && x <= 54) continue
       if (tinted[y] === row) tinted[y] = row.slice()
       tinted[y][x] = tone
       painted = true

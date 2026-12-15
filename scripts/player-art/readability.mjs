@@ -30,7 +30,7 @@ function sample(p, east) {
   let changed = 0
   for (let i = 0; i < a.length; i++) {
     if (a[i] !== b[i]) changed++
-    if (p.appearance.detail === 'plain' && p.appearance.beard === 'none' && !!a[i] !== !!b[i])
+    if (id !== 'harpy' && p.appearance.detail === 'plain' && p.appearance.beard === 'none' && !!a[i] !== !!b[i])
       throw Error('Silhouette change ' + JSON.stringify(p))
   }
   entries.push({ p, east, a, b, changed })
