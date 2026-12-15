@@ -69,6 +69,29 @@ test('lifting a bow reveals independently colored tail scales behind all six Kob
   }
 })
 
+test('the masculine Orc mane and braid leave the collar and far shoulder visible', () => {
+  const base = { ancestry: 'orc', gender: 'masculine' } as const
+  const { defaults, options } = catalog(base)
+  for (const outfit of options.outfit) {
+    for (const east of [false, true]) {
+      const view = (hair: 'bare' | 'braids' | 'ringlets') =>
+        raster({ ...base, appearance: { ...defaults, outfit, hair, dye: 'pearl' } }, east)
+      const bare = view('bare')
+      for (const hair of ['braids', 'ringlets'] as const) {
+        const grid = view(hair)
+        const label = [hair, outfit, east].join(' ')
+        expect(grid.some((v, i) => v !== bare[i]), label).toBe(true)
+        for (let y = 52; y <= 62; y++) {
+          for (let x = y >= 54 && y <= 57 ? 55 : 62; x <= 72; x++) {
+            const i = (headroom + y) * 96 + (east ? 95 - x : x)
+            expect(grid[i], label).toBe(bare[i])
+          }
+        }
+      }
+    }
+  }
+})
+
 test('lifting the far hand reveals the lining of the human coat in either facing', () => {
   const base = { ancestry: 'human', gender: 'masculine' } as const
   const appearance = normalizeAppearance(base, { hair: 'crop', outfit: 'coat' })

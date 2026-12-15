@@ -1,5 +1,5 @@
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, infernalFaces, infernalMouth, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -98,7 +98,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
   draken: [32, 37, 33, 43, 48, 44],
   goblin: [37, 28, 42, 34, 57, 36],
   elf: [30, 36, 34, 41, 46, 38],
-  orc: [24, 43, 35, 48, 44, 44, 22],
+  orc: [24, 43, 35, 48, 44, 44],
 }
 // Native wrist centers measured on the indexed outfit. The seventh
 // row, when present, belongs to the extra civilian outfit.
@@ -731,10 +731,15 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   // Lay long locks behind the shoulders. Keep the fringe, jaw and ears
   // in front of the collar even on outfits with a higher neckline.
   const { x, bottom, w, H, chin } = pose.face
-  const tucked = hornSet !== undefined ? infernalFaces[hornSet][2] : !cut && !plait && rearLocks[id]?.[head]
-  const longHair = !headOnly && !helmet && (tucked || (cut && id !== 'goblin'))
+  const tucked = hornSet !== undefined ? infernalFaces[hornSet][2] : rearLocks[id]?.[head]
+  const locks = extra ? extraLocks[id]?.[a.hair] : tucked && [tucked]
+  const longHair = !headOnly && !helmet && (locks || (cut && id !== 'goblin'))
   const back = (u: number, v: number) => {
-    if (tucked) return u * headTile[0].length >= tucked[0] && v * headTile.length >= tucked[1]
+    if (locks) {
+      for (const [left, top] of locks)
+        if (u * headTile[0].length >= left && v * headTile.length >= top) return true
+      return false
+    }
     const dx = x - w / 2 + u * w - pose.neck[0]
     return bottom - H + v * H >= chin + (Math.abs(dx) < (extensionSockets[id]?.[6] ?? 11) ? 3 : -2)
   }

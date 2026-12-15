@@ -1,4 +1,4 @@
-import type { Origin } from '@vagabond/domain/appearance'
+import type { Appearance, Origin } from '@vagabond/domain/appearance'
 
 // Pixel coordinates in the 96px canvas. Hair, ears and horns are integral to each
 // head, so they move with its bottom center. The side anchor seats rings.
@@ -341,8 +341,7 @@ export const infernalMouth: Record<number, [number, number]> = {
   8: [2, 7], 9: [1, 7], 10: [3, 6], 11: [1, 6],
 }
 
-// Origins of rear locks, in the unscaled head plate. Only the tucked
-// lock falls behind the collar. The near curl and bound plaits stay in front.
+// Origins of rear locks in the unscaled head plate.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
   fiend: { 4: [51, 43], 7: [49, 34] },
   changeling: { 4: [35, 42] },
@@ -354,6 +353,13 @@ export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>
   harpy: { 0: [34, 36], 4: [37, 36], 5: [35, 44], 6: [0, 56] },
   orc: { 4: [0, 62], 5: [34, 54] },
   centaur: { 2: [25, 45], 4: [27, 38], 6: [21, 43] },
+}
+
+// Extra cuts share face landmarks with other heads. Follow the lower edge
+// of the ear, the turn of the jaw and the underside of the chin on the mane.
+type LockSteps = Partial<Record<Appearance['hair'], [left: number, top: number][]>>
+export const extraLocks: Partial<Record<Origin, LockSteps>> = {
+  orc: { braids: [[41, 51]], ringlets: [[40, 52], [35, 60], [0, 65]] },
 }
 
 // The last fur row above a Grimalkin paw separates it from the tail.
