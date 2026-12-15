@@ -1,0 +1,15 @@
+{
+  "ancestry": "grimalkin",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "719ce380acc1dd6d74a79953215dbde734c77ed9b8149dd4dd11f30c0f2e291f",
+  "errors": {},
+  "notes": [
+    "Raised near wrist and a tucked far grip leave space for the curled tail. The old civilian backing lost ink at the lower curl. Registered the matching illustrated Grimalkin tail sections under all eight civilian outfits, including the long coat, and fitted all fourteen wrist clearances to the paw rows. Confirmed matching paw colors and an intact curl in both directions."
+  ],
+  "browser": "  1 passed (35.4s)",
+  "expanded": "grimalkin 5302 x2 ok",
+  "frozen": "grimalkin 1608 x2 ok",
+  "environment": "  1 passed (23.7s)"
+}

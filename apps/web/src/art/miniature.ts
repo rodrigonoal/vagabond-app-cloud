@@ -1,7 +1,7 @@
 import { stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, grimalkinRoots, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -239,25 +239,14 @@ const roots: Partial<Record<Origin, [number, number][]>> = {
     [45, 31],
     [45, 34],
   ],
-  grimalkin: [
-    [45, 25],
-    [45, 25],
-    [45, 26],
-    [45, 27],
-    [42, 27],
-    [41, 27],
-    [39, 26],
-    [44, 28],
-  ],
 }
 function extractTail(id: Origin, slot: number): Tile {
   const [edge, end] = roots[id]![slot],
     src = plates[id][slot + 8]
   const devil = id === 'fiend',
-    cat = id === 'grimalkin',
     dragon = id === 'draken'
-  const base = cat ? 55 : 62
-  const depth = devil ? 5 : cat ? 9 : 8
+  const base = 62
+  const depth = devil ? 5 : 8
   const raster = src.map((r) => new Uint8Array(r.length).fill(255))
   const isTail = (n: number) => n >= base && n <= base + 2
   for (let y = 0; y <= end; y++)
@@ -265,14 +254,14 @@ function extractTail(id: Origin, slot: number): Tile {
       const n = src[y][x]
       if (
         isTail(n) || (dragon && n >= 70 && n <= 72) ||
-        (x >= 51 && y <= end && n < 50 && (devil || dragon || n <= 2) && (!cat || y < end - 2))
+        (x >= 51 && y <= end && n < 50 && (devil || dragon || n <= 2))
       )
         raster[y][x] = n
     }
-  const tip = cat ? (slot >= 4 ? 49 : 55) : devil ? 54 : 51
+  const tip = devil ? 54 : 51
   for (let x = 32; x <= tip; x++) {
     const t = (x - 32) / (tip - 32)
-    const bottom = end + Math.round(cat ? 11 - 12 * t * t : 1 - 9 * (t - 0.44) ** 2)
+    const bottom = end + Math.round(1 - 9 * (t - 0.44) ** 2)
     for (let y = bottom - depth; y <= bottom; y++) {
       if (isTail(raster[y][x]) || (dragon && raster[y][x] >= 70 && raster[y][x] <= 72)) continue
       if (y === bottom - depth && x > tip - 5) continue
@@ -717,8 +706,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     : clothes
       ? cuff.edge
       : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
-  const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : undefined
-  const section = root && (p.both || p.left) ? tiles[16 + armorSlot] : undefined
+  const curl = id === 'grimalkin' && weight < 0 ? grimalkinRoots[slot] : undefined
+  const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : curl?.[0]
+  const section = root && (p.both || p.left) ? tiles[curl?.[1] ?? (16 + armorSlot)] : undefined
   const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
   const hideHand = (i: number, j: number, value: number) => {
     if (id === 'human' && !(value >= 55 && value <= 57)) {
@@ -768,8 +758,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (
       i > pose.far.x &&
       tail &&
-      ((id === 'grimalkin' && !root && i > pose.far.x + 5 && value >= 55 && value <= 57) ||
-        (value >= 62 && value <= 72) ||
+      ((value >= 62 && value <= 72) ||
         value === 10 ||
         value === 11)
     )
@@ -825,7 +814,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   }
   b.layer?.('body')
   if (!headOnly) {
-    if (!anchors && tail && !tailless && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
+    if (!anchors && tail && !curl && !tailless && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
     }

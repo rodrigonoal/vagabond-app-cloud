@@ -383,8 +383,14 @@ export const extraLocks: Partial<Record<Origin, LockSteps>> = {
 // The last fur row above a Grimalkin paw separates it from the tail.
 // Kobold scale keys already identify the full tail independently.
 type TailRoot = [left: number, top: number, furEndY?: number]
+// Garment-local origin and matching illustrated tail below the paw.
+// The occupied upper arc and paw use the same pigment ramp.
+export const grimalkinRoots: [TailRoot, number][] = [
+  [[60, 68, 73], 16], [[60, 67, 73], 17], [[61, 67, 72], 18], [[58, 67, 72], 16],
+  [[54, 60, 67], 19], [[54, 60, 68], 20], [[54, 58, 66], 21], [[53, 60, 68], 19],
+]
 export const armorRoots: Partial<Record<Origin, TailRoot[]>> = {
-  grimalkin: [[58, 64, 69], [58, 64, 69], [58, 64, 69], [51, 58, 63], [51, 58, 63], [51, 58, 63]],
+  grimalkin: [[57, 64, 69], [56, 64, 69], [58, 64, 69], [51, 58, 63], [51, 58, 63], [51, 58, 63]],
   kobold: [[58, 64], [58, 64], [58, 64], [55, 64], [55, 64], [55, 64]],
 }
 
@@ -418,7 +424,16 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
     8: { hemY: 77 }, 9: { hemY: 77 }, 10: { hemY: 77 },
     11: { hemY: 73 }, 12: { hemY: 73 }, 13: { hemY: 73 },
   },
-  grimalkin: { 3: { hemY: 80 }, 7: { hemY: 74 } },
+  // Paw and curl use the same pigment. Limit the lifted cuff to the
+  // painted paw rows so its mask cannot follow the tail up the silhouette.
+  grimalkin: {
+    0: { topY: 74, hemY: 81 }, 1: { topY: 74, hemY: 80 },
+    2: { topY: 73, hemY: 80 }, 3: { topY: 73, hemY: 80 },
+    4: { topY: 68, hemY: 73 }, 5: { topY: 69, hemY: 74 },
+    6: { topY: 67, hemY: 72 }, 7: { topY: 69, hemY: 74 },
+    8: { topY: 70, hemY: 77 }, 9: { topY: 70, hemY: 77 }, 10: { topY: 70, hemY: 77 },
+    11: { topY: 64, hemY: 69 }, 12: { topY: 64, hemY: 69 }, 13: { topY: 64, hemY: 69 },
+  },
   // The white tail starts immediately under the cuff. Slots 8–13 are the six suits.
   lepus: {
     0: { topY: 70, hemY: 77 }, 1: { hemY: 74 }, 2: { hemY: 75 }, 3: { topY: 69, hemY: 75 },

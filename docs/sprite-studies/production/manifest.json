@@ -776,11 +776,11 @@
         "Kept the gold edge and fabric below the far paw on both court hems. Compare court and gown before and after, masculine sides and feminine curls.",
         "Separate the tips of the masculine paws from leather shades inside the knuckles on all three illustrated suits. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 5050,
+      "appearancesEachFacing": 5302,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11632,
-        "changedPixels": 10166414
+        "changedPixels": 10131249
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -790,7 +790,8 @@
         "hashes": "refinement/grimalkin/hashes.json.gz"
       },
       "precision": "precision/grimalkin/inspection.json",
-      "readability": "readability/grimalkin/readability.json"
+      "readability": "readability/grimalkin/readability.json",
+      "poses": "poses/grimalkin/review.json"
     },
     "lepus": {
       "status": "reviewed",
@@ -902,10 +903,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 138854,
+    "appearancesEachFacing": 139106,
     "colors": {
       "renders": 331152,
-      "changedPixels": 158005121
+      "changedPixels": 157969956
     },
     "precision": {
       "guide": "precision/README.md",

@@ -56,6 +56,32 @@ test('gesture plates and their briefs replay from the illustrated masters',async
   assert.deepEqual(proofs,ledger.delivery.gestures)
 })
 
+test('lifting a paw keeps the original fur rim on all Grimalkin garments', async () => {
+  const { api, render } = await import('../sprite-render.mjs')
+  for (const gender of ['masculine', 'feminine']) {
+    const p = { ancestry: 'grimalkin', gender }
+    const { defaults, options } = api.catalog(p)
+    for (const outfit of options.outfit) {
+      function exposed(gear) {
+        let layer, pigment
+        const grid = []
+        render({ ...p, ...gear, appearance: { ...defaults, outfit } }, false, {
+          layer(name) { layer = name },
+          index(v) { pigment = v },
+          pixel(x,y) { if (layer === 'body') grid[y * 96 + x] = pigment },
+        })
+        return grid.flatMap((v,n) =>
+          n % 96 > 62 && v >= 55 && v <= 57 && [1,-1,96,-96].some(d => grid[n + d] === undefined)
+            ? [n] : [])
+      }
+      const idle = new Set(exposed({}))
+      for (const kit of [{right: 'bow', both: true}, {left: 'shield'}]) {
+        assert.deepEqual(exposed(kit).filter(n => !idle.has(n)), [], gender + ' ' + outfit)
+      }
+    }
+  }
+})
+
 test('accessory designs replay from the illustrated master', () => {
   const { data, ...hashes } = tokens()
   assert.equal(readFileSync(join(root, 'apps/web/src/art/atlas/tokens.txt'), 'utf8').replaceAll('\r', ''), data)

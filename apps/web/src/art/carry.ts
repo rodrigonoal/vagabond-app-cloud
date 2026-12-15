@@ -288,6 +288,27 @@ export const stances: Partial<Record<Origin, Stance>> = {
       crossbow: [0, 9],
     },
   },
+  grimalkin: {
+    size: 0.91,
+    arm: 0.94,
+    lead: 1,
+    guard: -2,
+    lift: 1,
+    brace: -1,
+    draw: -5,
+    ready: [3, 7],
+    heavy: [10, 13],
+    carry: {
+      sword: [13, 9],
+      axe: [1, 11],
+      hammer: [10, 9],
+      spear: [14, 11],
+      bow: [8, 2],
+      staff: [12, 10],
+      gun: [12, 8],
+      crossbow: [2, 10],
+    },
+  },
   human: { size: 1, arm: 1, lead: 2, guard: 2, lift: 0, brace: 0, draw: 0, ready: [0, 4], heavy: [1, 5] },
 }
 
