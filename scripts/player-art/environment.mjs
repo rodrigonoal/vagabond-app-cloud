@@ -81,7 +81,7 @@ function objects(sheet, columns, entries) {
     material(i, _x, _y, r, g, b) {
       if (r < 48 && g < 46 && b < 74) return keys[0]
       // Keep the violet stone shadows in the same blue-grey ramp as the original keep.
-      if ((sheet === 'lanternhouse' || sheet === 'brineworks') && b > r && b > g && b < 227 && r > g && b-r < 64)
+      if ((sheet === 'lanternhouse' || sheet === 'brineworks' || sheet === 'returns') && b > r && b > g && b < 227 && r > g && b-r < 64)
         return keys[b < 79 ? 1 : b < 103 ? 2 : b < 139 ? 21 : b < 184 ? 22 : 23]
       if (sheet === 'inn' && i === 0 && r > 65 && g < 54 && b < 77)
         return keys[r > 107 ? 10 : 46]
@@ -158,12 +158,14 @@ objects('frostfair',3,[
   ['snow-stall',92], ['streetlamp',86], ['snow-wall',90],
   ['snow-pine',118], ['drift',84], ['setts',96],
 ])
+surfaces('bedrock', ['bedrock'], 1)
 surfaces('northgrounds', ['frost', 'sea', 'planks', 'ice'], 2)
 objects('harbour',3,[
   ['bollard',54], ['catch',68], ['floes',96],
   ['wharf',108], ['ropeway',76], ['gangway',94],
   ['ice-shelf',110], ['cargo',90], ['skiff',122],
 ])
+objects('returns',2,[['iceEdge',112],['fallenSail',154]])
 objects('clipper',3,[
   ['mainmast',188], ['foremast',156], ['helm',70],
   ['hatch',72], ['stairs',74], ['gunwale',90],

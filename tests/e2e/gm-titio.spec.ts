@@ -1,6 +1,8 @@
 import { expect,test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { readGmBackup } from '../../packages/domain/src/gm-table'
+import { addProfileEnemies } from '../../packages/domain/src/gm-enemy-factory'
+import { gmTitioProfiles } from '../../packages/rulebook/src/gm-reference-profiles'
+import {gmBackup, gmStorageKey, initialGmTable, placeParticipant, readGmBackup } from '../../packages/domain/src/gm-table'
 import { enableGmAccount } from './account-navigation'
 import { selectChoice } from './selection'
 import { savedGmTable } from './gm-workspace-navigation'
@@ -18,7 +20,7 @@ test('import Titio do Doce into an empty GM Desk and inspect every encounter',as
   await button('Importar mesa').click()
   await page.getByLabel('Arquivo JSON da mesa').setInputFiles(path)
   await button('Substituir mesa').click()
-  await expect.poll(async()=> (await savedGmTable(page))?.sessions.length,{timeout:30000}).toBe(2)
+  await expect.poll(async()=> (await savedGmTable(page))?.sessions.length,{timeout:30000}).toBe(3)
   const grid=page.locator('.gm-grid')
   for(const session of archive.sessions){
     if(session.id!==1) await choose('Sessão',session.name)
@@ -26,6 +28,7 @@ test('import Titio do Doce into an empty GM Desk and inspect every encounter',as
       if(board.id!==1) await choose('Encontro',board.name)
       await expect(grid).toHaveAttribute('data-surface',board.surface!)
       await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(board.heroIds.length+board.enemies.length,{timeout:30000})
+      await expect(grid.locator('canvas[data-art^="titio/"]')).toHaveCount(board.enemies.length)
       if(await grid.getAttribute('data-diorama')===null) await button('Diorama').click()
       await expect(grid).toHaveAttribute('data-diorama',/.*/)
       await button('Ajustar e centralizar mapa').click()
@@ -72,4 +75,65 @@ test('an imported swimmer keeps its full base in water and a landmark stays edit
   await expect(rock).toBeVisible()
   const board=(await savedGmTable(page))!.sessions[0].encounters[0]
   expect(board.tokens.find(t=>t.scenery==='crag')?.mirrored).toBe(!before)
+})
+
+test('the adventure bestiary loads the ten illustrated Portuguese profiles',async({context,page},info)=>{
+  test.setTimeout(120000)
+  await enableGmAccount(context)
+  await page.setViewportSize({width:1440,height:1050})
+  await page.goto('/#gm-referencia-bestiario')
+  const catalog=page.getByRole('region',{name:'Catálogo de criaturas do mestre'})
+  await catalog.getByLabel('Buscar criaturas').fill('Titio do Doce 2024')
+  await expect(catalog.getByRole('status')).toContainText('10 de 316 criaturas')
+  await expect(catalog.locator('canvas[data-art^="titio/"]')).toHaveCount(10)
+  await page.screenshot({path:info.outputPath('profiles.png'),fullPage:true})
+  const entries=JSON.parse(readFileSync('packages/rulebook/src/titio.json','utf8'))
+  for(const entry of entries){
+    await page.goto('/#gm-referencia-bestiario/titio-'+entry.key)
+    const panel=page.getByRole('dialog')
+    await expect(panel.locator('canvas[data-art="titio/'+entry.key+'"]')).toBeVisible()
+    await expect(panel).toContainText(entry.speed)
+    await expect(panel).toContainText(entry.description)
+    await expect(panel.locator('.gm-profile-actions li')).toHaveCount(entry.actions.length+entry.abilities.length)
+    if(entry.key==='doce')await panel.screenshot({path:info.outputPath('titio.png')})
+    await page.keyboard.press('Escape')
+  }
+})
+
+test('ten monsters face both directions on the same board',async({context,page},info)=>{
+  test.setTimeout(90000)
+  await enableGmAccount(context)
+  const table=initialGmTable()
+  let board=table.sessions[0].encounters[0]
+  Object.assign(board,{columns:22,rows:18,surface:'snow'})
+  for(const [i,p] of gmTitioProfiles.entries()) {
+    board=addProfileEnemies(board,p.id,p.name,2)
+    for(const direction of [0,1]){
+      const enemy=board.enemies.at(direction-2)!
+      board=placeParticipant(board,{type:'creature',id:enemy.id},i%3*7+1+direction*3,Math.floor(i/3)*4+2)
+      board.tokens.at(-1)!.facing=direction?'west':'east'
+    }
+  }
+  table.sessions[0].encounters[0]=board
+  await page.addInitScript(({key,value})=>localStorage.setItem(key,value),{key:gmStorageKey,value:gmBackup(table)})
+  await page.setViewportSize({width:1720,height:1180})
+  await page.goto('/#gm')
+  await page.getByRole('button',{name:'Diorama',exact:true}).click()
+  await page.getByRole('button',{name:'Ajustar e centralizar mapa'}).click()
+  await expect(page.locator('.gm-grid canvas[data-art^="titio/"]')).toHaveCount(20,{timeout:30000})
+  for(const p of gmTitioProfiles){
+    const canvases=page.locator('.gm-grid canvas[data-art="titio/'+p.adventure!.key+'"]')
+    await expect(canvases).toHaveCount(2)
+    expect(await canvases.evaluateAll((items:HTMLCanvasElement[])=>{
+      const [a,b]=items.map(c=>c.getContext('2d')!.getImageData(0,0,c.width,c.height))
+      let ink=0
+      for(let y=0;y<a.height;y++)for(let x=0;x<a.width;x++){
+        const alpha=a.data[(y*a.width+x)*4+3]
+        if(alpha!==b.data[((y+1)*b.width-x-1)*4+3])return false
+        if(alpha>128)ink++
+      }
+      return ink>2000
+    }),p.id).toBe(true)
+  }
+  await page.locator('.gm-map-scroll').screenshot({path:info.outputPath('facings.png')})
 })

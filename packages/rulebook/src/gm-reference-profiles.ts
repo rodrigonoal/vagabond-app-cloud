@@ -1,3 +1,4 @@
+import { winterProfiles, winterById } from './gm-titio'
 import { creatureProfiles } from './creature-profiles'
 import { creatureActions } from './creature-actions'
 import type { CreatureProfile } from './creature-profiles'
@@ -6,7 +7,7 @@ import profileExtensions from './gm-reference-profile-extensions.json' with { ty
 import { gmProfilesPt } from './gm-reference-profile-pt'
 import { creatureDescriptions } from './creature-descriptions'
 
-type ProfileBase = Omit<CreatureProfile, 'stats' | 'hp' | 'hd'> & { hp: number | string | null; hd: number | null; source?: 'icemark' }
+type ProfileBase = Omit<CreatureProfile, 'stats' | 'hp' | 'hd'> & { hp: number | string | null; hd: number | null; source?: 'icemark' | 'titio' }
 type SourceFacts = { threat: string; stats: Record<string, string>; actions: string[]; description?: string }
 const facts: Record<string, SourceFacts> = profileFacts
 const extensions: Record<string, Omit<ProfileBase, 'id'>> = profileExtensions as Record<string, Omit<ProfileBase, 'id'>>
@@ -37,19 +38,20 @@ const sourceLinks: Record<string, string[]> = {
   'sphinx-archon': ['esfinge-distorcao'], 'grim-reaper': ['baralho-muitas-coisas'], angel: ['anjo-dominador'], ogler: ['ogler-raios'], lich: ['lich-dominador'],
 }
 
-const profiles: ProfileBase[] = [...creatureProfiles, ...Object.entries(extensions).map(([id, entry]) => ({ ...entry, id }))]
+const profiles: ProfileBase[] = [...creatureProfiles, ...winterProfiles, ...Object.entries(extensions).map(([id, entry]) => ({ ...entry, id }))]
 const allGmReferenceProfiles = profiles.map((profile) => {
-  const source = facts[profile.id]
+  const winter = winterById.get(profile.id)
+  const source = winter ?? facts[profile.id]
   const { stats, threat, actions, description } = source
   const moves = movementPatterns.filter(({ pattern }) => pattern.test(stats.Speed ?? '')).map(({ id }) => id)
   const endOfActions = actions.indexOf('ABILITIES')
   const attacks = endOfActions === -1 ? actions : actions.slice(0, endOfActions)
   const damage = damagePatterns.filter(({ pattern }) => attacks.some((line) => pattern.test(line))).map(({ id }) => id)
   const existing = creatureActions[profile.id]
-  const translation = gmProfilesPt[profile.id] ?? (profile.beast ? [...profile.beast.actions, ...profile.beast.abilities].map(({ pt }) => pt)
+  const translation = winter?.translation ?? gmProfilesPt[profile.id] ?? (profile.beast ? [...profile.beast.actions, ...profile.beast.abilities].map(({ pt }) => pt)
     : [...existing?.actions ?? [], ...existing?.abilities ?? []].map(({ pt }) => `${pt.name}: ${pt.text}`))
 
-  return { ...profile, stats, threat, description, overview: creatureDescriptions[profile.id], actions, translation, moves, damage,
+  return { ...profile, adventure:winter?.entry, stats, threat, description, overview: creatureDescriptions[profile.id], actions, translation, moves, damage,
     types: [...profile.type.matchAll(recognizedTypes)].map(([type]) => type),
     boss: profile.id === 'dungeonheart',
     links: sourceLinks[profile.id] ?? [],
@@ -57,7 +59,8 @@ const allGmReferenceProfiles = profiles.map((profile) => {
   }
 })
 
-export const gmReferenceProfiles = allGmReferenceProfiles.filter(profile => profile.source !== 'icemark')
+export const gmReferenceProfiles = allGmReferenceProfiles.filter(profile => !profile.source)
+export const gmTitioProfiles = allGmReferenceProfiles.filter(profile => profile.source === 'titio')
 export const gmIcemarkProfiles = allGmReferenceProfiles.filter(profile => profile.source === 'icemark')
 export type GmReferenceProfile = typeof allGmReferenceProfiles[number]
 export type GmProfileNumber = keyof GmReferenceProfile['numbers']

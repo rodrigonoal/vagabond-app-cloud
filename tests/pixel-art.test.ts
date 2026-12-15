@@ -1,3 +1,4 @@
+import winterFits from '../apps/web/src/art/titio-fit.json'
 import { expect, test } from 'vitest'
 import { ancestries } from '@vagabond/rulebook/people'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -120,7 +121,11 @@ test('validated cloud saves and shared campaign snapshots retain cosmetic data',
 })
 
 test('bestiary audit keeps beasts out of humanoid sprite groups', () => {
-  for (const { id, type } of gmReferenceProfileById.values()) {
+  for (const { id, type, source } of gmReferenceProfileById.values()) {
+    if(source==='titio'){
+      expect(winterFits).toHaveProperty(id+'.key','titio/'+id.slice(6))
+      continue
+    }
     const figure = figures.get(id) ?? fallback
     expect(figure, id).not.toBe(fallback)
     if (type.includes('Beast')) {

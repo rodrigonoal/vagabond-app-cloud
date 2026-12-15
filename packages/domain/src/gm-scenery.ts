@@ -40,6 +40,10 @@ const winter = (name: [string,string], native: Pair, width: number, footprint: P
   prop('frostfair','winter',name,native,width,width*.92,footprint,[.5,1],{tags,season:'winter',...extra})
 const facade = { connects:'west east' }
 export const gmScenery = {
+  iceEdge: prop('returns','winter',['Parede de gelo lateral','Icy rock return'],[41,112],1.2,1,[1,3],[.5,1],
+    {tags:'cave ice cliff edge',season:'winter',connects:'north south',layer:'floor'}),
+  fallenSail: prop('returns','coast',['Vela rasgada','Torn sail'],[154,47],5.3,5,[5,1],[.5,1],
+    {tags:'wreck ship broken mast sail'}),
   lighthouse: prop('lanternhouse','interior',['Farol afundado',"Sunken lighthouse"],[191,204],4.4,4,[4,2],[.5,1],
     {tags:'lighthouse snow beacon tower window lighthouse',season:'winter'}),
   beacon: prop('lanternhouse','interior',['Lente do farol',"Beacon lens"],[91,118],2.18,2,[2,1],[.5,1],

@@ -1,3 +1,11 @@
+import { gmTitioProfiles } from '@vagabond/rulebook/gm-reference-profiles'
+import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { gmCreatureThreatUnits } from '@vagabond/rulebook/gm-threat'
+import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
+import { gmCreatureSpeeds } from '@vagabond/domain/gm-speed'
+import { addProfileEnemies } from '@vagabond/domain/gm-enemy-factory'
+import { newEncounter } from '@vagabond/domain/gm-table'
+import fits from '../apps/web/src/art/titio-fit.json'
 import { readFileSync } from 'node:fs'
 import { test,expect } from 'vitest'
 import { gmBackup,readGmBackup,isGmEncounter } from '@vagabond/domain/gm-table'
@@ -17,8 +25,9 @@ test('the portable GM archive matches the authored layouts, with no external map
   expect(JSON.parse(raw)).toEqual(JSON.parse(gmBackup(winterTable())))
   expect(readGmBackup(gmBackup(table))).toEqual(table)
   expect(boards.map(b=>b.enemies.length)).toEqual([1,0,4,0,0,7,5,0,0,0,4,5,0,0,12,0,6,19,20])
-  expect(extras.encounters).toHaveLength(5)
-  for(const board of [...boards,...extras.encounters]){
+  expect(extras.encounters).toHaveLength(6)
+  expect(table.sessions[2].encounters.map(b=>b.name.slice(0,3))).toEqual(['17A','17B','17C','17D'])
+  for(const board of table.sessions.flatMap(s=>s.encounters)){
     expect(isGmEncounter(board),board.name).toBe(true)
     expect(board.underlay).toBeUndefined()
     expect(new Set(board.tokens.map(t=>t.id)).size).toBe(board.tokens.length)
@@ -26,7 +35,7 @@ test('the portable GM archive matches the authored layouts, with no external map
 })
 
 test('characters have clear deployments and real movement on all populated layouts',()=>{
-  for(const b of boards){
+  for(const b of [...boards,...table.sessions[2].encounters]){
     const walls=b.tokens.filter(t=>t.terrain==='wall')
     const actors=b.tokens.filter(t=>t.kind!=='object')
     expect(actors.length).toBe(3+b.enemies.length)
@@ -102,4 +111,53 @@ test('coast and sea cave preserve a continuous deep channel for a huge base',()=
       expect(tiles.slice(-w*4).every(t=>t.terrain==='water')).toBe(true)
     }
   }
+})
+
+test('the 2024 bestiary has ten standalone illustrated enemies without Alpha 4 threat estimates',()=>{
+  const printed=[
+    ['titio-rodolpho',13,58,3,11],['titio-homem-de-ferro',3,13,2,11],['titio-saco',1,4,0,8],
+    ['titio-duende',3,13,2,8],['titio-quebra-nozes',2,9,0,12],['titio-bengala',1,4,0,3],
+    ['titio-geleia',2,9,0,12],['titio-embrulhadora',8,36,1,7],['titio-doce',3,13,2,2],['titio-boneco',2,9,1,4],
+  ]
+  expect(gmTitioProfiles.map(p=>[p.id,p.hd,p.hp,p.numbers.armor[0],p.numbers.morale[0]])).toEqual(printed)
+  expect(Object.keys(fits).sort()).toEqual(gmTitioProfiles.map(p=>p.id).sort())
+  for(const p of gmTitioProfiles){
+    const row=p.adventure!
+    const fit=fits[p.id as keyof typeof fits]
+    const file=readFileSync('apps/web/public/miniatures/'+fit.key+'.webp')
+    expect(file.subarray(8,12).toString()).toBe('WEBP')
+    expect(gmCreatureThreatUnits(p.id,0)).toBeUndefined()
+    const c=gmEncounterCreatureById.get(p.id)!
+    const [enemy]=addProfileEnemies(newEncounter(1),p.id,p.name,1).enemies
+    expect(enemy).toMatchObject({name:p.name,armor:c.armor,morale:row.morale,hp:p.hp,maxHp:p.hp})
+    const actions=gmCreatureActions(enemy).slice(0,-1)
+    expect(actions.map(a=>a.detail?.[0])).toEqual(row.actions)
+    expect(c.referenceText?.pt).toEqual([...row.actions,...row.abilities])
+    if(row.key==='bengala')expect(actions[0]).toMatchObject({save:'fortitude',range:{area:'aura',feet:5}})
+    if(row.key==='doce')expect(actions.map(a=>a.kind)).toEqual(['cast','cast','melee','cast'])
+    if(row.key==='rodolpho')expect(gmCreatureSpeeds(p.stats.Speed)).toEqual({swim:60})
+    if(row.key==='geleia')expect(gmCreatureSpeeds(p.stats.Speed)).toEqual({walk:0})
+  }
+  const foes=boards.flatMap(b=>b.enemies)
+  expect(new Set(foes.map(e=>e.profileId))).toEqual(new Set(gmTitioProfiles.filter(p=>p.id!=='titio-geleia').map(p=>p.id)))
+  for(const e of foes){
+    const c=gmEncounterCreatureById.get(e.profileId!)!
+    expect(e).toMatchObject({armor:c.armor,hp:c.hp,morale:c.morale})
+    for(const line of c.referenceText!.pt)expect(e.notes).toContain(line)
+  }
+})
+
+test('the wreck has four navigable plans with the west breach, central hatches and submerged treasure',()=>{
+  const [a,b,c,d]=table.sessions[2].encounters
+  expect(a.tokens.filter(t=>t.scenery==='stairs')).toHaveLength(2)
+  expect(b.tokens.filter(t=>t.scenery==='hatch')).toHaveLength(2)
+  expect(c.tokens.filter(t=>t.scenery==='stairs')).toHaveLength(2)
+  for(const board of [b,c,d]){
+    expect(wet(board.tokens,4,4)).toBe(true)
+    expect(wet(board.tokens,8,4)).toBe(board===d)
+    expect(board.tokens.some(t=>t.surface==='sea'&&gmFootprintHasCell(t,{x:4,y:4}))).toBe(true)
+    expect(board.tokens.some(t=>t.surface==='sea'&&gmFootprintHasCell(t,{x:8,y:4}))).toBe(false)
+  }
+  for(const hero of d.tokens.filter(t=>t.heroId))expect(wet(d.tokens,hero.x,hero.y)).toBe(true)
+  expect(d.tokens.filter(t=>t.scenery==='chest')).toHaveLength(4)
 })

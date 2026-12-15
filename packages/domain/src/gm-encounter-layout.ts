@@ -2,7 +2,7 @@ import { gmFootprintCells } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import type { GmEncounterHabitat } from './gm-enemy-composition'
 import { recipeFor, recipeIds } from './gm-environment-recipes'
-import type { RecipeId } from './gm-environment-recipes'
+import type { RecipeId, LandscapeVariant } from './gm-environment-recipes'
 import { composeEnvironment } from './gm-environment-builder'
 import { furnishTavern } from './gm-tavern-layout'
 import { gmSeededRandom } from './gm-generation-random'
@@ -21,6 +21,7 @@ export const gmBarrierDistributions = ['auto', 'scattered', 'edges', 'lanes'] as
 export type GmEnvironment = typeof gmEnvironments[number]
 export type GmLayoutControls = {
   environment: GmEnvironment
+  variant?: LandscapeVariant
   shape?: typeof gmMapShapes[number]
   sections?: number
   obstacles?: typeof gmDensity[number]
@@ -76,7 +77,7 @@ const cap = (n: number, min: number, max: number) => Math.max(min, Math.min(n, m
 export function gmLayoutDimensions(control: GmLayoutControls, length: number, widthFloor: number, heightFloor: number, seed: number) {
   const preset = gmEnvironmentPresets[control.environment]
   const random = gmSeededRandom(seed)
-  const recipe = recipeFor(control.environment)
+  const recipe = recipeFor(control.environment,control.variant)
   if (recipe) {
     const [w,h] = recipe.min
     const columns = cap(Math.ceil(Math.max(w,widthFloor,10+length*.44)) + Math.floor(random()*3),w,gmLimits.maxGrid)
@@ -186,7 +187,7 @@ function edgeOpenings(dimensions: Dimensions, count: number, span: number) {
 export function buildGmGeometry(dimensions: Dimensions, shape: Shape, control: GmLayoutControls,
   seed: number, obstacleSeed: number, terrainSeed: number, passage: number) {
   const { columns, rows } = dimensions
-  const recipe = recipeFor(control.environment)
+  const recipe = recipeFor(control.environment,control.variant)
   if (recipe) return composeEnvironment(recipe,columns,rows,seed,obstacleSeed,passage)
   if (control.environment === 'tavern')
     return furnishTavern(columns, rows, seed, obstacleSeed, control.arrival, passage)

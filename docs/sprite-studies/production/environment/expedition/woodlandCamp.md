@@ -1,4 +1,8 @@
-# Woodland campsite v1
+# Woodland campsite
+
+The current [v2 study](../composition/README.md) compares both seasons and the original clearing. Select **Acampamento nevado** in the tactical generator to switch to snow.
+
+## First version
 
 The generator lists **Acampamento na floresta** and **Woodland campsite** under the same key, `woodlandCamp`. Its minimum size is 14 × 11. The background is grass. The existing woodland and crossroads sheets supply the trees, bushes, rocks, stump, log, tents, campfire and sacks. Crates and barrels are alternative supplies. No new artwork was needed.
 

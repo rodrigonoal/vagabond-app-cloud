@@ -1,0 +1,349 @@
+[
+  {
+    "key": "rodolpho",
+    "name": "Rodolpho",
+    "kind": "Feérico Enorme (Wyrm)",
+    "description": "Um feérico aquático colossal que habita as águas sob as geleiras. Tem cabeça de rena, galhadas enormes cobertas de joias e correntes de naufrágios, focinho vermelho luminoso e mandíbulas capazes de engolir um pequeno barco inteiro. A pelagem branca cobre a parte superior do corpo; as patas dianteiras têm membranas e cascos voltados para trás, e o corpo alongado termina numa cauda de foca. Dizem que qualquer tesouro perdido ao mar passa a lhe pertencer. Seu próprio peso impede que se desloque em terra firme. Respira fora da água, mas só se move nadando. Titio acredita que poderá fazê-lo voar; Rodolpho não possui voo.",
+    "hd": 13,
+    "hp": 58,
+    "speed": "— (Natação 2× Padrão)",
+    "zone": "Linha de frente",
+    "morale": 11,
+    "traits": [
+      [
+        "Sentidos",
+        "Visão no Escuro."
+      ],
+      [
+        "Armadura",
+        "3 [como placas]."
+      ],
+      [
+        "Imunidade",
+        "Frio."
+      ],
+      [
+        "Fraqueza",
+        "armas de ferro frio."
+      ]
+    ],
+    "actions": [
+      "Ataque múltiplo: 1× Mordida e 1× Pancada.",
+      "Mordida [Ataque corpo a corpo]: 10 (3d6) e Contido se o Alvo for Grande ou menor. Enquanto tiver um Alvo Contido dessa forma, só poderá mordê-lo.",
+      "Pancada [Ataque corpo a corpo]: 11 (2d10); se o Alvo for Grande ou menor que este Ser, é Empurrado e fica Caído."
+    ],
+    "abilities": [
+      "Anfíbio: respira ar e água.",
+      "Couraçado: causa o dobro de dano a veículos.",
+      "Terror III: inimigos que o vejam pela primeira vez e no início de seus Turnos devem passar num teste de resistência de Vontade ou ficar Amedrontados (até passarem nesse teste num Turno posterior, ou por Cd8 Rodadas depois disso)."
+    ]
+  },
+  {
+    "key": "homem-de-ferro",
+    "name": "Homem de Ferro",
+    "kind": "Artificial Médio",
+    "description": "Autômatos de ferro fundido em forma de biscoitos de gengibre. Operam caldeiras e carregam materiais, inclusive dentro d’água. Suas juntas frágeis cedem a golpes de Contusão.",
+    "hd": 3,
+    "hp": 13,
+    "speed": "Padrão (Natação)",
+    "zone": "Linha de frente",
+    "morale": 11,
+    "traits": [
+      [
+        "Armadura",
+        "2 [como cota de malha]."
+      ],
+      [
+        "Imunidades",
+        "Fogo, Veneno."
+      ],
+      [
+        "Fraqueza",
+        "Contusão."
+      ],
+      [
+        "Imunidades a condições",
+        "Cego, Fadiga, Enjoado."
+      ]
+    ],
+    "actions": [
+      "Pancada [Ataque corpo a corpo]: 4 (d8)."
+    ],
+    "abilities": [
+      "Proteção mágica I (Magic Ward I): testes de conjuração que o incluam como Alvo sofrem penalidade de d4."
+    ]
+  },
+  {
+    "key": "saco",
+    "name": "Saco do Malcriado",
+    "kind": "Artificial Médio",
+    "description": "Sacos de veludo vermelho e pelagem escura, com chifres, correntes e guizos, que flutuam pelas cavernas. O interior é uma escuridão cheia de dentes. Titio os reserva aos malcriados.",
+    "hd": 1,
+    "hp": 4,
+    "speed": "½ Padrão (Voo Padrão)",
+    "zone": "Linha de frente",
+    "morale": 8,
+    "traits": [
+      [
+        "Armadura",
+        "0 [como sem armadura]."
+      ],
+      [
+        "Sentidos",
+        "Visão no Escuro."
+      ]
+    ],
+    "actions": [
+      "Manto de escuridão [Conjurar, Aura Próxima]: apaga todas as fontes de luz, e a área fica em escuridão mágica. Se a fonte de luz for mágica, ela é dissipada.",
+      "Mordida [Ataque corpo a corpo]: 2 (d4)."
+    ],
+    "abilities": []
+  },
+  {
+    "key": "duende",
+    "name": "Duende do Inverno",
+    "kind": "Feérico Médio",
+    "description": "Seres feéricos do inverno, de narizes enormes, garras compridas e gorros pontudos, inspirados nos espíritos domésticos Nisse e Tomte. Trabalham à noite, dormem em beliches e detestam o sol. Esperam receber mingau como recompensa e levam a hierarquia dos gorros muito a sério. Sabem nadar, mas não respiram debaixo d’água.",
+    "hd": 3,
+    "hp": 13,
+    "speed": "Padrão (Natação)",
+    "zone": "Linha intermediária",
+    "morale": 8,
+    "traits": [
+      [
+        "Sentidos",
+        "Visão no Escuro."
+      ],
+      [
+        "Armadura",
+        "2 [como cota de malha]."
+      ],
+      [
+        "Imunidade",
+        "Frio."
+      ],
+      [
+        "Fraqueza",
+        "Choque."
+      ],
+      [
+        "Imunidades a condições",
+        "Enfeitiçado, Paralisado, Inconsciente."
+      ]
+    ],
+    "actions": [
+      "Ataque múltiplo: 2× Garra.",
+      "Garra [Ataque corpo a corpo]: 3 (d6).",
+      "Arma [Ataque corpo a corpo]: 3 (d6) ou conforme a arma."
+    ],
+    "abilities": [
+      "Cegueira solar: fica Cego sob a luz do sol."
+    ]
+  },
+  {
+    "key": "quebra-nozes",
+    "name": "Quebra-Nozes",
+    "kind": "Morto-Vivo Médio",
+    "description": "Soldados de madeira possuídos por espíritos. Suas mandíbulas são feitas para quebrar nozes, mas eles não distinguem muito bem uma noz de uma cabeça. A magia que os anima permite que atravessem a água.",
+    "hd": 2,
+    "hp": 9,
+    "speed": "½ Padrão (Natação)",
+    "zone": "Linha de frente",
+    "morale": 12,
+    "traits": [
+      [
+        "Sentidos",
+        "Visão no Escuro."
+      ],
+      [
+        "Armadura",
+        "0 [como sem armadura]."
+      ],
+      [
+        "Fraquezas",
+        "Fogo; armas Prateadas."
+      ],
+      [
+        "Imunidades a condições",
+        "Em Fúria, Enfeitiçado, Confuso, Fadiga, Amedrontado, Enjoado, Sufocando."
+      ]
+    ],
+    "actions": [
+      "Mordida [Ataque corpo a corpo, Ser Contido]: 3 (d6).",
+      "Agarrar [Ataque corpo a corpo]: Contido."
+    ],
+    "abilities": [
+      "Espírito obstinado (Zumbi): não pode ser reduzido a menos de 1 PV, exceto por um Crítico, por dano ao qual tenha Fraqueza ou enquanto estiver sob a luz do sol."
+    ]
+  },
+  {
+    "key": "bengala",
+    "name": "Bengala-Chocante",
+    "kind": "Artificial Médio",
+    "description": "Brinquedos elétricos em forma de bengalas de açúcar, que se contorcem como serpentes e descarregam eletricidade. A água encantada sustenta sua animação; fora dela, sofrem os mesmos efeitos de uma criatura aquática fora d’água.",
+    "hd": 1,
+    "hp": 4,
+    "speed": "0 (Natação Padrão)",
+    "zone": "Linha de frente",
+    "morale": 3,
+    "traits": [
+      [
+        "Armadura",
+        "0 [como sem armadura]."
+      ]
+    ],
+    "actions": [
+      "Choque [Ataque, Aura Imediata | Fortitude]: 7 (2d6); Paralisado (Cd4) se falhar por 5 ou mais.",
+      "Mordida [Ataque corpo a corpo]: 2 (d4)."
+    ],
+    "abilities": [
+      "Aquático: depende da água para funcionar (mesmas regras de uma criatura que só respira na água)."
+    ]
+  },
+  {
+    "key": "geleia",
+    "name": "Geleia de Natal",
+    "kind": "Primordial Médio",
+    "description": "Uma geleia alquímica verde que desenvolveu apetite próprio. O açúcar não é a parte perigosa.",
+    "hd": 2,
+    "hp": 9,
+    "speed": "—",
+    "zone": "Linha de frente (F)",
+    "morale": 12,
+    "traits": [
+      [
+        "Sentidos",
+        "Visão às cegas (Blindsense)."
+      ],
+      [
+        "Armadura",
+        "0 [como sem armadura]."
+      ],
+      [
+        "Imunidade",
+        "Ácido."
+      ],
+      [
+        "Fraquezas",
+        "Frio, Fogo."
+      ],
+      [
+        "Imunidades a condições",
+        "Cego, Fadiga, Caído."
+      ]
+    ],
+    "actions": [
+      "Consumir [Ataque corpo a corpo]: 9 (2d8) e Em Chamas (Cd8). O Alvo se torna uma Geleia de Natal se morrer dessa forma."
+    ],
+    "abilities": [
+      "Doença viva: luz solar e qualquer efeito que encerre a condição Enjoado ou mate bactérias o matam instantaneamente."
+    ]
+  },
+  {
+    "key": "embrulhadora",
+    "name": "Embrulhadora",
+    "kind": "Artificial Grande",
+    "description": "Uma enorme máquina encantada de madeira e latão, com oito braços articulados e uma lâmina central para cortar papel. Não distingue intrusos de encomendas. Foi construída para operar mesmo em áreas alagadas.",
+    "hd": 8,
+    "hp": 36,
+    "speed": "½ Padrão (Natação Padrão)",
+    "zone": "Linha de frente",
+    "morale": 7,
+    "traits": [
+      [
+        "Sentidos",
+        "Visão no Escuro."
+      ],
+      [
+        "Armadura",
+        "1 [como couro]."
+      ]
+    ],
+    "actions": [
+      "Ataque múltiplo: 1× Braço por braço que possuir.",
+      "Lâmina de corte [Ataque corpo a corpo]: 3 (d6).",
+      "Braço [Ataque corpo a corpo, Próximo]: 2 (d4) e Contido se o Alvo for Médio ou menor."
+    ],
+    "abilities": [
+      "À prova d’água (Anfíbio): opera tanto no ar quanto na água.",
+      "Tinta de estampagem: se recuar, os 6 m (20 pés) de água ao redor ficam obscurecidos pela tinta por 1 minuto.",
+      "Braços articulados: começa com 8. Mirar um braço impõe −3 ao teste de ataque, mas o arranca se o ataque causar pelo menos 6 de dano."
+    ]
+  },
+  {
+    "key": "doce",
+    "name": "Titio do Doce",
+    "kind": "Feérico Médio",
+    "description": "Um espírito do inverno com a aparência de um velho rechonchudo, de casaco vermelho, barba branca e dentes de açúcar cristalizado. Seu corpo é feito de neve, açúcar e magia. Chama todos de crianças e não entende por que alguém recusaria um presente. Sua cantiga obriga os ouvintes a se aproximarem.",
+    "hd": 3,
+    "hp": 13,
+    "speed": "½ Padrão (Natação Padrão)",
+    "zone": "Retaguarda",
+    "morale": 2,
+    "traits": [
+      [
+        "Armadura",
+        "2 [como cota de malha]."
+      ],
+      [
+        "Imunidades",
+        "Frio, Choque."
+      ],
+      [
+        "Fraqueza",
+        "dano físico de armas de ferro frio."
+      ]
+    ],
+    "actions": [
+      "Chamado de Rodolpho [Conjurar] (1/dia): o Ser vinculado pelo terror chega em Cd4.",
+      "Cantiga do Titio [Conjurar (Concentração)]: Cantiga do Titio (ver habilidade).",
+      "Bengala de açúcar [Ataque corpo a corpo]: 3 (d6).",
+      "Natal Branco [Conjurar] (1/dia): uma nevasca se forma num raio de até 1,6 km (1 milha) e dura Cd4 horas. Coberturas sólidas impedem que os flocos caiam sobre quem estiver protegido."
+    ],
+    "abilities": [
+      "Anfíbio: respira ar e água.",
+      "Proteção mágica I: testes de conjuração que o incluam como Alvo sofrem penalidade de d4.",
+      "Cantiga do Titio: inimigos que o ouçam pela primeira vez e no início de seus Turnos devem passar num teste de resistência de Vontade ou ficar Enfeitiçados (Cd4). Enquanto Enfeitiçados dessa maneira, só podem se mover diretamente em direção ao Titio do Doce.",
+      "Imortal do Inverno: não pode ser reduzido a menos de 1 PV enquanto neve estiver efetivamente caindo sobre ele. Neve acumulada no chão ou no corpo não basta. Debaixo de uma cobertura que impeça os flocos de tocá-lo, perde essa proteção. A habilidade não cura nem restaura PV.",
+      "Vínculo com o terror (Rena Encantada): está vinculado a uma criatura monstruosa, como Rodolpho. A habilidade não lhe concede montaria ou voo adicionais."
+    ]
+  },
+  {
+    "key": "boneco",
+    "name": "Boneco de Neve",
+    "kind": "Artificial Médio",
+    "description": "Boneco de neve encantado com quatro braços de galhos, olhos de carvão e uma cenoura no lugar do nariz. Lança bolas de gelo endurecido. A magia mantém seu corpo intacto na água. Seu humor é inversamente proporcional ao tamanho de seu sorriso.",
+    "hd": 2,
+    "hp": 9,
+    "speed": "Padrão (Natação)",
+    "zone": "Retaguarda",
+    "morale": 4,
+    "traits": [
+      [
+        "Sentidos",
+        "Visão no Escuro."
+      ],
+      [
+        "Armadura",
+        "1 [como couro]."
+      ],
+      [
+        "Imunidade",
+        "Frio."
+      ],
+      [
+        "Fraqueza",
+        "Fogo."
+      ]
+    ],
+    "actions": [
+      "Ataque múltiplo: 2× Braço e 1× Bola de gelo.",
+      "Bola de gelo [Ataque à distância]: 3 (d6).",
+      "Braço [Ataque corpo a corpo]: 2 (d4)."
+    ],
+    "abilities": [
+      "Anfíbio: a magia o mantém ativo tanto no ar quanto na água.",
+      "Braços de galho: começa com 4. Mirar um deles impõe −1 ao teste, mas o arranca se forem causados pelo menos 2 de dano."
+    ]
+  }
+]

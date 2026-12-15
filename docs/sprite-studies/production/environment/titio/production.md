@@ -16,7 +16,9 @@ The shared [registry](../../../../../packages/domain/src/gm-environment-recipes.
 
 The two inlets share a seeded shoreline. The high bank has snowy crags outdoors and an ice ceiling in the cave. A four-cell strip along the southern edge remains navigable even on the minimum board. In the first geometry sweep, one-row cliffs trapped a strip of floor to the north. Filling the back two ranks and absorbing short end pieces into the final span restored dry connectivity. The seeded lighthouse leaves circulation behind and in front of the lantern house. The polygonal shell also encloses the sleigh cabin. The workshop recipe uses dry boards for general play. Its adventure counterpart uses the shallow water in area 12.
 
-The [authored maps](../../../../../tests/fixtures/gm-titio.ts) preserve the adventure's cast and connections. The two versions of the last room follow the detailed text of area 17. The optional market, harbour, workboat, dark cavern and inn inherit the prior layouts and receive local substitutions. The original recipes and their saved encounters stay intact.
+The [authored maps](../../../../../tests/fixtures/gm-titio.ts) preserve the adventure's cast and connections. The two versions of the last room follow the detailed text of area 17. The market, harbour, workboat, snowy camp, dark cavern and inn use editable seasonal variations. The [composition review](../composition/README.md) records the v2 layouts. Existing saves retain their objects. The [illustrated bestiary](../../../../bestiary/titio/README.md) supplies the adventure profiles.
+
+The supplied PDF establishes the four chain anchors, opposing ladders, large grates, descent and deck geometry. The Markdown governs the encounters, weather limits and submersion sequence. Read the ship pages as printed because the embedded images are mirrored. The compact arrival and breach boards retain the 18-square separation. The four detailed deck views follow the printed bow orientation. The first 17A deployment put a character behind presents. The final pass moves all three starts to the open side of the table.
 
 ## Art sources
 
@@ -50,8 +52,8 @@ Run from the root with Node 24 and the dependencies described in the [guide](../
 ```sh
 node scripts/player-art/environment.mjs --check
 node scripts/player-art/environment-catalog.mjs --check
-npm test -- gm- --maxWorkers=2
-npx playwright test gm-diorama gm-environment gm-tavern gm-expedition gm-titio --workers=1 --trace off --timeout=100000
+npm test -- gm- bestiary-manifest pixel-art --maxWorkers=1
+npx playwright test gm-diorama gm-environment gm-tavern gm-expedition gm-composition gm-titio --workers=1 --trace off --timeout=100000
 npm run build
 ```
 
@@ -61,6 +63,12 @@ npm run build
 
 A new read-only Codex session received “Design a frozen sea cave preset for the encounter generator” with a request for a short inventory check, no edits and no role or skill names. It dispatched `diorama_environment_builder`, which followed the four skills, found the registered `seaCave` recipe and checked the 120 × 83 grotto plate with a 2 × 2 footprint. The CLI recorded both the spawn and the completed child task. An ephemeral run had selected the same role but could not load its temporary thread record and used the instructions directly. Use a standard fresh session to verify actual delegation.
 
-## Recorded checks
+## Revised winter pack
+
+The current archive contains 19 main boards, six optional settings and four views of Promessas Cumpridas. The import review opened each board, moved a large swimmer, edited a cliff and checked the ten Portuguese profiles in the library and their miniatures in both directions. The print review compared the ten pages of selectable text against the profile entries. The corrected eight-arm Embrulhadora replaces the first illustration in the library, play view and printed bestiary.
+
+The GM, art and catalog run passed 362 tests in 19 files with one worker. A repeat with simultaneous browser capture had exceeded the 20-second limit for the very large choke layout. The single-worker run kept the original timeout. Both offline environment checks passed with 134 plates. The production build passed with the existing chunk size warning. See the [composition checks](../composition/README.md) for seed comparisons and the tavern baseline.
+
+## Original winter pack checks before the composition revision
 
 The GM domain run passed 297 tests. The browser suite passed 39 tests. The two import checks then passed together in a fresh process, including the additional swimmer movement and cliff edit test. The browser reproduced all 24 reviewed boards, the 30 original northern and campsite views and the five tavern layouts. All 104 original asset entries matched the prior manifest. The offline checks verified 131 plates, and type checking and the production build passed with a bundle size warning.

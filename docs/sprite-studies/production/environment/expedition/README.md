@@ -10,9 +10,11 @@ Use the backup in a separate test desk. Restoring a GM Desk backup can replace t
 | **Navio** | **Caverna de Gelo** |
 | [![O estandarte vermelho](sailingShip-32.png)](sailingShip-32.png) | [![O estreito de cristal](iceCave-32.png)](iceCave-32.png) |
 
+[Compare the v1 layouts and the v2 revision with or without the party](../composition/index.html). The generator offers **Acampamento nevado** and **Barco de pesca** when their parent environments are selected.
+
 ## Review at gameplay scale
 
-Each link opens an actual GM Desk capture. The first is the curated encounter in the backup. The other five vary terrain, props or deployment. All four v1 benchmarks use seed 32, medium size, standard distance and automatic arrival. Bran, Fia and Nim have appearance seeds 84, 85 and 86. Fia uses the feminine human sprite. Each group faces a bandit, archer and thug. Seed 106 replaces the thug with a young dragon occupying four squares.
+Each link opens an actual GM Desk capture. The first is the curated encounter in the backup. The other five vary terrain, props or deployment. All four v2 benchmarks use seed 32, medium size, standard distance and automatic arrival. Bran, Fia and Nim have appearance seeds 84, 85 and 86. Fia uses the feminine human sprite. Each group faces a bandit, archer and thug. Seed 106 replaces the thug with a young dragon occupying four squares.
 
 | Environment | Encounter | Benchmark and five variations |
 | --- | --- | --- |
@@ -27,7 +29,7 @@ Each link opens an actual GM Desk capture. The first is the curated encounter in
 
 ### Porto Congelado
 
-[First piers](initial-frozenDocks-32.png) → [Working quay](frozenDocks-32.png). Plain rectangular water patches lost their depth. Timber edges now meet the exposed sides of the platforms, and the darker boards separate snow from cargo. Warehouses, lamps, drifts, carts and barrels came from the inventory. The new quay faces, ropes, moorings, net, ice, skiff and cargo complete the working areas. Both opposing groups can reach the crossing on foot. Water retains the game's swimming rules.
+[First piers](initial-frozenDocks-32.png) → [Working quay](frozenDocks-32.png). Plain rectangular water patches lost their depth. Timber edges now meet the exposed sides of the platforms, and the darker boards separate snow from cargo. Warehouses, lamps, drifts, carts and barrels came from the inventory. The new quay faces, ropes, moorings, net, ice, skiff and cargo complete the working areas. Both opposing groups can reach the shore by the pier landings. Water retains the game's swimming rules.
 
 ### Navio
 

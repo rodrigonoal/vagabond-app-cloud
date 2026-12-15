@@ -8,7 +8,7 @@ import { root } from './archive.mjs'
 const dir = join(root,'apps/web/public/environment')
 const manifest = JSON.parse(readFileSync(join(dir,'manifest.json')))
 const sets = {
-  ground: 'surfaces meadow masonry northgrounds',
+  ground: 'surfaces meadow masonry northgrounds bedrock',
   tavern: 'taproom sills inn',
 }
 const groups = {
@@ -17,8 +17,8 @@ const groups = {
   'coast cave shore dock': 'crag strand snowRock eddy creel',
   'factory workshop tower': 'grate boiler bunks winch tether',
   'woodland campsite': 'grass tent fire oak pine stump log boulder bush crate barrel sacks',
-  'winter cave glacier': 'glacier grotto serac crystal stalagmite amethyst ledge scree tarn',
-  'ship vessel': 'mainmast foremast helm hatch stairs gunwale hull prow stern',
+  'winter cave glacier': 'glacier grotto serac crystal stalagmite amethyst ledge scree tarn bedrock iceEdge',
+  'ship vessel': 'mainmast foremast helm hatch stairs gunwale hull prow stern fallenSail',
   'dock fishing winter': 'catch bollard wharf ropeway floes ice-shelf',
   'dock ship cargo': 'gangway cargo skiff',
   'tavern warehouse marketplace dock ship': 'barrel crate sacks chest',

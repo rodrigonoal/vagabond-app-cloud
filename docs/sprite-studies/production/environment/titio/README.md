@@ -1,6 +1,6 @@
 # Titio do Doce · Ilha do Farol
 
-[Baixar a mesa](titio-do-doce.json) · [Novos ambientes e revisão visual](production.md) · [Como criar ambientes](../expedition/pipeline.md)
+[Baixar a mesa](titio-do-doce.json) · [Bestiário ilustrado em PDF](../../../../bestiary/titio/bestiario.pdf) · [Miniaturas e fichas](../../../../bestiary/titio/README.md) · [Comparar cenários](../composition/index.html) · [Novos ambientes e revisão visual](production.md) · [Como criar ambientes](../expedition/pipeline.md)
 
 **Importe em uma mesa vazia e isolada.** O comando **Substituir mesa** troca todos os dados da mesa atual. Para testar, use um perfil separado do navegador sem sincronização com a campanha. O arquivo precisa da versão do Codex que contém este pacote de cenários.
 
@@ -17,7 +17,7 @@
 
 ## Guia de encontros
 
-Cada link abre a captura do mapa em jogo. As áreas seguem os nomes, perigos, saídas e distâncias indicados em `02-exploracao.md`, `03-profundezas.md` e `08-referencia-rapida.md`. Os arquivos de imagem citados em `09-mapas.md` estavam ausentes. As plantas são interpretações para a grade de combate. Os limites de cada tela representam um recorte da área. Use as notas para as ligações entre elas.
+Cada link abre a captura do mapa em jogo. As áreas seguem os nomes, perigos, saídas e distâncias indicados em `02-exploracao.md`, `03-profundezas.md` e `08-referencia-rapida.md`. As referências de `09-mapas.md` vêm de *Wet Dreams*, de acordo com os mapas de JP Coovert e Skullfungus. Use o mapa de conexões para navegar entre áreas. Os tabuleiros interpretam as plantas na grade de combate e ampliam algumas passagens para as miniaturas. Os limites de cada tela representam um recorte da área. Use as notas para as ligações entre elas.
 
 | Área | Preparação da mesa |
 | --- | --- |
@@ -48,8 +48,21 @@ As duas vistas são encontros independentes. Para manter ferimentos, posições 
 
 ## Miniaturas e fichas
 
-O arquivo usa as miniaturas já instaladas. Rodolpho aparece como serpente marinha e Titio usa a miniatura de sereia. A seleção segue as equivalências de `05-bestiario.md` e `10-comparativo.md`. Para o Homem de Ferro, foi usada a estátua de ferro de tamanho Médio. O pacote ajusta nomes, PV, armadura, moral, tamanho e velocidades no encontro. Para ações, imunidades e demais habilidades, consulte a ficha da aventura. Os perfis de origem conservam as ações do catálogo. O deslocamento livre do Mestre permite reposicionar as peças, mesmo fora das sugestões táticas.
+Abra **Bestiário** e busque **Titio do Doce 2024** para ver as dez fichas de `05-bestiario.md`. Ações e habilidades também ficam no painel da criatura. O texto preserva a edição em português de 2024, inclusive Cd e as equivalências de armadura. Para a grade, Padrão equivale a 9 m (30 pés). O Quebra-Nozes usa meio Padrão para andar e nadar. Rodolpho e a Bengala-Chocante só nadam. A Geleia de Natal não tem deslocamento indicado. Adicione-a manualmente se a experiência na área 12 produzir esse resultado.
+
+As fichas não atribuem um nível de ameaça. Para usar esses monstros em outros encontros, escolha-os manualmente pelo nome. A seleção automática por orçamento continua usando o catálogo com valores publicados.
 
 ## Variações opcionais
 
-A segunda sessão, **Enseada de Delfim · Variações de inverno**, contém cinco tabuleiros editáveis sem novos encontros narrativos. Escolha [mercado de Natal](map-2-1.png), [porto de pesca](map-2-2.png), [barco de pesca](map-2-3.png), [cavernas glaciais](map-2-4.png) ou [Beijo da Donzela](map-2-5.png).
+A segunda sessão, **Enseada de Delfim · Variações de inverno**, contém seis tabuleiros editáveis sem novos encontros narrativos. Escolha [mercado de Natal](map-2-1.png), [porto de pesca](map-2-2.png), [barco de pesca](map-2-3.png), [acampamento nevado](map-2-4.png), [cavernas glaciais](map-2-5.png) ou [Beijo da Donzela](map-2-6.png).
+
+## Promessas Cumpridas
+
+A terceira sessão traz quatro recortes do navio. A vista geral do salão comprime o casco e mostra a proa à direita. Nos planos detalhados a proa aponta para o norte, conforme as páginas 9, 20 e 21 do PDF. Há posições de entrada para o grupo. Leve para cada plano apenas as criaturas que chegarem a ele.
+
+| Convés | Referência de mesa |
+| --- | --- |
+| [17A · Festa na popa](map-3-1.png) | As duas escadas dão acesso a B. A festa fica abrigada da neve. |
+| [17B · Convés principal](map-3-2.png) | Abertura a bombordo, vela caída, duas escotilhas, timão e acesso a C. |
+| [17C · Entreponte](map-3-3.png) | Corredor entre as divisórias, corrente e escadas. O Titio começa na margem externa indicada em 17C na descrição da aventura. |
+| [17D · Porão submerso](map-3-4.png) | A água cobre o tesouro e a escada. Use este estado após a primeira rodada da inundação. |

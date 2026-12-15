@@ -14,6 +14,9 @@ export function furnishing(token: GmToken, furniture: GmToken[]) {
     furniture.some(other => other.scenery === id && gmFootprintHasCell(other,{ x:x+dx,y:y+dy }))
   const plate = (name: string, width: number, ratio: number, mirrored = !!token.mirrored, offset = 0, clutter = false) =>
     ({ name, width, height: width*ratio, mirrored, offset, clutter })
+  if (scenery==='ledge'&&height>1)return plate(width===3?'crag':'ledge',width+.55,.46)
+  if ((scenery==='glacier'||scenery==='grotto'||scenery==='serac')&&width>=2)
+    return plate(scenery,width+.40,gmScenery[scenery].height/gmScenery[scenery].width)
   if (scenery === 'chair') {
     if (near(1,0,'table')) return plate('seat-side',.51,40/31,false,.35)
     if (near(-1,0,'table')) return plate('seat-side',.51,40/31,true,-.35)
@@ -67,7 +70,7 @@ export function GmSceneryArt({ id, mirrored, faded, point, layout, variant }: Pr
   if (prop.layer === 'face') return <>{bed}<img alt="" className="gm-edge-face" draggable={false}
     src={`/environment/${id}.png`} style={{transform:mirrored?'scaleX(-1)':undefined}} /></>
   if (prop.layer === 'floor') return <>{bed}<img alt="" className="gm-ground-detail" draggable={false}
-    src={`/environment/${id}.png`} style={{ width: cells(Math.min(width,prop.width)), transform: `translate(-50%, -50%) scaleY(var(--gm-pitch, 1)) scaleX(${mirrored ? -1 : 1})` }} /></>
+    src={`/environment/${id}.png`} style={{ width: cells(id==='grate'?Math.min(width,height):Math.min(width,prop.width)), transform: `translate(-50%, -50%) scaleY(var(--gm-pitch, 1)) scaleX(${mirrored ? -1 : 1})` }} /></>
   const left = variant?.offset ? `calc(50% + ${cells(variant.offset)})` : undefined
   const flip = variant?.mirrored ?? mirrored
   return <>
@@ -76,7 +79,7 @@ export function GmSceneryArt({ id, mirrored, faded, point, layout, variant }: Pr
       style={{ opacity: faded ? .3 : undefined }} />}
     <span className="gm-prop-contact" aria-hidden="true" style={{ left, width: cells(variant ? variant.width * .96 : prop.contact) }} />
     <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${variant?.name ?? id}.png`}
-      style={{ left, width: cells(variant?.width ?? (prop.bed ? Math.max(width+.25,prop.width) : prop.width)), opacity: faded ? .3 : undefined,
+      style={{ left, ...(id==='ledge'&&height>1?{top:'calc(100% / '+height+' - var(--gm-cell) * .1)'}:{}), width: cells(variant?.width ?? (prop.bed ? Math.max(width+.25,prop.width) : prop.width)), opacity: faded ? .3 : undefined,
         transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) scaleX(${flip ? -1 : 1})` }} />
   </>
 }

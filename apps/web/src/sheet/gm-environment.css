@@ -226,3 +226,19 @@
 .gm-masonry:is([data-piece=arch],[data-piece=door]) > img { width: 140%; }
 .gm-masonry:is([data-side],[data-wide]) > img { top: -1%; bottom: auto; clip-path: inset(0 0 74%); }
 .gm-masonry[data-wide] > img { width: 155%; }
+
+/* A single paint layer beneath details. Marker rectangles own editing,
+   collision and targeting even where the texture continues across a seam. */
+.gm-landscape {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  image-rendering:pixelated;
+  pointer-events:none;
+  z-index:-3;
+}
+:is(.gm-grid,.gm-public-map):has(> .gm-landscape) > :is(.gm-marker,.gm-public-marker)[data-prop] > .gm-prop-bed,
+:is(.gm-grid,.gm-public-map):has(> .gm-landscape[data-hull]) > :is(.gm-marker,.gm-public-marker):is([data-prop=hull],[data-prop=gunwale]) > .gm-edge-face {
+  display:none;
+}

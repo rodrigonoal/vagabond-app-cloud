@@ -442,6 +442,17 @@
       }
     }
   },
+  "bedrock": {
+    "source": "ad91b393a78476eaf75c775d4633f51d6d19e28de9d5d9559069418e48c75e6c",
+    "prompt": "038a3e5c6d7723c1688d0b7b80a81140acafae7c5d22df3d5a4ce5e1687bed67",
+    "plates": {
+      "bedrock": {
+        "width": 96,
+        "height": 96,
+        "sha": "6828d6a3c75e6c444598d5af516efc15f00fecf1b75864f09d57c2d56dc02265"
+      }
+    }
+  },
   "northgrounds": {
     "source": "f8622b6318f2e0d6d1ca01e8cd1eeb8ea082deae841897ac64ab3a915131cc14",
     "prompt": "5f08587591615bb03e276e629dd2cfcf3445d27455a87fa41a14f8d9e4f69a77",
@@ -516,6 +527,22 @@
         "width": 122,
         "height": 55,
         "sha": "1d280d06811ad08e4ea7d007b6792bf05e0ab956e42ffdbb16459ceef441b3f0"
+      }
+    }
+  },
+  "returns": {
+    "source": "30207c895de7df97c344a9d4138b5c44b4dcc265e15fb2e5d6a59192f8517d50",
+    "prompt": "26ccdd28d671546e60be1932433596faac3a3565e7ef576c543ed7e582f30675",
+    "plates": {
+      "iceEdge": {
+        "width": 41,
+        "height": 112,
+        "sha": "97c8f0d18d3205461aaa30c9c828910a7f41e65ef6bba193ee10726e4d6bb46d"
+      },
+      "fallenSail": {
+        "width": 154,
+        "height": 47,
+        "sha": "1a3854c3e477648e54a7f1abd3867f139f7419ce6605b37a77f5cd321cbc7b83"
       }
     }
   },

@@ -4,21 +4,15 @@ import { initialGmTable, newEncounter, newSession, placeParticipant } from '../.
 import type { GmEncounter, GmSurface, GmToken } from '../../packages/domain/src/gm-table'
 import { addProfileEnemies } from '../../packages/domain/src/gm-enemy-factory'
 import { planEnvironment, composeEnvironment } from '../../packages/domain/src/gm-environment-builder'
-import { environmentRecipes, towerShell } from '../../packages/domain/src/gm-environment-recipes'
+import { winterById } from '../../packages/rulebook/src/gm-titio'
+import { gmCreatureSpeeds } from '../../packages/domain/src/gm-speed'
+import { environmentRecipes, recipeFor, towerShell } from '../../packages/domain/src/gm-environment-recipes'
 import type { GmSceneryId } from '../../packages/domain/src/gm-scenery'
 import { furnishTavern } from '../../packages/domain/src/gm-tavern-layout'
 
-// Profiles supply existing miniatures. The adventure's 2024 values override the stock statistics.
 const cast = {
-  stag: ['Rodolpho','beisht-kione-dhoo',58,3,11,{walk:0,swim:60}],
-  elf: ['Duende do Inverno','deep-one',13,2,8,{walk:30,swim:30}],
-  iron: ['Homem de Ferro','living-statue-iron',13,2,11,{walk:30,swim:30}],
-  wrapper: ['Embrulhadora','octopus-giant',36,1,7,{walk:15,swim:30}],
-  snow: ['Boneco de Neve','thoom',9,1,4,{walk:30,swim:30}],
-  bag: ['Saco do Malcriado','darkmantle',4,0,8,{walk:15,fly:30}],
-  shock: ['Bengala-Chocante','electric-eel',4,0,3,{walk:0,swim:30}],
-  nut: ['Quebra-Nozes','zombie-drowner',9,0,12,{walk:15,swim:30}],
-  host: ['Titio do Doce','mermaid',13,2,2,{walk:15,swim:30}],
+  stag:'rodolpho', elf:'duende', iron:'homem-de-ferro', wrapper:'embrulhadora', snow:'boneco',
+  bag:'saco', shock:'bengala', nut:'quebra-nozes', host:'doce',
 } as const
 type Point = [number,number]
 type Plan = ReturnType<typeof planEnvironment>
@@ -39,6 +33,15 @@ function patch(p:Plan,surface:GmSurface,x:number,y:number,width:number,height:nu
 function flooded(plan:Plan) {
   patch(plan,'water',0,0,plan.columns,plan.rows,'water')
 }
+function shipWater({region,columns:w,rows:h}:Plan,beam:number) {
+  const center=Math.floor(w/2)
+  region((x,y)=>{
+    const radius=Math.min(beam,Math.ceil(y*.72),beam-Math.max(0,y-h+4))
+    const breach=y>=3&&y<=5?2:0
+    return y<1||y>=h-1||x<center-radius+breach||x>center+radius
+  },'sea','water',()=> 'hull')
+}
+
 function brokenIce({columns:w,place}:Plan) {
   for(let x=0;x<w;x+=5){
     place(x%2?'grotto':'glacier',x,0)
@@ -48,9 +51,9 @@ function brokenIce({columns:w,place}:Plan) {
 
 export function winterTable() {
   const table=initialGmTable()
-  const session=table.sessions[0]
+  let session=table.sessions[0]
   session.name='Titio do Doce · Ilha do Farol'
-  session.notes='Áreas 1–17. Use 04B para a lanterna e a segunda versão de 17 como referência após a abertura. Os perfis representam as miniaturas. Consulte o bestiário da aventura para as ações e habilidades. Os mapas são independentes.'
+  session.notes='Áreas 1–17. Use 04B para a lanterna e a segunda versão de 17 como referência após a abertura. Fichas de 2024 em Bestiário. Consulte a sessão Promessas Cumpridas para os conveses A–D. Os mapas são independentes.'
   table.heroes=party()
   function scene(title:string,columns:number,rows:number,surface:GmSurface,heroes:Point[],
     notes:string,draw:(scene:Scene)=>void) {
@@ -66,10 +69,13 @@ export function winterTable() {
       Object.assign(board.tokens.at(-1)!,{name:hero.name,color:hero.color,symbol:hero.symbol})
     })
     for(const {actor,at:[x,y]} of roster) {
-      const [name,profile,hp,armor,morale,speeds]=cast[actor]
-      board=addProfileEnemies(board,profile,name,1,0,{armor,morale})
+      const profile=winterById.get('titio-'+cast[actor])!
+      const speeds=gmCreatureSpeeds(profile.stats.Speed)
+      if(speeds.swim&&!speeds.walk)speeds.walk=0
+      board=addProfileEnemies(board,profile.id,profile.name,1)
       const enemy=board.enemies.at(-1)!
-      Object.assign(enemy,{hp,maxHp:hp,notes:'Consulte a ficha de '+name+' em 05-bestiario.md.'})
+      enemy.notes=profile.entry.kind+' · '+profile.entry.speed+' · '+profile.entry.zone+'\n'+
+        [...profile.entry.traits.map(([key,value])=>key+': '+value),...profile.translation].join('\n')
       board=placeParticipant(board,{type:'creature',id:enemy.id},x,y)
       const width=actor==='stag'?3:actor==='wrapper'?2:1
       Object.assign(board.tokens.at(-1)!,{name:enemy.name,width,height:width,speeds:{...speeds},
@@ -125,8 +131,10 @@ export function winterTable() {
     'Escada para 4. Despensa (7) ao norte, trancada. Marcenaria (6) ao sul. Escadas de mão a oeste para o hangar (14). Os duendes pregam cadeiras no piso.',p=>{
       towerShell(p)
       const {place,foes}=p
-      place('stoneSteps',3,2,'free')
+      place('stoneSteps',8,4,'free')
       place('stairs',2,7,'free')
+      place('stairs',15,7,'free')
+      for(const x of [3,14])for(const y of [2,11])place('tether',x,y)
       place('barrel',14,3)
       place('crate',13,3)
       place('chair',9,3)
@@ -158,7 +166,7 @@ export function winterTable() {
 scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
     'Entrada pelo redemoinho (2). Ao norte, câmara (9). A grade dá para a descida (16). Veja a alavanca em 15.',p=>{
       brokenIce(p)
-      p.place('grate',9,7,'free')
+      p.place('grate',7,4,'free',false,[8,8])
       p.place('eddy',3,6,'free')
       p.place('broken',2,3)
       p.place('yuleGoat',16,4)
@@ -167,13 +175,13 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.place('cargo',2,11)
       p.place('scree',4,11,'free')
       patch(p,'sea',2,6,11,4,'water')
-      p.place('ledge',14,8)
+      p.place('ledge',16,8)
       p.place('drift',16,9,'free')
     })
   scene('09 · Câmara Superior de Propulsão',16,12,'stone',south(8,10),
     'Ao sul, descarte (8). A oeste, fonte (10). Acima, hangar (14), abaixo, caldeiras (15). Barulho alerta o dormitório (11).',p=>{
       hall(p,'lancet')
-      p.place('grate',7,5,'free')
+      p.place('grate',4,2,'free',false,[8,8])
       for(const x of [2,12]) {
         p.place('boiler',x,3)
         p.place('winch',x,8)
@@ -203,7 +211,7 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       flooded(p)
     })
   scene('12 · Confeitaria Alquímica',18,13,'water',west(14,7),
-    'Água de 90 cm. A leste fica o dormitório (11). Barulho alerta os duendes. Consulte a bancada e o traje na área 12.',p=>{
+    'Água de 90 cm. A leste fica o dormitório (11). Barulho alerta os duendes. Consulte a bancada e o traje na área 12. Se sair Geleia de Natal, adicione a ficha pelo Bestiário.',p=>{
       hall(p,'lancet')
       p.place('pantry',1,3)
       p.place('garland',5,2,'free')
@@ -238,7 +246,7 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       for(const x of [7,16]) for(const y of [3,7]) place('tether',x,y)
       place('stairs',9,7,'free')
       place('stairs',14,7,'free')
-      place('grate',11,8,'free')
+      place('grate',10,7,'free',false,[4,4])
       place('firGifts',20,6)
       place('crate',21,6)
       place('winch',19,13)
@@ -259,21 +267,22 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       hall(p,'lancet')
       for(const x of [2,6,11]) p.place('boiler',x,3)
       p.place('stoneSteps',0,5,'free')
-      p.place('grate',7,6,'free')
+      p.place('grate',5,4,'free',false,[6,6])
       p.place('winch',10,10)
       p.place('barrel',13,8)
     })
   scene('16 · Descida dos Malcriados',20,15,'stone',south(10,4),
     'Ao norte, caldeiras (15). Grade sob o descarte (8). A rampa desce até o salão (17). Se o vertedouro foi fechado, os sacos permanecem nas sombras.',p=>{
       brokenIce(p)
-      p.place('grate',9,6,'free')
+      p.place('grate',7,4,'free',false,[6,6])
+      for(const [x,y] of [[5,2],[3,4],[3,7],[4,10],[6,12],[13,11],[15,9],[15,5],[13,2]])p.place('stoneSteps',x,y,'free',x>10)
       for(const x of [1,17]){
         p.place('grotto',x,3)
         p.place('crystal',x,6)
         p.place('ledge',x,11)
       }
       p.place('stoneSteps',9,12,'free')
-      p.region((x,y)=>y>=8&&y<12&&x>=5+Number(y===8)&&x<15-Number(y===11),'sea','water',()=> 'strand')
+      patch(p,'water',6,7,8,5,'water')
       p.foes('bag',[6,6],[12,6],[4,9],[8,9],[13,10],[16,9])
     })
 
@@ -281,7 +290,7 @@ for(const open of [false,true]) {
     const title=open?'17 · Salão da Grande Festa · abertura':'17 · Salão da Grande Festa · chegada'
     scene(title,30,19,'planks',[[10,3],[11,4],[12,3]],
       (open?'Abertura a oeste. Rodolpho pode entrar pela água. Esta cópia não transfere o estado do combate. ':'A parede oeste separa a piscina da baía. Rodolpho ainda está fora. ')+
-      '17A a nordeste, com as crianças junto aos presentes. Passagem de entrada ao norte. 17C na margem junto ao navio. A neve cai sobre a piscina e 17C. Abrigo em 17A, na entrada e no interior coberto do navio. '+
+      '17A a nordeste, com as crianças junto aos presentes. A sessão Promessas Cumpridas detalha cada convés com a proa ao norte. Esta vista geral comprime o navio e gira a proa para leste. Passagem de entrada ao norte. 17C na margem junto ao navio. A neve cai sobre a piscina e 17C. Abrigo em 17A, na entrada e no interior coberto do navio. '+
       'Após a abertura, 17D submerge em 1 rodada, 17C em 4 rodadas, 17B e 17A em 1 minuto e todo o salão em 10 minutos. Consulte a área 17 para conduzir a cena.',p=>{
         const {place,foes}=p
         brokenIce(p)
@@ -331,6 +340,76 @@ for(const open of [false,true]) {
       })
   }
   table.sessions.push(winterVariations())
+  // Detailed plans follow the print orientation (west breach, bow north).
+  // They are independent zoom-ins. Carry the actors actually present across.
+  session=newSession(3,'Promessas Cumpridas · 17A–D')
+  session.notes='Planos dos conveses na orientação das pp. 9 e 20–21. A tripulação e o Titio começam no salão. Transfira apenas quem embarcar. A inundação é conduzida pelo mestre.'
+  table.sessions.push(session)
+  scene('17A · Festa na popa',14,10,'wood',[[4,6],[6,6],[9,7]],
+    'Duas escadas descem para 17B. Presentes, doces e crianças na área abrigada. Não neva aqui. Submerge após 1 minuto.',p=>{
+      const {place,region}=p
+      for(const x of [4,9])place('stairs',x,1,'free')
+      place('confection',6,4)
+      place('table',6,5)
+      place('firGifts',3,4)
+      place('candySack',4,5)
+      place('firGifts',10,4)
+      place('yule',9,5)
+      place('chest',5,7)
+      place('barrel',8,7)
+      region((x,y)=>y<1||y>8||x<3+Math.max(0,y-5)*.5||x>10-Math.max(0,y-5)*.5,'sea','water',()=> 'hull')
+    })
+  scene('17B · Convés principal',15,30,'wood',[[5,15],[7,15],[9,15]],
+    'Duas grades centrais, mastreação partida e abertura a bombordo. A escada central leva a 17C. As escadas na popa sobem para 17A. Submerge após 1 minuto.',p=>{
+      const {place}=p
+      place('hatch',6,6,'free')
+      place('hatch',6,12,'free')
+      place('fallenSail',5,9)
+      place('broken',4,11)
+      place('ropeway',4,12)
+      place('stump',7,14)
+      place('stairs',7,16,'free')
+      place('helm',7,19)
+      for(const x of [4,9]){
+        place('stairs',x+1,20,'free')
+        place('gunwale',x,22)
+        place('gunwale',x,26)
+      }
+      for(let y=22;y<=26;y++)place('pillar',7,y)
+      place('chest',4,24)
+      place('cabinet',9,24)
+      shipWater(p,4)
+    })
+  scene('17C · Entreponte',15,29,'wood',[[6,14],[7,16],[8,14]],
+    'Interior coberto, separado da margem nevada onde o Titio começa. Escadas entre 17B e 17D. A corrente cruza o costado a oeste. Submerge após 4 rodadas.',p=>{
+      const {place}=p
+      for(const y of [6,21])for(const x of [4,9])place('gunwale',x,y)
+      place('hatch',6,10,'free')
+      for(const x of [4,10]) for(let y=11;y<=16;y+=2) {
+        place('crate',x,y)
+        place('ropeway',x===4?x:x-1,y+1)
+      }
+      place('pillar',7,13)
+      place('stairs',6,17,'free')
+      place('stairs',8,17,'free')
+      place('winch',7,19)
+      place('tether',3,19)
+      place('ropeway',5,19)
+      place('pillar',7,22)
+      place('pillar',7,25)
+      shipWater(p,4)
+    })
+  scene('17D · Porão submerso',13,25,'wood',[[5,16],[6,17],[8,16]],
+    'Tesouro sob a água. A escada leva a 17C. O porão alaga em 1 rodada. Este plano mostra o estado submerso.',p=>{
+      p.place('stairs',6,15,'free')
+      for(const [x,y] of [[6,6],[8,9],[4,12],[7,19]])p.place('chest',x,y)
+      for(const [x,y] of [[5,8],[6,11],[4,17],[8,14]])p.place('barrel',x,y)
+      p.place('winch',6,21)
+      shipWater(p,3)
+      // Water applies below the wreckage as well as on the accessible floor.
+      p.region(()=>true,'water','water')
+      for(const t of p.tokens)if(t.scenery==='stairs')t.terrain='water'
+    })
   return table
 }
 
@@ -352,7 +431,7 @@ function winterVariations() {
     }
   }
   function base(id:'snowStreet'|'frozenDocks'|'sailingShip'|'iceCave',name:string,w:number,h:number) {
-    const recipe=environmentRecipes[id]
+    const recipe=recipeFor(id,id==='sailingShip'?'fishing':undefined)!
     const {tokens}=composeEnvironment(recipe,w,h,32,39,3)
     return add(name,recipe.ground,w,h,tokens).tokens
   }
@@ -363,13 +442,12 @@ function winterVariations() {
   const docks=base('frozenDocks','Porto de pesca',20,16)
   swap(docks,'barrel','creel',2)
   swap(docks,'crate','catch',2)
-  const ship=base('sailingShip','Barco de pesca',20,14)
-  swap(ship,'mainmast','creel')
-  swap(ship,'barrel','catch')
-  swap(ship,'stern','cargo')
+  base('sailingShip','Barco de pesca',20,14)
+  const camp=recipeFor('woodlandCamp','snow')!
+  add('Acampamento nevado',camp.ground,17,14,composeEnvironment(camp,17,14,32,39,3).tokens)
   const ice=base('iceCave','Cavernas glaciais',20,16)
-  swap(ice,'glacier','crag',5)
-  swap(ice,'serac','crag',4)
+  swap(ice,'glacier','crag',2)
+  swap(ice,'serac','crag',1)
   swap(ice,'amethyst','stalagmite')
   session.encounters.at(-1)!.surface='stone'
   const inn=furnishTavern(18,13,32,39,'south',2).tokens

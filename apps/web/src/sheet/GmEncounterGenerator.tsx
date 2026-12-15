@@ -252,7 +252,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     : failure?.status === 'square-required' ? t('Escolha um mapa de grade quadrada para gerar a planta.', 'Choose a square-grid map to generate a layout.')
     : failure ? t('Nenhuma planta respeitou estas restrições. Ajuste a geometria ou a composição.', 'No layout satisfies these constraints. Adjust the geometry or composition.')
     : undefined
-  const recipe = recipeFor(layout.environment)
+  const recipe = recipeFor(layout.environment,layout.variant)
   const furnished = recipe || layout.environment === 'tavern'
   const shownRegenerations = preview && (Object.keys(layers) as (keyof typeof layers)[]).filter((layer) =>
     (!furnished || layer === 'positions' || layer === 'composition') &&
@@ -363,7 +363,11 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         <legend>{t('Mapa', 'Map')}</legend>
         <div className="gm-generation-fields">
           <Options label={t('Ambiente', 'Environment')} labels={environments}
-            value={layout.environment} onChange={(environment) => change({ environment })} />
+            value={layout.environment} onChange={(environment) => change({ environment, variant:undefined })} />
+          {!useExisting && mode!=='enemies' && (layout.environment==='woodlandCamp'||layout.environment==='sailingShip') &&
+            <label className="gm-generation-copy"><input type="checkbox" checked={!!layout.variant}
+              onChange={event=>change({variant:event.target.checked ? layout.environment==='woodlandCamp'?'snow':'fishing' : undefined})} />
+              {layout.environment==='woodlandCamp'?t('Acampamento nevado','Snowy campsite'):t('Barco de pesca','Fishing boat')}</label>}
           {mode === 'full' && <Options label={t('Distância inicial', 'Starting distance')} labels={distances}
             value={distance} onChange={setDistance} />}
         </div>

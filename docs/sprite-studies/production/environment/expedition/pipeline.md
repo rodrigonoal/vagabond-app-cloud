@@ -4,6 +4,8 @@ Ask Codex to create a preset and describe the setting. For example, “Create a 
 
 ## Choose the smallest useful change
 
+Compare the [empty and inhabited plans](../composition/index.html) before drafting. Follow the eight stages in the environment agent. Keep separate decisions for the illustrations, the place and the tactical checks.
+
 1. Read the [art standard](../../../../../.agents/skills/diorama-art-direction/SKILL.md) and open the [tavern](../refinement/seed-32.png) and the [benchmark gallery](README.md).
 2. Search the inventory. Use [asset production](../../../../../.agents/skills/environment-asset-production/SKILL.md) only for missing views or objects.
 3. Define a [recipe](../../../../../.agents/skills/environment-preset-generation/SKILL.md). The single registry supplies the server allowlist, editor labels, available environments and test cases.
