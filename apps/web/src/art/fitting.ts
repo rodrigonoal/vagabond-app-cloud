@@ -185,12 +185,12 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   ],
   'frost-kindled': [
     [46, 55, 61, 51, 46, 46, 61, 47],
-    [49, 55, 61, 51, 45, 45, 60, 46],
-    [47, 55, 61, 51, 46, 44, 61, 45],
-    [48, 55, 61, 51, 45, 45, 60, 46],
-    [48, 66, 61, 54, 45, 44, 60, 45],
-    [50, 59, 61, 49, 44, 44, 59, 45],
-    [49, 59, 61, 49, 45, 43, 60, 44],
+    [45.5, 61, 59, 60, 40, 44, 58, 50],
+    [46, 61, 58, 59, 41, 45, 61, 50],
+    [48, 61, 56, 60, 40, 44, 60, 50],
+    [47.5, 76, 55, 70, 41, 45, 59, 50],
+    [50.5, 65, 61, 63, 42, 45, 61, 49],
+    [47.5, 65, 65, 58, 41, 46, 58, 51],
     [51, 65, 61, 54, 45, 46, 60, 46],
   ],
   'spark-kindled': [
@@ -331,6 +331,7 @@ export const insetEyes = new Set<Origin>([
 // Origins of rear locks, in the unscaled head plate. Only the tucked
 // lock falls behind the collar. The near curl and bound plaits stay in front.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
+  'frost-kindled': { 6: [36, 44], 7: [0, 55] },
   'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
   harpy: { 4: [37, 36], 5: [31, 44] },
   centaur: { 2: [30, 57], 4: [28, 37], 6: [29, 56] },
@@ -342,10 +343,12 @@ type Cuff = { edge: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // The sleeve and far hand are completely under this windblown mantle.
   'air-kindled': { 7: { edge: 0 } },
+  'frost-kindled': { 2: { edge: 0 } },
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
 
 export const concealed: Partial<Record<Origin, string[][]>> = {
+  'frost-kindled': [['sweep'],['tips']],
   'flame-kindled': [['crest','sweep'],['crest']],
   'air-kindled': [['curls'],['curls']],
   'human': [['crop'],['crop']],

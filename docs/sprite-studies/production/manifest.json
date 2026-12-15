@@ -411,7 +411,31 @@
       "browser": "passed"
     },
     "frost-kindled": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/frost-kindled.png",
+      "sha256": {
+        "source": "3867544828b5a669519c454284efac31b183fb5ed787d637d264e20cc9d9c4a3",
+        "brief": "38d0bcd1cda51ed8dea06f720e8a817d4149e9ba533c2ea5838be297ce75c816",
+        "armor": "ba22f3ddb789c36975dbb422fddc35e594b3e82fdce315dfc4d06313adbb7d7b",
+        "headsSource": "9b2f8a0141d6cdb012b0baabf1e58dffd9a80dad68b1754fe8cfd725c9edcfb7",
+        "headsBrief": "b91e57795cfebe893816ae8e32fbb9bde7be0d16ebc682dd995e5bd8b5587908",
+        "heads": "a2e9c3c85986c59f236acd2fd081213e793d2d7b9c4ba9c6ec232163f6292948",
+        "civilian": "151e2b7890844f5fcb45c8a7b19a569869349c3580804841a7031e03cd3635bb"
+      },
+      "evidence": "review/frost-kindled/",
+      "notes": [
+        "Retained the masculine sweep, double braids and all civilian designs. Recovered gold bands, restored ink around both cheeks and tucked the plait ends behind the cuffs. Illustrated six varied open faces with independent ice crystals and ear shading.",
+        "Registered six new winter suits with the snowflake clasp, asymmetric pelt, leather, mail and plate. Aligned the wide cuff on the masculine ranger. Compare ranger and ranger-after with crest and light armor.",
+        "The masculine mantle already concealed the far hand. Preserved the entire lower edge under lifted arms. Compare mantle-before and mantle-after with sweep and mantle. In both sets poses include empty hands, both on axe, staff and shield."
+      ],
+      "appearancesEachFacing": 4816,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 12152,
+        "changedPixels": 4382460
+      },
+      "regressions": "58 passed",
+      "browser": "passed"
     },
     "golem": {
       "status": "pending"

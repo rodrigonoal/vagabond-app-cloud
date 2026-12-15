@@ -189,6 +189,23 @@ const cells = extract(master, {
       if (r > 126 && g < 85 && b < 123) return r > 175 ? 'B' : 'A'
       return null
     }
+    if (id === 'frost-kindled') {
+      if (cloth) return g < 105 ? 'o' : g < 128 ? 'q' : 'r'
+      if (
+        v > 0.409 &&
+        v < 0.73 &&
+        (u < 0.24 || u > 0.71) &&
+        r > 188 &&
+        g > 122 &&
+        b > 96 &&
+        r - g > 47 &&
+        g - b < 62
+      )
+        return g > 195 ? 'v' : 'u'
+      if (r > 196 && g > 133 && b < g * 0.63) return 'F'
+      if (g > 199 && r > 210 && r > b + 25) return 'G'
+      return null
+    }
     if (id === 'draken') {
       if (head) {
         if (

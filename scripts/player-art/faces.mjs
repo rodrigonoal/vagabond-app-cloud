@@ -124,6 +124,35 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 61 && r > g * 1.14 && r > b * 0.78) return g > 161 ? 'z' : g > 89 ? 'y' : r > 172 ? 'x' : 'w'
         return null
       }
+      if (id === 'frost-kindled') {
+        if (v > 0.53 && g > 94 && g > r * 1.14 && b < g * 0.82) return 's'
+        if (v < 0.448 && g > 85 && b > r * 1.1 && g > r * 1.08) return r > 153 ? 'K' : g > 178 ? 'S' : 'R'
+        if (
+          ((i === 3 && v > 0.765 && v < 0.917) || (i === 4 && v < 0.472 && u > 0.54 && u < 0.81)) &&
+          r > 171 &&
+          g > 111 &&
+          b < g * 0.63
+        )
+          return g < 155 ? 'E' : 'F'
+        // Peach shade inside the ear, below the hairline of each cut.
+        if (
+          u > 0.62 &&
+          u < 0.787 &&
+          v > (i === 3 ? 0.537 : 0.663) &&
+          v < (i === 3 ? 0.65 : 0.84) &&
+          r > 161 &&
+          g > 89 &&
+          b > 64 &&
+          g - b < 48 &&
+          b / r > 0.34
+        )
+          return g > 157 ? 'u' : 't'
+        if (v > 0.396 && r > 187 && g > 116 && b > 104 && g - b < 58)
+          return g > 204 ? 'v' : g > 155 ? 'u' : 't'
+        if (i === 5 && u > 0.335 && u < 0.41 && v > 0.77 && v < 0.856 && r > 139) return 'B'
+        if (r > 55 && r > g * 1.14 && r > b * 1.06) return r < 111 ? 'w' : r < 148 ? 'x' : r < 192 ? 'y' : 'z'
+        return null
+      }
       if (id === 'halfling') {
         if (iris) return 's'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'
