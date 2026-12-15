@@ -92,6 +92,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'halfling': [[26,75,66,75],[26,75,66,75],[26,75,67,75],[28,72,66,72],[28,72,66,72],[28,73,66,72]],
   'dwarf': [[20,73,71,72],[20,73,72,72],[19,73,72,73],[21,73,72,73],[20,73,71,73],[20,73,73,73]],
   'elf': [[27,68,68,68],[27,67,68,68],[27,68,69,68],[31,61,65,60],[29,61,65,60],[30,61,65,61],[32,63,65,63]],
   'goblin': [[26,75,66,75],[26,75,67,75],[26,75,67,75],[28,70,64,70],[28,70,64,71],[28,70,65,71],[27,74,63,73]],
@@ -485,7 +486,6 @@ type Lid = keyof typeof lids
 const expressions: Partial<Record<Origin, [Lid, Lid, Lid, Lid, Lid, Lid, Lid, Lid]>> = {
   elf: ['arch', 'open', 'round', 'arch', 'open', 'round', 'open', 'arch'],
   dwarf: ['deep', 'raised', 'low', 'sharp', 'raised', 'deep', 'narrow', 'low'],
-  halfling: ['arch', 'round', 'open', 'round', 'round', 'open', 'arch', 'round'],
   fiend: ['arch', 'raised', 'round', 'sharp', 'arch', 'raised', 'sharp', 'arch'],
   draken: ['narrow', 'narrow', 'sharp', 'raised', 'narrow', 'sharp', 'sharp', 'narrow'],
   centaur: ['small', 'small', 'small', 'arch', 'small', 'small', 'round', 'arch'],

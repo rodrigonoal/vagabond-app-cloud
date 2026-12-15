@@ -2,6 +2,7 @@
 // Every opaque pixel comes from the source PNG. Never synthesize a silhouette.
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { portraits } from './faces.mjs'
 import { extract } from './index-atlas.mjs'
 import { check, alphabet } from './indices.mjs'
 import { ancestryIds, serialize, root, sha, original } from './archive.mjs'
@@ -48,6 +49,22 @@ const cells = extract(master, {
         g > b * 1.05
       )
         return r > 242 && g > 194 ? 'v' : r > 209 ? 'u' : 't'
+      if (r > 204 && g > 130 && b < g * 0.62) return 'F'
+      return null
+    }
+    if (id === 'halfling') {
+      if (cloth) return g < 122 ? 'o' : g < 142 ? 'q' : 'r'
+      if (
+        (u < 0.244 || u > 0.773) &&
+        v > 0.41 &&
+        v < (i < 3 ? 0.619 : 0.583) &&
+        r > 126 &&
+        g > 74 &&
+        r > g * 1.25 &&
+        b > 65 &&
+        g > b * 0.89
+      )
+        return r > 145 ? 'u' : 't'
       if (r > 204 && g > 130 && b < g * 0.62) return 'F'
       return null
     }
@@ -176,6 +193,11 @@ if (extension !== undefined) {
   result.clothes = sha(fitted[6])
 }
 check(fitted)
+if (recipe.portraits) {
+  const heads = portraits(id, recipe.portraits, src, readTiles(id), result)
+  write(join(staging, 'faces.txt'), serialize(heads))
+  put(id, 0, heads)
+}
 if (recipe.beards) {
   // The cutouts are illustrated individually, in head order. A jaw
   // measurement for each cell fixes the crop width and the position of

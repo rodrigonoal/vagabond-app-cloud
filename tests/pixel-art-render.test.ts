@@ -6,6 +6,7 @@ import { ancestries } from '@vagabond/rulebook/people'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { catalog, normalizeAppearance } from '@vagabond/domain/appearance'
 import type { Portrait } from '@vagabond/domain/sprite'
+import { concealed } from '../apps/web/src/art/fitting'
 import { nativeSize } from '../apps/web/src/art/miniature'
 import { adventurer } from '../apps/web/src/art/adventurer'
 import { creature, creatureCanvas } from '../apps/web/src/art/creatures'
@@ -96,6 +97,17 @@ test('all offered options leave distinct pixels on their intended base', () => {
       for (const [key, values] of Object.entries(options)) {
         // Hair dye is hidden on a bare head. Equip the first available style.
         const hair = key === 'dye' ? (options.hair.find((h) => h !== 'bare') ?? defaults.hair) : defaults.hair
+        // A visible iris must respond to every eye color. A fully occluded one must leave no trace.
+        if (key === 'eyes') {
+          for (const style of options.hair) {
+            const hidden = concealed[ancestry]?.[Number(gender === 'feminine')].includes(style)
+            const variants = values.map((eyes) =>
+              raster({ ...p, appearance: { ...defaults, hair: style, eyes, detail: 'plain' } }).join('|')
+            )
+            expect(new Set(variants).size, [ancestry, gender, style].join(' ')).toBe(hidden ? 1 : values.length)
+          }
+          continue
+        }
         const rendered = values.map((value) =>
           raster({ ...p, appearance: { ...defaults, hair, [key]: value } }).join('|')
         )

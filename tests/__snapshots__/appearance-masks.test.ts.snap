@@ -24,15 +24,15 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "b23c6e15422b3a3f35a6",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "92c874b5959c21d85703",
+  "fabric": "40176d800a300e8a9271",
   "scales": "d8a38c92e909e161943a",
-  "skin": "bb262008f2fc8855b298",
+  "skin": "8a46c3d5f5b662f1cd61",
 }
 `;
 
 exports[`reviewed recolor masks for beards 1`] = `
 {
-  "dye": "96fb25606d5c90c695ec",
+  "dye": "0ac8b69fa17c2e2bc40a",
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
@@ -173,11 +173,11 @@ exports[`reviewed recolor masks for grimalkin 1`] = `
 
 exports[`reviewed recolor masks for halfling 1`] = `
 {
-  "dye": "d31a50bd48e18d77dbb3",
-  "eyes": "e3b0c44298fc1c149afb",
+  "dye": "4f6a0ebf397067ffa3f6",
+  "eyes": "93d5c7b5cf1c137e7ffe",
   "fabric": "92e1ff12a7900f069d67",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "41555ed569a1d71d8df3",
+  "skin": "ffa62359dfea2a1863c1",
 }
 `;
 

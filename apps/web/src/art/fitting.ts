@@ -35,11 +35,11 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   ],
   halfling: [
     [48, 65, 64, 52, 47, 52, 61, 53],
-    [49, 65, 64, 52, 46, 51, 61, 52],
+    [47.5, 61, 51, 48, 45, 46, 63, 51],
     [49, 65, 64, 52, 46, 52, 61, 53],
-    [49, 65, 64, 52, 48, 52, 62, 53],
-    [48, 65, 64, 50, 45, 49, 62, 50],
-    [48, 66, 64, 50, 47, 49, 62, 50],
+    [47.5, 61, 55, 48, 45, 46, 63, 51],
+    [47.5, 61, 55, 42, 46, 47, 63, 52],
+    [50.5, 61, 61, 41, 46, 47, 63, 53],
     [48, 64, 64, 50, 46, 49, 61, 50],
     [49, 78, 57, 61, 44, 48, 59, 50],
   ],
@@ -326,3 +326,8 @@ export const insetEyes = new Set<Origin>([
   'water-kindled',
   'acid-kindled',
 ])
+
+/** Reviewed source heads where the fringe intentionally hides both eyes. */
+export const concealed: Partial<Record<Origin, string[][]>> = {
+  halfling: [['crop', 'tied'], ['crop', 'braids']],
+}
