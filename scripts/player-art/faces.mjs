@@ -2,9 +2,9 @@
 // The artist's own iris, smile, and fringe define the face. No feature templates.
 import { extract } from './index-atlas.mjs'
 import { alphabet, check } from './indices.mjs'
-import { sha, serialize, original } from './archive.mjs'
+import { sha, serialize } from './archive.mjs'
 export function portraits(id, spec, src, installed, result) {
-  const { slots, widths, columns, smiles } = spec
+  const { slots, widths, columns } = spec
   const master = src('-heads.png')
   const options = {
     columns,
@@ -211,6 +211,9 @@ export function portraits(id, spec, src, installed, result) {
       }
       if (id === 'halfling') {
         if (iris) return 's'
+        if (i === 11 && v > 0.49 && v < 0.65 && u > 0.47 && u < 0.79 &&
+          r > 163 && g > 78 && g < 145 && b > 62 && g - b < 48) return 't'
+        if (i === 11 && v > 0.768 && r > 199 && g > 134 && b < g * 0.64) return g > 160 ? 'F' : 'E'
         if (i === 8 && u > 0.59 && u < 0.78 && v > 0.17 && v < 0.34 && r > 216 && g > 134 && b < g * 0.65) return 'F'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'
         if (v > (i < 2 ? 0.37 : 0.32) && r > 226 && g > 146 && b > 119 && g - b < 56)
@@ -242,14 +245,14 @@ export function portraits(id, spec, src, installed, result) {
   }
   const heads = installed.slice(0, 8)
   for (const [i, n] of slots.entries()) if (n !== null) heads[n] = plates[i]
-  for (const { file, targets, widths, rows = 1 } of spec.additions || []) {
+  for (const { file, targets, widths, rows = 1, start = 8 } of spec.additions || []) {
     const sheet = src('-' + file + '.png')
     const pieces = extract(sheet, {
       ...options,
       columns: targets.length / rows,
       rows,
       ratio: (i, w) => widths[i] / w,
-      material: (i, ...args) => options.material(8 + i, ...args),
+      material: (i, ...args) => options.material(start + i, ...args),
     })
     for (const [i, n] of targets.entries()) heads[n] = pieces[i]
     result[file + 'Source'] = sha(sheet)
@@ -258,25 +261,6 @@ export function portraits(id, spec, src, installed, result) {
         .toString('utf8')
         .replaceAll('\r', '')
     )
-  }
-  if (smiles) {
-    const canonical = original(id)
-    for (const [index, box] of Object.entries(smiles)) {
-      const [x0, y0, x1, y1] = box
-      const old = canonical[index].split('\n')
-      heads[index] = heads[index]
-        .split('\n')
-        .map((line, y) =>
-          [...line]
-            .map((c, x) =>
-              y >= y0 && y <= y1 && x >= x0 && x <= x1 && 'tuv'.includes(c) && '012j'.includes(old[y][x])
-                ? old[y][x]
-                : c
-            )
-            .join('')
-        )
-        .join('\n')
-    }
   }
   check(heads)
   result.headsSource = sha(master)

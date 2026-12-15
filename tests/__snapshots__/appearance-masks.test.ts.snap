@@ -208,12 +208,12 @@ exports[`reviewed recolor masks for grimalkin 1`] = `
 
 exports[`reviewed recolor masks for halfling 1`] = `
 {
-  "dye": "1d667be88b1c2a5303ab",
-  "eyes": "888668bd5246c5d0696a",
+  "dye": "88ccf4bffd8f6b76815e",
+  "eyes": "32b57d90fe16e483acc1",
   "fabric": "92e1ff12a7900f069d67",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "5dd6448421ac0c34c215",
+  "skin": "19429138b42bcbed3a77",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

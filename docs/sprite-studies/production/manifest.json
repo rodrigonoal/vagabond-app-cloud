@@ -240,15 +240,17 @@
         "armor": "25c403069add469e7b156963f2e534b02727a683466d4d9c08e4be34fd4d6695",
         "cropsSource": "f4f09e5c57e28aec84fcb53d7bef0d1c1aa264ef841d7dbce772590be170b9d1",
         "cropsBrief": "a4598ebc77d32e94aeff64c34d0790b23c952cfcb40368659c2dcf5f197b3f43",
+        "hillsSource": "6ad0d2fa63d19edeee42de14dd122c6a18b2a69a1eb3a575c518439c40cf2017",
+        "hillsBrief": "cc24cc06ef58c7e14825cf8d90cf3efd034d6abebad0544adcc14dadbc261fbf",
         "headsSource": "474225c22ab4dbc48f8828ae04583ab92343838c5f187dff625e35afca8241e4",
         "headsBrief": "bd9c9d56139fd028ba90461db8d08b6736651f9a18c7ee9dab3763a09f529e1c",
-        "heads": "e0d15dd92948cc5326380b5efccb528a93b22405490504c43076737e8c7124d2",
+        "heads": "81b2a638f31b6edfbace1e62a40672d9e360d9d2d88dfd086ec872d753caeceb",
         "civilian": "64211afc8b99e0b6b20de654540e614542d701b2de6d5457a3fdef8a639b61be",
         "facialHairSource": "08c732b5a037b26e20b30ca5f214d043db0ffd98fb4575a33a6f870899c0ba75",
         "facialHairBrief": "0e41b8300c12306ede40d94ed5b0e99393bf29e1ec8b7cc304f49da0c34b0ee0",
         "facialHair": "15441becac1c810ef0918ae0e61977dae6ac5950951e1692926c7850fd384df4"
       },
-      "evidence": "review/halfling/",
+      "evidence": "refinement/halfling/",
       "notes": [
         "Restored the original smiles on four fringe-covered heads. Replaced the generic iris overlays on the other four with illustrated open faces, including a crop, swept curls, a parted bob and tied ringlets. Visible eyes respond to dye. Hidden ones leave no pixels across all swatches.",
         "Kept all eight civilian outfits, including the checked cape, and fitted six new armor silhouettes. Narrowed the skin keys to keep the satchel and brass off the fists.",
@@ -256,15 +258,21 @@
         "Reviewed both concealed and visible eyes against the new benchmark. Free the ear from the crystal. Correct the single stray skin key in the side lock of head 4 at 7,27. See ears and mask pairs.",
         "Kept the two intentionally smiling fringes. The tied knot and the short pixie now show a painted gaze, freckles and a clear cheek. Rechecked four beard fits on the new jaw."
       ],
-      "appearancesEachFacing": 5094,
+      "appearancesEachFacing": 6278,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 4065980
+        "changedPixels": 4121170
       },
-      "regressions": "62 passed",
+      "regressions": "67 passed",
       "browser": "passed",
-      "config": "review/halfling/config.json.gz"
+      "config": "refinement/halfling/config.json.gz",
+      "refinement": {
+        "baseline": "ea9886a",
+        "comparison": "faces.png",
+        "notes": "Replaced the masculine crop and single feminine braid. The new faces carry their own smiles, freckles and eyes. Removed the last conversion step that borrowed smiles from old blank-eyed portraits. The four existing beard styles fit the new rounded jaw without changing any beard plate or its placement recipe. Verified all sixteen pairings and both views in the editor and GM Desk. The other six heads and all bodies are unchanged.",
+        "hashes": "refinement/halfling/hashes.json.gz"
+      }
     },
     "fiend": {
       "status": "reviewed",
@@ -743,10 +751,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 119163,
+    "appearancesEachFacing": 120347,
     "colors": {
       "renders": 274988,
-      "changedPixels": 128375290
+      "changedPixels": 128430480
     }
   }
 }

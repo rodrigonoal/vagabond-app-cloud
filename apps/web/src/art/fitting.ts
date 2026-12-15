@@ -34,14 +34,14 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [51, 60, 72, 48, 46, 46, 68, 51],
   ],
   halfling: [
-    [48, 65, 64, 52, 47, 52, 61, 53],
+    [48, 64, 54, 51, 46, 48, 60, 55],
     [47.5, 61, 51, 48, 45, 46, 63, 51],
     [48, 62, 52, 49, 43, 47, 61, 55],
     [47.5, 61, 55, 48, 45, 46, 63, 51],
     [47.5, 61, 55, 42, 46, 47, 63, 52],
     [50.5, 61, 61, 41, 46, 47, 63, 53],
     [47, 62, 54, 48, 44, 47, 62, 55],
-    [49, 78, 57, 61, 44, 48, 59, 50],
+    [47.5, 72, 55, 57, 45, 45, 60, 51],
   ],
   orc: [
     [48.5, 61, 59, 66, 48, 39, 69, 40],
@@ -405,5 +405,4 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
 /** Reviewed source heads where the fringe intentionally hides both eyes. */
 export const concealed: Partial<Record<Origin, string[][]>> = {
   'flame-kindled': [['sweep'],[]],
-  halfling: [['crop'], ['braids']],
 }
