@@ -232,12 +232,12 @@ exports[`reviewed recolor masks for harpy 1`] = `
 
 exports[`reviewed recolor masks for human 1`] = `
 {
-  "dye": "772fb617f29a9e0b4d30",
-  "eyes": "3f71c7807a3fa343df20",
+  "dye": "a24489751b2d0ec22344",
+  "eyes": "d481da9738ae9d33ac53",
   "fabric": "8f4e477d35359f91322a",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "e394171da30673b52e63",
+  "skin": "1e33dd5560fbdf910e80",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
