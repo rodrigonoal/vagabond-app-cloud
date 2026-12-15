@@ -58,6 +58,16 @@ const cells = extract(master, {
       if(cloth)return g<86?'o':g<118?'q':'r'
       if(peach)return 'J'
     }
+    if (id === 'goblin') {
+      if(head && r>206&&g>140&&b<71)return 's'
+      if(g>57&&g>r*.94&&g>b*1.35)return g>211?'v':g>150?'u':'t'
+      if(head && b>r*1.08&&r>44&&r>g*1.12)return r<84?'o':r<117?'q':'r'
+      if(head && r>53 && r>g*1.18&&r>b*1.07)return r<95?'w':r<135?'x':r<175?'y':'z'
+      if(head)return u>.7&&g>40&&g>r*1.14?'t':null
+      if(cloth)return g<125?'o':g<145?'q':'r'
+      if(r>201&&g>130&&b<g*.65)return 'F'
+      return null
+    }
     if (head) {
       if (id === 'spark-kindled' && r > 170 && g > 156 && b > 134 && u < 0.48 && v < 0.74 && r - g < 39)
         return r > 225 ? 'K' : 'T'

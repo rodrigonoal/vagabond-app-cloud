@@ -80,7 +80,28 @@
       "browser": "passed"
     },
     "goblin": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/goblin.png",
+      "sha256": {
+        "source": "ffc8ee5f99d3693d55080aef81e27f2eb90f46fadeb1576231762b7541335cba",
+        "brief": "503303a833e288e7cdcbf34a35d963955b90de0dc0af3e53385ef38baaa6a678",
+        "armor": "23158e34cacbe6dcfc09e96cc4c773f5022fd4dbeacf9b62b7a10e583bacb24c",
+        "head": "f319d220ef0031a3d73d5ba1a174431bdabee824fc706338946ec0aa605b315c",
+        "clothes": "bae7e95097da7838aded89c444c7a7f7060f9096dd57effbe585e7c139fc7517"
+      },
+      "evidence": "review/goblin/",
+      "notes": [
+        "Kept the original goblin heads, crooked hoods, ears and all eight civilian outfits. Added the close cowl with its drawn eye and fang, corded robe and patched armor.",
+        "The first extraction placed the inner ear crease in the cloth channel. Reassigned it to skin and verified the hood can change color without affecting the ears."
+      ],
+      "appearancesEachFacing": 5418,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10456,
+        "changedPixels": 5556379
+      },
+      "regressions": "57 passed",
+      "browser": "passed"
     },
     "elf": {
       "status": "pending"

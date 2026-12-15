@@ -55,7 +55,7 @@ for (const name of [
           if (channel === 'horns') expect(owner === 'draken' && slot < 8).toBe(true)
           if (channel === 'eyes') expect(head).toBe(true)
           if (channel === 'fabric' && head)
-            expect(owner === 'goblin' && (slot === 0 || slot === 4)).toBe(true)
+            expect(owner === 'goblin' && (name === 'journey-heads' ? slot === 3 : slot === 0 || slot === 4)).toBe(true)
           if (channel === 'scales') expect(!head && ['draken', 'kobold'].includes(owner)).toBe(true)
           if (channel === 'dye' && !head) expect(['centaur', 'harpy']).toContain(owner)
         }

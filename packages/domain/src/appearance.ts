@@ -187,6 +187,8 @@ export const collections: Record<Origin, Collection> = {
     marks: ['plain', 'freckles', 'scar', 'rings'],
   },
   goblin: {
+    extraHair: { masculine: 'cowl' },
+    extraClothes: { masculine: 'habit' },
     hair: [
       ['hood', 'crest', 'bare', 'crop'],
       ['hood', 'crest', 'crop', 'tied'],
