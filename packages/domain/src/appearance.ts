@@ -35,7 +35,8 @@ export type Color = keyof typeof palette
 export const hairStyles = ['crop', 'sweep', 'curls', 'braids', 'crest', 'tied', 'buzz', 'bare', 'cowl', 'ringlets', 'streak', 'waves'] as const
 export const armorStyles = ['light-armor', 'medium-armor', 'heavy-armor'] as const
 export const outfits = [...armorStyles, 'scarf', 'robe', 'court', 'vest', 'mantle', 'coat', 'tunic', 'hide', 'habit', 'waistcoat', 'overcoat', 'traveler', 'silk'] as const
-export const beards = ['none', 'stubble', 'trim', 'full', 'moustache'] as const
+const shortList = ['none', 'stubble', 'trim', 'full', 'moustache'] as const
+export const beards = [...shortList, 'braided', 'forked'] as const
 export const marks = ['plain', 'paint', 'scar', 'freckles', 'jewel', 'rings', 'spots', 'sparks', 'eyepatch'] as const
 export type Appearance = {
   skin: Color
@@ -407,7 +408,7 @@ export function catalog({ ancestry, gender }: Identity) {
   const extraHair = collection.extraHair?.[base]
   const extraClothes = collection.extraClothes?.[base]
   const hair = collection.hair[Number(feminine)]
-  const beard = !feminine && chin.includes(id) ? beards : (['none'] as const)
+  const beard = !feminine && chin.includes(id) ? (id === 'dwarf' ? beards : shortList) : (['none'] as const)
   const options = {
     ...(id === 'draken' && {
       hornColor: ['ivory', ...drakenColors, 'walnut'] as const,

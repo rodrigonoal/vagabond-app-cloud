@@ -143,30 +143,33 @@
       "browser": "passed"
     },
     "dwarf": {
-      "status": "refinement requested",
+      "status": "reviewed",
       "source": "illustrated/dwarf.png",
       "sha256": {
         "source": "8262788320392f2284b0af2aee81eab117a8d9a7e87b1093bde3611d96058ccb",
         "brief": "274f22069322c4327113e44800cf79e5b8b91dddcdad89f47148ebd7f935a042",
         "armor": "9d948f28b9813bdf414d31cec79df0817e596dca5f4f6d58e5f1025d87bbbb88",
-        "facialHairSource": "af692fd73191978277a17c39be32d39004a6d285c6502a7aa8e450710af60844",
-        "facialHairBrief": "c31410eaa013c9d883e99631beb2077b1237d1af3dd70306440240d38a8a8018",
-        "facialHair": "7fa6222b2f52d659144a4c735b36fad0f4a0a74ca0cdfcfb3e5705b0efc45ac4"
+        "clansSource": "80ba30313439e0d6fd9a15d1bb4b205f74d1c93e713ce71310ae60102091478f",
+        "clansBrief": "3645262aa54544780ddb2e15f2768109b381b8a0fcdc68088faa49fecce642b9",
+        "guildsSource": "1a602edcb8f00d07e5e2c1d43a17ca13eb15d6e62cfd246be7d7f8706117114d",
+        "guildsBrief": "c185cbcf21858b5752775c0f9ca4de17d50b839cd720063768d0548c76afd359",
+        "faces": "a2988f4e228535246fe3a9d49e3c8a1ab9b4fae927daba7750ba7226ac3645bc",
+        "facialHair": "94d187759785fb9607bfaf9f06fcdd1df247a1734d33ed0b0ace4bf8a6fc9468"
       },
       "evidence": "review/dwarf/",
       "notes": [
-        "Kept the broad noses, braided and shaven heads and original civilian collection. Two rows of armor follow the forge apron and split guild coat silhouettes.",
-        "Replaced the dotted and repetitive beard plates with sixteen detached illustrations. Set the first jaw between the plaits and fitted the broad second jaw under its nose. Lifted the chin line by one pixel after the first comparison. The apron highlights remain leather under the skin controls."
+        "Retained the original eight civilian outfits and all six approved broad, compact armored outfits. Preserved nose and eyebrow shapes. Reillustrated four women's hairstyles with open eyes and 28 complete masculine heads including four clean shaves.",
+        "Originally the four modular sets sat too low and occupied too little of the silhouette. Seven coordinated variants per cut now share the painted iris position. Scoped new braided and forked options to masculine dwarves. The old stubble and trim choices select short thick and rounded beards.",
+        "Separated the nose ink from beard dye, kept the temple highlights and ear shadows on different channels, reviewed all 28 beard previews and rechecked arm and equipment contact."
       ],
-      "appearancesEachFacing": 4835,
+      "appearancesEachFacing": 4842,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 10440,
-        "changedPixels": 5279897
+        "renders": 11056,
+        "changedPixels": 5739501
       },
       "regressions": "57 passed",
-      "browser": "passed",
-      "followUp": "Illustrate the dwarf face together with six distinctive beard silhouettes."
+      "browser": "passed"
     },
     "halfling": {
       "status": "reviewed",

@@ -3,7 +3,7 @@ import { api, render, sheet, out } from '../sprite-render.mjs'
 const [ancestry, scale] = process.argv.slice(2)
 const p = { ancestry, gender: 'masculine' }
 const { options: o, defaults } = api.catalog(p)
-if (o.beard.length !== 5) throw Error('Missing beard variations for ' + ancestry)
+if (o.beard.length !== (ancestry === 'dwarf' ? 7 : 5)) throw Error('Missing beard variations for ' + ancestry)
 const choose = (arr, a, b) => (arr.includes(a) ? a : arr.includes(b) ? b : arr[0])
 const dye = choose(o.dye, 'copper', 'sun')
 const skin = choose(o.skin, 'sand', 'honey')

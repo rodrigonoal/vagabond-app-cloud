@@ -37,7 +37,7 @@ for (const name of [
         : armored
           ? Object.keys(collections)[Math.floor(slot / 6)]
           : name
-      const head = !armored && (slot < 8 || (name === 'orc' && slot === 16))
+      const head = !armored && (slot < 8 || (name === 'orc' && slot === 16) || (name === 'dwarf' && slot >= 16))
       if (armored) {
         expect(values.has(50) && values.has(56)).toBe(true)
         expect(values.has(63)).toBe(['draken', 'kobold'].includes(owner))

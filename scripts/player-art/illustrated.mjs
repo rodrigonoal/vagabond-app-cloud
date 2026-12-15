@@ -2,6 +2,7 @@
 // Every opaque pixel comes from the source PNG. Never synthesize a silhouette.
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { dwarves } from './dwarf.mjs'
 import { clan } from './clan.mjs'
 import { portraits } from './faces.mjs'
 import { extract } from './index-atlas.mjs'
@@ -280,6 +281,13 @@ if (extension !== undefined) {
   result.clothes = sha(fitted[6])
 }
 check(fitted)
+if (id === 'dwarf') {
+  const { heads, beards } = dwarves(src, recipe.widths, result)
+  write(join(staging, 'faces.txt'), serialize(heads))
+  write(join(staging, 'beards.txt'), serialize(beards))
+  put(id, 0, heads)
+  put(id, 16, beards)
+}
 if (recipe.portraits) {
   const heads = portraits(id, recipe.portraits, src, readTiles(id), result)
   write(join(staging, 'faces.txt'), serialize(heads))

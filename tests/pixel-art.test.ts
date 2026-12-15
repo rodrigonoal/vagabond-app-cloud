@@ -164,3 +164,17 @@ test('Draken horn and tail swatches persist through backups, cloud validation an
     expect(drawn).toEqual(new Set(catalog(buyer).options[field]))
   }
 })
+
+test('integrated braided and forked beards are exclusive to masculine dwarves', () => {
+  for (const { id: ancestry } of ancestries) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const identity = { ancestry, gender }
+      const { options } = catalog(identity)
+      for (const beard of ['braided', 'forked'] as const) {
+        const eligible = ancestry === 'dwarf' && gender === 'masculine'
+        expect(options.beard.some((choice) => choice === beard)).toBe(eligible)
+        expect(normalizeAppearance(identity, { beard }).beard === beard).toBe(eligible)
+      }
+    }
+  }
+})

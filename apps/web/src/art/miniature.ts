@@ -3,6 +3,7 @@ import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import {
   armorStyles,
+  beards,
   catalog,
   collections,
   normalizeAppearance,
@@ -62,13 +63,12 @@ const props = plate(weapons),
 // Each row has four native (unscaled) designs for one particular jaw.
 // The 40x30 plates share a local mouth pivot at (14, 5).
 const beardRows: Partial<Record<Origin, number>> = {
-  dwarf: 0,
-  halfling: 4,
-  fiend: 8,
-  centaur: 12,
-  harpy: 16,
-  changeling: 20,
-  human: 24,
+  halfling: 0,
+  fiend: 4,
+  centaur: 8,
+  harpy: 12,
+  changeling: 16,
+  human: 20,
 }
 const eyeCover = plate(patch)[0]
 const alternateHeads = plate(journeyHeads)
@@ -487,7 +487,6 @@ const lids = {
 type Lid = keyof typeof lids
 const expressions: Partial<Record<Origin, [Lid, Lid, Lid, Lid, Lid, Lid, Lid, Lid]>> = {
   elf: ['arch', 'open', 'round', 'arch', 'open', 'round', 'open', 'arch'],
-  dwarf: ['deep', 'raised', 'low', 'sharp', 'raised', 'deep', 'narrow', 'low'],
   centaur: ['small', 'small', 'small', 'arch', 'small', 'small', 'round', 'arch'],
   harpy: ['arch', 'small', 'sharp', 'arch', 'round', 'arch', 'round', 'arch'],
   'flame-kindled': ['arch', 'raised', 'arch', 'round', 'raised', 'round', 'sharp', 'arch'],
@@ -531,7 +530,7 @@ function features(
   if (a.detail === 'freckles') cheek('11..1/...1/..1/1...1', [fixed[0], fixed[5]])
   if (a.detail === 'scar') cheek('...10/..10/..10/.10/10', [fixed[5], fixed[19]])
   if (a.detail === 'paint') cheek('11.11/11.11/.1111/..11/..01', [fixed[0], fixed[10]])
-  if (a.beard !== 'none') {
+  if (a.beard !== 'none' && a.beard !== 'braided' && a.beard !== 'forked') {
     b.layer?.('beard')
     const row = beardRows[id]
     if (row !== undefined) {
@@ -588,7 +587,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const cut = collection.extraHair?.[base] === a.hair ? extensions[id] : undefined
   const clothes = collection.extraClothes?.[base] === a.outfit ? extensions[id] : undefined
   const head = cut ? cut[1] : plait ? 1 : sex + options.hair.indexOf(a.hair)
-  const source = tiles[head]
+  // Each dwarf beard is part of the complete illustrated face, registered by its iris.
+  const variant = id === 'dwarf' && a.beard !== 'none' ? 16 + 4 * (beards.indexOf(a.beard) - 1) : 0
+  const source = tiles[variant + head]
   const headTile = cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]

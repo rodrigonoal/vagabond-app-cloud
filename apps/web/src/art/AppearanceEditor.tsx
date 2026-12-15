@@ -106,6 +106,8 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   trim: 'Aparada',
   full: 'Cheia',
   moustache: 'Bigode',
+  braided: 'Trançada',
+  forked: 'Bifurcada',
   plain: 'Sem marcas',
   paint: 'Pintura',
   freckles: 'Sardas',
@@ -120,6 +122,8 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    id === 'dwarf' && value === 'trim' ? t('Arredondada', 'Rounded') :
+    id === 'dwarf' && value === 'stubble' ? t('Curta e densa', 'Short and thick') :
     id === 'orc' && value === 'ringlets'
       ? t('Juba selvagem', 'Wild mane')
       : t(names[value], value === 'skin' ? 'Match scales' : value.replace('-armor', ' armor'))
@@ -197,7 +201,8 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                                           ? t('Chama', 'Flame')
                                           : t(...labels[field])
             const koboldDetail = field === 'detail' && id === 'kobold'
-            const scale = koboldDetail ? 5 : field === 'hair' ? 1.4 : field === 'outfit' ? 2 : 3
+            const dwarfBeard = field === 'beard' && id === 'dwarf'
+            const scale = koboldDetail ? 5 : field === 'hair' ? 1.4 : dwarfBeard || field === 'outfit' ? 2 : 3
             const focusX = koboldDetail
               ? 27
               : id === 'centaur' && field !== 'outfit'
@@ -230,7 +235,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     beard: 'none',
                     detail: 'plain',
                     hair:
-                      field === 'hair' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
+                      field === 'hair' || field === 'beard' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
                     outfit: field === 'outfit' ? appearance.outfit : 'vest',
                     [field]: value,
                   }

@@ -13,6 +13,9 @@ export function audit(p) {
     index,
     contact = 0,
     overlap = 0
+  // A dwarf beard belongs to the head plate. Measure dyed pixels at
+  // the painted mouth and cheek boundary instead of a separate layer.
+  const integral = p.ancestry === 'dwarf' && p.appearance.beard !== 'none'
   const observer = {
     layer(name) {
       layer = layers[name]
@@ -43,6 +46,15 @@ export function audit(p) {
       if (layer === 2) {
         if (top[n] === 1 && Math.abs(x - pose.neck[0]) < 9) overlap++
         if (index === 54) eye.push(n)
+        if (
+          integral &&
+          index >= 58 &&
+          index <= 61 &&
+          Math.abs(x - pose.face.mouthX) < 12 &&
+          y >= pose.face.mouthY - 2
+        ) {
+          beard.push(n)
+        }
         if (index >= 55 && index <= 57) skin[n] = 1
       }
       if (layer === 3 && color !== '#10152f') {
@@ -108,7 +120,11 @@ export function audit(p) {
     if (eye.some((n) => top[n] >= 6)) errors.add('prop over eye')
     if (p.appearance.detail !== 'plain' && marks.filter((n) => top[n] === 5).length < 3)
       errors.add('hidden ' + p.appearance.detail)
-    if (p.appearance.beard !== 'none' && (!contact || !beard.some((n) => top[n] === 4)))
+    if (integral) {
+      // The heavy ink border between nose and moustache can be 3 pixels thick.
+      for (const n of beard) for (let d = 1; d <= 5; d++) if (skin[n - 96 * d]) contact++
+    }
+    if (p.appearance.beard !== 'none' && (!contact || !beard.some((n) => top[n] === (integral ? 2 : 4))))
       errors.add('beard detached')
     if (
       p.appearance.beard === 'moustache' &&

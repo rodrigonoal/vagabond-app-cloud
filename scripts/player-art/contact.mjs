@@ -25,7 +25,7 @@ if (recipe.extension !== undefined) {
 }
 check(last)
 const regular = [base.slice(0, 8), current.slice(0, 8), base.slice(8, 16), current.slice(8, 16), last]
-if (current[16]) regular.push(current.slice(16))
+for (let i = 16; i < current.length; i += 8) regular.push(current.slice(i, i + 8))
 function grid(name, rows, scale = 2) {
   const img = new PNG({ width: 8 * 96 * scale, height: rows.length * 86 * scale })
   for (const [j, row] of rows.entries()) {
