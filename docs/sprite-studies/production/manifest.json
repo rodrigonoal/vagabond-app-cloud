@@ -283,8 +283,8 @@
         "hillsBrief": "cc24cc06ef58c7e14825cf8d90cf3efd034d6abebad0544adcc14dadbc261fbf",
         "headsSource": "474225c22ab4dbc48f8828ae04583ab92343838c5f187dff625e35afca8241e4",
         "headsBrief": "bd9c9d56139fd028ba90461db8d08b6736651f9a18c7ee9dab3763a09f529e1c",
-        "heads": "81b2a638f31b6edfbace1e62a40672d9e360d9d2d88dfd086ec872d753caeceb",
-        "civilian": "64211afc8b99e0b6b20de654540e614542d701b2de6d5457a3fdef8a639b61be",
+        "heads": "370ce46550b97913541cac9a81eb847b8215a8177ae902ddd5e01e505270e4df",
+        "civilian": "2df9dacf739c426382661d938e99f4999801c6452e95a36722665d43dbbd6e83",
         "facialHairSource": "08c732b5a037b26e20b30ca5f214d043db0ffd98fb4575a33a6f870899c0ba75",
         "facialHairBrief": "0e41b8300c12306ede40d94ed5b0e99393bf29e1ec8b7cc304f49da0c34b0ee0",
         "facialHair": "15441becac1c810ef0918ae0e61977dae6ac5950951e1692926c7850fd384df4"
@@ -301,7 +301,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 4121170
+        "changedPixels": 4129383
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -311,7 +311,8 @@
         "comparison": "faces.png",
         "notes": "Replaced the masculine crop and single feminine braid. The new faces carry their own smiles, freckles and eyes. Removed the last conversion step that borrowed smiles from old blank-eyed portraits. The four existing beard styles fit the new rounded jaw without changing any beard plate or its placement recipe. Verified all sixteen pairings and both views in the editor and GM Desk. The other six heads and all bodies are unchanged.",
         "hashes": "refinement/halfling/hashes.json.gz"
-      }
+      },
+      "precision": "precision/halfling/inspection.json"
     },
     "fiend": {
       "status": "reviewed",
@@ -842,7 +843,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135727918
+      "changedPixels": 135736131
     }
   }
 }
