@@ -463,8 +463,8 @@
         "armor": "79bfa1cd780766dbf9777e4127f1721fd2106a6f12a9e7b5d286986e5468bce2",
         "headsSource": "b61b382e69ff2513f110278b79b878a6d21b0753ad991b4ede6112b728f641e7",
         "headsBrief": "0232090b6a715223d4e130fb897cc70fafbb5021d4344f82ce5df4e0541e8da2",
-        "heads": "3b5bb54013412f02068368cc3770fd87db73a0ccd43b14562a8d0fe8ce976910",
-        "civilian": "2050491a2b1dbb356d57af093735941cfd832e2241aeec7c2d56c4f664e9c81f",
+        "heads": "66e810375b3c0919dabebee0038cbb2a651464d6bca8a3b1a30b2d2fab258920",
+        "civilian": "c453109d0a2e41639ba846e120353babe9bc07d10bd1c64a9c105513a9feef1d",
         "facialHairSource": "957b2722f7c48945cd3f1277985b5883c5a66d7b2b6589f0124407bc47ec5bbb",
         "facialHairBrief": "9cc437d8891c22759eebc71236e08c866770591eb9d6ec5965da3881171b38b6",
         "facialHair": "3d29e7de5d395b2b63c409ebdc07d6aafb2f72999260470bec36f36e3533b8ff"
@@ -480,7 +480,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 3387097
+        "changedPixels": 3388543
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -846,7 +846,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135916908
+      "changedPixels": 135918354
     }
   }
 }

@@ -3,10 +3,11 @@
   "shared": false,
   "notes": [
     "Corrected ear shadows on all eight heads, and metal rings on the braids and tied hair. The openings in the locks match the master.",
-    "Removed coat dye from the saddle straps and gold edges. Limited leather accents to the packs, restored continuous embroidery on the riding coats and kept the round pins and clasps fixed."
+    "Removed coat dye from the saddle straps and gold edges. Limited leather accents to the packs, restored continuous embroidery on the riding coats and kept the round pins and clasps fixed.",
+    "Rechecked the dark edge behind the right ear on the last head and kept isolated collar shadows out of the cloth channels."
   ],
   "combinations": 5880,
-  "browser": "  1 passed (53.6s)",
+  "browser": "  1 passed (39.3s)",
   "matrix": "centaur 6278 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -212,12 +213,12 @@
         51,
         43
       ],
-      "plate": "dc116135804c618c0e017d5abd2ec28baa6aff83b8b0048e78400a02ed137e7a",
-      "mask": "c8ddb8b4c9e7eab8e39f1a454ae5be2d240738adc5c48aa26336b7b78bdafb52",
+      "plate": "9edf28a9f3e406052bc01478d9720f0fa0a878b459545a9426732ed652ca1927",
+      "mask": "a507fa90cb7856d2cc5363509707c418189148731341a2c7419356c15c5d061e",
       "counts": {
         "outline": 530,
-        "skin": 239,
-        "hair": 713,
+        "skin": 241,
+        "hair": 711,
         "eye": 4
       },
       "detached": [],
@@ -233,12 +234,12 @@
         64,
         56
       ],
-      "plate": "eb1215fab40bec94f8d5d415f220f47aee74b88aa928693e03fe25ac6a998046",
-      "mask": "dff495342e79dd2437715dee186dddc43bfd4a951f04bc482e14165e5b2dd5db",
+      "plate": "94195ff4f94f51fd53ccbde857a593a03367b9319d111c45ce30a623e2745692",
+      "mask": "d613570101e6118fb7c0805b88884b51f92572cfa19000582c6fd76b956a46a9",
       "counts": {
         "outline": 918,
-        "trim": 231,
-        "fixed": 304,
+        "fixed": 310,
+        "trim": 225,
         "hair": 635,
         "fabric": 200,
         "skin": 107
@@ -359,12 +360,12 @@
         64,
         56
       ],
-      "plate": "788e5e63b33adc6a0a269300a2f14c11bcac5777e265a92ba0a1fba99f2a0c8a",
-      "mask": "36f0192f7e875600a2ae7ce7d76b65c459862950d3a0762cf1c15eb008a4e060",
+      "plate": "89040b1243851fdce066e7696e4095029b16b36a80b92f5c014a585a228e95de",
+      "mask": "bd78d9abe7ffbed198e77a82175f0d40343515e7a24612285b150a09f891d4cf",
       "counts": {
         "outline": 902,
-        "fixed": 248,
-        "trim": 93,
+        "fixed": 249,
+        "trim": 92,
         "hair": 747,
         "fabric": 280,
         "skin": 89
