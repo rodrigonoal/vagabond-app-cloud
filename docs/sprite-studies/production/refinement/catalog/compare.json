@@ -1,0 +1,48 @@
+{
+  "order": [
+    "elf",
+    "dwarf",
+    "goblin",
+    "halfling",
+    "orc",
+    "fiend",
+    "draken",
+    "kobold",
+    "grimalkin",
+    "lepus",
+    "centaur",
+    "harpy",
+    "changeling",
+    "golem",
+    "flame-kindled",
+    "water-kindled",
+    "acid-kindled",
+    "air-kindled",
+    "frost-kindled",
+    "spark-kindled",
+    "human"
+  ],
+  "mode": "compare",
+  "layout": {
+    "heads": {
+      "columns": 8,
+      "rows": 42,
+      "sha256": "a008b6d33cecab8b986d0aeb0b6e2824edc2759eb2d93dc285de7f7870d1ef90"
+    },
+    "outfits": {
+      "columns": 8,
+      "rows": 42,
+      "sha256": "926e9f5b9db5d137aa0992fab3bc36a74b180685d04b7fa94406eeaadb40f1dc"
+    },
+    "armor": {
+      "columns": 6,
+      "rows": 42,
+      "sha256": "7fb5523572f17808686a3a1194c510e478e943076f9a59ba901139e3a5e3016a"
+    },
+    "beards": {
+      "columns": 7,
+      "rows": 56,
+      "sha256": "069ffaae9be0b8d561ce7f4ddef41b1d8845271e325d8c39a401412cacc7f844"
+    }
+  }
+}

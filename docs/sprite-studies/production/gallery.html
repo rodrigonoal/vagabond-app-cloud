@@ -81,7 +81,7 @@
     }
   </style>
   <nav>
-    <a href="review.md">Revisão</a><a href="source-comparison.html">Investigação</a
+    <a href="precision/README.md">Inspeção</a><a href="review.md">Revisão</a><a href="source-comparison.html">Investigação</a
     ><a href="workflow.md">Produção</a><a href="manifest.json">Registro</a
     ><a href="../v2/assets/C-art.png">Estudo C</a>
   </nav>
@@ -566,13 +566,13 @@
           'beards',
           ...(id === 'compare' ? [] : ['extra', 'horns', 'trim', 'trials']),
         ])
-          add((id === 'compare' ? 'review' : 'refinement') + '/catalog/' + id + '-' + part, labels[part])
+          add('refinement/catalog/' + id + '-' + part, labels[part])
       } else if (id === 'scarves') {
-        add('review/catalog/scarves', 'Carmesim, gelo, jade e ameixa')
+        add('refinement/catalog/scarves', 'Carmesim, gelo, jade e ameixa')
       } else if (id === 'travelers') {
-        add('review/travelers/travelers', 'Na mesa')
+        add('refinement/travelers/travelers', 'Na mesa')
         for (const part of ['spark-kindled', 'draken', 'orc', 'goblin', 'elf'])
-          add('review/travelers/' + part, names[part])
+          add('refinement/travelers/' + part, names[part])
       } else {
         const main = [
           'review',
@@ -591,18 +591,53 @@
           'mask-after',
           'inspect',
         ]
-        const archive = revised[id] ? 'Arquivo · ' : ''
+        const archive = 'Arquivo · '
+        const currentPage = (part, title = labels[part]) => add('precision/' + id + '/' + part, title)
+        currentPage('all')
+        currentPage('compare', 'Antes e depois · mesma escala')
+        currentPage('contrast', 'Cores e poses')
+        currentPage('heads-masks', 'Máscaras das cabeças')
+        currentPage('garments-masks', 'Máscaras dos trajes')
+        if (['centaur', 'changeling', 'fiend', 'halfling', 'harpy', 'human'].includes(id))
+          currentPage('beards-masks', 'Máscaras das barbas')
+        if (['grimalkin', 'harpy', 'human', 'kobold', 'spark-kindled'].includes(id))
+          currentPage('accessories-masks', 'Máscaras dos acessórios')
+        if (id === 'human') currentPage('shared-masks', 'Acessórios comuns')
+        if (id === 'spark-kindled') currentPage('patch', 'Tapa-olho · todos os penteados')
+        if (id === 'harpy') currentPage('flight-test')
+        if (id === 'fiend') currentPage('crowns', 'Chifres e penteados')
+        if (id === 'draken') {
+          currentPage('all-crowns', 'Chifres e penteados')
+          currentPage('absent', 'Sem cauda')
+        }
+        if (['draken', 'kobold'].includes(id)) currentPage('tails')
+        for (const part of ['masculine-editor', 'feminine-editor', 'gm']) currentPage(part)
+        if (id === 'fiend') {
+          currentPage('upright-gm', 'Chifres altos na mesa')
+          currentPage('swept-gm', 'Chifres para trás na mesa')
+          add('illustrated/fiend-crowns', 'Originais · cabelo preso e crista')
+        }
+        if (id === 'draken') {
+          currentPage('ram-gm', 'Chifres enrolados na mesa')
+          currentPage('forked-gm', 'Chifres bifurcados na mesa')
+          add('illustrated/draken-ram', 'Originais · chifres enrolados')
+          add('illustrated/draken-fork', 'Originais · chifres bifurcados')
+        }
+        if (id === 'harpy') {
+          add('illustrated/harpy-aerie', 'Referência · trajes civis')
+          add('illustrated/harpy-aegis', 'Originais · seis armaduras')
+        }
         const title = (part) => part === 'outfits' ? 'Equipamentos' : labels[part]
         if (revised[id]) {
           const [current, ...others] = revised[id]
           const pages = new Set([current, 'before', ...others, ...main.slice(0, 8).filter((key) => key !== 'beards')])
-          for (const part of pages) add('refinement/' + id + '/' + part, title(part))
+          for (const part of pages) add('refinement/' + id + '/' + part, archive + title(part))
         }
         for (const part of main) {
           if (files[id].includes(part)) add('review/' + id + '/' + part, archive + title(part))
         }
         add('source/' + id, 'Original')
-        add('illustrated/' + id, 'Ilustração de armadura')
+        add('illustrated/' + id, (id === 'harpy' ? archive : '') + 'Ilustração de armadura')
         const details = {
           'selector-before': 'Botões de chifres antes',
           'pre-benchmark-all': 'Conjunto anterior',
@@ -646,12 +681,12 @@
         for (const part of files[id].filter((key) => !main.includes(key))) {
           const key = part.replace(/-(before|after)$/, '')
           const suffix = part.endsWith('-before') ? ' · antes' : part.endsWith('-after') ? ' · depois' : ''
-          add('review/' + id + '/' + part, details[part] ?? (details[key] ?? key) + suffix)
+          add('review/' + id + '/' + part, archive + (details[part] ?? (details[key] ?? key) + suffix))
         }
       }
       const same = catalog
         ? previous.replace(/^refinement\/catalog\/\w+-/, 'refinement/catalog/' + id + '-')
-        : previous.replace(/^(review|refinement)\/[^/]+\//, '$1/' + id + '/')
+        : previous.replace(/^(precision|review|refinement)\/[^/]+\//, '$1/' + id + '/')
       if (Array.from(page.options).some((option) => option.value === same)) page.value = same
       show()
     }
@@ -693,7 +728,7 @@
           key.textContent = Object.values(names).join(' · ')
         } else if (part === labels.horns)
           key.textContent =
-            'Infernais com chifres enrolados, altos e voltados para trás. Cada coluna mantém o mesmo penteado.'
+            'Três fileiras de Infernais e três de Draconatos. Cada coluna mantém o mesmo penteado dentro de cada ancestralidade.'
         else if (part === labels.extra)
           key.textContent = 'Na ordem da prancha, Elfo, Goblin, Orc, Draconato e Raijin.'
         else if (part === labels.beards)

@@ -27,47 +27,47 @@
     "heads": {
       "columns": 8,
       "rows": 21,
-      "sha256": "7d22d122f23c9127a2fc46b2e08a620ba4c4b2cd403badb5a9de7784648ed3fa"
+      "sha256": "f9b22f9567d7aecd4e3974da5bf307539e3b32417184473258bf04c342aeebcf"
     },
     "outfits": {
       "columns": 8,
       "rows": 21,
-      "sha256": "730be018bdd9a556626ed6d3c230c2c032f96e089a64a183f767e293855ad8d6"
+      "sha256": "0d4f9b9155b117bf6a089809ad05950258492d2e159abbcdd5c1886ca9a8b1b0"
     },
     "armor": {
       "columns": 6,
       "rows": 21,
-      "sha256": "c9cffa3c52f99a3baf99d93b5b23a225f19c317855477bd1a951272ed74d58ee"
+      "sha256": "019166453aefbb2e89a6e924cf7a4bbb1973eb766518acaa2b2e41c1e4a088ac"
     },
     "extra": {
       "columns": 8,
       "rows": 5,
-      "sha256": "ba4ee663c9f52a8a608742d84ab6737b950c4f2df2cd239d6d42fc17ce710aaa"
+      "sha256": "e91e9feab1aeaaa8f9125167575025b1d09abd413150c5985d8ca1e3fa490b67"
     },
     "trials": {
       "columns": 8,
       "rows": 21,
-      "sha256": "dc13798ad80fcb8695236787e5a45a0a48533dddc4906104febd12b971fdb926"
+      "sha256": "e227eff46701d09da71530c9efb35047c8e8e145eb954311c980a7a766be7fab"
     },
     "trim": {
       "columns": 15,
       "rows": 21,
-      "sha256": "08dda0a5a2e0664266d39013cba016c44f6c70696616447bbf7005c3c0f4ed9d"
+      "sha256": "0961f8b9eadcbe6d0c09e65495ec19584e871845a3c0e2d5350507608c1c46be"
     },
     "defaults": {
       "columns": 6,
       "rows": 7,
-      "sha256": "09b6d4cc34a45785f2c2a9a80348e5aa85a2d7de24177a3e242b9b89b1339ac1"
+      "sha256": "2e52e32736fb4dc61b010fc3419c50e557c221bad1238a21d6292a38804abc68"
     },
     "horns": {
-      "columns": 8,
-      "rows": 3,
-      "sha256": "9e5cf670fa204d1ec9c313c7f34efd7651a7dcb96fd3ac3b50e86c93d0301885"
+      "columns": 9,
+      "rows": 6,
+      "sha256": "5729298a7b73a3dc47c810043b287361ad607e911f8cbc227d38c1be2f6c17e7"
     },
     "beards": {
       "columns": 7,
       "rows": 28,
-      "sha256": "cc57e04a79b934fa2e02465d1bab3080cf4edac1287357cd2d217c3aeeadb934"
+      "sha256": "5868d231c821eb224944fb789b29aad2e560339bcc88f44b029da319d94b6bcf"
     }
   }
 }

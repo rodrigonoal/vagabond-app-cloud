@@ -1,6 +1,23 @@
 # Revisão das miniaturas de jogadores
 
-[Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](refinement/catalog/compare-accents.png) · [Cinco viajantes na mesa](review/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
+[Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](refinement/catalog/compare-accents.png) · [Cinco viajantes na mesa](refinement/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
+
+## Revisão de anatomia e cor
+
+A [galeria](gallery.html) mostra as miniaturas da revisão `326cfa6`. Cada ancestralidade abre com os penteados e trajes disponíveis. Para comparar os pixels com a versão `0724b5b`, selecione **Antes e depois · mesma escala**. Cada par mostra o visual anterior à esquerda e o atual à direita. As pranchas das etapas anteriores estão marcadas como **Arquivo**.
+
+Conferimos 679 peças e suas máscaras nas 21 ancestralidades. Os testes cobriram 134.447 combinações em cada direção, 307.240 renderizações de paleta e 131.880 combinações de tecido e acabamento. As duas revisões visuais finais incluíram 1.194 exemplos em cada direção. A [guia de inspeção](precision/README.md) explica a diferença entre as verificações de pixels e as pranchas selecionadas para inspeção visual.
+
+| Conferência | Evidência |
+| --- | --- |
+| Harpia | [Seis armaduras](illustrated/harpy-aegis.png) desenhadas a partir da [postura civil](illustrated/harpy-aerie.png), [56 combinações](precision/harpy/all.png) e [asas com equipamento](precision/harpy/flight-test.png). |
+| Infernal | [Os 24 rostos](precision/fiend/crowns.png) incluem a nova crista masculina e os três pares de chifres atrás do cabelo preso. |
+| Raijin | [O tapa-olho](precision/spark-kindled/patch.png) acompanha quatro penteados masculinos e cinco femininos. O teste verifica a íris próxima, a íris distante quando visível e a franja, nas 15 cores de olhos e em todos os trajes. |
+| Draconato | [Três tipos de chifre](precision/draken/all-crowns.png) e [15 trajes sem cauda](precision/draken/absent.png). A cauda visível mantém cores próprias para as escamas e os espinhos. |
+| Kobold | [As caudas](precision/kobold/tails.png) seguem a pele nas cinco paletas. A leitura de aparências antigas ignora a escolha anterior de cor da cauda. |
+| Goblin | [Capuz ameixa e bolsa](precision/goblin/masculine-editor.png) e [rabo de cavalo dourado com manto cobre](precision/goblin/feminine-editor.png). |
+
+Ao trocar ancestralidade ou gênero, a ficha usa o padrão da nova combinação na primeira visita. Se voltar à combinação durante a edição, recupera as escolhas feitas para ela. A ficha salva somente a aparência ativa. **Restaurar padrão** aplica o padrão daquela combinação.
 
 ## Padrões de Orcs, Centauros e Harpias
 
@@ -12,7 +29,7 @@ A revisão `aaae213` cobre 18.708 combinações por orientação nas três ances
 
 ## Refinamento de rostos e encaixes
 
-Abra [a galeria](gallery.html#changeling) e selecione a ancestralidade. **Ver anterior** e **Ver atual** alternam as duas versões na mesma escala, mantendo a posição da imagem. A primeira prancha compara a base `ea9886a` com a revisão `1d771d5`. As opções **Arquivo** e **Comparação histórica** preservam os estudos anteriores.
+Na [galeria](gallery.html#changeling), as pranchas de arquivo desta etapa comparam a base `ea9886a` com a revisão `1d771d5`. **Ver anterior** e **Ver atual** alternam as duas versões dessa etapa na mesma escala, mantendo a posição da imagem.
 
 | Ancestralidade | Comparação | O que conferir |
 | --- | --- | --- |
@@ -116,4 +133,4 @@ node_modules/.bin/playwright test pixel-art.spec.ts -g 'ancestry art review' --w
 Remove-Item Env:VAGABOND_ART_CASE
 ```
 
-O [registro](manifest.json) relaciona cada ancestralidade às decisões visuais e às assinaturas dos arquivos. Para reproduzir uma célula da galeria, descompacte o JSON correspondente em `refinement/catalog` para as orientações atuais ou em `review/catalog` para a comparação histórica. Escolha a prancha, a linha e a coluna em `cells`. Cada entrada guarda a seleção e o equipamento usados por [catalog.mjs](../../../scripts/player-art/catalog.mjs).
+O [registro](manifest.json) relaciona cada ancestralidade às decisões visuais e às assinaturas dos arquivos. Para reproduzir uma célula da galeria, descompacte `west.json.gz`, `east.json.gz` ou `compare.json.gz` em `refinement/catalog`. Escolha a prancha, a linha e a coluna em `cells`. Cada entrada guarda a seleção e o equipamento usados por [catalog.mjs](../../../scripts/player-art/catalog.mjs). A pasta `review/catalog` preserva a primeira revisão.

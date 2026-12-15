@@ -105,10 +105,14 @@ test('lifting the far hand reveals the lining of the human coat in either facing
   }
 })
 
-test.each(['masculine', 'feminine'] as const)('each %s Raijin patch covers the near iris and sits behind the fringe', (gender) => {
+const raijinStyles = (['masculine', 'feminine'] as const).flatMap((gender) =>
+  catalog({ ancestry: 'spark-kindled', gender }).options.hair.map((hair) => ({ gender, hair }))
+)
+
+test.each(raijinStyles)('Raijin patch covers the near iris behind the fringe • $gender $hair', ({ gender, hair }) => {
   const identity = { ancestry: 'spark-kindled', gender } as const
   const { options, defaults } = catalog(identity)
-  for (const hair of options.hair) for (const outfit of options.outfit) for (const east of [false, true]) {
+  for (const outfit of options.outfit) for (const east of [false, true]) {
     const appearance = { ...defaults, hair, outfit }
     const render = (patch: boolean, eyes: typeof defaults.eyes, alternate = false) => raster({
       ...identity,

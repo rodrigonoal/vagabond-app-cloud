@@ -65,7 +65,7 @@ function group(ancestry, kind, before, hornShape) {
     if (kind === 'defaults') row.push({ ...p, appearance: defaults })
     if (kind === 'horns')
       for (const [i, hair] of o.hair.entries())
-        add({ hair, outfit: o.outfit[1], hornShape, hornColor: ['slate', 'ivory', 'jade', 'copper'][i] }, i)
+        add({ hair, outfit: o.outfit[1], hornShape, hornColor: ['slate', 'ivory', 'jade', 'copper'][i % 4] }, i)
     if (kind === 'trim')
       for (const [i, outfit] of o.outfit.entries())
         add(
@@ -126,9 +126,11 @@ if (!previous) {
   capture('defaults', starts)
   capture(
     'horns',
-    api
-      .catalog({ ancestry: 'fiend' })
-      .options.hornShape.map((shape) => ({ cells: group('fiend', 'horns', false, shape) }))
+    ['fiend', 'draken'].flatMap((ancestry) =>
+      api.catalog({ ancestry }).options.hornShape.map((shape) => ({
+        cells: group(ancestry, 'horns', false, shape),
+      }))
+    )
   )
 }
 const beardRows = []

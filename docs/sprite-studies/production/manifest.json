@@ -7,10 +7,10 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "aaae213",
+      "revision": "326cfa6",
       "status": "reviewed",
       "ancestries": 21,
-      "cells": 1167,
+      "cells": 1194,
       "report": "refinement/catalog/west.json",
       "config": "refinement/catalog/west.json.gz",
       "newDefects": 0
@@ -18,10 +18,10 @@
     {
       "pass": 2,
       "facing": "east",
-      "revision": "aaae213",
+      "revision": "326cfa6",
       "status": "reviewed",
       "ancestries": 21,
-      "cells": 1167,
+      "cells": 1194,
       "report": "refinement/catalog/east.json",
       "config": "refinement/catalog/east.json.gz",
       "newDefects": 0
@@ -849,13 +849,25 @@
   "delivery": {
     "gallery": "gallery.html",
     "review": "review.md",
-    "beforeAfter": "review/catalog/compare.json",
-    "beforeAfterConfig": "review/catalog/compare.json.gz",
-    "travelers": "review/travelers/travelers.png",
+    "beforeAfter": "refinement/catalog/compare.json",
+    "beforeAfterConfig": "refinement/catalog/compare.json.gz",
+    "travelers": "refinement/travelers/travelers.png",
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
       "changedPixels": 135951768
+    },
+    "precision": {
+      "guide": "precision/README.md",
+      "assets": 679,
+      "byPage": {
+        "heads": 232,
+        "garments": 314,
+        "accessories": 17,
+        "beards": 96,
+        "shared": 20
+      },
+      "fabricTrimRenders": 131880
     }
   }
 }

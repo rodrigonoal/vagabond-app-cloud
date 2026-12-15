@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { PNG } from 'pngjs'
 import { ancestryIds, manifest, original, root, sha, sources, style } from './archive.mjs'
@@ -47,10 +47,40 @@ function loadCases(file) {
 test('production ledger has all playable ancestries', () => {
   assert.deepEqual(Object.keys(ledger.ancestries).sort(), [...ancestryIds].sort())
 })
+
+test('every player plate is inspected exactly once, including shared accessories', () => {
+  const dir = join(root, 'apps/web/src/art/atlas')
+  const expected = readdirSync(dir)
+    .filter((name) => name.endsWith('.txt') && !/^(?:fauna\d+|newC)\.txt$/.test(name))
+    .flatMap((name) => readFileSync(join(dir, name), 'utf8').trim().split(/\r?\n\r?\n/)
+      .map((_, index) => name.slice(0, -4) + '/' + index))
+  const counts = {}
+  let combinations = 0
+  const actual = Object.entries(ledger.ancestries).flatMap(([id, entry]) => {
+    assert.equal(entry.precision, 'precision/' + id + '/inspection.json')
+    const file = join(sources, '..', entry.precision)
+    const inspection = JSON.parse(readFileSync(file))
+    const images = new Set(readdirSync(dirname(file)))
+    for (const page of ['all', 'contrast', 'compare', 'masculine-editor', 'feminine-editor', 'gm'])
+      assert.ok(images.has(page + '.png'), id + ' ' + page)
+    combinations += inspection.combinations
+    return inspection.assets.map(({ source, index, page }) => {
+      assert.ok(images.has(page + '-masks.png'), id + ' ' + page)
+      counts[page] = (counts[page] ?? 0) + 1
+      return source + '/' + index
+    })
+  })
+  assert.deepEqual(actual.sort(), expected.sort())
+  const { precision } = ledger.delivery
+  assert.equal(precision.assets, expected.length)
+  assert.deepEqual(precision.byPage, counts)
+  assert.equal(precision.fabricTrimRenders, combinations)
+})
+
 for (const [id, entry] of Object.entries(ledger.ancestries)) {
   test('registered pieces replay from the illustrated master • ' + id, () => {
     assert.equal(entry.status, 'reviewed')
-    execFileSync(process.execPath, [join(root, 'scripts/player-art/illustrated.mjs'), id, '--check'])
+    execFileSync(process.execPath, [join(root, 'scripts/player-art/illustrated.mjs'), id, '--check'], { cwd: root })
     const actual = JSON.parse(
       readFileSync(join(root, 'test-results-art/candidates', id, 'hashes.json'), 'utf8')
     )
@@ -70,7 +100,7 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
       const inspection = JSON.parse(readFileSync(join(sources, '..', entry.precision)))
       const output = join(root, 'test-results-art', 'verify-precision')
       execFileSync(process.execPath, [join(root, 'scripts/player-art/precision.mjs'), id, '--plates',
-        ...(inspection.shared ? ['--shared'] : [])], { env: { ...process.env, ART_REVIEW: output } })
+        ...(inspection.shared ? ['--shared'] : [])], { cwd: root, env: { ...process.env, ART_REVIEW: output } })
       const current = JSON.parse(readFileSync(join(output, id, 'plates.json')))
       assert.equal(inspection.id, id)
       assert.deepEqual(inspection.assets.map(({ status, ...asset }) => {
