@@ -1,6 +1,14 @@
 # Revisão das miniaturas de jogadores
 
-[Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](review/catalog/compare-accents.png) · [Cinco viajantes na mesa](review/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
+[Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](refinement/catalog/compare-accents.png) · [Cinco viajantes na mesa](review/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
+
+## Padrões de Orcs, Centauros e Harpias
+
+Os [seis visuais escolhidos](refinement/catalog/selected.png) aparecem na criação e em **Restaurar padrão**. A prancha segue a ordem das capturas escolhidas, com o par de Orcs à esquerda na primeira linha e o par de Harpias à direita na segunda. As escolhas já salvas e os padrões do bestiário continuam disponíveis.
+
+Na [comparação da juba e da trança](refinement/orc/collars.png), cada par mostra o encaixe anterior à esquerda e o atual à direita. As pontas passam atrás da gola, da correia e do ombro. As placas de cabelo, rosto e roupa permanecem intactas. O teste de regressão compara a gola e o ombro com os mesmos trechos do Orc sem cabelo, nos oito trajes e nas duas orientações.
+
+A revisão `aaae213` cobre 18.708 combinações por orientação nas três ancestralidades. Os 4.860 casos históricos mantiveram os mesmos pixels. A galeria completa inclui os padrões novos nas vistas [oeste](refinement/catalog/west-defaults.png) e [leste](refinement/catalog/east-defaults.png).
 
 ## Refinamento de rostos e encaixes
 
@@ -43,7 +51,7 @@ As 126 armaduras são trajes completos. Continuam cosméticas. Há 96 peças de 
 
 ## Histórico das seleções iniciais e da personalização
 
-A revisão manteve as roupas e os traços dos 42 visuais iniciais. Em 34 deles, mudou a cor de um detalhe da roupa. [Oeste](review/catalog/west-accents.png) e [leste](review/catalog/east-accents.png) mostram o resultado ao criar o personagem ou restaurar o padrão.
+Na [comparação dos acabamentos](refinement/catalog/compare-accents.png), cada grupo de quatro mostra a dupla com os pigmentos originais à esquerda e com o acabamento escolhido à direita. A cor muda em 34 dos 42 visuais. As primeiras pranchas [oeste](review/catalog/west-accents.png) e [leste](review/catalog/east-accents.png) ficam no arquivo histórico.
 
 O acabamento varia conforme a roupa. Nos [lenços de Kobolds e humanos](review/catalog/scarves.png), a cor acompanha as dobras e as pontas, enquanto a fivela continua dourada. As colunas mostram carmesim, gelo, jade e ameixa. Outros trajes usam a capa, a gola, a faixa ou o bordado. A opção **Original** recupera as cores ilustradas da peça e mantém as outras escolhas. Fichas com uma cor de acabamento salva usam essa cor na nova área. Fichas anteriores ao seletor mantêm as cores originais. As demais pranchas e capturas documentam a revisão original.
 

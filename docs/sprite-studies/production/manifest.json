@@ -7,7 +7,7 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "1d771d5",
+      "revision": "aaae213",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1167,
@@ -18,7 +18,7 @@
     {
       "pass": 2,
       "facing": "east",
-      "revision": "1d771d5",
+      "revision": "aaae213",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1167,
@@ -141,7 +141,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 12384,
-        "changedPixels": 7359207
+        "changedPixels": 7372295
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -149,7 +149,7 @@
       "refinement": {
         "baseline": "ea9886a",
         "comparison": "faces.png",
-        "notes": "The first feminine pass tapered to a narrow point and left two teeth on the cheeks. The intermediate kin study restored the jaw but repeated one expression. The final kindred master paints each mouth seam continuously into two upward tusks embedded in a broad projecting jaw. Reviewed the four heads separately and beside the matching masculine styles with identical palettes. The braids pass behind the wrists, earrings sit on the ear, and cheek paint clears the tusks. All 804 changed cases are feminine. The six masculine cuts, mane, rustic shirt and every outfit are unchanged.",
+        "notes": "The first feminine pass tapered to a narrow point and left two teeth on the cheeks. The intermediate kin study restored the jaw but repeated one expression. The final kindred master paints each mouth seam continuously into two upward tusks embedded in a broad projecting jaw. Reviewed the four heads separately and beside the matching masculine styles with identical palettes. The braids pass behind the wrists, earrings sit on the ear, and cheek paint clears the tusks. Only the feminine plates changed in that pass. The later fitting in 957201f puts the masculine braid and mane behind the collar on all eight outfits. Compare each pair in collars.png. Both faces and the clothing plates remain intact.",
         "hashes": "refinement/orc/hashes.json.gz"
       }
     },
@@ -825,7 +825,7 @@
     "appearancesEachFacing": 123307,
     "colors": {
       "renders": 274988,
-      "changedPixels": 129377102
+      "changedPixels": 129390190
     }
   }
 }
