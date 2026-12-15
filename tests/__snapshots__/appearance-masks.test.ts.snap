@@ -3,11 +3,11 @@
 exports[`reviewed recolor masks for acid-kindled 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
-  "eyes": "8b343c41f7a26cb7afff",
-  "fabric": "81fa5a9ddb57b61e1220",
+  "eyes": "fd6f840f36669c8b10b1",
+  "fabric": "18b8b86968139a243038",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "3481cee282478c2c510b",
+  "skin": "4b8b4a85febd9655e7ec",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
@@ -28,7 +28,7 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "7f83c4b267f8da072553",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "b07b97ff2180d10829bc",
+  "fabric": "8e9d3dd4c02264f8c245",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "f5d7167020565ee76e38",
   "skin": "f502ced45810130d11a6",

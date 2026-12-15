@@ -790,9 +790,9 @@
       "sha256": {
         "source": "ec4da557c3a3961ac527e79f0b0d61cf5f90e9b3019d469157704390ba020e02",
         "brief": "60495eb8f633c9ef3dd0c155672c89b5dd24726b474a77d7c39cec6ada63b4ce",
-        "armor": "b8962273d3e0368808694c5d1a5e9ce424bbb293649f81ce194e41b9e3e40ad7",
-        "faces": "41d23a9ae22a896f63cedcab2a3d3fbf3ddec8c83ffcf95d2f8c7d5bc8aaed87",
-        "civilian": "61d30f44fee61bbcacc7bf8b28cb23fc021fc5fe7514cea7370f2d946d87f802"
+        "armor": "39892a0cd14bc982d87488a67895a071bdf792ee327dfbdfa394e848c98fd188",
+        "faces": "2bafe67a9a7102745a8ece8ae9f2ee27c4a79b7757a9b464e32e16bedcc7419d",
+        "civilian": "fa5f0d6edd95891ecd544fc4685c64eb4fa6df76aa9103247eb4f2daab62d734"
       },
       "evidence": "review/acid-kindled/",
       "notes": [
@@ -803,7 +803,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 8576,
-        "changedPixels": 9230106
+        "changedPixels": 9222518
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -811,7 +811,8 @@
       "regression": {
         "baseline": "ea9886a",
         "hashes": "refinement/acid-kindled/hashes.json.gz"
-      }
+      },
+      "precision": "precision/acid-kindled/inspection.json"
     },
     "water-kindled": {
       "status": "reviewed",
@@ -853,7 +854,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135981617
+      "changedPixels": 135974029
     }
   }
 }
