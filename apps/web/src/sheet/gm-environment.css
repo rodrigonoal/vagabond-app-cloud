@@ -89,3 +89,41 @@
 .gm-grid button.gm-marker:is([data-prop],[data-paving])[data-terrain] {
   box-shadow: inset 0 0 0 2px var(--semantic-edge, var(--semantic-ink));
 }
+
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-structure] {
+  --marker-inset: 0px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  opacity: 1;
+  box-shadow: none;
+  z-index: auto;
+  isolation: auto;
+}
+.gm-grid button.gm-marker[data-structure]::before { content: none; }
+.gm-grid button.gm-marker[data-structure] > .gm-marker-caption { z-index: 75; }
+.gm-grid[data-dense] button.gm-marker > .gm-masonry {
+  position: absolute;
+  display: block;
+  width: var(--gm-cell);
+  height: var(--gm-cell);
+  overflow: clip;
+  pointer-events: none;
+}
+.gm-masonry > img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: auto;
+  max-width: none;
+  image-rendering: pixelated;
+}
+.gm-masonry[data-piece=wall] > img { width: 111%; }
+.gm-masonry[data-piece=cap] > img { width: 106%; bottom: -3%; }
+.gm-masonry[data-joins~=north] > img { width: 111%; bottom: -2%; }
+.gm-masonry[data-joins~=west] { margin-left: -.5px; }
+.gm-grid[data-dense] button.gm-marker > .gm-masonry[data-joins~=east] { width: calc(var(--gm-cell) + 1px); }
+.gm-grid[data-dense] button.gm-marker > .gm-masonry[data-joins~=south] { height: calc(var(--gm-cell) + 1px); }
+.gm-grid button.gm-marker[data-structure=arch] { z-index: -1; }

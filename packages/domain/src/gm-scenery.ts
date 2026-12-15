@@ -21,6 +21,11 @@ function prop(source: string, category: Category, name: [string, string], native
 }
 
 export const gmScenery = {
+  pillar: prop('vault', 'ruins', ['Pilar', 'Stone pillar'], [55, 86], .82, .78),
+  barrel: prop('vault', 'ruins', ['Barril', 'Barrel'], [53, 58], .65, .56),
+  chest: prop('vault', 'ruins', ['Baú', 'Treasure chest'], [64, 52], .85, .8),
+  crate: prop('vault', 'ruins', ['Caixote', 'Crate'], [64, 62], .82, .8),
+  broken: prop('vault', 'ruins', ['Muro quebrado', 'Broken wall'], [64, 59], 1, 1),
   oak: prop('woodland', 'wilderness', ['Carvalho', 'Oak tree'], [129, 130], 2.26, 1.18),
   pine: prop('woodland', 'wilderness', ['Pinheiro', 'Pine tree'], [109, 128], 1.96, .72),
   bush: prop('woodland', 'wilderness', ['Arbusto', 'Berry bush'], [64, 50], .94, .8),

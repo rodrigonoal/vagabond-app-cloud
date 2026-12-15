@@ -6,7 +6,7 @@ Work on `gm-table-assets` from 0724b5b. Use [the production workflow](../workflo
 
 - [x] Foundation. Register illustrated surface swatches, check repeat seams, custom maps, anchors, grid and tactical overlay order.
 - [x] Forest. Inspect the transparent sheet, staged plates and contact edges. Check depth, selection, movement and labels with Vera, a wolf and a young dragon at the scale of [the original grid](review/before.png).
-- [ ] Dungeon. Inspect stone, walls, connections, open and closed doors, barrels, pillars and treasure. Check a large creature, sight lines and corridor movement.
+- [x] Dungeon. Inspect stone, walls, connections, open and closed doors, barrels, pillars and treasure. Check a large creature, sight lines and corridor movement.
 - [ ] Editing and persistence. Search, preview, placement, inspection, duplication, mirroring, deletion, tactical roles, local saves, backups, copies, shared presentation and Live Table.
 - [ ] Expansion. Register remaining floors, wilderness, ruins, interior and settlement batches after both benchmarks. Review each in GM Desk.
 - [ ] Generation. Compare deterministic maps with their tactical originals, including occupied spaces, passages and empty rooms. Check themes, zoom and mobile, full build and regression suites.
@@ -21,6 +21,10 @@ Each master and its exact integrated ImageGen brief belong together in illustrat
 ## Woodland review
 
 The illustrated oak was clean before palette reduction. Nearest pigments caused [flecks in the oak](review/oak-before.png) and [tan pine tips](review/pine-before.png). Classifying the greens before edge averaging restored the [oak](../../../../apps/web/public/environment/oak.png) and [pine](../../../../apps/web/public/environment/pine.png). The six transparent plates passed art direction review. Compare [behind](review/woodland.png), [selected](review/selected.png) and [in front](review/front.png) at the same scale. The soil markers no longer add stack badges. The GM Desk test walks Vera around the tree, checks both depth orders and reloads. The domain test compares a decorative tree with the same trunk marked as a wall.
+
+## Vault review
+
+The illustrated vault provides cap, face, broken block, pillar, barrel, chest, closed arch, open arch and crate. Checked each indexed plate against its isolated source before installation. [The chamber](review/vault.png) and [the threshold](review/passage.png) show the same grid at 60 px. The art review identified a decorative broken wall touching a solid partition. The fixture now assigns that block the existing wall terrain. Openings use an empty transparent arch. The browser test moves the hero through the arch. The domain test verifies that closing a door blocks sight and movement, and widening the passage admits a larger footprint.
 
 ## Generator amendment
 

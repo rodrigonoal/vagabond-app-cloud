@@ -68,3 +68,54 @@ test('woodland skirmish', async ({ context, page }, info) => {
   await expect(hero).toHaveAttribute('data-x', '3')
   await expect(grid).toHaveAttribute('data-surface', 'grass')
 })
+
+test('dungeon walls meet across separate markers and leave the passage open', async ({ context, page }, info) => {
+  await enableGmAccount(context)
+  const { table, encounter } = presentationFixture()
+  delete encounter.underlay
+  delete encounter.gridStyle
+  encounter.surface = 'stone'
+  encounter.columns = 12
+  encounter.rows = 8
+  encounter.overlays = []
+  encounter.enemies[0].profileId = 'skeleton'
+  encounter.enemies[0].name = 'Ossos'
+  encounter.enemies[1].profileId = 'dragon-young'
+  encounter.enemies[1].name = 'Draco'
+  const walls = [[0,0,12,1], [0,7,12,1], [0,1,1,6], [11,1,1,6],
+    [5,1,1,2], [5,4,1,3], [6,4,2,1], [9,4,2,1]]
+  const props: [GmSceneryId, number, number][] = [
+    ['pillar', 2, 2], ['pillar', 2, 5], ['chest', 9, 6], ['barrel', 1, 6],
+    ['crate', 10, 5], ['barrel', 10, 6], ['pillar', 6, 2], ['broken', 6, 6],
+  ]
+  encounter.tokens = [
+    ...walls.map(([x, y, width, height], i) => ({
+      id: 20+i, x, y, width, height, name: '', kind: 'object' as const, color: 'steel' as const,
+      symbol: 'wall' as const, terrain: 'wall' as const,
+    })),
+    { id: 4, name: '', x: 5, y: 3, kind: 'object', symbol: 'door', color: 'ink', door: 'open', mapRole: 'opening' },
+    { id: 5, name: '', x: 8, y: 4, kind: 'object', symbol: 'door', color: 'ink', door: 'closed', terrain: 'wall' },
+    ...props.map(([id, x, y], i) => ({...sceneryDraft(id), id: 6+i, x, y,
+      terrain: id === 'pillar' || id === 'broken' ? 'wall' as const : undefined})),
+    { ...encounter.tokens[0], x: 4, y: 3, facing: 'east' },
+    { ...encounter.tokens[1], x: 3, y: 5, facing: 'west' },
+    { ...encounter.tokens[2], x: 8, y: 1, width: 2, height: 2 },
+  ]
+  await page.addInitScript(({key, value}) => localStorage.setItem(key, value), {key:gmStorageKey, value:gmBackup(table)})
+  await page.setViewportSize({width:1440, height:1200})
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(3, {timeout: 15000})
+  await expect(grid.locator('[data-piece=arch]')).toHaveCount(1)
+  await expect(grid.locator('[data-piece=door]')).toHaveCount(1)
+  await expect(grid.locator('[data-joins="west east south"]')).toHaveCount(1)
+  await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
+  await grid.screenshot({path:info.outputPath('vault.png')})
+  const hero = grid.locator('[data-token="1"]')
+  await hero.click()
+  await hero.press('ArrowRight')
+  await expect(hero).toHaveAttribute('data-x', '5')
+  await grid.screenshot({path:info.outputPath('passage.png')})
+  await hero.press('ArrowRight')
+  await expect(hero).toHaveAttribute('data-x', '6')
+})

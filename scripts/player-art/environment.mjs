@@ -89,8 +89,14 @@ function objects(sheet, columns, entries) {
     plate(sheet, entries[i][0], png)
   })
 }
+objects('vault', 3, [
+  ['wall', 64], ['cap', 64], ['broken', 64],
+  ['pillar', 86], ['barrel', 58], ['chest', 64],
+  ['door', 72], ['arch', 72], ['crate', 64],
+])
 objects('woodland', 3, [
   ['oak', 130], ['pine', 128], ['bush', 64], ['boulder', 64], ['log', 96], ['stump', 54],
 ])
+surfaces('masonry', ['stone', 'cobblestone'], 2)
 surfaces('meadow', ['grass', 'dirt'], 2)
 save('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'))

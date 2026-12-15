@@ -42,6 +42,7 @@ import { GmFootprintBody } from './GmFootprintBody'
 import { beastSize } from './BeastReference'
 import './gm-map-tools.css'
 import './gm-map-facing.css'
+import { GmMasonry, masonryLayout } from './GmMasonry'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { coversFigure, groundNames, groundStyle, sceneDepth } from './gm-environment'
 import './gm-environment.css'
@@ -199,7 +200,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const activeStack = active ? encounter.tokens.filter((token) =>
     token.footprint || active.footprint ? gmFootprintsOverlap(token, active, hex) : token.x === active.x && token.y === active.y) : []
   const selectedIds = new Set(active ? group?.anchor === active.id ? group.ids.filter((id) => markerById.has(id)) : [active.id] : [])
-  const previewById = preview && new Map(preview.map((position) => [position.id, position]))
+  const previewById = useMemo(() => preview && new Map(preview.map((position) => [position.id, position])), [preview])
+  const masonry = useMemo(() => masonryLayout(hex ? [] : encounter.tokens, previewById), [hex, encounter.tokens, previewById])
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
     ? enemyId === undefined ? undefined : enemiesById.get(enemyId)
     : heroesById.get(heroId)
@@ -1083,6 +1085,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
             ? <Sprite east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
+          const structure = masonry.pieces.get(token.id)
           const prop = !hex && token.scenery ? gmScenery[token.scenery] : undefined
           const paving = !hex && !encounter.underlay ? token.surface : undefined
           const faded = prop && active && active.kind !== 'object' && coversFigure({ ...point, width, height }, prop,
@@ -1108,7 +1111,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const healthBar = health && <span className="gm-marker-health" aria-hidden="true" title={health.text}>
             <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
           return <button type="button" key={token.id} className="gm-marker" data-token={token.id}
-            data-prop={prop && token.scenery} data-paving={paving}
+            data-structure={structure?.type} data-prop={prop && token.scenery} data-paving={paving}
             data-facing={facing} aria-description={description || undefined}
             data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
             data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
@@ -1179,8 +1182,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             }}>
               {footprint
                 ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing} healthAtEdge={!!sprite}>{healthBar}</GmFootprintBody>
-                : sprite || prop || paving ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
+                : sprite || prop || paving || structure ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {sprite}
+              {structure && <GmMasonry layout={masonry} id={token.id} point={point} />}
               {prop && <>
                 <span className="gm-prop-contact" aria-hidden="true" style={{ width: cells(prop.contact) }} />
                 <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${token.scenery}.png`}

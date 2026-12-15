@@ -1,4 +1,55 @@
 {
+  "vault": {
+    "source": "3682fa57e102c57d2f8bcc44e2f6b54d8721061b32f1772949e0cd2adbe82825",
+    "prompt": "99625bf41c91a36dd3d657eea864a3be0c35bb87fd602dcb6e3b4182cc816624",
+    "plates": {
+      "wall": {
+        "width": 64,
+        "height": 58,
+        "sha": "efa5d6eb894ab107028e7d2798972533010ed4b4a6b0d8e6b9ed2300f12b3a7f"
+      },
+      "cap": {
+        "width": 64,
+        "height": 64,
+        "sha": "196731837e3a3f876afe5cadcb0f1f52fc06313cd7221575276b6c3e6e60252d"
+      },
+      "broken": {
+        "width": 64,
+        "height": 59,
+        "sha": "32854d16aafea2fb5f34f6b4a8ac2131e1c6fa747ba652781724b3cf35f27032"
+      },
+      "pillar": {
+        "width": 55,
+        "height": 86,
+        "sha": "c7de5fd7127ccf20677098daef8b32336e23884f92308ce9ea62b8ec8e283b24"
+      },
+      "barrel": {
+        "width": 53,
+        "height": 58,
+        "sha": "452d093af439f3d00a5229b7697e5618ff4fee339e7c0c6991a01dcf65f0e12f"
+      },
+      "chest": {
+        "width": 64,
+        "height": 52,
+        "sha": "a9866e6d71d292436eb6ec028f11515ed9ab9de3d721efe491142e95420d0aad"
+      },
+      "door": {
+        "width": 70,
+        "height": 72,
+        "sha": "bc7f753740c4f5b4c0ee0137dc7858f5b79ba3ee319237453345f923c8194079"
+      },
+      "arch": {
+        "width": 72,
+        "height": 71,
+        "sha": "3b8ac0bb6a3842f9043e7cf475dac44233d4cb653d80e1ef794c89de11836a1c"
+      },
+      "crate": {
+        "width": 64,
+        "height": 62,
+        "sha": "b063d5d3e370df4fb7436fba40c9a9db7c0f89389976eef8ab21c5eafaf1810b"
+      }
+    }
+  },
   "woodland": {
     "source": "5d4101c64078ec6e952554dd62fe5c68f748376f7ae43758a2cb912b7360248b",
     "prompt": "55c0af432f02c1a39870fe5b511cedd106beba4b30d626658fd7ac97f54e28e6",
@@ -32,6 +83,22 @@
         "width": 54,
         "height": 34,
         "sha": "03d3b8466e5135e6bc6c0ce00cb41bde6556633a368af2a26907da0fd8a7ff0c"
+      }
+    }
+  },
+  "masonry": {
+    "source": "5bda4eac9dc8b1b0f131374fb484eccae325a5283e50400d87e9b8b1c2fb8368",
+    "prompt": "1f5908aba1e86e12207b8553d6aac63524f1d9ee5f1ad0760799a3e29a50e16f",
+    "plates": {
+      "stone": {
+        "width": 96,
+        "height": 96,
+        "sha": "399e16ad67055c2e508afd2728093076ca2564a798edd4768ab0019346152ea1"
+      },
+      "cobblestone": {
+        "width": 96,
+        "height": 96,
+        "sha": "5cf4ce4e75f64a22a7d8f4b39ad91513d4ac383a1a58d1b5bfc450f9da8471c4"
       }
     }
   },

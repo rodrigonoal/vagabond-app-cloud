@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { gmScenery, sceneryDraft } from '../packages/domain/src/gm-scenery'
-import { gmSquareVisibility } from '../packages/domain/src/gm-movement'
+import { gmMovementCells, gmParticipantMovement, gmSquareVisibility } from '../packages/domain/src/gm-movement'
 import { gmSurfaces, isGmEncounter, newEncounter } from '../packages/domain/src/gm-table'
 import { groundStyle, sceneDepth } from '../apps/web/src/sheet/gm-environment'
 import { presentationFixture } from './fixtures/gm-presentation'
@@ -33,4 +33,24 @@ test('canopies and mirrors do not change tactical geometry or line of sight', ()
   const wall = gmSquareVisibility({ ...board, tokens: [{ ...tree, terrain: 'wall' }] })
   expect(wall(left, right)).toBe(false)
   expect(wall({ x: 0, y: 1 }, { x: 4, y: 1 })).toBe(true)
+})
+
+test('a narrow doorway admits a single figure and sight, but excludes a wide body until widened', () => {
+  const { encounter, hero } = presentationFixture()
+  const actor = { ...encounter.tokens[0], x: 1, y: 1 }
+  const wall = { ...encounter.tokens[3], symbol: 'wall' as const, terrain: 'wall' as const, x: 2, y: 0 }
+  const gate = { ...wall, id: 8, y: 1, symbol: 'door' as const, terrain: undefined, door: 'open' as const }
+  const south = { ...wall, id: 9, y: 2, height: encounter.rows - 2 }
+  const board = { ...encounter, tokens: [actor, wall, gate, south] }
+  const movement = { ...gmParticipantMovement(actor, hero), remaining: 30, prone: false }
+  const reachable = (height: number) => gmMovementCells(board, { ...actor, height }, movement, [hero])
+    .some(cell => cell.x === 3 && cell.y === 1)
+  expect(gmSquareVisibility(board)(actor, { x: 3, y: 1 })).toBe(true)
+  expect(reachable(1)).toBe(true)
+  expect(reachable(2)).toBe(false)
+  board.tokens = [actor, wall, { ...gate, door: 'closed', terrain: 'wall' }, south]
+  expect(gmSquareVisibility(board)(actor, { x: 3, y: 1 })).toBe(false)
+  expect(reachable(1)).toBe(false)
+  board.tokens = [actor, wall, { ...gate, height: 2 }, { ...south, y: 3, height: encounter.rows - 3 }]
+  expect(reachable(2)).toBe(true)
 })
