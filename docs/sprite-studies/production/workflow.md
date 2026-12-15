@@ -12,6 +12,16 @@ Use integrated ImageGen with the master and C as visual inputs. Preserve the nat
 
 Save the exact prompt, reference paths and untouched transparent PNG together. If generation is unavailable, record the missing step and stop illustration. Never draw replacement parts with geometry, recursive stamps, captured character layers or repainted body fragments. Code may extract, crop, reduce, key materials, register, compose, correct isolated pixels and validate. If the shape is wrong, return to the illustrator.
 
+## Readability and color
+
+Use the [miniatures skill](../../../.agents/skills/vagabond-miniatures/SKILL.md) throughout. Compare the same saved identity, stance, palette and zoom before touching the drawing. Inspect the painted material at native resolution. A scarf, mantle, sash or coat panel can identify a character on the map. Reject a color option that changes only a buckle, a scattered fringe or a few seams. Keep the primary garment distinct from the chosen secondary surface and its edging. Check both hands, fur, hooves, wings, scales, cuffs, buckles and tail after each color change.
+
+Use the recipe's `finish` panels only for existing paint inside reviewed bounds. Keep a single sharp light on steel, warm muted planes on leather and broad folds on cloth. Check the fixed pigment keys before changing them. Use `node scripts/player-art/masks.mjs <ancestry>` to locate every isolated control pixel, including tailless garments. Inspect the highlighted coordinates against the source before correcting them. Verify the replay and repeat the scan. Use `precision.mjs` to validate the fabric and trim cross product.
+
+Use the [accessory master](illustrated/hill-tokens.png) and `tokens.mjs` for the illustrated jewelry and paint library. Keep the marks recognizable on the selected head with the darkest and lightest skin. Bind anatomical color patterns to their painted material planes. Track the actual eye, cheek and ear on every alternate head. Recheck all combinations after covering the jaw. For the [Hobbit](illustrated/halfling-jaws.png), [Infernal](illustrated/fiend-jaws.png) and [Centaur](illustrated/centaur-jaws.png), run the mouth coverage test in `verify.mjs`. Inspect the corners of the smile, the iris and the lower lip visually too.
+
+Run `readability.mjs <ancestry>` with `ART_BASELINE` pointing to an extracted copy of the preceding revision's art and appearance module. Compare the left and right member of every pair at the same gameplay scale. Review the real editor, both directions in GM Desk, the tavern, snow and a dark cave in Diorama when available. Resolve defects before updating hashes. Record evidence and the exact comparison revision in production. Repeat both full catalog reviews after any correction.
+
 ## Reproduce the first conversion
 
 From the repository root, install the isolated offline tools and verify the source hashes and first indexed output.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vagabond Miniatures"
+  short_description: "Illustrate and review Vagabond player miniatures"
+  default_prompt: "Use $vagabond-miniatures to check one player ancestry in the portrait editor and on the battlemap."
