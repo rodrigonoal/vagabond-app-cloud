@@ -475,7 +475,7 @@ for (const [slot, edits] of Object.entries(recipe.armorKeys || {}))
 for (const [slot, panels] of Object.entries(recipe.finish ?? {})) {
   const rows = fitted[slot].split('\n')
   for (const [material, x1, y1, x2, y2] of panels) {
-    const [from, to] = { leather: 'gh', hide: '5g', metal: 'OK', cloth: 'oq' }[material]
+    const [from, to] = { leather: 'gh', hide: '5g', metal: 'OK', steel: 'NO', cloth: 'oq' }[material]
     let changed = 0
     for (let y = y1; y <= y2; y++) {
       const row = rows[y]

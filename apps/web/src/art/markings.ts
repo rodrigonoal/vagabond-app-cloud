@@ -45,6 +45,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     rings: [1, 'side', 0, 3],
     paint: [6, 'eye', 0, 5, 8],
   },
+  'orc': {
+    scar: [8, 'eye', 9, 1, 8],
+    paint: [4, 'eye', 9, 3, 9],
+    rings: [1, 'side', 0, 3],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -53,6 +58,7 @@ const fittings: Partial<Record<Origin, Set>> = {
 }
 
 const feminine: Partial<Record<Origin, Set>> = {
+  orc: { scar: [8, 'eye', 9, 3, 8], paint: [4, 'eye', 9, 4, 8] },
   harpy: { paint: [6, 'eye', 2, 5, 6], freckles: [9, 'eye', 1, 5, 7] },
   changeling: { paint: [11, 'eye', -6, 9, 7] },
   dwarf: { freckles: [9, 'eye', 2, 5, 7], scar: [8, 'eye', 3, 4, 7] },

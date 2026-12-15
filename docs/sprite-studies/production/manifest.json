@@ -136,7 +136,7 @@
         "civilian": "fbf9a9df3d4b41cd3bdcce18d99c90ad28be385bf55c7cb8fa371b91bd67ced2",
         "source": "bfa42efd84ffa94edcb98709ad3b4c9bb5c6f64db8843dcad7ce77411a82b41a",
         "brief": "53f25eac5c8f32d60e59431cca82cd3823241f5b8243dd4be48eecf7c17dd1fa",
-        "armor": "7d8f1d16d438124f45513cc3409086f3c8848232010cae1812bbcda29241780e",
+        "armor": "081a4c3dab9dbe73bfc8125afe8c0c7f74569ea442ab43a8d58a6d06ff234b4e",
         "head": "c01b2e28a45eb4ce1f6764642b9d73512ec2b6cc6e5e73a3e53bc20a88642c58",
         "clothes": "6cb2010369219dca56f06048fa45db5cf2203a46c7cc8ff991c4b10b77fa0d2e"
       },
@@ -161,7 +161,8 @@
         "notes": "The first feminine pass tapered to a narrow point and left two teeth on the cheeks. The intermediate kin study restored the jaw but repeated one expression. The final kindred master paints each mouth seam continuously into two upward tusks embedded in a broad projecting jaw. Reviewed the four heads separately and beside the matching masculine styles with identical palettes. The braids pass behind the wrists, earrings sit on the ear, and cheek paint clears the tusks. Only the feminine plates changed in that pass. The later fitting in 957201f puts the masculine braid and mane behind the collar on all eight outfits. Compare each pair in collars.png. Both faces and the clothing plates remain intact.",
         "hashes": "refinement/orc/hashes.json.gz"
       },
-      "precision": "precision/orc/inspection.json"
+      "precision": "precision/orc/inspection.json",
+      "readability": "readability/orc/readability.json"
     },
     "goblin": {
       "status": "reviewed",
