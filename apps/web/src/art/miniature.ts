@@ -1,7 +1,7 @@
 import { stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, grimalkinRoots, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, grimalkinRoots, changelingCuffs, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -750,6 +750,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         for (let d = 1; d <= 2; d++)
           if (scale(i + d, j) || scale(i, j + d) || scale(i + d, j + 1)) return false
       }
+    }
+    if (id === 'changeling' && i >= 55 && (p.both || p.left)) {
+      const curve = changelingCuffs[weight < 0 ? slot : 8 + armorSlot]
+      return j >= curve[0] && i >= curve[j - curve[0] + 1]
     }
     // The top of the cream puffball shares two rows with the resting paw.
     if (id === 'lepus' && !feminine && weight < 0 && cuff?.hemY &&

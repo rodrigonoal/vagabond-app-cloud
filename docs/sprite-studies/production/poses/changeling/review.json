@@ -1,0 +1,16 @@
+{
+  "ancestry": "changeling",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "ddabfc3afb4899bb21af69351ddb4122dcb08a597c57c9597185956f4d270abf",
+  "errors": {},
+  "notes": [
+    "The old arm crossed the hem and the white half of the outfit disappeared on a lifted arm. Kept the linen sleeve on the same anatomical side through the turn. Measured each far cuff separately to protect the diamond border, checks and coat tails.",
+    "After separating those contours the initial light suit failed 34 support checks. Brought the guard closer, used the extended illustrated reach for a long item, and rechecked sleeve contact on all 14 garments. All markings and beards remain available."
+  ],
+  "browser": "  1 passed (2.4m)",
+  "expanded": "changeling 6603 x2 ok",
+  "frozen": "changeling 1624 x2 ok",
+  "environment": "  1 passed (1.2m)"
+}

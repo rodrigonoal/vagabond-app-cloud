@@ -330,6 +330,28 @@ export const stances: Partial<Record<Origin, Stance>> = {
       crossbow: [0, 10],
     },
   },
+  changeling: {
+    farReach: [5, 3],
+    size: 0.97,
+    arm: 0.95,
+    lead: 3,
+    guard: 1,
+    lift: 3,
+    brace: 1,
+    draw: -3,
+    ready: [3, 6],
+    heavy: [1, 7],
+    carry: {
+      sword: [5, 9],
+      axe: [12, 11],
+      bow: [8, 14],
+      hammer: [10, 9],
+      staff: [0, 10],
+      spear: [2, 11],
+      crossbow: [0, 9],
+      gun: [12, 8],
+    },
+  },
   human: { size: 1, arm: 1, lead: 2, guard: 2, lift: 0, brace: 0, draw: 0, ready: [0, 4], heavy: [1, 5] },
 }
 
@@ -447,10 +469,15 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
     const shoulder = near.sy
     const set = stance.sleeve ?? 0
     const points = sockets.get(set)!
-    const sleeves = fabricSets.get(set)!.get(material(outfit, id))!
-    const hand = (index: number, [x, y]: Point, mirrored = false) => {
+    const fabrics = fabricSets.get(set)!
+    const sleeves = fabrics.get(material(outfit, id))!
+    // The white half stays on the anatomical right when a Changeling
+    // raises a hand, crosses both arms or turns around.
+    const split = id === 'changeling' && ['court', 'mantle', 'robe', 'coat'].includes(outfit)
+    const nearSleeves = split ? fabrics.get(linen)! : sleeves
+    const hand = (index: number, [x, y]: Point, forward: boolean, mirrored = false) => {
       const [u, v] = points[index]
-      const { back, fingers } = sleeves[index]
+      const { back, fingers } = (forward ? nearSleeves : sleeves)[index]
       const left = x - Math.round((mirrored ? back[0].length - 1 - u : u) * arm),
         top = y - Math.round(v * arm)
       const w = Math.round(back[0].length * arm),
@@ -472,8 +499,8 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
       const y = clamp(shoulder + (level - v) * size + lift, pose.face.chin + 4 - v * size, 91 - h)
       const a: Point = [x + Math.round(u * size), y + Math.round(v * size)]
       const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
-      const closeFar = hand(rear, z),
-        closeNear = hand(front, a)
+      const closeFar = hand(rear, z, false),
+        closeNear = hand(front, a, true)
       b.layer?.('equipment')
       draw(tile, x, y, w, h, 0, 0, 0)
       b.grips?.([a, z])
@@ -491,8 +518,8 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
         y = Math.min(91 - h, pose.face.chin + 2)
       const a: Point = [x + Math.round(w * 0.13), y + Math.round(h * 0.46)]
       const z: Point = [x + Math.round(w * 0.87), y + Math.round(h * 0.42)]
-      const closeFar = hand(13, z),
-        closeNear = hand(12, a)
+      const closeFar = hand(13, z, false),
+        closeNear = hand(12, a, true)
       b.layer?.('equipment')
       draw(tile, x, y, w, h, 0, 0, 0)
       b.grips?.([a, z])
@@ -536,7 +563,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
         92 - h,
       )
       const socket: Point = [x + dx, y + dy]
-      const close = hand(index, socket, !!reach)
+      const close = hand(index, socket, right, !!reach)
       b.layer?.('equipment')
       draw(tile, x, y, w, h, 0, 0, 0, reverse)
       b.grips?.([socket])

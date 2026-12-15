@@ -409,11 +409,11 @@
         "Fitted sixteen compact facial hair styles below the mask. Moved face paint on two exposed foreheads when it disappeared behind a moustache (masculine-pairs 44 and 16 others).",
         "Dwarf and Orc review. The trailing curl of feminine sweep crossed the upper arm in heavy armor. Recess its lower length behind the shoulder and retain the framing curls and white streak. See locks-before and locks-after in both facings."
       ],
-      "appearancesEachFacing": 6304,
+      "appearancesEachFacing": 6603,
       "seedsPerGender": 256,
       "colors": {
         "renders": 16368,
-        "changedPixels": 4816100
+        "changedPixels": 4619715
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -425,7 +425,8 @@
         "hashes": "refinement/changeling/hashes.json.gz"
       },
       "precision": "precision/changeling/inspection.json",
-      "readability": "readability/changeling/readability.json"
+      "readability": "readability/changeling/readability.json",
+      "poses": "poses/changeling/review.json"
     },
     "harpy": {
       "status": "reviewed",
@@ -904,10 +905,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 139358,
+    "appearancesEachFacing": 139657,
     "colors": {
       "renders": 331152,
-      "changedPixels": 157814136
+      "changedPixels": 157617751
     },
     "precision": {
       "guide": "precision/README.md",
