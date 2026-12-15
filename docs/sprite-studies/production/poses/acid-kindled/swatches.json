@@ -1,0 +1,53 @@
+{
+  "baseline": "f815b9b7",
+  "samples": {
+    "lime": {
+      "pixels": 121,
+      "changed": 28,
+      "original": 3.8,
+      "revised": 4.27
+    },
+    "moss": {
+      "pixels": 121,
+      "changed": 28,
+      "original": 2.48,
+      "revised": 3.77
+    },
+    "jade": {
+      "pixels": 121,
+      "changed": 28,
+      "original": 2.22,
+      "revised": 3.71
+    },
+    "teal": {
+      "pixels": 121,
+      "changed": 121,
+      "original": 1.63,
+      "revised": 6.22
+    },
+    "emerald": {
+      "pixels": 121,
+      "changed": 28,
+      "original": 2.39,
+      "revised": 3.89
+    },
+    "amber": {
+      "pixels": 121,
+      "changed": 28,
+      "original": 2.81,
+      "revised": 3.72
+    },
+    "coral": {
+      "pixels": 121,
+      "changed": 121,
+      "original": 2.27,
+      "revised": 3.54
+    },
+    "amethyst": {
+      "pixels": 121,
+      "changed": 121,
+      "original": 3,
+      "revised": 4.68
+    }
+  }
+}
