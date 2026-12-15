@@ -92,6 +92,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number, farSleeve?: [x: number, y: number]]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'grimalkin': [[24,73,71,73],[24,73,71,73],[24,73,71,73],[26,66,67,66],[26,66,66,66],[25,66,67,66]],
   'kobold': [[27,72,66,73],[26,72,66,73],[26,72,66,73],[27,70,66,70],[27,70,67,70],[27,70,67,70]],
   'golem': [[18,68,73,67],[18,68,73,67],[18,69,74,69],[22,64,72,63],[21,63,72,63],[21,65,71,65]],
   'frost-kindled': [[22,73,70,73,[73,62]],[22,74,70,74],[21,74,70,73],[24,68,70,68],[23,69,70,69],[24,68,70,68]],
@@ -627,16 +628,18 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   } = pose
   b.pose?.(pose)
   const cuff = !clothes && weight < 0 ? farCuff[id]?.[slot] : undefined
-  const drapeX = cuff === undefined ? Infinity : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
+  const drapeX = cuff?.edge === undefined ? Infinity : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
   const armorSlot = Number(feminine) * 3 + weight
   const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : undefined
   const section = root && (p.both || p.left) ? tiles[16 + armorSlot] : undefined
   const hideHand = (i: number, j: number, value: number) => {
     if (root && section) {
       if (value >= 62 && value <= 64) return false
+      if (root[2] !== undefined && j <= root[2] && i >= pose.far.x && value >= 55 && value <= 57) return false
       // Clear old cuff ink only where the painted tail continues underneath.
       const behind = section[j - root[1]]?.[i - root[0]]
-      if (i > pose.far.x && behind >= 62 && behind <= 64) return true
+      const base = root[2] === undefined ? 62 : 55
+      if (i > pose.far.x && behind >= base && behind <= base + 2) return true
     }
     // A wide fur cuff can extend above the old hand when the arm lifts.
     const sleeve = anchors?.[4]
@@ -645,7 +648,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (
       i > pose.far.x &&
       tail &&
-      ((id === 'grimalkin' && i > pose.far.x + 5 && value >= 55 && value <= 57) ||
+      ((id === 'grimalkin' && !root && i > pose.far.x + 5 && value >= 55 && value <= 57) ||
         value >= 62 ||
         value === 10 ||
         value === 11)
@@ -665,7 +668,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         (id === 'grimalkin' || outer <= radius + 1 || dy < radius * 0.67)
       )
     }
-    return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && i + 0.5 < drapeX && held(pose.far))
+    return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && i + 0.5 < drapeX && j < (cuff?.hemY ?? Infinity) && held(pose.far))
   }
   // Lay long locks behind the shoulders. Keep the fringe, jaw and ears
   // in front of the collar even on outfits with a higher neckline.

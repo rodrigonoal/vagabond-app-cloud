@@ -337,18 +337,23 @@ export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>
   centaur: { 2: [30, 57], 4: [28, 37], 6: [29, 56] },
 }
 
-// Exclusive end of a removable far glove, measured in the original
-// civilian plate. The cloak continues past the wrist and must stay intact.
-export const armorRoots: Partial<Record<Origin, [number, number][]>> = {
+// The last fur row above a Grimalkin paw separates it from the tail.
+// Kobold scale keys already identify the full tail independently.
+type TailRoot = [left: number, top: number, furEndY?: number]
+export const armorRoots: Partial<Record<Origin, TailRoot[]>> = {
+  grimalkin: [[58, 64, 69], [58, 64, 69], [58, 64, 69], [51, 58, 63], [51, 58, 63], [51, 58, 63]],
   kobold: [[58, 64], [58, 64], [58, 64], [55, 64], [55, 64], [55, 64]],
 }
 
-type Cuff = { edge: number; lining?: [slot: number, x: number, y: number] }
+// The cuff edge is measured in the original civilian tile. The hem and
+// the optional panel beneath the lifted hand use native pose coordinates.
+type Cuff = { edge?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // The sleeve and far hand are completely under this windblown mantle.
   'air-kindled': { 7: { edge: 0 } },
   'frost-kindled': { 2: { edge: 0 } },
   kobold: { 5: { edge: 0 } },
+  grimalkin: { 3: { hemY: 80 }, 7: { hemY: 74 } },
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
 

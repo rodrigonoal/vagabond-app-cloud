@@ -232,6 +232,13 @@ const cells = extract(master, {
       if (r > 196 && g > 133 && b < g * 0.63) return 'F'
       return null
     }
+    if (id === 'grimalkin') {
+      if (i === 1 && v > 0.59 && v < 0.725 && u > 0.65 && u < 0.79 && cloth) return '0'
+      if (cloth) return g < 107 ? 'o' : g < 127 ? 'q' : 'r'
+      if (g > 79 && g > b * 1.325 && g > r * 0.995 && r > 64) return g > 222 ? 'v' : g > 174 ? 'u' : 't'
+      if (r > 196 && g > 133 && b < g * 0.63) return 'F'
+      return null
+    }
     if (id === 'draken') {
       if (head) {
         if (
@@ -456,7 +463,10 @@ if (recipe.underlay) {
     rows: 2,
     ratio: (i, w) => widths[i] / w,
     color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
-    material: (i, u, v, r, g, b) => (r < 74 ? '0' : r < 164 ? '!' : g < 80 ? '@' : '#'),
+    material: (i, u, v, r, g, b) => {
+      if (id === 'grimalkin') return g < 72 ? '0' : g > 178 ? 'u' : 't'
+      return r < 74 ? '0' : r < 164 ? '!' : g < 80 ? '@' : '#'
+    },
   }).map((part, i) => {
     const [w, h] = crops[i]
     return part

@@ -490,7 +490,32 @@
       "browser": "passed"
     },
     "grimalkin": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/grimalkin.png",
+      "sha256": {
+        "source": "33c95effba57d5697f3904365e98dc44a614da90c88dde1323fad4b223962c9a",
+        "brief": "8177a7df9b2b64116db07c9297a6d6fc6e5c49ef2e5fd25515211bae966c3446",
+        "armor": "1592d2f0d93f7418614606d28f5b01acf582ad0655da9803db7248ecdd72a587",
+        "faces": "9eca1076d6ab4a74386d9014334b0c7feae8cde554c2e15a13f0002a407a4766",
+        "civilian": "b5fb6923c0cdc680fed7c2269e4dce2bd165949f2abbe5ccf13f9319f873efc3",
+        "tailsSource": "37ef5c76eebf5b8353acfd7bb68042e1c10b6844fd80b904e443d717e44b4f72",
+        "tailsBrief": "6a620c42460c94aa5233acabdedb14d1bc651070caf0b74159d49ed7d6c946cd",
+        "tails": "f8aa06d87b96f8dbef935d7e99af22ddf35596b66250f3ef0d8be2dc41af1c07"
+      },
+      "evidence": "review/grimalkin/",
+      "notes": [
+        "Retained all eight approved faces and all civilian designs. Keyed the tabby markings to the dark fur shade, restored the far eye from the original yellow and kept gold away from fur. Narrow pale boot bands are garment trim.",
+        "Six new crescent-clasp armors keep a high curved tail. Separate illustrated sections close the base of each hook when the paw lifts. Compare armor-before and armor-after, honey fur with rose fabric, empty hands, bow, axe, sword and staff.",
+        "Kept the gold edge and fabric below the far paw on both court hems. Compare court and gown before and after, masculine sides and feminine curls."
+      ],
+      "appearancesEachFacing": 4786,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10456,
+        "changedPixels": 10183453
+      },
+      "regressions": "59 passed",
+      "browser": "passed"
     },
     "lepus": {
       "status": "pending"
