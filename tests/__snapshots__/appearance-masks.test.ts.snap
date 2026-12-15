@@ -31,7 +31,7 @@ exports[`reviewed recolor masks for armored 1`] = `
   "fabric": "a1bc62e644f5cf24b977",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "f5d7167020565ee76e38",
-  "skin": "369233f8eeeb745aba18",
+  "skin": "9946a02a17bdb5ab3330",
   "spines": "35510323f8f1efd93f90",
 }
 `;
@@ -62,12 +62,12 @@ exports[`reviewed recolor masks for centaur 1`] = `
 
 exports[`reviewed recolor masks for changeling 1`] = `
 {
-  "dye": "9a9f62a8050c4b9605a0",
+  "dye": "729ebdf5aaa851ce1d3c",
   "eyes": "738564319590ec238f88",
-  "fabric": "41a2f028aa32940165e0",
+  "fabric": "79466248c9b485778f9d",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "c4fcf077e41b5a30ce61",
+  "skin": "29aa150f1adbaffbb163",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

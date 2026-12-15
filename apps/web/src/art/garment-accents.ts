@@ -141,6 +141,7 @@ const inks = {
   cloth: ['o', 'pq', 'r'],
   steel: ['L', 'M', 'NO'],
   hide: ['5fH', '6gh', '78'],
+  satin: ['IMN', 'JO9', 'GK'],
   plate: ['L', 'M', 'NOJK'],
 }
 type Material = keyof typeof inks
@@ -286,13 +287,17 @@ const materials: Slots<Selection> = {
     13: 'blue',
   },
   changeling: {
-    5: 'fleece',
-    8: 'fleece',
-    9: ['cloth', [0, 24, 95, 37]],
-    10: ['steel', [22, 31, 31, 36], [63, 32, 74, 37]],
-    11: 'fleece',
-    12: 'fleece',
-    13: 'fleece',
+    // The white checks need to follow the drape, including the pale blue
+    // fold shadows. Leave the diamond pin and the exposed legs outside it.
+    2: ['satin', [31, 21, 54, 27], [31, 28, 58, 52], [37, 16, 55, 20]],
+    5: ['satin', [0, 7, 63, 16], [0, 17, 18, 30], [19, 25, 63, 30],
+        [36, 17, 63, 24], [0, 31, 63, 42], [26, 43, 62, 48]],
+    8: ['satin', [0, 26, 34, 37], [59, 25, 95, 37]],
+    9: ['cloth', [0, 24, 34, 37], [59, 24, 95, 37]],
+    10: ['plate', [20, 31, 31, 37], [63, 32, 75, 37]],
+    11: ['satin', [39, 18, 49, 22], [0, 26, 38, 32], [0, 33, 43, 48], [60, 32, 68, 34]],
+    12: ['satin', [29, 19, 40, 24], [0, 28, 42, 49], [44, 37, 59, 50], [60, 29, 69, 34]],
+    13: ['satin', [45, 38, 55, 51]],
   },
   golem: {
     0: ['cloth', [0, 0, 63, 15]],

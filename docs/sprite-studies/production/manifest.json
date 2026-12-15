@@ -371,10 +371,11 @@
       "sha256": {
         "source": "ec91d907ca3b565c3709945a04ecb5cf892ada453f22f30cc6b79af653257185",
         "brief": "97b79042c2323e76f25207f0a73dc5eca42521eb83bd331c3906b0067ea47320",
-        "armor": "2f36e44e44ed84a58a95709e8999a920dad49c5bcf4aa6580633aaeb063ed727",
+        "armor": "bb86a8e8fa7de32c2ec180ec48b399c5be62978fe082ed1fa1a0d367b5b414d7",
         "headsSource": "b7f81a4f0653ee3c8ab35dea91c58cb4a8cf978d2ca266e49846a48110adec09",
         "headsBrief": "fe563f835263c3b98ef45ee2f5581daa4f9c934e18cbc94f671de539f7ce5a47",
-        "heads": "f439575430d98e13b51afe269ab128641598dd9f2d7c8a71c7ca39288cf0104a",
+        "heads": "83efb9d5311ec560013d8d0f3b55c22a3a50d0b9059edeaa9cab68286f217bd0",
+        "civilian": "6a689e11d21bf77fbccb9d86523a22522637c2de1c910f377c15604b00540828",
         "facialHairSource": "0a3bfffd515913faf4eeb1d8f979a9a79b2be1347f926d61c8b4177e4b3e47eb",
         "facialHairBrief": "57d244a5c209eb8b35cfb03c5442d19c71e6eeb2d544f7262a52e0c4af58d1c6",
         "facialHair": "e5c8b826c5c010f2de6a0ae96292755b02652795f6f17cd819a92683e33333e8"
@@ -390,7 +391,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 16368,
-        "changedPixels": 4747300
+        "changedPixels": 4816256
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -400,7 +401,8 @@
         "comparison": "beards.png",
         "notes": "The mask leaves only a narrow band of exposed skin. Replaced the broken stubble, high sideburns and chin-covering moustaches with four distinct cuts for each of the four jaws. None cross the dark mask above the mouth. Checked jade and coal details, 24 editor selections and 48 GM placements. All 435 differences in the 1,624 archived configurations use facial hair. Heads, masks, garments and bare faces are unchanged.",
         "hashes": "refinement/changeling/hashes.json.gz"
-      }
+      },
+      "precision": "precision/changeling/inspection.json"
     },
     "harpy": {
       "status": "reviewed",
@@ -843,7 +845,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135736131
+      "changedPixels": 135805087
     }
   }
 }
