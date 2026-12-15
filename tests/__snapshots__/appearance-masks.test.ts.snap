@@ -26,7 +26,7 @@ exports[`reviewed recolor masks for air-kindled 1`] = `
 
 exports[`reviewed recolor masks for armored 1`] = `
 {
-  "dye": "7bbad5c047e2ab66d866",
+  "dye": "7f83c4b267f8da072553",
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "a1bc62e644f5cf24b977",
   "lightning": "e3b0c44298fc1c149afb",
@@ -50,12 +50,12 @@ exports[`reviewed recolor masks for beards 1`] = `
 
 exports[`reviewed recolor masks for centaur 1`] = `
 {
-  "dye": "92be0b7f400a47d7b1a1",
+  "dye": "2e7daa2f8d02c46ed41a",
   "eyes": "343aea79c797583c77ec",
-  "fabric": "50c117592607c4013146",
+  "fabric": "d4c05e5cfd9fac494628",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "502a3b462b8738ded0ac",
+  "skin": "ebed7b01a5c0444b5c3e",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

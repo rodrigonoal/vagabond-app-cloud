@@ -460,11 +460,11 @@
       "sha256": {
         "source": "4a92d17d3aa41cbb0c822fb43c0bf71b39633f601bcc6038fd93d009aaf42d58",
         "brief": "832db935fe3e011599aad1087f622491555036994382c9f96c37b04acc108a64",
-        "armor": "d2b784940389eda221da415869175ce0c648381dc0b6b9feb680af7545a36d28",
+        "armor": "79bfa1cd780766dbf9777e4127f1721fd2106a6f12a9e7b5d286986e5468bce2",
         "headsSource": "b61b382e69ff2513f110278b79b878a6d21b0753ad991b4ede6112b728f641e7",
         "headsBrief": "0232090b6a715223d4e130fb897cc70fafbb5021d4344f82ce5df4e0541e8da2",
-        "heads": "fabb23592b3b84a68345cc55d5ff427d864073817b98e76a3341b59339225a70",
-        "civilian": "158e36494d987e7566275946c768c3559cd6b05b823b47ac1a5ebce89b699495",
+        "heads": "3b5bb54013412f02068368cc3770fd87db73a0ccd43b14562a8d0fe8ce976910",
+        "civilian": "2050491a2b1dbb356d57af093735941cfd832e2241aeec7c2d56c4f664e9c81f",
         "facialHairSource": "957b2722f7c48945cd3f1277985b5883c5a66d7b2b6589f0124407bc47ec5bbb",
         "facialHairBrief": "9cc437d8891c22759eebc71236e08c866770591eb9d6ec5965da3881171b38b6",
         "facialHair": "3d29e7de5d395b2b63c409ebdc07d6aafb2f72999260470bec36f36e3533b8ff"
@@ -480,7 +480,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 3275276
+        "changedPixels": 3387097
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -490,7 +490,8 @@
         "comparison": "faces.png",
         "notes": "Replaced all eight low-eyed heads with distinct illustrated manes, two equine ears, painted eyes and a clear smile. The sketch had an extra human ear and was superseded at source. Fitted four illustrated cuts to each of the four new jawlines. The rear tip of the long braid now passes behind the raised hand on the coat and mantle. Verified all 56 outfit combinations, 24 live editor choices and 48 GM placements. All mounted bodies, secondary clothing keys and armor stayed intact.",
         "hashes": "refinement/centaur/hashes.json.gz"
-      }
+      },
+      "precision": "precision/centaur/inspection.json"
     },
     "human": {
       "status": "reviewed",
@@ -845,7 +846,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135805087
+      "changedPixels": 135916908
     }
   }
 }
