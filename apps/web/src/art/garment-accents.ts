@@ -253,9 +253,10 @@ const materials: Slots<Selection> = {
   },
   'frost-kindled': { 0: 'fleece', 3: 'fleece', 4: 'fleece', 6: 'fleece' },
   'spark-kindled': {
-    0: ['cloth', [0, 0, 63, 14]],
+    // The scarf and its trailing knot share the sleeves' teal pigment.
+    0: ['cloth', [10, 2, 31, 9], [10, 10, 21, 11], [34, 5, 44, 12]],
     1: 'fleece',
-    4: ['cloth', [0, 0, 63, 14]],
+    4: ['cloth', [12, 2, 29, 7], [12, 8, 23, 9], [30, 3, 43, 9]],
     5: 'fleece',
     14: 'fleece',
   },

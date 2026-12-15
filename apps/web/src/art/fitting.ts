@@ -341,6 +341,16 @@ export const infernalMouth: Record<number, [number, number]> = {
   8: [2, 7], 9: [1, 7], 10: [3, 6], 11: [1, 6],
 }
 
+// Top left in each feminine Raijin head, with the original painted cup
+// on the near iris and its strap rising toward the far temple.
+export const raijinPatch: Partial<Record<Appearance['hair'], [number, number]>> = {
+  crop: [9, 37],
+  crest: [12, 36],
+  tied: [1, 35],
+  braids: [4, 37],
+  streak: [10, 38],
+}
+
 // Origins of rear locks in the unscaled head plate.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
   fiend: { 4: [51, 43], 7: [44, 32] },

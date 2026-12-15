@@ -28,10 +28,10 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "7bbad5c047e2ab66d866",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "5b6f8743e58ed08a01d7",
+  "fabric": "07dfc94643f7338801b5",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "901d377439b1cd124887",
-  "skin": "c64fc59d72ae2c6aaf46",
+  "skin": "27b21583e93da01286b6",
   "spines": "35510323f8f1efd93f90",
 }
 `;
@@ -317,12 +317,12 @@ exports[`reviewed recolor masks for props 1`] = `
 
 exports[`reviewed recolor masks for spark-kindled 1`] = `
 {
-  "dye": "9ef17e7f6fc496ac4dc1",
+  "dye": "6569e14548df32f9c573",
   "eyes": "4f918ed6fcfca0d11fea",
   "fabric": "4daa3a4cb4c0bc3dd886",
-  "lightning": "0c1435733e574cf6466c",
+  "lightning": "79d7c18a0baa89d47ea0",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "f881e51c1ad0528b5c4e",
+  "skin": "883254eacb39e85d6c13",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

@@ -105,6 +105,41 @@ test('lifting the far hand reveals the lining of the human coat in either facing
   }
 })
 
+test('each feminine Raijin patch covers the near iris, leaves the far eye visible and sits behind the fringe', () => {
+  const identity = { ancestry: 'spark-kindled', gender: 'feminine' } as const
+  const { options, defaults } = catalog(identity)
+  for (const hair of options.hair) for (const outfit of options.outfit) for (const east of [false, true]) {
+    const appearance = { ...defaults, hair, outfit }
+    const render = (patch: boolean, eyes: typeof defaults.eyes, alternate = false) => raster({
+      ...identity,
+      appearance: {
+        ...appearance,
+        detail: patch ? 'eyepatch' : 'plain',
+        eyes,
+        dye: alternate ? 'pearl' : 'plum',
+        lightningColor: alternate ? 'ice' : 'gold',
+      },
+    }, east)
+    const plain = render(false, 'lime'), dark = render(false, 'black')
+    const covered = render(true, 'lime')
+    const contrast = render(false, 'lime', true)
+    const eyes = plain.flatMap((c, i) => c !== dark[i] ? [i] : [])
+    const x = (n: number) => east ? 95 - n % 96 : n % 96
+    const left = Math.min(...eyes.map(x))
+    const far = eyes.filter((n) => x(n) <= left + 2)
+    const near = eyes.filter((n) => x(n) > left + 2)
+    const label = [hair, outfit, east].join(' ')
+    expect(far.length, label).toBeGreaterThan(0)
+    expect(near.length, label).toBeGreaterThan(8)
+    for (const color of options.eyes) {
+      const open = render(false, color), patched = render(true, color)
+      expect(far.every((n) => open[n] === patched[n]), label).toBe(true)
+      expect(near.every((n) => plain[n] !== covered[n] && covered[n] === patched[n]), label).toBe(true)
+    }
+    expect(plain.every((c, n) => c === contrast[n] || c === covered[n]), label).toBe(true)
+  }
+})
+
 test('lifting the Raijin arm preserves both the inner lining and the tip of the travel cloak', () => {
   const base = { ancestry: 'spark-kindled', gender: 'feminine' } as const
   const appearance = normalizeAppearance(base, { hair: 'streak', outfit: 'traveler' })

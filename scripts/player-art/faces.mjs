@@ -53,7 +53,10 @@ export function portraits(id, spec, src, installed, result) {
       }
       if (id === 'spark-kindled') {
         if (iris) return 's'
-        if (g > 123 && r > 190 && b < g * 0.47) return v < 0.62 ? '~' : 'F'
+        // The streaks on the locks are amber, while the separate bolts
+        // are lemon yellow. The ponytail tie is orange like the braid clasps.
+        if (i === 9 && u > 0.54 && u < 0.64 && v > 0.38 && v < 0.51 && r > 190 && g < 180 && b < 60) return 'F'
+        if (g > 123 && r > 190 && b < g * 0.47 && (v >= 0.62 || b < g * 0.34)) return v < 0.62 ? '~' : 'F'
         if (r > 222 && g > 126 && b > 115 && g - b < 54) return g > 201 ? 'v' : 'u'
         if (r > 55 && r > g * 1.14 && r > b * 1.08) return r < 111 ? 'w' : r < 151 ? 'x' : r < 207 ? 'y' : 'z'
         return null

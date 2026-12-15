@@ -1,5 +1,5 @@
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -544,8 +544,20 @@ function features(
   b.layer?.('detail')
   const cheek = (rows: string, colors: string[]) =>
     b.stamp(f.cheekX - 2, f.cheekY - 2, rows, colors, false, allowed)
-  if (a.detail === 'eyepatch')
-    draw(eyeCover, x - 13, y - 8, eyeCover[0].length, eyeCover.length, 0, 0, 0)
+  if (a.detail === 'eyepatch') {
+    const fit = id === 'spark-kindled' && head >= 4 ? raijinPatch[a.hair] : undefined
+    const width = eyeCover[0].length
+    if (fit) {
+      const [left, top] = fit
+      const height = eyeCover.length
+      draw(eyeCover, f.x - f.w / 2 + left, f.bottom - f.H + top, width, height,
+        0, 0, 0, true, (u, v) => {
+          // Keep the strap behind locks, the white streak and the sparks.
+          const value = tile[top + Math.floor(v * height)][left + Math.floor(u * width)]
+          return value < 54 || value > 57
+        })
+    } else draw(eyeCover, x - 13, y - 8, width, eyeCover.length, 0, 0, 0)
+  }
   if (a.detail === 'sparks')
     b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
   if (a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])

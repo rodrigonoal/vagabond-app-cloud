@@ -386,6 +386,9 @@ const cells = extract(master, {
 const storm = {}
 if (recipe.tempest) {
   const parts = tempest(src, recipe.tempest, storm)
+  for (const [slot, edits] of Object.entries(recipe.tempest.clothesKeys ?? {}))
+    parts[slot] = reviewedKeys(parts[slot], edits, slot)
+  storm.civilian = sha(serialize(parts.slice(0, 8)))
   write(join(staging, 'clothes.txt'), serialize(parts.slice(0, 8)))
   put(id, 8, parts.slice(0, 8))
   cells.splice(0, 7, ...parts.slice(8, 15))
