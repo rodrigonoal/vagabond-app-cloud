@@ -488,11 +488,11 @@
         "Painted six sets of torso armor and fitted horse barding with the high foreleg, all four hooves and the flowing tail. Fitted 16 facial hair cuts. Moved freckles up one pixel for tied hair after masculine-pairs 33 and centered the editor thumbnails on the shorter jaw.",
         "Two isolated skin points inside the mane changed with the face. Keep the hair highlight continuous on heads 1 and 7. Preserve the ears and the original equine silhouette. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 6278,
+      "appearancesEachFacing": 6583,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 3386019
+        "changedPixels": 3356975
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -504,7 +504,8 @@
         "hashes": "refinement/centaur/hashes.json.gz"
       },
       "precision": "precision/centaur/inspection.json",
-      "readability": "readability/centaur/readability.json"
+      "readability": "readability/centaur/readability.json",
+      "poses": "poses/centaur/review.json"
     },
     "human": {
       "status": "reviewed",
@@ -876,10 +877,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 135083,
+    "appearancesEachFacing": 135388,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149125737
+      "changedPixels": 149096693
     },
     "precision": {
       "guide": "precision/README.md",

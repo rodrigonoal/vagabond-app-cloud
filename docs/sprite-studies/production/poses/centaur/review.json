@@ -1,0 +1,15 @@
+{
+  "ancestry": "centaur",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "cd8cbfb50ad3a761f22958e9e6ecc638a7da93411d5e05125f300780577fc855",
+  "errors": {},
+  "notes": [
+    "The earlier long items crossed the flank behind the small chest. Register the lead hand to the equine body's forward neck in source/centaur.png and use the short supporting fold at the rear. The saddle, four hooves and trailing tail remain clear in both views."
+  ],
+  "browser": "  1 passed (44.3s)",
+  "expanded": "centaur 6583 x2 ok",
+  "frozen": "centaur 1626 x2 ok",
+  "environment": "  1 passed (28.5s)"
+}
