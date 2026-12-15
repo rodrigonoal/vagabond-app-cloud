@@ -16,22 +16,24 @@ const samples = [
   ['lepus', 4, 'scarf', 'pearl', 'pearl', 'teal', 'rose', 'rings'],
   ['kobold', 4, 'tunic', 'bronze', 'copper', 'sun', 'indigo', 'rings'],
 ]
-const refs = samples.map(([ancestry, index, outfit, skin, dye, eyes, fabric, detail = 'plain', beard = 'none']) => {
-  const id = { ancestry, gender: index < 4 ? 'masculine' : 'feminine' }
-  return {
-    ...id,
-    appearance: normalizeAppearance(id, {
-      hair: catalog(id).options.hair[index % 4],
-      outfit,
-      skin,
-      dye,
-      eyes,
-      fabric,
-      beard,
-      detail,
-    }),
+const refs = samples.map(
+  ([ancestry, index, outfit, skin, dye, eyes, fabric, detail = 'plain', beard = 'none']) => {
+    const id = { ancestry, gender: index < 4 ? 'masculine' : 'feminine' }
+    return {
+      ...id,
+      appearance: normalizeAppearance(id, {
+        hair: catalog(id).options.hair[index % 4],
+        outfit,
+        skin,
+        dye,
+        eyes,
+        fabric,
+        beard,
+        detail,
+      }),
+    }
   }
-})
+)
 const groups = (list, n) =>
   Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n))
 writeFileSync(out + '/references.json', JSON.stringify(refs, null, 2) + '\n')
@@ -45,8 +47,8 @@ sheet(
   2
 )
 const falseColor = [
-  0x1471fa, 0x138ffe, 0x138ffe, 0x38bfff, 0x00ff28, 0xff9500, 0xffcd00, 0xffff44, 0x9d169e, 0xc223cf, 0xe544fc,
-  0xfb73ff, 0x008075, 0x00bda6, 0x06ffd0, 0xe52544, 0xff4864, 0xff8998,
+  0x1471fa, 0x138ffe, 0x138ffe, 0x38bfff, 0x00ff28, 0xff9500, 0xffcd00, 0xffff44, 0x9d169e, 0xc223cf,
+  0xe544fc, 0xfb73ff, 0x008075, 0x00bda6, 0x06ffd0, 0xe52544, 0xff4864, 0xff8998,
 ]
 for (const ancestry of ids.length ? ids : Object.keys(collections)) {
   const base = Array.from({ length: 8 }, (_, i) => {
@@ -65,7 +67,7 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
   })
   const probe = base.map((p) => {
     let channel = -1
-    const mask = new Uint32Array(9216)
+    const mask = new Uint32Array(96 * api.portraitHeight)
     const grid = render(p, false, {
       index(value) {
         channel = value
@@ -74,7 +76,7 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
         channel = -1
       },
       pixel(x, y) {
-        mask[y * 96 + x] = falseColor[channel - 50] ?? 0
+        mask[(y + api.headroom) * 96 + x] = falseColor[channel - 50] ?? 0
       },
     })
     return grid.map((v, i) => mask[i] || v)

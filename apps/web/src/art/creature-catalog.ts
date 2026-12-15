@@ -26,30 +26,41 @@ function register(source: string, groups: string[]) {
     for (const id of names.split(' ')) figures.set(id, { mask, tile: tiles[i] })
   })
 }
-function folk(ids: string, ancestry: Origin, look: Partial<Appearance>, gear: Loadout = {}, helm = false) {
+function folk(
+  ids: string,
+  ancestry: Origin,
+  look: Partial<Appearance>,
+  gear: Omit<Loadout, 'armor'> = {},
+  helm = false
+) {
   const portrait = { ancestry, appearance: normalizeAppearance({ ancestry }, look), ...gear }
   for (const id of ids.split(' ')) figures.set(id, { portrait, helm })
 }
 
 folk('goblin', 'goblin', { outfit: 'vest', fabric: 'copper' }, { right: 'knife' })
 folk('gremlin', 'goblin', { skin: 'stone', hair: 'bare' })
-folk('hobgoblin', 'goblin', { skin: 'sun' }, { right: 'sword', armor: 'medium' }, true)
+folk('hobgoblin', 'goblin', { skin: 'sun', outfit: 'medium-armor' }, { right: 'sword' }, true)
 folk('orc', 'orc', {}, { right: 'axe', left: 'shield' })
 folk('kobold', 'kobold', {}, { right: 'spear' })
 folk('harpy', 'harpy', {})
 folk('imp chort', 'fiend', { hair: 'bare' })
-folk('pit-fiend', 'fiend', { fabric: 'coal' }, { right: 'spear', armor: 'heavy' })
+folk('pit-fiend', 'fiend', { fabric: 'coal', outfit: 'heavy-armor' }, { right: 'spear' })
 folk('brownie', 'halfling', { fabric: 'moss' }, { right: 'knife' })
 folk('doppelganger', 'changeling', {})
 folk('golem-stone stone-colossus', 'golem', { hair: 'rune', fabric: 'moss' })
 folk('living-statue-rock', 'golem', { hair: 'mask', eyes: 'copper', detail: 'sparks' })
 folk('golem-clay', 'golem', { skin: 'bronze' })
 folk('living-statue-crystal', 'golem', { skin: 'ice', hair: 'crown', detail: 'jewel' }, { right: 'spear' })
-folk('living-statue-iron', 'golem', { skin: 'stone' }, { armor: 'medium', right: 'sword' })
-folk('golem-iron', 'golem', { skin: 'stone', eyes: 'rose' }, { armor: 'heavy', right: 'sword', both: true })
+folk('living-statue-iron', 'golem', { skin: 'stone', outfit: 'medium-armor' }, { right: 'sword' })
+folk(
+  'golem-iron',
+  'golem',
+  { skin: 'stone', eyes: 'rose', outfit: 'heavy-armor' },
+  { right: 'sword', both: true }
+)
 folk('golem-bone', 'golem', { skin: 'ice', eyes: 'rose' })
 folk('golem-flesh', 'golem', { skin: 'bronze', eyes: 'rose' })
-folk('animated-armor joust-guardian', 'golem', {}, { armor: 'heavy', right: 'sword' }, true)
+folk('animated-armor joust-guardian', 'golem', { outfit: 'heavy-armor' }, { right: 'sword' }, true)
 folk('archer', 'human', { fabric: 'moss', hair: 'curls' }, { right: 'bow', both: true })
 folk(
   'scout',
@@ -66,8 +77,8 @@ folk(
 folk(
   'brigand',
   'human',
-  { hair: 'curls', fabric: 'copper', beard: 'trim' },
-  { right: 'sword', armor: 'light' }
+  { hair: 'curls', fabric: 'copper', beard: 'trim', outfit: 'light-armor' },
+  { right: 'sword' }
 )
 folk('thug', 'human', { hair: 'bare', fabric: 'coal', outfit: 'vest' }, { right: 'crossbow', both: true })
 folk(
@@ -89,34 +100,44 @@ folk(
   { right: 'knife', left: 'knife' }
 )
 folk('spy', 'human', { fabric: 'indigo', hair: 'curls', dye: 'pearl', outfit: 'court' }, { right: 'knife' })
-folk('guard', 'human', { fabric: 'azure' }, { right: 'spear', armor: 'medium' }, true)
+folk('guard', 'human', { fabric: 'azure', outfit: 'medium-armor' }, { right: 'spear' }, true)
 folk(
   'watchman',
   'human',
-  { fabric: 'sun', beard: 'moustache' },
-  { right: 'spear', both: true, armor: 'light' },
+  { fabric: 'sun', beard: 'moustache', outfit: 'light-armor' },
+  { right: 'spear', both: true },
   true
 )
-folk('squire', 'human', { fabric: 'rose', hair: 'curls' }, { right: 'crossbow', both: true, armor: 'medium' })
-folk('knight', 'human', { fabric: 'rose' }, { right: 'sword', both: true, armor: 'heavy' }, true)
+folk(
+  'squire',
+  'human',
+  { fabric: 'rose', hair: 'curls', outfit: 'medium-armor' },
+  { right: 'crossbow', both: true }
+)
+folk('knight', 'human', { fabric: 'rose', outfit: 'heavy-armor' }, { right: 'sword', both: true }, true)
 folk(
   'commander',
   'human',
-  { fabric: 'sun', dye: 'pearl', beard: 'full' },
-  { right: 'hammer', both: true, armor: 'heavy' }
+  { fabric: 'sun', dye: 'pearl', beard: 'full', outfit: 'heavy-armor' },
+  { right: 'hammer', both: true }
 )
 folk(
   'veteran',
   'human',
-  { fabric: 'plum', beard: 'trim', detail: 'scar' },
-  { right: 'sword', left: 'shield', armor: 'heavy' }
+  { fabric: 'plum', beard: 'trim', detail: 'scar', outfit: 'heavy-armor' },
+  { right: 'sword', left: 'shield' }
 )
-folk('gladiator', 'human', { skin: 'umber', hair: 'buzz', detail: 'paint' }, { right: 'axe', armor: 'light' })
+folk(
+  'gladiator',
+  'human',
+  { skin: 'umber', hair: 'buzz', detail: 'paint', outfit: 'light-armor' },
+  { right: 'axe' }
+)
 folk(
   'sellsword',
   'human',
-  { hair: 'bare', beard: 'stubble', fabric: 'moss' },
-  { right: 'sword', left: 'shield', armor: 'medium' }
+  { hair: 'bare', beard: 'stubble', fabric: 'moss', outfit: 'medium-armor' },
+  { right: 'sword', left: 'shield' }
 )
 folk(
   'bounty-hunter',

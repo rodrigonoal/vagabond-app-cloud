@@ -5,12 +5,27 @@
   width: min(calc(var(--gm-marker-size-x) * var(--fit-width, 1)), calc((var(--gm-marker-size-y) - var(--label-space, 0px)) * var(--fit-height, 1)));
   height: auto;
   left: var(--fit-left, 50%);
-  top: calc(var(--fit-top, 50%) - var(--label-space, 0px) / 2);
+  top: calc(var(--fit-top, 50%) - var(--label-space, 0px) * var(--label-offset, .5));
   transform: translate(var(--fit-x, -50%),var(--fit-y, -50%));
+}
+/* Stacking each hero separately lets the next crest cover a neighbour's
+   caption. Keep the labels and tactical indicators above all portraits. */
+.gm-grid[data-dense] button.gm-marker[data-kind]:has(> canvas[data-grounded]):not([data-primary=true],[aria-pressed=true]) {
+  z-index: auto;
+}
+.gm-grid[data-dense] button.gm-marker[data-kind]:has(> canvas[data-grounded]) > :is(.gm-marker-caption,.gm-marker-health,.gm-map-conditions) { z-index: 3; }
+/* Feet stay on the same baseline with a short crop, horns or raised gear. */
+.gm-grid .gm-marker > canvas.pixel-sprite[data-grounded] {
+  z-index: 2;
+  width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.06);
+  left: 50%;
+  top: 98%;
+  transform: translate(-50%, var(--ground-offset));
 }
 /* Keep the button and every occupied cell as the interaction surface. */
 .gm-grid[data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite) {
   --marker-inset: 0px;
+  overflow: visible;
   --gm-footprint-fill: transparent;
   background: transparent;
   border: none;

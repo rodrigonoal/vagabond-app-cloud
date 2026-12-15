@@ -1,5 +1,6 @@
 // Save compact review evidence without checking thousands of large PNG files into Git.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { render, sheet, out } from './sprite-render.mjs'
 const [id, dir] = process.argv.slice(2)
@@ -11,7 +12,15 @@ const selection = JSON.parse(readFileSync(dir + '/after/' + id + '/hashes.json')
 writeFileSync(out + '/cases/' + id + '.json.gz', gzipSync(JSON.stringify(cases)))
 writeFileSync(
   out + '/cases/' + id + '.json',
-  JSON.stringify({ focus: [...cases['masculine-focus'], ...cases['feminine-focus']], selection }, null, 2) + '\n'
+  JSON.stringify(
+    {
+      focus: [...cases['masculine-focus'], ...cases['feminine-focus']],
+      selection,
+      inputSha256: createHash('sha256').update(JSON.stringify(cases)).digest('hex'),
+    },
+    null,
+    2
+  ) + '\n'
 )
 const rows = []
 for (const gender of ['masculine', 'feminine']) {

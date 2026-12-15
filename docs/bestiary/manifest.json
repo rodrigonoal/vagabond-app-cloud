@@ -422,7 +422,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "An outlaw who robs by force and fights with whatever weapon is being carried rather than with a fixed armament.",
-    "anatomy": "human, scarf, light, sword",
+    "anatomy": "human, light-armor, sword",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -442,11 +442,10 @@
           "eyes": "teal",
           "beard": "trim",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "light-armor",
           "fabric": "copper"
         },
-        "right": "sword",
-        "armor": "light"
+        "right": "sword"
       },
       "helm": false
     },
@@ -464,7 +463,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "Wields a heavy maul and leads by calling out orders that rally companions within earshot.",
-    "anatomy": "human, scarf, heavy, hammer",
+    "anatomy": "human, heavy-armor, hammer",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -484,12 +483,11 @@
           "eyes": "teal",
           "beard": "full",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "heavy-armor",
           "fabric": "sun"
         },
         "right": "hammer",
-        "both": true,
-        "armor": "heavy"
+        "both": true
       },
       "helm": false
     },
@@ -629,7 +627,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "An arena fighter skilled at landing heavy blows with whatever weapon is in hand.",
-    "anatomy": "human, scarf, light, axe",
+    "anatomy": "human, light-armor, axe",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -649,11 +647,10 @@
           "eyes": "teal",
           "beard": "none",
           "detail": "paint",
-          "outfit": "scarf",
+          "outfit": "light-armor",
           "fabric": "teal"
         },
-        "right": "axe",
-        "armor": "light"
+        "right": "axe"
       },
       "helm": false
     },
@@ -671,7 +668,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "An armed sentry assigned to watch a place or protect someone. The equipment varies with the posting.",
-    "anatomy": "human, scarf, medium, spear, helmet",
+    "anatomy": "human, medium-armor, spear, helmet",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -691,11 +688,10 @@
           "eyes": "teal",
           "beard": "none",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "medium-armor",
           "fabric": "azure"
         },
-        "right": "spear",
-        "armor": "medium"
+        "right": "spear"
       },
       "helm": true
     },
@@ -754,7 +750,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "Fights with a greatsword and steadies companions through a commanding presence and rallying cries.",
-    "anatomy": "human, scarf, heavy, sword, helmet",
+    "anatomy": "human, heavy-armor, sword, helmet",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -774,12 +770,11 @@
           "eyes": "teal",
           "beard": "none",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "heavy-armor",
           "fabric": "rose"
         },
         "right": "sword",
-        "both": true,
-        "armor": "heavy"
+        "both": true
       },
       "helm": true
     },
@@ -1086,7 +1081,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "A hired fighter who pairs a longsword with a buckler and can use the shield to knock opponents down.",
-    "anatomy": "human, scarf, medium, sword, shield",
+    "anatomy": "human, medium-armor, sword, shield",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -1106,12 +1101,11 @@
           "eyes": "teal",
           "beard": "stubble",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "medium-armor",
           "fabric": "moss"
         },
         "right": "sword",
-        "left": "shield",
-        "armor": "medium"
+        "left": "shield"
       },
       "helm": false
     },
@@ -1170,7 +1164,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "A warrior in training who carries an arbalest for distance and another weapon for close combat.",
-    "anatomy": "human, scarf, medium, crossbow",
+    "anatomy": "human, medium-armor, crossbow",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -1190,12 +1184,11 @@
           "eyes": "teal",
           "beard": "none",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "medium-armor",
           "fabric": "rose"
         },
         "right": "crossbow",
-        "both": true,
-        "armor": "medium"
+        "both": true
       },
       "helm": false
     },
@@ -1295,7 +1288,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "An experienced combatant who can deliver back-to-back strikes with the weapon in hand.",
-    "anatomy": "human, scarf, heavy, sword, shield",
+    "anatomy": "human, heavy-armor, sword, shield",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -1315,12 +1308,11 @@
           "eyes": "teal",
           "beard": "trim",
           "detail": "scar",
-          "outfit": "scarf",
+          "outfit": "heavy-armor",
           "fabric": "plum"
         },
         "right": "sword",
-        "left": "shield",
-        "armor": "heavy"
+        "left": "shield"
       },
       "helm": false
     },
@@ -1338,7 +1330,7 @@
     "family": "Humanlike",
     "batch": "people",
     "description": "A watch officer with a halberd for keeping opponents back and a light crossbow for longer distances.",
-    "anatomy": "human, scarf, light, spear, helmet",
+    "anatomy": "human, light-armor, spear, helmet",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -1358,12 +1350,11 @@
           "eyes": "teal",
           "beard": "moustache",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "light-armor",
           "fabric": "sun"
         },
         "right": "spear",
-        "both": true,
-        "armor": "light"
+        "both": true
       },
       "helm": true
     },
@@ -1813,7 +1804,7 @@
     "family": "Cryptid",
     "batch": "kin",
     "description": "A hobgoblin fights with a weapon and takes its opening when an ally keeps an opponent occupied.",
-    "anatomy": "goblin, scarf, medium, sword, helmet",
+    "anatomy": "goblin, medium-armor, sword, helmet",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -1833,11 +1824,10 @@
           "eyes": "sun",
           "beard": "none",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "medium-armor",
           "fabric": "plum"
         },
-        "right": "sword",
-        "armor": "medium"
+        "right": "sword"
       },
       "helm": true
     },
@@ -1869,6 +1859,7 @@
       "portrait": {
         "ancestry": "kobold",
         "appearance": {
+          "tailColor": "skin",
           "skin": "bronze",
           "hair": "horns",
           "dye": "copper",
@@ -2487,8 +2478,8 @@
       "anatomy": "low crocodile"
     },
     "required": {
-      "sheet": "reptiles",
-      "slot": 2,
+      "sheet": "predators",
+      "slot": 1,
       "key": "alligator-crocodile",
       "anatomy": "slim low crocodile"
     },
@@ -2496,8 +2487,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      745,
-      201
+      584,
+      210
     ],
     "fit": {
       "scale": 0.98,
@@ -2525,7 +2516,7 @@
       "anatomy": "long armored crocodilian"
     },
     "required": {
-      "sheet": "reptiles",
+      "sheet": "riverking",
       "slot": 1,
       "key": "alligator-crocodile-giant",
       "anatomy": "heavy elongated ridged crocodile"
@@ -2534,8 +2525,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      982,
-      374
+      1667,
+      579
     ],
     "fit": {
       "scale": 0.99,
@@ -2563,8 +2554,8 @@
       "anatomy": "broad knuckle-walking ape"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 9,
+      "sheet": "savanna",
+      "slot": 1,
       "key": "ape",
       "anatomy": "broad knuckle-walking ape"
     },
@@ -2572,8 +2563,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      286,
-      262
+      328,
+      299
     ],
     "fit": {
       "scale": 0.95,
@@ -2601,8 +2592,8 @@
       "anatomy": "broad knuckle-walking ape"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 9,
+      "sheet": "savanna",
+      "slot": 1,
       "key": "ape",
       "anatomy": "broad knuckle-walking ape"
     },
@@ -2610,8 +2601,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      286,
-      262
+      328,
+      299
     ],
     "fit": {
       "scale": 0.985,
@@ -2640,7 +2631,7 @@
       "anatomy": "striped badger"
     },
     "required": {
-      "sheet": "fauna2",
+      "sheet": "meadow",
       "slot": 11,
       "key": "badger",
       "anatomy": "striped badger"
@@ -2649,8 +2640,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      284,
-      197
+      292,
+      204
     ],
     "fit": {
       "scale": 0.84,
@@ -2679,8 +2670,8 @@
       "anatomy": "bat with spread wings"
     },
     "required": {
-      "sheet": "fauna1",
-      "slot": 5,
+      "sheet": "meadow",
+      "slot": 15,
       "key": "bat",
       "anatomy": "bat with spread wings"
     },
@@ -2688,8 +2679,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      306,
-      206
+      326,
+      198
     ],
     "fit": {
       "scale": 0.84,
@@ -2718,8 +2709,8 @@
       "anatomy": "bat with spread wings"
     },
     "required": {
-      "sheet": "fauna1",
-      "slot": 5,
+      "sheet": "meadow",
+      "slot": 15,
       "key": "bat",
       "anatomy": "bat with spread wings"
     },
@@ -2727,8 +2718,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      306,
-      206
+      326,
+      198
     ],
     "fit": {
       "scale": 0.95,
@@ -2756,8 +2747,8 @@
       "anatomy": "heavy bear"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 1,
+      "sheet": "six",
+      "slot": 2,
       "key": "bear",
       "anatomy": "heavy bear"
     },
@@ -2765,8 +2756,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      269,
-      227
+      493,
+      403
     ],
     "fit": {
       "scale": 0.95,
@@ -2794,8 +2785,8 @@
       "anatomy": "tusked boar"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 2,
+      "sheet": "six",
+      "slot": 1,
       "key": "boar",
       "anatomy": "tusked boar"
     },
@@ -2803,8 +2794,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      285,
-      226
+      514,
+      400
     ],
     "fit": {
       "scale": 0.95,
@@ -2832,8 +2823,8 @@
       "anatomy": "tusked boar"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 2,
+      "sheet": "six",
+      "slot": 1,
       "key": "boar",
       "anatomy": "tusked boar"
     },
@@ -2841,8 +2832,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      285,
-      226
+      514,
+      400
     ],
     "fit": {
       "scale": 0.965,
@@ -2946,8 +2937,8 @@
       "anatomy": "house cat"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 14,
+      "sheet": "meadow",
+      "slot": 3,
       "key": "cat",
       "anatomy": "house cat"
     },
@@ -2955,8 +2946,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      276,
-      214
+      278,
+      258
     ],
     "fit": {
       "scale": 0.84,
@@ -2985,8 +2976,8 @@
       "anatomy": "large feline"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 12,
+      "sheet": "predators",
+      "slot": 5,
       "key": "cat-great",
       "anatomy": "large feline"
     },
@@ -2994,8 +2985,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      313,
-      226
+      556,
+      332
     ],
     "fit": {
       "scale": 0.95,
@@ -3023,8 +3014,8 @@
       "anatomy": "horned bull"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 3,
+      "sheet": "meadow",
+      "slot": 7,
       "key": "cattle",
       "anatomy": "horned bull"
     },
@@ -3032,8 +3023,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      289,
-      241
+      303,
+      267
     ],
     "fit": {
       "scale": 0.965,
@@ -3061,8 +3052,8 @@
       "anatomy": "chicken"
     },
     "required": {
-      "sheet": "fauna4",
-      "slot": 3,
+      "sheet": "meadow",
+      "slot": 2,
       "key": "chicken",
       "anatomy": "chicken"
     },
@@ -3070,8 +3061,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      234,
-      239
+      256,
+      272
     ],
     "fit": {
       "scale": 0.84,
@@ -3100,8 +3091,8 @@
       "anatomy": "antlered deer"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 4,
+      "sheet": "meadow",
+      "slot": 5,
       "key": "deer",
       "anatomy": "antlered deer"
     },
@@ -3109,8 +3100,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      259,
-      279
+      246,
+      294
     ],
     "fit": {
       "scale": 0.95,
@@ -3151,8 +3142,8 @@
       "anatomy": "domestic hound"
     },
     "required": {
-      "sheet": "fauna3",
-      "slot": 9,
+      "sheet": "meadow",
+      "slot": 4,
       "key": "dog",
       "anatomy": "domestic hound"
     },
@@ -3160,8 +3151,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      270,
-      214
+      283,
+      240
     ],
     "fit": {
       "scale": 0.84,
@@ -3190,8 +3181,8 @@
       "anatomy": "trunk and tusks"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 5,
+      "sheet": "savanna",
+      "slot": 3,
       "key": "elephant",
       "anatomy": "trunk and tusks"
     },
@@ -3199,8 +3190,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      279,
-      229
+      340,
+      274
     ],
     "fit": {
       "scale": 0.985,
@@ -3228,8 +3219,8 @@
       "anatomy": "squat frog"
     },
     "required": {
-      "sheet": "fauna1",
-      "slot": 9,
+      "sheet": "meadow",
+      "slot": 16,
       "key": "frog-toad",
       "anatomy": "squat frog"
     },
@@ -3237,8 +3228,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      271,
-      197
+      252,
+      206
     ],
     "fit": {
       "scale": 0.84,
@@ -3267,8 +3258,8 @@
       "anatomy": "squat frog"
     },
     "required": {
-      "sheet": "fauna1",
-      "slot": 9,
+      "sheet": "meadow",
+      "slot": 16,
       "key": "frog-toad",
       "anatomy": "squat frog"
     },
@@ -3276,8 +3267,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      271,
-      197
+      252,
+      206
     ],
     "fit": {
       "scale": 0.95,
@@ -3458,8 +3449,8 @@
       "anatomy": "hunting hawk"
     },
     "required": {
-      "sheet": "fauna4",
-      "slot": 2,
+      "sheet": "meadow",
+      "slot": 14,
       "key": "hawk",
       "anatomy": "hunting hawk"
     },
@@ -3467,8 +3458,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      264,
-      257
+      307,
+      262
     ],
     "fit": {
       "scale": 0.84,
@@ -3497,8 +3488,8 @@
       "anatomy": "broad hippopotamus jaws"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 7,
+      "sheet": "six",
+      "slot": 5,
       "key": "hippopotamus",
       "anatomy": "broad hippopotamus jaws"
     },
@@ -3506,8 +3497,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      288,
-      209
+      516,
+      371
     ],
     "fit": {
       "scale": 0.965,
@@ -3535,8 +3526,8 @@
       "anatomy": "broad hippopotamus jaws"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 7,
+      "sheet": "six",
+      "slot": 5,
       "key": "hippopotamus",
       "anatomy": "broad hippopotamus jaws"
     },
@@ -3544,8 +3535,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      288,
-      209
+      516,
+      371
     ],
     "fit": {
       "scale": 0.98,
@@ -3573,8 +3564,8 @@
       "anatomy": "chestnut horse"
     },
     "required": {
-      "sheet": "fauna3",
-      "slot": 1,
+      "sheet": "meadow",
+      "slot": 6,
       "key": "horse-riding",
       "anatomy": "chestnut horse"
     },
@@ -3582,8 +3573,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      267,
-      238
+      317,
+      283
     ],
     "fit": {
       "scale": 0.965,
@@ -3611,8 +3602,8 @@
       "anatomy": "chestnut horse"
     },
     "required": {
-      "sheet": "fauna3",
-      "slot": 1,
+      "sheet": "meadow",
+      "slot": 6,
       "key": "horse-riding",
       "anatomy": "chestnut horse"
     },
@@ -3620,8 +3611,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      267,
-      238
+      317,
+      283
     ],
     "fit": {
       "scale": 0.965,
@@ -3649,8 +3640,8 @@
       "anatomy": "barded horse"
     },
     "required": {
-      "sheet": "fauna3",
-      "slot": 2,
+      "sheet": "savanna",
+      "slot": 7,
       "key": "horse-war",
       "anatomy": "barded horse"
     },
@@ -3658,8 +3649,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      267,
-      232
+      338,
+      311
     ],
     "fit": {
       "scale": 0.965,
@@ -3687,8 +3678,8 @@
       "anatomy": "crested basilisk"
     },
     "required": {
-      "sheet": "sky",
-      "slot": 1,
+      "sheet": "chibi",
+      "slot": 10,
       "key": "lizard-giant-draco",
       "anatomy": "gliding lizard with fan membranes"
     },
@@ -3696,8 +3687,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      675,
-      337
+      328,
+      295
     ],
     "fit": {
       "scale": 0.965,
@@ -3725,8 +3716,8 @@
       "anatomy": "clinging gecko"
     },
     "required": {
-      "sheet": "fauna1",
-      "slot": 10,
+      "sheet": "savanna",
+      "slot": 9,
       "key": "lizard-giant-gecko",
       "anatomy": "clinging gecko"
     },
@@ -3734,8 +3725,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      298,
-      206
+      322,
+      236
     ],
     "fit": {
       "scale": 0.965,
@@ -3763,8 +3754,8 @@
       "anatomy": "shaggy mastodon with curled tusks"
     },
     "required": {
-      "sheet": "tall",
-      "slot": 1,
+      "sheet": "savanna",
+      "slot": 8,
       "key": "mastodon",
       "anatomy": "shaggy mastodon with raised trunk"
     },
@@ -3772,8 +3763,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      516,
-      629
+      362,
+      310
     ],
     "fit": {
       "scale": 0.965,
@@ -3801,8 +3792,8 @@
       "anatomy": "round owl"
     },
     "required": {
-      "sheet": "fauna4",
-      "slot": 1,
+      "sheet": "meadow",
+      "slot": 13,
       "key": "owl",
       "anatomy": "round owl"
     },
@@ -3810,8 +3801,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      237,
-      243
+      247,
+      260
     ],
     "fit": {
       "scale": 0.84,
@@ -3916,8 +3907,8 @@
       "anatomy": "winged toothless pterosaur"
     },
     "required": {
-      "sheet": "sky",
-      "slot": 2,
+      "sheet": "chibi",
+      "slot": 12,
       "key": "quetzalcoatlus",
       "anatomy": "long beak and neck, wings spread"
     },
@@ -3925,8 +3916,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      748,
-      378
+      357,
+      286
     ],
     "fit": {
       "scale": 0.985,
@@ -3954,8 +3945,8 @@
       "anatomy": "long-eared rabbit"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 16,
+      "sheet": "meadow",
+      "slot": 1,
       "key": "rabbit",
       "anatomy": "long-eared rabbit"
     },
@@ -3963,8 +3954,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      276,
-      234
+      258,
+      278
     ],
     "fit": {
       "scale": 0.84,
@@ -3993,8 +3984,8 @@
       "anatomy": "long-tailed rat"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 15,
+      "sheet": "meadow",
+      "slot": 12,
       "key": "rat",
       "anatomy": "long-tailed rat"
     },
@@ -4002,8 +3993,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      300,
-      199
+      288,
+      200
     ],
     "fit": {
       "scale": 0.84,
@@ -4032,8 +4023,8 @@
       "anatomy": "long-tailed rat"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 15,
+      "sheet": "meadow",
+      "slot": 12,
       "key": "rat",
       "anatomy": "long-tailed rat"
     },
@@ -4041,8 +4032,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      300,
-      199
+      288,
+      200
     ],
     "fit": {
       "scale": 0.95,
@@ -4070,8 +4061,8 @@
       "anatomy": "thick hide and nose horn"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 8,
+      "sheet": "six",
+      "slot": 4,
       "key": "rhinoceros",
       "anatomy": "thick hide and nose horn"
     },
@@ -4079,8 +4070,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      297,
-      218
+      508,
+      373
     ],
     "fit": {
       "scale": 0.965,
@@ -4146,7 +4137,7 @@
       "anatomy": "hunting hawk"
     },
     "required": {
-      "sheet": "sky",
+      "sheet": "colossi",
       "slot": 4,
       "key": "roc",
       "anatomy": "great eagle with diving talons"
@@ -4155,8 +4146,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      783,
-      539
+      720,
+      374
     ],
     "fit": {
       "scale": 0.99,
@@ -4184,8 +4175,8 @@
       "anatomy": "sabre-toothed cat"
     },
     "required": {
-      "sheet": "fauna2",
-      "slot": 13,
+      "sheet": "six",
+      "slot": 3,
       "key": "sabre-tooth-tiger",
       "anatomy": "sabre-toothed cat"
     },
@@ -4193,8 +4184,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      293,
-      229
+      511,
+      391
     ],
     "fit": {
       "scale": 0.965,
@@ -4222,8 +4213,8 @@
       "anatomy": "hooded cobra"
     },
     "required": {
-      "sheet": "fauna1",
-      "slot": 7,
+      "sheet": "savanna",
+      "slot": 12,
       "key": "snake-cobra",
       "anatomy": "hooded cobra"
     },
@@ -4231,8 +4222,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      265,
-      252
+      284,
+      307
     ],
     "fit": {
       "scale": 0.95,
@@ -4260,8 +4251,8 @@
       "anatomy": "coiled viper"
     },
     "required": {
-      "sheet": "reptiles",
-      "slot": 4,
+      "sheet": "colossi",
+      "slot": 5,
       "key": "snake-giant-constrictor",
       "anatomy": "large muscular python"
     },
@@ -4269,8 +4260,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      853,
-      394
+      660,
+      294
     ],
     "fit": {
       "scale": 0.985,
@@ -4298,8 +4289,8 @@
       "anatomy": "hooded cobra"
     },
     "required": {
-      "sheet": "reptiles",
-      "slot": 3,
+      "sheet": "colossi",
+      "slot": 6,
       "key": "snake-giant-poisonous",
       "anatomy": "extended venomous snake"
     },
@@ -4307,8 +4298,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      859,
-      355
+      725,
+      284
     ],
     "fit": {
       "scale": 0.985,
@@ -4336,8 +4327,8 @@
       "anatomy": "coiled viper"
     },
     "required": {
-      "sheet": "fauna1",
-      "slot": 8,
+      "sheet": "predators",
+      "slot": 6,
       "key": "snake-pit-viper",
       "anatomy": "coiled viper"
     },
@@ -4345,8 +4336,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      259,
-      240
+      474,
+      364
     ],
     "fit": {
       "scale": 0.95,
@@ -4360,7 +4351,7 @@
     "family": "Beast",
     "batch": "beasts",
     "description": "Thunderfoot’s feet pound the ground with every step. Its heavy tail sweeps low as the creature turns.",
-    "anatomy": "pillar legs, long curved neck and sweeping tail",
+    "anatomy": "pillar legs, long curved neck and curled tail",
     "tactical": {
       "size": "colossal",
       "width": 5,
@@ -4374,17 +4365,17 @@
       "anatomy": "long-necked sauropod"
     },
     "required": {
-      "sheet": "sky",
-      "slot": 3,
+      "sheet": "chibi",
+      "slot": 11,
       "key": "thunderfoot",
-      "anatomy": "pillar legs, long curved neck and sweeping tail"
+      "anatomy": "pillar legs, long curved neck and curled tail"
     },
     "production": "processed",
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      675,
-      536
+      338,
+      323
     ],
     "fit": {
       "scale": 0.98,
@@ -4412,8 +4403,8 @@
       "anatomy": "three horns and frill"
     },
     "required": {
-      "sheet": "fauna4",
-      "slot": 12,
+      "sheet": "savanna",
+      "slot": 11,
       "key": "triceratops",
       "anatomy": "three horns and frill"
     },
@@ -4421,8 +4412,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      310,
-      241
+      347,
+      308
     ],
     "fit": {
       "scale": 0.965,
@@ -4527,8 +4518,8 @@
       "anatomy": "long-bodied mustelid"
     },
     "required": {
-      "sheet": "fauna3",
-      "slot": 15,
+      "sheet": "savanna",
+      "slot": 6,
       "key": "weasel-giant",
       "anatomy": "long-bodied mustelid"
     },
@@ -4536,8 +4527,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      294,
-      185
+      342,
+      206
     ],
     "fit": {
       "scale": 0.95,
@@ -4565,8 +4556,8 @@
       "anatomy": "grey wolf with cream mane"
     },
     "required": {
-      "sheet": "newC",
-      "slot": 2,
+      "sheet": "six",
+      "slot": 6,
       "key": "wolf",
       "anatomy": "grey wolf with cream mane"
     },
@@ -4574,8 +4565,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      295,
-      232
+      510,
+      398
     ],
     "fit": {
       "scale": 0.95,
@@ -4603,8 +4594,8 @@
       "anatomy": "grey wolf with cream mane"
     },
     "required": {
-      "sheet": "newC",
-      "slot": 2,
+      "sheet": "six",
+      "slot": 6,
       "key": "wolf",
       "anatomy": "grey wolf with cream mane"
     },
@@ -4612,8 +4603,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      295,
-      232
+      510,
+      398
     ],
     "fit": {
       "scale": 0.965,
@@ -4755,8 +4746,8 @@
       "anatomy": "infernal hound"
     },
     "required": {
-      "sheet": "crypt",
-      "slot": 1,
+      "sheet": "chibi",
+      "slot": 4,
       "key": "church-grim",
       "anatomy": "spectral hound with a bell"
     },
@@ -4764,8 +4755,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      464,
-      423
+      344,
+      275
     ],
     "fit": {
       "scale": 0.95,
@@ -4908,8 +4899,8 @@
       "anatomy": "walking corpse"
     },
     "required": {
-      "sheet": "crypt",
-      "slot": 2,
+      "sheet": "chibi",
+      "slot": 1,
       "key": "ghoul",
       "anatomy": "gaunt crouching fiend with long claws"
     },
@@ -4917,8 +4908,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      474,
-      402
+      301,
+      306
     ],
     "fit": {
       "scale": 0.95,
@@ -5212,8 +5203,8 @@
       "anatomy": "ivory skeleton"
     },
     "required": {
-      "sheet": "tall",
-      "slot": 3,
+      "sheet": "wyrmstyle",
+      "slot": 4,
       "key": "skeleton-giant",
       "anatomy": "giant skeleton with colossal sword"
     },
@@ -5221,8 +5212,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      466,
-      756
+      417,
+      487
     ],
     "fit": {
       "scale": 0.98,
@@ -5285,8 +5276,8 @@
       "anatomy": "walking corpse"
     },
     "required": {
-      "sheet": "crypt",
-      "slot": 3,
+      "sheet": "chibi",
+      "slot": 2,
       "key": "wight",
       "anatomy": "undead swordsman"
     },
@@ -5294,8 +5285,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      508,
-      454
+      345,
+      330
     ],
     "fit": {
       "scale": 0.95,
@@ -5423,7 +5414,7 @@
     "family": "Undead (Cryptid, Wyrm)",
     "batch": "undead",
     "description": "A rotting dragon corpse has begun to move again. It bites, tears with its claws, and spews a sickening spray of gore.",
-    "anatomy": "four skeletal legs and rotting wings",
+    "anatomy": "bone skull, exposed ribs and ragged violet wings",
     "tactical": {
       "size": "giant",
       "width": 4,
@@ -5437,17 +5428,17 @@
       "anatomy": "rotting dragon"
     },
     "required": {
-      "sheet": "tall",
-      "slot": 4,
+      "sheet": "wyrmstyle",
+      "slot": 3,
       "key": "zombie-dragon",
-      "anatomy": "four skeletal legs and rotting wings"
+      "anatomy": "bone skull, exposed ribs and ragged violet wings"
     },
     "production": "processed",
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      584,
-      758
+      430,
+      481
     ],
     "fit": {
       "scale": 0.98,
@@ -5461,7 +5452,7 @@
     "family": "Undead",
     "batch": "undead",
     "description": "The drowned corpse moves again. It grabs its victim first, then bites without letting go.",
-    "anatomy": "seaweed and barnacles on drowned sailor",
+    "anatomy": "undead sailor in a navy cap with trailing seaweed",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -5475,17 +5466,17 @@
       "anatomy": "walking corpse"
     },
     "required": {
-      "sheet": "crypt",
-      "slot": 5,
+      "sheet": "chibi",
+      "slot": 3,
       "key": "zombie-drowner",
-      "anatomy": "seaweed and barnacles on drowned sailor"
+      "anatomy": "undead sailor in a navy cap with trailing seaweed"
     },
     "production": "processed",
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      492,
-      463
+      278,
+      324
     ],
     "fit": {
       "scale": 0.95,
@@ -7407,7 +7398,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "A suit of armor that moves without anyone inside. The magic that animates it also lets it wield a weapon.",
-    "anatomy": "golem, scarf, heavy, sword, helmet",
+    "anatomy": "golem, heavy-armor, sword, helmet",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -7427,10 +7418,9 @@
           "eyes": "sun",
           "beard": "none",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "heavy-armor",
           "fabric": "indigo"
         },
-        "armor": "heavy",
         "right": "sword"
       },
       "helm": true
@@ -8108,8 +8098,8 @@
       "ancestry": "golem"
     },
     "required": {
-      "sheet": "constructs",
-      "slot": 1,
+      "sheet": "chibi",
+      "slot": 9,
       "key": "golem-bone",
       "anatomy": "four skeletal arms holding curved blades"
     },
@@ -8117,8 +8107,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      513,
-      445
+      346,
+      313
     ],
     "fit": {
       "scale": 0.965,
@@ -8207,7 +8197,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "Resembles a metal effigy of a warrior. It fights with an enormous sword and can exhale poisonous fumes.",
-    "anatomy": "golem, scarf, heavy, sword",
+    "anatomy": "golem, heavy-armor, sword",
     "tactical": {
       "size": "large",
       "width": 2,
@@ -8227,10 +8217,9 @@
           "eyes": "rose",
           "beard": "none",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "heavy-armor",
           "fabric": "indigo"
         },
-        "armor": "heavy",
         "right": "sword",
         "both": true
       },
@@ -8443,7 +8432,7 @@
     "family": "Artificial",
     "batch": "constructs",
     "description": "An armed, animated iron statue whose metal body can trap a weapon that strikes it.",
-    "anatomy": "golem, scarf, medium, sword",
+    "anatomy": "golem, medium-armor, sword",
     "tactical": {
       "size": "medium",
       "width": 1,
@@ -8463,10 +8452,9 @@
           "eyes": "sun",
           "beard": "none",
           "detail": "plain",
-          "outfit": "scarf",
+          "outfit": "medium-armor",
           "fabric": "indigo"
         },
-        "armor": "medium",
         "right": "sword"
       },
       "helm": false
@@ -8879,8 +8867,8 @@
       "anatomy": "broad knuckle-walking ape"
     },
     "required": {
-      "sheet": "hybrids",
-      "slot": 2,
+      "sheet": "chibi",
+      "slot": 5,
       "key": "agropelter",
       "anatomy": "long-armed ape lifting a log"
     },
@@ -8888,8 +8876,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      437,
-      481
+      290,
+      337
     ],
     "fit": {
       "scale": 0.95,
@@ -9148,8 +9136,8 @@
       "anatomy": "three-headed hybrid"
     },
     "required": {
-      "sheet": "hybrids",
-      "slot": 5,
+      "sheet": "chibi",
+      "slot": 7,
       "key": "chimera",
       "anatomy": "lion, goat and dragon heads"
     },
@@ -9157,8 +9145,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      470,
-      465
+      344,
+      330
     ],
     "fit": {
       "scale": 0.965,
@@ -9224,8 +9212,8 @@
       "anatomy": "eagle and lion hybrid"
     },
     "required": {
-      "sheet": "hybrids",
-      "slot": 3,
+      "sheet": "chibi",
+      "slot": 6,
       "key": "hippogriff",
       "anatomy": "eagle talons, horse hooves and flowing tail"
     },
@@ -9233,8 +9221,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      498,
-      482
+      339,
+      302
     ],
     "fit": {
       "scale": 0.965,
@@ -10056,8 +10044,8 @@
       "ancestry": "fiend"
     },
     "required": {
-      "sheet": "spirits",
-      "slot": 5,
+      "sheet": "chibi",
+      "slot": 8,
       "key": "pit-fiend",
       "anatomy": "winged infernal brute with a burning mace and tail"
     },
@@ -10065,8 +10053,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      609,
-      478
+      352,
+      328
     ],
     "fit": {
       "scale": 0.965,
@@ -10385,7 +10373,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "Enormous wings carry the ancient dragon’s scaled bulk. On the ground, one sweep of its tail can clear the space around it.",
-    "anatomy": "four-legged crimson dragon with crown horns and raised wings",
+    "anatomy": "crimson dragon with crown horns and raised wings",
     "tactical": {
       "size": "giant",
       "width": 4,
@@ -10399,17 +10387,17 @@
       "anatomy": "young four-legged red dragon"
     },
     "required": {
-      "sheet": "dragons",
+      "sheet": "wyrmstyle",
       "slot": 1,
       "key": "dragon-ancient",
-      "anatomy": "four-legged crimson dragon with crown horns and raised wings"
+      "anatomy": "crimson dragon with crown horns and raised wings"
     },
     "production": "processed",
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      589,
-      746
+      420,
+      482
     ],
     "fit": {
       "scale": 0.99,
@@ -10423,7 +10411,7 @@
     "family": "Cryptid (Wyrm)",
     "batch": "wyrms",
     "description": "An elder dragon can knock foes down with its tail or reach far beyond it with its breath, whose nature depends on the dragon’s color.",
-    "anatomy": "four-legged sapphire dragon with high wings and a curling tail",
+    "anatomy": "sapphire dragon with ivory horns and a curling tail",
     "tactical": {
       "size": "huge",
       "width": 3,
@@ -10437,17 +10425,17 @@
       "anatomy": "young four-legged red dragon"
     },
     "required": {
-      "sheet": "dragons",
+      "sheet": "wyrmstyle",
       "slot": 2,
       "key": "dragon-elder",
-      "anatomy": "four-legged sapphire dragon with high wings and a curling tail"
+      "anatomy": "sapphire dragon with ivory horns and a curling tail"
     },
     "production": "processed",
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      534,
-      734
+      408,
+      481
     ],
     "fit": {
       "scale": 0.98,
@@ -10513,8 +10501,8 @@
       "anatomy": "draconic turtle"
     },
     "required": {
-      "sheet": "titans",
-      "slot": 2,
+      "sheet": "colossi",
+      "slot": 1,
       "key": "dragon-turtle",
       "anatomy": "armored aquatic shell and draconic jaws"
     },
@@ -10522,8 +10510,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      741,
-      432
+      597,
+      321
     ],
     "fit": {
       "scale": 0.985,
@@ -10703,8 +10691,8 @@
       "anatomy": "icy jaws"
     },
     "required": {
-      "sheet": "deep",
-      "slot": 1,
+      "sheet": "wyrmstyle",
+      "slot": 5,
       "key": "ice-maw-ancient",
       "anatomy": "heavy ice armor, crystal wings and broad jaws"
     },
@@ -10712,8 +10700,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      620,
-      508
+      489,
+      429
     ],
     "fit": {
       "scale": 0.965,
@@ -10894,8 +10882,8 @@
       "anatomy": "two-legged dragon"
     },
     "required": {
-      "sheet": "titans",
-      "slot": 1,
+      "sheet": "colossi",
+      "slot": 3,
       "key": "wyvern",
       "anatomy": "two taloned hind feet, bat wings and a scorpion sting"
     },
@@ -10903,8 +10891,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      752,
-      405
+      645,
+      350
     ],
     "fit": {
       "scale": 0.985,
@@ -11274,8 +11262,8 @@
       "anatomy": "eight tentacles"
     },
     "required": {
-      "sheet": "titans",
-      "slot": 4,
+      "sheet": "wyrmstyle",
+      "slot": 6,
       "key": "kraken",
       "anatomy": "many coiled tentacles with lightning markings"
     },
@@ -11283,8 +11271,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      746,
-      535
+      467,
+      423
     ],
     "fit": {
       "scale": 0.985,
@@ -11450,7 +11438,7 @@
     "family": "Beast",
     "batch": "waters",
     "description": "A great white has a gray back and a pale belly. A crescent-shaped tail drives it forward, and its triangular teeth have serrated edges.",
-    "anatomy": "broad triangular teeth and a slate dorsal fin",
+    "anatomy": "slate dorsal fin and a closed white jaw",
     "tactical": {
       "size": "huge",
       "width": 4,
@@ -11464,17 +11452,17 @@
       "anatomy": "toothed shark"
     },
     "required": {
-      "sheet": "ocean",
-      "slot": 1,
+      "sheet": "river",
+      "slot": 3,
       "key": "shark-great-white",
-      "anatomy": "broad triangular teeth and a slate dorsal fin"
+      "anatomy": "slate dorsal fin and a closed white jaw"
     },
     "production": "processed",
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      841,
-      381
+      742,
+      278
     ],
     "fit": {
       "scale": 0.985,
@@ -11502,7 +11490,7 @@
       "anatomy": "toothed shark"
     },
     "required": {
-      "sheet": "megalodon",
+      "sheet": "longhunters",
       "slot": 1,
       "key": "shark-megalodon",
       "anatomy": "long-bodied prehistoric shark with scarred back, broad jaw and long crescent tail"
@@ -11511,8 +11499,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      2132,
-      694
+      1688,
+      401
     ],
     "fit": {
       "scale": 0.99,
@@ -11654,8 +11642,8 @@
       "anatomy": "baleen whale"
     },
     "required": {
-      "sheet": "ocean",
-      "slot": 3,
+      "sheet": "river",
+      "slot": 5,
       "key": "whale-blue",
       "anatomy": "long blue baleen whale with ventral grooves"
     },
@@ -11663,8 +11651,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      979,
-      348
+      821,
+      237
     ],
     "fit": {
       "scale": 0.985,
@@ -11692,8 +11680,8 @@
       "anatomy": "black and white orca"
     },
     "required": {
-      "sheet": "ocean",
-      "slot": 4,
+      "sheet": "river",
+      "slot": 6,
       "key": "whale-killer",
       "anatomy": "black and white orca with a tall dorsal fin"
     },
@@ -11701,8 +11689,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      891,
-      372
+      760,
+      277
     ],
     "fit": {
       "scale": 0.985,
@@ -12149,8 +12137,8 @@
       "anatomy": "armored monster"
     },
     "required": {
-      "sheet": "titans",
-      "slot": 3,
+      "sheet": "colossi",
+      "slot": 2,
       "key": "tarrasque",
       "anatomy": "four huge legs, heavy ridged shell, horns and a sweeping tail"
     },
@@ -12158,8 +12146,8 @@
     "integration": "integrated",
     "validation": "approved",
     "native": [
-      817,
-      512
+      700,
+      325
     ],
     "fit": {
       "scale": 0.995,

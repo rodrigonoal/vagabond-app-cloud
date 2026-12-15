@@ -34,7 +34,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
     const { options, defaults } = api.catalog(id)
     const compare = (p, keys) => {
       let layer, slot
-      const mask = new Int16Array(9216).fill(-1)
+      const mask = new Int16Array(96 * api.portraitHeight).fill(-1)
       const original = render(p, false, {
         layer(name) {
           layer = name
@@ -44,7 +44,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
           slot = n
         },
         pixel(x, y, color) {
-          mask[x + y * 96] =
+          mask[x + (y + api.headroom) * 96] =
             layer === 'eye'
               ? color === '#10152f'
                 ? -1
@@ -57,17 +57,21 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
       for (const key of keys) {
         if (!options[key]) continue
         const expected = original.slice(),
-          indices = bands[key]
+          indices =
+            key === 'skin' && p.appearance.tailColor === 'skin'
+              ? [...bands.skin, ...bands.tailColor]
+              : bands[key]
         const offsets = []
         for (let n = 0; n < mask.length; n++) {
           const pos = indices.indexOf(mask[n])
           if (pos !== -1) offsets.push([n, pos])
         }
         for (const tone of options[key]) {
-          const values = shades(ancestry, key, tone)
+          const values =
+            key === 'tailColor' && tone === 'skin' ? colors[p.appearance.skin] : shades(ancestry, key, tone)
           const probe = { ...p, appearance: { ...p.appearance, [key]: tone } }
           const actual = tone === p.appearance[key] ? original : render(probe)
-          for (const [n, k] of offsets) expected[n] = values[k]
+          for (const [n, k] of offsets) expected[n] = values[k % values.length]
           for (let n = 0; n < actual.length; n++) {
             if (actual[n] !== expected[n])
               throw Error(
@@ -75,11 +79,11 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
                   probe,
                   key,
                   x: n % 96,
-                  y: Math.floor(n / 96),
+                  y: Math.floor(n / 96) - api.headroom,
                   slot: mask[n],
                   expected: expected[n],
                   actual: actual[n],
-                }),
+                })
               )
             if (actual[n] !== original[n]) totals.changedPixels++
           }
@@ -95,7 +99,10 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
         }
     // Full grip matrix includes both hands, all outfits and armor.
     for (const p of cases[gender + '-grips'])
-      for (const armor of [undefined, 'light', 'medium', 'heavy']) compare({ ...p, armor }, ['skin'])
+      for (const outfit of [p.appearance.outfit, ...api.armorStyles]) {
+        const appearance = api.normalizeAppearance(p, { ...p.appearance, outfit })
+        compare({ ...p, appearance }, ['skin'])
+      }
   }
   console.log(ancestry, totals)
   writeFileSync(out + '/' + ancestry + '-colors.json', JSON.stringify(totals) + '\n')

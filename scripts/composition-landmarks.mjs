@@ -33,7 +33,7 @@ for (const ancestry of Object.keys(api.collections)) {
         },
       })
       const { face: f, near, far, neck } = pose
-      const baseline = Math.floor(plain.findLastIndex((v) => !!v) / 96)
+      const baseline = Math.floor(plain.findLastIndex((v) => !!v) / 96) - api.headroom
       const record = {
         hair,
         gender,
@@ -42,7 +42,9 @@ for (const ancestry of Object.keys(api.collections)) {
         near,
         far,
         baseline,
-        cranium: [f.right - f.left, f.chin - f.top],
+        cranium: [pose.anatomy.skullWidth, pose.anatomy.skullHeight],
+        faceBounds: [f.left, f.top, f.right, f.chin],
+        skullTop: pose.anatomy.skullTop,
         jaw: f.jaw,
         nose: [f.noseX, f.noseY],
         mouth: [f.mouthX, f.mouthY],
@@ -75,7 +77,7 @@ for (const ancestry of Object.keys(api.collections)) {
         { left: 'shield' },
         { right: 'axe', both: true },
         { right: 'bow', both: true },
-      ][index]
+      ][index % 4]
       const grid = render({ ...p, ...gear }, false, {
         grips(g) {
           grips = g
@@ -86,12 +88,19 @@ for (const ancestry of Object.keys(api.collections)) {
       for (let n = 0; n < 9216; n++) {
         const u = Math.floor(x + (n % 96) / 3) - 16,
           v = Math.floor(y + n / 288) - 16
-        if (u >= 0 && u < 96 && v >= 0 && v < 96) crop[n] = grid[v * 96 + u]
+        if (u >= 0 && u < 96 && v >= 0 && v < 96) crop[n] = grid[(v + api.headroom) * 96 + u]
       }
       row.push(crop)
     }
   }
   rows.push(row)
 }
-sheet('hand-study', rows)
+sheet(
+  'hand-study',
+  rows.map((row) =>
+    row.concat(
+      Array.from({ length: Math.max(...rows.map((r) => r.length)) - row.length }, () => new Uint32Array(9216))
+    )
+  )
+)
 writeFileSync(out + '/landmarks.json', JSON.stringify(data, null, 2) + '\n')

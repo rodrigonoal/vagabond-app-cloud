@@ -2,14 +2,20 @@
 export const ink = '#241c32'
 export const cream = '#fff3ce'
 export const gold = '#ffbf52'
+// Preserve the original ground-relative artwork coordinates. The upper band
+// holds tall ears, crests and equipment above the former square.
+export const headroom = 24
+export const portraitHeight = 96 + headroom
 export function pixels(
   ctx: CanvasRenderingContext2D,
   observe?: (x: number, y: number, color: string) => void,
 ) {
   const { width, height } = ctx.canvas
+  const rise = width === 96 && height === portraitHeight ? headroom : 0
   const grid = Array<string>(width * height).fill('')
   function box(x: number, y: number, w: number, h: number, color: string) {
     observe?.(x, y, color)
+    y += rise
     for (let j = Math.max(y, 0); j < Math.min(y + h, height); j++)
       for (let i = Math.max(x, 0); i < Math.min(x + w, width); i++) grid[j * width + i] = color
   }
@@ -53,7 +59,7 @@ export function pixels(
     })
     return { left, right, top, bottom }
   }
-  return { box, stamp, finish }
+  return { box, stamp, finish, rise }
 }
 export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
 export type Brush = ReturnType<typeof pixels> & {

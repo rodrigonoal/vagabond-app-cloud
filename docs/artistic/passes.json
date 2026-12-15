@@ -1,0 +1,227 @@
+{
+  "seeds": [
+    9371,
+    1983
+  ],
+  "perPass": {
+    "frozen": 34088,
+    "extended": 82187,
+    "bodies": 1183,
+    "equipment": 54418,
+    "pairs": 19898,
+    "random": 5376,
+    "palettes": 221876
+  },
+  "matrices": {
+    "elf": {
+      "frozen": 1608,
+      "extended": 3864,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 920,
+      "random": 256,
+      "palettes": 12040,
+      "expandedSha256": "696d86c0e2b99f0e742150eb0c44328db0a204889574f8af761e3a8c9ace6f40"
+    },
+    "dwarf": {
+      "frozen": 1626,
+      "extended": 3881,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 921,
+      "random": 256,
+      "palettes": 10216,
+      "expandedSha256": "195c5ccad5bd31e473e939672d194bdf1b35f785831c127a1a5ee4fac8a6758a"
+    },
+    "goblin": {
+      "frozen": 1608,
+      "extended": 3866,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 922,
+      "random": 256,
+      "palettes": 8928,
+      "expandedSha256": "9d242f095cc1470bb17438d446621f0b70cc46725264aacf35f9c330f41a69c3"
+    },
+    "halfling": {
+      "frozen": 1626,
+      "extended": 3881,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 921,
+      "random": 256,
+      "palettes": 10048,
+      "expandedSha256": "788ed36ab61c3c72fd3da63dfb76c8219cd6ec8d168d56fa8fcacd23c8413d7c"
+    },
+    "orc": {
+      "frozen": 1608,
+      "extended": 4210,
+      "bodies": 63,
+      "equipment": 2898,
+      "pairs": 921,
+      "random": 256,
+      "palettes": 9124,
+      "expandedSha256": "f62a2f86b5d5c5beb6ff616f237e023175d7f1bc1a28c6f534ab2d11190d8ca1"
+    },
+    "fiend": {
+      "frozen": 1624,
+      "extended": 3880,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 920,
+      "random": 256,
+      "palettes": 16608,
+      "expandedSha256": "f2c0a617168d0592088194bbb735fdd0737712f916b1c0221f8729ac45395cc6"
+    },
+    "draken": {
+      "frozen": 1796,
+      "extended": 4140,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 1196,
+      "random": 256,
+      "palettes": 14968,
+      "expandedSha256": "5db64c1132ce6f9b59080abefc0b7e6caaafd54ba4aeff2087728dcd9eaad93c"
+    },
+    "kobold": {
+      "frozen": 1608,
+      "extended": 4140,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 1196,
+      "random": 256,
+      "palettes": 9432,
+      "expandedSha256": "1df893fc76526ad41b4c359d2c87a3257ee662f4e1b2039d31202b264e84d761"
+    },
+    "grimalkin": {
+      "frozen": 1608,
+      "extended": 3864,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 920,
+      "random": 256,
+      "palettes": 10232,
+      "expandedSha256": "22aa4049fa846d052c2bda74f92e10e6456485274fe9d6289952115a6b5beea5"
+    },
+    "lepus": {
+      "frozen": 1608,
+      "extended": 3864,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 920,
+      "random": 256,
+      "palettes": 10232,
+      "expandedSha256": "ef1b4cd401d27d72b1df8f277072594767fd2d8d78165ed900fecec98afc4d3a"
+    },
+    "centaur": {
+      "frozen": 1626,
+      "extended": 3881,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 921,
+      "random": 256,
+      "palettes": 10048,
+      "expandedSha256": "3ed15fef7c838e0c1630b1a7037b956af10c76f351f2e3adb8e1c6c51d7c8757"
+    },
+    "harpy": {
+      "frozen": 1626,
+      "extended": 3881,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 921,
+      "random": 256,
+      "palettes": 10048,
+      "expandedSha256": "1e2e6bc0ad22738ef3bb7faa00620d51c528426f8728eaa3924345e9bb1c39a4"
+    },
+    "changeling": {
+      "frozen": 1624,
+      "extended": 3880,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 920,
+      "random": 256,
+      "palettes": 14968,
+      "expandedSha256": "72e76b459195e40554a50d1d19e9560753698f6c0d16739a77a000b4b44ba4dc"
+    },
+    "golem": {
+      "frozen": 1608,
+      "extended": 3866,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 922,
+      "random": 256,
+      "palettes": 8704,
+      "expandedSha256": "61136d11d25a166c83fae98fe1e7831fad5e55c954d2e3d3b4d208343c588d86"
+    },
+    "flame-kindled": {
+      "frozen": 1608,
+      "extended": 3864,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 920,
+      "random": 256,
+      "palettes": 11984,
+      "expandedSha256": "7d7564d7d3bdf823adc6ba29e653af70d47b010b84a4152086ec8266e1114030"
+    },
+    "water-kindled": {
+      "frozen": 1608,
+      "extended": 3868,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 924,
+      "random": 256,
+      "palettes": 5648,
+      "expandedSha256": "862a7cda3f08b51f2dd788cf776e9d8f126098d0721ce1f0288dd3c67b5965d7"
+    },
+    "acid-kindled": {
+      "frozen": 1610,
+      "extended": 3868,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 924,
+      "random": 256,
+      "palettes": 7176,
+      "expandedSha256": "156b63d23bd83427933fdee524cf50462b3e9358608e206a51f98f7500f98631"
+    },
+    "air-kindled": {
+      "frozen": 1608,
+      "extended": 3866,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 922,
+      "random": 256,
+      "palettes": 10400,
+      "expandedSha256": "0e98301c37c33b85c3dd5c5135454a33aebaafa1654413edcb7e5929855376cb"
+    },
+    "frost-kindled": {
+      "frozen": 1608,
+      "extended": 3866,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 922,
+      "random": 256,
+      "palettes": 11928,
+      "expandedSha256": "dc6a2c741f8d3f8f18c20005ffd0d2b62d3327f890a528093faa408da205b001"
+    },
+    "spark-kindled": {
+      "frozen": 1608,
+      "extended": 3866,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 922,
+      "random": 256,
+      "palettes": 8928,
+      "expandedSha256": "54e69b7bd8f3512df87f751a8d874918be3e81b4f3a3e2565dee69d8abe87417"
+    },
+    "human": {
+      "frozen": 1634,
+      "extended": 3891,
+      "bodies": 56,
+      "equipment": 2576,
+      "pairs": 923,
+      "random": 256,
+      "palettes": 10216,
+      "expandedSha256": "f9b0b7461450ae173fb6bd06c468c553cb4a434ba34dabaa0054669a12e99f71"
+    }
+  }
+}

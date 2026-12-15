@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
-import { fitMiniature, type ArtFit } from './map-fit'
-import { pixels } from './pixels'
+import { fitCharacter, fitMiniature, type ArtFit } from './map-fit'
+import { pixels, portraitHeight } from './pixels'
 import { creature, creatureCanvas } from './creatures'
 import registrations from './creature-fit.json'
 
@@ -34,8 +34,9 @@ export default function CreatureSprite({
       const brush = pixels(ctx)
       creature(brush, id)
       const bounds = brush.finish(east)
-      if (map) fitMiniature(canvas, bounds, east, fit)
       canvas.dataset.art = fit.key ? 'fallback' : 'indexed'
+      if (map && width === 96 && height === portraitHeight) fitCharacter(canvas)
+      else if (map) fitMiniature(canvas, bounds, east, fit)
     }
     if (!fit.key) {
       drawIndexed()
@@ -47,9 +48,9 @@ export default function CreatureSprite({
       resize(width, height)
       if (east) ctx.setTransform(-1, 0, 0, 1, width, 0)
       ctx.drawImage(image, 0, 0)
+      canvas.dataset.art = fit.key
       // All lossless masters have a two-pixel safety margin.
       if (map) fitMiniature(canvas, { left: 2, top: 2, right: width - 2, bottom: height - 2 }, east, fit)
-      canvas.dataset.art = fit.key
     }
     image.src = new URL('miniatures/' + fit.key + '.webp', document.baseURI).href
     if (image.complete) {

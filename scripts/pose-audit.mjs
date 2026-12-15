@@ -2,8 +2,8 @@ import { api } from './sprite-render.mjs'
 const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6, sleeve: 7 }
 export function audit(p) {
   const errors = new Set(),
-    top = new Uint8Array(9216),
-    skin = new Uint8Array(9216)
+    top = new Uint8Array(96 * api.portraitHeight),
+    skin = new Uint8Array(96 * api.portraitHeight)
   const eye = [],
     marks = [],
     beard = [],
@@ -28,17 +28,18 @@ export function audit(p) {
       for (const [x, y] of points) {
         let onHandle = 0
         for (let i = Math.round(x) - 3; i <= x + 3; i++)
-          for (let j = Math.round(y) - 3; j <= y + 3; j++) if (top[j * 96 + i] === 6) onHandle++
+          for (let j = Math.round(y) - 3; j <= y + 3; j++)
+            if (top[(j + api.headroom) * 96 + i] === 6) onHandle++
         if (onHandle < 3) errors.add('detached grip')
         grips.push([x, y])
       }
     },
     pixel(x, y, color) {
-      if (x < 0 || y < 0 || x >= 96 || y >= 96) {
+      if (x < 0 || y < -api.headroom || x >= 96 || y >= 96) {
         errors.add('clip ' + layer)
         return
       }
-      const n = y * 96 + x
+      const n = (y + api.headroom) * 96 + x
       if (layer === 2) {
         if (top[n] === 1 && Math.abs(x - pose.neck[0]) < 9) overlap++
         if (index === 54) eye.push(n)
@@ -53,7 +54,10 @@ export function audit(p) {
         beard.push(n)
       }
       if (layer === 5) {
-        if (['paint', 'spots', 'scar', 'freckles'].includes(p.appearance.detail) && (!skin[n] || top[n] === 3))
+        if (
+          ['paint', 'spots', 'scar', 'freckles'].includes(p.appearance.detail) &&
+          (!skin[n] || top[n] === 3)
+        )
           errors.add('mark outside skin')
         marks.push(n)
       }
@@ -89,7 +93,14 @@ export function audit(p) {
       f.cheekY > f.chin
     )
       errors.add('invalid joint')
-    if (reach > 1.1 || reach < 0.75 || f.jaw > 1.4 * (f.right - f.left) || f.H > 70 || f.w > 85) errors.add('scale')
+    if (
+      reach > 1.1 ||
+      reach < 0.75 ||
+      f.jaw > 1.4 * (f.right - f.left) ||
+      f.H > 70 + api.headroom ||
+      f.w > 85
+    )
+      errors.add('scale')
     if (overlap < 4) errors.add('neck gap')
     if (!eye.length || !eye.some((n) => top[n] === 2 || top[n] === 3)) errors.add('eye occluded')
     if (eye.some((n) => top[n] >= 6)) errors.add('prop over eye')
@@ -99,12 +110,16 @@ export function audit(p) {
       errors.add('beard detached')
     if (
       p.appearance.beard === 'moustache' &&
-      !beard.some((n) => Math.abs((n % 96) - f.mouthX) < 4 && Math.abs(Math.floor(n / 96) - f.mouthY) <= 2)
+      !beard.some(
+        (n) =>
+          Math.abs((n % 96) - f.mouthX) < 4 && Math.abs(Math.floor(n / 96) - api.headroom - f.mouthY) <= 2
+      )
     )
       errors.add('mouth gap')
     if (grips.length !== (p.both ? 2 : Number(!!p.right) + Number(!!p.left))) errors.add('unsupported grip')
     if (
-      JSON.stringify(api.normalizeAppearance(p)) !== JSON.stringify({ ...api.catalog(p).defaults, ...p.appearance })
+      JSON.stringify(api.normalizeAppearance(p)) !==
+      JSON.stringify({ ...api.catalog(p).defaults, ...p.appearance })
     )
       errors.add('unsupported option')
     return errors

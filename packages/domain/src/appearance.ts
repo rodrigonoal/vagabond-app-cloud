@@ -26,7 +26,8 @@ export const palette = {
 }
 export type Color = keyof typeof palette
 export const hairStyles = ['crop', 'sweep', 'curls', 'braids', 'crest', 'tied', 'buzz', 'bare'] as const
-export const outfits = ['scarf', 'robe', 'court', 'vest', 'mantle', 'coat', 'tunic', 'hide'] as const
+export const armorStyles = ['light-armor', 'medium-armor', 'heavy-armor'] as const
+export const outfits = [...armorStyles, 'scarf', 'robe', 'court', 'vest', 'mantle', 'coat', 'tunic', 'hide'] as const
 export const beards = ['none', 'stubble', 'trim', 'full', 'moustache'] as const
 export const marks = ['plain', 'paint', 'scar', 'freckles', 'jewel', 'rings', 'spots', 'sparks'] as const
 export type Appearance = {
@@ -35,7 +36,7 @@ export type Appearance = {
   eyes: Color
   fabric: Color
   hornColor?: Color | 'ivory'
-  tailColor?: Color | 'element'
+  tailColor?: Color | 'element' | 'skin'
   hair:
     | (typeof hairStyles)[number]
     | 'hood'
@@ -196,7 +197,7 @@ export const collections: Record<Origin, Collection> = {
   },
   orc: {
     hair: [
-      ['crest', 'buzz', 'crop', 'bare'],
+      ['crest', 'buzz', 'crop', 'bare', 'braids'],
       ['braids', 'crest', 'crop', 'tied'],
     ],
     clothes: ['hide', 'vest', 'coat', 'scarf'],
@@ -388,7 +389,9 @@ export function catalog({ ancestry, gender }: Identity) {
   const options = {
     ...(id === 'draken' && {
       hornColor: ['ivory', ...drakenColors] as const,
-      tailColor: ['element', ...drakenColors] as const,
+    }),
+    ...((id === 'draken' || scaled) && {
+      tailColor: [scaled ? 'skin' : 'element', ...drakenColors, 'moss'] as const,
     }),
     skin: [...new Set(body.skins)],
     hair,
@@ -396,11 +399,12 @@ export function catalog({ ancestry, gender }: Identity) {
     eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice'],
     beard,
     detail: collection.marks,
-    outfit: collection.clothes,
+    outfit: [...collection.clothes, ...armorStyles],
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum'],
   } as const
   const defaults: Appearance = {
     ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element' }),
+    ...(scaled && { tailColor: 'skin' }),
     skin: body.skins[0],
     hair: feminine ? alternateHair[id] ?? body.hair : body.hair,
     dye: body.dye,
@@ -496,6 +500,9 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
     o.eyes.filter((c) => c !== skin && (c === dye || c === fabric || c === 'sun' || c === 'teal' || c === 'ice'))
   )
   const outfit = pick(o.outfit.filter((v) => !(v === 'scarf' && (fabric === 'rose' || beard === 'full'))))
-  const scales = o.hornColor && o.tailColor ? { hornColor: pick(o.hornColor), tailColor: pick(o.tailColor) } : {}
+  const scales = {
+    ...(o.hornColor && { hornColor: pick(o.hornColor) }),
+    ...(o.tailColor && { tailColor: pick(o.tailColor) }),
+  }
   return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric, ...scales }
 }

@@ -6,6 +6,16 @@ import { profiles } from '../bestiary-data.mjs'
 
 const source = process.env.ART_SOURCE ?? 'test-results-art'
 const columns = {
+  riverking: 1,
+  chibi: 4,
+  longhunters: 1,
+  predators: 2,
+  six: 3,
+  colossi: 2,
+  wyrmstyle: 3,
+  river: 2,
+  savanna: 4,
+  meadow: 4,
   megalodon: 1,
   ocean: 2,
   deep: 2,

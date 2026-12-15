@@ -68,7 +68,7 @@ const shades = (items) => [...items].sort((a, b) => lightness(a) - lightness(b))
 const ids = process.argv.slice(2)
 for (const ancestry of ids.length ? ids : Object.keys(collections)) {
   mkdirSync(out + '/' + ancestry, { recursive: true })
-  const cases = {},
+  const generated = {},
     overview = [],
     details = []
   for (const gender of ['masculine', 'feminine']) {
@@ -79,7 +79,7 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
       ...kit,
       appearance: { ...defaults, beard: 'none', detail: 'plain', ...look },
     })
-    const add = (category, p) => (cases[gender + '-' + category] ??= []).push(p)
+    const add = (category, p) => (generated[gender + '-' + category] ??= []).push(p)
     for (const [i, hair] of o.hair.entries()) {
       const look = { hair }
       for (const outfit of o.outfit) add('outfit', make({ ...look, outfit }))
@@ -92,7 +92,7 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
           skin: shades(o.skin).at(dark ? 0 : -1),
           dye: shades(o.dye).at(dark ? -1 : 0),
           fabric: dark ? 'sun' : 'indigo',
-          outfit: o.outfit[i],
+          outfit: o.outfit[i % o.outfit.length],
         })
         add('contrast', p)
       }
@@ -107,29 +107,53 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
               outfit: 'vest',
               beard: 'moustache',
             })
-          : make({ hair, detail: o.detail.includes('scar') ? 'scar' : o.detail[1], outfit: o.outfit[i] })
+          : make({
+              hair,
+              detail: o.detail.includes('scar') ? 'scar' : o.detail[1],
+              outfit: o.outfit[i % o.outfit.length],
+            })
       add('focus', focus)
       details.push(focus)
       overview.push(make({ hair, outfit: o.outfit[i] }))
     }
     for (const [i, outfit] of o.outfit.entries()) {
-      const hair = o.hair[i]
+      const hair = o.hair[i % o.hair.length]
       for (const weight of armor) add('armor', make({ hair, outfit }, { armor: weight }))
-      for (const equipment of gear) add('grips', make({ hair, outfit }, equipment))
+      for (const equipment of gear) {
+        add('grips', make({ hair, outfit }, equipment))
+        for (const other of o.hair)
+          if (other !== hair) add('other-grips', make({ hair: other, outfit }, equipment))
+      }
     }
     for (const { equipment, weight, ...look } of pairs({ ...o, equipment: gear, weight: armor }))
       add('pairs', make(look, { ...equipment, armor: weight }))
     for (let i = 0; i < 64; i++)
-      add('seeded', make(randomAppearance(base, 2017 + i), { ...gear[(i * 7) % gear.length], armor: armor[i % 4] }))
+      add(
+        'seeded',
+        make(randomAppearance(base, 2017 + i), { ...gear[(i * 7) % gear.length], armor: armor[i % 4] })
+      )
   }
-  const compare = !process.env.ART_SOURCE && !process.env.UPDATE_REGISTRATION
+  const expanded = !!process.env.EXPANDED_REVIEW
+  const compare = !expanded && !process.env.ART_SOURCE && !process.env.UPDATE_REGISTRATION
   const file = 'docs/registration/cases/' + ancestry + '.json'
+  // Replay the original inputs verbatim, including older defaults and seeds.
+  // Run the expanded catalog separately so it cannot change the frozen cases.
+  const cases = expanded ? generated : JSON.parse(gunzipSync(readFileSync(file + '.gz')))
   const hashes = {}
-  if (compare)
+  if (compare) {
+    const { inputSha256, selection } = JSON.parse(readFileSync(file))
     assert.equal(
-      JSON.stringify(cases),
-      gunzipSync(readFileSync(file + '.gz')).toString(),
+      createHash('sha256').update(JSON.stringify(cases)).digest('hex'),
+      inputSha256,
       'Case drift: ' + ancestry
+    )
+    assert.deepEqual(Object.keys(cases), Object.keys(selection))
+    for (const [name, items] of Object.entries(cases))
+      assert.equal(items.length, selection[name].length, name)
+  }
+  const pad = (list, n) =>
+    list.concat(
+      Array.from({ length: (n - (list.length % n)) % n }, () => new Uint32Array(96 * api.portraitHeight))
     )
   let count = 0
   const errors = new Map()
@@ -155,19 +179,22 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
       grids.push(west, east)
       count++
     }
-    if (!process.env.FAST_REVIEW) sheet(ancestry + '/' + name, group(grids, Math.min(16, grids.length)))
+    if (!process.env.FAST_REVIEW)
+      sheet(ancestry + '/' + name, group(pad(grids, Math.min(16, grids.length)), Math.min(16, grids.length)))
   }
-  const rows = [...group(overview, 8), ...group(details, 8)]
+  const rows = [...group(pad(overview, 8), 8), ...group(pad(details, 8), 8)]
   for (const gender of ['masculine', 'feminine']) {
     const by = (k) => cases[gender + '-' + k]
     rows.push(
-      by('contrast'),
-      by('armor').filter((_, i) => i % 2),
+      by('contrast').slice(0, 8),
+      by('armor')
+        .filter((_, i) => i % 2)
+        .slice(0, 8),
       [1, 6, 40, 41, 42, 43, 44, 45].map((n, i) => by('grips')[n + gear.length * (i % 4)])
     )
   }
   sheet(ancestry + '/inspect', rows)
-  sheet(ancestry + '/focus', group(details, 4), 2)
+  sheet(ancestry + '/focus', group(pad(details, 4), 4), 2)
   writeFileSync(out + '/' + ancestry + '/cases.json', JSON.stringify(cases))
   writeFileSync(out + '/' + ancestry + '/hashes.json', JSON.stringify(hashes))
   if (compare) {

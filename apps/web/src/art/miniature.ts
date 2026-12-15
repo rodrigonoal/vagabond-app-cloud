@@ -1,7 +1,14 @@
 import { insetEyes } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
-import { catalog, collections, normalizeAppearance, palette, tailPalette } from '@vagabond/domain/appearance'
+import {
+  armorStyles,
+  catalog,
+  collections,
+  normalizeAppearance,
+  palette,
+  tailPalette,
+} from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
 import type { Brush } from './pixels'
 import elf from './atlas/elf.txt?raw'
@@ -26,12 +33,14 @@ import frostkindled from './atlas/frost-kindled.txt?raw'
 import sparkkindled from './atlas/spark-kindled.txt?raw'
 import human from './atlas/human.txt?raw'
 import weapons from './atlas/props.txt?raw'
+import armorArt from './atlas/armored.txt?raw'
+import whiskers from './atlas/beards.txt?raw'
 import equipment from './atlas/extras.txt?raw'
 
 // Indexed raster plates. Each group of rows is a tightly trimmed component.
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
 // carry fabric (50..53), iris (54), skin (55..57), hair or beard (58..61)
-// and Draken tail scales (62..64), horns (65..67) and horn shine (68). There is no RGB-based mask inference.
+// and reptilian tail scales (62..64), horns (65..67) and horn shine (68). There is no RGB-based mask inference.
 const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*'
 const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
@@ -45,7 +54,46 @@ export function plate(raw: string) {
 }
 export type Tile = Uint8Array[]
 const props = plate(weapons),
-  kit = plate(equipment)
+  kit = plate(equipment),
+  facialHair = plate(whiskers)
+// Each row has four native (unscaled) designs for one particular jaw.
+// The 40x30 plates share a local mouth pivot at (14, 5).
+const beardRows: Partial<Record<Origin, number>> = {
+  dwarf: 0,
+  halfling: 4,
+  fiend: 8,
+  centaur: 12,
+  harpy: 16,
+  changeling: 20,
+  human: 24,
+}
+const armored = plate(armorArt)
+// Complete, native-size bodies. Each ancestry has three outfits per base,
+// registered to the corresponding neck and grip positions in coats.
+// The first number is the start of its six plates, followed by pose slots.
+const armorRows: Record<Origin, [number, number, number, number]> = {
+  elf: [0, 1, 3, 2],
+  dwarf: [6, 2, 1, 3],
+  goblin: [12, 2, 0, 3],
+  halfling: [18, 1, 3, 2],
+  orc: [24, 0, 1, 3],
+  fiend: [30, 1, 0, 3],
+  draken: [36, 0, 1, 3],
+  kobold: [42, 0, 2, 3],
+  grimalkin: [48, 2, 0, 3],
+  lepus: [54, 1, 0, 2],
+  centaur: [60, 0, 1, 2],
+  harpy: [66, 2, 0, 3],
+  changeling: [72, 1, 2, 0],
+  golem: [78, 0, 2, 3],
+  'flame-kindled': [84, 2, 0, 3],
+  'water-kindled': [90, 3, 0, 1],
+  'acid-kindled': [96, 1, 3, 0],
+  'air-kindled': [102, 2, 0, 3],
+  'frost-kindled': [108, 3, 0, 2],
+  'spark-kindled': [114, 1, 3, 0],
+  human: [120, 1, 0, 3],
+}
 const plates: Record<Origin, Tile[]> = {
   dwarf: plate(dwarf),
   goblin: plate(goblin),
@@ -69,7 +117,7 @@ const plates: Record<Origin, Tile[]> = {
   human: plate(human),
   elf: plate(elf),
 }
-// The coats include their tails. When armor or a new hand covers the coat,
+// The coats include their tails. When a new hand covers the coat,
 // retain the terminal contour and restore the short section behind the hip.
 // Each row gives the source x boundary and the last row of the root.
 const roots: Partial<Record<Origin, [number, number][]>> = {
@@ -120,7 +168,7 @@ function extractTail(id: Origin, slot: number): Tile {
   const devil = id === 'fiend',
     cat = id === 'grimalkin',
     dragon = id === 'draken'
-  const base = devil ? 10 : dragon ? 62 : 55
+  const base = devil ? 10 : cat ? 55 : 62
   const depth = devil ? 5 : cat ? 9 : 8
   const raster = src.map((r) => new Uint8Array(r.length).fill(255))
   const isTail = (n: number) => n >= base && n <= base + (devil ? 1 : 2)
@@ -176,7 +224,7 @@ function painter(brush: Brush, colors: string[], skip?: (x: number, y: number, v
     const X = [ox, ox + w * cos, ox - h * sin, ox + w * cos - h * sin]
     const Y = [oy, oy + w * sin, oy + h * cos, oy + w * sin + h * cos]
     const pad = brush.layer ? 96 : 0
-    const top = Math.max(-pad, Math.floor(Math.min(...Y))),
+    const top = Math.max(-pad - (brush.rise ?? 0), Math.floor(Math.min(...Y))),
       bottom = Math.min(96 + pad, Math.ceil(Math.max(...Y)))
     const left = Math.max(-pad, Math.floor(Math.min(...X))),
       right = Math.min(96 + pad, Math.ceil(Math.max(...X)))
@@ -228,17 +276,17 @@ const tools: Record<Prop, Tool> = {
   gun: [props[11], 38, 21, 0.18, 0.7, -0.1],
   fist: [props[12], 21, 16, 0.5, 0.5, 0],
   bow: [props[6], 26, 57, 0.76, 0.5, 0],
-  focus: [kit[12], 24, 24, 0.5, 0.7, 0.1],
-  instrument: [kit[13], 26, 35, 0.5, 0.7, 0.4],
-  bottle: [kit[14], 17, 23, 0.5, 0.6, 0.1],
-  whip: [kit[15], 30, 32, 0.16, 0.84, 0.15],
-  sling: [kit[15], 20, 22, 0.16, 0.84, 0.25],
+  focus: [kit[0], 24, 24, 0.5, 0.7, 0.1],
+  instrument: [kit[1], 26, 35, 0.5, 0.7, 0.4],
+  bottle: [kit[2], 17, 23, 0.5, 0.6, 0.1],
+  whip: [kit[3], 30, 32, 0.16, 0.84, 0.15],
+  sling: [kit[3], 20, 22, 0.16, 0.84, 0.25],
 }
 
 // Each tool's local pivot is registered on its painted handle. The arm is
 // behind the prop and the hand closes over it. Shields and gauntlets cover it.
 type Hand = Pose['near']
-function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush) {
+function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance['outfit']) {
   const {
     reach,
     near,
@@ -249,7 +297,16 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush) {
     mounted = p.ancestry === 'centaur'
   const exposed =
     stone || ['orc', 'goblin', 'harpy', 'water-kindled', 'acid-kindled', 'flame-kindled'].includes(p.ancestry)
-  const sleeve = p.armor === 'heavy' ? metal : p.armor ? leather : exposed ? bare : sleevePlate
+  const sleeve =
+    outfit === 'heavy-armor'
+      ? metal
+      : outfit === 'light-armor'
+        ? leather
+        : outfit === 'medium-armor'
+          ? sleevePlate
+          : exposed
+            ? bare
+            : sleevePlate
   const segment = (sx: number, sy: number, x: number, y: number) => {
     const dx = sx - x,
       dy = sy - y
@@ -392,15 +449,15 @@ const expressions: Partial<Record<Origin, [Lid, Lid, Lid, Lid, Lid, Lid, Lid, Li
   elf: ['arch', 'open', 'round', 'arch', 'open', 'round', 'open', 'arch'],
   dwarf: ['deep', 'raised', 'low', 'sharp', 'raised', 'deep', 'narrow', 'low'],
   halfling: ['arch', 'round', 'open', 'round', 'round', 'open', 'arch', 'round'],
-  fiend: ['sharp', 'narrow', 'small', 'sharp', 'sharp', 'narrow', 'sharp', 'sharp'],
+  fiend: ['arch', 'raised', 'round', 'sharp', 'arch', 'raised', 'sharp', 'arch'],
   draken: ['narrow', 'narrow', 'sharp', 'raised', 'narrow', 'sharp', 'sharp', 'narrow'],
   centaur: ['small', 'small', 'small', 'arch', 'small', 'small', 'round', 'arch'],
   harpy: ['arch', 'small', 'sharp', 'arch', 'round', 'arch', 'round', 'arch'],
-  'flame-kindled': ['narrow', 'raised', 'sharp', 'raised', 'narrow', 'arch', 'sharp', 'arch'],
-  'air-kindled': ['low', 'raised', 'narrow', 'low', 'arch', 'open', 'round', 'round'],
+  'flame-kindled': ['arch', 'raised', 'arch', 'round', 'raised', 'round', 'sharp', 'arch'],
+  'air-kindled': ['arch', 'raised', 'arch', 'round', 'arch', 'round', 'round', 'arch'],
   'frost-kindled': ['raised', 'arch', 'narrow', 'sharp', 'arch', 'round', 'open', 'arch'],
   'spark-kindled': ['sharp', 'raised', 'sharp', 'low', 'arch', 'round', 'raised', 'arch'],
-  human: ['low', 'raised', 'narrow', 'raised', 'round', 'arch', 'open', 'arch'],
+  human: ['round', 'open', 'raised', 'sharp', 'round', 'round', 'open', 'raised'],
 }
 const hoop = ['.020.', '02.10', '01.10', '01.20', '.0120', '..00.']
 
@@ -415,7 +472,7 @@ function features(
   tile: Tile,
   head: number,
 ) {
-  const { eyeX: x, eyeY: y, sideX, sideY, jaw } = f
+  const { eyeX: x, eyeY: y, sideX, sideY } = f
   const exposed = (i: number, j: number) => {
     if (i < f.left || i >= f.right || j < f.top || j >= f.chin) return false
     const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
@@ -438,26 +495,11 @@ function features(
   if (a.detail === 'paint') cheek('11.11/11.11/.1111/..11/..01', [fixed[0], fixed[10]])
   if (a.beard !== 'none') {
     b.layer?.('beard')
-    const depth = Math.min(27, Math.round(jaw * 0.66))
-    const [slot, width, height] = {
-      full: [10, jaw, depth],
-      trim: [9, jaw * 0.85, depth * 0.62],
-      moustache: [8, jaw * 0.71, jaw * 0.28],
-      stubble: [11, jaw * 0.66, depth * 0.4],
-    }[a.beard]
-    const curl = a.beard === 'moustache'
-    const w = Math.round(width),
-      h = Math.round(height)
-    const center = curl ? f.moustacheX : f.beardX
-    // The central bridge of the curled plate begins a quarter of the way down.
-    const top = curl ? f.moustacheY - Math.round(h * 0.23) : f.beardY - (a.beard === 'full' ? 2 : 1)
-    draw(kit[slot], center, top, w, h, 0, 0.5, 0, false, (u, v) => {
-      const i = center + (u - 0.5) * w,
-        j = top + v * h
-      return (
-        (j < f.noseY && Math.abs(i - f.noseX) < jaw * 0.21) || (Math.abs(i - x) < 3 && Math.abs(j - y) < 3)
-      )
-    })
+    const row = beardRows[id]
+    if (row !== undefined) {
+      const column = { stubble: 0, trim: 1, full: 2, moustache: 3 }[a.beard]
+      draw(facialHair[(row + head) * 4 + column], f.mouthX - 14, f.mouthY - 5, 40, 30, 0, 0, 0)
+    }
   }
   b.layer?.('detail')
   if (a.detail === 'jewel')
@@ -473,7 +515,12 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     skin = palette[a.skin],
     hair = palette[a.dye]
   const fire = id === 'flame-kindled'
-  const tailColor = a.tailColor && a.tailColor !== 'element' ? a.tailColor : tailPalette(p.element)
+  const tailColor =
+    a.tailColor === 'skin'
+      ? a.skin
+      : a.tailColor && a.tailColor !== 'element'
+        ? a.tailColor
+        : tailPalette(p.element)
   const horn = a.hornColor && a.hornColor !== 'ivory' ? palette[a.hornColor] : [fixed[7], fixed[8], fixed[9]]
   let bodyPass = false,
     equipmentPass = false
@@ -498,25 +545,27 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     (i, j, value) => (bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j)),
   )
   const sex = feminine ? 4 : 0
-  const head = sex + options.hair.indexOf(a.hair)
-  const outfit = 8 + sex + collection.clothes.indexOf(a.outfit)
-  const armor = p.armor ? { light: 0, medium: 1, heavy: 2 }[p.armor] + sex : -1
-  const suit = id === 'goblin' && p.armor === 'heavy' ? 7 : id === 'dwarf' && armor === 2 ? 3 : armor
-  const pose = registration(id, head, outfit - 8, suit)
-  const body = suit >= 0 ? kit[suit] : tiles[outfit]
+  const plait = id === 'orc' && !feminine && a.hair === 'braids'
+  const head = plait ? 1 : sex + options.hair.indexOf(a.hair)
+  const headTile = tiles[plait ? 16 : head]
+  const weight = armorStyles.findIndex((style) => style === a.outfit)
+  const row = armorRows[id]
+  const slot = sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
+  const pose = registration(id, head, slot, headTile, plait)
   const {
     foot,
     frame: { horse, bird, tail, span, h, cx, offset: neckOffset },
-    armor: fit,
   } = pose
   b.pose?.(pose)
-  const keepFeet = ['lepus', 'golem', 'water-kindled', 'acid-kindled'].includes(id)
   const hideHand = (i: number, j: number, value: number) => {
     // Preserve the scales, tail and feathers behind the old glove.
     if (
       i > pose.far.x &&
       tail &&
-      ((value >= 55 && value <= 57) || value >= 62 || value === 10 || value === 11)
+      ((id === 'grimalkin' && i > pose.far.x + 5 && value >= 55 && value <= 57) ||
+        value >= 62 ||
+        value === 10 ||
+        value === 11)
     )
       return false
     if (bird && value >= 58 && value <= 61) return false
@@ -536,40 +585,24 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && held(pose.far))
   }
   b.layer?.('body')
-  if (tail && (armor >= 0 || p.left || p.both))
-    draw(tails.get(id)![outfit - 8], cx + neckOffset + span * 0.115, foot, span, h, 0, 0.5, 1)
-  bodyPass = true
-  if (!headOnly && bird) {
-    draw(tiles[outfit], 48 + neckOffset, foot, span, h, 0, 0.5, 1)
-    if (armor >= 0) draw(body, cx, fit.top, fit.width, fit.height, 0, 0.5, 0, false, (_, v) => v > 0.62)
-  } else if (!headOnly && horse) {
-    draw(tiles[outfit], 49 + neckOffset, foot, span, h, 0, 0.5, 1)
-    if (armor >= 0) draw(body, cx, fit.top, fit.width, fit.height, 0, 0.5, 0, false, (_, v) => v > 0.64)
-  } else if (!headOnly) {
-    // Retain outlying anatomy when the armored torso replaces the jacket.
-    if (keepFeet && armor >= 0) draw(tiles[outfit], cx, foot, span, h, 0, 0.5, 1, false, (_, v) => v < 0.65)
-    if (tail && armor < 0) draw(body, cx + neckOffset + span * 0.115, foot, span, h, 0, 0.5, 1)
-    else
-      draw(
-        body,
-        cx + (armor < 0 ? neckOffset : 0),
-        foot,
-        fit.width,
-        h,
-        0,
-        0.5,
-        1,
-        false,
-        (_, v) => keepFeet && armor >= 0 && v > 0.72,
-      )
+  if (!headOnly) {
+    const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
+    if (tail && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
+    bodyPass = true
+    if (weight < 0) draw(tiles[8 + slot], center, foot, span, h, 0, 0.5, 1)
+    else {
+      const body = armored[row[0] + Number(feminine) * 3 + weight]
+      draw(body, 0, 30, body[0].length, body.length, 0, 0, 0)
+    }
   }
   bodyPass = false
   b.layer?.('head')
-  if (helmet) draw(props[15], cx, foot - h + (id === 'golem' ? 15 : 9), horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
+  if (helmet)
+    draw(props[15], cx, foot - h + (id === 'golem' ? 15 : 9), horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
     const { x, bottom, w, H } = pose.face
-    draw(tiles[head], x, bottom, w, H, 0, 0.5, 1)
-    features(b, draw, a, id, pose.face, tiles[head], head)
+    draw(headTile, x, bottom, w, H, 0, 0.5, 1)
+    features(b, draw, a, id, pose.face, headTile, head)
   }
   // Long props pass behind the face and fringe, but in front of trailing hair.
   function behindFace(i: number, j: number) {
@@ -580,12 +613,12 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       if (metal && metal !== '.') return true
     }
     if (i < f.left - 1 || i > f.right || j < f.top || j > f.chin) return false
-    const tile = tiles[head]
+    const tile = headTile
     const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
   equipmentPass = true
-  if (!headOnly) arms(draw, p, pose, b)
+  if (!headOnly) arms(draw, p, pose, b, a.outfit)
 }
 
 export function illustration(b: Brush, tile: Tile) {

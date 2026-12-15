@@ -1,6 +1,6 @@
 # Vagabond miniatures
 
-[Coverage manifest](manifest.json) · [Character review and defect registry](../composition/README.md) · [Lossless artwork](../../apps/web/public/miniatures) · [Production prompts](prompts)
+[Coverage manifest](manifest.json) · [Art review and defect registry](../artistic/README.md) · [Earlier composition review](../composition/README.md) · [Lossless artwork](../../apps/web/public/miniatures) · [Production prompts](prompts)
 
 The rulebook supplies 315 profiles. Fifty use equipped character compositions. The other 265 resolve to 238 individually cropped transparent WebP masters. The second dog size brings the number of tactical cases to 316. The manifest keeps the previous source, required artwork or loadout, anatomical notes, cell pattern, native image dimensions where applicable, fit and review status for each profile.
 

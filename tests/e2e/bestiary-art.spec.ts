@@ -166,10 +166,15 @@ for (const batch of groups)
             )
             const dx = r.width / c.width,
               dy = r.height / c.height
+            const grounded = c.dataset.grounded === 'true'
+            if (grounded) {
+              check(Math.abs(r.y + 116 * dy - (box.top + 0.98 * box.height)) < 1, 'foot baseline')
+              check(Math.abs(r.width - 1.06 * Math.min(box.width, box.height)) < 1, 'anatomical scale')
+            }
             check(
-              r.x + left * dx >= box.left - 1 &&
-                r.y + top * dy >= box.top - 1 &&
-                r.x + right * dx <= box.right + 1 &&
+              r.x + left * dx >= box.left - (grounded ? box.width * 0.03 : 0) - 1 &&
+                r.y + top * dy >= box.top - (grounded ? box.height * 0.3 : 0) - 1 &&
+                r.x + right * dx <= box.right + (grounded ? box.width * 0.03 : 0) + 1 &&
                 r.y + bottom * dy <= box.bottom + 1,
               'spill'
             )

@@ -24,10 +24,12 @@ const result = await build({
   platform: 'node',
   write: false,
 })
-export const api = await import(
+const renderer = await import(
   'data:text/javascript;base64,' +
     Buffer.from(result.outputFiles[0].text + '\n//# sourceURL=sprite-bundle.mjs').toString('base64')
 )
+// Earlier review sources predate the extension above the head.
+export const api = { headroom: 0, portraitHeight: 96, ...renderer }
 const { miniature, pixels } = api
 const size = 96
 export const loadouts = [
@@ -42,9 +44,9 @@ export const loadouts = [
 ]
 const rgb = new Map()
 export function render(p, east = false, observe) {
-  const grid = new Uint32Array(size * size)
+  const grid = new Uint32Array(size * api.portraitHeight)
   const ctx = {
-    canvas: { width: size, height: size },
+    canvas: { width: size, height: api.portraitHeight },
     fillStyle: '',
     clearRect() {},
     fillRect(x, y) {
@@ -68,8 +70,10 @@ function chunk(type, data) {
   return Buffer.concat([u32(data.length), body, u32(crc32(body))])
 }
 export function sheet(file, rows, scale = 1) {
+  const tileHeight = rows[0][0] instanceof Uint32Array ? rows[0][0].length / size : api.portraitHeight
+  if (rows.some((row) => row.length !== rows[0].length)) throw Error('Uneven contact sheet ' + file)
   const width = size * rows[0].length * scale,
-    height = size * rows.length * scale,
+    height = tileHeight * rows.length * scale,
     stride = width * 3 + 1
   const buffer = Buffer.alloc(stride * height)
   rows.forEach((row, j) =>
@@ -82,11 +86,11 @@ export function sheet(file, rows, scale = 1) {
           for (let dy = 0; dy < scale; dy++)
             buffer.writeUIntBE(
               color || ((i + j) % 2 ? 0xa9bbc0 : 0x70858f),
-              stride * ((j * size + y) * scale + dy) + 1 + 3 * ((i * size + x) * scale + dx),
-              3,
+              stride * ((j * tileHeight + y) * scale + dy) + 1 + 3 * ((i * size + x) * scale + dx),
+              3
             )
       })
-    }),
+    })
   )
   writeFileSync(
     out + '/' + file + '.png',
@@ -95,6 +99,6 @@ export function sheet(file, rows, scale = 1) {
       chunk('IHDR', Buffer.concat([u32(width), u32(height), Buffer.from([8, 2, 0, 0, 0])])),
       chunk('IDAT', deflateSync(buffer)),
       chunk('IEND', Buffer.alloc(0)),
-    ]),
+    ])
   )
 }

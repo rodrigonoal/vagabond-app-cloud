@@ -447,3 +447,230 @@ for (const theme of ['light', 'dark'])
       if (width === 390) await page.screenshot({ path: info.outputPath(theme + '-mobile.png') })
     }
   })
+
+test('pixel art keeps feet and hit areas stable in a crowded encounter', async ({ page, context }, info) => {
+  await enableGmAccount(context)
+  const table = party()
+  const map = table.sessions[0].encounters[0]
+  const bases = table.heroes
+  const cuts = [
+    ['orc', 'masculine', 'buzz', 'braids'],
+    ['orc', 'feminine', 'crop', 'crest'],
+    ['lepus', 'masculine', 'sides', 'tuft'],
+    ['elf', 'masculine', 'crop', 'tied'],
+    ['spark-kindled', 'feminine', 'tied', 'crop'],
+    ['draken', 'feminine', 'crop', 'tied'],
+    ['orc', 'masculine', 'bare', 'crest'],
+    ['human', 'feminine', 'curls', 'tied'],
+  ] as const
+  table.heroes = cuts.flatMap(([ancestry, gender, short, tall], i) =>
+    [short, tall].map((hair, j) => {
+      const base = bases[i % bases.length]
+      const sprite = {
+        ancestry,
+        gender,
+        appearance: normalizeAppearance({ ancestry, gender }, { hair, outfit: 'medium-armor' }),
+        ...(i > 3 ? { right: 'sword' as const, left: 'shield' as const } : {}),
+      }
+      expect(sprite.appearance.hair).toBe(hair)
+      return {
+        ...base,
+        id: 10 + i * 2 + j,
+        name: base.name + (j + 1),
+        ancestry,
+        conditions: i === 1 ? ['sickened' as const] : [],
+        combat: { ...base.combat!, sprite },
+      }
+    })
+  )
+  map.heroIds = table.heroes.map((h) => h.id)
+  map.tokens = map.tokens.filter((t) => !t.heroId)
+  map.tokens.push(
+    ...table.heroes.map(({ id, symbol, color }, i) => ({
+      id,
+      heroId: id,
+      symbol,
+      color,
+      x: 1 + (i % 8),
+      y: 2 + Math.floor(i / 8),
+      name: '',
+      kind: 'hero' as const,
+      facing: i % 2 ? ('west' as const) : ('east' as const),
+    }))
+  )
+  await page.addInitScript(
+    ({ key, content }) => {
+      localStorage.setItem(key, content)
+      localStorage.setItem(
+        'vagabond-gm-map-labels',
+        JSON.stringify({ health: true, conditions: true, names: true })
+      )
+    },
+    { key: gmStorageKey, content: gmBackup(table) }
+  )
+  await page.setViewportSize({ width: 1640, height: 1000 })
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  const players = grid.locator('.gm-marker[data-kind=hero]')
+  await expect(players.locator('canvas[data-grounded]')).toHaveCount(16, { timeout: 15000 })
+  await expect(players.locator('.gm-map-conditions')).toHaveCount(2)
+  await expect(players.locator('.gm-marker-health')).toHaveCount(16)
+  const zoom = page.getByRole('button', { name: 'Restaurar zoom', exact: true }).first()
+  await zoom.evaluate((b: HTMLElement) => b.click())
+  const selected = grid.locator('[data-token="13"]')
+  await selected.click()
+  await expect(selected).toHaveAttribute('aria-pressed', 'true')
+  for (const percent of [100, 125, 75]) {
+    if (percent !== 100)
+      for (let i = 0; i < (percent === 125 ? 1 : 2); i++)
+        await page
+          .getByRole('button', { name: percent === 125 ? 'Aumentar zoom' : 'Diminuir zoom', exact: true })
+          .first()
+          .evaluate((b: HTMLElement) => b.click())
+    await expect(zoom).toContainText(percent + '%')
+    await grid.screenshot({ path: info.outputPath('crowd-' + percent + '.png') })
+    const figures = await players.evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const c = el.querySelector('canvas')!,
+          box = el.getBoundingClientRect(),
+          r = c.getBoundingClientRect()
+        const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+        let bottom = 0,
+          top = c.height
+        for (let k = 3; k < data.length; k += 4)
+          if (data[k]) {
+            const y = Math.floor((k >> 2) / c.width)
+            top = Math.min(top, y)
+            bottom = Math.max(bottom, y + 1)
+          }
+        return {
+          scale: r.width / box.width,
+          foot: (r.top + (r.height * 116) / c.height - box.top) / box.height,
+          lowest: (r.top + (r.height * bottom) / c.height - box.top) / box.height,
+          high: (box.top - r.top - (r.height * top) / c.height) / box.height,
+          facing: el.getAttribute('data-facing'),
+          passthrough: getComputedStyle(c).pointerEvents === 'none',
+          ratio: r.width / r.height,
+        }
+      })
+    )
+    expect(figures.some((f) => f.high > 0.1)).toBe(true)
+    expect(new Set(figures.map((f) => f.facing))).toEqual(new Set(['east', 'west']))
+    for (const f of figures) {
+      expect(f.scale).toBeCloseTo(1.06, 2)
+      expect(f.foot).toBeCloseTo(0.98, 2)
+      expect(f.lowest).toBeLessThan(1.02)
+      expect(f.high).toBeLessThan(0.3)
+      expect(f.passthrough).toBe(true)
+      expect(f.ratio).toBeCloseTo(0.8, 2)
+    }
+  }
+  await grid.locator('[data-token="21"]').click()
+  await expect(grid.locator('[data-token="21"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(selected).toHaveAttribute('data-x', '4')
+  await expect(selected).toHaveAttribute('data-y', '2')
+})
+
+test('pixel art saves the long orc braid, cosmetic armor and independent kobold scales', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 1120 })
+  await page.goto('/#ficha')
+  const editor = page.locator('.look-editor')
+  const preview = editor.locator('summary canvas')
+  const pick = async (name: string) => editor.getByTitle(name, { exact: true }).click()
+  await chooseCatalog(page, 'ancestry', 'orc')
+  await editor.locator('summary').click()
+  await pick('Raspado')
+  const before = await raster(preview)
+  await pick('Tranças')
+  const braid = await raster(preview)
+  expect(braid).not.toEqual(before)
+  await pick('Armadura pesada')
+  const armored = await raster(preview)
+  expect(armored).not.toEqual(braid)
+  await editor.screenshot({ path: info.outputPath('editor-orc.png') })
+  await page.reload()
+  await editor.locator('summary').click()
+  await expect(editor.getByTitle('Armadura pesada', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(editor.getByTitle('Tranças', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  expect(await raster(preview)).toEqual(armored)
+  await chooseCatalog(page, 'ancestry', 'kobold')
+  const tail = editor.getByRole('group', { name: 'Cor da cauda' })
+  await tail.getByTitle('Seguir escamas').click()
+  const same = await raster(preview)
+  await tail.getByTitle('Ameixa').click()
+  expect(await raster(preview)).not.toEqual(same)
+  await editor.screenshot({ path: info.outputPath('editor-kobold.png') })
+  await tail.getByTitle('Seguir escamas').click()
+  expect(await raster(preview)).toEqual(same)
+})
+
+test('pixel art keeps the party readable alongside giant monsters', async ({ page, context }, info) => {
+  await enableGmAccount(context)
+  const table = party()
+  const map = table.sessions[0].encounters[0]
+  const lineup = [
+    ['dragon-ancient', 0, 0],
+    ['zombie-dragon', 4, 0],
+    ['kraken', 8, 0],
+    ['giant', 0, 6],
+    ['skeleton-giant', 3, 6],
+    ['troll', 6, 6],
+    ['alligator-crocodile-giant', 8, 6],
+  ] as const
+  map.columns = 13
+  map.rows = 9
+  map.enemies = lineup.map(([profileId], i) => ({ ...map.enemies[i], profileId, name: '' }))
+  map.tokens = map.tokens.filter((t) => t.heroId)
+  map.tokens.forEach((hero, i) => {
+    hero.x = 1 + 2 * i
+    hero.y = 5
+  })
+  lineup.forEach(([profileId, x, y], i) => {
+    const id = map.enemies[i].id
+    map.tokens.push({
+      id,
+      enemyId: id,
+      x,
+      y,
+      ...gmCreatureFootprint({ profileId }),
+      facing: i % 2 ? 'east' : 'west',
+      kind: 'enemy',
+      symbol: 'skull',
+      color: 'red',
+      name: '',
+    })
+  })
+  await page.addInitScript(
+    ({ key, content }) => {
+      localStorage.setItem(key, content)
+      localStorage.setItem(
+        'vagabond-gm-map-labels',
+        JSON.stringify({ health: false, conditions: false, names: false })
+      )
+    },
+    { key: gmStorageKey, content: gmBackup(table) }
+  )
+  await page.setViewportSize({ width: 1760, height: 1450 })
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(lineup.length + table.heroes.length, {
+    timeout: 15000,
+  })
+  await page
+    .getByRole('button', { name: 'Restaurar zoom', exact: true })
+    .first()
+    .evaluate((el: HTMLElement) => el.click())
+  for (const zoom of [100, 75]) {
+    if (zoom === 75)
+      await page
+        .getByRole('button', { name: 'Diminuir zoom', exact: true })
+        .first()
+        .evaluate((el: HTMLElement) => el.click())
+    await expect(page.getByRole('button', { name: 'Restaurar zoom', exact: true }).first()).toContainText(
+      zoom + '%'
+    )
+    await grid.screenshot({ path: info.outputPath('scale-' + zoom + '.png') })
+  }
+})

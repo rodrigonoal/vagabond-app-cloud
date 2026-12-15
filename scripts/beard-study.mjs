@@ -4,7 +4,7 @@ for (const ancestry of Object.keys(api.collections)) {
   const id = { ancestry, gender: 'masculine' },
     { options, defaults } = api.catalog(id)
   if (options.beard.length < 2) continue
-  for (const two of [0, 2]) {
+  for (let two = 0; two < options.hair.length; two += 2) {
     const row = []
     for (const hair of options.hair.slice(two, two + 2))
       for (const beard of options.beard.filter((b) => b !== 'none')) {
@@ -20,10 +20,11 @@ for (const ancestry of Object.keys(api.collections)) {
           for (let x = 0; x < 96; x++) {
             const dx = Math.floor(x / 2) - 24,
               dy = Math.floor(y / 2) - 20
-            crop[y * 96 + x] = grid[(f.mouthY + dy) * 96 + f.mouthX + dx]
+            crop[y * 96 + x] = grid[(api.headroom + f.mouthY + dy) * 96 + f.mouthX + dx]
           }
         row.push(crop)
       }
+    while (row.length < 8) row.push(new Uint32Array(9216))
     beards.push(row)
   }
   console.log(ancestry)

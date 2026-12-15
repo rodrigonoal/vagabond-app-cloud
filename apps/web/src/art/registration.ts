@@ -16,7 +16,7 @@ type Face = [
   cheekY: number,
   neckX: number,
   neckY: number,
-  jawWidth: number
+  jawWidth: number,
 ]
 type Torso = [
   neckX: number,
@@ -25,7 +25,7 @@ type Torso = [
   nearY: number,
   farX: number,
   farY: number,
-  shoulderY: number
+  shoulderY: number,
 ]
 type Eight<T> = [T, T, T, T, T, T, T, T]
 const faces: Record<Origin, Eight<Face>> = {
@@ -90,8 +90,8 @@ const faces: Record<Origin, Eight<Face>> = {
     [33, 36, 55, 59, 37, 52, 41, 54, 49, 48, 46, 58, 22],
   ],
   centaur: [
-    [22, 25, 40, 44, 26, 40, 29, 42, 38, 39, 32, 42, 20],
-    [22, 25, 40, 44, 26, 41, 29, 42, 33, 37, 32, 42, 20],
+    [22, 25, 40, 44, 26, 40, 29, 42, 28, 40, 32, 42, 20],
+    [22, 25, 40, 44, 26, 41, 29, 42, 29, 40, 32, 42, 20],
     [21, 24, 40, 44, 25, 40, 29, 42, 35, 36, 32, 42, 20],
     [22, 25, 40, 44, 25, 40, 29, 42, 35, 37, 32, 42, 20],
     [22, 25, 39, 43, 26, 40, 29, 41, 36, 38, 32, 41, 18],
@@ -452,19 +452,58 @@ const coats: Record<Origin, Eight<Torso>> = {
     [46, 49, 22, 68, 72, 68, 57],
   ],
 }
-// Landmarks as percentages of the individual armor plate, before fitting.
-// The cropped mounted and winged poses retain the lower body of the outfit.
-const suits: Eight<Torso> = [
-  [51, 10, 12, 56, 89, 58, 25],
-  [50, 10, 10, 59, 89, 57, 26],
-  [49, 11, 11, 58, 88, 58, 25],
-  [49, 8, 12, 62, 86, 62, 28],
-  [50, 10, 10, 49, 89, 51, 25],
-  [51, 11, 11, 48, 90, 49, 25],
-  [50, 10, 11, 48, 89, 49, 24],
-  [49, 10, 11, 46, 89, 48, 24],
-]
-export function registration(id: Origin, head: number, slot: number, suit: number) {
+// Anatomy excludes ears, horns, hair, braids and accessories. The first
+// two pairs are cranium sizes in game pixels per base. Last eight values
+// are the matching skull spans measured on each source plate.
+type Anatomy = [number, number, number, number, ...Eight<number>]
+const anatomy: Record<Origin, Anatomy> = {
+  elf: [37, 38, 35, 36, 35, 35, 35, 34, 34, 34, 34, 33],
+  dwarf: [45, 40, 41, 38, 44, 53, 48, 47, 40, 41, 40, 41],
+  goblin: [42, 38, 37, 35, 37, 36, 37, 36, 33, 33, 33, 32],
+  halfling: [36, 36, 35, 35, 36, 36, 36, 36, 35, 35, 35, 37],
+  orc: [48, 45, 43, 41, 46, 48, 46, 57, 41, 41, 43, 42],
+  fiend: [36, 35, 34, 34, 32, 32, 32, 32, 31, 31, 30, 31],
+  draken: [37, 37, 36, 36, 34, 34, 35, 34, 32, 33, 33, 33],
+  kobold: [45, 40, 43, 40, 45, 45, 44, 45, 44, 44, 43, 44],
+  grimalkin: [42, 41, 41, 40, 43, 44, 44, 44, 44, 44, 43, 44],
+  lepus: [35, 34, 34, 33, 38, 39, 38, 32, 38, 37, 37, 31],
+  centaur: [29, 30, 28, 30, 36, 36, 36, 36, 35, 36, 33, 36],
+  harpy: [33, 34, 32, 33, 36, 35, 35, 36, 34, 34, 33, 34],
+  changeling: [36, 36, 34, 34, 37, 37, 37, 37, 35, 36, 36, 35],
+  golem: [47, 46, 42, 42, 51, 51, 51, 51, 50, 50, 49, 49],
+  'flame-kindled': [35, 35, 34, 34, 32, 34, 34, 34, 29, 33, 31, 33],
+  'water-kindled': [36, 34, 35, 34, 38, 35, 38, 38, 37, 35, 37, 37],
+  'acid-kindled': [47, 43, 46, 42, 49, 50, 51, 51, 50, 50, 51, 51],
+  'air-kindled': [36, 36, 35, 35, 32, 32, 32, 32, 31, 31, 31, 31],
+  'frost-kindled': [36, 36, 34, 34, 38, 36, 38, 38, 30, 34, 35, 31],
+  'spark-kindled': [36, 35, 34, 34, 32, 32, 32, 32, 30, 30, 30, 29],
+  human: [37, 38, 35, 37, 37, 38, 39, 49, 37, 36, 36, 32],
+}
+// Chin offset relative to the neck socket, in registration pixels.
+const chinDrop: Record<Origin, [number, number]> = {
+  elf: [2, 1],
+  dwarf: [2, 0],
+  goblin: [1, 0],
+  halfling: [2, 3],
+  orc: [2, 1],
+  fiend: [2, 2],
+  draken: [2, 2],
+  kobold: [3, 2],
+  grimalkin: [2, 2],
+  lepus: [2, 2],
+  centaur: [2, 2],
+  harpy: [3, 1],
+  changeling: [1, 1],
+  golem: [1, 1],
+  'flame-kindled': [3, 1],
+  'water-kindled': [2, 2],
+  'acid-kindled': [0, 1],
+  'air-kindled': [2, 1],
+  'frost-kindled': [2, 1],
+  'spark-kindled': [1, 1],
+  human: [2, 1],
+}
+export function registration(id: Origin, head: number, slot: number, tile: Uint8Array[], plait = false) {
   const sex = Number(head >= 4)
   const [span, h, cx] = bodies[id][sex]
   const outfit = coats[id][slot]
@@ -472,20 +511,30 @@ export function registration(id: Origin, head: number, slot: number, suit: numbe
   const horse = id === 'centaur',
     bird = id === 'harpy'
   const tail = ['fiend', 'draken', 'kobold', 'grimalkin'].includes(id)
-  const width = horse ? 47 : bird ? 54 : tail ? span * 0.77 : span + Number([2, 3, 6, 7].includes(suit)) * 6
-  const height = horse ? 45 : h
   const foot = 91
-  const suitTop = foot - h + Number(bird) * 5
-  const [x, y, l, ly, r, ry, sy] =
-    suit < 0
-      ? outfit
-      : suits[suit].map((n, i) =>
-          Math.round(i % 2 === 0 && i !== 6 ? cx + (n / 100 - 0.5) * width : suitTop + (n / 100) * height)
-        )
-  const [left, crown, right, chin, nx, ny, mx, my, cheekX, cheekY, ax, ay, jaw] = face
+  const [x, y, l, ly, r, ry, syArm] = outfit
+  const [left, crown, right, chin, nx, ny, mx, my, cheekX, cheekY, ax, , jaw] = face
   const dx = x - ax,
-    dy = y - ay
+    // Each cut has its own source chin. The same neck socket receives
+    // all four, at the common chin height for this body.
+    dy = y + chinDrop[id][sex] - chin
   const [hx, bottom, w, H, ex, ey, sideX, sideY] = heads[id][head]
+  const bones = anatomy[id]
+  const skullWidth = bones[sex * 2],
+    skullHeight = bones[sex * 2 + 1]
+  const scale = skullWidth / bones[4 + head]
+  // The old landmarks refer to the unextended crop. The plait shares
+  // its source face with the short cut and extends to the right and down.
+  const sourceW = plait ? 64 : tile[0].length,
+    sourceH = plait ? 55 : tile.length
+  const fw = Math.round(tile[0].length * scale),
+    fh = Math.round(tile.length * scale)
+  const sx = (sourceW * scale) / w,
+    sy = (sourceH * scale) / H
+  const X = (x: number) => Math.round(ax + (x - ax) * sx) + dx
+  const Y = (y: number) => Math.round(chin + (y - chin) * sy) + dy
+  const originX = X(hx - w / 2),
+    originY = Y(bottom - H)
   const reach = Math.min(1.05, Math.max(0.78, (r - l) / 47))
   const shoulder = (hand: number) => Math.round(x + (hand - x) * 0.7)
   return {
@@ -493,33 +542,33 @@ export function registration(id: Origin, head: number, slot: number, suit: numbe
     neck: [x, y],
     reach,
     frame: { horse, bird, tail, span, h, cx, offset: bodies[id][sex][3 + (slot % 4)] },
-    armor: { width, height, top: suitTop },
-    near: { x: l, y: ly, sx: shoulder(l), sy },
-    far: { x: r, y: ry, sx: shoulder(r), sy },
+    near: { x: l, y: ly, sx: shoulder(l), sy: syArm },
+    far: { x: r, y: ry, sx: shoulder(r), sy: syArm },
+    anatomy: { skullWidth, skullHeight, skullTop: Y(chin) - skullHeight, shoulderY: syArm, foot },
     face: {
-      x: hx + dx,
-      bottom: bottom + dy,
-      w,
-      H,
-      eyeX: ex + dx,
-      eyeY: ey + dy,
-      sideX: sideX + dx,
-      sideY: sideY + dy,
-      left: left + dx,
-      top: crown + dy,
-      right: right + dx,
-      chin: chin + dy,
-      noseX: nx + dx,
-      noseY: ny + dy,
-      mouthX: mx + dx,
-      mouthY: my + dy,
-      cheekX: cheekX + dx,
-      cheekY: cheekY + dy,
-      jaw,
-      moustacheX: mx + dx,
-      moustacheY: ny + dy,
-      beardX: Math.round((mx * 2 + ax) / 3) + dx,
-      beardY: my + dy,
+      x: originX + fw / 2,
+      bottom: originY + fh,
+      w: fw,
+      H: fh,
+      eyeX: X(ex),
+      eyeY: Y(ey),
+      sideX: X(sideX),
+      sideY: Y(sideY),
+      left: X(left),
+      top: Y(crown),
+      right: X(right),
+      chin: Y(chin),
+      noseX: X(nx),
+      noseY: Y(ny),
+      mouthX: X(mx),
+      mouthY: Y(my),
+      cheekX: X(cheekX),
+      cheekY: Y(cheekY),
+      jaw: Math.round(jaw * sx),
+      moustacheX: X(mx),
+      moustacheY: Y(ny),
+      beardX: X((mx * 2 + ax) / 3),
+      beardY: Y(my),
     },
   }
 }

@@ -14,7 +14,18 @@ try {
       const rows = []
       for (const gender of ['masculine', 'feminine']) {
         const by = (k) => cases[gender + '-' + k]
-        const o = api.catalog({ ancestry: id, gender }).options
+        const identity = { ancestry: id, gender }
+        const { options: o, defaults } = api.catalog(identity)
+        // The frozen catalog predates both armored outfits and the fifth orc cut.
+        for (const outfit of api.armorStyles) {
+          rows.push(
+            Array.from({ length: 8 }, (_, n) => ({
+              ...identity,
+              ...(n >= 4 ? { right: 'sword', left: 'shield' } : {}),
+              appearance: { ...defaults, beard: 'none', hair: o.hair[n % o.hair.length], outfit },
+            }))
+          )
+        }
         for (let d = 0; d < o.detail.length; d += 2)
           rows.push(
             Array.from(
@@ -30,15 +41,17 @@ try {
                 (_, n) => by('beard')[Math.floor(n / 2) * o.beard.length + ((d + (n % 2)) % o.beard.length)]
               )
             )
-        rows.push(by('contrast'))
+        rows.push(by('contrast').slice(0, 8))
         for (let j = 0; j < 16; j += 8) rows.push(by('armor').slice(j, j + 8))
-        rows.push(Array.from({ length: 8 }, (_, j) => by('eyes')[(j % o.eyes.length) + (j % 4) * o.eyes.length]))
+        rows.push(
+          Array.from({ length: 8 }, (_, j) => by('eyes')[(j % o.eyes.length) + (j % 4) * o.eyes.length])
+        )
         const indexes = [
-          1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 19,
-          21, 24, 29,
+          1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
+          45, 19, 21, 24, 29,
         ]
         for (let j = 0; j < 32; j += 8)
-          rows.push(indexes.slice(j, j + 8).map((v, n) => by('grips')[v + (n % 4) * (by('grips').length / 4)]))
+          rows.push(indexes.slice(j, j + 8).map((v, n) => by('grips')[v + (n % 4) * 46]))
       }
       sheet(
         id + '/gm-source',
@@ -52,7 +65,8 @@ try {
         '"></div>'
     }
     await page.setContent(html)
-    await page.locator('body').screenshot({ path: out + '/gm-' + i + '.png' })
+    await page.evaluate(() => Promise.all(Array.from(document.images, (image) => image.decode())))
+    await page.screenshot({ fullPage: true, path: out + '/gm-' + i + '.png' })
   }
 } finally {
   await browser.close()

@@ -1,8 +1,8 @@
 import { nativeSize } from './miniature'
 import { lazy, Suspense, memo, useLayoutEffect, useRef } from 'react'
 import type { Portrait } from '@vagabond/domain/sprite'
-import { fitMiniature } from './map-fit'
-import { pixels } from './pixels'
+import { fitCharacter } from './map-fit'
+import { pixels, portraitHeight } from './pixels'
 import { adventurer } from './adventurer'
 import './sprites.css'
 
@@ -37,10 +37,17 @@ function HeroSprite({ portrait, hairOnly, east }: { portrait: Portrait; hairOnly
     if (!ctx) return
     const brush = pixels(ctx)
     adventurer(brush, portrait, false, hairOnly)
-    const bounds = brush.finish(east)
-    if (ctx.canvas.closest('.gm-marker')) fitMiniature(ctx.canvas, bounds, east, { scale: 0.95 })
+    brush.finish(east)
+    if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas)
   }, [portrait, hairOnly, east])
   return (
-    <canvas aria-hidden="true" ref={ref} width={size} height={size} data-miniature className="pixel-sprite" />
+    <canvas
+      aria-hidden="true"
+      ref={ref}
+      width={size}
+      height={portraitHeight}
+      data-miniature
+      className="pixel-sprite"
+    />
   )
 }

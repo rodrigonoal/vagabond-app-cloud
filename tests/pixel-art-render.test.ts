@@ -9,11 +9,13 @@ import type { Portrait } from '@vagabond/domain/sprite'
 import { nativeSize } from '../apps/web/src/art/miniature'
 import { adventurer } from '../apps/web/src/art/adventurer'
 import { creature, creatureCanvas } from '../apps/web/src/art/creatures'
-import { pixels } from '../apps/web/src/art/pixels'
+import type { Pose } from '../apps/web/src/art/registration'
+import { pixels, portraitHeight, headroom } from '../apps/web/src/art/pixels'
 
 // Capture the native raster without relying on a browser PNG encoder.
-function raster(input: Portrait | string, east = false) {
-  const [width, height] = typeof input === 'string' ? creatureCanvas(input) : [nativeSize(input), nativeSize(input)]
+function raster(input: Portrait | string, east = false, pose?: (value: Pose) => void) {
+  const [width, height] =
+    typeof input === 'string' ? creatureCanvas(input) : [nativeSize(input), portraitHeight]
   const grid = Array(width * height).fill('')
   const context = {
     canvas: { width, height },
@@ -29,7 +31,7 @@ function raster(input: Portrait | string, east = false) {
   }
   const brush = pixels(context as unknown as CanvasRenderingContext2D)
   if (typeof input === 'string') creature(brush, input)
-  else adventurer(brush, input)
+  else adventurer({ ...brush, pose }, input)
   brush.finish(east)
   return grid
 }
@@ -40,7 +42,10 @@ test('all published profiles have ink and transparent breathing room', () => {
     expect(data.filter(Boolean).length, id).toBeGreaterThan(50)
     expect(data.includes(''), id).toBe(true)
     const [w] = creatureCanvas(id)
-    expect(data.every((ink, i) => !ink || (i >= w && i < data.length - w && i % w > 0 && i % w < w - 1)), id).toBe(true)
+    expect(
+      data.every((ink, i) => !ink || (i >= w && i < data.length - w && i % w > 0 && i % w < w - 1)),
+      id
+    ).toBe(true)
   }
 })
 
@@ -53,6 +58,7 @@ test('ancestries remain distinct with matching colors, clothes and armor', () =>
     )
     const naked = { ancestry, appearance }
     const before = raster(naked)
+    expect(raster({ ...naked, armor: 'heavy' }), ancestry).toEqual(before)
     const equipped = raster({ ...naked, armor: 'heavy', right: 'sword', left: 'shield' })
     silhouettes.add(equipped.join('|'))
     expect(equipped, ancestry).not.toEqual(before)
@@ -89,7 +95,7 @@ test('all offered options leave distinct pixels on their intended base', () => {
       const { options, defaults } = catalog(p)
       for (const [key, values] of Object.entries(options)) {
         // Hair dye is hidden on a bare head. Equip the first available style.
-        const hair = key === 'dye' ? options.hair.find((h) => h !== 'bare') ?? defaults.hair : defaults.hair
+        const hair = key === 'dye' ? (options.hair.find((h) => h !== 'bare') ?? defaults.hair) : defaults.hair
         const rendered = values.map((value) =>
           raster({ ...p, appearance: { ...defaults, hair, [key]: value } }).join('|')
         )
@@ -129,7 +135,9 @@ test('both bases remain distinct at the face and body in each loadout', () => {
 test('hair pigments stay off bare scalps and elemental scales stay on Draken tails', () => {
   const ancestry = 'human'
   const appearance = normalizeAppearance({ ancestry }, { hair: 'bare', beard: 'none' })
-  expect(raster({ ancestry, appearance })).toEqual(raster({ ancestry, appearance: { ...appearance, dye: 'jade' } }))
+  expect(raster({ ancestry, appearance })).toEqual(
+    raster({ ancestry, appearance: { ...appearance, dye: 'jade' } })
+  )
   const draken = { ancestry: 'draken', armor: 'medium' as const }
   const fire = raster({ ...draken, element: 'fire' })
   const cold = raster({ ...draken, element: 'cold' })
@@ -137,13 +145,39 @@ test('hair pigments stay off bare scalps and elemental scales stay on Draken tai
   expect(fire).not.toEqual(cold)
 })
 
+test('every haircut preserves the skull dimensions, neck, shoulder line and foot position on every outfit', () => {
+  for (const { id: ancestry } of ancestries) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const p = { ancestry, gender }
+      const { options, defaults } = catalog(p)
+      for (const outfit of options.outfit) {
+        const measures = new Set<string>()
+        for (const hair of options.hair) {
+          const label = [ancestry, gender, outfit, hair].join(' ')
+          const grid = raster(
+            { ...p, appearance: { ...defaults, hair, outfit } },
+            false,
+            ({ anatomy, neck, near, far, face }) => {
+              measures.add(JSON.stringify([anatomy, neck, near, far, face.chin]))
+            }
+          )
+          expect(Math.floor(grid.findLastIndex(Boolean) / 96), label).toBe(headroom + 91)
+          expect(grid.findIndex(Boolean), label).toBeGreaterThanOrEqual(96)
+        }
+        expect(measures.size, [ancestry, gender, outfit].join(' ')).toBe(1)
+      }
+    }
+  }
+}, 20000)
+
 // Small CI subset of the full registration matrix. Replay the reviewed inputs
 // directly, including fitted outfits, every ear/cheek position and every beard.
 for (const { id } of ancestries) {
   test('registered facial layers and mirror for ' + id, () => {
     const file = 'docs/registration/cases/' + id + '.json'
     const cases: Record<string, Portrait[]> = JSON.parse(gunzipSync(readFileSync(file + '.gz')).toString())
-    const { selection } = JSON.parse(readFileSync(file, 'utf8'))
+    const { selection, inputSha256 } = JSON.parse(readFileSync(file, 'utf8'))
+    expect(createHash('sha256').update(JSON.stringify(cases)).digest('hex')).toBe(inputSha256)
     for (const [name, items] of Object.entries(cases)) {
       if (!/-(focus|mark|beard)$/.test(name)) continue
       for (const [index, p] of items.entries()) {

@@ -1,9 +1,16 @@
 import { useState } from 'react'
 import { Dices, RotateCcw } from 'lucide-react'
-import { catalog, normalizeAppearance, palette, randomAppearance, tailPalette } from '@vagabond/domain/appearance'
+import {
+  catalog,
+  normalizeAppearance,
+  palette,
+  randomAppearance,
+  tailPalette,
+} from '@vagabond/domain/appearance'
 import type { Appearance, Color } from '@vagabond/domain/appearance'
 import { useT } from '../sheet/language'
 import type { SheetProps } from '../sheet/PeopleSheet'
+import { headroom } from './pixels'
 import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
@@ -19,6 +26,10 @@ const labels: Record<keyof Appearance, [string, string]> = {
   fabric: ['Tecido', 'Cloth color'],
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  skin: 'Seguir escamas',
+  'light-armor': 'Armadura leve',
+  'medium-armor': 'Armadura média',
+  'heavy-armor': 'Armadura pesada',
   ivory: 'Marfim',
   element: 'Elemento',
   horns: 'Chifres',
@@ -104,7 +115,8 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
     'hornColor',
     'tailColor',
   ]
-  const shuffle = () => change({ appearance: randomAppearance(state, Math.floor(Math.random() * 4294967296)) })
+  const shuffle = () =>
+    change({ appearance: randomAppearance(state, Math.floor(Math.random() * 4294967296)) })
   return (
     <details className="look-editor" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
@@ -140,40 +152,61 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
               field === 'skin' && id === 'kobold'
                 ? t('Escamas', 'Scales')
                 : field === 'hair' && id === 'kobold'
-                ? t('Chifres e cristas', 'Horns and crests')
-                : field === 'hair' && id === 'golem'
-                ? t('Cabeça', 'Head')
-                : field === 'hair' && (id === 'lepus' || id === 'grimalkin')
-                ? t('Orelhas e tufos', 'Ears and tufts')
-                : field === 'hair' && (id === 'water-kindled' || id === 'acid-kindled')
-                ? t('Forma', 'Shape')
-                : field === 'hair' && id === 'flame-kindled'
-                ? t('Chamas', 'Flames')
-                : field === 'hair' && id === 'goblin'
-                ? t('Capuz e cabelo', 'Hood and hair')
-                : field === 'dye' && id === 'air-kindled'
-                ? t('Vento e cabelo', 'Wind and hair')
-                : field === 'dye' && id === 'harpy'
-                ? t('Plumas e cabelo', 'Feathers and hair')
-                : field === 'dye' && appearance.hair === 'bare' && id !== 'centaur'
-                ? t('Cor da barba', 'Beard color')
-                : field === 'skin' && id === 'golem'
-                ? t('Material', 'Material')
-                : field === 'skin' && (id === 'grimalkin' || id === 'lepus')
-                ? t('Pelagem', 'Fur')
-                : field === 'dye' && id === 'centaur'
-                ? t('Crina e pelagem', 'Mane and coat')
-                : field === 'dye' && id === 'flame-kindled'
-                ? t('Chama', 'Flame')
-                : t(...labels[field])
-            const scale = field === 'hair' || field === 'outfit' ? 2 : 3
-            const focusX = id === 'centaur' && field !== 'outfit' ? 16 : field === 'outfit' ? 24 : 22
-            const focusY = field === 'outfit' ? 35 : field === 'hair' ? 15 : field === 'beard' ? 27 : 20
+                  ? t('Chifres e cristas', 'Horns and crests')
+                  : field === 'hair' && id === 'golem'
+                    ? t('Cabeça', 'Head')
+                    : field === 'hair' && (id === 'lepus' || id === 'grimalkin')
+                      ? t('Orelhas e tufos', 'Ears and tufts')
+                      : field === 'hair' && (id === 'water-kindled' || id === 'acid-kindled')
+                        ? t('Forma', 'Shape')
+                        : field === 'hair' && id === 'flame-kindled'
+                          ? t('Chamas', 'Flames')
+                          : field === 'hair' && id === 'goblin'
+                            ? t('Capuz e cabelo', 'Hood and hair')
+                            : field === 'dye' && id === 'air-kindled'
+                              ? t('Vento e cabelo', 'Wind and hair')
+                              : field === 'dye' && id === 'harpy'
+                                ? t('Plumas e cabelo', 'Feathers and hair')
+                                : field === 'dye' && appearance.hair === 'bare' && id !== 'centaur'
+                                  ? t('Cor da barba', 'Beard color')
+                                  : field === 'skin' && id === 'golem'
+                                    ? t('Material', 'Material')
+                                    : field === 'skin' && (id === 'grimalkin' || id === 'lepus')
+                                      ? t('Pelagem', 'Fur')
+                                      : field === 'dye' && id === 'centaur'
+                                        ? t('Crina e pelagem', 'Mane and coat')
+                                        : field === 'dye' && id === 'flame-kindled'
+                                          ? t('Chama', 'Flame')
+                                          : t(...labels[field])
+            const koboldDetail = field === 'detail' && id === 'kobold'
+            const scale = koboldDetail ? 5 : field === 'hair' ? 1.4 : field === 'outfit' ? 2 : 3
+            const focusX = koboldDetail
+              ? 27
+              : id === 'centaur' && field !== 'outfit'
+                ? 16
+                : field === 'outfit' || field === 'hair'
+                  ? 24
+                  : 22
+            const focusY = koboldDetail
+              ? 22
+              : field === 'outfit'
+                ? 35
+                : field === 'hair'
+                  ? 13
+                  : field === 'beard'
+                    ? 27
+                    : 20
             const selected = appearance[field] ?? values[0]
             return (
               <div key={field} role="group" aria-label={title} className="look-row">
                 <strong>
-                  {title} <small>{t(names[selected], selected)}</small>
+                  {title}{' '}
+                  <small>
+                    {t(
+                      names[selected],
+                      selected === 'skin' ? 'Match scales' : selected.replace('-armor', ' armor')
+                    )}
+                  </small>
                 </strong>
                 {values.map((value) => {
                   // Isolate the chosen feature. The summary retains the full loadout.
@@ -181,17 +214,23 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     ...appearance,
                     beard: 'none',
                     detail: 'plain',
-                    hair: field === 'hair' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
+                    hair:
+                      field === 'hair' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
                     outfit: field === 'outfit' ? appearance.outfit : 'vest',
                     [field]: value,
                   }
-                  const name = t(names[value], value)
+                  const name = t(
+                    names[value],
+                    value === 'skin' ? 'Match scales' : value.replace('-armor', ' armor')
+                  )
                   const color =
                     value === 'ivory'
                       ? '#ffd5a0'
-                      : value === 'element'
-                      ? palette[tailPalette(sheet.sprite.element)][1]
-                      : Object.hasOwn(palette, value) && palette[value as Color][1]
+                      : value === 'skin'
+                        ? palette[appearance.skin][1]
+                        : value === 'element'
+                          ? palette[tailPalette(sheet.sprite.element)][1]
+                          : Object.hasOwn(palette, value) && palette[value as Color][1]
                   return (
                     <button
                       type="button"
@@ -205,7 +244,13 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                         <i style={{ backgroundColor: color }} />
                       ) : (
                         <span className="look-sample" data-crop={field}>
-                          <span style={{ width: 48 * scale, left: 36 - focusX * scale, top: 33 - focusY * scale }}>
+                          <span
+                            style={{
+                              width: 48 * scale,
+                              left: 36 - focusX * scale,
+                              top: 33 - (focusY + headroom / 2) * scale,
+                            }}
+                          >
                             <Sprite
                               hairOnly={field === 'hair'}
                               portrait={{

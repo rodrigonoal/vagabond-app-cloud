@@ -6,7 +6,7 @@ import { plate } from '../apps/web/src/art/miniature'
 
 // Freeze reviewed channel membership separately from pigment values. Editing a
 // fixed color or its shading should never require a new mask snapshot.
-for (const name of [...Object.keys(collections), 'extras', 'props']) {
+for (const name of [...Object.keys(collections), 'extras', 'props', 'armored', 'beards']) {
   test(`reviewed recolor masks for ${name}`, () => {
     const tiles = plate(readFileSync(`apps/web/src/art/atlas/${name}.txt`, 'utf8'))
     const channels = {
@@ -22,20 +22,28 @@ for (const name of [...Object.keys(collections), 'extras', 'props']) {
     for (const [slot, tile] of tiles.entries()) {
       const values = new Set<number>()
       for (const row of tile) for (const value of row) if (value !== 255 && value >= 50) values.add(value)
+      const armored = name === 'armored'
+      const owner = armored ? Object.keys(collections)[Math.floor(slot / 6)] : name
+      const head = !armored && (slot < 8 || (name === 'orc' && slot === 16))
+      if (armored) {
+        expect(values.has(50) && values.has(56)).toBe(true)
+        expect(values.has(63)).toBe(['draken', 'kobold'].includes(owner))
+      }
+      if (name === 'beards') expect(values.has(58)).toBe(true)
+      if (name === 'props' || name === 'extras') expect(values.size).toBe(0)
       for (const value of values) {
         const matches = Object.entries(channels).filter(([, [lo, hi]]) => value >= lo && value <= hi)
         if (name === 'flame-kindled' && value === 61) continue // fixed flame tip
         expect(matches).toHaveLength(1)
         const channel = matches[0][0]
-        if (name === 'props' || name === 'extras') {
-          expect(name).toBe('extras')
-          expect(slot >= 8 && slot < 12 && channel === 'dye').toBe(true)
+        if (name === 'beards') {
+          expect(channel).toBe('dye')
         } else {
           if (channel === 'horns') expect(name === 'draken' && slot < 8).toBe(true)
-          if (channel === 'eyes') expect(slot).toBeLessThan(8)
-          if (channel === 'fabric' && slot < 8) expect(name === 'goblin' && (slot === 0 || slot === 4)).toBe(true)
-          if (channel === 'scales') expect(name === 'draken' && slot >= 8).toBe(true)
-          if (channel === 'dye' && slot >= 8) expect(['centaur', 'harpy']).toContain(name)
+          if (channel === 'eyes') expect(head).toBe(true)
+          if (channel === 'fabric' && head) expect(name === 'goblin' && (slot === 0 || slot === 4)).toBe(true)
+          if (channel === 'scales') expect(!head && ['draken', 'kobold'].includes(owner)).toBe(true)
+          if (channel === 'dye' && !head) expect(['centaur', 'harpy']).toContain(owner)
         }
       }
     }

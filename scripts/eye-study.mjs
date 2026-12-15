@@ -3,7 +3,7 @@ let rows = []
 for (const [ancestry, c] of Object.entries(api.collections)) {
   if (api.insetEyes.has(ancestry)) continue
   const row = c.hair.flat().map((hair, i) => {
-    const p = { ancestry, gender: i >= 4 ? 'feminine' : 'masculine' }
+    const p = { ancestry, gender: i >= c.hair[0].length ? 'feminine' : 'masculine' }
     p.appearance = api.normalizeAppearance(p, { hair, detail: 'plain', beard: 'none' })
     let f
     const grid = render(p, false, {
@@ -16,11 +16,15 @@ for (const [ancestry, c] of Object.entries(api.collections)) {
       for (let x = 0; x < 96; x++) {
         const dx = Math.floor(x / 4) - 12,
           dy = Math.floor(y / 4) - 12
-        crop[y * 96 + x] = grid[(f.eyeY + dy) * 96 + f.eyeX + dx]
+        crop[y * 96 + x] = grid[(api.headroom + f.eyeY + dy) * 96 + f.eyeX + dx]
       }
     return crop
   })
   rows.push(row)
   console.log(ancestry)
 }
-sheet('eye-study', rows)
+const width = Math.max(...rows.map((row) => row.length))
+sheet(
+  'eye-study',
+  rows.map((row) => row.concat(Array.from({ length: width - row.length }, () => new Uint32Array(9216))))
+)
