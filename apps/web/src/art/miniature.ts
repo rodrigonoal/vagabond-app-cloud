@@ -588,7 +588,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     hair = palette[a.dye]
   const fire = id === 'flame-kindled'
   const tailColor =
-    id === 'fiend' || a.tailColor === 'skin'
+    id === 'fiend' || id === 'kobold'
       ? a.skin
       : a.tailColor && a.tailColor !== 'element'
         ? a.tailColor

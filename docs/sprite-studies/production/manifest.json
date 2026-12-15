@@ -667,9 +667,9 @@
       "sha256": {
         "source": "08730688187d284ac61f51b0c475e4df3f5c7bbdb82146385bcbbf59f2c2f4b1",
         "brief": "31677d309de474d42a3a3417a5c9c6cba0637ca6b0853440a6a8a815c5119042",
-        "armor": "3970f772a47d8e86f590f783194d5578a0b39ba0d3dafa34da5041f2573dae57",
-        "faces": "705443a367dda861844946ca206d74418be53852c15275ae6a041b020533facb",
-        "civilian": "11504197dbfcbe8fd0d70f53ec661bafc86d4aadbf09bee43024d40386691258",
+        "armor": "7603f91c14367d81c418bb994847b76c5979387ea1bd0d4b877d6603b7b903fd",
+        "faces": "d2fd98c495df81783a07ad15ea2afe370a5e9855b06005d4151e8441cb0f0dfe",
+        "civilian": "830ea4de779ab4be9ec33b96e22955caa0e08b2dd9372f6c1fd300de9671c19b",
         "tailsSource": "98609b89b5634ff9581009432de00797767d54ec74d26455318a29d53161e2ff",
         "tailsBrief": "e3dac2bdc7e7e2799e14b51db4e16c876093ff9d37b68a127be207c0ee283c33",
         "tails": "0bf11376d9e8bc549ef84db22d7766025ec32f22cd80992a3de4d330d613ce3b"
@@ -680,11 +680,11 @@
         "New smith and scout armors replace the original generic plates including 128 invalid keys. Added one painted tail root per armor to expose behind lifted arms.",
         "Compare armor-before, armor-draft and armor-after. Both bases have azure scales, moss tail and rose fabric with empty hands, bow, axe, sword and staff. The last pass removed the cuff seam from the painted section and covered the feminine hip."
       ],
-      "appearancesEachFacing": 5160,
+      "appearancesEachFacing": 5038,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 10832,
-        "changedPixels": 5957987
+        "renders": 10104,
+        "changedPixels": 5840116
       },
       "regressions": "68 passed",
       "browser": "passed",
@@ -694,7 +694,8 @@
         "comparison": "all.png",
         "notes": "Separate the iris edges from fixed ochre, particularly with black eyes. Keep the two original catchlights on the rounder eyes. Correct isolated gold and skin keys along the muzzle, fins and crests. Compare eyes-before.png and eyes.png. Preserve all original silhouettes, scarf masks, tail underlays and registrations.",
         "hashes": "refinement/kobold/hashes.json.gz"
-      }
+      },
+      "precision": "precision/kobold/inspection.json"
     },
     "grimalkin": {
       "status": "reviewed",
@@ -826,10 +827,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 123307,
+    "appearancesEachFacing": 123185,
     "colors": {
-      "renders": 274988,
-      "changedPixels": 129438027
+      "renders": 274260,
+      "changedPixels": 129320156
     }
   }
 }

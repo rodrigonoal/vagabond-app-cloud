@@ -50,12 +50,12 @@ test('all published profiles have ink and transparent breathing room', () => {
   }
 })
 
-test('lifting a bow reveals independently colored tail scales behind all six Kobold armor cuffs', () => {
+test('lifting a bow reveals skin-colored tail scales behind all six Kobold armor cuffs', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const base = { ancestry: 'kobold', gender, right: 'bow', both: true } as const
     for (const outfit of ['light-armor', 'medium-armor', 'heavy-armor'] as const) {
-      const pose = (tailColor: 'moss' | 'azure') =>
-        raster({ ...base, appearance: normalizeAppearance(base, { outfit, tailColor }) })
+      const pose = (skin: 'moss' | 'azure') =>
+        raster({ ...base, appearance: { ...normalizeAppearance(base, { outfit, skin }), tailColor: 'plum' } })
       const green = pose('moss')
       const blue = pose('azure')
       for (let y = 69; y <= 73; y++) {

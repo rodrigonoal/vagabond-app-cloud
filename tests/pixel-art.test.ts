@@ -13,6 +13,23 @@ import { figures, fallback } from '../apps/web/src/art/creature-catalog'
 import { buyer } from './fixtures/purchases'
 import { advancedPlayClass } from './fixtures/class-play'
 
+test('old Kobold records keep their look and drop the obsolete tail selection', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const identity = { ancestry: 'kobold', gender }
+    const { defaults, options } = catalog(identity)
+    expect(options).not.toHaveProperty('tailColor')
+    expect(defaults).not.toHaveProperty('tailColor')
+    expect(randomAppearance(identity, 113)).not.toHaveProperty('tailColor')
+    for (const skin of options.skin) for (const outfit of options.outfit) {
+      const expected = { ...defaults, skin, outfit }
+      for (const tailColor of ['plum', 'element', 'skin']) {
+        const appearance = { ...expected, tailColor }
+        expect(validateBackupChoices({ ...buyer, ...identity, appearance })?.appearance).toEqual(expected)
+      }
+    }
+  }
+})
+
 test('all identities have compatible defaults, including legacy and changed identities', () => {
   for (const { id: ancestry } of ancestries) {
     expect(originId(ancestry)).toBe(ancestry)

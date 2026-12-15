@@ -51,7 +51,7 @@ export type Appearance = {
   lightningColor?: Color
   hornShape?: 'ram' | 'upright' | 'swept'
   hornColor?: Color | 'ivory'
-  tailColor?: Color | 'element' | 'skin'
+  tailColor?: Color | 'element'
   hair:
     | (typeof hairStyles)[number]
     | 'hood'
@@ -540,9 +540,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
     ...(id === 'draken' && {
       hornColor: ['ivory', ...drakenColors, 'walnut'] as const,
       spineColor: ['ivory', ...drakenColors, 'walnut'] as const,
-    }),
-    ...((id === 'draken' || scaled) && {
-      tailColor: [scaled ? 'skin' : 'element', ...drakenColors, 'moss'] as const,
+      tailColor: ['element', ...drakenColors, 'moss'] as const,
     }),
     skin: [...new Set(body.skins)],
     hair: extraHair ? [...hair, extraHair] : hair,
@@ -558,7 +556,6 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
     ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
     ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element', spineColor: 'ivory' }),
     ...(id === 'fiend' && preset === 'player' && { hornShape: 'ram', hornColor: 'slate' }),
-    ...(scaled && { tailColor: 'skin' }),
     skin: body.skins[0],
     hair: feminine ? alternateHair[id] ?? body.hair : body.hair,
     dye: body.dye,

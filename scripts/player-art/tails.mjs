@@ -1,4 +1,4 @@
-// Contrast the extremities with the body for the two scaled ancestries.
+// Compare the Kobold's linked scales and the Draken's independently colored tail.
 import { api, out, render, sheet } from '../sprite-render.mjs'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -15,7 +15,7 @@ for (const gender of ['masculine', 'feminine']) {
       hair: options.hair[i % options.hair.length],
       ...(ancestry === 'draken'
         ? { dye: 'pearl', hornColor: 'jade', spineColor: 'lime', tailColor: 'azure' }
-        : { tailColor: 'plum' }),
+        : {}),
       skin: ancestry === 'draken' ? 'jade' : 'azure',
       trimColor: 'ice',
       fabric: 'crimson',

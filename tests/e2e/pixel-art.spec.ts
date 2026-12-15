@@ -676,7 +676,7 @@ test('pixel art keeps feet and hit areas stable in a crowded encounter', async (
   await expect(selected).toHaveAttribute('data-y', '2')
 })
 
-test('pixel art saves the long orc braid, cosmetic armor and independent kobold scales', async ({
+test('pixel art saves the long orc braid, cosmetic armor and linked kobold scales', async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 1120 })
@@ -705,13 +705,18 @@ test('pixel art saves the long orc braid, cosmetic armor and independent kobold 
   await chooseCatalog(page, 'ancestry', 'kobold')
   await openMiniature(page)
   const tail = editor.getByRole('group', { name: 'Cor da cauda' })
-  await tail.getByTitle('Seguir escamas').click()
+  await expect(tail).toHaveCount(0)
+  const scales = editor.getByRole('group', { name: 'Escamas', exact: true })
   const same = await raster(preview)
-  await tail.getByTitle('Ameixa').click()
-  expect(await raster(preview)).not.toEqual(same)
+  await scales.getByTitle('Azul', { exact: true }).click()
+  const blue = await raster(preview)
+  expect(blue).not.toEqual(same)
   await page.getByRole('dialog').screenshot({ path: info.outputPath('editor-kobold.png') })
-  await tail.getByTitle('Seguir escamas').click()
-  expect(await raster(preview)).toEqual(same)
+  await saveMiniature(page)
+  await page.reload()
+  await openMiniature(page)
+  await expect(tail).toHaveCount(0)
+  expect(await raster(preview)).toEqual(blue)
 })
 
 test('pixel art keeps the party readable alongside giant monsters', async ({ page, context }, info) => {

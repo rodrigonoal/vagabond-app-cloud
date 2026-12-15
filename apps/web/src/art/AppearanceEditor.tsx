@@ -36,7 +36,6 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   ram: 'Enrolados',
   upright: 'Altos',
   swept: 'Para trás',
-  skin: 'Seguir escamas',
   pine: 'Pinho',
   rust: 'Ferrugem',
   crimson: 'Carmesim',
@@ -137,7 +136,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
     id === 'dwarf' && value === 'stubble' ? t('Curta e densa', 'Short and thick') :
     id === 'orc' && value === 'ringlets'
       ? t('Juba selvagem', 'Wild mane')
-      : t(names[value], value === 'skin' ? 'Match scales' : value.replace('-armor', ' armor'))
+      : t(names[value], value.replace('-armor', ' armor'))
   const fields: (keyof Appearance)[] = [
     'skin',
     'eyes',
@@ -261,11 +260,9 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     value === 'ivory'
                       ? '#ffd5a0'
                     : field === 'lightningColor' && Object.hasOwn(palette, value) ? palette[value as Color][2]
-                      : value === 'skin'
-                        ? palette[appearance.skin][1]
-                        : value === 'element'
-                          ? palette[tailPalette(sheet.sprite.element)][1]
-                          : Object.hasOwn(palette, value) && palette[value as Color][1]
+                      : value === 'element'
+                        ? palette[tailPalette(sheet.sprite.element)][1]
+                        : Object.hasOwn(palette, value) && palette[value as Color][1]
                   return (
                     <button
                       type="button"

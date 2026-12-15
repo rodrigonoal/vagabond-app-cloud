@@ -63,7 +63,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
         if (!options[key]) continue
         const expected = original.slice(),
           indices =
-            key === 'skin' && (ancestry === 'fiend' || p.appearance.tailColor === 'skin')
+            key === 'skin' && (ancestry === 'fiend' || ancestry === 'kobold')
               ? [...bands.skin, ...bands.tailColor]
               : bands[key]
         const offsets = []
@@ -72,8 +72,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
           if (pos !== -1) offsets.push([n, pos])
         }
         for (const tone of options[key]) {
-          const values =
-            key === 'tailColor' && tone === 'skin' ? colors[p.appearance.skin] : shades(ancestry, key, tone)
+          const values = shades(ancestry, key, tone)
           const probe = { ...p, appearance: { ...p.appearance, [key]: tone } }
           const actual = tone === p.appearance[key] ? original : render(probe)
           for (const [n, k] of offsets) expected[n] = values[k % values.length]
