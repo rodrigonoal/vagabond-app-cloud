@@ -30,6 +30,21 @@ test('old Kobold records keep their look and drop the obsolete tail selection', 
   }
 })
 
+test('Harpy wings follow the dye until the player saves a separate color', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const identity = { ancestry: 'harpy', gender }
+    const { defaults, options } = catalog(identity)
+    expect(defaults).not.toHaveProperty('wingColor')
+    expect(randomAppearance(identity, 113)).not.toHaveProperty('wingColor')
+    expect(normalizeAppearance(identity, { ...defaults, wingColor: 'retired' })).toEqual(defaults)
+    for (const wingColor of options.wingColor!) {
+      const appearance = { ...defaults, wingColor }
+      expect(validateBackupChoices({ ...buyer, ...identity, appearance })?.appearance).toEqual(appearance)
+      expect(normalizeAppearance({ ancestry: 'human' }, appearance)).not.toHaveProperty('wingColor')
+    }
+  }
+})
+
 test('all identities have compatible defaults, including legacy and changed identities', () => {
   for (const { id: ancestry } of ancestries) {
     expect(originId(ancestry)).toBe(ancestry)
@@ -37,7 +52,9 @@ test('all identities have compatible defaults, including legacy and changed iden
       const identity = { ancestry, gender }
       const { options, defaults } = catalog(identity)
       for (const [field, values] of Object.entries(options))
-        expect(values, ancestry + ' ' + field).toContain(defaults[field as keyof typeof defaults])
+        expect(values, ancestry + ' ' + field).toContain(
+          field === 'wingColor' ? defaults.wingColor ?? defaults.dye : defaults[field as keyof typeof defaults]
+        )
       expect(normalizeAppearance(identity)).toEqual(defaults)
     }
   }
@@ -187,7 +204,10 @@ test('1024 seeds per base are reproducible, coordinated and valid before normali
       const seen = new Set<string>()
       for (let seed = 0; seed < 1024; seed++) {
         const a = randomAppearance(p, seed)
-        const wrong = keys.find((key) => !(options[key] as readonly string[]).includes(a[key]))
+        const wrong = keys.find((key) => {
+          const value = key === 'wingColor' ? a.wingColor ?? a.dye : a[key]
+          return !(options[key] as readonly string[]).includes(value)
+        })
         if (
           wrong ||
           a.fabric === a.skin ||

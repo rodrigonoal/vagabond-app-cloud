@@ -881,11 +881,11 @@
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 695,
+      "assets": 693,
       "byPage": {
         "heads": 232,
         "garments": 314,
-        "accessories": 33,
+        "accessories": 31,
         "beards": 96,
         "shared": 20
       },
@@ -894,7 +894,7 @@
     "tokens": {
       "source": "916b183951d0b0f3aa32979552e84d395fb82a41ad64f34a2021d1812350b362",
       "brief": "4981db093b3c5e0a87c394ce3c41654195934cefa0c73d8ba7615ba62e01498c",
-      "atlas": "d9b361ba09dfda389af5614c6a95751b720df613aff63575a775b4b4a506393c"
+      "atlas": "b18cc12bcd5459d8bc9373f035e5d4e4d38d41c8c4c3fcdb03e0c48e4b5054f5"
     }
   }
 }

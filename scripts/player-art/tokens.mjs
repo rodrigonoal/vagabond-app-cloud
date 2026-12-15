@@ -23,7 +23,9 @@ export function tokens() {
     color: (i, x, y, w, h, r, g, b, slot) => alphabet[slot],
   })
   check(tiles)
-  const data = serialize(tiles)
+  // The final crescent and heart are studies with no active fitting.
+  // Leave them on the master and keep the shipped indices stable.
+  const data = serialize(tiles.slice(0, 14))
   return { data, source: sha(png), brief: sha(read(master + '.md', 'utf8').replaceAll('\r', '')), atlas: sha(data) }
 }
 if (process.argv.includes('--install')) write(join(root, 'apps/web/src/art/atlas/tokens.txt'), tokens().data)

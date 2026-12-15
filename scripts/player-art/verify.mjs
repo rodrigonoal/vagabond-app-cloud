@@ -10,6 +10,10 @@ import { check, inspect } from './indices.mjs'
 import { tokens } from './tokens.mjs'
 import { indexSheet } from './index-atlas.mjs'
 
+// The art package also runs via npm --prefix. Resolve the renderer's
+// workspace-relative inputs and its esbuild entry from the same directory.
+process.chdir(root)
+
 test('the approved C reference and source inventory are locked', () => {
   assert.equal(sha(readFileSync(style)), manifest.style)
   assert.equal(ancestryIds.length, 21)
@@ -147,6 +151,51 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
     }
   })
 }
+
+test('every fabric and accent pixel belongs to a connected region', async () => {
+  const { inspectMasks } = await import('./masks.mjs')
+  for (const id of ancestryIds) {
+    for (const { index, stray } of inspectMasks(id))
+      assert.deepEqual(stray, [], id + ' garment ' + index + ': ' + JSON.stringify(stray))
+  }
+})
+
+test('the revised halves of the map comparisons replay at gameplay scale', async () => {
+  const { api, render } = await import('../sprite-render.mjs')
+  for (const [id, entry] of Object.entries(ledger.ancestries)) {
+    const dir = dirname(entry.readability)
+    const file = (name) => readFileSync(join(sources, '..', dir, name))
+    const report = JSON.parse(file('readability.json'))
+    assert.deepEqual(report.weak, [], id)
+    assert.deepEqual(Object.keys(report.signals).sort(), api.catalog({ ancestry: id }).options.detail.slice(1).sort(), id)
+    assert.ok(Object.values(report.signals).every((count) => count >= 8), id)
+    const cases = loadCases(join(dir, 'pairs.json.gz'))
+    assert.equal(cases.length, report.pairs)
+    const bytes = file('pairs.png')
+    assert.equal(sha(bytes), report.sha256)
+    const png = PNG.sync.read(bytes)
+    const { width, height } = report
+    assert.deepEqual([width, height], [56, 70])
+    assert.deepEqual([png.width, png.height], [12 * width, Math.ceil(cases.length / 6) * height])
+    for (const scene of ['tavern', 'field', 'cave']) assert.ok(PNG.sync.read(file(scene + '.png')).width > 0)
+    for (const [i, { p, east }] of cases.entries()) {
+      assert.equal(p.ancestry, id)
+      const grid = render(p, east)
+      const row = Math.floor(i / 6)
+      const left = (2 * (i % 6) + 1) * width
+      const background = [0xdce5eb, 0x7d919e, 0x4c4959][row % 3]
+      for (let y = 0; y < height; y++) {
+        const source = Math.floor((y + .5) * api.portraitHeight / height) * 96
+        const target = (row * height + y) * png.width + left
+        for (let x = 0; x < width; x++) {
+          const pixel = grid[source + Math.floor((x + .5) * 96 / width)] || background
+          if (png.data.readUIntBE(4 * (target + x), 3) !== pixel)
+            assert.fail(id + ' pair ' + i + ' changed at ' + [x, y])
+        }
+      }
+    }
+  }
+})
 
 test('short beards preserve the smile and moustaches cover the lip completely', async () => {
   const { api, render } = await import('../sprite-render.mjs')

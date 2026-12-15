@@ -815,44 +815,6 @@
       "status": "reviewed"
     },
     {
-      "source": "tokens",
-      "index": 14,
-      "page": "accessories",
-      "cell": 14,
-      "size": [
-        9,
-        11
-      ],
-      "plate": "31a99162f0ed80f50caebbddc3af7ad000a5d39744988f0e3c80c94770426a25",
-      "mask": "ca0c2d93a5dd6ddb5f89b11c94e1893c0f7af29313c27ce9810296abe248ae37",
-      "counts": {
-        "outline": 36,
-        "fixed": 37
-      },
-      "detached": [],
-      "holes": [],
-      "status": "reviewed"
-    },
-    {
-      "source": "tokens",
-      "index": 15,
-      "page": "accessories",
-      "cell": 15,
-      "size": [
-        9,
-        8
-      ],
-      "plate": "d524937f05436d515fc0cbb8c9536ada4e4da221bc85a0cb1cc8a65d54053880",
-      "mask": "771423d7baabf348f48141b5da135d95e9e134ea2f5465b51903ab74cdf1c4eb",
-      "counts": {
-        "outline": 30,
-        "fixed": 27
-      },
-      "detached": [],
-      "holes": [],
-      "status": "reviewed"
-    },
-    {
       "source": "beards",
       "index": 0,
       "page": "beards",
