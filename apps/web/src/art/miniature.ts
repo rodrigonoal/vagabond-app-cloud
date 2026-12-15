@@ -565,7 +565,7 @@ function features(
         })
     } else draw(eyeCover, x - 13, y - 8, width, eyeCover.length, 0, 0, 0)
   }
-  const mark = accessory(id, a, f, ornaments)
+  const mark = accessory(id, a, f, ornaments, head)
   if (mark?.painted) {
     const { tile, x, y, w, h } = mark
     const light = parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122

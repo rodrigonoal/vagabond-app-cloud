@@ -475,7 +475,7 @@ for (const [slot, edits] of Object.entries(recipe.armorKeys || {}))
 for (const [slot, panels] of Object.entries(recipe.finish ?? {})) {
   const rows = fitted[slot].split('\n')
   for (const [material, x1, y1, x2, y2] of panels) {
-    const [from, to] = { leather: 'gh', metal: 'OK', cloth: 'oq' }[material]
+    const [from, to] = { leather: 'gh', hide: '5g', metal: 'OK', cloth: 'oq' }[material]
     let changed = 0
     for (let y = y1; y <= y2; y++) {
       const row = rows[y]
@@ -652,7 +652,8 @@ if (recipe.beards) {
     rows: 4,
     ratio: (i, w) => specs[i][0] / w,
     color: (i, x, y, W, H, r, g, b) => (r < 51 ? '0' : r < 96 ? 'w' : r < 134 ? 'x' : r < 194 ? 'y' : 'z'),
-    material: (i, u, v, r, g, b) => (r < 48 || b > r * 1.12 ? '0' : r < 176 ? 'w' : r < 219 ? 'y' : 'z'),
+    material: (i, u, v, r, g, b) => (r < 48 || b > r * 1.12 ? '0' : r < 176 ? 'w'
+      : recipe.beards.copper ? (g < 130 ? 'y' : 'z') : r < 219 ? 'y' : 'z'),
   })
   const beards = cuts.map((tile, i) => {
     const rows = tile.split('\n'),
@@ -669,6 +670,10 @@ if (recipe.beards) {
       ...Array(bottom).fill('.'.repeat(40)),
     ].join('\n')
   })
+  // Match a quantized lip edge to the original ink, e.g. the high
+  // outside corner of the braided Fiend's smile above the moustache.
+  for (const [slot, edits] of Object.entries(recipe.beards.rekey ?? {}))
+    beards[slot] = reviewedKeys(beards[slot], edits, slot)
   check(beards)
   result.facialHairSource = sha(source)
   result.facialHairBrief = sha(src(suffix + '.md').toString('utf8').replaceAll('\r', ''))

@@ -1,0 +1,13 @@
+{
+  "baseline": "4cb074a",
+  "pairs": 316,
+  "width": 56,
+  "height": 70,
+  "signals": {
+    "paint": 11,
+    "rings": 45,
+    "scar": 17
+  },
+  "weak": [],
+  "sha256": "f175fa16b6f125b4ba9957e07ea548fe01cc9be0108d8b229294728b1d87a5a1"
+}

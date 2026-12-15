@@ -148,6 +148,42 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
   })
 }
 
+test('short beards preserve the smile and moustaches cover the lip completely', async () => {
+  const { api, render } = await import('../sprite-render.mjs')
+  for (const ancestry of ['halfling', 'fiend']) {
+    const person = { ancestry, gender: 'masculine' }
+    const { defaults, options } = api.catalog(person)
+    for (const hornShape of options.hornShape ?? [undefined])
+      for (const hair of options.hair)
+        for (const beard of options.beard.slice(1)) {
+          const faceInk = new Set(), mouth = new Set(), cut = new Set()
+          let layer, pigment, face
+          render({ ...person, appearance: { ...defaults, hornShape, hair, beard, detail: 'plain' } }, false, {
+            pose(p) { face = p.face },
+            layer(name) { layer = name },
+            index(n) { pigment = n },
+            pixel(x, y) {
+              const point = y * 96 + x
+              if (layer === 'beard') cut.add(point)
+              if (layer !== 'head') return
+              if (pigment === 0) faceInk.add(point)
+              if (ancestry === 'fiend' ? pigment === 20 :
+                pigment === 0 && Math.abs(x - face.mouthX) <= 3 && Math.abs(y - face.mouthY) <= 2)
+                mouth.add(point)
+            },
+          })
+          // Each Infernal smile is a separate ink island attached to its white fang.
+          if (ancestry === 'fiend') for (const point of mouth)
+            for (const offset of [-97, -96, -95, -1, 1, 95, 96, 97])
+              if (faceInk.has(point + offset)) mouth.add(point + offset)
+          const label = [ancestry, hornShape, hair, beard].join(' ')
+          assert(mouth.size >= 4, label)
+          for (const point of mouth)
+            assert.equal(cut.has(point), beard === 'full' || beard === 'moustache', label)
+        }
+  }
+})
+
 test('each fitted beard is distinct even without its mouth offsets', () => {
   const tiles = readFileSync(join(root, 'apps/web/src/art/atlas/beards.txt'), 'utf8')
     .trim().replaceAll('\r', '').split('\n\n')

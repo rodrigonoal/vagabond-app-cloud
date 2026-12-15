@@ -4,10 +4,17 @@ import type { Tile } from './miniature'
 
 type Anchor = 'cheek' | 'side' | 'eye'
 type Socket = [design: number, anchor: Anchor, dx: number, dy: number, width?: number]
+// Anchors measured against the actual iris on ram, upright and swept sets.
+// The bob hides the ear, so the ring follows its visible side lock.
+const infernalHoops = [[20,7], [19,7], [17,6], [19,6], [19,5], [14,6], [18,6], [17,5]]
 type Set = Partial<Record<Appearance['detail'], Socket>>
 // Native offsets follow the painted head, including alternate hairstyles.
 // Numbers index the isolated accessories in illustrated/hill-tokens.png.
 const fittings: Partial<Record<Origin, Set>> = {
+  'fiend': {
+    paint: [6, 'eye', 6, 2, 8],
+    scar: [8, 'eye', 5, 1],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -15,8 +22,9 @@ const fittings: Partial<Record<Origin, Set>> = {
   },
 }
 
-export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[]) {
-  const fit = fittings[id]?.[a.detail]
+export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number) {
+  const hoop = id === 'fiend' && a.detail === 'rings' ? infernalHoops[head] : undefined
+  const fit: Socket | undefined = hoop ? [1, 'eye', hoop[0], hoop[1]] : fittings[id]?.[a.detail]
   if (!fit) return
   const [design, anchor, dx, dy, width] = fit
   const tile = plates[design]
