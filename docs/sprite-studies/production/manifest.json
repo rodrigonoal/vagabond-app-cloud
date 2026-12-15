@@ -276,7 +276,7 @@
       "sha256": {
         "source": "e30627bbe930a0db13d7accb6202d4c6876f76904aae8f79bf4166818ada392e",
         "brief": "83f8c56d8a365074ab6c042a311f1b290d8ff037249cdc6063b7f942ee9aefd8",
-        "armor": "25c403069add469e7b156963f2e534b02727a683466d4d9c08e4be34fd4d6695",
+        "armor": "fd6495fa97a9246d8d943cdcfbe968a9e960b0a7b4df80dc0e42f02982ef8708",
         "cropsSource": "f4f09e5c57e28aec84fcb53d7bef0d1c1aa264ef841d7dbce772590be170b9d1",
         "cropsBrief": "a4598ebc77d32e94aeff64c34d0790b23c952cfcb40368659c2dcf5f197b3f43",
         "hillsSource": "6ad0d2fa63d19edeee42de14dd122c6a18b2a69a1eb3a575c518439c40cf2017",
@@ -285,9 +285,9 @@
         "headsBrief": "bd9c9d56139fd028ba90461db8d08b6736651f9a18c7ee9dab3763a09f529e1c",
         "heads": "370ce46550b97913541cac9a81eb847b8215a8177ae902ddd5e01e505270e4df",
         "civilian": "2df9dacf739c426382661d938e99f4999801c6452e95a36722665d43dbbd6e83",
-        "facialHairSource": "08c732b5a037b26e20b30ca5f214d043db0ffd98fb4575a33a6f870899c0ba75",
-        "facialHairBrief": "0e41b8300c12306ede40d94ed5b0e99393bf29e1ec8b7cc304f49da0c34b0ee0",
-        "facialHair": "15441becac1c810ef0918ae0e61977dae6ac5950951e1692926c7850fd384df4"
+        "facialHairSource": "aa67c058ddaf3d50d60877e1751240c6577540c3fcf1dc42c7e51e81ea2c785a",
+        "facialHairBrief": "ff5dbf01539bcb7af0469c7c25feb88f00284ef429f2d1e3cd2ab89096db86af",
+        "facialHair": "0cf1fdebc0cfc467e373bb969fc5ced187bd9c754708e3b568f5b0772d37b11c"
       },
       "evidence": "refinement/halfling/",
       "notes": [
@@ -301,7 +301,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 4129383
+        "changedPixels": 4131383
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -312,7 +312,8 @@
         "notes": "Replaced the masculine crop and single feminine braid. The new faces carry their own smiles, freckles and eyes. Removed the last conversion step that borrowed smiles from old blank-eyed portraits. The four existing beard styles fit the new rounded jaw without changing any beard plate or its placement recipe. Verified all sixteen pairings and both views in the editor and GM Desk. The other six heads and all bodies are unchanged.",
         "hashes": "refinement/halfling/hashes.json.gz"
       },
-      "precision": "precision/halfling/inspection.json"
+      "precision": "precision/halfling/inspection.json",
+      "readability": "readability/halfling/readability.json"
     },
     "fiend": {
       "status": "reviewed",
@@ -855,19 +856,24 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135951768
+      "changedPixels": 135953768
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 679,
+      "assets": 695,
       "byPage": {
         "heads": 232,
         "garments": 314,
-        "accessories": 17,
+        "accessories": 33,
         "beards": 96,
         "shared": 20
       },
       "fabricTrimRenders": 131880
+    },
+    "tokens": {
+      "source": "916b183951d0b0f3aa32979552e84d395fb82a41ad64f34a2021d1812350b362",
+      "brief": "4981db093b3c5e0a87c394ce3c41654195934cefa0c73d8ba7615ba62e01498c",
+      "atlas": "d9b361ba09dfda389af5614c6a95751b720df613aff63575a775b4b4a506393c"
     }
   }
 }

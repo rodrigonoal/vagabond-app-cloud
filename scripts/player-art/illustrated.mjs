@@ -470,6 +470,25 @@ function reviewedKeys(source, edits, slot) {
 }
 for (const [slot, edits] of Object.entries(recipe.armorKeys || {}))
   fitted[slot] = reviewedKeys(fitted[slot], edits, slot)
+// Re-key existing paint only inside reviewed material bounds. The darkest
+// fold of a tunic can otherwise consume its entire fabric at small sizes.
+for (const [slot, panels] of Object.entries(recipe.finish ?? {})) {
+  const rows = fitted[slot].split('\n')
+  for (const [material, x1, y1, x2, y2] of panels) {
+    const [from, to] = { leather: 'gh', metal: 'OK', cloth: 'oq' }[material]
+    let changed = 0
+    for (let y = y1; y <= y2; y++) {
+      const row = rows[y]
+      const panel = row.slice(x1, x2 + 1).replaceAll(from, () => {
+        changed++
+        return to
+      })
+      rows[y] = row.slice(0, x1) + panel + row.slice(x2 + 1)
+    }
+    if (!changed) throw Error('Empty material selection ' + [id, slot, material])
+  }
+  fitted[slot] = rows.join('\n')
+}
 if (recipe.extensionKeys) cells[6] = reviewedKeys(cells[6], recipe.extensionKeys, 'extension')
 const result = {
   ...additional?.result,

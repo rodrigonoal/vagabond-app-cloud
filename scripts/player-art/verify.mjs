@@ -7,6 +7,7 @@ import { PNG } from 'pngjs'
 import { ancestryIds, manifest, original, root, sha, sources, style } from './archive.mjs'
 import { dirname, join } from 'node:path'
 import { check, inspect } from './indices.mjs'
+import { tokens } from './tokens.mjs'
 import { indexSheet } from './index-atlas.mjs'
 
 test('the approved C reference and source inventory are locked', () => {
@@ -43,6 +44,12 @@ const ledger = JSON.parse(readFileSync(join(sources, '../manifest.json'), 'utf8'
 function loadCases(file) {
   return JSON.parse(gunzipSync(readFileSync(join(sources, '..', file))))
 }
+
+test('accessory designs replay from the illustrated master', () => {
+  const { data, ...hashes } = tokens()
+  assert.equal(readFileSync(join(root, 'apps/web/src/art/atlas/tokens.txt'), 'utf8').replaceAll('\r', ''), data)
+  assert.deepEqual(hashes, ledger.delivery.tokens)
+})
 
 test('production ledger has all playable ancestries', () => {
   assert.deepEqual(Object.keys(ledger.ancestries).sort(), [...ancestryIds].sort())
@@ -145,7 +152,7 @@ test('each fitted beard is distinct even without its mouth offsets', () => {
   const tiles = readFileSync(join(root, 'apps/web/src/art/atlas/beards.txt'), 'utf8')
     .trim().replaceAll('\r', '').split('\n\n')
   const seen = new Map()
-  for (const id of ['human', 'changeling', 'fiend', 'centaur']) {
+  for (const id of ['halfling', 'human', 'changeling', 'fiend', 'centaur', 'harpy']) {
     const { beards } = JSON.parse(readFileSync(join(sources, '../illustrated', id + '.json')))
     assert.equal(beards.fits.length, 4)
     for (const [head, fits] of beards.fits.entries()) {

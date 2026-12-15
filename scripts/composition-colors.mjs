@@ -56,7 +56,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
                 : color === api.palette[p.appearance.eyes][1]
                   ? 54
                   : -1
-              : slot
+              : layer === 'detail' && (slot === 5 || slot === 10) ? -slot : slot
         },
       })
       for (const key of keys) {
@@ -70,12 +70,18 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
         for (let n = 0; n < mask.length; n++) {
           const pos = indices.indexOf(mask[n])
           if (pos !== -1) offsets.push([n, pos])
+          else if (key === 'skin' && (mask[n] === -5 || mask[n] === -10)) offsets.push([n, mask[n]])
         }
         for (const tone of options[key]) {
           const values = shades(ancestry, key, tone)
           const probe = { ...p, appearance: { ...p.appearance, [key]: tone } }
           const actual = tone === p.appearance[key] ? original : render(probe)
-          for (const [n, k] of offsets) expected[n] = values[k % values.length]
+          const pale = ((values[1] >> 8) & 255) >= 122
+          for (const [n, k] of offsets) {
+            if (k === -5) expected[n] = pale ? 0x6c3e42 : 0xf6b576
+            else if (k === -10) expected[n] = pale ? 0x973044 : 0xfff0bb
+            else expected[n] = values[k % values.length]
+          }
           for (let n = 0; n < actual.length; n++) {
             if (actual[n] !== expected[n])
               throw Error(

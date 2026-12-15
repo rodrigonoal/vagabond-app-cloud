@@ -150,6 +150,7 @@ for (let n = 16; n < tiles(id).length; n++) {
     lining ? Number(lining[0]) : undefined
   )
 }
+if (id === 'halfling') for (let n = 0; n < tiles('tokens').length; n++) add('accessories', 'tokens', n)
 if (recipe.beards) for (let n = 0; n < 16; n++) add('beards', 'beards', recipe.beards.start + n)
 if (id === 'spark-kindled')
   for (let n = 0; n < tiles('eyepatch').length; n++) add('accessories', 'eyepatch', n)

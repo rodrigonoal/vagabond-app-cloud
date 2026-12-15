@@ -35,6 +35,8 @@ import frostkindled from './atlas/frost-kindled.txt?raw'
 import sparkkindled from './atlas/spark-kindled.txt?raw'
 import human from './atlas/human.txt?raw'
 import weapons from './atlas/props.txt?raw'
+import { accessory } from './markings'
+import tokens from './atlas/tokens.txt?raw'
 import patch from './atlas/eyepatch.txt?raw'
 import journeyHeads from './atlas/journey-heads.txt?raw'
 import journeyBodies from './atlas/journey-bodies.txt?raw'
@@ -81,6 +83,7 @@ const beardRows: Partial<Record<Origin, number>> = {
   changeling: 16,
   human: 20,
 }
+const ornaments = plate(tokens)
 const eyeCover = plate(patch)[0]
 const alternateHeads = plate(journeyHeads)
 const alternateBodies = plate(journeyBodies)
@@ -286,7 +289,7 @@ export const nativeSize = (_p: Portrait) => 96
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
 // rotated equipment solid and preserves nearest-neighbour pixel edges.
-function painter(brush: Brush, colors: string[], skip?: (x: number, y: number, value: number) => boolean) {
+function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number, y: number, value: number) => boolean) {
   return (
     tile: Tile,
     x: number,
@@ -562,12 +565,20 @@ function features(
         })
     } else draw(eyeCover, x - 13, y - 8, width, eyeCover.length, 0, 0, 0)
   }
-  if (a.detail === 'sparks')
+  const mark = accessory(id, a, f, ornaments)
+  if (mark?.painted) {
+    const { tile, x, y, w, h } = mark
+    const light = parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
+    const shade = a.detail === 'paint' ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
+    const colors = { 5: shade, 10: shade }
+    painter(b, colors)(tile, x, y, w, h, 0, 0, 0, false,
+      (u, v) => !allowed(x + Math.floor(u * w), y + Math.floor(v * h)))
+  } else if (!mark && a.detail === 'sparks')
     b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
-  if (a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])
-  if (a.detail === 'freckles') cheek('11..1/...1/..1/1...1', [fixed[0], fixed[5]])
-  if (a.detail === 'scar') cheek('...10/..10/..10/.10/10', [fixed[5], fixed[19]])
-  if (a.detail === 'paint') cheek('11.11/11.11/.1111/..11/..01', [fixed[0], fixed[10]])
+  if (!mark && a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])
+  if (!mark && a.detail === 'freckles') cheek('11..1/...1/..1/1...1', [fixed[0], fixed[5]])
+  if (!mark && a.detail === 'scar') cheek('...10/..10/..10/.10/10', [fixed[5], fixed[19]])
+  if (!mark && a.detail === 'paint') cheek('11.11/11.11/.1111/..11/..01', [fixed[0], fixed[10]])
   if (a.beard !== 'none' && a.beard !== 'braided' && a.beard !== 'forked') {
     b.layer?.('beard')
     const row = beardRows[id]
@@ -577,9 +588,13 @@ function features(
     }
   }
   b.layer?.('detail')
-  if (a.detail === 'jewel')
+  if (mark && !mark.painted) {
+    draw(mark.tile, mark.x, mark.y, mark.w, mark.h, 0, 0, 0)
+    return mark
+  }
+  if (!mark && a.detail === 'jewel')
     b.stamp(x + 8, y - 10, '..0/.020/02*20/01110/.010/..0', [fixed[0], fixed[13], fixed[15]])
-  if (a.detail === 'rings') b.stamp(sideX - 2, sideY - 2, hoop.join('/'), [fixed[0], fixed[13], fixed[15]])
+  if (!mark && a.detail === 'rings') b.stamp(sideX - 2, sideY - 2, hoop.join('/'), [fixed[0], fixed[13], fixed[15]])
 }
 export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = false) {
   const { id, feminine, options } = catalog(p)
@@ -804,17 +819,23 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   }
   bodyPass = false
   b.layer?.('head')
+  let ornament: ReturnType<typeof features>
   if (helmet)
     draw(props[15], cx, foot - h + (id === 'golem' ? 15 : 9), horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
     draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, longHair ? back : undefined)
-    features(b, draw, a, id, pose.face, headTile, head)
+    ornament = features(b, draw, a, id, pose.face, headTile, head)
   }
   // Long props pass behind the face and fringe, but in front of trailing hair.
   function behindFace(i: number, j: number) {
     const f = pose.face
     // The ear is part of the foreground contour when it carries jewelry.
-    if (!helmet && a.detail === 'rings') {
+    if (ornament) {
+      const { x, y, w, h, tile } = ornament
+      if (i >= x && i < x + w && j >= y && j < y + h &&
+        tile[Math.floor((j - y + .5) * tile.length / h)][Math.floor((i - x + .5) * tile[0].length / w)] !== 255)
+        return true
+    } else if (!helmet && a.detail === 'rings') {
       const metal = hoop[j - f.sideY + 2]?.[i - f.sideX + 2]
       if (metal && metal !== '.') return true
     }
