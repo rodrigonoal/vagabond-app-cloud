@@ -47,11 +47,20 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
       }
       const beardOptions = options.beard
       const showBeards = beardOptions.length > 1
+      const reviewSuits = process.env.VAGABOND_SUIT_REVIEW === '1'
       await tab(showBeards ? 'Rosto' : 'Cabeça')
       await editor.screenshot({ path: info.outputPath(ancestry, gender + '-editor.png') })
       for (const [h, hair] of options.hair.entries()) {
         await tab('Cabeça')
         await editor.locator('button:has([data-crop="hair"])').nth(h).click()
+        if (reviewSuits) {
+          await tab('Roupa')
+          const index = h % 4 === 0 ? 0 : 3 + (h % 4)
+          defaults.outfit = options.outfit[index]
+          await editor.locator('button:has([data-crop="outfit"])').nth(index).click()
+          await editor.screenshot({ path: info.outputPath(ancestry, gender + '-' + defaults.outfit + '.png') })
+          await tab('Cabeça')
+        }
         if (showBeards) await tab('Rosto')
         const variants = new Set<string>()
         for (const [b, beard] of beardOptions.entries()) {

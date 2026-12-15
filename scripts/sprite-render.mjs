@@ -1,6 +1,6 @@
 import { build } from 'esbuild'
 import { resolve } from 'node:path'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
 export const out =
   process.env.ART_REVIEW ||
@@ -15,6 +15,7 @@ const result = await build({
  export * from './${art}/fitting'
  export * from './${art}/miniature'
  export * from './${art}/pixels'
+ ${existsSync(art + '/garment-accents.ts') ? "export * from './" + art + "/garment-accents'" : ''}
  export * from '@vagabond/domain/appearance'
 `,
     resolveDir: process.cwd(),

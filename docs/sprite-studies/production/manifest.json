@@ -388,16 +388,16 @@
     },
     "harpy": {
       "status": "reviewed",
-      "source": "illustrated/harpy.png",
+      "source": "illustrated/harpy-aegis.png",
       "sha256": {
-        "source": "a4ce555f8664007bf62f91f74bd140ffbe7b6303e4b3671ef0844241c57c7d23",
-        "brief": "694a2f759ea1b46d9ebe08f4e645be54354813a7e6042113fbd547494edbd81c",
-        "armor": "673bbc2fa0e9b1aeaaf37131cf4c1ee88005fde644d1e57b9d24b25dee76e8a9",
+        "source": "26c84acdfd5453e0fea3f62a92d93c332bf87db4c19d9b845230eb286ac6d733",
+        "brief": "aef12d105bf14670d3c5ab9086b5c7f6627193640fdcb1a83d5feb7c01176efc",
+        "armor": "ff3e9b39168ac8be9036050902d79db2c28dcda6f9bbc39218352172ee3dc3e3",
         "aerieSource": "9920f0b1461567a4a3e9b8a9145d900c7c935752ccca1c8f0836fd25b045158f",
         "aerieBrief": "6c4c3d3cdd599189305c6c0c367d4c8d42d9fed31ba9a81ca5144fa71c66850a",
         "covertsSource": "bca7f4c5b5331e20136237f93c75e8a22836ed67748f2f66aa99cef48dd7cf13",
         "covertsBrief": "6951fdeaf68006810f03b1ad0aa05f07487eec7e3b5c347b16a2522f52b80622",
-        "civilian": "2c980cf1ee2f65accb67dba148acf7eca4385b06ad113fff989e53eee10fe032",
+        "civilian": "a575540ee4ff75918555cc8d1c9b9d77275b02313bf3ec0639067d824a43360a",
         "coverts": "b91279f4ccee8756fc98d2d3f1bab8fbf6297879c738cee55cc2de62f4641dd0",
         "cropsSource": "26450124c8f5b366321b02edf811da40f63a35b2320ea2850f0dc444e1820cde",
         "cropsBrief": "2b694fc50d87585fb8866c6179129f37e91ab4c128daa2f2a1b50339d880676c",
@@ -405,7 +405,7 @@
         "plumesBrief": "3a462932eea2c594c17d3af7e676fc46ad39c1432c939da85761875cfaba4901",
         "headsSource": "b337f08e45b16d64e7f95173577d9bdd89f519aff5ad847aa27391c9c96ec71e",
         "headsBrief": "11df58c9a1eaa8ca1ae2aa0d1aa239b12ae3f56e63b81d62f46cc0958df8c853",
-        "heads": "d7c6298b85e7a053106a987bba347e880e6528f61f9e3acda913c40d4dbe0cfd",
+        "heads": "ad55c889028862760709a76de1d95cd0aa03ba66e4ef55a4a9d4a684baccb9bc",
         "facialHairSource": "bd486cf9a824dbe520dde252a68cf46f15a746a2075d78209f2c9d84026b3201",
         "facialHairBrief": "66c61fb95d33ae476a8049e5e7b80eae24edb1e2c8ae1cb13ecc3ff3ddbcc9a5",
         "facialHair": "5ed40960aef8aa0fe6ce671773d7e5164cb3f473a38b918b2532ab891c4cfaf6"
@@ -423,7 +423,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 3889427
+        "changedPixels": 3818148
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -433,7 +433,8 @@
         "comparison": "all.png",
         "notes": "Six illustrated faces and eight new civilian plates. Preserve the bob, braids, existing facial hair and armor. Tuck just the braid tips behind the fists. Independent crests, ivory feathers and skin. Separate wing coverts under raised hands. Compare flight-test.png for all fourteen outfits and check both grips.",
         "hashes": "refinement/harpy/hashes.json.gz"
-      }
+      },
+      "precision": "precision/harpy/inspection.json"
     },
     "centaur": {
       "status": "reviewed",
@@ -825,7 +826,7 @@
     "appearancesEachFacing": 123307,
     "colors": {
       "renders": 274988,
-      "changedPixels": 129390190
+      "changedPixels": 129318911
     }
   }
 }

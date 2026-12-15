@@ -64,6 +64,22 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
     }
     assert.equal(Object.values(cases).flat().length, entry.appearancesEachFacing)
     assert.equal(entry.browser, 'passed')
+    if (entry.precision) {
+      // Only a human-reviewed inventory is a baseline. Replay the source
+      // and the live garment masks without fitting any character.
+      const inspection = JSON.parse(readFileSync(join(sources, '..', entry.precision)))
+      const output = join(root, 'test-results-art', 'verify-precision')
+      execFileSync(process.execPath, [join(root, 'scripts/player-art/precision.mjs'), id, '--plates',
+        ...(inspection.shared ? ['--shared'] : [])], { env: { ...process.env, ART_REVIEW: output } })
+      const current = JSON.parse(readFileSync(join(output, id, 'plates.json')))
+      assert.equal(inspection.id, id)
+      assert.deepEqual(inspection.assets.map(({ status, ...asset }) => {
+        assert.equal(status, 'reviewed')
+        return asset
+      }), current.assets)
+      assert.deepEqual(inspection.legend, current.legend)
+      assert.ok(inspection.notes.length && inspection.combinations > 0)
+    }
     const review = entry.refinement ?? entry.regression
     if (review) {
       const hashes = loadCases(review.hashes)

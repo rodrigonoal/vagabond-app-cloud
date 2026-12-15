@@ -4,7 +4,7 @@ import { sha, serialize } from './archive.mjs'
 
 // The wrist covers the inner wing at rest. The two shorter groups of
 // coverts are separately illustrated for poses with a raised hand.
-export function aerie(src, recipe, result) {
+export function aerie(src, recipe, result, reviewedKeys) {
   function sheet(name, options) {
     const png = src('-' + name + '.png')
     result[name + 'Source'] = sha(png)
@@ -22,7 +22,7 @@ export function aerie(src, recipe, result) {
     material(i, u, v, r, g, b) {
       if (r < 49 && g < 52) return '0'
       const side = Math.min(u, 1 - u)
-      if (i % 4 === 0 && b > r * 1.28 && b > g * 1.32 && b > 69) return b < 90 ? 'U' : b < 144 ? 'V' : 'W'
+      if (i % 4 === 0 && b > r * 1.28 && b > g * 1.32 && b > 69) return b < 90 ? 'c' : b < 144 ? 'd' : 'e'
       if (g > r * 1.22 && b > r * 1.15) return g < 77 ? 'o' : g < 105 ? 'p' : g < 129 ? 'q' : 'r'
       if (r > 147 && g > 88 && b < g * 0.54) return g < 141 ? 'D' : g < 180 ? 'E' : 'F'
       if (g > 181 && r > 188 && b > 133) return g > 220 ? 'K' : g > 199 ? 'J' : 'I'
@@ -35,6 +35,10 @@ export function aerie(src, recipe, result) {
       return r > 94 && v > 0.72 ? 'D' : r > 83 ? '6' : '5'
     },
   })
+  // Local corrections in each civilian tile keep warm wrist guards,
+  // pearl cuffs and skin highlights independent of the wing dye.
+  for (const [slot, edits] of Object.entries(recipe.wrists))
+    clothes[slot] = reviewedKeys(clothes[slot], edits, slot)
   const lining = sheet('coverts', {
     columns: 2,
     rows: 1,

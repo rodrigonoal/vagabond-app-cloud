@@ -107,7 +107,6 @@ const armorBelts: Partial<Record<Origin, Array<[number, number] | null>>> = {
   kobold: [[41, 45], [42, 45], [42, 45], [39, 42], [39, 42], [40, 42]],
   grimalkin: [[42, 45], [42, 45], [42, 44], [35, 37], [35, 37], [35, 37]],
   lepus: [[43, 45], [43, 45], [42, 45], [38, 39], [38, 39], [38, 40]],
-  harpy: [[39, 42]],
   changeling: [[36, 39], [36, 40]],
   'flame-kindled': [[36, 40], [38, 41], [37, 41], [31, 33], [30, 32], [31, 34]],
   'water-kindled': [[40, 42], [38, 41], [37, 43], [31, 33], [31, 34], [33, 36]],
@@ -129,6 +128,7 @@ const inks = {
   leather: ['5f', '6g', 'h78'],
   fleece: ['I', 'J9', 'GK'],
   cape: ['U', 'V', 'WX'],
+  blue: ['c', 'd', 'e'],
   cloth: ['o', 'pq', 'r'],
   steel: ['L', 'M', 'NO'],
 }
@@ -214,16 +214,18 @@ const materials: Slots<Selection> = {
     7: 'fleece',
   },
   harpy: {
-    0: 'cape',
-    1: ['fleece', [20, 0, 70, 19]],
-    4: 'cape',
-    5: ['fleece', [20, 0, 68, 20]],
-    8: 'fleece',
-    9: 'fleece',
-    10: 'fleece',
-    11: 'fleece',
-    12: 'fleece',
-    13: 'fleece',
+    0: 'blue',
+    1: ['fleece', [20, 0, 70, 11], [20, 12, 41, 19], [49, 12, 70, 19]],
+    3: ['trim', [0, 0, 51, 40], [52, 16, 89, 40]],
+    4: 'blue',
+    5: ['fleece', [20, 0, 68, 11], [20, 12, 41, 20], [49, 12, 68, 20]],
+    7: ['trim', [0, 27, 87, 41]],
+    8: 'blue',
+    9: 'blue',
+    10: 'blue',
+    11: 'blue',
+    12: 'blue',
+    13: 'blue',
   },
   changeling: {
     5: 'fleece',
@@ -295,7 +297,7 @@ export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: s
   const tinted = tile.slice()
   let painted = false
   for (const [y, row] of tile.entries()) {
-    if (id === 'harpy' && (y >= harpyTalons[slot] || (slot >= 8 && y > 31))) continue
+    if (id === 'harpy' && slot < 8 && y >= harpyTalons[slot]) continue
     for (const [x, pigment] of row.entries()) {
       const tone = shades.get(pigment)
       if (tone === undefined) continue

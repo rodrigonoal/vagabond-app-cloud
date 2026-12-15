@@ -16,8 +16,9 @@ if (!ancestryIds.includes(id)) throw Error('Provide an ancestry id')
 const dir = join(root, 'docs/sprite-studies/production/illustrated')
 const src = (ext) => read(join(dir, id + ext))
 const recipe = JSON.parse(src('.json'))
-const master = src('.png')
-const brief = src('.md').toString('utf8').replaceAll('\r', '')
+const armorSource = recipe.armorSource ?? ''
+const master = src(armorSource + '.png')
+const brief = src(armorSource + '.md').toString('utf8').replaceAll('\r', '')
 const staging = join(root, 'test-results-art/candidates', id)
 mkdirSync(staging, { recursive: true })
 const atlas = join(root, 'apps/web/src/art/atlas')
@@ -111,22 +112,24 @@ const cells = extract(master, {
       return null
     }
     if (id === 'harpy') {
-      if (cloth) return g < 125 ? 'o' : g < 151 ? 'q' : 'r'
+      // The Aegis master uses royal blue only on the hem, scarf and tabard.
+      // Keep that dye separate from teal fabric and cool gray plate shadows.
+      if (b > 70 && b > r * 1.65 && b > g * 1.45) return b < 126 ? 'c' : b < 202 ? 'd' : 'e'
+      if (cloth) return g < 77 ? 'o' : g < 105 ? 'p' : g < 129 ? 'q' : 'r'
+      if (r > 147 && g > 88 && b < g * 0.54) return g < 141 ? 'D' : g < 180 ? 'E' : 'F'
       const side = Math.min(u, 1 - u)
-      const fistX = [0.265, 0.263, 0.272, 0.315, 0.312, 0.301][i]
-      const hand = ((side - fistX) / 0.071) ** 2 + ((v - (i < 3 ? 0.572 : 0.483)) / 0.087) ** 2 < 1
-      const wrist = i < 2 && side > 0.24 && side < 0.345 && v > 0.43 && v < 0.524
-      if ((hand || wrist) && r > 94 && r > g * 1.17 && b > 55) return r > 207 ? 'u' : 't'
-      if (
-        v < 0.72 &&
-        (side < (i < 3 ? 0.236 : 0.274) || (side < 0.36 && v < 0.415 && v < 0.85 - 1.4 * side)) &&
-        r > 55 &&
-        r > g * 1.22 &&
-        r > b * 1.09
-      )
-        return r < 111 ? 'w' : r < 151 ? 'x' : r < 198 ? 'y' : 'z'
-      if (r > 215 && g > 144 && b < g * 0.6) return 'F'
-      return null
+      const fist = Math.abs(side - (i < 3 ? 0.303 : 0.323)) < 0.065 &&
+        Math.abs(v - (i < 3 ? 0.536 : 0.496)) < 0.078
+      if (fist && r > 165 && r > g * 1.2 && g > 84 && b > 65) return r > 210 ? 'u' : 't'
+      if (g > 175 && r > 185 && b > 122 && r > b * 1.09) return g > 220 ? 'K' : g > 199 ? 'J' : 'I'
+      const wing = side < (i < 3 ? 0.247 : 0.28) ||
+        (side < 0.4 && v < (i < 3 ? 0.73 : 0.81) - side * 1.43) ||
+        (side < (i < 3 ? 0.302 : 0.31) && v > (i < 3 ? 0.594 : 0.553))
+      if (wing && v < 0.73 && r > 58 && r > g * 1.2 && r > b * 1.05)
+        return r < 100 ? 'w' : r < 143 ? 'x' : r < 191 ? 'y' : 'z'
+      if (r > 71 && r > g * 1.17 && r > b * 1.15) return r < 106 ? 'f' : r < 151 ? 'g' : 'h'
+      if (b > 84 && b >= r && g > r * 0.86) return g < 112 ? 'L' : g < 153 ? 'M' : g < 201 ? 'N' : g < 231 ? 'O' : 'K'
+      return '0'
     }
     if (id === 'centaur') {
       if (cloth) return g < 125 ? 'o' : g < 151 ? 'q' : 'r'
@@ -481,7 +484,7 @@ if (id === 'dwarf') {
   put(id, 16, beards)
 }
 if (recipe.aerie) {
-  const { clothes, lining } = aerie(src, recipe.aerie, result)
+  const { clothes, lining } = aerie(src, recipe.aerie, result, reviewedKeys)
   write(join(staging, 'clothes.txt'), serialize(clothes))
   write(join(staging, 'coverts.txt'), serialize(lining))
   put(id, 8, [...clothes, ...lining])

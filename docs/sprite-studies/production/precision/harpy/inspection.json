@@ -1,0 +1,894 @@
+{
+  "id": "harpy",
+  "shared": false,
+  "notes": [
+    "The armor in slots 66–71 came from the earlier Harpy master. It lowered the wing crests by 5–6 px and spread the feminine talons too far apart. Six separately drawn bodies in harpy-aegis.png now share civilian spans, heights, ground contact and registration. Check against the two rows of harpy-aerie.png and compare flight-test.png with raised arms.",
+    "Checked every head, individually fitted beard, wing covert and outfit against the source. Corrected the dark speck at the fringe on head 1, cuff shadows and warm hand highlights on the civilian plates, dye on the two leather chest straps and the inner feathers. The royal blue scarf, hem and tabard now have their own material. Keep clasps, belt, silver and gold shanks separate. The short gaps at the tuft, fan pin, scarf ends and between feathers and hems open diagonally to the exterior in the original art.",
+    "All 56 head and outfit pairs were inspected together. The live editor and mirrored GM placements cover the six new suits, 16 fitted beards and both bases."
+  ],
+  "combinations": 5880,
+  "browser": "  1 passed (33.8s)",
+  "matrix": "harpy 6278 x2 ok",
+  "legend": {
+    "outline": 1053999,
+    "fixed": 7831178,
+    "fabric": 1234676,
+    "trim": 16724662,
+    "skin": 16757337,
+    "hair": 9562707,
+    "eye": 16728128,
+    "tail": 48269,
+    "horn": 10782719,
+    "spine": 3704828,
+    "lightning": 16776994,
+    "sparkle": 16776167
+  },
+  "assets": [
+    {
+      "source": "harpy",
+      "index": 0,
+      "page": "heads",
+      "cell": 0,
+      "size": [
+        60,
+        43
+      ],
+      "plate": "4ed6adeddd04e74d4e369ca79ff952925f17d3e537bdae86e0e8f1091c3a3700",
+      "mask": "17935f4591257dfc50105ba757e050ba98d402e7602a38c39fce1557b4f4841f",
+      "counts": {
+        "outline": 555,
+        "hair": 848,
+        "skin": 347,
+        "eye": 8
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 1,
+      "page": "heads",
+      "cell": 1,
+      "size": [
+        56,
+        51
+      ],
+      "plate": "ff8454bfdf6cce760e94372822058828f175bb7e2f4a027ebe020ecee364e24f",
+      "mask": "f4f911c9d2abc2802ac8e1ad1938efdc5f66d75a05888a496902be7bb4b49280",
+      "counts": {
+        "outline": 689,
+        "hair": 1028,
+        "skin": 255,
+        "eye": 7
+      },
+      "detached": [],
+      "holes": [
+        [
+          29,
+          6,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 2,
+      "page": "heads",
+      "cell": 2,
+      "size": [
+        56,
+        55
+      ],
+      "plate": "03766bdd76d39eb5e7a3cf739bee299ac5fb3a9cc1a3d3e9e63b24ff6542965d",
+      "mask": "ce1d03fb62d0438a45d548b7c10d4a4a02287ec2104a58aa78350b9b50a18ccf",
+      "counts": {
+        "outline": 687,
+        "hair": 1222,
+        "skin": 225,
+        "eye": 5
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 3,
+      "page": "heads",
+      "cell": 3,
+      "size": [
+        57,
+        55
+      ],
+      "plate": "824e7017ad91d77b85306557421dfde752c4ca77a94742ef7a29bdd72a0b441f",
+      "mask": "d66d337fa33fd228ed69ae12c092284f117d28f608e198662e44b5f184dc49cc",
+      "counts": {
+        "outline": 689,
+        "fixed": 173,
+        "hair": 804,
+        "skin": 286,
+        "eye": 9
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 4,
+      "page": "heads",
+      "cell": 4,
+      "size": [
+        62,
+        48
+      ],
+      "plate": "dbde2935c82ab1e8d7b91bfe928ac522c6f5c3dad2043c3bada6b8879f0b5259",
+      "mask": "7782e6a51d8d607354bb3f73f7f6e160b6b2572bf174b9a59cf1fe8707420964",
+      "counts": {
+        "outline": 594,
+        "hair": 1199,
+        "skin": 253,
+        "eye": 9
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 5,
+      "page": "heads",
+      "cell": 5,
+      "size": [
+        58,
+        55
+      ],
+      "plate": "bfe0d12f5e7c529de15f51945ab46cbe333ac5cec7e53fda09fb7db9a9d8fdaa",
+      "mask": "8961a67f04a7c6b00af34e0f98c716cab6924476f558f0214b1ec0b1322a246b",
+      "counts": {
+        "outline": 758,
+        "fixed": 405,
+        "hair": 776,
+        "skin": 269,
+        "eye": 9
+      },
+      "detached": [],
+      "holes": [
+        [
+          29,
+          10,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 6,
+      "page": "heads",
+      "cell": 6,
+      "size": [
+        57,
+        59
+      ],
+      "plate": "8c9a847a200bf48e0ce85f877766edca8313d4b4737333287b881a97bd67ff92",
+      "mask": "1bb851bc12745de8752eb7f3587e2a02b17a312e7a00d64786cb3de046da3f7f",
+      "counts": {
+        "outline": 762,
+        "hair": 1222,
+        "skin": 229,
+        "eye": 10,
+        "fixed": 37
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 7,
+      "page": "heads",
+      "cell": 7,
+      "size": [
+        58,
+        54
+      ],
+      "plate": "30ad31ab52e0be351cb258996b3fd846ddd40eea1b04a45dd9d3b6b7859c7518",
+      "mask": "0e23fc8164715945b1cbe9afda7d7e14e6aced69116bceaab943746f2d2c4379",
+      "counts": {
+        "outline": 828,
+        "hair": 934,
+        "fixed": 344,
+        "skin": 251,
+        "eye": 8
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 8,
+      "page": "garments",
+      "cell": 0,
+      "size": [
+        90,
+        53
+      ],
+      "plate": "001d86ff6d72a02090b2b6ac0c514091831df0127bdc5c8debeb94cc5f03f66b",
+      "mask": "3268068860bc6e11e9242e300f5df90f0eccebaa20bf3fb6b84cd1501843718b",
+      "counts": {
+        "outline": 1166,
+        "hair": 1085,
+        "fixed": 352,
+        "trim": 286,
+        "fabric": 175,
+        "skin": 99
+      },
+      "detached": [],
+      "holes": [
+        [
+          62,
+          42,
+          3
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 9,
+      "page": "garments",
+      "cell": 1,
+      "size": [
+        90,
+        53
+      ],
+      "plate": "5528188075d13f583d57d118e8e5deac76ecf0381062383bdc1e3718eed3dc19",
+      "mask": "b431db1b1bef63cabf5cb5d4b105d911a1c07647a74359ad2309f9262317f8e0",
+      "counts": {
+        "outline": 1189,
+        "hair": 947,
+        "fixed": 468,
+        "trim": 219,
+        "fabric": 207,
+        "skin": 93
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 10,
+      "page": "garments",
+      "cell": 2,
+      "size": [
+        90,
+        53
+      ],
+      "plate": "8782484cd01ffca3f0924616e7cd826d4afd0949072a357eada63f1478e55e46",
+      "mask": "f3674c3f4c5a8deed712b74a911e8259926cb94256b643397982c7d2749e9cd2",
+      "counts": {
+        "outline": 1104,
+        "hair": 1054,
+        "fixed": 443,
+        "fabric": 213,
+        "trim": 217,
+        "skin": 103
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 11,
+      "page": "garments",
+      "cell": 3,
+      "size": [
+        90,
+        53
+      ],
+      "plate": "0f3ba5b3fc452b7872553aaf7a2821361454ebada65d22a8a8f2f5fffd8a468c",
+      "mask": "b6ef611e5fe5c33afcd1ede3ece39fecc1317f2fd62752345b689d1634f018ed",
+      "counts": {
+        "outline": 1168,
+        "hair": 1062,
+        "fixed": 464,
+        "trim": 134,
+        "fabric": 245,
+        "skin": 104
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 12,
+      "page": "garments",
+      "cell": 4,
+      "size": [
+        88,
+        54
+      ],
+      "plate": "5107e91e541f1ad18ebb6de1f4de4ab1fbaba4de22e53f6f84738a8dc7251426",
+      "mask": "716cb7dd4a3db6d93a5515142d96633a866cb1639bd561973bf2b2f012b9ea18",
+      "counts": {
+        "outline": 1064,
+        "hair": 1126,
+        "trim": 216,
+        "fixed": 349,
+        "fabric": 117,
+        "skin": 76
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 13,
+      "page": "garments",
+      "cell": 5,
+      "size": [
+        88,
+        54
+      ],
+      "plate": "f6ab0b526163a031cbb888f3d0b2a20cf1b76aa9f2a76c3bc0139cb5df7c2c92",
+      "mask": "3a39add6a0aa62dc57eee15ced68133686688897bab6e6a145ddc34a2509e626",
+      "counts": {
+        "outline": 1128,
+        "hair": 1010,
+        "trim": 154,
+        "fixed": 397,
+        "fabric": 156,
+        "skin": 70
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 14,
+      "page": "garments",
+      "cell": 6,
+      "size": [
+        88,
+        54
+      ],
+      "plate": "f44033ba593e9525fdc91f2470a20af0315bce91ea64ab245bb59cdeab3605a1",
+      "mask": "58c237a4d55aa222c103c0e94d4c16f455b2388f20edfce75fa4bf37d9c522cf",
+      "counts": {
+        "outline": 1037,
+        "hair": 1154,
+        "fixed": 398,
+        "fabric": 109,
+        "trim": 135,
+        "skin": 76
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 15,
+      "page": "garments",
+      "cell": 7,
+      "size": [
+        88,
+        54
+      ],
+      "plate": "40393691147759f248d64a7245a59400744aedde49594096afe2997ff5613ac6",
+      "mask": "dbcaa2b0a16e75267f37988b8e9db1afdfd4bf879b22fbcabf64f6f242ba3264",
+      "counts": {
+        "outline": 1076,
+        "hair": 1131,
+        "fixed": 400,
+        "fabric": 217,
+        "skin": 77,
+        "trim": 102
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 66,
+      "page": "garments",
+      "cell": 8,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "3fcb85bbdfde8c1e3f4f9bc2b626994c20aa0596b6776e2c8c7557493fb780fc",
+      "mask": "5876e98a7ffd9f2c40b450b69d5ea654e4f8c94721ee7155356af8757f1d5f87",
+      "counts": {
+        "outline": 1209,
+        "hair": 1049,
+        "fixed": 594,
+        "fabric": 208,
+        "skin": 82,
+        "trim": 57
+      },
+      "detached": [],
+      "holes": [
+        [
+          69,
+          45,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 67,
+      "page": "garments",
+      "cell": 9,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "a89abadaa0597964f93c8055d8cb4ad2d2637c01e524f242199b804269dfff17",
+      "mask": "18669adf2df13d637ca520daa3294ce7507c11e3878af66b960196827ecdc84a",
+      "counts": {
+        "outline": 1238,
+        "hair": 1033,
+        "fixed": 532,
+        "trim": 185,
+        "fabric": 139,
+        "skin": 82
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 68,
+      "page": "garments",
+      "cell": 10,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "a288ec202c432fea84777f3333352df6521d3449094a7f0c6c7bd39b60c5262e",
+      "mask": "8899629ab5c883533127bcaa46f5a9befbbc5e1252c1a05e49f1b064011ff122",
+      "counts": {
+        "outline": 1269,
+        "hair": 975,
+        "fixed": 721,
+        "trim": 77,
+        "fabric": 125,
+        "skin": 87
+      },
+      "detached": [],
+      "holes": [
+        [
+          26,
+          45,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 69,
+      "page": "garments",
+      "cell": 11,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "30f4f53d9fbc2a9e13bbb98fc2ae235717e7dc2935bd1a3508a2a5e7f6cd130f",
+      "mask": "381b265e5e7f55821cfbb60119c269bba3b8de855c6a707640cba697591bc1f8",
+      "counts": {
+        "outline": 1064,
+        "hair": 1108,
+        "fixed": 464,
+        "fabric": 144,
+        "skin": 67,
+        "trim": 67
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 70,
+      "page": "garments",
+      "cell": 12,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "c4a4f00781baa96743cd722f3d1303a953055e15240b1fba894e8eb384c5363c",
+      "mask": "3d4d209a9f1f7acd553c2259db764e0f937f4a10ce3a7bc851a36e37344f67ce",
+      "counts": {
+        "outline": 1099,
+        "hair": 1065,
+        "fixed": 422,
+        "trim": 154,
+        "fabric": 125,
+        "skin": 67
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 71,
+      "page": "garments",
+      "cell": 13,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "7d70cb6f06b47fe005845dff96420313f40ffc5c8e112b468b5726f363e5e0c9",
+      "mask": "8f08c22781387ffb5c0d047540c132f81509a3ff7364cba6d85e430ca5689698",
+      "counts": {
+        "outline": 1095,
+        "hair": 1034,
+        "fixed": 496,
+        "trim": 67,
+        "fabric": 175,
+        "skin": 68
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 16,
+      "page": "accessories",
+      "cell": 0,
+      "size": [
+        20,
+        19
+      ],
+      "plate": "bc70ac6897ce069e1d5f2debce3d36801b13dc8d1eee6784276a207bad182af6",
+      "mask": "9798570fdf86e43364c364d7daf87086f58a57757d2f7479c577f84f7ea7bf08",
+      "counts": {
+        "outline": 101,
+        "hair": 171
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 17,
+      "page": "accessories",
+      "cell": 1,
+      "size": [
+        20,
+        19
+      ],
+      "plate": "1e6595176e218df84fdfc87ff6937fd8b99f5925c3e01fbe1b7bec0addf56ace",
+      "mask": "a4c77b5c3bec955f3a5f1fdd19aa7a66af0868eed71404627ca7d2d72c9dea45",
+      "counts": {
+        "outline": 105,
+        "hair": 170
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 48,
+      "page": "beards",
+      "cell": 0,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "1c59e03a487f2f6c261a5141082739b4eeb4f6fba6ec71425477cb49a720a1aa",
+      "mask": "c5b709da347dce2bfe2c1656fad644a62e8cde6d4e4c0cbd4cc452c2971cf450",
+      "counts": {
+        "outline": 65,
+        "hair": 45
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 49,
+      "page": "beards",
+      "cell": 1,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "27d27317f5e33d464f76181b017750b2eeea286dc48c8d0100ce860b38c2a1df",
+      "mask": "ee6a5b197bf3e9a80eb1a25624bdc7c91b911fc312e6efc5bc1d351a4f7e571f",
+      "counts": {
+        "outline": 69,
+        "hair": 77
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 50,
+      "page": "beards",
+      "cell": 2,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "3fc269b0f35e22beb1b7115a0bf5a337727a637b9a1db92dfabf8a80833bea98",
+      "mask": "f6b5f4e59d4bd3d8d4776e9d74787f3bef91789d44f3d68f331c2374c406b3e5",
+      "counts": {
+        "outline": 97,
+        "hair": 146
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 51,
+      "page": "beards",
+      "cell": 3,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "b332104fe34a6ef396a6c6899922eafa5971735736de3ffafc8165de70d9e6d1",
+      "mask": "d9f9623a359e93cad83161b6f25f7b58b90d489b37e314340dc5a0d5eca9b7c5",
+      "counts": {
+        "outline": 43,
+        "hair": 45
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 52,
+      "page": "beards",
+      "cell": 4,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "1247290844dd554d66c27b95a1d55745ec24ef06bb290c599f40f5d07304a8b1",
+      "mask": "6fe20be1cd3042abc73c73bcfb16278946c5eca8fb00ff080039ea9ef4b702ff",
+      "counts": {
+        "outline": 72,
+        "hair": 48
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 53,
+      "page": "beards",
+      "cell": 5,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "a514b0468f0111f0716929e9a3b4fe7003be30765ebb63a0e237f3e2e853d1d4",
+      "mask": "d8be9e744997e35ebe4e7c49cc6b66c6049bf38a59e4f0d71763ae2b22444532",
+      "counts": {
+        "outline": 79,
+        "hair": 90
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 54,
+      "page": "beards",
+      "cell": 6,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "b177b570b7a2c963bfeedbf77b9db355c739477f03200d7d1cd3c1b71b69859d",
+      "mask": "ab85c3ab8f0daeebc2cc6d6202797ce5997f0b19a83caeaee0a1e0bc0229c1f2",
+      "counts": {
+        "outline": 101,
+        "hair": 133
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 55,
+      "page": "beards",
+      "cell": 7,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "48eee11ab9372b44f7b20abe415ddc9d79b0d17522464d69976f2774c2be2605",
+      "mask": "691ebdb9454d69ca49bdaea226441b5f3524d80b24230cb6bc8c3d495cf631c5",
+      "counts": {
+        "outline": 48,
+        "hair": 46
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 56,
+      "page": "beards",
+      "cell": 8,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "8033f0d7336821210b855932473eb28c97eac2f06c02e2db3090971c1527073f",
+      "mask": "cf9693b00665a354d0201e037b915d30a9ff0fc232c8d8630cc7ec3dd989bbcb",
+      "counts": {
+        "outline": 62,
+        "hair": 31
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 57,
+      "page": "beards",
+      "cell": 9,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "ebae1443cd0ba599226b5d73d78e5a5ecd351f3ab9b0f1925a9d02ce1646162f",
+      "mask": "929e6bf5e4ec9ebea29c57947d3d166431ac6e4049b6a36864862078e54e885e",
+      "counts": {
+        "outline": 67,
+        "hair": 68
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 58,
+      "page": "beards",
+      "cell": 10,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "befee5e81c7e403dc5846320142b07a036069a6b3dba1c3e2d8a29d8885bbe02",
+      "mask": "b1dd6de5dbde1fc6e670a4ffd58d7f593c0d2b440bc205e70fa031833efd3e57",
+      "counts": {
+        "outline": 104,
+        "hair": 166
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 59,
+      "page": "beards",
+      "cell": 11,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "345a28d3ab60f51ae9f763513d38f3edaa7d5ed8463e7fced069a2346e010c60",
+      "mask": "96b4ae3944ca41f6c842a806515847535481f1478bf451cc4f2c95793d6a04bd",
+      "counts": {
+        "outline": 44,
+        "hair": 32
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 60,
+      "page": "beards",
+      "cell": 12,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "9af6bcd43145f8d275c498fa357408bdc2ac4dec45e3af6471defe360b251b6e",
+      "mask": "304899c8b784a76bbcdda87a51d3afe2afd0be5f2bbd0d8d26d35fd38c3d4e4d",
+      "counts": {
+        "outline": 76,
+        "hair": 51
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 61,
+      "page": "beards",
+      "cell": 13,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "a8e5addd9534b8c029aba898dec264b261e14e4455f4fa7800dd50ef79b782b0",
+      "mask": "10b8458fb8f56e09af0b20a726f66d0609cb940f5828247a3c9dae3ff664ec01",
+      "counts": {
+        "outline": 72,
+        "hair": 88
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 62,
+      "page": "beards",
+      "cell": 14,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "bf00affa635c9a594ca0cc31b9c5f611c44bb8292940852dce1f8dff38864676",
+      "mask": "e5b3d56947a0044ac7438973349f482c55be8a7eb0b2af6bc56d8b89f3978318",
+      "counts": {
+        "outline": 99,
+        "hair": 162
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 63,
+      "page": "beards",
+      "cell": 15,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "ea09dfcfbdb4cf14a495700a8a0c1552f78fc6de601ed02e0d62fa1bafde2b76",
+      "mask": "88bf66aa3562f627df6227ceb5fde54178946b242f3f4f5eec68626bb8800158",
+      "counts": {
+        "outline": 52,
+        "hair": 55
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    }
+  ]
+}
