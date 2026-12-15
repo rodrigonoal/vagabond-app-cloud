@@ -311,26 +311,32 @@
         "headsSource": "b7f81a4f0653ee3c8ab35dea91c58cb4a8cf978d2ca266e49846a48110adec09",
         "headsBrief": "fe563f835263c3b98ef45ee2f5581daa4f9c934e18cbc94f671de539f7ce5a47",
         "heads": "f439575430d98e13b51afe269ab128641598dd9f2d7c8a71c7ca39288cf0104a",
-        "facialHairSource": "76503cc38188c785d3026f5cdfd607476c6358036839545bf2e834d9bab1dd0a",
-        "facialHairBrief": "2f625436dc68ada32b509af6b7d2423ffbbfa65102d45d22ac0de7458134184f",
-        "facialHair": "58ba61a8bf1308737141bec3869df41ed92ac62061e0458b5e6341cedf1c47a3"
+        "facialHairSource": "0a3bfffd515913faf4eeb1d8f979a9a79b2be1347f926d61c8b4177e4b3e47eb",
+        "facialHairBrief": "57d244a5c209eb8b35cfb03c5442d19c71e6eeb2d544f7262a52e0c4af58d1c6",
+        "facialHair": "e5c8b826c5c010f2de6a0ae96292755b02652795f6f17cd819a92683e33333e8"
       },
-      "evidence": "review/changeling/",
+      "evidence": "refinement/changeling/",
       "notes": [
         "Kept the two-tone civilian outfits and four of the original heads. Four new swept and tied silhouettes open the domino mask on both sides. The white lock remains separate from hair dye.",
         "Recovered skin at the open neckline and shaded leg on the feminine base. Checked the cuffs, bare fists, tights, diamond clasps and blade-side hands. Six illustrated outfits keep the split hems.",
         "Fitted sixteen compact facial hair styles below the mask. Moved face paint on two exposed foreheads when it disappeared behind a moustache (masculine-pairs 44 and 16 others).",
         "Dwarf and Orc review. The trailing curl of feminine sweep crossed the upper arm in heavy armor. Recess its lower length behind the shoulder and retain the framing curls and white streak. See locks-before and locks-after in both facings."
       ],
-      "appearancesEachFacing": 5120,
+      "appearancesEachFacing": 6304,
       "seedsPerGender": 256,
       "colors": {
         "renders": 16368,
-        "changedPixels": 4689313
+        "changedPixels": 4747300
       },
-      "regressions": "59 passed",
+      "regressions": "67 passed",
       "browser": "passed",
-      "config": "review/changeling/config.json.gz"
+      "config": "refinement/changeling/config.json.gz",
+      "refinement": {
+        "baseline": "ea9886a",
+        "comparison": "beards.png",
+        "notes": "The mask leaves only a narrow band of exposed skin. Replaced the broken stubble, high sideburns and chin-covering moustaches with four distinct cuts for each of the four jaws. None cross the dark mask above the mouth. Checked jade and coal details, 24 editor selections and 48 GM placements. All 435 differences in the 1,624 archived configurations use facial hair. Heads, masks, garments and bare faces are unchanged.",
+        "hashes": "refinement/changeling/hashes.json.gz"
+      }
     },
     "harpy": {
       "status": "reviewed",
@@ -707,10 +713,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 113243,
+    "appearancesEachFacing": 114427,
     "colors": {
       "renders": 274988,
-      "changedPixels": 127411243
+      "changedPixels": 127469230
     }
   }
 }
