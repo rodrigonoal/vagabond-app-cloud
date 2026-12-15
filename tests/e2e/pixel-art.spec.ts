@@ -27,6 +27,28 @@ async function saveMiniature(page: Page) {
   await expect(page.locator('.look-editor')).toHaveCount(0)
 }
 
+// The canvas may be intact while the button clips the horn tips.
+async function checkHornSamples(editor: Locator) {
+  const samples = editor.locator('[data-crop="hornShape"] canvas')
+  await expect(samples).toHaveCount(3)
+  const clipped = await samples.evaluateAll((canvases: HTMLCanvasElement[]) =>
+    canvases.map((canvas) => {
+      const frame = canvas.closest('.look-sample')!.getBoundingClientRect()
+      const box = canvas.getBoundingClientRect()
+      const { width, height } = canvas
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height)
+      for (let i = 0; i < width * height; i++) {
+        if (!data[i * 4 + 3]) continue
+        const x = box.left + ((i % width) + 0.5) * box.width / width
+        const y = box.top + (Math.floor(i / width) + 0.5) * box.height / height
+        if (x < frame.left || x > frame.right || y < frame.top || y > frame.bottom) return true
+      }
+      return false
+    })
+  )
+  expect(clipped).toEqual([false, false, false])
+}
+
 const raster = (locator: Locator) => locator.evaluate((element: HTMLCanvasElement) => element.toDataURL())
 function party() {
   const table = initialGmTable()
@@ -355,6 +377,7 @@ test('Infernal colors, horn styles and Raijin lightning persist independently', 
     await openMiniature(page)
     await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
     const preview = editor.locator('.look-preview canvas')
+    if (ancestry === 'fiend') await checkHornSamples(editor)
     let last = await raster(preview)
     for (const [name, title] of choices) {
       await editor.getByRole('group', { name, exact: true }).getByTitle(title, { exact: true }).click()
@@ -765,6 +788,14 @@ for (const ancestry of reviewAncestry?.split(',') ?? [])
       await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
       const initial = await raster(preview)
       await editor.screenshot({ path: info.outputPath(ancestry, gender + '-editor.png') })
+      if (ancestry === 'fiend') {
+        const hair = editor.getByRole('group', { name: 'Cabelo', exact: true })
+        for (const button of await hair.getByRole('button').all()) {
+          await button.click()
+          await checkHornSamples(editor)
+        }
+        await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
+      }
       const poses = new Set<string>()
       for (const label of ['Armadura leve', 'Armadura média', 'Armadura pesada']) {
         await outfit.getByTitle(label, { exact: true }).click()

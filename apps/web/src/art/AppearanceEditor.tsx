@@ -218,19 +218,20 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                                           : t(...labels[field])
             const koboldDetail = field === 'detail' && id === 'kobold'
             const dwarfBeard = field === 'beard' && id === 'dwarf'
-            const scale = koboldDetail ? 5 : field === 'hair' ? 1.4 : dwarfBeard || field === 'outfit' ? 2 : 3
+            const headOption = field === 'hair' || field === 'hornShape'
+            const scale = koboldDetail ? 5 : headOption ? 1.4 : dwarfBeard || field === 'outfit' ? 2 : 3
             const focusX = koboldDetail
               ? 27
               : id === 'centaur' && field !== 'outfit'
                 ? 16
-                : field === 'outfit' || field === 'hair'
+                : field === 'outfit' || headOption
                   ? 24
                   : 22
             const focusY = koboldDetail
               ? 22
               : field === 'outfit'
                 ? 35
-                : field === 'hair'
+                : headOption
                   ? 13
                   : field === 'beard'
                     ? id === 'centaur' ? 22 : 27
@@ -251,7 +252,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     beard: 'none',
                     detail: 'plain',
                     hair:
-                      field === 'hair' || field === 'hornShape' || field === 'beard' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
+                      headOption || field === 'beard' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
                     outfit: field === 'outfit' ? appearance.outfit : 'vest',
                     [field]: value,
                   }
@@ -286,7 +287,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                             }}
                           >
                             <Sprite
-                              hairOnly={field === 'hair' || field === 'hornShape'}
+                              hairOnly={headOption}
                               portrait={{
                                 ancestry: state.ancestry,
                                 gender: state.gender,
