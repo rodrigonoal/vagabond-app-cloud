@@ -240,13 +240,13 @@
       "sha256": {
         "source": "8262788320392f2284b0af2aee81eab117a8d9a7e87b1093bde3611d96058ccb",
         "brief": "274f22069322c4327113e44800cf79e5b8b91dddcdad89f47148ebd7f935a042",
-        "armor": "5ac5f968a6dd5a08584ce256d47f50b67e7e435e088d8e09a893637474a88188",
+        "armor": "d770136b2acef8ba21e885c9210e21dce27d7c16f80d88e684f26c2862e504f3",
         "clansSource": "80ba30313439e0d6fd9a15d1bb4b205f74d1c93e713ce71310ae60102091478f",
         "clansBrief": "3645262aa54544780ddb2e15f2768109b381b8a0fcdc68088faa49fecce642b9",
         "guildsSource": "1a602edcb8f00d07e5e2c1d43a17ca13eb15d6e62cfd246be7d7f8706117114d",
         "guildsBrief": "c185cbcf21858b5752775c0f9ca4de17d50b839cd720063768d0548c76afd359",
-        "faces": "a2988f4e228535246fe3a9d49e3c8a1ab9b4fae927daba7750ba7226ac3645bc",
-        "facialHair": "94d187759785fb9607bfaf9f06fcdd1df247a1734d33ed0b0ace4bf8a6fc9468"
+        "faces": "7e92a5efe89d6d5eb145f964a90b120e63178a4ac6a99cbdab13213b4e3384ca",
+        "facialHair": "b32b56e7bb81be23f10985c0602877710994b8d1edff58f9c2ea3a5d7baa6b2a"
       },
       "evidence": "review/dwarf/",
       "notes": [
@@ -259,7 +259,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 12232,
-        "changedPixels": 5834478
+        "changedPixels": 5908372
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -267,7 +267,8 @@
       "regression": {
         "baseline": "ea9886a",
         "hashes": "refinement/dwarf/hashes.json.gz"
-      }
+      },
+      "precision": "precision/dwarf/inspection.json"
     },
     "halfling": {
       "status": "reviewed",
@@ -841,7 +842,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135654024
+      "changedPixels": 135727918
     }
   }
 }

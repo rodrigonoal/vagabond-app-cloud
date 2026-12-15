@@ -493,6 +493,15 @@ if (id === 'fiend') {
 }
 if (id === 'dwarf') {
   const { heads, beards } = dwarves(src, recipe.widths, result)
+  // Corrections are indexed after registration, in the same coordinates
+  // as the isolated plates. Slots 8–15 belong to the civilian garments.
+  for (const [slot, edits] of Object.entries(recipe.dwarfKeys ?? {})) {
+    const index = Number(slot)
+    if (index < 8) heads[index] = reviewedKeys(heads[index], edits, slot)
+    else beards[index - 16] = reviewedKeys(beards[index - 16], edits, slot)
+  }
+  result.faces = sha(serialize(heads))
+  result.facialHair = sha(serialize(beards))
   write(join(staging, 'faces.txt'), serialize(heads))
   write(join(staging, 'beards.txt'), serialize(beards))
   put(id, 0, heads)

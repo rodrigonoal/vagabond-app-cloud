@@ -31,7 +31,7 @@ exports[`reviewed recolor masks for armored 1`] = `
   "fabric": "a1bc62e644f5cf24b977",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "f5d7167020565ee76e38",
-  "skin": "b81834f05b33b2c1a17f",
+  "skin": "369233f8eeeb745aba18",
   "spines": "35510323f8f1efd93f90",
 }
 `;
@@ -87,12 +87,12 @@ exports[`reviewed recolor masks for draken 1`] = `
 
 exports[`reviewed recolor masks for dwarf 1`] = `
 {
-  "dye": "c49dafca2e61b70a2532",
+  "dye": "b417edfe46bdfcdb7ea4",
   "eyes": "c7d2738f5dedb163d5a7",
   "fabric": "70040c8b0170769dbd04",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "bfcba1bb6be67629552e",
+  "skin": "a556f7e20cec2594046b",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
