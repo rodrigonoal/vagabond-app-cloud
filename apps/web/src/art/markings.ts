@@ -64,6 +64,10 @@ const fittings: Partial<Record<Origin, Set>> = {
     scar: [8, 'eye', -7, 4, 8],
     rings: [1, 'side', 0, 3],
   },
+  'grimalkin': {
+    rings: [1, 'side', 1, 0],
+    jewel: [3, 'side', 1, 1],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -108,8 +112,39 @@ const byCut: Partial<Record<Origin, Record<number, Set>>> = {
   },
 }
 
+// The original tabby stripes share pigment 55 with the rim of the ears.
+// Only the large brow and cheek planes are part of the fur pattern.
+const stripes = new WeakMap<Tile, Uint8Array>()
+function tabby(tile: Tile) {
+  const width = tile[0].length
+  let mask = stripes.get(tile)
+  if (!mask) {
+    mask = new Uint8Array(width * tile.length)
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] || tile[Math.floor(i / width)][i % width] !== 55) continue
+      const cluster = [i]
+      mask[i] = 1
+      for (const point of cluster) {
+        for (const step of [-width, -1, 1, width]) {
+          const j = point + step
+          if (mask[j] || Math.abs(j % width - point % width) > 1) continue
+          if (tile[Math.floor(j / width)]?.[j % width] === 55) {
+            cluster.push(j)
+            mask[j] = 1
+          }
+        }
+      }
+      // On these eight plates the edge fragments are at most 15 pixels.
+      if (cluster.length >= 20) for (const point of cluster) mask[point] = 2
+    }
+    stripes.set(tile, mask)
+  }
+  return (x: number, y: number) => mask[y * width + x] === 2
+}
+
 // Select existing planes in the illustrated head, never a new silhouette.
-export function contrastingSkin(id: Origin, a: Appearance, head: number) {
+export function contrastingSkin(id: Origin, a: Appearance, head: number, tile: Tile) {
+  if (id === 'grimalkin' && a.detail === 'spots') return tabby(tile)
   if (id === 'kobold' && a.detail === 'spots') {
     // Muzzle and brow scales share their light with the fins on two heads.
     return (x: number, y: number, key: number) => key === 57 && x < 28 && (x >= 13 || y >= 20)

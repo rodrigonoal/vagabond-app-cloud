@@ -566,7 +566,7 @@ function features(
     } else draw(eyeCover, x - 13, y - 8, width, eyeCover.length, 0, 0, 0)
   }
   const mark = accessory(id, a, f, ornaments, head)
-  const region = contrastingSkin(id, a, head)
+  const region = contrastingSkin(id, a, head, tile)
   const light = parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
   const shade = a.detail === 'paint' ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
   if (region) {
