@@ -1,0 +1,12 @@
+# frost-kindled-winter
+
+Image 1 · `docs/sprite-studies/v2/assets/C-art.png`
+
+Image 2 · `docs/sprite-studies/production/source/frost-kindled.png`
+
+Image 3 · `docs/sprite-studies/production/illustrated/frost-kindled-heads.png`
+
+Draw a production-quality transparent illustration of EXACTLY TWO separate detached fantasy adventurer heads, side-by-side on a 2:1 wide transparent sheet, no torsos, no necks or shoulders. Image 1 is the approved art direction. Image 2 is the matching original ancestry sheet. Image 3 is the quality standard. These two new heads must belong beside image 3. Use their exact compact stylized proportions, same visual scale and same three-quarter angle facing LEFT. Use the same crisp dark navy thick silhouette and very limited detail, emphatic chunky pixel art locks of hair, 3-4 clearly separated large chestnut, copper and amber shapes and broad upper left gleam, no gradients, no fine strands. Light peach face with just one VISIBLE little vivid emerald GREEN eye below a short expressive brow, a tiny angular nose contour and ONE small clean thick ink smile. Maintain a generous visible cheek area below the eye and a readable chin. All parts must read clearly at only 60 pixels across. Both faces same size, with comfortable transparent margins and space between the separate portraits. No words, shadows, panels, outlines outside the artwork, labels, frame or extraneous parts.
+Two Ice Elementals. Each has a tiny crown of three large graphic ice shards nested in their mane near the top RIGHT, aqua blue with pale ice glints in exact style of Image 3. Keep the hair chestnut and the ice blue. Ears are ordinary small round ears.
+LEFT: Male, the very FIRST character in image 2 with his eye now visible. Dramatic long chunky flared fringe sweeping LEFT across the forehead, lifted at its point to reveal a confident green eye. Lower volume and softer flowing shape than the tall crest in image 3, tufts at the back swept away like winter wind. Defined jaw, a little knowing smile.
+RIGHT: Female, the LAST head of row 2 image 2. A lovely playful doll-like face with a gentle chin and a small lifted upper lash. Fluffy thick rounded short bangs parted slightly and lifted over the eye, and TWO DISTINCT short thick braids either side with gold bands near the bottom and flicked tufts, ending a little below chin height. Emphasize the two side plaits and the small ice crown. Refined confident smile. Both characters look LEFT.

@@ -146,6 +146,9 @@ export function portraits(id, spec, src, installed, result) {
         return null
       }
       if (id === 'frost-kindled') {
+        if (i === 9 && v > 0.59 && v < 0.66 && u > 0.62 && u < 0.74 &&
+          r > 165 && g > 88 && g < 153 && b > 65 && g - b < 55) return 't'
+        if (i === 9 && v > 0.77 && r > 179 && g > 125 && b < g * 0.66) return g > 150 ? 'F' : 'E'
         if (v > 0.53 && g > 94 && g > r * 1.14 && b < g * 0.82) return 's'
         if (v < 0.448 && g > 85 && b > r * 1.1 && g > r * 1.08) return r > 153 ? 'K' : g > 178 ? 'S' : 'R'
         if (

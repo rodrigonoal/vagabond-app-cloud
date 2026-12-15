@@ -184,14 +184,14 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [60, 64, 72, 54, 41, 48, 56, 51],
   ],
   'frost-kindled': [
-    [46, 55, 61, 51, 46, 46, 61, 47],
+    [45.5, 54, 61, 55, 40, 38, 58, 44],
     [45.5, 61, 59, 60, 40, 44, 58, 50],
     [46, 61, 58, 59, 41, 45, 61, 50],
     [48, 61, 56, 60, 40, 44, 60, 50],
     [47.5, 76, 55, 70, 41, 45, 59, 50],
     [50.5, 65, 61, 63, 42, 45, 61, 49],
     [47.5, 65, 65, 58, 41, 46, 58, 51],
-    [51, 65, 61, 54, 45, 46, 60, 46],
+    [47.5, 64, 55, 66, 41, 37, 56, 43],
   ],
   'spark-kindled': [
     [45.5, 62, 57, 60, 44, 49, 57, 49],
@@ -349,7 +349,7 @@ export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>
   draken: { 1: [52, 18], 6: [53, 19] },
   elf: { 0: [36, 46], 4: [38, 42], 7: [39, 38] },
   'water-kindled': { 7: [37, 54] },
-  'frost-kindled': { 6: [36, 44], 7: [0, 55] },
+  'frost-kindled': { 6: [36, 44], 7: [0, 57] },
   'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
   harpy: { 4: [37, 36], 5: [31, 44] },
   centaur: { 2: [25, 45], 4: [27, 38], 6: [21, 43] },
@@ -405,7 +405,6 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
 /** Reviewed source heads where the fringe intentionally hides both eyes. */
 export const concealed: Partial<Record<Origin, string[][]>> = {
   elf: [['sweep'], ['sweep']],
-  'frost-kindled': [['sweep'],['tips']],
   'flame-kindled': [['sweep'],[]],
   halfling: [['crop'], ['braids']],
 }

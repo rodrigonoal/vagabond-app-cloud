@@ -160,12 +160,12 @@ exports[`reviewed recolor masks for flame-kindled 1`] = `
 
 exports[`reviewed recolor masks for frost-kindled 1`] = `
 {
-  "dye": "cc16d6fc9442298e3ac4",
-  "eyes": "c3c33798b65485da61fd",
+  "dye": "3b1f6f74089aec881db9",
+  "eyes": "a3c4331442e4dc529458",
   "fabric": "fb953846833873fb1855",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "1dcd0ca490731912d647",
+  "skin": "c7f2ead0acecfc5c48bf",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
