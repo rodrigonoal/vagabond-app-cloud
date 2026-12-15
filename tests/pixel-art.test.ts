@@ -65,6 +65,8 @@ test('curated looks apply on first use and reset, preserving explicit saved opti
 })
 
 test.each([
+  ['goblin', 'masculine', 'hood', 'vest', 'moss', 'umber', 'sun', 'plum', 'copper'],
+  ['goblin', 'feminine', 'tied', 'mantle', 'jade', 'sun', 'sun', 'copper', 'copper'],
   ['orc', 'masculine', 'crest', 'vest', 'stone', 'copper', 'crimson', 'copper', 'gold'],
   ['orc', 'feminine', 'crop', 'scarf', 'moss', 'coal', 'sun', 'rust', 'indigo'],
   ['centaur', 'masculine', 'crop', 'vest', 'bronze', 'coal', 'teal', 'walnut', 'teal'],

@@ -125,6 +125,8 @@ const armorBelts: Partial<Record<Origin, Array<[number, number] | null>>> = {
 // highlight separate. Regions further restrict pigments shared by other pieces.
 const inks = {
   trim: ['D', 'E', 'F'],
+  braid: ['hHD', '7E', '8IWF'],
+  pelt: ['7I', '8J9', 'GK'],
   scarf: ['kA', 'lB', 'C'],
   silk: ['5f6gkA', 'lB', 'C'],
   cord: ['h7', '8', 'I'],
@@ -157,11 +159,13 @@ const materials: Slots<Selection> = {
   },
   goblin: {
     0: ['silk', [0, 0, 63, 25]],
-    2: ['leather', [0, 0, 63, 22], [35, 22, 63, 42]],
-    3: 'fleece',
+    1: ['braid', [0, 17, 63, 42], [36, 14, 63, 16]],
+    2: ['leather', [0, 0, 63, 22], [14, 23, 20, 28], [33, 23, 63, 42]],
+    3: ['pelt', [0, 0, 63, 11], [0, 12, 36, 22], [48, 12, 63, 22], [23, 23, 55, 42]],
     4: 'violet',
-    6: ['leather', [0, 0, 63, 22], [35, 22, 63, 43]],
-    7: 'fleece',
+    5: 'braid',
+    6: ['leather', [0, 0, 63, 22], [19, 23, 22, 26], [34, 23, 63, 31], [33, 32, 63, 44]],
+    7: ['pelt', [0, 0, 63, 6], [0, 7, 32, 23], [45, 7, 63, 23], [14, 31, 51, 52]],
     8: 'leather',
     9: 'leather',
     10: 'leather',

@@ -444,8 +444,8 @@ const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appeara
     look('tied', 'court', 'pearl', 'indigo', 'moss', 'pine'),
   ],
   'goblin': [
-    look('hood', 'habit', 'moss', 'umber', 'sun', 'coal'),
-    look('hood', 'vest', 'jade', 'coal', 'sun', 'indigo'),
+    look('hood', 'vest', 'moss', 'umber', 'sun', 'plum'),
+    look('tied', 'mantle', 'jade', 'sun', 'sun', 'copper'),
   ],
   'golem': [
     look('crown', 'vest', 'stone', 'copper', 'ice', 'copper'),
@@ -497,7 +497,7 @@ const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appeara
 const initialTrim: Record<Origin, [Color, Color]> = {
   elf: ['pearl', 'rose'],
   dwarf: ['gold', 'ice'],
-  goblin: ['copper', 'plum'],
+  goblin: ['copper', 'copper'],
   halfling: ['pearl', 'rose'],
   orc: ['gold', 'indigo'],
   fiend: ['crimson', 'ice'],

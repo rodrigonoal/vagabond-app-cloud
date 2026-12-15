@@ -172,12 +172,12 @@ exports[`reviewed recolor masks for frost-kindled 1`] = `
 
 exports[`reviewed recolor masks for goblin 1`] = `
 {
-  "dye": "53bc3f27c044cbff7fa9",
-  "eyes": "40174265f70610ffa92a",
-  "fabric": "7c6f2f6bf1392347f8d6",
+  "dye": "e9425085f9c5d212aa03",
+  "eyes": "82e79207c01730c3a68c",
+  "fabric": "81e72ad4ceeb6e2e613e",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "2b5248ad22f68e079fba",
+  "skin": "7ac6db27d4a81fecec76",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
