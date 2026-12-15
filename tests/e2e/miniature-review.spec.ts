@@ -45,6 +45,11 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
         await editor.locator('button:has([data-crop="hornShape"])').nth(horn).click()
         defaults.hornShape = options.hornShape![horn]
       }
+      if (ancestry === 'draken' && process.env.VAGABOND_HORN_REVIEW === 'forked') {
+        await tab('Detalhes')
+        await editor.getByRole('button', { name: 'Sem cauda' }).click()
+        defaults.tailStyle = 'tailless'
+      }
       if (ancestry === 'spark-kindled' && gender === 'feminine' && process.env.VAGABOND_PATCH_REVIEW) {
         await tab('Cabeça')
         await editor.locator('button:has([data-crop="detail"])').nth(options.detail.indexOf('eyepatch')).click()

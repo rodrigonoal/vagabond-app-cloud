@@ -49,7 +49,8 @@ export type Appearance = {
   spineColor?: Color | 'ivory'
   trimColor?: Color
   lightningColor?: Color
-  hornShape?: 'ram' | 'upright' | 'swept'
+  hornShape?: 'ram' | 'upright' | 'swept' | 'curved' | 'forked'
+  tailStyle?: 'spined' | 'tailless'
   hornColor?: Color | 'ivory'
   tailColor?: Color | 'element'
   hair:
@@ -538,6 +539,8 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
       hornColor: ['slate', 'ivory', ...drakenColors, 'walnut'] as const,
     }),
     ...(id === 'draken' && {
+      hornShape: ['curved', 'ram', 'forked'] as const,
+      tailStyle: ['spined', 'tailless'] as const,
       hornColor: ['ivory', ...drakenColors, 'walnut'] as const,
       spineColor: ['ivory', ...drakenColors, 'walnut'] as const,
       tailColor: ['element', ...drakenColors, 'moss'] as const,
@@ -554,7 +557,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
   const defaults: Appearance = {
     ...(preset === 'player' && { trimColor: initialTrim[id][Number(feminine)] }),
     ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
-    ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element', spineColor: 'ivory' }),
+    ...(id === 'draken' && { hornShape: 'curved', hornColor: 'ivory', tailStyle: 'spined', tailColor: 'element', spineColor: 'ivory' }),
     ...(id === 'fiend' && preset === 'player' && { hornShape: 'ram', hornColor: 'slate' }),
     skin: body.skins[0],
     hair: feminine ? alternateHair[id] ?? body.hair : body.hair,
@@ -623,7 +626,6 @@ export function normalizeAppearance(
   }
   return defaults
 }
-
 // Each fabric has a small harmonized set of accents. Seed mixing keeps
 // adjacent seeds independent even for the first choice.
 const accents: Partial<Record<Color, Color[]>> = {
@@ -662,6 +664,7 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
   const scales = {
     ...(o.lightningColor && { lightningColor: pick(o.lightningColor) }),
     ...(o.hornShape && { hornShape: pick(o.hornShape) }),
+    ...(o.tailStyle && { tailStyle: pick(o.tailStyle) }),
     ...(o.hornColor && { hornColor: pick(o.hornColor) }),
     ...(o.spineColor && { spineColor: pick(o.spineColor) }),
     ...(o.tailColor && { tailColor: pick(o.tailColor) }),

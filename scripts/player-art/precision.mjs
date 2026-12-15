@@ -137,6 +137,11 @@ if (recipe.extension !== undefined) {
   add('garments', 'journey-bodies', recipe.extension, 14)
 }
 for (let n = 16; n < tiles(id).length; n++) {
+  if (id === 'draken') {
+    if (n < 34) add('heads', id, n)
+    else add('garments', id, n, n - 34)
+    continue
+  }
   const lining = Object.entries(api.farCuff[id] ?? {}).find(([, e]) => e.lining?.[0] === n)
   add(
     ['orc', 'dwarf', 'fiend'].includes(id) ? 'heads' : 'accessories',
@@ -181,6 +186,7 @@ const examples = []
 for (const gender of ['masculine', 'feminine']) {
   const identity = { ancestry: id, gender }
   const { options, defaults } = api.catalog(identity)
+  for (const tailStyle of options.tailStyle ?? [undefined])
   for (const [index, outfit] of options.outfit.entries()) {
     const make = (fabric, trimColor, gear = {}, east = false, observer) =>
       render(
@@ -193,6 +199,7 @@ for (const gender of ['masculine', 'feminine']) {
             hair: options.hair[index % options.hair.length],
             outfit,
             fabric,
+            tailStyle,
             trimColor,
           },
         },

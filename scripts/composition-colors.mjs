@@ -95,11 +95,12 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
         }
       }
     }
+    for (const tailStyle of options.tailStyle ?? [undefined])
     for (const shape of options.hornShape || [undefined])
       for (const hair of options.hair)
         for (const outfit of options.outfit)
           for (const beard of options.beard) {
-            const appearance = { ...defaults, hair, outfit, beard, detail: 'plain', hornShape: shape }
+            const appearance = { ...defaults, hair, outfit, beard, detail: 'plain', hornShape: shape, tailStyle }
             compare({ ...id, appearance }, beard === 'none' ? Object.keys(bands) : ['dye', 'skin'])
           }
     // Full grip matrix includes both hands, all outfits and armor.

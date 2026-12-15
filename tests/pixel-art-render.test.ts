@@ -11,10 +11,10 @@ import { hasTrim, nativeSize } from '../apps/web/src/art/miniature'
 import { adventurer } from '../apps/web/src/art/adventurer'
 import { creature, creatureCanvas } from '../apps/web/src/art/creatures'
 import type { Pose } from '../apps/web/src/art/registration'
-import { pixels, portraitHeight, headroom } from '../apps/web/src/art/pixels'
+import { pixels, portraitHeight, headroom, ink } from '../apps/web/src/art/pixels'
 
 // Capture the native raster without relying on a browser PNG encoder.
-function raster(input: Portrait | string, east = false, pose?: (value: Pose) => void) {
+function raster(input: Portrait | string, east = false, pose?: (value: Pose) => void, headOnly = false) {
   const [width, height] =
     typeof input === 'string' ? creatureCanvas(input) : [nativeSize(input), portraitHeight]
   const grid = Array(width * height).fill('')
@@ -32,7 +32,7 @@ function raster(input: Portrait | string, east = false, pose?: (value: Pose) => 
   }
   const brush = pixels(context as unknown as CanvasRenderingContext2D)
   if (typeof input === 'string') creature(brush, input)
-  else adventurer({ ...brush, pose }, input)
+  else adventurer({ ...brush, pose }, input, false, headOnly)
   brush.finish(east)
   return grid
 }
@@ -288,6 +288,33 @@ test('clothing trim leaves the Harpy talons gold on every outfit', () => {
       const feet = (headroom + 86) * 96
       expect(pair[0].slice(feet)).toEqual(pair[1].slice(feet))
       expect(pair[0].some((c, i) => c !== pair[1][i])).toBe(hasTrim(p, outfit))
+    }
+  }
+})
+
+test('Draken can remove the whole tail on every outfit without losing the horn choices', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const p = { ancestry: 'draken', gender }
+    const { defaults, options } = catalog(p)
+    for (const hair of options.hair) {
+      const heads = options.hornShape!.map((hornShape) =>
+        raster({ ...p, appearance: { ...defaults, hair, hornShape, hornColor: 'ice' } }).join('|')
+      )
+      expect(new Set(heads).size, hair).toBe(3)
+    }
+    for (const outfit of options.outfit) for (const both of [true, false]) for (const east of [true, false]) {
+      const pose = { ...p, ...(both ? { right: 'bow', both } as const : {}) }
+      const appear = { ...defaults, outfit, tailStyle: 'tailless' } as const
+      const hidden = raster({ ...pose, appearance: appear }, east)
+      const tinted = raster({ ...pose, appearance: { ...appear, spineColor: 'lime', tailColor: 'azure' } }, east)
+      expect(hidden.every((ink, i) => ink === tinted[i]), outfit).toBe(true)
+      const original = raster({ ...pose, appearance: { ...defaults, outfit } }, east)
+      const difference = original.filter((ink, i) => ink !== hidden[i])
+      expect(difference.length, outfit).toBeGreaterThan(80)
+      // Removing the tail exposes a rim of outline ink and, on some feminine
+      // cuts, the ends of the hair behind the shoulder.
+      const hair = raster({ ...p, appearance: appear }, east, undefined, true)
+      expect(hidden.every((pixel, i) => !pixel || pixel === ink || pixel === original[i] || pixel === hair[i]), outfit).toBe(true)
     }
   }
 })

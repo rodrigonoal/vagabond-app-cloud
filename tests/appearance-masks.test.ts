@@ -83,7 +83,11 @@ for (const name of [
         : armored
           ? Object.keys(collections)[Math.floor(slot / 6)]
           : name
-      const head = !armored && (slot < 8 || (name === 'orc' && slot === 16) || (['fiend', 'dwarf'].includes(name) && slot >= 16))
+      const head = !armored && (slot < 8 || (name === 'draken' && slot >= 16 && slot < 34) || (name === 'orc' && slot === 16) || (['fiend', 'dwarf'].includes(name) && slot >= 16))
+      if (name === 'draken' && slot >= 34) {
+        expect([...values].some((v) => v >= 62 && v <= 72)).toBe(false)
+        expect(values.has(56)).toBe(true)
+      }
       if (armored) {
         expect(values.has(50) && values.has(56)).toBe(true)
         expect(values.has(63)).toBe(['draken', 'kobold', 'fiend'].includes(owner))

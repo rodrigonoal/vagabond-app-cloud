@@ -341,6 +341,17 @@ export const infernalMouth: Record<number, [number, number]> = {
   8: [2, 7], 9: [1, 7], 10: [3, 6], 11: [1, 6],
 }
 
+// Draken complete crown variants. Each tuple is the center of the iris,
+// the earring socket and, if needed, the start of the rear hair layer.
+// Four male heads, four female heads and the traveling ringlets per sheet.
+// prettier-ignore
+export const drakenFaces: [number, number, number, number, [number, number]?][] = [
+  [28,38,47,41], [24,45,43,48,[51,19]], [28,47,48,50], [30,36,49,39],
+  [28,35,48,39,[0,51]], [28,32,45,36], [27,41,46,45,[44,47]], [27,36,46,39], [29,37,52,40,[41,45]],
+  [29,43,47,46], [24,45,42,48,[48,21]], [25,47,43,50], [28,41,47,44],
+  [27,38,47,41,[0,53]], [27,35,45,38], [26,42,45,46,[43,48]], [28,39,47,42], [30,39,52,43,[41,48]],
+]
+
 // Top left in each feminine Raijin head, with the original painted cup
 // on the near iris and its strap rising toward the far temple.
 export const raijinPatch: Partial<Record<Appearance['hair'], [number, number]>> = {

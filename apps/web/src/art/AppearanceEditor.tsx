@@ -21,6 +21,7 @@ const labels: Record<keyof Appearance, [string, string]> = {
   hornShape: ['Formato dos chifres', 'Horn shape'],
   hornColor: ['Cor dos chifres', 'Horn color'],
   spineColor: ['Espinhos da cauda', 'Tail spines'],
+  tailStyle: ['Cauda', 'Tail'],
   tailColor: ['Cor da cauda', 'Tail color'],
   skin: ['Pele', 'Skin'],
   hair: ['Cabelo', 'Hair'],
@@ -35,6 +36,9 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   gold: 'Dourado',
   black: 'Preto',
   slate: 'Ardósia',
+  curved: 'Curvos',
+  spined: 'Com cauda',
+  tailless: 'Sem cauda',
   ram: 'Enrolados',
   upright: 'Altos',
   swept: 'Para trás',
@@ -132,7 +136,7 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
 const categories = {
   head: ['hair', 'dye', 'skin', 'eyes', 'beard', 'detail'],
   outfit: ['outfit', 'fabric', 'trimColor'],
-  details: ['hornShape', 'hornColor', 'tailColor', 'spineColor', 'lightningColor'],
+  details: ['hornShape', 'hornColor', 'tailStyle', 'tailColor', 'spineColor', 'lightningColor'],
 } as const satisfies Record<string, readonly (keyof Appearance)[]>
 type Category = keyof typeof categories
 
@@ -142,6 +146,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    id === 'draken' && value === 'forked' ? t('Bifurcados', 'Forked') :
     id === 'dwarf' && value === 'trim' ? t('Arredondada', 'Rounded') :
     id === 'dwarf' && value === 'stubble' ? t('Curta e densa', 'Short and thick') :
     id === 'orc' && value === 'ringlets'
@@ -156,6 +161,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   }
   const available = (field: keyof Appearance) => {
     if ((options[field]?.length ?? 0) < 2) return false
+    if (appearance.tailStyle === 'tailless' && (field === 'spineColor' || field === 'tailColor')) return false
     if (field === 'trimColor') return hasTrim(state, appearance.outfit)
     if (field === 'dye' && appearance.hair === 'bare' && appearance.beard === 'none')
       return id === 'centaur' || id === 'harpy' || id === 'air-kindled'
@@ -263,7 +269,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                       aria-label={name}
                       onClick={() => change({ appearance: { ...appearance, [field]: value } })}
                     >
-                      {color ? (
+                      {field === 'tailStyle' ? name : color ? (
                         <i style={{ backgroundColor: color }} />
                       ) : (
                         <span className="look-sample" data-crop={field}>

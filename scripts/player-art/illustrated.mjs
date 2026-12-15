@@ -2,6 +2,7 @@
 // Every opaque pixel comes from the source PNG. Never synthesize a silhouette.
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { drakenForms } from './draken.mjs'
 import { tempest } from './tempest.mjs'
 import { infernal } from './infernal.mjs'
 import { dwarves } from './dwarf.mjs'
@@ -541,6 +542,13 @@ if (recipe.rekey) {
 }
 // Verify and install the final reviewed masks, including any small corrections.
 if (revisedHeads) put(id, 0, revisedHeads)
+if (recipe.draken) {
+  const garments = [...readTiles(id).slice(8, 16), ...fitted]
+  const { heads, bodies } = drakenForms(src, recipe.draken, garments, result, reviewedKeys)
+  write(join(staging, 'horns.txt'), serialize(heads))
+  write(join(staging, 'tailless.txt'), serialize(bodies))
+  put(id, 16, [...heads, ...bodies])
+}
 if (recipe.underlay) {
   // The hand in the complete suit conceals the hip. A second illustrated
   // sheet supplies the short length of tail revealed by lifting that hand.

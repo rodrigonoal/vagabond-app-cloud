@@ -94,6 +94,11 @@ const buckles: Slots<Box> = {
   },
 }
 
+// Round collar pins and diamond fasteners share the gold of the edging.
+const drakenPins: Partial<Record<number, Box>> = {
+  1: [20, 12, 25, 16], 3: [20, 11, 24, 15], 5: [18, 11, 23, 14], 7: [19, 9, 24, 12],
+}
+
 // The six armor plates share a native frame, but have different waist heights.
 // Each pair is the first and last row of the closure. An absent pair means no buckle.
 // prettier-ignore
@@ -309,9 +314,12 @@ export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: s
   for (const [y, row] of tile.entries()) {
     if (id === 'harpy' && slot < 8 && y >= harpyTalons[slot]) continue
     for (const [x, pigment] of row.entries()) {
-      const tone = shades.get(pigment)
+      const lowerFleece = id === 'draken' && slot === 6 && y >= 32 && y <= 41 && x >= 31 && x <= 40
+      const tone = lowerFleece && pigment === 8 ? 73 : shades.get(pigment)
       if (tone === undefined) continue
       if (belt && contains(belt, x, y)) continue
+      const pin = id === 'draken' && drakenPins[slot]
+      if (pin && contains(pin, x, y)) continue
       // The light barding also has a buckle on the flank.
       if (id === 'centaur' && (slot === 8 || slot === 11) && x >= 53 && y >= 36) continue
       if (armorBelt && y >= armorBelt[0] && y <= armorBelt[1] && x >= 35 && x <= 52) continue

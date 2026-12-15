@@ -80,13 +80,20 @@
       "sha256": {
         "source": "fb7dd7802a5578a6a4e0ebb8fdd33b90a8499e071b20fecef7254841fe59a919",
         "brief": "3118741aa668f8611d0ab5fa0416451d4b9fd0d5a42b01a1ef2c10353d4af143",
-        "armor": "5d4cfdabc8f7025faf2f48707e893bf4538d07670e97abf465ed1b7388838afe",
-        "head": "e0d19af32530fdc67b8fc15724c9b711e49b28cba66f998c8c3c08c56e504902",
-        "clothes": "82abc10d5cdf2ee2fdeeffa710814d1887786fdf5e2c380a4793c8d2c1a8e92f",
+        "armor": "d8486a2222fdf264b3f6268642dc904a255c3119980e7eecaa667cdeb0945917",
+        "head": "c07742ed1d86f8bdd9f8128bec59e1417155b496dbfd1fd24f9b03d18705e1a6",
+        "clothes": "a7789c394fcb5e6aeb5375d48b9f5f81b9a9799847afec06c4b27b4108e7ef18",
         "headsSource": "5094ecf9daba401f68a0abd34929637bc4b031f645c56731c180bf0af9c93a5e",
         "headsBrief": "abccb162c7fb56fe1574df329b2b063c10aff378752cd9bd1d07eef05354a1bb",
         "heads": "ff753d216cce77e919ada09df9c382bb37256c6dd36ef9495f6a610e795a3d5f",
-        "civilian": "4f04cee05c8fece595843103678989dcae92187dc7c7cde265d24bb6eb808bf7"
+        "civilian": "097d1752844bcf899cca497b69fd71795664a409d42cec9224cbe16eb8361f51",
+        "ramSource": "040f7e5ccfddad32b087afb30b91011324dfa3c2110dce139678319dcbbcd251",
+        "ramBrief": "d4a467b8eb61a4c7e95ed6f75d9e7c722f96c2ece4aff4cb195bb32a90c104b6",
+        "ram": "fcf3bd77644b619a82c5ceb518fc10eb05b8bba34a5905364e098c5e849693f0",
+        "forkSource": "bcf597d109e33eb2f326d9eea601540b086b8fc1e38582c34b38ffb5af621ea2",
+        "forkBrief": "6cc982672053a53a802a9759c4a1a288b454d3d67850536a239332e003d0cdc4",
+        "fork": "3ce5be9f82e7d74ca82267de49f515391edc85ecc1c86324d14b27313801c769",
+        "tailless": "b3b3f3bdce5bd4ae16c3c0d31d5c1ad247cfe9f1e5cd739aa304ca24a83f4274"
       },
       "evidence": "refinement/draken/",
       "notes": [
@@ -95,11 +102,11 @@
         "At identical scale the tied hair, pointed ear and horn read better when the tall crystal passes between the ear and ponytail. See ears-before and ears-after. Removed two skin keys from the light leather hem, one from the horn and two from the long locks.",
         "Independent three-tone spine mask on all 15 tails. Compare ivory, lime and ice on plum scales in spines.png. Claws and cuffs retain their own colors."
       ],
-      "appearancesEachFacing": 6113,
+      "appearancesEachFacing": 17375,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 19844,
-        "changedPixels": 6741921
+        "renders": 52824,
+        "changedPixels": 13029266
       },
       "regressions": "68 passed",
       "browser": "passed",
@@ -109,7 +116,8 @@
         "comparison": "all.png",
         "notes": "Recover the small outlined ivory tooth from the painted smile in every head, including the ringlets. Keep mixed rim pixels on the horn channel, drop braid ends behind the cuffs and preserve the inner edge of the tail beneath raised arms. Hide trim ends above the toes on both bases. No new master.",
         "hashes": "refinement/draken/hashes.json.gz"
-      }
+      },
+      "precision": "precision/draken/inspection.json"
     },
     "orc": {
       "status": "reviewed",
@@ -827,10 +835,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 123185,
+    "appearancesEachFacing": 134447,
     "colors": {
-      "renders": 274260,
-      "changedPixels": 129320156
+      "renders": 307240,
+      "changedPixels": 135607501
     }
   }
 }

@@ -96,6 +96,13 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
         // Include alternative horn plates even when their jaw looks identical.
         for (const hornShape of o.hornShape ?? [undefined]) {
           const head = hornShape ? { hair, hornShape } : look
+          if (o.tailStyle) {
+            for (const outfit of o.outfit) {
+              const tailless = { ...head, outfit, tailStyle: 'tailless' }
+              for (const detail of o.detail) add('tailless-mark', make({ ...tailless, detail }))
+              for (const kit of gear) add('tailless-grips', make(tailless, kit))
+            }
+          }
           for (const beard of o.beard.slice(1)) {
             for (const outfit of o.outfit)
               for (const detail of o.detail) add('jaw-outfit', make({ ...head, beard, outfit, detail }))

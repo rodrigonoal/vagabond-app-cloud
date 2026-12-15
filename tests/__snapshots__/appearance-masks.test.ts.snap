@@ -30,7 +30,7 @@ exports[`reviewed recolor masks for armored 1`] = `
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "96a367e02c82dcc4254a",
   "lightning": "e3b0c44298fc1c149afb",
-  "scales": "f07c9971d9ee73b4432c",
+  "scales": "f5d7167020565ee76e38",
   "skin": "27b21583e93da01286b6",
   "spines": "35510323f8f1efd93f90",
 }
@@ -74,14 +74,14 @@ exports[`reviewed recolor masks for changeling 1`] = `
 
 exports[`reviewed recolor masks for draken 1`] = `
 {
-  "dye": "62c3c6e598948ca59767",
-  "eyes": "a737f1ef4ca2e95bbe20",
-  "fabric": "e8aa168eca85e7c2fb02",
-  "horns": "7b9433e02fe909f3ac2e",
+  "dye": "a71667b535c21db89028",
+  "eyes": "2161e9bedaebe1ec1c19",
+  "fabric": "346155d6d5448f20c712",
+  "horns": "d15a1770edaeb3f4d1f8",
   "lightning": "e3b0c44298fc1c149afb",
-  "scales": "defbf513aa1e7d4e20de",
-  "skin": "9d49647a8f69a967cba3",
-  "spines": "65a0225c6aad482d361d",
+  "scales": "4401f48f51ba7269730f",
+  "skin": "763803394e4255a90b2b",
+  "spines": "3dd04083de4b1f8c5348",
 }
 `;
 
@@ -248,7 +248,7 @@ exports[`reviewed recolor masks for journey-bodies 1`] = `
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "2e66415933a7f0dab315",
   "lightning": "e3b0c44298fc1c149afb",
-  "scales": "03b1d81a2bcb0c76cf00",
+  "scales": "f1fa6c4b5ef85eeb76d5",
   "skin": "aa3c7194aa49169f364d",
   "spines": "532d23f919574d710838",
 }

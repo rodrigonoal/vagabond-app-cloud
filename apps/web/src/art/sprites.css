@@ -191,6 +191,7 @@
   transform: translateY(-10%) rotate(45deg);
   filter: drop-shadow(0 1px 1px black);
 }
+.look-row[data-field=tailStyle] button,
 .look-row[data-field=trimColor] button:last-child {
   width: min(5.5rem, 2 * var(--cell) + var(--gap));
   min-width: max-content;
@@ -243,12 +244,12 @@
   .look-row:is([data-field=outfit], [data-field=beard]) { --samples: 8; }
 }
 @container (width > 25rem) {
-  .look-options[data-category=head], .look-options:has([data-field=spineColor]) {
+  .look-options[data-category=head], .look-options:has([data-field=tailStyle]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 1rem;
     align-items: start;
   }
-  .look-options[data-category=head] .look-row, .look-options:has([data-field=spineColor]) .look-row {
+  .look-options[data-category=head] .look-row, .look-options:has([data-field=tailStyle]) .look-row {
     --swatches: 8;
     --samples: 5;
   }
@@ -323,6 +324,31 @@
   .look-editor { grid-template-columns: 10rem minmax(0, 1fr); }
   .look-preview { padding: .35rem; }
   .look-stage { height: auto; }
+}
+.look-options:has([data-field=tailStyle]) { row-gap: .5rem; padding-block: .6rem; }
+.look-row[data-field=tailStyle] {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.look-row[data-field=tailStyle] strong { flex: 1; width: auto; }
+.look-row[data-field=tailStyle] small { display: none; }
+.look-row[data-field=tailStyle] button { padding: .3rem .4rem; }
+@container (height < 25rem) {
+  .look-options:has([data-field=tailStyle]) { row-gap: .2rem; padding-block: .15rem; }
+  .look-options:has([data-field=tailStyle]) .look-row { --gap: .15rem; }
+}
+@container (width <= 25rem) and (height < 28rem) {
+  .look-row[data-field=hornShape] { flex-wrap: nowrap; align-items: center; }
+  .look-row[data-field=hornShape] strong { flex: 1; width: auto; }
+}
+@container (width > 25rem) {
+  .look-options:has([data-field=tailStyle]) .look-row[data-field=hornColor] { grid-column: 1; grid-row: 2; }
+  .look-row[data-field=tailStyle] { grid-column: 2; grid-row: 1; align-self: center; }
+  .look-row[data-field=spineColor] { grid-column: 2; }
+}
+@container (height < 17rem) and (width > 25rem) {
+  .look-options:has([data-field=tailStyle]) .look-row[data-field=hornShape] { grid-row: 1 / span 2; --samples: 3; }
+  .look-options:has([data-field=tailStyle]) .look-row[data-field=hornColor] { grid-row: 3; }
 }
 .reference-card-title .pixel-sprite { width: 2.5rem; vertical-align: middle; margin-right: .4rem; }
 .gm-profile-reader > .pixel-sprite { float: right; width: 6rem; margin-inline-start: .5rem; }
