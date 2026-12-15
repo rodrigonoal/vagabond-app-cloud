@@ -1,0 +1,18 @@
+{
+  "meadow": {
+    "source": "302fcf50c372b8d9f3e1b95acbf27c6591370decf8e26275d0d4b92216b1b5e9",
+    "prompt": "c3538d616f6801c63dba6e99c672067f157db3cc4948b7d57af4291977de32a9",
+    "plates": {
+      "grass": {
+        "width": 96,
+        "height": 96,
+        "sha": "914eb0e58d2ebf06b39dd56bcc5660f20fa3e9b3697d13d725c2270ed39f3b11"
+      },
+      "dirt": {
+        "width": 96,
+        "height": 96,
+        "sha": "c1005cc4ea182ae0621c4fcc1b06975ed6245650294b3b91d9407218f4ecda07"
+      }
+    }
+  }
+}

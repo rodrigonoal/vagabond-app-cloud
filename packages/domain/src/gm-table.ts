@@ -92,6 +92,8 @@ export const gmDisplacements = ['tactical', 'reposition', 'forced', 'teleport'] 
 export const gmSizes = ['small', 'medium', 'large', 'huge', 'giant', 'colossal'] as const
 export type GmSize = typeof gmSizes[number]
 export const gmSides = ['party', 'opposition', 'neutral'] as const
+export const gmSurfaces = ['grass', 'dirt'] as const
+export type GmSurface = typeof gmSurfaces[number]
 export const gmTerrainTypes = ['wall', 'difficult', 'magical', 'climb', 'water'] as const
 export const gmMapRoles = ['barrier', 'obstacle', 'opening', 'start'] as const
 export const gmOutcomes = ['pass', 'fail', 'critical'] as const
@@ -168,6 +170,7 @@ export type GmEncounterState = {
   underlay?: GmUnderlay
   grid?: GmGrid
   gridStyle?: GmGridStyle
+  surface?: GmSurface
   overlays?: GmOverlay[]
   acted?: { heroIds: number[]; enemyIds: number[] }
   clocks?: GmClock[]
@@ -515,6 +518,7 @@ function encounterState(value: unknown): value is GmEncounterState {
     !integer(value.rows, gmLimits.minGrid, gmLimits.maxGrid) ||
     !rows(value.enemies, gmLimits.enemies, enemy) || !rows(value.tokens, gmLimits.tokens, token) ||
     !optional(value.underlay, underlay) || !optional(value.grid, grid) || !optional(value.gridStyle, gridStyle) ||
+    !optional(value.surface, (item) => contains(gmSurfaces, item)) ||
     !optional(value.counters, counters) || !optional(value.clocks, (items) => rows(items, gmLimits.clocks, clock))) return false
   const { columns, rows: height, enemies, tokens, time } = value
   if (!optional(value.overlays, (items) => rows(items, gmLimits.overlays, (item): item is GmOverlay => overlay(item, columns, height)))) return false

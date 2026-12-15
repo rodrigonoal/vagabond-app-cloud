@@ -10,7 +10,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { gmCompactQuery } from './gm-compact'
 import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Minus, Move, Search, PencilLine, Plus, Ruler, SquareDashedMousePointer, Trash2, Triangle, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
-import { canPlaceToken, defaultGmGrid, gmInitialFacing, gmLimits, gmMarkerIsPublic, gmMapRoles, gmSides, gmSizes, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
+import { canPlaceToken, defaultGmGrid, gmInitialFacing, gmLimits, gmMarkerIsPublic, gmMapRoles, gmSides, gmSizes, gmSurfaces, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmAreaGeometry, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
 import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
@@ -42,6 +42,8 @@ import { GmFootprintBody } from './GmFootprintBody'
 import { beastSize } from './BeastReference'
 import './gm-map-tools.css'
 import './gm-map-facing.css'
+import { groundNames, groundStyle, sceneDepth } from './gm-environment'
+import './gm-environment.css'
 
 const kinds = { hero: ['Herói', 'Hero'], enemy: ['Inimigo', 'Enemy'], npc: ['NPC', 'NPC'], object: ['Objeto', 'Object'] } as const
 const archetypeNames = {
@@ -449,6 +451,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const resize = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const surface = gmSurfaces.find((key) => key === form.get('surface'))
     const columns = Number(form.get('columns'))
     const rows = Number(form.get('rows'))
     const hexKm = gridMode === 'hex' ? Number(form.get('hexKm')) : settings.hexKm
@@ -468,8 +471,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       return
     }
     edit((current) => {
-      if (current.columns === columns && current.rows === rows && settings.mode === gridMode && settings.hexKm === hexKm) return current
-      const board: GmEncounter = { ...current, columns, rows, grid: { mode: gridMode, hexKm } }
+      if (current.surface === surface && current.columns === columns && current.rows === rows && settings.mode === gridMode && settings.hexKm === hexKm) return current
+      const board: GmEncounter = { ...current, columns, rows, surface, grid: { mode: gridMode, hexKm } }
       return settings.mode === gridMode ? board : (current.druidForms ?? []).reduce((next, form) => {
         const hero = heroesById.get(form.heroId)
         return hero ? gmSetDruidForm(next, hero, form) : next
@@ -970,7 +973,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       onPointerDown={beginPan} onPointerMove={updatePan} onLostPointerCapture={finishPan}>
       <div className="gm-grid" ref={grid} data-map-semantics="true" data-grid={settings.mode} data-dense={cellSize < 34} data-has-underlay={!!encounter.underlay}
         data-grid-hidden={gridStyle?.visible === false}
-        style={{ '--gm-cell': `${cellSize}px`, '--gm-line-color': gridStyle?.color, '--gm-line-opacity': gridStyle?.opacity,
+        data-surface={!hex && !encounter.underlay ? encounter.surface : undefined}
+        style={{ ...groundStyle(encounter), '--gm-cell': `${cellSize}px`, '--gm-line-color': gridStyle?.color, '--gm-line-opacity': gridStyle?.opacity,
           width: cells(size.width), height: cells(size.height) } as CSSProperties}
         tabIndex={anchoredTool && tool !== 'pan' ? 0 : undefined} aria-label={t('Posicionar ferramenta na grade', 'Position tool on grid')}
         onKeyDown={(event) => {
@@ -1113,7 +1117,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             aria-pressed={selectedIds.has(token.id)} aria-haspopup="menu" aria-keyshortcuts="Shift+F10"
             aria-label={accessibleName}
             aria-describedby={helpId} title={label}
-            style={{ left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: cells(center.y - (hex ? hexRowStep / 2 : .5)),
+            style={{ '--scene-depth': sceneDepth(point.y, height, token.kind), left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: cells(center.y - (hex ? hexRowStep / 2 : .5)),
               '--gm-marker-size-x': cells(markerWidth), '--gm-marker-size-y': cells(markerHeight) } as CSSProperties}
             onPointerDown={(event) => {
               if (!selectable || !event.isPrimary || event.button !== 0 || event.shiftKey) return
@@ -1427,6 +1431,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             <ChoiceOption value="square">{t('Combate · Quadrados', 'Combat · Squares')}</ChoiceOption>
             <ChoiceOption value="hex">{t('Jornada · Hexágonos', 'Travel · Hexes')}</ChoiceOption>
           </Selection>
+        </ChoiceField>
+        <ChoiceField className="field gm-grid-type" label={t('Piso', 'Ground')}>
+          <Selection name="surface" defaultValue={encounter.surface ?? ''}>
+            <ChoiceOption value="">{t('Liso', 'Plain')}</ChoiceOption>
+            {gmSurfaces.map(key => <ChoiceOption key={key} value={key}>{t(...groundNames[key])}</ChoiceOption>)}
+          </Selection>
+          {encounter.underlay && <small>{t('O mapa de fundo tem prioridade.', 'The uploaded map takes priority.')}</small>}
         </ChoiceField>
         <label className="field">{t('Colunas', 'Columns')}<input required type="number" name="columns"
           min={gmLimits.minGrid} max={gmLimits.maxGrid} defaultValue={encounter.columns} /></label>

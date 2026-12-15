@@ -1,0 +1,43 @@
+/* This grid is an isolated stacking context. Ground, grid and shadows are
+   followed by the upright scene (through row 30), then the tactical tools. */
+.gm-grid[data-grid=square][data-has-underlay=false]::before {
+  opacity: var(--gm-line-opacity, .38);
+}
+.gm-grid[data-surface] {
+  background-size: calc(4 * var(--gm-cell)) auto;
+  image-rendering: pixelated;
+}
+.gm-grid[data-surface]::before {
+  --grid-line: var(--gm-line-color, #1d203b);
+  --grid-highlight: #ffffec38;
+}
+[data-color-mode=dark] .gm-grid[data-surface] {
+  background-color: #b6b7c8;
+  background-blend-mode: multiply;
+}
+.gm-grid[data-map-semantics] > .gm-contact { z-index: 1; }
+/* A marker stays the exact hit region of its footprint. Art can overlap it. */
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite) {
+  z-index: auto;
+  isolation: auto;
+}
+.gm-grid[data-grid=square][data-dense] button.gm-marker > canvas.pixel-sprite {
+  z-index: var(--scene-depth);
+}
+.gm-grid[data-grid=square] > :is(.gm-tactical-cell,.gm-map-area,.gm-cell-highlight,.gm-map-concealed) { z-index: 70; }
+.gm-grid[data-grid=square] > :is(.gm-map-inspection-cell,.gm-grid-cursor,.gm-footprint-preview,.gm-overlay-origin,.gm-ruler-line,.gm-selection-box) { z-index: 80; }
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite)::after,
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite)
+  :is(.gm-footprint-front,.gm-marker-caption,.gm-marker-health,.gm-map-conditions,.gm-hidden-marker,.gm-stack,.gm-zero-hp) {
+  z-index: 75;
+}
+/* Standalone portraits can also be used without a fitted sibling shadow. */
+.gm-grid button.gm-marker:has(> .pixel-sprite):not(.gm-contact + .gm-marker)::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  inset: auto 17% -4%;
+  height: min(17%, calc(var(--gm-cell) * .21));
+  background: radial-gradient(ellipse closest-side, #15102343, #15102327 55%, transparent);
+}
