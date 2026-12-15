@@ -124,11 +124,11 @@ exports[`reviewed recolor masks for fiend 1`] = `
 
 exports[`reviewed recolor masks for flame-kindled 1`] = `
 {
-  "dye": "b57c8180d4d40027504d",
-  "eyes": "18524b550616fa821df2",
+  "dye": "22849e5f7202d95ffd37",
+  "eyes": "70bcc82b6487f2a3d06a",
   "fabric": "abe7a1461a7d364be72c",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "941a103b8a86993521e3",
+  "skin": "1fe51fddc0327821bae3",
 }
 `;
 

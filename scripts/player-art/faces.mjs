@@ -115,6 +115,13 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 55 && r > g * 1.14 && r > b * 1.05) return r < 111 ? 'w' : r < 147 ? 'x' : r < 192 ? 'y' : 'z'
         return null
       }
+      if (id === 'flame-kindled' && i >= 8) {
+        if (iris) return 's'
+        if (i === 9 && u < 0.39 && v > 0.85 && r > 115 && g < 104) return 'B'
+        if (v > 0.57 && r > 188 && g > 120 && b > 90 && g - b < 60) return g > 201 ? 'v' : g > 156 ? 'u' : 't'
+        if (r > 63 && r > g * 1.05) return g > 158 ? 'z' : g > 76 ? 'y' : r > 155 ? 'x' : 'w'
+        return '0'
+      }
       if (id === 'flame-kindled') {
         if (i === 5 && u > 0.302 && u < 0.38 && v > 0.717 && v < 0.834 && g > r * 1.35 && g > 62) return 's'
         if (i === 0 && v > 0.59 && u < 0.36 && g > r) return '0'
@@ -214,6 +221,17 @@ export function portraits(id, spec, src, installed, result) {
   }
   const heads = installed.slice(0, 8)
   for (const [i, n] of slots.entries()) if (n !== null) heads[n] = plates[i]
+  for (const {file,targets,widths} of spec.additions || []) {
+    const sheet = src('-' + file + '.png')
+    const pieces = extract(sheet, {
+      ...options, columns: targets.length, rows: 1,
+      ratio: (i, w) => widths[i] / w,
+      material: (i,...args) => options.material(8 + i,...args),
+    })
+    for (const [i,n] of targets.entries()) heads[n] = pieces[i]
+    result[file + 'Source'] = sha(sheet)
+    result[file + 'Brief'] = sha(src('-' + file + '.md').toString('utf8').replaceAll('\r',''))
+  }
   if (smiles) {
     const canonical = original(id)
     for (const [index, box] of Object.entries(smiles)) {

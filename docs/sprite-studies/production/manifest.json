@@ -416,24 +416,27 @@
         "armor": "b0bae56c7d1d0ad21d23703e51d65d4ffe44ae4ff4d4980008479d0a4de170b3",
         "embersSource": "540ff5c964b309ab9df9d427c5f0230a801c59239dd958fc129e1d647c06ee2c",
         "embersBrief": "02ea9435f67df14cae2f69d65d81ae7eea1f9cad349828521fcdbaf85230c8bf",
+        "crestsSource": "82a7efa564d6b2de2015ca94189f1bc0b953325b1b68c3e95b422ece0297c849",
+        "crestsBrief": "fcc31564440dbc4ce7768b445a9f5b60cafa054b75ca320a0383fe6285844e70",
         "headsSource": "590ea9779cb9e45dd334743570a683c9fcbbcfb018edb6d1ccc3c497329570c0",
         "headsBrief": "1eabc68496fbe6d68973b3fe9db6ae1bb39d6eebf3dde4dfad1817f40d315c7e",
-        "heads": "2efaf61904d8f68d20cf6bf69926aa4927c6de66e192a9247a46f8d406dc9f79",
+        "heads": "79e4b36dcb9fd9a03b61e9b43c9c8bb1f3563e150211dda968c8af27a4bf7aaa",
         "civilian": "3f32814710481ea01470bc89d0ecac30d617d0e36d66043d0f235e89ed20916b"
       },
       "evidence": "review/flame-kindled/",
       "notes": [
         "Kept the two original tall crests and removed the cheek dots. New faces retain separate floating embers, a high ponytail and paired ruby clasps. Replaced the first masculine trio for greater expression variety, including a laughing closed eye.",
         "Preserved all civilian silhouettes. Restored ivory in the shirt, underskirt and sleeves independently of the visible arms, midriff and legs. Kept dark internal flames in the dye channel.",
-        "All six flame guard suits have red cuffs and ruby clasps. The replacement of the heavy dancer retires eight invalid keys. Checked all 56 hand positions and both facings."
+        "All six flame guard suits have red cuffs and ruby clasps. The replacement of the heavy dancer retires eight invalid keys. Checked all 56 hand positions and both facings.",
+        "Replaced the two tall old crests with open faces and compact flames measured at the common chin height. Compare crests-before and review. Keep the requested tied fire and twin flames."
       ],
-      "appearancesEachFacing": 4826,
+      "appearancesEachFacing": 4972,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 12208,
-        "changedPixels": 4147598
+        "renders": 12600,
+        "changedPixels": 4347185
       },
-      "regressions": "58 passed",
+      "regressions": "61 passed",
       "browser": "passed"
     },
     "frost-kindled": {
