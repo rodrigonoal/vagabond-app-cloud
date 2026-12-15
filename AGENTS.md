@@ -1,0 +1,9 @@
+# Vagabond Codex
+
+## Player miniature artwork
+
+For player sprite production or visual review, use the project agent `vagabond_art_director`. If the client cannot delegate, read `.codex/agents/vagabond_art_director.toml` and follow its art instructions directly. This scope includes heads, hair, beards, costumes, armor and accessories. It excludes unrelated application work.
+
+Read `docs/sprite-studies/production/workflow.md` before changing any art. Inspect the approved v2 C illustration and the matching original PNG first. Compare isolated source components before changing the compositor. Use the illustrated master and the offline packer for new parts. Preserve the existing anatomy, masks, fitting, gameplay, saves and editor behavior.
+
+If the task is an audit, keep it read-only with respect to the game and its art. When image generation is unavailable, report the missing production step and continue any relevant inspection. Never substitute procedural shapes or recycled character layers for new illustrated artwork.

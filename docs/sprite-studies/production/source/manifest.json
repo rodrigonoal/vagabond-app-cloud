@@ -1,0 +1,102 @@
+{
+  "commit": "14b30c2af257c7a37febe4e42601a2561ba6c760",
+  "style": "e07dd39a5c44ced7cf706c12a4cfbca5edad3b4965b0b7b8cd8dfe28b3cb2da9",
+  "sheets": {
+    "acid-kindled": {
+      "source": "2c8329d8fa84fa54576cf5984ab6edf718ea3237867bac28b0a8ab0906655c24",
+      "indexed": "525bf3241353021f1f16ba0a6f5c94e5b204066d94cd8dd21c78810356d50988"
+    },
+    "air-kindled": {
+      "source": "d75ad155033a61c5b9c50a81b7b7b1c823265ae74ba4caca344241b1a211fae1",
+      "indexed": "e71d7695338218f49326e8d28d4fa46a30b57a9c87068e4a7643b98a38713db2"
+    },
+    "centaur": {
+      "source": "d4857b48bd3b63e25b7252440c8e65b6c6670e9d278407d5b8dd62425ab860b8",
+      "indexed": "cee51bdd6856d2dc3e2dc6df7a6966df0d2e670a6f34c36404c7c34c3107d081"
+    },
+    "changeling": {
+      "source": "87ad64ba1da15c7f95d929e43fe298db1191dc074d74605535afa8db16362c0f",
+      "indexed": "1e03ab8424a05d24e32900547c3fe747df3a5a3dd7b9d317c3539849330d72b6"
+    },
+    "draken": {
+      "source": "25d29ebe8a755d992c7b18190ec722832415c708609235a1aaab0df23263a96b",
+      "indexed": "74fa51cc1dcedfd06e84544a346436921a80bc6ba49e33f533a23c12ecda3916"
+    },
+    "dwarf": {
+      "source": "33aa471ee3d08fa65bf2531ad253483b0c3783a5b339f9d1d902b9539ecb14ee",
+      "indexed": "1e20f9e5f44cd120bb6eef2c10081c98b531045de2db82fe0722bc655c4cbcd6"
+    },
+    "elf": {
+      "source": "5215e964888e9d840ca75d077442db4796499a0ffab12aede8c97519f6b6c430",
+      "indexed": "976889c334c9ada0c6fb09f4d4d541b74d34baf6d2ba60eab6058419ff228f1f"
+    },
+    "fiend": {
+      "source": "157d8758f2226f89192160d261cf4fd710c795b209f91adab8d7ae005b34eb9d",
+      "indexed": "901fe9d0a8a447d590d1f43ad06cef47968383a5036bbfb24e402a59190b96be"
+    },
+    "flame-kindled": {
+      "source": "9388572d9c2952695a614d1551d60161ef4c081a1ce7f05b27d5ad11e21bc9a8",
+      "indexed": "c959d8d5ea32e404d675052f6bc084217037b899cf3363b8f158cc707fbf1be8"
+    },
+    "frost-kindled": {
+      "source": "5026a156d9ac36a4d144c12d2a2f075454c6f02be7d5e210ad164425f5e7ae43",
+      "indexed": "c523f9b7af9589300c9cbf058faaacb89005d69a01dd4459d5c5a76f9081fc19"
+    },
+    "goblin": {
+      "source": "90d76793b3a76053d6673d3ee162f0404eb188fddbf405493832c1aa424358a9",
+      "indexed": "42ab3ee9db037029fbf12d7e87f7c0fb1aed3864498a86f00ad8d69ef8e43f0a"
+    },
+    "golem": {
+      "source": "4ecfe01a56264413cd578b397b1f558ceb0efdb6a7f7316ce4f59247d51e40fb",
+      "indexed": "8be663f02fb7c74c70f2a692495c13d4ac9e3dab87e1e6fca4deecb0836642f6"
+    },
+    "grimalkin": {
+      "source": "919bf6e8931bf8a80766cd8713095fe7dc6a1a8686834567829e521f78c7870d",
+      "indexed": "c5739fb0b4a56923d9ca0331ac223b54b2aeee2b2dcbb863051e9f9c0dbf05e6"
+    },
+    "halfling": {
+      "source": "9220017077f3989af8206504f42c6a0a979b6f0ef6fa815e2a8b7766d17e69d7",
+      "indexed": "fd87d1701cfdc98d2687c771701f5b9ecaad3d2acc69766aa1c39c382d60995a"
+    },
+    "harpy": {
+      "source": "206e6fa050b35b05ca364b0cd8d0b94d83e92421f6883ad5dc4868b582e17ed5",
+      "indexed": "16e7dedbb727a0ba96da6e7be7a33db1cc598376a7086fb95f5aaee1059c86bc"
+    },
+    "human": {
+      "source": "d71297dcb5a5dce1eece5aa90515c3339947c3e983178875775a2fff51b32f8c",
+      "indexed": "d9d2181a5d8d57aba839492ce279a5991cc302abca399d69b45c239bd009356d"
+    },
+    "kobold": {
+      "source": "f082d3faaad4a0796b49a1abfe7fd6936b22e9eb4dfb48136261c0911b7241be",
+      "indexed": "ce27d17e8855fa594873405e995c4c63052b4652f700f1d03ec292ce940dba5b"
+    },
+    "lepus": {
+      "source": "1661e873982b7b1e83625cb38ff2b4c4221fb0a71d4d42c465648fd8827e8826",
+      "indexed": "c4117965d6dcd11d2f706b41d858d35add2f338d8c71081550681733d7308592"
+    },
+    "orc": {
+      "source": "819fad52964d525c1eaf50edc7e06e1896c048c0efb758c24f21c9f0d9af1025",
+      "indexed": "11e2b5f0389b60655c68bdbac82d69045e42ad141d8000f46f1b710ed8ca6b97"
+    },
+    "spark-kindled": {
+      "source": "12a3674090f1475ce7dbae4e5932a49618c111ca45939844759c7e7ec5d851e3",
+      "indexed": "ab916f3e5abf4c167179d2307e0ba847b06a135a18a37e57b2bcbc8d6df1c3a6"
+    },
+    "water-kindled": {
+      "source": "1655f314e4e71371229fd059b8f608ead648f7640ae7ffafe1e968a9c076a551",
+      "indexed": "319cd31cfc25f6a27a8da6f85d2923303ac5eb4091efc7e7b8058f082bb96997"
+    },
+    "newC": {
+      "source": "95664ebcb585714c095363a3ae27834b87259a116846846bdae36a1c22069376",
+      "indexed": "519d3f091f2281edf2101138aa1f32b594575d9946d7788439c75bae87b1399d"
+    },
+    "extras": {
+      "source": "cc29b77a4b89f75b51487e7b99b04756ada8e7604b1ce9692e371da06b140490",
+      "indexed": "08124c843bcda3c2281233462b54df216840c9f17e7a38a2daa8a515407be215"
+    },
+    "props": {
+      "source": "eeab654fae11183d1df6f328b333159c76f816cca55f3358956911e4afe1f39a",
+      "indexed": "29d2b46b0946142fdfcc1b846d61980552cb3a2937ebdbbf7260500e8f2a4c60"
+    }
+  }
+}

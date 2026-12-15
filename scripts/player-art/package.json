@@ -1,0 +1,11 @@
+{
+  "name": "vagabond-player-art",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pngjs": "7.0.0"
+  },
+  "scripts": {
+    "test": "node --test verify.test.mjs"
+  }
+}

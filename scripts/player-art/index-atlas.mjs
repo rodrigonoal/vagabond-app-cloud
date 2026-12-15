@@ -1,0 +1,181 @@
+// Recovered from the original player atlas pack.cjs. This is an offline
+// first pass, before anatomical registration and hand-corrected material masks.
+// Never use this palette to re-index a corrected or already composited sprite.
+import { PNG } from 'pngjs'
+export const palette =
+  '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
+    .split(' ')
+    .map((s) => [0, 2, 4].map((v) => parseInt(s.slice(v, v + 2), 16)))
+const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+
+const fixedSheet = (k) => ['props', 'extras', 'newC'].includes(k)
+
+// The input colors are authoring keys. Keep the historical thresholds and
+// order of overrides so archived sheets are reproducible, including exceptions.
+function pigment(k, i, x, y, W, H, r, g, b, id) {
+  let key = chars[id]
+  if (!fixedSheet(k)) {
+    if (i < 8) {
+      if (k === 'dwarf' && y / H > 0.53 && x / W < 0.64 && r > 92 && r > g * 1.35 && r > b * 1.1)
+        key = r > 235 ? 'v' : r > 189 ? 'u' : 't'
+      else if (
+        (k === 'frost-kindled' ||
+          k === 'elf' ||
+          k === 'human' ||
+          k === 'orc' ||
+          k === 'halfling' ||
+          (k === 'dwarf' && i !== 1)) &&
+        y / H < 0.45 &&
+        r > 170 &&
+        r > g &&
+        r > b + 25
+      )
+        key = 'z'
+      else if (r > 174 && g > 112 && b > 87 && r > b + 37 && g > b + 13)
+        key = r > 239 ? 'v' : r > 208 ? 'u' : 't'
+      else if (r > 65 && r > g * 1.17 && r > b * 1.06)
+        key = r < 105 ? 'w' : r < 145 ? 'x' : r < 195 ? 'y' : 'z'
+    } else if (g > 47 && g > r * 1.18 && b > r * 1.12 && g > b * 0.7)
+      key = g < 74 ? 'o' : g < 104 ? 'p' : g < 145 ? 'q' : 'r'
+  }
+  if (k === 'extras' && i >= 8 && i < 12 && r > 83 && r > g * 1.25)
+    key = r < 145 ? 'w' : r < 194 ? 'x' : r < 242 ? 'y' : 'z'
+  if (k === 'goblin' || k === 'orc') {
+    if (g > b * 1.35 && g > 56 && g >= r * 0.92) key = g > 218 ? 'v' : g > 150 ? 'u' : 't'
+    if (i < 8 && r > 220 && g > 166 && b < 54 && y / H > 0.4) key = 's'
+    if (i < 8 && r > 55 && b > r * 0.86 && g < r * 0.8) key = r < 90 ? 'o' : r < 140 ? 'p' : 'q'
+  }
+  if (k === 'draken' && i < 8 && y / H < 0.55 && g > 122 && r > g && b < g * 0.85) key = chars[id]
+  if (['kobold', 'grimalkin', 'lepus', 'golem', 'acid-kindled', 'water-kindled'].includes(k)) {
+    if (i < 8) key = chars[id]
+    if (g > b * 1.35 && g > 56 && g >= r * 0.86) key = g > 218 ? 'v' : g > 150 ? 'u' : 't'
+    if (i < 8 && r > 202 && g > 150 && b < 92 && x / W < 0.66 && y / H > 0.32) key = 's'
+  }
+  if (k === 'centaur' && i >= 8 && r > 64 && r > g * 1.3 && r > b * 1.06)
+    key = r < 105 ? 'w' : r < 145 ? 'x' : r < 195 ? 'y' : 'z'
+  if (
+    k === 'harpy' &&
+    i >= 8 &&
+    y / H < 0.72 &&
+    (x / W < 0.28 || x / W > 0.72) &&
+    r > 64 &&
+    r > g * 1.25 &&
+    r > b * 1.06
+  )
+    key = r < 105 ? 'w' : r < 145 ? 'x' : r < 195 ? 'y' : 'z'
+  if (k === 'flame-kindled') {
+    if (i < 8 && r > 74 && r > b * 1.1 && !(y / H > 0.7 && b > 104 && g > 122 && g > b + 10))
+      key = r < 154 ? 'w' : g < 91 ? 'x' : g < 176 ? 'y' : 'z'
+    if (i >= 8 && r > 193 && g > 115 && b > 98 && r > b + 37 && g > b + 13)
+      key = r > 239 ? 'v' : r > 208 ? 'u' : 't'
+  }
+  if (k === 'air-kindled' && i < 8 && (y / H < 0.53 || x / W > 0.61) && r > 184 && g > 129)
+    key = r > 235 ? 'K' : 'G'
+  if (
+    (k === 'air-kindled' || k === 'spark-kindled') &&
+    i >= 8 &&
+    r > 198 &&
+    b > 89 &&
+    g > 125 &&
+    r > b + 37 &&
+    g > b + 13
+  )
+    key = r > 239 ? 'v' : r > 208 ? 'u' : 't'
+  if (k === 'human' && i === 3 && 'wxyz'.includes(key)) key = r > 235 ? 'v' : r > 179 ? 'u' : 't'
+  if (k === 'draken' && i >= 8 && x / W > 0.56 && r > 74 && r > g * 1.7 && b > g * 0.75)
+    key = r < 120 ? '!' : r < 185 ? '@' : '#'
+
+  return key
+}
+
+// Alpha segmentation, 8-connected components, then one aspect-preserving
+// reduction per cell. Include associated detached details in the crop.
+export function indexSheet(k, bytes) {
+  const png = PNG.sync.read(bytes, { checkCRC: true })
+  if (png.width !== png.height || png.width < 256) throw Error('Expected a square 4 by 4 RGBA source sheet')
+  const { width: w, height: h, data } = png
+  if (!png.alpha) throw Error('Expected transparent RGBA source')
+  const seen = new Uint8Array(w * h),
+    parts = []
+  const threshold = 110
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || data[i * 4 + 3] < threshold) continue
+    let l = w,
+      r = 0,
+      t = h,
+      b = 0
+    const pix = [i]
+    seen[i] = 1
+    for (let n = 0; n < pix.length; n++) {
+      const j = pix[n],
+        x = j % w,
+        y = Math.floor(j / w)
+      l = Math.min(l, x)
+      r = Math.max(r, x)
+      t = Math.min(t, y)
+      b = Math.max(b, y)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const p = j + dy * w + dx
+          if (x + dx < 0 || x + dx >= w || p < 0 || p >= w * h || seen[p] || !(data[p * 4 + 3] >= threshold))
+            continue
+          seen[p] = 1
+          pix.push(p)
+        }
+    }
+    if (pix.length > 90) parts.push({ l, r, t, b, pix })
+  }
+  const index = (p) => Math.floor(((p.t + p.b) * 2) / h) * 4 + Math.floor(((p.l + p.r) * 2) / w)
+  const atlas = []
+
+  for (let i = 0; i < 16; i++) {
+    const group = parts.filter((p) => index(p) === i).sort((a, b) => b.pix.length - a.pix.length)
+    if (!group.length) throw Error(`Missing component at row ${Math.floor(i / 4) + 1}, column ${(i % 4) + 1}`)
+    const left = Math.min(...group.map((p) => p.l)),
+      top = Math.min(...group.map((p) => p.t))
+    const width = Math.max(...group.map((p) => p.r)) - left + 1,
+      height = Math.max(...group.map((p) => p.b)) - top + 1
+    const side = k === 'newC' ? 90 : k === 'props' ? 76 : 64
+    const scale = side / Math.max(width, height),
+      W = Math.round(width * scale),
+      H = Math.round(height * scale)
+    if (!W || !H) throw Error('Empty component after reduction')
+    const sum = new Float64Array(W * H * 4)
+    for (const p of group)
+      for (const j of p.pix) {
+        const x = Math.floor((((j % w) - left) * W) / width),
+          y = Math.floor(((Math.floor(j / w) - top) * H) / height)
+        const d = 4 * (y * W + x)
+        for (let c = 0; c < 3; c++) sum[d + c] += data[4 * j + c]
+        sum[d + 3]++
+      }
+    let rows = []
+    for (let y = 0; y < H; y++) {
+      let row = ''
+      for (let x = 0; x < W; x++) {
+        const d = (y * W + x) * 4,
+          count = sum[d + 3]
+        if (count * scale * scale < 0.36) {
+          row += '.'
+          continue
+        }
+        const [r, g, b] = Array.from(sum.slice(d, d + 3), (v) => v / count)
+        let id = 0,
+          best = Infinity
+        palette.forEach(([R, G, B], j) => {
+          const dist = (R - r) ** 2 + (G - g) ** 2 + (B - b) ** 2
+          if (dist < best) {
+            best = dist
+            id = j
+          }
+        })
+
+        row += pigment(k, i, x, y, W, H, r, g, b, id)
+      }
+      rows.push(row)
+    }
+    if (!rows.some((row) => /[^.]/.test(row))) throw Error('Empty indexed cell')
+    atlas.push(rows.join('\n'))
+  }
+  return atlas
+}
