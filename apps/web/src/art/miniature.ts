@@ -1,4 +1,4 @@
-import { armorRoots, farCuff, rearLocks } from './fitting'
+import { armorRoots, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import {
@@ -304,6 +304,7 @@ const sleevePlate = plate(
 )[0]
 const bracer = (pigments: number[]) =>
   sleevePlate.map((row) => row.map((index) => pigments[index - 50] ?? index))
+const habit = bracer([50, 50, 50, 52])
 const leather = bracer([5, 42, 43, 7])
 const metal = bracer([21, 22, 23, 24])
 const linen = bracer([18, 19, 16, 20])
@@ -349,7 +350,7 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
     ['waistcoat', 'overcoat', 'silk', 'traveler'].includes(outfit)
       ? linen
       : outfit === 'habit'
-      ? sleevePlate
+      ? habit
       : outfit === 'heavy-armor'
       ? metal
       : outfit === 'light-armor'
@@ -456,7 +457,8 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
     [p.left, 1],
   ] as const) {
     if (!item) continue
-    const [tile, w, h, u, v, angle] = tools[item]
+    const [tile, w, h, u, grip, angle] = tools[item]
+    const v = item === 'staff' && side === 1 && p.ancestry === 'goblin' ? 0.88 : grip
     const shield = item === 'shield'
     const from = side === -1 ? near : far
     const x = from.x
@@ -465,7 +467,7 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
     // corner separately, including off-center grips on ranged items.
     const pivot = flip ? 1 - u : u
     // Angle the tall crystal out past the ear while retaining the same pivot.
-    const theta = item === 'staff' && side === 1 && p.ancestry === 'elf' ? 0.32 : angle * side
+    const theta = item === 'staff' && side === 1 && (p.ancestry === 'elf' || p.ancestry === 'goblin') ? 0.32 : angle * side
     const xs: number[] = [],
       ys: number[] = []
     for (const a of [-pivot * w, (1 - pivot) * w])
@@ -616,6 +618,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : undefined
   const section = root && (p.both || p.left) ? tiles[16 + armorSlot] : undefined
   const hideHand = (i: number, j: number, value: number) => {
+    if (a.outfit === 'habit') {
+      const row = j - habitCuffs.top
+      return (!!(p.both || p.right) && i <= habitCuffs.nearEnd[row]) ||
+        (!!(p.both || p.left) && i >= habitCuffs.farStart[row])
+    }
     if (root && section) {
       if (value >= 62 && value <= 64) return false
       if (root[2] !== undefined && j <= root[2] && i >= pose.far.x && value >= 55 && value <= 57) return false
@@ -706,8 +713,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (j > f.chin) return false
     // The tips of the ears extend beyond the cheeks. Trailing hair
     // still belongs behind the held item, just as it does behind the coat.
-    if (id === 'elf') {
-      if (cut && i >= x - w / 2 + 45 && j >= bottom - H + 40) return false
+    if (id === 'elf' || id === 'goblin') {
+      if (id === 'elf' && cut && i >= x - w / 2 + 45 && j >= bottom - H + 40) return false
       if (longHair && back((i + 0.5 - x) / w + 0.5, (j + 0.5 - bottom) / H + 1)) return false
     } else if (i < f.left - 1 || i > f.right || j < f.top) return false
     const tile = headTile

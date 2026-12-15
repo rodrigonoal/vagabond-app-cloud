@@ -334,6 +334,14 @@ export const armorRoots: Partial<Record<Origin, TailRoot[]>> = {
   kobold: [[58, 64], [58, 64], [58, 64], [55, 64], [55, 64], [55, 64]],
 }
 
+// At the corded robe’s two visible sleeve seams, retain the torso-side
+// ink when the hanging bell sleeve is replaced by a raised forearm.
+export const habitCuffs = {
+  top: 65,
+  nearEnd: [32, 34, 34, 34, 34, 35, 35, 34, 34, 34, 35, 34, 33, 33, 32, 31],
+  farStart: [57, 56, 55, 55, 55, 55, 55, 55, 55, 55, 55, 56, 56, 57, 58, 60, 63, 64],
+}
+
 // The cuff edge is measured in the original civilian tile. The hem and
 // the optional panel beneath the lifted hand use native pose coordinates.
 type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
