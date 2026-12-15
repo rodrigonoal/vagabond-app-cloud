@@ -193,11 +193,11 @@ exports[`reviewed recolor masks for harpy 1`] = `
 
 exports[`reviewed recolor masks for human 1`] = `
 {
-  "dye": "4dc2dd28bed0e95b3d8a",
+  "dye": "772fb617f29a9e0b4d30",
   "eyes": "3f71c7807a3fa343df20",
   "fabric": "8f4e477d35359f91322a",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "461e2dcf63c7e55fac5c",
+  "skin": "e394171da30673b52e63",
 }
 `;
 

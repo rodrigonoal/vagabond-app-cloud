@@ -344,7 +344,7 @@
         "couriersBrief": "091e955b7527a219d41e3d3a14cad429e22f7543d87986749a2730de92e13791",
         "headsSource": "2fdd57c14dfc4ad54117602c895aea6cda17d8af6c7dcf02b0630ad6daf45237",
         "headsBrief": "99df78dec9e217d42d8a8300faf53c7f906c1b8f8b6338994865f702b76d819e",
-        "heads": "9871e3e2c80c4b494dd0a59fd28b13eff8b30f7ba27949d4894ead1b1732b150",
+        "heads": "c4d9d79116b286c3e6f5ade7a400287d2269b61b2be365648987a16a846c79d5",
         "civilian": "f0f2dc90a4cfae74b36eff309c797c85c0e4b52ae13d8e62b226ade7cfe3a816",
         "cloakSource": "118e58ae20fcac3b0a8d76de022c72a26ac01f47f687a50e7b95312c57101517",
         "cloakBrief": "0a235109f1e316d88707b508c43fb3656dfbdc681d8fb467082d4b17e8fe0c6e",
@@ -357,15 +357,16 @@
       "notes": [
         "Kept original two crops and all human civilian silhouettes. Restored dyed hair tips and ink in the cropped bob, uncovered arms from the original sheet, and removed the stamps. Reillustrated the six other heads with curls, a true undercut, a bald brow, tied hair and a plaited crown. Rejected the identical expressions of the first feminine trio in favor of a separate row.",
         "Replaced all six generic armors including 35 invalid bytes on the heavy pair. Matched 16 new beards to the four jaw lines.",
-        "The equipped coat lost an outer section of the cloak and had a rectangular hole under the lifted hand. Registered the far cuff and a separately illustrated lining. Compare coat-gap.png and coat-proof.png for crop and coat without equipment, axe in both hands, left sword and shield mirrored."
+        "The equipped coat lost an outer section of the cloak and had a rectangular hole under the lifted hand. Registered the far cuff and a separately illustrated lining. Compare coat-gap.png and coat-proof.png for crop and coat without equipment, axe in both hands, left sword and shield mirrored.",
+        "Two pixels inside the ear on head 7 picked up the ponytail dye. Restore the shadow to the same skin material as the rest of the ear. Compare mask-before and mask-after with mask.json."
       ],
       "appearancesEachFacing": 4842,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10440,
-        "changedPixels": 4959085
+        "changedPixels": 4960543
       },
-      "regressions": "58 passed",
+      "regressions": "59 passed",
       "browser": "passed"
     },
     "air-kindled": {
