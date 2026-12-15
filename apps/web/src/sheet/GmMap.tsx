@@ -42,7 +42,7 @@ import { GmFootprintBody } from './GmFootprintBody'
 import { beastSize } from './BeastReference'
 import './gm-map-tools.css'
 import './gm-map-facing.css'
-import { GmSceneryArt } from './GmSceneryArt'
+import { GmSceneryArt, furnishing } from './GmSceneryArt'
 import { GmSceneryCatalog } from './GmSceneryCatalog'
 import { Trees } from 'lucide-react'
 import { GmMasonry, masonryLayout } from './GmMasonry'
@@ -179,7 +179,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [angled, setAngled] = useState(false)
   const supportsDiorama = sizedParticipants && !hex && !previewOnly
   const diorama = angled && supportsDiorama
-  const pitch = diorama ? .70 : 1
+  const pitch = diorama ? .58 : 1
   const row = (y: number) => cells(y * pitch)
   const areas = encounter.overlays ?? emptyAreas
   const size = gmGridSize(encounter.columns, encounter.rows, hex)
@@ -694,7 +694,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const center = () => {
     const target = viewport.current
     if (!target?.clientWidth || !target.clientHeight) return
-    const fit = Math.min((target.clientWidth - 4) / size.width, (target.clientHeight - 4) / (size.height * pitch + (diorama ? 1 : 0)))
+    const fit = Math.min((target.clientWidth - 4) / size.width, (target.clientHeight - 4) / (size.height * pitch + (diorama ? 2 : 0)))
     setZoom(Math.min(1, fit / baseCell))
     zoomAnchor.current = undefined
     requestAnimationFrame(() => { target.scrollTo(0, 0); reportCamera() })
@@ -848,7 +848,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     event.preventDefault()
   }
 
-  const plane = (content: React.ReactNode, layer: 'floor' | 'tools') => diorama
+  const furniture = useMemo(() => encounter.tokens.filter(token => token.scenery)
+    .map(token => ({ ...token, ...previewById?.get(token.id) })), [encounter.tokens, previewById])
+  const bar = diorama && encounter.surface === 'wood' && !encounter.underlay &&
+    furniture.some(p => p.scenery === 'fireplace') && furniture.find(p => p.scenery === 'counter')
+  const focus = diorama ? encounter.tokens.filter(token => token.kind !== 'object' &&
+    (selectedIds.has(token.id) || targetMarker === token.id || targeting && rangeTargets?.has(token.id)))
+    .flatMap(token => gmFootprintCells({ ...token, ...previewById?.get(token.id) })) : []
+  const plane = (content: React.ReactNode, layer: 'floor' | 'reach' | 'tools') => diorama
     ? <div className="gm-projected-plane" data-layer={layer}>
         <div style={{ height: cells(size.height) }}>{content}</div>
       </div>
@@ -1042,6 +1049,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       onPointerDown={beginPan} onPointerMove={updatePan} onLostPointerCapture={finishPan}>
       <div className="gm-grid" ref={grid} data-map-semantics="true" data-grid={settings.mode} data-dense={cellSize < 34} data-has-underlay={!!encounter.underlay}
         data-grid-hidden={gridStyle?.visible === false} data-diorama={diorama || undefined}
+        data-guides={diorama && (targeting || movementCells?.length || placement || moving || tool !== 'move' && tool !== 'pan') ? true : undefined}
         data-surface={!hex && !encounter.underlay ? encounter.surface : undefined}
         style={{ ...groundStyle(encounter), '--gm-cell': `${cellSize}px`, '--gm-line-color': gridStyle?.color, '--gm-line-opacity': gridStyle?.opacity,
           '--gm-pitch': pitch, width: cells(size.width), height: row(size.height) } as CSSProperties}
@@ -1087,6 +1095,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           selectSquare(cellAt(event))
         }}>
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
+        {bar && <img className="gm-tavern-rug" alt="" draggable={false}
+          src={bar.x < size.width/2 ? '/environment/rug-wine.png' : '/environment/rug-teal.png'} />}
         {plane(<>
         {!hex && !!concealedCells?.length && <svg className="gm-map-concealed" aria-hidden="true"
           viewBox={`0 0 ${encounter.columns} ${encounter.rows}`} preserveAspectRatio="none">
@@ -1100,10 +1110,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             width: cells(inspected?.width ?? 1), height: cells(inspected?.height ?? 1),
           }} />
         })()}
+        </>, 'tools')}
+        {plane(<>
         {!hex && movementCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="movement"
           data-x={x} data-y={y} key={`${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y) }} />)}
         {!hex && rangeCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="range"
           data-x={x} data-y={y} key={`range-${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y) }} />)}
+        </>, 'reach')}
+        {plane(<>
         {pendingObject && <span className="gm-tactical-cell" data-tactical="placement" aria-hidden="true"
           style={{ left: cells(cursor.x), top: cells(cursor.y), width: cells(pendingObject.draft.width ?? 1), height: cells(pendingObject.draft.height ?? 1) }} />}
         {placementPreview && placingAt && (placementPreview.footprint
@@ -1159,13 +1173,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const structure = masonry.pieces.get(token.id)
           const prop = !hex && token.scenery ? gmScenery[token.scenery] : undefined
           const paving = !hex && !encounter.underlay ? token.surface : undefined
-          const faded = prop && active && active.kind !== 'object' && coversFigure({ ...point, width, height }, diorama ? { width: prop.width, height: prop.height / pitch } : prop,
-            { ...active, ...previewById?.get(active.id) })
-          const joined = diorama && token.scenery === 'counter' && [-2, 2].some(dx =>
-            stacks.get(`${point.x + dx},${point.y}`)?.some(item => item.scenery === 'counter'))
-          const liftCaption = diorama && sprite && point.y >= 2 && encounter.tokens.some(other =>
+          const variant = prop && (diorama || height > width) ? furnishing({ ...token, ...point },furniture) : undefined
+          const art = variant ?? prop
+          const faded = art && (diorama
+            ? focus.some(cell => coversFigure({ x: point.x + (variant?.offset ?? 0), y:point.y, width, height },
+                { width: art.width, height: art.height / pitch }, cell))
+            : active && active.kind !== 'object' && coversFigure({ ...point,width,height },art,{ ...active,...previewById?.get(active.id) }))
+          const liftCaption = diorama && sprite && encounter.tokens.some(other =>
             other.id !== token.id && (other.scenery || other.kind !== 'object') &&
-            other.y === point.y + height && other.x < point.x + width && other.x + (other.width ?? 1) > point.x)
+            (other.y === point.y + height || other.kind !== 'object' && other.y === point.y + height + 1) &&
+            other.x < point.x + width && other.x + (other.width ?? 1) > point.x)
           const caption = prop || paving ? !!token.name.trim() || active?.id === token.id
             : semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
           const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
@@ -1188,8 +1205,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
           return <button type="button" key={token.id} className="gm-marker" data-token={token.id}
             data-muted-floor={!hex && encounter.underlay && token.surface || undefined}
-            data-caption-above={liftCaption || undefined} data-joined={joined || undefined}
-            data-mirror={diorama && token.mirrored || undefined}
+            data-caption-above={liftCaption || undefined} data-view-art={variant?.name}
             data-structure={structure?.type} data-prop={prop && token.scenery} data-paving={paving}
             data-facing={facing} aria-description={description || undefined}
             data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
@@ -1263,8 +1279,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
                 ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing} healthAtEdge={!!sprite}>{healthBar}</GmFootprintBody>
                 : sprite || prop || token.surface && !hex || structure ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {sprite}
-              {structure && <GmMasonry pitch={pitch} layout={masonry} id={token.id} point={point} />}
-              {prop && token.scenery && <GmSceneryArt point={{ ...token, ...point }} layout={masonry} id={token.scenery} mirrored={token.mirrored} faded={faded} />}
+              {structure && <GmMasonry bar={bar || undefined} focus={focus} pitch={pitch} layout={masonry} id={token.id} point={point} />}
+              {prop && token.scenery && <GmSceneryArt variant={variant} point={{ ...token, ...point }} layout={masonry} id={token.scenery} mirrored={token.mirrored} faded={faded} />}
               {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : label}</span>}
               {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}

@@ -1,4 +1,107 @@
 {
+  "taproom": {
+    "source": "214a03c4f50cdc5ad1b9490034308f8346b415869198dd8f7b11c2ba04ad9b9a",
+    "prompt": "fdbd2154903d9af058b76a4ee9159382b442dea8ee928edf9c4da4de9e405fe6",
+    "plates": {
+      "oak-bay": {
+        "width": 116,
+        "height": 81,
+        "sha": "edc11a1fc500230920e77fc1e787ae09f775de10e5d28dbf85ff7c1bebe478e6"
+      },
+      "oak-window": {
+        "width": 116,
+        "height": 81,
+        "sha": "4fad0cdb16f73f76bad6a94d3a2cd350a3169696c2fde1e00a38ccab74086c05"
+      },
+      "oak-post": {
+        "width": 45,
+        "height": 88,
+        "sha": "a5ed62a035d2e6734015be8f7ac9993b85bb385153023b5b0ebaab3e7c8abc1e"
+      },
+      "seat-side": {
+        "width": 31,
+        "height": 40,
+        "sha": "d5f876a91df3a551ad6d31aee6e4fc995c65cf9298b47631b4c462815df5e104"
+      },
+      "seat-back": {
+        "width": 28,
+        "height": 40,
+        "sha": "6f6525a0e3d8b9b21e7998f43781292f9ad8266963fdc836e20aa2c8ecfb7924"
+      },
+      "feast-end": {
+        "width": 53,
+        "height": 74,
+        "sha": "ddb6ce0920f1c066b169960671a0f5e3a5361f1a4f149b1139dfa09d1e1ca9af"
+      },
+      "feast": {
+        "width": 76,
+        "height": 39,
+        "sha": "7679a4507d74b11ff63b880d9b18df3113c2d4aaa8f08359ce25b42ddef1cf2a"
+      },
+      "bar-end": {
+        "width": 46,
+        "height": 76,
+        "sha": "8f609796823f9774f048067c06049df1fd57097b1b3beb6ae659f1d36c96d4a3"
+      },
+      "lantern": {
+        "width": 42,
+        "height": 28,
+        "sha": "bb841531892cbbfa057ebd1de1c81d4ae910eadd654eed5afef1d89eea33f585"
+      }
+    }
+  },
+  "sills": {
+    "source": "44c67a5c098e25dbcbfcbd97cde81a97b6739dc15e6b5fbaa41f73689eb779e8",
+    "prompt": "ee874dada81d625e53a609845c80abfc5d4a32145d473806224e1380af26bb54",
+    "plates": {
+      "oak-sill": {
+        "width": 120,
+        "height": 33,
+        "sha": "94cfe574950bee24a2502228bd816d22db63507514a67c188322f5cb401382a4"
+      },
+      "oak-side": {
+        "width": 22,
+        "height": 100,
+        "sha": "739ecb077ec64c4e1f245e8732f57e9774ca66c5c68fdc706dd9d4511cdd3e9a"
+      },
+      "oak-door": {
+        "width": 71,
+        "height": 76,
+        "sha": "b7f9c09b29f46bf134bb5163d3f38845f34c6b5a69d530dd408b4ddd14bb097b"
+      },
+      "door-side": {
+        "width": 18,
+        "height": 76,
+        "sha": "8e8bcaa09277d50d495f43986474c9e23268c5095e32ede5fdfa19ee41ee5635"
+      }
+    }
+  },
+  "inn": {
+    "source": "cdb2582a91011669c1f2f716fe70eaafc99e90e2d029551e10a2c89129f8c1e4",
+    "prompt": "fe3eaca8b735a83eb970ed6013f3918fbc4e04e253397683e29298bdefd43451",
+    "plates": {
+      "rug-wine": {
+        "width": 108,
+        "height": 118,
+        "sha": "e9e2c7f5d13b4cbdb45aa840ef30ddd04c10fcfc6329b0e5f018cd139620d478"
+      },
+      "rug-teal": {
+        "width": 108,
+        "height": 118,
+        "sha": "b8bfeaa7d7faaee12227338cb63ed0afd6b14f5e351e37071cea871a0aa1258e"
+      },
+      "ale-sign": {
+        "width": 53,
+        "height": 55,
+        "sha": "f61f8c08fb4407dbe591b735bc24f31a96df3e24c1fb3ce818c7d7e220dae749"
+      },
+      "sconce": {
+        "width": 33,
+        "height": 44,
+        "sha": "2c267e52678cdae4fd17ed9b86bacc65e9f810363aa3fa937e63599ee8d37919"
+      }
+    }
+  },
   "joinery": {
     "source": "1769f4b9ab6370bc239aeb5cabeb2fcc93d8b7bcf04157f1da8d8460977d8f66",
     "prompt": "5120e392a5cce49d241b882925c23fcfea9fff34b8b159ea5d5a664f207ffed4",

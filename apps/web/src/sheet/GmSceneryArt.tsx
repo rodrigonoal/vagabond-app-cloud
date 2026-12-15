@@ -3,13 +3,40 @@ import type { GmSceneryId } from '@vagabond/domain/gm-scenery'
 import { gmMapCells as cells } from './gm-map-geometry'
 import type { masonryLayout } from './GmMasonry'
 
+import type { GmToken } from '@vagabond/domain/gm-table'
+import { gmFootprintHasCell } from '@vagabond/domain/gm-grid'
+
+// Derive orientation from the actual neighbours after edits and drags.
+// Width and ground contact are independent of the mechanical rectangle.
+export function furnishing(token: GmToken, furniture: GmToken[]) {
+  const { x, y, scenery, width = 1, height = 1 } = token
+  const near = (dx: number, dy: number, id: GmSceneryId) =>
+    furniture.some(other => other.scenery === id && gmFootprintHasCell(other,{ x:x+dx,y:y+dy }))
+  const plate = (name: string, width: number, ratio: number, mirrored = !!token.mirrored, offset = 0, clutter = false) =>
+    ({ name, width, height: width*ratio, mirrored, offset, clutter })
+  if (scenery === 'chair') {
+    if (near(1,0,'table')) return plate('seat-side',.51,40/31,false,.35)
+    if (near(-1,0,'table')) return plate('seat-side',.51,40/31,true,-.35)
+    if (near(0,-1,'table')) return plate('seat-back',.45,40/28)
+  }
+  if (scenery === 'table') return height > width ? plate('feast-end',.94,74/53) :
+    (x+y)%3 ? plate('feast',1.80,39/76) : plate('table',1.55,43/60)
+  if (scenery === 'counter') {
+    if (height > width) return plate('bar-end',.96,76/46)
+    const joined = near(-1,0,'counter') || near(width,0,'counter')
+    return plate('counter',joined ? 2.045 : 1.94,48/88,!!token.mirrored,0,joined && !near(-1,0,'counter'))
+  }
+  if (scenery === 'barrel') return plate('barrel',.63,58/53)
+}
+
 type Props = {
+  variant?: ReturnType<typeof furnishing>
   id: GmSceneryId; mirrored?: boolean; faded?: boolean
   point: { id: number; x: number; y: number; width?: number; height?: number }
   layout: ReturnType<typeof masonryLayout>
 }
 
-export function GmSceneryArt({ id, mirrored, faded, point, layout }: Props) {
+export function GmSceneryArt({ id, mirrored, faded, point, layout, variant }: Props) {
   const { x, y, width = 1, height = 1 } = point
   const key = (dx: number, dy: number) => (x + dx) + ',' + (y + dy)
   const deck = (dx: number, dy: number) => layout.decks.has(key(dx, dy))
@@ -31,10 +58,14 @@ export function GmSceneryArt({ id, mirrored, faded, point, layout }: Props) {
     </span>
   }
   const prop = gmScenery[id]
+  const left = variant?.offset ? `calc(50% + ${cells(variant.offset)})` : undefined
+  const flip = variant?.mirrored ?? mirrored
   return <>
-    <span className="gm-prop-contact" aria-hidden="true" style={{ width: cells(prop.contact) }} />
-    <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${id}.png`}
-      style={{ width: cells(prop.width), opacity: faded ? .3 : undefined,
-        transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) scaleX(${mirrored ? -1 : 1})` }} />
+    {variant?.clutter && <img className="gm-bar-detail" alt="" draggable={false} src="/environment/lantern.png"
+      style={{ opacity: faded ? .3 : undefined }} />}
+    <span className="gm-prop-contact" aria-hidden="true" style={{ left, width: cells(variant ? variant.width * .96 : prop.contact) }} />
+    <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${variant?.name ?? id}.png`}
+      style={{ left, width: cells(variant?.width ?? prop.width), opacity: faded ? .3 : undefined,
+        transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) scaleX(${flip ? -1 : 1})` }} />
   </>
 }

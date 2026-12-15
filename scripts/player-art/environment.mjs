@@ -75,6 +75,10 @@ function objects(sheet, columns, entries) {
     // green material in the original illustration before edge averaging.
     material(i, _x, _y, r, g, b) {
       if (r < 48 && g < 46 && b < 74) return keys[0]
+      if (sheet === 'inn' && i === 0 && r > 65 && g < 54 && b < 77)
+        return keys[r > 107 ? 10 : 46]
+      if (sheet === 'inn' && i === 1 && g > 50 && g > r*1.6 && b < 105)
+        return keys[g > 65 ? 26 : 25]
       if (sheet === 'crossroads' && i === 0 && r > 90 && r > g * 1.75 && g < 105)
         return keys[r < 127 ? 5 : r < 171 ? 10 : 6]
       if (sheet === 'vault' && i === 4) {
@@ -101,6 +105,17 @@ function objects(sheet, columns, entries) {
     plate(sheet, entries[i][0], png)
   })
 }
+objects('taproom', 3, [
+  ['oak-bay', 116], ['oak-window', 116], ['oak-post', 88],
+  ['seat-side', 40], ['seat-back', 40], ['feast-end', 74],
+  ['feast', 76], ['bar-end', 76], ['lantern', 42],
+])
+objects('sills', 2, [
+  ['oak-sill', 120], ['oak-side', 100], ['oak-door', 76], ['door-side', 76],
+])
+objects('inn', 2, [
+  ['rug-wine', 118], ['rug-teal', 118], ['ale-sign', 55], ['sconce', 44],
+])
 objects('joinery', 3, [
   ['table', 60], ['chair', 38], ['bed', 68],
   ['palisade', 52], ['footbridge', 88], ['deck', 48],

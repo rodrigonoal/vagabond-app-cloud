@@ -48,12 +48,49 @@ test('Tactical and Diorama share customized canvases, board and camera', async (
   await page.locator('.gm-map-scroll').screenshot({path:info.outputPath('angled.png')})
   await page.screenshot({path:info.outputPath('desk.png')})
   const tilted = (await grid.boundingBox())!
-  expect(tilted.height / flat.height).toBeCloseTo(.70, 2)
-  expect(await art()).toEqual(actors)
+  expect(tilted.height / flat.height).toBeCloseTo(.58, 2)
+  const standees = await art()
+  for (const [i, [pixels, width, height]] of standees.entries()) {
+    expect(pixels).toBe(actors[i][0])
+    expect(Number(width) / Number(height)).toBeCloseTo(Number(actors[i][1]) / Number(actors[i][2]),2)
+    expect(Number(width) / Number(actors[i][1])).toBeCloseTo(1.1,1)
+  }
   await button(page,'Tática').click()
   await expect(grid).not.toHaveAttribute('data-diorama','true')
   expect(await savedGmTable(page)).toEqual(before)
   expect(await art()).toEqual(actors)
+})
+
+
+// Compare cameras at the same cell width in the live desk. Rotate in the
+// horizontal plane before tilting, undo the basis change about the foot of
+// each upright sprite. The production view exposes only the chosen camera.
+test('orthographic camera study', async ({page},info) => {
+  const grid = await openTavern(page)
+  await button(page,'Diorama').click()
+  await button(page,'Ajustar e centralizar mapa').click()
+  await button(page,'Diminuir zoom').click()
+  await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
+  for (const [pitch,yaw] of [[.70,0],[.58,0],[.58,7]]) {
+    await grid.evaluate((board,[pitch,yaw]) => {
+      const current = Number(getComputedStyle(board).getPropertyValue('--gm-pitch'))
+      const matrix = new DOMMatrix().scale(1,pitch).rotate(yaw).scale(1,1/current)
+      board.style.transform = matrix.toString()
+      for (const item of board.querySelectorAll<HTMLElement>(
+        'canvas,.gm-marker-caption,.gm-prop-art,.gm-bar-detail,.gm-timber:not([data-section=side]) img,.gm-doorway img')) {
+        item.dataset.initial ??= item.style.transform
+        item.style.transform = item.dataset.initial
+        const shift = new DOMMatrix(getComputedStyle(item).transform === 'none' ? undefined : getComputedStyle(item).transform)
+        const anchor = item.matches('canvas,.gm-prop-art') ? '50% 95%' : '50% 100%'
+        const upright = item.closest('.gm-timber') && !item.matches('.gm-end-post,.gm-ale-sign,.gm-sconce')
+        const face = upright ? new DOMMatrix([matrix.a,matrix.b,0,1,0,0]) : new DOMMatrix()
+        item.style.transformOrigin = anchor
+        item.style.transform = new DOMMatrix().translate(shift.e,shift.f).multiply(matrix.inverse()).multiply(face)
+          .scale(shift.a,shift.d).toString()
+      }
+    },[pitch,yaw])
+    await page.locator('.gm-map-scroll').screenshot({path:info.outputPath('camera-'+Math.round(100*pitch)+'-'+yaw+'.png')})
+  }
 })
 
 async function cell(page: Page, x: number, y: number) {
@@ -119,7 +156,7 @@ test('projected movement, occlusion, spell and ruler use the same squares', asyn
   const flat = (await sphere.boundingBox())!
   await button(page,'Diorama').click()
   const projected = (await sphere.boundingBox())!
-  expect(projected.height / flat.height).toBeCloseTo(.70,2)
+  expect(projected.height / flat.height).toBeCloseTo(.58,2)
   const p = await cell(page,7,5)
   expect(projected.x + projected.width / 2).toBeCloseTo(p.x,0)
   expect(projected.y + projected.height / 2).toBeCloseTo(p.y,0)
@@ -129,6 +166,31 @@ test('projected movement, occlusion, spell and ruler use the same squares', asyn
   await page.reload()
   await expect(grid.locator('.gm-saved-shape .gm-shape-sphere, .gm-saved-shape.gm-shape-sphere')).toBeVisible()
   await expect(button(page,'Tática')).toHaveAttribute('aria-pressed','true')
+})
+
+
+test('connected walls fade over a selected hero and guide contrast follows the tool', async ({page},info) => {
+  const grid = await openTavern(page)
+  await button(page,'Diorama').click()
+  const guide = () => grid.evaluate(el=>Number(getComputedStyle(el,'::before').opacity))
+  const quiet = await guide()
+  expect(quiet).toBeLessThan(.35)
+  await expect(grid.locator('[data-section=rear] [src$="oak-window.png"]').first()).toBeVisible()
+  await expect(grid.locator('.gm-doorway[data-open] .gm-jamb')).toHaveCount(2)
+  await expect(grid.locator('.gm-timber[data-corner] .gm-end-post')).toHaveCount(5)
+  const hero = grid.locator('[data-kind=hero]').first()
+  await hero.click()
+  for (let i=0; i<3; i++) await hero.press('ArrowLeft')
+  await expect(hero).toHaveAttribute('data-x','2')
+  await expect(hero).toHaveAttribute('data-y','6')
+  await expect.poll(guide).toBeGreaterThan(quiet)
+  const faded = grid.locator('.gm-timber [data-obscures]')
+  await expect(faded).toHaveCSS('opacity','0.42')
+  await page.locator('.gm-map-scroll').screenshot({path:info.outputPath('screen.png')})
+  await hero.press('ArrowRight')
+  await expect(faded).toHaveCount(0)
+  await page.getByRole('group',{name:'Ferramentas do mapa'}).getByRole('button',{name:'Esfera',exact:true}).click()
+  expect(await guide()).toBeGreaterThan(quiet)
 })
 
 test.describe('touch projection', () => {
@@ -155,6 +217,10 @@ test.describe('touch projection', () => {
   })
   test('phone pinch, pan and fit keep the tavern aligned', async ({page},info) => {
     const { grid, send } = await phone(page)
+    await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
+    for (const section of ['rear','side','low'])
+      await expect(grid.locator(`[data-section=${section}] img`).first()).toBeVisible()
+    await expect(grid.locator('.gm-doorway')).toBeVisible()
     await page.screenshot({path:info.outputPath('mobile.png')})
     await openCompactMapTools(page)
     await button(page,'Deslocar vista').tap()
@@ -201,7 +267,7 @@ test('an empty desk offers the sample party and preserves the previous encounter
   const cellWidth = (await grid.boundingBox())!.width / 14
   const chair = grid.locator('[data-prop=chair]').first()
   const measured = await chair.boundingBox()
-  expect(measured!.height / cellWidth).toBeCloseTo(.70,2)
+  expect(measured!.height / cellWidth).toBeCloseTo(.58,2)
   await button(page,'Tática').click()
   expect(await page.getByLabel('Zoom',{exact:true}).textContent()).toBe(zoom)
   expect(await savedGmTable(page)).toEqual(table)

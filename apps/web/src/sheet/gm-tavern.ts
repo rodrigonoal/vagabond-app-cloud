@@ -20,8 +20,9 @@ export function tavernEncounter(id: number, heroes: readonly GmHero[], english: 
   const wall = (x: number, y: number, width: number, height: number) => tokens.push({
     id: nextGmId(tokens), kind: 'object', symbol: 'wall', terrain: 'wall', name: '', color: 'steel', x, y, width, height,
   })
-  const place = (asset: GmSceneryId, x: number, y: number, mirrored = false) => tokens.push({
+  const place = (asset: GmSceneryId, x: number, y: number, mirrored = false, vertical = false) => tokens.push({
     ...sceneryDraft(asset), id: nextGmId(tokens), x, y, mirrored,
+    ...(vertical && { width: 1, height: 2 }),
     ...(asset !== 'chair' && asset !== 'bench' && { terrain: 'wall', mapRole: 'obstacle' } as const),
   })
   const dining = (x: number, y: number) => {
@@ -42,6 +43,7 @@ export function tavernEncounter(id: number, heroes: readonly GmHero[], english: 
   place('barrel', 12, 1)
   place('counter', 8, 3)
   place('counter', 10, 3, true)
+  place('counter', 11, 4, false, true)
   place('barrel', 12, 3)
   dining(3, 3)
   dining(9, 8)
@@ -49,6 +51,7 @@ export function tavernEncounter(id: number, heroes: readonly GmHero[], english: 
   place('barrel', 1, 8)
   place('barrel', 2, 8)
   place('crate', 1, 9)
+  wall(1, 7, 2, 1)
 
   let board: GmEncounter = { ...newEncounter(id, english ? 'The Copper Cup' : 'A Caneca de Cobre'),
     surface: 'wood', columns: 14, rows: 11, heroIds: group.map(hero => hero.id), tokens }
