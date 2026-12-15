@@ -78,10 +78,10 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [45, 64, 64, 48, 44, 46, 61, 50],
     [45, 64, 64, 48, 42, 42, 62, 47],
     [45, 64, 64, 48, 44, 45, 59, 46],
-    [45, 62, 63, 48, 42, 44, 58, 46],
-    [45, 62, 63, 48, 42, 44, 62, 49],
-    [45, 62, 63, 48, 42, 42, 61, 45],
-    [45, 62, 63, 48, 42, 44, 63, 46],
+    [30.5, 55, 61, 55, 25, 37, 40, 38],
+    [30.5, 56, 61, 56, 26, 36, 41, 37],
+    [32.5, 46, 65, 46, 26, 28, 41, 29],
+    [30.5, 53, 61, 53, 26, 36, 41, 37],
   ],
   grimalkin: [
     [45, 59, 61, 51, 44, 43, 62, 36],
@@ -411,7 +411,13 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   'air-kindled': { 7: { edge: 0 } },
   'acid-kindled': { 3: { hemY: 74 }, 7: { hemY: 68 }, 10: { hemY: 72 } },
   'frost-kindled': { 2: { edge: 0 } },
-  kobold: { 5: { edge: 0 } },
+  // Keep the inner tail curve just beneath each lifted Kobold wrist.
+  kobold: {
+    0: { hemY: 79 }, 1: { hemY: 78 }, 2: { hemY: 77 }, 3: { hemY: 79 },
+    4: { hemY: 74 }, 5: { edge: 0 }, 6: { hemY: 74 }, 7: { hemY: 74 },
+    8: { hemY: 77 }, 9: { hemY: 77 }, 10: { hemY: 77 },
+    11: { hemY: 73 }, 12: { hemY: 73 }, 13: { hemY: 73 },
+  },
   grimalkin: { 3: { hemY: 80 }, 7: { hemY: 74 } },
   // The white tail starts immediately under the cuff. Slots 8–13 are the six suits.
   lepus: {

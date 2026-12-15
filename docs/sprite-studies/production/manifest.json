@@ -722,7 +722,9 @@
         "source": "08730688187d284ac61f51b0c475e4df3f5c7bbdb82146385bcbbf59f2c2f4b1",
         "brief": "31677d309de474d42a3a3417a5c9c6cba0637ca6b0853440a6a8a815c5119042",
         "armor": "a74cc910bf81cf88cef8202470fe687b54b947f30ec9ce76f39b38353d7bdf9e",
-        "faces": "d2fd98c495df81783a07ad15ea2afe370a5e9855b06005d4151e8441cb0f0dfe",
+        "dartSource": "d7298862d8879fef5f200f14568398e8700adc5f665d7faf82ccfd94e038039c",
+        "dartBrief": "6c7e6fba0ef19d21ac0140e031a03f7c49dc5e59fef1b080990e70e460eb7e64",
+        "heads": "fcc99b7ed9c998bbd99134da147e54e2d8d12f0059bcff06a6280aa3bc7a730f",
         "civilian": "00b000514f3857853d2ca22dcd966e33eb057c0ec37e2b99cc150279cce32cbf",
         "tailsSource": "98609b89b5634ff9581009432de00797767d54ec74d26455318a29d53161e2ff",
         "tailsBrief": "e3dac2bdc7e7e2799e14b51db4e16c876093ff9d37b68a127be207c0ee283c33",
@@ -734,11 +736,11 @@
         "New smith and scout armors replace the original generic plates including 128 invalid keys. Added one painted tail root per armor to expose behind lifted arms.",
         "Compare armor-before, armor-draft and armor-after. Both bases have azure scales, moss tail and rose fabric with empty hands, bow, axe, sword and staff. The last pass removed the cuff seam from the painted section and covered the feminine hip."
       ],
-      "appearancesEachFacing": 5038,
+      "appearancesEachFacing": 5294,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10104,
-        "changedPixels": 5839908
+        "changedPixels": 5580141
       },
       "regressions": "68 passed",
       "browser": "passed",
@@ -750,7 +752,9 @@
         "hashes": "refinement/kobold/hashes.json.gz"
       },
       "precision": "precision/kobold/inspection.json",
-      "readability": "readability/kobold/readability.json"
+      "readability": "readability/kobold/readability.json",
+      "silhouetteBaseline": "207aad1",
+      "poses": "poses/kobold/review.json"
     },
     "grimalkin": {
       "status": "reviewed",
@@ -898,10 +902,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 138598,
+    "appearancesEachFacing": 138854,
     "colors": {
       "renders": 331152,
-      "changedPixels": 158264888
+      "changedPixels": 158005121
     },
     "precision": {
       "guide": "precision/README.md",

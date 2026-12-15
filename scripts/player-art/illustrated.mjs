@@ -536,6 +536,34 @@ if (recipe.portraits) {
   revisedHeads = heads
   write(join(staging, 'faces.txt'), serialize(heads))
 }
+if (recipe.dart) {
+  // Retain the four reviewed masculine heads, bodies and tail underlays.
+  const source = src('-dart.png')
+  const heads = extract(source, {
+    columns: 2,
+    rows: 2,
+    ratio: (i, w) => recipe.dart.widths[i] / w,
+    color: () => '0',
+    material(i, u, v, r, g, b) {
+      if (g < 61 && b < 95 && r < 66) return '0'
+      if (g > r * .98 && g > b * 1.31 && g > 65)
+        return g < 166 ? 't' : g > 216 ? 'v' : 'u'
+      if (r > 140 && r > g * 1.5 && b > g * .71) return g > 114 ? 'C' : 'B'
+      if (r > 140 && g > 82 && b < g * .65) {
+        if (u < .55 && v > .47) return r > 179 && g < r * .93 && b < 94 ? 's' : 'v'
+        return g > 161 ? 'F' : 'E'
+      }
+      if (g > 104 && r > 154) return g > 207 ? 'G' : g > 162 ? 'J' : 'I'
+      return '0'
+    },
+  })
+  for (const [slot, edits] of Object.entries(recipe.dart.keys ?? {}))
+    heads[slot] = reviewedKeys(heads[slot], edits, slot)
+  check(heads)
+  result.dartSource = sha(source)
+  result.dartBrief = sha(src('-dart.md').toString('utf8').replaceAll('\r', ''))
+  revisedHeads = [...readTiles(id).slice(0, 4), ...heads]
+}
 if (recipe.rekey) {
   // Review corrections refer to local indexed runs in previously fitted
   // plates. A replay may see the already reviewed version in the atlas.

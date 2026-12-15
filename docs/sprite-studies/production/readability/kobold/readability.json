@@ -1,13 +1,13 @@
 {
-  "baseline": "4cb074a",
+  "baseline": "207aad1",
   "pairs": 92,
   "width": 56,
   "height": 70,
   "signals": {
-    "rings": 72,
-    "spots": 25,
-    "scar": 38
+    "rings": 70,
+    "spots": 53,
+    "scar": 36
   },
   "weak": [],
-  "sha256": "a6a12142cb9f7d7be28ff80fa68df4de179cb2526dab5db055b4266e64779997"
+  "sha256": "abc54b23ee9bce6f41e3c578e7d9cb31f704ba4d5da3bd9c4f943a9507c0b9c4"
 }

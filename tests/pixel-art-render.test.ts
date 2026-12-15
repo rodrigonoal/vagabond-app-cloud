@@ -65,6 +65,27 @@ test('lifting the Hobbit hand keeps the entire exposed scarf tip', () => {
   }
 })
 
+test('gel and female Kobold markings leave both visible irises intact', () => {
+  for (const ancestry of ['acid-kindled', 'kobold'] as const) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      if (ancestry === 'kobold' && gender === 'masculine') continue
+      const base = { ancestry, gender }
+      const { options, defaults } = catalog(base)
+      for (const hair of options.hair) {
+        const iris = (detail: typeof defaults.detail) => {
+          const appearance = { ...defaults, hair, detail }
+          const black = raster({ ...base, appearance: { ...appearance, eyes: 'black' } })
+          const sun = raster({ ...base, appearance: { ...appearance, eyes: 'sun' } })
+          return black.flatMap((c, i) => c !== sun[i] ? [i] : [])
+        }
+        const original = iris('plain')
+        expect(original.length).toBeGreaterThan(12)
+        for (const mark of options.detail) expect(iris(mark), ancestry + ' ' + hair + ' ' + mark).toEqual(original)
+      }
+    }
+  }
+})
+
 test('lifting a bow reveals skin-colored tail scales behind all six Kobold armor cuffs', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const base = { ancestry: 'kobold', gender, right: 'bow', both: true } as const
@@ -277,7 +298,12 @@ test('Kobold and Human scarves change across the folds while the gold buckle and
         expect(source.every((v, i) => !hardware.includes(v) || (red[i] === v && ice[i] === v))).toBe(true)
         // The mouths use the same red pigment as the scarf.
         const aboveScarf = (headroom + (ancestry === 'kobold' ? 56 : 45)) * 96
-        expect(red.slice(0, aboveScarf)).toEqual(ice.slice(0, aboveScarf))
+        // The slimmer frilled cheek exposes two additional scarf pixels on row 55.
+        const exposed = ancestry === 'kobold' && gender === 'feminine'
+          ? [aboveScarf - 96 + (east ? 41 : 53), aboveScarf - 96 + (east ? 42 : 54)]
+          : []
+        const changes = red.slice(0, aboveScarf).flatMap((v, i) => v !== ice[i] ? [i] : [])
+        expect(changes).toEqual(exposed)
         expect(source.every((v, i) => i < aboveScarf || v !== '#d6484d' || red[i] !== ice[i])).toBe(true)
       }
     }

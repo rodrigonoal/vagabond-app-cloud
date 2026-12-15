@@ -741,9 +741,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     }
     // The resting fist shares its outline with the inner tail curve.
     // Keep only source ink next to the scales, never the old fingers.
-    if (id === 'draken') {
+    if (id === 'draken' || (id === 'kobold' && !root)) {
       if (value >= 62 && value <= 72) return false
-      if (!feminine && !clothes && weight < 0 && i > 50 && j >= 69) {
+      if (id === 'draken' && !feminine && !clothes && weight < 0 && i > 50 && j >= 69) {
         // Inner edge of the loose vest and long coat below the gauntlet.
         if (slot === 0 && i <= (j < 75 ? 60 : 64)) return false
         if (slot === 1 && i <= (j < 74 ? 61 : 63)) return false

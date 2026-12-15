@@ -2,11 +2,9 @@
   "id": "kobold",
   "shared": false,
   "notes": [
-    "8 heads, 8 civilian bodies, 6 suits and the 6 lifted-wrist sections checked against the illustrated scales. Fixed ivory cheek spikes, isolated seam colors and olive edge pixels. Openings are between forearms, tail and hip.",
-    "The skin control now drives all three tail shades in both poses across five palettes. Legacy tailColor is ignored and removed on normalization. A saved blue Kobold reloaded in the editor with no independent selector.",
-    "Examined both scarf ends, apron, tunic buttons, cloak fleece and armor borders independently. Separated apron pins, pouch studs, clasps, the diagonal strap buckle and the horizontal belt from the borders. Rechecked the lowest red scarf tip.",
-    "Kept the original pair of bright scale planes on each muzzle and brow as a selectable contrast. Excluded both fin edges. Moved the hoop to the nostril and aligned the scar along the snout on eight heads.",
-    "Removed five disconnected samples in the short apron, hem and cuff. Compared each scarf across the full drape and checked all six wrist sections with the existing skin-driven tail. Warmed leather against the upper metal rows."
+    "The four original feminine heads repeated a very similar open-mouth profile. The dart master redraws only slots 4–7 with a tapered jaw, reptilian pupil, differentiated raised brow, cheek plates and distinct frill, fins, spines and paired horns. The small forward lean is in the drawn muzzle and its neck fit. Original masculine heads, bodies, claws, armor and tail plates match the prior atlas.",
+    "Measured each nostril and eye before checking the ring, spots and scar. The slimmer frill cheek reveals two additional scarf pixels at x53–54 on row 55. Checked the full skin-driven tail, both shirt and scarf edges, and the unchanged buckle with contrasting trims.",
+    "The grips are compact with short forward arms. The raised hand previously cut into the inner tail line. Followed scale edges on the civilian plates, preserved the existing armored tail sections and stopped clearance below each resting wrist. Compared both directions on the editor and map."
   ],
   "combinations": 5880,
   "browser": "  1 passed (29.6s)",
@@ -116,16 +114,16 @@
       "page": "heads",
       "cell": 4,
       "size": [
-        64,
-        56
+        61,
+        55
       ],
-      "plate": "3e0c4e38e6419f781a3f9dacbf1354648ae51d37172d36a414b3de21570e0f3a",
-      "mask": "1f242f7f33b74e07f69bfbd139fc94f5d6cd587e716e2aacd74e6f5311e808ac",
+      "plate": "74c2709584c46134935a7069c6959a33234920fd1d50ad4ee958bc4473da483e",
+      "mask": "9fb62d8820bd74285b4bf0984d0e7c19293fa0ec2f6658d57d5e71ac386107fc",
       "counts": {
-        "outline": 674,
-        "fixed": 705,
-        "skin": 699,
-        "eye": 45
+        "outline": 697,
+        "fixed": 625,
+        "skin": 583,
+        "eye": 44
       },
       "detached": [],
       "holes": [],
@@ -137,15 +135,15 @@
       "page": "heads",
       "cell": 5,
       "size": [
-        64,
-        55
+        61,
+        56
       ],
-      "plate": "57d77150311544bc7f447deb187fa2936206aa63ac9b1e67be2b031710bdd3be",
-      "mask": "fa7295728c52d3ebabc3fcd7e387f9fa2c4665f58f564946a7a616de51c34219",
+      "plate": "f955f70eb5051a3dde642badc783d6788ec7cc6649d8ea2833cc55f484701fcb",
+      "mask": "7eb3fab0d6402df8748cbaa3ff37ad63fcdcf24f9f7866a1160b1beba09bfd58",
       "counts": {
-        "outline": 647,
-        "fixed": 1005,
-        "skin": 681,
+        "outline": 720,
+        "fixed": 1077,
+        "skin": 572,
         "eye": 50
       },
       "detached": [],
@@ -158,16 +156,16 @@
       "page": "heads",
       "cell": 6,
       "size": [
-        64,
-        44
+        65,
+        46
       ],
-      "plate": "cfa67cc975026f503d93cc2088855c0b9ed6b2ebdbf143c010266eefd0f19a58",
-      "mask": "e00033a38797f3d280fd4750620cafc36db65408be74ca61fe46daaba79c6957",
+      "plate": "ecb8b6867c2119f95e3e3ab50754a46e9c7c159b307e5ffd19be7b3be6b50630",
+      "mask": "12858cc4d0b72ed131a5139423a810953fa769a3783650fada8e0727e126a64c",
       "counts": {
-        "outline": 603,
-        "skin": 703,
-        "fixed": 523,
-        "eye": 45
+        "outline": 668,
+        "skin": 651,
+        "fixed": 537,
+        "eye": 56
       },
       "detached": [],
       "holes": [],
@@ -179,16 +177,16 @@
       "page": "heads",
       "cell": 7,
       "size": [
-        64,
-        57
+        61,
+        53
       ],
-      "plate": "d3f9afbe1b86884eec7251dd3fbaa901400a30d85e5e23a62282f01fd8b3aeda",
-      "mask": "d5e2b6cc9acfd2369a305fe1f0a9446f214a12e256f8a5373de0c1a45e1f383b",
+      "plate": "ffc2129d437b03e778050bb906acbf3c21776428edf6faaacea147cd677e371f",
+      "mask": "a2d54fe98e42018412be64fc466568fb1a638caa50f6cd8561b14edd15359630",
       "counts": {
-        "outline": 700,
-        "fixed": 806,
-        "skin": 677,
-        "eye": 56
+        "outline": 746,
+        "fixed": 595,
+        "skin": 655,
+        "eye": 46
       },
       "detached": [],
       "holes": [],
