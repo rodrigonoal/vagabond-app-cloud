@@ -175,13 +175,13 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   ],
   'air-kindled': [
     [52, 54, 68, 46, 42, 47, 57, 48],
-    [57, 54, 68, 46, 42, 45, 57, 46],
-    [55, 54, 68, 46, 42, 47, 57, 48],
-    [56, 54, 68, 46, 42, 47, 57, 48],
+    [57.5, 61, 71, 47, 41, 48, 55, 50],
+    [56, 61, 66, 55, 41, 48, 56, 52],
+    [56.5, 61, 69, 55, 41, 48, 55, 52],
     [56, 57, 67, 44, 43, 44, 58, 45],
-    [58, 58, 67, 44, 43, 43, 58, 44],
-    [55, 54, 67, 44, 43, 44, 58, 45],
-    [59, 54, 67, 44, 42, 45, 57, 46],
+    [58, 63, 72, 46, 41, 47, 57, 51],
+    [54.5, 64, 65, 52, 40, 48, 56, 51],
+    [60, 64, 72, 54, 41, 48, 56, 51],
   ],
   'frost-kindled': [
     [46, 55, 61, 51, 46, 46, 61, 47],
@@ -331,18 +331,22 @@ export const insetEyes = new Set<Origin>([
 // Origins of rear locks, in the unscaled head plate. Only the tucked
 // lock falls behind the collar. The near curl and bound plaits stay in front.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
+  'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
   harpy: { 4: [37, 36], 5: [31, 44] },
   centaur: { 2: [30, 57], 4: [28, 37], 6: [29, 56] },
 }
 
 // Exclusive end of a removable far glove, measured in the original
 // civilian plate. The cloak continues past the wrist and must stay intact.
-type Cuff = { edge: number; lining: [slot: number, x: number, y: number] }
+type Cuff = { edge: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
+  // The sleeve and far hand are completely under this windblown mantle.
+  'air-kindled': { 7: { edge: 0 } },
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
 
 export const concealed: Partial<Record<Origin, string[][]>> = {
+  'air-kindled': [['curls'],['curls']],
   'human': [['crop'],['crop']],
   'harpy': [['sweep'],['sweep']],
   'spark-kindled': [['crop','tied'],['crop','tied']],

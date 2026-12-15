@@ -355,7 +355,31 @@
       "browser": "passed"
     },
     "air-kindled": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/air-kindled.png",
+      "sha256": {
+        "source": "e71df8f9584287237c8b0cce4e9f2d83429c9f04cb3d001b0b9ecb3745269909",
+        "brief": "7779ed3510f955ed5fd704398720f4f9be4f609a4a47a7cd63dc4c2ba3f5030c",
+        "armor": "15cac95cf4315857ea1981987b5aaebd1f6a7c92de566ffaadeeb1bd475fcbb1",
+        "headsSource": "17d7bb5a3ed54ef09d93c4201256fbb57fe4e781d88e2c93f127a9bcf81190fd",
+        "headsBrief": "ab30da75d0ab6e10a356e6567e4d18f360fb58778bb835607e3f6cb3b47a88b6",
+        "heads": "8380286e84d6466a07011c64a9553328b262b5979b1e071239faedc07710d1cd",
+        "civilian": "8833e704ad02fb4643a49c91c4e04f13bf3f4d32e037e5ecef7364349c7ad1c5"
+      },
+      "evidence": "review/air-kindled/",
+      "notes": [
+        "Preserved the two original eye-covering cloud curls and eight civilian silhouettes. Restored dye on warm highlights, ink under the fringe and skin on shins and forearms. Keyed the rear curls behind shoulders.",
+        "Reillustrated the six open faces with their own wind trails, spiral crests and ponytails. The six new sky guard outfits keep the male stance and the asymmetric feminine step. This retires 43 invalid heavy armor indices.",
+        "Compare mantle-before and mantle-after, feminine curls and mantle with empty hands, both hands on axe, left staff and shield. The far hand is concealed under the mantle. Preserved the drawing rather than removing cloth on equipment changes."
+      ],
+      "appearancesEachFacing": 4810,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10624,
+        "changedPixels": 2960605
+      },
+      "regressions": "58 passed",
+      "browser": "passed"
     },
     "flame-kindled": {
       "status": "pending"
