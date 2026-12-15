@@ -5,6 +5,8 @@ export function audit(p) {
     top = new Uint8Array(96 * api.portraitHeight),
     hands = new Set(),
     skin = new Uint8Array(96 * api.portraitHeight)
+  // Pale inner-ear pixels have fixed swatches separate from the fur dye.
+  const innerEar = p.ancestry === 'lepus' && p.appearance.detail === 'spots' ? new Set() : undefined
   const eye = [],
     fangs = [],
     marks = [],
@@ -66,6 +68,7 @@ export function audit(p) {
           beard.push(n)
         }
         if (index >= 55 && index <= 57) skin[n] = 1
+        if (innerEar && (index === 7 || index === 8 || index === 12) && y < pose.face.eyeY) innerEar.add(n)
       }
       if (layer === 3 && color !== '#10152f') {
         if (!skin[n]) errors.add('eye outside face')
@@ -77,7 +80,9 @@ export function audit(p) {
         beard.push(n)
       }
       if (layer === 5) {
-        if (
+        if (innerEar) {
+          if (!innerEar.has(n) || top[n] !== layers.head) errors.add('pattern outside inner ear')
+        } else if (
           ['paint', 'spots', 'scar', 'freckles'].includes(p.appearance.detail) &&
           (!skin[n] || top[n] === 3)
         )

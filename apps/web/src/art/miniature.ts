@@ -568,16 +568,17 @@ function features(
   const mark = accessory(id, a, f, ornaments, head)
   const region = contrastingSkin(id, a, head, tile)
   const light = parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
-  const shade = a.detail === 'paint' ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
+  const highContrast = a.detail === 'paint' || id === 'lepus'
+  const shade = highContrast ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
   if (region) {
     const left = f.x - f.w / 2, top = f.bottom - f.H
-    b.index?.(5)
+    b.index?.(highContrast ? 10 : 5)
     for (let j = 0; j < f.H; j++) {
       const row = Math.floor((j + .5) * tile.length / f.H)
       for (let i = 0; i < f.w; i++) {
         const col = Math.floor((i + .5) * tile[row].length / f.w)
         const key = tile[row][col]
-        if (key >= 55 && key <= 57 && region(col, row, key)) b.box(left + i, top + j, 1, 1, shade)
+        if (region(col, row, key)) b.box(left + i, top + j, 1, 1, shade)
       }
     }
   } else if (mark?.painted) {

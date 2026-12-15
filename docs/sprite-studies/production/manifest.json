@@ -773,9 +773,9 @@
       "sha256": {
         "source": "39ecb2d0e06256869ca9ac08a8c80bd9d03157f11e9009797cc1628f2b6dfb9c",
         "brief": "a5fbb2fee3e22c540c6f76cc4dfdf513eafc701bb376d28cdd67670438b581b3",
-        "armor": "aaebf3e956eb9442fd0fe41abe38bd950bd09941626b35750954d72586ff33b7",
+        "armor": "3aca5441b03ab29019ef4cf5393f5ac86f4e77375d2fdb06f1cbe25abdd3b823",
         "faces": "951b3fdf43bf97cf99642e413e843812063b3209af1b3a6c5756fc6923da0c1c",
-        "civilian": "289f5f86ec3e96e335c9f6d184b7c265d646231ec358d1c40768551d65699728"
+        "civilian": "c016ad46770471ddfc9c049d7c93fa3af775e71de4480e79dc80c113dcc4879a"
       },
       "evidence": "review/lepus/",
       "notes": [
@@ -796,7 +796,8 @@
         "baseline": "ea9886a",
         "hashes": "refinement/lepus/hashes.json.gz"
       },
-      "precision": "precision/lepus/inspection.json"
+      "precision": "precision/lepus/inspection.json",
+      "readability": "readability/lepus/readability.json"
     },
     "acid-kindled": {
       "status": "reviewed",

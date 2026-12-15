@@ -68,6 +68,10 @@ const fittings: Partial<Record<Origin, Set>> = {
     rings: [1, 'side', 1, 0],
     jewel: [3, 'side', 1, 1],
   },
+  'lepus': {
+    rings: [1, 'side', 4, 1],
+    paint: [6, 'eye', 7, 4, 8],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -90,6 +94,14 @@ const feminine: Partial<Record<Origin, Set>> = {
 
 // A few locks conceal the normal attachment point on just one cut.
 const byCut: Partial<Record<Origin, Record<number, Set>>> = {
+  lepus: {
+    1: { rings: [1, 'side', 4, 2] },
+    3: { rings: [1, 'side', 3, 3] },
+    4: { rings: [1, 'side', 4, -2] },
+    5: { rings: [1, 'side', 8, 2] },
+    6: { rings: [1, 'side', 7, -4] },
+    7: { rings: [1, 'side', 7, 2] },
+  },
   goblin: {
     1: { scar: [8, 'eye', 7, 4, 7], paint: [5, 'eye', 6, 5, 8] },
     2: { scar: [8, 'eye', 7, 3, 7] },
@@ -144,6 +156,10 @@ function tabby(tile: Tile) {
 
 // Select existing planes in the illustrated head, never a new silhouette.
 export function contrastingSkin(id: Origin, a: Appearance, head: number, tile: Tile) {
+  if (id === 'lepus' && a.detail === 'spots') {
+    // Peach and coral inner-ear planes. Exclude the warm muzzle glint.
+    return (_x: number, y: number, key: number) => y < 38 && (key === 7 || key === 8 || key === 12)
+  }
   if (id === 'grimalkin' && a.detail === 'spots') return tabby(tile)
   if (id === 'kobold' && a.detail === 'spots') {
     // Muzzle and brow scales share their light with the fins on two heads.
@@ -151,7 +167,7 @@ export function contrastingSkin(id: Origin, a: Appearance, head: number, tile: T
   }
   if (id === 'centaur' && a.detail === 'spots') {
     const earBottom = [13, 13, 11, 18, 11, 15, 11, 12][head]
-    return (_x: number, y: number) => y <= earBottom
+    return (_x: number, y: number, key: number) => y <= earBottom && key >= 55 && key <= 57
   }
 }
 
