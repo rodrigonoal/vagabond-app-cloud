@@ -134,7 +134,29 @@
       57,
       60
     ],
-    "columns": 3
+    "columns": 3,
+    "additions": [
+      {
+        "file": "crops",
+        "targets": [
+          0,
+          4
+        ],
+        "widths": [
+          62,
+          62
+        ]
+      },
+      {
+        "file": "flight",
+        "targets": [
+          0
+        ],
+        "widths": [
+          64
+        ]
+      }
+    ]
   },
   "rekey": {
     "8": [

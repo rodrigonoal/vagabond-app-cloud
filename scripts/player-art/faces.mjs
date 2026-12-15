@@ -87,9 +87,9 @@ export function portraits(id, spec, src, installed, result) {
           b < g * 0.64
         )
           return g < 180 ? 'E' : 'F'
-        if (v > 0.44 && r > 204 && g > 128 && b > 105 && g - b < 58)
+        if (v > (i === 8 ? 0.36 : 0.44) && r > 204 && g > 128 && b > 105 && g - b < 58)
           return g > 201 ? 'v' : g > 150 ? 'u' : 't'
-        if (u > 0.54 && v > 0.47 && r > 170 && g > 94 && g - b < 42 && b > 79) return 't'
+        if (((i === 8 && u > 0.38 && u < 0.5 && v > 0.58) || (u > 0.54 && v > 0.47)) && r > 170 && g > 94 && g - b < 42 && b > 79) return 't'
         if (r > 55 && r > g * 1.14 && r > b * 1.06) return r < 111 ? 'w' : r < 147 ? 'x' : r < 203 ? 'y' : 'z'
         return null
       }

@@ -114,11 +114,11 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [35, 46, 49, 40, 32, 35, 46, 37],
   ],
   harpy: [
-    [48, 54, 54, 46, 46, 44, 60, 46],
+    [58, 63, 64, 42, 43, 50, 57, 52],
     [49.5, 61, 61, 50, 43, 51, 57, 52],
     [48.5, 61, 61, 59, 42, 51, 56, 53],
     [46, 61, 60, 54, 43, 50, 57, 52],
-    [47, 63, 56, 54, 45, 42, 59, 44],
+    [48, 65, 62, 48, 43, 51, 60, 53],
     [48, 68, 60, 59, 43, 51, 58, 53],
     [45.5, 75, 57, 59, 43, 50, 58, 54],
     [47, 64, 60, 51, 44, 52, 58, 56],
@@ -394,6 +394,5 @@ export const concealed: Partial<Record<Origin, string[][]>> = {
   'frost-kindled': [['sweep'],['tips']],
   'flame-kindled': [['sweep'],[]],
   'air-kindled': [['curls'],['curls']],
-  'harpy': [['sweep'],['sweep']],
   halfling: [['crop', 'tied'], ['crop', 'braids']],
 }
