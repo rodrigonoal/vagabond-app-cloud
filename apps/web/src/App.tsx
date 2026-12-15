@@ -1,4 +1,3 @@
-import { normalizeAppearance } from '@vagabond/domain/appearance'
 import { potionModifiers } from '@vagabond/domain/item-use'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { itemCastingSource, storedCastingKind, updateEquipmentState } from '@vagabond/domain/relic-equipment'
@@ -125,6 +124,8 @@ type Editor = {
   removalNoticeVersion?: number
   undo?: Decisions
   rulesInput?: Decisions
+  // Session-only. Saves contain just the active character's selected look.
+  looks?: Record<string, Decisions['appearance']>
 }
 type Edit = { patch: Partial<Decisions> } | { xp: number } | { import: Decisions }
   | { advance: { level: number; choices: LevelChoices } } | { creationLevel: number } | 'undo' | 'reset' | 'dismiss-removal-notice'
@@ -149,18 +150,18 @@ function restoreSheetConditions(state: Decisions): Decisions {
 
 function editCharacter(editor: Editor, action: Edit): Editor {
   if (action === 'reset') return { state: initialDraft, removed: [] }
-  if (action === 'undo') return editor.undo ? { state: editor.undo, removed: [] } : editor
+  if (action === 'undo') return editor.undo ? { state: editor.undo, removed: [], looks: editor.looks } : editor
   if (action === 'dismiss-removal-notice') return editor.removed.length ? { ...editor, removed: [], undo: undefined } : editor
   if ('import' in action) return { state: restoreSheetConditions(action.import), removed: [] }
   if ('xp' in action) {
     const current = editor.state.progress ?? initialProgress
     const progress = recordProgress(current, { type: 'xp', total: action.xp })
-    return progress === current ? editor : { state: { ...editor.state, progress }, removed: [] }
+    return progress === current ? editor : { state: { ...editor.state, progress }, removed: [], looks: editor.looks }
   }
   if ('advance' in action) {
     const { level, choices } = action.advance
     const state = advanceLevel(editor.state, level, choices)
-    return state === editor.state ? editor : { state, removed: [] }
+    return state === editor.state ? editor : { state, removed: [], looks: editor.looks }
   }
   const removalNoticeVersion = (editor.removalNoticeVersion ?? 0) + 1
   if ('creationLevel' in action) {
@@ -172,10 +173,10 @@ function editCharacter(editor: Editor, action: Edit): Editor {
     const state = { ...prior, progress: prior.progress === editor.state.progress ? progress
       : resizeCreationProgress(prior.progress ?? initialProgress, action.creationLevel) }
     return lowering
-      ? { state: state.tracking?.organicMaul ? restoreSheetConditions(state) : state,
+      ? { looks: editor.looks, state: state.tracking?.organicMaul ? restoreSheetConditions(state) : state,
         removed: [{ pt: 'níveis acima do selecionado', en: 'levels above the selected level' }],
         removalNoticeVersion, undo: editor.state }
-      : { state, removed: [] }
+      : { state, removed: [], looks: editor.looks }
   }
   const updated = revise(editor, action.patch)
   const before = editor.state.tracking
@@ -189,13 +190,22 @@ function editCharacter(editor: Editor, action: Edit): Editor {
   return updated.removed.length ? { ...updated, removalNoticeVersion, undo: editor.state } : updated
 }
 
+function lookKey(state: Decisions) {
+  return state.ancestry + '/' + (state.gender ?? 'masculine')
+}
+
 function revise(editor: Editor, patch: Partial<Decisions>): Editor {
   const previous = editor.state
   const state = { ...previous, ...patch }
   const removed: Editor['removed'] = []
   const mention = (pt: string, en: string) => removed.push({ pt, en })
   const ancestryChanged = state.ancestry !== previous.ancestry
-  if (state.appearance && (ancestryChanged || state.gender !== previous.gender)) state.appearance = normalizeAppearance(state)
+  let looks = editor.looks
+  if (lookKey(previous) !== lookKey(state)) {
+    looks = { ...looks, [lookKey(previous)]: previous.appearance }
+    // Undefined asks the catalog for this identity's curated defaults.
+    if (!('appearance' in patch)) state.appearance = looks[lookKey(state)]
+  }
   const classChanged = state.heroClass !== previous.heroClass
   if (previous.heroClass === 'jester' && state.heroClass !== 'jester') {
     delete state.jesterPath
@@ -458,7 +468,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     }
     if (newPack) Object.assign(state, startingPackLoadout(current.gear, current.countPerk('athame') > 0))
   }
-  return { state, removed }
+  return { state, removed, looks }
 }
 
 function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetProps, 'sheet'> & {
