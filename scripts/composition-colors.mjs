@@ -85,6 +85,8 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
           for (const [n, k] of offsets) {
             if (k === -5 && ancestry === 'grimalkin' && tone === 'stone' && p.appearance.detail === 'spots')
               expected[n] = 0xfff0bb
+            else if (k === -5 && ancestry === 'kobold' && p.appearance.detail === 'spots')
+              expected[n] = 0x6c3e42
             else if (k === -5) expected[n] = pale ? 0x6c3e42 : 0xf6b576
             else if (k === -10) expected[n] = pale ? 0x973044 : 0xfff0bb
             else expected[n] = values[k % values.length]

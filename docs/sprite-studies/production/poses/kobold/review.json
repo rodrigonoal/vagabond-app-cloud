@@ -8,10 +8,11 @@
   "notes": [
     "The four original feminine heads repeated a very similar open-mouth profile. The dart master redraws only slots 4–7 with a tapered jaw, reptilian pupil, differentiated raised brow, cheek plates and distinct frill, fins, spines and paired horns. The small forward lean is in the drawn muzzle and its neck fit. Original masculine heads, bodies, claws, armor and tail plates match the prior atlas.",
     "Measured each nostril and eye before checking the ring, spots and scar. The slimmer frill cheek reveals two additional scarf pixels at x53–54 on row 55. Checked the full skin-driven tail, both shirt and scarf edges, and the unchanged buckle with contrasting trims.",
-    "The grips are compact with short forward arms. The raised hand previously cut into the inner tail line. Followed scale edges on the civilian plates, preserved the existing armored tail sections and stopped clearance below each resting wrist. Compared both directions on the editor and map."
+    "The grips are compact with short forward arms. The raised hand previously cut into the inner tail line. Followed scale edges on the civilian plates, preserved the existing armored tail sections and stopped clearance below each resting wrist. Compared both directions on the editor and map.",
+    "The spots control recolors actual highlight scales on brow and muzzle, with warm brown ink on bronze and rose to match the other three skins. Checked all 40 skin and head pairs and the scar and nose ring separately. The unmarked male portraits and the skin driven tails remain unchanged."
   ],
-  "browser": "  1 passed (36.5s)",
+  "browser": "  1 passed (30.7s)",
   "expanded": "kobold 5294 x2 ok",
   "frozen": "kobold 1608 x2 ok",
-  "environment": "  1 passed (25.6s)"
+  "environment": "  1 passed (21.8s)"
 }

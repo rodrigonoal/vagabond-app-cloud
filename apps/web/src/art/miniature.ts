@@ -365,6 +365,8 @@ function features(
   let shade = highContrast ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
   // The tabby pattern replaces the shadow (55), well below the stone midtone.
   if (a.detail === 'spots' && id === 'grimalkin' && a.skin === 'stone') shade = fixed[16]
+  // Brow and muzzle scales always sit on the highlight (57).
+  if (a.detail === 'spots' && id === 'kobold') shade = fixed[5]
   if (region) {
     const left = f.x - f.w / 2, top = f.bottom - f.H
     b.index?.(highContrast ? 10 : 5)

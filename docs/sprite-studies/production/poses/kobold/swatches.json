@@ -1,0 +1,35 @@
+{
+  "baseline": "f815b9b7",
+  "samples": {
+    "bronze": {
+      "pixels": 736,
+      "changed": 736,
+      "original": 1.08,
+      "revised": 4.54
+    },
+    "moss": {
+      "pixels": 736,
+      "changed": 0,
+      "original": 5.61,
+      "revised": 5.61
+    },
+    "rose": {
+      "pixels": 736,
+      "changed": 736,
+      "original": 1.12,
+      "revised": 4.36
+    },
+    "azure": {
+      "pixels": 736,
+      "changed": 0,
+      "original": 6.93,
+      "revised": 6.93
+    },
+    "sun": {
+      "pixels": 736,
+      "changed": 0,
+      "original": 7.03,
+      "revised": 7.03
+    }
+  }
+}
