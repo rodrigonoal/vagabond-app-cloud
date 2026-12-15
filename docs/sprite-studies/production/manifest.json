@@ -306,17 +306,18 @@
       "sha256": {
         "source": "4bd0fccbb80a501b93a281025129b45e8e843f706b8ef7b7e746e762ed920ecd",
         "brief": "7f99e65ee9ce41cb2bec0d0a065e5cbf622c5ffe281707641d4a108f10321410",
-        "armor": "f3cbdbda09ec118b58b69c78136db94f076a080ebe7ffb173df579a818a5fac8",
+        "armor": "fd6bcc30e8ea626b50d838e80ef6e71350e85e699b5edf1cf305c178c16c9631",
+        "crownsSource": "c5fe0df88bcad350f5162f1a600f23a2e544adf75caa298c522f21830dda2bde",
+        "crownsBrief": "6633203cf23850ad28b10c9b27ec872fecacf84ebc9d90542362ca8fb3c3d56e",
         "hornsSource": "bd4da80d6fc733357fd37ef2a4815bddd8b8a5b82fa7a19030e6345561e3d373",
         "hornsBrief": "251773fd8d06b28c15390b8a861f6f78d0dbbc4c623edec134e7cbae202de397",
-        "horns": "c10a603d2718584e81121d4482886f994fb444f17ab08d47ab1b45fb6e48e60e",
-        "ponytailSource": "491ed5c6af0763aa9f1548385b0cec9b3788f22e48db18737ea523f9c8dacf1e",
-        "ponytailBrief": "108d35f657172e2b7c0fcf5657fd7c0c174001b5c1679a040d82356a6c7814bc",
+        "horns": "582fe6d5cedc8e48ca350ffaee332415b7f97f3a95e8756c7b12b1b3315d9845",
         "crestSource": "b289213c105c24dca5086edaeba32bc9e31c4af88a997fd4613407fbdfd84609",
         "crestBrief": "e4a983ea82cb13d7ab0d82b0523d584f51e3a4f9642b2f7b60512d1b48db2d4f",
         "headsSource": "dd937d622ac834d387e6ae2226422ae1f90aee48ecc34192b70ae75d4a0043ba",
         "headsBrief": "0b2645cfa4d9d875bc8c240c80d4042cbe0366dd4ee28a242c0b3a0149412e63",
-        "heads": "b5ab9ce2cac8ea8cf1926af7fde17985bd8de00835981ab7e330f26230d06b87",
+        "heads": "349b31dbffdb20d79e5a50906acf92b0416e14f8022be22cc7fc61740ad05b2c",
+        "civilian": "a695c2acd247f9ebdc8d84ff72bfadc459582097cdb6d78f302ec36cac22f09c",
         "facialHairSource": "acff8b712609d7493be6fafd7ac2fbbc7c6deb255774112347377d946f7db8fa",
         "facialHairBrief": "580110ac87068e37818c26629a93245a6691909f29b616ea182188b5e9960270",
         "facialHair": "33ab2d981fa34d99e48fce9d19666b143b2cc98a6552b53f13e235d0ad2124a3"
@@ -337,7 +338,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 29880,
-        "changedPixels": 11963763
+        "changedPixels": 12092558
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -347,7 +348,8 @@
         "comparison": "beards.png",
         "notes": "The crest beard previously covered iris pixels and fragmented the fang. Drew four cuts per jaw and measured each alternative horn portrait from the eye to its own mouth. All 48 combinations now keep the eyes clear. Stubble and trim expose the entire fang. Full cuts and moustaches cover it consistently. Verified horn roots, cheek, tail, garment and palette separation on both bases. The three live editor passes matched 144 GM placements. All 436 changed archived cases have facial hair.",
         "hashes": "refinement/fiend/hashes.json.gz"
-      }
+      },
+      "precision": "precision/fiend/inspection.json"
     },
     "changeling": {
       "status": "reviewed",
@@ -826,7 +828,7 @@
     "appearancesEachFacing": 123307,
     "colors": {
       "renders": 274988,
-      "changedPixels": 129318911
+      "changedPixels": 129447706
     }
   }
 }

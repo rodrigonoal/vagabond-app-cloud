@@ -444,13 +444,17 @@ if (id === 'draken') {
   put(id, 8, clothes)
   for (let i = 0; i < fitted.length; i++) fitted[i] = spines(fitted[i], i < 3 ? 73 : 71, 46)
 }
-// Correct the material only inside an existing opaque plate. Reject
-// the correction if the source pigment or the silhouette changes.
+// A reviewed run can change material or close a documented pinhole with
+// ink. Never erase alpha or grow a colored region into transparent space.
+function validRun(old, keys) {
+  return old.length === keys.length && !keys.includes('.') &&
+    [...old].every((c, i) => c !== '.' || keys[i] === '0')
+}
 function reviewedKeys(source, edits, slot) {
   const tile = source.split('\n')
   for (const [x, y, old, keys] of edits) {
     const line = tile[y]
-    if (keys.length !== old.length || (keys + old).includes('.') || line.slice(x, x + old.length) !== old)
+    if (!validRun(old, keys) || line.slice(x, x + old.length) !== old)
       throw Error('Stale plate mask correction ' + [id, slot, x, y])
     tile[y] = line.slice(0, x) + keys + line.slice(x + old.length)
   }
@@ -471,8 +475,11 @@ if (extension !== undefined) {
   result.clothes = sha(fitted[6])
 }
 check(fitted)
+let tied
 if (id === 'fiend') {
-  const horns = infernal(src, recipe.hornWidths, result)
+  const set = infernal(src, recipe, result, reviewedKeys)
+  const { horns } = set
+  tied = set.tied
   write(join(staging, 'horns.txt'), serialize(horns))
   put(id, 16, horns)
 }
@@ -492,12 +499,16 @@ if (recipe.aerie) {
 let revisedHeads
 if (recipe.portraits) {
   const heads = portraits(id, recipe.portraits, src, readTiles(id), result)
+  if (tied) {
+    heads[7] = tied
+    result.heads = sha(serialize(heads))
+  }
   revisedHeads = heads
   write(join(staging, 'faces.txt'), serialize(heads))
 }
 if (recipe.rekey) {
   // Review corrections refer to local indexed runs in previously fitted
-  // plates. Neither transparency nor placement may change.
+  // plates. A replay may see the already reviewed version in the atlas.
   const current = readTiles(id)
   if (revisedHeads) current.splice(0, 8, ...revisedHeads)
   for (const [slot, edits] of Object.entries(recipe.rekey)) {
@@ -505,7 +516,7 @@ if (recipe.rekey) {
     for (const [x, y, old, keys] of edits) {
       const row = lines[y],
         area = row.slice(x, x + keys.length)
-      if (old.length !== keys.length || (old + keys).includes('.') || (area !== old && area !== keys))
+      if (!validRun(old, keys) || (area !== old && area !== keys))
         throw Error('Stale mask correction ' + [id, slot, x, y])
       lines[y] = row.slice(0, x) + keys + row.slice(x + keys.length)
     }

@@ -61,7 +61,7 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [49, 66, 68, 59, 44, 46, 65, 47],
     [48.5, 62, 61, 53, 42, 46, 57, 47],
     [51, 74, 64, 67, 41, 46, 63, 47],
-    [54.5, 63, 71, 58, 41, 47, 62, 48],
+    [52, 63, 66, 57, 41, 47, 62, 47],
   ],
   draken: [
     [46, 61, 62, 55, 45, 47, 66, 49],
@@ -330,8 +330,8 @@ export const earClearance: Partial<Record<Origin, { angle: number; pivot?: numbe
 // Native iris coordinates and, where needed, the trailing lock on each
 // illustrated horn variant. A full portrait keeps the hairline continuous.
 export const infernalFaces: [number, number, [number, number]?][] = [
-  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45], [23,42,[47,36]],
-  [20,39], [25,37], [21,42], [21,38], [28,43,[49,47]], [25,40], [20,43], [22,42,[47,38]],
+  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45], [20,46,[43,37]],
+  [20,39], [25,37], [21,43], [21,38], [28,43,[49,47]], [25,40], [20,43], [21,44,[45,34]],
 ]
 
 // Mouth relative to the painted iris on the upright and swept sets.
@@ -343,7 +343,7 @@ export const infernalMouth: Record<number, [number, number]> = {
 
 // Origins of rear locks in the unscaled head plate.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
-  fiend: { 4: [51, 43], 7: [49, 34] },
+  fiend: { 4: [51, 43], 7: [44, 32] },
   changeling: { 4: [35, 42] },
   draken: { 1: [52, 18], 4: [0, 56], 6: [0, 58] },
   elf: { 0: [32, 41], 4: [30, 35], 7: [39, 38] },

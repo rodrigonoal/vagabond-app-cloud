@@ -135,13 +135,13 @@ exports[`reviewed recolor masks for eyepatch 1`] = `
 
 exports[`reviewed recolor masks for fiend 1`] = `
 {
-  "dye": "fffa7a380cbed0145b1f",
-  "eyes": "b694010e9265280552c9",
+  "dye": "a0e0ac7154e1af95df32",
+  "eyes": "651d683af7a49adc28b0",
   "fabric": "a81413653e81fab7ea30",
-  "horns": "a481287ff4117650cbb6",
+  "horns": "22a4f289d45630c04910",
   "lightning": "e3b0c44298fc1c149afb",
-  "scales": "1c3bbed85bbd5836c529",
-  "skin": "e474e6f2659779a1a37b",
+  "scales": "3b68b324979c58d613f9",
+  "skin": "9764b05f47d7b07b9e07",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
