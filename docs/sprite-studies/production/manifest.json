@@ -502,7 +502,7 @@
       "sha256": {
         "source": "43126ea7ac119383c2c4d9e8c40f903807ded6425a3ef21e16c93391b413da66",
         "brief": "321a13682a6c0e703d00b4d8aa818bf20448df3c0af2acced65acd1667b3197f",
-        "armor": "5f605da0eb03fcf62b9cada40c23a04a89770e3dc7969db1048bf001a28a0fd7",
+        "armor": "b2250be1975b462fe13aa851d91840fce73b33f7d1d0710da2ed72bedbe7c442",
         "couriersSource": "c7ff643d8160b88462d90b3f0cab4b021e757f04108cfbceeae1860ec86982f9",
         "couriersBrief": "091e955b7527a219d41e3d3a14cad429e22f7543d87986749a2730de92e13791",
         "cropsSource": "fa8df94c8af31213d1d776c3e5def6d1e53efa2987f3557e42b717222d2a2eb8",
@@ -510,7 +510,7 @@
         "headsSource": "2fdd57c14dfc4ad54117602c895aea6cda17d8af6c7dcf02b0630ad6daf45237",
         "headsBrief": "99df78dec9e217d42d8a8300faf53c7f906c1b8f8b6338994865f702b76d819e",
         "heads": "75943cff38b5d986cdef26b49e6a1ea52faacbab05db11b0a699e1eb5f54d5f6",
-        "civilian": "8da43644295eaab8c435d296d639b65d9c2e942e6bb016e5a796c6312f0f090a",
+        "civilian": "9b1c3a468db8006357751741407b3f119a98e2dadaaa90fc59f1f6c6bcc9602c",
         "cloakSource": "118e58ae20fcac3b0a8d76de022c72a26ac01f47f687a50e7b95312c57101517",
         "cloakBrief": "0a235109f1e316d88707b508c43fb3656dfbdc681d8fb467082d4b17e8fe0c6e",
         "cloak": "218e933401c365589c65a25e707c5c7dea50b6fe2323e6e1743a84bcec9ccc21",
@@ -530,7 +530,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11616,
-        "changedPixels": 5179588
+        "changedPixels": 5179536
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -541,7 +541,8 @@
         "notes": "The original frontal moustaches covered the chin and the curled stubble missed the jaw. Fitted sixteen new asymmetrical illustrations to the open crop, curls, undercut and bare head. The first study had tall sideburns. The accepted human-barber sheet keeps the mouth clear on cropped and trimmed beards. All 435 changed legacy portraits use facial hair. The original clean faces and every body are unchanged.",
         "hashes": "refinement/human/hashes.json.gz"
       },
-      "precision": "precision/human/inspection.json"
+      "precision": "precision/human/inspection.json",
+      "readability": "readability/human/readability.json"
     },
     "air-kindled": {
       "status": "reviewed",
@@ -858,7 +859,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135946999
+      "changedPixels": 135946947
     },
     "precision": {
       "guide": "precision/README.md",

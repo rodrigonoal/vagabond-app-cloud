@@ -150,7 +150,7 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
 
 test('short beards preserve the smile and moustaches cover the lip completely', async () => {
   const { api, render } = await import('../sprite-render.mjs')
-  for (const ancestry of ['halfling', 'fiend', 'centaur']) {
+  for (const ancestry of ['halfling', 'fiend', 'centaur', 'human']) {
     const person = { ancestry, gender: 'masculine' }
     const { defaults, options } = api.catalog(person)
     for (const hornShape of options.hornShape ?? [undefined])
@@ -177,7 +177,7 @@ test('short beards preserve the smile and moustaches cover the lip completely', 
             for (const offset of [-97, -96, -95, -1, 1, 95, 96, 97])
               if (faceInk.has(point + offset)) mouth.add(point + offset)
           const label = [ancestry, hornShape, hair, beard].join(' ')
-          assert(mouth.size >= 4, label)
+          assert(mouth.size >= (ancestry === 'human' ? 3 : 4), label)
           for (const point of mouth)
             assert.equal(cut.has(point), beard === 'full' || beard === 'moustache', label)
         }

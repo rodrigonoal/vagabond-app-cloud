@@ -3,10 +3,12 @@
   "shared": true,
   "notes": [
     "Corrected dyed ponytail and tie, brow and curl tips. Inspected the shared accessory sheet and sixteen fitted beard pieces. Kept functional openings in the artwork.",
-    "Separated exposed forearms and the light armor hand from dark clothing dyes. Followed both scarves, lining, clasps, shoulder trim and the cloak tip while protecting buckle centers."
+    "Separated exposed forearms and the light armor hand from dark clothing dyes. Followed both scarves, lining, clasps, shoulder trim and the cloak tip while protecting buckle centers.",
+    "Preserved all sixteen successful cuts after measuring each lip against the four beard choices. Moved freckles and paired stripes to distinct sockets on both bases. The hanging jewel now sits on the ear. Preserved the intentionally quiet expression and every hair outline.",
+    "Matched the court embroidery and removed three stray fabric samples. Light leather and upper plate highlights use existing pigment clusters. Both scarves continue to change together with their trailing folds."
   ],
   "combinations": 5880,
-  "browser": "  1 passed (28.1s)",
+  "browser": "  1 passed (29.4s)",
   "matrix": "human 6407 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -347,13 +349,13 @@
         62,
         64
       ],
-      "plate": "eaacfccc0a599ec0c8bfe2006079c1243098b755c47b1949fa24cc24ea94eb9e",
-      "mask": "7fd09a2766152f58de3952a1aa0ca1fb418c2235a83c853d3aa2b4f6b780d1fe",
+      "plate": "42a43d9a76133da1185f1ac6a239f6956c01dff6dc08599b6598579fb6b56cb6",
+      "mask": "fbf71f216e54e4b2015ed1067983e2efd9ee484a5722e88e10df5a38a92555ab",
       "counts": {
         "outline": 1262,
         "fixed": 410,
-        "trim": 548,
-        "fabric": 501,
+        "trim": 550,
+        "fabric": 499,
         "skin": 128
       },
       "detached": [],
@@ -402,7 +404,7 @@
         96,
         62
       ],
-      "plate": "3e62f28142063f0ca4b43dd350b363f9e7d4c1a8eff260a170cffa1be669f2fc",
+      "plate": "8196308eba740f6b5aeddabfd59ddaeec5aae6bdf4e3c7e36fd2dd40f34f6fe8",
       "mask": "6a614a2354470dc484984745fb4b8080ee4f75fd532a228415d4889053281c54",
       "counts": {
         "outline": 1039,
@@ -424,7 +426,7 @@
         96,
         62
       ],
-      "plate": "d446a918b257192ac9d7d4b7a67f5fc6294538dda6879ef6b5ddb50453318980",
+      "plate": "4a02f231503ea5840e4246599852fb4dd671e4d894ac45f0b9b506edee52a5eb",
       "mask": "07da73528232cc260d3375671535bf98c99d118c691efb0bcb64b7ea8e3ae372",
       "counts": {
         "outline": 1055,
@@ -446,7 +448,7 @@
         96,
         62
       ],
-      "plate": "fe567f40efe43404cebbd27fcc67dccf7120cba72fb39e7d55a77c35f04f4495",
+      "plate": "5e5c3acde8b9f82ca9ec1a6d13882d602cad7ac583cbc281cf3154a4b269d95d",
       "mask": "cb226674881e848a35cf61b6a7ec6db026c2d7afe33dd451428d19830586772a",
       "counts": {
         "outline": 1000,
@@ -468,7 +470,7 @@
         96,
         62
       ],
-      "plate": "93370f2043b4c643ed3ec0173d506612b9cceff7266cd15959f4e124a3a010ee",
+      "plate": "6d28b772a088f212874be99fdfde99b1722b9eddf0ef7dce4c2bd6b20464e8be",
       "mask": "ac75448e7ca2288862dbddb9dfa76f7f5fc2c82bbbf2f16fee284858363d7364",
       "counts": {
         "outline": 963,
@@ -496,7 +498,7 @@
         96,
         62
       ],
-      "plate": "6b87b9feb5322f5dad2794ff1460d5e1b49f5275a4874caa3009d4efc6852bbf",
+      "plate": "b72e38eced9880b0b0e5fdcc3c42b3e5be6969afc01362458b538bfb30920f6a",
       "mask": "330c493336408df800253edd2ac899dd117d439bd62dcb5e776cc5977ce4181a",
       "counts": {
         "outline": 1059,
@@ -518,13 +520,13 @@
         96,
         62
       ],
-      "plate": "3228745725e081e0fff39013dd8ffa779caacbb700df1e12e145989c399babb0",
-      "mask": "246f04d62e7e801b6baf23d664199f105f670620157a9b02b7397ef2e4eb75d8",
+      "plate": "7c343b0238929ef92f281ea37c5b777933bef22d5052bca8331eb90c96a13e75",
+      "mask": "5eae8731a5161d0f35313ca6d81a16c7cd01957e6d2d7ecd5069985786b337a6",
       "counts": {
-        "outline": 961,
+        "outline": 962,
         "fixed": 557,
         "trim": 198,
-        "fabric": 154,
+        "fabric": 153,
         "skin": 92
       },
       "detached": [],

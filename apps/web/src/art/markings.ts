@@ -19,10 +19,23 @@ const fittings: Partial<Record<Origin, Set>> = {
     freckles: [9, 'eye', 1, 3, 8],
     paint: [5, 'eye', 2, 4, 8],
   },
+  'human': {
+    freckles: [9, 'eye', 7, 4, 7],
+    scar: [8, 'eye', 5, 1],
+    paint: [4, 'eye', 5, 2, 7],
+    jewel: [3, 'side', 0, 2],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
     jewel: [0, 'side', 0, 2],
+  },
+}
+
+const feminine: Partial<Record<Origin, Set>> = {
+  human: {
+    freckles: [9, 'eye', 2, 5, 7],
+    paint: [4, 'eye', 2, 5, 7],
   },
 }
 
@@ -36,7 +49,8 @@ export function contrastingSkin(id: Origin, a: Appearance, head: number) {
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number) {
   const hoop = id === 'fiend' && a.detail === 'rings' ? infernalHoops[head] : undefined
-  const fit: Socket | undefined = hoop ? [1, 'eye', hoop[0], hoop[1]] : fittings[id]?.[a.detail]
+  const alternate = head >= 4 ? feminine[id]?.[a.detail] : undefined
+  const fit: Socket | undefined = hoop ? [1, 'eye', hoop[0], hoop[1]] : alternate ?? fittings[id]?.[a.detail]
   if (!fit) return
   const [design, anchor, dx, dy, width] = fit
   const tile = plates[design]
