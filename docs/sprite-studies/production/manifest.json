@@ -535,11 +535,11 @@
         "Two pixels inside the ear on head 7 picked up the ponytail dye. Restore the shadow to the same skin material as the rest of the ear. Compare mask-before and mask-after with mask.json.",
         "Short windswept crop and upturned bob now part over a painted eye. Checked the jaw against all four custom facial hair profiles. The initial looks keep the curls and high ponytail."
       ],
-      "appearancesEachFacing": 6407,
+      "appearancesEachFacing": 6716,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11616,
-        "changedPixels": 5179536
+        "changedPixels": 5097104
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -551,7 +551,8 @@
         "hashes": "refinement/human/hashes.json.gz"
       },
       "precision": "precision/human/inspection.json",
-      "readability": "readability/human/readability.json"
+      "readability": "readability/human/readability.json",
+      "poses": "poses/human/review.json"
     },
     "air-kindled": {
       "status": "reviewed",
@@ -874,20 +875,20 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 134445,
+    "appearancesEachFacing": 134754,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149180617
+      "changedPixels": 149098185
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 693,
+      "assets": 729,
       "byPage": {
         "heads": 232,
         "garments": 314,
         "accessories": 31,
         "beards": 96,
-        "shared": 20
+        "shared": 56
       },
       "fabricTrimRenders": 131880
     },
@@ -903,6 +904,29 @@
       "pairs": 2658,
       "width": 56,
       "height": 70
+    },
+    "gestures": {
+      "human-gestures": {
+        "start": 0,
+        "count": 16,
+        "source": "619c34b34f4da2264d81776a300c4d2b3158db4aaec23fbcd2653193642e2796",
+        "brief": "8a5bfb669e5794a04db738756eef6b7c4cc079c132b0ea5b517567613f3efe5f",
+        "atlas": "08a9394e780ade5154176892532d2b7bb6f38e3392f6a5a469aa9ff1f170380b"
+      },
+      "traveler-carry": {
+        "start": 16,
+        "count": 12,
+        "source": "fc91aad7d749996713ccd66dda53b706f9dceaa71194327928a4c8d68e32f899",
+        "brief": "6a321522a2485e31710bbd9ac9aa24920b71bf1caf14e1b5dd5a79da833adba9",
+        "atlas": "42856ae0dcda15813a743d0371b6536d3d012bb09502036f96dc2ad5155ddc73"
+      },
+      "traveler-ready": {
+        "start": 28,
+        "count": 8,
+        "source": "6419fb58d92ac8b8240f4da0fcb768bdc6666fed66ce8a5b963945d83d56879c",
+        "brief": "93cdafe2af5629204f3f8d21fee67b12697f77448d6ee63a1e72e1839c048ff9",
+        "atlas": "971393d6c65ec4fe7de753311abafa2f50e463cf78b03f35f9326356cf2d2c54"
+      }
     }
   }
 }

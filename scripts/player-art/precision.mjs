@@ -155,7 +155,7 @@ if (recipe.beards) for (let n = 0; n < 16; n++) add('beards', 'beards', recipe.b
 if (id === 'spark-kindled')
   for (let n = 0; n < tiles('eyepatch').length; n++) add('accessories', 'eyepatch', n)
 if (process.argv.includes('--shared'))
-  for (const name of ['props', 'extras']) for (let n = 0; n < tiles(name).length; n++) add('shared', name, n)
+  for (const name of ['props', 'extras', 'gestures']) for (let n = 0; n < tiles(name).length; n++) add('shared', name, n)
 
 const blank = new Uint32Array(96 * 96)
 for (const [page, list] of Object.entries(pages)) {

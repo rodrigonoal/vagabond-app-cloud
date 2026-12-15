@@ -1,0 +1,16 @@
+{
+  "ancestry": "human",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "9d7fac708d15a0a44956501d3065921649c98bbc706c5f7045ef1d3f29b1428c",
+  "errors": {},
+  "notes": [
+    "The old overlay shared a horizontal hand line for the bow and crossbow and erased exposed scarf, cape and coat corners on the far side. Compare the original Human bodies in source/human.png with the fitted rows.",
+    "Use the illustrated bent cuff for the balanced ready hand and the extended sleeve for the raised bow. The angled heavy carry brings both hands to the shaft below the chin. Preserve the three outer garment edges while masking the resting gloves."
+  ],
+  "browser": "  1 passed (42.8s)",
+  "expanded": "human 6716 x2 ok",
+  "frozen": "human 1634 x2 ok",
+  "environment": "  1 passed (41.3s)"
+}

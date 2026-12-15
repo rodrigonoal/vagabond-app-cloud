@@ -19,6 +19,14 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? []) {
       for (const [i, hero] of table.heroes.entries()) {
         const sprite = hero.combat!.sprite!
         sprite.ancestry = ancestry
+        const loadouts = [
+          {right:'sword',left:'shield'}, {right:'bow',both:true}, {right:'knife',left:'axe'},
+          {right:'staff'}, {right:'hammer',both:true}, {right:'crossbow',both:true},
+          {right:'gun',left:'gun'}, {right:'spear',both:true}, {right:'shield',both:true},
+        ] as const
+        delete sprite.left
+        delete sprite.both
+        Object.assign(sprite, loadouts[3 * scene + i])
         sprite.gender = i === 1 ? 'feminine' : 'masculine'
         const { options: o, defaults } = catalog(sprite)
         sprite.appearance = {

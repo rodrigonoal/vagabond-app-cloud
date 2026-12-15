@@ -17,6 +17,7 @@ const gear = [
   ...double.map((right) => ({ right, both: true })),
   { right: 'sword', left: 'shield' },
   { left: 'sword', right: 'shield' },
+  ...['shield','focus','instrument'].map(right => ({right, both: true})),
 ]
 const armor = [undefined, 'light', 'medium', 'heavy']
 // Cover all pairs of factor values. Each row starts with a missing pair and
@@ -218,7 +219,7 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
       by('armor')
         .filter((_, i) => i % 2)
         .slice(0, 8),
-      [1, 6, 40, 41, 42, 43, 44, 45].map((n, i) => by('grips')[n + gear.length * (i % 4)])
+      [1, 6, 40, 41, 42, 43, 44, 45].map((n, i) => by('grips')[n + (expanded ? gear.length : 46) * (i % 4)])
     )
   }
   sheet(ancestry + '/inspect', rows)

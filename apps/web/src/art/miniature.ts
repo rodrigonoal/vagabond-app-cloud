@@ -1,3 +1,5 @@
+import { stances, wardrobe } from './carry'
+import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
 import { armorRoots, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
@@ -328,7 +330,8 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
     }
   }
 }
-type Paint = ReturnType<typeof painter>
+const carry = wardrobe(props, kit, plate(gestures))
+export type Paint = ReturnType<typeof painter>
 type Tool = [tile: Tile, width: number, height: number, gripX: number, gripY: number, angle: number]
 // The light rolls over the knuckles on the upper edge. Keep shadow and
 // outline separate, even on the smallest hands.
@@ -716,6 +719,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : undefined
   const section = root && (p.both || p.left) ? tiles[16 + armorSlot] : undefined
   const hideHand = (i: number, j: number, value: number) => {
+    if (id === 'human' && !(value >= 55 && value <= 57)) {
+      if ((!feminine && a.outfit === 'scarf' && i >= 71 && j < 70) ||
+          (!feminine && a.outfit === 'medium-armor' && i >= 72 && j < 67) ||
+          (feminine && a.outfit === 'coat' && i >= 67 && j <= 64)) return false
+    }
     if (a.outfit === 'habit') {
       const row = j - habitCuffs.top
       return (!!(p.both || p.right) && i <= habitCuffs.nearEnd[row]) ||
@@ -853,7 +861,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
   equipmentPass = true
-  if (!headOnly) arms(draw, p, pose, b, a.outfit, id)
+  if (!headOnly) {
+    const stance = stances[id]
+    if (stance) carry(draw, p, pose, b, a.outfit, id, stance)
+    else arms(draw, p, pose, b, a.outfit, id)
+  }
 }
 
 export function illustration(b: Brush, tile: Tile) {

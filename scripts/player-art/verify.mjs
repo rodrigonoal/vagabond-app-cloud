@@ -49,6 +49,13 @@ function loadCases(file) {
   return JSON.parse(gunzipSync(readFileSync(join(sources, '..', file))))
 }
 
+test('gesture plates and their briefs replay from the illustrated masters',async()=>{
+  const {gestures} = await import('./gestures.mjs')
+  const {data,proofs} = gestures()
+  assert.equal(readFileSync(join(root,'apps/web/src/art/atlas/gestures.txt'),'utf8').replaceAll('\r',''),data)
+  assert.deepEqual(proofs,ledger.delivery.gestures)
+})
+
 test('accessory designs replay from the illustrated master', () => {
   const { data, ...hashes } = tokens()
   assert.equal(readFileSync(join(root, 'apps/web/src/art/atlas/tokens.txt'), 'utf8').replaceAll('\r', ''), data)

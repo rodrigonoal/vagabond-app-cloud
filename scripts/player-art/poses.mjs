@@ -1,0 +1,140 @@
+// Run from the repository root. Archive 207aad1 into the baseline folder first.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { api, out, render, sheet } from '../sprite-render.mjs'
+import { audit } from '../pose-audit.mjs'
+import { ancestryIds } from './archive.mjs'
+
+const ancestry = process.argv[2]
+if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
+const dir = out + '/' + ancestry + '/'
+mkdirSync(dir, { recursive: true })
+const baseline = process.env.ART_BASELINE ?? 'test-results-art/poses/baseline'
+process.env.ART_SOURCE = baseline + '/apps/web/src/art'
+process.env.ART_APPEARANCE = baseline + '/packages/domain/src/appearance.ts'
+const before = await import('../sprite-render.mjs?poses')
+const one =
+  'sword knife axe hammer club spear staff shield gun crossbow fist whip sling instrument focus bottle bow'.split(
+    ' ',
+  )
+const two = 'sword hammer club axe spear staff bow crossbow gun shield instrument focus sling'.split(' ')
+// Include both hand orders, slot discounts, custom items and old portraits,
+// even combinations that are unavailable on a particular starting sheet.
+const hands = [undefined, ...one]
+const loadouts = [
+  ...hands.flatMap((right) => hands.map((left) => ({ right, left }))),
+  ...two.map((right) => ({ right, both: true })),
+]
+const hash = createHash('sha256')
+let count = 0
+const errors = {}
+const boards = { west: [], east: [], fitting: [] }
+const inspect = (p) => {
+  const check = audit(p)
+  const { observer } = check
+  const west = render(p, false, observer)
+  const east = render(p, true)
+  hash.update(west).update(east)
+  const issues = check.finish()
+  for (let i = 0; i < west.length; i++)
+    if (west[i] !== east[i + 95 - 2 * (i % 96)]) throw Error('Facing ' + JSON.stringify(p))
+  for (const error of issues) {
+    const {
+      gender,
+      right,
+      left,
+      both,
+      appearance: { outfit, hair },
+    } = p
+    const entry = (errors[error] ??= { count: 0, examples: [] })
+    if (++entry.count <= 4) entry.examples.push({ gender, hair, outfit, right, left, both })
+  }
+  count++
+}
+
+for (const gender of ['masculine', 'feminine']) {
+  const identity = { ancestry, gender }
+  const { options, defaults } = api.catalog(identity)
+  const dress = (look, kit) => ({ ...identity, ...kit, appearance: { ...defaults, ...look } })
+  for (const [i, outfit] of options.outfit.entries()) {
+    const hair = options.hair[i % options.hair.length]
+    if (!process.argv.includes('--preview'))
+      for (const [j, kit] of loadouts.entries())
+        inspect(
+          dress(
+            {
+              outfit,
+              hair: options.hair[(j + i) % options.hair.length],
+              ...(options.hornShape && { hornShape: options.hornShape[j % options.hornShape.length] }),
+              ...(options.tailStyle && { tailStyle: options.tailStyle[j % options.tailStyle.length] }),
+            },
+            kit,
+          ),
+        )
+    boards.fitting.push(
+      ['-', 'sword/shield', 'knife/axe', 'staff/spear', '2axe', '2sword', '2bow', '2crossbow'].map(
+        (item, j) => {
+          const [right, left] = item.replace('2', '').split('/')
+          return render(
+            dress(
+              { outfit, hair },
+              { right: right === '-' ? undefined : right, left, both: item.startsWith('2') },
+            ),
+            j % 2 === 1,
+          )
+        },
+      ),
+    )
+  }
+  const sets = [
+    {},
+    ...one.map((right) => ({ right })),
+    ...two.map((right) => ({ right, both: true })),
+    ...[
+      'sword/shield',
+      'shield/sword',
+      'knife/knife',
+      'gun/gun',
+      'axe/hammer',
+      'staff/focus',
+      'staff/spear',
+      'club/whip',
+      'bottle/sling',
+      'fist/fist',
+      'axe/shield',
+      'crossbow/shield',
+      'spear/knife',
+      'focus/instrument',
+    ].map((key) => {
+      const [right, left] = key.split('/')
+      return { right, left }
+    }),
+  ]
+  for (const east of [false, true]) {
+    const rows = boards[east ? 'east' : 'west']
+    for (const [i, kit] of sets.entries()) {
+      if (i % 5 === 0) rows.push([])
+      const p = dress(
+        {
+          outfit: options.outfit[(i + Number(east)) % options.outfit.length],
+          hair: options.hair[(i + Number(east)) % options.hair.length],
+          ...(options.wingColor && { wingColor: east ? 'ice' : 'jade' }),
+        },
+        kit,
+      )
+      rows.at(-1).push(before.render(p, east), render(p, east))
+    }
+  }
+}
+for (const [name, rows] of Object.entries(boards)) sheet(ancestry + '/' + name, rows)
+const report = {
+  ancestry,
+  baseline: '207aad1',
+  loadouts: loadouts.length,
+  perFacing: count,
+  sha256: hash.digest('hex'),
+  errors,
+}
+console.log(report.ancestry, count, 'x2', JSON.stringify(errors))
+if (Object.keys(errors).length) process.exitCode = 1
+if (count) writeFileSync(dir + 'review.json', JSON.stringify(report, null, 2) + '\n')

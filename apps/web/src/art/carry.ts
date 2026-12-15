@@ -1,0 +1,237 @@
+import type { Appearance, Origin } from '@vagabond/domain/appearance'
+import type { Portrait, Prop } from '@vagabond/domain/sprite'
+import type { Paint, Tile } from './miniature'
+import type { Pose } from './registration'
+import type { Brush } from './pixels'
+
+type Point = [x: number, y: number]
+// Local hand socket on each complete illustrated forearm. No elbow segments.
+const fists: Point[] = [
+  [5, 5],
+  [5, 13],
+  [4, 6],
+  [6, 5],
+  [15, 5],
+  [15, 12],
+  [15, 4],
+  [14, 4],
+  [5, 6],
+  [5, 16],
+  [4, 13],
+  [5, 17],
+  [5, 10],
+  [13, 10],
+  [5, 8],
+  [6, 12],
+]
+type Stance = {
+  size: number
+  arm: number
+  lead: number
+  guard: number
+  lift: number
+  brace: number
+  draw: number
+  ready: Point
+  heavy: Point
+}
+export const stances: Partial<Record<Origin, Stance>> = {
+  human: { size: 1, arm: 1, lead: 2, guard: 2, lift: 0, brace: 0, draw: 0, ready: [0, 4], heavy: [1, 5] },
+}
+
+// The upright views use their painted shaft. Widths here are native delivery
+// widths. Height always follows the illustration's aspect ratio.
+type Single = [plate: number, width: number, socketX: number, socketY: number, near: number, far: number]
+const singles: Record<Prop, Single> = {
+  sword: [22, 28, 0.69, 0.77, 0, 4],
+  knife: [23, 17, 0.64, 0.74, 12, 13],
+  axe: [24, 34, 0.73, 0.71, 1, 5],
+  hammer: [25, 32, 0.73, 0.71, 1, 5],
+  staff: [28, 35, 0.64, 0.7, 2, 6],
+  spear: [27, 32, 0.64, 0.69, 14, 7],
+  shield: [29, 33, 0.5, 0.46, 10, 5],
+  club: [26, 27, 0.74, 0.77, 1, 5],
+  crossbow: [10, 33, 0.23, 0.55, 10, 13],
+  gun: [11, 31, 0.18, 0.72, 12, 13],
+  fist: [12, 20, 0.48, 0.5, 3, 7],
+  bow: [6, 23, 0.77, 0.5, 2, 6],
+  focus: [16, 24, 0.44, 0.77, 0, 4],
+  bottle: [18, 17, 0.5, 0.7, 12, 13],
+  whip: [19, 28, 0.15, 0.83, 1, 5],
+  sling: [20, 26, 0.76, 0.53, 14, 7],
+  instrument: [21, 29, 0.58, 0.72, 0, 6],
+}
+// Front and trailing grip sockets measured on the oblique illustrations.
+// Plate, forward hand, supporting hand, two sleeves, lead relative to neck.
+type Brace = [plate: number, lead: Point, rear: Point, arms: Point, forward: number, height: number]
+const braces: Partial<Record<Prop, Brace>> = {
+  sword: [16, [43, 26], [56, 33], [5, 11], -4, 9],
+  axe: [17, [29, 23], [50, 32], [15, 11], -13, 8],
+  hammer: [18, [29, 22], [50, 32], [15, 11], -12, 7],
+  spear: [19, [31, 20], [58, 32], [12, 11], -15, 4],
+  staff: [20, [32, 22], [54, 32], [15, 9], -11, 6],
+  club: [21, [31, 20], [50, 29], [15, 11], -11, 7],
+  bow: [22, [16, 20], [46, 20], [8, 14], -28, 2],
+  crossbow: [23, [19, 19], [42, 21], [12, 10], -19, 7],
+  gun: [24, [18, 12], [39, 14], [12, 10], -17, 8],
+  sling: [25, [5, 6], [22, 5], [15, 10], -13, 9],
+  instrument: [26, [12, 9], [34, 18], [0, 11], -16, 6],
+}
+const cloth = [50, 50, 52],
+  hide = [5, 42, 43],
+  steel = [21, 22, 24],
+  linen = [18, 19, 20],
+  skin = [55, 56, 57]
+function material(outfit: Appearance['outfit'], id: Origin) {
+  switch (outfit) {
+    case 'heavy-armor':
+      return steel
+    case 'light-armor':
+      return hide
+    case 'medium-armor':
+    case 'habit':
+      return cloth
+    case 'waistcoat':
+    case 'overcoat':
+    case 'silk':
+    case 'traveler':
+      return linen
+    default:
+      return ['orc', 'goblin', 'harpy', 'water-kindled', 'acid-kindled', 'flame-kindled', 'golem'].includes(
+        id,
+      )
+        ? skin
+        : cloth
+  }
+}
+function sleeve(tile: Tile, fabric: number[]) {
+  // Extract the knuckles and their contour from the SAME indexed drawing.
+  // Leave the palm behind the handle and the closing fingers in front.
+  const flesh = (v: number) => v >= 55 && v <= 57
+  const fingers = tile.map((row, y) =>
+    row.map((v, x) => {
+      const rim =
+        v === 0 &&
+        (flesh(row[x - 1]) || flesh(row[x + 1]) || flesh(tile[y - 1]?.[x]) || flesh(tile[y + 1]?.[x]))
+      return rim || flesh(v) ? v : 255
+    }),
+  )
+  const back = tile.map((row) =>
+    row.map((v) => (v === 50 ? fabric[0] : v === 52 ? fabric[1] : v === 53 ? fabric[2] : v)),
+  )
+  return { back, fingers }
+}
+const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
+export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
+  const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36)]
+  const fabricSets = new Map(
+    [cloth, hide, steel, linen, skin].map((key) => [key, fists.map((_, i) => sleeve(gestures[i], key))]),
+  )
+  return function carry(
+    draw: Paint,
+    p: Portrait,
+    pose: Pose,
+    b: Brush,
+    outfit: Appearance['outfit'],
+    id: Origin,
+    stance: Stance,
+  ) {
+    const {
+      near,
+      far,
+      neck: [cx],
+    } = pose
+    const { size, arm, lift } = stance
+    const shoulder = near.sy
+    const sleeves = fabricSets.get(material(outfit, id))!
+    const hand = (index: number, [x, y]: Point) => {
+      const [u, v] = fists[index]
+      const { back, fingers } = sleeves[index]
+      const left = x - Math.round(u * arm),
+        top = y - Math.round(v * arm)
+      const w = Math.round(back[0].length * arm),
+        h = Math.round(back.length * arm)
+      b.layer?.('sleeve')
+      draw(back, left, top, w, h, 0, 0, 0)
+      return () => draw(fingers, left, top, w, h, 0, 0, 0)
+    }
+    const pair = p.both && p.right
+    const hold = pair && braces[pair]
+    if (hold) {
+      const [slot, [u, v], [secondX, secondY], [front, rear], reach, level] = hold
+      const tile = gestures[slot]
+      const w = Math.round(tile[0].length * size),
+        h = Math.round(tile.length * size)
+      const archery = pair === 'bow'
+      const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace), 2, 94 - w)
+      const y = clamp(shoulder + (level - v) * size + lift, pose.face.chin + 4 - v * size, 91 - h)
+      const a: Point = [x + Math.round(u * size), y + Math.round(v * size)]
+      const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
+      const closeFar = hand(rear, z),
+        closeNear = hand(front, a)
+      b.layer?.('equipment')
+      draw(tile, x, y, w, h, 0, 0, 0)
+      b.grips?.([a, z])
+      closeFar()
+      closeNear()
+      return
+    }
+    if (pair === 'shield' || pair === 'focus') {
+      // A greatshield or a two-handed focus is supported at both rims.
+      const shield = pair === 'shield'
+      const tile = upright[shield ? 7 : 16]
+      const w = Math.round((shield ? 34 : 29) * size),
+        h = Math.round((w * tile.length) / tile[0].length)
+      const x = Math.round(cx - w / 2 - 2),
+        y = Math.min(91 - h, pose.face.chin + 2)
+      const a: Point = [x + Math.round(w * 0.13), y + Math.round(h * 0.46)]
+      const z: Point = [x + Math.round(w * 0.87), y + Math.round(h * 0.42)]
+      const closeFar = hand(13, z),
+        closeNear = hand(12, a)
+      b.layer?.('equipment')
+      draw(tile, x, y, w, h, 0, 0, 0)
+      b.grips?.([a, z])
+      closeFar()
+      closeNear()
+      return
+    }
+    function single(item: Prop, right: boolean) {
+      const [slot, width, u, v, a, z] = singles[item]
+      const tile = upright[slot]
+      const heavy = item === 'axe' || item === 'hammer' || item === 'club'
+      const ready = item === 'sword'
+      const side = right ? -1 : 1
+      const wrist = right ? near : far
+      const index = (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
+      const distance =
+        item === 'knife' || item === 'focus'
+          ? -2
+          : item === 'shield'
+            ? -1
+            : item === 'spear' || item === 'staff' || item === 'bow'
+              ? 5
+              : heavy
+                ? 2
+                : 1
+      const w = Math.round(width * size),
+        h = Math.round((tile.length * w) / tile[0].length)
+      const reverse = ['crossbow', 'gun', 'whip', 'bow'].includes(item)
+        ? right
+        : (slot >= 20 || item === 'fist') && !right
+      const dx = Math.round((reverse ? 1 - u : u) * w),
+        dy = Math.round(v * h)
+      const target = wrist.x + side * (distance + (right ? stance.lead : stance.guard))
+      const x = clamp(target - dx, 2, 94 - w)
+      const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
+      const y = clamp(shoulder + lift + drop * arm + (!right && p.right ? 3 : 0) - dy, -20, 92 - h)
+      const socket: Point = [x + dx, y + dy]
+      const close = hand(index, socket)
+      b.layer?.('equipment')
+      draw(tile, x, y, w, h, 0, 0, 0, reverse)
+      b.grips?.([socket])
+      if (item !== 'shield' && item !== 'fist') close()
+    }
+    if (p.left) single(p.left, false)
+    if (p.right) single(p.right, true)
+  }
+}

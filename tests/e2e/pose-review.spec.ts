@@ -1,0 +1,184 @@
+import { expect, test } from '@playwright/test'
+import { enableGmAccount } from './account-navigation'
+import { initialDecisions, type Decisions } from '../../packages/domain/src/choices'
+import { catalog } from '../../packages/domain/src/appearance'
+import { deriveCharacter } from '../../packages/domain/src/character'
+import { gmBackup, gmHeroAppearance, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
+import { gmHeroCombat } from '../../packages/domain/src/gm-hero-combat'
+
+for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
+  test('equipped portraits agree with both GM facings for ' + ancestry, async ({ page, context }, info) => {
+    await enableGmAccount(context)
+    await page.setViewportSize({ width: 1550, height: 1100 })
+    const table = initialGmTable()
+    const board = table.sessions[0].encounters[0]
+    table.heroes = []
+    board.enemies = []
+    board.heroIds = []
+    board.tokens = []
+    const reference = process.env.VAGABOND_ATTACHMENT_REVIEW
+    const saved: string[] = []
+    const looks = reference
+      ? (Array(6).fill('') as string[])
+      : [
+          'longsword/shield',
+          'longbow',
+          'greataxe',
+          'dagger/handgun',
+          'greatshield',
+          'crossbow',
+          'staff',
+          'spear',
+        ]
+    for (const [i, kit] of looks.entries()) {
+      const gender = reference || i % 2 ? ('feminine' as const) : ('masculine' as const)
+      const base = { ancestry, gender }
+      const { defaults, options } = catalog(base)
+      const items = kit ? kit.split('/') : []
+      const choices: Decisions = {
+        ...initialDecisions,
+        ...base,
+        heroClass: 'hunter',
+        appearance: reference
+          ? {
+              ...defaults,
+              hair: options.hair[Number(reference.split(',')[Math.floor(i / 3)])],
+              hornShape: options.hornShape![i % 3],
+              hornColor: 'ice',
+            }
+          : {
+              ...defaults,
+              outfit: options.outfit[i % options.outfit.length],
+              hair: options.hair[i % options.hair.length],
+            },
+        purchases: items.map((id) => ({ id, quantity: 1 })),
+        weapons: items.map((item, k) => ({
+          item,
+          copy: 1,
+          hand: k ? 'left' : 'right',
+          grip: items.length === 2 || item === 'staff' ? '1h' : '2h',
+        })),
+      }
+      const sheet = deriveCharacter(choices)
+      if (kit) expect(sheet.sprite.right).toBeTruthy()
+      if (items.length === 2) expect(sheet.sprite.left).toBeTruthy()
+      // Reload the actual draft for each loadout, preserving the editor's
+      // unsaved preview, save and reopen checks before entering the GM Desk.
+      if (!i) {
+        await page.goto('/#ficha')
+        page.setDefaultTimeout(11000)
+      }
+      await page.evaluate(
+        (state) =>
+          localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices: state })),
+        {
+          ...choices,
+          appearance: {
+            ...choices.appearance,
+            hair: options.hair.find((h) => h !== choices.appearance!.hair),
+          },
+        },
+      )
+      await page.reload()
+      const editor = page.locator('.look-editor')
+      const open = async () => {
+        await page.getByRole('button', { name: /^(Adicionar|Editar) retrato$/ }).click()
+        await page.getByRole('button', { name: 'Editar miniatura' }).click()
+      }
+      await open()
+      const portrait = editor.locator('.look-preview canvas')
+      const pixels = () => portrait.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+      await editor
+        .locator('button:has([data-crop="hair"])')
+        .nth(options.hair.indexOf(choices.appearance!.hair!))
+        .click()
+      if (reference) await editor.getByRole('tab', { name: 'Detalhes', exact: true }).click()
+      const image = await pixels()
+      saved.push(image)
+      const file = (name: string) => info.outputPath(ancestry, name + '.png')
+      await portrait.screenshot({ path: file('portrait-' + i) })
+      if (i < 2 || reference) await editor.screenshot({ path: file('editor-' + i) })
+      await page.getByRole('button', { name: 'Salvar retrato' }).click()
+      await expect(editor).toHaveCount(0)
+      await expect
+        .poll(() =>
+          page
+            .locator('.character-portrait-display canvas')
+            .evaluate((c: HTMLCanvasElement, expected) => c.toDataURL() === expected, image),
+        )
+        .toBe(true)
+      if (i === 0) {
+        await open()
+        expect(await pixels()).toEqual(image)
+        await page.keyboard.press('Escape')
+        await expect(editor).toHaveCount(0)
+      }
+      for (const [side, facing] of (['west', 'east'] as const).entries()) {
+        const id = board.heroIds.length + 1
+        table.heroes.push({
+          id,
+          name: 'Review ' + id,
+          ancestry,
+          heroClass: 'hunter',
+          notes: '',
+          archived: false,
+          hp: 6,
+          maxHp: 8,
+          armor: 1,
+          level: 1,
+          speed: 12,
+          saves: { fortitude: 12, reflex: 13, will: 15 },
+          conditions: [],
+          ...gmHeroAppearance(),
+          color: 'blue',
+          combat: gmHeroCombat(sheet),
+        })
+        board.heroIds.push(id)
+        board.tokens.push({
+          id,
+          heroId: id,
+          x: 1 + i,
+          y: 2 + side,
+          name: '',
+          facing,
+          kind: 'hero',
+          color: 'blue',
+          symbol: 'initials',
+        })
+      }
+    }
+    await page.evaluate(
+      ({ key, value }) => {
+        localStorage.setItem(key, value)
+        localStorage.setItem(
+          'vagabond-gm-map-labels',
+          JSON.stringify({ health: false, conditions: false, names: false }),
+        )
+      },
+      { key: gmStorageKey, value: gmBackup(table) },
+    )
+    await page.goto('/#gm')
+    const grid = page.locator('.gm-grid')
+    const canvases = grid.locator('canvas.pixel-sprite')
+    await expect(canvases).toHaveCount(saved.length * 2, { timeout: 15000 })
+    await page
+      .getByRole('button', { name: 'Restaurar zoom', exact: true })
+      .first()
+      .evaluate((e: HTMLElement) => e.click())
+    await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
+    const result = await canvases.evaluateAll((sprites: HTMLCanvasElement[]) =>
+      sprites.map((canvas) => {
+        const id = Number(canvas.closest('[data-token]')!.getAttribute('data-token'))
+        const copy = document.createElement('canvas')
+        copy.width = canvas.width
+        copy.height = canvas.height
+        const ctx = copy.getContext('2d')!
+        if (id % 2 === 0) ctx.setTransform(-1, 0, 0, 1, copy.width, 0)
+        ctx.drawImage(canvas, 0, 0)
+        return { id, data: copy.toDataURL() }
+      }),
+    )
+    for (const { id, data } of result)
+      expect(data === saved[Math.floor((id - 1) / 2)], ancestry + ' token ' + id).toBe(true)
+  })
+}
